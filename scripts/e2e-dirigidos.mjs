@@ -8,6 +8,10 @@
 // `src/modules/<m>/` (su nombre al empezar el del spec, `modules/<m>/` o la ruta `/<m>` en su texto), la ruta `src/app/(app)/<r>/`
 // (`/<r>`) o la función edge `supabase/functions/<f>/` (su nombre). Un archivo de `src/` que no lleva a ningún spec pide el completo:
 // mejor sobrar que faltar. Se prueba en `e2e-dirigidos.test.ts`. La sesión, en local, corre más: `e2e-afectados.mjs` (reusa `dirigidosDe`).
+//
+// Además, un PR repite tres veces, sin reintentos y en escritorio, los specs que agrega o modifica (`specsARepetir`): un e2e intermitente cae
+// en el CI de su PR y no después, en `main` (`retries: 1` lo dejaba pasar en verde). Las líneas `e2e_repetir` y `e2e_repetir_fuera` de
+// `--github` son esa lista (hasta 10) y los que quedaron fuera por el tope; el paso del job `e2e` de `ci.yml` la corre.
 import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { basename } from 'node:path'
@@ -166,8 +170,46 @@ export const BLOQUES_DIRIGIDOS_MAX = 4
 // jobs a la vez en la cuenta es 20, compartido entre los PR en paralelo y la noche: más de 8 no cabría.
 export const BLOQUES_DEL_COMPLETO = 8
 
+// Los specs que un PR repite: tres corridas seguidas, sin reintentos, de hasta 10 specs (los de más líneas cambiadas si son más).
+export const REPETICIONES = 3
+export const TOPE_DE_REPETIDOS = 10
+
+/**
+ * Los cambios de `git diff --name-status -M <rango>` y `git diff --numstat -M <rango>`, juntos: `{ estado, archivo, lineas }`.
+ * `estado` es la letra de git (A, M, D, R…; de un renombre, con el archivo nuevo); `lineas`, lo agregado más lo quitado (0 si git no cuenta: un binario).
+ */
+export function cambiosDeGit(nameStatus, numstat) {
+  const lineas = new Map()
+  for (const fila of numstat.split('\n').filter(Boolean)) {
+    const [mas, menos, ...resto] = fila.split('\t')
+    // Un renombre sale como `viejo => nuevo` o `dir/{viejo => nuevo}/x`: no coincide con ningún archivo y no cuenta aquí.
+    lineas.set(resto.join('\t'), (Number(mas) || 0) + (Number(menos) || 0))
+  }
+  return nameStatus
+    .split('\n')
+    .filter(Boolean)
+    .map((fila) => {
+      const [estado = '', ...archivos] = fila.split('\t')
+      const archivo = archivos.at(-1) ?? ''
+      return { estado: estado.slice(0, 1), archivo, lineas: lineas.get(archivo) ?? 0 }
+    })
+}
+
+/**
+ * Los specs que un PR agrega (A) o modifica (M) y que siguen existiendo en la cabeza (`existentes`): uno borrado o renombrado no entra.
+ * Hasta `tope`; con más, los de más líneas cambiadas (a igual cantidad, por nombre) y el resto en `fuera`. Ambas listas, ordenadas. Puro.
+ */
+export function specsARepetir(cambios, existentes, tope = TOPE_DE_REPETIDOS) {
+  const candidatos = cambios
+    .filter((c) => (c.estado === 'A' || c.estado === 'M') && esSpec(c.archivo))
+    .filter((c) => existentes.includes(c.archivo))
+    .sort((a, b) => b.lineas - a.lineas || a.archivo.localeCompare(b.archivo))
+  const nombres = (lista) => lista.map((c) => c.archivo).sort()
+  return { specs: nombres(candidatos.slice(0, tope)), fuera: nombres(candidatos.slice(tope)) }
+}
+
 /** Las líneas de $GITHUB_OUTPUT: el modo, los specs, los bloques de la matriz (8 el completo; los dirigidos, uno cada 20 specs, hasta 4) y los proyectos. */
-export function salidaDeGithub(eleccion) {
+export function salidaDeGithub(eleccion, repeticion) {
   const completo = eleccion.modo === 'completo'
   const bloques = completo
     ? BLOQUES_DEL_COMPLETO
@@ -182,6 +224,12 @@ export function salidaDeGithub(eleccion) {
     `e2e_de=${String(bloques)}`,
     // El completo de un PR es el del Nivel 2 (escritorio); lo dirigido va también en móvil si toca interfaz (el Nivel 1).
     `e2e_proyectos=${!completo && eleccion.interfaz ? 'ambos' : 'escritorio'}`,
+    ...(repeticion
+      ? [
+          `e2e_repetir=${repeticion.specs.join(' ')}`,
+          `e2e_repetir_fuera=${repeticion.fuera.join(' ')}`,
+        ]
+      : []),
   ].join('\n')
 }
 
@@ -193,7 +241,19 @@ function principal(argv) {
   const git = (...args) =>
     execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   const cabeza = rango.split(/\.{2,3}/).pop() || 'HEAD'
-  const archivos = git('diff', '--name-only', rango).split('\n').filter(Boolean)
+  let archivos
+  let cambios
+  try {
+    archivos = git('diff', '--name-only', rango).split('\n').filter(Boolean)
+    cambios = cambiosDeGit(
+      git('diff', '--name-status', '-M', rango),
+      git('diff', '--numstat', '-M', rango),
+    )
+  } catch (error) {
+    // Nunca en verde sin correr: sin el diff contra la base no se sabe qué specs repetir.
+    console.error(`::error::no se pudo calcular el diff ${rango}: ${String(error)}`)
+    process.exit(1)
+  }
   const specs = readdirSync('e2e')
     .filter((f) => f.endsWith('.spec.ts'))
     .map((f) => `e2e/${f}`)
@@ -207,7 +267,16 @@ function principal(argv) {
   }
   const eleccion = e2eDelCambio(archivos, specs, leer, soportes)
   console.error(`e2e: ${eleccion.modo} (${eleccion.motivo})`)
-  console.log(argv.includes('--github') ? salidaDeGithub(eleccion) : JSON.stringify(eleccion))
+  const repeticion = specsARepetir(cambios, specs)
+  console.error(
+    `e2e a repetir ${String(REPETICIONES)} veces: ${String(repeticion.specs.length)} specs` +
+      (repeticion.fuera.length > 0 ? `, ${String(repeticion.fuera.length)} fuera del tope` : ''),
+  )
+  console.log(
+    argv.includes('--github')
+      ? salidaDeGithub(eleccion, repeticion)
+      : JSON.stringify({ ...eleccion, repetir: repeticion }),
+  )
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

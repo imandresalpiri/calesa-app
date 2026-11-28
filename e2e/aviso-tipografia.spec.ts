@@ -7,7 +7,7 @@ import { limpiarRecorrido, prepararRecorrido, type TerrenoDelRecorrido } from '.
 // @sin-celular-archivo: igual en pasos y elementos en escritorio y celular, y su JS del celular lo ejecuta otra prueba que se queda (scripts/comparar-anchos.mjs, 5a-fix-3)
 
 // Los avisos (sonner) usan la tipografía de la app, no la del sistema (cierre 2): sonner inyecta su propio `font-family` y le
-// ganaba a la que hereda de `<html>`. Se compara la fuente calculada del aviso con la del cuerpo, en claro y en oscuro.
+// ganaba a la que hereda de `<html>`. Se compara la fuente calculada del aviso con la del cuerpo, en el tema claro y en el oscuro.
 test.describe.configure({ mode: 'serial' })
 
 let r: TerrenoDelRecorrido

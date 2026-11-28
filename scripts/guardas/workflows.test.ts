@@ -199,7 +199,7 @@ describe('las mutaciones caen', () => {
       /no pide fetch-depth: 0/,
     ],
     ['el e2e sin bloques', '--shard=${{ matrix.bloque }}/"$DE" ', '', /sin bloques/],
-    ['el e2e sin E2E_COMPLETO', "E2E_COMPLETO: '1'", "E2E_COMPLETO: '0'", /sin E2E_COMPLETO=1/],
+    ['el e2e sin E2E_COMPLETO', /E2E_COMPLETO: '1'/g, "E2E_COMPLETO: '0'", /sin E2E_COMPLETO=1/],
     ['el e2e sólo en celular', '--project=escritorio', '--project=movil', /--project=movil/],
     ['sin el input proyectos', 'default: escritorio', 'default: ambos', /input «proyectos»/],
     [

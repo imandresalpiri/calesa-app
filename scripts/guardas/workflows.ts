@@ -178,7 +178,12 @@ function problemasDelJob(job: Job, archivo: string): string[] {
     )
   }
   if (!codigo.includes('playwright test')) return problemas
-  if (!/playwright test[^\n]*--shard=/.test(codigo)) {
+  // El paso que repite los specs de un PR (`--repeat-each`) elige sus specs por nombre y no se reparte en bloques con `--shard=`; el
+  // e2e de siempre sí.
+  const delBloque = codigo
+    .split('\n')
+    .filter((l) => l.includes('playwright test') && !l.includes('--repeat-each='))
+  if (delBloque.length === 0 || delBloque.some((l) => !l.includes('--shard='))) {
     problemas.push(`${donde} corre el e2e sin bloques (--shard=)`)
   }
   if (!/E2E_COMPLETO:\s*['"]?1['"]?/.test(codigo)) {

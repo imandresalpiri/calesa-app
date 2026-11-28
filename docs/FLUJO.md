@@ -37,6 +37,7 @@ del PR cuenta qué cambió, por qué y cómo se verificó: es la bitácora. No h
 | CI del PR (la autoridad)     | Nivel 1 (lint, tipos, mapa, título, orden de migraciones, `pnpm test` en 3 partes); «Base» si cambia código (reset, tipos sin diff, `db:probar` completo, privilegios, `db:lint`, advisors);                                                                                                                          |
 |                              | los e2e dirigidos a lo tocado, o el completo de escritorio en 8 bloques si toca un disparador del Nivel 2 (`.claude/rules/e2e.md`). `Listo · todo en verde` los resume                                                                                                                                                |
 |                              | Con contratos entre repos (`.claude/rules/contratos.md`): «Contrato · la base cumple sus versiones» (el proveedor) y «Contrato · el consumidor usa sólo lo fijado» (con los tipos sin diff)                                                                                                                           |
+|                              | Un PR repite además, tres veces sin reintentos y sólo en escritorio, los specs de e2e que agrega o cambia (hasta 10; con más, los de más líneas cambiadas y el resumen nombra los que quedaron fuera): que uno caiga una vez es rojo, y el job dice cuál y en qué repetición                                          |
 |                              | Y otra vez en la cola de integración, sobre el commit combinado (`merge_group`): lo mismo que pidió el PR, con migraciones y contratos contra `HEAD^1` (`main` y los PR de delante)                                                                                                                                   |
 | Cada noche (CI)              | El e2e completo con los dos proyectos sobre `main`, si hubo commits; si cae dos noches seguidas, el issue `noche-roja` entra a la cola (`scripts/flujo/noche.mjs`)                                                                                                                                                    |
 | Antes de desplegar           | El completo con los dos proyectos: Actions › ci › Run workflow, `proyectos: ambos` (lo dispara la persona), o `pnpm test:e2e:completo` en local                                                                                                                                                                       |
@@ -75,7 +76,11 @@ microdecisiones sola (`.claude/rules/ui.md`).
   persona. `publicar.sh` a mano: el token de la dueña aunque la activa de la máquina sea otra (`gh auth token --user <dueña>`), sin
   cambiar nunca la cuenta activa (`gh auth switch` es de la persona); una organización no tiene sesión de `gh`: vale la de la máquina.
   La app no va en ningún bypass de la protección de `main`.
-- Un e2e que pasa al reintentar en CI no pone el PR en rojo; queda anotado en el PR (`e2e/soporte/reporter-de-inestables.ts`). Sólo
+- Un e2e que pasa al reintentar en CI no pone el PR en rojo; queda anotado en el PR (`e2e/soporte/reporter-de-inestables.ts`). Los specs
+  que el PR agrega o cambia no tienen esa red: el paso «e2e repetidos» del job `e2e` los corre tres veces con `--retries=0`
+  (`specsARepetir`, repartidos entre los bloques; `e2e/soporte/reporter-de-repeticiones.ts` anota la repetición caída), sólo en el PR: ni la
+  cola de integración (`merge_group`) ni la noche lo repiten. Un PR sin specs nuevos ni cambiados lo dice y no corre nada; sin el diff contra la
+  base el CI cae con el motivo, nunca pasa en verde sin correr. Sólo
   se arregla si cae dos noches seguidas en el completo: el job `aviso-noche` lleva la cuenta en el issue `noche-roja` y a la segunda
   noche lo vuelve una tarea de la cola (`scripts/flujo/noche.mjs`). Es el único job con un permiso de escritura (`issues: write`).
 - Disparar un workflow a mano (`gh workflow run`, el Nivel 3, las carreras) es de la persona. La única excepción es del orquestador: el

@@ -387,6 +387,7 @@ semilla, en `(semilla)`: al integrarse, el orquestador las sube solas al kit (`d
 - El total de la tarjeta de la hoja es `totales.usd` (la suma de los grupos, cada uno en su bucket), no el valor del nodo total: con la fórmula de prueba (`cotizar-formula.ts`) un cambio en el nodo `total` no lo mueve. Afirma una cifra de la fórmula en la celda de un nodo que el diseño dibuja (`[data-nodo]`).
 - Un spec que cae en la corrida y pasa al correrlo solo no es «inestable» si la rama tocó su pantalla: córrelo con `--repeat-each=3` y
   `--retries=0` antes de descartarlo. Bajo carga es donde cae en el CI, y una caída intermitente que entra a `main` vuelve como urgente. (kit)
+- El CI de un PR repite tres veces, sin reintentos, los specs que el PR agrega o cambia (`scripts/e2e-dirigidos.mjs` › `specsARepetir`): si uno cae una vez, el PR queda en rojo. Un `--reporter=` por la línea de comandos reemplaza a todos los de `playwright.config.ts` (el reporter `list` no dice la repetición: la dice `e2e/soporte/reporter-de-repeticiones.ts`), y la guarda de workflows pide `--shard=` a toda corrida de Playwright salvo a la que lleva `--repeat-each=`. (kit)
 
 ## Vitest
 
