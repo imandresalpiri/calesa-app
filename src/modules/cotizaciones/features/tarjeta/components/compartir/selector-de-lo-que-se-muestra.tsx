@@ -43,8 +43,8 @@ function EnlaceAArtes({ href, etiqueta }: { href: string; etiqueta: string }) {
 }
 
 // Lo que se muestra en la vista de imagen o de PDF: las plantillas de arte del origen (por su nombre: llegan sin miniaturas), las fijas (la
-// tarjeta, las fotos o el PDF de la cotización) y los enlaces a Artes. Elegir no cierra el panel ni cambia el tamaño del área por saltos: la
-// caja toma la proporción de lo nuevo una sola vez.
+// tarjeta, las fotos o el PDF de la cotización) y los enlaces a Artes. Elegir cierra el menú (`closeOnClick`: el de un radio no lo hace solo),
+// no cierra el panel ni cambia el tamaño del área por saltos: la caja toma la proporción de lo nuevo una sola vez.
 export function SelectorDeLoQueSeMuestra<E extends Eleccion>({
   nombre,
   opciones,
@@ -75,7 +75,12 @@ export function SelectorDeLoQueSeMuestra<E extends Eleccion>({
           }}
         >
           {opciones.map((opcion) => (
-            <DropdownMenuRadioItem key={opcion.clave} value={opcion.clave} className={RENGLON}>
+            <DropdownMenuRadioItem
+              key={opcion.clave}
+              value={opcion.clave}
+              closeOnClick
+              className={RENGLON}
+            >
               <span className="truncate">{opcion.etiqueta}</span>
             </DropdownMenuRadioItem>
           ))}
