@@ -48,6 +48,10 @@ que haya sin commitear; lo ignorado no cuenta) en `verificado-<rama>` dentro del
 verificado» y sale en 0 sin correr nada; `--forzar` lo corre igual. Se pide una vez, al final, en segundo plano: no tras cada commit
 ni en serie. El CI no lo usa: sigue corriéndolo todo.
 
+Los e2e afectados (`node scripts/e2e-afectados.mjs`, sin `--correr` dice qué eligió y por qué) suman a lo dirigido, los textos y los compartidos lo que
+`src/` no deja ver: los specs que escriben una URL o un parámetro que la rama quita, los de lo que una migración crea o redefine, los de toda pantalla que
+miden un presupuesto o una tarea de oro si toca el marco, y los de una lista exacta de textos donde agrega uno (`.claude/rules/e2e.md`).
+
 Lo largo (esta verificación, los e2e afectados, `db:probar`) se lanza con `run_in_background` y se espera su aviso: cada vuelta de un
 bucle de espera relee todo el contexto de la sesión. `.claude/hooks/bloquear-esperas.sh` (parte de `bloquear-peligrosos.sh`, sobre `Bash`
 y `Monitor`) rechaza un Bash en primer plano con un bucle `until`/`while`/`for` con `sleep` o un `sleep` de más de 5 s, y un Monitor
