@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { calcular } from './semilla-lectura'
 
-// Las cifras de las capturas y del Excel, hechas a mano (`docs/referencias/cotizador-actual.md`, `docs/referencias/excel-de-cotizacion.md`), contra el
+// Las cifras de las capturas y del Excel, hechas a mano del cotizador anterior y de la planilla Excel, contra el
 // motor y la semilla del cotizador (paso 4.08-3). El juego y el diseño sembrados, en `semilla.test.ts`.
 
 describe('subasta_usa reproduce la captura 02', () => {

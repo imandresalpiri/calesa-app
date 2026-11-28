@@ -1,4 +1,4 @@
--- Fórmula v1 de subasta_usa: la de las capturas del cotizador actual (docs/referencias/cotizador-actual.md).
+-- Fórmula v1 de subasta_usa: la de las capturas del cotizador actual anterior.
 -- Variante (moto, gasolina, USA → Chile, híbrido), tipo de cambio unificado y oficial con los modos Unificado y Paralelo, la garantía aparte y
 -- la calculadora de póliza en «Avanzado» (nivel «costos»). Es `formulas.capturas` de `casos-de-diseno.json` con dos cambios: los tonos de los grupos
 -- (compra → verde, logística → amarillo, aduana → naranja: los del catálogo) y el GA al 5 % (captura 02: «GA 5 % = 57,75»; el 10 % es del Excel).
@@ -100,7 +100,7 @@ begin
   ], "cabecera": {"modos":[{"clave":"paralelo","nombre":"Paralelo","buckets":[{"bucket":"exterior","nodo":"tc_paralelo"},{"bucket":"aduana","nodo":"tc_oficial"}],"total_en":"tc_paralelo"},{"clave":"unificado","nombre":"Unificado","buckets":[{"bucket":"exterior","nodo":"tc_unificado"},{"bucket":"aduana","nodo":"tc_oficial"}],"total_en":"tc_unificado"}],"ver_total_bs":true}, "tarjeta_total": {"nodo":"total","secundarios":["garantia"]}}$j$;
 
   -- Las tablas de referencia de la hoja: las MISMAS filas que la versión congela en `params.tablas` (D5), generadas de ellas para que la viva y la
-  -- congelada no puedan diferir. El transporte es el del Excel (`docs/referencias/excel-de-cotizacion.md`, «Tablas de referencia»).
+  -- congelada no puedan diferir. El transporte es el de la planilla Excel de la empresa.
   insert into public.tablas_referencia (origen_id, clave, nombre, columnas) values
     (v_origen, 'depreciacion', 'Depreciación por año', '[{"clave":"anio","etiqueta":"Año","tipo":"anio"},{"clave":"factor","etiqueta":"Factor","tipo":"numero"}]'),
     (v_origen, 'transporte_usa_bolivia', 'Transporte EE. UU. a Bolivia', '[{"clave":"tipo","etiqueta":"Tipo de vehículo","tipo":"texto"},{"clave":"oficina","etiqueta":"Oficina","tipo":"numero"},{"clave":"cliente","etiqueta":"Cliente","tipo":"numero"}]'),
@@ -116,7 +116,7 @@ begin
 end $$;
 
 -- La plantilla de la tarjeta de subasta_usa (4.18-1), en forma 2: la cuadrícula que da `_plantilla_convertir()` de la de la vista previa 08 de
--- `docs/referencias/cotizador-actual.md` (sus tres grupos con su tono, el «TOTAL DÓLARES» con su leyenda, la nota, el logo y las tres columnas), con la
+-- el cotizador anterior (sus tres grupos con su tono, el «TOTAL DÓLARES» con su leyenda, la nota, el logo y las tres columnas), con la
 -- leyenda de la transferencia como texto con datos: «Comisión giro » y su porcentaje, el de cada cotización. Esa forma 1 está en
 -- `entities/plantilla/plantillas-v1-de-las-semillas.json`. Valida contra la fórmula v1 (`supabase/tests/semilla-cotizador.sql`).
 update public.plantillas_tarjeta p set definicion = $j${

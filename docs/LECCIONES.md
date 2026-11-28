@@ -413,7 +413,7 @@ semilla, en `(semilla)`: al integrarse, el orquestador las sube solas al kit (`d
 - El lint con tipos (`projectService`) del repo entero roza los 4 GB del heap de Node que da el runner: `pnpm lint` y `lint:fix` van con
   `NODE_OPTIONS=--max-old-space-size=8192`. Sin eso, el PR que suma archivos cae por `heap out of memory` (código 134) aunque el lint
   no tenga nada que decir.
-- Excluye del typecheck y del lint toda carpeta ignorada por git que el orquestador enlaza en el worktree (la copia de V1 en `docs/referencias/cotizador-actual`), y también del recorrido de `scripts/enlaces-internos.mjs`: `tsconfig` incluye `**/*.ts` y el mapa sigue el enlace.
+- Excluye del typecheck y del lint toda carpeta ignorada por git que el orquestador enlaza en el worktree, y también del recorrido de `scripts/enlaces-internos.mjs`: `tsconfig` incluye `**/*.ts` y el mapa sigue el enlace.
 - Si `next build` cae con «Type '/x' is not assignable to RouteImpl», corre `pnpm typecheck` (hace `next typegen`): no es del código.
 - El permiso de reintentar tras el `SecurityFatalError` de `next build` vence 5 minutos después de que _empezó_ el build que cayó
   (`.next-e2e/cache/next-agentic-upgrade-retries/`): con un build más largo, el reintento de `scripts/compilar-e2e.sh` cae igual; vuelve a correrlo

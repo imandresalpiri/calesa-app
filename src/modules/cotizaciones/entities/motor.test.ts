@@ -187,7 +187,7 @@ describe('el juego del motor', () => {
   })
 })
 
-describe('las capturas del cotizador de hoy (docs/referencias/cotizador-actual.md)', () => {
+describe('las capturas del cotizador anterior', () => {
   const total = (nombre: string) => {
     const c = juego.casos.find((x) => x.nombre.startsWith(nombre))
     if (c === undefined) throw new Error(nombre)

@@ -1,5 +1,4 @@
 # Orca (onorca.dev): lo que comparten los worktrees. Sólo carpetas ignoradas por git y de lectura: se enlazan, no se copian.
 # `node_modules` no va: pnpm ya enlaza desde su store, y cada worktree corre su propio `pnpm install` (scripts/worktree/preparar.sh).
 worktree:
-  sharedDirectories:
-    - docs/referencias/cotizador-actual
+  sharedDirectories: []

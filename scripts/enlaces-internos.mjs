@@ -28,8 +28,8 @@ const IGNORADOS = new Set([
   '.branches',
   'test-salidas',
 ])
-// La copia de V1 que el orquestador enlaza en cada worktree: ignorada por git, es referencia y no doc de este árbol.
-const RUTAS_IGNORADAS = new Set([path.join('docs', 'referencias', 'cotizador-actual')])
+// Las carpetas ignoradas por git que el orquestador enlaza en cada worktree (`COMPARTIDAS`): no son docs de este árbol.
+const RUTAS_IGNORADAS = new Set()
 const EXTENSIONES = new Set([
   '.md',
   '.ts',
