@@ -12,7 +12,8 @@ paths:
   video, captura, reporte), que guarda `e2e/soporte/reporter-de-fallos.ts` en toda corrida que falla. En CI hay un
   reintento: la que pasa al reintentar no pone el PR en rojo y `e2e/soporte/reporter-de-inestables.ts` la anota
   en el PR y en el resumen de la corrida. Sólo se arregla si cae dos noches seguidas en el completo (el aviso de la
-  noche lo vuelve tarea sola: `scripts/flujo/noche.mjs`); no se piden actualizaciones «estabilizar». Un `pnpm test`
+  noche lo vuelve tarea sola: `scripts/flujo/noche.mjs`); no se piden actualizaciones «estabilizar». Los specs que el PR agrega o cambia no
+  tienen reintento: el CI los repite tres veces con `--retries=0` y una sola caída pone el PR en rojo. Un `pnpm test`
   que cae deja su salida en `test-salidas/<fecha_hora-pid>/`. «La máquina estaba ocupada» no explica nada: se mide.
 - La base local y el servidor de e2e de una pila son de una sola sesión a la vez: `db:reset`, `db:types`,
   `db:diff`, `db:medir`, `db:carreras`, `db:lint`, `db:revisar`, `db:aplastar`, `db:sembrar-volumen`, `db:medir:volumen`,
