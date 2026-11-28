@@ -259,6 +259,9 @@ Al cerrar una, se borra su línea (el PR lo cuenta). Lo nuevo que aparezca al tr
 
 ## Pulido de interfaz
 
+- **[—]** Acordeones que la guarda deja pasar con «pendiente» (`scripts/guardas/sin-acordeones.test.ts`): la franja «Revisar» del flujo (`src/modules/flujos/features/revisar/components/franja-de-revisar.tsx`, nace cerrada y se abre en el lugar) y «Archivadas» de las fórmulas del origen (`src/modules/cotizaciones/features/formulas-del-origen/components/archivadas.tsx`, se pliega y lee al abrirse): pasar cada una a un drawer o modal con su URL y quitar su excepción de la guarda.
+- **[—]** La guarda de acordeones no detecta «una sección dentro de otra» (`<section>` o `h3`/`h4` anidado en el mismo componente): sin falsos positivos no sale con un detector de texto (`<Bloque>` anidado es legítimo en el panel de una fase). Lo cubre `/revisar` con `.claude/rules/ui.md`.
+
 - **[—]** «Textos» del editor de artes: con una ficha de muchos campos, los botones de variables del texto base empujan hacia abajo el campo, la vista
   previa y «Guardar» (`artes/features/textos/`): los botones en una fila que se desplaza o en un menú «Agregar variable».
 - **[—]** Barra del editor de artes en sólo lectura a 1024 px: el motivo queda en unas letras («Sól…», entero en su `title`); bajo 1280 px, dejar
