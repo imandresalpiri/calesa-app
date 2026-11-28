@@ -6,7 +6,7 @@ import 'server-only'
 import { z } from 'zod'
 import { leerHojaDeUnaGuardada } from '@/modules/cotizaciones'
 import { requerirSesion } from '@/modules/equipo'
-import { origenOcultoEnElLive, rutaOcultaEnElLive } from '../../../_live/guarda'
+import { origenOcultoEnElLive } from '../../../_live/guarda'
 
 export const NO_DISPONIBLE =
   'Esta cotización ya no está disponible: no existe o ya no tienes acceso.'
@@ -27,14 +27,16 @@ type Leida = Extract<Awaited<ReturnType<typeof leerHojaDeUnaGuardada>>, { ok: tr
 export type AbiertaParaCompartir =
   { ok: true; sesion: Sesion; id: string; lectura: Leida } | { ok: false; respuesta: Response }
 
-// `noSePudo`: el texto del 500 de cada ruta.
+// `noSePudo`: el texto del 500 de cada ruta. `oculta`: la guarda del Modo Live de la ruta (`rutaOcultaEnElLive()` con su área de
+// `_live/pantallas-del-live.ts`), que cada ruta nombra para que la vea `scripts/guardas/live-en-las-paginas.test.ts`; corre tras la sesión.
 export async function abrirParaCompartir(
   params: Promise<{ id: string }>,
   noSePudo: string,
+  oculta: () => Promise<boolean>,
 ): Promise<AbiertaParaCompartir> {
   const sesion = await requerirSesion()
   const noDisponible = { ok: false, respuesta: texto(NO_DISPONIBLE, 404) } as const
-  if (await rutaOcultaEnElLive('cotizaciones')) {
+  if (await oculta()) {
     return noDisponible
   }
   const { id } = await params

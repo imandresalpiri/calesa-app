@@ -12,6 +12,7 @@ import {
 } from '@/modules/artes'
 import { leerDatosDeLaCotizacionParaElPdf } from '../../../../_arte/pdf/datos-de-la-cotizacion-para-el-pdf'
 import { abrirParaCompartir, SIN_GUARDAR, texto } from '../abrir-para-compartir'
+import { rutaOcultaEnElLive } from '../../../../_live/guarda'
 
 // Lo que «Compartir la cotización» lee de artes al abrirse (`ArteParaCompartir`, `artes/entities/datos/esquema-para-compartir.ts`): los datos
 // reales de la guardada como los usa un arte (los mismos del PDF con plantilla: `leerDatosDeLaCotizacionParaElPdf()`), el tipo y los campos
@@ -67,7 +68,9 @@ export async function GET(
   _peticion: Request,
   { params }: RouteContext<'/cotizaciones/[id]/compartir/arte'>,
 ) {
-  const abierta = await abrirParaCompartir(params, NO_SE_PUDO)
+  const abierta = await abrirParaCompartir(params, NO_SE_PUDO, () =>
+    rutaOcultaEnElLive('cotizaciones'),
+  )
   if (!abierta.ok) {
     return abierta.respuesta
   }

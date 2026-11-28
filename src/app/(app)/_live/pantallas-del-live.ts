@@ -18,6 +18,8 @@ export const PANTALLAS_DEL_LIVE: Readonly<Record<string, AreaDelLive | 'siempre-
   'cotizaciones/comparar/page.tsx': 'cotizaciones',
   'cotizaciones/[id]/compartir/route.ts': 'cotizaciones',
   'cotizaciones/[id]/compartir/fotos/route.ts': 'cotizaciones',
+  'cotizaciones/[id]/compartir/arte/route.ts': 'cotizaciones',
+  'cotizaciones/[id]/compartir/arte/[plantilla]/route.ts': 'cotizaciones',
   'artes/page.tsx': 'cotizaciones',
   'artes/imagenes/[id]/route.ts': 'cotizaciones',
   'artes/logos/[variante]/route.ts': 'cotizaciones',

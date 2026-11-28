@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { leerDocumentoParaCompartir, type TipoDeArte } from '@/modules/artes'
 import { abrirParaCompartir, SIN_GUARDAR, texto } from '../../abrir-para-compartir'
+import { rutaOcultaEnElLive } from '../../../../../_live/guarda'
 
 // El documento de una plantilla de arte elegida en «Compartir la cotización» (`esquemaDelDocumentoParaCompartir`): la de la por defecto llega
 // con `…/compartir/arte`; las demás, al elegirlas. La plantilla tiene que ser del origen de la cotización, del tipo de la vista que la pide
@@ -19,7 +20,9 @@ export async function GET(
   peticion: Request,
   { params }: RouteContext<'/cotizaciones/[id]/compartir/arte/[plantilla]'>,
 ) {
-  const abierta = await abrirParaCompartir(params, NO_SE_PUDO)
+  const abierta = await abrirParaCompartir(params, NO_SE_PUDO, () =>
+    rutaOcultaEnElLive('cotizaciones'),
+  )
   if (!abierta.ok) {
     return abierta.respuesta
   }

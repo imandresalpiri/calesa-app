@@ -13,6 +13,7 @@ import { abrirParaCompartir, NO_DISPONIBLE, SIN_GUARDAR, texto } from './abrir-p
 import { datosParaCompartir } from './datos-para-compartir'
 import { situacionParaCompartir } from './situacion-para-compartir'
 import { contextoParaCompartir, versionesParaCompartir } from './versiones'
+import { rutaOcultaEnElLive } from '../../../_live/guarda'
 
 // Lo que el panel «Compartir la cotización» necesita además del arte (`…/compartir/arte`): el título, el autor (quien la creó), el asesor (quien comparte), el
 // vehículo, la situación que avisa (`situacion-para-compartir.ts`) y las cifras de la tarjeta de **lo guardado** (sólo lo del nivel «todos»: `cotizacion_tarjeta`, K4). Con la sesión de quien
@@ -38,7 +39,9 @@ export async function GET(
   { params }: RouteContext<'/cotizaciones/[id]/compartir'>,
 ) {
   // La segunda barrera tras el proxy (`abrir-para-compartir.ts`).
-  const abierta = await abrirParaCompartir(params, NO_SE_PUDO)
+  const abierta = await abrirParaCompartir(params, NO_SE_PUDO, () =>
+    rutaOcultaEnElLive('cotizaciones'),
+  )
   if (!abierta.ok) {
     return abierta.respuesta
   }
