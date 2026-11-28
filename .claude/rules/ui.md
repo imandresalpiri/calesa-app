@@ -21,7 +21,7 @@ Antes de construir una pantalla, lee su fila en `docs/UX.md` (patrón, roles, es
 - Envío deshabilitado mientras la acción está en curso (`useAction`); nunca doble envío. Un
   formulario que se reemplaza al llegar lo guardado (`key` con la versión) apaga sus campos mientras guarda.
 - Un solo nivel de secciones por pantalla o panel, a la vista, cada una con su título (`h2` o `h3`, sin uno anidado debajo). Ningún
-  acordeón, bloque plegable (`<details>`), sección dentro de otra ni tarjeta dentro de otra. Lo secundario va en un drawer o un modal con su
+  acordeón, bloque plegable (`<details>`), sección dentro de otra ni tarjeta dentro de otra. Lo vigila `scripts/guardas/sin-acordeones.test.ts`. Lo secundario va en un drawer o un modal con su
   URL (`?panel=`), abierto desde un botón con verbo o desde el «⋯». El cuerpo de una sección es una grilla `minmax(0, 1fr)`. Las páginas de
   ajustes de Configuración (Empresa, Integraciones, Comprobantes, Sitio web › Ajustes y Legales, Cola web › Política, Leads) y el perfil
   (`/perfil`) son `<TarjetasDeAjustes>` con un `ModalDeFormulario` por tarjeta (`@/shared/ui/tarjetas-de-ajustes`, `useEnvioConVersion()`).
