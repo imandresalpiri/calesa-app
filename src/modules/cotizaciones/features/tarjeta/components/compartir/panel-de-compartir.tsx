@@ -1,12 +1,13 @@
 'use client'
 
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { Button } from '@/shared/ui/button'
 import { Modal } from '@/shared/ui/modal'
-import { MOTIVO_SIN_RED } from '../../../../entities/tarjeta/compartir/motivos-del-boton'
+import { PDF_DE_HOY, TARJETA } from '../../../../entities/tarjeta/compartir/lo-que-se-muestra'
 import { esIdDeCotizacion } from '../../../../entities/tarjeta/compartir/url'
 import { useCompartirLaCotizacion } from '../../hooks/use-compartir-la-cotizacion'
 import { AreaDeCompartir } from './area-de-compartir'
+import { AvisoDeCompartir } from './aviso-de-compartir'
 import { BarraDeCompartir } from './barra-de-compartir'
 import { BotonDeCompartir } from './boton-de-compartir'
 import { ContenidoDelArea } from './contenido-del-area'
@@ -87,6 +88,29 @@ function ElArea({ c }: { c: Estado }) {
   return <ContenidoDelArea c={c} />
 }
 
+// Arriba, el aviso que toca.
+function AvisoYLinea({ c, children }: { c: Estado; children: ReactNode }) {
+  const situacion = c.leidos?.situacion ?? null
+  const { aviso } = c.avisos
+  const paraActualizar = situacion?.paraActualizar ?? null
+  return (
+    <>
+      <AvisoDeCompartir
+        aviso={aviso}
+        enLinea={c.enLinea}
+        paraActualizar={paraActualizar}
+        alDescartar={c.avisos.descartar}
+        alUsarLaTarjeta={() => {
+          if (c.vista === 'pdf') c.muestra.pdf.elegir(PDF_DE_HOY)
+          else c.muestra.imagen.elegir(TARJETA)
+        }}
+        alActualizar={c.alActualizarElVehiculo}
+      />
+      {children}
+    </>
+  )
+}
+
 // «Compartir cotización» (`docs/GLOSARIO.md` › «Compartir la cotización»): tres vistas en la misma área (la imagen, el texto y el PDF, con el
 // interruptor de arriba a la derecha), lo que se muestra en cada una (la plantilla de arte por defecto del origen o, sin ella, la tarjeta de la
 // cotización) y un solo botón abajo. Lo abre su URL (`?panel=compartir`, y `&para=<id>` fuera del detalle); la vista no va a la URL. Se pide con
@@ -110,13 +134,10 @@ export function PanelDeCompartir(props: PropsDelPanelDeCompartir) {
       pie={<PieDeCompartir c={c} />}
     >
       <div className="grid min-w-0 gap-3">
-        {c.enLinea ? null : (
-          <p role="status" className="text-(length:--text-sm) font-medium text-(--color-aviso-ink)">
-            {MOTIVO_SIN_RED}
-          </p>
-        )}
-        <BarraDeCompartir c={c} cotizacionId={props.cotizacionId} />
-        <ElArea c={c} />
+        <AvisoYLinea c={c}>
+          <BarraDeCompartir c={c} cotizacionId={props.cotizacionId} />
+          <ElArea c={c} />
+        </AvisoYLinea>
       </div>
       <DibujanteDelArte pedidos={c.muestra.pedidos} alDibujar={c.dibujos.guardar} />
     </Modal>

@@ -28,6 +28,8 @@ import {
 import type { EstadoDeLaDescarga } from '../../hooks/use-descarga-del-pdf'
 
 const ID_DEL_MOTIVO = 'compartir-cotizacion-motivo'
+// El botón único: adonde va el foco tras «Compartir igual».
+export const ID_DEL_BOTON = 'compartir-cotizacion-boton'
 const BOTON = 'min-h-11 w-full md:min-h-8 md:w-auto md:min-w-[12rem]'
 
 type Props = {
@@ -77,7 +79,7 @@ function MenuDeLaImagen({ motivos, numero, lo, texto }: Omit<Props, 'vista' | 'd
         disabled={motivos.boton !== null}
         aria-describedby={motivos.boton === null ? undefined : ID_DEL_MOTIVO}
         render={
-          <Button type="button" className={BOTON}>
+          <Button id={ID_DEL_BOTON} type="button" className={BOTON}>
             <Share2Icon aria-hidden />
             Compartir
           </Button>
@@ -122,6 +124,7 @@ function ElBoton(props: Props) {
   const enTexto = vista === 'texto'
   return (
     <Button
+      id={ID_DEL_BOTON}
       type="button"
       className={BOTON}
       disabled={apagado}

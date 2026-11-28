@@ -1,11 +1,13 @@
 'use client'
 
-import type {
-  ArteParaCompartir,
-  DocumentoDeArte,
-  Medidas,
-  PlantillaParaCompartir,
-  TipoDeArte,
+import { useMemo } from 'react'
+import {
+  capasConDatos,
+  type ArteParaCompartir,
+  type DocumentoDeArte,
+  type Medidas,
+  type PlantillaParaCompartir,
+  type TipoDeArte,
 } from '@/modules/artes/client'
 import type { EstadoDeLaParte } from '../../../entities/tarjeta/compartir/motivos-del-boton'
 import { conQueSeLlena, type ArteParaDibujar, type ConQueSeLlena } from './use-arte-para-dibujar'
@@ -58,7 +60,11 @@ export type ArteElegido = {
   estado: EstadoDeLaParte
   pedidos: PedidoDeDibujo[]
   noEncontrado: boolean
+  // Lo que le falta a la plantilla con los datos de esta cotización («la foto 3», «el VIN»): el aviso de lo que falta.
+  faltan: readonly string[]
 }
+
+const SIN_FALTAS: readonly string[] = []
 
 const SIN_ELEGIR: ArteElegido = {
   lamina: LEYENDO,
@@ -66,6 +72,18 @@ const SIN_ELEGIR: ArteElegido = {
   estado: 'leyendo',
   pedidos: [],
   noEncontrado: false,
+  faltan: SIN_FALTAS,
+}
+
+// Lo que falta en todas las páginas, una vez cada cosa (con moneda: lo que se comparte).
+function faltanEn(documento: DocumentoDeArte, con: ConQueSeLlena): readonly string[] {
+  const nombres = new Map<string, string>()
+  for (const pagina of documento.paginas) {
+    for (const falta of capasConDatos(pagina, con.valores, con.para).faltan) {
+      nombres.set(falta.clave, falta.nombre)
+    }
+  }
+  return nombres.size === 0 ? SIN_FALTAS : [...nombres.values()]
 }
 
 type Opciones = {
@@ -122,6 +140,7 @@ function deLosDibujos({
     estado: estadoDel(dibujos.dibujos.get(clave(conCopia ? false : live))),
     pedidos,
     noEncontrado: false,
+    faltan: SIN_FALTAS,
   }
 }
 
@@ -144,6 +163,11 @@ export function useArteElegido(
     plantillaId: plantilla?.id ?? null,
     tipo: opciones.tipo,
   })
+  const documento = pedido?.estado === 'listo' ? pedido.documento : null
+  const faltan = useMemo(
+    () => (documento === null || dibujo === null ? SIN_FALTAS : faltanEn(documento, dibujo.con)),
+    [documento, dibujo],
+  )
   if (plantilla === null || pedido === null || dibujo === null) return SIN_ELEGIR
   if (pedido.estado === 'leyendo') return SIN_ELEGIR
   if (pedido.estado === 'error') {
@@ -154,5 +178,8 @@ export function useArteElegido(
       noEncontrado: pedido.noEncontrado,
     }
   }
-  return deLosDibujos({ ...opciones, plantilla, documento: pedido.documento, dibujo, dibujos })
+  return {
+    ...deLosDibujos({ ...opciones, plantilla, documento: pedido.documento, dibujo, dibujos }),
+    faltan,
+  }
 }

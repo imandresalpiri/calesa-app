@@ -21,6 +21,7 @@ import { useFotosMarcadas } from './use-fotos-marcadas'
 import { useLoQueSeMuestra } from './use-lo-que-se-muestra'
 import { useParteDeCompartir, type ParteDeCompartir } from './use-parte-de-compartir'
 import { useAsistenteDelTexto } from './use-asistente-del-texto'
+import { useAvisosDeCompartir } from './use-avisos-de-compartir'
 import { useTextoDelEnvio } from './use-texto-del-envio'
 
 const SIN_FOTOS: readonly FotoParaCompartir[] = []
@@ -117,6 +118,7 @@ export function useCompartirLaCotizacion(cotizacionId: string, activo: boolean) 
     escribir: texto.escribir,
     enLinea,
   })
+  const avisos = useAvisosDeCompartir({ leidos, faltan: muestra.faltan })
   const descarga = useDescargaDelPdf(cotizacionId, leidos?.numero ?? null, plantillaDelPdf(muestra))
   const motivos = motivosDelBoton(vista, {
     imagen: {
@@ -147,6 +149,12 @@ export function useCompartirLaCotizacion(cotizacionId: string, activo: boolean) 
     fotos,
     texto,
     asistente,
+    avisos,
+    // Tras «Actualizar datos del vehículo»: se vuelven a leer las dos rutas y se rearma lo que se muestra (la imagen, el texto, los avisos).
+    alActualizarElVehiculo: () => {
+      avisos.alActualizar()
+      lecturas.releer()
+    },
     descarga,
     loQueSeComparte: loQueSeComparte(muestra, fotos),
     motivos,

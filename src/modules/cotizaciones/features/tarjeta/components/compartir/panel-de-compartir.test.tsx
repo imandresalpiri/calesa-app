@@ -1,6 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ArteParaCompartir, PlantillaParaCompartir } from '@/modules/artes/client'
 import { CLASE_LIVE } from '@/shared/ui/guion-live'
 import { DATOS_DE_PRUEBA } from '../../../../entities/tarjeta/compartir/compartir.soporte'
 
@@ -36,49 +35,13 @@ vi.mock('@/modules/empresa/client', () => ({
   }),
 }))
 
+// La entrada de cliente de vehiculos trae actions del servidor: «Actualizar datos del vehículo» tiene sus pruebas allá.
+vi.mock('@/modules/vehiculos/client', () => ({
+  ActualizarDatosEnElLugar: () => <button type="button">Actualizar datos del vehículo</button>,
+}))
+
 import { PanelDeCompartir } from './panel-de-compartir'
-
-const ID = '0b7a2f0e-1c2d-4e5f-8a9b-0c1d2e3f4a5b'
-
-// Una plantilla de arte de imagen para el selector.
-const PLANTILLA_DE_PRUEBA: PlantillaParaCompartir = {
-  id: '55555555-5555-4555-8555-555555555555',
-  nombre: 'Post del lote',
-  formato: 'cuadrado',
-  ancho: 1080,
-  alto: 1080,
-}
-
-// Lo que se lee de artes: sin plantilla por defecto (se ve la tarjeta de la cotización), una plantilla de imagen ofrecida y el texto base.
-const ARTE_DE_PRUEBA: ArteParaCompartir = {
-  datos: {
-    deEjemplo: false,
-    vehiculo: null,
-    cotizacion: {
-      id: ID,
-      numero: 12,
-      total: { conMoneda: '$ 1.300,00', sinMoneda: '1.300,00' },
-      modo: 'Oficial',
-      venceEl: '2026-12-31',
-      celdas: {},
-      imagen: {
-        src: `/cotizaciones/${ID}/imagen`,
-        srcSinMoneda: `/cotizaciones/${ID}/imagen?sin-moneda=1`,
-      },
-    },
-    lead: null,
-    asesor: null,
-    empresa: { nombre: 'Calesa', web: null, redes: {}, zona: 'America/La_Paz', locale: 'es-BO' },
-  },
-  origen: { tipo: 'subasta', campos: [] },
-  logos: [],
-  textoBase: 'Total: {total}',
-  plantillas: {
-    imagen: { filas: [PLANTILLA_DE_PRUEBA], hayMas: true, porDefecto: null },
-    pdf: { filas: [], hayMas: false, porDefecto: null },
-  },
-  documentos: {},
-}
+import { ARTE_DE_PRUEBA, ID } from './panel-de-compartir.soporte'
 
 function abrir(cotizacionId = ID) {
   render(<PanelDeCompartir abierto alCerrar={() => undefined} cotizacionId={cotizacionId} />)
@@ -245,6 +208,32 @@ describe('<PanelDeCompartir>: el asistente de IA del texto', () => {
     expect(
       screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Texto para compartir' }).value,
     ).toBe('Total: $ 1.300,00')
+  })
+})
+
+describe('<PanelDeCompartir>: los avisos', () => {
+  it('de a uno y en orden: «Compartir igual» pasa al siguiente y deja el foco en el botón único (apagado, en el hueco)', async () => {
+    pedirLosDatos.mockResolvedValue({
+      ok: true,
+      data: {
+        ...DATOS_DE_PRUEBA,
+        situacion: { ...DATOS_DE_PRUEBA.situacion, insignia: 'Inválida', vencida: true },
+      },
+    })
+    abrir()
+    expect(await screen.findByText('Esta cotización está marcada como inválida.')).toBeTruthy()
+    expect(screen.queryByText(/Esta cotización venció/)).toBeNull()
+    const hueco = document.querySelector('[data-aviso-de-compartir]')
+    fireEvent.click(screen.getByRole('button', { name: 'Compartir igual' }))
+    expect(await screen.findByText(/Esta cotización venció el/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Compartir igual' }))
+    // En jsdom la imagen no llega y «Compartir» sigue apagado: el foco queda en el hueco.
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(hueco)
+    })
+    // El hueco sigue: lo que viene debajo no sube.
+    expect(document.querySelector('[data-aviso-de-compartir]')).toBe(hueco)
+    expect(screen.queryByRole('button', { name: 'Compartir igual' })).toBeNull()
   })
 })
 

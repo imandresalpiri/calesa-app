@@ -97,6 +97,25 @@ function laminaDelPdf(pdf: EleccionDePdf | null, deLaTarjeta: Lamina, arte: Arte
   return pdf.tipo === 'de_hoy' ? deLaTarjeta : arte.lamina
 }
 
+function faltanALaVista(
+  vista: Entrada['vista'],
+  {
+    imagen,
+    pdf,
+    deLaImagen,
+    delPdf,
+  }: {
+    imagen: EleccionDeImagen | null
+    pdf: EleccionDePdf | null
+    deLaImagen: ArteElegido
+    delPdf: ArteElegido
+  },
+): readonly string[] {
+  if (vista === 'imagen' && imagen?.tipo === 'plantilla') return deLaImagen.faltan
+  if (vista === 'pdf' && pdf?.tipo === 'plantilla') return delPdf.faltan
+  return []
+}
+
 // Qué muestra cada vista de «Compartir la cotización» y lo que hace falta para mostrarlo: lo elegido, la caída a la tarjeta o al PDF de la
 // cotización (sin plantillas, una que el selector no ofrece o una que ya no se ve), la imagen de la tarjeta (sólo si se la mira: la tarjeta
 // elegida o el PDF de la cotización a la vista) y las plantillas de arte elegidas con sus dibujos. Mientras no llega lo de artes, `eleccion`
@@ -144,5 +163,7 @@ export function useLoQueSeMuestra(e: Entrada) {
     },
     // Lo que falta dibujar fuera de la vista: lo de la vista a la vista (la imagen sigue dibujándose desde el texto).
     pedidos: e.vista === 'pdf' ? delPdf.pedidos : deLaImagen.pedidos,
+    // Lo que le falta a la plantilla de arte a la vista (en el texto, ninguna).
+    faltan: faltanALaVista(e.vista, { imagen, pdf, deLaImagen, delPdf }),
   }
 }
