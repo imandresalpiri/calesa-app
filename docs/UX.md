@@ -2002,30 +2002,48 @@ Excel. Edita el **borrador** de la plantilla (sólo la forma 2, la cuadrícula),
 ### Cotización: compartir (estados propios)
 
 «Compartir la cotización» (`PanelDeCompartir`, modal grande): `?panel=compartir` en el detalle (el botón «Compartir», a la vista en su cabecera) y `?panel=compartir&para=<id>` en la lista (también en las
-tarjetas, el resumen y la ficha del vehículo). Lo abre toda persona que ve la cotización, sin clave propia.
+tarjetas, el resumen y la ficha del vehículo). Lo abre toda persona que ve la cotización, sin clave propia. Nada de lo elegido va a la URL ni se guarda: cada apertura
+empieza de cero (un `?compartir=` de antes se ignora).
 
-- **Pestañas:** «Imagen» (la de entrada, sin escribir nada) y «Texto» (`?compartir=texto`; se borra al cerrar). Lo demás (la imagen, el formato, la zona y las
-  fotos marcadas) es de este envío: cada apertura empieza de cero.
-- **«Imagen»:** «Cotización | Fotos» (botones juntos; «Fotos» sólo si el vehículo tiene fotos y quien mira lo ve). «Cotización»: la imagen de la tarjeta en su marco 15:8;
-  mientras se arma, su recuadro con «Preparando la imagen…»; si falla, «No se pudo armar la imagen.» con «Reintentar» (el texto y el PDF
-  siguen). «Fotos»: la grilla de miniaturas (480 px, a lo sumo 24, se parte sola), cada una una casilla con la marca en una esquina de 44 px; marcarla baja la
-  completa en segundo plano; una que no baja se desmarca con «No se pudo bajar la foto N.»; una miniatura que no carga deja el hueco con el auto. Si la lista no
-  llega: «No se pudieron leer las fotos.» con «Reintentar».
-- **«Texto»:** formato «Simple | WhatsApp | Facebook | TikTok» (por defecto «Simple») y, sólo con un patio conocido y subasta, «Hora de <ciudad de la
-  empresa> | Hora del patio»; el texto de sólo lectura («Armando el texto…» mientras llega; si falla, «No se pudo armar el texto.» con «Reintentar»). El texto
-  termina con la firma de quien comparte: «Asesor: <nombre>, <cargo>» y «WhatsApp: <número tal como lo guardó>»; sin cargo, sólo el nombre; sin WhatsApp, sin
-  esa línea; si su perfil no se leyó, sin firma. La imagen y el PDF también lo nombran a él.
-- **Pie:** «Creado por <autor>» (sin autor, no va) y los botones. Celular con el menú del sistema (que comparte archivos): «Compartir» (principal; la imagen de la tarjeta o
-  las fotos marcadas y el texto), «Copiar texto» y «Descargar PDF», en columna a lo ancho y a 44 px. Escritorio: «Copiar imagen» (una sola imagen: con fotos,
-  una marcada), «Descargar imagen» (la de la tarjeta en PNG o cada foto marcada), «Copiar texto» y «Descargar PDF», en una fila que se parte. Lo apagado dice su
-  motivo debajo, sin repetirse («La imagen todavía no está lista.», «Preparando las fotos…», «Elige al menos una foto.», «Elige una sola foto para copiarla.»,
-  «Este navegador no permite copiar imágenes.», «Este navegador no permite copiar texto.», «No hay conexión.»). El PDF que falla, el texto de «Vista previa»
-  con «Reintentar». Avisos: «Texto copiado», «Imagen copiada»; con la imagen de la tarjeta fallida, «Compartir» manda el texto y avisa «Se compartió el texto. La imagen no se
-  pudo armar.».
+- **De arriba abajo:** el hueco de los avisos (alto reservado: 112 px en el celular, 64 desde `md`), la barra (el selector a la izquierda, cortado con «…», y a
+  la derecha el interruptor de tres iconos `role="group"` «Vista»: «Ver la imagen», «Ver el texto», «Ver el PDF»; una sola línea), **el área** (la misma caja en
+  las tres vistas: `clamp(14rem, 50dvh, 28rem)` de alto; lo que no entra se desplaza por dentro) y la línea del vehículo (alto reservado). Al pie, «Creado por
+  <autor>» y **un solo botón** con su motivo debajo.
+- **Abre en «Ver la imagen»** con la plantilla de arte de imagen por defecto de quien comparte (en el origen de la cotización) o, sin ella, «Tarjeta de la
+  cotización». Una por defecto que se borró o ya no se ve abre la tarjeta (o el PDF de la cotización), sin aviso.
+- **El selector** («Imagen: <nombre>» o «PDF: <nombre>», un menú que se cierra al elegir): en la imagen, las plantillas de arte de imagen del origen (por su
+  nombre, hasta 20), «Tarjeta de la cotización», «Fotos del vehículo» (sólo si tiene fotos y quien mira lo ve), «Crear una nueva» (con permiso) y «Ver más en
+  Artes» (si hay más de 20); los dos enlaces abren otra pestaña. En el PDF, las de PDF del origen y «PDF de la cotización». «Ver el texto» no tiene selector.
+- **«Ver la imagen»:** la plantilla de arte, dibujada en el navegador con los datos de esta cotización, o la imagen de la tarjeta; mientras se arma, «Preparando
+  la imagen…» en la misma caja; si falla (o pasan 10 s), «No se pudo armar la imagen.» con «Reintentar» y, con una plantilla, «Usar la tarjeta». **«Fotos del
+  vehículo»:** arriba, el interruptor «Collage» y su formato (Cuadrado, Vertical, Historia; apagado sin collage, siempre a la vista); debajo, las miniaturas
+  (480 px, a lo sumo 24) como casillas con su número de orden; marcarla baja la completa; una que no baja se desmarca con «No se pudo bajar la foto N.». Con el
+  collage, la vista previa de una sola imagen con las marcadas en el orden en que se marcaron y «El collage usa N fotos.» (o «Elige al menos 2 fotos para el
+  collage.»). Si la lista no llega: «No se pudieron leer las fotos.» con «Reintentar».
+- **«Ver el texto»:** el texto base del origen con los datos de la cotización y la firma de quien comparte, editable para este envío. Debajo, una tira que se
+  desplaza de costado con «Volver al texto base» (siempre a la vista, apagado hasta que el texto cambia) y los atajos del asistente de IA; la instrucción libre
+  con «Reescribir» (Enter también) y un renglón reservado para su motivo o su error. Lo que vuelve reemplaza el texto; un error lo deja como estaba y dice su
+  salida («Reemplazar la clave», «Ir a Integraciones»…, en otra pestaña). Sin configurar: «El asistente no está configurado.» y, a quien puede, «Configurar en
+  Integraciones». Si el texto no se lee: «No se pudo leer el texto.» con «Reintentar».
+- **«Ver el PDF»:** la vista previa de las páginas de la plantilla de arte de PDF (dibujadas en el navegador; con varias, el área se desplaza) o, con «PDF de la
+  cotización», la imagen de su tarjeta. Mismo cargando y error que la imagen (la otra salida es «Usar el PDF de la cotización»).
+- **El botón:** en la imagen, «Compartir», un menú con «Copiar imagen», «Descargar imagen» y, donde el navegador comparte archivos, «Compartir con…» (la imagen o
+  las fotos marcadas, con el texto); en el texto, «Copiar texto»; en el PDF, «Descargar PDF» (la plantilla elegida o el de la cotización). En el celular a lo
+  ancho, a 44 px. Apagado, su motivo debajo («La imagen todavía no está lista.», «Preparando las fotos…», «Elige al menos una foto.», «Elige una sola foto para
+  copiarla.», «Preparando el PDF…», «No hay conexión.»…).
+- **Avisos, de a uno** en su hueco y en este orden: inválida o reportada («Esta cotización está marcada como inválida.», «Esta cotización tiene reportes.»), subasta
+  pasada (el texto del aviso de la hoja de cotizar, con «Actualizar datos del vehículo» si hay apibara y entrada), vencida («Esta cotización venció el <fecha>.»)
+  y lo que le falta a la plantilla de arte a la vista («A esta plantilla de arte le faltan datos: …», con «Usar la tarjeta»). Todos con «Compartir igual», que lo
+  descarta, pasa al siguiente y deja el foco en el botón. Avisan y dejan compartir: el botón nunca se apaga por un aviso. Tras actualizar, si la subasta sigue
+  cerrada: «Consultada: la subasta sigue cerrada.».
+- **La línea del vehículo:** «Actualizado hace 5 minutos» o «Actualizado el <fecha>» (con apibara) o «Datos del <fecha>», y «Actualizar datos del vehículo»
+  (pide confirmar en el lugar) si el aviso de la subasta no lo ofrece ya: el botón está en un solo lugar.
 - **Sin acceso** (no existe, en la papelera, no se ve o el id no es de una cotización): «No tienes acceso a esta cotización.» con «Cerrar», sin pie de acciones.
-- **Modo Live:** se comparte igual. La imagen y el texto a la vista van sin moneda (la variante `?sin-moneda=1` y los mismos números sin su símbolo); lo que se copia, descarga o comparte sale completo, con su moneda. Encenderlo o apagarlo con el panel abierto cambia lo que se ve, no lo que se comparte.
-- **Sin red:** arriba «No hay conexión.»; «Descargar PDF» y lo que todavía no se bajó, apagados con ese motivo; lo que ya está en memoria se copia o comparte.
-- **Texto al 200 %:** el cuerpo se desplaza con su pista y el pie queda a la vista.
+- **Modo Live:** se comparte igual. La imagen y el texto a la vista van sin moneda y el texto no se edita («En el Modo Live el texto no se edita.»); el asistente
+  recibe y devuelve el texto completo. Lo que se copia, descarga o comparte sale completo, con su moneda.
+- **Sin red:** «No hay conexión.» primero en el hueco de los avisos; «Descargar PDF», el asistente y «Actualizar» apagados con ese motivo; lo que ya está en memoria
+  se copia o comparte.
+- **Texto al 200 %:** el área se desplaza por dentro, el pie queda a la vista y no hay scroll horizontal.
 
 ### Cotización: retocar la tarjeta (estados propios)
 

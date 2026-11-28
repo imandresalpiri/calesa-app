@@ -260,24 +260,37 @@ El dominio (nodos, motor, reglas, niveles, cómo se guarda) está en `docs/COTIZ
   clave propia (pie de «Vista previa» y «⋯» de la cabecera de una guardada, `<PdfDelMenu>`; `<a download>` en la tarjeta de lo guardado de la hoja nueva). Las pruebas leen su texto con
   `scripts/pdf/texto-del-pdf.ts`. Con una plantilla de arte de PDF del origen (`?plantilla=<id>` o, sin él, la por defecto: `arte-del-pdf.ts` de la ruta), sale el arte
   con los datos reales de la guardada, sin la hermana (`armarElPdfDeLaCotizacion()` de `src/app/(app)/_arte/pdf/`) con el mismo nombre, `X-Pdf-Arte: <plantilla>` y
-  `X-Imagenes-Que-Faltan`; sin ella, el de hoy con `X-Pdf-Arte: de-hoy`. El módulo no depende de `artes`: `pedirElPdf()` lee esa cabecera por su nombre y el hook avisa
+  `X-Imagenes-Que-Faltan`; sin ella, el de hoy con `X-Pdf-Arte: de-hoy`. `pedirElPdf()` lee esa cabecera por su nombre y el hook avisa
   «El PDF salió sin N imágenes…» (`textoDeLasImagenesQueFaltan()`).
 - **«Compartir la cotización»** (área `tarjeta`; glosario, `docs/UX.md` › «Cotización: compartir»): el panel `PanelDeCompartir` (`features/tarjeta/components/compartir/`, por
   `diferido()`), en `?panel=compartir` en el detalle (`CompartirDeLaGuardada`, a la vista en la cabecera por el hueco `compartir` de la vista previa, sólo con
   `cotizacionId`) y en `?panel=compartir&para=<id>` fuera de él (`DialogoDeCompartirDeLaFila` y `useAbrirCompartirDeLaFila()` por `pantallas/tarjeta-compartir.ts`:
-  el «⋯» del listado; también para las tarjetas, el resumen y la ficha del vehículo); la pestaña en `?compartir=texto` (`entities/tarjeta/compartir/url.ts`). Con
-  el Modo Live se ofrece igual: el panel muestra la imagen `?sin-moneda=1` (`vistaSinMoneda`) y el texto de los gemelos `…SinMoneda` (`textoALaVista`), y lo que se
-  copia, descarga o comparte va completo, con su moneda (la imagen con moneda se pide a la par, lista antes del toque). Lee `GET /cotizaciones/[id]/compartir` (`DatosParaCompartir`: `paraCompartirDeUnaGuardada()`
-  da los montos de la tarjeta de lo guardado con `lineasDeLaTarjeta()`, cada uno con su gemelo sin moneda de la geometría dibujada con `sinMoneda`; `src/app` suma el vehículo con `zonaDelPatioDe()` de `vehiculos` y la subasta) y, al
-  elegir «Fotos», `…/compartir/fotos` (`leerVehiculoDeLaCotizacion()` por `cotizaciones_pkey` y `leerGaleria()`); la imagen de la tarjeta (`pedirLaImagenParaCompartir()`), por su
-  ruta con la caché del navegador, pasada a PNG en el navegador. El texto lo arma `textoParaCompartir()` (puro), con la firma del asesor (quien comparte: `DatosParaCompartir.asesor`; «Creado por» es `autor`, de
-  `leerAutorDeLaCotizacion()`); los motivos de los botones, `motivosDeCompartir()`. Desde el navegador,
-  por `areas/tarjeta/composicion-compartir.client.ts` (la importa sólo el panel). Lo genérico del navegador, `src/shared/lib/compartir.ts`.
-  **El asistente de IA** (glosario): `generarTextoConElAsistente` (un atajo) y `reescribirTextoConElAsistente` (una instrucción libre), en
-  `features/tarjeta/actions/asistente/` (`esquemaDeGenerar`, `esquemaDeReescribir`, con los topes de `@/modules/empresa/client`), no salen por ninguna entrada:
-  las importa el panel de compartir. Primero `leerCotizacionVisible()` (`cotizaciones_pkey`, sin la papelera, la RLS decide; sin acceso, `sin_permiso` sin tocar
-  el asistente) y después `redactarConElAsistente()` de `empresa`, con la firma de `leerAsesorQueMira()` y `puedeConfigurar` (`empresa.ajustes.gestionar`).
-  Dan `{ texto }` sin revalidar.
+  el «⋯» del listado; también para las tarjetas, el resumen y la ficha del vehículo; `entities/tarjeta/compartir/url.ts`). **Tres vistas en la misma área**
+  (imagen, texto y PDF: `vistas.ts`, el interruptor `InterruptorDeVista` con flechas por `vistaVecina()`; la vista es estado local, no va en la URL), de alto fijo
+  (`area-de-compartir.ts`, `LaminaEnElArea`); arriba el hueco reservado de los avisos (`AvisoDeCompartir`), la barra de una línea (`BarraDeCompartir`: el
+  interruptor y el selector) y, abajo, la línea del vehículo y **un solo botón** (`BotonDeCompartir`, `motivosDelBoton()`: compartir, copiar o descargar según la
+  vista y `conMenuDelSistema()`). Abre con la plantilla de arte por defecto del origen o, sin ella, «Tarjeta de la cotización» (`imagenAlAbrir()`, `pdfAlAbrir()`
+  de `lo-que-se-muestra.ts`); el selector (`SelectorDeLoQueSeMuestra`, `useLoQueSeMuestra()`) ofrece por nombre las plantillas del origen
+  (`plantillasDelSelector()`), la tarjeta, «Fotos del vehículo» (`VistaDeLasFotos`, con el collage: `collage.ts`, `useCollage()`, dibujado en un canvas) o «PDF de la
+  cotización», y los enlaces a Artes en otra pestaña. Lee al abrir `GET /cotizaciones/[id]/compartir` (`DatosParaCompartir`: `paraCompartirDeUnaGuardada()` da los
+  montos de la tarjeta de lo guardado con `lineasDeLaTarjeta()`, cada uno con su gemelo sin moneda; `src/app` suma el vehículo con `zonaDelPatioDe()` de
+  `vehiculos`, la subasta y el asistente), `…/compartir/arte` (`esquemaDelArteParaCompartir`: los datos del arte, el texto base y las plantillas con su por
+  defecto) y, al elegirlas, `…/compartir/arte/<plantilla>?tipo=imagen|pdf` y `…/compartir/fotos` (`leerVehiculoDeLaCotizacion()` y `leerGaleria()`); las cuatro
+  rutas pasan por `abrirParaCompartir(params, noSePudo, oculta)` (las mismas barreras, el 404 y lo oculto en el Modo Live). Una plantilla se dibuja fuera de
+  la vista, de a una (`DibujanteDelArte` con el motor de artes diferido, `useDibujosDelArte()`); la tarjeta, `pedirLaImagenParaCompartir()` con la caché del
+  navegador. El PDF con plantilla se baja de `rutaDelPdf(id)` con `?plantilla=`. El texto lo arma `useTextoDelEnvio()` con `textoDelEnvio()` de artes (el texto
+  base del origen; con la firma del asesor que comparte, `DatosParaCompartir.asesor`), editable y no se guarda; con el Modo Live se ve sin montos, de sólo
+  lectura, y lo que se copia, descarga o comparte va completo, con su moneda. Los avisos, de a uno (`avisosDeCompartir()`, `avisoALaVista()`,
+  `useAvisosDeCompartir()`): sin red, la subasta que ya cerró (con «Actualizar datos del vehículo»), lo que le falta a la plantilla; avisan sin apagar el botón.
+  La línea del vehículo (`LineaDelVehiculo`, `textoDeLaActualizacion()` de `actualizacion-del-vehiculo.ts`: la consulta a Apibara o la última edición) lleva
+  `ActualizarDatosEnElLugar` de `@/modules/vehiculos/client`. Desde el navegador, por `areas/tarjeta/composicion-compartir.client.ts` (la importa sólo el
+  panel). Lo genérico del navegador, `src/shared/lib/compartir.ts`.
+  **El asistente de IA** (glosario; en la vista de texto, `AsistenteDelTexto` y `useAsistenteDelTexto()`: los atajos en una tira con «Volver al texto base»,
+  una instrucción libre y un renglón reservado; con el Modo Live recibe y devuelve el texto completo): `generarTextoConElAsistente` (un atajo) y
+  `reescribirTextoConElAsistente` (una instrucción libre), en `features/tarjeta/actions/asistente/` (`esquemaDeGenerar`, `esquemaDeReescribir`, con los topes de
+  `@/modules/empresa/client`), no salen por ninguna entrada: las importa el panel de compartir. Primero `leerCotizacionVisible()` (`cotizaciones_pkey`, sin la
+  papelera, la RLS decide; sin acceso, `sin_permiso` sin tocar el asistente) y después `redactarConElAsistente()` de `empresa`, con la firma de
+  `leerAsesorQueMira()` y `puedeConfigurar` (`empresa.ajustes.gestionar`). Dan `{ texto }` sin revalidar.
 - **La imagen de la tarjeta** (área `tarjeta`; glosario, `docs/COTIZADOR.md` › «La imagen de la tarjeta»): `GET /cotizaciones/[id]/imagen` (`rutaDeLaImagen(id,
 { ancho?, intento?, sinMoneda? })`, el mismo 404 que el PDF; `?ancho=480` es la miniatura de las listas y otro ancho se ignora; `?sin-moneda=1`, los montos sin su moneda (la que se ve con el Modo Live; otro valor se ignora); `?intento=`, sólo otra URL) se arma **al pedirla, para
   quien la pide**, y no se guarda. Lee la huella (`leerHuellaDeLaImagen()`, `cotizacion_imagen_huella()`; lo que no se ve, 404) y, con un `If-None-Match` que
@@ -342,7 +355,8 @@ no-cache`; con «Ver como» (sin leer la huella), sin el primer recálculo o inc
   `REJILLA_DE_SECCIONES`, `enLaRejilla`) con las mismas posiciones (`rejillaDeLasSecciones()` de `entities/posiciones-de-la-hoja.ts` y `seccionesDelLienzo()` de `entities/diseno/lienzo-de-la-hoja.ts`,
   `clases-de-la-posicion.ts`), más una fila vacía para el «+»; `cifrasDelDiseno()` evalúa con datos en 0 y nunca lanza. Dibuja con las piezas del núcleo y **no con `LugaresDeLaHoja`** (lee
   `?ayuda=` y `?panel=`, que chocarían con la pestaña); lo que dibuja va `inert`.
-- Depende de `leads`, `vehiculos`, `empresa` (tipos de cambio; los ajustes, en `armarLaImagen()`) y `equipo` (`<VistasGuardadas>`); los orígenes entran por props desde `src/app`.
+- Depende de `leads`, `vehiculos` (también `ActualizarDatosEnElLugar` al compartir), `empresa` (tipos de cambio; los ajustes, en `armarLaImagen()`; el asistente), `equipo` (`<VistasGuardadas>`) y
+  `artes` (sólo `@/modules/artes/client`, al compartir: el esquema de lo que lee, el texto del envío, `FORMATOS_DE_ARTE` y el motor que dibuja); los orígenes entran por props desde `src/app`.
 
 ## Áreas
 
