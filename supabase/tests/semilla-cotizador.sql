@@ -2,7 +2,7 @@
 -- Corre ANTES que `humo.sql`: mira la base tal como la deja el seed (la v1 de cada fórmula, los tipos de cambio sin tocar) y el humo la modifica
 -- (publica la v2 de subasta_usa con el ⚙, cambia el oficial). Por eso cada bloque que necesita una persona la crea dentro de una transacción
 -- que se revierte: el humo exige que su dueña sea la primera cuenta de la base.
--- Las cifras de las anclas están hechas a mano: `docs/referencias/cotizador-actual.md` (capturas 02 y 09) y `docs/referencias/excel-de-cotizacion.md`.
+-- Las cifras de las anclas están hechas a mano: las capturas 02 y 09 del cotizador anterior y la planilla Excel de la empresa.
 
 create or replace function pg_temp.motivo(p_sql text) returns text language plpgsql as $$
 declare v_e text; v_d text; v_h text; v_m text;
@@ -174,7 +174,7 @@ begin
         raise exception '%: la tabla viva «%» no es la congelada: % contra %', o, k, v_vivas, v_params -> 'tablas' -> k;
       end if;
     end loop;
-    -- El transporte, a mano (excel-de-cotizacion.md, «Tablas de referencia»): oficina / cliente.
+    -- El transporte, a mano (la planilla Excel): oficina / cliente.
     if (select f.valores from public.tablas_referencia t join public.tablas_referencia_filas f on f.tabla_id = t.id
          where t.origen_id = pg_temp.origen(o) and t.clave = 'transporte_usa_bolivia' and f.valores ->> 'tipo' = 'autos') is distinct from '{"tipo": "autos", "oficina": 2700, "cliente": 3000}'::jsonb then
       raise exception '%: autos a Bolivia no es 2700 / 3000', o;

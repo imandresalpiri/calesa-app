@@ -3,7 +3,7 @@
 La fórmula de un origen vive en `formulas.definicion` y `formulas.params` (jsonb) y se versiona entera. El candado que impide publicar
 una fórmula rota es doble y aplica las mismas reglas: `validar.ts` (`src/modules/cotizaciones/entities/`) y `validar_formula()` en la
 base, con un juego común (`entities/casos-de-formula.json`) y un corpus diferencial (`supabase/tests/corpus-de-formula.json`). La
-evalúan el motor TS (`entities/motor.ts`) y `evaluar_formula()`. Referencia: `docs/referencias/excel-de-cotizacion.md`.
+evalúan el motor TS (`entities/motor.ts`) y `evaluar_formula()`.
 
 ## Forma
 

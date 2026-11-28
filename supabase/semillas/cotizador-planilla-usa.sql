@@ -97,7 +97,7 @@ begin
   ], "cabecera": {"modos":[],"ver_total_bs":false}, "tarjeta_total": {"nodo":"total","secundarios":["garantia"]}}$j$;
 
   -- Las tablas de referencia de la hoja: las MISMAS filas que la versión congela en `params.tablas` (D5), generadas de ellas para que la viva y la
-  -- congelada no puedan diferir. El transporte es el del Excel (`docs/referencias/excel-de-cotizacion.md`, «Tablas de referencia»).
+  -- congelada no puedan diferir. El transporte es el de la planilla Excel de la empresa.
   insert into public.tablas_referencia (origen_id, clave, nombre, columnas) values
     (v_origen, 'depreciacion', 'Depreciación por año', '[{"clave":"anio","etiqueta":"Año","tipo":"anio"},{"clave":"factor","etiqueta":"Factor","tipo":"numero"}]'),
     (v_origen, 'transporte_usa_bolivia', 'Transporte EE. UU. a Bolivia', '[{"clave":"tipo","etiqueta":"Tipo de vehículo","tipo":"texto"},{"clave":"oficina","etiqueta":"Oficina","tipo":"numero"},{"clave":"cliente","etiqueta":"Cliente","tipo":"numero"}]'),
@@ -113,7 +113,7 @@ begin
 end $$;
 
 -- La plantilla de la tarjeta de planilla_usa (4.18-1), en forma 2: la cuadrícula que da `_plantilla_convertir()` de la de la vista previa 08 de
--- `docs/referencias/cotizador-actual.md` (sus tres grupos con su tono, el «TOTAL DÓLARES» con su leyenda, la nota y el logo), sin la columna del tipo de
+-- el cotizador anterior (sus tres grupos con su tono, el «TOTAL DÓLARES» con su leyenda, la nota y el logo), sin la columna del tipo de
 -- cambio: su hoja no dibuja tipos de cambio y la regla cuenta lo que no se dibuja como oculto (S0 del 4.18-1, contestada el 2026-11-06). La leyenda de
 -- la transferencia es un texto con datos: «Comisión giro » y su porcentaje, el de cada cotización. Esa forma 1 está en
 -- `entities/plantilla/plantillas-v1-de-las-semillas.json`. Valida contra la fórmula v1 (`supabase/tests/semilla-cotizador.sql`).

@@ -60,8 +60,8 @@ Estados propios: teléfono en verificación (spinner, resto editable); sin permi
 
 ### Flujo 2 — Cotizar
 
-La hoja es **configurable por origen** (`docs/COTIZADOR.md` › «El diseño de la hoja»): la semilla trae un diseño igual al cotizador actual
-(`docs/referencias/cotizador-actual.md`) y otro al Excel (`docs/referencias/excel-de-cotizacion.md`).
+La hoja es **configurable por origen** (`docs/COTIZADOR.md` › «El diseño de la hoja»): la semilla trae un diseño igual al cotizador
+anterior y otro igual a la planilla Excel de la empresa.
 
 1. **Entrada:** desde la ficha del lead, el «⋯» de un vehículo en el inventario («Cotizar vehículo») o el listado. Arriba, pestañas de orígenes (nombres de la base; «Oficina»
    es un origen) y los **modos** de tipo de cambio del diseño (Aduana, Paralelo, Unificado…; se eligen con dos o más; una cotización nueva abre

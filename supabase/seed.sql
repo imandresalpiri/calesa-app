@@ -12,7 +12,7 @@ insert into public.monedas (codigo, nombre, simbolo, decimales, orden) values
   ('USD', 'Dólar estadounidense', '$', 2, 0),
   ('BOB', 'Boliviano', 'Bs', 2, 1)
 on conflict do nothing;
--- Los de las capturas del cotizador actual (`docs/referencias/cotizador-actual.md`: «Of 11,68 · Par 12,20», el unificado en 12,2). La aduana se paga al
+-- Los de las capturas del cotizador actual («Of 11,68 · Par 12,20», el unificado en 12,2). La aduana se paga al
 -- oficial, y nace con su valor para que un modo «Aduana» tenga de dónde leerlo. Sólo el oficial es el por defecto (uno por par de monedas).
 insert into public.tipos_cambio (clave, nombre, moneda_de, moneda_a, valor, es_default, orden) values
   ('oficial', 'Oficial', 'USD', 'BOB', 11.68, true, 0),
