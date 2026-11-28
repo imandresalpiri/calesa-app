@@ -2047,4 +2047,16 @@ permisosDelLive(efectivos, ajustes)` (pura, con test): el menú, «Nuevo», el a
   un menú (`etiqueta: '…'`, `<DropdownMenuItem>`) y nombran más de 12 specs cuenta como quitado de la vista: el diff no ve de dónde salió
   el botón cuando su archivo no cambia, y «pasó al «⋯»» es lo que casi siempre significa. El spec de presupuesto de cada pantalla tocada
   (`presupuestos.mjs`: el que mide JS o nodos y nombra la URL de una pantalla a la que llega un archivo del diff, o el de la tabla de JS por
-  ruta si la lista la nombra) entra siempre y no cuenta para el tope; un archivo que llega a toda pantalla sólo mueve al de la tabla.
+  ruta si la lista la nombra) entra siempre y no cuenta para el tope.
+- **Los e2e afectados suman las clases que `src/` no deja ver** (`scripts/e2e-afectados/clases.mjs`, `quitados.mjs`, `migraciones.mjs`,
+  `listas.mjs`). Una URL que la rama quita (un `page.tsx` o `route.ts` borrado, una ruta que un `rutas.ts` deja de nombrar) lleva los specs que la
+  escriben; un parámetro que una página o un `rutas.ts` deja de leer, los de las pantallas tocadas que escriben `?x=`. Una migración nueva o
+  cambiada (no la `_base`) lleva los specs que nombran sus funciones y tablas (también las que sólo toca con datos) y los del módulo que las dice en
+  `src/` (`<módulo>`, su singular en el nombre del spec, o `/<módulo>`), el que más repite lo que la migración crea primero; un nombre que dicen más
+  de 3 módulos (`permisos`) no da módulo, y sin ningún nombre conocido entran los del módulo `db` y la salida lo dice. Un texto agregado lleva los
+  specs de su pantalla que comparan una lista exacta (`toHaveText([…])`, `toEqual([…])` con textos), más si comparten textos con el archivo del texto
+  nuevo. Tocar el marco (lo que llega a `layout.tsx` por imports, `shell.ts` y `shell.client.ts` incluidos) lleva todos los que miden un presupuesto
+  propio (`MIDE_PRESUPUESTO`) y todas las tareas de oro (los specs con `klm`); en una pantalla tocada, su tarea de oro. De cada spec cuenta entera su
+  clase más fuerte y una décima de las otras. Van antes de lo de un compartido y dentro del tope, salvo una reserva de 12 que entra aunque textos y
+  presupuestos lo llenen (con una rama grande el tope se agotaba antes de llegar a ellas); un ayudante que casi todos importan (más de 40 specs) sólo
+  lleva a los que escriben ellos mismos el nombre, la URL o el parámetro.

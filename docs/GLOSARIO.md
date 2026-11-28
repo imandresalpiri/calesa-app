@@ -1373,7 +1373,11 @@ ese nombre: nunca un sinónimo ni su traducción al inglés.
 - **E2E afectados** — `node scripts/e2e-afectados.mjs [--correr]`: los e2e que una rama puede romper aunque no sean de su módulo (los
   dirigidos, los que nombran un texto visible que cambió o que un texto nuevo vuelve ambiguo, y los de las pantallas de un compartido), con
   tope de 40; se corren en local antes de publicar. Entran siempre, sin tope: los de las pantallas tocadas que nombran un texto que la rama
-  quita o pasa al «⋯», y los de presupuesto (JS en frío, nodos) de cada pantalla tocada. No son los **dirigidos** del CI (`scripts/e2e-dirigidos.mjs`), que son un subconjunto.
+  quita o pasa al «⋯», y los de presupuesto (JS en frío, nodos) de cada pantalla tocada. Además, antes de lo de un compartido y con una reserva de 12 que entra aunque el tope esté lleno, las **clases** de lo que `src/` no deja ver: los specs que escriben
+  una URL o un parámetro que la rama quita (`rutas.ts`, un `page.tsx`, un `searchParams`), los de lo que una migración crea o redefine (los que nombran
+  sus funciones y tablas y los de su módulo) y, donde la rama agrega un texto, los de esa pantalla que comparan una lista exacta de textos. Tocar el marco
+  lleva todos los que miden un presupuesto propio y todas las tareas de oro; la tarea de oro (KLM) de una pantalla tocada entra como un presupuesto más.
+  No son los **dirigidos** del CI (`scripts/e2e-dirigidos.mjs`), que son un subconjunto.
 - **Área (de un módulo)** — una parte de un módulo: sus carpetas `features/<área>/`, `entities/<área>/`, `infra/<área>/`, sus entradas
   `areas/<área>/` y `pantallas/<área>.ts`. No importa otra área (`cotizaciones`).
 - **Núcleo (de un módulo)** — lo que comparten las áreas de un módulo (en `cotizaciones`: la hoja, guardar, el motor…); no importa ningún área.

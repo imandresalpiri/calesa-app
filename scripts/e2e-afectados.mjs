@@ -8,7 +8,12 @@
 //   3. los de las pantallas que usan un compartido tocado (`src/shared/`, el marco del layout `(app)`) o un archivo que no nombra
 //      ningún spec, siguiendo los imports hasta `src/app/`; lo que llega al marco o a más de RUTAS_DE_TODA_PANTALLA rutas está en toda
 //      pantalla: los specs del marco y los de presupuestos.
-//   4. los de presupuesto (JS en frío, nodos del DOM) de cada pantalla tocada: entran siempre, sin contar para el tope.
+//   4. los de presupuesto (JS en frío, nodos del DOM, bytes) y la tarea de oro (KLM) de cada pantalla tocada: entran siempre, sin contar
+//      para el tope. Si la rama toca el marco, entran todos los que miden un presupuesto propio y todas las tareas de oro.
+//   5. lo que `src/` no deja ver, antes de lo de un compartido y dentro del tope (la salida dice cuáles quedaron fuera): los que escriben una
+//      URL o un parámetro que la rama quita (`src/shared/lib/rutas.ts`, un `page.tsx`, un `searchParams`); los de lo que una migración
+//      crea o redefine (los que nombran sus funciones y tablas y los de su módulo); y, donde la rama agrega un texto, los de esa pantalla
+//      que comparan una lista exacta (`toHaveText([…])`, `toEqual([…])`).
 // Un texto que la rama quita (o pasa al «⋯») no se descarta por común: los specs de las pantallas tocadas que lo nombran entran antes del tope.
 // Mejor sobrar que faltar, con tope: pasados TOPE specs corren los más ligados y se dice cuáles quedaron fuera.
 //
@@ -18,7 +23,7 @@
 // interfaz). Se prueba en `e2e-afectados.test.ts`.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { e2eAfectados, esFuenteDeSrc, TOPE } from './e2e-afectados/eleccion.mjs'
@@ -80,7 +85,38 @@ export function resumen(e, base, tope = TOPE) {
   }
   for (const t of e.textos)
     lineas.push(`· ${comoSeDice[t.como]} «${t.texto}»: ${lista(t.specs.map(nombre))}`)
-  for (const p of e.presupuestos) lineas.push(`· presupuesto de ${p.razon}: ${nombre(p.spec)}`)
+  const dePresupuesto = new Map()
+  for (const p of e.presupuestos) {
+    const clave = `${p.clase === 'oro' ? 'tarea de oro' : 'presupuesto'} de ${p.razon}`
+    dePresupuesto.set(clave, [...(dePresupuesto.get(clave) ?? []), nombre(p.spec)])
+  }
+  for (const [clave, specs] of dePresupuesto)
+    lineas.push(`· ${clave} (${String(specs.length)}): ${lista(specs)}`)
+  for (const u of e.urls)
+    lineas.push(
+      `· la rama quita ${u.clase === 'url' ? 'la URL' : 'el parámetro'} ${u.que} (${lista(u.archivos, 3)}) y lo escriben: ${u.specs.length === 0 ? 'ningún spec' : lista(u.specs.map(nombre))}`,
+    )
+  for (const m of e.migraciones) {
+    for (const n of m.delNombre)
+      lineas.push(
+        `· migración ${basename(m.archivo)} → nombran ${n.nombre}: ${lista(n.specs.map(nombre))}`,
+      )
+    for (const n of m.delModulo)
+      lineas.push(
+        `· migración ${basename(m.archivo)} → del módulo ${n.modulo}: ${String(n.specs.length)} specs`,
+      )
+  }
+  for (const a of e.sinNombres)
+    lineas.push(
+      `· la migración ${basename(a)} no nombra ninguna función ni tabla que un spec o un módulo conozca: entran los del módulo db (${e.delDb.length === 0 ? 'ninguno' : lista(e.delDb.map(nombre))})`,
+    )
+  if (e.listas.length > 0) {
+    const textos = e.listas.map((l) => `«${l.texto}»`)
+    const specs = [...new Set(e.listas.flatMap((l) => l.specs))].sort()
+    lineas.push(
+      `· comparan una lista exacta y la rama agrega ${lista(textos, 3)} en su pantalla: ${lista(specs.map(nombre))}`,
+    )
+  }
   for (const p of e.pantallas) {
     const donde = p.todaPantalla
       ? 'toda pantalla (los del marco y los de presupuestos)'
@@ -93,7 +129,7 @@ export function resumen(e, base, tope = TOPE) {
   }
   if (e.specs.length > tope)
     lineas.push(
-      `pasa de ${String(tope)}: entraron ${String(e.porRegla.texto)} por un texto que se fue, ${String(e.porRegla.presupuesto)} por el presupuesto de una pantalla tocada y ${String(e.porRegla.puntos)} por los puntos`,
+      `pasa de ${String(tope)}: entraron ${String(e.porRegla.texto)} por un texto que se fue, ${String(e.porRegla.presupuesto)} por el presupuesto de una pantalla tocada y ${String(e.porRegla.puntos)} por los puntos y ${String(e.reservadas)} más por la reserva de las clases (entre los que corren, por clase: ${String(e.porClase.url)} por una URL quitada, ${String(e.porClase['migración'])} por una migración y ${String(e.porClase.lista)} por una lista exacta)`,
     )
   if (e.fuera.length > 0)
     lineas.push(

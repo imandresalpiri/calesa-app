@@ -10,55 +10,26 @@ import {
   soporteAfectado,
   specsQueNombran,
 } from '../e2e-dirigidos.mjs'
-import { esDelMarco, grafoInverso, pantallasQueUsan } from './pantallas.mjs'
-import { presupuestosDeLasPantallas } from './presupuestos.mjs'
+import { clasesDeLoQueSrcNoDeja } from './clases.mjs'
+import { claveDeRuta, esDelMarco, grafoInverso, palabras, pantallasQueUsan } from './pantallas.mjs'
+import { MIDE_PRESUPUESTO, presupuestosDeLasPantallas } from './presupuestos.mjs'
 import { atrapa, esFuenteDeSrc, localizadoresNoExactos, sumarA, textosDelDiff } from './textos.mjs'
 
-export { esFuenteDeSrc }
+import {
+  COMUN_AL_ATRAPAR,
+  COMUN_AL_NOMBRAR,
+  conteoPorClase,
+  elegirConTope,
+  PUNTOS,
+  RUTAS_DE_TODA_PANTALLA,
+  TOPE,
+} from './puntos.mjs'
 
-export const TOPE = 40
-export const COMUN_AL_NOMBRAR = 12
-export const COMUN_AL_ATRAPAR = 40
-export const RUTAS_DE_TODA_PANTALLA = 6
-// Lo que entra aunque pase de TOPE: los specs de las pantallas tocadas que nombran un texto que la rama quita o pasa al «⋯» (cuentan para
-// el tope de los demás, hasta FORZADOS_DE_TEXTO) y los de presupuesto de esas pantallas (no cuentan).
-export const FORZADOS_DE_TEXTO = 3 * TOPE
+export { COMUN_AL_ATRAPAR, COMUN_AL_NOMBRAR, esFuenteDeSrc, PUNTOS, RUTAS_DE_TODA_PANTALLA, TOPE }
 
-// Los puntos de cada razón, por lo seguro de la evidencia: el orden en que entran al tope. Un texto cuenta entero en las pantallas que
-// lo dibujan (las rutas a las que llega su archivo, o toda pantalla) y poco en las demás. Las palabras que el nombre del spec comparte
-// con lo tocado (`vehiculos/[id]/` → vehiculos, ficha) suman y desempatan.
-export const PUNTOS = {
-  cambio: 1000, // cambió el spec o un ayudante suyo
-  quitado: 80, // nombra un texto que se fue…
-  movido: 80, // … o que pasó al «⋯» (se agrega como línea de un menú y lo nombran muchos specs: dejó de estar a la vista)
-  inicio: 70, // un localizador no exacto que el texto nuevo cumple desde su comienzo («Recargar» en «Recargar la página»)
-  presupuestos: 70, // cambió el marco: los specs que miden presupuestos en toda pantalla (el JS del marco los mueve)…
-  marco: 65, // … y los que prueban el marco
-  palabra: 60, // un localizador no exacto que el texto nuevo cumple como palabra entera
-  nombra: 50, // nombra un texto agregado
-  parte: 40, // un localizador no exacto que el texto nuevo cumple a mitad de palabra
-  dirigido: 30, // nombra el módulo, la ruta o la función tocada…
-  dirigidoChico: 240, // … más esto repartido entre los specs que trae su archivo…
-  dirigidoTope: 90, // … sin pasar de esto
-  pantalla: 20, // pasa por una pantalla que usa el compartido tocado
-  otraPantalla: 15, // un texto de otra pantalla
-  palabraDelNombre: 10,
-}
 const FUERZA = ['inicio', 'palabra', 'parte']
 // Los specs del marco: los que lo prueban y los que miden presupuestos en toda pantalla.
 const DEL_MARCO = /^(shell|barra-superior|presupuesto)/
-const GENERICAS = new Set(
-  'src app modules features components hooks infra entities shared pantallas areas client index page layout lib tsx spec'.split(
-    ' ',
-  ),
-)
-
-const palabras = (ruta) =>
-  ruta
-    .replace(/\[[^\]]+\]/g, 'ficha')
-    .split(/[/._\-()]+/)
-    .filter((p) => p.length >= 4 && !GENERICAS.has(p))
-const claveDeRuta = (ruta) => ({ prefijo: ruta, patron: new RegExp(`['"\`]/${ruta}\\b`) })
 
 /**
  * La elección de los e2e afectados. `archivos`: los tocados; `cambios[archivo]`: `{ agregadas, quitadas }` (líneas del diff);
@@ -210,6 +181,27 @@ export function e2eAfectados({
     }
   }
 
+  // 2b. Las clases que `src/` no deja ver (T654): URLs quitadas, migraciones y listas exactas.
+  const clases = clasesDeLoQueSrcNoDeja({
+    archivos,
+    cambios,
+    specs,
+    fuentes,
+    leer,
+    dondeBuscar,
+    llegaA,
+    agregados,
+    comun: COMUN_AL_ATRAPAR,
+    enPantallaTocada,
+    alcanceDe,
+  })
+  // De cada spec cuenta entera su clase más fuerte y una décima de las otras: dos pruebas flojas no valen más que una fuerte.
+  for (const [spec, hechas] of clases.porClase) {
+    const [fuerte, ...otras] = Object.values(hechas).sort((a, b) => b.puntos - a.puntos)
+    if (fuerte) sumar(spec, fuerte.puntos, fuerte.razon)
+    for (const { puntos, razon } of otras) sumar(spec, Math.round(puntos / 10), razon)
+  }
+
   // 3. Las pantallas de un compartido o de lo que no nombra ningún spec.
   const pantallas = []
   const buscarPantallas = [
@@ -225,7 +217,7 @@ export function e2eAfectados({
   const porPantalla = new Map()
   for (const archivo of buscarPantallas) {
     const { rutas, todaPantalla, marco, enPantalla } = alcanceDe(archivo)
-    const mide = (s) => /soporte\/presupuestos\b/.test(leer(s) ?? '')
+    const mide = (s) => MIDE_PRESUPUESTO.test(leer(s) ?? '')
     const llega = todaPantalla
       ? specs.filter((s) => DEL_MARCO.test(basename(s)) || mide(s))
       : [...enPantalla]
@@ -252,7 +244,9 @@ export function e2eAfectados({
 
   // El orden: puntos y las palabras que el nombre del spec comparte con lo tocado.
   const lugares = [
-    ...archivos.filter((a) => a.startsWith('src/')),
+    ...archivos.filter(
+      (a) => a.startsWith('src/') || clases.migraciones.some((m) => m.archivo === a),
+    ),
     ...[...alcances.values()].flatMap((a) => (a.todaPantalla ? [] : a.app)),
   ]
   const tocadas = new Set(lugares.flatMap(palabras))
@@ -263,26 +257,39 @@ export function e2eAfectados({
   const ordenados = [...razones.entries()]
     .sort(([a, ra], [b, rb]) => rb.puntos - ra.puntos || a.localeCompare(b))
     .map(([spec]) => spec)
-  // Entran los de texto (hasta FORZADOS_DE_TEXTO, que cuentan para el tope) y los de presupuesto (no cuentan); el resto, hasta el tope.
-  const dePresupuesto = ordenados.filter((s) => porPresupuesto.has(s))
-  const deTexto = ordenados
-    .filter((s) => porTexto.has(s) && !porPresupuesto.has(s))
-    .slice(0, FORZADOS_DE_TEXTO)
-  const delResto = ordenados
-    .filter((s) => !porTexto.has(s) && !porPresupuesto.has(s))
-    .slice(0, Math.max(0, tope - deTexto.length))
-  const elegidosFinal = new Set([...deTexto, ...dePresupuesto, ...delResto])
+  const { dePresupuesto, deTexto, deClases, delResto, elegidosFinal } = elegirConTope({
+    ordenados,
+    porTexto,
+    porPresupuesto,
+    porClase: clases.porClase,
+    tope,
+  })
   const ci = e2eDelCambio(archivos, specs, leer, soportes)
   return {
     specs: [...elegidosFinal].sort(),
     fuera: ordenados.filter((s) => !elegidosFinal.has(s)),
     porRegla: { texto: deTexto.length, presupuesto: dePresupuesto.length, puntos: delResto.length },
+    reservadas: deClases.length,
     presupuestos,
     razones: Object.fromEntries([...razones].map(([s, r]) => [s, r.razones])),
     dirigidos: [...elegidos].sort(),
     textos: textos.map(({ texto, como, specs: s }) => ({ texto, como, specs: s })),
     ignorados,
     pantallas,
+    urls: clases.urls,
+    migraciones: clases.migraciones.map(
+      ({ archivo, nombres, delNombre, delModulo, sinNombres }) => ({
+        archivo,
+        nombres,
+        delNombre,
+        delModulo,
+        sinNombres,
+      }),
+    ),
+    sinNombres: clases.sinNombres,
+    delDb: clases.delDb,
+    listas: clases.listas,
+    porClase: conteoPorClase(elegidosFinal, clases.porClase),
     huerfanos,
     interfaz: ci.interfaz,
     ci: { modo: ci.modo, motivo: ci.motivo },
