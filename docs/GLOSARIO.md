@@ -90,12 +90,12 @@ ese nombre: nunca un sinónimo ni su traducción al inglés.
   motivo y constancia `pago.anulado` en `actividad`; no vuelve ni deja sin cumplir lo que pide de pagos la fase actual del vehículo o de un ítem del proyecto.
   Eliminar es sólo para uno sin confirmar.
 - **Comprobante de un gasto o pago** — `comprobante_ruta` de `gastos`, `pagos` y `repuestos_compras`, bucket `comprobantes` /
-  `comprobante_puede()`: archivo que los respalda (`<unidad|proyecto>/<sha-256>.<ext>`); lo lee quien ve la fila (una compra, con
-  `repuestos.costos.ver`). No es el **Comprobante** de venta.
+  `comprobante_puede()`: archivo que los respalda (`<unidad|proyecto>/<sha-256>.<ext>`, uno por fila); lo lee quien ve la fila (una compra, con
+  `repuestos.costos.ver`). Se sube y se ve en la «zona del comprobante» del panel del pago, del gasto y de la compra. No es el **Comprobante** de venta.
 - **Integración** — `integraciones` / `Integracion`, `integracionActiva()`: interruptor + config no secreta (apibara, push, web pública, asistente de IA).
 - **Asistente de IA** — integración `asistente_ia` / `AsistenteIa…`, `redactarConElAsistente()`: un proveedor compatible con la API de OpenAI (DeepSeek o
   «Otro proveedor»: dirección base y modelo) que redacta los textos de compartir una cotización; su clave va a Vault y de ella se ven la fecha y los
-  últimos 4 (`config.clave_termina_en`). Siempre «asistente de IA»: «asistente» solo sigue prohibido como sinónimo de «puesta en marcha».
+  últimos 4 (`config.clave_termina_en`). Siempre «asistente de IA»: «asistente» a secas es el sinónimo prohibido de «puesta en marcha».
 - **Prompt base** — `config.prompt_base` del asistente de IA: lo que la IA recibe en cada pedido (el tono, lo que no inventa), el mismo para toda la
   empresa; hasta 4.000 caracteres, se edita en «Prompt base y atajos».
 - **Atajo del asistente** — `config.atajos` / `AtajoDelAsistente`: un botón con nombre (hasta 40 caracteres, único sin mirar mayúsculas) y una
@@ -103,9 +103,6 @@ ese nombre: nunca un sinónimo ni su traducción al inglés.
   salida (`max_tokens`) no se edita.
 - **Usos del asistente** — `asistente_ia_usos` / `asistente_ia_contar_uso()`, `UsosDelMes`: cuántos pedidos de cada persona respondió el proveedor en
   el mes (el de la zona de la empresa); la tarjeta muestra hasta 5 personas y «y N más». No es un tope.
-  `comprobante_puede()`: archivo que los respalda (`<unidad|proyecto>/<sha-256>.<ext>`, uno por fila); lo lee quien ve la fila (una compra, con
-  `repuestos.costos.ver`). Se sube y se ve en la «zona del comprobante» del panel del pago, del gasto y de la compra. No es el **Comprobante** de venta.
-- **Integración** — `integraciones` / `Integracion`, `integracionActiva()`: interruptor + config no secreta (apibara, push, web pública).
 - **Secreto de una integración** — `integraciones.secreto_guardado_en` / `integracion_guardar_secreto()`: clave de API en Vault.
 - **Origen** — `origenes`: de dónde viene un vehículo (subasta USA, China, oficina…); tipo subasta o manual.
 - **Layout de campos** — `origenes_campos` / `leads_campos`: campos de un vehículo (o lead) y cómo se muestran, filtran y editan; motor
@@ -584,7 +581,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés.
 - **Variante del logo** — una versión con nombre del logo de la empresa (`logos_empresa`: «Ícono», «Monocromo»…), hasta 12, además de las dos fijas
   «Principal» y «Para fondo oscuro» (las columnas de siempre de `ajustes_empresa`, que se cambian en Identidad y la lista trae primero). Se sube en
   Configuración › Empresa › Datos de la empresa › «Logos» (`?panel=logos`), con su nombre (único sin mayúsculas, tildes ni espacios), orden y versión. La eligen
-  la ventana de cámara del Live y, más adelante, el editor de artes (`leerLogos()`). Quitar la que usa una ventana de cámara la devuelve al logo principal.
+  la ventana de cámara del Live y la capa de logo del editor de artes (`leerLogos()`). Quitar la que usa una ventana de cámara la devuelve al logo principal.
 - **Oculto en Modo Live** — `EstadoOcultoEnLive`: la pantalla que se ve al abrir por URL algo que el Live oculta, con «Salir del Modo Live» (apaga y
   vuelve a la misma URL).
 - **Tabla de referencia** — `tablas_referencia`, `_filas`: alimentan nodos tabla/tramo (impuestos, tramos, tarifas, depreciación).
@@ -720,7 +717,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés.
   imágenes de la empresa. Una imagen que alguna plantilla usa no se quita (`artes_plantillas_imagenes`).
 - **Plantilla por defecto** — `artes_por_defecto`, `artes_por_defecto_poner()`: la plantilla de arte que cada persona elige por origen y tipo
   (imagen o PDF) para compartir una cotización; la de PDF es también lo que baja «Descargar PDF» de la cotización. Sin una, o si ya no la ve, se
-  comparte lo de hoy: la **Imagen de la tarjeta** o la tarjeta del **PDF de la cotización**.
+  comparte la **Imagen de la tarjeta** o la tarjeta del **PDF de la cotización**.
 - **Editor de artes** — `/artes/<id>`, `PantallaDelEditor`, `features/editor/`: la pantalla completa (sin el marco de la app, sólo escritorio desde
   1024 px) donde se dibuja una plantilla de arte: herramientas a la izquierda con «Agregar» y «Capas», el lienzo al centro con zoom y desplazamiento
   libres, y a la derecha las pestañas «Diseño» (el inspector) y «Textos» (el **Texto base del origen** y el mensaje del portal); en la barra, el
@@ -1132,7 +1129,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés.
 - **Estado del embarque** — `embarque_estado()` / `contenedor_estado()`, espejo en `entities/transporte/estado.ts`: «Entregado» si tiene vehículos
   y todos están en una fase final (manda); si no, «Llegó» con arribo, «En tránsito» si zarpó hasta hoy (el día de la empresa) y si no «Armándose».
   Un contenedor sin embarque está «Sin embarque». Se calcula, nunca se escribe.
-- **Tipo de contenedor** — `tipos_contenedor`: «20′ estándar», «40′ High Cube»…, un catálogo de la empresa (clave, nombre, orden, activo); el contenedor lo nombra por su clave.
+- **Tipo de contenedor** — `tipos_contenedor`: «20′ estándar», «40′ High Cube»…, un catálogo fijo de la base (clave, nombre, orden, activo; se escribe sólo por migración, no por origen); el contenedor lo nombra por su clave.
 - **De repuestos (embarque o contenedor)** — `origen_id` nulo: el de los ítems de repuesto, que no tienen origen; lo ve y lo escribe quien tiene
   `repuestos.ver` / `repuestos.editar`.
 - **Grupo (de transporte)** — un embarque o un contenedor visto como el conjunto de sus vehículos, por su id: lo que mueven el lote, los documentos y el

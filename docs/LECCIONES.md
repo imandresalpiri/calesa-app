@@ -216,8 +216,8 @@ semilla, en `(semilla)`: al integrarse, el orquestador las sube solas al kit (`d
 - Una página que sólo redirige (tras su `loading.tsx`, la redirección es del navegador) se anota en `SOLO_REDIRIGEN` de
   `e2e/soporte/accesibilidad-rutas.ts`, o como `pendiente` en `DINAMICAS` si su ruta lleva un `[param]`: al cambiar la URL todavía se ve el
   esqueleto del destino y el barrido cuenta «0 h1» o cae con «Execution context was destroyed».
-- Un control que sale de un `<Bloque>` plegado queda a la vista del barrido de accesibilidad: un `Switch` (un `span` con rol) no toma el nombre
-  del `htmlFor` de su etiqueta; dale `aria-labelledby`.
+- Un `Switch` (un `span` con rol) no toma el nombre del `htmlFor` de su etiqueta y el barrido de accesibilidad lo ve sin nombre: dale
+  `aria-labelledby`.
 - Cuando un envío apaga el campo que tenía el foco y el diálogo pasa a mostrar el resultado, lleva el foco al resultado: si no, queda en `body`
   y el Tab recorre la página antes de volver al diálogo (duplica las teclas de una tarea de oro).
 - Un `<a href="#ancla">` que salta dentro de la página desde un menú (`⋯`) espera a que el menú termine de cerrarse antes de enfocar el
@@ -247,9 +247,9 @@ semilla, en `(semilla)`: al integrarse, el orquestador las sube solas al kit (`d
   en vez de partir la cabecera en dos líneas.
 - Una ruta o un parámetro que se muda no deja redirección: se actualizan sus enlaces y, con una migración, sus datos guardados; la URL vieja da «no existe». Una redirección por cada mudanza se acumula y nadie la quita. (kit)
 - Un solo nivel de secciones por pantalla, a la vista: un acordeón o una sección dentro de otra esconden lo que hay y obligan a adivinar dónde está. Lo secundario va en un drawer o un modal con su URL. Una regla de interfaz que se puede romper sin que nada falle vuelve: lleva su guarda en el Nivel 1, con la lista de excepciones y su motivo dentro de la guarda (`scripts/guardas/sin-acordeones.test.ts`). (kit)
-- Lo que cambia de contenido dentro de un área (cargar, editar, cambiar de vista, mostrar un aviso) no cambia su tamaño: alto fijo o reservado, y el esqueleto mide lo mismo que el contenido; si no, lo de abajo salta y el toque cae en otro lado. Se comprueba midiendo con `boundingBox()` antes y después.
-  Lo que llega con la página y nada de la pantalla cambia (una lista corta de una tarjeta de ajustes) no reserva el alto de su tope: en una página que
-  entra a 1440×900 (`e2e/empresa-tarjetas.spec.ts`) ese hueco vacío es lo que la hace desplazar.
+- El alto reservado de `.claude/rules/ui.md` es para lo que cambia de contenido: lo que llega con la página y nada de la pantalla cambia (una lista
+  corta de una tarjeta de ajustes) no reserva el alto de su tope: en una página que entra a 1440×900 (`e2e/empresa-tarjetas.spec.ts`) ese hueco
+  vacío es lo que la hace desplazar.
 - Un alto fijo que tiene que contener texto sale de la letra (`max(44px, letra × 1,5 + relleno)`), no de un px literal: con la «Letra» grande o el texto al
   200 % un alto en px corta el valor. Lo que cambia de estado va en un lugar del mismo alto (una etiqueta que flota con `transform`, una línea cortada con «…»).
 - `container-type` crea un contexto de apilamiento: el globo (`::after`) de un nodo de adentro queda debajo del contenedor vecino que viene después. El
@@ -385,6 +385,8 @@ semilla, en `(semilla)`: al integrarse, el orquestador las sube solas al kit (`d
 - Lo que depende de la hora (la marca de «ahora», un vencimiento) cambia el DOM según cuándo corre: un texto que la prueba busca exacto va en su propio elemento, y la prueba fija el reloj (`page.clock`) o no mira las filas que la hora puede tocar.
 - Si un e2e siembra fotos por SQL (`sembrarFotos()`) y después las edita, siembra también su fila en `vehiculos_imagenes_version`: sin versión, mover o fijar la portada no mandan nada y el clic pasa sin error.
 - El total de la tarjeta de la hoja es `totales.usd` (la suma de los grupos, cada uno en su bucket), no el valor del nodo total: con la fórmula de prueba (`cotizar-formula.ts`) un cambio en el nodo `total` no lo mueve. Afirma una cifra de la fórmula en la celda de un nodo que el diseño dibuja (`[data-nodo]`).
+- Un spec que cae en la corrida y pasa al correrlo solo no es «inestable» si la rama tocó su pantalla: córrelo con `--repeat-each=3` y
+  `--retries=0` antes de descartarlo. Bajo carga es donde cae en el CI, y una caída intermitente que entra a `main` vuelve como urgente. (kit)
 
 ## Vitest
 
@@ -465,6 +467,12 @@ semilla, en `(semilla)`: al integrarse, el orquestador las sube solas al kit (`d
   comparar migraciones y contratos es `HEAD^1`, con `fetch-depth: 2` (sin el padre, `git ls-tree` falla y la guarda no compara nada). (kit)
 - Lint, typecheck y la suite entera sobre el mismo árbol no verifican nada nuevo: corren una vez, al final y en paralelo; entre commits
   alcanzan los hooks (lefthook y `Stop`) y las pruebas de lo tocado. (kit)
+- El título de un commit va en minúscula y con 72 caracteres como máximo (`commitlint.config.*`): commitlint lo revisa recién después de
+  todo el pre-commit (format, lint, typecheck y mapa), así que un título largo cuesta la vuelta entera. Cuéntalo antes de commitear. (kit)
+- Si el plan pide algo que el prompt de la tarea prohíbe (correr el e2e completo en local, que es del CI), manda el prompt: el completo
+  local se pasa del tiempo de la sesión y su resultado no sobrevive a una retoma. (kit)
+- Antes de subir un tope por la regla del 5 % trae `main`: otra rama de la tanda suele haber subido el mismo tope, y las dos chocan en
+  `e2e/soporte/presupuestos.ts` y `docs/RENDIMIENTO.md`. (kit)
 - Para que el orquestador tome un cambio suyo no reinicies el servicio: al integrarse en `main` se relanza solo con `exec` y las
   sesiones en curso siguen. `systemctl --user restart` corta esas sesiones (`KillMode=control-group`) y cada una se retoma con otra
   sesión que reconstruye lo hecho. Para frenar lanzamientos va `orquestador.sh pausar`. (kit)

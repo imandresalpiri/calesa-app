@@ -236,7 +236,7 @@ Estados propios:
 ### Flujo 3 — Mover de fase
 
 1. `/logistica` abre la **Cadena** del origen elegido arriba (el último que usaste): la gráfica, una fase por punto con cuántos vehículos tiene y cuántos están demorados o trabados. Clic en una fase → su lista (tabla paginada, filtros en URL). Lo que le toca hoy a quien mira, por grupos con su acción, es la pestaña **Bandeja del día** (`/logistica/bandeja`).
-2. Clic en un vehículo (de la bandeja, de la lista o de «dónde está») → su página `/logistica/vehiculo/<id>` con «Qué falta para pasar a …» abierto (documentos aprobados/faltantes, datos, esperas de repuestos, en vivo). Cada falta trae lo que la destraba: hacerlo ahí («Subir», «Revisar», «Completar», «Registrar»), ir a donde se hace o «Pedirlo» a quien puede.
+2. Clic en un vehículo (de la bandeja, de la lista o de «dónde está») → su página `/logistica/vehiculo/<id>` con «Qué falta» al costado (documentos aprobados/faltantes, datos, esperas de repuestos, en vivo). Cada falta trae lo que la destraba: hacerlo ahí («Subir», «Revisar», «Completar», «Registrar»), ir a donde se hace o «Pedirlo» a quien puede.
 3. Subir documento desde el panel (arrastrar o cámara); se sube al confirmar, nunca antes; queda «subido» hasta que alguien con permiso lo
    aprueba.
 4. «Mover a <fase>» pide nota interna (obligatoria si la fase lo exige) → RPC con `fase_esperada`; conflicto: «Rosa Mamani la movió a
@@ -416,8 +416,8 @@ al volver la red. El ancho no se anima y los avisos no se mueven. `Ctrl/Cmd+B` n
   buscando» (también en lugar del vacío). **La tarjeta de la lista:** la imagen de la tarjeta arriba (miniatura de 480 px, 15:8, recortada desde arriba a la izquierda,
   pedida a la vista y de a cuatro por página; su clic abre el visor en `?visor=imagen-de-la-lista-<id>`, así no se cruza con el del resumen abierto) con el «⋯» encima (sin «Compartir»), el título (dos líneas, entero en `title`), «N.º n» con «Aprobada», «Final» y el origen
   con su color en una línea, el total con su modo, «Cliente:» enlazado a su ficha (con `leads.ver`; si no, su nombre o «—»), autor · «hace…», la vigencia, la fila
-  del conteo y **«Compartir»** como acción principal a todo el ancho. Todas miden lo mismo (filas de alto fijo, sin `auto-rows-fr`: el despliegue va
-  a todo el ancho). **La tabla:** «Cotización» (sólo «N.º n»), **«Título»**, cliente, vehículo, origen, clase, total, vigencia, creada y el «⋯» con «Compartir
+  del conteo y **«Compartir»** como acción principal a todo el ancho. Todas miden lo mismo (filas de alto fijo, sin `auto-rows-fr`).
+  **La tabla:** «Cotización» (sólo «N.º n»), **«Título»**, cliente, vehículo, origen, clase, total, vigencia, creada y el «⋯» con «Compartir
   cotización…» primero. Y el resumen `?cotizacion=` (la fila, la tarjeta y el resumen nombran la cotización por su
   **título** —el suyo o, sin él, el de su vehículo—, en dos líneas como mucho y entero en `title`; en la tarjeta de la lista el título es el enlace a la ficha del vehículo y la celda «Vehículo» de la tabla también, con el mismo permiso: tocar el resto de la tarjeta o la fila abre el resumen) (un panel ancho —a todo el ancho en el celular—; arriba, la
   **barra del resumen**: «Abrir cotización» (primario, a `/cotizaciones/<id>`), «Compartir cotización» (el mismo panel de la tarjeta; no sin la oferta)
@@ -989,7 +989,7 @@ al volver la red. El ancho no se anima y los avisos no se mueven. `Ctrl/Cmd+B` n
 
 - **Entrar:** `empresa.ajustes.gestionar` o `empresa.tipos_cambio.gestionar`; cada sub-sección se edita con su permiso, sin él
   deshabilitada con el motivo arriba; sin ninguno, «sin permiso». Cada sub-ruta tiene su esqueleto.
-- **Datos de la empresa:** siete **tarjetas de ajustes** (Identidad, Región, Datos legales y de contacto, Políticas, Logos, Íconos de la app, Enlaces de ayuda) que muestran
+- **Datos de la empresa:** siete **tarjetas de ajustes** (Identidad, Región, Enlaces de ayuda, Datos legales y de contacto, Políticas, Logos, Íconos de la app) que muestran
   lo guardado («Sin dato» si falta); tocar la tarjeta o «Editar…» en su «⋯» abre su modal (`?panel=identidad|region|datos-legales|politicas|iconos`),
   con «Cancelar» y «Guardar»: sin cambios guardar cierra; con cambios, Esc pregunta «Seguir editando» o «Descartar». Mientras guarda, el modal
   se apaga. Color sin contraste, logo inválido y zona inexistente: motivo junto al campo. Sin conexión, lo tipeado
@@ -1227,7 +1227,7 @@ se dibuja**, y sus acciones no se pierden: van al «⋯» «Más acciones de «R
 
 ### Flujos: revisar (estados propios)
 
-- **Lugar:** franja sobre el selector, con un flujo leído. Lo mismo (una sola lectura) se marca sobre el diagrama: el ícono y la
+- **Lugar:** franja sobre el flujo, una vez leído. Lo mismo (una sola lectura) se marca sobre el diagrama: el ícono y la
   descripción de cada caja («1 error y 2 avisos de Revisar»), la flecha de una salida a una jubilada, la insignia de la fila de la lista y,
   arriba del panel de la fase, sus avisos con la palabra del nivel. Mientras se lee o si falla, una caja no dice «sin avisos».
 - **Cerrada (al entrar):** resumen con icono y color («Revisar: Todo en orden», «Revisar: 1 error y 3 avisos»; la información no cuenta;
@@ -1617,7 +1617,7 @@ Esc cierra sólo el de arriba). El atajo de una falta abre la tarjeta de su huec
 Configuración › Roles (`/configuracion/roles?bloque=cotizaciones`), dentro del bloque «Cotizaciones» de la matriz. **Un nivel retirado se deshace** y **el motivo de por
 qué no se elimina viene de la base**. `?bloque=cotizaciones` desplaza la página hasta el bloque (el título del módulo, o su sección en el celular).
 
-- **Quién entra:** quien ve la matriz (`equipo.roles.ver` o `gestionar`). Con sólo `ver` se lee: sin «+ Nuevo nivel», sin «⋯» y el resumen con los valores en texto; el motivo
+- **Quién entra:** quien ve la matriz (`equipo.roles.ver` o `gestionar`). Con sólo `ver` se lee: sin «+ Nuevo nivel», sin «⋯» y «Quién crea y quién ve» con los valores en texto; el motivo
   «Para cambiarlo te falta el permiso «Gestionar roles».» está en «Avisos de Roles y permisos» (el «!» del título), no en línea.
 - **Niveles de acceso:** un rótulo con ese nombre dentro del bloque y, debajo, «Todos» (renglón fijo con «No se cambia · Lo ve quien ve la cotización», sin celdas ni «⋯») y
   las dos filas de cada nivel (`Ver el nivel «X»`, `Editar el nivel «X»`, con sus celdas por origen). El «⋯» del nivel (Renombrar · Retirar/Restaurar, que guardan solos con
@@ -2003,7 +2003,7 @@ Excel. Edita el **borrador** de la plantilla (sólo la forma 2, la cuadrícula),
 
 «Compartir la cotización» (`PanelDeCompartir`, modal grande): `?panel=compartir` en el detalle (el botón «Compartir», a la vista en su cabecera) y `?panel=compartir&para=<id>` en la lista (también en las
 tarjetas, el resumen y la ficha del vehículo). Lo abre toda persona que ve la cotización, sin clave propia. Nada de lo elegido va a la URL ni se guarda: cada apertura
-empieza de cero (un `?compartir=` de antes se ignora).
+empieza de cero.
 
 - **De arriba abajo:** el hueco de los avisos (alto reservado: 112 px en el celular, 64 desde `md`), la barra (el selector a la izquierda, cortado con «…», y a
   la derecha el interruptor de tres iconos `role="group"` «Vista»: «Ver la imagen», «Ver el texto», «Ver el PDF»; una sola línea), **el área** (la misma caja en
@@ -2279,7 +2279,7 @@ guarda al instante** (cada color es una escritura propia; no entra en el borrado
 - **Lo reversible va directo, con «Deshacer»:** hacer de la empresa una propia, hacer privada una propia y usar o quitar la por defecto («Ahora
   <nombre> es tu plantilla por defecto para imagen en <origen>.»). Hacer privada la de otra persona (deja de verla quien la cambia) y eliminar
   confirman nombrándola. Duplicar avisa con «Abrir».
-- **Lo que ya no está:** una plantilla cuyo origen ya no se ve no aparece y su por defecto vuelve a lo de hoy, sin texto. `/artes/<id>` que no existe
+- **Lo que ya no está:** una plantilla cuyo origen ya no se ve no aparece y compartir abre la tarjeta (o el PDF de la cotización), sin texto. `/artes/<id>` que no existe
   o no se ve: «No encontramos esta plantilla de arte.» con «Volver a Artes». Un `?panel=` sobre una fila que no está en lo cargado avisa («Esa plantilla
   de arte ya no está en la lista.», «Esa imagen ya no está en la biblioteca.») y limpia la URL.
 - **Conflicto** (`PT409`): el aviso de conflicto con «Recargar». **Tope de «Ver más»:** «Mostrando las 500 más recientes. Filtra por origen o formato

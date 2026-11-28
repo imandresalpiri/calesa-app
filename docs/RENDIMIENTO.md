@@ -96,11 +96,10 @@ Bloque «Seguimiento» de la ficha y su «Ver todos» (`?todos=seguimientos`).
 - El hueco «Transporte»: `transporte_leer` cuenta los vehículos visibles de su embarque y su contenedor hasta 100 (`hay_mas`) y lee a lo sumo
   1.000 unidades para saber si hay ocultas.
 - **Medido** (`supabase/tests/medir-logistica.sql`, la siembra de la logística con la mitad de los transportes en 7.500 contenedores de 8 y uno de
-  cada tres de ellos en su embarque: 2.500 embarques de 24; un origen, `p_origen`): una página de grupos de la dueña 13–14 ms y 11,7 KB, la de Ana 45–58 ms; el
-  filtro que nadie cumple, 47–51 / 83–86 ms y 0,1 KB; el resumen de un contenedor o un embarque de 8, 4–9 ms y ≤ 6 KB; la lista de una fase
-  filtrada por contenedor o booking, la dueña 1,4 ms (la lee desde las unidades de la entidad, hasta 10.000) y Ana 84 ms (parte de lo propio,
-  como sin filtro). Presupuestos: página de grupos ≤ 100 ms (filtro que nadie cumple, 200) y 24 KB; resumen ≤ 20 ms y 12 KB; lista filtrada
-  ≤ 10 / 200 ms y 24 KB. Sin `Seq Scan` de `embarques` ni `contenedores`.
+  cada tres de ellos en su embarque: 2.500 embarques de 24; un origen, `p_origen`): las listas y las lecturas por id, con sus presupuestos, en los puntos de arriba
+  (`transporte_unidades()`, ≤ 20 ms y 12 KB); la lista de una fase filtrada por un contenedor o un embarque (por su id), la dueña 1,4 ms (la lee
+  desde las unidades de la entidad, hasta 10.000) y Ana 84 ms (parte de lo propio, como sin filtro): presupuesto ≤ 10 / 200 ms y 24 KB. Sin
+  `Seq Scan` de `embarques` ni `contenedores`.
 - **La migración de los textos a las entidades** (`_embarques_desde_textos`, la misma de la migración, sobre esa siembra): 120.000 transportes,
   60.000 asignados a 7.500 contenedores y 2.500 embarques, en 3,5 s (presupuesto ≤ 60 s). Sus índices nuevos se crean sin `concurrently`
   (`docs/DESPLIEGUE.md` › «4. Migraciones»).
@@ -357,7 +356,7 @@ que asserta `pnpm db:medir:volumen` o el e2e. Mide `medir-escala.sql` salvo que 
   lotes más de la dueña: por el índice, sin recorrer `lotes_papelera` ni `cotizaciones`; quien no tiene la clave descarta los lotes ajenos
   (tope 600; crece con ellos, no con la página).
 - `/cotizaciones/papelera` (`e2e/cotizaciones-papelera.spec.ts`): una página (`tamano + 1`) y «Mostrar los N» un lote al pedirlo. JS en frío
-  ≤ 440 KB. Página 1 con 5 × 20: ≤ 3.000 nodos y ≤ 485.000 B de documento (medido: 479,3–480,1 KB, con los botones «Recargar la página» y «Copiar el enlace de esta página» y el distintivo del marco del Live: regla del 5 %), igual (± 2 %) con lotes de 21 que
+  ≤ 445 KB (medido 441,3 con el Modo Live configurable en el marco). Página 1 con 5 × 20: ≤ 3.000 nodos y ≤ 485.000 B de documento (medido: 479,3–480,1 KB, con los botones «Recargar la página» y «Copiar el enlace de esta página» y el distintivo del marco del Live: regla del 5 %), igual (± 2 %) con lotes de 21 que
   de 200 (≈ 1 KB por botón «Purgar»: las clases de `Button`). Purgar no lee nada: una llamada por confirmación y relee una página.
 - Orígenes: resumen y categorías con uso, 100 / 50 ms (exento, administración). Tipos de cambio: historial de 30 («Mostrando los 30
   cambios más recientes.»).
@@ -512,9 +511,9 @@ inferior), que no se dibuja hasta abrirse: la carga sólo paga el botón. En el 
 - Lo medido se arma en una transacción que se revierte: `session_replication_role = replica`, 195.000 vehículos con la fase 3 en 15.000 y después 105.000 más a ella (sumar y no mover: mover deja filas
   muertas en los índices y cambia lo que se mide).
 - JS en frío (`e2e/presupuesto-js.spec.ts`): `/logistica` ≤ 390 KB (medido 373,8, con el ⚙ «Configurar») y `/logistica/fase/[fase]` ≤ 390 KB (medido 367,0 en 27 chunks): sobre lo medido más un 5 %, a la decena.
-  `/logistica/bandeja` ≤ 390 KB, provisional hasta su primera medición (la bandeja del día viajaba en `/logistica`). La barra de Logística es de servidor: sólo el desborde de los orígenes y
+  `/logistica/bandeja` ≤ 390 KB, provisional hasta su primera medición. La barra de Logística es de servidor: sólo el desborde de los orígenes y
   `RecordarElOrigen` viajan al navegador.
-- JS en frío del detalle de un vehículo (`/logistica/vehiculo/[id]`): ≤ 480 KB (medido 472,5 con la cadena, las tarjetas y su «⋯»: pasaba el tope de 470 por 0,5 % y se subió a la decena; el popover de relacionados, el contenido de cada drawer —en Dinero, la vista que no se ve, los modales de gasto y pago y el desglose del margen—, «Qué falta» de una fase que no es la actual, los filtros del historial, el modal de la ficha y el de «Pedírselo a alguien» van con `diferido()`).
+- JS en frío del detalle de un vehículo (`/logistica/vehiculo/[id]`): ≤ 480 KB (medido 472,5 con la cadena, las tarjetas y su «⋯»: regla del 5 %; el popover de relacionados, el contenido de cada drawer —en Dinero, la vista que no se ve, los modales de gasto y pago y el desglose del margen—, «Qué falta» de una fase que no es la actual, los filtros del historial, el modal de la ficha y el de «Pedírselo a alguien» van con `diferido()`).
 - **Acciones de «Qué falta»** (`/logistica/vehiculo/[id]`): sin lectura nueva; viajan en la respuesta de la action de siempre (≈ 150 a 250 B por falta) y
   `por_revisar` sale del mismo `count` por `documentos_unidad_tipo_idx`. Se dibuja un botón por falta y el «⋯» sólo con más. «Pedírselo a alguien» llega
   con `diferido()` al primer uso y lee una vez al abrir (`agenda_quienes_reciben` con `p_permiso`: 20 + 1 sobre `perfiles`, la tabla del equipo); buscar,
@@ -669,8 +668,8 @@ Cada sección por su RPC, de a `_acotar_pagina(p_tamano, 5, 20)` + 1, con el mí
   - `POST /artes/<id>/pdf` y el PDF de una cotización con arte: la plantilla, la por defecto (`artes_por_defecto`, por PK), el vehículo, su galería,
     la cotización y el lead por PK, más lo común del arte (origen, layout, lo fijo y los logos). Hasta 100 imágenes distintas de la biblioteca y 20
     fotos; cada `src` se baja una vez, de a 4, con ≤ 10 MB y 4 s por imagen, y sale con su lado ≤ 2 × el lado mayor de la hoja (en A4, 1.684 px).
-  - Tiempo (mediana de 3 en caliente, por la ruta de la cotización con la foto del vehículo, en local): la tarjeta de hoy 173 ms, el arte de 1
-    página 136 ms y el de 2 páginas 126 ms. Por página, nunca más que el de hoy. react-pdf, fontkit y `sharp` sólo con `import()` en el servidor;
+  - Tiempo (mediana de 3 en caliente, por la ruta de la cotización con la foto del vehículo, en local): la tarjeta (sin arte) 173 ms, el arte de 1
+    página 136 ms y el de 2 páginas 126 ms. Por página, nunca más que la tarjeta. react-pdf, fontkit y `sharp` sólo con `import()` en el servidor;
     `pdfjs-dist` sólo en `e2e/`.
 - JS en frío: `/artes` y `/artes/[id]` en «JS en frío».
 
@@ -695,22 +694,17 @@ Cada sección por su RPC, de a `_acotar_pagina(p_tamano, 5, 20)` + 1, con el mí
   `/leads` 560, `/leads/[id]` 600 (595,2 medidos en 39 chunks con el `enFrio` de `diferido()` y la entrada de Artes en el menú, que viajan en el marco: regla del 5 %), `/perfil` 440, `/vehiculos` 530, `/vehiculos/[id]` 550 (543,3 medidos en 37 chunks con la cotización privada, los dos botones del marco, la cuenta regresiva de la subasta, el Modo Live configurable en el marco y la reagrupación de los chunks compartidos con el dinero de la unidad en pestañas y modales, sin import nuevo en la ficha: regla del 5 %), `/cotizaciones` 400 (con las tarjetas de la lista, la imagen de la tarjeta en frío y el hook de los menús de las filas que comparte con las fichas),
   `/cotizaciones/nuevo` 485 (480,4 medidos con el Modo Live configurable en el marco; 478,3 con la posición de cada pieza y el bloque «Avanzado»; con la hoja con el aspecto de V1, la tarjeta del total como pieza de una sección (`TotalDeHoja`), el interruptor «Privada», los botones «Recargar la página» y «Copiar el enlace de esta página» del marco y la marca, «Calculado» y la región del aviso de un cálculo pisado: regla del 5 %; con la subasta, `?origen=`; la línea «Descargar PDF», el contexto del «⋯» de la guardada y el interruptor «Privada» viajan con la hoja), `/cotizaciones/[id]` 500
   (el título de la cotización y la cabecera compacta, con el menú de Base UI del «⋯» en frío; 488,8 medidos con la rejilla libre; «Hacer privada», la insignia, los dos botones del marco y el orden de los bloques por grupo de campos: regla del 5 %), `/cotizaciones/comparar` 380, `/logistica` 390,
-  `/logistica/fase/[fase]` 390, `/logistica/vehiculo/[id]` 480, `/configuracion/roles` 410 (388,2 medidos con los niveles de acceso y «Quién crea y quién ve» dentro de la matriz; el «⋯» de cada nivel, sus modales y el cuadro van con `diferido()`);
-  `/cotizaciones/nuevo` 480 (473,9 medidos con la hoja con el aspecto de V1, la tarjeta del total como pieza de una sección (`TotalDeHoja`), el interruptor «Privada», los botones «Recargar la página» y «Copiar el enlace de esta página» del marco y la marca, «Calculado» y la región del aviso de un cálculo pisado: regla del 5 %; con la subasta, `?origen=`; la línea «Descargar PDF», el contexto del «⋯» de la guardada y el interruptor «Privada» viajan con la hoja), `/cotizaciones/[id]` 500
-  (el título de la cotización y la cabecera compacta, con el menú de Base UI del «⋯» en frío; 490,5 medidos con «Hacer privada», la insignia, los dos botones del marco y el orden de los bloques por grupo de campos: regla del 5 %), `/cotizaciones/comparar` 380, `/logistica` 390,
-  `/cotizaciones/nuevo` 480 (470,2 medidos sin el resumen de la derecha: la región del total, el cierre con «Guardar» y la ranura de la cabecera; con la hoja con el aspecto de V1, la tarjeta del total como pieza de una sección (`TotalDeHoja`), el interruptor «Privada», los botones «Recargar la página» y «Copiar el enlace de esta página» del marco y la marca, «Calculado» y la región del aviso de un cálculo pisado: regla del 5 %; con la subasta, `?origen=`; la línea «Descargar PDF», el contexto del «⋯» de la guardada y el interruptor «Privada» viajan con la hoja), `/cotizaciones/[id]` 490
-  (el título de la cotización y la cabecera compacta, con el menú de Base UI del «⋯» en frío; 484,6 medidos con «Hacer privada», la insignia, los dos botones del marco y la cabecera quieta de la ranura: regla del 5 %), `/cotizaciones/comparar` 380, `/logistica` 390,
   `/logistica/bandeja` 390 (provisional), `/logistica/fase/[fase]` 390, `/logistica/embarques`, `/logistica/embarques/[id]` y `/logistica/aduana` 410 (386,1, 385,7 y 382,3 medidos), `/logistica/vehiculo/[id]` 480, `/configuracion/roles` 410 (388,2 medidos con los niveles de acceso y «Quién crea y quién ve» dentro de la matriz; el «⋯» de cada nivel, sus modales y el cuadro van con `diferido()`);
   `/cotizaciones/papelera` 445 (en su spec; 441,3 medidos con el Modo Live configurable en el marco: regla del 5 %), `/artes` 410 (388,4 medidos en 28 chunks con
   la rejilla vacía; la pestaña Imágenes, «Nueva plantilla» y los diálogos van con `diferido()`; «Ver más» es una Server Action: con la lectura desde el navegador,
-  supabase-js sumaba ≈ 70 KB), `/artes/[id]` 250 (232,1 medidos en 16 chunks: el marco del editor de artes, sin el de `(app)`, con el hueco del vehículo de ejemplo, la
+  supabase-js suma ≈ 70 KB), `/artes/[id]` 250 (232,1 medidos en 16 chunks: el marco del editor de artes, sin el de `(app)`, con el hueco del vehículo de ejemplo, la
   pestaña «Textos» y la reserva de la tira de páginas; Konva, react-konva, dnd-kit, el editor, el popover del vehículo de ejemplo y «Textos» llegan
   con `diferido()`: el chunk del editor, con la tira, las miniaturas y «Descargar PDF», ≈ 154 KB).
-- Medido: `/leads` 526,5 KB en 36 chunks y `/leads/[id]` 590,2 KB (el «+» y los «⋯» de los bloques de la derecha van en frío: `DropdownMenu` y `MasAcciones`
+- Medido: `/leads` 526,5 KB en 36 chunks y `/leads/[id]` 595,2 KB en 39 chunks (el «+» y los «⋯» de los bloques de la derecha van en frío: `DropdownMenu` y `MasAcciones`
   viajan con el «⋯» de la cabecera). Al borde: `/cotizaciones` 391,2 de 400 (con el resumen en pestañas y su lectura sobre las fichas; el despliegue de un grupo y «Comparar» van con `diferido()`; con `<MenuDeVistas>` en
-  frío serían 450: va con `diferido()`; la imagen del resumen, sólo su cáscara: `CLAVE_DEL_VISOR` por el barril del visor sumaba 2,5 KB, se importa de
+  frío serían 450: va con `diferido()`; la imagen del resumen, sólo su cáscara: `CLAVE_DEL_VISOR` por el barril del visor suma 2,5 KB, se importa de
   `use-carrusel`), `/cotizaciones/[id]` 488,8 de 500 (la rejilla, sus posiciones y el aspecto de la hoja pesan por sus tablas de clases, una por corte; la barra del vehículo de la cabecera va con
-  `diferido()`, y con ella el panel de elegir otro vehículo en una preventa) y `/cotizaciones/nuevo` 478,3 de 480 (la posición de cada pieza viaja en frío con la hoja: `posiciones-de-la-hoja.ts` y `clases-de-la-posicion.ts`; la tarjeta del total como pieza, también: es una pieza más; nada del editor; lo de la hoja en par va con `diferido()`; el aviso de un cálculo pisado y la lista del resumen, también; el
+  `diferido()`, y con ella el panel de elegir otro vehículo en una preventa) y `/cotizaciones/nuevo` 480,4 de 485 (el Modo Live configurable en el marco; la posición de cada pieza viaja en frío con la hoja: `posiciones-de-la-hoja.ts` y `clases-de-la-posicion.ts`; la tarjeta del total como pieza, también: es una pieza más; nada del editor; lo de la hoja en par va con `diferido()`; el aviso de un cálculo pisado y la lista del resumen, también; el
   pedido del PDF va en su propia composición, sin la lectura de la tarjeta; el campo del título va con `diferido()` dentro del panel; los pasos de la hoja y el botón del ⚙ de la cabecera viajan en frío, su panel, los campos por defecto y los enlaces de la ayuda con
   `diferido()`) (`docs/PENDIENTES.md`).
 - La hoja no lleva al navegador `diseno.ts` ni su Zod: las constantes de la rejilla viven en `rejilla-de-la-hoja.ts` (importarlas de `diseno.ts` suma 1,7 KB a cada
@@ -824,7 +818,7 @@ Cada sección por su RPC, de a `_acotar_pagina(p_tamano, 5, 20)` + 1, con el mí
 - «Nuevo lead» es un solo drawer: 1 montaje y 1 entrada animada por apertura, 1 lectura de cada pedido (`e2e/leads-alta-un-drawer.spec.ts`).
 
 - La página de una guía (`/configuracion/web/guias/[id]`, un editor de bloques; sin presupuesto propio: un documento con el editor en frío no es una pantalla que se pida a diario): medido
-  362,5 KB en 25 chunks contra 362,6 KB en 26 antes del editor de bloques. Todo el editor (Tiptap, los bloques, la barrita, el panel, la vista previa) viaja con `diferido()` al abrir la guía;
+  362,5 KB en 25 chunks: el editor de bloques no suma en frío. Todo el editor (Tiptap, los bloques, la barrita, el panel, la vista previa) viaja con `diferido()` al abrir la guía;
   el esqueleto de `EsqueletoDeEditorDeArticulo` mide lo mismo que el artículo (sin saltos).
 
 ## Cotizador (fórmula, diseño, cotizaciones)
@@ -987,8 +981,8 @@ pnpm db:medir:volumen`): invocadora, páginas de `MAXIMO_DE_PAGINA_DE_COTIZACION
   con `vehiculos.crear` en un origen de subasta, todas en el mismo `Promise.all`) y ninguna del navegador hasta abrir un panel; después un
   pedido por pausa de tecleo, con 1 en vuelo como máximo (`e2e/cotizar-hoja.spec.ts`).
 - El ⚙ de una constante (`e2e/cotizar-ajuste-constante.spec.ts`): como quien configura, cada ⚙ son exactamente 3 nodos (botón, `svg`,
-  `use`), el ⚙ de la cabecera son 7 (la fila junto a los modos, el botón, su `svg` y sus cuatro trazos) y la subasta ≤ 585 nodos (techo 600; mide 528 al abrir
-  y 575 usada, con un cálculo pisado); las dos personas ven las mismas celdas. Ningún pedido al abrir la hoja ni al pasar por una
+  `use`), el ⚙ de la cabecera son 7 (la fila junto a los modos, el botón, su `svg` y sus cuatro trazos) y la subasta ≤ 585 nodos (techo 600; mide 518 al abrir
+  y 565 usada, con un cálculo pisado); las dos personas ven las mismas celdas. Ningún pedido al abrir la hoja ni al pasar por una
   celda; abrir un ⚙ lee una fila, la publicada de la activa (`formulas_del_origen_activa_unica` y `formulas_publicada_unica`), ≤ 70 B. Panel, hook, lectura y action con `diferido()`.
 - El ⚙ de un tipo de cambio (`e2e/cotizar-ajuste-tipo-cambio.spec.ts`): una llamada a `formula_tipo_cambio_del_nodo()`, ≤ 247 B; tras
   cambiarlo la hoja no relee. Bloque, hooks y action de `empresa` van con el panel por `diferido()`.
@@ -1007,7 +1001,7 @@ pnpm db:medir:volumen`): invocadora, páginas de `MAXIMO_DE_PAGINA_DE_COTIZACION
   con `diferido()`.
 - PDF de la tarjeta (`e2e/cotizar-pdf.spec.ts`): una cotización por PK — `cotizacion_hoja_guardada`, `cotizacion_evaluar(p_cotizacion)`,
   `cotizacion_tarjeta`, asesor y vehículo por PK y `leerAjustes()` (una RPC más que `getAjustes()`); el logo ≤ 1 MB con 2 s de espera. Topes:
-  150 KB y 1,5 s (40.406 B y 150 ms medidos con la cuadrícula: una página A4). Antes, la plantilla de arte por defecto para PDF: `artes_por_defecto`
+  150 KB y 1,5 s (40.406 B y 150 ms medidos con la cuadrícula: una página A4). Primero, la plantilla de arte por defecto para PDF: `artes_por_defecto`
   por PK (`leerArteParaCompartir`); con una, el PDF del arte («Artes» › «Plantillas de arte en PDF»). La tarjeta de lo guardado lo ofrece con un `<a download>` sin JS.
   La imagen de la tarjeta (`imagenDeUnaGuardada()`) sale al ancho de la tarjeta (≤ 1.600 px) y carga `next/og` sólo con `import()` en el servidor.
 - **Imagen de la tarjeta** (`GET /cotizaciones/<id>/imagen`): una llamada a `cotizacion_imagen_huella()` (la cotización, el cliente, el vehículo, el perfil
