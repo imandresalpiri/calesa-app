@@ -44,6 +44,7 @@ Inventario de vehículos por origen con atributos dinámicos: listado con filtro
   - **Subasta cerrada** (`features/panel-para-cotizar/`): `avisoDeSubastaCerrada()` (de `index.ts`, lee `leerSubasta` sólo si el vehículo es de un origen de
     subasta y no está en su fase) arma `DatosDelAviso`; `<AvisoDeSubastaCerrada>` (`pantallas/cotizar`, con `diferido()`) lo dibuja bajo la barra. La regla es
     `entities/subasta-cerrada.ts` (`subastaCerrada`, sobre la situación de la base). «Refrescar la subasta» pide un toque y usa `useRefrescoDeSubasta().consultar`
+    (los pasos en el lugar, `features/subasta/hooks/use-refresco-en-el-lugar.ts` y `components/pasos-del-refresco.tsx`, los comparte con «Actualizar datos del vehículo»)
     (el mismo de la ficha, que devuelve cómo terminó); «La ganamos» lo arma `src/app` (`vehiculos` no conoce `logistica`). La fila del panel lee `situacion`.
 - `index.ts` (sin componentes): `buscarVehiculos`, `leerVehiculo` (null si no existe, está en papelera o no se ve), `condicionesDe`, `editablesDe`,
   `leerPapelera`, `leerSubasta`, `limpiezaDe`… (ver `docs/MAPA.md`), `MAXIMO_DE_PAGINA_DE_VEHICULOS` (100) y:
@@ -73,7 +74,8 @@ Inventario de vehículos por origen con atributos dinámicos: listado con filtro
   `composicion-vinculo.client.ts` (sólo esa lectura), lo importa sólo una composición diferida y nunca lanza.
 - `client.ts`: `<BadgeDeSituacion>` (la situación real; con `fase` delega en `<BadgeDeFase>`. Lo importa `logistica`: nada pesado puede colgar de ahí),
   `Situacion`, `SITUACIONES`, `esquemaDeSituacion`, `etiquetaDeSituacion`, `Vehiculo`; para la importación de `datos`, `validarVehiculo`, `camposComunes`, `camposActivos`,
-  `claveDeAtributo` y sus tipos (cada fila se valida con el esquema del alta).
+  `claveDeAtributo` y sus tipos (cada fila se valida con el esquema del alta); para «Compartir la cotización», `<ActualizarDatosEnElLugar>`
+  («Actualizar datos del vehículo» con su toque y su fallo en el mismo lugar, `EntradaDelRefresco`; avisa `alActualizar` para volver a leer).
 - **Filtros «Subasta» y «Fase», y el orden** (`entities/filtros.ts`, `entities/filtros-de-subasta.ts`): en un origen de subasta (`conSubasta`), «Subasta» (`FILTRO_SUBASTA`,
   `eleccion`: «Cualquiera», las tres ventanas de `ventana-del-cierre.ts` como `cierre_entre`, y «Todas las vivas», «Sin resolver» y «No ganadas» como `situacion_en`) y,
   justo después, «Orden» (`FILTRO_ORDEN`: `reciente` | `cierre`; su por defecto es `cierre` si «Subasta» tiene valor: `esSubastaElegida()` antes del esquema y
