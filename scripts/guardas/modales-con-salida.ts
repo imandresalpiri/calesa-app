@@ -181,6 +181,7 @@ export const MODALES: Record<string, RegistroDeModal> = {
       'src/modules/cotizaciones/features/tarjeta/components/compartir/controles-del-collage.tsx',
       'src/modules/cotizaciones/features/tarjeta/components/compartir/boton-de-compartir.tsx',
       'src/modules/cotizaciones/features/tarjeta/components/compartir/aviso-de-compartir.tsx',
+      'src/modules/cotizaciones/features/tarjeta/components/compartir/linea-del-vehiculo.tsx',
     ],
   },
   'src/modules/cotizaciones/features/hoja/components/modal-de-avanzado.tsx': {

@@ -13,6 +13,7 @@ import { BotonDeCompartir } from './boton-de-compartir'
 import { ContenidoDelArea } from './contenido-del-area'
 import { DibujanteDelArte } from './dibujante-del-arte'
 import { ErrorConReintentar } from './error-con-reintentar'
+import { LineaDelVehiculo } from './linea-del-vehiculo'
 
 export type PropsDelPanelDeCompartir = {
   abierto: boolean
@@ -88,10 +89,12 @@ function ElArea({ c }: { c: Estado }) {
   return <ContenidoDelArea c={c} />
 }
 
-// Arriba, el aviso que toca.
+// Arriba, el aviso que toca; debajo del área, la línea del vehículo. «Actualizar datos del vehículo» va en un solo lugar: en el aviso de la
+// subasta pasada si lo ofrece, o en la línea.
 function AvisoYLinea({ c, children }: { c: Estado; children: ReactNode }) {
   const situacion = c.leidos?.situacion ?? null
   const { aviso } = c.avisos
+  const enElAviso = aviso?.acciones.some((a) => a.tipo === 'actualizar_datos') === true
   const paraActualizar = situacion?.paraActualizar ?? null
   return (
     <>
@@ -107,6 +110,14 @@ function AvisoYLinea({ c, children }: { c: Estado; children: ReactNode }) {
         alActualizar={c.alActualizarElVehiculo}
       />
       {children}
+      <LineaDelVehiculo
+        key={c.lectura}
+        actualizacion={situacion?.actualizacion ?? null}
+        paraActualizar={enElAviso ? null : paraActualizar}
+        zona={c.leidos?.zonaDeLaEmpresa ?? 'UTC'}
+        enLinea={c.enLinea}
+        alActualizar={c.alActualizarElVehiculo}
+      />
     </>
   )
 }
