@@ -116,9 +116,9 @@ pnpm exec supabase db diff --linked
 
 **Qué mirar:** `migration list` alineado (cada migración con su fecha a los dos lados) y `db diff` dice que no hay cambios.
 
-**La demo:** se despliega cada 10 integraciones a `main` (o a mano: Actions › demo › Run workflow), base y app juntas y en ese orden:
-`.github/workflows/demo.yml` aplica las migraciones nuevas y las funciones a la base en la nube y recién después despliega la app en
-Vercel producción; marca el commit con una etiqueta `despliegue/<fecha>`, desde la que `scripts/despliegue/toca-desplegar.sh` cuenta.
+**La demo:** se despliega cada 10 integraciones a `main`, base y app juntas y en ese orden: `.github/workflows/demo.yml` aplica las
+migraciones nuevas y las funciones a la base en la nube y recién después despliega la app en Vercel producción. Cuenta desde el último
+despliegue de producción listo en Vercel (`scripts/despliegue/toca-desplegar.sh`); no se dispara a mano ni se corta a medias.
 Vercel no despliega solo desde `main` (`vercel.json`); los previews de los PR siguen igual. Usa la variable `DEMO_PROJECT_REF` y los
 secretos `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `VERCEL_TOKEN`, `VERCEL_TEAM_ID` y `VERCEL_PROJECT_ID` del repo; sin los de
 Vercel no toca la base y queda en rojo. Ahí el `--dry-run` sirve para **confirmar que no queda nada pendiente**; en la pestaña Actions,

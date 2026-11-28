@@ -1,20 +1,19 @@
 name: demo
 
-# El despliegue de la demo, cada 10 integraciones a main (o a mano, «Run workflow»): primero la base en la nube (migraciones nuevas y
-# funciones edge) y después la app en Vercel producción, siempre juntas y en ese orden, así la app nunca corre contra una base vieja.
-# Vercel no despliega solo desde main (`vercel.json`); los previews de los PR siguen como siempre y nunca migran.
-# Lo marca una etiqueta `despliegue/<fecha>` en el commit desplegado (`scripts/despliegue/toca-desplegar.sh` cuenta desde ahí).
+# El despliegue de la demo, cada 10 integraciones a main: primero la base en la nube (migraciones nuevas y funciones edge) y después
+# la app en Vercel producción, siempre juntas y en ese orden, así la app nunca corre contra una base vieja. Vercel no despliega solo
+# desde main (`vercel.json`); los previews de los PR siguen como siempre y nunca migran. Cuenta desde el último despliegue de
+# producción listo en Vercel (`scripts/despliegue/toca-desplegar.sh`).
 # Corre sólo con la variable DEMO_PROJECT_REF; necesita los secretos SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD, VERCEL_TOKEN,
 # VERCEL_TEAM_ID y VERCEL_PROJECT_ID del repo (docs/ENTORNOS.md). Resetear y sembrar la demo es otra cosa: scripts/demo/resetear.sh.
 on:
   push:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
-  contents: write # la etiqueta del despliegue
+  contents: read
 
-# Dos despliegues no corren a la vez: el segundo espera.
+# Dos despliegues no corren a la vez ni se cortan: el segundo espera (cortar uno a medias dejaría la base y la app desparejas).
 concurrency:
   group: demo
   cancel-in-progress: false
@@ -33,25 +32,21 @@ jobs:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_TEAM_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
+      - name: faltan los secretos de Vercel
+        if: env.VERCEL_TOKEN == '' || env.VERCEL_ORG_ID == '' || env.VERCEL_PROJECT_ID == ''
+        run: |
+          echo "::error::Faltan VERCEL_TOKEN, VERCEL_TEAM_ID o VERCEL_PROJECT_ID en los secretos del repo: no se toca la base sin poder desplegar la app (docs/ENTORNOS.md)."
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: ¿toca desplegar?
         id: cuenta
-        env:
-          EVENTO: ${{ github.event_name }}
         run: |
-          if [ "$EVENTO" = workflow_dispatch ]; then
-            echo "a mano: se despliega"
-            echo "toca=si" >>"$GITHUB_OUTPUT"
-          else
-            bash scripts/despliegue/toca-desplegar.sh 10
-          fi
-      - name: faltan los secretos de Vercel
-        if: steps.cuenta.outputs.toca == 'si' && (env.VERCEL_TOKEN == '' || env.VERCEL_ORG_ID == '' || env.VERCEL_PROJECT_ID == '')
-        run: |
-          echo "::error::Faltan VERCEL_TOKEN, VERCEL_TEAM_ID o VERCEL_PROJECT_ID en los secretos del repo: no se toca la base sin poder desplegar la app (docs/ENTORNOS.md)."
-          exit 1
+          ms=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" \
+            "https://api.vercel.com/v6/deployments?projectId=$VERCEL_PROJECT_ID&teamId=$VERCEL_ORG_ID&target=production&state=READY&limit=1" |
+            jq -r '.deployments[0].created // empty')
+          bash scripts/despliegue/toca-desplegar.sh 10 "$ms"
       - uses: ./.github/acciones/preparar
         if: steps.cuenta.outputs.toca == 'si'
       # La CLI de Supabase es la devDependency (`pnpm exec supabase`): la misma versión que en local.
@@ -72,10 +67,3 @@ jobs:
       - name: app en Vercel producción
         if: steps.cuenta.outputs.toca == 'si'
         run: pnpm dlx vercel@65.15.0 deploy --prod --yes --token "$VERCEL_TOKEN"
-      - name: etiqueta del despliegue
-        if: steps.cuenta.outputs.toca == 'si'
-        run: |
-          etiqueta="despliegue/$(TZ=America/La_Paz date +%F-%H%M)"
-          git tag "$etiqueta" "$GITHUB_SHA"
-          git push origin "$etiqueta"
-          echo "desplegado $GITHUB_SHA como $etiqueta"
