@@ -184,7 +184,7 @@ test('E2E la barra: «Abrir», «Compartir» y el «⋯» en ese orden, antes de
   await expect.poll(() => new URL(page.url()).searchParams.get('panel')).toBe('compartir')
   expect(new URL(page.url()).searchParams.get('para')).toBe(suelta)
   const panel = page.getByRole('dialog', { name: 'Compartir cotización' })
-  await expect(panel.getByRole('button', { name: 'Copiar texto' })).toBeVisible()
+  await expect(panel.getByRole('group', { name: 'Vista' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()
   await expect(drawer).toBeVisible()
