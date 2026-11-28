@@ -14,10 +14,10 @@ export type PlantillaOfrecida = {
 }
 
 // La primera página de un tipo (`TAMANO_DE_VER_MAS`), si había más, y la por defecto con su fila (puede no estar en la página).
-export type PlantillasOfrecidas = {
-  filas: readonly PlantillaOfrecida[]
+export type PlantillasOfrecidas<P extends PlantillaOfrecida = PlantillaOfrecida> = {
+  filas: readonly P[]
   hayMas: boolean
-  porDefecto: PlantillaOfrecida | null
+  porDefecto: P | null
 }
 
 export const ETIQUETA_DE_LA_TARJETA = 'Tarjeta de la cotización'
@@ -42,7 +42,9 @@ export function pdfAlAbrir(plantillas: PlantillasOfrecidas): EleccionDePdf {
 }
 
 // Las plantillas del selector: la página y, si no está en ella, la por defecto primero (siempre se puede volver a ella).
-export function plantillasDelSelector(plantillas: PlantillasOfrecidas): PlantillaOfrecida[] {
+export function plantillasDelSelector<P extends PlantillaOfrecida>(
+  plantillas: PlantillasOfrecidas<P>,
+): P[] {
   const { filas, porDefecto } = plantillas
   if (porDefecto === null || filas.some((p) => p.id === porDefecto.id)) {
     return [...filas]
@@ -87,10 +89,10 @@ export function opcionesDePdf(plantillas: PlantillasOfrecidas): OpcionDelSelecto
 }
 
 // La plantilla elegida, si la elección es una plantilla que el selector ofrece.
-export function plantillaElegida(
+export function plantillaElegida<P extends PlantillaOfrecida>(
   eleccion: Eleccion,
-  plantillas: PlantillasOfrecidas,
-): PlantillaOfrecida | null {
+  plantillas: PlantillasOfrecidas<P>,
+): P | null {
   if (eleccion.tipo !== 'plantilla') return null
   return plantillasDelSelector(plantillas).find((p) => p.id === eleccion.id) ?? null
 }
@@ -101,4 +103,28 @@ export function etiquetaDeLaEleccion(eleccion: Eleccion, plantillas: PlantillasO
   if (eleccion.tipo === 'fotos') return ETIQUETA_DE_LAS_FOTOS
   if (eleccion.tipo === 'de_hoy') return ETIQUETA_DEL_PDF_DE_HOY
   return plantillaElegida(eleccion, plantillas)?.nombre ?? ETIQUETA_DE_LA_TARJETA
+}
+
+// Lo que se ve en la imagen: lo elegido o, sin elegir, lo del abrir. Sin las plantillas (`null`: la lectura de artes falló), la tarjeta; una
+// plantilla de arte que el selector no ofrece, la tarjeta; las fotos sin un vehículo con fotos, la tarjeta. Una que ya no se ve (404) la
+// descarta quien pidió su documento.
+export function imagenALaVista(
+  elegida: EleccionDeImagen | null,
+  { plantillas, conFotos }: { plantillas: PlantillasOfrecidas | null; conFotos: boolean },
+): EleccionDeImagen {
+  const eleccion = elegida ?? (plantillas === null ? TARJETA : imagenAlAbrir(plantillas))
+  if (eleccion.tipo === 'fotos') return conFotos ? eleccion : TARJETA
+  if (eleccion.tipo === 'tarjeta') return eleccion
+  return plantillas !== null && plantillaElegida(eleccion, plantillas) !== null ? eleccion : TARJETA
+}
+
+export function pdfALaVista(
+  elegido: EleccionDePdf | null,
+  plantillas: PlantillasOfrecidas | null,
+): EleccionDePdf {
+  const eleccion = elegido ?? (plantillas === null ? PDF_DE_HOY : pdfAlAbrir(plantillas))
+  if (eleccion.tipo === 'de_hoy') return eleccion
+  return plantillas !== null && plantillaElegida(eleccion, plantillas) !== null
+    ? eleccion
+    : PDF_DE_HOY
 }

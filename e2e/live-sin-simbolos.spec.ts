@@ -122,7 +122,7 @@ test('E2E la lista y el resumen: la imagen de la tarjeta sin moneda; apagarlo vu
   await capturar(page, info, 'resumen')
   // «Compartir» se ofrece y su vista va sin moneda.
   await resumen.getByRole('button', { name: 'Compartir cotización' }).click()
-  await expect(panel(page).locator('img[data-compartir-tarjeta]')).toHaveAttribute(
+  await expect(panel(page).locator('img[data-compartir-imagen]')).toHaveAttribute(
     'data-imagen-moneda',
     'sin',
     { timeout: 30_000 },

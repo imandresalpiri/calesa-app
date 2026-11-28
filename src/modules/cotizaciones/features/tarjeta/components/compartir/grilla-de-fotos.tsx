@@ -1,6 +1,6 @@
 'use client'
 
-import { CarFrontIcon, CheckIcon } from 'lucide-react'
+import { CarFrontIcon } from 'lucide-react'
 import Image from 'next/image'
 import { useState } from 'react'
 import { cn } from 'cn'
@@ -11,7 +11,8 @@ import { ErrorConReintentar } from './error-con-reintentar'
 
 type Props = {
   fotos: ParteDeCompartir<FotoParaCompartir[]>
-  marcadas: ReadonlySet<string>
+  // Las marcadas, en el orden en que se marcaron: cada una lleva su número.
+  orden: readonly string[]
   alAlternar: (foto: FotoParaCompartir, numero: number) => void
   alReintentar: () => void
 }
@@ -42,12 +43,14 @@ function Miniatura({ foto, numero }: { foto: FotoParaCompartir; numero: number }
   )
 }
 
-// «Imagen › Fotos»: las fotos del vehículo (a lo sumo 24, en miniatura de 480 px) en una grilla que se parte sola; tocar una la marca o la desmarca. Cada una es una
-// casilla (`role="checkbox"`) con la marca en una esquina de 44 px. Una miniatura que no carga deja el hueco con el auto y se puede marcar igual.
-export function GrillaDeFotos({ fotos, marcadas, alAlternar, alReintentar }: Props) {
+// «Fotos del vehículo»: las fotos (a lo sumo 24, en miniatura de 480 px) en una grilla que se parte sola, dentro del área (se desplaza por
+// dentro); tocar una la marca o la desmarca. Cada una es una casilla (`role="checkbox"`) con su número de marca (el orden del collage y de los
+// archivos) en una esquina de 44 px. Una miniatura que no carga deja el hueco con el auto y se puede marcar igual.
+export function GrillaDeFotos({ fotos, orden, alAlternar, alReintentar }: Props) {
   if (fotos.estado === 'error') {
     return (
       <ErrorConReintentar
+        enElArea
         titulo="No se pudieron leer las fotos."
         mensaje={fotos.error.mensaje}
         alReintentar={alReintentar}
@@ -55,12 +58,13 @@ export function GrillaDeFotos({ fotos, marcadas, alAlternar, alReintentar }: Pro
     )
   }
   if (fotos.estado !== 'listo') {
-    return <Skeleton aria-busy="true" aria-label="Leyendo las fotos" className="h-32 w-full" />
+    return <Skeleton aria-busy="true" aria-label="Leyendo las fotos" className="size-full" />
   }
   return (
-    <ul className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2">
+    <ul className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] content-start gap-2 p-2">
       {fotos.dato.map((foto, i) => {
-        const marcada = marcadas.has(foto.id)
+        const lugar = orden.indexOf(foto.id)
+        const marcada = lugar >= 0
         return (
           <li key={foto.id} className="min-w-0">
             <button
@@ -86,11 +90,11 @@ export function GrillaDeFotos({ fotos, marcadas, alAlternar, alReintentar }: Pro
               >
                 <span
                   className={cn(
-                    'grid size-6 place-items-center rounded-full border-2 border-white shadow',
+                    'grid size-6 place-items-center rounded-full border-2 border-white text-(length:--text-xs) font-semibold tabular-nums shadow',
                     marcada ? 'bg-(--color-primario) text-(--color-sobre-primario)' : 'bg-black/30',
                   )}
                 >
-                  {marcada ? <CheckIcon className="size-4" /> : null}
+                  {marcada ? String(lugar + 1) : null}
                 </span>
               </span>
             </button>

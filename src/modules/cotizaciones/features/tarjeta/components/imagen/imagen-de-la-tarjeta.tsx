@@ -6,13 +6,14 @@ import { useALaVista } from '@/shared/ui/use-a-la-vista'
 import { useLive } from '@/shared/ui/live'
 import { rutaDeLaImagen, type AnchoDeLaImagen } from '../../../../entities/ruta-de-la-hoja'
 import type { LugarDeLaImagen } from '../../../../entities/tarjeta/clave-del-visor-de-la-imagen'
+import { PROPORCION_DE_LA_TARJETA } from '../../../../entities/tarjeta/compartir/area-de-compartir'
 import { useCargaDeLaImagen } from '../../hooks/use-carga-de-la-imagen'
 import { useVisorDeLaImagen } from '../../hooks/use-visor-de-la-imagen'
 import { VisorDeLaImagenDiferido } from './diferidos'
 import { RecuadroDeLaImagen } from './recuadro-de-la-imagen'
 
 // La proporción de la tarjeta de V1 (960 × 512): la del marco si quien la usa no da otra.
-export const PROPORCION_DE_LA_IMAGEN = 15 / 8
+export const PROPORCION_DE_LA_IMAGEN = PROPORCION_DE_LA_TARJETA
 
 export type PropsDeLaImagen = {
   cotizacionId: string

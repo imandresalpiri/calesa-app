@@ -5,12 +5,14 @@ import { avisarError } from '@/shared/ui/toasts'
 import { pedirLaFoto } from '../../../areas/tarjeta/composicion-compartir.client'
 import type { FotoParaCompartir } from '../../../entities/tarjeta/compartir/datos-para-compartir'
 
+// `numero`: su lugar en la grilla (el nombre del archivo y la etiqueta «Foto N»); `orden`: su lugar entre las marcadas (el del collage).
 export type FotoBajada = { foto: FotoParaCompartir; numero: number; blob: Blob }
 
-// Las fotos marcadas de «Compartir la cotización»: tocar una la marca o la desmarca y, al marcarla, se baja su completa (≤ 1.600 px) en segundo plano, porque el menú
-// del sistema pide los archivos ya en memoria dentro del gesto. Una que no baja se desmarca y se avisa. Todo, en el orden de la grilla.
+// Las fotos marcadas de «Compartir la cotización», en el orden en que se marcaron (el del collage): tocar una la marca o la desmarca y, al
+// marcarla, se baja su completa (≤ 1.600 px) en segundo plano, porque el menú del sistema pide los archivos ya en memoria dentro del gesto. Una
+// que no baja se desmarca y se avisa.
 export function useFotosMarcadas(fotos: readonly FotoParaCompartir[]) {
-  const [marcadas, setMarcadas] = useState<ReadonlySet<string>>(() => new Set())
+  const [orden, setOrden] = useState<readonly string[]>([])
   const [bajadas, setBajadas] = useState<ReadonlyMap<string, Blob>>(() => new Map())
   const enVuelo = useRef(new Map<string, AbortController>())
 
@@ -32,35 +34,29 @@ export function useFotosMarcadas(fotos: readonly FotoParaCompartir[]) {
         setBajadas((antes) => new Map(antes).set(foto.id, resultado.data))
         return
       }
-      setMarcadas((antes) => {
-        const nuevas = new Set(antes)
-        nuevas.delete(foto.id)
-        return nuevas
-      })
+      setOrden((antes) => antes.filter((id) => id !== foto.id))
       avisarError({ codigo: 'inesperado', mensaje: `No se pudo bajar la foto ${String(numero)}.` })
     })
   }
 
   function alternar(foto: FotoParaCompartir, numero: number) {
-    const nuevas = new Set(marcadas)
-    if (nuevas.has(foto.id)) {
-      nuevas.delete(foto.id)
+    if (orden.includes(foto.id)) {
       enVuelo.current.get(foto.id)?.abort()
       enVuelo.current.delete(foto.id)
-    } else {
-      nuevas.add(foto.id)
-      if (!bajadas.has(foto.id)) bajar(foto, numero)
+      setOrden(orden.filter((id) => id !== foto.id))
+      return
     }
-    setMarcadas(nuevas)
+    if (!bajadas.has(foto.id)) bajar(foto, numero)
+    setOrden([...orden, foto.id])
   }
 
+  const porId = new Map(fotos.map((foto, i) => [foto.id, { foto, numero: i + 1 }]))
+  const vigentes = orden.filter((id) => porId.has(id))
   const listas: FotoBajada[] = []
-  let cuantas = 0
-  fotos.forEach((foto, i) => {
-    if (!marcadas.has(foto.id)) return
-    cuantas += 1
-    const blob = bajadas.get(foto.id)
-    if (blob !== undefined) listas.push({ foto, numero: i + 1, blob })
-  })
-  return { marcadas, alternar, cuantas, listas }
+  for (const id of vigentes) {
+    const deLaGrilla = porId.get(id)
+    const blob = bajadas.get(id)
+    if (deLaGrilla !== undefined && blob !== undefined) listas.push({ ...deLaGrilla, blob })
+  }
+  return { orden: vigentes, alternar, cuantas: vigentes.length, listas }
 }

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { abreviaturaDeZona } from '@/shared/lib/fechas'
-import { avisoALaVista, avisosDeCompartir, type EntradaDeLosAvisos } from './avisos-de-compartir'
+import {
+  avisoALaVista,
+  avisoDeLoQueFalta,
+  avisosDeCompartir,
+  type EntradaDeLosAvisos,
+} from './avisos-de-compartir'
 
 const PARA_ACTUALIZAR = {
   vehiculoId: '00000000-0000-4000-8000-000000000002',
@@ -18,7 +23,7 @@ const NADA: EntradaDeLosAvisos = {
     subastaPasada: null,
     paraActualizar: null,
   },
-  faltan: null,
+  faltan: [],
   zonaDelCierre: 'America/New_York',
   zona: 'America/La_Paz',
   consultada: false,
@@ -33,7 +38,7 @@ const TODO: EntradaDeLosAvisos = {
     subastaPasada: { cierre: '2026-11-25T15:00:00.000Z', situacion: 'Sin resolver' },
     paraActualizar: PARA_ACTUALIZAR,
   },
-  faltan: 'el vehículo',
+  faltan: ['el vehículo'],
 }
 
 describe('avisosDeCompartir', () => {
@@ -87,8 +92,19 @@ describe('avisosDeCompartir', () => {
   })
 
   it('a la plantilla que le faltan datos ofrece la tarjeta', () => {
-    const [aviso] = avisosDeCompartir({ ...NADA, faltan: 'el lote' })
+    const [aviso] = avisosDeCompartir({ ...NADA, faltan: ['el lote'] })
     expect(aviso?.acciones.map((a) => a.tipo)).toEqual(['usar_la_tarjeta', 'compartir_igual'])
+  })
+})
+
+describe('avisoDeLoQueFalta', () => {
+  it('nombra hasta 5 y cuenta el resto', () => {
+    expect(avisoDeLoQueFalta(['la foto 3', 'el VIN'])).toBe(
+      'A esta plantilla de arte le faltan datos: la foto 3 y el VIN.',
+    )
+    expect(avisoDeLoQueFalta(['a', 'b', 'c', 'd', 'e', 'f', 'g'])).toBe(
+      'A esta plantilla de arte le faltan datos: a, b, c, d, e y 2 más.',
+    )
   })
 })
 

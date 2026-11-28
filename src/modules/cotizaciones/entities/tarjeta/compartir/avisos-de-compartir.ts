@@ -29,8 +29,19 @@ const ACTUALIZAR: AccionDeCompartir = {
   etiqueta: 'Actualizar datos del vehículo',
 }
 
-export const avisoDeLoQueFalta = (faltan: string) =>
-  `A esta plantilla de arte le faltan datos: ${faltan}.`
+// Los primeros 5 de lo que falta y «y N más», como el aviso del editor (`textoDeLoQueFalta()` de artes).
+const TOPE_DE_LO_QUE_FALTA = 5
+
+function listaDeLoQueFalta(nombres: readonly string[]): string {
+  const primeros = nombres.slice(0, TOPE_DE_LO_QUE_FALTA)
+  const resto = nombres.length - primeros.length
+  if (resto > 0) return `${primeros.join(', ')} y ${String(resto)} más`
+  if (primeros.length < 2) return primeros[0] ?? ''
+  return `${primeros.slice(0, -1).join(', ')} y ${primeros.at(-1) ?? ''}`
+}
+
+export const avisoDeLoQueFalta = (nombres: readonly string[]) =>
+  `A esta plantilla de arte le faltan datos: ${listaDeLoQueFalta(nombres)}.`
 
 type Situacion = Pick<
   SituacionParaCompartir,
@@ -39,8 +50,8 @@ type Situacion = Pick<
 
 export type EntradaDeLosAvisos = {
   situacion: Situacion
-  // `textoDeLoQueFalta()` de la plantilla de arte elegida; nulo si no le falta nada o no hay plantilla elegida.
-  faltan: string | null
+  // Lo que le falta a la plantilla de arte elegida (los nombres de `Falta` de artes: «la foto 3», «el VIN»); vacío si nada o sin plantilla.
+  faltan: readonly string[]
   // La zona con que se dice el cierre de la subasta (la del patio o, sin ella, la de la empresa) y la de la empresa para el vencimiento.
   zonaDelCierre: string
   zona: string
@@ -80,7 +91,7 @@ export function avisosDeCompartir(entrada: EntradaDeLosAvisos): AvisoDeCompartir
           acciones: [COMPARTIR_IGUAL],
         }
       : null,
-    faltan === null
+    faltan.length === 0
       ? null
       : {
           clave: 'faltan',

@@ -1,0 +1,85 @@
+'use client'
+
+import { PDF_DE_HOY, TARJETA } from '../../../../entities/tarjeta/compartir/lo-que-se-muestra'
+import type { useCompartirLaCotizacion } from '../../hooks/use-compartir-la-cotizacion'
+import { AreaDeCompartir } from './area-de-compartir'
+import { GrillaDeFotos } from './grilla-de-fotos'
+import { LaminaEnElArea } from './lamina-en-el-area'
+import { VistaDelTexto } from './vista-del-texto'
+
+type Estado = ReturnType<typeof useCompartirLaCotizacion>
+
+function DeLaImagen({ c, numero }: { c: Estado; numero: number }) {
+  const { eleccion, lamina, elegir } = c.muestra.imagen
+  if (eleccion?.tipo === 'fotos') {
+    return (
+      <AreaDeCompartir desplazable>
+        <GrillaDeFotos
+          fotos={c.fotos.parte}
+          orden={c.fotos.marcadas.orden}
+          alAlternar={c.fotos.marcadas.alternar}
+          alReintentar={c.fotos.reintentar}
+        />
+      </AreaDeCompartir>
+    )
+  }
+  return (
+    <AreaDeCompartir>
+      <LaminaEnElArea
+        lamina={lamina}
+        alt={() => `Imagen de la cotización n.º ${String(numero)}`}
+        otra={
+          eleccion?.tipo === 'plantilla'
+            ? {
+                etiqueta: 'Usar la tarjeta',
+                alHacer: () => {
+                  elegir(TARJETA)
+                },
+              }
+            : undefined
+        }
+      />
+    </AreaDeCompartir>
+  )
+}
+
+function DelPdf({ c, numero }: { c: Estado; numero: number }) {
+  const { eleccion, lamina, elegir } = c.muestra.pdf
+  return (
+    <AreaDeCompartir desplazable={lamina.estado === 'listo' && lamina.paginas.length > 1}>
+      <LaminaEnElArea
+        lamina={lamina}
+        alt={(pagina) => `Página ${String(pagina)} del PDF de la cotización n.º ${String(numero)}`}
+        otra={
+          eleccion?.tipo === 'plantilla'
+            ? {
+                etiqueta: 'Usar el PDF de la cotización',
+                alHacer: () => {
+                  elegir(PDF_DE_HOY)
+                },
+              }
+            : undefined
+        }
+      />
+    </AreaDeCompartir>
+  )
+}
+
+// Lo que va en el área según la vista: la imagen (una plantilla de arte, la tarjeta o las fotos para marcar), el texto del envío o la vista
+// previa del PDF (las páginas de la plantilla de arte dibujadas en el navegador o, con el PDF de la cotización, la imagen de su tarjeta). La caja
+// es la misma en las tres.
+export function ContenidoDelArea({ c }: { c: Estado }) {
+  const numero = c.leidos?.numero ?? 0
+  if (c.vista === 'imagen') return <DeLaImagen c={c} numero={numero} />
+  if (c.vista === 'pdf') return <DelPdf c={c} numero={numero} />
+  return (
+    <AreaDeCompartir>
+      <VistaDelTexto
+        arte={c.arte.parte}
+        alReintentar={c.arte.reintentar}
+        texto={c.texto}
+        live={c.live}
+      />
+    </AreaDeCompartir>
+  )
+}

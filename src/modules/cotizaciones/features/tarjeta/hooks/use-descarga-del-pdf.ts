@@ -29,15 +29,17 @@ function bajarComoArchivo(blob: Blob, nombre: string): void {
 }
 
 // «Descargar PDF» de «Vista previa» (4.18-3b, C5): pide el PDF de lo guardado y lo baja como `cotizacion-<n>.pdf`. Mientras pide, `bajando`; si falla, `fallo` con su código
-// (quien dibuja pone el texto) y se puede volver a pedir. Con la plantilla de arte por defecto, el PDF es el del arte: si salió sin alguna imagen, lo avisa.
+// (quien dibuja pone el texto) y se puede volver a pedir. Sin `plantilla`, el de la plantilla de arte por defecto (o el de la cotización sin ella); con ella, esa
+// (`PDF_DE_HOY`: el de la cotización): «Compartir la cotización» baja el de la elegida. Si el arte salió sin alguna imagen, lo avisa.
 export function useDescargaDelPdf(
   cotizacionId: string,
   numero: number | null,
+  plantilla?: string,
 ): { estado: EstadoDeLaDescarga; descargar: () => void } {
   const [estado, setEstado] = useState<EstadoDeLaDescarga>({ tipo: 'quieta' })
   const descargar = useCallback(() => {
     setEstado({ tipo: 'bajando' })
-    void pedirElPdf(rutaDelPdf(cotizacionId)).then((resultado) => {
+    void pedirElPdf(rutaDelPdf(cotizacionId, plantilla)).then((resultado) => {
       if (!resultado.ok) {
         setEstado({ tipo: 'fallo', codigo: resultado.error.codigo })
         return
@@ -52,6 +54,6 @@ export function useDescargaDelPdf(
         avisar(aviso)
       }
     })
-  }, [cotizacionId, numero])
+  }, [cotizacionId, numero, plantilla])
   return { estado, descargar }
 }

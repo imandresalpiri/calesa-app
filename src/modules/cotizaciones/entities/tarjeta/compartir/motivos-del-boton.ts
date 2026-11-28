@@ -7,24 +7,25 @@ import {
   type Capacidades,
 } from '@/shared/lib/compartir'
 import { MOTIVO_COLLAGE_CORTO } from './collage'
-import {
-  conMenuDelSistema,
-  MOTIVO_FOTOS_BAJANDO,
-  MOTIVO_IMAGEN_FALLIDA,
-  MOTIVO_SIN_FOTOS,
-  MOTIVO_SIN_IMAGEN,
-  MOTIVO_SIN_RED,
-  MOTIVO_SIN_TEXTO,
-  MOTIVO_UNA_SOLA_FOTO,
-  type EstadoDeLaParte,
-} from './motivos-de-compartir'
 import type { VistaDeCompartir } from './vistas'
 
 export { MOTIVO_COLLAGE_CORTO }
+export const MOTIVO_SIN_RED = 'No hay conexión.'
+export const MOTIVO_SIN_IMAGEN = 'La imagen todavía no está lista.'
+export const MOTIVO_IMAGEN_FALLIDA = 'No se pudo armar la imagen.'
+export const MOTIVO_SIN_TEXTO = 'El texto todavía no está listo.'
+export const MOTIVO_SIN_FOTOS = 'Elige al menos una foto.'
+export const MOTIVO_FOTOS_BAJANDO = 'Preparando las fotos…'
+export const MOTIVO_UNA_SOLA_FOTO = 'Elige una sola foto para copiarla.'
 export const MOTIVO_PDF_PREPARANDO = 'Preparando el PDF…'
 export const MOTIVO_ASISTENTE_REDACTANDO = 'El asistente está redactando…'
 export const MOTIVO_TEXTO_LARGO = 'El texto es muy largo para el asistente.'
 export const MOTIVO_LIVE_SIN_EDITAR = 'En el Modo Live el texto no se edita.'
+
+export type EstadoDeLaParte = 'leyendo' | 'listo' | 'error'
+
+// «Compartir con…» (el menú del sistema) sólo donde el navegador comparte archivos: el celular.
+export const conMenuDelSistema = (capacidades: Capacidades) => capacidades.compartirArchivos
 
 export type EstadoDelBoton = {
   // Lo que se ve en la imagen: un arte (la tarjeta o una plantilla de arte) o las fotos; `estado` es el del arte o del collage.

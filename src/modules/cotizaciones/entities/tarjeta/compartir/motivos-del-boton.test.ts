@@ -10,8 +10,6 @@ import {
   MOTIVO_PDF_PREPARANDO,
   motivosDelBoton,
   type EstadoDelBoton,
-} from './motivos-del-boton'
-import {
   MOTIVO_FOTOS_BAJANDO,
   MOTIVO_IMAGEN_FALLIDA,
   MOTIVO_SIN_FOTOS,
@@ -19,7 +17,7 @@ import {
   MOTIVO_SIN_RED,
   MOTIVO_SIN_TEXTO,
   MOTIVO_UNA_SOLA_FOTO,
-} from './motivos-de-compartir'
+} from './motivos-del-boton'
 
 const ESCRITORIO: Capacidades = {
   portapapeles: true,

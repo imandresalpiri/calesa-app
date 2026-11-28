@@ -1,98 +1,116 @@
 'use client'
 
-import { parseAsStringLiteral, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import { capacidadesDelNavegador } from '@/shared/lib/compartir'
 import { useLive } from '@/shared/ui/live'
+import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { useEnLinea } from '@/shared/ui/use-en-linea'
+import { pedirLasFotos } from '../../../areas/tarjeta/composicion-compartir.client'
 import type { FotoParaCompartir } from '../../../entities/tarjeta/compartir/datos-para-compartir'
-import {
-  motivosDeCompartir,
-  type EstadoDeLaParte,
-  type OpcionDeImagen,
-} from '../../../entities/tarjeta/compartir/motivos-de-compartir'
-import {
-  textoParaCompartir,
-  zonasDisponibles,
-  type FormatoDeTexto,
-  type ZonaParaCompartir,
-} from '../../../entities/tarjeta/compartir/texto-para-compartir'
-import {
-  CLAVE_DE_LA_PESTANA_DE_COMPARTIR,
-  PESTANAS_DE_COMPARTIR,
-} from '../../../entities/tarjeta/compartir/url'
+import { motivosDelBoton } from '../../../entities/tarjeta/compartir/motivos-del-boton'
+import type { VistaDeCompartir } from '../../../entities/tarjeta/compartir/vistas'
+import { PDF_DE_HOY as PDF_DE_HOY_EN_LA_RUTA } from '../../../entities/ruta-de-la-hoja'
+import type { LoQueSeComparte } from './acciones-de-compartir'
+import { useArteParaDibujar } from './use-arte-para-dibujar'
+import { useDatosParaCompartir } from './use-datos-para-compartir'
+import { useDescargaDelPdf } from './use-descarga-del-pdf'
+import { useDibujosDelArte } from './use-dibujos-del-arte'
 import { useFotosMarcadas } from './use-fotos-marcadas'
-import { useParaCompartirLaCotizacion } from './use-para-compartir-la-cotizacion'
-import type { ParteDeCompartir } from './use-parte-de-compartir'
+import { useLoQueSeMuestra } from './use-lo-que-se-muestra'
+import { useParteDeCompartir, type ParteDeCompartir } from './use-parte-de-compartir'
+import { useTextoDelEnvio } from './use-texto-del-envio'
 
 const SIN_FOTOS: readonly FotoParaCompartir[] = []
 
-const estadoDe = (parte: ParteDeCompartir<unknown>): EstadoDeLaParte =>
-  parte.estado === 'listo' ? 'listo' : parte.estado === 'error' ? 'error' : 'leyendo'
+const datoDe = <T>(parte: ParteDeCompartir<T>): T | null =>
+  parte.estado === 'listo' ? parte.dato : null
 
-// El estado de una apertura de «Compartir la cotización»: la pestaña (en la URL, `?compartir=texto`), lo elegido para este envío (la imagen, el formato, la zona y las
-// fotos marcadas: estado local, como las casillas de los tipos de cambio), lo leído, el texto armado y el motivo de cada botón. Con `activo` falso (un id que no
-// vale) no pide nada. `texto` es el que se copia y se comparte, siempre con su moneda; `textoALaVista`, el que se muestra: con el Modo Live, sin moneda.
-export function useCompartirLaCotizacion(cotizacionId: string, activo: boolean) {
-  const [pestana, setPestana] = useQueryState(
-    CLAVE_DE_LA_PESTANA_DE_COMPARTIR,
-    parseAsStringLiteral(PESTANAS_DE_COMPARTIR).withDefault('imagen'),
+// Las fotos del vehículo: la lista sólo desde que se eligen (y queda), las marcadas en el orden en que se marcaron.
+function useFotosParaCompartir(cotizacionId: string, elegidas: boolean) {
+  const pedir = useAbiertoAlgunaVez(elegidas)
+  const fotos = useParteDeCompartir(
+    (senal) => pedirLasFotos(cotizacionId, senal),
+    pedir ? cotizacionId : null,
   )
-  const [opcion, setOpcion] = useState<OpcionDeImagen>('cotizacion')
-  const [formato, setFormato] = useState<FormatoDeTexto>('simple')
-  const [zonaElegida, setZona] = useState<ZonaParaCompartir>('empresa')
+  const marcadas = useFotosMarcadas(fotos.parte.estado === 'listo' ? fotos.parte.dato : SIN_FOTOS)
+  return { ...fotos, marcadas }
+}
+
+type LoQueSeMuestra = ReturnType<typeof useLoQueSeMuestra>
+type Fotos = ReturnType<typeof useFotosParaCompartir>
+
+// Lo que sale de la vista de imagen al copiar, descargar o compartir: siempre lo completo, con su moneda.
+function loQueSeComparte({ imagen }: LoQueSeMuestra, fotos: Fotos): LoQueSeComparte | null {
+  if (imagen.eleccion?.tipo === 'fotos') return { tipo: 'fotos', fotos: fotos.marcadas.listas }
+  return imagen.png === null ? null : { tipo: 'imagen', png: imagen.png }
+}
+
+// La ruta del PDF que se baja: el de la plantilla de arte elegida o el de la cotización; sin saber todavía, el por defecto del origen.
+function plantillaDelPdf({ pdf }: LoQueSeMuestra): string | undefined {
+  if (pdf.eleccion === null) return undefined
+  return pdf.eleccion.tipo === 'plantilla' ? pdf.eleccion.id : PDF_DE_HOY_EN_LA_RUTA
+}
+
+// El estado de una apertura de «Compartir la cotización»: la vista (imagen, texto o PDF; estado local, no va a la URL), lo que se muestra en
+// cada una, lo leído, el texto del envío y el motivo del botón único. Con `activo` falso (un id que no vale) no pide nada. Con el Modo Live se
+// ve sin moneda y lo que se copia, descarga o comparte sale completo.
+export function useCompartirLaCotizacion(cotizacionId: string, activo: boolean) {
+  const [vista, elegirVista] = useState<VistaDeCompartir>('imagen')
   // Se arma tras abrir, en el navegador (el panel es diferido): no hay hidratación que desparejar.
   const [capacidades] = useState(capacidadesDelNavegador)
-  const [ahora] = useState(() => new Date().toISOString())
   const enLinea = useEnLinea()
   const { live } = useLive()
-  const lecturas = useParaCompartirLaCotizacion(cotizacionId, {
-    activo,
-    conFotos: opcion === 'fotos',
+  const lecturas = useDatosParaCompartir(cotizacionId, activo)
+  const leidos = datoDe(lecturas.datos.parte)
+  const arte = datoDe(lecturas.arte.parte)
+  const dibujo = useArteParaDibujar(arte)
+  const dibujos = useDibujosDelArte()
+  const versiones = leidos === null ? null : leidos.versiones
+  const muestra = useLoQueSeMuestra({
+    cotizacionId,
+    vista,
+    arte,
+    sinArte: lecturas.arte.parte.estado === 'error',
+    dibujo,
+    dibujos,
+    versiones,
+    conFotos: leidos?.vehiculo?.hayFotos === true,
     live,
+    lectura: lecturas.lectura,
   })
-  const { datos, imagen, fotos } = lecturas
-  const fotosMarcadas = useFotosMarcadas(
-    fotos.parte.estado === 'listo' ? fotos.parte.dato : SIN_FOTOS,
-  )
-  const leidos = datos.parte.estado === 'listo' ? datos.parte.dato : null
-  // La del patio sólo si se ofrece; si no, la de la empresa.
-  const zona =
-    leidos !== null && zonasDisponibles(leidos).some((z) => z.clave === zonaElegida)
-      ? zonaElegida
-      : 'empresa'
-  const texto = leidos === null ? null : textoParaCompartir(leidos, { formato, zona, ahora })
-  const textoALaVista =
-    leidos === null || !live
-      ? texto
-      : textoParaCompartir(leidos, { formato, zona, ahora, sinMoneda: true })
-  const motivos = motivosDeCompartir({
-    opcion,
-    imagen: estadoDe(imagen.parte),
-    fotos: { marcadas: fotosMarcadas.cuantas, listas: fotosMarcadas.listas.length },
-    texto: estadoDe(datos.parte),
+  const fotos = useFotosParaCompartir(cotizacionId, muestra.imagen.eleccion?.tipo === 'fotos')
+  const texto = useTextoDelEnvio(arte, versiones, live)
+  const descarga = useDescargaDelPdf(cotizacionId, leidos?.numero ?? null, plantillaDelPdf(muestra))
+  const motivos = motivosDelBoton(vista, {
+    imagen: {
+      de: muestra.imagen.eleccion?.tipo === 'fotos' ? 'fotos' : 'arte',
+      estado: muestra.imagen.estado,
+      fotos: {
+        marcadas: fotos.marcadas.cuantas,
+        listas: fotos.marcadas.listas.length,
+        collage: false,
+      },
+    },
+    texto: { vacio: (texto.texto ?? '').trim() === '', redactando: false },
+    pdf: { preparando: descarga.estado.tipo === 'bajando' },
     capacidades,
     enLinea,
   })
   return {
-    pestana,
-    elegirPestana: (nueva: (typeof PESTANAS_DE_COMPARTIR)[number]) => {
-      void setPestana(nueva === 'imagen' ? null : nueva)
-    },
-    opcion,
-    setOpcion,
-    formato,
-    setFormato,
-    zona,
-    setZona,
+    vista,
+    elegirVista,
     capacidades,
     enLinea,
+    live,
     ...lecturas,
     leidos,
-    fotosMarcadas,
-    live,
+    arteLeido: arte,
+    dibujos,
+    muestra,
+    fotos,
     texto,
-    textoALaVista,
+    descarga,
+    loQueSeComparte: loQueSeComparte(muestra, fotos),
     motivos,
   }
 }

@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   etiquetaDeLaEleccion,
   imagenAlAbrir,
+  imagenALaVista,
   opcionesDeImagen,
   opcionesDePdf,
   pdfAlAbrir,
+  pdfALaVista,
   plantillaElegida,
   plantillasDelSelector,
   type PlantillasOfrecidas,
@@ -57,5 +59,31 @@ describe('el selector', () => {
     expect(plantillaElegida({ tipo: 'tarjeta' }, plantillas)).toBeNull()
     expect(etiquetaDeLaEleccion({ tipo: 'plantilla', id: 'a' }, plantillas)).toBe('Promo')
     expect(etiquetaDeLaEleccion({ tipo: 'de_hoy' }, plantillas)).toBe('PDF de la cotización')
+  })
+})
+
+describe('lo que se ve', () => {
+  const CON_A: PlantillasOfrecidas = { filas: [A, B], hayMas: false, porDefecto: A }
+
+  it('sin elegir, lo del abrir; sin la lectura de artes, la tarjeta y el PDF de la cotización', () => {
+    expect(imagenALaVista(null, { plantillas: CON_A, conFotos: false })).toEqual({
+      tipo: 'plantilla',
+      id: 'a',
+    })
+    expect(imagenALaVista(null, { plantillas: null, conFotos: false })).toEqual({ tipo: 'tarjeta' })
+    expect(pdfALaVista(null, null)).toEqual({ tipo: 'de_hoy' })
+    expect(pdfALaVista(null, CON_A)).toEqual({ tipo: 'plantilla', id: 'a' })
+  })
+
+  it('lo elegido que ya no se ofrece cae a la tarjeta o al PDF de la cotización', () => {
+    const otra = { tipo: 'plantilla', id: 'z' } as const
+    expect(imagenALaVista(otra, { plantillas: CON_A, conFotos: true })).toEqual({ tipo: 'tarjeta' })
+    expect(pdfALaVista(otra, CON_A)).toEqual({ tipo: 'de_hoy' })
+    expect(imagenALaVista({ tipo: 'fotos' }, { plantillas: CON_A, conFotos: false })).toEqual({
+      tipo: 'tarjeta',
+    })
+    expect(imagenALaVista({ tipo: 'fotos' }, { plantillas: CON_A, conFotos: true })).toEqual({
+      tipo: 'fotos',
+    })
   })
 })

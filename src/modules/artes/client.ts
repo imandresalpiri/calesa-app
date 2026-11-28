@@ -7,6 +7,7 @@ export {
   type CapaResuelta,
   type CapasConDatos,
   type Falta,
+  type ParaResolver,
 } from './entities/datos/capas-con-datos'
 export { claveDelEjemplo, type EjemploElegido } from './entities/datos/ejemplo-elegido'
 export {
