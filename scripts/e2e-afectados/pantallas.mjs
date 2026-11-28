@@ -91,3 +91,17 @@ export function patronDeUrl(url) {
     .join('/')
   return new RegExp(String.raw`['"\x60]${cuerpo}(?=['"\x60?#\s)]|$)`)
 }
+
+const GENERICAS = new Set(
+  'src app modules features components hooks infra entities shared pantallas areas client index page layout lib tsx spec'.split(
+    ' ',
+  ),
+)
+
+// Las palabras de una ruta o de un nombre de spec que dicen de qué pantalla son.
+export const palabras = (ruta) =>
+  ruta
+    .replace(/\[[^\]]+\]/g, 'ficha')
+    .split(/[/._\-()]+/)
+    .filter((p) => p.length >= 4 && !GENERICAS.has(p))
+export const claveDeRuta = (ruta) => ({ prefijo: ruta, patron: new RegExp(`['"\`]/${ruta}\\b`) })
