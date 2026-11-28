@@ -13,7 +13,8 @@
 #
 # La base lleva la versión de la última migración que reemplaza: una base remota que ya las tenía todas no la vuelve a correr; sólo
 # hay que marcar las viejas como revertidas en su historial (lo hace scripts/demo/alinear-historial.sh en la demo; en producción,
-# docs/DESPLIEGUE.md › «Tras aplastar»).
+# docs/DESPLIEGUE.md › «Tras aplastar»). Una migración creada sólo para que la huella coincida se integra en su propio PR ANTES de
+# aplastar: si nace en el mismo PR, ningún proyecto la tiene (alinear-historial.sh lo resuelve, pero es el camino de excepción).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 # shellcheck source=../lib/carril.sh

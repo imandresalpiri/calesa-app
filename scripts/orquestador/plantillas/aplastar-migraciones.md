@@ -34,6 +34,9 @@ antes, y el CI en verde. Nada del producto cambia.
      escribe como el volcado de Postgres (por ejemplo `CONSTRAINT "x_check" CHECK (("col" = ANY (ARRAY['a'::"text", …])))` en vez de
      `check (col in ('a', …))`). Se adapta la prueba para leer las dos formas y quedarse con la última; nunca se cambia la base.
    - `docs/ESTADO.md` › «Verdes»: el nombre de la base nueva.
+   - Una migración que sólo hace falta para que la huella coincida (reescribir un `check` en la forma del volcado, por ejemplo) **no
+     entra en este PR**: se integra antes en su propio PR, para que llegue a la demo, y recién entonces se aplasta. Si ya nació aquí,
+     `alinear-historial.sh` alinea la demo igual, pero dilo en el PR.
 3. **Verificar todo, no sólo lo relacionado** (el volcado cambia la forma de texto que leen pruebas de cualquier módulo): `pnpm db:reset`,
    `pnpm db:types` (sin diff), `pnpm db:probar` completo, `pnpm db:lint`, `pnpm test` entero, `pnpm lint`, `pnpm typecheck` y
    `bash scripts/mapa.sh --check`.

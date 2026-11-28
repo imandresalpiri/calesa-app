@@ -6,8 +6,11 @@
 #   bash scripts/demo/alinear-historial.sh
 #
 # La corre `.github/workflows/demo.yml` antes de `db push` (y una persona en producción: docs/DESPLIEGUE.md › «Tras aplastar»).
-# Sin versiones de más no hace nada. Si el proyecto NO tiene aplicada la versión de la base (le faltaba alguna de las aplastadas), no
-# toca nada y sale con 1: ese proyecto se resetea (`scripts/demo/resetear.sh`) o se le aplican antes las migraciones que le faltan.
+# Sin versiones de más no hace nada. Si el proyecto NO tiene aplicada la versión de la base, mira qué reemplaza la base, leído de git
+# (el commit anterior al que la agregó, no se adivina): si el proyecto tiene todas esas versiones, la base nació dentro del mismo PR
+# que aplastó (su versión es la de una migración que ningún proyecto llegó a tener) y se alinea igual, marcándola aplicada. Si le
+# falta alguna otra (o no hay historia de git: `fetch-depth: 0`), no toca nada y sale con 1: ese proyecto se resetea
+# (`scripts/demo/resetear.sh`) o se le aplican antes las migraciones que le faltan.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 sb() { pnpm exec supabase "$@" 2> >(grep -v -i -E 'new version|recommend updating|^We recommend' >&2); }
@@ -24,10 +27,29 @@ fi
 BASE=$(find supabase/migrations -maxdepth 1 -name '*_base.sql' -printf '%f\n' | LC_ALL=C sort | head -n 1)
 VERSION="${BASE%%_*}"
 [ -n "$VERSION" ] || { echo "✗ no encuentro la base en supabase/migrations." >&2; exit 1; }
+# Las versiones que reemplaza la base: las migraciones del commit anterior al que la agregó (menos la versión de la base misma, que si
+# nació en el mismo PR no estaba ahí).
+reemplazadas() {
+  local commit
+  commit=$(git log -1 --format=%H --diff-filter=A -- "supabase/migrations/$BASE") || return 1
+  [ -n "$commit" ] || return 1
+  git rev-parse --verify -q "${commit}^" >/dev/null || return 1
+  git ls-tree --name-only "${commit}^" supabase/migrations/ | sed -n 's#^.*/\([0-9][0-9]*\)_.*\.sql$#\1#p' | grep -vx "$VERSION" || true
+}
+APLICAR_BASE=no
 if ! fila | grep -qx "${VERSION}:${VERSION}"; then
-  echo "✗ el proyecto tiene ${#DE_MAS[@]} versiones que el repo no tiene y NO tiene aplicada la de la base ($VERSION):" >&2
-  echo "  le faltaba alguna de las migraciones aplastadas. No se toca nada: reséteala o aplícale antes lo que le falta." >&2
-  exit 1
+  if ! REEMPLAZADAS=$(reemplazadas) || [ -z "$REEMPLAZADAS" ]; then
+    echo "✗ el proyecto tiene ${#DE_MAS[@]} versiones que el repo no tiene y NO tiene aplicada la de la base ($VERSION), y no puedo leer de git" >&2
+    echo "  qué migraciones reemplaza (¿checkout superficial? hace falta \`fetch-depth: 0\`). No se toca nada." >&2
+    exit 1
+  fi
+  FALTAN=$(comm -23 <(printf '%s\n' "$REEMPLAZADAS" | LC_ALL=C sort -u) <(printf '%s\n' "${DE_MAS[@]}" | LC_ALL=C sort -u))
+  if [ -n "$FALTAN" ]; then
+    echo "✗ el proyecto tiene ${#DE_MAS[@]} versiones que el repo no tiene y NO tiene aplicada la de la base ($VERSION):" >&2
+    echo "  le faltaba alguna de las migraciones aplastadas ($(printf '%s' "$FALTAN" | tr '\n' ' ')). No se toca nada: reséteala o aplícale antes lo que le falta." >&2
+    exit 1
+  fi
+  APLICAR_BASE=si
 fi
 for v in "${DE_MAS[@]}"; do
   if [ "$v" \> "$VERSION" ]; then
@@ -36,4 +58,9 @@ for v in "${DE_MAS[@]}"; do
   fi
 done
 sb migration repair --linked --status reverted "${DE_MAS[@]}" >/dev/null
-echo "✓ ${#DE_MAS[@]} versiones aplastadas marcadas como revertidas; la base ($VERSION) sigue aplicada."
+if [ "$APLICAR_BASE" = si ]; then
+  sb migration repair --linked --status applied "$VERSION" >/dev/null
+  echo "✓ ${#DE_MAS[@]} versiones aplastadas marcadas como revertidas y la base ($VERSION, nacida en el PR del aplastado) como aplicada."
+else
+  echo "✓ ${#DE_MAS[@]} versiones aplastadas marcadas como revertidas; la base ($VERSION) sigue aplicada."
+fi

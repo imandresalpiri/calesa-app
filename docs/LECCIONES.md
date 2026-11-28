@@ -61,6 +61,7 @@ semilla, en `(semilla)`: al integrarse, el orquestador las sube solas al kit (`d
 - Una función que lee una tabla temporal que arma quien la llama la recibe como `regclass` y la consulta por SQL dinámico (`format('… %s …', p_fuente)`): con el nombre escrito, `db:lint` cae porque la tabla no existe al revisar la función.
 - Antes de comparar dos volcados quita las líneas `\restrict` y `\unrestrict` de `pg_dump` 17: llevan una clave al azar y dan una diferencia falsa.
 - `supabase db dump` ya trae `alter publication supabase_realtime add table …`, pero no los triggers de `auth.users`, las policies de `storage.objects`, los buckets, los secretos de Vault ni los jobs: eso lo suma `scripts/db/aplastar.sh`.
+- Una migración creada sólo para que la huella del aplastado coincida (por ejemplo, reescribir un `check` en la forma del volcado) se integra en su propio PR **antes** del aplastado: si nace y se aplasta en el mismo PR, ningún proyecto la tiene aplicada y la base lleva una versión que la demo no conoce. `alinear-historial.sh` lo resuelve igual (lee de git lo que la base reemplaza y marca la base aplicada), pero sólo si la demo tiene todo lo demás. (kit)
 
 ## Candados y concurrencia
 
