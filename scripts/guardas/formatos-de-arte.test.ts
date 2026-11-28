@@ -35,11 +35,15 @@ describe('los formatos de arte', () => {
 
   it('el check de la tabla nombra las mismas claves y usa las medidas de la función', () => {
     const tabla = tablaSql('artes_plantillas').texto
-    const enElCheck = /formato in \(([^)]+)\)/.exec(tabla)?.[1] ?? ''
+    // Las dos formas: `formato in ('a', …)` (una migración) y `"formato" = ANY (ARRAY['a'::"text", …])` (el volcado de la base).
+    const enElCheck =
+      /formato in \(([^)]+)\)/.exec(tabla)?.[1] ??
+      /"formato" = ANY \(ARRAY\[([^\]]+)\]/.exec(tabla)?.[1] ??
+      ''
     expect([...enElCheck.matchAll(/'([a-z0-9]+)'/g)].map((m) => m[1])).toEqual(
       FORMATOS_DE_ARTE.map((f) => f.clave),
     )
-    expect(tabla).toMatch(/_artes_medidas_validas\(formato, ancho, alto\)/)
+    expect(tabla).toMatch(/_artes_medidas_validas"?\("?formato"?, "?ancho"?, "?alto"?\)/)
   })
 
   it('Carta y A4 son PDF en la base y en el código', () => {

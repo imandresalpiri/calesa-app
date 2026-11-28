@@ -1,5 +1,5 @@
--- La base: el esquema y los datos de catálogo de las 9 migraciones anteriores (hasta 20261122222422_cotizaciones_ayuda_en_la_hoja.sql), aplastadas el
--- 2026-11-25 con `pnpm db:aplastar` (scripts/db/aplastar.sh), que comprobó que deja la misma base. **No se edita**:
+-- La base: el esquema y los datos de catálogo de las 35 migraciones anteriores (hasta 20261128195547_flujos_posicion_rango_aplanado.sql), aplastadas el
+-- 2026-11-28 con `pnpm db:aplastar` (scripts/db/aplastar.sh), que comprobó que deja la misma base. **No se edita**:
 -- todo cambio es una migración nueva (`supabase migration new`), y una guarda de `pnpm test` fija el sha256 de este archivo
 -- (scripts/guardas/orden-de-migraciones.test.ts). Las migraciones que reemplaza están en git, en el commit anterior al que las aplastó.
 --
@@ -164,6 +164,29 @@ CREATE TYPE "public"."clase_tipo_lead" AS ENUM (
 
 
 ALTER TYPE "public"."clase_tipo_lead" OWNER TO "postgres";
+
+
+CREATE TYPE "public"."datos_de_transporte" AS (
+	"vehiculo_id" "uuid",
+	"repuesto_id" "uuid",
+	"sigue_al_vehiculo" boolean,
+	"contenedor" "text",
+	"booking" "text",
+	"naviera_id" "uuid",
+	"puerto_origen_id" "uuid",
+	"puerto_destino_id" "uuid",
+	"zarpe_el" "date",
+	"eta_el" "date",
+	"arribo_el" "date",
+	"notas" "text"
+);
+
+
+ALTER TYPE "public"."datos_de_transporte" OWNER TO "postgres";
+
+
+COMMENT ON TYPE "public"."datos_de_transporte" IS 'El transporte de una unidad como lo ve la persona (transportes_con_embarque): lo que validan _transporte_cambios y _transporte_validar.';
+
 
 
 CREATE TYPE "public"."estado_agenda" AS ENUM (
@@ -405,7 +428,8 @@ begin
     return false;
   end if;
   v_id := p_registro::uuid;
-  if v_fila is null and p_tabla in ('comprobantes', 'documentos', 'formulas', 'formulas_del_origen', 'gastos', 'pagos', 'transportes') then
+  if v_fila is null and p_tabla in ('comprobantes', 'documentos', 'formulas', 'formulas_del_origen', 'gastos', 'pagos', 'transportes',
+                                    'embarques', 'contenedores') then
     -- Cada una por su PK.
     v_fila := case p_tabla
       when 'comprobantes' then (select to_jsonb(t) from public.comprobantes t where t.id = v_id)
@@ -415,6 +439,8 @@ begin
       when 'gastos' then (select to_jsonb(t) from public.gastos t where t.id = v_id)
       when 'pagos' then (select to_jsonb(t) from public.pagos t where t.id = v_id)
       when 'transportes' then (select to_jsonb(t) from public.transportes t where t.id = v_id)
+      when 'embarques' then (select to_jsonb(t) from public.embarques t where t.id = v_id)
+      when 'contenedores' then (select to_jsonb(t) from public.contenedores t where t.id = v_id)
     end;
     if v_fila is null then
       return false;
@@ -428,6 +454,11 @@ begin
     when 'documentos' then public.puede_unidad((v_fila ->> 'vehiculo_id')::uuid, (v_fila ->> 'repuesto_id')::uuid, 'logistica.ver', 'repuestos.ver')
     when 'gastos' then public.puede_unidad((v_fila ->> 'vehiculo_id')::uuid, (v_fila ->> 'repuesto_id')::uuid, 'logistica.gastos.ver', 'repuestos.costos.ver')
     when 'transportes' then public.puede_unidad((v_fila ->> 'vehiculo_id')::uuid, (v_fila ->> 'repuesto_id')::uuid, 'logistica.ver', 'repuestos.ver')
+    -- policies «embarques: leer» y «contenedores: leer»: logistica.ver en su origen; sin origen, repuestos.ver.
+    when 'embarques' then case when v_fila ->> 'origen_id' is null then public.tiene_permiso('repuestos.ver')
+                               else (v_fila ->> 'origen_id')::uuid = any (public.origenes_con_alcance('logistica.ver', 'propios')) end
+    when 'contenedores' then case when v_fila ->> 'origen_id' is null then public.tiene_permiso('repuestos.ver')
+                                  else (v_fila ->> 'origen_id')::uuid = any (public.origenes_con_alcance('logistica.ver', 'propios')) end
     when 'pagos' then ((v_fila ->> 'vehiculo_id') is not null and public.puede_vehiculo((v_fila ->> 'vehiculo_id')::uuid, 'logistica.pagos.ver'))
                    or ((v_fila ->> 'proyecto_repuestos_id') is not null and public.tiene_permiso('repuestos.costos.ver'))
     -- policies «formulas: leer» y «formulas_del_origen: leer»: el origen con cotizaciones.configurar (propios o más).
@@ -515,10 +546,11 @@ CREATE OR REPLACE FUNCTION "public"."_actividad_recorte"("p_tabla" "text") RETUR
   select case
     when p_tabla = 'leads' then 'lead'
     when p_tabla in ('vehiculos', 'cotizaciones', 'comprobantes', 'declaraciones_aduana', 'documentos', 'gastos', 'pagos', 'transportes',
-                     'repuestos_compras', 'repuestos_items', 'formulas', 'formulas_del_origen') then 'entidad'
+                     'embarques', 'contenedores', 'repuestos_compras', 'repuestos_items', 'formulas', 'formulas_del_origen') then 'entidad'
     when p_tabla in ('ajustes_empresa', 'ajustes_web', 'ajustes_leads', 'categorias', 'cola_web_asesores', 'fases', 'fases_requisitos',
-                     'fases_transiciones', 'integraciones', 'leads_campos', 'origenes', 'origenes_campos', 'origenes_lead',
-                     'plantillas_tarjeta', 'roles_permisos', 'tipos_cambio', 'tipos_lead', 'tipos_seguimiento', 'usuarios_roles') then 'configuracion'
+                     'fases_transiciones', 'integraciones', 'leads_campos', 'leads_campos_grupos', 'origenes', 'origenes_campos',
+                     'origenes_campos_grupos', 'origenes_lead', 'plantillas_tarjeta', 'roles_permisos', 'tipos_cambio', 'tipos_lead',
+                     'tipos_seguimiento', 'usuarios_roles') then 'configuracion'
   end;
 $$;
 
@@ -545,7 +577,7 @@ begin
     return null;
   end if;
   v_id := p_registro::uuid;
-  if p_tabla in ('comprobantes', 'documentos', 'formulas', 'gastos', 'pagos', 'transportes')
+  if p_tabla in ('comprobantes', 'documentos', 'formulas', 'gastos', 'pagos', 'transportes', 'embarques', 'contenedores')
      and not public._actividad_puede_ver_fila(p_tabla, p_registro, null) then
     return null;
   end if;
@@ -557,6 +589,10 @@ begin
       return (select jsonb_build_object('titulo', v.titulo || ' #' || v.numero) from public.vehiculos v where v.id = v_id);
     when 'cotizaciones' then
       return (select jsonb_build_object('titulo', 'Cotización #' || c.numero) from public.cotizaciones c where c.id = v_id);
+    when 'embarques' then
+      return (select jsonb_build_object('titulo', 'Embarque «' || e.booking || '»') from public.embarques e where e.id = v_id);
+    when 'contenedores' then
+      return (select jsonb_build_object('titulo', 'Contenedor «' || c.numero || '»') from public.contenedores c where c.id = v_id);
     when 'comprobantes' then
       return (select jsonb_build_object('titulo', 'Comprobante #' || c.numero, 'destino', jsonb_build_object('cotizacion_id', c.cotizacion_id))
                 from public.comprobantes c where c.id = v_id);
@@ -1387,6 +1423,404 @@ COMMENT ON FUNCTION "public"."_aprobada_reponer"("p_vehiculo" "uuid") IS 'La reg
 
 
 
+CREATE OR REPLACE FUNCTION "public"."_artes_documento_valido"("p_documento" "jsonb") RETURNS boolean
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+  select coalesce(
+    jsonb_typeof(p_documento) = 'object'
+    and case when jsonb_typeof(p_documento -> 'version') = 'number' then (p_documento ->> 'version')::numeric >= 1 else false end
+    and case when jsonb_typeof(p_documento -> 'paginas') = 'array' then jsonb_array_length(p_documento -> 'paginas') between 1 and 20 else false end
+  , false)
+$$;
+
+
+ALTER FUNCTION "public"."_artes_documento_valido"("p_documento" "jsonb") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_artes_edita_plantilla"("p_visibilidad" "text", "p_autor" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select coalesce(case when p_visibilidad = 'empresa' then public.tiene_permiso('artes.empresa.gestionar')
+                       else p_autor = (select auth.uid()) end, false)
+$$;
+
+
+ALTER FUNCTION "public"."_artes_edita_plantilla"("p_visibilidad" "text", "p_autor" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_artes_gestiona_imagen"("p_ambito" "text", "p_dueno" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select coalesce(case when p_ambito = 'empresa' then public.tiene_permiso('artes.empresa.gestionar')
+                       else p_dueno = (select auth.uid()) end, false)
+$$;
+
+
+ALTER FUNCTION "public"."_artes_gestiona_imagen"("p_ambito" "text", "p_dueno" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_artes_imagenes_del_documento"("p_documento" "jsonb") RETURNS "uuid"[]
+    LANGUAGE "plpgsql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $_$
+declare v_ids uuid[] := array[]::uuid[]; v_texto text; v_valido boolean;
+begin
+  for v_texto in
+    select distinct lower(x #>> '{}')
+      from jsonb_path_query(p_documento, 'lax $.paginas[*].capas[*] ? (@.tipo == "imagen").imagenId') x
+  loop
+    v_valido := v_texto is not null and v_texto ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
+    if not v_valido then
+      raise exception 'La plantilla de arte no es válida.' using errcode = '22023', hint = 'documento';
+    end if;
+    v_ids := v_ids || v_texto::uuid;
+  end loop;
+  if cardinality(v_ids) > 100 then
+    raise exception 'Una plantilla de arte usa hasta 100 imágenes.' using errcode = '22023', hint = 'imagenes';
+  end if;
+  return v_ids;
+end;
+$_$;
+
+
+ALTER FUNCTION "public"."_artes_imagenes_del_documento"("p_documento" "jsonb") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_artes_medidas_validas"("p_formato" "text", "p_ancho" integer, "p_alto" integer) RETURNS boolean
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+  select coalesce(case p_formato
+    when 'cuadrado' then p_ancho = 1080 and p_alto = 1080
+    when 'vertical' then p_ancho = 1080 and p_alto = 1350
+    when 'historia' then p_ancho = 1080 and p_alto = 1920
+    when 'horizontal' then p_ancho = 1200 and p_alto = 630
+    when 'pantalla' then p_ancho = 1920 and p_alto = 1080
+    when 'personalizado' then p_ancho between 320 and 4096 and p_alto between 320 and 4096
+    when 'carta' then p_ancho = 612 and p_alto = 792
+    when 'a4' then p_ancho = 595 and p_alto = 842
+    else false end, false)
+$$;
+
+
+ALTER FUNCTION "public"."_artes_medidas_validas"("p_formato" "text", "p_ancho" integer, "p_alto" integer) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_artes_nombre"("p_texto" "text") RETURNS "text"
+    LANGUAGE "plpgsql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+declare v text := btrim(coalesce(p_texto, ''));
+begin
+  if v = '' or char_length(v) > 80 then
+    raise exception 'Escribe un nombre de hasta 80 letras.' using errcode = '22023', hint = 'nombre';
+  end if;
+  return v;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_artes_nombre"("p_texto" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_artes_poner_referencias"("p_plantilla" "uuid", "p_ids" "uuid"[]) RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  delete from public.artes_plantillas_imagenes r where r.plantilla_id = p_plantilla and r.imagen_id <> all (p_ids);
+  insert into public.artes_plantillas_imagenes (plantilla_id, imagen_id)
+  select p_plantilla, x from unnest(p_ids) x
+   where not exists (select 1 from public.artes_plantillas_imagenes r where r.plantilla_id = p_plantilla and r.imagen_id = x);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_artes_poner_referencias"("p_plantilla" "uuid", "p_ids" "uuid"[]) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_artes_texto_base_inicial"("p_tipo" "public"."tipo_origen") RETURNS "text"
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $_$
+  select case p_tipo
+    when 'subasta' then $texto${vehiculo}
+Lote: {lote}
+Año: {anio}
+Kilometraje: {kilometraje}
+VIN: {vin}
+Subasta: {subasta}
+Hora del patio: {hora_del_patio}
+Total: {total}
+Modo de tipo de cambio: {modo}
+Válida hasta: {vigencia}
+Asesor: {asesor}
+Cargo: {cargo}
+WhatsApp: {whatsapp}$texto$
+    else $texto${vehiculo}
+Año: {anio}
+Kilometraje: {kilometraje}
+VIN: {vin}
+Total: {total}
+Modo de tipo de cambio: {modo}
+Válida hasta: {vigencia}
+Asesor: {asesor}
+Cargo: {cargo}
+WhatsApp: {whatsapp}$texto$
+  end
+$_$;
+
+
+ALTER FUNCTION "public"."_artes_texto_base_inicial"("p_tipo" "public"."tipo_origen") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_artes_texto_base_variables_validas"("p_origen_id" "uuid", "p_tipo" "public"."tipo_origen", "p_texto" "text") RETURNS "text"
+    LANGUAGE "plpgsql" STABLE
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_comunes constant text[] := array['vehiculo','marca','modelo','anio','color','kilometraje','vin','origen','ubicacion','numero','total','modo','vigencia','cliente','asesor','cargo','whatsapp','empresa','web','red.facebook','red.instagram','red.tiktok','red.youtube','red.x','red.linkedin'];
+  v_de_subasta constant text[] := array['lote','subasta','hora_del_patio','enlace_del_lote'];
+  v_clave text;
+begin
+  for v_clave in select m[1] from regexp_matches(coalesce(p_texto, ''), '\{([^{}]*)\}', 'g') m loop
+    if v_clave = any (v_comunes) then
+      continue;
+    end if;
+    if v_clave = any (v_de_subasta) then
+      if p_tipo = 'subasta' then
+        continue;
+      end if;
+      return format('{%s} sólo se llena en un origen de subasta.', v_clave);
+    end if;
+    if left(v_clave, 6) = 'ficha.'
+       and exists (select 1 from public.origenes_campos c   -- origenes_campos_origen_id_clave_key
+                    where c.origen_id = p_origen_id and c.clave = substr(v_clave, 7) and c.activo) then
+      continue;
+    end if;
+    if left(v_clave, 6) = 'celda.' and char_length(v_clave) > 6 then
+      continue;
+    end if;
+    return format('{%s} no es un dato que el texto base pueda llenar.', v_clave);
+  end loop;
+  return null;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_artes_texto_base_variables_validas"("p_origen_id" "uuid", "p_tipo" "public"."tipo_origen", "p_texto" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_artes_tipo_del_formato"("p_formato" "text") RETURNS "text"
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$ select case when p_formato in ('carta', 'a4') then 'pdf' else 'imagen' end $$;
+
+
+ALTER FUNCTION "public"."_artes_tipo_del_formato"("p_formato" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_artes_validar_documento"("p_documento" "jsonb") RETURNS "void"
+    LANGUAGE "plpgsql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+begin
+  if p_documento is null or not public._artes_documento_valido(p_documento) then
+    raise exception 'La plantilla de arte no es válida.' using errcode = '22023', hint = 'documento';
+  end if;
+  if octet_length(p_documento::text) > 524288 then
+    raise exception 'La plantilla de arte pesa más de 512 KB.' using errcode = '23514', hint = 'documento';
+  end if;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_artes_validar_documento"("p_documento" "jsonb") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_artes_validar_imagenes"("p_ids" "uuid"[], "p_visibilidad" "text") RETURNS "void"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_falta boolean; v_personal boolean;
+begin
+  v_falta := exists (
+    select 1 from unnest(p_ids) x
+     where not exists (select 1 from public.artes_imagenes i
+                        where i.id = x and (i.ambito = 'empresa' or i.dueno_id = (select auth.uid()))));
+  if v_falta then
+    raise exception 'Una de las imágenes ya no existe.' using errcode = '22023', hint = 'imagenes';
+  end if;
+  v_personal := p_visibilidad = 'empresa' and exists (select 1 from public.artes_imagenes i where i.id = any (p_ids) and i.ambito <> 'empresa');
+  if v_personal then
+    raise exception 'Usa imágenes personales: pásalas a la biblioteca de la empresa o quítalas antes.' using errcode = '22023', hint = 'imagenes';
+  end if;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_artes_validar_imagenes"("p_ids" "uuid"[], "p_visibilidad" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_artes_ve_imagen"("p_ambito" "text", "p_dueno" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select coalesce(public.es_usuario_activo() and public.tiene_permiso('cotizaciones.ver')
+                  and (p_ambito = 'empresa' or p_dueno = (select auth.uid())), false)
+$$;
+
+
+ALTER FUNCTION "public"."_artes_ve_imagen"("p_ambito" "text", "p_dueno" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_artes_ve_plantilla"("p_origen" "uuid", "p_visibilidad" "text", "p_autor" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select coalesce(public.es_usuario_activo() and public.tiene_permiso('cotizaciones.ver', p_origen)
+                  and (p_visibilidad = 'empresa' or p_autor = (select auth.uid())), false)
+$$;
+
+
+ALTER FUNCTION "public"."_artes_ve_plantilla"("p_origen" "uuid", "p_visibilidad" "text", "p_autor" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_asistente_ia_config"("p_guardada" "jsonb", "p_nueva" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE
+    SET "search_path" TO ''
+    AS $_$
+declare
+  v_resultado jsonb := coalesce(p_guardada, '{}'::jsonb);
+  v_proveedor boolean := p_nueva ?| array['preajuste', 'url_base', 'modelo'];
+  v_indicaciones boolean := p_nueva ?| array['prompt_base', 'atajos'];
+  v_uuid constant text := '^[0123456789abcdef]{8}-[0123456789abcdef]{4}-[0123456789abcdef]{4}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$';
+  v_url text;
+  v_modelo text;
+  v_prompt text;
+  v_atajo jsonb;
+  v_id text;
+  v_nombre text;
+  v_instruccion text;
+  v_tokens text;
+  v_ids text[] := array[]::text[];
+  v_nombres text[] := array[]::text[];
+  v_atajos jsonb := '[]'::jsonb;
+begin
+  if exists (
+    select 1 from jsonb_object_keys(p_nueva) k
+    where k not in ('preajuste', 'url_base', 'modelo', 'prompt_base', 'atajos', 'clave_termina_en')
+  ) then
+    raise exception 'La configuración no tiene la forma esperada.' using errcode = '22023';
+  end if;
+
+  if v_proveedor then
+    if not (p_nueva ?& array['preajuste', 'url_base', 'modelo']) then
+      raise exception 'El proveedor se guarda entero: el proveedor, la dirección y el modelo.' using errcode = '22023', hint = 'url_base';
+    end if;
+    if coalesce(p_nueva ->> 'preajuste', '') not in ('deepseek', 'otro') then
+      raise exception 'Elige un proveedor.' using errcode = '22023', hint = 'preajuste';
+    end if;
+    if jsonb_typeof(p_nueva -> 'url_base') is distinct from 'string' then
+      raise exception 'La dirección tiene que empezar con https://.' using errcode = '22023', hint = 'url_base';
+    end if;
+    v_url := btrim(p_nueva ->> 'url_base');
+    if char_length(v_url) > 2000 then
+      raise exception 'La dirección es demasiado larga.' using errcode = '22023', hint = 'url_base';
+    end if;
+    if v_url !~* '^https://[a-z0-9.-]+(:[0-9]{1,5})?(/[^[:space:]]*)?$'
+       and v_url !~* '^http://(localhost|127\.0\.0\.1)(:[0-9]{1,5})?(/[^[:space:]]*)?$' then
+      raise exception 'La dirección tiene que empezar con https://.' using errcode = '22023', hint = 'url_base';
+    end if;
+    if jsonb_typeof(p_nueva -> 'modelo') is distinct from 'string' then
+      raise exception 'Escribe el modelo.' using errcode = '22023', hint = 'modelo';
+    end if;
+    v_modelo := p_nueva ->> 'modelo';
+    if char_length(v_modelo) not between 1 and 100 or v_modelo ~ '[[:space:]]' then
+      raise exception 'El modelo va sin espacios y hasta 100 caracteres.' using errcode = '22023', hint = 'modelo';
+    end if;
+    v_resultado := v_resultado || jsonb_build_object('preajuste', p_nueva ->> 'preajuste', 'url_base', v_url, 'modelo', v_modelo);
+  end if;
+
+  if v_indicaciones then
+    if not (p_nueva ?& array['prompt_base', 'atajos']) then
+      raise exception 'El prompt base y los atajos se guardan juntos.' using errcode = '22023', hint = 'atajos';
+    end if;
+    if jsonb_typeof(p_nueva -> 'prompt_base') is distinct from 'string' then
+      raise exception 'El prompt base no tiene la forma esperada.' using errcode = '22023', hint = 'prompt_base';
+    end if;
+    v_prompt := btrim(p_nueva ->> 'prompt_base');
+    if char_length(v_prompt) > 4000 then
+      raise exception 'El prompt base no puede pasar de 4.000 caracteres.' using errcode = '22023', hint = 'prompt_base';
+    end if;
+    if jsonb_typeof(p_nueva -> 'atajos') is distinct from 'array' then
+      raise exception 'Los atajos no tienen la forma esperada.' using errcode = '22023', hint = 'atajos';
+    end if;
+    if jsonb_array_length(p_nueva -> 'atajos') > 20 then
+      raise exception 'Puede haber hasta 20 atajos.' using errcode = '22023', hint = 'atajos';
+    end if;
+    for v_atajo in select e.value from jsonb_array_elements(p_nueva -> 'atajos') e loop
+      if jsonb_typeof(v_atajo) is distinct from 'object'
+         or jsonb_typeof(v_atajo -> 'id') is distinct from 'string'
+         or jsonb_typeof(v_atajo -> 'nombre') is distinct from 'string'
+         or jsonb_typeof(v_atajo -> 'instruccion') is distinct from 'string'
+         or jsonb_typeof(v_atajo -> 'activo') is distinct from 'boolean'
+         or jsonb_typeof(v_atajo -> 'max_tokens') is distinct from 'number' then
+        raise exception 'Un atajo no tiene la forma esperada.' using errcode = '22023', hint = 'atajos';
+      end if;
+      v_id := lower(v_atajo ->> 'id');
+      if v_id !~ v_uuid or v_id = any (v_ids) then
+        raise exception 'Un atajo no tiene la forma esperada.' using errcode = '22023', hint = 'atajos';
+      end if;
+      v_nombre := btrim(v_atajo ->> 'nombre');
+      if char_length(v_nombre) not between 1 and 40 then
+        raise exception 'Cada atajo lleva un nombre de hasta 40 caracteres.' using errcode = '22023', hint = 'atajos';
+      end if;
+      if lower(v_nombre) = any (v_nombres) then
+        raise exception 'Ya hay un atajo con ese nombre.' using errcode = '22023', hint = 'atajos';
+      end if;
+      v_instruccion := btrim(v_atajo ->> 'instruccion');
+      if char_length(v_instruccion) not between 1 and 500 then
+        raise exception 'Cada atajo lleva una instrucción de hasta 500 caracteres.' using errcode = '22023', hint = 'atajos';
+      end if;
+      v_tokens := v_atajo ->> 'max_tokens';
+      if v_tokens !~ '^[0123456789]{1,4}$' or v_tokens::integer not between 16 and 2000 then
+        raise exception 'Un atajo no tiene la forma esperada.' using errcode = '22023', hint = 'atajos';
+      end if;
+      v_ids := v_ids || v_id;
+      v_nombres := v_nombres || lower(v_nombre);
+      v_atajos := v_atajos || jsonb_build_array(jsonb_build_object(
+        'id', v_id,
+        'nombre', v_nombre,
+        'instruccion', v_instruccion,
+        'activo', (v_atajo -> 'activo')::boolean,
+        'max_tokens', v_tokens::integer
+      ));
+    end loop;
+    v_resultado := v_resultado || jsonb_build_object('prompt_base', v_prompt, 'atajos', v_atajos);
+  end if;
+
+  return (v_resultado - 'clave_termina_en')
+    || jsonb_build_object('clave_termina_en', coalesce(p_guardada -> 'clave_termina_en', 'null'::jsonb));
+end;
+$_$;
+
+
+ALTER FUNCTION "public"."_asistente_ia_config"("p_guardada" "jsonb", "p_nueva" "jsonb") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_asistente_ia_origen"("p_url" "text") RETURNS "text"
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$ select lower(substring(btrim(coalesce(p_url, '')) from '^[A-Za-z]+://[^/]+')) $$;
+
+
+ALTER FUNCTION "public"."_asistente_ia_origen"("p_url" "text") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."_atributos_completar"("p_actuales" "jsonb", "p_nuevos" "jsonb", "p_activas" "text"[], "p_msg_objeto" "text", "p_msg_clave" "text") RETURNS "jsonb"
     LANGUAGE "sql" IMMUTABLE
     SET "search_path" TO ''
@@ -1646,7 +2080,7 @@ $$;
 ALTER FUNCTION "public"."_bandeja_demoradas"("p_n" integer) OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."_bandeja_dia_alcance"("p_clave" "text") RETURNS TABLE("origenes" "uuid"[], "todos" "uuid"[], "propios" "uuid"[])
+CREATE OR REPLACE FUNCTION "public"."_bandeja_dia_alcance"("p_clave" "text", "p_origen" "uuid") RETURNS TABLE("origenes" "uuid"[], "todos" "uuid"[], "propios" "uuid"[])
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -1660,7 +2094,9 @@ begin
     into v_o, v_t
     from (select fl.origen_id as o, public._logistica_alcance(fl.origen_id) as alc,
                  case when p_clave is null then 'todos'::public.alcance_permiso else public.alcance_de(p_clave, fl.origen_id) end as ex
-            from public.flujos fl where fl.ambito = 'vehiculos' and fl.origen_id is not null) x
+            from public.flujos fl
+           where fl.ambito = 'vehiculos' and fl.origen_id is not null
+             and (p_origen is null or fl.origen_id = p_origen)) x
    where x.alc is not null and x.ex is not null;
   foreach o in array v_o loop
     if o <> all (v_t) then
@@ -1672,17 +2108,17 @@ end;
 $$;
 
 
-ALTER FUNCTION "public"."_bandeja_dia_alcance"("p_clave" "text") OWNER TO "postgres";
+ALTER FUNCTION "public"."_bandeja_dia_alcance"("p_clave" "text", "p_origen" "uuid") OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."_bandeja_dia_demorados"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") RETURNS "jsonb"
+CREATE OR REPLACE FUNCTION "public"."_bandeja_dia_demorados"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
 declare
   a record; r record; v_filas jsonb := '[]'::jsonb; v_parte jsonb;
 begin
-  select * into a from public._bandeja_dia_alcance(null);
+  select * into a from public._bandeja_dia_alcance(null, p_origen);
   -- Los orígenes donde lo ve todo: una consulta por par, por su índice.
   for r in
     select fl.origen_id as o, f.id as f, f.nombre, x.dias
@@ -1755,7 +2191,7 @@ end;
 $$;
 
 
-ALTER FUNCTION "public"."_bandeja_dia_demorados"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") OWNER TO "postgres";
+ALTER FUNCTION "public"."_bandeja_dia_demorados"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."_bandeja_dia_hoy"() RETURNS "date"
@@ -1769,7 +2205,7 @@ $$;
 ALTER FUNCTION "public"."_bandeja_dia_hoy"() OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."_bandeja_dia_llegadas"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") RETURNS "jsonb"
+CREATE OR REPLACE FUNCTION "public"."_bandeja_dia_llegadas"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -1778,33 +2214,59 @@ declare
   a record; v_hoy date := public._bandeja_dia_hoy();
   v_d date := (p_desde at time zone 'UTC')::date; v_i uuid := p_id; v_ids uuid[]; v_leidas integer := 0; v_filas jsonb := '[]'::jsonb; v_parte jsonb;
 begin
-  select * into a from public._bandeja_dia_alcance(null);
+  select * into a from public._bandeja_dia_alcance(null, p_origen);
   if cardinality(a.origenes) = 0 or v_hoy is null then
     return jsonb_build_object('filas', '[]'::jsonb, 'cortada', false, 'ultimo', null);
   end if;
   loop
     if v_i is null then
-      -- transportes_llegadas_idx (eta_el, id) where sin arribo, de un vehículo y con ETA: hacia atrás desde hoy.
-      v_ids := array(select t.id from public.transportes t
-                      where t.arribo_el is null and t.vehiculo_id is not null and t.eta_el is not null and t.eta_el <= v_hoy
-                      order by t.eta_el desc, t.id desc limit c_lote);
+      v_ids := array(select x.id from (
+        -- Lo propio (sin embarque): transportes_llegadas_idx (eta_el, id) where sin arribo, de un vehículo y con ETA, hacia atrás desde hoy.
+        (select t.id, t.eta_el as eta from public.transportes t
+          where t.arribo_el is null and t.vehiculo_id is not null and t.eta_el is not null and t.eta_el <= v_hoy
+          order by t.eta_el desc, t.id desc limit c_lote)
+        union all
+        -- El embarque directo: embarques_llegadas_idx → transportes_embarque_idx.
+        (select t.id, e.eta_el from public.embarques e join public.transportes t on t.embarque_id = e.id
+          where e.arribo_el is null and e.eta_el is not null and e.eta_el <= v_hoy and t.vehiculo_id is not null
+          order by e.eta_el desc, t.id desc limit c_lote)
+        union all
+        -- El embarque por su contenedor: embarques_llegadas_idx → contenedores_embarque_idx → transportes_contenedor_id_idx.
+        (select t.id, e.eta_el from public.embarques e join public.contenedores c on c.embarque_id = e.id
+           join public.transportes t on t.contenedor_id = c.id
+          where e.arribo_el is null and e.eta_el is not null and e.eta_el <= v_hoy and t.vehiculo_id is not null
+          order by e.eta_el desc, t.id desc limit c_lote)
+      ) x order by x.eta desc, x.id desc limit c_lote);
     else
-      v_ids := array(select t.id from public.transportes t
-                      where t.arribo_el is null and t.vehiculo_id is not null and t.eta_el is not null and t.eta_el <= v_hoy
-                        and (t.eta_el, t.id) < (v_d, v_i)
-                      order by t.eta_el desc, t.id desc limit c_lote);
+      v_ids := array(select x.id from (
+        (select t.id, t.eta_el as eta from public.transportes t
+          where t.arribo_el is null and t.vehiculo_id is not null and t.eta_el is not null and t.eta_el <= v_hoy
+            and (t.eta_el, t.id) < (v_d, v_i)
+          order by t.eta_el desc, t.id desc limit c_lote)
+        union all
+        (select t.id, e.eta_el from public.embarques e join public.transportes t on t.embarque_id = e.id
+          where e.arribo_el is null and e.eta_el is not null and e.eta_el <= v_hoy and e.eta_el <= v_d and t.vehiculo_id is not null
+            and (e.eta_el, t.id) < (v_d, v_i)
+          order by e.eta_el desc, t.id desc limit c_lote)
+        union all
+        (select t.id, e.eta_el from public.embarques e join public.contenedores c on c.embarque_id = e.id
+           join public.transportes t on t.contenedor_id = c.id
+          where e.arribo_el is null and e.eta_el is not null and e.eta_el <= v_hoy and e.eta_el <= v_d and t.vehiculo_id is not null
+            and (e.eta_el, t.id) < (v_d, v_i)
+          order by e.eta_el desc, t.id desc limit c_lote)
+      ) x order by x.eta desc, x.id desc limit c_lote);
     end if;
     exit when cardinality(v_ids) = 0;
     v_leidas := v_leidas + cardinality(v_ids);
-    select t.eta_el, t.id into v_d, v_i from public.transportes t where t.id = any (v_ids) order by t.eta_el, t.id limit 1;
+    select r.eta_el, r.id into v_d, v_i from public.transportes_con_embarque r where r.id = any (v_ids) order by r.eta_el, r.id limit 1;
     select coalesce(jsonb_agg(jsonb_build_object('vehiculo_id', v.id, 'origen_id', v.origen_id, 'titulo', v.titulo, 'fase', f.nombre,
-             'eta_el', t.eta_el, 'contenedor', t.contenedor, 'clave_desde', t.eta_el::timestamp at time zone 'UTC', 'clave_id', t.id)
-             order by t.eta_el desc, t.id desc), '[]'::jsonb)
+             'eta_el', r.eta_el, 'contenedor', r.contenedor, 'clave_desde', r.eta_el::timestamp at time zone 'UTC', 'clave_id', r.id)
+             order by r.eta_el desc, r.id desc), '[]'::jsonb)
       into v_parte
-      from public.transportes t
-      join public.vehiculos v on v.id = t.vehiculo_id
+      from public.transportes_con_embarque r
+      join public.vehiculos v on v.id = r.vehiculo_id
       join public.fases f on f.id = v.fase_id
-     where t.id = any (v_ids) and not f.es_final and v.eliminado_en is null and v.situacion <> 'no_ganada' and v.origen_id = any (a.origenes)
+     where r.id = any (v_ids) and not f.es_final and v.eliminado_en is null and v.situacion <> 'no_ganada' and v.origen_id = any (a.origenes)
        and (v.origen_id = any (a.todos) or v.id in (select p from unnest(a.propios) p));
     v_filas := v_filas || v_parte;
     if jsonb_array_length(v_filas) >= p_leer then
@@ -1821,10 +2283,10 @@ end;
 $$;
 
 
-ALTER FUNCTION "public"."_bandeja_dia_llegadas"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") OWNER TO "postgres";
+ALTER FUNCTION "public"."_bandeja_dia_llegadas"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."_bandeja_dia_por_aprobar"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") RETURNS "jsonb"
+CREATE OR REPLACE FUNCTION "public"."_bandeja_dia_por_aprobar"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -1832,7 +2294,7 @@ declare
   c_lote constant integer := 200; c_tope constant integer := 2000;
   a record; v_d timestamptz := p_desde; v_i uuid := p_id; v_ids uuid[]; v_leidas integer := 0; v_filas jsonb := '[]'::jsonb; v_parte jsonb;
 begin
-  select * into a from public._bandeja_dia_alcance('logistica.documentos.aprobar');
+  select * into a from public._bandeja_dia_alcance('logistica.documentos.aprobar', p_origen);
   if cardinality(a.origenes) = 0 then
     return jsonb_build_object('filas', '[]'::jsonb, 'cortada', false, 'ultimo', null);
   end if;
@@ -1871,10 +2333,10 @@ end;
 $$;
 
 
-ALTER FUNCTION "public"."_bandeja_dia_por_aprobar"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") OWNER TO "postgres";
+ALTER FUNCTION "public"."_bandeja_dia_por_aprobar"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."_bandeja_dia_por_vencer"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") RETURNS "jsonb"
+CREATE OR REPLACE FUNCTION "public"."_bandeja_dia_por_vencer"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -1883,7 +2345,7 @@ declare
   a record; v_hoy date := public._bandeja_dia_hoy(); v_max integer;
   v_d date := (p_desde at time zone 'UTC')::date; v_i uuid := p_id; v_ids uuid[]; v_leidas integer := 0; v_filas jsonb := '[]'::jsonb; v_parte jsonb;
 begin
-  select * into a from public._bandeja_dia_alcance('logistica.documentos.subir');
+  select * into a from public._bandeja_dia_alcance('logistica.documentos.subir', p_origen);
   select max(t.aviso_dias) into v_max from public.tipos_documento t where t.modo_vencimiento in ('renovar', 'solicitar') and t.aviso_dias is not null;
   if cardinality(a.origenes) = 0 or v_hoy is null or v_max is null then
     return jsonb_build_object('filas', '[]'::jsonb, 'cortada', false, 'ultimo', null);
@@ -1928,7 +2390,7 @@ end;
 $$;
 
 
-ALTER FUNCTION "public"."_bandeja_dia_por_vencer"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") OWNER TO "postgres";
+ALTER FUNCTION "public"."_bandeja_dia_por_vencer"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."_bandeja_dia_recortar"("p_filas" "jsonb", "p_n" integer) RETURNS "jsonb"
@@ -1942,7 +2404,7 @@ $$;
 ALTER FUNCTION "public"."_bandeja_dia_recortar"("p_filas" "jsonb", "p_n" integer) OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."_bandeja_dia_salidas"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") RETURNS "jsonb"
+CREATE OR REPLACE FUNCTION "public"."_bandeja_dia_salidas"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -1951,32 +2413,46 @@ declare
   a record; v_hoy date := public._bandeja_dia_hoy();
   v_i uuid := p_id; v_ids uuid[]; v_leidas integer := 0; v_filas jsonb := '[]'::jsonb; v_parte jsonb;
 begin
-  select * into a from public._bandeja_dia_alcance(null);
+  select * into a from public._bandeja_dia_alcance(null, p_origen);
   if cardinality(a.origenes) = 0 or v_hoy is null then
     return jsonb_build_object('filas', '[]'::jsonb, 'cortada', false, 'ultimo', null);
   end if;
   loop
     if v_i is null then
-      -- transportes_salidas_idx (zarpe_el, id) where de un vehículo y con zarpe: el día de hoy.
-      v_ids := array(select t.id from public.transportes t
-                      where t.vehiculo_id is not null and t.zarpe_el = v_hoy
-                      order by t.id limit c_lote);
+      v_ids := array(select x.id from (
+        -- Lo propio: transportes_salidas_idx (zarpe_el, id) where de un vehículo y con zarpe, el día de hoy.
+        (select t.id from public.transportes t where t.vehiculo_id is not null and t.zarpe_el = v_hoy order by t.id limit c_lote)
+        union all
+        -- El embarque directo: embarques_salidas_idx → transportes_embarque_idx.
+        (select t.id from public.embarques e join public.transportes t on t.embarque_id = e.id
+          where e.zarpe_el = v_hoy and t.vehiculo_id is not null order by t.id limit c_lote)
+        union all
+        -- El embarque por su contenedor: embarques_salidas_idx → contenedores_embarque_idx → transportes_contenedor_id_idx.
+        (select t.id from public.embarques e join public.contenedores c on c.embarque_id = e.id join public.transportes t on t.contenedor_id = c.id
+          where e.zarpe_el = v_hoy and t.vehiculo_id is not null order by t.id limit c_lote)
+      ) x order by x.id limit c_lote);
     else
-      v_ids := array(select t.id from public.transportes t
-                      where t.vehiculo_id is not null and t.zarpe_el = v_hoy and t.id > v_i
-                      order by t.id limit c_lote);
+      v_ids := array(select x.id from (
+        (select t.id from public.transportes t where t.vehiculo_id is not null and t.zarpe_el = v_hoy and t.id > v_i order by t.id limit c_lote)
+        union all
+        (select t.id from public.embarques e join public.transportes t on t.embarque_id = e.id
+          where e.zarpe_el = v_hoy and t.vehiculo_id is not null and t.id > v_i order by t.id limit c_lote)
+        union all
+        (select t.id from public.embarques e join public.contenedores c on c.embarque_id = e.id join public.transportes t on t.contenedor_id = c.id
+          where e.zarpe_el = v_hoy and t.vehiculo_id is not null and t.id > v_i order by t.id limit c_lote)
+      ) x order by x.id limit c_lote);
     end if;
     exit when cardinality(v_ids) = 0;
     v_leidas := v_leidas + cardinality(v_ids);
     select x into v_i from unnest(v_ids) x order by x desc limit 1;
     select coalesce(jsonb_agg(jsonb_build_object('vehiculo_id', v.id, 'origen_id', v.origen_id, 'titulo', v.titulo, 'fase', f.nombre,
-             'zarpe_el', t.zarpe_el, 'booking', t.booking, 'contenedor', t.contenedor,
-             'clave_desde', t.zarpe_el::timestamp at time zone 'UTC', 'clave_id', t.id) order by t.id), '[]'::jsonb)
+             'zarpe_el', r.zarpe_el, 'booking', r.booking, 'contenedor', r.contenedor,
+             'clave_desde', r.zarpe_el::timestamp at time zone 'UTC', 'clave_id', r.id) order by r.id), '[]'::jsonb)
       into v_parte
-      from public.transportes t
-      join public.vehiculos v on v.id = t.vehiculo_id
+      from public.transportes_con_embarque r
+      join public.vehiculos v on v.id = r.vehiculo_id
       left join public.fases f on f.id = v.fase_id
-     where t.id = any (v_ids) and v.eliminado_en is null and v.situacion <> 'no_ganada' and v.origen_id = any (a.origenes)
+     where r.id = any (v_ids) and v.eliminado_en is null and v.situacion <> 'no_ganada' and v.origen_id = any (a.origenes)
        and (v.origen_id = any (a.todos) or v.id in (select p from unnest(a.propios) p));
     v_filas := v_filas || v_parte;
     if jsonb_array_length(v_filas) >= p_leer then
@@ -1993,17 +2469,17 @@ end;
 $$;
 
 
-ALTER FUNCTION "public"."_bandeja_dia_salidas"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") OWNER TO "postgres";
+ALTER FUNCTION "public"."_bandeja_dia_salidas"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."_bandeja_dia_sin_resolver"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") RETURNS "jsonb"
+CREATE OR REPLACE FUNCTION "public"."_bandeja_dia_sin_resolver"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
 declare
   a record; o uuid; v_filas jsonb := '[]'::jsonb; v_parte jsonb;
 begin
-  select * into a from public._bandeja_dia_alcance(null);
+  select * into a from public._bandeja_dia_alcance(null, p_origen);
   foreach o in array a.todos loop
     if p_desde is null then
       -- vehiculos_situacion_idx (origen_id, situacion, creado_en desc, id desc), recorrido hacia atrás.
@@ -2043,10 +2519,10 @@ end;
 $$;
 
 
-ALTER FUNCTION "public"."_bandeja_dia_sin_resolver"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") OWNER TO "postgres";
+ALTER FUNCTION "public"."_bandeja_dia_sin_resolver"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."_bandeja_dia_trabados"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") RETURNS "jsonb"
+CREATE OR REPLACE FUNCTION "public"."_bandeja_dia_trabados"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -2059,7 +2535,7 @@ declare
   v_eval integer := 0; e jsonb; v_sig uuid; v_sig_nombre text; v_motivo text;
 begin
   loop
-    v_lote := (public._bandeja_dia_demorados(c_lote, v_desde, v_id)) -> 'filas';
+    v_lote := (public._bandeja_dia_demorados(c_lote, v_desde, v_id, p_origen)) -> 'filas';
     exit when jsonb_array_length(v_lote) = 0;
     for e in select x from jsonb_array_elements(v_lote) x loop
       v_eval := v_eval + 1;
@@ -2096,7 +2572,7 @@ end;
 $$;
 
 
-ALTER FUNCTION "public"."_bandeja_dia_trabados"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") OWNER TO "postgres";
+ALTER FUNCTION "public"."_bandeja_dia_trabados"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."_bandeja_por_aprobar"("p_n" integer) RETURNS "jsonb"
@@ -2433,6 +2909,247 @@ $$;
 
 
 ALTER FUNCTION "public"."_candado_de_objeto"("p_bucket" "text", "p_ruta" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_catalogo_clave"("p_texto" "text") RETURNS "text"
+    LANGUAGE "sql" IMMUTABLE PARALLEL SAFE
+    SET "search_path" TO ''
+    AS $$
+  -- `collate "C"`: `lower()` sólo toca ASCII, igual en la base real y en PGlite; las vocales con tilde, en las dos cajas, las cambia `translate`.
+  select btrim(regexp_replace(
+           translate(lower(coalesce(p_texto, '') collate "C"),
+                     'áàäâãéèëêíìïîóòöôõúùüûñçÁÀÄÂÃÉÈËÊÍÌÏÎÓÒÖÔÕÚÙÜÛÑÇ',
+                     'aaaaaeeeeiiiiooooouuuuncaaaaaeeeeiiiiooooouuuunc'),
+           E'[ \\t\\n\\r\\f\\v]+', ' ', 'g'), E' ');
+$$;
+
+
+ALTER FUNCTION "public"."_catalogo_clave"("p_texto" "text") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_catalogo_clave"("p_texto" "text") IS 'La clave de un nombre de catálogo de logística (puertos, navieras, categorías de gasto, tipos de documento): minúsculas ASCII, sin tildes y con los espacios colapsados. Dos nombres con la misma clave son el mismo; un propio tapa al compartido de su clave. Espejo en TS: claveDeCatalogo.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."_catalogo_logistica_claves"("p_datos" "jsonb", "p_validas" "text"[]) RETURNS "void"
+    LANGUAGE "plpgsql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+declare k text; v_orden numeric;
+begin
+  if p_datos is null or jsonb_typeof(p_datos) <> 'object' then
+    raise exception 'Faltan los datos.' using errcode = '22023';
+  end if;
+  for k in select jsonb_object_keys(p_datos) order by 1 loop
+    if not (k = any (p_validas)) then
+      raise exception 'No se cambia «%».', k using errcode = '22023', hint = k;
+    end if;
+  end loop;
+  if p_datos ? 'activo' and jsonb_typeof(p_datos -> 'activo') <> 'boolean' then
+    raise exception 'Activo es sí o no.' using errcode = '22023', hint = 'activo';
+  end if;
+  if p_datos ? 'orden' then
+    if jsonb_typeof(p_datos -> 'orden') <> 'number' then
+      raise exception 'El orden es un número entero de 0 a 32767.' using errcode = '22023', hint = 'orden';
+    end if;
+    v_orden := (p_datos ->> 'orden')::numeric;
+    if v_orden <> trunc(v_orden) or v_orden not between 0 and 32767 then
+      raise exception 'El orden es un número entero de 0 a 32767.' using errcode = '22023', hint = 'orden';
+    end if;
+  end if;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_catalogo_logistica_claves"("p_datos" "jsonb", "p_validas" "text"[]) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_catalogo_logistica_exigir"("p_origen" "uuid", "p_tapan" "uuid"[], "p_nombre" "text", "p_creando" boolean, "p_femenino" boolean) RETURNS "void"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_o record;
+begin
+  perform public.assert_activo();
+  if p_origen is not null then
+    if not public.tiene_permiso('logistica.catalogos.gestionar', p_origen) then
+      raise exception 'No puedes configurar la logística de %.', public._catalogo_logistica_origen(p_origen) using errcode = '42501';
+    end if;
+    return;
+  end if;
+  perform public.assert_permiso('logistica.catalogos.gestionar');
+  for v_o in select o.id, o.nombre from public.origenes o
+              where not (o.id = any (coalesce(p_tapan, '{}'::uuid[])))
+              order by o.nombre collate "C", o.id loop
+    if not public.tiene_permiso('logistica.catalogos.gestionar', v_o.id) then
+      raise exception 'No puedes cambiar «%»: % % %, donde no puedes configurar la logística.', p_nombre,
+        case when p_femenino then 'la' else 'lo' end, case when p_creando then 'usaría' else 'usa' end, v_o.nombre
+        using errcode = '42501';
+    end if;
+  end loop;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_catalogo_logistica_exigir"("p_origen" "uuid", "p_tapan" "uuid"[], "p_nombre" "text", "p_creando" boolean, "p_femenino" boolean) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_catalogo_logistica_origen"("p_origen" "uuid") RETURNS "text"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_nombre text;
+begin
+  select o.nombre into v_nombre from public.origenes o where o.id = p_origen;                         -- origenes_pkey
+  if v_nombre is null then
+    raise exception 'Ese origen no existe.' using errcode = '22023', hint = 'origen';
+  end if;
+  return v_nombre;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_catalogo_logistica_origen"("p_origen" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_catalogo_logistica_repetido"("p_sujeto" "text", "p_nombre" "text", "p_origen" "uuid", "p_activo" boolean, "p_femenino" boolean) RETURNS "text"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select 'Ya hay ' || p_sujeto || ' «' || p_nombre || '»'
+         || case when coalesce(p_activo, true) then '' when p_femenino then ' (desactivada)' else ' (desactivado)' end
+         || case when p_origen is null
+                 then case when p_femenino then ' compartida' else ' compartido' end || ' con todos los orígenes.'
+                 else ' en ' || coalesce((select o.nombre from public.origenes o where o.id = p_origen), 'otro origen') || '.' end;
+$$;
+
+
+ALTER FUNCTION "public"."_catalogo_logistica_repetido"("p_sujeto" "text", "p_nombre" "text", "p_origen" "uuid", "p_activo" boolean, "p_femenino" boolean) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_catalogo_logistica_texto"("p_texto" "text") RETURNS "text"
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+  select btrim(regexp_replace(coalesce(p_texto, ''), E'[ \\t\\n\\r\\f\\v]+', ' ', 'g'), E' ');
+$$;
+
+
+ALTER FUNCTION "public"."_catalogo_logistica_texto"("p_texto" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_catalogo_nombre"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $_$
+declare
+  v_largo int := tg_argv[0]::int;
+  v_alcance text := case when tg_nargs > 1 then tg_argv[1] end;
+  v_existe text;
+begin
+  new.nombre := public._nombre_limpio(new.nombre);
+  if new.nombre is null or new.nombre = '' then
+    raise exception 'Escribe un nombre.' using errcode = '23514', hint = 'nombre';
+  end if;
+  if char_length(new.nombre) > v_largo then
+    raise exception 'Hasta % caracteres.', v_largo using errcode = '23514', hint = 'nombre';
+  end if;
+  if v_alcance is null then
+    execute format(
+      'select x.nombre from %I.%I x where public._nombre_de_catalogo(x.nombre) = public._nombre_de_catalogo($1) and x.id <> $2 limit 1',
+      tg_table_schema, tg_table_name)
+      into v_existe using new.nombre, new.id;
+  else
+    execute format(
+      'select x.nombre from %I.%I x where x.%I = $3 and public._nombre_de_catalogo(x.nombre) = public._nombre_de_catalogo($1) and x.id <> $2 limit 1',
+      tg_table_schema, tg_table_name, v_alcance)
+      into v_existe using new.nombre, new.id, (to_jsonb(new) ->> v_alcance)::uuid;
+  end if;
+  if v_existe is not null then
+    raise exception 'Ya existe «%».', v_existe using errcode = '23505', hint = 'nombre';
+  end if;
+  return new;
+end;
+$_$;
+
+
+ALTER FUNCTION "public"."_catalogo_nombre"() OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."categorias_gasto" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "nombre" "text" NOT NULL,
+    "proposito" "text",
+    "activo" boolean DEFAULT true NOT NULL,
+    "orden" smallint DEFAULT 0 NOT NULL,
+    "origen_id" "uuid",
+    "creado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "categorias_gasto_proposito_check" CHECK ((("proposito" IS NULL) OR ("proposito" = ANY (ARRAY['tributos'::"text", 'flete'::"text", 'grua'::"text", 'chaperia'::"text", 'despachante'::"text", 'otro'::"text"]))))
+);
+
+
+ALTER TABLE "public"."categorias_gasto" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."categorias_gasto" IS 'Categorías de gasto: propias de un origen o compartidas con todos. Se escriben sólo por categoria_gasto_crear, categoria_gasto_guardar y categoria_gasto_eliminar (sólo sin gastos).';
+
+
+
+COMMENT ON COLUMN "public"."categorias_gasto"."origen_id" IS 'El origen del que es propia; nula = compartida con todos los orígenes. Una propia activa tapa a la compartida de su clave (_catalogo_clave) en su origen.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."_categoria_gasto_de_jsonb"("p_base" "public"."categorias_gasto", "p_datos" "jsonb") RETURNS "public"."categorias_gasto"
+    LANGUAGE "plpgsql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+declare t public.categorias_gasto := p_base;
+begin
+  perform public._catalogo_logistica_claves(p_datos, array['nombre', 'proposito', 'activo', 'orden']);
+  if p_datos ? 'nombre' then t.nombre := public._catalogo_logistica_texto(p_datos ->> 'nombre'); end if;
+  if p_datos ? 'proposito' then t.proposito := nullif(p_datos ->> 'proposito', ''); end if;
+  if p_datos ? 'activo' then t.activo := (p_datos ->> 'activo')::boolean; end if;
+  if p_datos ? 'orden' then t.orden := (p_datos ->> 'orden')::numeric::smallint; end if;
+  if coalesce(t.nombre, '') = '' then
+    raise exception 'Escribe el nombre.' using errcode = '22023', hint = 'nombre';
+  end if;
+  if char_length(t.nombre) > 60 then
+    raise exception 'El nombre admite hasta 60 letras.' using errcode = '22023', hint = 'nombre';
+  end if;
+  -- La lista del check `categorias_gasto_proposito_check` (y de `PROPOSITOS_DE_CATEGORIA`).
+  if t.proposito is not null and not (t.proposito = any (array['tributos', 'flete', 'grua', 'chaperia', 'despachante', 'otro'])) then
+    raise exception 'Elige uno de los propósitos de la lista.' using errcode = '22023', hint = 'proposito';
+  end if;
+  return t;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_categoria_gasto_de_jsonb"("p_base" "public"."categorias_gasto", "p_datos" "jsonb") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_categoria_gasto_tapan"("p_nombre" "text") RETURNS "uuid"[]
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select coalesce(array_agg(distinct c.origen_id), '{}'::uuid[]) from public.categorias_gasto c
+   where c.origen_id is not null and c.activo and public._catalogo_clave(c.nombre) = public._catalogo_clave(p_nombre);
+$$;
+
+
+ALTER FUNCTION "public"."_categoria_gasto_tapan"("p_nombre" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_categoria_gasto_uso"("p_id" "uuid") RETURNS integer
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select count(*)::integer from (select 1 from public.gastos g where g.categoria_id = p_id limit 51) q;  -- gastos_categoria_id_idx
+$$;
+
+
+ALTER FUNCTION "public"."_categoria_gasto_uso"("p_id" "uuid") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."_chat_cuerpo"("p_cuerpo" "text", "p_obligatorio" boolean) RETURNS "text"
@@ -2778,6 +3495,193 @@ $$;
 
 
 ALTER FUNCTION "public"."_conflicto_de_edicion"("p_tabla" "text", "p_registro" "uuid", "p_cuando" timestamp with time zone, "p_sujeto" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_contenedor_cambios"("p_cambios" "jsonb", "p_numero" "text", "p_tipo" "text", "p_sello" "text", "p_embarque" "uuid", "p_notas" "text", OUT "numero" "text", OUT "tipo" "text", OUT "sello" "text", OUT "embarque_id" "uuid", OUT "notas" "text") RETURNS "record"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $_$
+declare k text; v text;
+begin
+  numero := p_numero; tipo := p_tipo; sello := p_sello; embarque_id := p_embarque; notas := p_notas;
+  if p_cambios is null then
+    return;
+  end if;
+  if jsonb_typeof(p_cambios) <> 'object' then
+    raise exception 'Los cambios van como un objeto.' using errcode = '22023', hint = 'cambios';
+  end if;
+  for k in select x from jsonb_object_keys(p_cambios) x order by x loop
+    if k not in ('numero', 'tipo', 'sello', 'embarque_id', 'notas') then
+      raise exception 'No se cambia «%».', k using errcode = '22023', hint = k;
+    end if;
+    if jsonb_typeof(p_cambios -> k) not in ('string', 'null') then
+      raise exception 'El valor de «%» no es válido.', k using errcode = '22023', hint = k;
+    end if;
+    v := p_cambios ->> k;
+    if k = 'numero' then
+      v := nullif(upper(regexp_replace(v, '\s', '', 'g')), '');
+      if v is not null and v !~ '^[A-Z0-9./-]{1,40}$' then
+        raise exception 'El contenedor lleva sólo letras, dígitos, punto, barra o guion (hasta 40).' using errcode = '22023', hint = 'numero';
+      end if;
+      numero := v;
+    elsif k = 'tipo' then
+      v := nullif(btrim(v), '');
+      if v is not null and v is distinct from p_tipo
+         and not exists (select 1 from public.tipos_contenedor t where t.clave = v and t.activo) then                -- tipos_contenedor_pkey
+        raise exception 'Ese tipo de contenedor no existe o está inactivo.' using errcode = '22023', hint = 'tipo';
+      end if;
+      tipo := v;
+    elsif k = 'sello' then
+      v := nullif(btrim(v), '');
+      if length(v) > 40 then
+        raise exception 'El sello lleva hasta 40 caracteres.' using errcode = '22023', hint = 'sello';
+      end if;
+      sello := v;
+    elsif k = 'embarque_id' then
+      if v is not null and not pg_input_is_valid(v, 'uuid') then
+        raise exception 'El valor de «embarque_id» no es válido.' using errcode = '22023', hint = 'embarque_id';
+      end if;
+      embarque_id := v::uuid;
+    else
+      v := nullif(btrim(v), '');
+      if length(v) > 2000 then
+        raise exception 'Las notas llevan hasta 2.000 caracteres.' using errcode = '22023', hint = 'notas';
+      end if;
+      notas := v;
+    end if;
+  end loop;
+end;
+$_$;
+
+
+ALTER FUNCTION "public"."_contenedor_cambios"("p_cambios" "jsonb", "p_numero" "text", "p_tipo" "text", "p_sello" "text", "p_embarque" "uuid", "p_notas" "text", OUT "numero" "text", OUT "tipo" "text", OUT "sello" "text", OUT "embarque_id" "uuid", OUT "notas" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_contenedor_editable"("p_contenedor" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$ select public._entidad_editable(null, p_contenedor); $$;
+
+
+ALTER FUNCTION "public"."_contenedor_editable"("p_contenedor" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_contenedor_embarque_valido"("p_origen" "uuid", "p_embarque" "uuid") RETURNS "void"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_origen uuid; v_hay boolean;
+begin
+  if p_embarque is null then
+    return;
+  end if;
+  select e.origen_id, true into v_origen, v_hay from public.embarques e where e.id = p_embarque;                        -- embarques_pkey
+  if not coalesce(v_hay, false) then
+    raise exception 'Ese embarque ya no existe. Recarga.' using errcode = 'PT409', hint = 'embarque_id';
+  end if;
+  if v_origen is distinct from p_origen then
+    raise exception 'Ese embarque es de otro origen.' using errcode = '22023', hint = 'embarque_id';
+  end if;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_contenedor_embarque_valido"("p_origen" "uuid", "p_embarque" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_contenedor_mudar"("p_contenedor" "uuid", "p_embarque" "uuid") RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_antes uuid;
+begin
+  select c.embarque_id into v_antes from public.contenedores c where c.id = p_contenedor;                 -- contenedores_pkey
+  if v_antes is not distinct from p_embarque then
+    return;
+  end if;
+  if p_embarque is null then
+    update public.transportes t                                                                     -- transportes_contenedor_id_idx
+       set naviera_id = e.naviera_id, puerto_origen_id = e.puerto_origen_id, puerto_destino_id = e.puerto_destino_id, zarpe_el = e.zarpe_el,
+           eta_el = e.eta_el, arribo_el = e.arribo_el, actualizado_por = (select auth.uid())
+      from public.embarques e
+     where t.contenedor_id = p_contenedor and e.id = v_antes;
+  end if;
+  update public.contenedores c set embarque_id = p_embarque, actualizado_por = (select auth.uid()) where c.id = p_contenedor;
+  if v_antes is null then
+    update public.transportes t                                                                     -- transportes_contenedor_id_idx
+       set naviera_id = null, puerto_origen_id = null, puerto_destino_id = null, zarpe_el = null, eta_el = null, arribo_el = null,
+           actualizado_por = (select auth.uid())
+     where t.contenedor_id = p_contenedor
+       and num_nonnulls(t.naviera_id, t.puerto_origen_id, t.puerto_destino_id, t.zarpe_el, t.eta_el, t.arribo_el) > 0;
+  end if;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_contenedor_mudar"("p_contenedor" "uuid", "p_embarque" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_contenedor_resolver"("p_origen" "uuid", "p_numero" "text", "p_embarque" "uuid", "p_crear" boolean, OUT "id" "uuid", OUT "creado" boolean) RETURNS "record"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_id uuid;
+begin
+  creado := false;
+  if p_numero is null then
+    return;
+  end if;
+  if p_origen is null then
+    select c.id into v_id from public.contenedores c where c.numero = p_numero and c.origen_id is null for no key update;
+  else
+    select c.id into v_id from public.contenedores c where c.numero = p_numero and c.origen_id = p_origen for no key update;
+  end if;
+  if v_id is not null or not p_crear then
+    id := v_id;
+    return;
+  end if;
+  begin
+    insert into public.contenedores (origen_id, numero, embarque_id, creado_por, actualizado_por)
+    values (p_origen, p_numero, p_embarque, (select auth.uid()), (select auth.uid()))
+    returning contenedores.id into v_id;
+    creado := true;
+  exception when unique_violation then
+    if p_origen is null then
+      select c.id into v_id from public.contenedores c where c.numero = p_numero and c.origen_id is null for no key update;
+    else
+      select c.id into v_id from public.contenedores c where c.numero = p_numero and c.origen_id = p_origen for no key update;
+    end if;
+  end;
+  id := v_id;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_contenedor_resolver"("p_origen" "uuid", "p_numero" "text", "p_embarque" "uuid", "p_crear" boolean, OUT "id" "uuid", OUT "creado" boolean) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_conteo_visible_de"("p_embarque" "uuid", "p_contenedor" "uuid", "p_alcance" "text") RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  return (
+    select jsonb_build_object('n', least(count(*) filter (where x.visible), 100), 'hay_mas', count(*) filter (where x.visible) > 100,
+                              'hay_ocultas', coalesce(bool_or(not x.visible), false))
+      from (select coalesce(case p_alcance when 'todos' then true
+                                     when 'propios' then v.creado_por = (select auth.uid()) or (v.lead_id is not null and public.en_cartera(v.lead_id))
+                                     else false end, false) as visible
+              from public._vehiculos_vivos_de(p_embarque, p_contenedor, case when p_alcance = 'todos' then 101 else 1000 end) u(id)
+              join public.vehiculos v on v.id = u.id) x);                                                              -- vehiculos_pkey
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_conteo_visible_de"("p_embarque" "uuid", "p_contenedor" "uuid", "p_alcance" "text") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_conteo_visible_de"("p_embarque" "uuid", "p_contenedor" "uuid", "p_alcance" "text") IS 'Cuántos vehículos visibles (con el alcance de logistica.ver ya resuelto) lleva un embarque o un contenedor, hasta 100, y si hay alguno que no se ve.';
+
 
 
 CREATE OR REPLACE FUNCTION "public"."_contraste_aa"("p_razon" double precision) RETURNS boolean
@@ -3579,9 +4483,11 @@ declare
   v_nodos jsonb; v_grupos jsonb; v_niveles jsonb; v_visib jsonb; v_lee jsonb; v_vivas jsonb; v_opcion text; v_opcion_ok boolean;
   v_secciones jsonb; v_claves text[]; v_tarjeta jsonb; v_tonos jsonb; v_moneda_bs text; v_datos jsonb; v_cab jsonb;
   v_par_nodo text; v_en_par text[] := '{}'::text[]; v_par jsonb;
-  v_exclusivos text[]; v_total jsonb; v_casa jsonb;
+  v_exclusivos text[]; v_total jsonb; v_casa jsonb; v_diseno jsonb;
 begin
   select * into fo from public.formulas x where x.id = p_formula;
+  -- El diseño en la rejilla: uno de flujo se convierte al leerlo (`_diseno_en_rejilla()`).
+  v_diseno := public._diseno_en_rejilla(fo.diseno);
   v_cfg := public.tiene_permiso('cotizaciones.configurar', p_origen);
   v_tc := public.tiene_permiso('empresa.tipos_cambio.gestionar');
   select coalesce(array_agg(n.nodo), '{}'), coalesce(jsonb_object_agg(n.nodo, true) filter (where n.editar), '{}'::jsonb) into v_arr, v_editables from public._nodos_visibles(p_formula) n;
@@ -3648,23 +4554,24 @@ begin
 
   -- La tarjeta del total como pieza (glosario: «Tarjeta del total»): su nodo es el de `tarjeta_total` y viaja a todo el que abre, como la tarjeta (el
   -- total lo ven todos); con una variante en par no viaja (el par dibuja un total por opción).
-  if v_par_nodo is null and v_nodos ? (fo.diseno -> 'tarjeta_total' ->> 'nodo') then
-    v_total := jsonb_build_object('tipo', 'total', 'nodo', fo.diseno -> 'tarjeta_total' ->> 'nodo',
-                                  'etiqueta', v_nodos -> (fo.diseno -> 'tarjeta_total' ->> 'nodo') ->> 'etiqueta',
-                                  'formato', coalesce(v_nodos -> (fo.diseno -> 'tarjeta_total' ->> 'nodo') ->> 'formato', 'usd'));
+  if v_par_nodo is null and v_nodos ? (v_diseno -> 'tarjeta_total' ->> 'nodo') then
+    v_total := jsonb_build_object('tipo', 'total', 'nodo', v_diseno -> 'tarjeta_total' ->> 'nodo',
+                                  'etiqueta', v_nodos -> (v_diseno -> 'tarjeta_total' ->> 'nodo') ->> 'etiqueta',
+                                  'formato', coalesce(v_nodos -> (v_diseno -> 'tarjeta_total' ->> 'nodo') ->> 'formato', 'usd'))
+               || public._hoja_decimales(v_nodos -> (v_diseno -> 'tarjeta_total' ->> 'nodo'));
   end if;
 
-  -- El aspecto de cada ítem y de cada sección se copia del diseño ya leído (con `->`: un número de columnas sigue siendo un número); sin él,
-  -- la clave no viaja. Los niveles de una sección (`nivel_*`) nunca viajan.
+  -- El aspecto y la posición de cada ítem y de cada sección se copian del diseño ya leído (con `->`: un número de columnas sigue siendo un
+  -- número); sin ellos, la clave no viaja. Los niveles de una sección (`nivel_*`) nunca viajan.
   with it as (
     select s.ord as so, i.ord as io, s.value - 'items' as cab, i.value as item, i.value ->> 'tipo' as t, i.value ->> 'nodo' as nid
-      from jsonb_array_elements(fo.diseno -> 'secciones') with ordinality s (value, ord)
+      from jsonb_array_elements(v_diseno -> 'secciones') with ordinality s (value, ord)
      cross join lateral jsonb_array_elements(s.value -> 'items') with ordinality i (value, ord)
   ), vis as (
     -- Sólo viaja lo que su nodo (y, en un par, su porcentaje) permite; la tarjeta del total, si hay `v_total`.
     select it.*, v_nodos -> it.nid as n,
            jsonb_strip_nulls(jsonb_build_object('ancho', it.item -> 'ancho', 'alto', it.item -> 'alto', 'letra', it.item -> 'letra',
-                                                'enfasis', it.item -> 'enfasis')) as asp
+                                                'enfasis', it.item -> 'enfasis', 'posicion', it.item -> 'posicion')) as asp
       from it
      where (v_ok ? it.nid and v_nodos ? it.nid
             and not (it.t = 'variante' and v_par_nodo is not null)
@@ -3676,7 +4583,7 @@ begin
            case vis.t
              when 'celda' then jsonb_strip_nulls(jsonb_build_object(
                  'tipo', 'celda', 'nodo', vis.nid, 'etiqueta', vis.n ->> 'etiqueta', 'tipo_nodo', vis.n ->> 'tipo',
-                 'formato', coalesce(vis.n ->> 'formato', 'usd'),
+                 'formato', coalesce(vis.n ->> 'formato', 'usd'), 'decimales', vis.n -> 'decimales',
                  'tono', v_grupos ->> (vis.n ->> 'grupo'),
                  -- La ayuda leída como bloques (la de antes también), nula si no queda ninguno. Título, texto y enlaces tal cual; una tabla, si existe
                  -- (congelada en la versión o viva) y quien llama puede leerla: configura, algún nodo que ve la lee o el bloque nombra sus columnas (las suma
@@ -3706,6 +4613,7 @@ begin
                  'secundario', case when vis.item ? 'secundario' then
                      jsonb_build_object('nodo', vis.n ->> 'pct', 'como', vis.item ->> 'secundario', 'tipo_nodo', v_nodos -> (vis.n ->> 'pct') ->> 'tipo',
                                         'formato', coalesce(v_nodos -> (vis.n ->> 'pct') ->> 'formato', 'usd'),
+                                        'decimales', v_nodos -> (vis.n ->> 'pct') -> 'decimales',
                                         -- Con el monto escrito, el pct lo calcula el par (`sobrescribible`, o por la hoja con su pct exclusivo): no es lo tipeado.
                                         'sigue_al_monto', case when (vis.n -> 'sobrescribible') = 'true'::jsonb
                                                                  or ((vis.n ->> 'salida') is distinct from 'total' and (vis.n ->> 'pct') = any (v_exclusivos))
@@ -3731,6 +4639,7 @@ begin
                || vis.asp
              when 'subtotal' then jsonb_strip_nulls(jsonb_build_object(
                  'tipo', 'subtotal', 'nodo', vis.nid, 'etiqueta', vis.n ->> 'etiqueta', 'formato', coalesce(vis.n ->> 'formato', 'usd'),
+                 'decimales', vis.n -> 'decimales',
                  'tono', v_grupos ->> (vis.n ->> 'grupo'), 'en_par', case when vis.nid = any (v_en_par) then true end))
                || vis.asp
              when 'total' then v_total || vis.asp
@@ -3740,7 +4649,8 @@ begin
     select o.so, jsonb_strip_nulls(jsonb_build_object(
                    'id', o.cab ->> 'id', 'titulo', o.cab ->> 'titulo', 'presentacion', o.cab ->> 'presentacion',
                    'ancho', o.cab -> 'ancho', 'alto', o.cab -> 'alto', 'relleno', o.cab -> 'relleno', 'separacion', o.cab -> 'separacion',
-                   'densidad', o.cab -> 'densidad', 'letra', o.cab -> 'letra', 'enfasis', o.cab -> 'enfasis', 'tono', o.cab -> 'tono'))
+                   'densidad', o.cab -> 'densidad', 'letra', o.cab -> 'letra', 'enfasis', o.cab -> 'enfasis', 'tono', o.cab -> 'tono',
+                   'posicion', o.cab -> 'posicion'))
                  || jsonb_build_object('items', jsonb_agg(o.o order by o.io)) as sec
       from obj o
      where o.o is not null
@@ -3752,7 +4662,7 @@ begin
                                                            union all
                                                            select s.sec ->> 'tono' from secs s where s.sec ? 'tono') x), '{}'::text[])
     into v_secciones, v_claves;
-  v_cab := fo.diseno -> 'cabecera';
+  v_cab := v_diseno -> 'cabecera';
   if jsonb_typeof(v_cab -> 'tono') = 'string' then
     v_claves := v_claves || (v_cab ->> 'tono');
   end if;
@@ -3762,13 +4672,15 @@ begin
                                                'oscuro', jsonb_build_object('fondo', t.oscuro_fondo, 'borde', t.oscuro_borde, 'tinta', t.oscuro_tinta)) order by t.clave), '[]'::jsonb)
     into v_tonos from public.tonos t where t.clave = any (v_claves);
 
-  v_tarjeta := jsonb_build_object('nodo', fo.diseno -> 'tarjeta_total' ->> 'nodo',
-                                  'etiqueta', v_nodos -> (fo.diseno -> 'tarjeta_total' ->> 'nodo') ->> 'etiqueta',
-                                  'formato', coalesce(v_nodos -> (fo.diseno -> 'tarjeta_total' ->> 'nodo') ->> 'formato', 'usd'),
+  v_tarjeta := jsonb_build_object('nodo', v_diseno -> 'tarjeta_total' ->> 'nodo',
+                                  'etiqueta', v_nodos -> (v_diseno -> 'tarjeta_total' ->> 'nodo') ->> 'etiqueta',
+                                  'formato', coalesce(v_nodos -> (v_diseno -> 'tarjeta_total' ->> 'nodo') ->> 'formato', 'usd'),
                                   'secundarios', coalesce((select jsonb_agg(jsonb_build_object('nodo', x.s, 'etiqueta', v_nodos -> x.s ->> 'etiqueta',
-                                                                                              'formato', coalesce(v_nodos -> x.s ->> 'formato', 'usd')) order by x.o)
-                                                             from jsonb_array_elements_text(coalesce(fo.diseno -> 'tarjeta_total' -> 'secundarios', '[]'::jsonb)) with ordinality x (s, o)
-                                                            where v_ok ? x.s), '[]'::jsonb));
+                                                                                              'formato', coalesce(v_nodos -> x.s ->> 'formato', 'usd'))
+                                                                            || public._hoja_decimales(v_nodos -> x.s) order by x.o)
+                                                             from jsonb_array_elements_text(coalesce(v_diseno -> 'tarjeta_total' -> 'secundarios', '[]'::jsonb)) with ordinality x (s, o)
+                                                            where v_ok ? x.s), '[]'::jsonb))
+               || public._hoja_decimales(v_nodos -> (v_diseno -> 'tarjeta_total' ->> 'nodo'));
 
   -- La cabecera: los modos (clave y nombre), «Ver total», su moneda, si quien mira tiene el ⚙ de la cabecera (`ajustes`: configura el origen y hay al
   -- menos un modo), su aspecto y lo que trae por defecto (sólo las claves que el diseño trae).
@@ -3787,7 +4699,9 @@ begin
     'secciones', v_secciones,
     'tarjeta_total', v_tarjeta,
     'tonos', v_tonos,
-    'par', v_par);
+    'par', v_par)
+    -- La fila del bloque «Avanzado» en la rejilla de las secciones, si el diseño tiene avanzadas.
+    || case when v_diseno ? 'avanzado' then jsonb_build_object('avanzado', v_diseno -> 'avanzado') else '{}'::jsonb end;
 end
 $$;
 
@@ -5144,6 +6058,243 @@ $$;
 ALTER FUNCTION "public"."_diseno_cabecera"("p_cab" "jsonb") OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."_diseno_en_rejilla"("p_diseno" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_d jsonb;
+  v_secs jsonb;
+  v_s jsonb;
+  v_its jsonb;
+  v_o jsonb;
+  v_x jsonb;
+  v_num numeric;
+  v_f float8;
+  v_max int;
+  v_med int[];
+  v_a int;
+  v_h int;
+  v_n int;
+  -- Las piezas por acomodar, en el orden en que se acomodan: las principales (con el bloque «Avanzado», `v_ref` -1, donde aparece la primera
+  -- avanzada), las avanzadas y los ítems de cada sección. `v_grupo` dice de qué rejilla es cada una (0 las principales, 1 las avanzadas, 2 + i los
+  -- ítems de la sección i); `v_ancho` y `v_alto`, lo que ocupa al acomodarla (una avanzada, las 12 columnas), y `v_quita`, si se le quita el alto.
+  v_grupo int[] := '{}'::int[];
+  v_ref int[] := '{}'::int[];
+  v_ancho int[] := '{}'::int[];
+  v_alto int[] := '{}'::int[];
+  v_quita boolean[] := '{}'::boolean[];
+  v_av_ref int[] := '{}'::int[];
+  v_av_alto int[] := '{}'::int[];
+  v_av_quita boolean[] := '{}'::boolean[];
+  -- Dónde quedó cada pieza.
+  v_col int[] := '{}'::int[];
+  v_fila int[] := '{}'::int[];
+  v_ocupadas boolean[];
+  v_cf int;
+  v_cc int;
+  v_libre boolean;
+  v_puesta boolean;
+  v_lugar int[];
+  v_bloque int;
+  v_q int;
+  v_p int;
+  v_nuevas jsonb[] := '{}'::jsonb[];
+  v_items jsonb[];
+begin
+  if jsonb_typeof(p_diseno) is distinct from 'object' then
+    return p_diseno;
+  end if;
+  -- Una copia en memoria: el argumento puede llegar sin desarmar (TOAST) y cada operador lo volvería a leer entero.
+  v_d := p_diseno || '{}'::jsonb;
+  v_secs := v_d -> 'secciones';
+  if jsonb_typeof(v_secs) is distinct from 'array' or v_d ? 'avanzado' then
+    return v_d;
+  end if;
+  v_n := jsonb_array_length(v_secs);
+  for i in 0 .. v_n - 1 loop
+    v_s := v_secs -> i;
+    continue when jsonb_typeof(v_s) is distinct from 'object';
+    if v_s ? 'posicion' then
+      return v_d;
+    end if;
+    v_its := v_s -> 'items';
+    continue when jsonb_typeof(v_its) is distinct from 'array';
+    for k in 0 .. jsonb_array_length(v_its) - 1 loop
+      if jsonb_typeof(v_its -> k) = 'object' and (v_its -> k) ? 'posicion' then
+        return v_d;
+      end if;
+    end loop;
+  end loop;
+
+  -- Las secciones: sin ancho, «Automática» (6 columnas); con uno que no es una medida, 12. El alto cuenta si no ocupan la fila entera; a 12 columnas,
+  -- uno válido se quita (uno inválido queda para la forma). Las medidas son enteros como los lee JS (`z.int().min(1).max(n)`).
+  for i in 0 .. v_n - 1 loop
+    v_s := v_secs -> i;
+    continue when jsonb_typeof(v_s) is distinct from 'object';
+    v_med := array[null, null]::int[];
+    for m in 1 .. 2 loop
+      v_x := v_s -> (array['ancho', 'alto'])[m];
+      v_max := (array[12, 4])[m];
+      continue when jsonb_typeof(v_x) is distinct from 'number';
+      v_num := v_x::numeric;
+      continue when abs(v_num) < 1e-300 or abs(v_num) >= v_max + 1;
+      v_f := v_num::float8;
+      if v_f = trunc(v_f) and v_f >= 1 and v_f <= v_max then
+        v_med[m] := v_f::int;
+      end if;
+    end loop;
+    v_a := case when v_s ? 'ancho' then coalesce(v_med[1], 12) else 6 end;
+    v_h := case when v_a < 12 then coalesce(v_med[2], 1) else 1 end;
+    if v_s -> 'presentacion' = '"avanzado"'::jsonb then
+      if cardinality(v_av_ref) = 0 then
+        v_grupo := array_append(v_grupo, 0);
+        v_ref := array_append(v_ref, -1);
+        v_ancho := array_append(v_ancho, 12);
+        v_alto := array_append(v_alto, 1);
+        v_quita := array_append(v_quita, false);
+      end if;
+      v_av_ref := array_append(v_av_ref, i);
+      v_av_alto := array_append(v_av_alto, v_h);
+      v_av_quita := array_append(v_av_quita, v_a >= 12 and v_med[2] is not null);
+    else
+      v_grupo := array_append(v_grupo, 0);
+      v_ref := array_append(v_ref, i);
+      v_ancho := array_append(v_ancho, v_a);
+      v_alto := array_append(v_alto, v_h);
+      v_quita := array_append(v_quita, v_a >= 12 and v_med[2] is not null);
+    end if;
+  end loop;
+  -- Las avanzadas se apilan a todo el ancho, como en su bloque y en su modal: cada una en sus filas, columna 1.
+  for k in 1 .. cardinality(v_av_ref) loop
+    v_grupo := array_append(v_grupo, 1);
+    v_ref := array_append(v_ref, v_av_ref[k]);
+    v_ancho := array_append(v_ancho, 12);
+    v_alto := array_append(v_alto, v_av_alto[k]);
+    v_quita := array_append(v_quita, v_av_quita[k]);
+  end loop;
+  -- Los ítems de cada sección, en su orden: una celda con nombre son 12, 6 o 4 columnas; sin ancho, toda la fila; con uno que no es una medida, 12.
+  for i in 0 .. v_n - 1 loop
+    v_s := v_secs -> i;
+    continue when jsonb_typeof(v_s) is distinct from 'object' or jsonb_typeof(v_s -> 'items') is distinct from 'array';
+    v_its := v_s -> 'items';
+    for k in 0 .. jsonb_array_length(v_its) - 1 loop
+      v_o := v_its -> k;
+      continue when jsonb_typeof(v_o) is distinct from 'object';
+      v_med := array[null, null]::int[];
+      for m in 1 .. 2 loop
+        v_x := v_o -> (array['ancho', 'alto'])[m];
+        v_max := (array[12, 4])[m];
+        continue when jsonb_typeof(v_x) is distinct from 'number';
+        v_num := v_x::numeric;
+        continue when abs(v_num) < 1e-300 or abs(v_num) >= v_max + 1;
+        v_f := v_num::float8;
+        if v_f = trunc(v_f) and v_f >= 1 and v_f <= v_max then
+          v_med[m] := v_f::int;
+        end if;
+      end loop;
+      v_a := case when v_o -> 'tipo' <> '"celda"'::jsonb or v_o -> 'tipo' is null then coalesce(v_med[1], 12)
+                  when v_o -> 'ancho' = '"completo"'::jsonb then 12
+                  when v_o -> 'ancho' = '"mitad"'::jsonb then 6
+                  when v_o -> 'ancho' = '"tercio"'::jsonb then 4
+                  else coalesce(v_med[1], 12) end;
+      v_h := case when v_a < 12 then coalesce(v_med[2], 1) else 1 end;
+      v_grupo := array_append(v_grupo, 2 + i);
+      v_ref := array_append(v_ref, k);
+      v_ancho := array_append(v_ancho, v_a);
+      v_alto := array_append(v_alto, v_h);
+      v_quita := array_append(v_quita, v_a >= 12 and v_med[2] is not null);
+    end loop;
+  end loop;
+
+  -- El acomodo de CSS sin `dense` (`colocarEnFlujo()`): en cada rejilla el cursor empieza en la fila 1, columna 1; cada pieza avanza la columna hasta
+  -- caber sin pisar nada y, si no hay lugar en esa fila, pasa a la siguiente desde la columna 1. Tras ponerla, el cursor queda donde termina. La
+  -- ocupación es de 12 × filas, una celda por posición.
+  for p in 1 .. cardinality(v_grupo) loop
+    if p = 1 or v_grupo[p] <> v_grupo[p - 1] then
+      v_ocupadas := '{}';
+      v_cf := 1;
+      v_cc := 1;
+    end if;
+    v_puesta := false;
+    while not v_puesta loop
+      while not v_puesta and v_cc + v_ancho[p] - 1 <= 12 loop
+        v_libre := true;
+        <<area>>
+        for f in v_cf .. v_cf + v_alto[p] - 1 loop
+          for c in v_cc .. v_cc + v_ancho[p] - 1 loop
+            if v_ocupadas[(f - 1) * 12 + c] then
+              v_libre := false;
+              exit area;
+            end if;
+          end loop;
+        end loop;
+        if v_libre then
+          for f in v_cf .. v_cf + v_alto[p] - 1 loop
+            for c in v_cc .. v_cc + v_ancho[p] - 1 loop
+              v_ocupadas[(f - 1) * 12 + c] := true;
+            end loop;
+          end loop;
+          v_col := array_append(v_col, v_cc);
+          v_fila := array_append(v_fila, v_cf);
+          v_cc := v_cc + v_ancho[p];
+          v_puesta := true;
+        else
+          v_cc := v_cc + 1;
+        end if;
+      end loop;
+      if not v_puesta then
+        v_cf := v_cf + 1;
+        v_cc := 1;
+      end if;
+    end loop;
+  end loop;
+
+  -- Cada sección con su lugar (la pieza que la acomodó) y la fila del bloque; los ítems van después, en el mismo orden en que se acomodaron.
+  v_lugar := array_fill(null::int, array[v_n]);
+  v_p := 1;
+  while v_p <= cardinality(v_grupo) and v_grupo[v_p] < 2 loop
+    if v_ref[v_p] = -1 then
+      v_bloque := v_fila[v_p];
+    else
+      v_lugar[v_ref[v_p] + 1] := v_p;
+    end if;
+    v_p := v_p + 1;
+  end loop;
+  for i in 0 .. v_n - 1 loop
+    v_s := v_secs -> i;
+    if jsonb_typeof(v_s) is distinct from 'object' then
+      v_nuevas := array_append(v_nuevas, v_s);
+      continue;
+    end if;
+    v_q := v_lugar[i + 1];
+    v_s := case when v_quita[v_q] then v_s - 'alto' else v_s end
+           || jsonb_build_object('posicion', jsonb_build_object('columna', v_col[v_q], 'fila', v_fila[v_q]));
+    if jsonb_typeof(v_s -> 'items') = 'array' then
+      v_its := v_s -> 'items';
+      v_items := '{}';
+      for k in 0 .. jsonb_array_length(v_its) - 1 loop
+        v_o := v_its -> k;
+        if jsonb_typeof(v_o) = 'object' then
+          v_o := case when v_quita[v_p] then v_o - 'alto' else v_o end
+                 || jsonb_build_object('posicion', jsonb_build_object('columna', v_col[v_p], 'fila', v_fila[v_p]));
+          v_p := v_p + 1;
+        end if;
+        v_items := array_append(v_items, v_o);
+      end loop;
+      v_s := v_s || jsonb_build_object('items', to_jsonb(v_items));
+    end if;
+    v_nuevas := array_append(v_nuevas, v_s);
+  end loop;
+  return v_d || jsonb_build_object('secciones', to_jsonb(v_nuevas))
+         || case when v_bloque is null then '{}'::jsonb else jsonb_build_object('avanzado', jsonb_build_object('fila', v_bloque)) end;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_diseno_en_rejilla"("p_diseno" "jsonb") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."_diseno_forma"("p_diseno" "jsonb") RETURNS "void"
     LANGUAGE "plpgsql" STABLE
     SET "search_path" TO ''
@@ -5166,7 +6317,10 @@ declare
   v_max int;
   v_num numeric;
   v_f float8;
+  v_pos jsonb;
 begin
+  -- Un diseño de flujo se lee en la rejilla (`_diseno_en_rejilla()`): desde acá toda pieza trae su posición.
+  p_diseno := public._diseno_en_rejilla(p_diseno);
   if jsonb_typeof(p_diseno) is distinct from 'object' then
     /*D01*/ perform public._formula_rechazar('forma', null, format(c_forma, 'diseno'));
   end if;
@@ -5274,7 +6428,7 @@ begin
       /*D17*/ perform public._formula_rechazar('forma', v_donde, format(c_forma, 'diseno.secciones.' || i));
     end if;
     if (v_s - array['id', 'titulo', 'presentacion', 'nivel_ver', 'nivel_editar', 'ancho', 'alto', 'relleno', 'separacion', 'densidad',
-                    'letra', 'enfasis', 'tono', 'items']) <> '{}'::jsonb then
+                    'letra', 'enfasis', 'tono', 'posicion', 'items']) <> '{}'::jsonb then
       /*D18*/ perform public._formula_rechazar('forma', v_donde, format(c_forma, 'diseno.secciones.' || i));
     end if;
     if (jsonb_typeof(v_s -> 'id') = 'string' and (v_s ->> 'id') ~ c_id) is not true then
@@ -5309,6 +6463,30 @@ begin
         v_f := v_num::float8;
         if v_f <> trunc(v_f) or v_f < 1 or v_f > v_max then
           /*D63*/ perform public._formula_rechazar('forma', v_donde, format(c_forma, 'diseno.secciones.' || i || '.' || v_clave));
+        end if;
+      end if;
+    end loop;
+    -- La posición en su espacio (la rejilla de las secciones o la lista de las avanzadas): un objeto estricto con la columna (1 a 12) y la fila (1 a
+    -- 200), enteros como los lee JS (la plantilla de D60–D63).
+    v_pos := v_s -> 'posicion';
+    if jsonb_typeof(v_pos) is distinct from 'object' then
+      /*D100*/ perform public._formula_rechazar('forma', v_donde, format(c_forma, 'diseno.secciones.' || i || '.posicion'));
+    end if;
+    if (v_pos - array['columna', 'fila']) <> '{}'::jsonb then
+      /*D101*/ perform public._formula_rechazar('forma', v_donde, format(c_forma, 'diseno.secciones.' || i || '.posicion'));
+    end if;
+    foreach v_clave in array array['columna', 'fila'] loop
+      v_max := case v_clave when 'columna' then 12 else 200 end;
+      v_f := null;
+      if jsonb_typeof(v_pos -> v_clave) = 'number' then
+        v_num := (v_pos -> v_clave)::numeric;
+        v_f := case when abs(v_num) >= 1e-300 and abs(v_num) < v_max + 1 then v_num::float8 end;
+      end if;
+      if v_f is null or v_f <> trunc(v_f) or v_f < 1 or v_f > v_max then
+        if v_clave = 'columna' then
+          /*D102*/ perform public._formula_rechazar('forma', v_donde, format(c_forma, 'diseno.secciones.' || i || '.posicion.columna'));
+        else
+          /*D103*/ perform public._formula_rechazar('forma', v_donde, format(c_forma, 'diseno.secciones.' || i || '.posicion.fila'));
         end if;
       end if;
     end loop;
@@ -5365,7 +6543,26 @@ begin
     end if;
   end loop;
 
-  if (p_diseno - array['cabecera', 'secciones', 'tarjeta_total']) <> '{}'::jsonb then
+  -- El bloque «Avanzado» (el total suelto, el botón y el cierre): una fila entera de la rejilla de las secciones, de 1 a 200.
+  if p_diseno ? 'avanzado' then
+    v_pos := p_diseno -> 'avanzado';
+    if jsonb_typeof(v_pos) is distinct from 'object' then
+      /*D104*/ perform public._formula_rechazar('forma', null, format(c_forma, 'diseno.avanzado'));
+    end if;
+    if (v_pos - 'fila') <> '{}'::jsonb then
+      /*D104*/ perform public._formula_rechazar('forma', null, format(c_forma, 'diseno.avanzado'));
+    end if;
+    v_f := null;
+    if jsonb_typeof(v_pos -> 'fila') = 'number' then
+      v_num := (v_pos -> 'fila')::numeric;
+      v_f := case when abs(v_num) >= 1e-300 and abs(v_num) < 201 then v_num::float8 end;
+    end if;
+    if v_f is null or v_f <> trunc(v_f) or v_f < 1 or v_f > 200 then
+      /*D105*/ perform public._formula_rechazar('forma', null, format(c_forma, 'diseno.avanzado.fila'));
+    end if;
+  end if;
+
+  if (p_diseno - array['cabecera', 'secciones', 'tarjeta_total', 'avanzado']) <> '{}'::jsonb then
     /*D31*/ perform public._formula_rechazar('forma', null, format(c_forma, 'diseno'));
   end if;
 end;
@@ -5400,12 +6597,12 @@ begin
   if jsonb_typeof(p_i) is distinct from 'object' then /*D40*/ return false; end if;
   v_tipo := case when jsonb_typeof(p_i -> 'tipo') = 'string' then p_i ->> 'tipo' end;
   v_permitidas := case v_tipo
-    when 'celda' then array['tipo', 'nodo', 'ancho', 'secundario', 'ayuda', 'nivel_ver', 'nivel_editar', 'alto', 'letra', 'enfasis']
-    when 'atajos' then array['tipo', 'nodo', 'columna', 'filas', 'ancho', 'alto', 'letra', 'enfasis']
-    when 'variante' then array['tipo', 'nodo', 'ancho', 'alto', 'letra', 'enfasis']
-    when 'interruptor' then array['tipo', 'nodo', 'efecto', 'ancho', 'alto', 'letra', 'enfasis']
-    when 'subtotal' then array['tipo', 'nodo', 'ancho', 'alto', 'letra', 'enfasis']
-    when 'total' then array['tipo', 'ancho', 'alto', 'letra', 'enfasis']
+    when 'celda' then array['tipo', 'nodo', 'ancho', 'secundario', 'ayuda', 'nivel_ver', 'nivel_editar', 'alto', 'letra', 'enfasis', 'posicion']
+    when 'atajos' then array['tipo', 'nodo', 'columna', 'filas', 'ancho', 'alto', 'letra', 'enfasis', 'posicion']
+    when 'variante' then array['tipo', 'nodo', 'ancho', 'alto', 'letra', 'enfasis', 'posicion']
+    when 'interruptor' then array['tipo', 'nodo', 'efecto', 'ancho', 'alto', 'letra', 'enfasis', 'posicion']
+    when 'subtotal' then array['tipo', 'nodo', 'ancho', 'alto', 'letra', 'enfasis', 'posicion']
+    when 'total' then array['tipo', 'ancho', 'alto', 'letra', 'enfasis', 'posicion']
   end;
   if v_permitidas is null then /*D41*/ return false; end if;
   -- Una clave que el tipo no lleva (también «__proto__», «clase» o «color») es un error, no se ignora.
@@ -5550,6 +6747,20 @@ begin
       if v_f <> trunc(v_f) or v_f < 1 or v_f > v_max then /*D74*/ return false; end if;
     end if;
   end loop;
+  -- La posición en la rejilla de su sección, en todo tipo: un objeto estricto con la columna (1 a 12) y la fila (1 a 200), enteros como los lee JS.
+  if jsonb_typeof(p_i -> 'posicion') is distinct from 'object' then /*D106*/ return false; end if;
+  if ((p_i -> 'posicion') - array['columna', 'fila']) <> '{}'::jsonb then /*D107*/ return false; end if;
+  foreach v_clave in array array['columna', 'fila'] loop
+    v_max := case v_clave when 'columna' then 12 else 200 end;
+    v_f := null;
+    if jsonb_typeof(p_i -> 'posicion' -> v_clave) = 'number' then
+      v_num := (p_i -> 'posicion' -> v_clave)::numeric;
+      v_f := case when abs(v_num) >= 1e-300 and abs(v_num) < v_max + 1 then v_num::float8 end;
+    end if;
+    if v_f is null or v_f <> trunc(v_f) or v_f < 1 or v_f > v_max then
+      if v_clave = 'columna' then /*D108*/ return false; else /*D109*/ return false; end if;
+    end if;
+  end loop;
   if p_i ? 'letra' and (jsonb_typeof(p_i -> 'letra') = 'string' and (p_i ->> 'letra') in ('chica', 'normal', 'grande')) is not true then
     /*D75*/ return false;
   end if;
@@ -5667,7 +6878,7 @@ $$;
 ALTER FUNCTION "public"."_diseno_nivel"("p_nivel" "text", "p_donde" "text", "p_niveles" "jsonb", "p_retirados" "jsonb") OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."_diseno_secciones"("p_secs" "jsonb", "p_tarjeta" "jsonb", "p_ids" "text"[], "p_tipos" "text"[], "p_ops" "text"[], "p_salidas" "text"[], "p_sobres" boolean[], "p_pcts" "text"[], "p_pos" "jsonb", "p_cond" "jsonb", "p_req" "jsonb", "p_niveles" "jsonb", "p_retirados" "jsonb") RETURNS "void"
+CREATE OR REPLACE FUNCTION "public"."_diseno_secciones"("p_secs" "jsonb", "p_tarjeta" "jsonb", "p_ids" "text"[], "p_tipos" "text"[], "p_ops" "text"[], "p_salidas" "text"[], "p_sobres" boolean[], "p_pcts" "text"[], "p_pos" "jsonb", "p_cond" "jsonb", "p_req" "jsonb", "p_niveles" "jsonb", "p_retirados" "jsonb", "p_fila_del_bloque" integer) RETURNS "void"
     LANGUAGE "plpgsql" STABLE
     SET "search_path" TO ''
     AS $$
@@ -5701,7 +6912,24 @@ declare
   v_con_nivel boolean;
   j int;
   l int;
+  -- La geometría de la rejilla (`validar-diseno-rejilla.ts`): las celdas ocupadas de cada fila como una máscara de 12 bits. En `v_filas`, las de las
+  -- secciones (las principales en las filas 1 a 200, con la del bloque «Avanzado» ya marcada; las avanzadas, 200 más); en `v_celdas`, las de los ítems
+  -- de la sección. Cada pieza mira a lo sumo 4 filas: una constante.
+  v_filas int[] := '{}'::int[];
+  v_celdas int[];
+  v_col int;
+  v_fila int;
+  v_w int;
+  v_h int;
+  v_mask int;
+  v_base int;
+  v_rejilla text;
+  v_rej_donde text;
+  v_rej_texto text;
 begin
+  if p_fila_del_bloque is not null then
+    v_filas[p_fila_del_bloque] := 4095;
+  end if;
   -- §2 las secciones, en orden. Una sección repite el id de una anterior.
   select coalesce(array_agg(d.rn > 1 order by d.ord), '{}')
     into v_dup
@@ -5721,11 +6949,54 @@ begin
     if v_hver <> 'todos' and v_hedit = 'todos' then
       perform public._formula_rechazar('editar_sin_ver', v_sid, format('«%s» se ve sólo con un nivel y se edita sin él: lo que no se ve no se edita. Ponle también un nivel de edición.', v_sid));
     end if;
+    -- La sección en su espacio: dentro de las 12 columnas y las 200 filas, y sin pisar otra.
+    v_col := (v_s -> 'posicion' -> 'columna')::numeric::float8::int;
+    v_fila := (v_s -> 'posicion' -> 'fila')::numeric::float8::int;
+    v_w := coalesce((v_s -> 'ancho')::numeric::float8::int, 6);
+    v_h := coalesce((v_s -> 'alto')::numeric::float8::int, 1);
+    v_base := case when (v_s ->> 'presentacion') = 'avanzado' then 200 else 0 end;
+    if v_col + v_w - 1 > 12 or v_fila + v_h - 1 > 200 then
+      perform public._formula_rechazar('pieza_fuera_de_la_rejilla', v_sid,
+        format('La sección «%s» se sale de la rejilla: 12 columnas y 200 filas.', v_sid));
+    end if;
+    v_mask := ((1 << v_w) - 1) << (v_col - 1);
+    for f in v_base + v_fila .. v_base + v_fila + v_h - 1 loop
+      if (coalesce(v_filas[f], 0) & v_mask) <> 0 then
+        perform public._formula_rechazar('piezas_se_pisan', v_sid, format('La sección «%s» se pisa con otra en la rejilla.', v_sid));
+      end if;
+      v_filas[f] := coalesce(v_filas[f], 0) | v_mask;
+    end loop;
+    v_celdas := '{}'::int[];
     v_its := v_s -> 'items';
 
     for k in 0 .. jsonb_array_length(v_its) - 1 loop
       v_it := v_its -> k;
       v_tipo := v_it ->> 'tipo';
+      -- El ítem en la rejilla de su sección; el rechazo se dice tras las reglas del ítem (abajo). `donde` es su nodo: la tarjeta del total nombra la sección.
+      v_col := (v_it -> 'posicion' -> 'columna')::numeric::float8::int;
+      v_fila := (v_it -> 'posicion' -> 'fila')::numeric::float8::int;
+      v_w := case when v_tipo <> 'celda' then coalesce((v_it -> 'ancho')::numeric::float8::int, 12)
+                  when (v_it ->> 'ancho') = 'completo' then 12
+                  when (v_it ->> 'ancho') = 'mitad' then 6
+                  when (v_it ->> 'ancho') = 'tercio' then 4
+                  else (v_it -> 'ancho')::numeric::float8::int end;
+      v_h := coalesce((v_it -> 'alto')::numeric::float8::int, 1);
+      v_rejilla := null;
+      if v_col + v_w - 1 > 12 or v_fila + v_h - 1 > 200 then
+        v_rejilla := 'pieza_fuera_de_la_rejilla';
+      else
+        v_mask := ((1 << v_w) - 1) << (v_col - 1);
+        for f in v_fila .. v_fila + v_h - 1 loop
+          if (coalesce(v_celdas[f], 0) & v_mask) <> 0 then
+            v_rejilla := 'piezas_se_pisan';
+          end if;
+          v_celdas[f] := coalesce(v_celdas[f], 0) | v_mask;
+        end loop;
+      end if;
+      v_rej_donde := case when v_tipo = 'total' then v_sid else v_it ->> 'nodo' end;
+      v_rej_texto := case when v_tipo = 'total' then 'La tarjeta del total' else format('La pieza «%s»', v_it ->> 'nodo') end
+                     || case when v_rejilla = 'pieza_fuera_de_la_rejilla' then ' se sale de la rejilla: 12 columnas y 200 filas.'
+                             else ' se pisa con otra en la rejilla.' end;
       -- La tarjeta del total como pieza: una sola en el diseño, en una sección principal y sin nivel de ver (el total lo ven todos). `donde` es la
       -- sección; no nombra un nodo (el suyo es el de `tarjeta_total`, que revisa §3) ni cuenta como dibujo de uno.
       if v_tipo = 'total' then
@@ -5742,6 +7013,9 @@ begin
           perform public._formula_rechazar('total_con_nivel', v_sid, format('La tarjeta del total la ven todos: la sección «%s» tiene un nivel.', v_sid));
         end if;
         v_total_visto := true;
+        if v_rejilla is not null then
+          perform public._formula_rechazar(v_rejilla, v_rej_donde, v_rej_texto);
+        end if;
         continue;
       end if;
       v_nodo := v_it ->> 'nodo';
@@ -5849,6 +7123,9 @@ begin
           v_aedit[l] := v_edit;
         end if;
       end if;
+      if v_rejilla is not null then
+        perform public._formula_rechazar(v_rejilla, v_rej_donde, v_rej_texto);
+      end if;
     end loop;
   end loop;
 
@@ -5908,7 +7185,7 @@ end;
 $$;
 
 
-ALTER FUNCTION "public"."_diseno_secciones"("p_secs" "jsonb", "p_tarjeta" "jsonb", "p_ids" "text"[], "p_tipos" "text"[], "p_ops" "text"[], "p_salidas" "text"[], "p_sobres" boolean[], "p_pcts" "text"[], "p_pos" "jsonb", "p_cond" "jsonb", "p_req" "jsonb", "p_niveles" "jsonb", "p_retirados" "jsonb") OWNER TO "postgres";
+ALTER FUNCTION "public"."_diseno_secciones"("p_secs" "jsonb", "p_tarjeta" "jsonb", "p_ids" "text"[], "p_tipos" "text"[], "p_ops" "text"[], "p_salidas" "text"[], "p_sobres" boolean[], "p_pcts" "text"[], "p_pos" "jsonb", "p_cond" "jsonb", "p_req" "jsonb", "p_niveles" "jsonb", "p_retirados" "jsonb", "p_fila_del_bloque" integer) OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."_documento_fecha"("p_cambios" "jsonb", "p_clave" "text") RETURNS "date"
@@ -5976,7 +7253,7 @@ CREATE TABLE IF NOT EXISTS "public"."tipos_documento" (
 ALTER TABLE "public"."tipos_documento" OWNER TO "postgres";
 
 
-COMMENT ON TABLE "public"."tipos_documento" IS 'Catálogo de documentos del ciclo (título, BL, DUI, factura, evidencia…). Global (flujo_id NULL) o propio de un flujo. Un tipo en uso no se borra: se desactiva. Se escribe sólo por tipo_documento_crear, tipo_documento_guardar, tipo_documento_mover y tipo_documento_eliminar; tipos_documento_con_uso cuenta su uso.';
+COMMENT ON TABLE "public"."tipos_documento" IS 'Catálogo de documentos del ciclo (título, BL, DUI, factura, evidencia…). Compartido con todos los orígenes (flujo_id NULL) o propio de un flujo; un propio activo tapa en su flujo al compartido de su clave (_catalogo_clave). Un tipo en uso no se borra: se desactiva. Se escribe sólo por tipo_documento_crear, tipo_documento_guardar, tipo_documento_mover y tipo_documento_eliminar; tipos_documento_con_uso cuenta su uso.';
 
 
 
@@ -6204,6 +7481,413 @@ ALTER FUNCTION "public"."_dominancia_tomar"("p_compartido" boolean) OWNER TO "po
 
 
 COMMENT ON FUNCTION "public"."_dominancia_tomar"("p_compartido" boolean) IS 'Interna: el candado de transacción de la dominancia. Lo toman primero, antes del permiso, las RPC que comprueban la dominancia de quien llama (equipo_bloquear, rbac_asignar_rol, rbac_quitar_rol, rbac_otorgar, rbac_revocar, rbac_eliminar_rol) y nivel_crear, que suma permisos al rol dueno; equipo_dar_de_baja, compartido (p_compartido). docs/DECISIONES.md › «Dominancia sobre la persona».';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."_embarque_editable"("p_embarque" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$ select public._entidad_editable(p_embarque, null); $$;
+
+
+ALTER FUNCTION "public"."_embarque_editable"("p_embarque" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_embarque_escribir_datos"("p_embarque" "uuid", "p_datos" "public"."datos_de_transporte") RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  if p_datos.eta_el < p_datos.zarpe_el then
+    raise exception 'La ETA no puede ser antes del zarpe.' using errcode = '22023', hint = 'eta_el';
+  end if;
+  if p_datos.arribo_el < p_datos.zarpe_el then
+    raise exception 'El arribo no puede ser antes del zarpe.' using errcode = '22023', hint = 'arribo_el';
+  end if;
+  update public.embarques e
+     set naviera_id = p_datos.naviera_id, puerto_origen_id = p_datos.puerto_origen_id, puerto_destino_id = p_datos.puerto_destino_id,
+         zarpe_el = p_datos.zarpe_el, eta_el = p_datos.eta_el, arribo_el = p_datos.arribo_el, actualizado_por = (select auth.uid())
+   where e.id = p_embarque
+     and (e.naviera_id, e.puerto_origen_id, e.puerto_destino_id, e.zarpe_el, e.eta_el, e.arribo_el)
+         is distinct from (p_datos.naviera_id, p_datos.puerto_origen_id, p_datos.puerto_destino_id, p_datos.zarpe_el, p_datos.eta_el, p_datos.arribo_el);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_embarque_escribir_datos"("p_embarque" "uuid", "p_datos" "public"."datos_de_transporte") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_embarque_resolver"("p_origen" "uuid", "p_booking" "text", "p_datos" "public"."datos_de_transporte", "p_crear" boolean, OUT "id" "uuid", OUT "creado" boolean) RETURNS "record"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_id uuid;
+begin
+  creado := false;
+  if p_booking is null then
+    return;
+  end if;
+  if p_origen is null then
+    select e.id into v_id from public.embarques e where e.booking = p_booking and e.origen_id is null for no key update;
+  else
+    select e.id into v_id from public.embarques e where e.booking = p_booking and e.origen_id = p_origen for no key update;
+  end if;
+  if v_id is not null or not p_crear then
+    id := v_id;
+    return;
+  end if;
+  begin
+    insert into public.embarques (origen_id, booking, naviera_id, puerto_origen_id, puerto_destino_id, zarpe_el, eta_el, arribo_el, creado_por,
+                                  actualizado_por)
+    values (p_origen, p_booking, p_datos.naviera_id, p_datos.puerto_origen_id, p_datos.puerto_destino_id, p_datos.zarpe_el, p_datos.eta_el,
+            p_datos.arribo_el, (select auth.uid()), (select auth.uid()))
+    returning embarques.id into v_id;
+    creado := true;
+  exception when unique_violation then
+    if p_origen is null then
+      select e.id into v_id from public.embarques e where e.booking = p_booking and e.origen_id is null for no key update;
+    else
+      select e.id into v_id from public.embarques e where e.booking = p_booking and e.origen_id = p_origen for no key update;
+    end if;
+  end;
+  id := v_id;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_embarque_resolver"("p_origen" "uuid", "p_booking" "text", "p_datos" "public"."datos_de_transporte", "p_crear" boolean, OUT "id" "uuid", OUT "creado" boolean) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_embarque_validar"("p_origen" "uuid", "o" "public"."datos_de_transporte", "n" "public"."datos_de_transporte") RETURNS "void"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_flujo uuid; c record;
+begin
+  if p_origen is null then
+    select f.id into v_flujo from public.flujos f where f.ambito = 'repuestos';                            -- flujos_repuestos_unico
+  else
+    select f.id into v_flujo from public.flujos f where f.ambito = 'vehiculos' and f.origen_id = p_origen; -- flujos_origen_unico
+  end if;
+  for c in
+    select * from (values
+      ('naviera_id', 'naviera', n.naviera_id, o.naviera_id, 'Esa naviera'),
+      ('puerto_origen_id', 'puerto_origen', n.puerto_origen_id, o.puerto_origen_id, 'Ese puerto de origen'),
+      ('puerto_destino_id', 'puerto_destino', n.puerto_destino_id, o.puerto_destino_id, 'Ese puerto de destino')
+    ) x (campo, tipo, nuevo, viejo, sujeto)
+    where x.nuevo is not null and x.nuevo is distinct from x.viejo
+  loop
+    if c.tipo = 'naviera' then
+      if not exists (select 1 from public.navieras v where v.id = c.nuevo and v.activo) then
+        raise exception '% no existe o está inactiva.', c.sujeto using errcode = '22023', hint = c.campo;
+      end if;
+      if exists (select 1 from public.navieras v where v.id = c.nuevo and v.origen_id is not null and v.origen_id is distinct from p_origen) then
+        raise exception '% es de otro origen.', c.sujeto using errcode = '22023', hint = c.campo;
+      end if;
+      if exists (select 1 from public.flujos_transporte_oferta t where t.flujo_id = v_flujo and t.tipo = 'naviera')
+         and not exists (select 1 from public.flujos_transporte_oferta t where t.flujo_id = v_flujo and t.tipo = 'naviera' and t.naviera_id = c.nuevo) then
+        raise exception '% no se ofrece en este origen.', c.sujeto using errcode = '23514', hint = c.campo;
+      end if;
+    else
+      if not exists (select 1 from public.puertos v where v.id = c.nuevo and v.activo) then
+        raise exception '% no existe o está inactivo.', c.sujeto using errcode = '22023', hint = c.campo;
+      end if;
+      if exists (select 1 from public.puertos v where v.id = c.nuevo and v.origen_id is not null and v.origen_id is distinct from p_origen) then
+        raise exception '% es de otro origen.', c.sujeto using errcode = '22023', hint = c.campo;
+      end if;
+      if exists (select 1 from public.flujos_transporte_oferta t where t.flujo_id = v_flujo and t.tipo = c.tipo)
+         and not exists (select 1 from public.flujos_transporte_oferta t where t.flujo_id = v_flujo and t.tipo = c.tipo and t.puerto_id = c.nuevo) then
+        raise exception '% no se ofrece en este origen.', c.sujeto using errcode = '23514', hint = c.campo;
+      end if;
+    end if;
+  end loop;
+  if (n.zarpe_el, n.eta_el, n.arribo_el) is distinct from (o.zarpe_el, o.eta_el, o.arribo_el) then
+    if n.eta_el < n.zarpe_el then
+      raise exception 'La ETA no puede ser antes del zarpe.' using errcode = '22023', hint = 'eta_el';
+    end if;
+    if n.arribo_el < n.zarpe_el then
+      raise exception 'El arribo no puede ser antes del zarpe.' using errcode = '22023', hint = 'arribo_el';
+    end if;
+  end if;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_embarque_validar"("p_origen" "uuid", "o" "public"."datos_de_transporte", "n" "public"."datos_de_transporte") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_embarque_valores"("p_contenedor" "uuid", "p_embarque" "uuid", OUT "embarque_id" "uuid", OUT "booking" "text", OUT "contenedor" "text", OUT "naviera_id" "uuid", OUT "puerto_origen_id" "uuid", OUT "puerto_destino_id" "uuid", OUT "zarpe_el" "date", OUT "eta_el" "date", OUT "arribo_el" "date") RETURNS "record"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_emb uuid := p_embarque;
+begin
+  if p_contenedor is not null then
+    select c.numero, coalesce(p_embarque, c.embarque_id) into contenedor, v_emb from public.contenedores c where c.id = p_contenedor;  -- contenedores_pkey
+  end if;
+  if v_emb is not null then
+    select e.id, e.booking, e.naviera_id, e.puerto_origen_id, e.puerto_destino_id, e.zarpe_el, e.eta_el, e.arribo_el
+      into embarque_id, booking, naviera_id, puerto_origen_id, puerto_destino_id, zarpe_el, eta_el, arribo_el
+      from public.embarques e where e.id = v_emb;                                                  -- embarques_pkey
+  end if;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_embarque_valores"("p_contenedor" "uuid", "p_embarque" "uuid", OUT "embarque_id" "uuid", OUT "booking" "text", OUT "contenedor" "text", OUT "naviera_id" "uuid", OUT "puerto_origen_id" "uuid", OUT "puerto_destino_id" "uuid", OUT "zarpe_el" "date", OUT "eta_el" "date", OUT "arribo_el" "date") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_embarque_valores"("p_contenedor" "uuid", "p_embarque" "uuid", OUT "embarque_id" "uuid", OUT "booking" "text", OUT "contenedor" "text", OUT "naviera_id" "uuid", OUT "puerto_origen_id" "uuid", OUT "puerto_destino_id" "uuid", OUT "zarpe_el" "date", OUT "eta_el" "date", OUT "arribo_el" "date") IS 'Lo del embarque para un contenedor (y su embarque) o un embarque: lo que la vista transportes_con_embarque pone en una unidad con ese contenedor o ese embarque. Sin embarque, los datos van nulos y valen los propios.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."_embarques_desde_textos"("p_fuente" "regclass") RETURNS "jsonb"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $_$
+declare
+  v_corregidas integer; v_emb integer; v_emb_distintos integer; v_emb_origenes integer; v_emb_sin integer;
+  v_cont integer; v_cont_origenes integer; v_cont_sin integer; v_asig_cont integer; v_asig_emb integer; v_otro integer;
+  -- Las tablas de trabajo llevan el nombre de la fuente (`pg_temp_N.x_filas`…): cada texto depende del parámetro y db:lint no lo revisa
+  -- contra tablas que no existen al revisar.
+  v_t text := p_fuente::text;
+begin
+  -- Un SET y no set_config(): en Supabase sólo el SET pasa por supautils (postgres no es superusuario).
+  set local session_replication_role = replica;
+  execute format('drop table if exists %1$s_filas, %1$s_cont, %1$s_cand, %1$s_nuevos', v_t);
+
+  -- Las filas con clave, normalizadas. `o` es el origen con el nulo como un valor (para unir y agrupar).
+  execute format($q$
+    create temp table %1$s_filas as
+    select x.transporte_id, x.vehiculo_id, x.repuesto_id, x.origen_vehiculo, x.origen_proyecto,
+           nullif(left(regexp_replace(upper(regexp_replace(coalesce(x.booking, ''), '\s', '', 'g')), '[^A-Z0-9./-]', '', 'g'), 40), '') as booking,
+           nullif(left(regexp_replace(upper(regexp_replace(coalesce(x.contenedor, ''), '\s', '', 'g')), '[^A-Z0-9./-]', '', 'g'), 40), '') as contenedor,
+           (coalesce(nullif(upper(regexp_replace(coalesce(x.booking, ''), '\s', '', 'g')), '') !~ '^[A-Z0-9./-]{1,40}$', false)
+            or coalesce(nullif(upper(regexp_replace(coalesce(x.contenedor, ''), '\s', '', 'g')), '') !~ '^[A-Z0-9./-]{1,40}$', false)) as corregida,
+           x.naviera_id, x.puerto_origen_id, x.puerto_destino_id, x.zarpe_el, x.eta_el, x.arribo_el, x.creado_en, x.actualizado_en,
+           case when x.vehiculo_id is not null then x.origen_vehiculo end as origen,
+           null::text as ef_booking,
+           null::uuid as o
+      from %1$s x
+  $q$, v_t);
+  execute format('delete from %1$s_filas where booking is null and contenedor is null', v_t);
+  execute format('create index on %1$s_filas (contenedor) where contenedor is not null', v_t);
+  execute format('create index on %1$s_filas (booking) where booking is not null', v_t);
+  execute format('analyze %1$s_filas', v_t);
+  execute format('select count(*) filter (where corregida)::integer from %1$s_filas', v_t) into v_corregidas;
+
+  -- El origen de cada ítem.
+  execute format($q$
+    update %1$s_filas f
+       set origen = coalesce(
+             (select f.origen_proyecto
+               where exists (select 1 from %1$s_filas v
+                              where v.vehiculo_id is not null and v.origen = f.origen_proyecto
+                                and case when f.contenedor is not null then v.contenedor = f.contenedor else v.booking = f.booking end)),
+             (select v.origen from %1$s_filas v
+               where v.vehiculo_id is not null
+                 and case when f.contenedor is not null then v.contenedor = f.contenedor else v.booking = f.booking end
+               group by v.origen order by count(*) desc, max(v.actualizado_en) desc, v.origen limit 1))
+     where f.repuesto_id is not null
+  $q$, v_t);
+  execute format($q$ update %1$s_filas set o = coalesce(origen, '00000000-0000-0000-0000-000000000000'::uuid) $q$, v_t);
+
+  -- Cada contenedor con su booking: el más repetido entre sus unidades.
+  execute format($q$
+    create temp table %1$s_cont as
+    select k.o, k.contenedor, b.booking, k.creado_en, k.actualizado_en
+      from (select f.o, f.contenedor, min(f.creado_en) as creado_en, max(f.actualizado_en) as actualizado_en
+              from %1$s_filas f where f.contenedor is not null group by f.o, f.contenedor) k
+      left join lateral (select x.booking from %1$s_filas x
+                          where x.contenedor = k.contenedor and x.o = k.o and x.booking is not null
+                          group by x.booking order by count(*) desc, max(x.actualizado_en) desc, x.booking limit 1) b on true
+  $q$, v_t);
+  execute format('create index on %1$s_cont (contenedor, o)', v_t);
+  execute format('analyze %1$s_cont', v_t);
+
+  -- El booking con el que queda cada unidad: el de su contenedor, o el suyo si va suelta.
+  execute format($q$
+    update %1$s_filas f set ef_booking = c.booking
+      from %1$s_cont c where f.contenedor is not null and c.contenedor = f.contenedor and c.o = f.o
+  $q$, v_t);
+  execute format('update %1$s_filas set ef_booking = booking where contenedor is null', v_t);
+  execute format('create index on %1$s_filas (ef_booking, o) where ef_booking is not null', v_t);
+  execute format('analyze %1$s_filas', v_t);
+
+  -- Las filas de cada embarque: las que quedan en él; un booking que ninguna conserva, con las que lo tenían.
+  execute format($q$
+    create temp table %1$s_cand as
+    select f.o, f.ef_booking as booking, f.naviera_id, f.puerto_origen_id, f.puerto_destino_id, f.zarpe_el, f.eta_el, f.arribo_el,
+           f.creado_en, f.actualizado_en
+      from %1$s_filas f where f.ef_booking is not null
+    union all
+    select f.o, f.booking, f.naviera_id, f.puerto_origen_id, f.puerto_destino_id, f.zarpe_el, f.eta_el, f.arribo_el, f.creado_en, f.actualizado_en
+      from %1$s_filas f
+     where f.booking is not null
+       and not exists (select 1 from %1$s_filas g where g.ef_booking = f.booking and g.o = f.o)
+  $q$, v_t);
+  execute format('create index on %1$s_cand (booking, o)', v_t);
+  execute format('analyze %1$s_cand', v_t);
+
+  -- Por campo, el valor no nulo más repetido; empate: el cambio más reciente.
+  execute format($q$
+    create temp table %1$s_nuevos as
+    select k.o, k.booking, min(k.creado_en) as creado_en, max(k.actualizado_en) as actualizado_en,
+           (count(distinct k.naviera_id) > 1 or count(distinct k.puerto_origen_id) > 1 or count(distinct k.puerto_destino_id) > 1
+            or count(distinct k.zarpe_el) > 1 or count(distinct k.eta_el) > 1 or count(distinct k.arribo_el) > 1) as distintos,
+           (select c.naviera_id from %1$s_cand c where c.booking = k.booking and c.o = k.o and c.naviera_id is not null
+             group by c.naviera_id order by count(*) desc, max(c.actualizado_en) desc, c.naviera_id limit 1) as naviera_id,
+           (select c.puerto_origen_id from %1$s_cand c where c.booking = k.booking and c.o = k.o and c.puerto_origen_id is not null
+             group by c.puerto_origen_id order by count(*) desc, max(c.actualizado_en) desc, c.puerto_origen_id limit 1) as puerto_origen_id,
+           (select c.puerto_destino_id from %1$s_cand c where c.booking = k.booking and c.o = k.o and c.puerto_destino_id is not null
+             group by c.puerto_destino_id order by count(*) desc, max(c.actualizado_en) desc, c.puerto_destino_id limit 1) as puerto_destino_id,
+           (select c.zarpe_el from %1$s_cand c where c.booking = k.booking and c.o = k.o and c.zarpe_el is not null
+             group by c.zarpe_el order by count(*) desc, max(c.actualizado_en) desc, c.zarpe_el limit 1) as zarpe_el,
+           (select c.eta_el from %1$s_cand c where c.booking = k.booking and c.o = k.o and c.eta_el is not null
+             group by c.eta_el order by count(*) desc, max(c.actualizado_en) desc, c.eta_el limit 1) as eta_el,
+           (select c.arribo_el from %1$s_cand c where c.booking = k.booking and c.o = k.o and c.arribo_el is not null
+             group by c.arribo_el order by count(*) desc, max(c.actualizado_en) desc, c.arribo_el limit 1) as arribo_el
+      from %1$s_cand k
+     group by k.o, k.booking
+  $q$, v_t);
+
+  execute format($q$
+    with ins as (
+      insert into public.embarques (origen_id, booking, naviera_id, puerto_origen_id, puerto_destino_id, zarpe_el, eta_el, arribo_el,
+                                    creado_en, actualizado_en)
+      select nullif(n.o, '00000000-0000-0000-0000-000000000000'::uuid), n.booking, n.naviera_id, n.puerto_origen_id, n.puerto_destino_id,
+             n.zarpe_el, n.eta_el, n.arribo_el, n.creado_en, n.actualizado_en
+        from %1$s_nuevos n
+      on conflict do nothing
+      returning booking, origen_id)
+    select count(*)::integer,
+           count(*) filter (where n.distintos)::integer,
+           (select count(*) from (select i.booking from ins i group by i.booking having count(*) > 1) z)::integer,
+           count(*) filter (where ins.origen_id is null)::integer
+      from ins
+      join %1$s_nuevos n on n.booking = ins.booking and n.o = coalesce(ins.origen_id, '00000000-0000-0000-0000-000000000000'::uuid)
+  $q$, v_t) into v_emb, v_emb_distintos, v_emb_origenes, v_emb_sin;
+
+  execute format($q$
+    with ins as (
+      insert into public.contenedores (origen_id, numero, embarque_id, creado_en, actualizado_en)
+      select nullif(c.o, '00000000-0000-0000-0000-000000000000'::uuid), c.contenedor, e.id, c.creado_en, c.actualizado_en
+        from %1$s_cont c
+        left join public.embarques e                                                           -- embarques_booking_origen_key
+          on e.booking = c.booking and e.origen_id is not distinct from nullif(c.o, '00000000-0000-0000-0000-000000000000'::uuid)
+      on conflict do nothing
+      returning numero, origen_id)
+    select count(*)::integer,
+           (select count(*) from (select i.numero from ins i group by i.numero having count(*) > 1) z)::integer,
+           count(*) filter (where ins.origen_id is null)::integer
+      from ins
+  $q$, v_t) into v_cont, v_cont_origenes, v_cont_sin;
+
+  -- Las unidades en un contenedor: con embarque, sin naviera, puertos ni fechas propios (los lee del embarque).
+  execute format($q$
+    with asig as (
+      update public.transportes t
+         set contenedor_id = c.id,
+             naviera_id = case when c.embarque_id is null then t.naviera_id end,
+             puerto_origen_id = case when c.embarque_id is null then t.puerto_origen_id end,
+             puerto_destino_id = case when c.embarque_id is null then t.puerto_destino_id end,
+             zarpe_el = case when c.embarque_id is null then t.zarpe_el end,
+             eta_el = case when c.embarque_id is null then t.eta_el end,
+             arribo_el = case when c.embarque_id is null then t.arribo_el end
+        from %1$s_filas f
+        join public.contenedores c                                                             -- contenedores_numero_origen_key
+          on c.numero = f.contenedor and c.origen_id is not distinct from nullif(f.o, '00000000-0000-0000-0000-000000000000'::uuid)
+       where f.contenedor is not null and t.id = f.transporte_id and t.contenedor_id is null and t.embarque_id is null
+      returning t.vehiculo_id, f.booking, f.ef_booking)
+    select count(*)::integer,
+           count(*) filter (where asig.vehiculo_id is not null and asig.booking is not null and asig.ef_booking is distinct from asig.booking)::integer
+      from asig
+  $q$, v_t) into v_asig_cont, v_otro;
+
+  -- Las unidades sueltas con booking: en su embarque, sin naviera, puertos ni fechas propios.
+  execute format($q$
+    update public.transportes t
+       set embarque_id = e.id, naviera_id = null, puerto_origen_id = null, puerto_destino_id = null, zarpe_el = null, eta_el = null, arribo_el = null
+      from %1$s_filas f
+      join public.embarques e                                                                  -- embarques_booking_origen_key
+        on e.booking = f.booking and e.origen_id is not distinct from nullif(f.o, '00000000-0000-0000-0000-000000000000'::uuid)
+     where f.contenedor is null and f.booking is not null and t.id = f.transporte_id and t.contenedor_id is null and t.embarque_id is null
+  $q$, v_t);
+  get diagnostics v_asig_emb = row_count;
+
+  execute format('drop table if exists %1$s_filas, %1$s_cont, %1$s_cand, %1$s_nuevos', v_t);
+  set local session_replication_role = origin;
+  return jsonb_build_object(
+    'embarques_creados', v_emb,
+    'contenedores_creados', v_cont,
+    'unidades_asignadas', v_asig_cont + v_asig_emb,
+    'embarques_con_datos_distintos', v_emb_distintos,
+    'bookings_en_varios_origenes', v_emb_origenes,
+    'contenedores_en_varios_origenes', v_cont_origenes,
+    'vehiculos_con_otro_booking_por_su_contenedor', v_otro,
+    'claves_corregidas', case when v_asig_cont + v_asig_emb > 0 then v_corregidas else 0 end,
+    'sin_origen', jsonb_build_object('embarques', v_emb_sin, 'contenedores', v_cont_sin));
+end;
+$_$;
+
+
+ALTER FUNCTION "public"."_embarques_desde_textos"("p_fuente" "regclass") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_embarques_desde_textos"("p_fuente" "regclass") IS 'Lleva los textos de booking y contenedor de la tabla temporal p_fuente a embarques y contenedores por origen y asigna las unidades (sin auditoría, idempotente). Devuelve lo que creó y lo que se contó.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."_embarques_filtros"("p_filtros" "jsonb", "p_contenedores" boolean, OUT "estado" "text", OUT "naviera" "uuid", OUT "puerto_origen" "uuid", OUT "puerto_destino" "uuid", OUT "prefijo" "text") RETURNS "record"
+    LANGUAGE "plpgsql" STABLE
+    SET "search_path" TO ''
+    AS $$
+declare k text; v jsonb;
+begin
+  if p_filtros is null or p_filtros = '{}'::jsonb then
+    return;
+  end if;
+  if jsonb_typeof(p_filtros) <> 'object' then
+    raise exception 'Los filtros no se entienden.' using errcode = '22023', hint = 'filtros';
+  end if;
+  for k in select x from jsonb_object_keys(p_filtros) x order by x loop
+    v := p_filtros -> k;
+    if k = 'estado' then
+      if jsonb_typeof(v) <> 'string'
+         or not (v #>> '{}') = any (case when p_contenedores
+                                         then array['armandose', 'en_transito', 'llego', 'entregado', 'sin_embarque']
+                                         else array['armandose', 'en_transito', 'llego', 'entregado'] end) then
+        raise exception 'Ese estado no existe.' using errcode = '22023', hint = k;
+      end if;
+      estado := v #>> '{}';
+    elsif k in ('naviera', 'puerto_origen', 'puerto_destino') and not p_contenedores then
+      if jsonb_typeof(v) <> 'string' or not pg_input_is_valid(v #>> '{}', 'uuid') then
+        raise exception 'El filtro «%» no tiene un valor válido.', k using errcode = '22023', hint = k;
+      end if;
+      if k = 'naviera' then
+        naviera := (v #>> '{}')::uuid;
+      elsif k = 'puerto_origen' then
+        puerto_origen := (v #>> '{}')::uuid;
+      else
+        puerto_destino := (v #>> '{}')::uuid;
+      end if;
+    elsif k = 'prefijo' then
+      prefijo := case when jsonb_typeof(v) = 'string' then left(upper(regexp_replace(v #>> '{}', '\s', '', 'g')), 40) end;
+      if prefijo is null or prefijo !~ '[A-Z0-9]{3}' then
+        raise exception 'Escribe al menos 3 letras o dígitos.' using errcode = '22023', hint = k;
+      end if;
+    else
+      raise exception 'No se filtra por «%».', k using errcode = '22023', hint = k;
+    end if;
+  end loop;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_embarques_filtros"("p_filtros" "jsonb", "p_contenedores" boolean, OUT "estado" "text", OUT "naviera" "uuid", OUT "puerto_origen" "uuid", OUT "puerto_destino" "uuid", OUT "prefijo" "text") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_embarques_filtros"("p_filtros" "jsonb", "p_contenedores" boolean, OUT "estado" "text", OUT "naviera" "uuid", OUT "puerto_origen" "uuid", OUT "puerto_destino" "uuid", OUT "prefijo" "text") IS 'Lee los filtros de embarques_listar (estado, naviera, puerto_origen, puerto_destino, prefijo) y de contenedores_listar (estado con sin_embarque, prefijo); otra clave o un valor mal escrito da 22023 con la clave en el hint.';
 
 
 
@@ -6503,6 +8187,190 @@ $$;
 ALTER FUNCTION "public"."_encolar_para_limpiar"("p_bucket" "text", "p_rutas" "text"[], "p_ya" boolean) OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."_enlace_de_ayuda_descripcion"("p_texto" "text") RETURNS "text"
+    LANGUAGE "plpgsql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+declare v text := nullif(btrim(coalesce(p_texto, '')), '');
+begin
+  if char_length(v) > 140 then
+    raise exception 'La descripción puede tener hasta 140 caracteres.' using errcode = '22023', hint = 'descripcion';
+  end if;
+  return v;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_enlace_de_ayuda_descripcion"("p_texto" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_enlace_de_ayuda_titulo"("p_texto" "text") RETURNS "text"
+    LANGUAGE "plpgsql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+declare v text := btrim(coalesce(p_texto, ''));
+begin
+  if v = '' then
+    raise exception 'Escribe un título.' using errcode = '22023', hint = 'titulo';
+  end if;
+  if char_length(v) > 80 then
+    raise exception 'El título puede tener hasta 80 caracteres.' using errcode = '22023', hint = 'titulo';
+  end if;
+  return v;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_enlace_de_ayuda_titulo"("p_texto" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_enlace_de_ayuda_url"("p_texto" "text") RETURNS "text"
+    LANGUAGE "plpgsql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $_$
+declare v text := btrim(coalesce(p_texto, ''));
+begin
+  if v !~* '^https://[^[:space:]/?#@]+([/?#][^[:space:]]*)?$' then
+    raise exception 'Escribe una dirección que empiece con https://.' using errcode = '22023', hint = 'url';
+  end if;
+  if char_length(v) > 2000 then
+    raise exception 'La dirección puede tener hasta 2.000 caracteres.' using errcode = '22023', hint = 'url';
+  end if;
+  return v;
+end;
+$_$;
+
+
+ALTER FUNCTION "public"."_enlace_de_ayuda_url"("p_texto" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_enlaces_de_ayuda_lista"() RETURNS "jsonb"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select jsonb_build_object(
+    'tope', public._enlaces_de_ayuda_tope(),
+    'enlaces', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'id', e.id, 'titulo', e.titulo, 'url', e.url, 'descripcion', e.descripcion, 'orden', e.orden,
+               'activo', e.activo, 'actualizado_en', e.actualizado_en
+             ) order by e.orden, e.id)
+        from (select x.* from public.enlaces_de_ayuda x order by x.orden, x.id limit public._enlaces_de_ayuda_tope() + 1) e
+    ), '[]'::jsonb));
+$$;
+
+
+ALTER FUNCTION "public"."_enlaces_de_ayuda_lista"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_enlaces_de_ayuda_tope"() RETURNS integer
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$ select 30 $$;
+
+
+ALTER FUNCTION "public"."_enlaces_de_ayuda_tope"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_enlaces_de_ayuda_tope_propios"() RETURNS integer
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$ select 20 $$;
+
+
+ALTER FUNCTION "public"."_enlaces_de_ayuda_tope_propios"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_entidad_bloquear_unidades"("p_embarque" "uuid", "p_contenedor" "uuid") RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  perform public._transporte_grupo_bloquear(
+    array(select u.vehiculo_id from public._unidades_de(p_embarque, p_contenedor) u where u.vehiculo_id is not null),
+    array(select u.repuesto_id from public._unidades_de(p_embarque, p_contenedor) u where u.repuesto_id is not null));
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_entidad_bloquear_unidades"("p_embarque" "uuid", "p_contenedor" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_entidad_creable"("p_origen" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select case when p_origen is null then public.tiene_permiso('repuestos.editar')
+              else public.alcance_de('logistica.transporte.editar', p_origen) is not null end;
+$$;
+
+
+ALTER FUNCTION "public"."_entidad_creable"("p_origen" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_entidad_editable"("p_embarque" "uuid", "p_contenedor" "uuid") RETURNS boolean
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_origen uuid; v_hay boolean; v_alcance public.alcance_permiso;
+begin
+  if p_embarque is not null then
+    select e.origen_id, true into v_origen, v_hay from public.embarques e where e.id = p_embarque;          -- embarques_pkey
+  else
+    select c.origen_id, true into v_origen, v_hay from public.contenedores c where c.id = p_contenedor;     -- contenedores_pkey
+  end if;
+  if not coalesce(v_hay, false) then
+    return false;
+  end if;
+  if v_origen is null then
+    if not public.tiene_permiso('repuestos.editar') then
+      return false;
+    end if;
+    v_alcance := 'todos';
+  else
+    v_alcance := public.alcance_de('logistica.transporte.editar', v_origen);
+    if v_alcance is null then
+      return false;
+    end if;
+  end if;
+  return not exists (
+    select 1 from public._unidades_de(p_embarque, p_contenedor) u
+     where not (v_alcance = 'todos' and u.vehiculo_id is not null)
+       and not public.puede_unidad(u.vehiculo_id, u.repuesto_id, 'logistica.transporte.editar', 'repuestos.editar'));
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_entidad_editable"("p_embarque" "uuid", "p_contenedor" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_entidad_origen_existe"("p_origen" "uuid") RETURNS "void"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  if p_origen is not null and not exists (select 1 from public.origenes o where o.id = p_origen) then      -- origenes_pkey
+    raise exception 'Ese origen no existe.' using errcode = '22023', hint = 'origen';
+  end if;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_entidad_origen_existe"("p_origen" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_entidad_respuesta"("p_id" "uuid", "p_actualizado_en" timestamp with time zone, "p_estado" "text", "p_sin_cambios" boolean, "p_ya_existia" boolean DEFAULT false) RETURNS "jsonb"
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+  select jsonb_build_object('id', p_id, 'actualizado_en', p_actualizado_en, 'estado', p_estado, 'sin_cambios', p_sin_cambios)
+         || case when p_ya_existia then jsonb_build_object('ya_existia', true) else '{}'::jsonb end;
+$$;
+
+
+ALTER FUNCTION "public"."_entidad_respuesta"("p_id" "uuid", "p_actualizado_en" timestamp with time zone, "p_estado" "text", "p_sin_cambios" boolean, "p_ya_existia" boolean) OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."_entradas_en_par"("p_entradas" "jsonb") RETURNS "void"
     LANGUAGE "plpgsql" STABLE
     SET "search_path" TO ''
@@ -6610,6 +8478,26 @@ $$;
 
 
 ALTER FUNCTION "public"."_estado_de_persona"("p_activo" boolean, "p_bloqueado" boolean, "p_invitado_en" timestamp with time zone, "p_aceptada_en" timestamp with time zone) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_estado_del_embarque"("p_zarpe" "date", "p_arribo" "date", "p_hay_unidades" boolean, "p_todas_finales" boolean, "p_hoy" "date") RETURNS "text"
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+  select case
+    when coalesce(p_hay_unidades, false) and coalesce(p_todas_finales, false) then 'entregado'
+    when p_arribo is not null then 'llego'
+    when p_zarpe is not null and p_zarpe <= p_hoy then 'en_transito'
+    else 'armandose'
+  end;
+$$;
+
+
+ALTER FUNCTION "public"."_estado_del_embarque"("p_zarpe" "date", "p_arribo" "date", "p_hay_unidades" boolean, "p_todas_finales" boolean, "p_hoy" "date") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_estado_del_embarque"("p_zarpe" "date", "p_arribo" "date", "p_hay_unidades" boolean, "p_todas_finales" boolean, "p_hoy" "date") IS 'La regla del estado del embarque: entregado (hay unidades y todas en una fase final), llego (con arribo), en_transito (zarpe hasta hoy) o armandose.';
+
 
 
 CREATE OR REPLACE FUNCTION "public"."_etiqueta_color"("p_color" "text") RETURNS "text"
@@ -6829,6 +8717,32 @@ $$;
 ALTER FUNCTION "public"."_exigir_version"("p_actual" timestamp with time zone, "p_esperado" timestamp with time zone, "p_mensaje" "text") OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."_faltan_de"("p_embarque" "uuid", "p_contenedor" "uuid", "p_alcance" "text", "p_tope" integer) RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  return (
+    select jsonb_build_object('n', count(*) filter (where case when w.k <= p_tope then public._vehiculo_le_falta(w.id) else false end),
+                              'hay_mas', count(*) > p_tope)
+      from (select v.id, row_number() over () as k
+              from public._vehiculos_vivos_de(p_embarque, p_contenedor, 1000) u(id)
+              join public.vehiculos v on v.id = u.id                                                                   -- vehiculos_pkey
+             where coalesce(case p_alcance when 'todos' then true
+                                      when 'propios' then v.creado_por = (select auth.uid()) or (v.lead_id is not null and public.en_cartera(v.lead_id))
+                                      else false end, false)
+             limit p_tope + 1) w);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_faltan_de"("p_embarque" "uuid", "p_contenedor" "uuid", "p_alcance" "text", "p_tope" integer) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_faltan_de"("p_embarque" "uuid", "p_contenedor" "uuid", "p_alcance" "text", "p_tope" integer) IS 'Cuántos vehículos visibles de un embarque o un contenedor tienen algo que falta para su fase siguiente, evaluando hasta p_tope; hay_mas si quedaron sin evaluar.';
+
+
+
 CREATE TABLE IF NOT EXISTS "public"."fases" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "flujo_id" "uuid" NOT NULL,
@@ -6854,11 +8768,15 @@ CREATE TABLE IF NOT EXISTS "public"."fases" (
     "creado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
     "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
     "es_subasta" boolean DEFAULT false NOT NULL,
+    "posicion_x" numeric(7,2),
+    "posicion_y" numeric(7,2),
     CONSTRAINT "fases_alerta_cada_horas_check" CHECK ((("alerta_cada_horas" IS NULL) OR (("alerta_cada_horas" >= 1) AND ("alerta_cada_horas" <= 720)))),
     CONSTRAINT "fases_check" CHECK ((NOT ("es_inicial" AND "es_final"))),
     CONSTRAINT "fases_check1" CHECK (((NOT "visible_portal") OR ("alias_portal" IS NOT NULL))),
     CONSTRAINT "fases_color_check" CHECK (("color" ~ '^#[0-9a-fA-F]{6}$'::"text")),
-    CONSTRAINT "fases_demora_dias_check" CHECK ((("demora_dias" IS NULL) OR ("demora_dias" >= 0)))
+    CONSTRAINT "fases_demora_dias_check" CHECK ((("demora_dias" IS NULL) OR ("demora_dias" >= 0))),
+    CONSTRAINT "fases_posicion_completa" CHECK ((("posicion_x" IS NULL) = ("posicion_y" IS NULL))),
+    CONSTRAINT "fases_posicion_rango" CHECK ((("posicion_x" >= ('-10000'::integer)::numeric) AND ("posicion_x" <= (10000)::numeric) AND (("posicion_y" >= ('-10000'::integer)::numeric) AND ("posicion_y" <= (10000)::numeric))))
 );
 
 
@@ -6870,6 +8788,14 @@ COMMENT ON TABLE "public"."fases" IS 'Fase de un flujo. Nombre único POR FLUJO.
 
 
 COMMENT ON COLUMN "public"."fases"."es_subasta" IS 'Es la subasta del flujo: dentro de ella (o sin fase en un origen cuyo flujo tiene alguna), la situación del vehículo es «En subasta» o «Sin resolver» según su subasta. Sólo en el flujo de un origen de tipo subasta; nunca con es_final.';
+
+
+
+COMMENT ON COLUMN "public"."fases"."posicion_x" IS 'Dónde se dibuja la fase en el diagrama del flujo, en rem del lienzo (izquierda de la caja). Nula con posicion_y: el acomodo automático. Sólo la escriben fase_posiciones_guardar, fase_crear y flujo_copiar_fases; no se audita.';
+
+
+
+COMMENT ON COLUMN "public"."fases"."posicion_y" IS 'Dónde se dibuja la fase en el diagrama del flujo, en rem del lienzo (arriba de la caja). Nula con posicion_x: el acomodo automático.';
 
 
 
@@ -6966,6 +8892,26 @@ end $_$;
 
 
 ALTER FUNCTION "public"."_fase_forma"("p_datos" "jsonb", "p_vacio_vale" boolean) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_fase_posicion_bien"("p_x" "jsonb", "p_y" "jsonb", "p_nula_vale" boolean) RETURNS boolean
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+  select coalesce(case
+    when jsonb_typeof(p_x) = 'null' and jsonb_typeof(p_y) = 'null' then p_nula_vale
+    when jsonb_typeof(p_x) = 'number' and jsonb_typeof(p_y) = 'number' then
+      (p_x #>> '{}')::numeric between -10000 and 10000 and (p_y #>> '{}')::numeric between -10000 and 10000
+    else false
+  end, false);
+$$;
+
+
+ALTER FUNCTION "public"."_fase_posicion_bien"("p_x" "jsonb", "p_y" "jsonb", "p_nula_vale" boolean) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_fase_posicion_bien"("p_x" "jsonb", "p_y" "jsonb", "p_nula_vale" boolean) IS 'La forma de la posición de una fase: x e y números entre -10000 y 10000, o las dos nulas si p_nula_vale. Falta una clave = falso.';
+
 
 
 CREATE OR REPLACE FUNCTION "public"."_fase_unico"("p_restriccion" "text", "p_nombre" "text") RETURNS "void"
@@ -8042,7 +9988,7 @@ CREATE OR REPLACE FUNCTION "public"."_formula_forma_nodo"("p_n" "jsonb") RETURNS
 declare
   c_id constant text := '^[a-z][a-z0-9_]{0,40}$';
   c_campo constant text := '^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$';
-  c_base constant text[] := array['id', 'etiqueta', 'formato', 'descripcion', 'seccion', 'color', 'salida', 'bucket', 'grupo', 'tipo'];
+  c_base constant text[] := array['id', 'etiqueta', 'formato', 'decimales', 'descripcion', 'seccion', 'color', 'salida', 'bucket', 'grupo', 'tipo'];
   v_tipo text;
   v_op text;
   v_permitidas text[];
@@ -8097,6 +10043,20 @@ begin
   end if;
   if p_n ? 'formato' and (jsonb_typeof(p_n -> 'formato') = 'string' and (p_n ->> 'formato') in ('usd', 'pct', 'raw', 'moneda')) is not true then
     /*F08*/ return '.formato';
+  end if;
+  -- Los decimales con que se muestra la celda (glosario: «Decimales (de una celda)»): `z.int().min(0).max(4)` sobre el número como lo lee JS,
+  -- con la misma lectura que la `n` de `redondear` (F39–F42). Sin la clave, «Automático».
+  if p_n ? 'decimales' then
+    if jsonb_typeof(p_n -> 'decimales') is distinct from 'number' then /*F74*/ return '.decimales'; end if;
+    v_num := (p_n -> 'decimales')::numeric;
+    if abs(v_num) < 1e-300 then
+      if abs(v_num) > 2.4703282292062327e-324 then /*F75*/ return '.decimales'; end if;
+    elsif abs(v_num) >= 5 then
+      /*F76*/ return '.decimales';
+    else
+      v_f := v_num::float8;
+      if v_f <> trunc(v_f) or v_f < 0 or v_f > 4 then /*F77*/ return '.decimales'; end if;
+    end if;
   end if;
   if p_n ? 'descripcion' and (jsonb_typeof(p_n -> 'descripcion') = 'string' and char_length(p_n ->> 'descripcion') <= 300) is not true then
     /*F09*/ return '.descripcion';
@@ -8464,6 +10424,27 @@ COMMENT ON FUNCTION "public"."_gasto_bloquear"("o" "public"."gastos") IS 'Los ca
 
 
 
+CREATE OR REPLACE FUNCTION "public"."_gasto_categoria_del_origen"("p_categoria" "uuid", "p_vehiculos" "uuid"[], "p_es_repuesto" boolean) RETURNS "void"
+    LANGUAGE "plpgsql" STABLE
+    SET "search_path" TO ''
+    AS $$
+declare v_origen uuid;
+begin
+  select c.origen_id into v_origen from public.categorias_gasto c where c.id = p_categoria;           -- categorias_gasto_pkey
+  if v_origen is null then
+    return;
+  end if;
+  if p_es_repuesto
+     or exists (select 1 from unnest(p_vehiculos) u join public.vehiculos v on v.id = u where v.origen_id is distinct from v_origen) then  -- vehiculos_pkey
+    raise exception 'Esa categoría es de otro origen.' using errcode = '22023', hint = 'categoria_id';
+  end if;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_gasto_categoria_del_origen"("p_categoria" "uuid", "p_vehiculos" "uuid"[], "p_es_repuesto" boolean) OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."_gasto_de_cambios"("o" "public"."gastos", "p_cambios" "jsonb") RETURNS "public"."gastos"
     LANGUAGE "plpgsql" STABLE
     SET "search_path" TO ''
@@ -8569,6 +10550,10 @@ begin
   if p_categoria is not null and not exists (select 1 from public.categorias_gasto c where c.id = p_categoria and c.activo) then
     raise exception 'Elige una categoría de gasto activa.' using errcode = '22023', hint = 'categoria_id';
   end if;
+  if p_categoria is not null then
+    perform public._gasto_categoria_del_origen(p_categoria, case when p_vehiculo is not null then array[p_vehiculo] else '{}'::uuid[] end,
+                                               p_repuesto is not null);
+  end if;
   if p_monto is null then
     raise exception 'Falta el monto.' using errcode = '23502', hint = 'monto';
   end if;
@@ -8665,6 +10650,17 @@ ALTER FUNCTION "public"."_hoja_datos_del_vehiculo"("p_nodos" "jsonb", "p_origen"
 
 COMMENT ON FUNCTION "public"."_hoja_datos_del_vehiculo"("p_nodos" "jsonb", "p_origen" "uuid", "p_tablas" "jsonb", "p_vivas" "jsonb") IS 'El dato del vehículo de cada nodo tabla de una versión (id → {tabla, columnas: [{columna, campo}]}): las entradas del match que no nombran un nodo y nombran una columna del vehículo o un campo activo del origen, de una tabla congelada o viva y activa. Invoker y de nadie; la llama _cotizacion_hoja. docs/COTIZADOR.md › «La lectura que abre la hoja (4.13-1)».';
 
+
+
+CREATE OR REPLACE FUNCTION "public"."_hoja_decimales"("p_nodo" "jsonb") RETURNS "jsonb"
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+  select case when p_nodo ? 'decimales' then jsonb_build_object('decimales', p_nodo -> 'decimales') else '{}'::jsonb end;
+$$;
+
+
+ALTER FUNCTION "public"."_hoja_decimales"("p_nodo" "jsonb") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."_hoja_estado"("p_nodo" "jsonb", "p_celda" boolean, "p_edita" boolean, "p_nivel" "text", "p_nombre" "text", "p_cfg" boolean, "p_tc" boolean) RETURNS "jsonb"
@@ -9286,6 +11282,59 @@ $$;
 
 
 ALTER FUNCTION "public"."_lead_campo_con_valor"("p_clave" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_lead_campo_grupo_asegurar"("p_nombre" "text") RETURNS "uuid"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_id uuid; v_nombre text := public._nombre_limpio(p_nombre);
+begin
+  if v_nombre is null or v_nombre = '' then
+    return null;
+  end if;
+  select x.id into v_id from public.leads_campos_grupos x
+   where public._nombre_de_catalogo(x.nombre) = public._nombre_de_catalogo(v_nombre);   -- leads_campos_grupos_nombre_key
+  if found then
+    return v_id;
+  end if;
+  begin
+    insert into public.leads_campos_grupos (nombre, orden)
+    values (left(v_nombre, 40), coalesce((select max(x.orden) + 10 from public.leads_campos_grupos x), 10))
+    returning id into v_id;
+  exception when unique_violation then
+    select x.id into v_id from public.leads_campos_grupos x
+     where public._nombre_de_catalogo(x.nombre) = public._nombre_de_catalogo(v_nombre);
+  end;
+  return v_id;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_lead_campo_grupo_asegurar"("p_nombre" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_lead_campo_grupo_exigir"("p_grupo" "uuid", "p_actual" "uuid") RETURNS "void"
+    LANGUAGE "plpgsql" STABLE
+    SET "search_path" TO ''
+    AS $$
+declare v_activo boolean;
+begin
+  if p_grupo is null then
+    return;
+  end if;
+  select x.activo into v_activo from public.leads_campos_grupos x where x.id = p_grupo;
+  if not found then
+    raise exception 'Ese grupo ya no existe: recarga.' using errcode = '22023', hint = 'grupo_id';
+  end if;
+  if not v_activo and p_grupo is distinct from p_actual then
+    raise exception 'Ese grupo está desactivado: actívalo en «Grupos» o elige otro.' using errcode = '22023', hint = 'grupo_id';
+  end if;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_lead_campo_grupo_exigir"("p_grupo" "uuid", "p_actual" "uuid") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."_lead_campo_privacidad_lote"("p_campo" "uuid", "p_lote" integer) RETURNS boolean
@@ -10918,6 +12967,37 @@ CREATE OR REPLACE FUNCTION "public"."_limpieza_ventana_de_aviso"() RETURNS integ
 ALTER FUNCTION "public"."_limpieza_ventana_de_aviso"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."_live_ajustes_validos"("p" "jsonb") RETURNS boolean
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $_$
+  select coalesce(case when jsonb_typeof(p) is distinct from 'object' then false else (
+    not exists (
+      select 1 from jsonb_object_keys(p) k
+       where k not in ('puede_encender', 'vehiculos', 'origenes', 'cotizaciones', 'clientes', 'logistica', 'repuestos', 'inicio', 'origenes_config'))
+    and (not p ? 'puede_encender' or jsonb_typeof(p -> 'puede_encender') = 'boolean')
+    and (not p ? 'vehiculos' or jsonb_typeof(p -> 'vehiculos') = 'boolean')
+    and (not p ? 'cotizaciones' or jsonb_typeof(p -> 'cotizaciones') = 'boolean')
+    and (not p ? 'inicio' or jsonb_typeof(p -> 'inicio') = 'boolean')
+    and (not p ? 'clientes' or p -> 'clientes' in ('"apagado"'::jsonb, '"nombres"'::jsonb, '"completo"'::jsonb))
+    and (not p ? 'logistica' or p -> 'logistica' in ('"apagado"'::jsonb, '"cadena"'::jsonb))
+    and (not p ? 'repuestos' or p -> 'repuestos' in ('"apagado"'::jsonb, '"estadisticas"'::jsonb))
+    and (not p ? 'origenes_config' or p -> 'origenes_config' in ('"apagado"'::jsonb, '"lectura"'::jsonb))
+    and (not p ? 'origenes' or p -> 'origenes' = '"todos"'::jsonb or (
+      case when jsonb_typeof(p -> 'origenes') is distinct from 'array' then false else (
+        jsonb_array_length(p -> 'origenes') between 1 and 100
+        and not exists (
+          select 1 from jsonb_array_elements(p -> 'origenes') e
+           where jsonb_typeof(e) <> 'string'
+              or (e #>> '{}') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+      ) end))
+  ) end, false)
+$_$;
+
+
+ALTER FUNCTION "public"."_live_ajustes_validos"("p" "jsonb") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."_logistica_alcance"("p_origen" "uuid") RETURNS "public"."alcance_permiso"
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
@@ -10939,15 +13019,24 @@ CREATE OR REPLACE FUNCTION "public"."_logistica_columna"("p_origen" "uuid", "p_f
 declare
   v_patron text := p_f ->> 'patron';
   v_prefijo text := p_f ->> 'prefijo';
-  v_cont text := p_f ->> 'contenedor';
-  v_book text := p_f ->> 'booking';
   v_nav uuid := (p_f ->> 'naviera')::uuid;
   v_apr boolean := coalesce((p_f ->> 'por_aprobar')::boolean, false);
-  v_trans boolean := (p_f ->> 'naviera') is not null or (p_f ->> 'contenedor') is not null or (p_f ->> 'booking') is not null;
+  v_trans boolean := (p_f ->> 'naviera') is not null or (p_f ->> 'contenedor') is not null or (p_f ->> 'embarque') is not null;
   v_corte timestamptz := 'infinity'::timestamptz;
+  v_cont_id uuid := (p_f ->> 'contenedor')::uuid;
+  v_emb_id uuid := (p_f ->> 'embarque')::uuid;
   v_ids uuid[];
+  v_cand uuid[];
   v_tarjetas jsonb;
 begin
+  -- El contenedor y el embarque del filtro llegan por su id (`?contenedor=<uuid>`, `?embarque=<uuid>`); uno que no es de este origen (o que ya no
+  -- existe) no tiene tarjetas. Por la clave primaria de cada uno.
+  if v_cont_id is not null and not exists (select 1 from public.contenedores c where c.id = v_cont_id and c.origen_id = p_origen) then
+    return jsonb_build_object('tarjetas', '[]'::jsonb, 'hay_mas', false);
+  end if;
+  if v_emb_id is not null and not exists (select 1 from public.embarques e where e.id = v_emb_id and e.origen_id = p_origen) then
+    return jsonb_build_object('tarjetas', '[]'::jsonb, 'hay_mas', false);
+  end if;
   if coalesce((p_f ->> 'demoradas')::boolean, false) then
     if p_fase is null or p_dias is null then
       return jsonb_build_object('tarjetas', '[]'::jsonb, 'hay_mas', false);
@@ -10955,18 +13044,51 @@ begin
     v_corte := now() - make_interval(days => p_dias);
   end if;
 
-  if p_todos then
+  -- Filtrada por un contenedor o un embarque, quien ve todo parte de sus unidades: por contenedor, transportes_contenedor_id_idx; por embarque,
+  -- transportes_embarque_idx y, por sus contenedores, contenedores_embarque_idx → transportes_contenedor_id_idx. Hasta 10.001, y cada vehículo por
+  -- vehiculos_pkey: recorrer la fase por vehiculos_cadena_idx descartaría todos los que no van ahí. Con más de 10.000, la ruta de la fase.
+  -- Lo propio sigue partiendo de _logistica_lo_propio, que ya tiene su tope.
+  if p_todos and v_cont_id is not null then
+    v_cand := array(select t.vehiculo_id from public.transportes t where t.contenedor_id = v_cont_id and t.vehiculo_id is not null limit 10001);
+  elsif p_todos and v_emb_id is not null then
+    v_cand := array(
+      select u.id from (
+        (select t.vehiculo_id from public.transportes t where t.embarque_id = v_emb_id and t.vehiculo_id is not null limit 10001)
+        union all
+        (select t.vehiculo_id from public.contenedores c join public.transportes t on t.contenedor_id = c.id
+          where c.embarque_id = v_emb_id and t.vehiculo_id is not null limit 10001)) as u(id)
+      limit 10001);
+  end if;
+
+  if cardinality(v_cand) <= 10000 then
+    -- Las unidades del contenedor o del embarque, por vehiculos_pkey: la fase (o «Sin fase») y el cursor se miran sobre cada una y se ordenan a lo
+    -- sumo 10.000.
+    v_ids := array(
+      select v.id from unnest(v_cand) as u(id)
+       join public.vehiculos v on v.id = u.id
+       where v.origen_id = p_origen and v.eliminado_en is null and v.situacion <> 'no_ganada'
+         and ((p_fase is null and v.fase_id is null and v.fase_desde is null) or (v.fase_id = p_fase and v.fase_desde < v_corte))
+         and (p_id is null or (p_fase is null and v.id > p_id) or (p_fase is not null and (v.fase_desde, v.id) > (p_desde, p_id)))
+         and exists (select 1 from public.transportes_con_embarque t where t.vehiculo_id = v.id
+               and (v_nav is null or t.naviera_id = v_nav) and (v_cont_id is null or t.contenedor_id = v_cont_id)
+               and (v_emb_id is null or t.embarque_id = v_emb_id))
+         and (not v_apr or exists (select 1 from public.documentos d where d.vehiculo_id = v.id and d.estado = 'subido' and d.eliminado_en is null))
+         and (v_patron is null or v.titulo ilike v_patron or v.vin ilike v_patron or v.lote ilike v_patron
+              or exists (select 1 from public.transportes_con_embarque t where t.vehiculo_id = v.id and (t.contenedor ilike v_prefijo or t.booking ilike v_prefijo)))
+       order by v.fase_desde, v.id
+       limit p_n + 1);
+  elsif p_todos then
     if p_fase is not null and p_id is null then
       -- vehiculos_cadena_idx (parcial: sin las no ganadas): (origen_id, fase_id) fijos, rango de fase_desde.
       v_ids := array(
         select v.id from public.vehiculos v
          where v.origen_id = p_origen and v.eliminado_en is null and v.situacion <> 'no_ganada' and v.fase_id = p_fase and v.fase_desde < v_corte
-           and (not v_trans or exists (select 1 from public.transportes t where t.vehiculo_id = v.id
-                 and (v_nav is null or t.naviera_id = v_nav) and (v_cont is null or upper(t.contenedor) = v_cont)
-                 and (v_book is null or upper(t.booking) = v_book)))
+           and (not v_trans or exists (select 1 from public.transportes_con_embarque t where t.vehiculo_id = v.id
+                 and (v_nav is null or t.naviera_id = v_nav) and (v_cont_id is null or t.contenedor_id = v_cont_id)
+                 and (v_emb_id is null or t.embarque_id = v_emb_id)))
            and (not v_apr or exists (select 1 from public.documentos d where d.vehiculo_id = v.id and d.estado = 'subido' and d.eliminado_en is null))
            and (v_patron is null or v.titulo ilike v_patron or v.vin ilike v_patron or v.lote ilike v_patron
-                or exists (select 1 from public.transportes t where t.vehiculo_id = v.id and (t.contenedor ilike v_prefijo or t.booking ilike v_prefijo)))
+                or exists (select 1 from public.transportes_con_embarque t where t.vehiculo_id = v.id and (t.contenedor ilike v_prefijo or t.booking ilike v_prefijo)))
          order by v.fase_id, v.fase_desde, v.id
          limit p_n + 1);
     elsif p_fase is not null then
@@ -10975,12 +13097,12 @@ begin
         select v.id from public.vehiculos v
          where v.origen_id = p_origen and v.eliminado_en is null and v.situacion <> 'no_ganada' and v.fase_id = p_fase and v.fase_desde < v_corte
            and (v.fase_desde, v.id) > (p_desde, p_id)
-           and (not v_trans or exists (select 1 from public.transportes t where t.vehiculo_id = v.id
-                 and (v_nav is null or t.naviera_id = v_nav) and (v_cont is null or upper(t.contenedor) = v_cont)
-                 and (v_book is null or upper(t.booking) = v_book)))
+           and (not v_trans or exists (select 1 from public.transportes_con_embarque t where t.vehiculo_id = v.id
+                 and (v_nav is null or t.naviera_id = v_nav) and (v_cont_id is null or t.contenedor_id = v_cont_id)
+                 and (v_emb_id is null or t.embarque_id = v_emb_id)))
            and (not v_apr or exists (select 1 from public.documentos d where d.vehiculo_id = v.id and d.estado = 'subido' and d.eliminado_en is null))
            and (v_patron is null or v.titulo ilike v_patron or v.vin ilike v_patron or v.lote ilike v_patron
-                or exists (select 1 from public.transportes t where t.vehiculo_id = v.id and (t.contenedor ilike v_prefijo or t.booking ilike v_prefijo)))
+                or exists (select 1 from public.transportes_con_embarque t where t.vehiculo_id = v.id and (t.contenedor ilike v_prefijo or t.booking ilike v_prefijo)))
          order by v.fase_id, v.fase_desde, v.id
          limit p_n + 1);
     elsif p_id is null then
@@ -10988,12 +13110,12 @@ begin
       v_ids := array(
         select v.id from public.vehiculos v
          where v.origen_id = p_origen and v.eliminado_en is null and v.situacion <> 'no_ganada' and v.fase_id is null and v.fase_desde is null
-           and (not v_trans or exists (select 1 from public.transportes t where t.vehiculo_id = v.id
-                 and (v_nav is null or t.naviera_id = v_nav) and (v_cont is null or upper(t.contenedor) = v_cont)
-                 and (v_book is null or upper(t.booking) = v_book)))
+           and (not v_trans or exists (select 1 from public.transportes_con_embarque t where t.vehiculo_id = v.id
+                 and (v_nav is null or t.naviera_id = v_nav) and (v_cont_id is null or t.contenedor_id = v_cont_id)
+                 and (v_emb_id is null or t.embarque_id = v_emb_id)))
            and (not v_apr or exists (select 1 from public.documentos d where d.vehiculo_id = v.id and d.estado = 'subido' and d.eliminado_en is null))
            and (v_patron is null or v.titulo ilike v_patron or v.vin ilike v_patron or v.lote ilike v_patron
-                or exists (select 1 from public.transportes t where t.vehiculo_id = v.id and (t.contenedor ilike v_prefijo or t.booking ilike v_prefijo)))
+                or exists (select 1 from public.transportes_con_embarque t where t.vehiculo_id = v.id and (t.contenedor ilike v_prefijo or t.booking ilike v_prefijo)))
          order by v.fase_id, v.fase_desde, v.id
          limit p_n + 1);
     else
@@ -11002,12 +13124,12 @@ begin
         select v.id from public.vehiculos v
          where v.origen_id = p_origen and v.eliminado_en is null and v.situacion <> 'no_ganada' and v.fase_id is null and v.fase_desde is null
            and v.id > p_id
-           and (not v_trans or exists (select 1 from public.transportes t where t.vehiculo_id = v.id
-                 and (v_nav is null or t.naviera_id = v_nav) and (v_cont is null or upper(t.contenedor) = v_cont)
-                 and (v_book is null or upper(t.booking) = v_book)))
+           and (not v_trans or exists (select 1 from public.transportes_con_embarque t where t.vehiculo_id = v.id
+                 and (v_nav is null or t.naviera_id = v_nav) and (v_cont_id is null or t.contenedor_id = v_cont_id)
+                 and (v_emb_id is null or t.embarque_id = v_emb_id)))
            and (not v_apr or exists (select 1 from public.documentos d where d.vehiculo_id = v.id and d.estado = 'subido' and d.eliminado_en is null))
            and (v_patron is null or v.titulo ilike v_patron or v.vin ilike v_patron or v.lote ilike v_patron
-                or exists (select 1 from public.transportes t where t.vehiculo_id = v.id and (t.contenedor ilike v_prefijo or t.booking ilike v_prefijo)))
+                or exists (select 1 from public.transportes_con_embarque t where t.vehiculo_id = v.id and (t.contenedor ilike v_prefijo or t.booking ilike v_prefijo)))
          order by v.fase_id, v.fase_desde, v.id
          limit p_n + 1);
     end if;
@@ -11018,12 +13140,12 @@ begin
         select v.id from unnest(public._logistica_lo_propio(p_origen)) as u(id)
          join public.vehiculos v on v.id = u.id
          where v.origen_id = p_origen and v.eliminado_en is null and v.situacion <> 'no_ganada' and v.fase_id = p_fase and v.fase_desde < v_corte
-           and (not v_trans or exists (select 1 from public.transportes t where t.vehiculo_id = v.id
-                 and (v_nav is null or t.naviera_id = v_nav) and (v_cont is null or upper(t.contenedor) = v_cont)
-                 and (v_book is null or upper(t.booking) = v_book)))
+           and (not v_trans or exists (select 1 from public.transportes_con_embarque t where t.vehiculo_id = v.id
+                 and (v_nav is null or t.naviera_id = v_nav) and (v_cont_id is null or t.contenedor_id = v_cont_id)
+                 and (v_emb_id is null or t.embarque_id = v_emb_id)))
            and (not v_apr or exists (select 1 from public.documentos d where d.vehiculo_id = v.id and d.estado = 'subido' and d.eliminado_en is null))
            and (v_patron is null or v.titulo ilike v_patron or v.vin ilike v_patron or v.lote ilike v_patron
-                or exists (select 1 from public.transportes t where t.vehiculo_id = v.id and (t.contenedor ilike v_prefijo or t.booking ilike v_prefijo)))
+                or exists (select 1 from public.transportes_con_embarque t where t.vehiculo_id = v.id and (t.contenedor ilike v_prefijo or t.booking ilike v_prefijo)))
          order by v.fase_desde, v.id
          limit p_n + 1);
     elsif p_fase is not null then
@@ -11033,12 +13155,12 @@ begin
          join public.vehiculos v on v.id = u.id
          where v.origen_id = p_origen and v.eliminado_en is null and v.situacion <> 'no_ganada' and v.fase_id = p_fase and v.fase_desde < v_corte
            and (v.fase_desde, v.id) > (p_desde, p_id)
-           and (not v_trans or exists (select 1 from public.transportes t where t.vehiculo_id = v.id
-                 and (v_nav is null or t.naviera_id = v_nav) and (v_cont is null or upper(t.contenedor) = v_cont)
-                 and (v_book is null or upper(t.booking) = v_book)))
+           and (not v_trans or exists (select 1 from public.transportes_con_embarque t where t.vehiculo_id = v.id
+                 and (v_nav is null or t.naviera_id = v_nav) and (v_cont_id is null or t.contenedor_id = v_cont_id)
+                 and (v_emb_id is null or t.embarque_id = v_emb_id)))
            and (not v_apr or exists (select 1 from public.documentos d where d.vehiculo_id = v.id and d.estado = 'subido' and d.eliminado_en is null))
            and (v_patron is null or v.titulo ilike v_patron or v.vin ilike v_patron or v.lote ilike v_patron
-                or exists (select 1 from public.transportes t where t.vehiculo_id = v.id and (t.contenedor ilike v_prefijo or t.booking ilike v_prefijo)))
+                or exists (select 1 from public.transportes_con_embarque t where t.vehiculo_id = v.id and (t.contenedor ilike v_prefijo or t.booking ilike v_prefijo)))
          order by v.fase_desde, v.id
          limit p_n + 1);
     elsif p_id is null then
@@ -11047,12 +13169,12 @@ begin
         select v.id from unnest(public._logistica_lo_propio(p_origen)) as u(id)
          join public.vehiculos v on v.id = u.id
          where v.origen_id = p_origen and v.eliminado_en is null and v.situacion <> 'no_ganada' and v.fase_id is null and v.fase_desde is null
-           and (not v_trans or exists (select 1 from public.transportes t where t.vehiculo_id = v.id
-                 and (v_nav is null or t.naviera_id = v_nav) and (v_cont is null or upper(t.contenedor) = v_cont)
-                 and (v_book is null or upper(t.booking) = v_book)))
+           and (not v_trans or exists (select 1 from public.transportes_con_embarque t where t.vehiculo_id = v.id
+                 and (v_nav is null or t.naviera_id = v_nav) and (v_cont_id is null or t.contenedor_id = v_cont_id)
+                 and (v_emb_id is null or t.embarque_id = v_emb_id)))
            and (not v_apr or exists (select 1 from public.documentos d where d.vehiculo_id = v.id and d.estado = 'subido' and d.eliminado_en is null))
            and (v_patron is null or v.titulo ilike v_patron or v.vin ilike v_patron or v.lote ilike v_patron
-                or exists (select 1 from public.transportes t where t.vehiculo_id = v.id and (t.contenedor ilike v_prefijo or t.booking ilike v_prefijo)))
+                or exists (select 1 from public.transportes_con_embarque t where t.vehiculo_id = v.id and (t.contenedor ilike v_prefijo or t.booking ilike v_prefijo)))
          order by v.id
          limit p_n + 1);
     else
@@ -11062,18 +13184,18 @@ begin
          join public.vehiculos v on v.id = u.id
          where v.origen_id = p_origen and v.eliminado_en is null and v.situacion <> 'no_ganada' and v.fase_id is null and v.fase_desde is null
            and v.id > p_id
-           and (not v_trans or exists (select 1 from public.transportes t where t.vehiculo_id = v.id
-                 and (v_nav is null or t.naviera_id = v_nav) and (v_cont is null or upper(t.contenedor) = v_cont)
-                 and (v_book is null or upper(t.booking) = v_book)))
+           and (not v_trans or exists (select 1 from public.transportes_con_embarque t where t.vehiculo_id = v.id
+                 and (v_nav is null or t.naviera_id = v_nav) and (v_cont_id is null or t.contenedor_id = v_cont_id)
+                 and (v_emb_id is null or t.embarque_id = v_emb_id)))
            and (not v_apr or exists (select 1 from public.documentos d where d.vehiculo_id = v.id and d.estado = 'subido' and d.eliminado_en is null))
            and (v_patron is null or v.titulo ilike v_patron or v.vin ilike v_patron or v.lote ilike v_patron
-                or exists (select 1 from public.transportes t where t.vehiculo_id = v.id and (t.contenedor ilike v_prefijo or t.booking ilike v_prefijo)))
+                or exists (select 1 from public.transportes_con_embarque t where t.vehiculo_id = v.id and (t.contenedor ilike v_prefijo or t.booking ilike v_prefijo)))
          order by v.id
          limit p_n + 1);
     end if;
   end if;
 
-  -- La tarjeta, sobre las filas ya leídas (por su clave primaria y `transportes_vehiculo_id_key`).
+  -- La tarjeta, sobre las filas ya leídas (por su clave primaria y `transportes_vehiculo_id_key`; contenedor y embarque por sus PK).
   select coalesce(jsonb_agg(jsonb_build_object(
            'id', v.id, 'titulo', v.titulo, 'vin', v.vin, 'lote', v.lote, 'fase_desde', v.fase_desde, 'situacion', v.situacion,
            'demorada', coalesce(p_dias > 0 and v.fase_desde < now() - make_interval(days => p_dias), false),
@@ -11081,7 +13203,7 @@ begin
     into v_tarjetas
     from unnest(v_ids[1:p_n]) with ordinality as u(id, k)
     join public.vehiculos v on v.id = u.id
-    left join public.transportes t on t.vehiculo_id = v.id;
+    left join public.transportes_con_embarque t on t.vehiculo_id = v.id;
 
   return jsonb_build_object('tarjetas', v_tarjetas, 'hay_mas', coalesce(cardinality(v_ids), 0) > p_n);
 end;
@@ -11124,14 +13246,18 @@ begin
     raise exception 'Los filtros no son válidos.' using errcode = '22023', hint = 'filtros';
   end if;
   for k in select jsonb_object_keys(v) loop
-    v_mal := k not in ('q', 'demoradas', 'por_aprobar', 'contenedor', 'booking', 'naviera')
-      or (k in ('q', 'contenedor', 'booking') and jsonb_typeof(v -> k) not in ('string', 'null'))
-      or (k in ('q', 'contenedor', 'booking') and coalesce(char_length(v ->> k), 0) > 100)
+    v_mal := k not in ('q', 'demoradas', 'por_aprobar', 'contenedor', 'embarque', 'naviera')
+      or (k = 'q' and jsonb_typeof(v -> k) not in ('string', 'null'))
+      or (k = 'q' and coalesce(char_length(v ->> k), 0) > 100)
       or (k in ('demoradas', 'por_aprobar') and jsonb_typeof(v -> k) not in ('boolean', 'null'))
-      or (k = 'naviera' and jsonb_typeof(v -> k) not in ('string', 'null'))
+      or (k in ('naviera', 'contenedor', 'embarque') and jsonb_typeof(v -> k) not in ('string', 'null'))
       or (k = 'naviera' and jsonb_typeof(v -> k) = 'string' and not pg_input_is_valid(v ->> k, 'uuid'));
     if v_mal then
       raise exception 'Los filtros no son válidos.' using errcode = '22023', hint = 'filtros';
+    end if;
+    -- Un contenedor o un embarque que no es un uuid (una URL vieja: `?contenedor=MSCU1234`) se dice con la clave que lo trae.
+    if k in ('contenedor', 'embarque') and jsonb_typeof(v -> k) = 'string' and not pg_input_is_valid(v ->> k, 'uuid') then
+      raise exception 'Los filtros no son válidos.' using errcode = '22023', hint = k;
     end if;
   end loop;
   q := replace(replace(replace(btrim(v ->> 'q'), '\', '\\'), '%', '\%'), '_', '\_');
@@ -11141,8 +13267,8 @@ begin
   return jsonb_build_object(
     'patron', '%' || q || '%',
     'prefijo', q || '%',
-    'contenedor', upper(nullif(btrim(v ->> 'contenedor'), '')),
-    'booking', upper(nullif(btrim(v ->> 'booking'), '')),
+    'contenedor', (v ->> 'contenedor')::uuid,
+    'embarque', (v ->> 'embarque')::uuid,
     'demoradas', coalesce((v ->> 'demoradas')::boolean, false),
     'por_aprobar', coalesce((v ->> 'por_aprobar')::boolean, false),
     'naviera', (v ->> 'naviera')::uuid);
@@ -11190,6 +13316,76 @@ ALTER FUNCTION "public"."_logistica_lo_propio"("p_origen" "uuid") OWNER TO "post
 
 COMMENT ON FUNCTION "public"."_logistica_lo_propio"("p_origen" "uuid") IS 'Hasta 10.001 ids de lo propio de quien mira en un origen: lo que creó (vehiculos_creador_idx) y lo de los leads de su cartera (leads_asesores_usuario_vigente_idx, vehiculos_lead_id_idx), vivo y sin las no ganadas. Un 10.001.º dice que se cortó.';
 
+
+
+CREATE OR REPLACE FUNCTION "public"."_logo_nombre"("p_texto" "text") RETURNS "text"
+    LANGUAGE "plpgsql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+declare v text := btrim(coalesce(p_texto, ''));
+begin
+  if v = '' then
+    raise exception 'Escribe un nombre.' using errcode = '22023', hint = 'nombre';
+  end if;
+  if char_length(v) > 40 then
+    raise exception 'El nombre puede tener hasta 40 caracteres.' using errcode = '22023', hint = 'nombre';
+  end if;
+  if public._logo_nombre_clave(v) in ('principal', 'parafondooscuro') then
+    raise exception 'Ya existe «%».', case when public._logo_nombre_clave(v) = 'principal' then 'Principal' else 'Para fondo oscuro' end
+      using errcode = '22023', hint = 'nombre';
+  end if;
+  return v;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_logo_nombre"("p_texto" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_logo_nombre_clave"("p_nombre" "text") RETURNS "text"
+    LANGUAGE "sql" IMMUTABLE STRICT
+    SET "search_path" TO ''
+    AS $$ select public._sin_tildes(pg_catalog.regexp_replace(p_nombre, '[\s\u00a0\u200b-\u200d\ufeff]', '', 'g')) $$;
+
+
+ALTER FUNCTION "public"."_logo_nombre_clave"("p_nombre" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_logos_empresa_lista"() RETURNS "jsonb"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $_$
+  select jsonb_build_object(
+    'tope', public._logos_empresa_tope(),
+    'variantes',
+      (select jsonb_build_array(
+         jsonb_build_object('id', 'principal', 'nombre', 'Principal', 'ruta', a.logo_ruta,
+                            'tipo', substring(a.logo_ruta from '\.([a-z]+)$'), 'ancho', null, 'alto', null,
+                            'orden', 0, 'actualizado_en', null, 'uso', 'principal'),
+         jsonb_build_object('id', 'oscuro', 'nombre', 'Para fondo oscuro', 'ruta', a.logo_oscuro_ruta,
+                            'tipo', substring(a.logo_oscuro_ruta from '\.([a-z]+)$'), 'ancho', null, 'alto', null,
+                            'orden', 0, 'actualizado_en', null, 'uso', 'oscuro'))
+         from public.ajustes_empresa a where a.id = 1)
+      || coalesce((
+        select jsonb_agg(jsonb_build_object(
+                 'id', l.id, 'nombre', l.nombre, 'ruta', l.ruta, 'tipo', l.tipo, 'ancho', l.ancho, 'alto', l.alto,
+                 'orden', l.orden, 'actualizado_en', l.actualizado_en, 'uso', null
+               ) order by l.orden, l.id)
+          from (select x.* from public.logos_empresa x order by x.orden, x.id limit public._logos_empresa_tope() + 1) l
+      ), '[]'::jsonb));
+$_$;
+
+
+ALTER FUNCTION "public"."_logos_empresa_lista"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_logos_empresa_tope"() RETURNS integer
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$ select 12 $$;
+
+
+ALTER FUNCTION "public"."_logos_empresa_tope"() OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."_lote_con_hermanas"("p_lote" "uuid", "p_cotizaciones" "uuid"[]) RETURNS "uuid"[]
@@ -11633,6 +13829,79 @@ $$;
 ALTER FUNCTION "public"."_motor_sin_validar"("p_donde" "text", "p_detalle" "text") OWNER TO "postgres";
 
 
+CREATE TABLE IF NOT EXISTS "public"."navieras" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "nombre" "text" NOT NULL,
+    "activo" boolean DEFAULT true NOT NULL,
+    "origen_id" "uuid",
+    "creado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL
+);
+
+
+ALTER TABLE "public"."navieras" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."navieras" IS 'Navieras: propias de un origen o compartidas con todos. Se escriben sólo por naviera_crear y naviera_guardar; no se borran (se desactivan).';
+
+
+
+COMMENT ON COLUMN "public"."navieras"."origen_id" IS 'El origen del que es propia; nula = compartida con todos los orígenes. Una propia activa tapa a la compartida de su clave (_catalogo_clave) en su origen.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."_naviera_de_jsonb"("p_base" "public"."navieras", "p_datos" "jsonb") RETURNS "public"."navieras"
+    LANGUAGE "plpgsql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+declare t public.navieras := p_base;
+begin
+  perform public._catalogo_logistica_claves(p_datos, array['nombre', 'activo']);
+  if p_datos ? 'nombre' then t.nombre := public._catalogo_logistica_texto(p_datos ->> 'nombre'); end if;
+  if p_datos ? 'activo' then t.activo := (p_datos ->> 'activo')::boolean; end if;
+  if coalesce(t.nombre, '') = '' then
+    raise exception 'Escribe el nombre.' using errcode = '22023', hint = 'nombre';
+  end if;
+  if char_length(t.nombre) > 80 then
+    raise exception 'El nombre admite hasta 80 letras.' using errcode = '22023', hint = 'nombre';
+  end if;
+  return t;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_naviera_de_jsonb"("p_base" "public"."navieras", "p_datos" "jsonb") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_naviera_tapan"("p_nombre" "text") RETURNS "uuid"[]
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select coalesce(array_agg(distinct n.origen_id), '{}'::uuid[]) from public.navieras n
+   where n.origen_id is not null and n.activo and public._catalogo_clave(n.nombre) = public._catalogo_clave(p_nombre);
+$$;
+
+
+ALTER FUNCTION "public"."_naviera_tapan"("p_nombre" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_naviera_uso"("p_id" "uuid") RETURNS integer
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select count(*)::integer from (
+    (select 1 from public.transportes t where t.naviera_id = p_id limit 51)                           -- transportes_naviera_id_idx
+    union all
+    (select 1 from public.embarques e where e.naviera_id = p_id limit 51)                             -- embarques_naviera_id_idx
+    union all
+    (select 1 from public.flujos_transporte_oferta o where o.naviera_id = p_id limit 51)              -- flujos_transporte_oferta_naviera_id_idx
+    limit 51) q;
+$$;
+
+
+ALTER FUNCTION "public"."_naviera_uso"("p_id" "uuid") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."_nivel_clave"("p_nombre" "text") RETURNS "text"
     LANGUAGE "plpgsql" STABLE
     SET "search_path" TO ''
@@ -11940,6 +14209,21 @@ COMMENT ON FUNCTION "public"."_nodos_visibles"("p_formula" "uuid") IS 'Los nodos
 
 
 
+CREATE OR REPLACE FUNCTION "public"."_nombre_de_catalogo"("p_texto" "text") RETURNS "text"
+    LANGUAGE "sql" IMMUTABLE STRICT PARALLEL SAFE
+    SET "search_path" TO ''
+    AS $$
+  select public._sin_tildes(public._nombre_limpio(p_texto))
+$$;
+
+
+ALTER FUNCTION "public"."_nombre_de_catalogo"("p_texto" "text") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_nombre_de_catalogo"("p_texto" "text") IS 'La clave de un nombre de catálogo: sin mayúsculas, tildes ni espacios de más. Sostiene el índice único de cada catálogo; espejo de claveDeNombre().';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."_nombre_del_modo"("p_formula" "uuid", "p_clave" "text") RETURNS "text"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
@@ -11972,6 +14256,17 @@ ALTER FUNCTION "public"."_nombre_del_modo"("p_formula" "uuid", "p_clave" "text")
 
 COMMENT ON FUNCTION "public"."_nombre_del_modo"("p_formula" "uuid", "p_clave" "text") IS 'El nombre del modo de tipo de cambio p_clave de esa versión de la fórmula (diseno.cabecera.modos), sólo para quien tiene cotizaciones.ver de su origen; nulo si la versión no existe, es borrador, no se tiene el permiso o el modo no está. Security definer porque formulas sólo la lee quien configura: el nombre del modo ya lo dan cotizacion_hoja y cotizacion_tarjeta con el mismo chequeo. La llaman cotizaciones_de_este_vehiculo y cotizaciones_aprobadas_de_vehiculos.';
 
+
+
+CREATE OR REPLACE FUNCTION "public"."_nombre_limpio"("p_texto" "text") RETURNS "text"
+    LANGUAGE "sql" IMMUTABLE STRICT PARALLEL SAFE
+    SET "search_path" TO ''
+    AS $$
+  select btrim(regexp_replace(p_texto, '\s+', ' ', 'g'))
+$$;
+
+
+ALTER FUNCTION "public"."_nombre_limpio"("p_texto" "text") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."_oportunidad_abierta_unica"("p_lead" "uuid", "p_embudo" "uuid", "p_usuario" "uuid", "p_excepto" "uuid" DEFAULT NULL::"uuid") RETURNS "void"
@@ -12211,6 +14506,60 @@ $$;
 ALTER FUNCTION "public"."_oportunidad_titulo"("p_valor" "jsonb") OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."_origen_campo_grupo_asegurar"("p_origen" "uuid", "p_nombre" "text") RETURNS "uuid"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_id uuid; v_nombre text := public._nombre_limpio(p_nombre);
+begin
+  if v_nombre is null or v_nombre = '' then
+    return null;
+  end if;
+  select x.id into v_id from public.origenes_campos_grupos x
+   where x.origen_id = p_origen and public._nombre_de_catalogo(x.nombre) = public._nombre_de_catalogo(v_nombre);   -- origenes_campos_grupos_nombre_key
+  if found then
+    return v_id;
+  end if;
+  begin
+    insert into public.origenes_campos_grupos (origen_id, nombre, orden)
+    values (p_origen, left(v_nombre, 40),
+            coalesce((select max(x.orden) + 10 from public.origenes_campos_grupos x where x.origen_id = p_origen), 10))
+    returning id into v_id;
+  exception when unique_violation then
+    select x.id into v_id from public.origenes_campos_grupos x
+     where x.origen_id = p_origen and public._nombre_de_catalogo(x.nombre) = public._nombre_de_catalogo(v_nombre);
+  end;
+  return v_id;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_origen_campo_grupo_asegurar"("p_origen" "uuid", "p_nombre" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_origen_campo_grupo_exigir"("p_origen" "uuid", "p_grupo" "uuid", "p_actual" "uuid") RETURNS "void"
+    LANGUAGE "plpgsql" STABLE
+    SET "search_path" TO ''
+    AS $$
+declare v_activo boolean;
+begin
+  if p_grupo is null then
+    return;
+  end if;
+  select x.activo into v_activo from public.origenes_campos_grupos x where x.id = p_grupo and x.origen_id = p_origen;
+  if not found then
+    raise exception 'Ese grupo ya no existe: recarga.' using errcode = '22023', hint = 'grupo_id';
+  end if;
+  if not v_activo and p_grupo is distinct from p_actual then
+    raise exception 'Ese grupo está desactivado: actívalo en «Grupos» o elige otro.' using errcode = '22023', hint = 'grupo_id';
+  end if;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_origen_campo_grupo_exigir"("p_origen" "uuid", "p_grupo" "uuid", "p_actual" "uuid") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."_origen_campos_desmarcar_principal"("p_origen" "uuid", "p_salvo" "uuid") RETURNS "uuid"
     LANGUAGE "plpgsql"
     SET "search_path" TO ''
@@ -12375,6 +14724,17 @@ $$;
 
 
 ALTER FUNCTION "public"."_origen_datos_clave_sin_campo"("p" "jsonb", "p_clave" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_origen_en_frase"("p_origen" "uuid") RETURNS "text"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select coalesce((select o.nombre from public.origenes o where o.id = p_origen), 'Repuestos');                    -- origenes_pkey
+$$;
+
+
+ALTER FUNCTION "public"."_origen_en_frase"("p_origen" "uuid") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."_origen_lead_clave"("p_nombre" "text") RETURNS "text"
@@ -14175,6 +16535,47 @@ $$;
 ALTER FUNCTION "public"."_portal_vigente"("p_lead" "uuid", "p_otorgado_en" timestamp with time zone) OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."_preferencia_live_ventana_valida"("p_valor" "jsonb") RETURNS boolean
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $_$
+  select coalesce(
+    jsonb_typeof(p_valor) = 'object'
+    and not exists (
+      select 1 from jsonb_object_keys(p_valor) k
+       where k <> all (array['x', 'y', 'ancho', 'minimizada', 'espejo', 'ficha_web', 'datos', 'camara', 'logo'])
+    )
+    and (not (p_valor ? 'x') or case when jsonb_typeof(p_valor -> 'x') = 'number' then (p_valor ->> 'x')::numeric between 0 and 100 else false end)
+    and (not (p_valor ? 'y') or case when jsonb_typeof(p_valor -> 'y') = 'number' then (p_valor ->> 'y')::numeric between 0 and 100 else false end)
+    and (not (p_valor ? 'ancho') or case when jsonb_typeof(p_valor -> 'ancho') = 'number' then (p_valor ->> 'ancho')::numeric between 200 and 4000 else false end)
+    and (not (p_valor ? 'minimizada') or jsonb_typeof(p_valor -> 'minimizada') = 'boolean')
+    and (not (p_valor ? 'espejo') or jsonb_typeof(p_valor -> 'espejo') = 'boolean')
+    and (not (p_valor ? 'ficha_web') or jsonb_typeof(p_valor -> 'ficha_web') = 'boolean')
+    and (not (p_valor ? 'datos') or case when jsonb_typeof(p_valor -> 'datos') = 'array' then
+          jsonb_array_length(p_valor -> 'datos') <= 4
+          and not exists (
+            select 1 from jsonb_array_elements(p_valor -> 'datos') e
+             where jsonb_typeof(e) <> 'string' or (e #>> '{}') <> all (array['nombre_y_cargo', 'contacto', 'logo', 'redes_y_web'])
+          )
+        else false end)
+    and (not (p_valor ? 'camara') or jsonb_typeof(p_valor -> 'camara') = 'null'
+         or (jsonb_typeof(p_valor -> 'camara') = 'string' and length(p_valor ->> 'camara') <= 300))
+    -- El logo: `oscuro` o el id de una variante; null o ausente, la principal.
+    and (not (p_valor ? 'logo') or jsonb_typeof(p_valor -> 'logo') = 'null'
+         or (jsonb_typeof(p_valor -> 'logo') = 'string'
+             and ((p_valor ->> 'logo') = 'oscuro'
+                  or (p_valor ->> 'logo') ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')))
+  , false)
+$_$;
+
+
+ALTER FUNCTION "public"."_preferencia_live_ventana_valida"("p_valor" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_preferencia_live_ventana_valida"("p_valor" "jsonb") IS 'Forma de la preferencia live.ventana: objeto con x, y (0–100), ancho (200–4000), minimizada, espejo, ficha_web, datos (≤ 4 de una lista), camara (texto ≤ 300 o null) y logo (oscuro, el id de una variante o null).';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."_preferencia_ultima_pestana_valida"("p_valor" "jsonb") RETURNS boolean
     LANGUAGE "sql" IMMUTABLE
     SET "search_path" TO ''
@@ -14385,6 +16786,97 @@ $$;
 
 
 ALTER FUNCTION "public"."_puede_mover"("p_flujo" "uuid", "p_de" "uuid", "p_a" "uuid") OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."puertos" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "nombre" "text" NOT NULL,
+    "pais" "text",
+    "codigo" "text",
+    "activo" boolean DEFAULT true NOT NULL,
+    "orden" smallint DEFAULT 0 NOT NULL,
+    "origen_id" "uuid",
+    "creado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL
+);
+
+
+ALTER TABLE "public"."puertos" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."puertos" IS 'Puertos de transporte: propios de un origen o compartidos con todos. Se escriben sólo por puerto_crear y puerto_guardar; no se borran (se desactivan).';
+
+
+
+COMMENT ON COLUMN "public"."puertos"."origen_id" IS 'El origen del que es propio; nulo = compartido con todos los orígenes. Un propio activo tapa al compartido de su clave (nombre y país, _catalogo_clave) en su origen.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."_puerto_de_jsonb"("p_base" "public"."puertos", "p_datos" "jsonb") RETURNS "public"."puertos"
+    LANGUAGE "plpgsql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+declare t public.puertos := p_base;
+begin
+  perform public._catalogo_logistica_claves(p_datos, array['nombre', 'pais', 'codigo', 'activo', 'orden']);
+  if p_datos ? 'nombre' then t.nombre := public._catalogo_logistica_texto(p_datos ->> 'nombre'); end if;
+  if p_datos ? 'pais' then t.pais := nullif(public._catalogo_logistica_texto(p_datos ->> 'pais'), ''); end if;
+  if p_datos ? 'codigo' then t.codigo := nullif(upper(regexp_replace(coalesce(p_datos ->> 'codigo', ''), '[[:space:]]+', '', 'g')), ''); end if;
+  if p_datos ? 'activo' then t.activo := (p_datos ->> 'activo')::boolean; end if;
+  if p_datos ? 'orden' then t.orden := (p_datos ->> 'orden')::numeric::smallint; end if;
+  if coalesce(t.nombre, '') = '' then
+    raise exception 'Escribe el nombre.' using errcode = '22023', hint = 'nombre';
+  end if;
+  if char_length(t.nombre) > 80 then
+    raise exception 'El nombre admite hasta 80 letras.' using errcode = '22023', hint = 'nombre';
+  end if;
+  if char_length(t.pais) > 60 then
+    raise exception 'El país admite hasta 60 letras.' using errcode = '22023', hint = 'pais';
+  end if;
+  if char_length(t.codigo) > 12 then
+    raise exception 'El código admite hasta 12 caracteres.' using errcode = '22023', hint = 'codigo';
+  end if;
+  return t;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_puerto_de_jsonb"("p_base" "public"."puertos", "p_datos" "jsonb") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_puerto_tapan"("p_nombre" "text", "p_pais" "text") RETURNS "uuid"[]
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select coalesce(array_agg(distinct p.origen_id), '{}'::uuid[]) from public.puertos p
+   where p.origen_id is not null and p.activo
+     and public._catalogo_clave(p.nombre) = public._catalogo_clave(p_nombre)
+     and public._catalogo_clave(p.pais) = public._catalogo_clave(p_pais);
+$$;
+
+
+ALTER FUNCTION "public"."_puerto_tapan"("p_nombre" "text", "p_pais" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_puerto_uso"("p_id" "uuid") RETURNS integer
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select count(*)::integer from (
+    (select 1 from public.transportes t where t.puerto_origen_id = p_id limit 51)                     -- transportes_puerto_origen_id_idx
+    union all
+    (select 1 from public.transportes t where t.puerto_destino_id = p_id limit 51)                    -- transportes_puerto_destino_id_idx
+    union all
+    (select 1 from public.embarques e where e.puerto_origen_id = p_id limit 51)                       -- embarques_puerto_origen_id_idx
+    union all
+    (select 1 from public.embarques e where e.puerto_destino_id = p_id limit 51)                      -- embarques_puerto_destino_id_idx
+    union all
+    (select 1 from public.flujos_transporte_oferta o where o.puerto_id = p_id limit 51)               -- flujos_transporte_oferta_puerto_id_idx
+    limit 51) q;
+$$;
+
+
+ALTER FUNCTION "public"."_puerto_uso"("p_id" "uuid") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."_push_endpoint_valido"("p_endpoint" "text") RETURNS boolean
@@ -15350,24 +17842,40 @@ CREATE OR REPLACE FUNCTION "public"."_requisito_dato_cumplido"("p_vehiculo" "uui
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
-declare v public.vehiculos; t public.transportes; i public.repuestos_items; pct numeric;
+declare
+  v public.vehiculos; i public.repuestos_items; pct numeric; v_sigue boolean; v_hay boolean;
+  t_naviera uuid; t_contenedor text; t_booking text; t_zarpe date; t_eta date; t_arribo date;
 begin
   if p_vehiculo is not null then select * into v from public.vehiculos where id = p_vehiculo; end if;
   if p_repuesto is not null then select * into i from public.repuestos_items where id = p_repuesto; end if;
-  select * into t from public.transportes where vehiculo_id is not distinct from p_vehiculo and repuesto_id is not distinct from p_repuesto;
-  if p_repuesto is not null and t.sigue_al_vehiculo then
-    select tr.* into t from public.transportes tr join public.repuestos_proyectos pr on pr.id = i.proyecto_id where tr.vehiculo_id = pr.vehiculo_id;
+  if p_clave like 'transporte.%' then
+    -- Por transportes_vehiculo_id_key o transportes_repuesto_id_key, y la PK del contenedor y del embarque.
+    if p_vehiculo is not null then
+      select x.sigue_al_vehiculo, x.naviera_id, x.contenedor, x.booking, x.zarpe_el, x.eta_el, x.arribo_el, true
+        into v_sigue, t_naviera, t_contenedor, t_booking, t_zarpe, t_eta, t_arribo, v_hay
+        from public.transportes_con_embarque x where x.vehiculo_id = p_vehiculo;
+    elsif p_repuesto is not null then
+      select x.sigue_al_vehiculo, x.naviera_id, x.contenedor, x.booking, x.zarpe_el, x.eta_el, x.arribo_el, true
+        into v_sigue, t_naviera, t_contenedor, t_booking, t_zarpe, t_eta, t_arribo, v_hay
+        from public.transportes_con_embarque x where x.repuesto_id = p_repuesto;
+    end if;
+    if p_repuesto is not null and coalesce(v_hay, false) and v_sigue then
+      select x.naviera_id, x.contenedor, x.booking, x.zarpe_el, x.eta_el, x.arribo_el
+        into t_naviera, t_contenedor, t_booking, t_zarpe, t_eta, t_arribo
+        from public.repuestos_proyectos pr join public.transportes_con_embarque x on x.vehiculo_id = pr.vehiculo_id
+       where pr.id = i.proyecto_id;
+    end if;
   end if;
   case p_clave
     when 'vehiculo.vin' then return v.vin is not null;
     when 'vehiculo.lead' then return v.lead_id is not null;
     when 'vehiculo.cotizacion_final' then return exists (select 1 from public.cotizaciones c where c.vehiculo_id = p_vehiculo and c.clase = 'final' and c.estado = 'activa' and c.eliminado_en is null);
-    when 'transporte.naviera' then return t.naviera_id is not null;
-    when 'transporte.contenedor' then return coalesce(t.contenedor, '') <> '';
-    when 'transporte.booking' then return coalesce(t.booking, '') <> '';
-    when 'transporte.zarpe' then return t.zarpe_el is not null;
-    when 'transporte.eta' then return t.eta_el is not null;
-    when 'transporte.arribo' then return t.arribo_el is not null;
+    when 'transporte.naviera' then return t_naviera is not null;
+    when 'transporte.contenedor' then return coalesce(t_contenedor, '') <> '';
+    when 'transporte.booking' then return coalesce(t_booking, '') <> '';
+    when 'transporte.zarpe' then return t_zarpe is not null;
+    when 'transporte.eta' then return t_eta is not null;
+    when 'transporte.arribo' then return t_arribo is not null;
     when 'aduana.declaracion' then return exists (select 1 from public.declaraciones_vehiculos dv where dv.vehiculo_id = p_vehiculo and dv.removido_en is null);
     when 'aduana.canal' then return exists (select 1 from public.declaraciones_vehiculos dv join public.declaraciones_aduana d on d.id = dv.declaracion_id where dv.vehiculo_id = p_vehiculo and dv.removido_en is null and d.canal is not null);
     when 'aduana.tributos_pagados' then return exists (select 1 from public.gastos g join public.categorias_gasto cg on cg.id = g.categoria_id where g.vehiculo_id = p_vehiculo and g.eliminado_en is null and cg.proposito = 'tributos');
@@ -15541,7 +18049,13 @@ CREATE OR REPLACE FUNCTION "public"."_revision_etiquetas"("p_def" "jsonb", "p_fi
     'calculos', coalesce((select jsonb_object_agg(n.id, coalesce(x.n ->> 'formato', 'usd'))
                             from nodos n
                             cross join lateral (select y as n from jsonb_array_elements(coalesce(p_def -> 'nodos', '[]'::jsonb)) y where y ->> 'id' = n.id limit 1) x
-                           where x.n ->> 'tipo' in ('tabla', 'tramo', 'calculo')), '{}'::jsonb));
+                           where x.n ->> 'tipo' in ('tabla', 'tramo', 'calculo')), '{}'::jsonb))
+  -- Los decimales de esos cálculos, sólo de los que los traen; sin ninguno, la clave no viaja.
+  || coalesce((select jsonb_build_object('decimales', jsonb_object_agg(n.id, x.n -> 'decimales'))
+                 from nodos n
+                 cross join lateral (select y as n from jsonb_array_elements(coalesce(p_def -> 'nodos', '[]'::jsonb)) y where y ->> 'id' = n.id limit 1) x
+                where x.n ->> 'tipo' in ('tabla', 'tramo', 'calculo') and x.n ? 'decimales'
+               having count(*) > 0), '{}'::jsonb);
 $$;
 
 
@@ -16605,6 +19119,21 @@ $$;
 ALTER FUNCTION "public"."_tipo_documento_dias"("p_valor" "jsonb", "p_campo" "text", "p_mensaje" "text") OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."_tipo_documento_exigir_compartido"("p_nombre" "text", "p_nombre_nuevo" "text", "p_creando" boolean) RETURNS "void"
+    LANGUAGE "plpgsql" STABLE
+    SET "search_path" TO ''
+    AS $$
+begin
+  perform public._catalogo_logistica_exigir(null,
+    array(select unnest(public._tipo_documento_tapan(p_nombre)) intersect select unnest(public._tipo_documento_tapan(p_nombre_nuevo))),
+    p_nombre, p_creando, false);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_tipo_documento_exigir_compartido"("p_nombre" "text", "p_nombre_nuevo" "text", "p_creando" boolean) OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."_tipo_documento_exigir_permiso"("p_flujo" "uuid") RETURNS "void"
     LANGUAGE "plpgsql" STABLE
     SET "search_path" TO ''
@@ -16615,7 +19144,9 @@ begin
     return;
   end if;
   perform public.assert_activo();
-  if not public.puede_configurar_flujo(p_flujo) then
+  if not (public.puede_configurar_flujo(p_flujo)
+          or exists (select 1 from public.flujos f                                                      -- flujos_pkey
+                      where f.id = p_flujo and f.ambito = 'vehiculos' and public.tiene_permiso('logistica.catalogos.gestionar', f.origen_id))) then
     raise exception 'No puedes configurar los tipos de documento de este flujo.' using errcode = '42501';
   end if;
 end;
@@ -16625,26 +19156,55 @@ $$;
 ALTER FUNCTION "public"."_tipo_documento_exigir_permiso"("p_flujo" "uuid") OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."_tipo_documento_nombre_libre"("p_id" "uuid", "p_flujo" "uuid", "p_nombre" "text", "p_activo" boolean) RETURNS "void"
+CREATE OR REPLACE FUNCTION "public"."_tipo_documento_nombre_libre"("p_id" "uuid", "p_flujo" "uuid", "p_nombre" "text") RETURNS "void"
     LANGUAGE "plpgsql" STABLE
     SET "search_path" TO ''
     AS $$
+declare v_choca text;
 begin
-  if exists (select 1 from public.tipos_documento x
-             where ((p_flujo is null and x.flujo_id is null) or x.flujo_id = p_flujo)
-               and x.id <> p_id and lower(btrim(x.nombre)) = lower(p_nombre)) then
-    raise exception 'Ya hay un tipo de documento «%».', p_nombre using errcode = '23505', hint = 'nombre';
-  end if;
-  if p_flujo is not null and p_activo
-     and exists (select 1 from public.tipos_documento x
-                 where x.flujo_id is null and x.activo and lower(btrim(x.nombre)) = lower(p_nombre)) then
-    raise exception 'Ya hay un tipo de documento «%» para toda la empresa.', p_nombre using errcode = '23505', hint = 'nombre';
+  -- tipos_documento_flujo_clave_key (flujo_id primero); a lo sumo _tipos_documento_tope() filas por grupo.
+  select x.nombre into v_choca from public.tipos_documento x
+   where ((p_flujo is null and x.flujo_id is null) or x.flujo_id = p_flujo)
+     and x.id <> p_id and public._catalogo_clave(x.nombre) = public._catalogo_clave(p_nombre)
+   limit 1;
+  if v_choca is not null then
+    raise exception '%', public._tipo_documento_repetido(v_choca, p_flujo) using errcode = '23505', hint = 'nombre';
   end if;
 end;
 $$;
 
 
-ALTER FUNCTION "public"."_tipo_documento_nombre_libre"("p_id" "uuid", "p_flujo" "uuid", "p_nombre" "text", "p_activo" boolean) OWNER TO "postgres";
+ALTER FUNCTION "public"."_tipo_documento_nombre_libre"("p_id" "uuid", "p_flujo" "uuid", "p_nombre" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_tipo_documento_repetido"("p_nombre" "text", "p_flujo" "uuid") RETURNS "text"
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO ''
+    AS $$
+  select 'Ya hay un tipo de documento «' || p_nombre || '» '
+         || case when p_flujo is null then 'compartido con todos los orígenes.'
+                 when f.ambito = 'repuestos' then 'en el flujo de repuestos.'
+                 else 'en ' || coalesce(o.nombre, 'este flujo') || '.' end
+    from (select 1) x
+    left join public.flujos f on f.id = p_flujo                                                        -- flujos_pkey
+    left join public.origenes o on o.id = f.origen_id;                                                 -- origenes_pkey
+$$;
+
+
+ALTER FUNCTION "public"."_tipo_documento_repetido"("p_nombre" "text", "p_flujo" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_tipo_documento_tapan"("p_nombre" "text") RETURNS "uuid"[]
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO ''
+    AS $$
+  select coalesce(array_agg(distinct fl.origen_id), '{}'::uuid[])
+    from public.tipos_documento x join public.flujos fl on fl.id = x.flujo_id
+   where fl.ambito = 'vehiculos' and x.activo and public._catalogo_clave(x.nombre) = public._catalogo_clave(p_nombre);
+$$;
+
+
+ALTER FUNCTION "public"."_tipo_documento_tapan"("p_nombre" "text") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."_tipo_documento_uso"("p_id" "uuid", OUT "documentos" integer, OUT "requisitos" integer) RETURNS "record"
@@ -17138,40 +19698,25 @@ COMMENT ON FUNCTION "public"."_transicion_unico"("p_restriccion" "text", "p_de" 
 
 
 
-CREATE TABLE IF NOT EXISTS "public"."transportes" (
-    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
-    "vehiculo_id" "uuid",
-    "repuesto_id" "uuid",
-    "sigue_al_vehiculo" boolean DEFAULT false NOT NULL,
-    "naviera_id" "uuid",
-    "puerto_origen_id" "uuid",
-    "puerto_destino_id" "uuid",
-    "contenedor" "text",
-    "booking" "text",
-    "zarpe_el" "date",
-    "eta_el" "date",
-    "arribo_el" "date",
-    "notas" "text",
-    "actualizado_por" "uuid",
-    "creado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
-    "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
-    CONSTRAINT "transportes_check" CHECK (("num_nonnulls"("vehiculo_id", "repuesto_id") = 1)),
-    CONSTRAINT "transportes_check1" CHECK (((NOT "sigue_al_vehiculo") OR (("naviera_id" IS NULL) AND ("contenedor" IS NULL) AND ("booking" IS NULL))))
-);
+CREATE OR REPLACE FUNCTION "public"."_transporte_bloquear_entidades"("p_embarques" "uuid"[], "p_contenedores" "uuid"[]) RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  perform 1 from public.embarques e where e.id = any (p_embarques) order by e.id for no key update;          -- embarques_pkey
+  perform 1 from public.contenedores c where c.id = any (p_contenedores) order by c.id for no key update;    -- contenedores_pkey
+end;
+$$;
 
 
-ALTER TABLE "public"."transportes" OWNER TO "postgres";
+ALTER FUNCTION "public"."_transporte_bloquear_entidades"("p_embarques" "uuid"[], "p_contenedores" "uuid"[]) OWNER TO "postgres";
 
 
-COMMENT ON TABLE "public"."transportes" IS 'Transporte 1:1 por unidad. «Embarque» y «contenedor» no son entidades: son grupos por booking o contenedor sobre esta tabla. Escritura sólo por transporte_guardar y transporte_grupo_aplicar.';
-
-
-
-CREATE OR REPLACE FUNCTION "public"."_transporte_cambios"("o" "public"."transportes", "p_cambios" "jsonb", "p_claves" "text"[]) RETURNS "public"."transportes"
+CREATE OR REPLACE FUNCTION "public"."_transporte_cambios"("o" "public"."datos_de_transporte", "p_cambios" "jsonb", "p_claves" "text"[]) RETURNS "public"."datos_de_transporte"
     LANGUAGE "plpgsql" STABLE
     SET "search_path" TO ''
     AS $_$
-declare n public.transportes := o; k text; v text; tipo text;
+declare n public.datos_de_transporte := o; k text; v text; tipo text;
 begin
   if p_cambios is null then
     return n;
@@ -17226,28 +19771,37 @@ end;
 $_$;
 
 
-ALTER FUNCTION "public"."_transporte_cambios"("o" "public"."transportes", "p_cambios" "jsonb", "p_claves" "text"[]) OWNER TO "postgres";
+ALTER FUNCTION "public"."_transporte_cambios"("o" "public"."datos_de_transporte", "p_cambios" "jsonb", "p_claves" "text"[]) OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."_transporte_clave"("p_tipo" "text", "p_clave" "text") RETURNS "text"
-    LANGUAGE "plpgsql" IMMUTABLE
+CREATE OR REPLACE FUNCTION "public"."_transporte_destino"("p_tipo" "text", "p_destino" "uuid", OUT "contenedor_id" "uuid", OUT "embarque_id" "uuid", OUT "origen_id" "uuid", OUT "numero" "text", OUT "booking" "text", OUT "nombre" "text") RETURNS "record"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
-declare v text;
+declare v_hay boolean; v_ve boolean;
 begin
-  if p_tipo is null or p_tipo not in ('booking', 'contenedor') then
-    raise exception 'El grupo es por booking o por contenedor.' using errcode = '22023', hint = 'tipo';
+  if p_tipo is null or p_tipo not in ('contenedor', 'embarque') then
+    raise exception 'El destino es un contenedor o un embarque.' using errcode = '22023', hint = 'tipo';
   end if;
-  v := nullif(upper(regexp_replace(coalesce(p_clave, ''), '\s', '', 'g')), '');
-  if v is null then
-    raise exception 'Falta el % del grupo.', p_tipo using errcode = '22023', hint = 'clave';
+  if p_tipo = 'contenedor' then
+    select c.id, c.embarque_id, c.origen_id, c.numero, e.booking, true into contenedor_id, embarque_id, origen_id, numero, booking, v_hay
+      from public.contenedores c left join public.embarques e on e.id = c.embarque_id
+     where c.id = p_destino;                                                                         -- contenedores_pkey, embarques_pkey
+    nombre := format('El contenedor «%s»', numero);
+  else
+    select e.id, e.origen_id, e.booking, true into embarque_id, origen_id, booking, v_hay
+      from public.embarques e where e.id = p_destino;                                                -- embarques_pkey
+    nombre := format('El embarque «%s»', booking);
   end if;
-  return v;
+  v_ve := case when origen_id is null then public.tiene_permiso('repuestos.ver') else public.alcance_de('logistica.ver', origen_id) is not null end;
+  if not coalesce(v_hay, false) or not v_ve then
+    raise exception 'Ese % ya no existe. Recarga.', p_tipo using errcode = 'PT409', hint = 'destino';
+  end if;
 end;
 $$;
 
 
-ALTER FUNCTION "public"."_transporte_clave"("p_tipo" "text", "p_clave" "text") OWNER TO "postgres";
+ALTER FUNCTION "public"."_transporte_destino"("p_tipo" "text", "p_destino" "uuid", OUT "contenedor_id" "uuid", OUT "embarque_id" "uuid", OUT "origen_id" "uuid", OUT "numero" "text", OUT "booking" "text", OUT "nombre" "text") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."_transporte_grupo_bloquear"("p_vehiculos" "uuid"[], "p_repuestos" "uuid"[]) RETURNS "void"
@@ -17270,53 +19824,192 @@ $$;
 ALTER FUNCTION "public"."_transporte_grupo_bloquear"("p_vehiculos" "uuid"[], "p_repuestos" "uuid"[]) OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."_transporte_grupos_filtros"("p_filtros" "jsonb", OUT "naviera" "uuid", OUT "puerto_origen" "uuid", OUT "puerto_destino" "uuid", OUT "en_transito" boolean, OUT "prefijo" "text") RETURNS "record"
+CREATE OR REPLACE FUNCTION "public"."_transporte_lote"("p_unidades" "jsonb") RETURNS TABLE("k" bigint, "vehiculo_id" "uuid", "repuesto_id" "uuid", "actualizado_en" timestamp with time zone)
     LANGUAGE "plpgsql" STABLE
     SET "search_path" TO ''
     AS $$
-declare k text; v jsonb;
+declare r record; v_vistos text[] := '{}'::text[]; v_clave text;
 begin
-  if p_filtros is null or p_filtros = '{}'::jsonb then
-    return;
+  if p_unidades is null or jsonb_typeof(p_unidades) <> 'array' or jsonb_array_length(p_unidades) not between 1 and 200 then
+    raise exception 'Hasta 200 unidades por vez.' using errcode = '22023', hint = 'unidades';
   end if;
-  if jsonb_typeof(p_filtros) <> 'object' then
-    raise exception 'Los filtros no se entienden.' using errcode = '22023', hint = 'filtros';
-  end if;
-  for k in select x from jsonb_object_keys(p_filtros) x order by x loop
-    v := p_filtros -> k;
-    case k
-      when 'naviera', 'puerto_origen', 'puerto_destino' then
-        if jsonb_typeof(v) <> 'string' or not pg_input_is_valid(v #>> '{}', 'uuid') then
-          raise exception 'El filtro «%» no tiene un valor válido.', k using errcode = '22023', hint = k;
-        end if;
-        case k
-          when 'naviera' then naviera := (v #>> '{}')::uuid;
-          when 'puerto_origen' then puerto_origen := (v #>> '{}')::uuid;
-          else puerto_destino := (v #>> '{}')::uuid;
-        end case;
-      when 'en_transito' then
-        if jsonb_typeof(v) <> 'boolean' then
-          raise exception 'El filtro «en tránsito» es sí o no.' using errcode = '22023', hint = k;
-        end if;
-        en_transito := v::boolean;
-      when 'prefijo' then
-        prefijo := case when jsonb_typeof(v) = 'string' then upper(regexp_replace(v #>> '{}', '\s', '', 'g')) end;
-        if prefijo is null or prefijo !~ '[A-Z0-9]{3}' then
-          raise exception 'Escribe al menos 3 letras o dígitos de la clave.' using errcode = '22023', hint = k;
-        end if;
-      else
-        raise exception 'No se filtra por «%».', k using errcode = '22023', hint = k;
-    end case;
+  for r in select x.e, x.n from jsonb_array_elements(p_unidades) with ordinality x (e, n) loop
+    if jsonb_typeof(r.e) <> 'object'
+       or exists (select 1 from jsonb_object_keys(r.e) c where c not in ('vehiculo_id', 'repuesto_id', 'actualizado_en'))
+       or num_nonnulls(r.e ->> 'vehiculo_id', r.e ->> 'repuesto_id') <> 1
+       or not pg_input_is_valid(coalesce(r.e ->> 'vehiculo_id', r.e ->> 'repuesto_id'), 'uuid')
+       or (r.e ->> 'actualizado_en' is not null and not pg_input_is_valid(r.e ->> 'actualizado_en', 'timestamptz')) then
+      raise exception 'La unidad % del lote no es válida.', r.n using errcode = '22023', hint = 'unidades';
+    end if;
+    v_clave := case when r.e ? 'vehiculo_id' and r.e ->> 'vehiculo_id' is not null then 'v' || (r.e ->> 'vehiculo_id')::uuid
+                    else 'r' || (r.e ->> 'repuesto_id')::uuid end;
+    if v_clave = any (v_vistos) then
+      raise exception 'Cada unidad va una sola vez en el lote.' using errcode = '22023', hint = 'unidades';
+    end if;
+    v_vistos := v_vistos || v_clave;
+    k := r.n;
+    vehiculo_id := (r.e ->> 'vehiculo_id')::uuid;
+    repuesto_id := (r.e ->> 'repuesto_id')::uuid;
+    actualizado_en := (r.e ->> 'actualizado_en')::timestamptz;
+    return next;
   end loop;
 end;
 $$;
 
 
-ALTER FUNCTION "public"."_transporte_grupos_filtros"("p_filtros" "jsonb", OUT "naviera" "uuid", OUT "puerto_origen" "uuid", OUT "puerto_destino" "uuid", OUT "en_transito" boolean, OUT "prefijo" "text") OWNER TO "postgres";
+ALTER FUNCTION "public"."_transporte_lote"("p_unidades" "jsonb") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."_transporte_grupos_filtros"("p_filtros" "jsonb", OUT "naviera" "uuid", OUT "puerto_origen" "uuid", OUT "puerto_destino" "uuid", OUT "en_transito" boolean, OUT "prefijo" "text") IS 'Lee los filtros de transporte_grupos: naviera, puerto_origen, puerto_destino, en_transito y prefijo; otra clave o un valor mal escrito da 22023 con la clave en el hint (6.07-3, C16).';
+CREATE OR REPLACE FUNCTION "public"."_transporte_lote_bloquear"("p_vehiculos" "uuid"[], "p_repuestos" "uuid"[], "p_embarque" "uuid", "p_contenedor" "uuid") RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare a record; d record; v_embarques uuid[]; v_contenedores uuid[];
+begin
+  select * into a from public._transporte_lote_entidades(p_vehiculos, p_repuestos);
+  v_embarques := array_remove(a.embarques || p_embarque, null);
+  v_contenedores := array_remove(a.contenedores || p_contenedor, null);
+  perform public._transporte_bloquear_entidades(v_embarques, v_contenedores);
+  perform public._transporte_grupo_bloquear(p_vehiculos, p_repuestos);
+  perform 1 from public.transportes t where t.vehiculo_id = any (p_vehiculos) order by t.id for update;   -- transportes_vehiculo_id_key
+  perform 1 from public.transportes t where t.repuesto_id = any (p_repuestos) order by t.id for update;   -- transportes_repuesto_id_key
+  select * into d from public._transporte_lote_entidades(p_vehiculos, p_repuestos);
+  if not (d.embarques <@ v_embarques and d.contenedores <@ v_contenedores) then
+    raise exception 'Una de las unidades cambió de transporte mientras tanto. Recarga.' using errcode = 'PT409';
+  end if;
+end;
+$$;
 
+
+ALTER FUNCTION "public"."_transporte_lote_bloquear"("p_vehiculos" "uuid"[], "p_repuestos" "uuid"[], "p_embarque" "uuid", "p_contenedor" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_transporte_lote_entidades"("p_vehiculos" "uuid"[], "p_repuestos" "uuid"[], OUT "embarques" "uuid"[], OUT "contenedores" "uuid"[]) RETURNS "record"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select coalesce(array_agg(distinct y.embarque_id) filter (where y.embarque_id is not null), '{}'),
+         coalesce(array_agg(distinct y.contenedor_id) filter (where y.contenedor_id is not null), '{}')
+    from (select x.embarque_id, x.contenedor_id from public.transportes_con_embarque x where x.vehiculo_id = any (p_vehiculos)
+          union all
+          select x.embarque_id, x.contenedor_id from public.transportes_con_embarque x where x.repuesto_id = any (p_repuestos)) y;
+$$;
+
+
+ALTER FUNCTION "public"."_transporte_lote_entidades"("p_vehiculos" "uuid"[], "p_repuestos" "uuid"[], OUT "embarques" "uuid"[], OUT "contenedores" "uuid"[]) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_transporte_lote_permiso"("p_unidades" "jsonb") RETURNS "void"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare l record;
+begin
+  for l in select z.vehiculo_id, z.repuesto_id from public._transporte_lote(p_unidades) z order by z.k loop
+    if not public.puede_unidad(l.vehiculo_id, l.repuesto_id, 'logistica.transporte.editar', 'repuestos.editar') then
+      raise exception 'No tienes el permiso «%» de una de las unidades.',
+        case when l.vehiculo_id is not null then 'logistica.transporte.editar' else 'repuestos.editar' end using errcode = '42501';
+    end if;
+  end loop;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_transporte_lote_permiso"("p_unidades" "jsonb") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_transporte_lote_respuesta"("p_unidades" "jsonb", "p_cambiadas" integer) RETURNS "jsonb"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select jsonb_build_object('sin_cambios', p_cambiadas = 0, 'unidades',
+           coalesce(jsonb_agg(jsonb_build_object('vehiculo_id', z.vehiculo_id, 'repuesto_id', z.repuesto_id, 'id', t.id,
+                                                 'actualizado_en', t.actualizado_en) order by z.k), '[]'::jsonb))
+    from public._transporte_lote(p_unidades) z
+    left join lateral (select y.id, y.actualizado_en from public.transportes y where y.vehiculo_id = z.vehiculo_id   -- transportes_vehiculo_id_key
+                       union all
+                       select y.id, y.actualizado_en from public.transportes y where y.repuesto_id = z.repuesto_id    -- transportes_repuesto_id_key
+                      ) t on true;
+$$;
+
+
+ALTER FUNCTION "public"."_transporte_lote_respuesta"("p_unidades" "jsonb", "p_cambiadas" integer) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_transporte_lote_version"("p_transporte" "uuid", "p_actual" timestamp with time zone, "p_esperada" timestamp with time zone, "p_titulo" "text", "p_crear" boolean) RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  if p_transporte is null then
+    if p_esperada is not null or not p_crear then
+      raise exception 'El transporte de «%» ya no existe. Recarga.', p_titulo using errcode = 'PT409';
+    end if;
+    return;
+  end if;
+  if p_esperada is null and not p_crear then
+    perform public._exigir_version(p_actual, p_esperada, null);
+  end if;
+  if p_actual is distinct from p_esperada then
+    perform public._conflicto_de_edicion('transportes', p_transporte, p_actual, format('el transporte de «%s»', p_titulo));
+  end if;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_transporte_lote_version"("p_transporte" "uuid", "p_actual" timestamp with time zone, "p_esperada" timestamp with time zone, "p_titulo" "text", "p_crear" boolean) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_transporte_mudar"("p_transporte" "uuid", "p_contenedor" "uuid", "p_embarque" "uuid") RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare r record; v_emb uuid;
+begin
+  if p_contenedor is not null and p_embarque is not null then
+    raise exception 'Una unidad va en un contenedor o directa en un embarque.' using errcode = '22023', hint = 'contenedor';
+  end if;
+  select x.contenedor_id, x.embarque_id, x.naviera_id, x.puerto_origen_id, x.puerto_destino_id, x.zarpe_el, x.eta_el, x.arribo_el,
+         t.embarque_id as embarque_directo
+    into r
+    from public.transportes_con_embarque x join public.transportes t on t.id = x.id
+   where x.id = p_transporte;                                                                       -- transportes_pkey
+  if r.contenedor_id is not distinct from p_contenedor and r.embarque_directo is not distinct from p_embarque then
+    return;
+  end if;
+  v_emb := coalesce(p_embarque, (select c.embarque_id from public.contenedores c where c.id = p_contenedor));
+  update public.transportes t
+     set contenedor_id = p_contenedor, embarque_id = p_embarque,
+         naviera_id = case when v_emb is null then r.naviera_id end,
+         puerto_origen_id = case when v_emb is null then r.puerto_origen_id end,
+         puerto_destino_id = case when v_emb is null then r.puerto_destino_id end,
+         zarpe_el = case when v_emb is null then r.zarpe_el end,
+         eta_el = case when v_emb is null then r.eta_el end,
+         arribo_el = case when v_emb is null then r.arribo_el end,
+         actualizado_por = (select auth.uid())
+   where t.id = p_transporte;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_transporte_mudar"("p_transporte" "uuid", "p_contenedor" "uuid", "p_embarque" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_transporte_origen"("p_vehiculo" "uuid", "p_repuesto" "uuid") RETURNS "uuid"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select case
+    when p_vehiculo is not null then (select v.origen_id from public.vehiculos v where v.id = p_vehiculo)                     -- vehiculos_pkey
+    else (select pv.origen_id from public.repuestos_items i
+            join public.repuestos_proyectos p on p.id = i.proyecto_id
+            join public.vehiculos pv on pv.id = p.vehiculo_id
+           where i.id = p_repuesto)                                                                   -- las PK
+  end;
+$$;
+
+
+ALTER FUNCTION "public"."_transporte_origen"("p_vehiculo" "uuid", "p_repuesto" "uuid") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."_transporte_unidad"("p_vehiculo" "uuid", "p_repuesto" "uuid", "p_bloquear" boolean, OUT "flujo" "uuid", OUT "fase_id" "uuid", OUT "titulo" "text") RETURNS "record"
@@ -17355,7 +20048,7 @@ $$;
 ALTER FUNCTION "public"."_transporte_unidad"("p_vehiculo" "uuid", "p_repuesto" "uuid", "p_bloquear" boolean, OUT "flujo" "uuid", OUT "fase_id" "uuid", OUT "titulo" "text") OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."_transporte_validar"("p_flujo" "uuid", "p_fase" "uuid", "o" "public"."transportes", "n" "public"."transportes", "p_titulo" "text") RETURNS "void"
+CREATE OR REPLACE FUNCTION "public"."_transporte_validar"("p_flujo" "uuid", "p_fase" "uuid", "o" "public"."datos_de_transporte", "n" "public"."datos_de_transporte", "p_titulo" "text") RETURNS "void"
     LANGUAGE "plpgsql" STABLE
     SET "search_path" TO ''
     AS $$
@@ -17363,6 +20056,7 @@ declare
   pre text := coalesce('«' || p_titulo || '»: ', '');
   f public.fases;
   c record;
+  v_origen uuid;
 begin
   if not public.flujo_regla_activa(p_flujo, 'transporte') then
     raise exception '%El transporte está apagado en el flujo de esta unidad.', pre using errcode = '23514', hint = 'transporte';
@@ -17391,7 +20085,9 @@ begin
       raise exception '%La fase «%» no permite asignar contenedor.', pre, f.nombre using errcode = '23514', hint = 'contenedor';
     end if;
   end if;
-  -- D7 · naviera y puertos nuevos: existen, activos y, si la oferta de su tipo no está vacía, ofrecidos.
+  -- El origen del flujo (nulo en repuestos: sólo compartidos).
+  select fl.origen_id into v_origen from public.flujos fl where fl.id = p_flujo;                       -- flujos_pkey
+  -- D7 · naviera y puertos nuevos: existen, activos, del origen o compartidos y, si la oferta de su tipo no está vacía, ofrecidos.
   for c in
     select * from (values
       ('naviera_id', 'naviera', n.naviera_id, o.naviera_id, 'Esa naviera'),
@@ -17404,6 +20100,9 @@ begin
       if not exists (select 1 from public.navieras v where v.id = c.nuevo and v.activo) then
         raise exception '% no existe o está inactiva.', pre || c.sujeto using errcode = '22023', hint = c.campo;
       end if;
+      if exists (select 1 from public.navieras v where v.id = c.nuevo and v.origen_id is not null and v.origen_id is distinct from v_origen) then
+        raise exception '% es de otro origen.', pre || c.sujeto using errcode = '22023', hint = c.campo;
+      end if;
       if exists (select 1 from public.flujos_transporte_oferta t where t.flujo_id = p_flujo and t.tipo = 'naviera')
          and not exists (select 1 from public.flujos_transporte_oferta t where t.flujo_id = p_flujo and t.tipo = 'naviera' and t.naviera_id = c.nuevo) then
         raise exception '% no se ofrece en este flujo.', pre || c.sujeto using errcode = '23514', hint = c.campo;
@@ -17411,6 +20110,9 @@ begin
     else
       if not exists (select 1 from public.puertos v where v.id = c.nuevo and v.activo) then
         raise exception '% no existe o está inactivo.', pre || c.sujeto using errcode = '22023', hint = c.campo;
+      end if;
+      if exists (select 1 from public.puertos v where v.id = c.nuevo and v.origen_id is not null and v.origen_id is distinct from v_origen) then
+        raise exception '% es de otro origen.', pre || c.sujeto using errcode = '22023', hint = c.campo;
       end if;
       if exists (select 1 from public.flujos_transporte_oferta t where t.flujo_id = p_flujo and t.tipo = c.tipo)
          and not exists (select 1 from public.flujos_transporte_oferta t where t.flujo_id = p_flujo and t.tipo = c.tipo and t.puerto_id = c.nuevo) then
@@ -17431,7 +20133,7 @@ end;
 $$;
 
 
-ALTER FUNCTION "public"."_transporte_validar"("p_flujo" "uuid", "p_fase" "uuid", "o" "public"."transportes", "n" "public"."transportes", "p_titulo" "text") OWNER TO "postgres";
+ALTER FUNCTION "public"."_transporte_validar"("p_flujo" "uuid", "p_fase" "uuid", "o" "public"."datos_de_transporte", "n" "public"."datos_de_transporte", "p_titulo" "text") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."_unidad_sin_acceso"("p_vehiculo" "uuid") RETURNS "text"
@@ -17445,6 +20147,33 @@ $$;
 
 
 ALTER FUNCTION "public"."_unidad_sin_acceso"("p_vehiculo" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_unidades_de"("p_embarque" "uuid", "p_contenedor" "uuid") RETURNS TABLE("transporte_id" "uuid", "vehiculo_id" "uuid", "repuesto_id" "uuid")
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select t.id, t.vehiculo_id, t.repuesto_id
+    from public.transportes t
+   where p_embarque is not null and t.embarque_id = p_embarque
+     and (exists (select 1 from public.vehiculos v where v.id = t.vehiculo_id and v.eliminado_en is null)
+          or exists (select 1 from public.repuestos_items i where i.id = t.repuesto_id and i.eliminado_en is null))
+  union all
+  select t.id, t.vehiculo_id, t.repuesto_id
+    from public.contenedores c join public.transportes t on t.contenedor_id = c.id
+   where p_embarque is not null and c.embarque_id = p_embarque
+     and (exists (select 1 from public.vehiculos v where v.id = t.vehiculo_id and v.eliminado_en is null)
+          or exists (select 1 from public.repuestos_items i where i.id = t.repuesto_id and i.eliminado_en is null))
+  union all
+  select t.id, t.vehiculo_id, t.repuesto_id
+    from public.transportes t
+   where p_contenedor is not null and t.contenedor_id = p_contenedor
+     and (exists (select 1 from public.vehiculos v where v.id = t.vehiculo_id and v.eliminado_en is null)
+          or exists (select 1 from public.repuestos_items i where i.id = t.repuesto_id and i.eliminado_en is null));
+$$;
+
+
+ALTER FUNCTION "public"."_unidades_de"("p_embarque" "uuid", "p_contenedor" "uuid") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."_url_del_proyecto"() RETURNS "text"
@@ -17826,6 +20555,35 @@ COMMENT ON FUNCTION "public"."_vehiculo_instante"("p_datos" "jsonb", "p_clave" "
 
 
 
+CREATE OR REPLACE FUNCTION "public"."_vehiculo_le_falta"("p_vehiculo" "uuid") RETURNS boolean
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_fase uuid; v_sig uuid;
+begin
+  select v.fase_id into v_fase from public.vehiculos v where v.id = p_vehiculo;                                         -- vehiculos_pkey
+  if v_fase is null then
+    return false;
+  end if;
+  select f.id into v_sig
+    from public.fases_transiciones t join public.fases f on f.id = t.a_fase_id
+   where t.de_fase_id = v_fase and f.activa
+   order by f.orden, f.id limit 1;
+  if v_sig is null then
+    return false;
+  end if;
+  return exists (select 1 from public.evaluar_requisitos(p_vehiculo, null, v_sig) q where q.bloqueante and not q.cumplido);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_vehiculo_le_falta"("p_vehiculo" "uuid") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_vehiculo_le_falta"("p_vehiculo" "uuid") IS 'Si al vehículo le falta algo para su fase siguiente (la primera activa por orden entre sus transiciones): algún requisito bloqueante sin cumplir. El criterio de «Trabados».';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."_vehiculo_motivo_de_bloqueo"("v" "public"."vehiculos", "p_al_enviar" boolean) RETURNS "text"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
@@ -18061,6 +20819,75 @@ ALTER FUNCTION "public"."_vehiculos_cotizado_rellenar"() OWNER TO "postgres";
 
 
 COMMENT ON FUNCTION "public"."_vehiculos_cotizado_rellenar"() IS 'Relleno de vehiculos.cotizado_en (paso 4.14-1) con la cotización más nueva de cada vehículo, también las de la papelera; sólo si es mayor. La llama la migración una vez.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."_vehiculos_de"("p_embarque" "uuid", "p_contenedor" "uuid") RETURNS "jsonb"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select jsonb_build_object('n', least(count(*) filter (where x.visible), 100), 'hay_mas', count(*) filter (where x.visible) > 100,
+                            'hay_ocultas', coalesce(bool_or(not x.visible), false))
+    from (select public.puede_vehiculo(u.vehiculo_id, 'logistica.ver') as visible
+            from public._unidades_de(p_embarque, p_contenedor) u
+           where u.vehiculo_id is not null
+           limit 1000) x;
+$$;
+
+
+ALTER FUNCTION "public"."_vehiculos_de"("p_embarque" "uuid", "p_contenedor" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_vehiculos_de_la_entidad"("p_embarque" "uuid", "p_contenedor" "uuid", "p_alcance" "text", "p_falta" boolean) RETURNS TABLE("k" bigint, "fila" "jsonb", "oculto" boolean)
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  with u as (
+    select x.transporte_id, x.vehiculo_id
+      from public._unidades_de(p_embarque, p_contenedor) x
+     where x.vehiculo_id is not null
+     limit 1000
+  ), w as (
+    select u.transporte_id, u.vehiculo_id,
+           coalesce(case p_alcance when 'todos' then true
+                           when 'propios' then v.creado_por = (select auth.uid()) or (v.lead_id is not null and public.en_cartera(v.lead_id))
+                           else false end, false) as visible
+      from u join public.vehiculos v on v.id = u.vehiculo_id                                                           -- vehiculos_pkey
+  ), r as (
+    select w.vehiculo_id, v.titulo, v.vin, v.lote, v.fase_id, f.nombre as fase, f.color as fase_color, t.contenedor_id, c.numero as contenedor,
+           t.actualizado_en
+      from w
+      join public.vehiculos v on v.id = w.vehiculo_id                                                                  -- vehiculos_pkey
+      join public.transportes t on t.id = w.transporte_id                                                              -- transportes_pkey
+      left join public.contenedores c on c.id = t.contenedor_id                                                        -- contenedores_pkey
+      left join public.fases f on f.id = v.fase_id
+     where w.visible
+  ), s as (
+    select r.*, row_number() over (order by r.contenedor nulls last, r.titulo, r.vehiculo_id) as k
+      from r
+     where not coalesce(p_falta, false) or public._vehiculo_le_falta(r.vehiculo_id)
+  )
+  select s.k,
+         jsonb_build_object('vehiculo_id', s.vehiculo_id, 'titulo', s.titulo, 'vin', s.vin, 'lote', s.lote, 'fase_id', s.fase_id, 'fase', s.fase,
+                            'fase_color', s.fase_color, 'contenedor_id', s.contenedor_id, 'contenedor', s.contenedor,
+                            'transporte_actualizado_en', s.actualizado_en,
+                            'falta', coalesce(p_falta, false) or public._vehiculo_le_falta(s.vehiculo_id),
+                            'declaracion', (select jsonb_build_object('id', d.id, 'numero', d.numero)
+                                              from public.declaraciones_vehiculos dv
+                                              join public.declaraciones_aduana d on d.id = dv.declaracion_id
+                                             where dv.vehiculo_id = s.vehiculo_id and dv.removido_en is null)),
+         false
+    from s
+   where s.k <= 201
+  union all
+  (select null, null, true from w where not w.visible limit 1);
+$$;
+
+
+ALTER FUNCTION "public"."_vehiculos_de_la_entidad"("p_embarque" "uuid", "p_contenedor" "uuid", "p_alcance" "text", "p_falta" boolean) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_vehiculos_de_la_entidad"("p_embarque" "uuid", "p_contenedor" "uuid", "p_alcance" "text", "p_falta" boolean) IS 'Los vehículos visibles (hasta 201) de un embarque o un contenedor con su fase, contenedor, versión de su transporte, declaración viva y si le falta algo; una fila con oculto si hay alguno que no se ve.';
 
 
 
@@ -18425,6 +21252,34 @@ $$;
 ALTER FUNCTION "public"."_vehiculos_papelera_lote_json"("p_lote" "public"."lotes_papelera", "p_dias" integer, "p_yo" "uuid", "p_primeros" integer) OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."_vehiculos_vivos_de"("p_embarque" "uuid", "p_contenedor" "uuid", "p_limite" integer) RETURNS SETOF "uuid"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  return query
+    select u.vehiculo_id
+      from (select t.vehiculo_id from public.transportes t where p_embarque is not null and t.embarque_id = p_embarque   -- transportes_embarque_idx
+            union all
+            select t.vehiculo_id
+              from public.contenedores c join public.transportes t on t.contenedor_id = c.id                         -- contenedores_embarque_idx
+             where p_embarque is not null and c.embarque_id = p_embarque
+            union all
+            select t.vehiculo_id from public.transportes t where p_contenedor is not null and t.contenedor_id = p_contenedor) u
+     where u.vehiculo_id is not null
+       and exists (select 1 from public.vehiculos v where v.id = u.vehiculo_id and v.eliminado_en is null)            -- vehiculos_pkey
+     limit p_limite;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_vehiculos_vivos_de"("p_embarque" "uuid", "p_contenedor" "uuid", "p_limite" integer) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_vehiculos_vivos_de"("p_embarque" "uuid", "p_contenedor" "uuid", "p_limite" integer) IS 'Los ids de los vehículos vivos de un embarque (con los de sus contenedores) o de un contenedor, hasta p_limite.';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."_version_publicada_por"("p_formula" "uuid") RETURNS "text"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
@@ -18620,6 +21475,74 @@ $_$;
 ALTER FUNCTION "public"."_web_ajustes_valor"("p_clave" "text", "p_valor" "jsonb") OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."_web_doc_boton"("p_nodo" "jsonb") RETURNS "text"
+    LANGUAGE "plpgsql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_attrs jsonb := p_nodo -> 'attrs';
+  v_texto text;
+  v_href text;
+begin
+  if jsonb_typeof(v_attrs) is distinct from 'object'
+     or exists (select 1 from jsonb_object_keys(v_attrs) k where k not in ('texto', 'href'))
+     or jsonb_typeof(v_attrs -> 'texto') is distinct from 'string'
+     or jsonb_typeof(v_attrs -> 'href') is distinct from 'string' then
+    raise exception 'El documento tiene un formato que no se admite.' using errcode = '22023', hint = 'doc';
+  end if;
+  v_texto := v_attrs ->> 'texto';
+  v_href := v_attrs ->> 'href';
+  if btrim(v_texto, E' \n\t') = '' or char_length(v_texto) > 60 then
+    raise exception 'El texto del botón lleva de 1 a 60 caracteres.' using errcode = '22023', hint = 'doc';
+  end if;
+  if not public._seguimiento_href_valido(v_href) then
+    raise exception 'Ese enlace no se admite: usa una dirección http, https, mailto o tel.' using errcode = '22023', hint = 'doc';
+  end if;
+  return '<a class="guia-boton" href="' || public._web_html_escapar(v_href) || '" rel="noopener noreferrer nofollow">'
+    || public._web_html_escapar(v_texto) || '</a>';
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_web_doc_boton"("p_nodo" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_web_doc_boton"("p_nodo" "jsonb") IS 'El HTML de un botón de la guía (texto de 1 a 60 y enlace seguro). Espejo: web/entities/contenido/doc-bloques.ts.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."_web_doc_galeria"("p_nodo" "jsonb") RETURNS "text"
+    LANGUAGE "plpgsql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_attrs jsonb := p_nodo -> 'attrs';
+  v_imagenes jsonb;
+  v_html text;
+begin
+  if jsonb_typeof(v_attrs) is distinct from 'object'
+     or exists (select 1 from jsonb_object_keys(v_attrs) k where k <> 'imagenes')
+     or jsonb_typeof(v_attrs -> 'imagenes') is distinct from 'array' then
+    raise exception 'El documento tiene un formato que no se admite.' using errcode = '22023', hint = 'doc';
+  end if;
+  v_imagenes := v_attrs -> 'imagenes';
+  if jsonb_array_length(v_imagenes) not between 1 and 12 then
+    raise exception 'Una galería lleva de 1 a 12 imágenes.' using errcode = '22023', hint = 'doc';
+  end if;
+  select string_agg(public._web_doc_imagen(jsonb_set('{"type": "image", "attrs": null}'::jsonb, '{attrs}', e.x)), '' order by e.n)
+    into v_html from jsonb_array_elements(v_imagenes) with ordinality e (x, n);
+  return '<figure class="guia-galeria">' || v_html || '</figure>';
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_web_doc_galeria"("p_nodo" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_web_doc_galeria"("p_nodo" "jsonb") IS 'El HTML de una galería de la guía (1 a 12 imágenes del bucket web). Espejo: web/entities/contenido/doc-bloques.ts.';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."_web_doc_html"("p_doc" "jsonb") RETURNS "text"
     LANGUAGE "plpgsql" IMMUTABLE
     SET "search_path" TO ''
@@ -18634,7 +21557,7 @@ begin
   end if;
   v_html := public._web_doc_nodo(p_doc, 'raiz', 0);
   if btrim(coalesce((select string_agg(x #>> '{}', '') from jsonb_path_query(p_doc, 'strict $.**.text') x), ''), E' \n\t') = ''
-     and not jsonb_path_exists(p_doc, 'lax $.content[*].type ? (@ == "image")') then
+     and not jsonb_path_exists(p_doc, 'lax $.content[*].type ? (@ == "image" || @ == "gallery" || @ == "video" || @ == "button")') then
     return '';
   end if;
   return v_html;
@@ -18786,7 +21709,7 @@ begin
   v_tipo := p_nodo ->> 'type';
   v_admitido := case p_padre
     when 'raiz' then v_tipo = 'doc'
-    when 'doc' then v_tipo in ('paragraph', 'heading', 'bulletList', 'orderedList', 'blockquote', 'image')
+    when 'doc' then v_tipo in ('paragraph', 'heading', 'bulletList', 'orderedList', 'blockquote', 'image', 'horizontalRule', 'gallery', 'button', 'video')
     when 'blockquote' then v_tipo in ('paragraph', 'bulletList', 'orderedList')
     when 'listItem' then v_tipo in ('paragraph', 'bulletList', 'orderedList')
     when 'bulletList' then v_tipo = 'listItem'
@@ -18804,6 +21727,10 @@ begin
     when 'orderedList' then array['type', 'content', 'attrs']
     when 'heading' then array['type', 'content', 'attrs']
     when 'image' then array['type', 'attrs']
+    when 'gallery' then array['type', 'attrs']
+    when 'button' then array['type', 'attrs']
+    when 'video' then array['type', 'attrs']
+    when 'horizontalRule' then array['type']
     else array['type', 'content'] end;
   if exists (select 1 from jsonb_object_keys(p_nodo) k where not (k = any (v_permitidas))) then
     raise exception 'El documento tiene un formato que no se admite.' using errcode = '22023', hint = 'doc';
@@ -18821,6 +21748,18 @@ begin
   end if;
   if v_tipo = 'image' then
     return public._web_doc_imagen(p_nodo);
+  end if;
+  if v_tipo = 'horizontalRule' then
+    return '<hr>';
+  end if;
+  if v_tipo = 'gallery' then
+    return public._web_doc_galeria(p_nodo);
+  end if;
+  if v_tipo = 'button' then
+    return public._web_doc_boton(p_nodo);
+  end if;
+  if v_tipo = 'video' then
+    return public._web_doc_video(p_nodo);
   end if;
 
   if v_tipo = 'heading' then
@@ -18890,6 +21829,41 @@ $_$;
 ALTER FUNCTION "public"."_web_doc_ruta_valida"("p_ruta" "text") OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."_web_doc_video"("p_nodo" "jsonb") RETURNS "text"
+    LANGUAGE "plpgsql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $_$
+declare
+  v_attrs jsonb := p_nodo -> 'attrs';
+  v_url text;
+  v_proveedor text;
+begin
+  if jsonb_typeof(v_attrs) is distinct from 'object'
+     or exists (select 1 from jsonb_object_keys(v_attrs) k where k <> 'url')
+     or jsonb_typeof(v_attrs -> 'url') is distinct from 'string' then
+    raise exception 'El documento tiene un formato que no se admite.' using errcode = '22023', hint = 'doc';
+  end if;
+  v_url := v_attrs ->> 'url';
+  v_proveedor := case
+    when v_url ~ '^https://www\.youtube\.com/watch\?v=[A-Za-z0-9_-]{11}$' then 'youtube'
+    when v_url ~ '^https://vimeo\.com/[0-9]{1,12}$' then 'vimeo'
+  end;
+  if v_proveedor is null then
+    raise exception 'Ese video no se admite: usa un enlace de YouTube o Vimeo.' using errcode = '22023', hint = 'doc';
+  end if;
+  return '<figure class="guia-video" data-video="' || v_proveedor || '"><a href="' || public._web_html_escapar(v_url)
+    || '" rel="noopener noreferrer nofollow">' || public._web_html_escapar(v_url) || '</a></figure>';
+end;
+$_$;
+
+
+ALTER FUNCTION "public"."_web_doc_video"("p_nodo" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_web_doc_video"("p_nodo" "jsonb") IS 'El HTML de un video de la guía (enlace canónico de YouTube o Vimeo, sin iframe). Espejo: web/entities/contenido/doc-bloques.ts.';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."_web_html_escapar"("p_texto" "text") RETURNS "text"
     LANGUAGE "sql" IMMUTABLE
     SET "search_path" TO ''
@@ -18933,6 +21907,9 @@ begin
     end if;
     if jsonb_path_exists(v -> 'doc', 'lax $.content[*] ? (@.type == "image")') then
       raise exception 'Los legales no llevan imágenes.' using errcode = '22023', hint = 'legales';
+    end if;
+    if jsonb_path_exists(v -> 'doc', 'lax $.content[*] ? (@.type == "gallery" || @.type == "button" || @.type == "video" || @.type == "horizontalRule")') then
+      raise exception 'Los legales llevan sólo texto, títulos, listas, citas y enlaces.' using errcode = '22023', hint = 'legales';
     end if;
     begin
       v_html := public._web_doc_html(v -> 'doc');
@@ -18978,6 +21955,30 @@ ALTER FUNCTION "public"."_web_revalidar_anotar"() OWNER TO "postgres";
 
 COMMENT ON FUNCTION "public"."_web_revalidar_anotar"() IS 'Trigger por sentencia: anota en la cola de revalidación la etiqueta que recibe como argumento, una vez por transacción.';
 
+
+
+CREATE OR REPLACE FUNCTION "public"."_zarpe_estimado"("p_cambios" "jsonb", "p_actual" "date") RETURNS "date"
+    LANGUAGE "plpgsql" STABLE
+    SET "search_path" TO ''
+    AS $_$
+declare v text;
+begin
+  if p_cambios is null or not (p_cambios ? 'zarpe_estimado_el') then
+    return p_actual;
+  end if;
+  if jsonb_typeof(p_cambios -> 'zarpe_estimado_el') not in ('string', 'null') then
+    raise exception 'El valor de «zarpe_estimado_el» no es válido.' using errcode = '22023', hint = 'zarpe_estimado_el';
+  end if;
+  v := p_cambios ->> 'zarpe_estimado_el';
+  if v is not null and (v !~ '^\d{4}-\d{2}-\d{2}$' or not pg_input_is_valid(v, 'date')) then
+    raise exception 'La fecha de «zarpe_estimado_el» no es válida.' using errcode = '22023', hint = 'zarpe_estimado_el';
+  end if;
+  return v::date;
+end;
+$_$;
+
+
+ALTER FUNCTION "public"."_zarpe_estimado"("p_cambios" "jsonb", "p_actual" "date") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."actividad_diff"("p_id" bigint) RETURNS "jsonb"
@@ -19765,6 +22766,616 @@ $$;
 ALTER FUNCTION "public"."apibara_contexto"("p_origen" "uuid") OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."artes_imagen_crear"("p_id" "uuid", "p_nombre" "text", "p_ruta" "text", "p_miniatura_ruta" "text", "p_tipo" "text", "p_ancho" integer, "p_alto" integer, "p_ambito" "text") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $_$
+declare v_nombre text; v_version timestamptz; v_creador uuid; v_valida boolean;
+begin
+  perform public.assert_activo();
+  if not public.tiene_permiso('cotizaciones.ver') then
+    raise exception 'Necesitas ver cotizaciones en algún origen para usar Artes.' using errcode = '42501';
+  end if;
+  if p_id is null then
+    raise exception 'Falta el identificador del intento.' using errcode = '22023';
+  end if;
+  if p_ambito is null or p_ambito not in ('empresa', 'personal') then
+    raise exception 'Elige si es personal o de la empresa.' using errcode = '22023', hint = 'ambito';
+  end if;
+  if p_ambito = 'empresa' and not public.tiene_permiso('artes.empresa.gestionar') then
+    raise exception 'No tienes el permiso para cambiar las artes de la empresa.' using errcode = '42501';
+  end if;
+  v_nombre := public._artes_nombre(p_nombre);
+  v_valida := p_ruta is not null and p_ruta ~ '^imagenes/[0-9a-f]{64}\.(webp|png|jpg|svg)$'
+    and p_tipo is not distinct from substring(p_ruta from '\.([a-z]+)$')
+    and p_miniatura_ruta is not null
+    and ((p_tipo = 'svg' and p_miniatura_ruta = p_ruta)
+         or (p_tipo <> 'svg' and p_miniatura_ruta ~ '^miniaturas/[0-9a-f]{64}\.(webp|png|jpg)$'));
+  if not v_valida then
+    raise exception 'El archivo de la imagen no es válido.' using errcode = '22023', hint = 'archivo';
+  end if;
+  if p_ancho is null or p_alto is null or p_ancho not between 1 and 20000 or p_alto not between 1 and 20000 then
+    raise exception 'No se pudo leer cuánto mide la imagen.' using errcode = '22023', hint = 'archivo';
+  end if;
+  select i.creado_por, i.actualizado_en into v_creador, v_version from public.artes_imagenes i where i.id = p_id;
+  if found then
+    if v_creador = (select auth.uid()) then
+      return jsonb_build_object('id', p_id, 'actualizado_en', v_version, 'repetido', true);
+    end if;
+    raise exception 'Ese identificador ya está en uso.' using errcode = '23505';
+  end if;
+  begin
+    insert into public.artes_imagenes (id, nombre, ruta, miniatura_ruta, tipo, ancho, alto, ambito, dueno_id, creado_por)
+    values (p_id, v_nombre, p_ruta, p_miniatura_ruta, p_tipo, p_ancho, p_alto, p_ambito,
+            case when p_ambito = 'personal' then (select auth.uid()) end, (select auth.uid()))
+    returning actualizado_en into v_version;
+  exception when unique_violation then
+    select i.creado_por, i.actualizado_en into v_creador, v_version from public.artes_imagenes i where i.id = p_id;
+    if v_creador = (select auth.uid()) then
+      return jsonb_build_object('id', p_id, 'actualizado_en', v_version, 'repetido', true);
+    end if;
+    raise exception 'Ese identificador ya está en uso.' using errcode = '23505';
+  end;
+  return jsonb_build_object('id', p_id, 'actualizado_en', v_version);
+end;
+$_$;
+
+
+ALTER FUNCTION "public"."artes_imagen_crear"("p_id" "uuid", "p_nombre" "text", "p_ruta" "text", "p_miniatura_ruta" "text", "p_tipo" "text", "p_ancho" integer, "p_alto" integer, "p_ambito" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."artes_imagen_quitar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_ambito text; v_dueno uuid; v_version timestamptz; v_ruta text; v_miniatura text; v_ve boolean; v_usos integer;
+begin
+  perform public.assert_activo();
+  select i.ambito, i.dueno_id into v_ambito, v_dueno from public.artes_imagenes i where i.id = p_id;
+  v_ve := found and public._artes_ve_imagen(v_ambito, v_dueno);
+  if not v_ve then
+    return jsonb_build_object('quitada', true);
+  end if;
+  if not public._artes_gestiona_imagen(v_ambito, v_dueno) then
+    raise exception 'No tienes el permiso para cambiar las artes de la empresa.' using errcode = '42501';
+  end if;
+  -- El candado antes de contar: quien la referencia a la vez (la FK de la tabla puente) espera o es esperado.
+  select i.actualizado_en, i.ruta, i.miniatura_ruta into v_version, v_ruta, v_miniatura
+    from public.artes_imagenes i where i.id = p_id for update;
+  if not found then
+    return jsonb_build_object('quitada', true);
+  end if;
+  perform public._exigir_version(v_version, p_actualizado_en_esperado, 'Alguien cambió esta imagen mientras la mirabas.');
+  v_usos := (select count(*) from (select 1 from public.artes_plantillas_imagenes r where r.imagen_id = p_id limit 101) t)::integer;
+  if v_usos > 0 then
+    return jsonb_build_object('usos', v_usos);
+  end if;
+  delete from public.artes_imagenes i where i.id = p_id;
+  -- El original y la miniatura (la de un SVG es la misma ruta: `_encolar_para_limpiar` la encola una vez).
+  perform public._encolar_para_limpiar('artes', array[v_ruta, v_miniatura], false);
+  return jsonb_build_object('quitada', true);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."artes_imagen_quitar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."artes_imagen_renombrar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_nombre" "text") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_ambito text; v_dueno uuid; v_version timestamptz; v_actual text; v_nombre text; v_ve boolean; v_nueva timestamptz;
+begin
+  perform public.assert_activo();
+  v_nombre := public._artes_nombre(p_nombre);
+  select i.ambito, i.dueno_id into v_ambito, v_dueno from public.artes_imagenes i where i.id = p_id;
+  v_ve := found and public._artes_ve_imagen(v_ambito, v_dueno);
+  if not v_ve then
+    raise exception 'No encontramos esa imagen.' using errcode = 'P0002';
+  end if;
+  if not public._artes_gestiona_imagen(v_ambito, v_dueno) then
+    raise exception 'No tienes el permiso para cambiar las artes de la empresa.' using errcode = '42501';
+  end if;
+  select i.actualizado_en, i.nombre into v_version, v_actual from public.artes_imagenes i where i.id = p_id for no key update;
+  if not found then
+    raise exception 'No encontramos esa imagen.' using errcode = 'P0002';
+  end if;
+  perform public._exigir_version(v_version, p_actualizado_en_esperado, 'Alguien cambió esta imagen mientras la mirabas.');
+  if v_actual = v_nombre then
+    return jsonb_build_object('actualizado_en', v_version);
+  end if;
+  update public.artes_imagenes i
+     set nombre = v_nombre, actualizado_en = greatest(clock_timestamp(), v_version + interval '1 microsecond')
+   where i.id = p_id
+  returning i.actualizado_en into v_nueva;
+  return jsonb_build_object('actualizado_en', v_nueva);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."artes_imagen_renombrar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_nombre" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."artes_imagen_usos"("p_id" "uuid") RETURNS integer
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_ambito text; v_dueno uuid; v_ve boolean;
+begin
+  perform public.assert_activo();
+  select i.ambito, i.dueno_id into v_ambito, v_dueno from public.artes_imagenes i where i.id = p_id;
+  v_ve := found and public._artes_ve_imagen(v_ambito, v_dueno);
+  if not v_ve then
+    return 0;
+  end if;
+  return (select count(*) from (select 1 from public.artes_plantillas_imagenes r where r.imagen_id = p_id limit 101) t)::integer;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."artes_imagen_usos"("p_id" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."artes_imagenes_rescatar"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  perform public.storage_gc_rescatar('artes', new.ruta);
+  if new.miniatura_ruta <> new.ruta then
+    perform public.storage_gc_rescatar('artes', new.miniatura_ruta);
+  end if;
+  return new;
+end $$;
+
+
+ALTER FUNCTION "public"."artes_imagenes_rescatar"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."artes_plantilla_crear"("p_id" "uuid", "p_nombre" "text", "p_formato" "text", "p_ancho" integer, "p_alto" integer, "p_origen" "uuid", "p_documento" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_nombre text; v_ids uuid[]; v_version timestamptz; v_autor uuid; v_ve boolean;
+begin
+  perform public.assert_activo();
+  if p_id is null then
+    raise exception 'Falta el identificador del intento.' using errcode = '22023';
+  end if;
+  v_ve := p_origen is not null and public.tiene_permiso('cotizaciones.ver', p_origen);
+  if not v_ve then
+    raise exception 'Necesitas ver cotizaciones de ese origen para crear una plantilla de arte.' using errcode = '42501', hint = 'origen';
+  end if;
+  v_nombre := public._artes_nombre(p_nombre);
+  if not public._artes_medidas_validas(p_formato, p_ancho, p_alto) then
+    raise exception 'Cada lado va de 320 a 4096 px.' using errcode = '22023', hint = 'formato';
+  end if;
+  perform public._artes_validar_documento(p_documento);
+  v_ids := public._artes_imagenes_del_documento(p_documento);
+  perform public._artes_validar_imagenes(v_ids, 'privada');
+  select p.autor_id, p.actualizado_en into v_autor, v_version from public.artes_plantillas p where p.id = p_id;
+  if found then
+    if v_autor = (select auth.uid()) then
+      return jsonb_build_object('id', p_id, 'actualizado_en', v_version, 'repetido', true);
+    end if;
+    raise exception 'Ese identificador ya está en uso.' using errcode = '23505';
+  end if;
+  begin
+    insert into public.artes_plantillas (id, nombre, formato, ancho, alto, origen_id, visibilidad, autor_id, documento)
+    values (p_id, v_nombre, p_formato, p_ancho, p_alto, p_origen, 'privada', (select auth.uid()), p_documento)
+    returning actualizado_en into v_version;
+  exception when unique_violation then
+    select p.autor_id, p.actualizado_en into v_autor, v_version from public.artes_plantillas p where p.id = p_id;
+    if v_autor = (select auth.uid()) then
+      return jsonb_build_object('id', p_id, 'actualizado_en', v_version, 'repetido', true);
+    end if;
+    raise exception 'Ese identificador ya está en uso.' using errcode = '23505';
+  end;
+  perform public._artes_poner_referencias(p_id, v_ids);
+  return jsonb_build_object('id', p_id, 'actualizado_en', v_version);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."artes_plantilla_crear"("p_id" "uuid", "p_nombre" "text", "p_formato" "text", "p_ancho" integer, "p_alto" integer, "p_origen" "uuid", "p_documento" "jsonb") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."artes_plantilla_duplicar"("p_id_nuevo" "uuid", "p_fuente" "uuid", "p_nombre" "text") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  f public.artes_plantillas; v_nombre text; v_ids uuid[]; v_version timestamptz; v_autor uuid; v_ve boolean;
+begin
+  perform public.assert_activo();
+  if p_id_nuevo is null then
+    raise exception 'Falta el identificador del intento.' using errcode = '22023';
+  end if;
+  v_nombre := public._artes_nombre(p_nombre);
+  select p.autor_id, p.actualizado_en into v_autor, v_version from public.artes_plantillas p where p.id = p_id_nuevo;
+  if found then
+    if v_autor = (select auth.uid()) then
+      return jsonb_build_object('id', p_id_nuevo, 'actualizado_en', v_version, 'repetido', true);
+    end if;
+    raise exception 'Ese identificador ya está en uso.' using errcode = '23505';
+  end if;
+  select * into f from public.artes_plantillas p where p.id = p_fuente;
+  v_ve := found and public._artes_ve_plantilla(f.origen_id, f.visibilidad, f.autor_id);
+  if not v_ve then
+    raise exception 'No encontramos esa plantilla de arte.' using errcode = 'P0002';
+  end if;
+  v_ids := public._artes_imagenes_del_documento(f.documento);
+  perform public._artes_validar_imagenes(v_ids, 'privada');
+  begin
+    insert into public.artes_plantillas (id, nombre, formato, ancho, alto, origen_id, visibilidad, autor_id, documento, miniatura_ruta)
+    values (p_id_nuevo, v_nombre, f.formato, f.ancho, f.alto, f.origen_id, 'privada', (select auth.uid()), f.documento, f.miniatura_ruta)
+    returning actualizado_en into v_version;
+  exception when unique_violation then
+    select p.autor_id, p.actualizado_en into v_autor, v_version from public.artes_plantillas p where p.id = p_id_nuevo;
+    if v_autor = (select auth.uid()) then
+      return jsonb_build_object('id', p_id_nuevo, 'actualizado_en', v_version, 'repetido', true);
+    end if;
+    raise exception 'Ese identificador ya está en uso.' using errcode = '23505';
+  end;
+  perform public._artes_poner_referencias(p_id_nuevo, v_ids);
+  return jsonb_build_object('id', p_id_nuevo, 'actualizado_en', v_version);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."artes_plantilla_duplicar"("p_id_nuevo" "uuid", "p_fuente" "uuid", "p_nombre" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."artes_plantilla_eliminar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_origen uuid; v_visibilidad text; v_autor uuid; v_version timestamptz; v_miniatura text; v_ve boolean; v_edita boolean;
+begin
+  perform public.assert_activo();
+  select p.origen_id, p.visibilidad, p.autor_id into v_origen, v_visibilidad, v_autor from public.artes_plantillas p where p.id = p_id;
+  v_ve := found and public._artes_ve_plantilla(v_origen, v_visibilidad, v_autor);
+  if not v_ve then
+    raise exception 'No encontramos esa plantilla de arte.' using errcode = 'P0002';
+  end if;
+  if not public._artes_edita_plantilla(v_visibilidad, v_autor) then
+    raise exception 'Sólo quien gestiona las artes de la empresa puede eliminarla.' using errcode = '42501';
+  end if;
+  select p.origen_id, p.visibilidad, p.autor_id, p.actualizado_en, p.miniatura_ruta
+    into v_origen, v_visibilidad, v_autor, v_version, v_miniatura
+    from public.artes_plantillas p where p.id = p_id for update;
+  v_ve := found and public._artes_ve_plantilla(v_origen, v_visibilidad, v_autor);
+  if not v_ve then
+    raise exception 'No encontramos esa plantilla de arte.' using errcode = 'P0002';
+  end if;
+  v_edita := public._artes_edita_plantilla(v_visibilidad, v_autor);
+  if not v_edita then
+    raise exception 'Sólo quien gestiona las artes de la empresa puede eliminarla.' using errcode = '42501';
+  end if;
+  perform public._exigir_version(v_version, p_actualizado_en_esperado, 'Alguien cambió esta plantilla de arte mientras la mirabas.');
+  delete from public.artes_plantillas p where p.id = p_id;
+  perform public._encolar_para_limpiar('artes', array[v_miniatura], false);
+  return jsonb_build_object('id', p_id, 'eliminada', true);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."artes_plantilla_eliminar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."artes_plantilla_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_nombre" "text", "p_documento" "jsonb", "p_miniatura_ruta" "text") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $_$
+declare
+  v_origen uuid; v_visibilidad text; v_autor uuid; v_version timestamptz; v_miniatura text;
+  v_nombre text; v_ids uuid[]; v_ve boolean; v_edita boolean; v_nueva timestamptz;
+begin
+  perform public.assert_activo();
+  v_nombre := public._artes_nombre(p_nombre);
+  perform public._artes_validar_documento(p_documento);
+  v_ids := public._artes_imagenes_del_documento(p_documento);
+  if p_miniatura_ruta is not null and p_miniatura_ruta !~ '^miniaturas/[0-9a-f]{64}\.(webp|png|jpg)$' then
+    raise exception 'La miniatura no es válida.' using errcode = '22023', hint = 'miniatura';
+  end if;
+  -- El permiso antes del candado: quien no puede no espera.
+  select p.origen_id, p.visibilidad, p.autor_id into v_origen, v_visibilidad, v_autor from public.artes_plantillas p where p.id = p_id;
+  v_ve := found and public._artes_ve_plantilla(v_origen, v_visibilidad, v_autor);
+  if not v_ve then
+    raise exception 'No encontramos esa plantilla de arte.' using errcode = 'P0002';
+  end if;
+  if not public._artes_edita_plantilla(v_visibilidad, v_autor) then
+    raise exception 'Sólo quien gestiona las artes de la empresa puede editarla.' using errcode = '42501';
+  end if;
+  select p.origen_id, p.visibilidad, p.autor_id, p.actualizado_en, p.miniatura_ruta
+    into v_origen, v_visibilidad, v_autor, v_version, v_miniatura
+    from public.artes_plantillas p where p.id = p_id for no key update;
+  v_ve := found and public._artes_ve_plantilla(v_origen, v_visibilidad, v_autor);
+  if not v_ve then
+    raise exception 'No encontramos esa plantilla de arte.' using errcode = 'P0002';
+  end if;
+  v_edita := public._artes_edita_plantilla(v_visibilidad, v_autor);
+  if not v_edita then
+    raise exception 'Sólo quien gestiona las artes de la empresa puede editarla.' using errcode = '42501';
+  end if;
+  perform public._exigir_version(v_version, p_actualizado_en_esperado, 'Alguien cambió esta plantilla de arte mientras la mirabas.');
+  perform public._artes_validar_imagenes(v_ids, v_visibilidad);
+  update public.artes_plantillas p
+     set nombre = v_nombre,
+         documento = p_documento,
+         miniatura_ruta = coalesce(p_miniatura_ruta, v_miniatura),
+         actualizado_en = greatest(clock_timestamp(), v_version + interval '1 microsecond')
+   where p.id = p_id
+  returning p.actualizado_en into v_nueva;
+  perform public._artes_poner_referencias(p_id, v_ids);
+  -- La miniatura de antes va a la cola si ya nadie la usa (el barrido vuelve a contar bajo candado antes de borrar).
+  if p_miniatura_ruta is not null and v_miniatura is distinct from p_miniatura_ruta then
+    perform public._encolar_para_limpiar('artes', array[v_miniatura], false);
+  end if;
+  return jsonb_build_object('actualizado_en', v_nueva);
+end;
+$_$;
+
+
+ALTER FUNCTION "public"."artes_plantilla_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_nombre" "text", "p_documento" "jsonb", "p_miniatura_ruta" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."artes_plantilla_visibilidad"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_visibilidad" "text") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_origen uuid; v_visibilidad text; v_autor uuid; v_version timestamptz; v_documento jsonb; v_ve boolean; v_nueva timestamptz;
+begin
+  perform public.assert_permiso('artes.empresa.gestionar');
+  if p_visibilidad is null or p_visibilidad not in ('privada', 'empresa') then
+    raise exception 'Elige privada o de la empresa.' using errcode = '22023', hint = 'visibilidad';
+  end if;
+  select p.origen_id, p.visibilidad, p.autor_id into v_origen, v_visibilidad, v_autor from public.artes_plantillas p where p.id = p_id;
+  v_ve := found and public._artes_ve_plantilla(v_origen, v_visibilidad, v_autor);
+  if not v_ve then
+    raise exception 'No encontramos esa plantilla de arte.' using errcode = 'P0002';
+  end if;
+  select p.origen_id, p.visibilidad, p.autor_id, p.actualizado_en, p.documento
+    into v_origen, v_visibilidad, v_autor, v_version, v_documento
+    from public.artes_plantillas p where p.id = p_id for no key update;
+  v_ve := found and public._artes_ve_plantilla(v_origen, v_visibilidad, v_autor);
+  if not v_ve then
+    raise exception 'No encontramos esa plantilla de arte.' using errcode = 'P0002';
+  end if;
+  perform public._exigir_version(v_version, p_actualizado_en_esperado, 'Alguien cambió esta plantilla de arte mientras la mirabas.');
+  if v_visibilidad = p_visibilidad then
+    return jsonb_build_object('actualizado_en', v_version);
+  end if;
+  if p_visibilidad = 'empresa' then
+    perform public._artes_validar_imagenes(public._artes_imagenes_del_documento(v_documento), 'empresa');
+  else
+    delete from public.artes_por_defecto d where d.plantilla_id = p_id and d.usuario_id <> v_autor;
+  end if;
+  update public.artes_plantillas p
+     set visibilidad = p_visibilidad,
+         actualizado_en = greatest(clock_timestamp(), v_version + interval '1 microsecond')
+   where p.id = p_id
+  returning p.actualizado_en into v_nueva;
+  return jsonb_build_object('actualizado_en', v_nueva);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."artes_plantilla_visibilidad"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_visibilidad" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."artes_plantillas_rescatar"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_cambia boolean;
+begin
+  if tg_op = 'INSERT' then
+    v_cambia := new.miniatura_ruta is not null;
+  else
+    v_cambia := new.miniatura_ruta is not null and new.miniatura_ruta is distinct from old.miniatura_ruta;
+  end if;
+  if v_cambia then
+    perform public.storage_gc_rescatar('artes', new.miniatura_ruta);
+  end if;
+  return new;
+end $$;
+
+
+ALTER FUNCTION "public"."artes_plantillas_rescatar"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."artes_por_defecto_poner"("p_origen" "uuid", "p_tipo" "text", "p_plantilla" "uuid", "p_actualizado_en_esperado" timestamp with time zone) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_actual timestamptz; v_hay boolean; v_conflicto boolean; v_origen uuid; v_visibilidad text; v_autor uuid; v_formato text;
+  v_ve boolean; v_nueva timestamptz;
+begin
+  perform public.assert_activo();
+  if p_origen is null or p_tipo is null or p_tipo not in ('imagen', 'pdf') then
+    raise exception 'Elige un origen y si es para imagen o PDF.' using errcode = '22023', hint = 'tipo';
+  end if;
+  -- La plantilla antes que la fila de por defecto (padre antes que hija, como quien la hace privada o la elimina). `for share`: quien la hace
+  -- privada a la vez espera o es esperado, y no queda una por defecto ajena apuntando a una privada.
+  if p_plantilla is not null then
+    select p.origen_id, p.visibilidad, p.autor_id, p.formato into v_origen, v_visibilidad, v_autor, v_formato
+      from public.artes_plantillas p where p.id = p_plantilla for share;
+    v_ve := found and public._artes_ve_plantilla(v_origen, v_visibilidad, v_autor);
+    if not v_ve then
+      raise exception 'No encontramos esa plantilla de arte.' using errcode = 'P0002';
+    end if;
+    if v_origen <> p_origen then
+      raise exception 'Esa plantilla de arte es de otro origen.' using errcode = '22023', hint = 'plantilla';
+    end if;
+    if public._artes_tipo_del_formato(v_formato) <> p_tipo then
+      raise exception 'Esa plantilla de arte no es para %.', case when p_tipo = 'pdf' then 'PDF' else 'imagen' end
+        using errcode = '22023', hint = 'plantilla';
+    end if;
+  end if;
+  select d.actualizado_en into v_actual from public.artes_por_defecto d
+   where d.usuario_id = (select auth.uid()) and d.origen_id = p_origen and d.tipo = p_tipo for update;
+  v_hay := found;
+  v_conflicto := (v_hay and v_actual is distinct from p_actualizado_en_esperado) or (not v_hay and p_actualizado_en_esperado is not null);
+  if v_conflicto then
+    raise exception 'Tu plantilla por defecto cambió en otra pestaña.' using errcode = 'PT409';
+  end if;
+  if p_plantilla is null then
+    delete from public.artes_por_defecto d where d.usuario_id = (select auth.uid()) and d.origen_id = p_origen and d.tipo = p_tipo;
+    return jsonb_build_object('quitada', true);
+  end if;
+  if v_hay then
+    update public.artes_por_defecto d
+       set plantilla_id = p_plantilla, actualizado_en = greatest(clock_timestamp(), v_actual + interval '1 microsecond')
+     where d.usuario_id = (select auth.uid()) and d.origen_id = p_origen and d.tipo = p_tipo
+    returning d.actualizado_en into v_nueva;
+  else
+    begin
+      insert into public.artes_por_defecto (usuario_id, origen_id, tipo, plantilla_id)
+      values ((select auth.uid()), p_origen, p_tipo, p_plantilla)
+      returning actualizado_en into v_nueva;
+    exception when unique_violation then
+      raise exception 'Tu plantilla por defecto cambió en otra pestaña.' using errcode = 'PT409';
+    end;
+  end if;
+  return jsonb_build_object('actualizado_en', v_nueva);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."artes_por_defecto_poner"("p_origen" "uuid", "p_tipo" "text", "p_plantilla" "uuid", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."artes_texto_base_guardar"("p_origen_id" "uuid", "p_texto" "text", "p_actualizado_en_esperado" timestamp with time zone) RETURNS timestamp with time zone
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_nombre text; v_tipo public.tipo_origen; v_texto text; v_error text;
+  v_actual text; v_version timestamptz; v_por uuid; v_quien text; v_mensaje text; v_nueva timestamptz;
+begin
+  perform public.assert_activo();
+  -- `tiene_permiso` vale para cualquier id si el permiso es global: primero, que el origen exista.
+  select o.nombre, o.tipo into v_nombre, v_tipo from public.origenes o where o.id = p_origen_id;   -- origenes_pkey
+  if not found then
+    raise exception 'Ese origen no existe.' using errcode = '22023', hint = 'origen';
+  end if;
+  perform public.assert_permiso('cotizaciones.configurar', p_origen_id);
+
+  v_texto := btrim(replace(coalesce(p_texto, ''), E'\r\n', E'\n'), E' \t\n\r');
+  if v_texto = '' then
+    raise exception 'El texto base no puede quedar vacío.' using errcode = '22023', hint = 'texto';
+  end if;
+  if char_length(v_texto) > 2000 then
+    raise exception 'El texto base lleva hasta 2000 caracteres.' using errcode = '22023', hint = 'texto';
+  end if;
+  v_error := public._artes_texto_base_variables_validas(p_origen_id, v_tipo, v_texto);
+  if v_error is not null then
+    raise exception '%', v_error using errcode = '22023', hint = 'variables';
+  end if;
+
+  select t.texto, t.actualizado_en, t.actualizado_por into v_actual, v_version, v_por
+    from public.artes_textos_base t where t.origen_id = p_origen_id for no key update;
+  if not found then
+    -- La fila nace con su origen; si faltara, guardar la crea con este texto (si otra sesión la creó a la vez, se toma la suya).
+    insert into public.artes_textos_base (origen_id, texto, actualizado_por)
+    values (p_origen_id, v_texto, (select auth.uid()))
+    on conflict (origen_id) do nothing
+    returning actualizado_en into v_nueva;
+    if v_nueva is not null then
+      return v_nueva;
+    end if;
+    select t.texto, t.actualizado_en, t.actualizado_por into v_actual, v_version, v_por
+      from public.artes_textos_base t where t.origen_id = p_origen_id for no key update;
+  end if;
+
+  if p_actualizado_en_esperado is not null and v_version is distinct from p_actualizado_en_esperado then
+    select nullif(btrim(p.nombre), '') into v_quien from public.perfiles p where p.id = v_por;
+    v_mensaje := case
+      when v_por = (select auth.uid()) then
+        format('Cambiaste el texto base de %s %s desde otra ventana. Recarga para seguir desde ahí.', v_nombre, public._hace(v_version))
+      else format('%s cambió el texto base de %s %s.', coalesce(v_quien, 'Otra persona'), v_nombre, public._hace(v_version))
+    end;
+  end if;
+  perform public._exigir_version(v_version, p_actualizado_en_esperado, v_mensaje);
+
+  if v_actual = v_texto then
+    return v_version;
+  end if;
+  update public.artes_textos_base t
+     set texto = v_texto,
+         actualizado_en = greatest(clock_timestamp(), v_version + interval '1 microsecond'),
+         actualizado_por = (select auth.uid())
+   where t.origen_id = p_origen_id
+  returning t.actualizado_en into v_nueva;
+  return v_nueva;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."artes_texto_base_guardar"("p_origen_id" "uuid", "p_texto" "text", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."asistente_ia_contar_uso"() RETURNS integer
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_yo uuid := (select auth.uid());
+  v_mes date;
+  v_usos integer;
+begin
+  if v_yo is null or not public.es_usuario_activo() then
+    raise exception 'Tu cuenta no puede usar el asistente.' using errcode = '42501';
+  end if;
+  select date_trunc('month', now() at time zone a.zona_horaria)::date into v_mes from public.ajustes_empresa a where a.id = 1;
+  v_mes := coalesce(v_mes, date_trunc('month', now() at time zone 'UTC')::date);
+  insert into public.asistente_ia_usos as u (usuario_id, mes, usos)
+  values (v_yo, v_mes, 1)
+  on conflict (usuario_id, mes) do update set usos = u.usos + 1, actualizado_en = now()
+  returning u.usos into v_usos;
+  return v_usos;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."asistente_ia_contar_uso"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."asistente_ia_usos_del_mes"() RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_mes date;
+begin
+  select date_trunc('month', now() at time zone a.zona_horaria)::date into v_mes from public.ajustes_empresa a where a.id = 1;
+  v_mes := coalesce(v_mes, date_trunc('month', now() at time zone 'UTC')::date);
+  return jsonb_build_object(
+    'mes', v_mes,
+    'personas', coalesce((
+      select jsonb_agg(jsonb_build_object('usuario_id', t.usuario_id, 'nombre', t.nombre, 'usos', t.usos) order by t.usos desc, t.usuario_id)
+      from (
+        select u.usuario_id, coalesce(nullif(btrim(p.nombre), ''), p.email::text, '') as nombre, u.usos
+        from public.asistente_ia_usos u
+        left join public.perfiles p on p.id = u.usuario_id
+        where u.mes = v_mes
+        order by u.usos desc, u.usuario_id
+        limit 6
+      ) t
+    ), '[]'::jsonb),
+    'cuantas', (select count(*) from (select 1 from public.asistente_ia_usos u where u.mes = v_mes limit 101) c)
+  );
+end;
+$$;
+
+
+ALTER FUNCTION "public"."asistente_ia_usos_del_mes"() OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."assert_activo"() RETURNS "void"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
@@ -20371,6 +23982,24 @@ $$;
 ALTER FUNCTION "public"."cambiar_telefono_lead"("p_lead" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cc" "text", "p_tel" "text") OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."catalogo_logistica_version"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+begin
+  if (to_jsonb(new) - 'actualizado_en') is distinct from (to_jsonb(old) - 'actualizado_en') then
+    new.actualizado_en := greatest(clock_timestamp(), old.actualizado_en + interval '1 microsecond');
+  else
+    new.actualizado_en := old.actualizado_en;
+  end if;
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."catalogo_logistica_version"() OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."categoria_crear"("p_origen" "uuid", "p_nombre" "text", "p_padre" "uuid" DEFAULT NULL::"uuid") RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -20430,6 +24059,154 @@ $$;
 
 
 ALTER FUNCTION "public"."categoria_eliminar"("p_categoria" "uuid", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."categoria_gasto_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare t public.categorias_gasto; o public.categorias_gasto; v_choca public.categorias_gasto;
+begin
+  perform public.assert_activo();
+  if p_id is null then
+    raise exception 'Falta el identificador del intento.' using errcode = '22023', hint = 'id';
+  end if;
+  if p_origen is not null then
+    perform public._catalogo_logistica_origen(p_origen);
+    perform public._catalogo_logistica_exigir(p_origen, null, null, true, true);
+  else
+    perform public.assert_permiso('logistica.catalogos.gestionar');
+  end if;
+  t.activo := true;
+  t := public._categoria_gasto_de_jsonb(t, p_datos);
+
+  perform pg_advisory_xact_lock(hashtextextended('catalogos_logistica:categorias_gasto', 0));
+  select * into o from public.categorias_gasto x where x.id = p_id;                                   -- categorias_gasto_pkey
+  if o.id is not null then
+    if o.origen_id is distinct from p_origen then
+      raise exception 'No puedes configurar la logística de ese origen.' using errcode = '42501';
+    end if;
+    return jsonb_build_object('id', o.id, 'actualizado_en', o.actualizado_en, 'repetido', true);
+  end if;
+  if p_origen is null then
+    perform public._catalogo_logistica_exigir(null, public._categoria_gasto_tapan(t.nombre), t.nombre, true, true);
+  end if;
+  if not (p_datos ? 'orden') then
+    t.orden := least(coalesce((select max(x.orden) from public.categorias_gasto x), 0) + 10, 32767);
+  end if;
+
+  begin
+    insert into public.categorias_gasto (id, origen_id, nombre, proposito, activo, orden)
+    values (p_id, p_origen, t.nombre, t.proposito, t.activo, t.orden)
+    returning * into t;
+  exception when unique_violation then
+    select * into v_choca from public.categorias_gasto x                                                -- categorias_gasto_origen_clave_key
+     where x.origen_id is not distinct from p_origen and public._catalogo_clave(x.nombre) = public._catalogo_clave(t.nombre);
+    raise exception '%', public._catalogo_logistica_repetido('una categoría', coalesce(v_choca.nombre, t.nombre), p_origen, v_choca.activo, true)
+      using errcode = '23505', hint = 'nombre';
+  end;
+  return jsonb_build_object('id', t.id, 'actualizado_en', t.actualizado_en, 'repetido', false);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."categoria_gasto_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."categoria_gasto_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") IS 'Crea una categoría de gasto propia de p_origen o compartida (p_origen nulo). p_datos: nombre, proposito, activo, orden. Mismos permisos, idempotencia y rechazos que puerto_crear. Devuelve {id, actualizado_en, repetido}.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."categoria_gasto_eliminar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare o public.categorias_gasto; v_uso integer;
+begin
+  perform public.assert_activo();
+  -- El candado de la tabla antes que la fila (como `*_crear`): un propio que deja de tapar no cambia la foto de `_tapan` a medio camino.
+  perform pg_advisory_xact_lock(hashtextextended('catalogos_logistica:categorias_gasto', 0));
+  select * into o from public.categorias_gasto x where x.id = p_id for update;                         -- categorias_gasto_pkey
+  if not found then
+    raise exception 'Esa categoría ya no existe.' using errcode = 'PT409';
+  end if;
+  perform public._catalogo_logistica_exigir(o.origen_id,
+    case when o.origen_id is null then public._categoria_gasto_tapan(o.nombre) end, o.nombre, false, true);
+  perform public._exigir_version(o.actualizado_en, p_actualizado_en_esperado, 'Otra persona cambió esta categoría mientras la editabas.');
+  v_uso := public._categoria_gasto_uso(p_id);
+  if v_uso > 0 then
+    raise exception '«%» tiene gastos: desactívala.', o.nombre using errcode = '23503', hint = 'uso', detail = v_uso::text;
+  end if;
+  begin
+    delete from public.categorias_gasto x where x.id = p_id;
+  exception when foreign_key_violation then
+    -- Un gasto entró entre la cuenta y el borrado.
+    raise exception '«%» tiene gastos: desactívala.', o.nombre using errcode = '23503', hint = 'uso', detail = '1';
+  end;
+  return jsonb_build_object('accion', 'eliminada');
+end;
+$$;
+
+
+ALTER FUNCTION "public"."categoria_gasto_eliminar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."categoria_gasto_eliminar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) IS 'Elimina una categoría de gasto sin gastos, con la versión leída (PT409). Con gastos → 23503 hint uso (el uso, ≤ 51, en detail): se desactiva con categoria_gasto_guardar.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."categoria_gasto_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare o public.categorias_gasto; t public.categorias_gasto; v_choca public.categorias_gasto; v_uso integer;
+begin
+  perform public.assert_activo();
+  -- El candado de la tabla antes que la fila (como `*_crear`): un propio que deja de tapar no cambia la foto de `_tapan` a medio camino.
+  perform pg_advisory_xact_lock(hashtextextended('catalogos_logistica:categorias_gasto', 0));
+  select * into o from public.categorias_gasto x where x.id = p_id for no key update;                  -- categorias_gasto_pkey
+  if not found then
+    raise exception 'Esa categoría ya no existe.' using errcode = 'PT409';
+  end if;
+  if o.origen_id is not null then
+    perform public._catalogo_logistica_exigir(o.origen_id, null, o.nombre, false, true);
+  else
+    perform public.assert_permiso('logistica.catalogos.gestionar');
+  end if;
+  t := public._categoria_gasto_de_jsonb(o, p_cambios);
+  if (t.nombre, t.proposito, t.activo, t.orden) is not distinct from (o.nombre, o.proposito, o.activo, o.orden) then
+    return jsonb_build_object('actualizado_en', o.actualizado_en, 'uso', null, 'sin_cambios', true);
+  end if;
+  perform public._exigir_version(o.actualizado_en, p_actualizado_en_esperado, 'Otra persona cambió esta categoría mientras la editabas.');
+  if o.origen_id is null then
+    perform public._catalogo_logistica_exigir(null,
+      array(select unnest(public._categoria_gasto_tapan(o.nombre)) intersect select unnest(public._categoria_gasto_tapan(t.nombre))),
+      o.nombre, false, true);
+  end if;
+  begin
+    update public.categorias_gasto x set nombre = t.nombre, proposito = t.proposito, activo = t.activo, orden = t.orden
+     where x.id = p_id
+    returning * into t;
+  exception when unique_violation then
+    select * into v_choca from public.categorias_gasto x
+     where x.origen_id is not distinct from o.origen_id and x.id <> p_id
+       and public._catalogo_clave(x.nombre) = public._catalogo_clave(t.nombre);
+    raise exception '%', public._catalogo_logistica_repetido('una categoría', coalesce(v_choca.nombre, t.nombre), o.origen_id, v_choca.activo, true)
+      using errcode = '23505', hint = 'nombre';
+  end;
+  if o.activo and not t.activo then
+    v_uso := public._categoria_gasto_uso(p_id);
+  end if;
+  return jsonb_build_object('actualizado_en', t.actualizado_en, 'uso', v_uso, 'sin_cambios', false);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."categoria_gasto_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."categoria_gasto_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") IS 'Corrige una categoría de gasto con sólo lo que cambió (nombre, proposito, activo, orden) y la versión leída (PT409). Devuelve {actualizado_en, uso, sin_cambios}; uso (≤ 51 gastos) sólo al desactivar.';
+
 
 
 CREATE OR REPLACE FUNCTION "public"."categoria_guardar"("p_categoria" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_nombre" "text" DEFAULT NULL::"text", "p_activa" boolean DEFAULT NULL::boolean) RETURNS timestamp with time zone
@@ -21292,6 +25069,340 @@ $$;
 
 
 ALTER FUNCTION "public"."concesion_dominada"("p_clave" "text", "p_origen" "uuid", "p_alcance" "public"."alcance_permiso") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."contenedor_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare c record; d record; v_version timestamptz;
+begin
+  perform public.assert_activo();
+  if p_id is null then
+    raise exception 'Falta el identificador del contenedor.' using errcode = '23502', hint = 'id';
+  end if;
+  if not public._entidad_creable(p_origen) then
+    raise exception 'No tienes permiso para crear contenedores en este origen.' using errcode = '42501';
+  end if;
+  perform public._entidad_origen_existe(p_origen);
+  select * into d from public._contenedor_cambios(p_datos, null, null, null, null, null);
+  select x.id, x.origen_id, x.numero, x.actualizado_en into c from public.contenedores x where x.id = p_id;            -- contenedores_pkey
+  if c.id is null then
+    if d.numero is null then
+      raise exception 'Falta el número del contenedor.' using errcode = '23502', hint = 'numero';
+    end if;
+    if d.embarque_id is not null then
+      -- El embarque antes que el contenedor (el orden de los candados).
+      perform 1 from public.embarques e where e.id = d.embarque_id for no key update;                                    -- embarques_pkey
+      perform public._contenedor_embarque_valido(p_origen, d.embarque_id);
+    end if;
+    begin
+      insert into public.contenedores (id, origen_id, numero, tipo, sello, embarque_id, notas, creado_por, actualizado_por)
+      values (p_id, p_origen, d.numero, d.tipo, d.sello, d.embarque_id, d.notas, (select auth.uid()), (select auth.uid()))
+      returning contenedores.actualizado_en into v_version;
+      return public._entidad_respuesta(p_id, v_version, public.contenedor_estado(p_id), false);
+    exception when unique_violation then
+      select x.id, x.origen_id, x.numero, x.actualizado_en into c from public.contenedores x where x.id = p_id;
+      if c.id is null then
+        raise exception 'Ya hay un contenedor «%» en «%».', d.numero, public._origen_en_frase(p_origen) using errcode = '23505', hint = 'numero';
+      end if;
+    end;
+  end if;
+  if c.origen_id is distinct from p_origen or (d.numero is not null and c.numero is distinct from d.numero) then
+    raise exception 'Ese id ya es de otro contenedor.' using errcode = '23505', hint = 'id';
+  end if;
+  return public._entidad_respuesta(c.id, c.actualizado_en, public.contenedor_estado(c.id), true, true);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."contenedor_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."contenedor_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") IS 'Crea un contenedor (número, tipo, sello, embarque_id del mismo origen, notas) en un origen (nulo = de repuestos). Idempotente por p_id. Devuelve {id, actualizado_en, estado, sin_cambios} (y ya_existia en un reintento).';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."contenedor_estado"("p_contenedor" "uuid") RETURNS "text"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare c public.contenedores; e public.embarques; v_hay boolean; v_no_final boolean;
+begin
+  select * into c from public.contenedores x where x.id = p_contenedor;                            -- contenedores_pkey
+  if c.id is null then
+    return null;
+  end if;
+  if c.embarque_id is null then
+    return 'sin_embarque';
+  end if;
+  select * into e from public.embarques x where x.id = c.embarque_id;                              -- embarques_pkey
+  -- Sus propias unidades vivas, hasta 201 (transportes_contenedor_id_idx).
+  select count(*) > 0, coalesce(bool_or(not coalesce(f.es_final, false)), false) into v_hay, v_no_final
+    from (select t.vehiculo_id, t.repuesto_id from public.transportes t where t.contenedor_id = c.id order by t.id limit 201) t
+    left join public.vehiculos v on v.id = t.vehiculo_id and v.eliminado_en is null
+    left join public.repuestos_items i on i.id = t.repuesto_id and i.eliminado_en is null
+    left join public.fases f on f.id = coalesce(v.fase_id, i.fase_id)
+   where v.id is not null or i.id is not null;
+  return public._estado_del_embarque(e.zarpe_el, e.arribo_el, v_hay, not v_no_final, coalesce(public._bandeja_dia_hoy(), current_date));
+end;
+$$;
+
+
+ALTER FUNCTION "public"."contenedor_estado"("p_contenedor" "uuid") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."contenedor_estado"("p_contenedor" "uuid") IS 'El estado calculado de un contenedor: sin_embarque si no tiene; si no, la regla del embarque con las fechas de su embarque y las fases de sus propias unidades vivas (hasta 201).';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."contenedor_exigido"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare a record; d record; x record;
+begin
+  if old.embarque_id is not distinct from new.embarque_id then
+    return new;
+  end if;
+  perform 1 from public.transportes t join public.vehiculos v on v.id = t.vehiculo_id where t.contenedor_id = old.id for share of v;
+  perform 1 from public.transportes t join public.repuestos_items i on i.id = t.repuesto_id where t.contenedor_id = old.id for share of i;
+  select * into a from public._embarque_valores(null, old.embarque_id);
+  select * into d from public._embarque_valores(null, new.embarque_id);
+  -- Sus unidades (transportes_contenedor_id_idx), su fase y lo que cada dato era y será.
+  select f.nombre, k.col, k.dato into x
+    from public.transportes t
+    left join public.vehiculos v on v.id = t.vehiculo_id
+    left join public.repuestos_items i on i.id = t.repuesto_id
+    join public.fases f on f.id = coalesce(v.fase_id, i.fase_id)
+    cross join lateral (values
+      ('transporte.naviera', 'naviera_id', 'la naviera',
+       case when a.embarque_id is null then t.naviera_id else a.naviera_id end is not null,
+       case when d.embarque_id is null then t.naviera_id else d.naviera_id end is not null),
+      ('transporte.booking', 'booking', 'el booking', a.booking is not null, d.booking is not null),
+      ('transporte.zarpe', 'zarpe_el', 'el zarpe',
+       case when a.embarque_id is null then t.zarpe_el else a.zarpe_el end is not null,
+       case when d.embarque_id is null then t.zarpe_el else d.zarpe_el end is not null),
+      ('transporte.eta', 'eta_el', 'la ETA',
+       case when a.embarque_id is null then t.eta_el else a.eta_el end is not null,
+       case when d.embarque_id is null then t.eta_el else d.eta_el end is not null),
+      ('transporte.arribo', 'arribo_el', 'el arribo',
+       case when a.embarque_id is null then t.arribo_el else a.arribo_el end is not null,
+       case when d.embarque_id is null then t.arribo_el else d.arribo_el end is not null)
+    ) k (clave, col, dato, antes, despues)
+   where t.contenedor_id = old.id and not t.sigue_al_vehiculo and k.antes and not k.despues
+     and exists (select 1 from public.fases_requisitos q where q.fase_id = f.id and q.tipo = 'dato' and q.bloqueante and q.clave_dato = k.clave)
+   limit 1;
+  if x.nombre is not null then
+    raise exception 'La fase «%» exige %: no se puede vaciar.', x.nombre, x.dato using errcode = '23514', hint = x.col;
+  end if;
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."contenedor_exigido"() OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."contenedor_exigido"() IS 'Trigger: un contenedor que cambia de embarque o sale de él no deja a una de sus unidades sin un dato que su fase exige como bloqueante (23514).';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."contenedor_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare c record; d record; v_antes uuid; v_version timestamptz; v_origen uuid; v_hay boolean;
+begin
+  perform public.assert_activo();
+  -- El permiso antes del candado, como en embarque_guardar.
+  if not (public.tiene_permiso('logistica.transporte.editar') or public.tiene_permiso('repuestos.editar')) then
+    raise exception 'No tienes permiso para editar los contenedores de este origen.' using errcode = '42501';
+  end if;
+  select x.embarque_id, x.origen_id, true into v_antes, v_origen, v_hay from public.contenedores x where x.id = p_id;   -- contenedores_pkey
+  if coalesce(v_hay, false) and not public._entidad_creable(v_origen) then
+    raise exception 'No tienes permiso para editar los contenedores de este origen.' using errcode = '42501';
+  end if;
+  -- Los embarques (el de ahora y el nuevo) antes que el contenedor. Si se mudó de embarque entre la lectura y el candado, su versión ya no es la
+  -- que vio quien guarda: PT409 abajo.
+  perform public._transporte_bloquear_entidades(
+    array_remove(array[v_antes, case when p_cambios ? 'embarque_id' and pg_input_is_valid(p_cambios ->> 'embarque_id', 'uuid')
+                                     then (p_cambios ->> 'embarque_id')::uuid end], null),
+    array[p_id]);
+  select x.id, x.origen_id, x.numero, x.tipo, x.sello, x.embarque_id, x.notas, x.actualizado_en
+    into c from public.contenedores x where x.id = p_id;
+  if c.id is null then
+    raise exception 'Este contenedor ya no existe. Recarga.' using errcode = 'PT409', hint = 'conflicto';
+  end if;
+  if not public._contenedor_editable(p_id) then
+    raise exception 'Hay unidades del contenedor «%» que no puedes editar.', c.numero using errcode = '42501';
+  end if;
+  perform public._entidad_bloquear_unidades(null, p_id);
+  if p_actualizado_en_esperado is null then
+    perform public._exigir_version(c.actualizado_en, p_actualizado_en_esperado, null);
+  end if;
+  if c.actualizado_en is distinct from p_actualizado_en_esperado then
+    perform public._conflicto_de_edicion('contenedores', p_id, c.actualizado_en, format('el contenedor «%s»', c.numero));
+  end if;
+  select * into d from public._contenedor_cambios(p_cambios, c.numero, c.tipo, c.sello, c.embarque_id, c.notas);
+  if d.numero is null then
+    raise exception 'El número del contenedor no puede quedar vacío.' using errcode = '23502', hint = 'numero';
+  end if;
+  if (d.numero, d.tipo, d.sello, d.embarque_id, d.notas) is not distinct from (c.numero, c.tipo, c.sello, c.embarque_id, c.notas) then
+    return public._entidad_respuesta(p_id, c.actualizado_en, public.contenedor_estado(p_id), true);
+  end if;
+  if d.embarque_id is distinct from c.embarque_id then
+    perform public._contenedor_embarque_valido(c.origen_id, d.embarque_id);
+    perform public._contenedor_mudar(p_id, d.embarque_id);
+  end if;
+  begin
+    update public.contenedores x
+       set numero = d.numero, tipo = d.tipo, sello = d.sello, notas = d.notas, actualizado_por = (select auth.uid())
+     where x.id = p_id
+       and (x.numero, x.tipo, x.sello, x.notas) is distinct from (d.numero, d.tipo, d.sello, d.notas);
+  exception when unique_violation then
+    raise exception 'Ya hay un contenedor «%» en «%».', d.numero, public._origen_en_frase(c.origen_id) using errcode = '23505', hint = 'numero';
+  end;
+  select x.actualizado_en into v_version from public.contenedores x where x.id = p_id;
+  return public._entidad_respuesta(p_id, v_version, public.contenedor_estado(p_id), false);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."contenedor_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."contenedor_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") IS 'Guarda un contenedor (número, tipo, sello, notas, embarque_id) con su versión; entrar a un embarque o salir de él cambia lo que ven sus unidades. Devuelve {id, actualizado_en, estado, sin_cambios}.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."contenedor_leer"("p_id" "uuid") RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare c public.contenedores; m public.embarques; v_alcance text; v_vehiculos jsonb; v_mas boolean; v_ocultos boolean;
+begin
+  perform public.assert_activo();
+  select * into c from public.contenedores x where x.id = p_id;                                                        -- contenedores_pkey
+  if c.origen_id is not null then
+    v_alcance := public.alcance_de('logistica.ver', c.origen_id);
+  end if;
+  if c.id is null or v_alcance is null then
+    raise exception 'El contenedor no existe o no lo ves.' using errcode = 'P0002';
+  end if;
+  if c.embarque_id is not null then
+    select * into m from public.embarques x where x.id = c.embarque_id;                                                -- embarques_pkey
+  end if;
+  select coalesce(jsonb_agg(x.fila order by x.k) filter (where not x.oculto and x.k <= 200), '[]'::jsonb),
+         coalesce(bool_or(not x.oculto and x.k > 200), false), coalesce(bool_or(x.oculto), false)
+    into v_vehiculos, v_mas, v_ocultos
+    from public._vehiculos_de_la_entidad(null, c.id, v_alcance, false) x;
+  return jsonb_build_object(
+    'id', c.id, 'origen_id', c.origen_id, 'numero', c.numero, 'tipo', c.tipo,
+    'tipo_nombre', (select t.nombre from public.tipos_contenedor t where t.clave = c.tipo), 'sello', c.sello, 'notas', c.notas,
+    'actualizado_en', c.actualizado_en, 'estado', public.contenedor_estado(c.id),
+    'embarque', case when m.id is null then null
+                     else jsonb_build_object('id', m.id, 'booking', m.booking, 'estado', public.embarque_estado(m.id), 'zarpe_el', m.zarpe_el,
+                                             'eta_el', m.eta_el, 'arribo_el', m.arribo_el) end,
+    'vehiculos', v_vehiculos, 'hay_mas', v_mas, 'hay_ocultos', v_ocultos,
+    'editable', public._contenedor_editable(c.id));
+end;
+$$;
+
+
+ALTER FUNCTION "public"."contenedor_leer"("p_id" "uuid") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."contenedor_leer"("p_id" "uuid") IS 'Un contenedor de un origen cuya logística se ve: número, tipo, sello, notas, estado, su embarque {id, booking, estado, zarpe_el, eta_el, arribo_el} o nulo, sus vehículos visibles (hasta 200, hay_mas, como en embarque_leer), hay_ocultos y editable. El que no existe o no se ve: P0002.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."contenedores_listar"("p_origen" "uuid", "p_desde" "uuid", "p_tope" integer, "p_filtros" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_tope integer := public._acotar_pagina(p_tope, 50, 100);
+  c_recorrido constant integer := 500;
+  v_por integer;
+  v_alcance text; f record; c record; v_emb_id uuid; v_emb_booking text; v_emb_eta date; v_gt text := ''; v_estado text; v_vehiculos jsonb;
+  v_filas jsonb := '[]'::jsonb; v_n integer := 0; v_mirados integer := 0; v_ultimo uuid; v_mirado uuid; v_siguiente uuid;
+  v_cortada boolean := false;
+begin
+  perform public.assert_activo();
+  if p_origen is null then
+    raise exception 'Los contenedores son de un origen.' using errcode = '22023', hint = 'p_origen';
+  end if;
+  v_alcance := public.alcance_de('logistica.ver', p_origen);
+  if v_alcance is null then
+    raise exception 'No tienes permiso para ver la logística de este origen.' using errcode = '42501';
+  end if;
+  select * into f from public._embarques_filtros(p_filtros, true);
+  if p_desde is not null then
+    select x.numero into v_gt from public.contenedores x where x.id = p_desde and x.origen_id = p_origen;              -- contenedores_pkey
+    if v_gt is null then
+      raise exception 'La lista cambió: vuelve a empezar.' using errcode = '22023', hint = 'cursor';
+    end if;
+  end if;
+  if not exists (select 1 from public.flujos fl
+                  where fl.origen_id = p_origen and fl.ambito = 'vehiculos' and public.flujo_regla_activa(fl.id, 'contenedor')) then
+    return jsonb_build_object('contenedores', '[]'::jsonb, 'siguiente', null, 'cortada', false);
+  end if;
+  v_por := greatest(1, 200 / v_tope);
+  for c in
+    select x.id, x.numero, x.tipo, x.sello, x.embarque_id, x.actualizado_en
+      from public.contenedores x                                                                                        -- contenedores_origen_numero_idx
+     where x.origen_id = p_origen and x.numero >= coalesce(f.prefijo, '') and x.numero > v_gt
+     order by x.numero
+     limit c_recorrido + 1
+  loop
+    exit when f.prefijo is not null and not starts_with(c.numero, f.prefijo);
+    if v_mirados = c_recorrido then
+      if v_n = v_tope then
+        v_siguiente := v_ultimo;
+      else
+        v_siguiente := v_mirado;
+        v_cortada := true;
+      end if;
+      exit;
+    end if;
+    v_mirados := v_mirados + 1;
+    v_mirado := c.id;
+    continue when f.estado = 'sin_embarque' and c.embarque_id is not null;
+    continue when f.estado is not null and f.estado <> 'sin_embarque' and c.embarque_id is null;
+    v_estado := public.contenedor_estado(c.id);
+    continue when f.estado is not null and v_estado is distinct from f.estado;
+    if v_n = v_tope then
+      v_siguiente := v_ultimo;
+      exit;
+    end if;
+    -- Tres variables y no un `record`: uno sin asignar no se lee ni puesto en null (la base real da «record is not assigned yet»).
+    v_emb_id := null; v_emb_booking := null; v_emb_eta := null;
+    if c.embarque_id is not null then
+      select x.id, x.booking, x.eta_el into v_emb_id, v_emb_booking, v_emb_eta from public.embarques x where x.id = c.embarque_id; -- embarques_pkey
+    end if;
+    v_vehiculos := public._conteo_visible_de(null, c.id, v_alcance);
+    v_filas := v_filas || jsonb_build_array(jsonb_build_object(
+      'id', c.id, 'numero', c.numero, 'tipo', c.tipo, 'tipo_nombre', (select t.nombre from public.tipos_contenedor t where t.clave = c.tipo),
+      'sello', c.sello, 'actualizado_en', c.actualizado_en, 'estado', v_estado,
+      'embarque', case when v_emb_id is null then null else jsonb_build_object('id', v_emb_id, 'booking', v_emb_booking) end,
+      'eta_el', v_emb_eta,
+      'vehiculos', jsonb_build_object('n', v_vehiculos -> 'n', 'hay_mas', v_vehiculos -> 'hay_mas'),
+      'hay_ocultos', v_vehiculos -> 'hay_ocultas',
+      'faltan', public._faltan_de(null, c.id, v_alcance, v_por)));
+    v_n := v_n + 1;
+    v_ultimo := c.id;
+  end loop;
+  return jsonb_build_object('contenedores', v_filas, 'siguiente', v_siguiente, 'cortada', v_cortada);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."contenedores_listar"("p_origen" "uuid", "p_desde" "uuid", "p_tope" integer, "p_filtros" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."contenedores_listar"("p_origen" "uuid", "p_desde" "uuid", "p_tope" integer, "p_filtros" "jsonb") IS 'Los contenedores de un origen (p_origen, obligatorio; pide logistica.ver en él), con o sin embarque, por cursor sobre el número (p_desde: el id de uno del origen), con filtros estado (también sin_embarque) y prefijo. Devuelve {contenedores, siguiente, cortada}: por fila número, tipo, sello, estado, embarque {id, booking} o nulo, eta_el de su embarque, vehiculos {n, hay_mas}, hay_ocultos y faltan. Recorre a lo sumo 500; un origen sin la regla contenedor: vacío.';
+
 
 
 CREATE OR REPLACE FUNCTION "public"."cotizacion_adjuntar"("p_cotizacion" "uuid", "p_ruta" "text", "p_nombre" "text", "p_mime" "text", "p_bytes" integer) RETURNS "jsonb"
@@ -23580,8 +27691,13 @@ begin
     'estado', 'lista',
     'plantilla', jsonb_build_object('version', v_pla.version),
     'definicion', v_p,
+    -- Los decimales del nodo y los del `pct` de su porcentaje, sólo si la versión los trae (sin ellos, «Automático»).
     'nodos', coalesce((select jsonb_agg(jsonb_build_object('id', x, 'etiqueta', v_nodos -> x ->> 'etiqueta', 'descripcion', v_nodos -> x ->> 'descripcion',
-                                                           'grupo', v_nodos -> x ->> 'grupo', 'pct', v_pcts ->> x) order by x collate "C")
+                                                           'grupo', v_nodos -> x ->> 'grupo', 'pct', v_pcts ->> x)
+                                        || public._hoja_decimales(v_nodos -> x)
+                                        || case when v_nodos -> (v_pcts ->> x) ? 'decimales'
+                                                then jsonb_build_object('decimales_del_pct', v_nodos -> (v_pcts ->> x) -> 'decimales') else '{}'::jsonb end
+                                        order by x collate "C")
                          from unnest(v_ids) x), '[]'::jsonb),
     'grupos', coalesce((select jsonb_agg(jsonb_build_object('id', g, 'etiqueta', v_grupos -> g ->> 'etiqueta',
                                                             'plazo', case when jsonb_typeof(v_grupos -> g -> 'plazo') = 'string' then v_grupos -> g -> 'plazo' end,
@@ -24796,17 +28912,24 @@ begin
   end if;
   -- Hasta 201 (201 = hay más) por la PK, en orden de vehiculo_id; el tributo con la condición de aduana.tributos_pagados (gastos_vehiculo_idx).
   select coalesce(jsonb_agg(jsonb_build_object('vehiculo_id', y.vehiculo_id, 'titulo', y.titulo, 'origen_id', y.origen_id, 'fase_id', y.fase_id,
-                                               'fase', y.fase, 'agregado_en', y.agregado_en, 'tributo', y.tributo) order by y.vehiculo_id)
+                                               'fase', y.fase, 'agregado_en', y.agregado_en, 'tributo', y.tributo,
+                                               'contenedor', case when y.contenedor_id is null then null
+                                                                  else jsonb_build_object('id', y.contenedor_id, 'numero', y.contenedor) end,
+                                               'embarque', case when y.embarque_id is null then null
+                                                                else jsonb_build_object('id', y.embarque_id, 'booking', y.booking) end) order by y.vehiculo_id)
                     filter (where y.n <= 200), '[]'::jsonb),
          count(*) > 200
     into v_vehiculos, v_mas
     from (select x.*, row_number() over (order by x.vehiculo_id) as n
             from (select dv.vehiculo_id, v.titulo, v.origen_id, v.fase_id, f.nombre as fase, dv.agregado_en,
+                         t.contenedor_id, t.contenedor, t.embarque_id, t.booking,
                          exists (select 1 from public.gastos g join public.categorias_gasto cg on cg.id = g.categoria_id
                                   where g.vehiculo_id = dv.vehiculo_id and g.eliminado_en is null and cg.proposito = 'tributos') as tributo
                     from public.declaraciones_vehiculos dv
                     join public.vehiculos v on v.id = dv.vehiculo_id and v.eliminado_en is null
                     left join public.fases f on f.id = v.fase_id
+                    -- El contenedor y el embarque del vehículo (transportes_vehiculo_id_key; contenedor y embarque por su PK).
+                    left join public.transportes_con_embarque t on t.vehiculo_id = dv.vehiculo_id
                    where dv.declaracion_id = d.id and dv.removido_en is null
                      and public._aduana_vehiculo_visible(v.origen_id, v.creado_por, v.lead_id, v_todos, v_algun, v_yo)
                    order by dv.vehiculo_id
@@ -24823,7 +28946,7 @@ $$;
 ALTER FUNCTION "public"."declaracion_leer"("p_id" "uuid") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."declaracion_leer"("p_id" "uuid") IS 'Una declaración de aduana con los vehículos vivos que quien llama ve (hasta 200, hay_mas), hay_ocultos, pagada (de todos los vivos, D31), faltan y por vehículo tributo. Con logistica.aduana.gestionar, toda declaración; con logistica.ver, la que tiene un vehículo que ve. La que no existe y la que no se ve, el mismo P0002 (6.07-3).';
+COMMENT ON FUNCTION "public"."declaracion_leer"("p_id" "uuid") IS 'Una declaración de aduana con los vehículos vivos que quien llama ve (hasta 200, hay_mas), hay_ocultos, pagada (de todos los vivos, D31), faltan y por vehículo tributo, su contenedor ({id, numero} | null) y su embarque ({id, booking} | null). Con logistica.aduana.gestionar, toda declaración; con logistica.ver, la que tiene un vehículo que ve. La que no existe y la que no se ve, el mismo P0002 (6.07-3).';
 
 
 
@@ -24990,7 +29113,7 @@ COMMENT ON FUNCTION "public"."declaracion_version"() IS 'Trigger before update d
 
 
 
-CREATE OR REPLACE FUNCTION "public"."declaraciones_listar"("p_desde" timestamp with time zone, "p_id" "uuid", "p_tope" integer, "p_filtros" "jsonb") RETURNS TABLE("id" "uuid", "numero" "text", "canal" "text", "aceptada_el" "date", "vence_tributos_el" "date", "despachante" "text", "deposito" "text", "creado_en" timestamp with time zone, "actualizado_en" timestamp with time zone, "vehiculos" integer, "hay_ocultos" boolean, "pagada" boolean, "faltan" integer)
+CREATE OR REPLACE FUNCTION "public"."declaraciones_listar"("p_desde" timestamp with time zone, "p_id" "uuid", "p_tope" integer, "p_filtros" "jsonb", "p_origen" "uuid") RETURNS TABLE("id" "uuid", "numero" "text", "canal" "text", "aceptada_el" "date", "vence_tributos_el" "date", "despachante" "text", "deposito" "text", "creado_en" timestamp with time zone, "actualizado_en" timestamp with time zone, "vehiculos" integer, "hay_ocultos" boolean, "pagada" boolean, "faltan" integer, "primeros" "jsonb")
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -25011,6 +29134,14 @@ begin
   v_gestiona := public.tiene_permiso('logistica.aduana.gestionar');
   if not (v_gestiona or public.tiene_permiso('logistica.ver')) then
     raise exception 'No tienes permiso para ver las declaraciones.' using errcode = '42501';
+  end if;
+  if p_origen is null then
+    raise exception 'La lista de declaraciones es de un origen.' using errcode = '22023', hint = 'p_origen';
+  end if;
+  -- Un origen cuyo flujo de vehículos no usa la regla aduana no tiene pestaña Aduana: nada que listar (flujos_origen_unico).
+  if not exists (select 1 from public.flujos fl
+                  where fl.origen_id = p_origen and fl.ambito = 'vehiculos' and public.flujo_regla_activa(fl.id, 'aduana')) then
+    return;
   end if;
   select * into f from public._declaraciones_filtros(p_filtros);
   if (p_desde is null) <> (p_id is null) then
@@ -25036,12 +29167,30 @@ begin
       v_id := d.id;
       continue when f.canal is not null and d.canal is distinct from f.canal;
       continue when f.q is not null and not starts_with(upper(d.numero), upper(f.q));
+      -- La declaración es del origen si tiene al menos un vehículo vivo de él; la que no tiene ninguno vivo («Sin vehículos») va en todos los orígenes con
+      -- aduana. Por declaraciones_vehiculos_pkey (declaracion_id, …) y vehiculos_pkey: una declaración junta pocos vehículos.
+      continue when not exists (
+        select 1 from public.declaraciones_vehiculos dv join public.vehiculos v on v.id = dv.vehiculo_id
+         where dv.declaracion_id = d.id and dv.removido_en is null and v.eliminado_en is null and v.origen_id = p_origen)
+        and exists (
+        select 1 from public.declaraciones_vehiculos dv join public.vehiculos v on v.id = dv.vehiculo_id
+         where dv.declaracion_id = d.id and dv.removido_en is null and v.eliminado_en is null);
       select * into s from public._declaracion_resumen(d.id, v_todos, v_algun, v_yo);
       continue when not v_gestiona and s.vehiculos = 0;
       continue when f.pagada is not null and s.pagada is distinct from f.pagada;
       id := d.id; numero := d.numero; canal := d.canal::text; aceptada_el := d.aceptada_el; vence_tributos_el := d.vence_tributos_el;
       despachante := d.despachante; deposito := d.deposito; creado_en := d.creado_en; actualizado_en := d.actualizado_en;
       vehiculos := s.vehiculos; hay_ocultos := s.hay_ocultos; pagada := s.pagada; faltan := s.faltan;
+      -- Los primeros tres que quien mira ve, por título, para nombrarlos en la fila: por declaraciones_vehiculos_pkey y vehiculos_pkey (una
+      -- declaración junta pocos vehículos), con la misma visibilidad que el conteo.
+      primeros := coalesce((
+        select jsonb_agg(jsonb_build_object('vehiculo_id', p.id, 'titulo', p.titulo) order by p.titulo, p.id)
+          from (select v.id, v.titulo
+                  from public.declaraciones_vehiculos dv join public.vehiculos v on v.id = dv.vehiculo_id
+                 where dv.declaracion_id = d.id and dv.removido_en is null and v.eliminado_en is null
+                   and public._aduana_vehiculo_visible(v.origen_id, v.creado_por, v.lead_id, v_todos, v_algun, v_yo)
+                 order by v.titulo, v.id
+                 limit 3) p), '[]'::jsonb);
       return next;
       v_hallados := v_hallados + 1;
       exit when v_hallados >= v_n;
@@ -25052,10 +29201,10 @@ end;
 $$;
 
 
-ALTER FUNCTION "public"."declaraciones_listar"("p_desde" timestamp with time zone, "p_id" "uuid", "p_tope" integer, "p_filtros" "jsonb") OWNER TO "postgres";
+ALTER FUNCTION "public"."declaraciones_listar"("p_desde" timestamp with time zone, "p_id" "uuid", "p_tope" integer, "p_filtros" "jsonb", "p_origen" "uuid") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."declaraciones_listar"("p_desde" timestamp with time zone, "p_id" "uuid", "p_tope" integer, "p_filtros" "jsonb") IS 'Las declaraciones de aduana que quien llama ve (con logistica.aduana.gestionar, todas; con logistica.ver, las que tienen un vehículo vivo que ve), por cursor (creado_en desc, id desc) sobre declaraciones_aduana_creado_idx, con filtros canal, pagada y q. Por fila: vehiculos y faltan (de los que ve), hay_ocultos, pagada (de todos los vivos, D31). Hasta el tope más una. Sin total (6.07-3).';
+COMMENT ON FUNCTION "public"."declaraciones_listar"("p_desde" timestamp with time zone, "p_id" "uuid", "p_tope" integer, "p_filtros" "jsonb", "p_origen" "uuid") IS 'Las declaraciones de aduana de un origen (p_origen, obligatorio: 22023 hint p_origen) que quien llama ve (con logistica.aduana.gestionar, todas; con logistica.ver, las que tienen un vehículo vivo que ve): las que tienen algún vehículo vivo de ese origen y las que no tienen ninguno vivo («Sin vehículos»). Un origen sin la regla aduana en su flujo: vacío. Por cursor (creado_en desc, id desc) sobre declaraciones_aduana_creado_idx, con filtros canal, pagada y q. Por fila: vehiculos y faltan (de los que ve), primeros (hasta 3 que ve, {vehiculo_id, titulo} por título), hay_ocultos, pagada (de todos los vivos, D31). Hasta el tope más una. Sin total (6.07-3).';
 
 
 
@@ -25441,6 +29590,377 @@ ALTER FUNCTION "public"."documentos_vencimientos"() OWNER TO "postgres";
 
 
 COMMENT ON FUNCTION "public"."documentos_vencimientos"() IS 'Alertas (6.12): job documentos-vencimientos diario. Avisa documento_por_vencer una vez por persona y documento desde que empieza su ventana (vence_el - aviso_dias) a quien tiene logistica.documentos.subir del origen; el texto cambia con modo_vencimiento. De a 200 y hasta 2.000 documentos por corrida. Devuelve los intentos.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."embarque_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  c_claves constant text[] := array['booking', 'naviera_id', 'puerto_origen_id', 'puerto_destino_id', 'zarpe_el', 'eta_el', 'arribo_el', 'notas'];
+  e record; n public.datos_de_transporte; v_zarpe_est date;
+begin
+  perform public.assert_activo();
+  if p_id is null then
+    raise exception 'Falta el identificador del embarque.' using errcode = '23502', hint = 'id';
+  end if;
+  if not public._entidad_creable(p_origen) then
+    raise exception 'No tienes permiso para crear embarques en este origen.' using errcode = '42501';
+  end if;
+  perform public._entidad_origen_existe(p_origen);
+  n := public._transporte_cambios(null::public.datos_de_transporte, p_datos - 'zarpe_estimado_el', c_claves);
+  v_zarpe_est := public._zarpe_estimado(p_datos, null);
+  select x.id, x.origen_id, x.booking, x.actualizado_en into e from public.embarques x where x.id = p_id;                -- embarques_pkey
+  if e.id is null then
+    if n.booking is null then
+      raise exception 'Falta el booking.' using errcode = '23502', hint = 'booking';
+    end if;
+    perform public._embarque_validar(p_origen, null::public.datos_de_transporte, n);
+    begin
+      insert into public.embarques (id, origen_id, booking, naviera_id, puerto_origen_id, puerto_destino_id, zarpe_estimado_el, zarpe_el, eta_el,
+                                    arribo_el, notas, creado_por, actualizado_por)
+      values (p_id, p_origen, n.booking, n.naviera_id, n.puerto_origen_id, n.puerto_destino_id, v_zarpe_est, n.zarpe_el, n.eta_el, n.arribo_el,
+              n.notas, (select auth.uid()), (select auth.uid()))
+      returning embarques.actualizado_en into e.actualizado_en;
+      return public._entidad_respuesta(p_id, e.actualizado_en, public.embarque_estado(p_id), false);
+    exception when unique_violation then
+      -- Otro intento con el mismo id se adelantó, o el booking ya existe en el origen.
+      select x.id, x.origen_id, x.booking, x.actualizado_en into e from public.embarques x where x.id = p_id;
+      if e.id is null then
+        raise exception 'Ya hay un embarque «%» en «%».', n.booking, public._origen_en_frase(p_origen) using errcode = '23505', hint = 'booking';
+      end if;
+    end;
+  end if;
+  if e.origen_id is distinct from p_origen or (n.booking is not null and e.booking is distinct from n.booking) then
+    raise exception 'Ese id ya es de otro embarque.' using errcode = '23505', hint = 'id';
+  end if;
+  return public._entidad_respuesta(e.id, e.actualizado_en, public.embarque_estado(e.id), true, true);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."embarque_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."embarque_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") IS 'Crea un embarque (booking, naviera, puertos, fechas, notas) en un origen (nulo = de repuestos). Idempotente por p_id. Devuelve {id, actualizado_en, estado, sin_cambios} (y ya_existia en un reintento).';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."embarque_estado"("p_embarque" "uuid") RETURNS "text"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare e public.embarques; v_hay boolean; v_no_final boolean;
+begin
+  select * into e from public.embarques x where x.id = p_embarque;                                 -- embarques_pkey
+  if e.id is null then
+    return null;
+  end if;
+  -- Las unidades vivas, directas (transportes_embarque_idx) o por sus contenedores (contenedores_embarque_idx → transportes_contenedor_id_idx).
+  select exists (
+           select 1 from public.transportes t
+            where t.embarque_id = e.id
+              and (exists (select 1 from public.vehiculos v where v.id = t.vehiculo_id and v.eliminado_en is null)
+                   or exists (select 1 from public.repuestos_items i where i.id = t.repuesto_id and i.eliminado_en is null)))
+         or exists (
+           select 1 from public.contenedores c join public.transportes t on t.contenedor_id = c.id
+            where c.embarque_id = e.id
+              and (exists (select 1 from public.vehiculos v where v.id = t.vehiculo_id and v.eliminado_en is null)
+                   or exists (select 1 from public.repuestos_items i where i.id = t.repuesto_id and i.eliminado_en is null)))
+    into v_hay;
+  if v_hay then
+    select exists (
+             select 1 from public.transportes t
+               left join public.vehiculos v on v.id = t.vehiculo_id and v.eliminado_en is null
+               left join public.repuestos_items i on i.id = t.repuesto_id and i.eliminado_en is null
+               left join public.fases f on f.id = coalesce(v.fase_id, i.fase_id)
+              where t.embarque_id = e.id and (v.id is not null or i.id is not null) and not coalesce(f.es_final, false))
+           or exists (
+             select 1 from public.contenedores c join public.transportes t on t.contenedor_id = c.id
+               left join public.vehiculos v on v.id = t.vehiculo_id and v.eliminado_en is null
+               left join public.repuestos_items i on i.id = t.repuesto_id and i.eliminado_en is null
+               left join public.fases f on f.id = coalesce(v.fase_id, i.fase_id)
+              where c.embarque_id = e.id and (v.id is not null or i.id is not null) and not coalesce(f.es_final, false))
+      into v_no_final;
+  end if;
+  return public._estado_del_embarque(e.zarpe_el, e.arribo_el, v_hay, not coalesce(v_no_final, true),
+                                     coalesce(public._bandeja_dia_hoy(), current_date));
+end;
+$$;
+
+
+ALTER FUNCTION "public"."embarque_estado"("p_embarque" "uuid") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."embarque_estado"("p_embarque" "uuid") IS 'El estado calculado de un embarque (_estado_del_embarque) con las fases de todas sus unidades vivas, directas o en sus contenedores, y el día de la empresa. Nulo si no existe.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."embarque_exigido"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare k record; v_nombre text;
+begin
+  if not ((old.naviera_id is not null and new.naviera_id is null) or (old.zarpe_el is not null and new.zarpe_el is null)
+          or (old.eta_el is not null and new.eta_el is null) or (old.arribo_el is not null and new.arribo_el is null)) then
+    return new;
+  end if;
+  perform 1 from public.transportes t join public.vehiculos v on v.id = t.vehiculo_id where t.embarque_id = old.id for share of v;
+  perform 1 from public.transportes t join public.repuestos_items i on i.id = t.repuesto_id where t.embarque_id = old.id for share of i;
+  perform 1 from public.contenedores c join public.transportes t on t.contenedor_id = c.id join public.vehiculos v on v.id = t.vehiculo_id
+   where c.embarque_id = old.id for share of v;
+  perform 1 from public.contenedores c join public.transportes t on t.contenedor_id = c.id join public.repuestos_items i on i.id = t.repuesto_id
+   where c.embarque_id = old.id for share of i;
+  for k in
+    select * from (values
+      ('transporte.naviera', 'naviera_id', 'la naviera', old.naviera_id is not null and new.naviera_id is null),
+      ('transporte.zarpe', 'zarpe_el', 'el zarpe', old.zarpe_el is not null and new.zarpe_el is null),
+      ('transporte.eta', 'eta_el', 'la ETA', old.eta_el is not null and new.eta_el is null),
+      ('transporte.arribo', 'arribo_el', 'el arribo', old.arribo_el is not null and new.arribo_el is null)
+    ) x (clave, col, dato, vaciado)
+    where x.vaciado
+  loop
+    -- Las unidades del embarque (transportes_embarque_idx; contenedores_embarque_idx → transportes_contenedor_id_idx) y su fase.
+    select f.nombre into v_nombre
+      from (select coalesce(v.fase_id, i.fase_id) as fase_id
+              from public.transportes t
+              left join public.vehiculos v on v.id = t.vehiculo_id
+              left join public.repuestos_items i on i.id = t.repuesto_id
+             where t.embarque_id = old.id
+            union all
+            select coalesce(v.fase_id, i.fase_id)
+              from public.contenedores c join public.transportes t on t.contenedor_id = c.id
+              left join public.vehiculos v on v.id = t.vehiculo_id
+              left join public.repuestos_items i on i.id = t.repuesto_id
+             where c.embarque_id = old.id) u
+      join public.fases f on f.id = u.fase_id
+     where exists (select 1 from public.fases_requisitos q
+                    where q.fase_id = u.fase_id and q.tipo = 'dato' and q.bloqueante and q.clave_dato = k.clave)
+     limit 1;
+    if v_nombre is not null then
+      raise exception 'La fase «%» exige %: no se puede vaciar.', v_nombre, k.dato using errcode = '23514', hint = k.col;
+    end if;
+  end loop;
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."embarque_exigido"() OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."embarque_exigido"() IS 'Trigger: un embarque no pierde la naviera ni una fecha que la fase de alguna de sus unidades (directas o por contenedor) exige como bloqueante (23514).';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."embarque_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  c_claves constant text[] := array['booking', 'naviera_id', 'puerto_origen_id', 'puerto_destino_id', 'zarpe_el', 'eta_el', 'arribo_el', 'notas'];
+  e record; o public.datos_de_transporte; n public.datos_de_transporte; v_zarpe_est date; v_version timestamptz; v_origen uuid; v_hay boolean;
+begin
+  perform public.assert_activo();
+  -- El permiso antes del candado: quien no puede editar en el origen del embarque no espera a nadie, y sin la clave en ningún origen no distingue
+  -- uno que existe de uno que no.
+  if not (public.tiene_permiso('logistica.transporte.editar') or public.tiene_permiso('repuestos.editar')) then
+    raise exception 'No tienes permiso para editar los embarques de este origen.' using errcode = '42501';
+  end if;
+  select x.origen_id, true into v_origen, v_hay from public.embarques x where x.id = p_id;                           -- embarques_pkey
+  if coalesce(v_hay, false) and not public._entidad_creable(v_origen) then
+    raise exception 'No tienes permiso para editar los embarques de este origen.' using errcode = '42501';
+  end if;
+  select x.id, x.origen_id, x.booking, x.naviera_id, x.puerto_origen_id, x.puerto_destino_id, x.zarpe_estimado_el, x.zarpe_el, x.eta_el,
+         x.arribo_el, x.notas, x.actualizado_en
+    into e from public.embarques x where x.id = p_id for no key update;                                                 -- embarques_pkey
+  if e.id is null then
+    raise exception 'Este embarque ya no existe. Recarga.' using errcode = 'PT409', hint = 'conflicto';
+  end if;
+  if not public._embarque_editable(p_id) then
+    raise exception 'Hay unidades del embarque «%» que no puedes editar.', e.booking using errcode = '42501';
+  end if;
+  perform public._entidad_bloquear_unidades(p_id, null);
+  if p_actualizado_en_esperado is null then
+    perform public._exigir_version(e.actualizado_en, p_actualizado_en_esperado, null);
+  end if;
+  if e.actualizado_en is distinct from p_actualizado_en_esperado then
+    perform public._conflicto_de_edicion('embarques', p_id, e.actualizado_en, format('el embarque «%s»', e.booking));
+  end if;
+  o := row(null, null, false, null, e.booking, e.naviera_id, e.puerto_origen_id, e.puerto_destino_id, e.zarpe_el, e.eta_el, e.arribo_el,
+           e.notas)::public.datos_de_transporte;
+  n := public._transporte_cambios(o, p_cambios - 'zarpe_estimado_el', c_claves);
+  v_zarpe_est := public._zarpe_estimado(p_cambios, e.zarpe_estimado_el);
+  if n.booking is null then
+    raise exception 'El booking no puede quedar vacío.' using errcode = '23502', hint = 'booking';
+  end if;
+  if n is not distinct from o and v_zarpe_est is not distinct from e.zarpe_estimado_el then
+    return public._entidad_respuesta(p_id, e.actualizado_en, public.embarque_estado(p_id), true);
+  end if;
+  perform public._embarque_validar(e.origen_id, o, n);
+  begin
+    update public.embarques x
+       set booking = n.booking, naviera_id = n.naviera_id, puerto_origen_id = n.puerto_origen_id, puerto_destino_id = n.puerto_destino_id,
+           zarpe_estimado_el = v_zarpe_est, zarpe_el = n.zarpe_el, eta_el = n.eta_el, arribo_el = n.arribo_el, notas = n.notas,
+           actualizado_por = (select auth.uid())
+     where x.id = p_id
+    returning x.actualizado_en into v_version;
+  exception when unique_violation then
+    raise exception 'Ya hay un embarque «%» en «%».', n.booking, public._origen_en_frase(e.origen_id) using errcode = '23505', hint = 'booking';
+  end;
+  return public._entidad_respuesta(p_id, v_version, public.embarque_estado(p_id), false);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."embarque_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."embarque_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") IS 'Guarda un embarque (booking, naviera, puertos, zarpe estimado, fechas, notas) con su versión; cambia para todas sus unidades. Devuelve {id, actualizado_en, estado, sin_cambios}.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."embarque_leer"("p_id" "uuid", "p_falta" boolean DEFAULT false) RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  e public.embarques; v_alcance text; v_contenedores jsonb; v_mas_cont boolean; v_vehiculos jsonb; v_mas boolean; v_ocultos boolean;
+  v_conteo jsonb;
+begin
+  perform public.assert_activo();
+  select * into e from public.embarques x where x.id = p_id;                                                           -- embarques_pkey
+  if e.origen_id is not null then
+    v_alcance := public.alcance_de('logistica.ver', e.origen_id);
+  end if;
+  if e.id is null or v_alcance is null then
+    raise exception 'El embarque no existe o no lo ves.' using errcode = 'P0002';
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object('id', y.id, 'numero', y.numero, 'tipo', y.tipo, 'tipo_nombre', y.tipo_nombre, 'sello', y.sello,
+                                               'estado', public.contenedor_estado(y.id), 'actualizado_en', y.actualizado_en)
+                            order by y.numero) filter (where y.n <= 100), '[]'::jsonb),
+         count(*) > 100
+    into v_contenedores, v_mas_cont
+    from (select c.id, c.numero, c.tipo, t.nombre as tipo_nombre, c.sello, c.actualizado_en, row_number() over (order by c.numero) as n
+            from (select * from public.contenedores c where c.embarque_id = e.id order by c.numero limit 101) c          -- contenedores_embarque_idx
+            left join public.tipos_contenedor t on t.clave = c.tipo) y;
+  select coalesce(jsonb_agg(x.fila order by x.k) filter (where not x.oculto and x.k <= 200), '[]'::jsonb),
+         coalesce(bool_or(not x.oculto and x.k > 200), false), coalesce(bool_or(x.oculto), false)
+    into v_vehiculos, v_mas, v_ocultos
+    from public._vehiculos_de_la_entidad(e.id, null, v_alcance, p_falta) x;
+  v_conteo := public._conteo_visible_de(e.id, null, v_alcance);
+  return jsonb_build_object(
+    'id', e.id, 'origen_id', e.origen_id, 'booking', e.booking, 'naviera_id', e.naviera_id, 'puerto_origen_id', e.puerto_origen_id,
+    'puerto_destino_id', e.puerto_destino_id, 'zarpe_estimado_el', e.zarpe_estimado_el, 'zarpe_el', e.zarpe_el, 'eta_el', e.eta_el,
+    'arribo_el', e.arribo_el, 'notas', e.notas, 'actualizado_en', e.actualizado_en, 'estado', public.embarque_estado(e.id),
+    'contenedores', v_contenedores, 'hay_mas_contenedores', v_mas_cont,
+    'vehiculos', v_vehiculos, 'hay_mas', v_mas, 'hay_ocultos', v_ocultos,
+    'conteo', jsonb_build_object('n', v_conteo -> 'n', 'hay_mas', v_conteo -> 'hay_mas'),
+    'editable', public._embarque_editable(e.id));
+end;
+$$;
+
+
+ALTER FUNCTION "public"."embarque_leer"("p_id" "uuid", "p_falta" boolean) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."embarque_leer"("p_id" "uuid", "p_falta" boolean) IS 'Un embarque de un origen cuya logística se ve: sus datos, estado, contenedores (hasta 100 por número, hay_mas_contenedores, cada uno con su estado), vehículos visibles (hasta 200, hay_mas; por contenedor, los sueltos al final; con fase, contenedor, versión de su transporte, declaración viva y falta), hay_ocultos, conteo {n, hay_mas} y editable (se pueden editar todas sus unidades). p_falta: sólo los vehículos con algo que falta. El que no existe o no se ve: P0002.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."embarques_listar"("p_origen" "uuid", "p_desde" "uuid", "p_tope" integer, "p_filtros" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  -- TAMANO_DE_PAGINA_POR_DEFECTO (50), máximo 100.
+  v_tope integer := public._acotar_pagina(p_tope, 50, 100);
+  c_recorrido constant integer := 500;
+  -- «Algo que falta»: 200 evaluaciones por llamada, repartidas entre las filas de la página.
+  v_por integer;
+  v_alcance text; f record; e record; v_hoy date; v_gt text := ''; v_estado text; v_vehiculos jsonb;
+  v_filas jsonb := '[]'::jsonb; v_n integer := 0; v_mirados integer := 0; v_ultimo uuid; v_mirado uuid; v_siguiente uuid;
+  v_cortada boolean := false;
+begin
+  perform public.assert_activo();
+  if p_origen is null then
+    raise exception 'Los embarques son de un origen.' using errcode = '22023', hint = 'p_origen';
+  end if;
+  v_alcance := public.alcance_de('logistica.ver', p_origen);
+  if v_alcance is null then
+    raise exception 'No tienes permiso para ver la logística de este origen.' using errcode = '42501';
+  end if;
+  select * into f from public._embarques_filtros(p_filtros, false);
+  if p_desde is not null then
+    select x.booking into v_gt from public.embarques x where x.id = p_desde and x.origen_id = p_origen;                -- embarques_pkey
+    if v_gt is null then
+      raise exception 'La lista cambió: vuelve a empezar.' using errcode = '22023', hint = 'cursor';
+    end if;
+  end if;
+  -- Un origen cuyo flujo de vehículos no usa la regla transporte no tiene embarques que mostrar (flujos_origen_unico).
+  if not exists (select 1 from public.flujos fl
+                  where fl.origen_id = p_origen and fl.ambito = 'vehiculos' and public.flujo_regla_activa(fl.id, 'transporte')) then
+    return jsonb_build_object('embarques', '[]'::jsonb, 'siguiente', null, 'cortada', false);
+  end if;
+  v_hoy := coalesce(public._bandeja_dia_hoy(), current_date);
+  v_por := greatest(1, 200 / v_tope);
+  for e in
+    select x.id, x.booking, x.naviera_id, x.puerto_origen_id, x.puerto_destino_id, x.zarpe_estimado_el, x.zarpe_el, x.eta_el, x.arribo_el,
+           x.actualizado_en
+      from public.embarques x                                                                                           -- embarques_origen_booking_idx
+     where x.origen_id = p_origen and x.booking >= coalesce(f.prefijo, '') and x.booking > v_gt
+     order by x.booking
+     limit c_recorrido + 1
+  loop
+    exit when f.prefijo is not null and not starts_with(e.booking, f.prefijo);
+    if v_mirados = c_recorrido then
+      if v_n = v_tope then
+        v_siguiente := v_ultimo;
+      else
+        v_siguiente := v_mirado;
+        v_cortada := true;
+      end if;
+      exit;
+    end if;
+    v_mirados := v_mirados + 1;
+    v_mirado := e.id;
+    continue when f.naviera is not null and e.naviera_id is distinct from f.naviera;
+    continue when f.puerto_origen is not null and e.puerto_origen_id is distinct from f.puerto_origen;
+    continue when f.puerto_destino is not null and e.puerto_destino_id is distinct from f.puerto_destino;
+    -- Las fechas descartan sin calcular el estado; «entregado» no se sabe por las fechas.
+    continue when f.estado = 'armandose' and not (e.arribo_el is null and (e.zarpe_el is null or e.zarpe_el > v_hoy));
+    continue when f.estado = 'en_transito' and not (e.arribo_el is null and e.zarpe_el <= v_hoy);
+    continue when f.estado = 'llego' and e.arribo_el is null;
+    v_estado := public.embarque_estado(e.id);
+    continue when f.estado is not null and v_estado is distinct from f.estado;
+    if v_n = v_tope then
+      v_siguiente := v_ultimo;
+      exit;
+    end if;
+    v_vehiculos := public._conteo_visible_de(e.id, null, v_alcance);
+    v_filas := v_filas || jsonb_build_array(jsonb_build_object(
+      'id', e.id, 'booking', e.booking, 'naviera_id', e.naviera_id, 'puerto_origen_id', e.puerto_origen_id,
+      'puerto_destino_id', e.puerto_destino_id, 'zarpe_estimado_el', e.zarpe_estimado_el, 'zarpe_el', e.zarpe_el, 'eta_el', e.eta_el,
+      'arribo_el', e.arribo_el, 'actualizado_en', e.actualizado_en, 'estado', v_estado,
+      'contenedores', (select jsonb_build_object('n', least(count(*), 100), 'hay_mas', count(*) > 100)
+                         from (select 1 from public.contenedores c where c.embarque_id = e.id limit 101) c),                 -- contenedores_embarque_idx
+      'vehiculos', jsonb_build_object('n', v_vehiculos -> 'n', 'hay_mas', v_vehiculos -> 'hay_mas'),
+      'hay_ocultos', v_vehiculos -> 'hay_ocultas',
+      'faltan', public._faltan_de(e.id, null, v_alcance, v_por)));
+    v_n := v_n + 1;
+    v_ultimo := e.id;
+  end loop;
+  return jsonb_build_object('embarques', v_filas, 'siguiente', v_siguiente, 'cortada', v_cortada);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."embarques_listar"("p_origen" "uuid", "p_desde" "uuid", "p_tope" integer, "p_filtros" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."embarques_listar"("p_origen" "uuid", "p_desde" "uuid", "p_tope" integer, "p_filtros" "jsonb") IS 'Los embarques de un origen (p_origen, obligatorio: 22023 hint p_origen; pide logistica.ver en él), vacíos incluidos, por cursor sobre el booking (p_desde: el id de uno del origen), con filtros estado, naviera, puerto_origen, puerto_destino y prefijo. Devuelve {embarques, siguiente, cortada}: por fila sus datos, estado, contenedores y vehiculos {n, hay_mas} (hasta 100, los vehículos que quien mira ve), hay_ocultos y faltan {n, hay_mas} (con 200 evaluaciones por llamada). Recorre a lo sumo 500 embarques; cortada si paró por eso sin llenar la página. Un origen sin la regla transporte: vacío.';
 
 
 
@@ -26130,6 +30650,286 @@ $$;
 
 
 ALTER FUNCTION "public"."en_cartera"("p_lead" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."enlace_de_ayuda_crear"("p_id" "uuid", "p_titulo" "text", "p_url" "text", "p_descripcion" "text" DEFAULT NULL::"text") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_titulo text; v_url text; v_descripcion text; v_version timestamptz; v_hay integer;
+begin
+  perform public.assert_permiso('empresa.ajustes.gestionar');
+  if p_id is null then
+    raise exception 'Falta el identificador del intento.' using errcode = '22023';
+  end if;
+  v_titulo := public._enlace_de_ayuda_titulo(p_titulo);
+  v_url := public._enlace_de_ayuda_url(p_url);
+  v_descripcion := public._enlace_de_ayuda_descripcion(p_descripcion);
+  lock table public.enlaces_de_ayuda in share row exclusive mode;
+  select e.actualizado_en into v_version from public.enlaces_de_ayuda e where e.id = p_id;
+  if found then
+    return jsonb_build_object('id', p_id, 'actualizado_en', v_version, 'repetido', true, 'lista', public._enlaces_de_ayuda_lista());
+  end if;
+  select count(*) into v_hay from (select 1 from public.enlaces_de_ayuda limit public._enlaces_de_ayuda_tope()) t;
+  if v_hay >= public._enlaces_de_ayuda_tope() then
+    raise exception 'Ya hay % enlaces de ayuda: quita uno para sumar otro.', public._enlaces_de_ayuda_tope()
+      using errcode = '22023', hint = 'tope';
+  end if;
+  insert into public.enlaces_de_ayuda (id, titulo, url, descripcion, orden)
+  values (p_id, v_titulo, v_url, v_descripcion, coalesce((select max(e.orden) from public.enlaces_de_ayuda e), 0) + 1)
+  returning actualizado_en into v_version;
+  return jsonb_build_object('id', p_id, 'actualizado_en', v_version, 'lista', public._enlaces_de_ayuda_lista());
+end;
+$$;
+
+
+ALTER FUNCTION "public"."enlace_de_ayuda_crear"("p_id" "uuid", "p_titulo" "text", "p_url" "text", "p_descripcion" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."enlace_de_ayuda_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  o public.enlaces_de_ayuda;
+  v_titulo text; v_url text; v_descripcion text; v_activo boolean; v_version timestamptz;
+begin
+  perform public.assert_permiso('empresa.ajustes.gestionar');
+  if p_cambios is null or jsonb_typeof(p_cambios) is distinct from 'object' then
+    raise exception 'No hay nada que guardar.' using errcode = '22023';
+  end if;
+  select * into o from public.enlaces_de_ayuda e where e.id = p_id for update;
+  if not found then
+    raise exception 'Ese enlace de ayuda ya no existe.' using errcode = 'PT409';
+  end if;
+  perform public._exigir_version(o.actualizado_en, p_actualizado_en_esperado,
+    'Otra persona cambió este enlace de ayuda mientras lo editabas.');
+  v_titulo := o.titulo;
+  if p_cambios ? 'titulo' then
+    v_titulo := public._enlace_de_ayuda_titulo(p_cambios ->> 'titulo');
+  end if;
+  v_url := o.url;
+  if p_cambios ? 'url' then
+    v_url := public._enlace_de_ayuda_url(p_cambios ->> 'url');
+  end if;
+  v_descripcion := o.descripcion;
+  if p_cambios ? 'descripcion' then
+    v_descripcion := public._enlace_de_ayuda_descripcion(p_cambios ->> 'descripcion');
+  end if;
+  v_activo := o.activo;
+  if p_cambios ? 'activo' then
+    if jsonb_typeof(p_cambios -> 'activo') is distinct from 'boolean' then
+      raise exception 'Activo es sí o no.' using errcode = '22023', hint = 'activo';
+    end if;
+    v_activo := (p_cambios ->> 'activo')::boolean;
+  end if;
+  if (v_titulo, v_url, v_descripcion, v_activo) is not distinct from (o.titulo, o.url, o.descripcion, o.activo) then
+    return jsonb_build_object('id', p_id, 'actualizado_en', o.actualizado_en, 'lista', public._enlaces_de_ayuda_lista());
+  end if;
+  update public.enlaces_de_ayuda e
+     set titulo = v_titulo, url = v_url, descripcion = v_descripcion, activo = v_activo,
+         actualizado_en = greatest(clock_timestamp(), o.actualizado_en + interval '1 microsecond')
+   where e.id = p_id
+  returning e.actualizado_en into v_version;
+  return jsonb_build_object('id', p_id, 'actualizado_en', v_version, 'lista', public._enlaces_de_ayuda_lista());
+end;
+$$;
+
+
+ALTER FUNCTION "public"."enlace_de_ayuda_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."enlace_de_ayuda_mover"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_direccion" "text") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare o public.enlaces_de_ayuda; v_pos integer; v_destino integer;
+begin
+  perform public.assert_permiso('empresa.ajustes.gestionar');
+  if p_direccion is null or p_direccion not in ('subir', 'bajar') then
+    raise exception 'La dirección es «subir» o «bajar».' using errcode = '22023', hint = 'direccion';
+  end if;
+  -- Reordenar pide el candado del conjunto: dos personas que mueven a la vez no dejan dos en el mismo lugar.
+  lock table public.enlaces_de_ayuda in share row exclusive mode;
+  select * into o from public.enlaces_de_ayuda e where e.id = p_id for update;
+  if not found then
+    raise exception 'Ese enlace de ayuda ya no existe.' using errcode = 'PT409';
+  end if;
+  perform public._exigir_version(o.actualizado_en, p_actualizado_en_esperado,
+    'Otra persona cambió este enlace de ayuda mientras lo ordenabas.');
+  -- Lugares seguidos (1, 2, 3…) antes de cambiar: dos con el mismo orden no se intercambiarían.
+  update public.enlaces_de_ayuda e set orden = n.nuevo
+    from (select x.id, (row_number() over (order by x.orden, x.id))::integer as nuevo from public.enlaces_de_ayuda x) n
+   where e.id = n.id and e.orden <> n.nuevo;
+  select e.orden into v_pos from public.enlaces_de_ayuda e where e.id = p_id;
+  v_destino := case when p_direccion = 'subir' then v_pos - 1 else v_pos + 1 end;
+  -- En el extremo no hay con quién cambiar: queda como está.
+  if exists (select 1 from public.enlaces_de_ayuda y where y.orden = v_destino) then
+    update public.enlaces_de_ayuda e
+       set orden = case when e.id = p_id then v_destino else v_pos end
+     where e.id = p_id or e.orden = v_destino;
+  end if;
+  return jsonb_build_object('id', p_id, 'actualizado_en', o.actualizado_en, 'lista', public._enlaces_de_ayuda_lista());
+end;
+$$;
+
+
+ALTER FUNCTION "public"."enlace_de_ayuda_mover"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_direccion" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."enlace_de_ayuda_quitar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare o public.enlaces_de_ayuda;
+begin
+  perform public.assert_permiso('empresa.ajustes.gestionar');
+  lock table public.enlaces_de_ayuda in share row exclusive mode;
+  select * into o from public.enlaces_de_ayuda e where e.id = p_id for update;
+  if not found then
+    return jsonb_build_object('id', p_id, 'lista', public._enlaces_de_ayuda_lista());
+  end if;
+  perform public._exigir_version(o.actualizado_en, p_actualizado_en_esperado,
+    'Otra persona cambió este enlace de ayuda. Recarga y decide de nuevo.');
+  delete from public.enlaces_de_ayuda e where e.id = p_id;
+  return jsonb_build_object('id', p_id, 'lista', public._enlaces_de_ayuda_lista());
+end;
+$$;
+
+
+ALTER FUNCTION "public"."enlace_de_ayuda_quitar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."enlaces_de_ayuda_de_mi"() RETURNS "jsonb"
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO ''
+    AS $$
+  select jsonb_build_object(
+    'tope_propios', public._enlaces_de_ayuda_tope_propios(),
+    'version', (select v.actualizado_en from public.enlaces_de_ayuda_versiones v where v.usuario_id = (select auth.uid())),
+    'empresa', coalesce((
+      select jsonb_agg(jsonb_build_object('id', e.id, 'titulo', e.titulo, 'url', e.url, 'descripcion', e.descripcion) order by e.orden, e.id)
+        from (select x.* from public.enlaces_de_ayuda x where x.activo order by x.orden, x.id limit public._enlaces_de_ayuda_tope() + 1) e
+    ), '[]'::jsonb),
+    'mios', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'id', p.id, 'enlace_id', p.enlace_id, 'titulo', p.titulo, 'url', p.url, 'descripcion', p.descripcion,
+               'oculto', p.oculto, 'orden', p.orden
+             ) order by p.orden, p.id)
+        from (select x.* from public.enlaces_de_ayuda_personales x
+               where x.usuario_id = (select auth.uid())
+               order by x.orden, x.id
+               limit public._enlaces_de_ayuda_tope() + public._enlaces_de_ayuda_tope_propios() + 1) p
+    ), '[]'::jsonb));
+$$;
+
+
+ALTER FUNCTION "public"."enlaces_de_ayuda_de_mi"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."enlaces_de_ayuda_guardar_mios"("p_actualizado_en_esperado" timestamp with time zone, "p_elementos" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_yo uuid := (select auth.uid());
+  v_actual timestamptz;
+  v_ahora timestamptz;
+  v_el jsonb;
+  v_pos integer := 0;
+  v_propios uuid[] := array[]::uuid[];
+  v_refs uuid[] := array[]::uuid[];
+  v_id uuid;
+  v_enlace uuid;
+  v_oculto boolean;
+  v_escritas integer;
+begin
+  perform public.assert_activo();
+  if p_elementos is null or jsonb_typeof(p_elementos) is distinct from 'array' then
+    raise exception 'La lista de tus enlaces no es válida.' using errcode = '22023', hint = 'elementos';
+  end if;
+  if jsonb_array_length(p_elementos) > public._enlaces_de_ayuda_tope() + public._enlaces_de_ayuda_tope_propios() then
+    raise exception 'Tu lista tiene más enlaces de los que caben.' using errcode = '22023', hint = 'tope';
+  end if;
+  -- Una escritura de lo suyo a la vez (dos ventanas): el candado antes de leer la versión.
+  perform pg_advisory_xact_lock(hashtextextended('enlaces_de_ayuda_personales:' || v_yo::text, 0));
+  select v.actualizado_en into v_actual from public.enlaces_de_ayuda_versiones v where v.usuario_id = v_yo;
+  if p_actualizado_en_esperado is null then
+    if v_actual is not null then
+      raise exception 'Cambiaste tus enlaces de ayuda en otra ventana. Recarga para ver cómo quedaron.' using errcode = 'PT409';
+    end if;
+  else
+    perform public._exigir_version(v_actual, p_actualizado_en_esperado,
+      'Cambiaste tus enlaces de ayuda en otra ventana. Recarga para ver cómo quedaron.');
+  end if;
+  v_ahora := greatest(clock_timestamp(), coalesce(v_actual + interval '1 microsecond', clock_timestamp()));
+  insert into public.enlaces_de_ayuda_versiones as v (usuario_id, actualizado_en) values (v_yo, v_ahora)
+  on conflict (usuario_id) do update set actualizado_en = excluded.actualizado_en;
+
+  for v_el in select x.value from jsonb_array_elements(p_elementos) x loop
+    if jsonb_typeof(v_el) is distinct from 'object' then
+      raise exception 'La lista de tus enlaces no es válida.' using errcode = '22023', hint = 'elementos';
+    end if;
+    if v_el ? 'enlace_id' then
+      v_enlace := (v_el ->> 'enlace_id')::uuid;
+      if v_enlace is null or v_enlace = any(v_refs) then
+        continue;
+      end if;
+      -- Tomado contra un borrado a la vez: el que ya no está se ignora.
+      perform 1 from public.enlaces_de_ayuda e where e.id = v_enlace for key share;
+      if not found then
+        continue;
+      end if;
+      if (v_el ? 'oculto') and jsonb_typeof(v_el -> 'oculto') is distinct from 'boolean' then
+        raise exception 'Mostrar es sí o no.' using errcode = '22023', hint = 'oculto';
+      end if;
+      v_oculto := coalesce((v_el ->> 'oculto')::boolean, false);
+      v_refs := v_refs || v_enlace;
+      v_pos := v_pos + 1;
+      insert into public.enlaces_de_ayuda_personales as p (id, usuario_id, enlace_id, oculto, orden, actualizado_en)
+      values (gen_random_uuid(), v_yo, v_enlace, v_oculto, v_pos, v_ahora)
+      on conflict (usuario_id, enlace_id)
+        do update set oculto = excluded.oculto, orden = excluded.orden, actualizado_en = excluded.actualizado_en;
+    else
+      v_id := (v_el ->> 'id')::uuid;
+      if v_id is null then
+        raise exception 'Falta el identificador de tu enlace.' using errcode = '22023', hint = 'elementos';
+      end if;
+      if v_id = any(v_propios) then
+        raise exception 'Un enlace propio está dos veces en tu lista.' using errcode = '22023', hint = 'elementos';
+      end if;
+      v_propios := v_propios || v_id;
+      if cardinality(v_propios) > public._enlaces_de_ayuda_tope_propios() then
+        raise exception 'Ya tienes % enlaces propios: quita uno para sumar otro.', public._enlaces_de_ayuda_tope_propios()
+          using errcode = '22023', hint = 'tope';
+      end if;
+      v_pos := v_pos + 1;
+      insert into public.enlaces_de_ayuda_personales as p (id, usuario_id, titulo, url, descripcion, orden, actualizado_en)
+      values (v_id, v_yo, public._enlace_de_ayuda_titulo(v_el ->> 'titulo'), public._enlace_de_ayuda_url(v_el ->> 'url'),
+              public._enlace_de_ayuda_descripcion(v_el ->> 'descripcion'), v_pos, v_ahora)
+      on conflict (id)
+        do update set titulo = excluded.titulo, url = excluded.url, descripcion = excluded.descripcion,
+                      orden = excluded.orden, actualizado_en = excluded.actualizado_en
+        where p.usuario_id = v_yo and p.enlace_id is null;
+      get diagnostics v_escritas = row_count;
+      if v_escritas = 0 then
+        raise exception 'Ese enlace no es tuyo.' using errcode = '42501';
+      end if;
+    end if;
+  end loop;
+
+  delete from public.enlaces_de_ayuda_personales p
+   where p.usuario_id = v_yo
+     and ((p.enlace_id is null and p.id <> all (v_propios))
+       or (p.enlace_id is not null and p.enlace_id <> all (v_refs)
+           and exists (select 1 from public.enlaces_de_ayuda e where e.id = p.enlace_id and e.activo)));
+
+  return public.enlaces_de_ayuda_de_mi();
+end;
+$$;
+
+
+ALTER FUNCTION "public"."enlaces_de_ayuda_guardar_mios"("p_actualizado_en_esperado" timestamp with time zone, "p_elementos" "jsonb") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."enmascarar_telefono"("p" "text") RETURNS "text"
@@ -27509,9 +32309,24 @@ CREATE OR REPLACE FUNCTION "public"."fase_crear"("p_id" "uuid", "p_flujo" "uuid"
 declare
   v public.fases;
   v_restriccion text;
+  v_pos jsonb;
+  v_pos_bien boolean;
 begin
   if p_id is null then
     raise exception 'Falta el id de la fase.' using errcode = '22023', hint = 'id';
+  end if;
+  -- La posición no es un dato de la fase: se saca antes de la lista cerrada de `_fase_forma`.
+  if jsonb_typeof(p_datos) = 'object' and p_datos ? 'posicion' then
+    v_pos := p_datos -> 'posicion';
+    p_datos := p_datos - 'posicion';
+    -- `case`: el orden de un `and` no está garantizado, y `jsonb_object_keys` de algo que no es un objeto falla.
+    v_pos_bien := case when jsonb_typeof(v_pos) <> 'object' then false
+                       else not exists (select 1 from jsonb_object_keys(v_pos) k where k not in ('x', 'y'))
+                         and public._fase_posicion_bien(v_pos -> 'x', v_pos -> 'y', false)
+                  end;
+    if not v_pos_bien then
+      raise exception 'La posición no es válida.' using errcode = '22023', hint = 'posicion';
+    end if;
   end if;
   perform public._fase_forma(p_datos, true);
   perform public._flujo_para_editar(p_flujo, p_actualizado_en_esperado);
@@ -27534,6 +32349,10 @@ begin
   v.creado_en := now();
   v.actualizado_en := now();
   v := public._fase_aplicar(v, p_datos);
+  if v_pos is not null then
+    v.posicion_x := (v_pos ->> 'x')::numeric;
+    v.posicion_y := (v_pos ->> 'y')::numeric;
+  end if;
   perform public._fase_validar(v, array(select jsonb_object_keys(p_datos)));
 
   begin
@@ -27729,6 +32548,70 @@ ALTER FUNCTION "public"."fase_mover"("p_fase" "uuid", "p_actualizado_en_esperado
 
 
 COMMENT ON FUNCTION "public"."fase_mover"("p_fase" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_despues_de" "uuid") IS 'Mueve una fase (primera o tras p_despues_de) y renumera todo el flujo de 10 en 10, sin orden repetido. Contrato _flujo_para_editar/_flujo_tocar; devuelve la versión del flujo.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."fase_posiciones_guardar"("p_flujo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_posiciones" "jsonb") RETURNS timestamp with time zone
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $_$
+declare
+  v_mal boolean;
+  v_repetida boolean;
+  v_ajena boolean;
+begin
+  if p_posiciones is null or jsonb_typeof(p_posiciones) <> 'array' then
+    raise exception 'Manda entre 1 y 200 posiciones.' using errcode = '22023', hint = 'posiciones';
+  end if;
+  if jsonb_array_length(p_posiciones) not between 1 and 200 then
+    raise exception 'Manda entre 1 y 200 posiciones.' using errcode = '22023', hint = 'posiciones';
+  end if;
+  -- Cada elemento: {fase, x, y} sin otras claves, la fase un uuid y la posición completa o nula.
+  v_mal := exists (
+    select 1 from jsonb_array_elements(p_posiciones) e(v)
+    -- `case`: el orden de un `or` no está garantizado, y `jsonb_object_keys` de algo que no es un objeto falla.
+    where case when jsonb_typeof(e.v) <> 'object' then true
+               else not (e.v ? 'fase' and e.v ? 'x' and e.v ? 'y')
+                 or exists (select 1 from jsonb_object_keys(e.v) k where k not in ('fase', 'x', 'y'))
+                 or jsonb_typeof(e.v -> 'fase') <> 'string'
+                 or (e.v ->> 'fase') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                 or not public._fase_posicion_bien(e.v -> 'x', e.v -> 'y', true)
+          end);
+  if v_mal then
+    raise exception 'Una posición no es válida.' using errcode = '22023', hint = 'posiciones';
+  end if;
+  v_repetida := cardinality(array(select distinct (e.v ->> 'fase')::uuid from jsonb_array_elements(p_posiciones) e(v)))
+                <> jsonb_array_length(p_posiciones);
+  if v_repetida then
+    raise exception 'Una fase viene dos veces.' using errcode = '22023', hint = 'posiciones';
+  end if;
+
+  perform public._flujo_para_editar(p_flujo, p_actualizado_en_esperado);
+
+  v_ajena := exists (
+    select 1 from jsonb_array_elements(p_posiciones) e(v)
+    where not exists (select 1 from public.fases f where f.id = (e.v ->> 'fase')::uuid and f.flujo_id = p_flujo));
+  if v_ajena then
+    raise exception 'Esa fase ya no está en este flujo. Recarga e intenta de nuevo.' using errcode = 'PT409';
+  end if;
+
+  -- Sólo las filas que cambian (por la PK).
+  update public.fases f set posicion_x = e.x, posicion_y = e.y
+  from (
+    select (q.v ->> 'fase')::uuid as fase, (q.v ->> 'x')::numeric as x, (q.v ->> 'y')::numeric as y
+    from jsonb_array_elements(p_posiciones) q(v)
+  ) e
+  where f.id = e.fase and f.flujo_id = p_flujo
+    and (f.posicion_x is distinct from e.x or f.posicion_y is distinct from e.y);
+
+  return public._flujo_tocar(p_flujo);
+end $_$;
+
+
+ALTER FUNCTION "public"."fase_posiciones_guardar"("p_flujo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_posiciones" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."fase_posiciones_guardar"("p_flujo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_posiciones" "jsonb") IS 'Guarda dónde se dibuja cada fase en el diagrama: 1-200 {fase, x, y} (rem; las dos nulas = sin posición), todo o nada. Forma → 22023 hint posiciones; contrato _flujo_para_editar/_flujo_tocar (inexistente PT409, sin permiso 42501, versión distinta PT409); fase ajena → PT409. Sólo escribe posicion_x/y: no audita ni anota la web. Devuelve la versión del flujo.';
 
 
 
@@ -28038,7 +32921,7 @@ begin
   -- 2. Los tipos «Sólo de este flujo», todos (activos o no) y en su orden. El candado y la regla del nombre, los de `tipo_documento_crear`
   -- (`_tipo_documento_nombre_libre`): un nombre que ya está en el destino, o en uno de la empresa activo si el tipo es activo, se reusa y se dice.
   lock table public.tipos_documento in share row exclusive mode;
-  -- tipos_documento_flujo_id_nombre_key (flujo_id primero); a lo sumo el tope + 1.
+  -- tipos_documento_flujo_clave_key (flujo_id primero); a lo sumo el tope + 1.
   select count(*) into v_n_existentes
     from (select 1 from public.tipos_documento x where x.flujo_id = p_flujo limit v_tope_tipos + 1) q;
   for t in
@@ -28047,7 +32930,7 @@ begin
     select x.id into v_reusado
       from public.tipos_documento x
      where (x.flujo_id = p_flujo or (t.activo and x.flujo_id is null and x.activo))
-       and lower(btrim(x.nombre)) = lower(btrim(t.nombre))
+       and public._catalogo_clave(x.nombre) = public._catalogo_clave(t.nombre)
      order by (x.flujo_id is null), x.id
      limit 1;
     if v_reusado is not null then
@@ -28077,10 +32960,11 @@ begin
   end if;
   insert into public.fases (id, flujo_id, nombre, descripcion, color, icono, orden, es_inicial, es_final, activa, es_logistica, demora_dias,
                             alerta_cada_horas, nota_obligatoria, permite_contenedor, permite_aduana, cuenta_llegada_repuestos, publica_web,
-                            visible_portal, alias_portal, descripcion_portal, es_subasta)
+                            visible_portal, alias_portal, descripcion_portal, es_subasta, posicion_x, posicion_y)
   select (v_fases ->> f.id::text)::uuid, p_flujo, f.nombre, f.descripcion, f.color, f.icono, f.orden, f.es_inicial, f.es_final, true,
          f.es_logistica, f.demora_dias, f.alerta_cada_horas, f.nota_obligatoria, f.permite_contenedor, f.permite_aduana,
-         f.cuenta_llegada_repuestos, f.publica_web, f.visible_portal, f.alias_portal, f.descripcion_portal, f.es_subasta and v_subasta
+         f.cuenta_llegada_repuestos, f.publica_web, f.visible_portal, f.alias_portal, f.descripcion_portal, f.es_subasta and v_subasta,
+         f.posicion_x, f.posicion_y
     from public.fases f
    where f.flujo_id = p_desde and f.activa
    order by f.orden, f.id;
@@ -28283,6 +33167,8 @@ declare
   v_origen uuid[];
   v_destino uuid[];
   v_navieras uuid[];
+  v_flujo public.flujos;
+  v_ajeno text;
 begin
   -- Forma, por arreglo y en su orden; nulo vale vacío.
   v_hint := case
@@ -28305,7 +33191,7 @@ begin
   v_destino := coalesce((select array_agg(distinct x) from unnest(p_puertos_destino) x), '{}');
   v_navieras := coalesce((select array_agg(distinct x) from unnest(p_navieras) x), '{}');
 
-  perform public._flujo_para_editar(p_flujo, p_actualizado_en_esperado);
+  v_flujo := public._flujo_para_editar(p_flujo, p_actualizado_en_esperado);
 
   v_transporte := public.flujo_regla_activa(p_flujo, 'transporte');
   if not v_transporte then
@@ -28320,6 +33206,21 @@ begin
   end;
   if v_hint is not null then
     raise exception 'Un puerto o una naviera ya no existe. Recarga e intenta de nuevo.' using errcode = '23503', hint = v_hint;
+  end if;
+
+  -- Un propio de otro origen no se ofrece (el flujo de repuestos, sin origen, sólo ofrece compartidos).
+  select x.nombre, x.hint into v_ajeno, v_hint from (
+    (select p.nombre, 'puertos_origen' as hint, 1 as o from unnest(v_origen) u join public.puertos p on p.id = u
+      where p.origen_id is not null and p.origen_id is distinct from v_flujo.origen_id order by p.nombre limit 1)
+    union all
+    (select p.nombre, 'puertos_destino', 2 from unnest(v_destino) u join public.puertos p on p.id = u
+      where p.origen_id is not null and p.origen_id is distinct from v_flujo.origen_id order by p.nombre limit 1)
+    union all
+    (select n.nombre, 'navieras', 3 from unnest(v_navieras) u join public.navieras n on n.id = u
+      where n.origen_id is not null and n.origen_id is distinct from v_flujo.origen_id order by n.nombre limit 1)
+  ) x order by x.o limit 1;
+  if v_ajeno is not null then
+    raise exception '«%» es de otro origen.', v_ajeno using errcode = '22023', hint = v_hint;
   end if;
 
   -- flujos_transporte_oferta_flujo_id_idx
@@ -29393,6 +34294,8 @@ begin
     raise exception 'Elige una categoría de gasto activa.' using errcode = '23502', hint = 'categoria_id';
   end if;
   perform public._gasto_validar(p_vehiculos[1], null, p_categoria, p_monto, p_comprobante_ruta);
+  -- Todas las unidades, no sólo la primera: una categoría propia sólo vale si todas son de su origen.
+  perform public._gasto_categoria_del_origen(p_categoria, p_vehiculos, false);
   c := public._monto_en_base(p_moneda, p_tipo_cambio, p_monto);
   v_centavos := (p_monto * 100)::bigint;
   v_cada := v_centavos / n;
@@ -29928,6 +34831,8 @@ declare
   v_nueva timestamptz;
   v_config jsonb := p_config;
   v_url text;
+  v_activa boolean;
+  v_secreto_guardado_en timestamptz;
 begin
   perform public.assert_permiso('empresa.ajustes.gestionar');
   select * into v from public.integraciones i where i.clave = p_clave for update;
@@ -29954,12 +34859,28 @@ begin
     end if;
     v_config := jsonb_build_object('revalidar_url', v_url);
   end if;
+  v_activa := coalesce(p_activa, v.activa);
+  v_secreto_guardado_en := v.secreto_guardado_en;
+  if v.clave = 'asistente_ia' and p_config is not null then
+    v_config := public._asistente_ia_config(v.config, p_config);
+    if v.secreto_guardado_en is not null
+       and public._asistente_ia_origen(v_config ->> 'url_base') is distinct from public._asistente_ia_origen(v.config ->> 'url_base') then
+      delete from vault.secrets s where s.name = 'integracion:asistente_ia';
+      v_secreto_guardado_en := null;
+      v_config := jsonb_set(v_config, '{clave_termina_en}', 'null'::jsonb);
+      v_activa := coalesce(p_activa, false);
+    end if;
+  end if;
   if coalesce(p_activa, v.activa) and v.clave = 'apibara' and v.secreto_guardado_en is null then
     raise exception 'Guarda la clave de apibara antes de activarla.';
   end if;
+  if v_activa and v.clave = 'asistente_ia' and v_secreto_guardado_en is null then
+    raise exception 'Carga la clave del asistente antes de activarlo.' using errcode = '22023', hint = 'activa';
+  end if;
   update public.integraciones i set
-    activa = coalesce(p_activa, i.activa),
+    activa = v_activa,
     config = coalesce(v_config, i.config),
+    secreto_guardado_en = v_secreto_guardado_en,
     actualizado_por = (select auth.uid())
   where i.clave = v.clave
   returning i.actualizado_en into v_nueva;
@@ -29999,6 +34920,10 @@ begin
   end if;
   update public.integraciones i set
     secreto_guardado_en = now(),
+    config = case
+      when i.clave = 'asistente_ia' then jsonb_set(i.config, '{clave_termina_en}', to_jsonb(right(v_secreto, 4)))
+      else i.config
+    end,
     actualizado_por = (select auth.uid())
   where i.clave = v.clave
   returning i.actualizado_en into v_nueva;
@@ -30079,12 +35004,12 @@ $$;
 ALTER FUNCTION "public"."lead_auditar"() OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."lead_campo_crear"("p_clave" "text", "p_etiqueta" "text", "p_tipo" "public"."tipo_campo", "p_opciones" "jsonb" DEFAULT '[]'::"jsonb", "p_requerido" boolean DEFAULT false, "p_grupo" "text" DEFAULT NULL::"text", "p_en_tabla" boolean DEFAULT false, "p_filtrable" boolean DEFAULT false, "p_solo_cartera" boolean DEFAULT NULL::boolean, "p_valor_defecto" "jsonb" DEFAULT NULL::"jsonb", "p_valor_defecto_empresa" "text" DEFAULT NULL::"text", "p_minimo" numeric DEFAULT NULL::numeric, "p_maximo" numeric DEFAULT NULL::numeric) RETURNS "jsonb"
+CREATE OR REPLACE FUNCTION "public"."lead_campo_crear"("p_clave" "text", "p_etiqueta" "text", "p_tipo" "public"."tipo_campo", "p_opciones" "jsonb" DEFAULT '[]'::"jsonb", "p_requerido" boolean DEFAULT false, "p_grupo_id" "uuid" DEFAULT NULL::"uuid", "p_en_tabla" boolean DEFAULT false, "p_filtrable" boolean DEFAULT false, "p_solo_cartera" boolean DEFAULT NULL::boolean, "p_valor_defecto" "jsonb" DEFAULT NULL::"jsonb", "p_valor_defecto_empresa" "text" DEFAULT NULL::"text", "p_minimo" numeric DEFAULT NULL::numeric, "p_maximo" numeric DEFAULT NULL::numeric) RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $_$
 declare
-  v_etiqueta text; v_grupo text := nullif(btrim(p_grupo), ''); v_id uuid; v_version timestamptz;
+  v_etiqueta text; v_id uuid; v_version timestamptz;
   v_defecto jsonb; v_empresa text;
 begin
   perform public.assert_permiso('leads.campos.gestionar');
@@ -30107,14 +35032,14 @@ begin
   if p_tipo not in ('opcion', 'multi_opcion') and jsonb_array_length(coalesce(p_opciones, '[]'::jsonb)) > 0 then
     raise exception 'Sólo un campo de opciones lleva opciones.';
   end if;
-  if v_grupo is not null and length(v_grupo) > 40 then raise exception 'El nombre del grupo no puede pasar de 40 caracteres.'; end if;
+  perform public._lead_campo_grupo_exigir(p_grupo_id, null);
   v_defecto := public._campo_valor_defecto(p_tipo, coalesce(p_opciones, '[]'::jsonb), p_valor_defecto);
   v_empresa := public._lead_defecto_empresa(p_tipo, v_defecto, p_valor_defecto_empresa);
   perform public._campo_rango(p_tipo, p_minimo, p_maximo, v_defecto);
   begin
-    insert into public.leads_campos (clave, etiqueta, tipo, opciones, requerido, grupo, orden, en_tabla, filtrable,
+    insert into public.leads_campos (clave, etiqueta, tipo, opciones, requerido, grupo_id, orden, en_tabla, filtrable,
                                      solo_cartera, es_sistema, valor_defecto, valor_defecto_empresa, minimo, maximo)
-    values (p_clave, v_etiqueta, p_tipo, coalesce(p_opciones, '[]'::jsonb), coalesce(p_requerido, false), v_grupo,
+    values (p_clave, v_etiqueta, p_tipo, coalesce(p_opciones, '[]'::jsonb), coalesce(p_requerido, false), p_grupo_id,
             coalesce((select max(c.orden) + 10 from public.leads_campos c), 10),
             coalesce(p_en_tabla, false), coalesce(p_filtrable, false),
             coalesce(p_solo_cartera, p_tipo in ('correo', 'documento')), false, v_defecto, v_empresa, p_minimo, p_maximo)
@@ -30127,7 +35052,7 @@ end;
 $_$;
 
 
-ALTER FUNCTION "public"."lead_campo_crear"("p_clave" "text", "p_etiqueta" "text", "p_tipo" "public"."tipo_campo", "p_opciones" "jsonb", "p_requerido" boolean, "p_grupo" "text", "p_en_tabla" boolean, "p_filtrable" boolean, "p_solo_cartera" boolean, "p_valor_defecto" "jsonb", "p_valor_defecto_empresa" "text", "p_minimo" numeric, "p_maximo" numeric) OWNER TO "postgres";
+ALTER FUNCTION "public"."lead_campo_crear"("p_clave" "text", "p_etiqueta" "text", "p_tipo" "public"."tipo_campo", "p_opciones" "jsonb", "p_requerido" boolean, "p_grupo_id" "uuid", "p_en_tabla" boolean, "p_filtrable" boolean, "p_solo_cartera" boolean, "p_valor_defecto" "jsonb", "p_valor_defecto_empresa" "text", "p_minimo" numeric, "p_maximo" numeric) OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."lead_campo_eliminar"("p_campo" "uuid", "p_actualizado_en_esperado" timestamp with time zone) RETURNS "void"
@@ -30156,15 +35081,155 @@ $$;
 ALTER FUNCTION "public"."lead_campo_eliminar"("p_campo" "uuid", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."lead_campo_grupo_crear"("p_nombre" "text") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare g public.leads_campos_grupos; v_n int; v_existe text;
+begin
+  perform public.assert_permiso('leads.campos.gestionar');
+  -- El candado de conjunto ordena el «último + 10» y el tope de dos altas a la vez.
+  lock table public.leads_campos_grupos in share row exclusive mode;
+  select count(*) into v_n from (select 1 from public.leads_campos_grupos x limit 101) s;
+  if v_n >= 100 then
+    raise exception 'Ya hay 100 grupos, el máximo: quita uno que no uses.' using errcode = '23514', hint = 'nombre';
+  end if;
+  begin
+    insert into public.leads_campos_grupos (nombre, orden)
+    values (p_nombre, coalesce((select max(x.orden) + 10 from public.leads_campos_grupos x), 10))
+    returning * into g;
+  exception when unique_violation then
+    select x.nombre into v_existe from public.leads_campos_grupos x
+     where public._nombre_de_catalogo(x.nombre) = public._nombre_de_catalogo(p_nombre) limit 1;
+    raise exception 'Ya existe «%».', coalesce(v_existe, public._nombre_limpio(p_nombre)) using errcode = '23505', hint = 'nombre';
+  end;
+  return jsonb_build_object('id', g.id, 'nombre', g.nombre, 'orden', g.orden, 'activo', g.activo, 'actualizado_en', g.actualizado_en);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."lead_campo_grupo_crear"("p_nombre" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."lead_campo_grupo_eliminar"("p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_mover" boolean DEFAULT false, "p_destino" "uuid" DEFAULT NULL::"uuid") RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare g public.leads_campos_grupos; v_n int; v_max int;
+begin
+  perform public.assert_permiso('leads.campos.gestionar');
+  lock table public.leads_campos in share row exclusive mode;
+  lock table public.leads_campos_grupos in share row exclusive mode;
+  select * into g from public.leads_campos_grupos x where x.id = p_grupo for update;
+  if not found then raise exception 'Ese grupo ya no existe: recarga.' using errcode = 'PT409'; end if;
+  perform public._exigir_version(g.actualizado_en, p_actualizado_en_esperado, 'Otra persona cambió este grupo mientras lo editabas.');
+  -- leads_campos_grupo_idx; nunca el total exacto.
+  select count(*) into v_n from (select 1 from public.leads_campos c where c.grupo_id = p_grupo limit 101) s;
+  if v_n > 0 then
+    if not coalesce(p_mover, false) then
+      if v_n = 1 then
+        raise exception 'Tiene 1 campo: muévelo a otro grupo antes de quitarlo.' using errcode = '23503', hint = 'campos';
+      end if;
+      raise exception 'Tiene % campos: muévelos a otro grupo antes de quitarlo.', case when v_n > 100 then 'más de 100' else v_n::text end
+        using errcode = '23503', hint = 'campos';
+    end if;
+    if p_destino is not null and (p_destino = p_grupo or not exists (
+      select 1 from public.leads_campos_grupos x where x.id = p_destino and x.activo)) then
+      raise exception 'Elige un grupo activo de este layout.' using errcode = '22023', hint = 'destino';
+    end if;
+    select coalesce(max(x.orden), 0) into v_max from public.leads_campos x;
+    update public.leads_campos c set grupo_id = p_destino, orden = (v_max + c.orden)::smallint where c.grupo_id = p_grupo;
+    perform public._lead_campos_renumerar();
+  end if;
+  delete from public.leads_campos_grupos where id = p_grupo;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."lead_campo_grupo_eliminar"("p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_mover" boolean, "p_destino" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."lead_campo_grupo_guardar"("p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") RETURNS timestamp with time zone
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare g public.leads_campos_grupos; v_clave text; v_nueva timestamptz; v_existe text;
+begin
+  perform public.assert_permiso('leads.campos.gestionar');
+  if p_cambios is null or jsonb_typeof(p_cambios) <> 'object' then
+    raise exception 'Faltan los cambios a guardar.' using errcode = '22023';
+  end if;
+  for v_clave in select jsonb_object_keys(p_cambios) loop
+    if v_clave not in ('nombre', 'activo') then
+      raise exception 'El dato «%» no se cambia desde los grupos.', v_clave using errcode = '22023';
+    end if;
+    if p_cambios -> v_clave = 'null'::jsonb then
+      raise exception 'El dato «%» no puede quedar vacío.', v_clave using errcode = '22023', hint = v_clave;
+    end if;
+  end loop;
+  select * into g from public.leads_campos_grupos x where x.id = p_grupo for no key update;
+  if not found then raise exception 'Ese grupo ya no existe: recarga.' using errcode = 'PT409'; end if;
+  perform public._exigir_version(g.actualizado_en, p_actualizado_en_esperado, 'Otra persona cambió este grupo mientras lo editabas.');
+  begin
+    update public.leads_campos_grupos x set
+      nombre = coalesce(p_cambios ->> 'nombre', x.nombre),
+      activo = coalesce((p_cambios ->> 'activo')::boolean, x.activo)
+    where x.id = p_grupo
+    returning x.actualizado_en into v_nueva;
+  exception when unique_violation then
+    select x.nombre into v_existe from public.leads_campos_grupos x
+     where x.id <> p_grupo and public._nombre_de_catalogo(x.nombre) = public._nombre_de_catalogo(p_cambios ->> 'nombre') limit 1;
+    raise exception 'Ya existe «%».', coalesce(v_existe, public._nombre_limpio(p_cambios ->> 'nombre')) using errcode = '23505', hint = 'nombre';
+  end;
+  return v_nueva;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."lead_campo_grupo_guardar"("p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."lead_campo_grupo_mover"("p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_despues_de" "uuid" DEFAULT NULL::"uuid") RETURNS timestamp with time zone
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare g public.leads_campos_grupos; v_nueva timestamptz;
+begin
+  perform public.assert_permiso('leads.campos.gestionar');
+  -- El orden es del catálogo entero: el candado de conjunto antes de leerlo, y dos movimientos van en fila.
+  lock table public.leads_campos_grupos in share row exclusive mode;
+  select * into g from public.leads_campos_grupos x where x.id = p_grupo for update;
+  if not found then raise exception 'Ese grupo ya no existe: recarga.' using errcode = 'PT409'; end if;
+  perform public._exigir_version(g.actualizado_en, p_actualizado_en_esperado, 'Otra persona cambió este grupo mientras lo editabas.');
+  if p_despues_de is not null then
+    if p_despues_de = p_grupo then raise exception 'Un grupo no puede ir después de sí mismo.' using errcode = '22023'; end if;
+    if not exists (select 1 from public.leads_campos_grupos x where x.id = p_despues_de) then
+      raise exception 'Ese grupo ya no existe: recarga.' using errcode = 'PT409';
+    end if;
+  end if;
+  update public.leads_campos_grupos x set orden = n.orden_nuevo
+  from public._campos_reordenar((
+    select jsonb_agg(jsonb_build_object('id', y.id, 'clave', y.id::text, 'orden', y.orden)) from public.leads_campos_grupos y),
+    p_grupo, p_despues_de) n
+  where x.id = n.campo_id and x.orden <> n.orden_nuevo;
+  select x.actualizado_en into v_nueva from public.leads_campos_grupos x where x.id = p_grupo;
+  return v_nueva;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."lead_campo_grupo_mover"("p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_despues_de" "uuid") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."lead_campo_guardar"("p_campo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") RETURNS timestamp with time zone
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
 declare
   c public.leads_campos; v_clave text; v_nueva timestamptz;
-  v_editables constant text[] := array['etiqueta', 'tipo', 'opciones', 'requerido', 'grupo', 'en_tabla', 'filtrable',
+  v_editables constant text[] := array['etiqueta', 'tipo', 'opciones', 'requerido', 'grupo_id', 'en_tabla', 'filtrable',
     'solo_cartera', 'activo', 'valor_defecto', 'valor_defecto_empresa', 'minimo', 'maximo'];
-  v_tipo public.tipo_campo; v_opciones jsonb; v_grupo text; v_con int; v_orden smallint; v_defecto jsonb; v_empresa text;
+  v_tipo public.tipo_campo; v_opciones jsonb; v_grupo_id uuid; v_con int; v_orden smallint; v_defecto jsonb; v_empresa text;
   v_minimo numeric; v_maximo numeric;
   v_privado boolean := (p_cambios ->> 'solo_cartera')::boolean; v_pendiente boolean;
 begin
@@ -30238,13 +35303,13 @@ begin
     v_empresa := c.valor_defecto_empresa;
   end if;
 
-  v_grupo := case when p_cambios ? 'grupo' then nullif(btrim(p_cambios ->> 'grupo'), '') else c.grupo end;
-  if v_grupo is not null and length(v_grupo) > 40 then raise exception 'El nombre del grupo no puede pasar de 40 caracteres.'; end if;
+  v_grupo_id := case when p_cambios ? 'grupo_id' then (p_cambios ->> 'grupo_id')::uuid else c.grupo_id end;
+  perform public._lead_campo_grupo_exigir(v_grupo_id, c.grupo_id);
 
   -- Cambiar de grupo lo manda al final del grupo nuevo.
   v_orden := c.orden;
-  if v_grupo is distinct from c.grupo then
-    select max(x.orden) + 1 into v_orden from public.leads_campos x where x.id <> c.id and x.grupo is not distinct from v_grupo;
+  if v_grupo_id is distinct from c.grupo_id then
+    select max(x.orden) + 1 into v_orden from public.leads_campos x where x.id <> c.id and x.grupo_id is not distinct from v_grupo_id;
     v_orden := coalesce(v_orden, (select coalesce(max(x.orden), 0) + 10 from public.leads_campos x));
   end if;
 
@@ -30253,7 +35318,7 @@ begin
     tipo = v_tipo,
     opciones = v_opciones,
     requerido = coalesce((p_cambios ->> 'requerido')::boolean, x.requerido),
-    grupo = v_grupo,
+    grupo_id = v_grupo_id,
     en_tabla = coalesce((p_cambios ->> 'en_tabla')::boolean, x.en_tabla),
     filtrable = coalesce((p_cambios ->> 'filtrable')::boolean, x.filtrable),
     -- 9h: pasar a privado no cambia `solo_cartera` hasta quitar la clave de los atributos públicos de todos los leads
@@ -33268,6 +38333,201 @@ $$;
 ALTER FUNCTION "public"."limpieza_ultima"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."live_persona_guardar"("p_usuario" "uuid", "p_ajustes" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) RETURNS timestamp with time zone
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_actual timestamptz; v_nueva timestamptz; v_hay boolean;
+begin
+  perform public.assert_activo();
+  perform public.assert_permiso('live.configurar');
+  if p_usuario is null or not exists (select 1 from public.perfiles p where p.id = p_usuario and p.activo) then
+    raise exception 'Esa persona ya no está en el equipo.' using errcode = '22023', hint = 'persona';
+  end if;
+  if not public._live_ajustes_validos(p_ajustes) then
+    raise exception 'Esos ajustes del Modo Live no son válidos.' using errcode = '22023', hint = 'ajustes';
+  end if;
+  select l.actualizado_en into v_actual from public.live_ajustes_personas l where l.usuario_id = p_usuario for update;
+  v_hay := found;
+  if not v_hay then
+    if p_actualizado_en_esperado is not null then
+      raise exception 'Otra persona cambió los ajustes de esta persona mientras los veías. Recarga para seguir.' using errcode = 'PT409';
+    end if;
+    if p_ajustes = '{}'::jsonb then
+      return null;
+    end if;
+    insert into public.live_ajustes_personas (usuario_id, ajustes) values (p_usuario, p_ajustes)
+    on conflict (usuario_id) do nothing
+    returning actualizado_en into v_nueva;
+    if v_nueva is null then
+      raise exception 'Otra persona cambió los ajustes de esta persona mientras los veías. Recarga para seguir.' using errcode = 'PT409';
+    end if;
+    return v_nueva;
+  end if;
+  -- La esperada nula es crear: con la fila ya creada, PT409 (nunca pisa).
+  if p_actualizado_en_esperado is null then
+    raise exception 'Otra persona cambió los ajustes de esta persona mientras los veías. Recarga para seguir.' using errcode = 'PT409';
+  end if;
+  perform public._exigir_version(v_actual, p_actualizado_en_esperado,
+    'Otra persona cambió los ajustes de esta persona mientras los veías. Recarga para seguir.');
+  if p_ajustes = '{}'::jsonb then
+    delete from public.live_ajustes_personas l where l.usuario_id = p_usuario;
+    return null;
+  end if;
+  update public.live_ajustes_personas l
+     set ajustes = p_ajustes, actualizado_en = greatest(clock_timestamp(), v_actual + interval '1 microsecond')
+   where l.usuario_id = p_usuario
+  returning l.actualizado_en into v_nueva;
+  return v_nueva;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."live_persona_guardar"("p_usuario" "uuid", "p_ajustes" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."live_persona_quitar"("p_usuario" "uuid", "p_actualizado_en_esperado" timestamp with time zone) RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_actual timestamptz;
+begin
+  perform public.assert_activo();
+  perform public.assert_permiso('live.configurar');
+  select l.actualizado_en into v_actual from public.live_ajustes_personas l where l.usuario_id = p_usuario for update;
+  if not found then
+    raise exception 'Otra persona cambió los ajustes de esta persona mientras los veías. Recarga para seguir.' using errcode = 'PT409';
+  end if;
+  perform public._exigir_version(v_actual, p_actualizado_en_esperado,
+    'Otra persona cambió los ajustes de esta persona mientras los veías. Recarga para seguir.');
+  delete from public.live_ajustes_personas l where l.usuario_id = p_usuario;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."live_persona_quitar"("p_usuario" "uuid", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."live_personas"("p_texto" "text" DEFAULT NULL::"text", "p_cursor_en" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_cursor_id" "uuid" DEFAULT NULL::"uuid", "p_limite" integer DEFAULT 21) RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_limite integer := public._acotar_pagina(p_limite, 21, 21);  -- la página, 20, y una más para saber si hay otras
+  v_texto text := left(btrim(coalesce(p_texto, '')), 100);
+  v_ids uuid[];
+  v_lista jsonb;
+begin
+  perform public.assert_activo();
+  perform public.assert_permiso('live.configurar');
+  if not (public.tiene_permiso('equipo.usuarios.ver') or public.tiene_permiso('equipo.usuarios.gestionar')) then
+    raise exception 'Te falta el permiso «Ver el equipo».' using errcode = '42501';
+  end if;
+  if v_texto <> '' and public._equipo_lista_indexable(v_texto) then
+    execute public._equipo_lista_sql(v_texto, 'vigentes', v_limite, 'recorrer') into v_ids;
+    if cardinality(v_ids) < v_limite then
+      execute format('select array(%s)', public._equipo_lista_sql(v_texto, 'vigentes', v_limite, 'indice')) into v_ids;
+    end if;
+  elsif p_cursor_en is null or p_cursor_id is null then
+    select array(
+      select l.usuario_id from public.live_ajustes_personas l join public.perfiles p on p.id = l.usuario_id
+       where p.activo
+       order by l.actualizado_en desc, l.usuario_id desc
+       limit v_limite) into v_ids;
+  else
+    select array(
+      select l.usuario_id from public.live_ajustes_personas l join public.perfiles p on p.id = l.usuario_id
+       where p.activo and (l.actualizado_en, l.usuario_id) < (p_cursor_en, p_cursor_id)
+       order by l.actualizado_en desc, l.usuario_id desc
+       limit v_limite) into v_ids;
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'id', p.id, 'nombre', p.nombre, 'email', p.email,
+           'rol', (select jsonb_build_object('id', r.id, 'nombre', r.nombre,
+                                             'ajustes', (select la.ajustes from public.live_ajustes_roles la where la.rol_id = r.id))
+                     from public.usuarios_roles ur join public.roles r on r.id = ur.rol_id
+                    where ur.usuario_id = p.id
+                    order by ur.es_principal desc, r.orden, r.nombre limit 1),
+           'ajustes', l.ajustes, 'actualizado_en', l.actualizado_en) order by x.n), '[]'::jsonb)
+    into v_lista
+    from unnest(v_ids[1:v_limite - 1]) with ordinality x(id, n)
+    join public.perfiles p on p.id = x.id
+    left join public.live_ajustes_personas l on l.usuario_id = p.id;
+  return jsonb_build_object('personas', v_lista, 'hay_mas', coalesce(cardinality(v_ids), 0) >= v_limite);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."live_personas"("p_texto" "text", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_limite" integer) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."live_rol_guardar"("p_rol" "uuid", "p_ajustes" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) RETURNS timestamp with time zone
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_actual timestamptz; v_nueva timestamptz;
+begin
+  perform public.assert_activo();
+  perform public.assert_permiso('live.configurar');
+  if p_rol is null or not exists (select 1 from public.roles r where r.id = p_rol) then
+    raise exception 'El rol ya no existe.' using errcode = '22023', hint = 'rol';
+  end if;
+  if not public._live_ajustes_validos(p_ajustes) then
+    raise exception 'Esos ajustes del Modo Live no son válidos.' using errcode = '22023', hint = 'ajustes';
+  end if;
+  select l.actualizado_en into v_actual from public.live_ajustes_roles l where l.rol_id = p_rol for update;
+  if not found then
+    if p_actualizado_en_esperado is not null then
+      raise exception 'Otra persona cambió los ajustes de este rol mientras los veías. Recarga para seguir.' using errcode = 'PT409';
+    end if;
+    insert into public.live_ajustes_roles (rol_id, ajustes) values (p_rol, p_ajustes)
+    on conflict (rol_id) do nothing
+    returning actualizado_en into v_nueva;
+    if v_nueva is null then
+      raise exception 'Otra persona cambió los ajustes de este rol mientras los veías. Recarga para seguir.' using errcode = 'PT409';
+    end if;
+    return v_nueva;
+  end if;
+  -- La esperada nula es crear: con la fila ya creada, PT409 (nunca pisa).
+  if p_actualizado_en_esperado is null then
+    raise exception 'Otra persona cambió los ajustes de este rol mientras los veías. Recarga para seguir.' using errcode = 'PT409';
+  end if;
+  perform public._exigir_version(v_actual, p_actualizado_en_esperado,
+    'Otra persona cambió los ajustes de este rol mientras los veías. Recarga para seguir.');
+  update public.live_ajustes_roles l
+     set ajustes = p_ajustes, actualizado_en = greatest(clock_timestamp(), v_actual + interval '1 microsecond')
+   where l.rol_id = p_rol
+  returning l.actualizado_en into v_nueva;
+  return v_nueva;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."live_rol_guardar"("p_rol" "uuid", "p_ajustes" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."live_rol_quitar"("p_rol" "uuid", "p_actualizado_en_esperado" timestamp with time zone) RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_actual timestamptz;
+begin
+  perform public.assert_activo();
+  perform public.assert_permiso('live.configurar');
+  select l.actualizado_en into v_actual from public.live_ajustes_roles l where l.rol_id = p_rol for update;
+  if not found then
+    raise exception 'Otra persona cambió los ajustes de este rol mientras los veías. Recarga para seguir.' using errcode = 'PT409';
+  end if;
+  perform public._exigir_version(v_actual, p_actualizado_en_esperado,
+    'Otra persona cambió los ajustes de este rol mientras los veías. Recarga para seguir.');
+  delete from public.live_ajustes_roles l where l.rol_id = p_rol;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."live_rol_quitar"("p_rol" "uuid", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."logistica_bandeja"("p_tope" integer DEFAULT 5) RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
@@ -33300,7 +38560,7 @@ COMMENT ON FUNCTION "public"."logistica_bandeja"("p_tope" integer) IS 'Bandeja d
 
 
 
-CREATE OR REPLACE FUNCTION "public"."logistica_bandeja_grupo"("p_grupo" "text", "p_tope" integer DEFAULT 20, "p_conteo" integer DEFAULT NULL::integer, "p_desde" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_id" "uuid" DEFAULT NULL::"uuid") RETURNS "jsonb"
+CREATE OR REPLACE FUNCTION "public"."logistica_bandeja_grupo"("p_grupo" "text", "p_origen" "uuid", "p_tope" integer DEFAULT 20, "p_conteo" integer DEFAULT NULL::integer, "p_desde" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_id" "uuid" DEFAULT NULL::"uuid") RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -33314,6 +38574,9 @@ begin
   if p_grupo is null or p_grupo not in ('demorados', 'trabados', 'por_aprobar', 'por_vencer', 'llegadas', 'salidas', 'sin_resolver') then
     raise exception 'Ese grupo de la bandeja no existe.' using errcode = '22023', hint = 'p_grupo';
   end if;
+  if p_origen is null then
+    raise exception 'La bandeja del día es de un origen.' using errcode = '22023', hint = 'p_origen';
+  end if;
   if (p_desde is null) <> (p_id is null) then
     raise exception 'El cursor del grupo no es válido.' using errcode = '22023', hint = 'cursor';
   end if;
@@ -33321,13 +38584,13 @@ begin
     return jsonb_build_object('filas', '[]'::jsonb, 'hay_mas', false, 'siguiente', null, 'cortada', false, 'conteo', null);
   end if;
   r := case p_grupo
-    when 'demorados' then public._bandeja_dia_demorados(v_leer, p_desde, p_id)
-    when 'trabados' then public._bandeja_dia_trabados(v_leer, p_desde, p_id)
-    when 'por_aprobar' then public._bandeja_dia_por_aprobar(v_leer, p_desde, p_id)
-    when 'por_vencer' then public._bandeja_dia_por_vencer(v_leer, p_desde, p_id)
-    when 'llegadas' then public._bandeja_dia_llegadas(v_leer, p_desde, p_id)
-    when 'salidas' then public._bandeja_dia_salidas(v_leer, p_desde, p_id)
-    else public._bandeja_dia_sin_resolver(v_leer, p_desde, p_id)
+    when 'demorados' then public._bandeja_dia_demorados(v_leer, p_desde, p_id, p_origen)
+    when 'trabados' then public._bandeja_dia_trabados(v_leer, p_desde, p_id, p_origen)
+    when 'por_aprobar' then public._bandeja_dia_por_aprobar(v_leer, p_desde, p_id, p_origen)
+    when 'por_vencer' then public._bandeja_dia_por_vencer(v_leer, p_desde, p_id, p_origen)
+    when 'llegadas' then public._bandeja_dia_llegadas(v_leer, p_desde, p_id, p_origen)
+    when 'salidas' then public._bandeja_dia_salidas(v_leer, p_desde, p_id, p_origen)
+    else public._bandeja_dia_sin_resolver(v_leer, p_desde, p_id, p_origen)
   end;
   v_leidas := jsonb_array_length(r -> 'filas');
   v_cortada := coalesce((r ->> 'cortada')::boolean, false);
@@ -33348,10 +38611,10 @@ end;
 $$;
 
 
-ALTER FUNCTION "public"."logistica_bandeja_grupo"("p_grupo" "text", "p_tope" integer, "p_conteo" integer, "p_desde" timestamp with time zone, "p_id" "uuid") OWNER TO "postgres";
+ALTER FUNCTION "public"."logistica_bandeja_grupo"("p_grupo" "text", "p_origen" "uuid", "p_tope" integer, "p_conteo" integer, "p_desde" timestamp with time zone, "p_id" "uuid") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."logistica_bandeja_grupo"("p_grupo" "text", "p_tope" integer, "p_conteo" integer, "p_desde" timestamp with time zone, "p_id" "uuid") IS 'Un grupo de la bandeja del día de logística (demorados, trabados, por_aprobar, por_vencer, llegadas, salidas, sin_resolver): {filas, hay_mas, siguiente: {desde, id} | null, cortada, conteo: {n, hay_mas} | null}. Por cursor (p_desde, p_id; los dos o ninguno), _acotar_pagina(p_tope, 20, 50); el conteo (hasta p_conteo, 100) sólo sin cursor. Lo de los orígenes que quien mira ve (el menor de logistica.ver y vehiculos.ver; por_aprobar además logistica.documentos.aprobar, por_vencer además logistica.documentos.subir); con «propios», lo suyo y lo de su cartera. Sin las no ganadas ni la papelera. cortada = la base paró de recorrer (trabados: 200 evaluadas; documentos y transportes: 2.000 leídas) y siguiente dice por dónde seguir. Grupo inválido 22023 hint p_grupo; cursor a medias 22023 hint cursor.';
+COMMENT ON FUNCTION "public"."logistica_bandeja_grupo"("p_grupo" "text", "p_origen" "uuid", "p_tope" integer, "p_conteo" integer, "p_desde" timestamp with time zone, "p_id" "uuid") IS 'Un grupo de la bandeja del día de logística de un origen (p_origen, obligatorio: 22023 hint p_origen) (demorados, trabados, por_aprobar, por_vencer, llegadas, salidas, sin_resolver): {filas, hay_mas, siguiente: {desde, id} | null, cortada, conteo: {n, hay_mas} | null}. Por cursor (p_desde, p_id; los dos o ninguno), _acotar_pagina(p_tope, 20, 50); el conteo (hasta p_conteo, 100) sólo sin cursor. Lo de ese origen si quien mira lo ve (el menor de logistica.ver y vehiculos.ver; por_aprobar además logistica.documentos.aprobar, por_vencer además logistica.documentos.subir); con «propios», lo suyo y lo de su cartera. Sin las no ganadas ni la papelera. cortada = la base paró de recorrer (trabados: 200 evaluadas; documentos y transportes: 2.000 leídas) y siguiente dice por dónde seguir. Grupo inválido 22023 hint p_grupo; cursor a medias 22023 hint cursor.';
 
 
 
@@ -33392,7 +38655,7 @@ $$;
 ALTER FUNCTION "public"."logistica_cadena_columna"("p_origen" "uuid", "p_fase" "uuid", "p_desde" timestamp with time zone, "p_id" "uuid", "p_tope" integer, "p_filtros" "jsonb") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."logistica_cadena_columna"("p_origen" "uuid", "p_fase" "uuid", "p_desde" timestamp with time zone, "p_id" "uuid", "p_tope" integer, "p_filtros" "jsonb") IS 'La lista de una fase de la cadena de logística (6.02-2): {tarjetas: [{id, titulo, vin, lote, fase_desde, situacion, demorada, contenedor, booking, eta_el}], hay_mas}, por cursor (fase_desde, id) sobre vehiculos_cadena_idx (sin las no ganadas); p_fase nulo = «Sin fase» (por id). Con el alcance «propios» parte de _logistica_lo_propio. Definer: el alcance es el menor de logistica.ver y vehiculos.ver del origen, resuelto una vez (42501 hint acceso si no lo hay). Filtros: q, demoradas, por_aprobar, contenedor, booking, naviera (22023 hint filtros); fase ajena o sin es_logistica, 22023 hint p_fase; cursor sin p_desde, 22023 hint cursor.';
+COMMENT ON FUNCTION "public"."logistica_cadena_columna"("p_origen" "uuid", "p_fase" "uuid", "p_desde" timestamp with time zone, "p_id" "uuid", "p_tope" integer, "p_filtros" "jsonb") IS 'La lista de una fase de la cadena de logística (6.02-2): {tarjetas: [{id, titulo, vin, lote, fase_desde, situacion, demorada, contenedor, booking, eta_el}], hay_mas}, por cursor (fase_desde, id) sobre vehiculos_cadena_idx (sin las no ganadas); p_fase nulo = «Sin fase» (por id). Con el alcance «propios» parte de _logistica_lo_propio. Definer: el alcance es el menor de logistica.ver y vehiculos.ver del origen, resuelto una vez (42501 hint acceso si no lo hay). Filtros: q, demoradas, por_aprobar, contenedor (uuid), embarque (uuid), naviera (22023 hint filtros; un contenedor o un embarque que no es un uuid, 22023 hint contenedor o embarque; uno de otro origen o que no existe, sin tarjetas); fase ajena o sin es_logistica, 22023 hint p_fase; cursor sin p_desde, 22023 hint cursor.';
 
 
 
@@ -33535,7 +38798,7 @@ COMMENT ON FUNCTION "public"."logistica_cadena_resumen"("p_origen" "uuid", "p_to
 
 
 
-CREATE OR REPLACE FUNCTION "public"."logistica_donde_esta"("p_buscar" "text", "p_tope" integer DEFAULT 10) RETURNS "jsonb"
+CREATE OR REPLACE FUNCTION "public"."logistica_donde_esta"("p_buscar" "text", "p_tope" integer DEFAULT 10, "p_origen" "uuid" DEFAULT NULL::"uuid") RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -33557,13 +38820,13 @@ begin
   if v_patron is null then
     return jsonb_build_object('unidades', '[]'::jsonb, 'hay_mas', false);
   end if;
-  -- Los orígenes: los de `logistica.ver` con la regla `logistica` activa en su flujo de vehículos (`flujos_origen_unico`), por su alcance.
+  -- Los orígenes: los de `logistica.ver` con la regla `logistica` activa en su flujo de vehículos (`flujos_origen_unico`), por su alcance; con `p_origen`, sólo ése.
   select coalesce(array_agg(o.id) filter (where a.alcance = 'todos'), '{}'), coalesce(array_agg(o.id) filter (where a.alcance = 'propios'), '{}')
     into v_t, v_p
     from unnest(public.origenes_con_alcance('logistica.ver', 'propios')) as o(id)
     join public.flujos fl on fl.origen_id = o.id and fl.ambito = 'vehiculos'
     cross join lateral (select public._logistica_alcance(o.id) as alcance) a
-   where public.flujo_regla_activa(fl.id, 'logistica');
+   where public.flujo_regla_activa(fl.id, 'logistica') and (p_origen is null or o.id = p_origen);
   if cardinality(v_t) = 0 and cardinality(v_p) = 0 then
     return jsonb_build_object('unidades', '[]'::jsonb, 'hay_mas', false);
   end if;
@@ -33593,21 +38856,22 @@ begin
      limit v_n + 1);
   select coalesce(jsonb_agg(jsonb_build_object(
            'id', v.id, 'origen_id', v.origen_id, 'titulo', v.titulo, 'vin', v.vin, 'lote', v.lote, 'fase_id', v.fase_id, 'fase_nombre', f.nombre,
-           'fase_color', f.color, 'fase_desde', v.fase_desde, 'eta_el', t.eta_el) order by u.k), '[]'::jsonb)
+           'fase_color', f.color, 'fase_desde', v.fase_desde, 'eta_el', t.eta_el, 'contenedor_id', t.contenedor_id, 'contenedor', t.contenedor,
+           'embarque_id', t.embarque_id, 'booking', t.booking, 'transporte_actualizado_en', t.actualizado_en) order by u.k), '[]'::jsonb)
     into v_unidades
     from unnest(v_ids[1:v_n]) with ordinality as u(id, k)
     join public.vehiculos v on v.id = u.id
     left join public.fases f on f.id = v.fase_id
-    left join public.transportes t on t.vehiculo_id = v.id;
+    left join public.transportes_con_embarque t on t.vehiculo_id = v.id;
   return jsonb_build_object('unidades', v_unidades, 'hay_mas', coalesce(cardinality(v_ids), 0) > v_n);
 end;
 $$;
 
 
-ALTER FUNCTION "public"."logistica_donde_esta"("p_buscar" "text", "p_tope" integer) OWNER TO "postgres";
+ALTER FUNCTION "public"."logistica_donde_esta"("p_buscar" "text", "p_tope" integer, "p_origen" "uuid") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."logistica_donde_esta"("p_buscar" "text", "p_tope" integer) IS '«Dónde está» (6.02-3): {unidades: [{id, origen_id, titulo, vin, lote, fase_id, fase_nombre, fase_color, fase_desde, eta_el}], hay_mas}, hasta _acotar_pagina(p_tope, 10, 10), de los orígenes con la regla logistica activa cuya logística veo. Por título, VIN o lote (vehiculos_*_trgm, hasta 1.000 candidatas, más las propias por vehiculos_creador_idx donde se tiene «propios»), con la regla de la fila de la cadena sobre las candidatas; VIN o lote exactos primero. Menos de 3 letras o dígitos seguidos, o ningún origen: vacío sin error; más de 100 caracteres: 22023 hint p_buscar. Sin lead_id.';
+COMMENT ON FUNCTION "public"."logistica_donde_esta"("p_buscar" "text", "p_tope" integer, "p_origen" "uuid") IS '«Dónde está» (6.02-3): {unidades: [{id, origen_id, titulo, vin, lote, fase_id, fase_nombre, fase_color, fase_desde, eta_el, contenedor_id, contenedor, embarque_id, booking, transporte_actualizado_en}], hay_mas}, hasta _acotar_pagina(p_tope, 10, 10), de los orígenes con la regla logistica activa cuya logística veo; con p_origen, sólo de ése (nulo: todos). Por título, VIN o lote (vehiculos_*_trgm, hasta 1.000 candidatas, más las propias por vehiculos_creador_idx donde se tiene «propios»), con la regla de la fila de la cadena sobre las candidatas; VIN o lote exactos primero. Menos de 3 letras o dígitos seguidos, o ningún origen: vacío sin error; más de 100 caracteres: 22023 hint p_buscar. Sin lead_id.';
 
 
 
@@ -33671,6 +38935,168 @@ ALTER FUNCTION "public"."logistica_unidad"("p_vehiculo" "uuid") OWNER TO "postgr
 
 COMMENT ON FUNCTION "public"."logistica_unidad"("p_vehiculo" "uuid") IS 'Lo del panel de una unidad que no da vehiculos (6.02-3): {vehiculo_id, fase_id, fase_desde, demora_dias, demorada, fuera_de_regla, faltan: [{requisito_id, tipo, descripcion, detalle}] (los bloqueantes sin cumplir de su fase actual), movida: {historial_id, usuario_id, nombre, en, de_fase_id, a_fase_id} | null}. Definer con el acceso de la cadena (el menor de logistica.ver y vehiculos.ver del origen; «propios» = la creó o su lead está en la cartera); inexistente, papelera o sin acceso: 42501 hint acceso con un solo texto. No devuelve lead_id ni creado_por.';
 
+
+
+CREATE OR REPLACE FUNCTION "public"."logo_variante_crear"("p_id" "uuid", "p_nombre" "text", "p_ruta" "text", "p_tipo" "text", "p_ancho" integer, "p_alto" integer) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $_$
+declare v_nombre text; v_version timestamptz; v_hay integer;
+begin
+  perform public.assert_permiso('empresa.ajustes.gestionar');
+  if p_id is null then
+    raise exception 'Falta el identificador del intento.' using errcode = '22023';
+  end if;
+  v_nombre := public._logo_nombre(p_nombre);
+  if p_ruta is null or p_ruta !~ '^logos/[0-9a-f]{64}\.(svg|png|webp|jpg)$' or p_tipo is distinct from substring(p_ruta from '\.([a-z]+)$') then
+    raise exception 'El archivo del logo no es válido.' using errcode = '22023', hint = 'archivo';
+  end if;
+  if p_ancho is null or p_alto is null or p_ancho not between 1 and 20000 or p_alto not between 1 and 20000 then
+    raise exception 'No se pudo leer cuánto mide el logo.' using errcode = '22023', hint = 'archivo';
+  end if;
+  lock table public.logos_empresa in share row exclusive mode;
+  select l.actualizado_en into v_version from public.logos_empresa l where l.id = p_id;
+  if found then
+    return jsonb_build_object('id', p_id, 'ruta', p_ruta, 'repetido', true, 'lista', public._logos_empresa_lista());
+  end if;
+  select count(*) into v_hay from (select 1 from public.logos_empresa limit public._logos_empresa_tope()) t;
+  if v_hay >= public._logos_empresa_tope() then
+    raise exception 'Ya hay % logos guardados: quita uno para sumar otro.', public._logos_empresa_tope()
+      using errcode = '22023', hint = 'tope';
+  end if;
+  if exists (select 1 from public.logos_empresa l where public._logo_nombre_clave(l.nombre) = public._logo_nombre_clave(v_nombre)) then
+    raise exception 'Ya existe «%».', v_nombre using errcode = '22023', hint = 'nombre';
+  end if;
+  insert into public.logos_empresa (id, nombre, ruta, tipo, ancho, alto, orden, creado_por)
+  values (p_id, v_nombre, p_ruta, p_tipo, p_ancho, p_alto,
+          coalesce((select max(l.orden) from public.logos_empresa l), 0) + 1, (select auth.uid()))
+  returning actualizado_en into v_version;
+  return jsonb_build_object('id', p_id, 'ruta', p_ruta, 'actualizado_en', v_version, 'lista', public._logos_empresa_lista());
+end;
+$_$;
+
+
+ALTER FUNCTION "public"."logo_variante_crear"("p_id" "uuid", "p_nombre" "text", "p_ruta" "text", "p_tipo" "text", "p_ancho" integer, "p_alto" integer) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."logo_variante_quitar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare o public.logos_empresa;
+begin
+  perform public.assert_permiso('empresa.ajustes.gestionar');
+  lock table public.logos_empresa in share row exclusive mode;
+  select * into o from public.logos_empresa l where l.id = p_id for update;
+  if not found then
+    return jsonb_build_object('id', p_id, 'ruta', null, 'lista', public._logos_empresa_lista());
+  end if;
+  perform public._exigir_version(o.actualizado_en, p_actualizado_en_esperado,
+    'Otra persona cambió este logo. Recarga y decide de nuevo.');
+  delete from public.logos_empresa l where l.id = p_id;
+  update public.preferencias_usuario p set valor = p.valor - 'logo'
+   where p.clave = 'live.ventana' and p.valor ->> 'logo' = p_id::text;
+  return jsonb_build_object('id', p_id, 'ruta', o.ruta, 'lista', public._logos_empresa_lista());
+end;
+$$;
+
+
+ALTER FUNCTION "public"."logo_variante_quitar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."logo_variante_renombrar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_nombre" "text") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare o public.logos_empresa; v_nombre text; v_version timestamptz;
+begin
+  perform public.assert_permiso('empresa.ajustes.gestionar');
+  v_nombre := public._logo_nombre(p_nombre);
+  lock table public.logos_empresa in share row exclusive mode;
+  select * into o from public.logos_empresa l where l.id = p_id for update;
+  if not found then
+    raise exception 'Ese logo ya no existe.' using errcode = 'PT409';
+  end if;
+  perform public._exigir_version(o.actualizado_en, p_actualizado_en_esperado,
+    'Otra persona cambió este logo mientras lo editabas.');
+  if o.nombre = v_nombre then
+    return jsonb_build_object('id', p_id, 'actualizado_en', o.actualizado_en, 'lista', public._logos_empresa_lista());
+  end if;
+  if exists (select 1 from public.logos_empresa l
+              where l.id <> p_id and public._logo_nombre_clave(l.nombre) = public._logo_nombre_clave(v_nombre)) then
+    raise exception 'Ya existe «%».', v_nombre using errcode = '22023', hint = 'nombre';
+  end if;
+  update public.logos_empresa l
+     set nombre = v_nombre,
+         actualizado_en = greatest(clock_timestamp(), o.actualizado_en + interval '1 microsecond')
+   where l.id = p_id
+  returning l.actualizado_en into v_version;
+  return jsonb_build_object('id', p_id, 'actualizado_en', v_version, 'lista', public._logos_empresa_lista());
+end;
+$$;
+
+
+ALTER FUNCTION "public"."logo_variante_renombrar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_nombre" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."logo_variante_usos"("p_id" "text") RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  perform public.assert_permiso('empresa.ajustes.gestionar');
+  return jsonb_build_object('ventanas_de_camara', (
+    select count(*) from (
+      select 1 from public.preferencias_usuario p
+       where p.clave = 'live.ventana' and p.valor ->> 'logo' = p_id
+       limit 101) t));
+end;
+$$;
+
+
+ALTER FUNCTION "public"."logo_variante_usos"("p_id" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."logo_variantes_ordenar"("p_ids" "uuid"[]) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  perform public.assert_permiso('empresa.ajustes.gestionar');
+  if p_ids is null then
+    raise exception 'Falta la lista de logos.' using errcode = '22023';
+  end if;
+  lock table public.logos_empresa in share row exclusive mode;
+  -- Con más ids que el tope no puede coincidir con lo que hay: PT409 sin recorrerlos.
+  if cardinality(p_ids) > public._logos_empresa_tope()
+     or cardinality(p_ids) <> (select count(*) from (select distinct x from unnest(p_ids) x limit public._logos_empresa_tope() + 1) d)
+     or exists (select 1 from unnest(p_ids) x where not exists (select 1 from public.logos_empresa l where l.id = x))
+     or exists (select 1 from public.logos_empresa l where l.id <> all (p_ids)) then
+    raise exception 'La lista de logos cambió mientras la ordenabas.' using errcode = 'PT409';
+  end if;
+  update public.logos_empresa l set orden = n.pos
+    from (select x.id, x.pos::integer from unnest(p_ids) with ordinality as x(id, pos)) n
+   where l.id = n.id and l.orden <> n.pos;
+  return jsonb_build_object('lista', public._logos_empresa_lista());
+end;
+$$;
+
+
+ALTER FUNCTION "public"."logo_variantes_ordenar"("p_ids" "uuid"[]) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."logos_empresa_leer"() RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  perform public.assert_activo();
+  return public._logos_empresa_lista();
+end;
+$$;
+
+
+ALTER FUNCTION "public"."logos_empresa_leer"() OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."margen_vehiculo"("p_vehiculo" "uuid") RETURNS "jsonb"
@@ -33966,9 +39392,21 @@ CREATE OR REPLACE FUNCTION "public"."mi_sesion"("p_perspectiva" "uuid" DEFAULT N
     'preferencias', coalesce((
       select jsonb_object_agg(pu.clave, pu.valor)
       from public.preferencias_usuario pu
-      where pu.usuario_id = p.id), '{}'::jsonb))
+      where pu.usuario_id = p.id), '{}'::jsonb),
+    'live', jsonb_build_object(
+      'rol', (
+        select jsonb_build_object('id', r.id, 'nombre', r.nombre, 'ajustes', l.ajustes)
+        from public.roles r left join public.live_ajustes_roles l on l.rol_id = r.id
+        where r.id = coalesce(mirado.id, principal.id)),
+      'persona', case when mirado.id is null then (
+        select l.ajustes from public.live_ajustes_personas l where l.usuario_id = p.id) end))
   from public.perfiles p
   cross join lateral (select public.tiene_permiso('equipo.roles.gestionar') as disponible) v
+  left join lateral (select r.id from public.roles r where v.disponible and r.id = p_perspectiva) mirado on true
+  left join lateral (
+    select ur.rol_id as id from public.usuarios_roles ur join public.roles r on r.id = ur.rol_id
+     where ur.usuario_id = p.id
+     order by ur.es_principal desc, r.orden, r.nombre limit 1) principal on true
   where p.id = (select auth.uid());
 $$;
 
@@ -34068,6 +39506,112 @@ $$;
 
 
 ALTER FUNCTION "public"."moneda_guardar"("p_codigo" "text", "p_actualizado_en_esperado" timestamp with time zone, "p_nombre" "text", "p_simbolo" "text", "p_decimales" integer, "p_activa" boolean) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."naviera_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare t public.navieras; o public.navieras; v_choca public.navieras;
+begin
+  perform public.assert_activo();
+  if p_id is null then
+    raise exception 'Falta el identificador del intento.' using errcode = '22023', hint = 'id';
+  end if;
+  if p_origen is not null then
+    perform public._catalogo_logistica_origen(p_origen);
+    perform public._catalogo_logistica_exigir(p_origen, null, null, true, true);
+  else
+    perform public.assert_permiso('logistica.catalogos.gestionar');
+  end if;
+  t.activo := true;
+  t := public._naviera_de_jsonb(t, p_datos);
+
+  perform pg_advisory_xact_lock(hashtextextended('catalogos_logistica:navieras', 0));
+  select * into o from public.navieras x where x.id = p_id;                                           -- navieras_pkey
+  if o.id is not null then
+    if o.origen_id is distinct from p_origen then
+      raise exception 'No puedes configurar la logística de ese origen.' using errcode = '42501';
+    end if;
+    return jsonb_build_object('id', o.id, 'actualizado_en', o.actualizado_en, 'repetido', true);
+  end if;
+  if p_origen is null then
+    perform public._catalogo_logistica_exigir(null, public._naviera_tapan(t.nombre), t.nombre, true, true);
+  end if;
+
+  begin
+    insert into public.navieras (id, origen_id, nombre, activo)
+    values (p_id, p_origen, t.nombre, t.activo)
+    returning * into t;
+  exception when unique_violation then
+    select * into v_choca from public.navieras x                                                        -- navieras_origen_clave_key
+     where x.origen_id is not distinct from p_origen and public._catalogo_clave(x.nombre) = public._catalogo_clave(t.nombre);
+    raise exception '%', public._catalogo_logistica_repetido('una naviera', coalesce(v_choca.nombre, t.nombre), p_origen, v_choca.activo, true)
+      using errcode = '23505', hint = 'nombre';
+  end;
+  return jsonb_build_object('id', t.id, 'actualizado_en', t.actualizado_en, 'repetido', false);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."naviera_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."naviera_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") IS 'Crea una naviera propia de p_origen o compartida (p_origen nulo). p_datos: nombre, activo. Mismos permisos, idempotencia y rechazos que puerto_crear. Devuelve {id, actualizado_en, repetido}.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."naviera_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare o public.navieras; t public.navieras; v_choca public.navieras; v_uso integer;
+begin
+  perform public.assert_activo();
+  -- El candado de la tabla antes que la fila (como `*_crear`): un propio que deja de tapar no cambia la foto de `_tapan` a medio camino.
+  perform pg_advisory_xact_lock(hashtextextended('catalogos_logistica:navieras', 0));
+  select * into o from public.navieras x where x.id = p_id for no key update;                          -- navieras_pkey
+  if not found then
+    raise exception 'Esa naviera ya no existe.' using errcode = 'PT409';
+  end if;
+  if o.origen_id is not null then
+    perform public._catalogo_logistica_exigir(o.origen_id, null, o.nombre, false, true);
+  else
+    perform public.assert_permiso('logistica.catalogos.gestionar');
+  end if;
+  t := public._naviera_de_jsonb(o, p_cambios);
+  if (t.nombre, t.activo) is not distinct from (o.nombre, o.activo) then
+    return jsonb_build_object('actualizado_en', o.actualizado_en, 'uso', null, 'sin_cambios', true);
+  end if;
+  perform public._exigir_version(o.actualizado_en, p_actualizado_en_esperado, 'Otra persona cambió esta naviera mientras la editabas.');
+  if o.origen_id is null then
+    perform public._catalogo_logistica_exigir(null,
+      array(select unnest(public._naviera_tapan(o.nombre)) intersect select unnest(public._naviera_tapan(t.nombre))),
+      o.nombre, false, true);
+  end if;
+  begin
+    update public.navieras x set nombre = t.nombre, activo = t.activo where x.id = p_id
+    returning * into t;
+  exception when unique_violation then
+    select * into v_choca from public.navieras x
+     where x.origen_id is not distinct from o.origen_id and x.id <> p_id
+       and public._catalogo_clave(x.nombre) = public._catalogo_clave(t.nombre);
+    raise exception '%', public._catalogo_logistica_repetido('una naviera', coalesce(v_choca.nombre, t.nombre), o.origen_id, v_choca.activo, true)
+      using errcode = '23505', hint = 'nombre';
+  end;
+  if o.activo and not t.activo then
+    v_uso := public._naviera_uso(p_id);
+  end if;
+  return jsonb_build_object('actualizado_en', t.actualizado_en, 'uso', v_uso, 'sin_cambios', false);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."naviera_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."naviera_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") IS 'Corrige una naviera con sólo lo que cambió (nombre, activo) y la versión leída (PT409). Devuelve {actualizado_en, uso, sin_cambios}; uso (≤ 51) sólo al desactivar.';
+
 
 
 CREATE OR REPLACE FUNCTION "public"."nivel_crear"("p_id" "uuid", "p_nombre" "text") RETURNS "jsonb"
@@ -34674,7 +40218,7 @@ CREATE OR REPLACE FUNCTION "public"."origen_apibara_agregar"("p_origen" "uuid", 
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
-declare r record; v_n int := 0; v_clave text; v_orden int; v_sufijo int;
+declare r record; v_n int := 0; v_clave text; v_orden int; v_sufijo int; v_grupo uuid;
 begin
   perform public.assert_permiso('origenes.gestionar');
   perform 1 from public.origenes o where o.id = p_origen and o.tipo = 'subasta' for update;
@@ -34687,11 +40231,14 @@ begin
       v_sufijo := v_sufijo + 1;
       v_clave := left('apibara_' || regexp_replace(lower(r.ruta), '[^a-z0-9]+', '_', 'g'), 38) || '_' || v_sufijo;
     end loop;
+    if v_grupo is null then
+      v_grupo := public._origen_campo_grupo_asegurar(p_origen, 'Otros datos de apibara');
+    end if;
     select coalesce(max(c.orden) + 10, 10) into v_orden from public.origenes_campos c where c.origen_id = p_origen;
-    insert into public.origenes_campos (origen_id, clave, etiqueta, tipo, grupo, orden, clave_apibara, es_sistema)
+    insert into public.origenes_campos (origen_id, clave, etiqueta, tipo, grupo_id, orden, clave_apibara, es_sistema)
     values (p_origen, v_clave, left(r.ruta, 60),
             case r.tipo when 'number' then 'numero' when 'boolean' then 'booleano' else 'texto' end::public.tipo_campo,
-            'Otros datos de apibara', v_orden, r.ruta, false);
+            v_grupo, v_orden, r.ruta, false);
     v_n := v_n + 1;
   end loop;
   return v_n;
@@ -34706,14 +40253,27 @@ CREATE OR REPLACE FUNCTION "public"."origen_apibara_completar"("p_origen" "uuid"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
-declare v_n int;
+declare v_n int; r record;
 begin
   if not exists (select 1 from public.origenes o where o.id = p_origen and o.tipo = 'subasta') then
     return 0;
   end if;
-  insert into public.origenes_campos (origen_id, clave, etiqueta, tipo, requerido, grupo, orden, en_tarjeta, filtrable, publico_web, clave_apibara, es_sistema)
-  select p_origen, c.clave, c.etiqueta, c.tipo, false, c.grupo, c.orden, c.en_tarjeta, c.filtrable, c.publico_web, c.clave_apibara, c.es_sistema
+  for r in
+    select c.grupo from public._apibara_catalogo() c
+    where c.grupo is not null
+      and not exists (select 1 from public.origenes_campos x where x.origen_id = p_origen and x.clave = c.clave)
+      and (c.clave_apibara is null or not exists (
+        select 1 from public.origenes_campos x where x.origen_id = p_origen and x.clave_apibara = c.clave_apibara))
+    group by c.grupo
+    order by min(c.orden)
+  loop
+    perform public._origen_campo_grupo_asegurar(p_origen, r.grupo);
+  end loop;
+  insert into public.origenes_campos (origen_id, clave, etiqueta, tipo, requerido, grupo_id, orden, en_tarjeta, filtrable, publico_web, clave_apibara, es_sistema)
+  select p_origen, c.clave, c.etiqueta, c.tipo, false, g.id, c.orden, c.en_tarjeta, c.filtrable, c.publico_web, c.clave_apibara, c.es_sistema
   from public._apibara_catalogo() c
+  left join public.origenes_campos_grupos g
+    on g.origen_id = p_origen and public._nombre_de_catalogo(g.nombre) = public._nombre_de_catalogo(c.grupo)
   where not exists (select 1 from public.origenes_campos x where x.origen_id = p_origen and x.clave = c.clave)
     and (c.clave_apibara is null or not exists (
       select 1 from public.origenes_campos x where x.origen_id = p_origen and x.clave_apibara = c.clave_apibara));
@@ -34759,12 +40319,12 @@ $$;
 ALTER FUNCTION "public"."origen_apibara_rutas_sin_campo"("p_origen" "uuid") OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."origen_campo_crear"("p_origen" "uuid", "p_clave" "text", "p_etiqueta" "text", "p_tipo" "public"."tipo_campo", "p_opciones" "jsonb" DEFAULT '[]'::"jsonb", "p_requerido" boolean DEFAULT false, "p_grupo" "text" DEFAULT NULL::"text", "p_en_tarjeta" boolean DEFAULT false, "p_filtrable" boolean DEFAULT false, "p_publico_web" boolean DEFAULT false, "p_clave_apibara" "text" DEFAULT NULL::"text", "p_valor_defecto" "jsonb" DEFAULT NULL::"jsonb", "p_principal" boolean DEFAULT false, "p_minimo" numeric DEFAULT NULL::numeric, "p_maximo" numeric DEFAULT NULL::numeric) RETURNS "jsonb"
+CREATE OR REPLACE FUNCTION "public"."origen_campo_crear"("p_origen" "uuid", "p_clave" "text", "p_etiqueta" "text", "p_tipo" "public"."tipo_campo", "p_opciones" "jsonb" DEFAULT '[]'::"jsonb", "p_requerido" boolean DEFAULT false, "p_grupo_id" "uuid" DEFAULT NULL::"uuid", "p_en_tarjeta" boolean DEFAULT false, "p_filtrable" boolean DEFAULT false, "p_publico_web" boolean DEFAULT false, "p_clave_apibara" "text" DEFAULT NULL::"text", "p_valor_defecto" "jsonb" DEFAULT NULL::"jsonb", "p_principal" boolean DEFAULT false, "p_minimo" numeric DEFAULT NULL::numeric, "p_maximo" numeric DEFAULT NULL::numeric) RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $_$
 declare
-  v_origen public.origenes; v_etiqueta text; v_grupo text := nullif(btrim(p_grupo), '');
+  v_origen public.origenes; v_etiqueta text;
   v_apibara text := nullif(btrim(p_clave_apibara), ''); v_id uuid; v_version timestamptz; v_defecto jsonb;
   v_principal boolean := coalesce(p_principal, false); v_desmarcado uuid; v_restriccion text;
 begin
@@ -34788,7 +40348,7 @@ begin
   if v_apibara is not null and v_origen.tipo <> 'subasta' then
     raise exception 'La clave de apibara sólo se usa en orígenes de subasta.';
   end if;
-  if v_grupo is not null and length(v_grupo) > 40 then raise exception 'El nombre del grupo no puede pasar de 40 caracteres.'; end if;
+  perform public._origen_campo_grupo_exigir(p_origen, p_grupo_id, null);
   if v_principal and p_tipo = 'moneda' then
     raise exception 'Un monto no identifica a un vehículo: elige otro campo como principal.' using hint = 'principal';
   end if;
@@ -34798,8 +40358,8 @@ begin
     v_desmarcado := public._origen_campos_desmarcar_principal(p_origen, null);
   end if;
   begin
-    insert into public.origenes_campos (origen_id, clave, etiqueta, tipo, opciones, requerido, grupo, orden, en_tarjeta, filtrable, publico_web, clave_apibara, es_sistema, valor_defecto, principal, minimo, maximo)
-    values (p_origen, p_clave, v_etiqueta, p_tipo, coalesce(p_opciones, '[]'::jsonb), coalesce(p_requerido, false), v_grupo,
+    insert into public.origenes_campos (origen_id, clave, etiqueta, tipo, opciones, requerido, grupo_id, orden, en_tarjeta, filtrable, publico_web, clave_apibara, es_sistema, valor_defecto, principal, minimo, maximo)
+    values (p_origen, p_clave, v_etiqueta, p_tipo, coalesce(p_opciones, '[]'::jsonb), coalesce(p_requerido, false), p_grupo_id,
             coalesce((select max(c.orden) + 10 from public.origenes_campos c where c.origen_id = p_origen), 10),
             coalesce(p_en_tarjeta, false), coalesce(p_filtrable, false), coalesce(p_publico_web, false), v_apibara, false, v_defecto, v_principal, p_minimo, p_maximo)
     returning id, actualizado_en into v_id, v_version;
@@ -34815,7 +40375,7 @@ end;
 $_$;
 
 
-ALTER FUNCTION "public"."origen_campo_crear"("p_origen" "uuid", "p_clave" "text", "p_etiqueta" "text", "p_tipo" "public"."tipo_campo", "p_opciones" "jsonb", "p_requerido" boolean, "p_grupo" "text", "p_en_tarjeta" boolean, "p_filtrable" boolean, "p_publico_web" boolean, "p_clave_apibara" "text", "p_valor_defecto" "jsonb", "p_principal" boolean, "p_minimo" numeric, "p_maximo" numeric) OWNER TO "postgres";
+ALTER FUNCTION "public"."origen_campo_crear"("p_origen" "uuid", "p_clave" "text", "p_etiqueta" "text", "p_tipo" "public"."tipo_campo", "p_opciones" "jsonb", "p_requerido" boolean, "p_grupo_id" "uuid", "p_en_tarjeta" boolean, "p_filtrable" boolean, "p_publico_web" boolean, "p_clave_apibara" "text", "p_valor_defecto" "jsonb", "p_principal" boolean, "p_minimo" numeric, "p_maximo" numeric) OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."origen_campo_eliminar"("p_campo" "uuid", "p_actualizado_en_esperado" timestamp with time zone) RETURNS "void"
@@ -34851,14 +40411,159 @@ $$;
 ALTER FUNCTION "public"."origen_campo_eliminar"("p_campo" "uuid", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."origen_campo_grupo_crear"("p_origen" "uuid", "p_nombre" "text") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare g public.origenes_campos_grupos; v_n int; v_existe text;
+begin
+  perform public.assert_permiso('origenes.gestionar');
+  perform 1 from public.origenes o where o.id = p_origen for no key update;
+  if not found then raise exception 'Ese origen ya no existe.' using errcode = 'PT409'; end if;
+  select count(*) into v_n from (select 1 from public.origenes_campos_grupos x where x.origen_id = p_origen limit 101) s;
+  if v_n >= 100 then
+    raise exception 'Ya hay 100 grupos, el máximo: quita uno que no uses.' using errcode = '23514', hint = 'nombre';
+  end if;
+  begin
+    insert into public.origenes_campos_grupos (origen_id, nombre, orden)
+    values (p_origen, p_nombre, coalesce((select max(x.orden) + 10 from public.origenes_campos_grupos x where x.origen_id = p_origen), 10))
+    returning * into g;
+  exception when unique_violation then
+    select x.nombre into v_existe from public.origenes_campos_grupos x
+     where x.origen_id = p_origen and public._nombre_de_catalogo(x.nombre) = public._nombre_de_catalogo(p_nombre) limit 1;
+    raise exception 'Ya existe «%».', coalesce(v_existe, public._nombre_limpio(p_nombre)) using errcode = '23505', hint = 'nombre';
+  end;
+  return jsonb_build_object('id', g.id, 'nombre', g.nombre, 'orden', g.orden, 'activo', g.activo, 'actualizado_en', g.actualizado_en);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."origen_campo_grupo_crear"("p_origen" "uuid", "p_nombre" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."origen_campo_grupo_eliminar"("p_origen" "uuid", "p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_mover" boolean DEFAULT false, "p_destino" "uuid" DEFAULT NULL::"uuid") RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare g public.origenes_campos_grupos; v_n int; v_max int;
+begin
+  perform public.assert_permiso('origenes.gestionar');
+  perform 1 from public.origenes o where o.id = p_origen for no key update;
+  if not found then raise exception 'Ese origen ya no existe.' using errcode = 'PT409'; end if;
+  select * into g from public.origenes_campos_grupos x where x.id = p_grupo and x.origen_id = p_origen for update;
+  if not found then raise exception 'Ese grupo ya no existe: recarga.' using errcode = 'PT409'; end if;
+  perform public._exigir_version(g.actualizado_en, p_actualizado_en_esperado, 'Otra persona cambió este grupo mientras lo editabas.');
+  -- origenes_campos_grupo_idx; nunca el total exacto.
+  select count(*) into v_n from (select 1 from public.origenes_campos c where c.origen_id = p_origen and c.grupo_id = p_grupo limit 101) s;
+  if v_n > 0 then
+    if not coalesce(p_mover, false) then
+      if v_n = 1 then
+        raise exception 'Tiene 1 campo: muévelo a otro grupo antes de quitarlo.' using errcode = '23503', hint = 'campos';
+      end if;
+      raise exception 'Tiene % campos: muévelos a otro grupo antes de quitarlo.', case when v_n > 100 then 'más de 100' else v_n::text end
+        using errcode = '23503', hint = 'campos';
+    end if;
+    if p_destino is not null and (p_destino = p_grupo or not exists (
+      select 1 from public.origenes_campos_grupos x where x.id = p_destino and x.origen_id = p_origen and x.activo)) then
+      raise exception 'Elige un grupo activo de este layout.' using errcode = '22023', hint = 'destino';
+    end if;
+    select coalesce(max(x.orden), 0) into v_max from public.origenes_campos x where x.origen_id = p_origen;
+    update public.origenes_campos c set grupo_id = p_destino, orden = (v_max + c.orden)::smallint
+     where c.origen_id = p_origen and c.grupo_id = p_grupo;
+    perform public._origen_campos_renumerar(p_origen);
+  end if;
+  delete from public.origenes_campos_grupos where id = p_grupo;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."origen_campo_grupo_eliminar"("p_origen" "uuid", "p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_mover" boolean, "p_destino" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."origen_campo_grupo_guardar"("p_origen" "uuid", "p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") RETURNS timestamp with time zone
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare g public.origenes_campos_grupos; v_clave text; v_nueva timestamptz; v_existe text;
+begin
+  perform public.assert_permiso('origenes.gestionar');
+  if p_cambios is null or jsonb_typeof(p_cambios) <> 'object' then
+    raise exception 'Faltan los cambios a guardar.' using errcode = '22023';
+  end if;
+  for v_clave in select jsonb_object_keys(p_cambios) loop
+    if v_clave not in ('nombre', 'activo') then
+      raise exception 'El dato «%» no se cambia desde los grupos.', v_clave using errcode = '22023';
+    end if;
+    if p_cambios -> v_clave = 'null'::jsonb then
+      raise exception 'El dato «%» no puede quedar vacío.', v_clave using errcode = '22023', hint = v_clave;
+    end if;
+  end loop;
+  perform 1 from public.origenes o where o.id = p_origen for no key update;
+  if not found then raise exception 'Ese origen ya no existe.' using errcode = 'PT409'; end if;
+  select * into g from public.origenes_campos_grupos x where x.id = p_grupo and x.origen_id = p_origen for no key update;
+  if not found then raise exception 'Ese grupo ya no existe: recarga.' using errcode = 'PT409'; end if;
+  perform public._exigir_version(g.actualizado_en, p_actualizado_en_esperado, 'Otra persona cambió este grupo mientras lo editabas.');
+  begin
+    update public.origenes_campos_grupos x set
+      nombre = coalesce(p_cambios ->> 'nombre', x.nombre),
+      activo = coalesce((p_cambios ->> 'activo')::boolean, x.activo)
+    where x.id = p_grupo
+    returning x.actualizado_en into v_nueva;
+  exception when unique_violation then
+    select x.nombre into v_existe from public.origenes_campos_grupos x
+     where x.origen_id = p_origen and x.id <> p_grupo
+       and public._nombre_de_catalogo(x.nombre) = public._nombre_de_catalogo(p_cambios ->> 'nombre') limit 1;
+    raise exception 'Ya existe «%».', coalesce(v_existe, public._nombre_limpio(p_cambios ->> 'nombre')) using errcode = '23505', hint = 'nombre';
+  end;
+  return v_nueva;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."origen_campo_grupo_guardar"("p_origen" "uuid", "p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."origen_campo_grupo_mover"("p_origen" "uuid", "p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_despues_de" "uuid" DEFAULT NULL::"uuid") RETURNS timestamp with time zone
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare g public.origenes_campos_grupos; v_nueva timestamptz;
+begin
+  perform public.assert_permiso('origenes.gestionar');
+  perform 1 from public.origenes o where o.id = p_origen for no key update;
+  if not found then raise exception 'Ese origen ya no existe.' using errcode = 'PT409'; end if;
+  select * into g from public.origenes_campos_grupos x where x.id = p_grupo and x.origen_id = p_origen for update;
+  if not found then raise exception 'Ese grupo ya no existe: recarga.' using errcode = 'PT409'; end if;
+  perform public._exigir_version(g.actualizado_en, p_actualizado_en_esperado, 'Otra persona cambió este grupo mientras lo editabas.');
+  if p_despues_de is not null then
+    if p_despues_de = p_grupo then raise exception 'Un grupo no puede ir después de sí mismo.' using errcode = '22023'; end if;
+    if not exists (select 1 from public.origenes_campos_grupos x where x.id = p_despues_de and x.origen_id = p_origen) then
+      raise exception 'Ese grupo ya no existe: recarga.' using errcode = 'PT409';
+    end if;
+  end if;
+  update public.origenes_campos_grupos x set orden = n.orden_nuevo
+  from public._campos_reordenar((
+    select jsonb_agg(jsonb_build_object('id', y.id, 'clave', y.id::text, 'orden', y.orden))
+    from public.origenes_campos_grupos y where y.origen_id = p_origen),
+    p_grupo, p_despues_de) n
+  where x.id = n.campo_id and x.orden <> n.orden_nuevo;
+  select x.actualizado_en into v_nueva from public.origenes_campos_grupos x where x.id = p_grupo;
+  return v_nueva;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."origen_campo_grupo_mover"("p_origen" "uuid", "p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_despues_de" "uuid") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."origen_campo_guardar"("p_campo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") RETURNS timestamp with time zone
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
 declare
   c public.origenes_campos; v_origen public.origenes; v_clave text; v_nueva timestamptz;
-  v_editables constant text[] := array['etiqueta', 'tipo', 'opciones', 'requerido', 'grupo', 'en_tarjeta', 'filtrable', 'publico_web', 'clave_apibara', 'activo', 'valor_defecto', 'principal', 'minimo', 'maximo'];
-  v_tipo public.tipo_campo; v_opciones jsonb; v_grupo text; v_apibara text; v_con int; v_orden smallint; v_defecto jsonb;
+  v_editables constant text[] := array['etiqueta', 'tipo', 'opciones', 'requerido', 'grupo_id', 'en_tarjeta', 'filtrable', 'publico_web', 'clave_apibara', 'activo', 'valor_defecto', 'principal', 'minimo', 'maximo'];
+  v_tipo public.tipo_campo; v_opciones jsonb; v_grupo_id uuid; v_apibara text; v_con int; v_orden smallint; v_defecto jsonb;
   v_origen_id uuid; v_activo boolean; v_principal boolean; v_restriccion text;
   v_minimo numeric; v_maximo numeric;
 begin
@@ -34928,8 +40633,8 @@ begin
   v_maximo := public._campo_limite(p_cambios, 'maximo', case when v_tipo in ('numero', 'moneda') then c.maximo end);
   perform public._campo_rango(v_tipo, v_minimo, v_maximo, v_defecto);
 
-  v_grupo := case when p_cambios ? 'grupo' then nullif(btrim(p_cambios ->> 'grupo'), '') else c.grupo end;
-  if v_grupo is not null and length(v_grupo) > 40 then raise exception 'El nombre del grupo no puede pasar de 40 caracteres.'; end if;
+  v_grupo_id := case when p_cambios ? 'grupo_id' then (p_cambios ->> 'grupo_id')::uuid else c.grupo_id end;
+  perform public._origen_campo_grupo_exigir(c.origen_id, v_grupo_id, c.grupo_id);
   v_apibara := case when p_cambios ? 'clave_apibara' then nullif(btrim(p_cambios ->> 'clave_apibara'), '') else c.clave_apibara end;
   if v_apibara is not null and v_origen.tipo <> 'subasta' then
     raise exception 'La clave de apibara sólo se usa en orígenes de subasta.';
@@ -34937,9 +40642,9 @@ begin
 
   -- Cambiar de grupo lo manda al final del grupo nuevo.
   v_orden := c.orden;
-  if v_grupo is distinct from c.grupo then
+  if v_grupo_id is distinct from c.grupo_id then
     select max(x.orden) + 1 into v_orden from public.origenes_campos x
-    where x.origen_id = c.origen_id and x.id <> c.id and x.grupo is not distinct from v_grupo;
+    where x.origen_id = c.origen_id and x.id <> c.id and x.grupo_id is not distinct from v_grupo_id;
     v_orden := coalesce(v_orden, (select coalesce(max(x.orden), 0) + 10 from public.origenes_campos x where x.origen_id = c.origen_id));
   end if;
 
@@ -34952,7 +40657,7 @@ begin
       tipo = v_tipo,
       opciones = v_opciones,
       requerido = coalesce((p_cambios ->> 'requerido')::boolean, x.requerido),
-      grupo = v_grupo,
+      grupo_id = v_grupo_id,
       en_tarjeta = coalesce((p_cambios ->> 'en_tarjeta')::boolean, x.en_tarjeta),
       filtrable = coalesce((p_cambios ->> 'filtrable')::boolean, x.filtrable),
       publico_web = coalesce((p_cambios ->> 'publico_web')::boolean, x.publico_web),
@@ -35515,13 +41220,12 @@ CREATE OR REPLACE FUNCTION "public"."origen_preconfigurar_campos"() RETURNS "tri
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
+declare v_filas jsonb; r record;
 begin
   if new.tipo = 'subasta' then
-    insert into public.origenes_campos (origen_id, clave, etiqueta, tipo, requerido, grupo, orden, en_tarjeta, filtrable, publico_web, clave_apibara, es_sistema)
-    select new.id, c.clave, c.etiqueta, c.tipo, false, c.grupo, c.orden, c.en_tarjeta, c.filtrable, c.publico_web, c.clave_apibara, c.es_sistema
-    from public._apibara_catalogo() c;
+    select jsonb_agg(to_jsonb(c) order by c.orden) into v_filas from public._apibara_catalogo() c;
   else
-    insert into public.origenes_campos (origen_id, clave, etiqueta, tipo, requerido, grupo, orden, en_tarjeta, filtrable, publico_web, es_sistema) values
+    select jsonb_agg(to_jsonb(v) order by v.orden) into v_filas from (values
       (new.id, 'color', 'Color', 'texto', false, 'Vehículo', 10, true, true, true, true),
       (new.id, 'transmision', 'Transmisión', 'opcion', false, 'Vehículo', 20, true, true, true, true),
       (new.id, 'combustible', 'Combustible', 'opcion', false, 'Vehículo', 30, false, true, true, true),
@@ -35529,14 +41233,46 @@ begin
       (new.id, 'traccion', 'Tracción', 'opcion', false, 'Vehículo', 50, false, true, true, true),
       (new.id, 'carroceria', 'Carrocería', 'opcion', false, 'Vehículo', 60, false, true, true, true),
       (new.id, 'condicion', 'Condición', 'opcion', false, 'Venta', 70, true, true, true, true),
-      (new.id, 'descripcion', 'Descripción comercial', 'texto_largo', false, 'Venta', 80, false, false, true, true);
+      (new.id, 'descripcion', 'Descripción comercial', 'texto_largo', false, 'Venta', 80, false, false, true, true)
+    ) v (origen_id, clave, etiqueta, tipo, requerido, grupo, orden, en_tarjeta, filtrable, publico_web, es_sistema);
   end if;
+  for r in
+    select f ->> 'grupo' as grupo from jsonb_array_elements(v_filas) f
+    where f ->> 'grupo' is not null
+    group by f ->> 'grupo'
+    order by min((f ->> 'orden')::int)
+  loop
+    perform public._origen_campo_grupo_asegurar(new.id, r.grupo);
+  end loop;
+  insert into public.origenes_campos (origen_id, clave, etiqueta, tipo, requerido, grupo_id, orden, en_tarjeta, filtrable, publico_web, clave_apibara, es_sistema)
+  select new.id, f.clave, f.etiqueta, f.tipo::public.tipo_campo, coalesce(f.requerido, false), g.id, f.orden, f.en_tarjeta, f.filtrable,
+         f.publico_web, f.clave_apibara, f.es_sistema
+  from jsonb_to_recordset(v_filas) f (clave text, etiqueta text, tipo text, requerido boolean, grupo text, orden smallint, en_tarjeta boolean,
+                                      filtrable boolean, publico_web boolean, clave_apibara text, es_sistema boolean)
+  left join public.origenes_campos_grupos g
+    on g.origen_id = new.id and public._nombre_de_catalogo(g.nombre) = public._nombre_de_catalogo(f.grupo);
   return new;
 end;
 $$;
 
 
 ALTER FUNCTION "public"."origen_preconfigurar_campos"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."origen_sembrar_texto_base"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  insert into public.artes_textos_base (origen_id, texto)
+  values (new.id, public._artes_texto_base_inicial(new.tipo))
+  on conflict (origen_id) do nothing;
+  return null;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."origen_sembrar_texto_base"() OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."origen_tipo_inmutable"() RETURNS "trigger"
@@ -35609,7 +41345,8 @@ CREATE OR REPLACE FUNCTION "public"."origenes_resumen"() RETURNS TABLE("origen_i
     AS $$
 begin
   perform public.assert_activo();
-  if not (public.tiene_permiso('origenes.gestionar') or public.tiene_permiso('flujos.configurar') or public.tiene_permiso('cotizaciones.configurar')) then
+  if not (public.tiene_permiso('origenes.gestionar') or public.tiene_permiso('flujos.configurar') or public.tiene_permiso('cotizaciones.configurar')
+          or public.tiene_permiso('logistica.catalogos.gestionar')) then
     raise exception 'No tienes permiso para ver cómo está configurado cada origen.' using errcode = '42501';
   end if;
   return query
@@ -35634,7 +41371,7 @@ $$;
 ALTER FUNCTION "public"."origenes_resumen"() OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."origenes_resumen"() IS 'Cómo está configurado cada origen (origenes.gestionar, flujos.configurar o cotizaciones.configurar en alguno; si no, 42501): conteos de vehículos, cotizaciones, campos, categorías, fases y concesiones; formula_publicada (tiene fórmula activa) y tarjeta_publicada (la fórmula activa tiene su tarjeta publicada).';
+COMMENT ON FUNCTION "public"."origenes_resumen"() IS 'Cómo está configurado cada origen (origenes.gestionar, flujos.configurar, cotizaciones.configurar o logistica.catalogos.gestionar en alguno; si no, 42501): conteos de vehículos, cotizaciones, campos, categorías, fases y concesiones; formula_publicada (tiene fórmula activa) y tarjeta_publicada (la fórmula activa tiene su tarjeta publicada).';
 
 
 
@@ -36825,6 +42562,122 @@ $$;
 
 
 ALTER FUNCTION "public"."puede_vehiculo"("p_vehiculo" "uuid", "p_clave" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."puerto_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare t public.puertos; o public.puertos; v_choca public.puertos;
+begin
+  perform public.assert_activo();
+  if p_id is null then
+    raise exception 'Falta el identificador del intento.' using errcode = '22023', hint = 'id';
+  end if;
+  if p_origen is not null then
+    perform public._catalogo_logistica_origen(p_origen);
+    perform public._catalogo_logistica_exigir(p_origen, null, null, true, false);
+  else
+    perform public.assert_permiso('logistica.catalogos.gestionar');
+  end if;
+  t.activo := true;
+  t := public._puerto_de_jsonb(t, p_datos);
+
+  perform pg_advisory_xact_lock(hashtextextended('catalogos_logistica:puertos', 0));
+  select * into o from public.puertos x where x.id = p_id;                                            -- puertos_pkey
+  if o.id is not null then
+    -- El mismo intento en otro destino no delata la fila.
+    if o.origen_id is distinct from p_origen then
+      raise exception 'No puedes configurar la logística de ese origen.' using errcode = '42501';
+    end if;
+    return jsonb_build_object('id', o.id, 'actualizado_en', o.actualizado_en, 'repetido', true);
+  end if;
+  if p_origen is null then
+    perform public._catalogo_logistica_exigir(null, public._puerto_tapan(t.nombre, t.pais), t.nombre, true, false);
+  end if;
+  if not (p_datos ? 'orden') then
+    -- Al final de la lista (bajo el candado, sin pasar del tope de smallint). Decenas de filas.
+    t.orden := least(coalesce((select max(x.orden) from public.puertos x), 0) + 10, 32767);
+  end if;
+
+  begin
+    insert into public.puertos (id, origen_id, nombre, pais, codigo, activo, orden)
+    values (p_id, p_origen, t.nombre, t.pais, t.codigo, t.activo, t.orden)
+    returning * into t;
+  exception when unique_violation then
+    select * into v_choca from public.puertos x                                                         -- puertos_origen_clave_key
+     where x.origen_id is not distinct from p_origen
+       and public._catalogo_clave(x.nombre) = public._catalogo_clave(t.nombre)
+       and public._catalogo_clave(x.pais) = public._catalogo_clave(t.pais);
+    raise exception '%', public._catalogo_logistica_repetido('un puerto', coalesce(v_choca.nombre, t.nombre), p_origen, v_choca.activo, false)
+      using errcode = '23505', hint = 'nombre';
+  end;
+  return jsonb_build_object('id', t.id, 'actualizado_en', t.actualizado_en, 'repetido', false);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."puerto_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."puerto_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") IS 'Crea un puerto propio de p_origen o compartido (p_origen nulo). p_datos: nombre, pais, codigo, activo, orden (sin orden, al final; otra clave → 22023). Propio: logistica.catalogos.gestionar en su origen; compartido: en cada origen que lo usaría. Idempotente por p_id. Repetido → 23505 hint nombre. Devuelve {id, actualizado_en, repetido}.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."puerto_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare o public.puertos; t public.puertos; v_choca public.puertos; v_uso integer;
+begin
+  perform public.assert_activo();
+  -- El candado de la tabla antes que la fila (como `*_crear`): un propio que deja de tapar no cambia la foto de `_tapan` a medio camino.
+  perform pg_advisory_xact_lock(hashtextextended('catalogos_logistica:puertos', 0));
+  select * into o from public.puertos x where x.id = p_id for no key update;                           -- puertos_pkey
+  if not found then
+    raise exception 'Ese puerto ya no existe.' using errcode = 'PT409';
+  end if;
+  if o.origen_id is not null then
+    perform public._catalogo_logistica_exigir(o.origen_id, null, o.nombre, false, false);
+  else
+    perform public.assert_permiso('logistica.catalogos.gestionar');
+  end if;
+  t := public._puerto_de_jsonb(o, p_cambios);
+  if (t.nombre, t.pais, t.codigo, t.activo, t.orden) is not distinct from (o.nombre, o.pais, o.codigo, o.activo, o.orden) then
+    return jsonb_build_object('actualizado_en', o.actualizado_en, 'uso', null, 'sin_cambios', true);
+  end if;
+  perform public._exigir_version(o.actualizado_en, p_actualizado_en_esperado, 'Otra persona cambió este puerto mientras lo editabas.');
+  if o.origen_id is null then
+    -- Al renombrar, sólo quedan fuera los orígenes que lo tapan antes y después.
+    perform public._catalogo_logistica_exigir(null,
+      array(select unnest(public._puerto_tapan(o.nombre, o.pais)) intersect select unnest(public._puerto_tapan(t.nombre, t.pais))),
+      o.nombre, false, false);
+  end if;
+  begin
+    update public.puertos x set nombre = t.nombre, pais = t.pais, codigo = t.codigo, activo = t.activo, orden = t.orden
+     where x.id = p_id
+    returning * into t;
+  exception when unique_violation then
+    select * into v_choca from public.puertos x
+     where x.origen_id is not distinct from o.origen_id and x.id <> p_id
+       and public._catalogo_clave(x.nombre) = public._catalogo_clave(t.nombre)
+       and public._catalogo_clave(x.pais) = public._catalogo_clave(t.pais);
+    raise exception '%', public._catalogo_logistica_repetido('un puerto', coalesce(v_choca.nombre, t.nombre), o.origen_id, v_choca.activo, false)
+      using errcode = '23505', hint = 'nombre';
+  end;
+  if o.activo and not t.activo then
+    v_uso := public._puerto_uso(p_id);
+  end if;
+  return jsonb_build_object('actualizado_en', t.actualizado_en, 'uso', v_uso, 'sin_cambios', false);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."puerto_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."puerto_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") IS 'Corrige un puerto con sólo lo que cambió (nombre, pais, codigo, activo, orden) y la versión leída (PT409). Devuelve {actualizado_en, uso, sin_cambios}; uso (≤ 51: transportes y ofertas) sólo al desactivar.';
+
 
 
 CREATE OR REPLACE FUNCTION "public"."push_abrir"("p_pase" "uuid") RETURNS "jsonb"
@@ -38946,6 +44799,8 @@ begin
     return;
   end if;
 
+  select fl.ambito into v_ambito from public.flujos fl where fl.id = p_flujo;
+
   return query
   with f as (select * from public.fases fa where fa.flujo_id = p_flujo and fa.activa)
   select 'error', 'sin_inicial', 'El flujo no tiene ninguna fase inicial activa.', null::uuid where not exists (select 1 from f where f.es_inicial)
@@ -39003,10 +44858,17 @@ begin
   select 'aviso', 'sin_fase_de_subasta',
     'Ninguna fase está marcada como la subasta: un vehículo con la subasta terminada nunca figura «Sin resolver».', null::uuid
     where public._flujo_de_subasta(p_flujo)
-      and not exists (select 1 from public.fases fa where fa.flujo_id = p_flujo and fa.es_subasta);
+      and not exists (select 1 from public.fases fa where fa.flujo_id = p_flujo and fa.es_subasta)
+  union all
+  -- C9: un requisito pide un compartido que el flujo tapa con un propio activo de la misma clave (tipos_documento_flujo_clave_key).
+  select 'info', 'tipo_documento_tapado',
+    'La fase «' || f.nombre || '» pide «' || td.nombre || '», compartido, que '
+      || case when v_ambito = 'repuestos' then 'este flujo' else 'este origen' end || ' tapa con su «' || tp.nombre || '».', f.id
+    from f join public.fases_requisitos q on q.fase_id = f.id join public.tipos_documento td on td.id = q.tipo_documento_id
+    join public.tipos_documento tp on tp.flujo_id = p_flujo and tp.activo and public._catalogo_clave(tp.nombre) = public._catalogo_clave(td.nombre)
+    where td.flujo_id is null;
 
   -- C5: espejo de `_vehiculo_fase_de_entrada()`, que sólo existe para vehículos.
-  select fl.ambito into v_ambito from public.flujos fl where fl.id = p_flujo;
   if v_ambito is distinct from 'vehiculos' then
     return;
   end if;
@@ -39045,7 +44907,7 @@ $$;
 ALTER FUNCTION "public"."revisar_flujo"("p_flujo" "uuid") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."revisar_flujo"("p_flujo" "uuid") IS 'Revisa la coherencia de un flujo (5.12). Sólo responde a quien lo configura (puede_configurar_flujo); a los demás, cero filas sin error. Códigos: error sin_inicial; aviso sin_salida, inalcanzable, orden_duplicado, contenedor_inalcanzable, espera_jubilada, espera_cruzada, rol_sin_personas, tipo_documento_inactivo, salida_a_jubilada, sin_fase_de_subasta; info sin_bloqueantes, entrada_no_automatica. Avisa, nunca impide guardar.';
+COMMENT ON FUNCTION "public"."revisar_flujo"("p_flujo" "uuid") IS 'Revisa la coherencia de un flujo (5.12). Sólo responde a quien lo configura (puede_configurar_flujo); a los demás, cero filas sin error. Códigos: error sin_inicial; aviso sin_salida, inalcanzable, orden_duplicado, contenedor_inalcanzable, espera_jubilada, espera_cruzada, rol_sin_personas, tipo_documento_inactivo, salida_a_jubilada, sin_fase_de_subasta; info sin_bloqueantes, entrada_no_automatica, tipo_documento_tapado. Avisa, nunca impide guardar.';
 
 
 
@@ -39558,6 +45420,18 @@ begin
       and not exists (select 1 from public.cotizaciones_adjuntos a where a.ruta = o.name)
       and not exists (select 1 from public.cola_gc_storage c where c.bucket = 'cotizaciones' and c.ruta = o.name)
     on conflict do nothing;
+  elsif p_bucket = 'artes' then
+    -- Lo que cuenta `storage_refcount('artes', …)`: las imágenes (original y miniatura) y las miniaturas de las plantillas de arte.
+    insert into public.cola_gc_storage (bucket, ruta, encolado_en)
+    select o.bucket_id, o.name, o.created_at
+    from storage.objects o
+    where o.bucket_id = 'artes' and o.name > v_desde and o.name <= v_ultimo
+      and o.created_at < now() - p_gracia
+      and not exists (select 1 from public.artes_imagenes i where i.ruta = o.name)
+      and not exists (select 1 from public.artes_imagenes i where i.miniatura_ruta = o.name)
+      and not exists (select 1 from public.artes_plantillas p where p.miniatura_ruta = o.name)
+      and not exists (select 1 from public.cola_gc_storage c where c.bucket = 'artes' and c.ruta = o.name)
+    on conflict do nothing;
   else
     insert into public.cola_gc_storage (bucket, ruta, encolado_en)
     select o.bucket_id, o.name, o.created_at
@@ -39633,6 +45507,7 @@ declare
 begin
   perform public.storage_gc_encolar_huerfanos('vehiculos', public._gracia_de_storage());
   perform public.storage_gc_encolar_huerfanos('cotizaciones', public._gracia_de_storage());
+  perform public.storage_gc_encolar_huerfanos('artes', public._gracia_de_storage());
   for r in
     select c.bucket as su_bucket, c.ruta as su_ruta
     from public.cola_gc_storage c
@@ -39706,9 +45581,15 @@ CREATE OR REPLACE FUNCTION "public"."storage_refcount"("p_bucket" "text", "p_rut
     (select count(*) from public.web_guias where p_bucket = 'web' and portada_ruta = p_ruta) +
     (select count(*) from public.web_guias where p_bucket = 'web' and cuerpo_doc is not null
        and jsonb_path_exists(cuerpo_doc, 'lax $.content[*] ? (@.type == "image").attrs.ruta ? (@ == $r)', jsonb_build_object('r', p_ruta))) +
+    (select count(*) from public.web_guias where p_bucket = 'web' and cuerpo_doc is not null
+       and jsonb_path_exists(cuerpo_doc, 'lax $.content[*] ? (@.type == "gallery").attrs.imagenes[*].ruta ? (@ == $r)', jsonb_build_object('r', p_ruta))) +
     (select count(*) from public.web_testimonios where p_bucket = 'web' and foto_ruta = p_ruta) +
     (select count(*) from public.ajustes_empresa where p_bucket = 'marca' and (logo_ruta = p_ruta or logo_oscuro_ruta = p_ruta)) +
-    (select count(*) from public.ajustes_empresa e, jsonb_each_text(coalesce(e.iconos, '{}'::jsonb)) i where p_bucket = 'marca' and i.value = p_ruta)
+    (select count(*) from public.logos_empresa where p_bucket = 'marca' and ruta = p_ruta) +
+    (select count(*) from public.ajustes_empresa e, jsonb_each_text(coalesce(e.iconos, '{}'::jsonb)) i where p_bucket = 'marca' and i.value = p_ruta) +
+    (select count(*) from public.artes_imagenes where p_bucket = 'artes' and ruta = p_ruta) +
+    (select count(*) from public.artes_imagenes where p_bucket = 'artes' and miniatura_ruta = p_ruta and miniatura_ruta <> ruta) +
+    (select count(*) from public.artes_plantillas where p_bucket = 'artes' and miniatura_ruta = p_ruta)
   )::int;
 $_$;
 
@@ -40757,12 +46638,15 @@ begin
   t.modo_vencimiento := 'ninguno';
   t.visible_portal_permitido := false;
   t := public._tipo_documento_validar(public._tipo_documento_de_jsonb(t, p_datos, true), public._tipos_documento_formatos());
+  if p_flujo is null then
+    perform public._tipo_documento_exigir_compartido(t.nombre, t.nombre, true);
+  end if;
   if (select count(*) from (select 1 from public.tipos_documento x
                             where (p_flujo is null and x.flujo_id is null) or x.flujo_id = p_flujo limit v_tope) q) >= v_tope then
     raise exception 'Ya hay % tipos de documento en esta lista, que es el máximo. Elimina uno sin uso o desactiva los que no uses.', v_tope
       using errcode = '22023', hint = 'nombre';
   end if;
-  perform public._tipo_documento_nombre_libre(t.id, t.flujo_id, t.nombre, t.activo);
+  perform public._tipo_documento_nombre_libre(t.id, t.flujo_id, t.nombre);
   begin
     insert into public.tipos_documento (id, flujo_id, nombre, descripcion, activo, orden, visible_portal_permitido, modo_vencimiento,
                                         vigencia_dias, aviso_dias, formatos)
@@ -40772,7 +46656,7 @@ begin
             t.visible_portal_permitido, t.modo_vencimiento, t.vigencia_dias, t.aviso_dias, t.formatos)
     returning actualizado_en into t.actualizado_en;
   exception when unique_violation then
-    raise exception 'Ya hay un tipo de documento «%».', t.nombre using errcode = '23505', hint = 'nombre';
+    raise exception '%', public._tipo_documento_repetido(t.nombre, t.flujo_id) using errcode = '23505', hint = 'nombre';
   end;
   return jsonb_build_object('id', p_id, 'actualizado_en', t.actualizado_en, 'repetido', false);
 end;
@@ -40799,6 +46683,9 @@ begin
     raise exception 'Ese tipo de documento ya no existe.' using errcode = 'PT409';
   end if;
   perform public._exigir_version(o.actualizado_en, p_actualizado_en_esperado, 'Otra persona cambió este tipo de documento mientras lo editabas.');
+  if o.flujo_id is null then
+    perform public._tipo_documento_exigir_compartido(o.nombre, o.nombre, false);
+  end if;
   select * into u from public._tipo_documento_uso(p_id);
   if u.documentos = 0 and u.requisitos = 0 then
     begin
@@ -40846,8 +46733,11 @@ begin
     return jsonb_build_object('id', p_id, 'actualizado_en', o.actualizado_en, 'sin_cambios', true);
   end if;
   perform public._exigir_version(o.actualizado_en, p_actualizado_en_esperado, 'Otra persona cambió este tipo de documento mientras lo editabas.');
-  if t.nombre is distinct from o.nombre or (t.activo and not o.activo) then
-    perform public._tipo_documento_nombre_libre(t.id, t.flujo_id, t.nombre, t.activo);
+  if o.flujo_id is null then
+    perform public._tipo_documento_exigir_compartido(o.nombre, t.nombre, false);
+  end if;
+  if t.nombre is distinct from o.nombre then
+    perform public._tipo_documento_nombre_libre(t.id, t.flujo_id, t.nombre);
   end if;
   -- C7 · por fases_requisitos_tipo_documento_id_idx.
   if t.formatos is distinct from o.formatos then
@@ -40867,7 +46757,7 @@ begin
      where x.id = p_id
     returning x.actualizado_en into t.actualizado_en;
   exception when unique_violation then
-    raise exception 'Ya hay un tipo de documento «%».', t.nombre using errcode = '23505', hint = 'nombre';
+    raise exception '%', public._tipo_documento_repetido(t.nombre, t.flujo_id) using errcode = '23505', hint = 'nombre';
   end;
   return jsonb_build_object('id', p_id, 'actualizado_en', t.actualizado_en, 'sin_cambios', false);
 end;
@@ -40894,6 +46784,9 @@ begin
     raise exception 'Ese tipo de documento ya no existe.' using errcode = 'PT409';
   end if;
   perform public._exigir_version(o.actualizado_en, p_actualizado_en_esperado, 'Otra persona cambió este tipo de documento mientras lo editabas.');
+  if o.flujo_id is null then
+    perform public._tipo_documento_exigir_compartido(o.nombre, o.nombre, false);
+  end if;
   if p_despues_de = p_id then
     raise exception 'Un tipo de documento no puede ir después de sí mismo.' using errcode = '22023';
   end if;
@@ -40902,7 +46795,7 @@ begin
                      where x.id = p_despues_de and ((o.flujo_id is null and x.flujo_id is null) or x.flujo_id = o.flujo_id)) then
     raise exception 'Ese tipo de documento ya no está en esta lista. Recarga e intenta de nuevo.' using errcode = 'PT409';
   end if;
-  -- El grupo, por el btree de tipos_documento_flujo_id_nombre_key (flujo_id primero); a lo sumo _tipos_documento_tope() filas.
+  -- El grupo, por el btree de tipos_documento_flujo_clave_key (flujo_id primero); a lo sumo _tipos_documento_tope() filas.
   update public.tipos_documento x set orden = n.orden_nuevo
   from public._campos_reordenar((
     select jsonb_agg(jsonb_build_object('id', y.id, 'clave', y.nombre, 'orden', y.orden)) from public.tipos_documento y
@@ -41451,7 +47344,7 @@ CREATE OR REPLACE FUNCTION "public"."tipos_documento_con_uso"("p_flujo" "uuid") 
     AS $$
 begin
   perform public._tipo_documento_exigir_permiso(p_flujo);
-  -- El grupo, por el btree de tipos_documento_flujo_id_nombre_key (flujo_id primero), con tope de la lista + 1.
+  -- El grupo, por el btree de tipos_documento_flujo_clave_key (flujo_id primero), con tope de la lista + 1.
   return query
     select t.id, u.documentos, u.requisitos
     from public.tipos_documento t, lateral public._tipo_documento_uso(t.id) u
@@ -41814,11 +47707,93 @@ COMMENT ON FUNCTION "public"."transicion_roles_poner"("p_transicion" "uuid", "p_
 
 
 
+CREATE OR REPLACE FUNCTION "public"."transporte_asignar"("p_tipo" "text", "p_destino" "uuid", "p_unidades" "jsonb", "p_mover" boolean DEFAULT false) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  d record; d2 record; l record; u record; t record; x record; o public.datos_de_transporte; n public.datos_de_transporte;
+  v_vehiculos uuid[]; v_repuestos uuid[]; v_ya boolean; v_cont uuid; v_emb uuid; v_cambiadas integer := 0;
+begin
+  perform public.assert_activo();
+  select * into d from public._transporte_destino(p_tipo, p_destino);
+  select coalesce(array_agg(z.vehiculo_id) filter (where z.vehiculo_id is not null), '{}'),
+         coalesce(array_agg(z.repuesto_id) filter (where z.repuesto_id is not null), '{}')
+    into v_vehiculos, v_repuestos from public._transporte_lote(p_unidades) z;
+  perform public._transporte_lote_permiso(p_unidades);
+  for l in select z.vehiculo_id from public._transporte_lote(p_unidades) z where z.vehiculo_id is not null order by z.k loop
+    if public._transporte_origen(l.vehiculo_id, null) is distinct from d.origen_id then
+      raise exception '«%»: % es de otro origen.', (select v.titulo from public.vehiculos v where v.id = l.vehiculo_id), d.nombre    -- vehiculos_pkey
+        using errcode = '22023', hint = 'destino';
+    end if;
+  end loop;
+  perform public._transporte_lote_bloquear(v_vehiculos, v_repuestos, d.embarque_id, d.contenedor_id);
+  -- El destino con su candado: un contenedor que cambió de embarque mientras tanto no es el que se eligió.
+  select * into d2 from public._transporte_destino(p_tipo, p_destino);
+  if (d2.embarque_id, d2.numero, d2.booking) is distinct from (d.embarque_id, d.numero, d.booking) then
+    raise exception '% cambió mientras tanto. Recarga.', d.nombre using errcode = 'PT409', hint = 'destino';
+  end if;
+  v_cont := case when p_tipo = 'contenedor' then d.contenedor_id end;
+  v_emb := case when p_tipo = 'embarque' then d.embarque_id end;
+  for l in select z.* from public._transporte_lote(p_unidades) z order by z.k loop
+    select * into u from public._transporte_unidad(l.vehiculo_id, l.repuesto_id, false);
+    if l.vehiculo_id is not null then
+      select y.id, y.actualizado_en, y.contenedor_id, y.embarque_id into t from public.transportes y where y.vehiculo_id = l.vehiculo_id;
+    else
+      select y.id, y.actualizado_en, y.contenedor_id, y.embarque_id into t from public.transportes y where y.repuesto_id = l.repuesto_id;
+    end if;
+    perform public._transporte_lote_version(t.id, t.actualizado_en, l.actualizado_en, u.titulo, true);
+    select * into x from public.transportes_con_embarque y where y.id = t.id;                        -- transportes_pkey
+    -- Dónde está: en éste no cambia; en otro contenedor o directa en otro embarque, sólo con p_mover. Con destino embarque, una que ya va en
+    -- uno de sus contenedores ya está en él.
+    if p_tipo = 'contenedor' then
+      v_ya := t.contenedor_id is not distinct from d.contenedor_id;
+    else
+      v_ya := x.embarque_id is not distinct from d.embarque_id;
+    end if;
+    continue when v_ya;
+    if not p_mover and t.contenedor_id is not null then
+      raise exception '«%»: Está en el contenedor «%»: ¿moverlo a éste?', u.titulo, x.contenedor using errcode = '23514', hint = 'mover';
+    end if;
+    if not p_mover and t.embarque_id is not null and t.embarque_id is distinct from d.embarque_id then
+      raise exception '«%»: Está en el embarque «%»: ¿moverlo a éste?', u.titulo, x.booking using errcode = '23514', hint = 'mover';
+    end if;
+    -- Lo que valida la unidad: la regla del contenedor y su fase, y que un repuesto que sigue a su vehículo no reciba nada.
+    o := row(l.vehiculo_id, l.repuesto_id, coalesce(x.sigue_al_vehiculo, false), x.contenedor, x.booking, x.naviera_id, x.puerto_origen_id,
+             x.puerto_destino_id, x.zarpe_el, x.eta_el, x.arribo_el, x.notas)::public.datos_de_transporte;
+    n := o;
+    n.contenedor := d.numero;
+    n.booking := d.booking;
+    perform public._transporte_validar(u.flujo, u.fase_id, o, n, u.titulo);
+    if t.id is null then
+      begin
+        insert into public.transportes (vehiculo_id, repuesto_id, contenedor_id, embarque_id, actualizado_por)
+        values (l.vehiculo_id, l.repuesto_id, v_cont, v_emb, (select auth.uid()));
+      exception when unique_violation then
+        raise exception 'Otra persona cargó el transporte de «%» mientras tanto. Recarga.', u.titulo using errcode = 'PT409';
+      end;
+    else
+      perform public._transporte_mudar(t.id, v_cont, v_emb);
+    end if;
+    v_cambiadas := v_cambiadas + 1;
+  end loop;
+  return public._transporte_lote_respuesta(p_unidades, v_cambiadas);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."transporte_asignar"("p_tipo" "text", "p_destino" "uuid", "p_unidades" "jsonb", "p_mover" boolean) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."transporte_asignar"("p_tipo" "text", "p_destino" "uuid", "p_unidades" "jsonb", "p_mover" boolean) IS 'Pone hasta 200 unidades en un contenedor o directas en un embarque (p_tipo), todo o nada, con la versión de cada una (nula = crear la fila). Devuelve {sin_cambios, unidades: [{vehiculo_id, repuesto_id, id, actualizado_en}]}.';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."transporte_exigido"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
-declare v_fase uuid; v_nombre text; r record; v_antes boolean; v_despues boolean; v_col text; v_dato text;
+declare v_fase uuid; v_nombre text; r record; v_antes boolean; v_despues boolean; v_col text; v_dato text; a record; d record;
 begin
   if old.sigue_al_vehiculo then
     return new;
@@ -41831,6 +47806,9 @@ begin
   if v_fase is null then
     return new;
   end if;
+  -- Lo del embarque (por el contenedor o directo) antes y después; sin embarque, lo propio de OLD y NEW.
+  select * into a from public._embarque_valores(old.contenedor_id, old.embarque_id);
+  select * into d from public._embarque_valores(new.contenedor_id, new.embarque_id);
   -- Por fases_requisitos_fase_id_idx.
   for r in
     select distinct q.clave_dato from public.fases_requisitos q
@@ -41838,20 +47816,27 @@ begin
        and q.clave_dato = any (array['transporte.naviera', 'transporte.contenedor', 'transporte.booking', 'transporte.zarpe', 'transporte.eta',
                                      'transporte.arribo'])
   loop
-    -- El mismo criterio que `_requisito_dato_cumplido()`: contenedor y booking vacíos = ''.
     case r.clave_dato
       when 'transporte.naviera' then
-        v_antes := old.naviera_id is not null; v_despues := new.naviera_id is not null; v_col := 'naviera_id'; v_dato := 'la naviera';
+        v_antes := case when a.embarque_id is null then old.naviera_id else a.naviera_id end is not null;
+        v_despues := case when d.embarque_id is null then new.naviera_id else d.naviera_id end is not null;
+        v_col := 'naviera_id'; v_dato := 'la naviera';
       when 'transporte.contenedor' then
-        v_antes := coalesce(old.contenedor, '') <> ''; v_despues := coalesce(new.contenedor, '') <> ''; v_col := 'contenedor'; v_dato := 'el contenedor';
+        v_antes := coalesce(a.contenedor, '') <> ''; v_despues := coalesce(d.contenedor, '') <> ''; v_col := 'contenedor'; v_dato := 'el contenedor';
       when 'transporte.booking' then
-        v_antes := coalesce(old.booking, '') <> ''; v_despues := coalesce(new.booking, '') <> ''; v_col := 'booking'; v_dato := 'el booking';
+        v_antes := coalesce(a.booking, '') <> ''; v_despues := coalesce(d.booking, '') <> ''; v_col := 'booking'; v_dato := 'el booking';
       when 'transporte.zarpe' then
-        v_antes := old.zarpe_el is not null; v_despues := new.zarpe_el is not null; v_col := 'zarpe_el'; v_dato := 'el zarpe';
+        v_antes := case when a.embarque_id is null then old.zarpe_el else a.zarpe_el end is not null;
+        v_despues := case when d.embarque_id is null then new.zarpe_el else d.zarpe_el end is not null;
+        v_col := 'zarpe_el'; v_dato := 'el zarpe';
       when 'transporte.eta' then
-        v_antes := old.eta_el is not null; v_despues := new.eta_el is not null; v_col := 'eta_el'; v_dato := 'la ETA';
+        v_antes := case when a.embarque_id is null then old.eta_el else a.eta_el end is not null;
+        v_despues := case when d.embarque_id is null then new.eta_el else d.eta_el end is not null;
+        v_col := 'eta_el'; v_dato := 'la ETA';
       else
-        v_antes := old.arribo_el is not null; v_despues := new.arribo_el is not null; v_col := 'arribo_el'; v_dato := 'el arribo';
+        v_antes := case when a.embarque_id is null then old.arribo_el else a.arribo_el end is not null;
+        v_despues := case when d.embarque_id is null then new.arribo_el else d.arribo_el end is not null;
+        v_col := 'arribo_el'; v_dato := 'el arribo';
     end case;
     if v_antes and not v_despues then
       select f.nombre into v_nombre from public.fases f where f.id = v_fase;
@@ -41866,305 +47851,24 @@ $$;
 ALTER FUNCTION "public"."transporte_exigido"() OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."transporte_grupo"("p_tipo" "text", "p_clave" "text") RETURNS "jsonb"
-    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
-    SET "search_path" TO ''
-    AS $_$
-declare
-  v_clave text := public._transporte_clave(p_tipo, p_clave);
-  r public.transportes; v_n int := 0; v_ocultas boolean := false; v_unidades jsonb := '[]'::jsonb; v_titulo text; v_fase uuid; v_fase_nombre text;
-begin
-  perform public.assert_activo();
-  if not (public.tiene_permiso('logistica.ver') or public.tiene_permiso('repuestos.ver')) then
-    raise exception 'No tienes permiso para ver la logística.' using errcode = '42501';
-  end if;
-  for r in execute format('select t.* from public.transportes t where t.%I = $1 and '
-    || '(exists (select 1 from public.vehiculos v where v.id = t.vehiculo_id and v.eliminado_en is null)'
-    || ' or exists (select 1 from public.repuestos_items i where i.id = t.repuesto_id and i.eliminado_en is null))'
-    || ' order by t.id limit 201', p_tipo) using v_clave
-  loop
-    v_n := v_n + 1;
-    exit when v_n > 200;
-    if not public.puede_unidad(r.vehiculo_id, r.repuesto_id, 'logistica.ver', 'repuestos.ver') then
-      v_ocultas := true;
-      continue;
-    end if;
-    if r.vehiculo_id is not null then
-      select v.titulo, v.fase_id, f.nombre into v_titulo, v_fase, v_fase_nombre
-        from public.vehiculos v left join public.fases f on f.id = v.fase_id where v.id = r.vehiculo_id;
-    else
-      select i.descripcion, i.fase_id, f.nombre into v_titulo, v_fase, v_fase_nombre
-        from public.repuestos_items i left join public.fases f on f.id = i.fase_id where i.id = r.repuesto_id;
-    end if;
-    v_unidades := v_unidades || jsonb_build_object(
-      'transporte_id', r.id, 'vehiculo_id', r.vehiculo_id, 'repuesto_id', r.repuesto_id, 'titulo', v_titulo, 'fase_id', v_fase, 'fase', v_fase_nombre,
-      'naviera_id', r.naviera_id, 'puerto_origen_id', r.puerto_origen_id, 'puerto_destino_id', r.puerto_destino_id, 'contenedor', r.contenedor,
-      'booking', r.booking, 'zarpe_el', r.zarpe_el, 'eta_el', r.eta_el, 'arribo_el', r.arribo_el, 'actualizado_en', r.actualizado_en,
-      'editable', public.puede_unidad(r.vehiculo_id, r.repuesto_id, 'logistica.transporte.editar', 'repuestos.editar'));
-  end loop;
-  return jsonb_build_object('tipo', p_tipo, 'clave', v_clave, 'unidades', v_unidades, 'hay_mas', v_n > 200, 'hay_ocultas', v_ocultas);
-end;
-$_$;
-
-
-ALTER FUNCTION "public"."transporte_grupo"("p_tipo" "text", "p_clave" "text") OWNER TO "postgres";
-
-
-COMMENT ON FUNCTION "public"."transporte_grupo"("p_tipo" "text", "p_clave" "text") IS 'Las unidades de un embarque (p_tipo booking) o contenedor que quien mira ve, hasta 200 (paso 6.07-1): {tipo, clave, unidades, hay_mas, hay_ocultas}. Cada unidad con sus datos de transporte, su versión y editable.';
+COMMENT ON FUNCTION "public"."transporte_exigido"() IS 'Trigger: una unidad no pierde un dato de transporte que su fase exige como bloqueante (23514), comparando lo que ve antes y después (su embarque, por el contenedor o directo, o lo propio).';
 
 
 
-CREATE OR REPLACE FUNCTION "public"."transporte_grupo_aplicar"("p_tipo" "text", "p_clave" "text", "p_esperadas" "jsonb", "p_cambios" "jsonb") RETURNS "jsonb"
-    LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO ''
-    AS $_$
-declare
-  v_clave text := public._transporte_clave(p_tipo, p_clave);
-  v_claves constant text[] := array['naviera_id', 'puerto_origen_id', 'puerto_destino_id', 'contenedor', 'booking', 'zarpe_el', 'eta_el', 'arribo_el'];
-  v_esperadas uuid[]; v_ids uuid[]; r public.transportes; n public.transportes; u record; k text; v_titulo text;
-  v_nueva text := v_clave; v_unidades jsonb := '[]'::jsonb; v_escribio boolean := false;
-begin
-  perform public.assert_activo();
-  -- Sin la clave en ningún origen, 42501 antes de tomar un candado: ni bloquea filas que no puede leer ni distingue un booking que existe de uno que no.
-  if not (public.tiene_permiso('logistica.transporte.editar') or public.tiene_permiso('repuestos.editar')) then
-    raise exception 'No tienes permiso para editar el transporte.' using errcode = '42501';
-  end if;
-  -- C16 · {"<transporte_id>": "<actualizado_en>"} de 1 a 200 claves.
-  if p_esperadas is null or jsonb_typeof(p_esperadas) <> 'object' then
-    raise exception 'Las versiones del grupo van como un objeto.' using errcode = '22023', hint = 'esperadas';
-  end if;
-  for k in select x from jsonb_object_keys(p_esperadas) x loop
-    if not pg_input_is_valid(k, 'uuid') or jsonb_typeof(p_esperadas -> k) <> 'string'
-       or not pg_input_is_valid(p_esperadas ->> k, 'timestamptz') then
-      raise exception 'Cada versión del grupo es {id: fecha}.' using errcode = '22023', hint = 'esperadas';
-    end if;
-    v_esperadas := array_append(v_esperadas, k::uuid);
-  end loop;
-  if coalesce(cardinality(v_esperadas), 0) not between 1 and 200 then
-    raise exception 'Un grupo se edita con 1 a 200 unidades.' using errcode = '22023', hint = 'esperadas';
-  end if;
-  select array_agg(x order by x) into v_esperadas from unnest(v_esperadas) x;
-  -- C17 · las filas de la clave en orden de id (por transportes_booking_idx o transportes_contenedor_idx). Una que salió del grupo mientras se esperaba
-  -- el candado no cumple al re-evaluarse y no vuelve. Las de una unidad en la papelera no son del grupo (D19).
-  execute format('select array_agg(x.id order by x.id) from (select t.id from public.transportes t where t.%I = $1 and '
-    || '(exists (select 1 from public.vehiculos v where v.id = t.vehiculo_id and v.eliminado_en is null)'
-    || ' or exists (select 1 from public.repuestos_items i where i.id = t.repuesto_id and i.eliminado_en is null))'
-    || ' order by t.id limit 201 for update of t) x', p_tipo)
-     into v_ids using v_clave;
-  if coalesce(cardinality(v_ids), 0) > 200 then
-    raise exception 'Un grupo se edita con hasta 200 unidades.' using errcode = '22023', hint = 'grupo';
-  end if;
-  for r in select * from public.transportes t where t.id = any (v_ids) order by t.id loop
-    if not (public.puede_unidad(r.vehiculo_id, r.repuesto_id, 'logistica.ver', 'repuestos.ver')
-            and public.puede_unidad(r.vehiculo_id, r.repuesto_id, 'logistica.transporte.editar', 'repuestos.editar')) then
-      raise exception 'Hay unidades del grupo que no puedes editar.' using errcode = '42501';
-    end if;
-  end loop;
-  if v_ids is distinct from v_esperadas then
-    raise exception 'El grupo cambió mientras lo editabas. Recarga.' using errcode = 'PT409';
-  end if;
-  for r in select * from public.transportes t where t.id = any (v_ids) order by t.id loop
-    if r.actualizado_en is distinct from (p_esperadas ->> r.id::text)::timestamptz then
-      select coalesce(v.titulo, i.descripcion) into v_titulo
-        from (select 1) uno left join public.vehiculos v on v.id = r.vehiculo_id left join public.repuestos_items i on i.id = r.repuesto_id;
-      raise exception 'Otra persona cambió «%» mientras editabas el grupo. Recarga.', v_titulo using errcode = 'PT409';
-    end if;
-  end loop;
-  -- C18 · las unidades de una sola pasada; el bucle ya no toma candados de unidad.
-  perform public._transporte_grupo_bloquear(
-    (select array_agg(t.vehiculo_id) from public.transportes t where t.id = any (v_ids) and t.vehiculo_id is not null),
-    (select array_agg(t.repuesto_id) from public.transportes t where t.id = any (v_ids) and t.repuesto_id is not null));
-  for r in select * from public.transportes t where t.id = any (v_ids) order by t.id loop
-    n := public._transporte_cambios(r, p_cambios, v_claves);
-    if p_cambios ? p_tipo then
-      v_nueva := case when p_tipo = 'booking' then n.booking else n.contenedor end;
-    end if;
-    if (n.naviera_id, n.puerto_origen_id, n.puerto_destino_id, n.contenedor, n.booking, n.zarpe_el, n.eta_el, n.arribo_el)
-       is distinct from
-       (r.naviera_id, r.puerto_origen_id, r.puerto_destino_id, r.contenedor, r.booking, r.zarpe_el, r.eta_el, r.arribo_el) then
-      select * into u from public._transporte_unidad(r.vehiculo_id, r.repuesto_id, false);
-      perform public._transporte_validar(u.flujo, u.fase_id, r, n, u.titulo);
-      update public.transportes x
-         set naviera_id = n.naviera_id, puerto_origen_id = n.puerto_origen_id, puerto_destino_id = n.puerto_destino_id, contenedor = n.contenedor,
-             booking = n.booking, zarpe_el = n.zarpe_el, eta_el = n.eta_el, arribo_el = n.arribo_el, actualizado_por = (select auth.uid())
-       where x.id = r.id
-      returning * into n;
-      v_escribio := true;
-    end if;
-    v_unidades := v_unidades || jsonb_build_object('transporte_id', r.id, 'actualizado_en', n.actualizado_en);
-  end loop;
-  return jsonb_build_object('tipo', p_tipo, 'clave', v_nueva, 'unidades', v_unidades, 'sin_cambios', not v_escribio);
-end;
-$_$;
-
-
-ALTER FUNCTION "public"."transporte_grupo_aplicar"("p_tipo" "text", "p_clave" "text", "p_esperadas" "jsonb", "p_cambios" "jsonb") OWNER TO "postgres";
-
-
-COMMENT ON FUNCTION "public"."transporte_grupo_aplicar"("p_tipo" "text", "p_clave" "text", "p_esperadas" "jsonb", "p_cambios" "jsonb") IS 'Aplica los mismos cambios (sin notas) a todas las unidades de un embarque o contenedor, todo o nada (paso 6.07-1). p_esperadas = {transporte_id: actualizado_en} de todo el grupo. 42501 si alguna no se puede editar; PT409 si el grupo o una versión cambió. Devuelve {tipo, clave, unidades, sin_cambios}.';
-
-
-
-CREATE OR REPLACE FUNCTION "public"."transporte_grupos"("p_tipo" "text", "p_desde" "text", "p_tope" integer, "p_filtros" "jsonb") RETURNS "jsonb"
-    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
-    SET "search_path" TO ''
-    AS $$
-declare
-  -- TAMANO_DE_PAGINA_POR_DEFECTO (50), máximo 100.
-  v_tope integer := public._acotar_pagina(p_tope, 50, 100);
-  -- D35 · a lo sumo 2.000 filas de transportes por llamada; cada clave suma al menos 1 (también la que sólo tiene unidades en la papelera).
-  v_recorrido constant integer := 2000;
-  v_yo uuid := (select auth.uid());
-  f record;
-  v_todos uuid[]; v_algun uuid[]; v_repuestos boolean;
-  v_ge text; v_gt text; v_k text;
-  v_filas jsonb; g record;
-  v_mirado integer := 0; v_n integer := 0;
-  v_grupos jsonb := '[]'::jsonb; v_ultima text; v_siguiente text; v_cortada boolean := false; v_desde uuid;
-  v_varios text[];
-begin
-  perform public.assert_activo();
-  -- C17 · el tipo aquí, no con _transporte_clave: esa función lanza con la clave nula y el cursor vacío es válido.
-  if p_tipo is null or p_tipo not in ('booking', 'contenedor') then
-    raise exception 'El grupo es por booking o por contenedor.' using errcode = '22023', hint = 'tipo';
-  end if;
-  if not (public.tiene_permiso('logistica.ver') or public.tiene_permiso('repuestos.ver')) then
-    raise exception 'No tienes permiso para ver la logística.' using errcode = '42501';
-  end if;
-  select * into f from public._transporte_grupos_filtros(p_filtros);
-  -- D37 · la visibilidad resuelta una vez: los orígenes de logistica.ver (lo de puede_vehiculo) y repuestos.ver (lo de puede_repuesto).
-  v_todos := public.origenes_con_alcance('logistica.ver', 'todos');
-  v_algun := public.origenes_con_alcance('logistica.ver', 'propios');
-  v_repuestos := public.tiene_permiso('repuestos.ver');
-  -- C18, C23 · la clave siguiente es min(clave) con clave >= prefijo y clave > la última mirada ('' = desde el principio: ninguna clave es vacía).
-  v_ge := coalesce(f.prefijo, '');
-  -- D43 · el cursor es el id de una fila de transportes con la última clave (la `siguiente` de la página anterior), no la clave: una clave sólo de
-  -- unidades que quien llama no ve nunca sale. Se resuelve aquí, por la PK; si la fila ya no existe o perdió la clave, la lista vuelve a empezar.
-  v_gt := '';
-  if nullif(btrim(p_desde), '') is not null then
-    if not pg_input_is_valid(btrim(p_desde), 'uuid') then
-      raise exception 'El cursor de la lista no se entiende.' using errcode = '22023', hint = 'cursor';
-    end if;
-    v_desde := btrim(p_desde)::uuid;
-    select case p_tipo when 'booking' then t.booking else t.contenedor end into v_gt from public.transportes t where t.id = v_desde;
-    if v_gt is null then
-      raise exception 'La lista cambió: vuelve a empezar.' using errcode = '22023', hint = 'cursor';
-    end if;
-  end if;
-  loop
-    -- Una sonda por el índice parcial de su tipo: transportes_booking_idx o transportes_contenedor_idx (clave > x implica not null).
-    if p_tipo = 'booking' then
-      select min(t.booking) into v_k from public.transportes t where t.booking >= v_ge and t.booking > v_gt;
-    else
-      select min(t.contenedor) into v_k from public.transportes t where t.contenedor >= v_ge and t.contenedor > v_gt;
-    end if;
-    -- Índice agotado, o fuera del bloque del prefijo (D39: se compara la forma normalizada, para que una clave vieja sin normalizar no corte).
-    exit when v_k is null or (f.prefijo is not null and not starts_with(upper(regexp_replace(v_k, '\s', '', 'g')), f.prefijo));
-    -- C19 · las filas de la clave, hasta 201, por el mismo índice; sin las de unidades en la papelera (D19, por las PK).
-    if p_tipo = 'booking' then
-      select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) into v_filas from (
-        select t.vehiculo_id, t.repuesto_id, t.naviera_id, t.puerto_origen_id, t.puerto_destino_id, t.zarpe_el, t.eta_el, t.arribo_el
-          from public.transportes t
-         where t.booking = v_k
-           and (exists (select 1 from public.vehiculos v where v.id = t.vehiculo_id and v.eliminado_en is null)
-                or exists (select 1 from public.repuestos_items i where i.id = t.repuesto_id and i.eliminado_en is null))
-         limit 201) x;
-    else
-      select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) into v_filas from (
-        select t.vehiculo_id, t.repuesto_id, t.naviera_id, t.puerto_origen_id, t.puerto_destino_id, t.zarpe_el, t.eta_el, t.arribo_el
-          from public.transportes t
-         where t.contenedor = v_k
-           and (exists (select 1 from public.vehiculos v where v.id = t.vehiculo_id and v.eliminado_en is null)
-                or exists (select 1 from public.repuestos_items i where i.id = t.repuesto_id and i.eliminado_en is null))
-         limit 201) x;
-    end if;
-    -- C20–C22 · por grupo, sobre las que se ven: cuántas, si alguna cumple los filtros (D36) y cada dato común o «varios».
-    select count(*)::integer as filas,
-           count(*) filter (where r.visible)::integer as unidades,
-           coalesce(bool_or(not r.visible), false) as ocultas,
-           coalesce(bool_or(r.visible
-                            and (f.naviera is null or r.naviera_id = f.naviera)
-                            and (f.puerto_origen is null or r.puerto_origen_id = f.puerto_origen)
-                            and (f.puerto_destino is null or r.puerto_destino_id = f.puerto_destino)
-                            and (f.en_transito is null or (r.arribo_el is null) = f.en_transito)), false) as cumple,
-           count(distinct coalesce(r.naviera_id::text, '')) filter (where r.visible) as d_naviera, min(r.naviera_id::text) filter (where r.visible) as naviera,
-           count(distinct coalesce(r.puerto_origen_id::text, '')) filter (where r.visible) as d_po, min(r.puerto_origen_id::text) filter (where r.visible) as po,
-           count(distinct coalesce(r.puerto_destino_id::text, '')) filter (where r.visible) as d_pd, min(r.puerto_destino_id::text) filter (where r.visible) as pd,
-           count(distinct coalesce(r.zarpe_el::text, '')) filter (where r.visible) as d_zarpe, min(r.zarpe_el) filter (where r.visible) as zarpe,
-           count(distinct coalesce(r.eta_el::text, '')) filter (where r.visible) as d_eta, min(r.eta_el) filter (where r.visible) as eta,
-           count(distinct coalesce(r.arribo_el::text, '')) filter (where r.visible) as d_arribo, min(r.arribo_el) filter (where r.visible) as arribo
-      into g
-      from (select x.*,
-                   coalesce(case when x.vehiculo_id is not null
-                                 then v.origen_id = any (v_algun)
-                                      and (v.origen_id = any (v_todos) or v.creado_por = v_yo or (v.lead_id is not null and public.en_cartera(v.lead_id)))
-                                 else v_repuestos end, false) as visible
-              from jsonb_to_recordset(v_filas) as x (vehiculo_id uuid, repuesto_id uuid, naviera_id uuid, puerto_origen_id uuid, puerto_destino_id uuid,
-                                                     zarpe_el date, eta_el date, arribo_el date)
-              left join public.vehiculos v on v.id = x.vehiculo_id) r;
-    v_mirado := v_mirado + greatest(g.filas, 1);
-    if g.unidades > 0 and g.cumple then
-      -- C24 · con la página llena, éste es el que dice que hay otra: la siguiente empieza después del último devuelto.
-      if v_n = v_tope then
-        v_siguiente := v_ultima;
-        exit;
-      end if;
-      v_varios := array_remove(array[
-        case when g.d_naviera > 1 then 'naviera_id' end, case when g.d_po > 1 then 'puerto_origen_id' end,
-        case when g.d_pd > 1 then 'puerto_destino_id' end, case when g.d_zarpe > 1 then 'zarpe_el' end,
-        case when g.d_eta > 1 then 'eta_el' end, case when g.d_arribo > 1 then 'arribo_el' end], null);
-      v_grupos := v_grupos || jsonb_build_object(
-        'clave', v_k, 'unidades', least(g.unidades, 200), 'hay_mas', g.filas > 200, 'hay_ocultas', g.ocultas,
-        'naviera_id', case when g.d_naviera = 1 then g.naviera::uuid end,
-        'puerto_origen_id', case when g.d_po = 1 then g.po::uuid end,
-        'puerto_destino_id', case when g.d_pd = 1 then g.pd::uuid end,
-        'zarpe_el', case when g.d_zarpe = 1 then g.zarpe end,
-        'eta_el', case when g.d_eta = 1 then g.eta end,
-        'arribo_el', case when g.d_arribo = 1 then g.arribo end,
-        'varios', to_jsonb(v_varios));
-      v_n := v_n + 1;
-      v_ultima := v_k;
-    end if;
-    v_gt := v_k;
-    -- D35 · el recorrido, mirado al cerrar cada grupo. Con la página llena, no se sabe si hay otra: se sigue desde el último devuelto. Si no, se
-    -- sigue desde la última clave mirada y `cortada` le dice a la pantalla que ofrezca «Seguir buscando».
-    if v_mirado >= v_recorrido then
-      if v_n = v_tope then
-        v_siguiente := v_ultima;
-      else
-        v_siguiente := v_k;
-        v_cortada := true;
-      end if;
-      exit;
-    end if;
-  end loop;
-  -- D43 · `siguiente` sale como el id de una fila con esa clave (por el mismo índice parcial).
-  if v_siguiente is not null then
-    if p_tipo = 'booking' then
-      select t.id::text into v_siguiente from public.transportes t where t.booking = v_siguiente limit 1;
-    else
-      select t.id::text into v_siguiente from public.transportes t where t.contenedor = v_siguiente limit 1;
-    end if;
-  end if;
-  return jsonb_build_object('tipo', p_tipo, 'grupos', v_grupos, 'siguiente', v_siguiente, 'cortada', v_cortada);
-end;
-$$;
-
-
-ALTER FUNCTION "public"."transporte_grupos"("p_tipo" "text", "p_desde" "text", "p_tope" integer, "p_filtros" "jsonb") OWNER TO "postgres";
-
-
-COMMENT ON FUNCTION "public"."transporte_grupos"("p_tipo" "text", "p_desde" "text", "p_tope" integer, "p_filtros" "jsonb") IS 'Los grupos de transporte (p_tipo booking o contenedor) por cursor sobre la clave, con filtros naviera, puerto_origen, puerto_destino, en_transito y prefijo (6.07-3). Devuelve {tipo, grupos, siguiente, cortada}: por grupo clave, unidades que quien mira ve (hasta 200), hay_mas, hay_ocultas, naviera, puertos y fechas comunes y varios con las que difieren. siguiente es opaco (el id de una fila, D43): se pasa tal cual como p_desde. Mira a lo sumo 2.000 filas por llamada; cortada si paró por eso antes de llenar la página. Pide logistica.ver o repuestos.ver.';
-
-
-
-CREATE OR REPLACE FUNCTION "public"."transporte_guardar"("p_vehiculo" "uuid", "p_repuesto" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") RETURNS "jsonb"
+CREATE OR REPLACE FUNCTION "public"."transporte_guardar"("p_vehiculo" "uuid", "p_repuesto" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb", "p_embarque_esperado" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_contenedor_esperado" timestamp with time zone DEFAULT NULL::timestamp with time zone) RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
 declare
-  t public.transportes; n public.transportes; u record; v_hay boolean;
+  v_claves constant text[] := array['naviera_id', 'puerto_origen_id', 'puerto_destino_id', 'contenedor', 'booking', 'zarpe_el', 'eta_el', 'arribo_el',
+                                    'notas'];
   v_sujeto constant text := 'el transporte de esta unidad';
+  x record; o public.datos_de_transporte; n public.datos_de_transporte; u record; t record; e record; c record; res record;
+  v_hay boolean; v_origen uuid; v_antes_cont uuid; v_antes_emb uuid;
+  v_busca_cont uuid; v_busca_ce uuid; v_busca_emb uuid;
+  v_cambia_cont boolean; v_cambia_book boolean; v_cambia_datos boolean;
+  v_cont uuid; v_cont_creado boolean := false; v_emb uuid; v_emb_creado boolean := false;
+  v_propios boolean;
 begin
   perform public.assert_activo();
   if num_nonnulls(p_vehiculo, p_repuesto) <> 1 then
@@ -42175,66 +47879,360 @@ begin
     raise exception 'No tienes el permiso «%» de esta unidad.', case when p_vehiculo is not null then 'logistica.transporte.editar' else 'repuestos.editar' end
       using errcode = '42501';
   end if;
+  v_origen := public._transporte_origen(p_vehiculo, p_repuesto);
+  -- Sin candado, lo que ve hoy y a dónde iría: para tomar los candados de embarques y contenedores (en ese orden) antes que el de la unidad.
+  if p_vehiculo is not null then
+    select * into x from public.transportes_con_embarque y where y.vehiculo_id = p_vehiculo;        -- transportes_vehiculo_id_key
+  else
+    select * into x from public.transportes_con_embarque y where y.repuesto_id = p_repuesto;        -- transportes_repuesto_id_key
+  end if;
+  v_antes_cont := x.contenedor_id;
+  v_antes_emb := x.embarque_id;
+  n := public._transporte_cambios(row(p_vehiculo, p_repuesto, false, x.contenedor, x.booking, null, null, null, null, null, null, null)::public.datos_de_transporte,
+                                  p_cambios, v_claves);
+  if n.contenedor is not null and n.contenedor is distinct from x.contenedor then
+    select y.id, y.embarque_id into v_busca_cont, v_busca_ce from public.contenedores y                -- contenedores_numero_origen_key
+     where y.numero = n.contenedor and y.origen_id is not distinct from v_origen;
+  end if;
+  if n.booking is not null and n.booking is distinct from x.booking then
+    select y.id into v_busca_emb from public.embarques y                                            -- embarques_booking_origen_key
+     where y.booking = n.booking and y.origen_id is not distinct from v_origen;
+  end if;
+  perform public._transporte_bloquear_entidades(array[v_antes_emb, v_busca_emb, v_busca_ce], array[v_antes_cont, v_busca_cont]);
   -- C6 · unidad antes que fila, siempre. Por transportes_vehiculo_id_key o transportes_repuesto_id_key.
   select * into u from public._transporte_unidad(p_vehiculo, p_repuesto, true);
   if p_vehiculo is not null then
-    select * into t from public.transportes x where x.vehiculo_id = p_vehiculo for update;
+    select y.id, y.actualizado_en into t from public.transportes y where y.vehiculo_id = p_vehiculo for update;
   else
-    select * into t from public.transportes x where x.repuesto_id = p_repuesto for update;
+    select y.id, y.actualizado_en into t from public.transportes y where y.repuesto_id = p_repuesto for update;
   end if;
   v_hay := found;
   -- C7 · la esperada nula es crear: si la fila ya existe, PT409 aunque no haya diferencias (D11).
   if v_hay and p_actualizado_en_esperado is null then
     perform public._conflicto_de_edicion('transportes', t.id, t.actualizado_en, v_sujeto);
   end if;
-  if not v_hay then
-    t.vehiculo_id := p_vehiculo;
-    t.repuesto_id := p_repuesto;
-    t.sigue_al_vehiculo := false;
+  -- Con los candados, lo vigente. Si la unidad cambió de contenedor o de embarque mientras tanto, los candados no son los suyos: que recargue.
+  if v_hay then
+    select * into x from public.transportes_con_embarque y where y.id = t.id;                        -- transportes_pkey
+    if x.contenedor_id is distinct from v_antes_cont or x.embarque_id is distinct from v_antes_emb then
+      perform public._conflicto_de_edicion('transportes', t.id, t.actualizado_en, v_sujeto);
+    end if;
+  elsif x.id is not null then
+    raise exception 'El transporte de esta unidad ya no existe. Recarga.' using errcode = 'PT409';
   end if;
-  n := public._transporte_cambios(t, p_cambios,
-    array['naviera_id', 'puerto_origen_id', 'puerto_destino_id', 'contenedor', 'booking', 'zarpe_el', 'eta_el', 'arribo_el', 'notas']);
+  o := row(p_vehiculo, p_repuesto, coalesce(x.sigue_al_vehiculo, false), x.contenedor, x.booking, x.naviera_id, x.puerto_origen_id,
+           x.puerto_destino_id, x.zarpe_el, x.eta_el, x.arribo_el, x.notas)::public.datos_de_transporte;
+  n := public._transporte_cambios(o, p_cambios, v_claves);
   if (n.naviera_id, n.puerto_origen_id, n.puerto_destino_id, n.contenedor, n.booking, n.zarpe_el, n.eta_el, n.arribo_el, n.notas)
      is not distinct from
-     (t.naviera_id, t.puerto_origen_id, t.puerto_destino_id, t.contenedor, t.booking, t.zarpe_el, t.eta_el, t.arribo_el, t.notas) then
-    return jsonb_build_object('id', t.id, 'actualizado_en', t.actualizado_en, 'sin_cambios', true);
+     (o.naviera_id, o.puerto_origen_id, o.puerto_destino_id, o.contenedor, o.booking, o.zarpe_el, o.eta_el, o.arribo_el, o.notas) then
+    return jsonb_build_object('id', t.id, 'actualizado_en', t.actualizado_en, 'sin_cambios', true,
+      'embarque', case when x.embarque_id is not null then jsonb_build_object('id', x.embarque_id, 'actualizado_en', x.embarque_actualizado_en) end,
+      'contenedor', case when x.contenedor_id is not null then jsonb_build_object('id', x.contenedor_id, 'actualizado_en', x.contenedor_actualizado_en) end);
   end if;
-  -- C8 · la versión.
+  -- C8 · la versión de la fila.
   if not v_hay and p_actualizado_en_esperado is not null then
     raise exception 'El transporte de esta unidad ya no existe. Recarga.' using errcode = 'PT409';
   end if;
   if v_hay and t.actualizado_en is distinct from p_actualizado_en_esperado then
     perform public._conflicto_de_edicion('transportes', t.id, t.actualizado_en, v_sujeto);
   end if;
-  -- C9 · validar y escribir.
-  perform public._transporte_validar(u.flujo, u.fase_id, t, n, null);
+  -- C9 · validar.
+  perform public._transporte_validar(u.flujo, u.fase_id, o, n, null);
+  v_cambia_cont := n.contenedor is distinct from o.contenedor;
+  v_cambia_book := n.booking is distinct from o.booking;
+  v_cambia_datos := (n.naviera_id, n.puerto_origen_id, n.puerto_destino_id, n.zarpe_el, n.eta_el, n.arribo_el)
+                    is distinct from (o.naviera_id, o.puerto_origen_id, o.puerto_destino_id, o.zarpe_el, o.eta_el, o.arribo_el);
+  -- El contenedor destino: el tipeado (se busca en el origen de la unidad o se crea) o el de hoy.
+  if v_cambia_cont then
+    select r.id, r.creado into v_cont, v_cont_creado from public._contenedor_resolver(v_origen, n.contenedor, null, true) r;
+  else
+    v_cont := x.contenedor_id;
+  end if;
+  select y.id, y.numero, y.embarque_id, y.actualizado_en, eb.booking into c
+    from public.contenedores y left join public.embarques eb on eb.id = y.embarque_id where y.id = v_cont;           -- contenedores_pkey
+  -- El embarque destino. Con contenedor, el booking es del contenedor: uno tipeado lleva al contenedor a ese embarque; si no se tocó, manda el
+  -- del contenedor (y uno sin embarque entra al de la unidad).
+  if v_cambia_book then
+    if v_cont is not null and not v_cont_creado then
+      if v_cont = x.contenedor_id and c.actualizado_en is distinct from p_contenedor_esperado then
+        perform public._conflicto_de_edicion('contenedores', c.id, c.actualizado_en, 'el contenedor «' || c.numero || '»');
+      end if;
+      if not public._contenedor_editable(v_cont) then
+        raise exception 'Hay unidades del contenedor «%» que no puedes editar.', c.numero using errcode = '42501';
+      end if;
+    end if;
+    if n.booking is not null then
+      select r.id, r.creado into v_emb, v_emb_creado from public._embarque_resolver(v_origen, n.booking, n, true) r;
+    end if;
+  elsif v_cont is not null and c.embarque_id is not null then
+    if v_cambia_cont and x.embarque_id is not null and c.embarque_id is distinct from x.embarque_id then
+      raise exception 'El contenedor «%» va en el booking «%».', c.numero, c.booking using errcode = '23514', hint = 'contenedor';
+    end if;
+    v_emb := c.embarque_id;
+  else
+    v_emb := x.embarque_id;
+    if v_cont is not null and v_emb is not null and not v_cont_creado and not public._contenedor_editable(v_cont) then
+      raise exception 'Hay unidades del contenedor «%» que no puedes editar.', c.numero using errcode = '42501';
+    end if;
+  end if;
+  -- Entrar a un embarque que ya existía no cambia sus datos de paso: primero el booking, después sus datos (lo tipeado igual a lo suyo pasa).
+  if v_emb is not null and v_emb is distinct from x.embarque_id and not v_emb_creado and v_cambia_datos then
+    select y.booking, y.naviera_id, y.puerto_origen_id, y.puerto_destino_id, y.zarpe_el, y.eta_el, y.arribo_el into e
+      from public.embarques y where y.id = v_emb;
+    if (p_cambios ? 'naviera_id' and n.naviera_id is distinct from e.naviera_id)
+       or (p_cambios ? 'puerto_origen_id' and n.puerto_origen_id is distinct from e.puerto_origen_id)
+       or (p_cambios ? 'puerto_destino_id' and n.puerto_destino_id is distinct from e.puerto_destino_id)
+       or (p_cambios ? 'zarpe_el' and n.zarpe_el is distinct from e.zarpe_el)
+       or (p_cambios ? 'eta_el' and n.eta_el is distinct from e.eta_el)
+       or (p_cambios ? 'arribo_el' and n.arribo_el is distinct from e.arribo_el) then
+      raise exception 'El embarque «%» ya existe: guarda el booking y después cambia sus datos.', e.booking using errcode = '23514', hint = 'booking';
+    end if;
+  end if;
+  -- Los datos del mismo embarque van al embarque: su versión y que se puedan editar todas sus unidades.
+  if v_cambia_datos and v_emb is not null and v_emb = x.embarque_id then
+    select y.id, y.booking, y.actualizado_en into e from public.embarques y where y.id = v_emb;
+    if e.actualizado_en is distinct from p_embarque_esperado then
+      perform public._conflicto_de_edicion('embarques', e.id, e.actualizado_en, 'el embarque «' || e.booking || '»');
+    end if;
+    if not public._embarque_editable(v_emb) then
+      raise exception 'Hay unidades del embarque «%» que no puedes editar.', e.booking using errcode = '42501';
+    end if;
+    perform public._embarque_escribir_datos(v_emb, n);
+  end if;
+  -- Las entidades primero (el contenedor a su embarque) y después la fila: sin embarque guarda lo propio; con embarque, nada propio.
+  if v_cont is not null and c.embarque_id is distinct from v_emb then
+    perform public._contenedor_mudar(v_cont, v_emb);
+  end if;
+  v_propios := v_emb is null;
   if not v_hay then
-    insert into public.transportes (vehiculo_id, repuesto_id, naviera_id, puerto_origen_id, puerto_destino_id, contenedor, booking, zarpe_el, eta_el,
-                                    arribo_el, notas, actualizado_por)
-    values (p_vehiculo, p_repuesto, n.naviera_id, n.puerto_origen_id, n.puerto_destino_id, n.contenedor, n.booking, n.zarpe_el, n.eta_el,
-            n.arribo_el, n.notas, (select auth.uid()))
+    insert into public.transportes (vehiculo_id, repuesto_id, contenedor_id, embarque_id, naviera_id, puerto_origen_id, puerto_destino_id, zarpe_el,
+                                    eta_el, arribo_el, notas, actualizado_por)
+    values (p_vehiculo, p_repuesto, v_cont, case when v_cont is null then v_emb end,
+            case when v_propios then n.naviera_id end, case when v_propios then n.puerto_origen_id end,
+            case when v_propios then n.puerto_destino_id end, case when v_propios then n.zarpe_el end, case when v_propios then n.eta_el end,
+            case when v_propios then n.arribo_el end, n.notas, (select auth.uid()))
     on conflict do nothing
-    returning * into n;
+    returning id, actualizado_en into t;
     if not found then
       raise exception 'Otra persona cargó el transporte de esta unidad mientras lo editabas. Recarga.' using errcode = 'PT409';
     end if;
   else
-    update public.transportes x
-       set naviera_id = n.naviera_id, puerto_origen_id = n.puerto_origen_id, puerto_destino_id = n.puerto_destino_id, contenedor = n.contenedor,
-           booking = n.booking, zarpe_el = n.zarpe_el, eta_el = n.eta_el, arribo_el = n.arribo_el, notas = n.notas,
+    update public.transportes y
+       set contenedor_id = v_cont, embarque_id = case when v_cont is null then v_emb end,
+           naviera_id = case when v_propios then n.naviera_id end, puerto_origen_id = case when v_propios then n.puerto_origen_id end,
+           puerto_destino_id = case when v_propios then n.puerto_destino_id end, zarpe_el = case when v_propios then n.zarpe_el end,
+           eta_el = case when v_propios then n.eta_el end, arribo_el = case when v_propios then n.arribo_el end, notas = n.notas,
            actualizado_por = (select auth.uid())
-     where x.id = t.id
-    returning * into n;
+     where y.id = t.id
+       and (y.contenedor_id, y.embarque_id, y.naviera_id, y.puerto_origen_id, y.puerto_destino_id, y.zarpe_el, y.eta_el, y.arribo_el, y.notas)
+           is distinct from
+           (v_cont, case when v_cont is null then v_emb end, case when v_propios then n.naviera_id end,
+            case when v_propios then n.puerto_origen_id end, case when v_propios then n.puerto_destino_id end, case when v_propios then n.zarpe_el end,
+            case when v_propios then n.eta_el end, case when v_propios then n.arribo_el end, n.notas);
   end if;
-  return jsonb_build_object('id', n.id, 'actualizado_en', n.actualizado_en, 'sin_cambios', false);
+  select y.id, y.actualizado_en, y.embarque_id, y.embarque_actualizado_en, y.contenedor_id, y.contenedor_actualizado_en into res
+    from public.transportes_con_embarque y where y.id = t.id;
+  return jsonb_build_object('id', res.id, 'actualizado_en', res.actualizado_en, 'sin_cambios', false,
+    'embarque', case when res.embarque_id is not null then jsonb_build_object('id', res.embarque_id, 'actualizado_en', res.embarque_actualizado_en) end,
+    'contenedor', case when res.contenedor_id is not null then jsonb_build_object('id', res.contenedor_id, 'actualizado_en', res.contenedor_actualizado_en) end);
 end;
 $$;
 
 
-ALTER FUNCTION "public"."transporte_guardar"("p_vehiculo" "uuid", "p_repuesto" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") OWNER TO "postgres";
+ALTER FUNCTION "public"."transporte_guardar"("p_vehiculo" "uuid", "p_repuesto" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb", "p_embarque_esperado" timestamp with time zone, "p_contenedor_esperado" timestamp with time zone) OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."transporte_guardar"("p_vehiculo" "uuid", "p_repuesto" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") IS 'Guarda el transporte 1:1 de una unidad (paso 6.07-1). p_cambios: naviera_id, puerto_origen_id, puerto_destino_id, contenedor, booking, zarpe_el, eta_el, arribo_el, notas (null = vaciar). Esperada nula = crear; si ya existe, PT409. Devuelve {id, actualizado_en, sin_cambios}.';
+COMMENT ON FUNCTION "public"."transporte_guardar"("p_vehiculo" "uuid", "p_repuesto" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb", "p_embarque_esperado" timestamp with time zone, "p_contenedor_esperado" timestamp with time zone) IS 'Guarda el transporte de una unidad: la fila (contenedor o embarque, notas y, sin embarque, lo propio) y, en su embarque, la naviera, los puertos y las fechas. Busca o crea el contenedor y el embarque por clave en el origen de la unidad.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."transporte_invariante"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_c public.contenedores; v_origen uuid; v_destino uuid; v_hay boolean;
+begin
+  if tg_table_name = 'transportes' then
+    -- La fila pudo cambiar o borrarse antes de confirmar: se mira la vigente.
+    select * into v_c from public.contenedores x where x.id = (select t.contenedor_id from public.transportes t where t.id = new.id);
+    if v_c.id is not null and v_c.embarque_id is not null
+       and exists (select 1 from public.transportes t
+                    where t.id = new.id
+                      and num_nonnulls(t.naviera_id, t.puerto_origen_id, t.puerto_destino_id, t.zarpe_el, t.eta_el, t.arribo_el) > 0) then
+      raise exception 'Una unidad en un contenedor con embarque no guarda naviera, puertos ni fechas propios.' using errcode = '23514', hint = 'contenedor';
+    end if;
+    select v.origen_id into v_origen from public.transportes t join public.vehiculos v on v.id = t.vehiculo_id where t.id = new.id;
+    if v_origen is not null then
+      select coalesce(c.origen_id, e.origen_id), (c.id is not null or e.id is not null) into v_destino, v_hay
+        from public.transportes t
+        left join public.contenedores c on c.id = t.contenedor_id
+        left join public.embarques e on e.id = t.embarque_id
+       where t.id = new.id;
+      if v_hay and v_destino is distinct from v_origen then
+        raise exception 'Un vehículo va en un contenedor o un embarque de su origen.' using errcode = '22023', hint = 'origen';
+      end if;
+    end if;
+  else
+    select * into v_c from public.contenedores x where x.id = new.id;
+    if v_c.embarque_id is not null then
+      if not exists (select 1 from public.embarques e where e.id = v_c.embarque_id and e.origen_id is not distinct from v_c.origen_id) then
+        raise exception 'Ese embarque es de otro origen.' using errcode = '22023', hint = 'embarque_id';
+      end if;
+      if exists (select 1 from public.transportes t                                                  -- transportes_contenedor_id_idx
+                  where t.contenedor_id = v_c.id
+                    and num_nonnulls(t.naviera_id, t.puerto_origen_id, t.puerto_destino_id, t.zarpe_el, t.eta_el, t.arribo_el) > 0) then
+        raise exception 'Una unidad en un contenedor con embarque no guarda naviera, puertos ni fechas propios.' using errcode = '23514', hint = 'contenedor';
+      end if;
+    end if;
+  end if;
+  return null;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."transporte_invariante"() OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."transporte_invariante"() IS 'Trigger de constraint diferido: con embarque (por el contenedor), la unidad no guarda naviera, puertos ni fechas propios; un vehículo va en un contenedor o embarque de su origen; un contenedor, en un embarque de su origen.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."transporte_leer"("p_vehiculo" "uuid") RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare x record; c record; v_embarque jsonb; v_contenedor jsonb;
+begin
+  perform public.assert_activo();
+  if not public.puede_vehiculo(p_vehiculo, 'logistica.ver') then
+    raise exception 'No tienes permiso para ver el transporte de este vehículo.' using errcode = '42501';
+  end if;
+  select * into x from public.transportes_con_embarque y where y.vehiculo_id = p_vehiculo;          -- transportes_vehiculo_id_key
+  if x.id is null then
+    return null;
+  end if;
+  if x.embarque_id is not null then
+    v_embarque := jsonb_build_object('id', x.embarque_id, 'booking', x.booking, 'actualizado_en', x.embarque_actualizado_en,
+                                     'estado', public.embarque_estado(x.embarque_id), 'vehiculos', public._vehiculos_de(x.embarque_id, null));
+  end if;
+  if x.contenedor_id is not null then
+    select y.id, y.numero, y.tipo, y.sello, y.actualizado_en into c from public.contenedores y where y.id = x.contenedor_id;   -- contenedores_pkey
+    v_contenedor := jsonb_build_object('id', c.id, 'numero', c.numero, 'tipo', c.tipo, 'sello', c.sello, 'actualizado_en', c.actualizado_en,
+                                       'estado', public.contenedor_estado(c.id), 'vehiculos', public._vehiculos_de(null, c.id));
+  end if;
+  return jsonb_build_object('id', x.id, 'naviera_id', x.naviera_id, 'puerto_origen_id', x.puerto_origen_id, 'puerto_destino_id', x.puerto_destino_id,
+                            'contenedor', x.contenedor, 'booking', x.booking, 'zarpe_el', x.zarpe_el, 'eta_el', x.eta_el, 'arribo_el', x.arribo_el,
+                            'notas', x.notas, 'actualizado_en', x.actualizado_en,
+                            'entidades', jsonb_build_object('embarque', v_embarque, 'contenedor', v_contenedor));
+end;
+$$;
+
+
+ALTER FUNCTION "public"."transporte_leer"("p_vehiculo" "uuid") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."transporte_leer"("p_vehiculo" "uuid") IS 'El transporte de un vehículo como lo ve la persona (sus datos resueltos y la versión de la fila) y, en `entidades`, su embarque y su contenedor con versión, estado y cuántos vehículos visibles llevan (hasta 100).';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."transporte_quitar"("p_tipo" "text", "p_unidades" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare l record; u record; t record; x record; v_vehiculos uuid[]; v_repuestos uuid[]; v_cambiadas integer := 0;
+begin
+  perform public.assert_activo();
+  if p_tipo is null or p_tipo not in ('contenedor', 'embarque') then
+    raise exception 'Se quita de un contenedor o de un embarque.' using errcode = '22023', hint = 'tipo';
+  end if;
+  select coalesce(array_agg(z.vehiculo_id) filter (where z.vehiculo_id is not null), '{}'),
+         coalesce(array_agg(z.repuesto_id) filter (where z.repuesto_id is not null), '{}')
+    into v_vehiculos, v_repuestos from public._transporte_lote(p_unidades) z;
+  perform public._transporte_lote_permiso(p_unidades);
+  perform public._transporte_lote_bloquear(v_vehiculos, v_repuestos, null, null);
+  for l in select z.* from public._transporte_lote(p_unidades) z order by z.k loop
+    select * into u from public._transporte_unidad(l.vehiculo_id, l.repuesto_id, false);
+    if l.vehiculo_id is not null then
+      select y.id, y.actualizado_en, y.contenedor_id into t from public.transportes y where y.vehiculo_id = l.vehiculo_id;
+    else
+      select y.id, y.actualizado_en, y.contenedor_id into t from public.transportes y where y.repuesto_id = l.repuesto_id;
+    end if;
+    continue when t.id is null and l.actualizado_en is null;
+    perform public._transporte_lote_version(t.id, t.actualizado_en, l.actualizado_en, u.titulo, false);
+    select * into x from public.transportes_con_embarque y where y.id = t.id;                        -- transportes_pkey
+    if p_tipo = 'contenedor' then
+      continue when t.contenedor_id is null;
+      perform public._transporte_mudar(t.id, null, x.embarque_id);
+    else
+      continue when x.embarque_id is null;
+      perform public._transporte_mudar(t.id, null, null);
+    end if;
+    v_cambiadas := v_cambiadas + 1;
+  end loop;
+  return public._transporte_lote_respuesta(p_unidades, v_cambiadas);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."transporte_quitar"("p_tipo" "text", "p_unidades" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."transporte_quitar"("p_tipo" "text", "p_unidades" "jsonb") IS 'Saca hasta 200 unidades de su contenedor (quedan en el embarque del contenedor) o de su embarque (y de su contenedor, copiando sus datos), todo o nada, con la versión de cada una. Devuelve {sin_cambios, unidades: [{vehiculo_id, repuesto_id, id, actualizado_en}]}.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."transporte_unidades"("p_tipo" "text", "p_id" "uuid") RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare r record; v_n integer := 0; v_ocultas boolean := false; v_unidades jsonb := '[]'::jsonb; v_titulo text; v_fase uuid; v_fase_nombre text;
+  v_fase_orden smallint; v_origen uuid;
+begin
+  perform public.assert_activo();
+  if p_tipo is null or p_tipo not in ('embarque', 'contenedor') then
+    raise exception 'Las unidades son de un embarque o de un contenedor.' using errcode = '22023', hint = 'tipo';
+  end if;
+  if p_id is null then
+    raise exception 'Falta el embarque o el contenedor.' using errcode = '22023', hint = 'id';
+  end if;
+  if not (public.tiene_permiso('logistica.ver') or public.tiene_permiso('repuestos.ver')) then
+    raise exception 'No tienes permiso para ver la logística.' using errcode = '42501';
+  end if;
+  for r in
+    select x.*
+      from (select u.transporte_id from public._unidades_de(case when p_tipo = 'embarque' then p_id end,
+                                                            case when p_tipo = 'contenedor' then p_id end) u limit 1000) u
+      join public.transportes_con_embarque x on x.id = u.transporte_id                                                  -- transportes_pkey
+     order by x.id
+  loop
+    if not public.puede_unidad(r.vehiculo_id, r.repuesto_id, 'logistica.ver', 'repuestos.ver') then
+      v_ocultas := true;
+      continue;
+    end if;
+    v_n := v_n + 1;
+    exit when v_n > 200;
+    if r.vehiculo_id is not null then
+      select v.titulo, v.fase_id, f.nombre, f.orden, v.origen_id into v_titulo, v_fase, v_fase_nombre, v_fase_orden, v_origen
+        from public.vehiculos v left join public.fases f on f.id = v.fase_id where v.id = r.vehiculo_id;
+    else
+      select i.descripcion, i.fase_id, f.nombre, f.orden, null::uuid into v_titulo, v_fase, v_fase_nombre, v_fase_orden, v_origen
+        from public.repuestos_items i left join public.fases f on f.id = i.fase_id where i.id = r.repuesto_id;
+    end if;
+    v_unidades := v_unidades || jsonb_build_array(jsonb_build_object(
+      'transporte_id', r.id, 'vehiculo_id', r.vehiculo_id, 'repuesto_id', r.repuesto_id, 'titulo', v_titulo, 'fase_id', v_fase,
+      'fase', v_fase_nombre, 'fase_orden', v_fase_orden, 'origen_id', v_origen, 'embarque_id', r.embarque_id, 'contenedor_id', r.contenedor_id,
+      'contenedor', r.contenedor, 'booking', r.booking, 'eta_el', r.eta_el, 'actualizado_en', r.actualizado_en));
+  end loop;
+  return jsonb_build_object('unidades', v_unidades, 'hay_mas', v_n > 200, 'hay_ocultas', v_ocultas);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."transporte_unidades"("p_tipo" "text", "p_id" "uuid") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."transporte_unidades"("p_tipo" "text", "p_id" "uuid") IS 'Las unidades vivas de un embarque (directas y en sus contenedores) o de un contenedor (p_tipo embarque o contenedor) que quien mira ve, hasta 200: {unidades: [{transporte_id, vehiculo_id, repuesto_id, titulo, fase_id, fase, fase_orden, origen_id, embarque_id, contenedor_id, contenedor, booking, eta_el, actualizado_en}], hay_mas, hay_ocultas}. Pide logistica.ver o repuestos.ver.';
 
 
 
@@ -42329,7 +48327,8 @@ declare
   v_aux jsonb;
   v_tipos_hoja text[];
 begin
-  -- §0 la forma.
+  -- §0 la forma, sobre el diseño en la rejilla: uno de flujo se convierte al leerlo (`_diseno_en_rejilla()`) y las pasadas leen el convertido.
+  p_diseno := public._diseno_en_rejilla(p_diseno);
   perform public._diseno_forma(p_diseno);
   -- `p_diseno` puede llegar sin desarmar (TOAST) y cada `->` sobre él lo vuelve a leer entero: la cabecera y las secciones van a una variable una vez.
   v_cab := p_diseno -> 'cabecera';
@@ -42384,7 +48383,7 @@ begin
 
   -- §2 a §5 las secciones, la tarjeta, los atajos y la cobertura.
   perform public._diseno_secciones(v_secs, p_diseno -> 'tarjeta_total', v_ids, v_tipos_hoja, v_ops, v_salidas, v_sobres, v_pcts,
-                                   v_pos, v_cond, v_req, v_niv, v_ret);
+                                   v_pos, v_cond, v_req, v_niv, v_ret, (p_diseno -> 'avanzado' -> 'fila')::numeric::float8::int);
 
   -- §6 los tonos están en el catálogo de la empresa: el de cada grupo de la fórmula, el de la cabecera y el de cada sección, en ese orden.
   for i in 0 .. jsonb_array_length(v_grupos) - 1 loop
@@ -44673,6 +50672,42 @@ $$;
 ALTER FUNCTION "public"."web_ajustes_legales"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."web_categoria_faq_eliminar"("p_categoria" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_mover" boolean DEFAULT false, "p_destino" "uuid" DEFAULT NULL::"uuid") RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare c public.web_categorias_faqs; v_n int;
+begin
+  perform public.assert_permiso('web.contenido.gestionar');
+  lock table public.web_faqs in share row exclusive mode;
+  select * into c from public.web_categorias_faqs x where x.id = p_categoria for update;
+  if not found then raise exception 'Esa categoría ya no existe: recarga.' using errcode = 'PT409'; end if;
+  perform public._exigir_version(c.actualizado_en, p_actualizado_en_esperado, 'Otra persona cambió esta categoría mientras la editabas.');
+  -- web_faqs_categoria_idx; nunca el total exacto.
+  select count(*) into v_n from (select 1 from public.web_faqs f where f.categoria_id = p_categoria limit 101) s;
+  if v_n > 0 then
+    if not coalesce(p_mover, false) then
+      if v_n = 1 then
+        raise exception 'Tiene 1 pregunta: muévela a otra categoría antes de quitarla.' using errcode = '23503', hint = 'preguntas';
+      end if;
+      raise exception 'Tiene % preguntas: muévelas a otra categoría antes de quitarla.',
+        case when v_n > 100 then 'más de 100' else v_n::text end
+        using errcode = '23503', hint = 'preguntas';
+    end if;
+    if p_destino is not null and (p_destino = p_categoria or not exists (
+      select 1 from public.web_categorias_faqs x where x.id = p_destino and x.activa)) then
+      raise exception 'Elige una categoría activa.' using errcode = '22023', hint = 'destino';
+    end if;
+    update public.web_faqs f set categoria_id = p_destino where f.categoria_id = p_categoria;
+  end if;
+  delete from public.web_categorias_faqs where id = p_categoria;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."web_categoria_faq_eliminar"("p_categoria" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_mover" boolean, "p_destino" "uuid") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."web_confirmar_contacto"("p_solicitud" "uuid", "p_lead" "uuid" DEFAULT NULL::"uuid") RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -45111,7 +51146,7 @@ begin
         'imagenes', (select coalesce(jsonb_agg(i.ruta order by i.es_portada desc, i.orden), '[]'::jsonb) from public.vehiculos_imagenes i where i.vehiculo_id = v.id),
         'fase', case when f.visible_portal then jsonb_build_object('nombre', f.alias_portal, 'descripcion', f.descripcion_portal, 'desde', v.fase_desde) end,
         'linea_tiempo', (select coalesce(jsonb_agg(jsonb_build_object('nombre', fz.alias_portal, 'en', h.creado_en) order by h.creado_en), '[]'::jsonb) from public.historial_fases h join public.fases fz on fz.id = h.a_fase_id where h.vehiculo_id = v.id and fz.visible_portal),
-        'embarque', (select jsonb_build_object('zarpe', t.zarpe_el, 'eta', t.eta_el, 'arribo', t.arribo_el) from public.transportes t where t.vehiculo_id = v.id),
+        'embarque', (select jsonb_build_object('zarpe', t.zarpe_el, 'eta', t.eta_el, 'arribo', t.arribo_el) from public.transportes_con_embarque t where t.vehiculo_id = v.id),
         'documentos', (select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'tipo', td.nombre, 'estado', d.estado, 'fecha', d.creado_en)), '[]'::jsonb) from public.documentos d join public.tipos_documento td on td.id = d.tipo_documento_id where d.vehiculo_id = v.id and d.visible_portal and td.visible_portal_permitido and d.estado <> 'rechazado' and d.eliminado_en is null),
         'seguimientos', (select coalesce(jsonb_agg(jsonb_build_object('titulo', s.titulo, 'detalle', s.detalle_texto, 'en', s.ocurrido_en) order by s.ocurrido_en desc), '[]'::jsonb) from public.seguimientos s where s.lead_id = p_lead and s.vehiculo_id = v.id and s.visibilidad = 'publico' and s.eliminado_en is null),
         'pagos', (select coalesce(jsonb_agg(jsonb_build_object('concepto', pg.concepto, 'monto', pg.monto, 'moneda', pg.moneda, 'fecha', pg.fecha, 'confirmado', pg.confirmado) order by pg.fecha), '[]'::jsonb) from public.pagos pg where pg.vehiculo_id = v.id and pg.eliminado_en is null)
@@ -45349,7 +51384,6 @@ CREATE TABLE IF NOT EXISTS "public"."origenes_campos" (
     "opciones" "jsonb" DEFAULT '[]'::"jsonb" NOT NULL,
     "requerido" boolean DEFAULT false NOT NULL,
     "valor_defecto" "jsonb",
-    "grupo" "text",
     "orden" smallint DEFAULT 0 NOT NULL,
     "en_tarjeta" boolean DEFAULT false NOT NULL,
     "filtrable" boolean DEFAULT false NOT NULL,
@@ -45361,6 +51395,7 @@ CREATE TABLE IF NOT EXISTS "public"."origenes_campos" (
     "principal" boolean DEFAULT false NOT NULL,
     "minimo" numeric,
     "maximo" numeric,
+    "grupo_id" "uuid",
     CONSTRAINT "origenes_campos_clave_check" CHECK (("clave" ~ '^[a-z][a-z0-9_]{1,40}$'::"text")),
     CONSTRAINT "origenes_campos_principal_activo" CHECK (("activo" OR (NOT "principal"))),
     CONSTRAINT "origenes_campos_principal_no_monto" CHECK (((NOT "principal") OR ("tipo" <> 'moneda'::"public"."tipo_campo"))),
@@ -45635,17 +51670,129 @@ COMMENT ON COLUMN "public"."ajustes_leads"."telefonos_actualizado_en" IS 'Versi�
 
 
 
-CREATE TABLE IF NOT EXISTS "public"."categorias_gasto" (
-    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+CREATE TABLE IF NOT EXISTS "public"."artes_imagenes" (
+    "id" "uuid" NOT NULL,
     "nombre" "text" NOT NULL,
-    "proposito" "text",
-    "activo" boolean DEFAULT true NOT NULL,
-    "orden" smallint DEFAULT 0 NOT NULL,
-    CONSTRAINT "categorias_gasto_proposito_check" CHECK ((("proposito" IS NULL) OR ("proposito" = ANY (ARRAY['tributos'::"text", 'flete'::"text", 'grua'::"text", 'chaperia'::"text", 'despachante'::"text", 'otro'::"text"]))))
+    "ruta" "text" NOT NULL,
+    "miniatura_ruta" "text" NOT NULL,
+    "tipo" "text" NOT NULL,
+    "ancho" integer NOT NULL,
+    "alto" integer NOT NULL,
+    "ambito" "text" NOT NULL,
+    "dueno_id" "uuid",
+    "creado_por" "uuid",
+    "creado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "artes_imagenes_alto_valido" CHECK ((("alto" >= 1) AND ("alto" <= 20000))),
+    CONSTRAINT "artes_imagenes_ambito_valido" CHECK (("ambito" = ANY (ARRAY['empresa'::"text", 'personal'::"text"]))),
+    CONSTRAINT "artes_imagenes_ancho_valido" CHECK ((("ancho" >= 1) AND ("ancho" <= 20000))),
+    CONSTRAINT "artes_imagenes_dueno_del_ambito" CHECK ((("ambito" = 'personal'::"text") = ("dueno_id" IS NOT NULL))),
+    CONSTRAINT "artes_imagenes_miniatura_valida" CHECK (((("tipo" = 'svg'::"text") AND ("miniatura_ruta" = "ruta")) OR (("tipo" <> 'svg'::"text") AND ("miniatura_ruta" ~ '^miniaturas/[0-9a-f]{64}\.(webp|png|jpg)$'::"text")))),
+    CONSTRAINT "artes_imagenes_nombre_valido" CHECK ((("nombre" = "btrim"("nombre")) AND (("char_length"("nombre") >= 1) AND ("char_length"("nombre") <= 80)))),
+    CONSTRAINT "artes_imagenes_ruta_valida" CHECK (("ruta" ~ '^imagenes/[0-9a-f]{64}\.(webp|png|jpg|svg)$'::"text")),
+    CONSTRAINT "artes_imagenes_tipo_de_la_ruta" CHECK (("ruta" ~~ ('%.'::"text" || "tipo"))),
+    CONSTRAINT "artes_imagenes_tipo_valido" CHECK (("tipo" = ANY (ARRAY['webp'::"text", 'png'::"text", 'jpg'::"text", 'svg'::"text"])))
 );
 
 
-ALTER TABLE "public"."categorias_gasto" OWNER TO "postgres";
+ALTER TABLE "public"."artes_imagenes" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."artes_imagenes" IS 'Biblioteca de imágenes de las artes: de la empresa (la carga quien tiene artes.empresa.gestionar, la ve quien ve Artes) o personal (sólo su dueño). Objetos del bucket artes por hash. Se escriben sólo por artes_imagen_*.';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."artes_plantillas" (
+    "id" "uuid" NOT NULL,
+    "nombre" "text" NOT NULL,
+    "formato" "text" NOT NULL,
+    "ancho" integer NOT NULL,
+    "alto" integer NOT NULL,
+    "origen_id" "uuid" NOT NULL,
+    "visibilidad" "text" DEFAULT 'privada'::"text" NOT NULL,
+    "autor_id" "uuid" NOT NULL,
+    "documento" "jsonb" NOT NULL,
+    "miniatura_ruta" "text",
+    "creado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "artes_plantillas_documento_tope" CHECK (("octet_length"(("documento")::"text") <= 524288)),
+    CONSTRAINT "artes_plantillas_documento_valido" CHECK ("public"."_artes_documento_valido"("documento")),
+    CONSTRAINT "artes_plantillas_formato_valido" CHECK (("formato" = ANY (ARRAY['cuadrado'::"text", 'vertical'::"text", 'historia'::"text", 'horizontal'::"text", 'pantalla'::"text", 'personalizado'::"text", 'carta'::"text", 'a4'::"text"]))),
+    CONSTRAINT "artes_plantillas_medidas_validas" CHECK ("public"."_artes_medidas_validas"("formato", "ancho", "alto")),
+    CONSTRAINT "artes_plantillas_miniatura_valida" CHECK (("miniatura_ruta" ~ '^miniaturas/[0-9a-f]{64}\.(webp|png|jpg)$'::"text")),
+    CONSTRAINT "artes_plantillas_nombre_valido" CHECK ((("nombre" = "btrim"("nombre")) AND (("char_length"("nombre") >= 1) AND ("char_length"("nombre") <= 80)))),
+    CONSTRAINT "artes_plantillas_visibilidad_valida" CHECK (("visibilidad" = ANY (ARRAY['privada'::"text", 'empresa'::"text"])))
+);
+
+
+ALTER TABLE "public"."artes_plantillas" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."artes_plantillas" IS 'Plantillas de arte: un formato, un origen, privada (sólo su autor) o de la empresa (quien ve cotizaciones de su origen). El documento no se lee en las listas. Se escriben sólo por artes_plantilla_*.';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."artes_plantillas_imagenes" (
+    "plantilla_id" "uuid" NOT NULL,
+    "imagen_id" "uuid" NOT NULL
+);
+
+
+ALTER TABLE "public"."artes_plantillas_imagenes" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."artes_plantillas_imagenes" IS 'Qué imágenes de la biblioteca nombra el documento de cada plantilla de arte. La mantienen artes_plantilla_crear, _guardar y _duplicar; la lee quien ve la plantilla.';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."artes_por_defecto" (
+    "usuario_id" "uuid" NOT NULL,
+    "origen_id" "uuid" NOT NULL,
+    "tipo" "text" NOT NULL,
+    "plantilla_id" "uuid" NOT NULL,
+    "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "artes_por_defecto_tipo_valido" CHECK (("tipo" = ANY (ARRAY['imagen'::"text", 'pdf'::"text"])))
+);
+
+
+ALTER TABLE "public"."artes_por_defecto" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."artes_por_defecto" IS 'La plantilla de arte por defecto de cada persona, por origen y tipo (imagen o PDF). Sin fila, lo de hoy. La lee sólo su dueño; se escribe por artes_por_defecto_poner.';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."artes_textos_base" (
+    "origen_id" "uuid" NOT NULL,
+    "texto" "text" NOT NULL,
+    "actualizado_en" timestamp with time zone DEFAULT "clock_timestamp"() NOT NULL,
+    "actualizado_por" "uuid",
+    CONSTRAINT "artes_textos_base_largo" CHECK ((("char_length"("texto") >= 1) AND ("char_length"("texto") <= 2000)))
+);
+
+
+ALTER TABLE "public"."artes_textos_base" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."artes_textos_base" IS 'El texto base de las artes de cada origen: lo lee quien ve cotizaciones del origen; se escribe sólo por artes_texto_base_guardar y nace con el origen.';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."asistente_ia_usos" (
+    "usuario_id" "uuid" NOT NULL,
+    "mes" "date" NOT NULL,
+    "usos" integer NOT NULL,
+    "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "asistente_ia_usos_mes_primer_dia" CHECK ((EXTRACT("day" FROM "mes") = (1)::numeric)),
+    CONSTRAINT "asistente_ia_usos_positivos" CHECK (("usos" > 0))
+);
+
+
+ALTER TABLE "public"."asistente_ia_usos" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."asistente_ia_usos" IS 'Usos del asistente de IA por persona y mes (el primer día del mes en la zona de la empresa). Uno por pedido al que el proveedor respondió; lo suma sólo asistente_ia_contar_uso(). Sin tope de uso.';
+
 
 
 CREATE TABLE IF NOT EXISTS "public"."cola_gc_barrido" (
@@ -45761,6 +51908,31 @@ ALTER TABLE "public"."comprobantes_contadores" OWNER TO "postgres";
 
 
 COMMENT ON TABLE "public"."comprobantes_contadores" IS 'Tabla y no sequence: una sequence deja huecos al hacer rollback y en una numeración un hueco es un problema.';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."contenedores" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "origen_id" "uuid",
+    "numero" "text" NOT NULL,
+    "tipo" "text",
+    "sello" "text",
+    "embarque_id" "uuid",
+    "notas" "text",
+    "creado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "creado_por" "uuid",
+    "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "actualizado_por" "uuid",
+    CONSTRAINT "contenedores_notas_check" CHECK (("char_length"("notas") <= 2000)),
+    CONSTRAINT "contenedores_numero_check" CHECK (("numero" ~ '^[A-Z0-9./-]{1,40}$'::"text")),
+    CONSTRAINT "contenedores_sello_check" CHECK ((("char_length"("sello") >= 1) AND ("char_length"("sello") <= 40)))
+);
+
+
+ALTER TABLE "public"."contenedores" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."contenedores" IS 'Un contenedor de un origen (nulo = de repuestos): número, tipo y sello, en un embarque de su mismo origen o todavía sin él. Se escribe sólo por RPC (contenedor_crear, contenedor_guardar, transporte_guardar, transporte_grupo_aplicar, transporte_asignar, transporte_quitar).';
 
 
 
@@ -45986,6 +52158,44 @@ COMMENT ON TABLE "public"."documentos" IS 'Archivos del ciclo de una unidad. Bor
 
 
 
+CREATE TABLE IF NOT EXISTS "public"."embarques" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "origen_id" "uuid",
+    "booking" "text" NOT NULL,
+    "naviera_id" "uuid",
+    "puerto_origen_id" "uuid",
+    "puerto_destino_id" "uuid",
+    "zarpe_estimado_el" "date",
+    "zarpe_el" "date",
+    "eta_el" "date",
+    "arribo_el" "date",
+    "notas" "text",
+    "creado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "creado_por" "uuid",
+    "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "actualizado_por" "uuid",
+    CONSTRAINT "embarques_arribo_despues_del_zarpe" CHECK (("arribo_el" >= "zarpe_el")),
+    CONSTRAINT "embarques_booking_check" CHECK (("booking" ~ '^[A-Z0-9./-]{1,40}$'::"text")),
+    CONSTRAINT "embarques_eta_despues_del_zarpe" CHECK (("eta_el" >= "zarpe_el")),
+    CONSTRAINT "embarques_notas_check" CHECK (("char_length"("notas") <= 2000))
+);
+
+
+ALTER TABLE "public"."embarques" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."embarques" IS 'Un embarque: el booking de un origen (nulo = de repuestos), dueño de la naviera, los puertos y las fechas de sus unidades (directas o por sus contenedores). Se escribe sólo por RPC (embarque_crear, embarque_guardar, transporte_guardar, transporte_grupo_aplicar, transporte_asignar, transporte_quitar); su estado se calcula (embarque_estado).';
+
+
+
+COMMENT ON COLUMN "public"."embarques"."zarpe_estimado_el" IS 'El zarpe estimado al reservar; no lo lee ninguna regla.';
+
+
+
+COMMENT ON COLUMN "public"."embarques"."zarpe_el" IS 'El zarpe (planificado o real): lo lee «Salen hoy» y la clave de requisito transporte.zarpe.';
+
+
+
 CREATE TABLE IF NOT EXISTS "public"."embudos_etapas" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "embudo_id" "uuid" NOT NULL,
@@ -46003,6 +52213,65 @@ CREATE TABLE IF NOT EXISTS "public"."embudos_etapas" (
 
 
 ALTER TABLE "public"."embudos_etapas" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."enlaces_de_ayuda" (
+    "id" "uuid" NOT NULL,
+    "titulo" "text" NOT NULL,
+    "url" "text" NOT NULL,
+    "descripcion" "text",
+    "orden" integer NOT NULL,
+    "activo" boolean DEFAULT true NOT NULL,
+    "creado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "enlaces_de_ayuda_descripcion_valida" CHECK ((("descripcion" IS NULL) OR (("descripcion" = "btrim"("descripcion")) AND (("char_length"("descripcion") >= 1) AND ("char_length"("descripcion") <= 140))))),
+    CONSTRAINT "enlaces_de_ayuda_titulo_valido" CHECK ((("titulo" = "btrim"("titulo")) AND (("char_length"("titulo") >= 1) AND ("char_length"("titulo") <= 80)))),
+    CONSTRAINT "enlaces_de_ayuda_url_https" CHECK ((("url" ~* '^https://[^[:space:]/?#@]+([/?#][^[:space:]]*)?$'::"text") AND ("char_length"("url") <= 2000)))
+);
+
+
+ALTER TABLE "public"."enlaces_de_ayuda" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."enlaces_de_ayuda" IS 'Enlaces de ayuda de la empresa (hasta 30): «Ayuda» del menú del perfil. Los lee toda persona activa; se escriben sólo por enlace_de_ayuda_* con empresa.ajustes.gestionar.';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."enlaces_de_ayuda_personales" (
+    "id" "uuid" NOT NULL,
+    "usuario_id" "uuid" NOT NULL,
+    "enlace_id" "uuid",
+    "titulo" "text",
+    "url" "text",
+    "descripcion" "text",
+    "oculto" boolean DEFAULT false NOT NULL,
+    "orden" integer NOT NULL,
+    "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "enlaces_de_ayuda_personales_de_la_empresa_o_propio" CHECK (((("enlace_id" IS NOT NULL) AND ("titulo" IS NULL) AND ("url" IS NULL) AND ("descripcion" IS NULL)) OR (("enlace_id" IS NULL) AND ("titulo" IS NOT NULL) AND ("url" IS NOT NULL) AND (NOT "oculto")))),
+    CONSTRAINT "enlaces_de_ayuda_personales_descripcion_valida" CHECK ((("descripcion" IS NULL) OR (("descripcion" = "btrim"("descripcion")) AND (("char_length"("descripcion") >= 1) AND ("char_length"("descripcion") <= 140))))),
+    CONSTRAINT "enlaces_de_ayuda_personales_titulo_valido" CHECK ((("titulo" IS NULL) OR (("titulo" = "btrim"("titulo")) AND (("char_length"("titulo") >= 1) AND ("char_length"("titulo") <= 80))))),
+    CONSTRAINT "enlaces_de_ayuda_personales_url_https" CHECK ((("url" IS NULL) OR (("url" ~* '^https://[^[:space:]/?#@]+([/?#][^[:space:]]*)?$'::"text") AND ("char_length"("url") <= 2000))))
+);
+
+
+ALTER TABLE "public"."enlaces_de_ayuda_personales" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."enlaces_de_ayuda_personales" IS 'Lo que cada persona elige de los enlaces de ayuda: qué oculta de la empresa, su orden y hasta 20 propios. Sólo los lee su dueña o dueño; se escriben con enlaces_de_ayuda_guardar_mios().';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."enlaces_de_ayuda_versiones" (
+    "usuario_id" "uuid" NOT NULL,
+    "actualizado_en" timestamp with time zone NOT NULL
+);
+
+
+ALTER TABLE "public"."enlaces_de_ayuda_versiones" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."enlaces_de_ayuda_versiones" IS 'La versión de los enlaces de ayuda de cada persona (la que manda enlaces_de_ayuda_guardar_mios()). Sólo la lee su dueña o dueño.';
+
 
 
 CREATE TABLE IF NOT EXISTS "public"."equipo_bajas" (
@@ -46319,7 +52588,6 @@ CREATE TABLE IF NOT EXISTS "public"."leads_campos" (
     "requerido" boolean DEFAULT false NOT NULL,
     "valor_defecto" "jsonb",
     "valor_defecto_empresa" "text",
-    "grupo" "text",
     "orden" smallint DEFAULT 0 NOT NULL,
     "en_tabla" boolean DEFAULT false NOT NULL,
     "filtrable" boolean DEFAULT false NOT NULL,
@@ -46330,6 +52598,7 @@ CREATE TABLE IF NOT EXISTS "public"."leads_campos" (
     "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
     "minimo" numeric,
     "maximo" numeric,
+    "grupo_id" "uuid",
     CONSTRAINT "leads_campos_clave_check" CHECK (("clave" ~ '^[a-z][a-z0-9_]{1,40}$'::"text")),
     CONSTRAINT "leads_campos_defecto_excluyente" CHECK ((("valor_defecto_empresa" IS NULL) OR (("valor_defecto" IS NULL) AND ("tipo" = 'texto'::"public"."tipo_campo")))),
     CONSTRAINT "leads_campos_rango_numerico" CHECK (((("minimo" IS NULL) AND ("maximo" IS NULL)) OR ("tipo" = ANY (ARRAY['numero'::"public"."tipo_campo", 'moneda'::"public"."tipo_campo"])))),
@@ -46355,6 +52624,24 @@ COMMENT ON COLUMN "public"."leads_campos"."minimo" IS 'Rango (de un campo): el v
 
 
 COMMENT ON COLUMN "public"."leads_campos"."maximo" IS 'Rango (de un campo): el valor más grande que admite un número o un monto; null = sin límite.';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."leads_campos_grupos" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "nombre" "text" NOT NULL,
+    "orden" smallint NOT NULL,
+    "activo" boolean DEFAULT true NOT NULL,
+    "creado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "leads_campos_grupos_nombre_check" CHECK ((("char_length"("nombre") >= 1) AND ("char_length"("nombre") <= 40)))
+);
+
+
+ALTER TABLE "public"."leads_campos_grupos" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."leads_campos_grupos" IS 'Grupos de campos de los leads: el bloque del formulario y de la ficha. Nombre único normalizado, orden de los bloques; se escribe por lead_campo_grupo_*.';
 
 
 
@@ -46474,6 +52761,63 @@ COMMENT ON TABLE "public"."limpieza_corridas" IS 'Una fila por noche (la de verd
 
 
 
+CREATE TABLE IF NOT EXISTS "public"."live_ajustes_personas" (
+    "usuario_id" "uuid" NOT NULL,
+    "ajustes" "jsonb" NOT NULL,
+    "actualizado_en" timestamp with time zone DEFAULT "clock_timestamp"() NOT NULL,
+    CONSTRAINT "live_ajustes_personas_ajustes_validos" CHECK (("public"."_live_ajustes_validos"("ajustes") AND ("ajustes" <> '{}'::"jsonb")))
+);
+
+
+ALTER TABLE "public"."live_ajustes_personas" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."live_ajustes_personas" IS 'Ajustes propios del Live de cada persona: pisan los de su rol campo por campo. Los lee su dueña o dueño y quien tiene live.configurar; se escriben sólo por live_persona_guardar() y live_persona_quitar().';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."live_ajustes_roles" (
+    "rol_id" "uuid" NOT NULL,
+    "ajustes" "jsonb" NOT NULL,
+    "actualizado_en" timestamp with time zone DEFAULT "clock_timestamp"() NOT NULL,
+    CONSTRAINT "live_ajustes_roles_ajustes_validos" CHECK ("public"."_live_ajustes_validos"("ajustes"))
+);
+
+
+ALTER TABLE "public"."live_ajustes_roles" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."live_ajustes_roles" IS 'Ajustes del Live de cada rol (parciales: lo que falta es lo por defecto). Los lee quien tiene el rol y quien tiene live.configurar; se escriben sólo por live_rol_guardar() y live_rol_quitar().';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."logos_empresa" (
+    "id" "uuid" NOT NULL,
+    "nombre" "text" NOT NULL,
+    "ruta" "text" NOT NULL,
+    "tipo" "text" NOT NULL,
+    "ancho" integer NOT NULL,
+    "alto" integer NOT NULL,
+    "orden" integer NOT NULL,
+    "creado_por" "uuid",
+    "creado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "logos_empresa_alto_valido" CHECK ((("alto" >= 1) AND ("alto" <= 20000))),
+    CONSTRAINT "logos_empresa_ancho_valido" CHECK ((("ancho" >= 1) AND ("ancho" <= 20000))),
+    CONSTRAINT "logos_empresa_nombre_valido" CHECK ((("nombre" = "btrim"("nombre")) AND (("char_length"("nombre") >= 1) AND ("char_length"("nombre") <= 40)))),
+    CONSTRAINT "logos_empresa_ruta_valida" CHECK (("ruta" ~ '^logos/[0-9a-f]{64}\.(svg|png|webp|jpg)$'::"text")),
+    CONSTRAINT "logos_empresa_tipo_de_la_ruta" CHECK (("ruta" ~~ ('%.'::"text" || "tipo"))),
+    CONSTRAINT "logos_empresa_tipo_valido" CHECK (("tipo" = ANY (ARRAY['svg'::"text", 'png'::"text", 'webp'::"text", 'jpg'::"text"])))
+);
+
+
+ALTER TABLE "public"."logos_empresa" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."logos_empresa" IS 'Variantes del logo de la empresa (hasta 12), además de las dos columnas de ajustes_empresa. Las lee toda persona activa; se escriben sólo por logo_variante_* con empresa.ajustes.gestionar.';
+
+
+
 CREATE TABLE IF NOT EXISTS "public"."mensajes" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "conversacion_id" "uuid" NOT NULL,
@@ -46533,16 +52877,6 @@ ALTER TABLE "public"."monedas" OWNER TO "postgres";
 
 COMMENT ON TABLE "public"."monedas" IS 'Monedas que la empresa usa. La base está en ajustes_empresa.moneda_base; las demás se convierten con tipos_cambio.';
 
-
-
-CREATE TABLE IF NOT EXISTS "public"."navieras" (
-    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
-    "nombre" "text" NOT NULL,
-    "activo" boolean DEFAULT true NOT NULL
-);
-
-
-ALTER TABLE "public"."navieras" OWNER TO "postgres";
 
 
 CREATE TABLE IF NOT EXISTS "public"."notas" (
@@ -46624,6 +52958,25 @@ ALTER TABLE "public"."oportunidades_historial" ALTER COLUMN "id" ADD GENERATED A
 
 
 
+CREATE TABLE IF NOT EXISTS "public"."origenes_campos_grupos" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "origen_id" "uuid" NOT NULL,
+    "nombre" "text" NOT NULL,
+    "orden" smallint NOT NULL,
+    "activo" boolean DEFAULT true NOT NULL,
+    "creado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "origenes_campos_grupos_nombre_check" CHECK ((("char_length"("nombre") >= 1) AND ("char_length"("nombre") <= 40)))
+);
+
+
+ALTER TABLE "public"."origenes_campos_grupos" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."origenes_campos_grupos" IS 'Grupos de campos de cada origen: el bloque del formulario y de la ficha del vehículo. Nombre único normalizado por origen; se escribe por origen_campo_grupo_*.';
+
+
+
 CREATE TABLE IF NOT EXISTS "public"."origenes_lead" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "clave" "text" NOT NULL,
@@ -46700,10 +53053,13 @@ CREATE TABLE IF NOT EXISTS "public"."preferencias_usuario" (
     "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
     CONSTRAINT "preferencias_agrupar_cotizaciones_valida" CHECK ((("clave" <> 'cotizaciones.agrupar'::"text") OR ("jsonb_typeof"("valor") = 'boolean'::"text"))),
     CONSTRAINT "preferencias_embudo_de_la_ficha_valida" CHECK ((("clave" <> 'leads.embudo_de_la_ficha'::"text") OR (("jsonb_typeof"("valor") = 'string'::"text") AND (("valor" #>> '{}'::"text"[]) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::"text")))),
+    CONSTRAINT "preferencias_live_ventana_valida" CHECK ((("clave" <> 'live.ventana'::"text") OR "public"."_preferencia_live_ventana_valida"("valor"))),
+    CONSTRAINT "preferencias_logistica_ultimo_origen_valida" CHECK ((("clave" <> 'logistica.ultimo_origen'::"text") OR (("jsonb_typeof"("valor") = 'string'::"text") AND (("valor" #>> '{}'::"text"[]) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::"text")))),
     CONSTRAINT "preferencias_menu_plegado_valida" CHECK ((("clave" <> 'menu.plegado'::"text") OR ("jsonb_typeof"("valor") = 'boolean'::"text"))),
     CONSTRAINT "preferencias_por_pagina_valida" CHECK ((("clave" <> 'listas.por_pagina'::"text") OR ("valor" = ANY (ARRAY['10'::"jsonb", '25'::"jsonb", '50'::"jsonb", '100'::"jsonb"])))),
     CONSTRAINT "preferencias_ultima_pestana_valida" CHECK ((("clave" <> 'origenes.ultima_pestana'::"text") OR "public"."_preferencia_ultima_pestana_valida"("valor"))),
     CONSTRAINT "preferencias_vista_de_cotizaciones_valida" CHECK ((("clave" <> 'cotizaciones.vista'::"text") OR ("valor" = ANY (ARRAY['"tabla"'::"jsonb", '"tarjetas"'::"jsonb"])))),
+    CONSTRAINT "preferencias_vista_de_embarques_valida" CHECK ((("clave" <> 'embarques.vista'::"text") OR ("valor" = ANY (ARRAY['"tabla"'::"jsonb", '"tarjetas"'::"jsonb"])))),
     CONSTRAINT "preferencias_vista_de_vehiculos_valida" CHECK ((("clave" <> 'vehiculos.vista'::"text") OR ("valor" = ANY (ARRAY['"tabla"'::"jsonb", '"tarjetas"'::"jsonb"])))),
     CONSTRAINT "preferencias_vistos_valida" CHECK ((("clave" <> 'vistos'::"text") OR (("jsonb_typeof"("valor") = 'object'::"text") AND ((NOT ("valor" ? 'dias'::"text")) OR (("valor" -> 'dias'::"text") = ANY (ARRAY['7'::"jsonb", '30'::"jsonb", '90'::"jsonb", '365'::"jsonb"]))) AND ((NOT ("valor" ? 'activado'::"text")) OR ("jsonb_typeof"(("valor" -> 'activado'::"text")) = 'boolean'::"text")) AND ((NOT ("valor" ? 'ultimo'::"text")) OR ("jsonb_typeof"(("valor" -> 'ultimo'::"text")) = 'boolean'::"text")))))
 );
@@ -46714,19 +53070,6 @@ ALTER TABLE "public"."preferencias_usuario" OWNER TO "postgres";
 
 COMMENT ON TABLE "public"."preferencias_usuario" IS 'Preferencias de interfaz por usuario (tema, densidad, widgets del tablero, canales de notificación). Privadas: nadie más las lee.';
 
-
-
-CREATE TABLE IF NOT EXISTS "public"."puertos" (
-    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
-    "nombre" "text" NOT NULL,
-    "pais" "text",
-    "codigo" "text",
-    "activo" boolean DEFAULT true NOT NULL,
-    "orden" smallint DEFAULT 0 NOT NULL
-);
-
-
-ALTER TABLE "public"."puertos" OWNER TO "postgres";
 
 
 CREATE TABLE IF NOT EXISTS "public"."push_pases" (
@@ -47034,6 +53377,23 @@ ALTER TABLE "public"."tipos_cambio_historial" ALTER COLUMN "id" ADD GENERATED AL
 
 
 
+CREATE TABLE IF NOT EXISTS "public"."tipos_contenedor" (
+    "clave" "text" NOT NULL,
+    "nombre" "text" NOT NULL,
+    "orden" smallint DEFAULT 0 NOT NULL,
+    "activo" boolean DEFAULT true NOT NULL,
+    CONSTRAINT "tipos_contenedor_clave_check" CHECK (("clave" ~ '^[A-Z0-9]{1,8}$'::"text")),
+    CONSTRAINT "tipos_contenedor_nombre_check" CHECK ((("char_length"("nombre") >= 1) AND ("char_length"("nombre") <= 40)))
+);
+
+
+ALTER TABLE "public"."tipos_contenedor" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."tipos_contenedor" IS 'Tipos de contenedor (20, 40, 40HC…): catálogo fijo, se escribe sólo por migración. Lo lee toda persona activa.';
+
+
+
 CREATE TABLE IF NOT EXISTS "public"."tipos_lead" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "clave" "text" NOT NULL,
@@ -47106,6 +53466,98 @@ COMMENT ON TABLE "public"."tonos" IS 'Catálogo de colores de la empresa (nombre
 
 
 COMMENT ON COLUMN "public"."tonos"."hex" IS 'El color tal cual (#rrggbb en minúsculas): la tarjeta de la cotización lo pinta así en los dos temas. claro_* y oscuro_* (lo que lee la hoja) se derivan de él al crear o al cambiarlo (_color_derivar), con AA garantizado.';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."transportes" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "vehiculo_id" "uuid",
+    "repuesto_id" "uuid",
+    "sigue_al_vehiculo" boolean DEFAULT false NOT NULL,
+    "naviera_id" "uuid",
+    "puerto_origen_id" "uuid",
+    "puerto_destino_id" "uuid",
+    "zarpe_el" "date",
+    "eta_el" "date",
+    "arribo_el" "date",
+    "notas" "text",
+    "actualizado_por" "uuid",
+    "creado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "contenedor_id" "uuid",
+    "embarque_id" "uuid",
+    CONSTRAINT "transportes_check" CHECK (("num_nonnulls"("vehiculo_id", "repuesto_id") = 1)),
+    CONSTRAINT "transportes_contenedor_o_embarque" CHECK (("num_nonnulls"("contenedor_id", "embarque_id") <= 1)),
+    CONSTRAINT "transportes_embarque_sin_propios" CHECK ((("embarque_id" IS NULL) OR (("naviera_id" IS NULL) AND ("puerto_origen_id" IS NULL) AND ("puerto_destino_id" IS NULL) AND ("zarpe_el" IS NULL) AND ("eta_el" IS NULL) AND ("arribo_el" IS NULL)))),
+    CONSTRAINT "transportes_sigue_al_vehiculo_sin_propios" CHECK (((NOT "sigue_al_vehiculo") OR (("naviera_id" IS NULL) AND ("contenedor_id" IS NULL) AND ("embarque_id" IS NULL))))
+);
+
+
+ALTER TABLE "public"."transportes" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."transportes" IS 'Transporte 1:1 por unidad: va en un contenedor o en un embarque (o en ninguno) y lleva lo propio (notas; naviera, puertos y fechas sólo sin embarque). La vista transportes_con_embarque le pone lo de su embarque. Escritura sólo por RPC: transporte_guardar, transporte_grupo_aplicar, transporte_asignar y transporte_quitar.';
+
+
+
+COMMENT ON COLUMN "public"."transportes"."contenedor_id" IS 'El contenedor de la unidad (excluye embarque_id). Su embarque, si tiene, es el de la unidad.';
+
+
+
+COMMENT ON COLUMN "public"."transportes"."embarque_id" IS 'El embarque de una unidad suelta, sin contenedor (excluye contenedor_id). Con embarque, naviera, puertos y fechas propios van nulos.';
+
+
+
+CREATE OR REPLACE VIEW "public"."transportes_con_embarque" WITH ("security_invoker"='true') AS
+ SELECT "t"."id",
+    "t"."vehiculo_id",
+    "t"."repuesto_id",
+    "t"."sigue_al_vehiculo",
+    "t"."contenedor_id",
+    "e"."id" AS "embarque_id",
+    "c"."numero" AS "contenedor",
+    "e"."booking",
+        CASE
+            WHEN ("e"."id" IS NULL) THEN "t"."naviera_id"
+            ELSE "e"."naviera_id"
+        END AS "naviera_id",
+        CASE
+            WHEN ("e"."id" IS NULL) THEN "t"."puerto_origen_id"
+            ELSE "e"."puerto_origen_id"
+        END AS "puerto_origen_id",
+        CASE
+            WHEN ("e"."id" IS NULL) THEN "t"."puerto_destino_id"
+            ELSE "e"."puerto_destino_id"
+        END AS "puerto_destino_id",
+        CASE
+            WHEN ("e"."id" IS NULL) THEN "t"."zarpe_el"
+            ELSE "e"."zarpe_el"
+        END AS "zarpe_el",
+        CASE
+            WHEN ("e"."id" IS NULL) THEN "t"."eta_el"
+            ELSE "e"."eta_el"
+        END AS "eta_el",
+        CASE
+            WHEN ("e"."id" IS NULL) THEN "t"."arribo_el"
+            ELSE "e"."arribo_el"
+        END AS "arribo_el",
+    "t"."notas",
+    "t"."creado_en",
+    "t"."actualizado_en",
+    "t"."actualizado_por",
+    "c"."actualizado_en" AS "contenedor_actualizado_en",
+    "e"."actualizado_en" AS "embarque_actualizado_en",
+    "c"."origen_id" AS "contenedor_origen_id",
+    "e"."origen_id" AS "embarque_origen_id"
+   FROM (("public"."transportes" "t"
+     LEFT JOIN "public"."contenedores" "c" ON (("c"."id" = "t"."contenedor_id")))
+     LEFT JOIN "public"."embarques" "e" ON (("e"."id" = COALESCE("t"."embarque_id", "c"."embarque_id"))));
+
+
+ALTER VIEW "public"."transportes_con_embarque" OWNER TO "postgres";
+
+
+COMMENT ON VIEW "public"."transportes_con_embarque" IS 'El transporte de cada unidad resuelto: el contenedor (número), el booking y el embarque, y naviera, puertos y fechas del embarque si tiene (si no, los propios). Sólo para funciones security definer.';
 
 
 
@@ -47255,6 +53707,24 @@ COMMENT ON TABLE "public"."vistos" IS 'Lo que cada persona abrió, por módulo: 
 
 
 
+CREATE TABLE IF NOT EXISTS "public"."web_categorias_faqs" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "nombre" "text" NOT NULL,
+    "orden" smallint DEFAULT 0 NOT NULL,
+    "activa" boolean DEFAULT true NOT NULL,
+    "creado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "web_categorias_faqs_nombre_check" CHECK ((("char_length"("nombre") >= 1) AND ("char_length"("nombre") <= 60)))
+);
+
+
+ALTER TABLE "public"."web_categorias_faqs" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."web_categorias_faqs" IS 'Categorías de las preguntas frecuentes de la web: nombre único normalizado y orden. Se escribe directo bajo la RLS con la versión esperada; quitar una con preguntas es web_categoria_faq_eliminar.';
+
+
+
 CREATE TABLE IF NOT EXISTS "public"."web_categorias_guias" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "slug" "text" NOT NULL,
@@ -47271,10 +53741,10 @@ CREATE TABLE IF NOT EXISTS "public"."web_faqs" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "pregunta" "text" NOT NULL,
     "respuesta" "text" NOT NULL,
-    "categoria" "text",
     "publicada" boolean DEFAULT false NOT NULL,
     "orden" smallint DEFAULT 0 NOT NULL,
-    "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL
+    "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "categoria_id" "uuid"
 );
 
 
@@ -47386,12 +53856,13 @@ ALTER VIEW "web"."asesores" OWNER TO "postgres";
 
 
 CREATE OR REPLACE VIEW "web"."faqs" WITH ("security_invoker"='false') AS
- SELECT "pregunta",
-    "respuesta",
-    "categoria",
-    "orden"
-   FROM "public"."web_faqs"
-  WHERE "publicada";
+ SELECT "f"."pregunta",
+    "f"."respuesta",
+    "c"."nombre" AS "categoria",
+    "f"."orden"
+   FROM ("public"."web_faqs" "f"
+     LEFT JOIN "public"."web_categorias_faqs" "c" ON (("c"."id" = "f"."categoria_id")))
+  WHERE "f"."publicada";
 
 
 ALTER VIEW "web"."faqs" OWNER TO "postgres";
@@ -47528,8 +53999,33 @@ ALTER TABLE ONLY "public"."apibara_consultas"
 
 
 
-ALTER TABLE ONLY "public"."categorias_gasto"
-    ADD CONSTRAINT "categorias_gasto_nombre_key" UNIQUE ("nombre");
+ALTER TABLE ONLY "public"."artes_imagenes"
+    ADD CONSTRAINT "artes_imagenes_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."artes_plantillas_imagenes"
+    ADD CONSTRAINT "artes_plantillas_imagenes_pkey" PRIMARY KEY ("plantilla_id", "imagen_id");
+
+
+
+ALTER TABLE ONLY "public"."artes_plantillas"
+    ADD CONSTRAINT "artes_plantillas_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."artes_por_defecto"
+    ADD CONSTRAINT "artes_por_defecto_pkey" PRIMARY KEY ("usuario_id", "origen_id", "tipo");
+
+
+
+ALTER TABLE ONLY "public"."artes_textos_base"
+    ADD CONSTRAINT "artes_textos_base_pkey" PRIMARY KEY ("origen_id");
+
+
+
+ALTER TABLE ONLY "public"."asistente_ia_usos"
+    ADD CONSTRAINT "asistente_ia_usos_pkey" PRIMARY KEY ("usuario_id", "mes");
 
 
 
@@ -47580,6 +54076,11 @@ ALTER TABLE ONLY "public"."comprobantes"
 
 ALTER TABLE ONLY "public"."comprobantes"
     ADD CONSTRAINT "comprobantes_serie_numero_key" UNIQUE ("serie", "numero");
+
+
+
+ALTER TABLE ONLY "public"."contenedores"
+    ADD CONSTRAINT "contenedores_pkey" PRIMARY KEY ("id");
 
 
 
@@ -47668,6 +54169,11 @@ ALTER TABLE ONLY "public"."documentos"
 
 
 
+ALTER TABLE ONLY "public"."embarques"
+    ADD CONSTRAINT "embarques_pkey" PRIMARY KEY ("id");
+
+
+
 ALTER TABLE ONLY "public"."embudos_etapas"
     ADD CONSTRAINT "embudos_etapas_embudo_id_id_key" UNIQUE ("embudo_id", "id");
 
@@ -47685,6 +54191,26 @@ ALTER TABLE ONLY "public"."embudos"
 
 ALTER TABLE ONLY "public"."embudos"
     ADD CONSTRAINT "embudos_usuario_id_id_key" UNIQUE ("usuario_id", "id");
+
+
+
+ALTER TABLE ONLY "public"."enlaces_de_ayuda_personales"
+    ADD CONSTRAINT "enlaces_de_ayuda_personales_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."enlaces_de_ayuda_personales"
+    ADD CONSTRAINT "enlaces_de_ayuda_personales_usuario_enlace_key" UNIQUE ("usuario_id", "enlace_id");
+
+
+
+ALTER TABLE ONLY "public"."enlaces_de_ayuda"
+    ADD CONSTRAINT "enlaces_de_ayuda_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."enlaces_de_ayuda_versiones"
+    ADD CONSTRAINT "enlaces_de_ayuda_versiones_pkey" PRIMARY KEY ("usuario_id");
 
 
 
@@ -47823,6 +54349,11 @@ ALTER TABLE ONLY "public"."leads_campos"
 
 
 
+ALTER TABLE ONLY "public"."leads_campos_grupos"
+    ADD CONSTRAINT "leads_campos_grupos_pkey" PRIMARY KEY ("id");
+
+
+
 ALTER TABLE ONLY "public"."leads_campos"
     ADD CONSTRAINT "leads_campos_pkey" PRIMARY KEY ("id");
 
@@ -47898,6 +54429,21 @@ ALTER TABLE ONLY "public"."limpieza_corridas"
 
 
 
+ALTER TABLE ONLY "public"."live_ajustes_personas"
+    ADD CONSTRAINT "live_ajustes_personas_pkey" PRIMARY KEY ("usuario_id");
+
+
+
+ALTER TABLE ONLY "public"."live_ajustes_roles"
+    ADD CONSTRAINT "live_ajustes_roles_pkey" PRIMARY KEY ("rol_id");
+
+
+
+ALTER TABLE ONLY "public"."logos_empresa"
+    ADD CONSTRAINT "logos_empresa_pkey" PRIMARY KEY ("id");
+
+
+
 ALTER TABLE ONLY "public"."lotes_papelera"
     ADD CONSTRAINT "lotes_papelera_pkey" PRIMARY KEY ("id");
 
@@ -47915,11 +54461,6 @@ ALTER TABLE ONLY "public"."mensajes"
 
 ALTER TABLE ONLY "public"."monedas"
     ADD CONSTRAINT "monedas_pkey" PRIMARY KEY ("codigo");
-
-
-
-ALTER TABLE ONLY "public"."navieras"
-    ADD CONSTRAINT "navieras_nombre_key" UNIQUE ("nombre");
 
 
 
@@ -47945,6 +54486,16 @@ ALTER TABLE ONLY "public"."oportunidades_historial"
 
 ALTER TABLE ONLY "public"."oportunidades"
     ADD CONSTRAINT "oportunidades_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."origenes_campos_grupos"
+    ADD CONSTRAINT "origenes_campos_grupos_origen_id_id_key" UNIQUE ("origen_id", "id");
+
+
+
+ALTER TABLE ONLY "public"."origenes_campos_grupos"
+    ADD CONSTRAINT "origenes_campos_grupos_pkey" PRIMARY KEY ("id");
 
 
 
@@ -48015,11 +54566,6 @@ ALTER TABLE "public"."preferencias_usuario"
 
 ALTER TABLE ONLY "public"."preferencias_usuario"
     ADD CONSTRAINT "preferencias_usuario_pkey" PRIMARY KEY ("usuario_id", "clave");
-
-
-
-ALTER TABLE ONLY "public"."puertos"
-    ADD CONSTRAINT "puertos_nombre_pais_key" UNIQUE ("nombre", "pais");
 
 
 
@@ -48193,8 +54739,8 @@ ALTER TABLE ONLY "public"."tipos_cambio"
 
 
 
-ALTER TABLE ONLY "public"."tipos_documento"
-    ADD CONSTRAINT "tipos_documento_flujo_id_nombre_key" UNIQUE NULLS NOT DISTINCT ("flujo_id", "nombre");
+ALTER TABLE ONLY "public"."tipos_contenedor"
+    ADD CONSTRAINT "tipos_contenedor_pkey" PRIMARY KEY ("clave");
 
 
 
@@ -48308,6 +54854,11 @@ ALTER TABLE ONLY "public"."vistos"
 
 
 
+ALTER TABLE ONLY "public"."web_categorias_faqs"
+    ADD CONSTRAINT "web_categorias_faqs_pkey" PRIMARY KEY ("id");
+
+
+
 ALTER TABLE ONLY "public"."web_categorias_guias"
     ADD CONSTRAINT "web_categorias_guias_pkey" PRIMARY KEY ("id");
 
@@ -48406,6 +54957,70 @@ CREATE INDEX "apibara_consultas_vehiculo_idx" ON "public"."apibara_consultas" US
 
 
 
+CREATE INDEX "artes_imagenes_ambito_idx" ON "public"."artes_imagenes" USING "btree" ("ambito", "actualizado_en" DESC, "id" DESC);
+
+
+
+CREATE INDEX "artes_imagenes_creado_por_idx" ON "public"."artes_imagenes" USING "btree" ("creado_por") WHERE ("creado_por" IS NOT NULL);
+
+
+
+CREATE INDEX "artes_imagenes_dueno_idx" ON "public"."artes_imagenes" USING "btree" ("dueno_id", "actualizado_en" DESC, "id" DESC) WHERE ("dueno_id" IS NOT NULL);
+
+
+
+CREATE INDEX "artes_imagenes_miniatura_idx" ON "public"."artes_imagenes" USING "btree" ("miniatura_ruta");
+
+
+
+CREATE INDEX "artes_imagenes_recientes_idx" ON "public"."artes_imagenes" USING "btree" ("actualizado_en" DESC, "id" DESC);
+
+
+
+CREATE INDEX "artes_imagenes_ruta_idx" ON "public"."artes_imagenes" USING "btree" ("ruta");
+
+
+
+CREATE INDEX "artes_plantillas_autor_idx" ON "public"."artes_plantillas" USING "btree" ("autor_id", "actualizado_en" DESC, "id" DESC);
+
+
+
+CREATE INDEX "artes_plantillas_imagenes_imagen_idx" ON "public"."artes_plantillas_imagenes" USING "btree" ("imagen_id");
+
+
+
+CREATE INDEX "artes_plantillas_miniatura_idx" ON "public"."artes_plantillas" USING "btree" ("miniatura_ruta") WHERE ("miniatura_ruta" IS NOT NULL);
+
+
+
+CREATE INDEX "artes_plantillas_origen_idx" ON "public"."artes_plantillas" USING "btree" ("origen_id", "visibilidad", "actualizado_en" DESC, "id" DESC);
+
+
+
+CREATE INDEX "artes_plantillas_recientes_idx" ON "public"."artes_plantillas" USING "btree" ("actualizado_en" DESC, "id" DESC);
+
+
+
+CREATE INDEX "artes_por_defecto_origen_idx" ON "public"."artes_por_defecto" USING "btree" ("origen_id");
+
+
+
+CREATE INDEX "artes_por_defecto_plantilla_idx" ON "public"."artes_por_defecto" USING "btree" ("plantilla_id");
+
+
+
+CREATE INDEX "artes_textos_base_actualizado_por_idx" ON "public"."artes_textos_base" USING "btree" ("actualizado_por");
+
+
+
+CREATE INDEX "asistente_ia_usos_mes_usos_idx" ON "public"."asistente_ia_usos" USING "btree" ("mes", "usos" DESC, "usuario_id");
+
+
+
+CREATE UNIQUE INDEX "categorias_gasto_origen_clave_key" ON "public"."categorias_gasto" USING "btree" ("origen_id", "public"."_catalogo_clave"("nombre")) NULLS NOT DISTINCT;
+
+
+
 CREATE UNIQUE INDEX "categorias_nombre_unico" ON "public"."categorias" USING "btree" ("origen_id", COALESCE("padre_id", '00000000-0000-0000-0000-000000000000'::"uuid"), "lower"("btrim"("nombre")));
 
 
@@ -48439,6 +55054,34 @@ CREATE INDEX "comprobantes_emitido_por_idx" ON "public"."comprobantes" USING "bt
 
 
 CREATE UNIQUE INDEX "comprobantes_un_vigente_por_cotizacion" ON "public"."comprobantes" USING "btree" ("cotizacion_id") WHERE ("anulado_en" IS NULL);
+
+
+
+CREATE INDEX "contenedores_actualizado_por_idx" ON "public"."contenedores" USING "btree" ("actualizado_por");
+
+
+
+CREATE INDEX "contenedores_creado_por_idx" ON "public"."contenedores" USING "btree" ("creado_por");
+
+
+
+CREATE INDEX "contenedores_embarque_idx" ON "public"."contenedores" USING "btree" ("embarque_id") WHERE ("embarque_id" IS NOT NULL);
+
+
+
+CREATE UNIQUE INDEX "contenedores_numero_origen_key" ON "public"."contenedores" USING "btree" ("numero", "origen_id") NULLS NOT DISTINCT;
+
+
+
+CREATE INDEX "contenedores_origen_id_idx" ON "public"."contenedores" USING "btree" ("origen_id");
+
+
+
+CREATE INDEX "contenedores_origen_numero_idx" ON "public"."contenedores" USING "btree" ("origen_id", "numero");
+
+
+
+CREATE INDEX "contenedores_tipo_idx" ON "public"."contenedores" USING "btree" ("tipo");
 
 
 
@@ -48690,6 +55333,46 @@ CREATE INDEX "documentos_vencen_idx" ON "public"."documentos" USING "btree" ("ve
 
 
 
+CREATE INDEX "embarques_actualizado_por_idx" ON "public"."embarques" USING "btree" ("actualizado_por");
+
+
+
+CREATE UNIQUE INDEX "embarques_booking_origen_key" ON "public"."embarques" USING "btree" ("booking", "origen_id") NULLS NOT DISTINCT;
+
+
+
+CREATE INDEX "embarques_creado_por_idx" ON "public"."embarques" USING "btree" ("creado_por");
+
+
+
+CREATE INDEX "embarques_llegadas_idx" ON "public"."embarques" USING "btree" ("eta_el", "id") WHERE (("arribo_el" IS NULL) AND ("eta_el" IS NOT NULL));
+
+
+
+CREATE INDEX "embarques_naviera_id_idx" ON "public"."embarques" USING "btree" ("naviera_id");
+
+
+
+CREATE INDEX "embarques_origen_booking_idx" ON "public"."embarques" USING "btree" ("origen_id", "booking");
+
+
+
+CREATE INDEX "embarques_origen_id_idx" ON "public"."embarques" USING "btree" ("origen_id", "eta_el");
+
+
+
+CREATE INDEX "embarques_puerto_destino_id_idx" ON "public"."embarques" USING "btree" ("puerto_destino_id");
+
+
+
+CREATE INDEX "embarques_puerto_origen_id_idx" ON "public"."embarques" USING "btree" ("puerto_origen_id");
+
+
+
+CREATE INDEX "embarques_salidas_idx" ON "public"."embarques" USING "btree" ("zarpe_el", "id") WHERE ("zarpe_el" IS NOT NULL);
+
+
+
 CREATE UNIQUE INDEX "embudos_default_unico" ON "public"."embudos" USING "btree" ("usuario_id") WHERE "es_default";
 
 
@@ -48703,6 +55386,14 @@ CREATE UNIQUE INDEX "embudos_etapas_nombre_unico" ON "public"."embudos_etapas" U
 
 
 CREATE UNIQUE INDEX "embudos_nombre_unico" ON "public"."embudos" USING "btree" ("usuario_id", "lower"("nombre"));
+
+
+
+CREATE INDEX "enlaces_de_ayuda_personales_enlace_idx" ON "public"."enlaces_de_ayuda_personales" USING "btree" ("enlace_id");
+
+
+
+CREATE INDEX "enlaces_de_ayuda_personales_usuario_orden_idx" ON "public"."enlaces_de_ayuda_personales" USING "btree" ("usuario_id", "orden");
 
 
 
@@ -48930,11 +55621,19 @@ CREATE INDEX "historial_fases_usuario_id_idx" ON "public"."historial_fases" USIN
 
 
 
+CREATE INDEX "historial_fases_vehiculo_fase_idx" ON "public"."historial_fases" USING "btree" ("vehiculo_id", "a_fase_id", "creado_en" DESC, "id" DESC) WHERE ("vehiculo_id" IS NOT NULL);
+
+
+
 CREATE INDEX "historial_fases_vehiculo_id_idx" ON "public"."historial_fases" USING "btree" ("vehiculo_id");
 
 
 
 CREATE INDEX "historial_fases_vehiculo_idx" ON "public"."historial_fases" USING "btree" ("vehiculo_id", "creado_en");
+
+
+
+CREATE INDEX "historial_fases_vehiculo_quien_idx" ON "public"."historial_fases" USING "btree" ("vehiculo_id", "usuario_id", "creado_en" DESC, "id" DESC) WHERE ("vehiculo_id" IS NOT NULL);
 
 
 
@@ -48999,6 +55698,14 @@ CREATE INDEX "leads_asesores_usuario_vigente_idx" ON "public"."leads_asesores" U
 
 
 CREATE INDEX "leads_busqueda_idx" ON "public"."leads" USING "gin" ("cartera", "nombre" "extensions"."gin_trgm_ops", "atributos_publicos" "jsonb_path_ops") WITH ("fastupdate"='on', "gin_pending_list_limit"='256') WHERE (("eliminado_en" IS NULL) AND ("cartera" <> '{}'::"uuid"[]));
+
+
+
+CREATE INDEX "leads_campos_grupo_idx" ON "public"."leads_campos" USING "btree" ("grupo_id");
+
+
+
+CREATE UNIQUE INDEX "leads_campos_grupos_nombre_key" ON "public"."leads_campos_grupos" USING "btree" ("public"."_nombre_de_catalogo"("nombre"));
 
 
 
@@ -49070,6 +55777,26 @@ CREATE INDEX "limpieza_corridas_lote_idx" ON "public"."limpieza_corridas" USING 
 
 
 
+CREATE INDEX "live_ajustes_personas_actualizado_idx" ON "public"."live_ajustes_personas" USING "btree" ("actualizado_en" DESC, "usuario_id" DESC);
+
+
+
+CREATE INDEX "logos_empresa_creado_por_idx" ON "public"."logos_empresa" USING "btree" ("creado_por") WHERE ("creado_por" IS NOT NULL);
+
+
+
+CREATE UNIQUE INDEX "logos_empresa_nombre_key" ON "public"."logos_empresa" USING "btree" ("public"."_logo_nombre_clave"("nombre"));
+
+
+
+CREATE INDEX "logos_empresa_orden_idx" ON "public"."logos_empresa" USING "btree" ("orden", "id");
+
+
+
+CREATE INDEX "logos_empresa_ruta_idx" ON "public"."logos_empresa" USING "btree" ("ruta");
+
+
+
 CREATE INDEX "lotes_papelera_creado_por_idx" ON "public"."lotes_papelera" USING "btree" ("creado_por");
 
 
@@ -49119,6 +55846,10 @@ CREATE INDEX "mensajes_tarea_id_idx" ON "public"."mensajes" USING "btree" ("tare
 
 
 CREATE INDEX "mensajes_vehiculo_id_idx" ON "public"."mensajes" USING "btree" ("vehiculo_id");
+
+
+
+CREATE UNIQUE INDEX "navieras_origen_clave_key" ON "public"."navieras" USING "btree" ("origen_id", "public"."_catalogo_clave"("nombre")) NULLS NOT DISTINCT;
 
 
 
@@ -49226,6 +55957,14 @@ CREATE UNIQUE INDEX "origenes_campos_apibara_unico" ON "public"."origenes_campos
 
 
 
+CREATE INDEX "origenes_campos_grupo_idx" ON "public"."origenes_campos" USING "btree" ("origen_id", "grupo_id");
+
+
+
+CREATE UNIQUE INDEX "origenes_campos_grupos_nombre_key" ON "public"."origenes_campos_grupos" USING "btree" ("origen_id", "public"."_nombre_de_catalogo"("nombre"));
+
+
+
 CREATE UNIQUE INDEX "origenes_campos_principal_unico" ON "public"."origenes_campos" USING "btree" ("origen_id") WHERE "principal";
 
 
@@ -49323,6 +56062,14 @@ CREATE INDEX "plantillas_tarjeta_creado_por_idx" ON "public"."plantillas_tarjeta
 
 
 CREATE INDEX "plantillas_tarjeta_origen_id_formula_del_origen_id_idx" ON "public"."plantillas_tarjeta" USING "btree" ("origen_id", "formula_del_origen_id");
+
+
+
+CREATE INDEX "preferencias_live_ventana_logo_idx" ON "public"."preferencias_usuario" USING "btree" ((("valor" ->> 'logo'::"text"))) WHERE ("clave" = 'live.ventana'::"text");
+
+
+
+CREATE UNIQUE INDEX "puertos_origen_clave_key" ON "public"."puertos" USING "btree" ("origen_id", "public"."_catalogo_clave"("nombre"), "public"."_catalogo_clave"("pais")) NULLS NOT DISTINCT;
 
 
 
@@ -49654,6 +56401,10 @@ CREATE UNIQUE INDEX "tipos_cambio_un_default_por_par" ON "public"."tipos_cambio"
 
 
 
+CREATE UNIQUE INDEX "tipos_documento_flujo_clave_key" ON "public"."tipos_documento" USING "btree" ("flujo_id", "public"."_catalogo_clave"("nombre")) NULLS NOT DISTINCT;
+
+
+
 CREATE UNIQUE INDEX "tipos_lead_nombre_unico" ON "public"."tipos_lead" USING "btree" ("lower"("btrim"("nombre")));
 
 
@@ -49670,11 +56421,11 @@ CREATE INDEX "transportes_actualizado_por_idx" ON "public"."transportes" USING "
 
 
 
-CREATE INDEX "transportes_booking_idx" ON "public"."transportes" USING "btree" ("booking") WHERE ("booking" IS NOT NULL);
+CREATE INDEX "transportes_contenedor_id_idx" ON "public"."transportes" USING "btree" ("contenedor_id", "id") WHERE ("contenedor_id" IS NOT NULL);
 
 
 
-CREATE INDEX "transportes_contenedor_idx" ON "public"."transportes" USING "btree" ("contenedor") WHERE ("contenedor" IS NOT NULL);
+CREATE INDEX "transportes_embarque_idx" ON "public"."transportes" USING "btree" ("embarque_id", "id") WHERE ("embarque_id" IS NOT NULL);
 
 
 
@@ -49906,6 +56657,18 @@ CREATE INDEX "vistos_usuario_visto_idx" ON "public"."vistos" USING "btree" ("usu
 
 
 
+CREATE UNIQUE INDEX "web_categorias_faqs_nombre_key" ON "public"."web_categorias_faqs" USING "btree" ("public"."_nombre_de_catalogo"("nombre"));
+
+
+
+CREATE UNIQUE INDEX "web_categorias_guias_nombre_key" ON "public"."web_categorias_guias" USING "btree" ("public"."_nombre_de_catalogo"("nombre"));
+
+
+
+CREATE INDEX "web_faqs_categoria_idx" ON "public"."web_faqs" USING "btree" ("categoria_id");
+
+
+
 CREATE INDEX "web_guias_autor_id_idx" ON "public"."web_guias" USING "btree" ("autor_id");
 
 
@@ -49923,6 +56686,14 @@ CREATE INDEX "web_testimonios_consent_por_idx" ON "public"."web_testimonios" USI
 
 
 CREATE INDEX "web_testimonios_lead_id_idx" ON "public"."web_testimonios" USING "btree" ("lead_id");
+
+
+
+CREATE OR REPLACE TRIGGER "artes_imagenes_rescatar" BEFORE INSERT ON "public"."artes_imagenes" FOR EACH ROW EXECUTE FUNCTION "public"."artes_imagenes_rescatar"();
+
+
+
+CREATE OR REPLACE TRIGGER "artes_plantillas_rescatar" BEFORE INSERT OR UPDATE OF "miniatura_ruta" ON "public"."artes_plantillas" FOR EACH ROW EXECUTE FUNCTION "public"."artes_plantillas_rescatar"();
 
 
 
@@ -49966,6 +56737,10 @@ CREATE OR REPLACE TRIGGER "trg_actualizado_en" BEFORE UPDATE ON "public"."cola_g
 
 
 
+CREATE OR REPLACE TRIGGER "trg_actualizado_en" BEFORE UPDATE ON "public"."contenedores" FOR EACH ROW EXECUTE FUNCTION "public"."set_actualizado_en"();
+
+
+
 CREATE OR REPLACE TRIGGER "trg_actualizado_en" BEFORE UPDATE ON "public"."conversaciones" FOR EACH ROW EXECUTE FUNCTION "public"."set_actualizado_en"();
 
 
@@ -49978,11 +56753,15 @@ CREATE OR REPLACE TRIGGER "trg_actualizado_en" BEFORE UPDATE ON "public"."cotiza
 
 
 
+CREATE OR REPLACE TRIGGER "trg_actualizado_en" BEFORE UPDATE ON "public"."embarques" FOR EACH ROW EXECUTE FUNCTION "public"."set_actualizado_en"();
+
+
+
 CREATE OR REPLACE TRIGGER "trg_actualizado_en" BEFORE UPDATE ON "public"."embudos" FOR EACH ROW EXECUTE FUNCTION "public"."set_actualizado_en"();
 
 
 
-CREATE OR REPLACE TRIGGER "trg_actualizado_en" BEFORE UPDATE ON "public"."fases" FOR EACH ROW EXECUTE FUNCTION "public"."set_actualizado_en"();
+CREATE OR REPLACE TRIGGER "trg_actualizado_en" BEFORE UPDATE ON "public"."fases" FOR EACH ROW WHEN (((NOT ("old"."posicion_x" IS DISTINCT FROM "new"."posicion_x")) AND (NOT ("old"."posicion_y" IS DISTINCT FROM "new"."posicion_y")))) EXECUTE FUNCTION "public"."set_actualizado_en"();
 
 
 
@@ -50006,6 +56785,10 @@ CREATE OR REPLACE TRIGGER "trg_actualizado_en" BEFORE UPDATE ON "public"."leads_
 
 
 
+CREATE OR REPLACE TRIGGER "trg_actualizado_en" BEFORE UPDATE ON "public"."leads_campos_grupos" FOR EACH ROW EXECUTE FUNCTION "public"."set_actualizado_en"();
+
+
+
 CREATE OR REPLACE TRIGGER "trg_actualizado_en" BEFORE UPDATE ON "public"."monedas" FOR EACH ROW EXECUTE FUNCTION "public"."set_actualizado_en"();
 
 
@@ -50019,6 +56802,10 @@ CREATE OR REPLACE TRIGGER "trg_actualizado_en" BEFORE UPDATE ON "public"."origen
 
 
 CREATE OR REPLACE TRIGGER "trg_actualizado_en" BEFORE UPDATE ON "public"."origenes_campos" FOR EACH ROW EXECUTE FUNCTION "public"."set_actualizado_en"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_actualizado_en" BEFORE UPDATE ON "public"."origenes_campos_grupos" FOR EACH ROW EXECUTE FUNCTION "public"."set_actualizado_en"();
 
 
 
@@ -50094,6 +56881,10 @@ CREATE OR REPLACE TRIGGER "trg_actualizado_en" BEFORE UPDATE ON "public"."vehicu
 
 
 
+CREATE OR REPLACE TRIGGER "trg_actualizado_en" BEFORE UPDATE ON "public"."web_categorias_faqs" FOR EACH ROW EXECUTE FUNCTION "public"."set_actualizado_en"();
+
+
+
 CREATE OR REPLACE TRIGGER "trg_actualizado_en" BEFORE UPDATE ON "public"."web_faqs" FOR EACH ROW EXECUTE FUNCTION "public"."set_actualizado_en"();
 
 
@@ -50142,6 +56933,10 @@ CREATE OR REPLACE TRIGGER "trg_auditar" AFTER INSERT OR DELETE OR UPDATE ON "pub
 
 
 
+CREATE OR REPLACE TRIGGER "trg_auditar" AFTER INSERT OR DELETE OR UPDATE ON "public"."contenedores" FOR EACH ROW EXECUTE FUNCTION "public"."auditar"();
+
+
+
 CREATE OR REPLACE TRIGGER "trg_auditar" AFTER INSERT OR DELETE OR UPDATE ON "public"."cotizaciones" FOR EACH ROW EXECUTE FUNCTION "public"."cotizacion_auditar"();
 
 
@@ -50154,7 +56949,11 @@ CREATE OR REPLACE TRIGGER "trg_auditar" AFTER INSERT OR DELETE OR UPDATE ON "pub
 
 
 
-CREATE OR REPLACE TRIGGER "trg_auditar" AFTER INSERT OR DELETE OR UPDATE ON "public"."fases" FOR EACH ROW EXECUTE FUNCTION "public"."auditar"();
+CREATE OR REPLACE TRIGGER "trg_auditar" AFTER INSERT OR DELETE OR UPDATE ON "public"."embarques" FOR EACH ROW EXECUTE FUNCTION "public"."auditar"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_auditar" AFTER INSERT OR DELETE ON "public"."fases" FOR EACH ROW EXECUTE FUNCTION "public"."auditar"();
 
 
 
@@ -50182,11 +56981,19 @@ CREATE OR REPLACE TRIGGER "trg_auditar" AFTER INSERT OR DELETE OR UPDATE ON "pub
 
 
 
+CREATE OR REPLACE TRIGGER "trg_auditar" AFTER INSERT OR DELETE OR UPDATE ON "public"."leads_campos_grupos" FOR EACH ROW EXECUTE FUNCTION "public"."auditar"();
+
+
+
 CREATE OR REPLACE TRIGGER "trg_auditar" AFTER INSERT OR DELETE OR UPDATE ON "public"."origenes" FOR EACH ROW EXECUTE FUNCTION "public"."auditar"();
 
 
 
 CREATE OR REPLACE TRIGGER "trg_auditar" AFTER INSERT OR DELETE OR UPDATE ON "public"."origenes_campos" FOR EACH ROW EXECUTE FUNCTION "public"."auditar"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_auditar" AFTER INSERT OR DELETE OR UPDATE ON "public"."origenes_campos_grupos" FOR EACH ROW EXECUTE FUNCTION "public"."auditar"();
 
 
 
@@ -50226,7 +57033,39 @@ CREATE OR REPLACE TRIGGER "trg_auditar" AFTER INSERT OR DELETE ON "public"."vehi
 
 
 
+CREATE OR REPLACE TRIGGER "trg_auditar_cambio" AFTER UPDATE ON "public"."fases" FOR EACH ROW WHEN (((NOT ("old"."posicion_x" IS DISTINCT FROM "new"."posicion_x")) AND (NOT ("old"."posicion_y" IS DISTINCT FROM "new"."posicion_y")))) EXECUTE FUNCTION "public"."auditar"();
+
+
+
 CREATE OR REPLACE TRIGGER "trg_auditar_cambio" AFTER UPDATE ON "public"."vehiculos" FOR EACH ROW WHEN (((NOT ("old"."cotizado_en" IS DISTINCT FROM "new"."cotizado_en")) AND (NOT ("old"."fase_id" IS DISTINCT FROM "new"."fase_id")) AND (NOT ("old"."fase_desde" IS DISTINCT FROM "new"."fase_desde")) AND (NOT ((("old"."situacion" IS DISTINCT FROM "new"."situacion") OR ("old"."subasta_resultado" IS DISTINCT FROM "new"."subasta_resultado")) AND (NOT ("old"."apibara_sync_en" IS DISTINCT FROM "new"."apibara_sync_en")) AND (NOT ("old"."estado_subasta" IS DISTINCT FROM "new"."estado_subasta")) AND (NOT ("old"."subasta_en" IS DISTINCT FROM "new"."subasta_en")) AND (NOT ("old"."subasta_fin_en" IS DISTINCT FROM "new"."subasta_fin_en")))))) EXECUTE FUNCTION "public"."auditar"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_catalogo_logistica_version" BEFORE UPDATE ON "public"."categorias_gasto" FOR EACH ROW EXECUTE FUNCTION "public"."catalogo_logistica_version"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_catalogo_logistica_version" BEFORE UPDATE ON "public"."navieras" FOR EACH ROW EXECUTE FUNCTION "public"."catalogo_logistica_version"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_catalogo_logistica_version" BEFORE UPDATE ON "public"."puertos" FOR EACH ROW EXECUTE FUNCTION "public"."catalogo_logistica_version"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_catalogo_nombre" BEFORE INSERT OR UPDATE OF "nombre" ON "public"."leads_campos_grupos" FOR EACH ROW EXECUTE FUNCTION "public"."_catalogo_nombre"('40');
+
+
+
+CREATE OR REPLACE TRIGGER "trg_catalogo_nombre" BEFORE INSERT OR UPDATE OF "nombre" ON "public"."origenes_campos_grupos" FOR EACH ROW EXECUTE FUNCTION "public"."_catalogo_nombre"('40', 'origen_id');
+
+
+
+CREATE OR REPLACE TRIGGER "trg_catalogo_nombre" BEFORE INSERT OR UPDATE OF "nombre" ON "public"."web_categorias_faqs" FOR EACH ROW EXECUTE FUNCTION "public"."_catalogo_nombre"('60');
+
+
+
+CREATE OR REPLACE TRIGGER "trg_catalogo_nombre" BEFORE INSERT OR UPDATE OF "nombre" ON "public"."web_categorias_guias" FOR EACH ROW EXECUTE FUNCTION "public"."_catalogo_nombre"('60');
 
 
 
@@ -50239,6 +57078,14 @@ CREATE OR REPLACE TRIGGER "trg_comentarios_adjunto_rescatar" BEFORE INSERT ON "p
 
 
 CREATE OR REPLACE TRIGGER "trg_compra_version" BEFORE UPDATE ON "public"."repuestos_compras" FOR EACH ROW EXECUTE FUNCTION "public"."dinero_version"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_contenedor_exigido" BEFORE UPDATE OF "embarque_id" ON "public"."contenedores" FOR EACH ROW EXECUTE FUNCTION "public"."contenedor_exigido"();
+
+
+
+CREATE CONSTRAINT TRIGGER "trg_contenedor_invariante" AFTER INSERT OR UPDATE OF "embarque_id", "origen_id" ON "public"."contenedores" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "public"."transporte_invariante"();
 
 
 
@@ -50295,6 +57142,10 @@ CREATE OR REPLACE TRIGGER "trg_documento_sellos" BEFORE INSERT OR UPDATE ON "pub
 
 
 CREATE OR REPLACE TRIGGER "trg_documento_version" BEFORE UPDATE ON "public"."documentos" FOR EACH ROW EXECUTE FUNCTION "public"."documento_version"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_embarque_exigido" BEFORE UPDATE OF "naviera_id", "zarpe_el", "eta_el", "arribo_el" ON "public"."embarques" FOR EACH ROW EXECUTE FUNCTION "public"."embarque_exigido"();
 
 
 
@@ -50506,6 +57357,10 @@ CREATE OR REPLACE TRIGGER "trg_origen_preconfigurar_campos" AFTER INSERT ON "pub
 
 
 
+CREATE OR REPLACE TRIGGER "trg_origen_texto_base" AFTER INSERT ON "public"."origenes" FOR EACH ROW EXECUTE FUNCTION "public"."origen_sembrar_texto_base"();
+
+
+
 CREATE OR REPLACE TRIGGER "trg_origen_tipo_inmutable" BEFORE UPDATE OF "tipo" ON "public"."origenes" FOR EACH ROW EXECUTE FUNCTION "public"."origen_tipo_inmutable"();
 
 
@@ -50606,7 +57461,11 @@ CREATE OR REPLACE TRIGGER "trg_tramo_sin_solape" BEFORE INSERT OR UPDATE OF "mon
 
 
 
-CREATE OR REPLACE TRIGGER "trg_transporte_exigido" BEFORE UPDATE OF "naviera_id", "contenedor", "booking", "zarpe_el", "eta_el", "arribo_el" ON "public"."transportes" FOR EACH ROW EXECUTE FUNCTION "public"."transporte_exigido"();
+CREATE OR REPLACE TRIGGER "trg_transporte_exigido" BEFORE UPDATE OF "contenedor_id", "embarque_id", "naviera_id", "puerto_origen_id", "puerto_destino_id", "zarpe_el", "eta_el", "arribo_el" ON "public"."transportes" FOR EACH ROW EXECUTE FUNCTION "public"."transporte_exigido"();
+
+
+
+CREATE CONSTRAINT TRIGGER "trg_transporte_invariante" AFTER INSERT OR UPDATE OF "contenedor_id", "embarque_id", "naviera_id", "puerto_origen_id", "puerto_destino_id", "zarpe_el", "eta_el", "arribo_el" ON "public"."transportes" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "public"."transporte_invariante"();
 
 
 
@@ -50666,7 +57525,7 @@ CREATE OR REPLACE TRIGGER "web_revalidar" AFTER INSERT OR DELETE OR UPDATE OF "o
 
 
 
-CREATE OR REPLACE TRIGGER "web_revalidar" AFTER INSERT OR DELETE OR UPDATE ON "public"."fases" FOR EACH STATEMENT EXECUTE FUNCTION "public"."_web_revalidar_anotar"('vehiculos');
+CREATE OR REPLACE TRIGGER "web_revalidar" AFTER INSERT OR DELETE OR UPDATE OF "id", "flujo_id", "nombre", "descripcion", "color", "icono", "orden", "es_inicial", "es_final", "activa", "es_logistica", "demora_dias", "alerta_cada_horas", "nota_obligatoria", "permite_contenedor", "permite_aduana", "cuenta_llegada_repuestos", "publica_web", "visible_portal", "alias_portal", "descripcion_portal", "creado_en", "actualizado_en", "es_subasta" ON "public"."fases" FOR EACH STATEMENT EXECUTE FUNCTION "public"."_web_revalidar_anotar"('vehiculos');
 
 
 
@@ -50682,6 +57541,10 @@ CREATE OR REPLACE TRIGGER "web_revalidar" AFTER INSERT OR DELETE OR UPDATE ON "p
 
 
 
+CREATE OR REPLACE TRIGGER "web_revalidar" AFTER INSERT OR DELETE OR UPDATE ON "public"."origenes_campos_grupos" FOR EACH STATEMENT EXECUTE FUNCTION "public"."_web_revalidar_anotar"('vehiculos');
+
+
+
 CREATE OR REPLACE TRIGGER "web_revalidar" AFTER INSERT OR DELETE OR UPDATE ON "public"."perfiles" FOR EACH STATEMENT EXECUTE FUNCTION "public"."_web_revalidar_anotar"('asesores');
 
 
@@ -50691,6 +57554,10 @@ CREATE OR REPLACE TRIGGER "web_revalidar" AFTER INSERT OR DELETE OR UPDATE ON "p
 
 
 CREATE OR REPLACE TRIGGER "web_revalidar" AFTER INSERT OR DELETE OR UPDATE ON "public"."vehiculos_imagenes" FOR EACH STATEMENT EXECUTE FUNCTION "public"."_web_revalidar_anotar"('vehiculos');
+
+
+
+CREATE OR REPLACE TRIGGER "web_revalidar" AFTER INSERT OR DELETE OR UPDATE ON "public"."web_categorias_faqs" FOR EACH STATEMENT EXECUTE FUNCTION "public"."_web_revalidar_anotar"('faqs');
 
 
 
@@ -50745,6 +57612,71 @@ ALTER TABLE ONLY "public"."apibara_consultas"
 
 
 
+ALTER TABLE ONLY "public"."artes_imagenes"
+    ADD CONSTRAINT "artes_imagenes_creado_por_fkey" FOREIGN KEY ("creado_por") REFERENCES "public"."perfiles"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."artes_imagenes"
+    ADD CONSTRAINT "artes_imagenes_dueno_id_fkey" FOREIGN KEY ("dueno_id") REFERENCES "public"."perfiles"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."artes_plantillas"
+    ADD CONSTRAINT "artes_plantillas_autor_id_fkey" FOREIGN KEY ("autor_id") REFERENCES "public"."perfiles"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."artes_plantillas_imagenes"
+    ADD CONSTRAINT "artes_plantillas_imagenes_imagen_id_fkey" FOREIGN KEY ("imagen_id") REFERENCES "public"."artes_imagenes"("id");
+
+
+
+ALTER TABLE ONLY "public"."artes_plantillas_imagenes"
+    ADD CONSTRAINT "artes_plantillas_imagenes_plantilla_id_fkey" FOREIGN KEY ("plantilla_id") REFERENCES "public"."artes_plantillas"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."artes_plantillas"
+    ADD CONSTRAINT "artes_plantillas_origen_id_fkey" FOREIGN KEY ("origen_id") REFERENCES "public"."origenes"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."artes_por_defecto"
+    ADD CONSTRAINT "artes_por_defecto_origen_id_fkey" FOREIGN KEY ("origen_id") REFERENCES "public"."origenes"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."artes_por_defecto"
+    ADD CONSTRAINT "artes_por_defecto_plantilla_id_fkey" FOREIGN KEY ("plantilla_id") REFERENCES "public"."artes_plantillas"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."artes_por_defecto"
+    ADD CONSTRAINT "artes_por_defecto_usuario_id_fkey" FOREIGN KEY ("usuario_id") REFERENCES "public"."perfiles"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."artes_textos_base"
+    ADD CONSTRAINT "artes_textos_base_actualizado_por_fkey" FOREIGN KEY ("actualizado_por") REFERENCES "public"."perfiles"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."artes_textos_base"
+    ADD CONSTRAINT "artes_textos_base_origen_id_fkey" FOREIGN KEY ("origen_id") REFERENCES "public"."origenes"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."asistente_ia_usos"
+    ADD CONSTRAINT "asistente_ia_usos_usuario_id_fkey" FOREIGN KEY ("usuario_id") REFERENCES "public"."perfiles"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."categorias_gasto"
+    ADD CONSTRAINT "categorias_gasto_origen_id_fkey" FOREIGN KEY ("origen_id") REFERENCES "public"."origenes"("id") ON DELETE CASCADE;
+
+
+
 ALTER TABLE ONLY "public"."categorias"
     ADD CONSTRAINT "categorias_origen_id_fkey" FOREIGN KEY ("origen_id") REFERENCES "public"."origenes"("id") ON DELETE CASCADE;
 
@@ -50787,6 +57719,31 @@ ALTER TABLE ONLY "public"."comprobantes"
 
 ALTER TABLE ONLY "public"."comprobantes"
     ADD CONSTRAINT "comprobantes_serie_fkey" FOREIGN KEY ("serie") REFERENCES "public"."comprobantes_contadores"("serie");
+
+
+
+ALTER TABLE ONLY "public"."contenedores"
+    ADD CONSTRAINT "contenedores_actualizado_por_fkey" FOREIGN KEY ("actualizado_por") REFERENCES "public"."perfiles"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."contenedores"
+    ADD CONSTRAINT "contenedores_creado_por_fkey" FOREIGN KEY ("creado_por") REFERENCES "public"."perfiles"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."contenedores"
+    ADD CONSTRAINT "contenedores_embarque_id_fkey" FOREIGN KEY ("embarque_id") REFERENCES "public"."embarques"("id") ON DELETE RESTRICT;
+
+
+
+ALTER TABLE ONLY "public"."contenedores"
+    ADD CONSTRAINT "contenedores_origen_id_fkey" FOREIGN KEY ("origen_id") REFERENCES "public"."origenes"("id") ON DELETE RESTRICT;
+
+
+
+ALTER TABLE ONLY "public"."contenedores"
+    ADD CONSTRAINT "contenedores_tipo_fkey" FOREIGN KEY ("tipo") REFERENCES "public"."tipos_contenedor"("clave");
 
 
 
@@ -50960,6 +57917,36 @@ ALTER TABLE ONLY "public"."documentos"
 
 
 
+ALTER TABLE ONLY "public"."embarques"
+    ADD CONSTRAINT "embarques_actualizado_por_fkey" FOREIGN KEY ("actualizado_por") REFERENCES "public"."perfiles"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."embarques"
+    ADD CONSTRAINT "embarques_creado_por_fkey" FOREIGN KEY ("creado_por") REFERENCES "public"."perfiles"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."embarques"
+    ADD CONSTRAINT "embarques_naviera_id_fkey" FOREIGN KEY ("naviera_id") REFERENCES "public"."navieras"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."embarques"
+    ADD CONSTRAINT "embarques_origen_id_fkey" FOREIGN KEY ("origen_id") REFERENCES "public"."origenes"("id") ON DELETE RESTRICT;
+
+
+
+ALTER TABLE ONLY "public"."embarques"
+    ADD CONSTRAINT "embarques_puerto_destino_id_fkey" FOREIGN KEY ("puerto_destino_id") REFERENCES "public"."puertos"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."embarques"
+    ADD CONSTRAINT "embarques_puerto_origen_id_fkey" FOREIGN KEY ("puerto_origen_id") REFERENCES "public"."puertos"("id") ON DELETE SET NULL;
+
+
+
 ALTER TABLE ONLY "public"."embudos_etapas"
     ADD CONSTRAINT "embudos_etapas_embudo_id_fkey" FOREIGN KEY ("embudo_id") REFERENCES "public"."embudos"("id") ON DELETE CASCADE;
 
@@ -50967,6 +57954,21 @@ ALTER TABLE ONLY "public"."embudos_etapas"
 
 ALTER TABLE ONLY "public"."embudos"
     ADD CONSTRAINT "embudos_usuario_id_fkey" FOREIGN KEY ("usuario_id") REFERENCES "public"."perfiles"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."enlaces_de_ayuda_personales"
+    ADD CONSTRAINT "enlaces_de_ayuda_personales_enlace_id_fkey" FOREIGN KEY ("enlace_id") REFERENCES "public"."enlaces_de_ayuda"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."enlaces_de_ayuda_personales"
+    ADD CONSTRAINT "enlaces_de_ayuda_personales_usuario_id_fkey" FOREIGN KEY ("usuario_id") REFERENCES "public"."perfiles"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."enlaces_de_ayuda_versiones"
+    ADD CONSTRAINT "enlaces_de_ayuda_versiones_usuario_id_fkey" FOREIGN KEY ("usuario_id") REFERENCES "public"."perfiles"("id") ON DELETE CASCADE;
 
 
 
@@ -51255,6 +58257,11 @@ ALTER TABLE ONLY "public"."leads_asesores"
 
 
 
+ALTER TABLE ONLY "public"."leads_campos"
+    ADD CONSTRAINT "leads_campos_grupo_id_fkey" FOREIGN KEY ("grupo_id") REFERENCES "public"."leads_campos_grupos"("id");
+
+
+
 ALTER TABLE ONLY "public"."leads_contadores"
     ADD CONSTRAINT "leads_contadores_usuario_id_fkey" FOREIGN KEY ("usuario_id") REFERENCES "public"."perfiles"("id") ON DELETE CASCADE;
 
@@ -51340,6 +58347,21 @@ ALTER TABLE ONLY "public"."limpieza_corridas"
 
 
 
+ALTER TABLE ONLY "public"."live_ajustes_personas"
+    ADD CONSTRAINT "live_ajustes_personas_usuario_id_fkey" FOREIGN KEY ("usuario_id") REFERENCES "public"."perfiles"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."live_ajustes_roles"
+    ADD CONSTRAINT "live_ajustes_roles_rol_id_fkey" FOREIGN KEY ("rol_id") REFERENCES "public"."roles"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."logos_empresa"
+    ADD CONSTRAINT "logos_empresa_creado_por_fkey" FOREIGN KEY ("creado_por") REFERENCES "public"."perfiles"("id") ON DELETE SET NULL;
+
+
+
 ALTER TABLE ONLY "public"."lotes_papelera"
     ADD CONSTRAINT "lotes_papelera_creado_por_fkey" FOREIGN KEY ("creado_por") REFERENCES "public"."perfiles"("id");
 
@@ -51392,6 +58414,11 @@ ALTER TABLE ONLY "public"."mensajes"
 
 ALTER TABLE ONLY "public"."mensajes"
     ADD CONSTRAINT "mensajes_vehiculo_id_fkey" FOREIGN KEY ("vehiculo_id") REFERENCES "public"."vehiculos"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."navieras"
+    ADD CONSTRAINT "navieras_origen_id_fkey" FOREIGN KEY ("origen_id") REFERENCES "public"."origenes"("id") ON DELETE CASCADE;
 
 
 
@@ -51462,6 +58489,16 @@ ALTER TABLE ONLY "public"."oportunidades"
 
 ALTER TABLE ONLY "public"."oportunidades"
     ADD CONSTRAINT "oportunidades_vehiculo_fk" FOREIGN KEY ("vehiculo_id") REFERENCES "public"."vehiculos"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."origenes_campos"
+    ADD CONSTRAINT "origenes_campos_grupo_fkey" FOREIGN KEY ("origen_id", "grupo_id") REFERENCES "public"."origenes_campos_grupos"("origen_id", "id");
+
+
+
+ALTER TABLE ONLY "public"."origenes_campos_grupos"
+    ADD CONSTRAINT "origenes_campos_grupos_origen_id_fkey" FOREIGN KEY ("origen_id") REFERENCES "public"."origenes"("id") ON DELETE CASCADE;
 
 
 
@@ -51542,6 +58579,11 @@ ALTER TABLE ONLY "public"."plantillas_tarjeta"
 
 ALTER TABLE ONLY "public"."preferencias_usuario"
     ADD CONSTRAINT "preferencias_usuario_usuario_id_fkey" FOREIGN KEY ("usuario_id") REFERENCES "public"."perfiles"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."puertos"
+    ADD CONSTRAINT "puertos_origen_id_fkey" FOREIGN KEY ("origen_id") REFERENCES "public"."origenes"("id") ON DELETE CASCADE;
 
 
 
@@ -51846,6 +58888,16 @@ ALTER TABLE ONLY "public"."transportes"
 
 
 ALTER TABLE ONLY "public"."transportes"
+    ADD CONSTRAINT "transportes_contenedor_id_fkey" FOREIGN KEY ("contenedor_id") REFERENCES "public"."contenedores"("id") ON DELETE RESTRICT;
+
+
+
+ALTER TABLE ONLY "public"."transportes"
+    ADD CONSTRAINT "transportes_embarque_id_fkey" FOREIGN KEY ("embarque_id") REFERENCES "public"."embarques"("id") ON DELETE RESTRICT;
+
+
+
+ALTER TABLE ONLY "public"."transportes"
     ADD CONSTRAINT "transportes_naviera_id_fkey" FOREIGN KEY ("naviera_id") REFERENCES "public"."navieras"("id") ON DELETE SET NULL;
 
 
@@ -51990,6 +59042,11 @@ ALTER TABLE ONLY "public"."vistos"
 
 
 
+ALTER TABLE ONLY "public"."web_faqs"
+    ADD CONSTRAINT "web_faqs_categoria_id_fkey" FOREIGN KEY ("categoria_id") REFERENCES "public"."web_categorias_faqs"("id");
+
+
+
 ALTER TABLE ONLY "public"."web_guias"
     ADD CONSTRAINT "web_guias_autor_id_fkey" FOREIGN KEY ("autor_id") REFERENCES "public"."perfiles"("id") ON DELETE SET NULL;
 
@@ -52055,6 +59112,50 @@ CREATE POLICY "ajustes_web: leer" ON "public"."ajustes_web" FOR SELECT TO "authe
 ALTER TABLE "public"."apibara_consultas" ENABLE ROW LEVEL SECURITY;
 
 
+ALTER TABLE "public"."artes_imagenes" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "artes_imagenes: leer" ON "public"."artes_imagenes" FOR SELECT TO "authenticated" USING ((( SELECT "public"."es_usuario_activo"() AS "es_usuario_activo") AND ( SELECT "public"."tiene_permiso"('cotizaciones.ver'::"text") AS "tiene_permiso") AND (("ambito" = 'empresa'::"text") OR ("dueno_id" = ( SELECT "auth"."uid"() AS "uid")))));
+
+
+
+ALTER TABLE "public"."artes_plantillas" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "artes_plantillas: leer" ON "public"."artes_plantillas" FOR SELECT TO "authenticated" USING ((( SELECT "public"."es_usuario_activo"() AS "es_usuario_activo") AND ("origen_id" = ANY (( SELECT "public"."origenes_con_alcance"('cotizaciones.ver'::"text", 'propios'::"public"."alcance_permiso") AS "origenes_con_alcance")::"uuid"[])) AND (("visibilidad" = 'empresa'::"text") OR ("autor_id" = ( SELECT "auth"."uid"() AS "uid")))));
+
+
+
+ALTER TABLE "public"."artes_plantillas_imagenes" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "artes_plantillas_imagenes: leer" ON "public"."artes_plantillas_imagenes" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."artes_plantillas" "p"
+  WHERE ("p"."id" = "artes_plantillas_imagenes"."plantilla_id"))));
+
+
+
+ALTER TABLE "public"."artes_por_defecto" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "artes_por_defecto: leer" ON "public"."artes_por_defecto" FOR SELECT TO "authenticated" USING ((( SELECT "public"."es_usuario_activo"() AS "es_usuario_activo") AND ("usuario_id" = ( SELECT "auth"."uid"() AS "uid"))));
+
+
+
+ALTER TABLE "public"."artes_textos_base" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "artes_textos_base: leer" ON "public"."artes_textos_base" FOR SELECT TO "authenticated" USING ((( SELECT "public"."es_usuario_activo"() AS "es_usuario_activo") AND ("origen_id" = ANY (( SELECT "public"."origenes_con_alcance"('cotizaciones.ver'::"text", 'propios'::"public"."alcance_permiso") AS "origenes_con_alcance")::"uuid"[]))));
+
+
+
+ALTER TABLE "public"."asistente_ia_usos" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "asistente_ia_usos: leer" ON "public"."asistente_ia_usos" FOR SELECT TO "authenticated" USING ((("usuario_id" = ( SELECT "auth"."uid"() AS "uid")) OR ( SELECT "public"."tiene_permiso"('empresa.ajustes.gestionar'::"text") AS "tiene_permiso")));
+
+
+
 ALTER TABLE "public"."categorias" ENABLE ROW LEVEL SECURITY;
 
 
@@ -52063,18 +59164,6 @@ CREATE POLICY "categorias: leer" ON "public"."categorias" FOR SELECT TO "authent
 
 
 ALTER TABLE "public"."categorias_gasto" ENABLE ROW LEVEL SECURITY;
-
-
-CREATE POLICY "categorias_gasto: borrar" ON "public"."categorias_gasto" FOR DELETE TO "authenticated" USING (( SELECT "public"."tiene_permiso"('logistica.catalogos.gestionar'::"text") AS "tiene_permiso"));
-
-
-
-CREATE POLICY "categorias_gasto: crear" ON "public"."categorias_gasto" FOR INSERT TO "authenticated" WITH CHECK (( SELECT "public"."tiene_permiso"('logistica.catalogos.gestionar'::"text") AS "tiene_permiso"));
-
-
-
-CREATE POLICY "categorias_gasto: editar" ON "public"."categorias_gasto" FOR UPDATE TO "authenticated" USING (( SELECT "public"."tiene_permiso"('logistica.catalogos.gestionar'::"text") AS "tiene_permiso")) WITH CHECK (( SELECT "public"."tiene_permiso"('logistica.catalogos.gestionar'::"text") AS "tiene_permiso"));
-
 
 
 CREATE POLICY "categorias_gasto: leer" ON "public"."categorias_gasto" FOR SELECT TO "authenticated" USING (true);
@@ -52119,6 +59208,13 @@ ALTER TABLE "public"."comprobantes_contadores" ENABLE ROW LEVEL SECURITY;
 
 
 CREATE POLICY "comprobantes_contadores: leer" ON "public"."comprobantes_contadores" FOR SELECT TO "authenticated" USING ((( SELECT "public"."tiene_permiso"('cotizaciones.comprobantes.emitir'::"text") AS "tiene_permiso") OR ( SELECT "public"."tiene_permiso"('empresa.ajustes.gestionar'::"text") AS "tiene_permiso")));
+
+
+
+ALTER TABLE "public"."contenedores" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "contenedores: leer" ON "public"."contenedores" FOR SELECT TO "authenticated" USING ((("origen_id" = ANY (( SELECT "public"."origenes_con_alcance"('logistica.ver'::"text", 'propios'::"public"."alcance_permiso") AS "origenes_con_alcance")::"uuid"[])) OR (("origen_id" IS NULL) AND ( SELECT "public"."tiene_permiso"('repuestos.ver'::"text") AS "tiene_permiso"))));
 
 
 
@@ -52247,6 +59343,13 @@ CREATE POLICY "documentos: leer" ON "public"."documentos" FOR SELECT TO "authent
 
 
 
+ALTER TABLE "public"."embarques" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "embarques: leer" ON "public"."embarques" FOR SELECT TO "authenticated" USING ((("origen_id" = ANY (( SELECT "public"."origenes_con_alcance"('logistica.ver'::"text", 'propios'::"public"."alcance_permiso") AS "origenes_con_alcance")::"uuid"[])) OR (("origen_id" IS NULL) AND ( SELECT "public"."tiene_permiso"('repuestos.ver'::"text") AS "tiene_permiso"))));
+
+
+
 ALTER TABLE "public"."embudos" ENABLE ROW LEVEL SECURITY;
 
 
@@ -52260,6 +59363,27 @@ ALTER TABLE "public"."embudos_etapas" ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "embudos_etapas: leer" ON "public"."embudos_etapas" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
    FROM "public"."embudos" "e"
   WHERE (("e"."id" = "embudos_etapas"."embudo_id") AND ("e"."usuario_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+
+
+
+ALTER TABLE "public"."enlaces_de_ayuda" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "enlaces_de_ayuda: leer" ON "public"."enlaces_de_ayuda" FOR SELECT TO "authenticated" USING (( SELECT "public"."es_usuario_activo"() AS "es_usuario_activo"));
+
+
+
+ALTER TABLE "public"."enlaces_de_ayuda_personales" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "enlaces_de_ayuda_personales: leer los míos" ON "public"."enlaces_de_ayuda_personales" FOR SELECT TO "authenticated" USING (("usuario_id" = ( SELECT "auth"."uid"() AS "uid")));
+
+
+
+ALTER TABLE "public"."enlaces_de_ayuda_versiones" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "enlaces_de_ayuda_versiones: leer la mía" ON "public"."enlaces_de_ayuda_versiones" FOR SELECT TO "authenticated" USING (("usuario_id" = ( SELECT "auth"."uid"() AS "uid")));
 
 
 
@@ -52440,6 +59564,13 @@ CREATE POLICY "leads_campos: leer" ON "public"."leads_campos" FOR SELECT TO "aut
 
 
 
+ALTER TABLE "public"."leads_campos_grupos" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "leads_campos_grupos: leer" ON "public"."leads_campos_grupos" FOR SELECT TO "authenticated" USING (true);
+
+
+
 ALTER TABLE "public"."leads_contadores" ENABLE ROW LEVEL SECURITY;
 
 
@@ -52493,6 +59624,29 @@ ALTER TABLE "public"."limpieza_avisos" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."limpieza_corridas" ENABLE ROW LEVEL SECURITY;
 
 
+ALTER TABLE "public"."live_ajustes_personas" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "live_ajustes_personas: leer" ON "public"."live_ajustes_personas" FOR SELECT TO "authenticated" USING ((("usuario_id" = ( SELECT "auth"."uid"() AS "uid")) OR ( SELECT "public"."tiene_permiso"('live.configurar'::"text") AS "tiene_permiso")));
+
+
+
+ALTER TABLE "public"."live_ajustes_roles" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "live_ajustes_roles: leer" ON "public"."live_ajustes_roles" FOR SELECT TO "authenticated" USING ((( SELECT "public"."tiene_permiso"('live.configurar'::"text") AS "tiene_permiso") OR (EXISTS ( SELECT 1
+   FROM "public"."usuarios_roles" "ur"
+  WHERE (("ur"."usuario_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("ur"."rol_id" = "live_ajustes_roles"."rol_id"))))));
+
+
+
+ALTER TABLE "public"."logos_empresa" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "logos_empresa: leer" ON "public"."logos_empresa" FOR SELECT TO "authenticated" USING (( SELECT "public"."es_usuario_activo"() AS "es_usuario_activo"));
+
+
+
 ALTER TABLE "public"."lotes_papelera" ENABLE ROW LEVEL SECURITY;
 
 
@@ -52530,18 +59684,6 @@ CREATE POLICY "monedas: leer" ON "public"."monedas" FOR SELECT TO "authenticated
 
 
 ALTER TABLE "public"."navieras" ENABLE ROW LEVEL SECURITY;
-
-
-CREATE POLICY "navieras: borrar" ON "public"."navieras" FOR DELETE TO "authenticated" USING (( SELECT "public"."tiene_permiso"('logistica.catalogos.gestionar'::"text") AS "tiene_permiso"));
-
-
-
-CREATE POLICY "navieras: crear" ON "public"."navieras" FOR INSERT TO "authenticated" WITH CHECK (( SELECT "public"."tiene_permiso"('logistica.catalogos.gestionar'::"text") AS "tiene_permiso"));
-
-
-
-CREATE POLICY "navieras: editar" ON "public"."navieras" FOR UPDATE TO "authenticated" USING (( SELECT "public"."tiene_permiso"('logistica.catalogos.gestionar'::"text") AS "tiene_permiso")) WITH CHECK (( SELECT "public"."tiene_permiso"('logistica.catalogos.gestionar'::"text") AS "tiene_permiso"));
-
 
 
 CREATE POLICY "navieras: leer" ON "public"."navieras" FOR SELECT TO "authenticated" USING (true);
@@ -52612,6 +59754,13 @@ CREATE POLICY "origenes_campos: leer" ON "public"."origenes_campos" FOR SELECT T
 
 
 
+ALTER TABLE "public"."origenes_campos_grupos" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "origenes_campos_grupos: leer" ON "public"."origenes_campos_grupos" FOR SELECT TO "authenticated" USING (true);
+
+
+
 ALTER TABLE "public"."origenes_lead" ENABLE ROW LEVEL SECURITY;
 
 
@@ -52671,18 +59820,6 @@ CREATE POLICY "preferencias_usuario: leer" ON "public"."preferencias_usuario" FO
 
 
 ALTER TABLE "public"."puertos" ENABLE ROW LEVEL SECURITY;
-
-
-CREATE POLICY "puertos: borrar" ON "public"."puertos" FOR DELETE TO "authenticated" USING (( SELECT "public"."tiene_permiso"('logistica.catalogos.gestionar'::"text") AS "tiene_permiso"));
-
-
-
-CREATE POLICY "puertos: crear" ON "public"."puertos" FOR INSERT TO "authenticated" WITH CHECK (( SELECT "public"."tiene_permiso"('logistica.catalogos.gestionar'::"text") AS "tiene_permiso"));
-
-
-
-CREATE POLICY "puertos: editar" ON "public"."puertos" FOR UPDATE TO "authenticated" USING (( SELECT "public"."tiene_permiso"('logistica.catalogos.gestionar'::"text") AS "tiene_permiso")) WITH CHECK (( SELECT "public"."tiene_permiso"('logistica.catalogos.gestionar'::"text") AS "tiene_permiso"));
-
 
 
 CREATE POLICY "puertos: leer" ON "public"."puertos" FOR SELECT TO "authenticated" USING (true);
@@ -52914,6 +60051,13 @@ CREATE POLICY "tipos_cambio_historial: leer" ON "public"."tipos_cambio_historial
 
 
 
+ALTER TABLE "public"."tipos_contenedor" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "tipos_contenedor: leer" ON "public"."tipos_contenedor" FOR SELECT TO "authenticated" USING (true);
+
+
+
 ALTER TABLE "public"."tipos_documento" ENABLE ROW LEVEL SECURITY;
 
 
@@ -53052,6 +60196,25 @@ CREATE POLICY "vistos: borrar" ON "public"."vistos" FOR DELETE TO "authenticated
 
 
 CREATE POLICY "vistos: leer" ON "public"."vistos" FOR SELECT TO "authenticated" USING (("usuario_id" = ( SELECT "auth"."uid"() AS "uid")));
+
+
+
+ALTER TABLE "public"."web_categorias_faqs" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "web_categorias_faqs: borrar" ON "public"."web_categorias_faqs" FOR DELETE TO "authenticated" USING (( SELECT "public"."tiene_permiso"('web.contenido.gestionar'::"text") AS "tiene_permiso"));
+
+
+
+CREATE POLICY "web_categorias_faqs: crear" ON "public"."web_categorias_faqs" FOR INSERT TO "authenticated" WITH CHECK (( SELECT "public"."tiene_permiso"('web.contenido.gestionar'::"text") AS "tiene_permiso"));
+
+
+
+CREATE POLICY "web_categorias_faqs: editar" ON "public"."web_categorias_faqs" FOR UPDATE TO "authenticated" USING (( SELECT "public"."tiene_permiso"('web.contenido.gestionar'::"text") AS "tiene_permiso")) WITH CHECK (( SELECT "public"."tiene_permiso"('web.contenido.gestionar'::"text") AS "tiene_permiso"));
+
+
+
+CREATE POLICY "web_categorias_faqs: leer" ON "public"."web_categorias_faqs" FOR SELECT TO "authenticated" USING (true);
 
 
 
@@ -53737,6 +60900,86 @@ GRANT ALL ON FUNCTION "public"."_aprobada_reponer"("p_vehiculo" "uuid") TO "serv
 
 
 
+REVOKE ALL ON FUNCTION "public"."_artes_documento_valido"("p_documento" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_artes_documento_valido"("p_documento" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_artes_edita_plantilla"("p_visibilidad" "text", "p_autor" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_artes_edita_plantilla"("p_visibilidad" "text", "p_autor" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_artes_gestiona_imagen"("p_ambito" "text", "p_dueno" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_artes_gestiona_imagen"("p_ambito" "text", "p_dueno" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_artes_imagenes_del_documento"("p_documento" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_artes_imagenes_del_documento"("p_documento" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_artes_medidas_validas"("p_formato" "text", "p_ancho" integer, "p_alto" integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_artes_medidas_validas"("p_formato" "text", "p_ancho" integer, "p_alto" integer) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_artes_nombre"("p_texto" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_artes_nombre"("p_texto" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_artes_poner_referencias"("p_plantilla" "uuid", "p_ids" "uuid"[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_artes_poner_referencias"("p_plantilla" "uuid", "p_ids" "uuid"[]) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_artes_texto_base_inicial"("p_tipo" "public"."tipo_origen") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_artes_texto_base_inicial"("p_tipo" "public"."tipo_origen") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_artes_texto_base_variables_validas"("p_origen_id" "uuid", "p_tipo" "public"."tipo_origen", "p_texto" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_artes_texto_base_variables_validas"("p_origen_id" "uuid", "p_tipo" "public"."tipo_origen", "p_texto" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_artes_tipo_del_formato"("p_formato" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_artes_tipo_del_formato"("p_formato" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_artes_validar_documento"("p_documento" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_artes_validar_documento"("p_documento" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_artes_validar_imagenes"("p_ids" "uuid"[], "p_visibilidad" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_artes_validar_imagenes"("p_ids" "uuid"[], "p_visibilidad" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_artes_ve_imagen"("p_ambito" "text", "p_dueno" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_artes_ve_imagen"("p_ambito" "text", "p_dueno" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_artes_ve_plantilla"("p_origen" "uuid", "p_visibilidad" "text", "p_autor" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_artes_ve_plantilla"("p_origen" "uuid", "p_visibilidad" "text", "p_autor" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_asistente_ia_config"("p_guardada" "jsonb", "p_nueva" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_asistente_ia_config"("p_guardada" "jsonb", "p_nueva" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_asistente_ia_origen"("p_url" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_asistente_ia_origen"("p_url" "text") TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."_atributos_completar"("p_actuales" "jsonb", "p_nuevos" "jsonb", "p_activas" "text"[], "p_msg_objeto" "text", "p_msg_clave" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_atributos_completar"("p_actuales" "jsonb", "p_nuevos" "jsonb", "p_activas" "text"[], "p_msg_objeto" "text", "p_msg_clave" "text") TO "service_role";
 
@@ -53783,13 +61026,13 @@ GRANT ALL ON FUNCTION "public"."_bandeja_demoradas"("p_n" integer) TO "service_r
 
 
 
-REVOKE ALL ON FUNCTION "public"."_bandeja_dia_alcance"("p_clave" "text") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."_bandeja_dia_alcance"("p_clave" "text") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."_bandeja_dia_alcance"("p_clave" "text", "p_origen" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_bandeja_dia_alcance"("p_clave" "text", "p_origen" "uuid") TO "service_role";
 
 
 
-REVOKE ALL ON FUNCTION "public"."_bandeja_dia_demorados"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."_bandeja_dia_demorados"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."_bandeja_dia_demorados"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_bandeja_dia_demorados"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") TO "service_role";
 
 
 
@@ -53798,18 +61041,18 @@ GRANT ALL ON FUNCTION "public"."_bandeja_dia_hoy"() TO "service_role";
 
 
 
-REVOKE ALL ON FUNCTION "public"."_bandeja_dia_llegadas"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."_bandeja_dia_llegadas"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."_bandeja_dia_llegadas"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_bandeja_dia_llegadas"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") TO "service_role";
 
 
 
-REVOKE ALL ON FUNCTION "public"."_bandeja_dia_por_aprobar"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."_bandeja_dia_por_aprobar"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."_bandeja_dia_por_aprobar"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_bandeja_dia_por_aprobar"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") TO "service_role";
 
 
 
-REVOKE ALL ON FUNCTION "public"."_bandeja_dia_por_vencer"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."_bandeja_dia_por_vencer"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."_bandeja_dia_por_vencer"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_bandeja_dia_por_vencer"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") TO "service_role";
 
 
 
@@ -53818,18 +61061,18 @@ GRANT ALL ON FUNCTION "public"."_bandeja_dia_recortar"("p_filas" "jsonb", "p_n" 
 
 
 
-REVOKE ALL ON FUNCTION "public"."_bandeja_dia_salidas"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."_bandeja_dia_salidas"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."_bandeja_dia_salidas"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_bandeja_dia_salidas"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") TO "service_role";
 
 
 
-REVOKE ALL ON FUNCTION "public"."_bandeja_dia_sin_resolver"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."_bandeja_dia_sin_resolver"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."_bandeja_dia_sin_resolver"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_bandeja_dia_sin_resolver"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") TO "service_role";
 
 
 
-REVOKE ALL ON FUNCTION "public"."_bandeja_dia_trabados"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."_bandeja_dia_trabados"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."_bandeja_dia_trabados"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_bandeja_dia_trabados"("p_leer" integer, "p_desde" timestamp with time zone, "p_id" "uuid", "p_origen" "uuid") TO "service_role";
 
 
 
@@ -53901,6 +61144,62 @@ GRANT ALL ON FUNCTION "public"."_campos_reordenar"("p_filas" "jsonb", "p_campo" 
 
 REVOKE ALL ON FUNCTION "public"."_candado_de_objeto"("p_bucket" "text", "p_ruta" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_candado_de_objeto"("p_bucket" "text", "p_ruta" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_catalogo_clave"("p_texto" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_catalogo_clave"("p_texto" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."_catalogo_clave"("p_texto" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_catalogo_logistica_claves"("p_datos" "jsonb", "p_validas" "text"[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_catalogo_logistica_claves"("p_datos" "jsonb", "p_validas" "text"[]) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_catalogo_logistica_exigir"("p_origen" "uuid", "p_tapan" "uuid"[], "p_nombre" "text", "p_creando" boolean, "p_femenino" boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_catalogo_logistica_exigir"("p_origen" "uuid", "p_tapan" "uuid"[], "p_nombre" "text", "p_creando" boolean, "p_femenino" boolean) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_catalogo_logistica_origen"("p_origen" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_catalogo_logistica_origen"("p_origen" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_catalogo_logistica_repetido"("p_sujeto" "text", "p_nombre" "text", "p_origen" "uuid", "p_activo" boolean, "p_femenino" boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_catalogo_logistica_repetido"("p_sujeto" "text", "p_nombre" "text", "p_origen" "uuid", "p_activo" boolean, "p_femenino" boolean) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_catalogo_logistica_texto"("p_texto" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_catalogo_logistica_texto"("p_texto" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_catalogo_nombre"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_catalogo_nombre"() TO "service_role";
+
+
+
+GRANT ALL ON TABLE "public"."categorias_gasto" TO "service_role";
+GRANT SELECT ON TABLE "public"."categorias_gasto" TO "authenticated";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_categoria_gasto_de_jsonb"("p_base" "public"."categorias_gasto", "p_datos" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_categoria_gasto_de_jsonb"("p_base" "public"."categorias_gasto", "p_datos" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_categoria_gasto_tapan"("p_nombre" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_categoria_gasto_tapan"("p_nombre" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_categoria_gasto_uso"("p_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_categoria_gasto_uso"("p_id" "uuid") TO "service_role";
 
 
 
@@ -53976,6 +61275,36 @@ GRANT ALL ON FUNCTION "public"."_comprobante_unidad"("p_nombre" "text") TO "serv
 
 REVOKE ALL ON FUNCTION "public"."_conflicto_de_edicion"("p_tabla" "text", "p_registro" "uuid", "p_cuando" timestamp with time zone, "p_sujeto" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_conflicto_de_edicion"("p_tabla" "text", "p_registro" "uuid", "p_cuando" timestamp with time zone, "p_sujeto" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_contenedor_cambios"("p_cambios" "jsonb", "p_numero" "text", "p_tipo" "text", "p_sello" "text", "p_embarque" "uuid", "p_notas" "text", OUT "numero" "text", OUT "tipo" "text", OUT "sello" "text", OUT "embarque_id" "uuid", OUT "notas" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_contenedor_cambios"("p_cambios" "jsonb", "p_numero" "text", "p_tipo" "text", "p_sello" "text", "p_embarque" "uuid", "p_notas" "text", OUT "numero" "text", OUT "tipo" "text", OUT "sello" "text", OUT "embarque_id" "uuid", OUT "notas" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_contenedor_editable"("p_contenedor" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_contenedor_editable"("p_contenedor" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_contenedor_embarque_valido"("p_origen" "uuid", "p_embarque" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_contenedor_embarque_valido"("p_origen" "uuid", "p_embarque" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_contenedor_mudar"("p_contenedor" "uuid", "p_embarque" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_contenedor_mudar"("p_contenedor" "uuid", "p_embarque" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_contenedor_resolver"("p_origen" "uuid", "p_numero" "text", "p_embarque" "uuid", "p_crear" boolean, OUT "id" "uuid", OUT "creado" boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_contenedor_resolver"("p_origen" "uuid", "p_numero" "text", "p_embarque" "uuid", "p_crear" boolean, OUT "id" "uuid", OUT "creado" boolean) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_conteo_visible_de"("p_embarque" "uuid", "p_contenedor" "uuid", "p_alcance" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_conteo_visible_de"("p_embarque" "uuid", "p_contenedor" "uuid", "p_alcance" "text") TO "service_role";
 
 
 
@@ -54341,6 +61670,12 @@ GRANT ALL ON FUNCTION "public"."_diseno_cabecera"("p_cab" "jsonb") TO "service_r
 
 
 
+REVOKE ALL ON FUNCTION "public"."_diseno_en_rejilla"("p_diseno" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_diseno_en_rejilla"("p_diseno" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."_diseno_en_rejilla"("p_diseno" "jsonb") TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."_diseno_forma"("p_diseno" "jsonb") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_diseno_forma"("p_diseno" "jsonb") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."_diseno_forma"("p_diseno" "jsonb") TO "service_role";
@@ -54371,9 +61706,9 @@ GRANT ALL ON FUNCTION "public"."_diseno_nivel"("p_nivel" "text", "p_donde" "text
 
 
 
-REVOKE ALL ON FUNCTION "public"."_diseno_secciones"("p_secs" "jsonb", "p_tarjeta" "jsonb", "p_ids" "text"[], "p_tipos" "text"[], "p_ops" "text"[], "p_salidas" "text"[], "p_sobres" boolean[], "p_pcts" "text"[], "p_pos" "jsonb", "p_cond" "jsonb", "p_req" "jsonb", "p_niveles" "jsonb", "p_retirados" "jsonb") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."_diseno_secciones"("p_secs" "jsonb", "p_tarjeta" "jsonb", "p_ids" "text"[], "p_tipos" "text"[], "p_ops" "text"[], "p_salidas" "text"[], "p_sobres" boolean[], "p_pcts" "text"[], "p_pos" "jsonb", "p_cond" "jsonb", "p_req" "jsonb", "p_niveles" "jsonb", "p_retirados" "jsonb") TO "authenticated";
-GRANT ALL ON FUNCTION "public"."_diseno_secciones"("p_secs" "jsonb", "p_tarjeta" "jsonb", "p_ids" "text"[], "p_tipos" "text"[], "p_ops" "text"[], "p_salidas" "text"[], "p_sobres" boolean[], "p_pcts" "text"[], "p_pos" "jsonb", "p_cond" "jsonb", "p_req" "jsonb", "p_niveles" "jsonb", "p_retirados" "jsonb") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."_diseno_secciones"("p_secs" "jsonb", "p_tarjeta" "jsonb", "p_ids" "text"[], "p_tipos" "text"[], "p_ops" "text"[], "p_salidas" "text"[], "p_sobres" boolean[], "p_pcts" "text"[], "p_pos" "jsonb", "p_cond" "jsonb", "p_req" "jsonb", "p_niveles" "jsonb", "p_retirados" "jsonb", "p_fila_del_bloque" integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_diseno_secciones"("p_secs" "jsonb", "p_tarjeta" "jsonb", "p_ids" "text"[], "p_tipos" "text"[], "p_ops" "text"[], "p_salidas" "text"[], "p_sobres" boolean[], "p_pcts" "text"[], "p_pos" "jsonb", "p_cond" "jsonb", "p_req" "jsonb", "p_niveles" "jsonb", "p_retirados" "jsonb", "p_fila_del_bloque" integer) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."_diseno_secciones"("p_secs" "jsonb", "p_tarjeta" "jsonb", "p_ids" "text"[], "p_tipos" "text"[], "p_ops" "text"[], "p_salidas" "text"[], "p_sobres" boolean[], "p_pcts" "text"[], "p_pos" "jsonb", "p_cond" "jsonb", "p_req" "jsonb", "p_niveles" "jsonb", "p_retirados" "jsonb", "p_fila_del_bloque" integer) TO "service_role";
 
 
 
@@ -54429,6 +61764,41 @@ GRANT ALL ON FUNCTION "public"."_documentos_de"("p_ids" "uuid"[]) TO "service_ro
 
 REVOKE ALL ON FUNCTION "public"."_dominancia_tomar"("p_compartido" boolean) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_dominancia_tomar"("p_compartido" boolean) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_embarque_editable"("p_embarque" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_embarque_editable"("p_embarque" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_embarque_escribir_datos"("p_embarque" "uuid", "p_datos" "public"."datos_de_transporte") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_embarque_escribir_datos"("p_embarque" "uuid", "p_datos" "public"."datos_de_transporte") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_embarque_resolver"("p_origen" "uuid", "p_booking" "text", "p_datos" "public"."datos_de_transporte", "p_crear" boolean, OUT "id" "uuid", OUT "creado" boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_embarque_resolver"("p_origen" "uuid", "p_booking" "text", "p_datos" "public"."datos_de_transporte", "p_crear" boolean, OUT "id" "uuid", OUT "creado" boolean) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_embarque_validar"("p_origen" "uuid", "o" "public"."datos_de_transporte", "n" "public"."datos_de_transporte") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_embarque_validar"("p_origen" "uuid", "o" "public"."datos_de_transporte", "n" "public"."datos_de_transporte") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_embarque_valores"("p_contenedor" "uuid", "p_embarque" "uuid", OUT "embarque_id" "uuid", OUT "booking" "text", OUT "contenedor" "text", OUT "naviera_id" "uuid", OUT "puerto_origen_id" "uuid", OUT "puerto_destino_id" "uuid", OUT "zarpe_el" "date", OUT "eta_el" "date", OUT "arribo_el" "date") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_embarque_valores"("p_contenedor" "uuid", "p_embarque" "uuid", OUT "embarque_id" "uuid", OUT "booking" "text", OUT "contenedor" "text", OUT "naviera_id" "uuid", OUT "puerto_origen_id" "uuid", OUT "puerto_destino_id" "uuid", OUT "zarpe_el" "date", OUT "eta_el" "date", OUT "arribo_el" "date") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_embarques_desde_textos"("p_fuente" "regclass") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_embarques_desde_textos"("p_fuente" "regclass") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_embarques_filtros"("p_filtros" "jsonb", "p_contenedores" boolean, OUT "estado" "text", OUT "naviera" "uuid", OUT "puerto_origen" "uuid", OUT "puerto_destino" "uuid", OUT "prefijo" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_embarques_filtros"("p_filtros" "jsonb", "p_contenedores" boolean, OUT "estado" "text", OUT "naviera" "uuid", OUT "puerto_origen" "uuid", OUT "puerto_destino" "uuid", OUT "prefijo" "text") TO "service_role";
 
 
 
@@ -54503,6 +61873,63 @@ GRANT ALL ON FUNCTION "public"."_encolar_para_limpiar"("p_bucket" "text", "p_rut
 
 
 
+REVOKE ALL ON FUNCTION "public"."_enlace_de_ayuda_descripcion"("p_texto" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_enlace_de_ayuda_descripcion"("p_texto" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_enlace_de_ayuda_titulo"("p_texto" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_enlace_de_ayuda_titulo"("p_texto" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_enlace_de_ayuda_url"("p_texto" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_enlace_de_ayuda_url"("p_texto" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_enlaces_de_ayuda_lista"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_enlaces_de_ayuda_lista"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_enlaces_de_ayuda_tope"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_enlaces_de_ayuda_tope"() TO "service_role";
+GRANT ALL ON FUNCTION "public"."_enlaces_de_ayuda_tope"() TO "authenticated";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_enlaces_de_ayuda_tope_propios"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_enlaces_de_ayuda_tope_propios"() TO "service_role";
+GRANT ALL ON FUNCTION "public"."_enlaces_de_ayuda_tope_propios"() TO "authenticated";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_entidad_bloquear_unidades"("p_embarque" "uuid", "p_contenedor" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_entidad_bloquear_unidades"("p_embarque" "uuid", "p_contenedor" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_entidad_creable"("p_origen" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_entidad_creable"("p_origen" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_entidad_editable"("p_embarque" "uuid", "p_contenedor" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_entidad_editable"("p_embarque" "uuid", "p_contenedor" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_entidad_origen_existe"("p_origen" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_entidad_origen_existe"("p_origen" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_entidad_respuesta"("p_id" "uuid", "p_actualizado_en" timestamp with time zone, "p_estado" "text", "p_sin_cambios" boolean, "p_ya_existia" boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_entidad_respuesta"("p_id" "uuid", "p_actualizado_en" timestamp with time zone, "p_estado" "text", "p_sin_cambios" boolean, "p_ya_existia" boolean) TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."_entradas_en_par"("p_entradas" "jsonb") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_entradas_en_par"("p_entradas" "jsonb") TO "service_role";
 
@@ -54531,6 +61958,11 @@ GRANT ALL ON FUNCTION "public"."_equipo_lista_sql"("p_texto" "text", "p_estado" 
 REVOKE ALL ON FUNCTION "public"."_estado_de_persona"("p_activo" boolean, "p_bloqueado" boolean, "p_invitado_en" timestamp with time zone, "p_aceptada_en" timestamp with time zone) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_estado_de_persona"("p_activo" boolean, "p_bloqueado" boolean, "p_invitado_en" timestamp with time zone, "p_aceptada_en" timestamp with time zone) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."_estado_de_persona"("p_activo" boolean, "p_bloqueado" boolean, "p_invitado_en" timestamp with time zone, "p_aceptada_en" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_estado_del_embarque"("p_zarpe" "date", "p_arribo" "date", "p_hay_unidades" boolean, "p_todas_finales" boolean, "p_hoy" "date") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_estado_del_embarque"("p_zarpe" "date", "p_arribo" "date", "p_hay_unidades" boolean, "p_todas_finales" boolean, "p_hoy" "date") TO "service_role";
 
 
 
@@ -54594,6 +62026,11 @@ GRANT ALL ON FUNCTION "public"."_exigir_version"("p_actual" timestamp with time 
 
 
 
+REVOKE ALL ON FUNCTION "public"."_faltan_de"("p_embarque" "uuid", "p_contenedor" "uuid", "p_alcance" "text", "p_tope" integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_faltan_de"("p_embarque" "uuid", "p_contenedor" "uuid", "p_alcance" "text", "p_tope" integer) TO "service_role";
+
+
+
 GRANT ALL ON TABLE "public"."fases" TO "service_role";
 GRANT SELECT ON TABLE "public"."fases" TO "authenticated";
 
@@ -54611,6 +62048,11 @@ GRANT ALL ON FUNCTION "public"."_fase_conflicto"("p_vehiculo" "uuid", "p_repuest
 
 REVOKE ALL ON FUNCTION "public"."_fase_forma"("p_datos" "jsonb", "p_vacio_vale" boolean) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_fase_forma"("p_datos" "jsonb", "p_vacio_vale" boolean) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_fase_posicion_bien"("p_x" "jsonb", "p_y" "jsonb", "p_nula_vale" boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_fase_posicion_bien"("p_x" "jsonb", "p_y" "jsonb", "p_nula_vale" boolean) TO "service_role";
 
 
 
@@ -54795,6 +62237,11 @@ GRANT ALL ON FUNCTION "public"."_gasto_bloquear"("o" "public"."gastos") TO "serv
 
 
 
+REVOKE ALL ON FUNCTION "public"."_gasto_categoria_del_origen"("p_categoria" "uuid", "p_vehiculos" "uuid"[], "p_es_repuesto" boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_gasto_categoria_del_origen"("p_categoria" "uuid", "p_vehiculos" "uuid"[], "p_es_repuesto" boolean) TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."_gasto_de_cambios"("o" "public"."gastos", "p_cambios" "jsonb") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_gasto_de_cambios"("o" "public"."gastos", "p_cambios" "jsonb") TO "service_role";
 
@@ -54832,6 +62279,11 @@ GRANT ALL ON FUNCTION "public"."_hoja_chips"("p_origen" "uuid", "p_params" "json
 
 REVOKE ALL ON FUNCTION "public"."_hoja_datos_del_vehiculo"("p_nodos" "jsonb", "p_origen" "uuid", "p_tablas" "jsonb", "p_vivas" "jsonb") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_hoja_datos_del_vehiculo"("p_nodos" "jsonb", "p_origen" "uuid", "p_tablas" "jsonb", "p_vivas" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_hoja_decimales"("p_nodo" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_hoja_decimales"("p_nodo" "jsonb") TO "service_role";
 
 
 
@@ -54979,6 +62431,16 @@ GRANT ALL ON FUNCTION "public"."_lead_busqueda_patron"("p_texto" "text") TO "ser
 
 REVOKE ALL ON FUNCTION "public"."_lead_campo_con_valor"("p_clave" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_lead_campo_con_valor"("p_clave" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_lead_campo_grupo_asegurar"("p_nombre" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_lead_campo_grupo_asegurar"("p_nombre" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_lead_campo_grupo_exigir"("p_grupo" "uuid", "p_actual" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_lead_campo_grupo_exigir"("p_grupo" "uuid", "p_actual" "uuid") TO "service_role";
 
 
 
@@ -55219,6 +62681,11 @@ GRANT ALL ON FUNCTION "public"."_limpieza_ventana_de_aviso"() TO "service_role";
 
 
 
+REVOKE ALL ON FUNCTION "public"."_live_ajustes_validos"("p" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_live_ajustes_validos"("p" "jsonb") TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."_logistica_alcance"("p_origen" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_logistica_alcance"("p_origen" "uuid") TO "service_role";
 
@@ -55241,6 +62708,28 @@ GRANT ALL ON FUNCTION "public"."_logistica_filtros"("p" "jsonb") TO "service_rol
 
 REVOKE ALL ON FUNCTION "public"."_logistica_lo_propio"("p_origen" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_logistica_lo_propio"("p_origen" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_logo_nombre"("p_texto" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_logo_nombre"("p_texto" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_logo_nombre_clave"("p_nombre" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_logo_nombre_clave"("p_nombre" "text") TO "service_role";
+GRANT ALL ON FUNCTION "public"."_logo_nombre_clave"("p_nombre" "text") TO "authenticated";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_logos_empresa_lista"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_logos_empresa_lista"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_logos_empresa_tope"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_logos_empresa_tope"() TO "service_role";
+GRANT ALL ON FUNCTION "public"."_logos_empresa_tope"() TO "authenticated";
 
 
 
@@ -55361,6 +62850,26 @@ GRANT ALL ON FUNCTION "public"."_motor_sin_validar"("p_donde" "text", "p_detalle
 
 
 
+GRANT ALL ON TABLE "public"."navieras" TO "service_role";
+GRANT SELECT ON TABLE "public"."navieras" TO "authenticated";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_naviera_de_jsonb"("p_base" "public"."navieras", "p_datos" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_naviera_de_jsonb"("p_base" "public"."navieras", "p_datos" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_naviera_tapan"("p_nombre" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_naviera_tapan"("p_nombre" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_naviera_uso"("p_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_naviera_uso"("p_id" "uuid") TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."_nivel_clave"("p_nombre" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_nivel_clave"("p_nombre" "text") TO "service_role";
 
@@ -55426,9 +62935,21 @@ GRANT ALL ON FUNCTION "public"."_nodos_visibles"("p_formula" "uuid") TO "service
 
 
 
+REVOKE ALL ON FUNCTION "public"."_nombre_de_catalogo"("p_texto" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_nombre_de_catalogo"("p_texto" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."_nombre_de_catalogo"("p_texto" "text") TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."_nombre_del_modo"("p_formula" "uuid", "p_clave" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_nombre_del_modo"("p_formula" "uuid", "p_clave" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."_nombre_del_modo"("p_formula" "uuid", "p_clave" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_nombre_limpio"("p_texto" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_nombre_limpio"("p_texto" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."_nombre_limpio"("p_texto" "text") TO "service_role";
 
 
 
@@ -55483,6 +63004,16 @@ GRANT ALL ON FUNCTION "public"."_oportunidad_titulo"("p_valor" "jsonb") TO "serv
 
 
 
+REVOKE ALL ON FUNCTION "public"."_origen_campo_grupo_asegurar"("p_origen" "uuid", "p_nombre" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_origen_campo_grupo_asegurar"("p_origen" "uuid", "p_nombre" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_origen_campo_grupo_exigir"("p_origen" "uuid", "p_grupo" "uuid", "p_actual" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_origen_campo_grupo_exigir"("p_origen" "uuid", "p_grupo" "uuid", "p_actual" "uuid") TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."_origen_campos_desmarcar_principal"("p_origen" "uuid", "p_salvo" "uuid") FROM PUBLIC;
 
 
@@ -55524,6 +63055,11 @@ GRANT ALL ON FUNCTION "public"."_origen_datos_clave_forma"("p" "jsonb") TO "serv
 
 REVOKE ALL ON FUNCTION "public"."_origen_datos_clave_sin_campo"("p" "jsonb", "p_clave" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_origen_datos_clave_sin_campo"("p" "jsonb", "p_clave" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_origen_en_frase"("p_origen" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_origen_en_frase"("p_origen" "uuid") TO "service_role";
 
 
 
@@ -55773,6 +63309,12 @@ GRANT ALL ON FUNCTION "public"."_portal_vigente"("p_lead" "uuid", "p_otorgado_en
 
 
 
+REVOKE ALL ON FUNCTION "public"."_preferencia_live_ventana_valida"("p_valor" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_preferencia_live_ventana_valida"("p_valor" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."_preferencia_live_ventana_valida"("p_valor" "jsonb") TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."_preferencia_ultima_pestana_valida"("p_valor" "jsonb") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_preferencia_ultima_pestana_valida"("p_valor" "jsonb") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."_preferencia_ultima_pestana_valida"("p_valor" "jsonb") TO "service_role";
@@ -55806,6 +63348,26 @@ GRANT ALL ON FUNCTION "public"."_publicar_version"("p_origen" "uuid", "p_def" "j
 
 REVOKE ALL ON FUNCTION "public"."_puede_mover"("p_flujo" "uuid", "p_de" "uuid", "p_a" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_puede_mover"("p_flujo" "uuid", "p_de" "uuid", "p_a" "uuid") TO "service_role";
+
+
+
+GRANT ALL ON TABLE "public"."puertos" TO "service_role";
+GRANT SELECT ON TABLE "public"."puertos" TO "authenticated";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_puerto_de_jsonb"("p_base" "public"."puertos", "p_datos" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_puerto_de_jsonb"("p_base" "public"."puertos", "p_datos" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_puerto_tapan"("p_nombre" "text", "p_pais" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_puerto_tapan"("p_nombre" "text", "p_pais" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_puerto_uso"("p_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_puerto_uso"("p_id" "uuid") TO "service_role";
 
 
 
@@ -56247,13 +63809,28 @@ GRANT ALL ON FUNCTION "public"."_tipo_documento_dias"("p_valor" "jsonb", "p_camp
 
 
 
+REVOKE ALL ON FUNCTION "public"."_tipo_documento_exigir_compartido"("p_nombre" "text", "p_nombre_nuevo" "text", "p_creando" boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_tipo_documento_exigir_compartido"("p_nombre" "text", "p_nombre_nuevo" "text", "p_creando" boolean) TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."_tipo_documento_exigir_permiso"("p_flujo" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_tipo_documento_exigir_permiso"("p_flujo" "uuid") TO "service_role";
 
 
 
-REVOKE ALL ON FUNCTION "public"."_tipo_documento_nombre_libre"("p_id" "uuid", "p_flujo" "uuid", "p_nombre" "text", "p_activo" boolean) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."_tipo_documento_nombre_libre"("p_id" "uuid", "p_flujo" "uuid", "p_nombre" "text", "p_activo" boolean) TO "service_role";
+REVOKE ALL ON FUNCTION "public"."_tipo_documento_nombre_libre"("p_id" "uuid", "p_flujo" "uuid", "p_nombre" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_tipo_documento_nombre_libre"("p_id" "uuid", "p_flujo" "uuid", "p_nombre" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_tipo_documento_repetido"("p_nombre" "text", "p_flujo" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_tipo_documento_repetido"("p_nombre" "text", "p_flujo" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_tipo_documento_tapan"("p_nombre" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_tipo_documento_tapan"("p_nombre" "text") TO "service_role";
 
 
 
@@ -56382,18 +63959,18 @@ GRANT ALL ON FUNCTION "public"."_transicion_unico"("p_restriccion" "text", "p_de
 
 
 
-GRANT ALL ON TABLE "public"."transportes" TO "service_role";
-GRANT SELECT ON TABLE "public"."transportes" TO "authenticated";
+REVOKE ALL ON FUNCTION "public"."_transporte_bloquear_entidades"("p_embarques" "uuid"[], "p_contenedores" "uuid"[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_transporte_bloquear_entidades"("p_embarques" "uuid"[], "p_contenedores" "uuid"[]) TO "service_role";
 
 
 
-REVOKE ALL ON FUNCTION "public"."_transporte_cambios"("o" "public"."transportes", "p_cambios" "jsonb", "p_claves" "text"[]) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."_transporte_cambios"("o" "public"."transportes", "p_cambios" "jsonb", "p_claves" "text"[]) TO "service_role";
+REVOKE ALL ON FUNCTION "public"."_transporte_cambios"("o" "public"."datos_de_transporte", "p_cambios" "jsonb", "p_claves" "text"[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_transporte_cambios"("o" "public"."datos_de_transporte", "p_cambios" "jsonb", "p_claves" "text"[]) TO "service_role";
 
 
 
-REVOKE ALL ON FUNCTION "public"."_transporte_clave"("p_tipo" "text", "p_clave" "text") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."_transporte_clave"("p_tipo" "text", "p_clave" "text") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."_transporte_destino"("p_tipo" "text", "p_destino" "uuid", OUT "contenedor_id" "uuid", OUT "embarque_id" "uuid", OUT "origen_id" "uuid", OUT "numero" "text", OUT "booking" "text", OUT "nombre" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_transporte_destino"("p_tipo" "text", "p_destino" "uuid", OUT "contenedor_id" "uuid", OUT "embarque_id" "uuid", OUT "origen_id" "uuid", OUT "numero" "text", OUT "booking" "text", OUT "nombre" "text") TO "service_role";
 
 
 
@@ -56402,8 +63979,43 @@ GRANT ALL ON FUNCTION "public"."_transporte_grupo_bloquear"("p_vehiculos" "uuid"
 
 
 
-REVOKE ALL ON FUNCTION "public"."_transporte_grupos_filtros"("p_filtros" "jsonb", OUT "naviera" "uuid", OUT "puerto_origen" "uuid", OUT "puerto_destino" "uuid", OUT "en_transito" boolean, OUT "prefijo" "text") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."_transporte_grupos_filtros"("p_filtros" "jsonb", OUT "naviera" "uuid", OUT "puerto_origen" "uuid", OUT "puerto_destino" "uuid", OUT "en_transito" boolean, OUT "prefijo" "text") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."_transporte_lote"("p_unidades" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_transporte_lote"("p_unidades" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_transporte_lote_bloquear"("p_vehiculos" "uuid"[], "p_repuestos" "uuid"[], "p_embarque" "uuid", "p_contenedor" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_transporte_lote_bloquear"("p_vehiculos" "uuid"[], "p_repuestos" "uuid"[], "p_embarque" "uuid", "p_contenedor" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_transporte_lote_entidades"("p_vehiculos" "uuid"[], "p_repuestos" "uuid"[], OUT "embarques" "uuid"[], OUT "contenedores" "uuid"[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_transporte_lote_entidades"("p_vehiculos" "uuid"[], "p_repuestos" "uuid"[], OUT "embarques" "uuid"[], OUT "contenedores" "uuid"[]) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_transporte_lote_permiso"("p_unidades" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_transporte_lote_permiso"("p_unidades" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_transporte_lote_respuesta"("p_unidades" "jsonb", "p_cambiadas" integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_transporte_lote_respuesta"("p_unidades" "jsonb", "p_cambiadas" integer) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_transporte_lote_version"("p_transporte" "uuid", "p_actual" timestamp with time zone, "p_esperada" timestamp with time zone, "p_titulo" "text", "p_crear" boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_transporte_lote_version"("p_transporte" "uuid", "p_actual" timestamp with time zone, "p_esperada" timestamp with time zone, "p_titulo" "text", "p_crear" boolean) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_transporte_mudar"("p_transporte" "uuid", "p_contenedor" "uuid", "p_embarque" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_transporte_mudar"("p_transporte" "uuid", "p_contenedor" "uuid", "p_embarque" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_transporte_origen"("p_vehiculo" "uuid", "p_repuesto" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_transporte_origen"("p_vehiculo" "uuid", "p_repuesto" "uuid") TO "service_role";
 
 
 
@@ -56412,13 +64024,18 @@ GRANT ALL ON FUNCTION "public"."_transporte_unidad"("p_vehiculo" "uuid", "p_repu
 
 
 
-REVOKE ALL ON FUNCTION "public"."_transporte_validar"("p_flujo" "uuid", "p_fase" "uuid", "o" "public"."transportes", "n" "public"."transportes", "p_titulo" "text") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."_transporte_validar"("p_flujo" "uuid", "p_fase" "uuid", "o" "public"."transportes", "n" "public"."transportes", "p_titulo" "text") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."_transporte_validar"("p_flujo" "uuid", "p_fase" "uuid", "o" "public"."datos_de_transporte", "n" "public"."datos_de_transporte", "p_titulo" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_transporte_validar"("p_flujo" "uuid", "p_fase" "uuid", "o" "public"."datos_de_transporte", "n" "public"."datos_de_transporte", "p_titulo" "text") TO "service_role";
 
 
 
 REVOKE ALL ON FUNCTION "public"."_unidad_sin_acceso"("p_vehiculo" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_unidad_sin_acceso"("p_vehiculo" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_unidades_de"("p_embarque" "uuid", "p_contenedor" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_unidades_de"("p_embarque" "uuid", "p_contenedor" "uuid") TO "service_role";
 
 
 
@@ -56491,6 +64108,11 @@ GRANT ALL ON FUNCTION "public"."_vehiculo_instante"("p_datos" "jsonb", "p_clave"
 
 
 
+REVOKE ALL ON FUNCTION "public"."_vehiculo_le_falta"("p_vehiculo" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_vehiculo_le_falta"("p_vehiculo" "uuid") TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."_vehiculo_motivo_de_bloqueo"("v" "public"."vehiculos", "p_al_enviar" boolean) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_vehiculo_motivo_de_bloqueo"("v" "public"."vehiculos", "p_al_enviar" boolean) TO "service_role";
 
@@ -56547,6 +64169,16 @@ GRANT ALL ON FUNCTION "public"."_vehiculos_cotizado_rellenar"() TO "service_role
 
 
 
+REVOKE ALL ON FUNCTION "public"."_vehiculos_de"("p_embarque" "uuid", "p_contenedor" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_vehiculos_de"("p_embarque" "uuid", "p_contenedor" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_vehiculos_de_la_entidad"("p_embarque" "uuid", "p_contenedor" "uuid", "p_alcance" "text", "p_falta" boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_vehiculos_de_la_entidad"("p_embarque" "uuid", "p_contenedor" "uuid", "p_alcance" "text", "p_falta" boolean) TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."_vehiculos_inventario_condicion"("p_tipo" "text", "p_columna" "text", "p_i" integer, "p_filtro" "jsonb") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_vehiculos_inventario_condicion"("p_tipo" "text", "p_columna" "text", "p_i" integer, "p_filtro" "jsonb") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."_vehiculos_inventario_condicion"("p_tipo" "text", "p_columna" "text", "p_i" integer, "p_filtro" "jsonb") TO "service_role";
@@ -56576,6 +64208,11 @@ GRANT ALL ON FUNCTION "public"."_vehiculos_papelera_lote_json"("p_lote" "public"
 
 
 
+REVOKE ALL ON FUNCTION "public"."_vehiculos_vivos_de"("p_embarque" "uuid", "p_contenedor" "uuid", "p_limite" integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_vehiculos_vivos_de"("p_embarque" "uuid", "p_contenedor" "uuid", "p_limite" integer) TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."_version_publicada_por"("p_formula" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_version_publicada_por"("p_formula" "uuid") TO "service_role";
 
@@ -56588,6 +64225,16 @@ GRANT ALL ON FUNCTION "public"."_web_ajustes_objeto"("p_clave" "text", "p_valor"
 
 REVOKE ALL ON FUNCTION "public"."_web_ajustes_valor"("p_clave" "text", "p_valor" "jsonb") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_web_ajustes_valor"("p_clave" "text", "p_valor" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_web_doc_boton"("p_nodo" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_web_doc_boton"("p_nodo" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_web_doc_galeria"("p_nodo" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_web_doc_galeria"("p_nodo" "jsonb") TO "service_role";
 
 
 
@@ -56621,6 +64268,11 @@ GRANT ALL ON FUNCTION "public"."_web_doc_ruta_valida"("p_ruta" "text") TO "servi
 
 
 
+REVOKE ALL ON FUNCTION "public"."_web_doc_video"("p_nodo" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_web_doc_video"("p_nodo" "jsonb") TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."_web_html_escapar"("p_texto" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_web_html_escapar"("p_texto" "text") TO "service_role";
 
@@ -56633,6 +64285,11 @@ GRANT ALL ON FUNCTION "public"."_web_legales_validar"("p_legales" "jsonb", "p_an
 
 REVOKE ALL ON FUNCTION "public"."_web_revalidar_anotar"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_web_revalidar_anotar"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_zarpe_estimado"("p_cambios" "jsonb", "p_actual" "date") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_zarpe_estimado"("p_cambios" "jsonb", "p_actual" "date") TO "service_role";
 
 
 
@@ -56722,6 +64379,94 @@ GRANT ALL ON FUNCTION "public"."apibara_consultas_purgar"() TO "service_role";
 REVOKE ALL ON FUNCTION "public"."apibara_contexto"("p_origen" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."apibara_contexto"("p_origen" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."apibara_contexto"("p_origen" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."artes_imagen_crear"("p_id" "uuid", "p_nombre" "text", "p_ruta" "text", "p_miniatura_ruta" "text", "p_tipo" "text", "p_ancho" integer, "p_alto" integer, "p_ambito" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."artes_imagen_crear"("p_id" "uuid", "p_nombre" "text", "p_ruta" "text", "p_miniatura_ruta" "text", "p_tipo" "text", "p_ancho" integer, "p_alto" integer, "p_ambito" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."artes_imagen_crear"("p_id" "uuid", "p_nombre" "text", "p_ruta" "text", "p_miniatura_ruta" "text", "p_tipo" "text", "p_ancho" integer, "p_alto" integer, "p_ambito" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."artes_imagen_quitar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."artes_imagen_quitar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."artes_imagen_quitar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."artes_imagen_renombrar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_nombre" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."artes_imagen_renombrar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_nombre" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."artes_imagen_renombrar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_nombre" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."artes_imagen_usos"("p_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."artes_imagen_usos"("p_id" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."artes_imagen_usos"("p_id" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."artes_imagenes_rescatar"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."artes_imagenes_rescatar"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."artes_plantilla_crear"("p_id" "uuid", "p_nombre" "text", "p_formato" "text", "p_ancho" integer, "p_alto" integer, "p_origen" "uuid", "p_documento" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."artes_plantilla_crear"("p_id" "uuid", "p_nombre" "text", "p_formato" "text", "p_ancho" integer, "p_alto" integer, "p_origen" "uuid", "p_documento" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."artes_plantilla_crear"("p_id" "uuid", "p_nombre" "text", "p_formato" "text", "p_ancho" integer, "p_alto" integer, "p_origen" "uuid", "p_documento" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."artes_plantilla_duplicar"("p_id_nuevo" "uuid", "p_fuente" "uuid", "p_nombre" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."artes_plantilla_duplicar"("p_id_nuevo" "uuid", "p_fuente" "uuid", "p_nombre" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."artes_plantilla_duplicar"("p_id_nuevo" "uuid", "p_fuente" "uuid", "p_nombre" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."artes_plantilla_eliminar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."artes_plantilla_eliminar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."artes_plantilla_eliminar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."artes_plantilla_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_nombre" "text", "p_documento" "jsonb", "p_miniatura_ruta" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."artes_plantilla_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_nombre" "text", "p_documento" "jsonb", "p_miniatura_ruta" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."artes_plantilla_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_nombre" "text", "p_documento" "jsonb", "p_miniatura_ruta" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."artes_plantilla_visibilidad"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_visibilidad" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."artes_plantilla_visibilidad"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_visibilidad" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."artes_plantilla_visibilidad"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_visibilidad" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."artes_plantillas_rescatar"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."artes_plantillas_rescatar"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."artes_por_defecto_poner"("p_origen" "uuid", "p_tipo" "text", "p_plantilla" "uuid", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."artes_por_defecto_poner"("p_origen" "uuid", "p_tipo" "text", "p_plantilla" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."artes_por_defecto_poner"("p_origen" "uuid", "p_tipo" "text", "p_plantilla" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."artes_texto_base_guardar"("p_origen_id" "uuid", "p_texto" "text", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."artes_texto_base_guardar"("p_origen_id" "uuid", "p_texto" "text", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."artes_texto_base_guardar"("p_origen_id" "uuid", "p_texto" "text", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."asistente_ia_contar_uso"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."asistente_ia_contar_uso"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."asistente_ia_contar_uso"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."asistente_ia_usos_del_mes"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."asistente_ia_usos_del_mes"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."asistente_ia_usos_del_mes"() TO "service_role";
 
 
 
@@ -56828,6 +64573,11 @@ GRANT ALL ON FUNCTION "public"."cambiar_telefono_lead"("p_lead" "uuid", "p_actua
 
 
 
+REVOKE ALL ON FUNCTION "public"."catalogo_logistica_version"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."catalogo_logistica_version"() TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."categoria_crear"("p_origen" "uuid", "p_nombre" "text", "p_padre" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."categoria_crear"("p_origen" "uuid", "p_nombre" "text", "p_padre" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."categoria_crear"("p_origen" "uuid", "p_nombre" "text", "p_padre" "uuid") TO "service_role";
@@ -56837,6 +64587,24 @@ GRANT ALL ON FUNCTION "public"."categoria_crear"("p_origen" "uuid", "p_nombre" "
 REVOKE ALL ON FUNCTION "public"."categoria_eliminar"("p_categoria" "uuid", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."categoria_eliminar"("p_categoria" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."categoria_eliminar"("p_categoria" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."categoria_gasto_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."categoria_gasto_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."categoria_gasto_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."categoria_gasto_eliminar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."categoria_gasto_eliminar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."categoria_gasto_eliminar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."categoria_gasto_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."categoria_gasto_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."categoria_gasto_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") TO "service_role";
 
 
 
@@ -56973,6 +64741,40 @@ GRANT ALL ON FUNCTION "public"."comprobantes_serie_cambiar"("p_serie" "text", "p
 REVOKE ALL ON FUNCTION "public"."concesion_dominada"("p_clave" "text", "p_origen" "uuid", "p_alcance" "public"."alcance_permiso") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."concesion_dominada"("p_clave" "text", "p_origen" "uuid", "p_alcance" "public"."alcance_permiso") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."concesion_dominada"("p_clave" "text", "p_origen" "uuid", "p_alcance" "public"."alcance_permiso") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."contenedor_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."contenedor_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."contenedor_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."contenedor_estado"("p_contenedor" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."contenedor_estado"("p_contenedor" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."contenedor_exigido"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."contenedor_exigido"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."contenedor_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."contenedor_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."contenedor_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."contenedor_leer"("p_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."contenedor_leer"("p_id" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."contenedor_leer"("p_id" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."contenedores_listar"("p_origen" "uuid", "p_desde" "uuid", "p_tope" integer, "p_filtros" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."contenedores_listar"("p_origen" "uuid", "p_desde" "uuid", "p_tope" integer, "p_filtros" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."contenedores_listar"("p_origen" "uuid", "p_desde" "uuid", "p_tope" integer, "p_filtros" "jsonb") TO "service_role";
 
 
 
@@ -57299,9 +65101,9 @@ GRANT ALL ON FUNCTION "public"."declaracion_version"() TO "service_role";
 
 
 
-REVOKE ALL ON FUNCTION "public"."declaraciones_listar"("p_desde" timestamp with time zone, "p_id" "uuid", "p_tope" integer, "p_filtros" "jsonb") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."declaraciones_listar"("p_desde" timestamp with time zone, "p_id" "uuid", "p_tope" integer, "p_filtros" "jsonb") TO "authenticated";
-GRANT ALL ON FUNCTION "public"."declaraciones_listar"("p_desde" timestamp with time zone, "p_id" "uuid", "p_tope" integer, "p_filtros" "jsonb") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."declaraciones_listar"("p_desde" timestamp with time zone, "p_id" "uuid", "p_tope" integer, "p_filtros" "jsonb", "p_origen" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."declaraciones_listar"("p_desde" timestamp with time zone, "p_id" "uuid", "p_tope" integer, "p_filtros" "jsonb", "p_origen" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."declaraciones_listar"("p_desde" timestamp with time zone, "p_id" "uuid", "p_tope" integer, "p_filtros" "jsonb", "p_origen" "uuid") TO "service_role";
 
 
 
@@ -57355,6 +65157,40 @@ GRANT ALL ON FUNCTION "public"."documento_version"() TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."documentos_vencimientos"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."documentos_vencimientos"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."embarque_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."embarque_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."embarque_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."embarque_estado"("p_embarque" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."embarque_estado"("p_embarque" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."embarque_exigido"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."embarque_exigido"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."embarque_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."embarque_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."embarque_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."embarque_leer"("p_id" "uuid", "p_falta" boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."embarque_leer"("p_id" "uuid", "p_falta" boolean) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."embarque_leer"("p_id" "uuid", "p_falta" boolean) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."embarques_listar"("p_origen" "uuid", "p_desde" "uuid", "p_tope" integer, "p_filtros" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."embarques_listar"("p_origen" "uuid", "p_desde" "uuid", "p_tope" integer, "p_filtros" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."embarques_listar"("p_origen" "uuid", "p_desde" "uuid", "p_tope" integer, "p_filtros" "jsonb") TO "service_role";
 
 
 
@@ -57445,6 +65281,42 @@ GRANT ALL ON FUNCTION "public"."empresa_guardar_leyenda_de_tipos_cambio"("p_leye
 REVOKE ALL ON FUNCTION "public"."en_cartera"("p_lead" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."en_cartera"("p_lead" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."en_cartera"("p_lead" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."enlace_de_ayuda_crear"("p_id" "uuid", "p_titulo" "text", "p_url" "text", "p_descripcion" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."enlace_de_ayuda_crear"("p_id" "uuid", "p_titulo" "text", "p_url" "text", "p_descripcion" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."enlace_de_ayuda_crear"("p_id" "uuid", "p_titulo" "text", "p_url" "text", "p_descripcion" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."enlace_de_ayuda_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."enlace_de_ayuda_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."enlace_de_ayuda_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."enlace_de_ayuda_mover"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_direccion" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."enlace_de_ayuda_mover"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_direccion" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."enlace_de_ayuda_mover"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_direccion" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."enlace_de_ayuda_quitar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."enlace_de_ayuda_quitar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."enlace_de_ayuda_quitar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."enlaces_de_ayuda_de_mi"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."enlaces_de_ayuda_de_mi"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."enlaces_de_ayuda_de_mi"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."enlaces_de_ayuda_guardar_mios"("p_actualizado_en_esperado" timestamp with time zone, "p_elementos" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."enlaces_de_ayuda_guardar_mios"("p_actualizado_en_esperado" timestamp with time zone, "p_elementos" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."enlaces_de_ayuda_guardar_mios"("p_actualizado_en_esperado" timestamp with time zone, "p_elementos" "jsonb") TO "service_role";
 
 
 
@@ -57575,6 +65447,12 @@ GRANT ALL ON FUNCTION "public"."fase_impacto"("p_fase" "uuid") TO "service_role"
 REVOKE ALL ON FUNCTION "public"."fase_mover"("p_fase" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_despues_de" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."fase_mover"("p_fase" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_despues_de" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."fase_mover"("p_fase" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_despues_de" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."fase_posiciones_guardar"("p_flujo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_posiciones" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."fase_posiciones_guardar"("p_flujo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_posiciones" "jsonb") TO "service_role";
+GRANT ALL ON FUNCTION "public"."fase_posiciones_guardar"("p_flujo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_posiciones" "jsonb") TO "authenticated";
 
 
 
@@ -57854,15 +65732,39 @@ GRANT ALL ON FUNCTION "public"."lead_auditar"() TO "service_role";
 
 
 
-REVOKE ALL ON FUNCTION "public"."lead_campo_crear"("p_clave" "text", "p_etiqueta" "text", "p_tipo" "public"."tipo_campo", "p_opciones" "jsonb", "p_requerido" boolean, "p_grupo" "text", "p_en_tabla" boolean, "p_filtrable" boolean, "p_solo_cartera" boolean, "p_valor_defecto" "jsonb", "p_valor_defecto_empresa" "text", "p_minimo" numeric, "p_maximo" numeric) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."lead_campo_crear"("p_clave" "text", "p_etiqueta" "text", "p_tipo" "public"."tipo_campo", "p_opciones" "jsonb", "p_requerido" boolean, "p_grupo" "text", "p_en_tabla" boolean, "p_filtrable" boolean, "p_solo_cartera" boolean, "p_valor_defecto" "jsonb", "p_valor_defecto_empresa" "text", "p_minimo" numeric, "p_maximo" numeric) TO "authenticated";
-GRANT ALL ON FUNCTION "public"."lead_campo_crear"("p_clave" "text", "p_etiqueta" "text", "p_tipo" "public"."tipo_campo", "p_opciones" "jsonb", "p_requerido" boolean, "p_grupo" "text", "p_en_tabla" boolean, "p_filtrable" boolean, "p_solo_cartera" boolean, "p_valor_defecto" "jsonb", "p_valor_defecto_empresa" "text", "p_minimo" numeric, "p_maximo" numeric) TO "service_role";
+REVOKE ALL ON FUNCTION "public"."lead_campo_crear"("p_clave" "text", "p_etiqueta" "text", "p_tipo" "public"."tipo_campo", "p_opciones" "jsonb", "p_requerido" boolean, "p_grupo_id" "uuid", "p_en_tabla" boolean, "p_filtrable" boolean, "p_solo_cartera" boolean, "p_valor_defecto" "jsonb", "p_valor_defecto_empresa" "text", "p_minimo" numeric, "p_maximo" numeric) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."lead_campo_crear"("p_clave" "text", "p_etiqueta" "text", "p_tipo" "public"."tipo_campo", "p_opciones" "jsonb", "p_requerido" boolean, "p_grupo_id" "uuid", "p_en_tabla" boolean, "p_filtrable" boolean, "p_solo_cartera" boolean, "p_valor_defecto" "jsonb", "p_valor_defecto_empresa" "text", "p_minimo" numeric, "p_maximo" numeric) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."lead_campo_crear"("p_clave" "text", "p_etiqueta" "text", "p_tipo" "public"."tipo_campo", "p_opciones" "jsonb", "p_requerido" boolean, "p_grupo_id" "uuid", "p_en_tabla" boolean, "p_filtrable" boolean, "p_solo_cartera" boolean, "p_valor_defecto" "jsonb", "p_valor_defecto_empresa" "text", "p_minimo" numeric, "p_maximo" numeric) TO "service_role";
 
 
 
 REVOKE ALL ON FUNCTION "public"."lead_campo_eliminar"("p_campo" "uuid", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."lead_campo_eliminar"("p_campo" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."lead_campo_eliminar"("p_campo" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."lead_campo_grupo_crear"("p_nombre" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."lead_campo_grupo_crear"("p_nombre" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."lead_campo_grupo_crear"("p_nombre" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."lead_campo_grupo_eliminar"("p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_mover" boolean, "p_destino" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."lead_campo_grupo_eliminar"("p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_mover" boolean, "p_destino" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."lead_campo_grupo_eliminar"("p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_mover" boolean, "p_destino" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."lead_campo_grupo_guardar"("p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."lead_campo_grupo_guardar"("p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."lead_campo_grupo_guardar"("p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."lead_campo_grupo_mover"("p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_despues_de" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."lead_campo_grupo_mover"("p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_despues_de" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."lead_campo_grupo_mover"("p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_despues_de" "uuid") TO "service_role";
 
 
 
@@ -58332,15 +66234,45 @@ GRANT ALL ON FUNCTION "public"."limpieza_ultima"() TO "service_role";
 
 
 
+REVOKE ALL ON FUNCTION "public"."live_persona_guardar"("p_usuario" "uuid", "p_ajustes" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."live_persona_guardar"("p_usuario" "uuid", "p_ajustes" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."live_persona_guardar"("p_usuario" "uuid", "p_ajustes" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."live_persona_quitar"("p_usuario" "uuid", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."live_persona_quitar"("p_usuario" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."live_persona_quitar"("p_usuario" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."live_personas"("p_texto" "text", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_limite" integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."live_personas"("p_texto" "text", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_limite" integer) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."live_personas"("p_texto" "text", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_limite" integer) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."live_rol_guardar"("p_rol" "uuid", "p_ajustes" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."live_rol_guardar"("p_rol" "uuid", "p_ajustes" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."live_rol_guardar"("p_rol" "uuid", "p_ajustes" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."live_rol_quitar"("p_rol" "uuid", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."live_rol_quitar"("p_rol" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."live_rol_quitar"("p_rol" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."logistica_bandeja"("p_tope" integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."logistica_bandeja"("p_tope" integer) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."logistica_bandeja"("p_tope" integer) TO "service_role";
 
 
 
-REVOKE ALL ON FUNCTION "public"."logistica_bandeja_grupo"("p_grupo" "text", "p_tope" integer, "p_conteo" integer, "p_desde" timestamp with time zone, "p_id" "uuid") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."logistica_bandeja_grupo"("p_grupo" "text", "p_tope" integer, "p_conteo" integer, "p_desde" timestamp with time zone, "p_id" "uuid") TO "authenticated";
-GRANT ALL ON FUNCTION "public"."logistica_bandeja_grupo"("p_grupo" "text", "p_tope" integer, "p_conteo" integer, "p_desde" timestamp with time zone, "p_id" "uuid") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."logistica_bandeja_grupo"("p_grupo" "text", "p_origen" "uuid", "p_tope" integer, "p_conteo" integer, "p_desde" timestamp with time zone, "p_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."logistica_bandeja_grupo"("p_grupo" "text", "p_origen" "uuid", "p_tope" integer, "p_conteo" integer, "p_desde" timestamp with time zone, "p_id" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."logistica_bandeja_grupo"("p_grupo" "text", "p_origen" "uuid", "p_tope" integer, "p_conteo" integer, "p_desde" timestamp with time zone, "p_id" "uuid") TO "service_role";
 
 
 
@@ -58356,15 +66288,51 @@ GRANT ALL ON FUNCTION "public"."logistica_cadena_resumen"("p_origen" "uuid", "p_
 
 
 
-REVOKE ALL ON FUNCTION "public"."logistica_donde_esta"("p_buscar" "text", "p_tope" integer) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."logistica_donde_esta"("p_buscar" "text", "p_tope" integer) TO "authenticated";
-GRANT ALL ON FUNCTION "public"."logistica_donde_esta"("p_buscar" "text", "p_tope" integer) TO "service_role";
+REVOKE ALL ON FUNCTION "public"."logistica_donde_esta"("p_buscar" "text", "p_tope" integer, "p_origen" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."logistica_donde_esta"("p_buscar" "text", "p_tope" integer, "p_origen" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."logistica_donde_esta"("p_buscar" "text", "p_tope" integer, "p_origen" "uuid") TO "service_role";
 
 
 
 REVOKE ALL ON FUNCTION "public"."logistica_unidad"("p_vehiculo" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."logistica_unidad"("p_vehiculo" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."logistica_unidad"("p_vehiculo" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."logo_variante_crear"("p_id" "uuid", "p_nombre" "text", "p_ruta" "text", "p_tipo" "text", "p_ancho" integer, "p_alto" integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."logo_variante_crear"("p_id" "uuid", "p_nombre" "text", "p_ruta" "text", "p_tipo" "text", "p_ancho" integer, "p_alto" integer) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."logo_variante_crear"("p_id" "uuid", "p_nombre" "text", "p_ruta" "text", "p_tipo" "text", "p_ancho" integer, "p_alto" integer) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."logo_variante_quitar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."logo_variante_quitar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."logo_variante_quitar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."logo_variante_renombrar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_nombre" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."logo_variante_renombrar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_nombre" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."logo_variante_renombrar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_nombre" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."logo_variante_usos"("p_id" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."logo_variante_usos"("p_id" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."logo_variante_usos"("p_id" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."logo_variantes_ordenar"("p_ids" "uuid"[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."logo_variantes_ordenar"("p_ids" "uuid"[]) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."logo_variantes_ordenar"("p_ids" "uuid"[]) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."logos_empresa_leer"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."logos_empresa_leer"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."logos_empresa_leer"() TO "service_role";
 
 
 
@@ -58436,6 +66404,18 @@ GRANT ALL ON FUNCTION "public"."moneda_crear"("p_codigo" "text", "p_nombre" "tex
 REVOKE ALL ON FUNCTION "public"."moneda_guardar"("p_codigo" "text", "p_actualizado_en_esperado" timestamp with time zone, "p_nombre" "text", "p_simbolo" "text", "p_decimales" integer, "p_activa" boolean) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."moneda_guardar"("p_codigo" "text", "p_actualizado_en_esperado" timestamp with time zone, "p_nombre" "text", "p_simbolo" "text", "p_decimales" integer, "p_activa" boolean) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."moneda_guardar"("p_codigo" "text", "p_actualizado_en_esperado" timestamp with time zone, "p_nombre" "text", "p_simbolo" "text", "p_decimales" integer, "p_activa" boolean) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."naviera_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."naviera_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."naviera_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."naviera_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."naviera_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."naviera_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") TO "service_role";
 
 
 
@@ -58563,15 +66543,39 @@ GRANT ALL ON FUNCTION "public"."origen_apibara_rutas_sin_campo"("p_origen" "uuid
 
 
 
-REVOKE ALL ON FUNCTION "public"."origen_campo_crear"("p_origen" "uuid", "p_clave" "text", "p_etiqueta" "text", "p_tipo" "public"."tipo_campo", "p_opciones" "jsonb", "p_requerido" boolean, "p_grupo" "text", "p_en_tarjeta" boolean, "p_filtrable" boolean, "p_publico_web" boolean, "p_clave_apibara" "text", "p_valor_defecto" "jsonb", "p_principal" boolean, "p_minimo" numeric, "p_maximo" numeric) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."origen_campo_crear"("p_origen" "uuid", "p_clave" "text", "p_etiqueta" "text", "p_tipo" "public"."tipo_campo", "p_opciones" "jsonb", "p_requerido" boolean, "p_grupo" "text", "p_en_tarjeta" boolean, "p_filtrable" boolean, "p_publico_web" boolean, "p_clave_apibara" "text", "p_valor_defecto" "jsonb", "p_principal" boolean, "p_minimo" numeric, "p_maximo" numeric) TO "authenticated";
-GRANT ALL ON FUNCTION "public"."origen_campo_crear"("p_origen" "uuid", "p_clave" "text", "p_etiqueta" "text", "p_tipo" "public"."tipo_campo", "p_opciones" "jsonb", "p_requerido" boolean, "p_grupo" "text", "p_en_tarjeta" boolean, "p_filtrable" boolean, "p_publico_web" boolean, "p_clave_apibara" "text", "p_valor_defecto" "jsonb", "p_principal" boolean, "p_minimo" numeric, "p_maximo" numeric) TO "service_role";
+REVOKE ALL ON FUNCTION "public"."origen_campo_crear"("p_origen" "uuid", "p_clave" "text", "p_etiqueta" "text", "p_tipo" "public"."tipo_campo", "p_opciones" "jsonb", "p_requerido" boolean, "p_grupo_id" "uuid", "p_en_tarjeta" boolean, "p_filtrable" boolean, "p_publico_web" boolean, "p_clave_apibara" "text", "p_valor_defecto" "jsonb", "p_principal" boolean, "p_minimo" numeric, "p_maximo" numeric) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."origen_campo_crear"("p_origen" "uuid", "p_clave" "text", "p_etiqueta" "text", "p_tipo" "public"."tipo_campo", "p_opciones" "jsonb", "p_requerido" boolean, "p_grupo_id" "uuid", "p_en_tarjeta" boolean, "p_filtrable" boolean, "p_publico_web" boolean, "p_clave_apibara" "text", "p_valor_defecto" "jsonb", "p_principal" boolean, "p_minimo" numeric, "p_maximo" numeric) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."origen_campo_crear"("p_origen" "uuid", "p_clave" "text", "p_etiqueta" "text", "p_tipo" "public"."tipo_campo", "p_opciones" "jsonb", "p_requerido" boolean, "p_grupo_id" "uuid", "p_en_tarjeta" boolean, "p_filtrable" boolean, "p_publico_web" boolean, "p_clave_apibara" "text", "p_valor_defecto" "jsonb", "p_principal" boolean, "p_minimo" numeric, "p_maximo" numeric) TO "service_role";
 
 
 
 REVOKE ALL ON FUNCTION "public"."origen_campo_eliminar"("p_campo" "uuid", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."origen_campo_eliminar"("p_campo" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."origen_campo_eliminar"("p_campo" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."origen_campo_grupo_crear"("p_origen" "uuid", "p_nombre" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."origen_campo_grupo_crear"("p_origen" "uuid", "p_nombre" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."origen_campo_grupo_crear"("p_origen" "uuid", "p_nombre" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."origen_campo_grupo_eliminar"("p_origen" "uuid", "p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_mover" boolean, "p_destino" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."origen_campo_grupo_eliminar"("p_origen" "uuid", "p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_mover" boolean, "p_destino" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."origen_campo_grupo_eliminar"("p_origen" "uuid", "p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_mover" boolean, "p_destino" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."origen_campo_grupo_guardar"("p_origen" "uuid", "p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."origen_campo_grupo_guardar"("p_origen" "uuid", "p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."origen_campo_grupo_guardar"("p_origen" "uuid", "p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."origen_campo_grupo_mover"("p_origen" "uuid", "p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_despues_de" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."origen_campo_grupo_mover"("p_origen" "uuid", "p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_despues_de" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."origen_campo_grupo_mover"("p_origen" "uuid", "p_grupo" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_despues_de" "uuid") TO "service_role";
 
 
 
@@ -58668,6 +66672,11 @@ GRANT ALL ON FUNCTION "public"."origen_lead_version"() TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."origen_preconfigurar_campos"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."origen_preconfigurar_campos"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."origen_sembrar_texto_base"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."origen_sembrar_texto_base"() TO "service_role";
 
 
 
@@ -58934,6 +66943,18 @@ GRANT ALL ON FUNCTION "public"."puede_unidad"("p_vehiculo" "uuid", "p_repuesto" 
 REVOKE ALL ON FUNCTION "public"."puede_vehiculo"("p_vehiculo" "uuid", "p_clave" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."puede_vehiculo"("p_vehiculo" "uuid", "p_clave" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."puede_vehiculo"("p_vehiculo" "uuid", "p_clave" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."puerto_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."puerto_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."puerto_crear"("p_id" "uuid", "p_origen" "uuid", "p_datos" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."puerto_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."puerto_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."puerto_guardar"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") TO "service_role";
 
 
 
@@ -59640,32 +67661,43 @@ GRANT ALL ON FUNCTION "public"."transicion_roles_poner"("p_transicion" "uuid", "
 
 
 
+REVOKE ALL ON FUNCTION "public"."transporte_asignar"("p_tipo" "text", "p_destino" "uuid", "p_unidades" "jsonb", "p_mover" boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."transporte_asignar"("p_tipo" "text", "p_destino" "uuid", "p_unidades" "jsonb", "p_mover" boolean) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."transporte_asignar"("p_tipo" "text", "p_destino" "uuid", "p_unidades" "jsonb", "p_mover" boolean) TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."transporte_exigido"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."transporte_exigido"() TO "service_role";
 
 
 
-REVOKE ALL ON FUNCTION "public"."transporte_grupo"("p_tipo" "text", "p_clave" "text") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."transporte_grupo"("p_tipo" "text", "p_clave" "text") TO "authenticated";
-GRANT ALL ON FUNCTION "public"."transporte_grupo"("p_tipo" "text", "p_clave" "text") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."transporte_guardar"("p_vehiculo" "uuid", "p_repuesto" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb", "p_embarque_esperado" timestamp with time zone, "p_contenedor_esperado" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."transporte_guardar"("p_vehiculo" "uuid", "p_repuesto" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb", "p_embarque_esperado" timestamp with time zone, "p_contenedor_esperado" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."transporte_guardar"("p_vehiculo" "uuid", "p_repuesto" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb", "p_embarque_esperado" timestamp with time zone, "p_contenedor_esperado" timestamp with time zone) TO "service_role";
 
 
 
-REVOKE ALL ON FUNCTION "public"."transporte_grupo_aplicar"("p_tipo" "text", "p_clave" "text", "p_esperadas" "jsonb", "p_cambios" "jsonb") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."transporte_grupo_aplicar"("p_tipo" "text", "p_clave" "text", "p_esperadas" "jsonb", "p_cambios" "jsonb") TO "authenticated";
-GRANT ALL ON FUNCTION "public"."transporte_grupo_aplicar"("p_tipo" "text", "p_clave" "text", "p_esperadas" "jsonb", "p_cambios" "jsonb") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."transporte_invariante"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."transporte_invariante"() TO "service_role";
 
 
 
-REVOKE ALL ON FUNCTION "public"."transporte_grupos"("p_tipo" "text", "p_desde" "text", "p_tope" integer, "p_filtros" "jsonb") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."transporte_grupos"("p_tipo" "text", "p_desde" "text", "p_tope" integer, "p_filtros" "jsonb") TO "authenticated";
-GRANT ALL ON FUNCTION "public"."transporte_grupos"("p_tipo" "text", "p_desde" "text", "p_tope" integer, "p_filtros" "jsonb") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."transporte_leer"("p_vehiculo" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."transporte_leer"("p_vehiculo" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."transporte_leer"("p_vehiculo" "uuid") TO "service_role";
 
 
 
-REVOKE ALL ON FUNCTION "public"."transporte_guardar"("p_vehiculo" "uuid", "p_repuesto" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."transporte_guardar"("p_vehiculo" "uuid", "p_repuesto" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") TO "authenticated";
-GRANT ALL ON FUNCTION "public"."transporte_guardar"("p_vehiculo" "uuid", "p_repuesto" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_cambios" "jsonb") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."transporte_quitar"("p_tipo" "text", "p_unidades" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."transporte_quitar"("p_tipo" "text", "p_unidades" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."transporte_quitar"("p_tipo" "text", "p_unidades" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."transporte_unidades"("p_tipo" "text", "p_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."transporte_unidades"("p_tipo" "text", "p_id" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."transporte_unidades"("p_tipo" "text", "p_id" "uuid") TO "service_role";
 
 
 
@@ -59988,6 +68020,12 @@ GRANT ALL ON FUNCTION "public"."web_ajustes_legales"() TO "service_role";
 
 
 
+REVOKE ALL ON FUNCTION "public"."web_categoria_faq_eliminar"("p_categoria" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_mover" boolean, "p_destino" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."web_categoria_faq_eliminar"("p_categoria" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_mover" boolean, "p_destino" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."web_categoria_faq_eliminar"("p_categoria" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_mover" boolean, "p_destino" "uuid") TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."web_confirmar_contacto"("p_solicitud" "uuid", "p_lead" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."web_confirmar_contacto"("p_solicitud" "uuid", "p_lead" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."web_confirmar_contacto"("p_solicitud" "uuid", "p_lead" "uuid") TO "service_role";
@@ -60186,8 +68224,33 @@ GRANT SELECT ON TABLE "public"."ajustes_leads" TO "authenticated";
 
 
 
-GRANT ALL ON TABLE "public"."categorias_gasto" TO "service_role";
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."categorias_gasto" TO "authenticated";
+GRANT ALL ON TABLE "public"."artes_imagenes" TO "service_role";
+GRANT SELECT ON TABLE "public"."artes_imagenes" TO "authenticated";
+
+
+
+GRANT ALL ON TABLE "public"."artes_plantillas" TO "service_role";
+GRANT SELECT ON TABLE "public"."artes_plantillas" TO "authenticated";
+
+
+
+GRANT ALL ON TABLE "public"."artes_plantillas_imagenes" TO "service_role";
+GRANT SELECT ON TABLE "public"."artes_plantillas_imagenes" TO "authenticated";
+
+
+
+GRANT ALL ON TABLE "public"."artes_por_defecto" TO "service_role";
+GRANT SELECT ON TABLE "public"."artes_por_defecto" TO "authenticated";
+
+
+
+GRANT ALL ON TABLE "public"."artes_textos_base" TO "service_role";
+GRANT SELECT ON TABLE "public"."artes_textos_base" TO "authenticated";
+
+
+
+GRANT ALL ON TABLE "public"."asistente_ia_usos" TO "service_role";
+GRANT SELECT ON TABLE "public"."asistente_ia_usos" TO "authenticated";
 
 
 
@@ -60224,6 +68287,11 @@ GRANT SELECT ON TABLE "public"."comprobantes_ajustes" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."comprobantes_contadores" TO "service_role";
 GRANT SELECT ON TABLE "public"."comprobantes_contadores" TO "authenticated";
+
+
+
+GRANT ALL ON TABLE "public"."contenedores" TO "service_role";
+GRANT SELECT ON TABLE "public"."contenedores" TO "authenticated";
 
 
 
@@ -60307,8 +68375,28 @@ GRANT SELECT ON TABLE "public"."documentos" TO "authenticated";
 
 
 
+GRANT ALL ON TABLE "public"."embarques" TO "service_role";
+GRANT SELECT ON TABLE "public"."embarques" TO "authenticated";
+
+
+
 GRANT ALL ON TABLE "public"."embudos_etapas" TO "service_role";
 GRANT SELECT ON TABLE "public"."embudos_etapas" TO "authenticated";
+
+
+
+GRANT ALL ON TABLE "public"."enlaces_de_ayuda" TO "service_role";
+GRANT SELECT ON TABLE "public"."enlaces_de_ayuda" TO "authenticated";
+
+
+
+GRANT ALL ON TABLE "public"."enlaces_de_ayuda_personales" TO "service_role";
+GRANT SELECT ON TABLE "public"."enlaces_de_ayuda_personales" TO "authenticated";
+
+
+
+GRANT ALL ON TABLE "public"."enlaces_de_ayuda_versiones" TO "service_role";
+GRANT SELECT ON TABLE "public"."enlaces_de_ayuda_versiones" TO "authenticated";
 
 
 
@@ -60400,6 +68488,11 @@ GRANT SELECT ON TABLE "public"."leads_campos" TO "authenticated";
 
 
 
+GRANT ALL ON TABLE "public"."leads_campos_grupos" TO "service_role";
+GRANT SELECT ON TABLE "public"."leads_campos_grupos" TO "authenticated";
+
+
+
 GRANT SELECT ON TABLE "public"."leads_cartera_vista" TO "authenticated";
 GRANT ALL ON TABLE "public"."leads_cartera_vista" TO "service_role";
 
@@ -60426,6 +68519,21 @@ GRANT ALL ON TABLE "public"."limpieza_corridas" TO "service_role";
 
 
 
+GRANT ALL ON TABLE "public"."live_ajustes_personas" TO "service_role";
+GRANT SELECT ON TABLE "public"."live_ajustes_personas" TO "authenticated";
+
+
+
+GRANT ALL ON TABLE "public"."live_ajustes_roles" TO "service_role";
+GRANT SELECT ON TABLE "public"."live_ajustes_roles" TO "authenticated";
+
+
+
+GRANT ALL ON TABLE "public"."logos_empresa" TO "service_role";
+GRANT SELECT ON TABLE "public"."logos_empresa" TO "authenticated";
+
+
+
 GRANT ALL ON TABLE "public"."mensajes" TO "service_role";
 GRANT SELECT ON TABLE "public"."mensajes" TO "authenticated";
 
@@ -60438,11 +68546,6 @@ GRANT SELECT ON TABLE "public"."mensajes_menciones" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."monedas" TO "service_role";
 GRANT SELECT ON TABLE "public"."monedas" TO "authenticated";
-
-
-
-GRANT ALL ON TABLE "public"."navieras" TO "service_role";
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."navieras" TO "authenticated";
 
 
 
@@ -60479,6 +68582,11 @@ GRANT ALL ON SEQUENCE "public"."oportunidades_historial_id_seq" TO "service_role
 
 
 
+GRANT ALL ON TABLE "public"."origenes_campos_grupos" TO "service_role";
+GRANT SELECT ON TABLE "public"."origenes_campos_grupos" TO "authenticated";
+
+
+
 GRANT ALL ON TABLE "public"."origenes_lead" TO "service_role";
 GRANT SELECT ON TABLE "public"."origenes_lead" TO "authenticated";
 
@@ -60496,11 +68604,6 @@ GRANT SELECT ON TABLE "public"."plantillas_tarjeta" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."preferencias_usuario" TO "service_role";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."preferencias_usuario" TO "authenticated";
-
-
-
-GRANT ALL ON TABLE "public"."puertos" TO "service_role";
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."puertos" TO "authenticated";
 
 
 
@@ -60625,6 +68728,11 @@ GRANT ALL ON SEQUENCE "public"."tipos_cambio_historial_id_seq" TO "service_role"
 
 
 
+GRANT ALL ON TABLE "public"."tipos_contenedor" TO "service_role";
+GRANT SELECT ON TABLE "public"."tipos_contenedor" TO "authenticated";
+
+
+
 GRANT ALL ON TABLE "public"."tipos_lead" TO "service_role";
 GRANT SELECT ON TABLE "public"."tipos_lead" TO "authenticated";
 
@@ -60637,6 +68745,15 @@ GRANT SELECT ON TABLE "public"."tipos_seguimiento" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."tonos" TO "service_role";
 GRANT SELECT ON TABLE "public"."tonos" TO "authenticated";
+
+
+
+GRANT ALL ON TABLE "public"."transportes" TO "service_role";
+GRANT SELECT ON TABLE "public"."transportes" TO "authenticated";
+
+
+
+GRANT ALL ON TABLE "public"."transportes_con_embarque" TO "service_role";
 
 
 
@@ -60687,6 +68804,11 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."vistas_guardadas" TO "authe
 
 GRANT ALL ON TABLE "public"."vistos" TO "service_role";
 GRANT SELECT,DELETE ON TABLE "public"."vistos" TO "authenticated";
+
+
+
+GRANT ALL ON TABLE "public"."web_categorias_faqs" TO "service_role";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."web_categorias_faqs" TO "authenticated";
 
 
 
@@ -60832,6 +68954,16 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TAB
 
 
 -- 3. Lo que el volcado no lleva: triggers de auth.users y policies de storage.objects
+create policy "artes: leer" on storage.objects as permissive for select to authenticated
+  using (((bucket_id = 'artes'::text) AND ( SELECT public.es_usuario_activo() AS es_usuario_activo) AND ((owner = ( SELECT auth.uid() AS uid)) OR (EXISTS ( SELECT 1
+   FROM public.artes_imagenes i
+  WHERE (i.ruta = objects.name))) OR (EXISTS ( SELECT 1
+   FROM public.artes_imagenes i
+  WHERE (i.miniatura_ruta = objects.name))) OR (EXISTS ( SELECT 1
+   FROM public.artes_plantillas p
+  WHERE (p.miniatura_ruta = objects.name))))));
+create policy "artes: subir" on storage.objects as permissive for insert to authenticated
+  with check (((bucket_id = 'artes'::text) AND ( SELECT public.es_usuario_activo() AS es_usuario_activo) AND ( SELECT public.tiene_permiso('cotizaciones.ver'::text) AS tiene_permiso) AND (name ~ '^(imagenes/[0-9a-f]{64}\.(webp|png|jpg|svg)|miniaturas/[0-9a-f]{64}\.(webp|png|jpg))$'::text)));
 create policy "avatares: borrar propio" on storage.objects as permissive for delete to authenticated
   using (((bucket_id = 'avatares'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text)));
 create policy "avatares: propio" on storage.objects as permissive for insert to authenticated
@@ -60876,6 +69008,7 @@ CREATE TRIGGER trg_auth_sellar_invitacion AFTER INSERT OR UPDATE OF raw_app_meta
 -- 4. Datos
 -- Los buckets
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values
+  ('artes', 'artes', false, 5242880, '{image/webp,image/png,image/jpeg,image/svg+xml}'),
   ('avatares', 'avatares', true, 2097152, '{image/png,image/jpeg,image/webp}'),
   ('comprobantes', 'comprobantes', false, 10485760, '{application/pdf,image/jpeg,image/png,image/webp}'),
   ('cotizaciones', 'cotizaciones', false, 26214400, '{application/pdf,image/jpeg,image/png,image/webp,application/vnd.openxmlformats-officedocument.wordprocessingml.document}'),
@@ -60901,11 +69034,18 @@ INSERT INTO public.actividad (id, accion, actor_id, tabla, registro_id, antes, d
 INSERT INTO public.actividad (id, accion, actor_id, tabla, registro_id, antes, despues, detalle, creado_en) OVERRIDING SYSTEM VALUE VALUES (8, 'integraciones.insert', NULL, 'integraciones', NULL, NULL, '{"clave": "push_web", "activa": false, "config": {}, "actualizado_en": "2026-11-13T17:14:06.697074+00:00", "actualizado_por": null, "secreto_guardado_en": null}', NULL, '2026-11-13 17:14:06.697074+00');
 INSERT INTO public.actividad (id, accion, actor_id, tabla, registro_id, antes, despues, detalle, creado_en) OVERRIDING SYSTEM VALUE VALUES (9, 'ajustes_web.insert', NULL, 'ajustes_web', '1', NULL, '{"id": 1, "seo": {}, "lema": null, "redes": {}, "horario": null, "legales": {}, "cola_activa": true, "max_intentos": 3, "nombre_sitio": null, "dias_pegajoso": 30, "actualizado_en": "2026-11-13T17:14:07.015529+00:00", "actualizado_por": null, "direccion_publica": null, "origenes_visibles": [], "whatsapp_respaldo": null, "max_abiertas_default": 3, "ttl_contacto_minutos": 30, "mostrar_moneda_secundaria": true}', NULL, '2026-11-13 17:14:07.015529+00');
 INSERT INTO public.actividad (id, accion, actor_id, tabla, registro_id, antes, despues, detalle, creado_en) OVERRIDING SYSTEM VALUE VALUES (10, 'ajustes_leads.insert', NULL, 'ajustes_leads', '1', NULL, '{"id": 1, "embudo_etapas": null, "portal_mensaje": null, "embudo_actualizado_en": "2026-11-13T17:14:07.242536+00:00", "portal_actualizado_en": "2026-11-13T17:14:07.242536+00:00"}', NULL, '2026-11-13 17:14:07.242536+00');
+INSERT INTO public.actividad (id, accion, actor_id, tabla, registro_id, antes, despues, detalle, creado_en) OVERRIDING SYSTEM VALUE VALUES (11, 'integraciones.insert', NULL, 'integraciones', NULL, NULL, '{"clave": "asistente_ia", "activa": false, "config": {"atajos": [{"id": "a5157e00-0000-4000-8000-000000000001", "activo": true, "nombre": "Para WhatsApp", "max_tokens": 260, "instruccion": "Mensaje en primera persona para iniciar un chat con un cliente. No es un anuncio: cercano y breve. Cierra invitando a responder y firma con el nombre de quien comparte."}, {"id": "a5157e00-0000-4000-8000-000000000002", "activo": true, "nombre": "Para Facebook", "max_tokens": 650, "instruccion": "Anuncio largo, emocional y premium. Gancho fuerte, beneficios en viñetas con emojis, la fecha de subasta si la hay y una invitación a escribir. No menciones el lote."}, {"id": "a5157e00-0000-4000-8000-000000000003", "activo": true, "nombre": "Para TikTok", "max_tokens": 220, "instruccion": "Gancho fuerte, texto corto y dinámico. Cierra con 4 a 6 hashtags del vehículo y de la importación de vehículos en el país de la empresa. No menciones el lote."}, {"id": "a5157e00-0000-4000-8000-000000000004", "activo": true, "nombre": "Más corto", "max_tokens": 300, "instruccion": "Hazlo más corto: conserva lo esencial y todos los datos."}, {"id": "a5157e00-0000-4000-8000-000000000005", "activo": true, "nombre": "Más formal", "max_tokens": 700, "instruccion": "Hazlo más formal y profesional, sin emojis."}], "modelo": "deepseek-chat", "url_base": "https://api.deepseek.com", "preajuste": "deepseek", "prompt_base": "Escribe de tú, con un tono cercano y profesional. Usa sólo los datos del texto: no inventes precios, fechas ni plazos.", "clave_termina_en": null}, "actualizado_en": "2026-11-28T20:02:20.330745+00:00", "actualizado_por": null, "secreto_guardado_en": null}', NULL, '2026-11-28 20:02:20.330745+00');
 INSERT INTO public.ajustes_leads (id, embudo_etapas, embudo_actualizado_en, portal_mensaje, portal_actualizado_en, telefonos_extra_maximo, telefonos_extra_como_principal, telefonos_actualizado_en) VALUES (1, NULL, '2026-11-13 17:14:07.242536+00', NULL, '2026-11-13 17:14:07.242536+00', 6, false, '2026-11-17 21:10:05.858924+00');
 INSERT INTO public.ajustes_web (id, nombre_sitio, lema, whatsapp_respaldo, horario, redes, mostrar_moneda_secundaria, origenes_visibles, cola_activa, ttl_contacto_minutos, dias_pegajoso, max_abiertas_default, max_intentos, legales, seo, direccion_publica, actualizado_en, actualizado_por) VALUES (1, NULL, NULL, NULL, NULL, '{}', true, '{}', true, 30, 30, 3, 3, '{}', '{}', NULL, '2026-11-13 17:14:07.015529+00', NULL);
 INSERT INTO public.flujos (id, ambito, origen_id, nombre, activo, creado_en, actualizado_en) VALUES ('704abcc1-7de9-4337-b60d-b2431e8286ff', 'repuestos', NULL, 'Repuestos', true, '2026-11-13 17:14:06.554887+00', '2026-11-13 17:14:06.554887+00');
 INSERT INTO public.comprobantes_contadores (serie, ultimo) VALUES ('A', 0);
 INSERT INTO public.comprobantes_ajustes (unica, serie, actualizado_en, actualizado_por) VALUES (true, 'A', '2026-11-13 17:14:06.402682+00', NULL);
+INSERT INTO public.tipos_contenedor (clave, nombre, orden, activo) VALUES ('20', '20′ estándar', 10, true);
+INSERT INTO public.tipos_contenedor (clave, nombre, orden, activo) VALUES ('40', '40′ estándar', 20, true);
+INSERT INTO public.tipos_contenedor (clave, nombre, orden, activo) VALUES ('40HC', '40′ High Cube', 30, true);
+INSERT INTO public.tipos_contenedor (clave, nombre, orden, activo) VALUES ('45HC', '45′ High Cube', 40, true);
+INSERT INTO public.tipos_contenedor (clave, nombre, orden, activo) VALUES ('20RF', '20′ refrigerado', 50, true);
+INSERT INTO public.tipos_contenedor (clave, nombre, orden, activo) VALUES ('40RF', '40′ refrigerado', 60, true);
 INSERT INTO public.conversaciones (id, tipo, nombre, es_global, creado_por, creado_en, actualizado_en, par_directo, ultimo_mensaje_en) VALUES ('cac42e8c-48f5-4d1b-9444-7d6af1a6c70d', 'grupo', 'Equipo', true, NULL, '2026-11-13 17:14:06.638847+00', '2026-11-13 17:14:06.638847+00', NULL, '2026-11-13 17:14:06.638847+00');
 INSERT INTO public.cotizaciones_niveles (id, clave, nombre, retirado_en, creado_en, actualizado_en) VALUES ('ebd5a44c-af64-44c7-8532-eec115540142', 'todos', 'Todos', NULL, '2026-10-28 18:05:36.457997+00', '2026-10-28 18:05:36.457997+00');
 INSERT INTO public.cotizaciones_niveles (id, clave, nombre, retirado_en, creado_en, actualizado_en) VALUES ('59241133-f7a4-4359-9cbd-055694315f4b', 'costos', 'Costos', NULL, '2026-10-28 18:05:36.457997+00', '2026-10-28 18:05:36.457997+00');
@@ -60918,12 +69058,16 @@ INSERT INTO public.flujos_reglas (flujo_id, regla, activa) VALUES ('704abcc1-7de
 INSERT INTO public.flujos_reglas (flujo_id, regla, activa) VALUES ('704abcc1-7de9-4337-b60d-b2431e8286ff', 'esperas', true);
 INSERT INTO public.integraciones (clave, activa, config, secreto_guardado_en, actualizado_en, actualizado_por) VALUES ('web_publica', false, '{"revalidar_url": null}', NULL, '2026-11-13 17:14:06.500249+00', NULL);
 INSERT INTO public.integraciones (clave, activa, config, secreto_guardado_en, actualizado_en, actualizado_por) VALUES ('push_web', false, '{}', NULL, '2026-11-13 17:14:06.697074+00', NULL);
-INSERT INTO public.leads_campos (id, clave, etiqueta, tipo, opciones, requerido, valor_defecto, valor_defecto_empresa, grupo, orden, en_tabla, filtrable, solo_cartera, solo_cartera_pendiente, es_sistema, activo, actualizado_en, minimo, maximo) VALUES ('2a835a49-16eb-49f7-aefa-d7a88eebf2cd', 'edad', 'Edad', 'numero', '[]', false, NULL, NULL, 'Datos personales', 10, false, true, false, NULL, true, true, '2026-10-28 18:05:35.33064+00', NULL, NULL);
-INSERT INTO public.leads_campos (id, clave, etiqueta, tipo, opciones, requerido, valor_defecto, valor_defecto_empresa, grupo, orden, en_tabla, filtrable, solo_cartera, solo_cartera_pendiente, es_sistema, activo, actualizado_en, minimo, maximo) VALUES ('ecccb5a7-03e3-49e9-ad71-683c7e7f38ef', 'genero', 'Género', 'opcion', '[{"clave": "femenino", "etiqueta": "Femenino"}, {"clave": "masculino", "etiqueta": "Masculino"}, {"clave": "otro", "etiqueta": "Otro"}]', false, NULL, NULL, 'Datos personales', 20, false, true, false, NULL, true, true, '2026-10-28 18:05:35.33064+00', NULL, NULL);
-INSERT INTO public.leads_campos (id, clave, etiqueta, tipo, opciones, requerido, valor_defecto, valor_defecto_empresa, grupo, orden, en_tabla, filtrable, solo_cartera, solo_cartera_pendiente, es_sistema, activo, actualizado_en, minimo, maximo) VALUES ('59aa8e92-3528-4ce8-9c44-68e6d2fa6864', 'ciudad', 'Ciudad', 'texto', '[]', false, NULL, 'ciudad', 'Ubicación', 30, true, true, false, NULL, true, true, '2026-10-28 18:05:35.33064+00', NULL, NULL);
-INSERT INTO public.leads_campos (id, clave, etiqueta, tipo, opciones, requerido, valor_defecto, valor_defecto_empresa, grupo, orden, en_tabla, filtrable, solo_cartera, solo_cartera_pendiente, es_sistema, activo, actualizado_en, minimo, maximo) VALUES ('a7750f6f-c786-4b7a-a816-a330603363af', 'pais', 'País', 'texto', '[]', false, NULL, 'pais', 'Ubicación', 40, false, true, false, NULL, true, true, '2026-10-28 18:05:35.33064+00', NULL, NULL);
-INSERT INTO public.leads_campos (id, clave, etiqueta, tipo, opciones, requerido, valor_defecto, valor_defecto_empresa, grupo, orden, en_tabla, filtrable, solo_cartera, solo_cartera_pendiente, es_sistema, activo, actualizado_en, minimo, maximo) VALUES ('5ff4b462-2eba-4b1c-866e-b98e91bad79f', 'direccion', 'Dirección', 'texto', '[]', false, NULL, NULL, 'Ubicación', 50, false, false, true, NULL, true, true, '2026-10-28 18:05:35.33064+00', NULL, NULL);
-INSERT INTO public.leads_campos (id, clave, etiqueta, tipo, opciones, requerido, valor_defecto, valor_defecto_empresa, grupo, orden, en_tabla, filtrable, solo_cartera, solo_cartera_pendiente, es_sistema, activo, actualizado_en, minimo, maximo) VALUES ('5f0b4621-20c4-4200-a175-bc6e89fb45cd', 'notas', 'Notas', 'texto_largo', '[]', false, NULL, NULL, 'Notas', 60, false, false, false, NULL, true, true, '2026-10-28 18:05:35.33064+00', NULL, NULL);
+INSERT INTO public.integraciones (clave, activa, config, secreto_guardado_en, actualizado_en, actualizado_por) VALUES ('asistente_ia', false, '{"atajos": [{"id": "a5157e00-0000-4000-8000-000000000001", "activo": true, "nombre": "Para WhatsApp", "max_tokens": 260, "instruccion": "Mensaje en primera persona para iniciar un chat con un cliente. No es un anuncio: cercano y breve. Cierra invitando a responder y firma con el nombre de quien comparte."}, {"id": "a5157e00-0000-4000-8000-000000000002", "activo": true, "nombre": "Para Facebook", "max_tokens": 650, "instruccion": "Anuncio largo, emocional y premium. Gancho fuerte, beneficios en viñetas con emojis, la fecha de subasta si la hay y una invitación a escribir. No menciones el lote."}, {"id": "a5157e00-0000-4000-8000-000000000003", "activo": true, "nombre": "Para TikTok", "max_tokens": 220, "instruccion": "Gancho fuerte, texto corto y dinámico. Cierra con 4 a 6 hashtags del vehículo y de la importación de vehículos en el país de la empresa. No menciones el lote."}, {"id": "a5157e00-0000-4000-8000-000000000004", "activo": true, "nombre": "Más corto", "max_tokens": 300, "instruccion": "Hazlo más corto: conserva lo esencial y todos los datos."}, {"id": "a5157e00-0000-4000-8000-000000000005", "activo": true, "nombre": "Más formal", "max_tokens": 700, "instruccion": "Hazlo más formal y profesional, sin emojis."}], "modelo": "deepseek-chat", "url_base": "https://api.deepseek.com", "preajuste": "deepseek", "prompt_base": "Escribe de tú, con un tono cercano y profesional. Usa sólo los datos del texto: no inventes precios, fechas ni plazos.", "clave_termina_en": null}', NULL, '2026-11-28 20:02:20.330745+00', NULL);
+INSERT INTO public.leads_campos_grupos (id, nombre, orden, activo, creado_en, actualizado_en) VALUES ('e375e760-4940-4e02-b44e-a13841f7c5fb', 'Datos personales', 10, true, '2026-11-28 20:02:20.255776+00', '2026-11-28 20:02:20.255776+00');
+INSERT INTO public.leads_campos_grupos (id, nombre, orden, activo, creado_en, actualizado_en) VALUES ('ba3b65d8-7a61-47c5-98c5-41cc1ef09206', 'Ubicación', 20, true, '2026-11-28 20:02:20.255776+00', '2026-11-28 20:02:20.255776+00');
+INSERT INTO public.leads_campos_grupos (id, nombre, orden, activo, creado_en, actualizado_en) VALUES ('674836e3-7e81-40f1-89ab-5a87d49633cf', 'Notas', 30, true, '2026-11-28 20:02:20.255776+00', '2026-11-28 20:02:20.255776+00');
+INSERT INTO public.leads_campos (id, clave, etiqueta, tipo, opciones, requerido, valor_defecto, valor_defecto_empresa, orden, en_tabla, filtrable, solo_cartera, solo_cartera_pendiente, es_sistema, activo, actualizado_en, minimo, maximo, grupo_id) VALUES ('2a835a49-16eb-49f7-aefa-d7a88eebf2cd', 'edad', 'Edad', 'numero', '[]', false, NULL, NULL, 10, false, true, false, NULL, true, true, '2026-10-28 18:05:35.33064+00', NULL, NULL, 'e375e760-4940-4e02-b44e-a13841f7c5fb');
+INSERT INTO public.leads_campos (id, clave, etiqueta, tipo, opciones, requerido, valor_defecto, valor_defecto_empresa, orden, en_tabla, filtrable, solo_cartera, solo_cartera_pendiente, es_sistema, activo, actualizado_en, minimo, maximo, grupo_id) VALUES ('ecccb5a7-03e3-49e9-ad71-683c7e7f38ef', 'genero', 'Género', 'opcion', '[{"clave": "femenino", "etiqueta": "Femenino"}, {"clave": "masculino", "etiqueta": "Masculino"}, {"clave": "otro", "etiqueta": "Otro"}]', false, NULL, NULL, 20, false, true, false, NULL, true, true, '2026-10-28 18:05:35.33064+00', NULL, NULL, 'e375e760-4940-4e02-b44e-a13841f7c5fb');
+INSERT INTO public.leads_campos (id, clave, etiqueta, tipo, opciones, requerido, valor_defecto, valor_defecto_empresa, orden, en_tabla, filtrable, solo_cartera, solo_cartera_pendiente, es_sistema, activo, actualizado_en, minimo, maximo, grupo_id) VALUES ('59aa8e92-3528-4ce8-9c44-68e6d2fa6864', 'ciudad', 'Ciudad', 'texto', '[]', false, NULL, 'ciudad', 30, true, true, false, NULL, true, true, '2026-10-28 18:05:35.33064+00', NULL, NULL, 'ba3b65d8-7a61-47c5-98c5-41cc1ef09206');
+INSERT INTO public.leads_campos (id, clave, etiqueta, tipo, opciones, requerido, valor_defecto, valor_defecto_empresa, orden, en_tabla, filtrable, solo_cartera, solo_cartera_pendiente, es_sistema, activo, actualizado_en, minimo, maximo, grupo_id) VALUES ('a7750f6f-c786-4b7a-a816-a330603363af', 'pais', 'País', 'texto', '[]', false, NULL, 'pais', 40, false, true, false, NULL, true, true, '2026-10-28 18:05:35.33064+00', NULL, NULL, 'ba3b65d8-7a61-47c5-98c5-41cc1ef09206');
+INSERT INTO public.leads_campos (id, clave, etiqueta, tipo, opciones, requerido, valor_defecto, valor_defecto_empresa, orden, en_tabla, filtrable, solo_cartera, solo_cartera_pendiente, es_sistema, activo, actualizado_en, minimo, maximo, grupo_id) VALUES ('5ff4b462-2eba-4b1c-866e-b98e91bad79f', 'direccion', 'Dirección', 'texto', '[]', false, NULL, NULL, 50, false, false, true, NULL, true, true, '2026-10-28 18:05:35.33064+00', NULL, NULL, 'ba3b65d8-7a61-47c5-98c5-41cc1ef09206');
+INSERT INTO public.leads_campos (id, clave, etiqueta, tipo, opciones, requerido, valor_defecto, valor_defecto_empresa, orden, en_tabla, filtrable, solo_cartera, solo_cartera_pendiente, es_sistema, activo, actualizado_en, minimo, maximo, grupo_id) VALUES ('5f0b4621-20c4-4200-a175-bc6e89fb45cd', 'notas', 'Notas', 'texto_largo', '[]', false, NULL, NULL, 60, false, false, false, NULL, true, true, '2026-10-28 18:05:35.33064+00', NULL, NULL, '674836e3-7e81-40f1-89ab-5a87d49633cf');
 INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con_alcance, aplicado_en, orden, nivel_clave) VALUES ('leads.papelera.purgar', 'leads', 'Vaciar la papelera de leads', 'Ver toda la papelera de leads, restaurar y purgar antes de tiempo', false, false, 'leads_papelera_*, policy lotes_papelera', 195, NULL);
 INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con_alcance, aplicado_en, orden, nivel_clave) VALUES ('leads.exportar', 'leads', 'Exportar leads', 'Descargar en CSV los leads de mi cartera que muestra el listado', false, false, 'leads_exportacion_registrar', 205, NULL);
 INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con_alcance, aplicado_en, orden, nivel_clave) VALUES ('leads.numero_global.ver', 'leads', 'Ver el número global de los leads', 'Ver el número global de cada lead (el consecutivo de toda la empresa). Sin este permiso se ve sólo el número propio, y sólo de los leads que se crearon', false, false, 'policy leads_numeros_globales, policy leads_numeros_propios', 145, NULL);
@@ -60942,10 +69086,14 @@ INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con
 INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con_alcance, aplicado_en, orden, nivel_clave) VALUES ('cotizaciones.crear.sin_vehiculo', 'cotizaciones', 'Guardar sin vehículo', 'Guardar una preventa sin elegir su vehículo (por origen); una final siempre lo pide', true, false, 'cotizacion_crear, cotizacion_encima, _cotizacion_cadena', 231, NULL);
 INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con_alcance, aplicado_en, orden, nivel_clave) VALUES ('cotizaciones.crear.sin_lead', 'cotizaciones', 'Guardar sin lead', 'Guardar una preventa sin elegir su lead en «Cliente» (por origen); una final siempre lo pide', true, false, 'cotizacion_crear, cotizacion_encima, _cotizacion_cadena', 232, NULL);
 INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con_alcance, aplicado_en, orden, nivel_clave) VALUES ('cotizaciones.privadas.ver', 'cotizaciones', 'Ver las privadas de otros', 'Ver las cotizaciones privadas que crearon otras personas (por origen; pide también cotizaciones.ver). Sin él, la privada de otro no aparece en ninguna lista, búsqueda ni ficha', true, false, 'policy cotizaciones: leer, puede_cotizacion, _cotizaciones_ids_por_titulo, buscador_cotizaciones, vehiculo_relacionados, lead_relacionados', 221, NULL);
+INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con_alcance, aplicado_en, orden, nivel_clave) VALUES ('logistica.catalogos.gestionar', 'logistica', 'Catálogos de logística', 'Puertos, navieras, categorías de gasto y tipos de documento (por origen; los compartidos, en cada origen que los usa)', true, false, 'puerto_crear, puerto_guardar, naviera_crear, naviera_guardar, categoria_gasto_crear, categoria_gasto_guardar, categoria_gasto_eliminar, tipo_documento_*', 430, NULL);
+INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con_alcance, aplicado_en, orden, nivel_clave) VALUES ('logistica.transporte.editar', 'logistica', 'Editar transporte', 'Naviera, puertos, contenedor, booking y fechas (por origen)', true, true, 'transporte_guardar, embarque_crear, embarque_guardar, contenedor_crear, contenedor_guardar, transporte_asignar, transporte_quitar', 350, NULL);
+INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con_alcance, aplicado_en, orden, nivel_clave) VALUES ('live.configurar', 'live', 'Configurar el Modo Live', 'Qué se ve en el Modo Live, por rol y por persona', false, false, 'live_rol_guardar, live_rol_quitar, live_persona_guardar, live_persona_quitar, live_personas, policy live_ajustes_*', 690, NULL);
+INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con_alcance, aplicado_en, orden, nivel_clave) VALUES ('artes.empresa.gestionar', 'artes', 'Gestionar las de la empresa', 'Hacer de la empresa o privada una plantilla de arte, editar o eliminar las de la empresa y cargar la biblioteca de imágenes de la empresa', false, false, 'artes_plantilla_guardar, artes_plantilla_visibilidad, artes_plantilla_eliminar, artes_imagen_crear, artes_imagen_renombrar, artes_imagen_quitar', 695, NULL);
 INSERT INTO public.tonos (id, clave, nombre, claro_fondo, claro_borde, claro_tinta, oscuro_fondo, oscuro_borde, oscuro_tinta, creado_en, actualizado_en, hex) VALUES ('124fa413-0890-4567-a267-04354eb5df2e', 'amarillo', 'Amarillo', '#fff7d6', '#e9d27a', '#1b2130', '#3e3f3c', '#797251', '#f2f4f8', '2026-10-28 18:05:36.432693+00', '2026-10-28 18:05:36.432693+00', '#fff7d6');
 INSERT INTO public.tonos (id, clave, nombre, claro_fondo, claro_borde, claro_tinta, oscuro_fondo, oscuro_borde, oscuro_tinta, creado_en, actualizado_en, hex) VALUES ('91401593-a83e-429f-844a-7821f33af649', 'verde', 'Verde', '#e6f6ee', '#8fd3b0', '#1b2130', '#2d3c42', '#50726a', '#f2f4f8', '2026-10-28 18:05:36.432693+00', '2026-10-28 18:05:36.432693+00', '#e6f6ee');
 INSERT INTO public.tonos (id, clave, nombre, claro_fondo, claro_borde, claro_tinta, oscuro_fondo, oscuro_borde, oscuro_tinta, creado_en, actualizado_en, hex) VALUES ('639de0fb-7b7f-4661-a777-8a3eaf35996b', 'naranja', 'Naranja', '#ffe9d6', '#f0b27a', '#1b2130', '#3f3a3c', '#876b55', '#f2f4f8', '2026-10-28 18:05:36.432693+00', '2026-10-28 18:05:36.432693+00', '#ffe9d6');
-SELECT pg_catalog.setval('public.actividad_id_seq', 10, true);
+SELECT pg_catalog.setval('public.actividad_id_seq', 11, true);
 SELECT pg_catalog.setval('public.cotizaciones_numero_seq', 1, false);
 SELECT pg_catalog.setval('public.cotizaciones_revisiones_id_seq', 1, false);
 SELECT pg_catalog.setval('public.eventos_web_id_seq', 1, false);

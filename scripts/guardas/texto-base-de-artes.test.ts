@@ -54,8 +54,10 @@ describe('el texto base de las artes', () => {
     )
     expect(rpc).toContain(`hasta ${String(LARGO_MAXIMO_DEL_TEXTO_BASE)} caracteres`)
     const tabla = tablaSql('artes_textos_base').texto
-    expect(/char_length\(texto\) between 1 and (\d+)/.exec(tabla)?.[1]).toBe(
-      String(LARGO_MAXIMO_DEL_TEXTO_BASE),
-    )
+    // Las dos formas: `char_length(texto) between 1 and N` (una migración) y `"char_length"("texto") <= N` (el volcado de la base).
+    const tope =
+      /char_length\(texto\) between 1 and (\d+)/.exec(tabla)?.[1] ??
+      /"char_length"\("texto"\) <= (\d+)/.exec(tabla)?.[1]
+    expect(tope).toBe(String(LARGO_MAXIMO_DEL_TEXTO_BASE))
   })
 })
