@@ -5,6 +5,7 @@ import { CampoSeleccion } from '@/shared/ui/campo-seleccion'
 import { ModalDeFormulario } from '@/shared/ui/modal-de-formulario'
 import { esClaveDeFormato, FORMATOS_DE_ARTE } from '../../../entities/formatos'
 import { LARGO_MAXIMO_DEL_NOMBRE } from '../../../entities/nombres'
+import type { EjemploDeNuevaPlantilla } from '../../../entities/ruta-de-nueva-plantilla'
 import type { OrigenDeArtes } from '../../../entities/tipos'
 import {
   CAMPO_DEL_ALTO,
@@ -19,6 +20,8 @@ import { CamposDeMedidas } from './campos-de-medidas'
 type Props = {
   origenes: readonly OrigenDeArtes[]
   origenInicial: string
+  ejemplo: EjemploDeNuevaPlantilla | null
+  personaId: string
   alCerrar: () => void
 }
 
@@ -35,9 +38,16 @@ const GRUPOS = (['imagen', 'pdf'] as const).map((tipo) => ({
 
 // «Nueva plantilla» (`?panel=nueva`): el origen (los que quien mira ve), el formato (imagen o PDF) y el nombre, «Nueva plantilla» precargado.
 // Ancho y alto están siempre a la vista: con un formato fijo muestran sus medidas apagadas; con «Personalizado» se escriben. Así elegir otro
-// formato no mueve nada. Quien lo monta lo dibuja sólo mientras la URL lo pide: cada apertura empieza de cero.
-export function ModalNuevaPlantilla({ origenes, origenInicial, alCerrar }: Props) {
-  const formulario = useNuevaPlantilla({ origenInicial, alCerrar })
+// formato no mueve nada. Quien lo monta lo dibuja sólo mientras la URL lo pide: cada apertura empieza de cero. Con una cotización de ejemplo
+// (`?ejemplo=`, desde compartir una cotización), al crear en su origen queda elegida como vehículo de ejemplo y se abre el editor.
+export function ModalNuevaPlantilla({
+  origenes,
+  origenInicial,
+  ejemplo,
+  personaId,
+  alCerrar,
+}: Props) {
+  const formulario = useNuevaPlantilla({ origenInicial, ejemplo, personaId, alCerrar })
   return (
     <ModalDeFormulario
       id="nueva-plantilla-de-arte"

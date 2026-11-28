@@ -328,11 +328,16 @@ que asserta `pnpm db:medir:volumen` o el e2e. Mide `medir-escala.sql` salvo que 
   (`conLaDelResumen()`) y una llamada a `cotizaciones_modos_de([id])` dentro de `leerLaDelResumen()`, en el mismo pedido al servidor. La barra suma 3 botones al
   resumen y ninguno a la lista (los diálogos cerrados no dibujan). Código: `AccionesDelResumen` y `CabeceraDelResumen` viajan en el chunk diferido del resumen;
   en frío, unas líneas del listado.
-- **«Compartir la cotización»** (`e2e/cotizaciones-compartir.spec.ts`): por apertura, un `GET /cotizaciones/<id>/compartir` (la hoja guardada, `cotizacion_tarjeta`,
-  el vehículo y la subasta por clave primaria, el autor y los ajustes: lo mismo que un PDF, sin dibujarlo) y la imagen de la tarjeta con la caché del navegador (un 304
-  con su ETag); al elegir «Fotos», `…/compartir/fotos` (el vehículo por `cotizaciones_pkey` y `vehiculos_imagenes` por `vehiculo_id`, ≤ 24) con miniaturas de 480 px
-  `lazy`, y la completa (≤ 1.600 px) sólo de lo marcado. Cambiar de pestaña, formato o zona no pide nada. Código: el panel entero por `diferido()`; en frío sólo el
-  botón del detalle y la línea del «⋯» (que no se dibuja hasta abrir el menú); la hoja nueva no dibuja el botón.
+- **«Compartir la cotización»** (`e2e/cotizaciones-compartir.spec.ts`, `e2e/cotizacion-compartir-plantillas.spec.ts`): por apertura, en paralelo, un
+  `GET /cotizaciones/<id>/compartir` (la hoja guardada, `cotizacion_tarjeta`, el vehículo y la subasta por clave primaria, el autor, los ajustes y el texto base
+  del origen: lo mismo que un PDF, sin dibujarlo) y `…/compartir/arte` (las plantillas de arte del origen por tipo, `TAMANO_DE_VER_MAS` + 1 con `cortarAlTope()` y
+  «Ver más en Artes», y el documento de las por defecto; tabla de configuración: no se mide con volumen). El documento de otra plantilla, `…/compartir/arte/<id>`,
+  una vez al elegirla; la imagen de la tarjeta con la caché del navegador (un 304 con su ETag), sólo si se elige; al elegir «Fotos del vehículo», `…/compartir/fotos`
+  (el vehículo por `cotizaciones_pkey` y `vehiculos_imagenes` por `vehiculo_id`, ≤ 24) con miniaturas de 480 px `lazy`, y la completa (≤ 1.600 px) sólo de lo
+  marcado. Mientras vive el panel quedan en memoria las láminas dibujadas (por plantilla y variante), las fotos bajadas y el collage; se sueltan al cerrar.
+  Cambiar de vista no pide nada. Las plantillas se dibujan de a una, fuera de la pantalla, en una `Stage` a `pixelRatio` 1 (la mayor, Historia, ≈ 8 MB). Código: el
+  panel entero por `diferido()` (con el asistente, el collage y los avisos); Konva, el chunk del editor de artes, sólo con una plantilla de arte elegida; en frío sólo
+  el botón del detalle y la línea del «⋯»; la hoja nueva no dibuja el botón.
 - **Los retoques de la tarjeta** (`e2e/cotizar-retoques.spec.ts`): sin lista ni consulta que crezca. `cotizacion_retocar_tarjeta()` lee la cotización por
   `cotizaciones_pkey` y la tarjeta por `cotizacion_tarjeta()` (la versión por `formulas_pkey`, la publicada de su fórmula del origen por `plantillas_publicada_unica`); los retoques
   tienen el tope de su forma (≤ 1.000 celdas, ≤ 120 filas, 300 caracteres por texto, 24 KiB) y la revisión guarda sólo cantidades. Lo que se dibuja en el

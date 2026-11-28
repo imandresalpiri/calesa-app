@@ -171,6 +171,8 @@ semilla, en `(semilla)`: al integrarse, el orquestador las sube solas al kit (`d
 - Pon en un archivo de `features/` del módulo la composición que cruza módulos: en una entrada la rechaza `boundaries`.
 - Nombra un archivo de `pantallas/` con el prefijo de su área: sin prefijo es núcleo, y el núcleo no importa áreas.
 - Si un área o módulo necesita algo de otro, lo compone `src/app` por `pantallas/` (render prop desde un Client Component de la ruta, con el cast de `ComponentType`), nunca el barril `client` del otro (el de `equipo` cuesta ≈ 50 KB en `/cotizaciones`): una función no cruza de Server a Client y la E/S con supabase-js se pide con `import()` al usarse.
+- Exporta por `diferido()` desde un `client.ts` lo que llega a un `composicion.client.ts` (supabase-js): Turbopack no lo quita aunque quien importa el
+  barril no lo use, y lo paga toda pantalla que importe otra cosa de ahí (≈ 68 KB en `/logistica/bandeja`, que sólo usa `useNoGanada`).
 - No nombres un archivo como un SDK vetado (`resend.ts`): el lint lo veta por patrón de ruta.
 
 ## Interfaz

@@ -694,12 +694,20 @@ ese nombre: nunca un sinónimo ni su traducción al inglés.
 - **PDF de la cotización** — `GET /cotizaciones/<id>/pdf`, `pdfDeUnaGuardada()`: la tarjeta de lo guardado en A4; lo descarga quien la ve
   («Descargar PDF», junto a «Copiar texto» y en «Compartir la cotización»). Con una **Plantilla por defecto** para PDF en el origen (o
   `?plantilla=<id>`), es ese arte con los datos reales de la guardada (`armarElPdfDeLaCotizacion()`), sin la hermana. No es el **Compartir** de un lead.
-- **Compartir la cotización** — `PanelDeCompartir`, `DatosParaCompartir`, `textoParaCompartir()`, rutas `GET /cotizaciones/<id>/compartir` y
-  `…/compartir/fotos`, `?panel=compartir` (en el detalle) y `?panel=compartir&para=<id>` (fuera de él), pestaña en `?compartir=texto`: el panel «Compartir
-  cotización» para mandarle la cotización a un cliente. La pestaña **«Imagen»** ofrece **«Cotización»** (la imagen de la tarjeta) o **«Fotos»** (las del
-  vehículo, para marcar); la pestaña **«Texto»**, un **formato** («Simple», «WhatsApp», «Facebook», «TikTok») y una **zona** («Hora de <la ciudad de la
-  empresa>» o «Hora del patio»); el texto firma con el asesor (quien comparte: «Asesor: nombre, cargo» y «WhatsApp: …»). Botones: «Compartir» (el menú del sistema del celular), «Copiar imagen», «Descargar imagen», «Copiar texto» y «Descargar PDF».
-  Sólo lleva lo del nivel «todos» (lo que dibuja la tarjeta de la cotización). No es el **Compartir** de un lead ni **Compartir los tipos de cambio**.
+- **Compartir la cotización** — `PanelDeCompartir`, `DatosParaCompartir`, rutas `GET /cotizaciones/<id>/compartir`, `…/compartir/arte` y `…/compartir/fotos`,
+  `?panel=compartir` (en el detalle) y `?panel=compartir&para=<id>` (fuera de él): el panel «Compartir cotización» para mandarle la cotización a un cliente.
+  Tres **vistas** sobre la misma área, con un interruptor de iconos («Ver la imagen», «Ver el texto», «Ver el PDF»; la vista no va a la URL): la imagen (una
+  **Plantilla de arte** de imagen, «Tarjeta de la cotización» o «Fotos del vehículo», con su **Collage**), el texto (el **Texto base del origen** con los datos
+  de la cotización y la firma de quien comparte, editable y con el **Asistente de IA**) y el PDF (una plantilla de arte de PDF o «PDF de la cotización»). Abre
+  con la **Plantilla por defecto** de imagen de quien comparte o, sin ella, la tarjeta. Un selector por vista y **un solo botón**: «Compartir» (menú: «Copiar
+  imagen», «Descargar imagen», «Compartir con…»), «Copiar texto» o «Descargar PDF». Arriba, los avisos de a uno con «Compartir igual»; abajo, «Actualizado…» y
+  **Actualizar datos del vehículo**. Sólo lleva lo del nivel «todos». No es el **Compartir** de un lead ni **Compartir los tipos de cambio**.
+- **Collage** — `FORMATOS_DEL_COLLAGE`, `acomodoDelCollage()`, `useCollage()`: en «Fotos del vehículo» de «Compartir la cotización», las fotos marcadas
+  juntas en una sola imagen PNG, en el orden en que se marcaron, en un formato de arte de imagen (Cuadrado, Vertical o Historia). Se arma en un canvas del
+  navegador y no se guarda. No es una **Plantilla de arte**.
+- **Actualizar datos del vehículo** — `<ActualizarDatosEnElLugar>` de `vehiculos`: dentro de «Compartir la cotización», vuelve a consultar la subasta en
+  apibara en el mismo lugar (pide el toque: gasta cuota) y relee los datos; la misma consulta que «Refrescar la subasta». Sólo en un origen de subasta con
+  apibara, con la entrada del vehículo y con permiso de editarlo. No es **Actualizar los datos** (la acción del «⋯» del vehículo, en su drawer).
 - **Arte** — una pieza para redes o un PDF que arma una persona sobre una cotización o un vehículo, a partir de una **Plantilla de arte**. Se
   gestiona en `/artes` (módulo `artes`). No es la **Imagen de la tarjeta** ni el **PDF de la cotización**, que salen de la **Plantilla de tarjeta**.
 - **Plantilla de arte** — `artes_plantillas`, `PlantillaDeArte`: el diseño de un arte, con su **Formato de arte**, su origen y su documento de capas.

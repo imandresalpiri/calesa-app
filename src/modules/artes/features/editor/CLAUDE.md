@@ -31,6 +31,9 @@ PNG. En Carta y A4, la **Tira de páginas** (docs/GLOSARIO.md) abajo del panel i
   motivos; RePág y AvPág van a la anterior y a la siguiente. `components/paginas/`: `tira-de-paginas.tsx` (alto fijo de 9 rem, «Páginas» con su «+»
   y las miniaturas de costado, cada una con su número y su «⋯»), `orden-de-paginas.tsx` (dnd-kit, de costado; con el teclado, Espacio la toma y la
   suelta) y `menu-de-la-pagina.tsx`. `pestanas-del-panel-izquierdo.tsx` deja «Agregar» y «Capas» arriba: en un PDF el panel reparte su alto fijo.
+- `components/lienzo/arte-dibujado.tsx` y `paginas-dibujadas.tsx` — una plantilla dibujada fuera del editor para «Compartir la cotización»: un
+  `Stage` a escala 1 fuera de la vista, la misma `CapaDeContenido`, espera fuentes e imágenes y devuelve el PNG de cada página con cuántas
+  imágenes no cargaron (una página a la vez). Salen por `client.ts` sólo diferidos (`diferidos-de-compartir.tsx`).
 - `components/lienzo/miniatura-de-la-pagina.tsx` — un `Stage` chico por página, `listening={false}`, en `memo` (sólo se redibuja la que cambió; la
   elegida va con `useDeferredValue`), con las fotos de 480 px y la misma `CapaDeContenido` que el lienzo. **La miniatura de la plantilla** sale del
   lienzo si muestra la página 1; si no, de la miniatura de la página 1 (`primera`, `use-documento-del-editor.ts`), siempre con los datos de ejemplo.

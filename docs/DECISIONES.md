@@ -1262,21 +1262,38 @@ permisosDelLive(efectivos, ajustes)` (pura, con test): el menú, «Nuevo», el a
 - **«Publicar…» también en la barra de la Hoja, del área `formula`.** El editor de la hoja no publica por su cuenta: `src/app` compone el mismo «Publicar…» de la Planilla
   (`pantallas/formula-publicar.ts`, `AccionesEnLaBarra orden={2}`), que espera apagado mientras haya cambios sin guardar («Guarda el borrador antes de publicar.»). Un área no importa
   otra, y un segundo «Publicar…» propio del diseño repetiría el panel, sus rechazos y su conflicto.
-- **«Compartir la cotización»: el texto se arma en el navegador, con las cifras ya escritas por el servidor.** `GET /cotizaciones/<id>/compartir` manda
+- **«Compartir la cotización»: las cifras las escribe el servidor; el texto y el arte se arman en el navegador.** `GET /cotizaciones/<id>/compartir` manda
   `DatosParaCompartir` una vez por apertura: los montos salen de la **geometría de la tarjeta de lo guardado** (`lineasDeLaTarjeta()`, sólo lo del nivel
-  «todos», K4) con el formato del PDF, nunca de `valores` sueltos; el vehículo, sólo si quien pide lo ve. `textoParaCompartir()` (puro) arma el texto en cada
-  formato y zona sin volver a pedir. Las fotos tienen su ruta (`…/compartir/fotos`), que se pide al elegir «Fotos». Sin migración ni clave propia: quien ve la
-  cotización la comparte, como el PDF.
+  «todos», K4) con el formato del PDF, nunca de `valores` sueltos; el vehículo, sólo si quien pide lo ve. El texto es el **Texto base del origen** resuelto con
+  esos valores (`textoDelEnvio()` de `artes`) y la plantilla de arte se dibuja con los mismos. Las fotos tienen su ruta (`…/compartir/fotos`), que se pide al
+  elegirlas. Sin migración ni clave propia: quien ve la cotización la comparte, como el PDF.
 - **La imagen que se copia es la imagen de la tarjeta pasada a PNG en el navegador.** La ruta da WebP y el portapapeles pide `image/png`: armar otro PNG en el
   servidor costaría un `ImageResponse` por pedido. Se pide con la caché del navegador (su ETag da un 304) y el PNG queda listo **antes** del toque, porque
   Safari pierde el gesto si se espera algo antes de escribir o compartir. Las fotos se comparten a tamaño completo (≤ 1.600 px) y se bajan al marcarlas; con
   fotos, «Copiar imagen» pide una sola (el portapapeles lleva una imagen) y «Descargar imagen» baja cada marcada como está guardada.
-- **Los formatos del texto, como V1 sin la IA.** «Simple»: sin marcas ni líneas en blanco (el de entrada); «Facebook» y «TikTok»: sin marcas, un renglón en
-  blanco entre bloques (título · vehículo · conceptos · total); «WhatsApp»: además, el título y el total en `*…*` (un texto con `*` va sin marca). El título
-  del vehículo no se repite si es el de la cotización. El cierre de la subasta sólo se dice si todavía no pasó: «Se subasta…» de algo cerrado engaña. La zona,
-  la de la empresa (por su ciudad, «Hora de La Paz») o la del patio, sólo si se conoce.
-- **«Compartir cotización…» lleva «…» y va primero y solo en el «⋯»** (abre algo encima, como las demás que abren un diálogo). La pestaña va en
-  `?compartir=texto` y no en `?pestana=`, que es del resumen del listado. Un `?para=` que no es un guid ni se pide: el panel dice que no hay acceso.
+- **Tres vistas en una misma área, con un interruptor de iconos y un solo botón.** La imagen, el texto y el PDF ocupan la misma caja de alto fijo
+  (`clamp(14rem, 50dvh, 28rem)`): cambiar de vista no mueve el pie ni el botón. Descartadas las pestañas (una fila más y el texto al 200 % las parte) y una fila de
+  botones sueltos (seis botones, la mitad apagados). La vista y lo elegido no van a la URL: son de este envío; un `?compartir=` de antes se ignora.
+- **La vista previa del PDF se dibuja en el navegador.** Las páginas de la plantilla de arte salen del mismo motor que el editor (Konva, diferido), de a una
+  `Stage`; el PDF de la cotización se ve como la imagen de su tarjeta. Descartados un `<iframe>` (el visor del navegador no existe en el celular y cambia
+  de alto) y pdf.js (cientos de KB por una vista previa).
+- **El selector es un menú de nombres.** Las plantillas llegan por su nombre, sin miniaturas: un `<Select>` con miniaturas pediría un dibujo por plantilla al
+  abrirlo. «Crear una nueva» y «Ver más en Artes» abren otra pestaña: el panel sigue abierto.
+- **Con el Modo Live el texto va de sólo lectura y se copia completo.** Lo que se ve no lleva moneda; editar esa vista y copiar la completa haría que lo copiado
+  no fuera lo editado. El asistente de IA recibe y devuelve el texto completo; como puede reescribir una cifra, `ocultarMontos()` quita además la
+  moneda (la que llevan los montos de la cotización) pegada a cualquier número. Una moneda escrita de otro modo («dólares») no se reconoce.
+- **El collage es un canvas del navegador, no el motor de artes.** Juntar fotos en una rejilla no necesita capas ni fuentes; un canvas pesa nada y no espera
+  al chunk de Konva. Sale PNG y no se guarda.
+- **Los avisos van de a uno, en un hueco reservado, y «Compartir igual» no frena.** En orden: inválida, reportada, subasta pasada, vencida y lo que le falta a la
+  plantilla de arte. Avisan y dejan compartir: el botón nunca se apaga por un aviso. Descartado el aviso como toast: tapa el pie y se va solo antes de leerlo.
+  El hueco tiene alto fijo y «No hay conexión.» va primero en él.
+- **«Actualizado…» dice la última consulta a apibara y, sin ella, la última edición del vehículo** (`apibara_sync_en`, luego `actualizado_en`); sin apibara
+  en el origen, «Datos del <fecha>». «Actualizar datos del vehículo» está en un solo lugar: en el aviso de la subasta si lo ofrece; si no, en la línea.
+- **`cotizaciones` depende de `artes` para compartir.** Las rutas de `src/app` (`…/compartir` y `…/compartir/arte`) leen el texto base, las plantillas de arte
+  y su por defecto con `@/modules/artes`; el panel las dibuja con `@/modules/artes/client`. `artes` no conoce `cotizaciones` (el ejemplo de una cotización le
+  llega por su ruta).
+- **«Compartir cotización…» lleva «…» y va primero y solo en el «⋯»** (abre algo encima, como las demás que abren un diálogo). Un `?para=` que no es un guid
+  ni se pide: el panel dice que no hay acceso.
 - **La tarjeta al frente: una barra y un panel que se abre aparte.** El editor de la tarjeta tenía dos barras, un encabezado de cuatro líneas y un panel a la derecha que
   comía el ancho; el lienzo, lo que se edita, quedaba abajo y chico. Ahora una barra de una línea (historial, insertar, estilo, filas y columnas, ver, «Columnas» y «Celda»),
   el encabezado sólo para el lector de pantalla y de dónde nace la tarjeta en un modal (ⓘ, `?panel=info-tarjeta`). El panel es un cajón con URL: elegir una celda no lo abre

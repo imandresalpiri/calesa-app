@@ -20,9 +20,10 @@ import { cargarVehiculos, vehiculoPorTitulo } from './soporte/vehiculos'
 import { sembrarFotos } from './soporte/vehiculos-lista'
 import { formatearDiaLargo, formatearHora } from '../src/shared/lib/fechas'
 
-// «Compartir la cotización» (`docs/GLOSARIO.md` › «Compartir la cotización»): desde el detalle y desde el «⋯» de la lista se abre el panel; «Imagen › Cotización»
-// muestra la imagen de la tarjeta, «Fotos» marca dos; «Texto» en «WhatsApp» con la hora del patio dice el título, el lote, el cierre de la subasta en esa zona y los montos;
-// «Copiar texto» copia y «Descargar PDF» baja el PDF; con el Modo Live se ve sin moneda y se copia completo; lo que un nivel esconde no viaja. La subasta de la semilla, con su plantilla.
+// «Compartir la cotización» (`docs/GLOSARIO.md` › «Compartir la cotización»): desde el detalle y desde el «⋯» de la lista se abre el panel en la imagen
+// (sin plantilla de arte por defecto, la tarjeta de la cotización); «Fotos del vehículo» marca dos; «Ver el texto» muestra el texto base del origen con el
+// lote, la hora del patio y el total; «Copiar texto» copia y «Ver el PDF» › «Descargar PDF» baja el PDF; el área no cambia de tamaño entre vistas; con el
+// Modo Live se ve sin moneda y se copia completo; lo que un nivel esconde no viaja. La subasta de la semilla, con su plantilla.
 test.describe.configure({ mode: 'serial' })
 
 const LOTE = '44551234'
@@ -42,6 +43,22 @@ const numeroDe = (id: string) =>
   sql(`select numero from public.cotizaciones where id = ${literal(id)}::uuid`)
 const panel = (page: Page) => page.getByRole('dialog', { name: 'Compartir cotización' })
 const texto = (page: Page) => panel(page).locator('#compartir-cotizacion-texto')
+const vista = (page: Page, nombre: string) =>
+  panel(page).getByRole('group', { name: 'Vista' }).getByRole('button', { name: nombre })
+
+// «Fotos del vehículo»: marcar dos; cada una se baja entera al marcarla y lleva su número de orden.
+async function marcarDosFotos(page: Page) {
+  await panel(page).getByRole('button', { name: 'Imagen: Tarjeta de la cotización' }).click()
+  await page.getByRole('menuitemradio', { name: 'Fotos del vehículo' }).click()
+  for (const foto of ['Foto 1', 'Foto 2']) {
+    await panel(page).getByRole('checkbox', { name: foto }).click()
+    await expect(panel(page).getByRole('checkbox', { name: foto })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+  }
+  await expect(panel(page).getByText('Preparando las fotos…')).toHaveCount(0)
+}
 
 test.beforeAll(async ({}, info) => {
   info.setTimeout(180_000)
@@ -84,7 +101,7 @@ test.afterAll(async () => {
   await borrarRolesDePrueba()
 })
 
-test('E2E desde el detalle: la imagen de la tarjeta, dos fotos marcadas y el texto de WhatsApp con la hora del patio; copiar el texto y bajar el PDF', async ({
+test('E2E desde el detalle: abre en la imagen de la tarjeta, marca dos fotos, el texto base con la hora del patio; copiar el texto y bajar el PDF', async ({
   page,
   context,
   isMobile,
@@ -109,64 +126,63 @@ test('E2E desde el detalle: la imagen de la tarjeta, dos fotos marcadas y el tex
   await expect(page).toHaveURL(/[?&]panel=compartir/)
   await expect(panel(page).getByText(`Creado por ${asesora.nombre}`)).toBeVisible()
 
-  // «Imagen › Cotización»: la imagen de la tarjeta, armada en el navegador desde su ruta.
-  await expect(panel(page).locator('img[data-compartir-tarjeta]')).toHaveAttribute(
-    'src',
-    /^blob:/,
-    { timeout: 30_000 },
-  )
+  // Sin plantilla de arte por defecto, la tarjeta de la cotización, armada en el navegador desde su ruta.
+  await expect(vista(page, 'Ver la imagen')).toHaveAttribute('aria-pressed', 'true')
+  await expect(
+    panel(page).getByRole('button', { name: 'Imagen: Tarjeta de la cotización' }),
+  ).toBeVisible()
+  await expect(panel(page).locator('img[data-compartir-imagen]')).toHaveAttribute('src', /^blob:/, {
+    timeout: 30_000,
+  })
+  const area = panel(page).locator('[data-area-de-compartir]')
+  const caja = await area.boundingBox()
   await capturar(page, info, 'imagen-cotizacion')
 
-  // «Fotos»: marcar dos; cada una se baja entera al marcarla.
-  await panel(page).getByRole('button', { name: 'Fotos', exact: true }).click()
-  for (const foto of ['Foto 1', 'Foto 2']) {
-    await panel(page).getByRole('checkbox', { name: foto }).click()
-    await expect(panel(page).getByRole('checkbox', { name: foto })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    )
-  }
-  await expect(panel(page).getByText('Preparando las fotos…')).toHaveCount(0)
+  await marcarDosFotos(page)
   await capturar(page, info, 'imagen-fotos')
 
-  // «Texto» en «WhatsApp» con la hora del patio (Texas: America/Chicago).
-  await panel(page).getByRole('tab', { name: 'Texto' }).click()
-  await expect(page).toHaveURL(/[?&]compartir=texto/)
-  await panel(page).getByRole('button', { name: 'WhatsApp' }).click()
-  await panel(page).getByRole('button', { name: 'Hora del patio' }).click()
-  const zona = { zona: 'America/Chicago' }
+  // «Ver el texto»: el texto base del origen de subasta con los datos de esta cotización y la hora del patio.
+  await vista(page, 'Ver el texto').click()
+  await expect(vista(page, 'Ver el texto')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page).not.toHaveURL(/[?&]compartir=/)
   const valor = texto(page)
-  await expect(valor).toHaveValue(new RegExp(`^\\*${titulo}\\*\\n\\n`))
-  // El título de la cotización es el del vehículo: no se repite.
-  await expect(valor).toHaveValue(new RegExp(`^\\*${titulo}\\*\\n\\nLote: `))
-  await expect(valor).toHaveValue(new RegExp(`Lote: ${LOTE}\\n`))
-  await expect(valor).toHaveValue(new RegExp(`URL: ${ENLACE.replaceAll('.', '\\.')}`))
+  await expect(valor).toHaveValue(new RegExp(`^${titulo}\\n`))
+  await expect(valor).toHaveValue(new RegExp(`\\nLote: ${LOTE}\\n`))
+  const zona = { zona: 'America/Chicago' }
   await expect(valor).toHaveValue(
     new RegExp(
-      `Se subasta el ${formatearDiaLargo(cierre, zona)} a las ${formatearHora(cierre, zona)} \\(hora del patio\\)`,
+      `\\nHora del patio: ${formatearDiaLargo(cierre, zona)} a las ${formatearHora(cierre, zona)} \\(hora del patio\\)\\n`,
     ),
   )
-  // Los conceptos con su monto y el total en negrita, de la tarjeta de lo guardado.
-  await expect(valor).toHaveValue(/\n[^\n*]+: [^\n]*\d[^\n]*\n/)
-  await expect(valor).toHaveValue(/\n\*[^\n]+: [^\n]*\d[^\n]*\*/)
-  await capturar(page, info, 'texto-whatsapp')
+  await expect(valor).toHaveValue(/\nTotal: [^\n]*\d[^\n]*\n/)
+  // El área no cambia de tamaño al cambiar de vista.
+  expect(await area.boundingBox()).toEqual(caja)
+  await capturar(page, info, 'texto-base')
   const elTexto = await valor.inputValue()
 
   if (isMobile) {
-    // Con las dos fotos marcadas, «Compartir» manda los dos archivos y el texto.
-    await panel(page).getByRole('tab', { name: 'Imagen' }).click()
+    // Con las dos fotos marcadas, «Compartir con…» manda los dos archivos y el texto.
+    await vista(page, 'Ver la imagen').click()
     await panel(page).getByRole('button', { name: 'Compartir', exact: true }).click()
-    const llamadas = await page.evaluate(
-      () =>
-        (window as unknown as { __compartidos: { texto?: string; archivos: number }[] })
-          .__compartidos,
-    )
-    expect(llamadas).toEqual([{ texto: elTexto, archivos: 2 }])
+    await page.getByRole('menuitem', { name: /^Compartir con…/ }).click()
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            (window as unknown as { __compartidos: { texto?: string; archivos: number }[] })
+              .__compartidos,
+        ),
+      )
+      .toEqual([{ texto: elTexto, archivos: 2 }])
   } else {
     await panel(page).getByRole('button', { name: 'Copiar texto' }).click()
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(elTexto)
   }
 
+  // «Ver el PDF»: sin plantilla de PDF, el PDF de la cotización.
+  await vista(page, 'Ver el PDF').click()
+  await expect(panel(page).getByRole('button', { name: 'PDF: PDF de la cotización' })).toBeVisible()
+  expect(await area.boundingBox()).toEqual(caja)
   const descarga = page.waitForEvent('download')
   await panel(page).getByRole('button', { name: 'Descargar PDF' }).click()
   expect((await descarga).suggestedFilename()).toBe(`cotizacion-${numero}.pdf`)
@@ -191,6 +207,11 @@ test('E2E desde la tarjeta de la lista se abre con su id; un id ajeno dice que n
   await page.keyboard.press('Escape')
   await expect(panel(page)).toBeHidden()
 
+  // Un enlace de antes con `?compartir=texto` no elige nada: abre en la imagen.
+  await page.goto(`/cotizaciones/${guardada}?panel=compartir&compartir=texto`)
+  await expect(panel(page).getByText(`Creado por ${asesora.nombre}`)).toBeVisible()
+  await expect(vista(page, 'Ver la imagen')).toHaveAttribute('aria-pressed', 'true')
+
   await page.goto(`/cotizaciones?panel=compartir&para=${OTRA}`)
   await expect(panel(page).getByText('No tienes acceso a esta cotización.')).toBeVisible()
 })
@@ -212,21 +233,22 @@ test('E2E con el Modo Live se comparte: se ve sin moneda y lo copiado va complet
   await expect(panel(page).getByText('Con el Modo Live no se comparte.')).toHaveCount(0)
 
   // La imagen a la vista es la variante sin moneda.
-  const imagen = panel(page).locator('img[data-compartir-tarjeta]')
+  const imagen = panel(page).locator('img[data-compartir-imagen]')
   await expect(imagen).toHaveAttribute('data-imagen-moneda', 'sin', { timeout: 30_000 })
   await expect(imagen).toHaveAttribute('src', /^blob:/, { timeout: 30_000 })
   await expect(imagen).toBeVisible()
   await capturar(page, info, 'imagen-en-modo-live')
 
   // El texto a la vista, con los números y sin moneda; el que se copia, con su moneda.
-  await panel(page).getByRole('tab', { name: 'Texto' }).click()
+  await vista(page, 'Ver el texto').click()
   const valor = texto(page)
-  await expect(valor).toHaveValue(/\n\*?[^\n]+: [\d.,]+\*?\n/)
+  await expect(valor).toHaveValue(/\nTotal: [\d.,]+\n/)
   await expect(valor).not.toHaveValue(/\$|US\$|USD|Bs/)
+  await expect(valor).toHaveAttribute('readonly', '')
   await panel(page).getByRole('button', { name: 'Copiar texto' }).click()
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-    .toMatch(/TOTAL DÓLARES: USD\s[\d.,]+/)
+    .toMatch(/\nTotal: (US\$|USD|\$|Bs)\s?[\d.,]+\n/)
 })
 
 test('E2E lo que un nivel esconde no viaja: ni Ana ni la dueña (que ve «costos») reciben una etiqueta de un nivel', async ({

@@ -10,11 +10,13 @@ import {
   datosDelEjemploElegido,
   leadsDelEjemplo,
   variablesDelArte,
+  type CampoDelArte,
   type CatalogoDelArte,
   type DatosDelArte,
   type EjemploElegido,
   type FijosDelArte,
   type LogoDelEditor,
+  type TipoDeOrigenDelArte,
 } from '@/modules/artes'
 import { conArchivo, leerLogos } from '@/modules/empresa'
 import type { requerirSesion } from '@/modules/equipo'
@@ -27,9 +29,13 @@ import type { DeDondeSalen } from './imagenes-para-el-pdf'
 
 type Sesion = Awaited<ReturnType<typeof requerirSesion>>
 
+// `delOrigen`: el tipo y los campos de la ficha con que se arma `catalogo` («Compartir» lo arma otra vez en el navegador).
+type DelOrigen = { tipo: TipoDeOrigenDelArte; campos: CampoDelArte[] }
+
 export type DatosParaElPdf = {
   datos: DatosDelArte
   catalogo: CatalogoDelArte
+  delOrigen: DelOrigen
   logos: LogoDelEditor[]
   deDonde: Omit<DeDondeSalen, 'quien'>
 }
@@ -97,6 +103,7 @@ function conLosDatos(
 export type LoComunDelPdf = {
   origen: string
   catalogo: CatalogoDelArte
+  delOrigen: DelOrigen
   fijos: FijosDelArte
   logos: ReturnType<typeof conArchivo>
 }
@@ -112,9 +119,18 @@ export async function leerLoComunDelPdf(origenId: string): Promise<Resultado<LoC
   if (!origen) {
     return fallo('inesperado', NO_SE_LEYO_EL_ORIGEN)
   }
+  const delOrigen: DelOrigen = {
+    tipo: origen.tipo,
+    campos: (layout.ok ? layout.data.campos : []).map(({ clave, etiqueta, activo }) => ({
+      clave,
+      etiqueta,
+      activo,
+    })),
+  }
   return ok({
     origen: origen.nombre,
-    catalogo: variablesDelArte({ tipo: origen.tipo, campos: layout.ok ? layout.data.campos : [] }),
+    catalogo: variablesDelArte(delOrigen),
+    delOrigen,
     fijos,
     logos: logos.ok ? conArchivo(logos.data) : [],
   })
@@ -126,6 +142,7 @@ export function datosParaElPdf(comun: LoComunDelPdf, { datos, fotos }: ConDatos)
   return {
     datos,
     catalogo: comun.catalogo,
+    delOrigen: comun.delOrigen,
     logos: comun.logos.map(({ id, nombre, ancho, alto }) => ({ id, nombre, ancho, alto })),
     deDonde: {
       vehiculoId: real ? (datos.vehiculo?.id ?? null) : null,

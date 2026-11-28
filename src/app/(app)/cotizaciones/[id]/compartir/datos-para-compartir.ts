@@ -3,6 +3,7 @@ import {
   tituloDeLaCotizacion,
   type AsesorDeLaTarjeta,
   type DatosParaCompartir,
+  type SituacionParaCompartir,
 } from '@/modules/cotizaciones'
 import { zonaDelPatioDe, type Vehiculo } from '@/modules/vehiculos'
 
@@ -25,6 +26,7 @@ export function datosParaCompartir({
   asesor,
   cifras,
   ajustes,
+  situacion,
 }: {
   cotizacion: { numero: number; titulo: string | null }
   vehiculo: Vehiculo | null
@@ -33,6 +35,7 @@ export function datosParaCompartir({
   asesor: AsesorDeLaTarjeta | null
   cifras: Pick<DatosParaCompartir, 'conceptos' | 'total' | 'modo'>
   ajustes: { zonaHoraria: string; locale: string }
+  situacion: SituacionParaCompartir
 }): DatosParaCompartir {
   const titulo = tituloDeLaCotizacion({
     titulo: cotizacion.titulo,
@@ -64,5 +67,6 @@ export function datosParaCompartir({
     ...cifras,
     zonaDeLaEmpresa: ajustes.zonaHoraria,
     locale: ajustes.locale,
+    situacion,
   }
 }

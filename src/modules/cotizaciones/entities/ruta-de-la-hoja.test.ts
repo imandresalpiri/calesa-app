@@ -5,6 +5,7 @@ import {
   anchoDeLaImagen,
   rutaDeLaImagen,
   rutaDelListado,
+  PDF_DE_HOY,
   rutaDelPdf,
   sinMonedaDeLaImagen,
 } from './ruta-de-la-hoja'
@@ -25,10 +26,16 @@ describe('rutaDeLaCotizacion', () => {
 })
 
 describe('rutaDelPdf', () => {
+  const id = '00000000-0000-4000-8000-000000000001'
+
   it('es el PDF de la cotización guardada, bajo su página', () => {
-    const id = '00000000-0000-4000-8000-000000000001'
     expect(rutaDelPdf(id)).toBe(`/cotizaciones/${id}/pdf`)
     expect(rutaDelPdf(id).startsWith(rutaDeLaCotizacion(id))).toBe(true)
+  })
+
+  it('con una plantilla de arte o el de hoy, lo pide por `?plantilla=`', () => {
+    expect(rutaDelPdf(id, PDF_DE_HOY)).toBe(`/cotizaciones/${id}/pdf?plantilla=de-hoy`)
+    expect(rutaDelPdf(id, id)).toBe(`/cotizaciones/${id}/pdf?plantilla=${id}`)
   })
 })
 

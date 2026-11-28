@@ -156,13 +156,15 @@ test('E2E Ana crea y Luis comparte: la vista previa, el texto y la imagen dicen 
   await cabeceraDeLaGuardada(page).getByRole('button', { name: 'Compartir', exact: true }).click()
   const panel = panelDeCompartir(page)
   await expect(panel.getByText(`Creado por ${asesora.nombre}`)).toBeVisible()
-  await expect(panel.locator('img[data-compartir-tarjeta]')).toHaveAttribute('src', /^blob:/, {
+  await expect(panel.locator('img[data-compartir-imagen]')).toHaveAttribute('src', /^blob:/, {
     timeout: 30_000,
   })
-  await panel.getByRole('tab', { name: 'Texto' }).click()
+  await panel.getByRole('button', { name: 'Ver el texto' }).click()
   const texto = panel.locator('#compartir-cotizacion-texto')
   await expect(texto).toHaveValue(
-    new RegExp(`\\nAsesor: ${LUIS.nombre}, ${LUIS.cargo}\\nWhatsApp: ${escapar(LUIS.telefono)}$`),
+    new RegExp(
+      `\\nAsesor: ${LUIS.nombre}\\nCargo: ${LUIS.cargo}\\nWhatsApp: ${escapar(LUIS.telefono)}$`,
+    ),
   )
   await expect(texto).not.toHaveValue(new RegExp(asesora.nombre))
   await capturar(page, info, 'compartir-de-quien-mira')

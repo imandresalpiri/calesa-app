@@ -171,11 +171,17 @@ export const MODALES: Record<string, RegistroDeModal> = {
   },
   'src/modules/cotizaciones/features/tarjeta/components/compartir/panel-de-compartir.tsx': {
     sinFormulario:
-      '«Compartir cotización»: la imagen y el texto de sólo lectura, con botones que eligen (imagen, formato, zona, fotos) y copian, descargan o comparten al instante; nada tipeado',
+      '«Compartir cotización»: elige qué se ve (vista, plantilla, fotos, collage) y copia, descarga o comparte al instante; el texto y la instrucción del asistente son de este envío, no se guardan y al abrir vuelve el texto base',
     tambien: [
-      'src/modules/cotizaciones/features/tarjeta/components/compartir/texto-para-compartir.tsx',
-      'src/modules/cotizaciones/features/tarjeta/components/compartir/imagen-para-compartir.tsx',
-      'src/modules/cotizaciones/features/tarjeta/components/compartir/acciones-para-compartir.tsx',
+      'src/modules/cotizaciones/features/tarjeta/components/compartir/contenido-del-area.tsx',
+      'src/modules/cotizaciones/features/tarjeta/components/compartir/barra-de-compartir.tsx',
+      'src/modules/cotizaciones/features/tarjeta/components/compartir/vista-del-texto.tsx',
+      'src/modules/cotizaciones/features/tarjeta/components/compartir/asistente-del-texto.tsx',
+      'src/modules/cotizaciones/features/tarjeta/components/compartir/vista-de-las-fotos.tsx',
+      'src/modules/cotizaciones/features/tarjeta/components/compartir/controles-del-collage.tsx',
+      'src/modules/cotizaciones/features/tarjeta/components/compartir/boton-de-compartir.tsx',
+      'src/modules/cotizaciones/features/tarjeta/components/compartir/aviso-de-compartir.tsx',
+      'src/modules/cotizaciones/features/tarjeta/components/compartir/linea-del-vehiculo.tsx',
     ],
   },
   'src/modules/cotizaciones/features/hoja/components/modal-de-avanzado.tsx': {

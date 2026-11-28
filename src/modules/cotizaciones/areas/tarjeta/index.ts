@@ -34,6 +34,7 @@ export {
   TOPE_DE_FOTOS_PARA_COMPARTIR,
   type DatosParaCompartir,
   type FotoParaCompartir,
+  type SituacionParaCompartir,
 } from '../../entities/tarjeta/compartir/datos-para-compartir'
 export { archivoDelPdf } from '../../entities/tarjeta/archivo-del-pdf'
 export {

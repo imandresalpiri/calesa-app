@@ -196,7 +196,7 @@ test('E2E «Compartir» de la tarjeta abre su panel y el «⋯» de la tarjeta n
   await expect.poll(() => new URL(page.url()).searchParams.get('panel')).toBe('compartir')
   expect(new URL(page.url()).searchParams.get('para')).toBe(suelta)
   const panel = page.getByRole('dialog', { name: 'Compartir cotización' })
-  await expect(panel.getByRole('button', { name: 'Copiar texto' })).toBeVisible()
+  await expect(panel.getByRole('group', { name: 'Vista' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()
   await tarjeta.getByRole('button', { name: /^Más acciones de N\.º \d+$/ }).click()

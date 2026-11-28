@@ -9,6 +9,8 @@ export {
   getPaginaDePlantillas as leerPaginaDePlantillas,
   getPlantillaParaEditar as leerPlantillaParaEditar,
   leerArteParaCompartir,
+  leerDocumentoParaCompartir,
+  leerPlantillasParaCompartir,
 } from './infra/lecturas'
 export {
   archivoDeLaImagen as archivoDeLaImagenDeArte,

@@ -4,16 +4,25 @@ export {
   archivoDeLaImagenDeArte,
   archivoDelLogoDeArte,
   leerArteParaCompartir,
+  leerDocumentoParaCompartir,
   leerMisPorDefecto,
   leerPaginaDeImagenes,
   leerPaginaDePlantillas,
   leerPlantillaParaEditar,
+  leerPlantillasParaCompartir,
   leerTextoBase,
   pdfDelArte,
   type PdfDelArte,
   type PedidoDelPdfDelArte,
   type TextoBaseLeido,
 } from './composicion'
+export {
+  esquemaDelArteParaCompartir,
+  esquemaDelDocumentoParaCompartir,
+  type ArteParaCompartir,
+  type PlantillaParaCompartir,
+  type PlantillasParaCompartir,
+} from './entities/datos/esquema-para-compartir'
 export {
   claveDelPedido,
   esquemaDeFiltrosDeArtes,
@@ -24,6 +33,10 @@ export {
 } from './entities/filtros'
 export { tipoDelFormato, type ClaveDeFormato, type TipoDeArte } from './entities/formatos'
 export {
+  cotizacionDelEjemploPedida,
+  type EjemploDeNuevaPlantilla,
+} from './entities/ruta-de-nueva-plantilla'
+export {
   cabecerasDelMedio,
   esquemaDeLaVarianteDelLogo,
   etiquetaDeLaRuta,
@@ -32,6 +45,7 @@ export {
 export { origenesDeArtes } from './entities/origenes'
 export {
   MOTIVO_SIN_ARTES,
+  puedeCrearPlantillaDeArte,
   puedeEditarLaPlantilla,
   type QuienMira,
 } from './entities/permisos-de-artes'

@@ -10,7 +10,8 @@ cada persona para compartir una cotización.
 - Sale: `/artes` (`pantallas/artes-seccion.ts`), en el menú después de Cotizaciones. Dos pestañas (`?pestana=imagenes`; sin el parámetro, Plantillas),
   `<PestanasDeArtes>` sobre nuqs: cambiar de pestaña borra los filtros y los paneles.
   - **Plantillas**: tarjetas con su «⋯» (`lineasDeLaPlantilla()`), filtros como chips en la URL (`?origen=`, `?formato=`, `?de=mias|empresa`), «Nueva
-    plantilla» en `?panel=nueva`, eliminar en `?panel=eliminar&plantilla=<id>` y hacer privada la de otra persona en `?panel=privada&plantilla=<id>`.
+    plantilla» en `?panel=nueva` (con `?origen=` y `?ejemplo=<cotización>`, el «Crear una nueva» de compartir: `rutaDeNuevaPlantilla()`; la
+    página resuelve su vehículo y su lead con `leerCotizacionDelArte` y, al crear en ese origen, queda elegida y se abre el editor), eliminar en `?panel=eliminar&plantilla=<id>` y hacer privada la de otra persona en `?panel=privada&plantilla=<id>`.
   - **Imágenes** (diferida: su código no viaja en frío): «Subir imagen» en `?panel=subir`, renombrar en `?panel=renombrar&imagen=<id>` y quitar en
     `?panel=quitar&imagen=<id>` (con los usos leídos al abrir).
   - Las dos: «Ver más» por una Server Action que lee en el servidor (`leerMasPlantillasDeArte`, `leerMasImagenesDeArte`; `TAMANO_DE_VER_MAS`, hasta
@@ -45,13 +46,15 @@ cada persona para compartir una cotización.
 - `index.ts`: las lecturas de las dos páginas (`leerPlantillaParaEditar`) y de las rutas de imágenes, `puedeEditarLaPlantilla`, los filtros
   puros (`esquemaDeFiltrosDeArtes`, `pedidoDePlantillas`, `leerPestana`, `claveDelPedido`), `origenesDeArtes()` y
   `leerArteParaCompartir(origenId, tipo)` (qué se comparte de una cotización: la plantilla por defecto de quien mira si todavía la ve; si no, lo
-  de hoy). Para compartir con plantilla: `leerTextoBase(origenId)`, `textoBaseInicial`, `validarTextoBase`, el resolver puro
+  de hoy), `leerPlantillasParaCompartir(origenId, tipo)` (la primera página de las que quien mira ve, sin miniatura, y si hay más),
+  `leerDocumentoParaCompartir(id, origenId)` y la forma de lo que lee el panel (`esquemaDelArteParaCompartir`). Para compartir con plantilla: `leerTextoBase(origenId)`, `textoBaseInicial`, `validarTextoBase`, el resolver puro
   (`resolverTexto`, `capasConDatos`, `valoresDelArte`, `variablesDelArte`, `textoDeLoQueFalta`, `fotosEnOrden`), las formas de los datos y de las
   respuestas de las rutas, y los motivos del editor. Para el PDF de un arte: `pdfDelArte()` (react-pdf, fontkit y sharp por `import()`: nada llega
   al navegador ni a otra ruta), `validarDocumento`, `esquemaDelPedidoDelPdf` y sus textos, `CABECERA_DE_LO_QUE_FALTA`, `deDondeSaleLaImagen`,
   `paginasConDatos`, `imagenesDelPdf`, `nombreDelPdf`, `tipoDelFormato` y los datos del ejemplo elegido (`datosDelEjemploElegido`,
   `leadsDelEjemplo`, `datosDelArteDeEjemplo`).
-- `client.ts`: el resolver puro y sus tipos, `claveDelEjemplo` y `recordarElEjemplo(personaId, plantillaId, eleccion)` (deja elegido el vehículo de
+- `client.ts`: el resolver puro y sus tipos, el texto del envío (`textoDelEnvio`, `ocultarMontos`), el dibujo de una plantilla fuera del editor
+  (`ArteDibujadoDiferido`, `PaginasDibujadasDiferidas`: el PNG de cada página), la forma de lo que lee «Compartir la cotización», `claveDelEjemplo` y `recordarElEjemplo(personaId, plantillaId, eleccion)` (deja elegido el vehículo de
   ejemplo antes de abrir el editor), y los tipos de las plantillas y los formatos.
 - Quién entra: quien ve cotizaciones de algún origen (`cotizaciones.ver`). Sin ninguno, `MOTIVO_SIN_ARTES`. En el Modo Live sigue a «Cotizaciones».
 - Depende de `equipo` (sesión, `puede()`), `origenes` (la página pasa la lista; la action del texto base lee el tipo y los campos de la ficha),

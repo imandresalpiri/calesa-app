@@ -25,6 +25,45 @@ const esquemaDeLaVersion = z.object({
 // Un enlace que se puede pegar: http o https, nunca otro esquema.
 const esquemaDelEnlace = z.url({ protocol: /^https?$/ })
 
+// Los atajos del asistente de IA, como mucho (los de Integraciones: decenas).
+const TOPE_DE_ATAJOS = 50
+
+const iso = z.iso.datetime({ offset: true })
+
+// Lo que «Compartir la cotización» avisa y ofrece (los avisos, en orden, los arma `avisosDeCompartir()`): la insignia como la ve quien mira
+// («Reportada» sólo para quien modera), la vigencia, la subasta pasada del vehículo (`avisoDeSubastaCerrada()` de vehiculos), cuándo se
+// actualizaron sus datos y con qué se actualizan en el lugar, y lo que quien mira puede (crear una plantilla de arte en el origen, ir a
+// Integraciones) con el asistente de IA.
+export const esquemaDeLaSituacion = z.object({
+  origenId: z.guid(),
+  insignia: z.enum(['Inválida', 'Reportada']).nullable(),
+  vencida: z.boolean(),
+  // `YYYY-MM-DD`: el día en que vence.
+  venceEl: z.iso.date(),
+  // La subasta del vehículo ya cerró y sigue en su tramo: cuándo (nulo sin fecha) y la situación que se nombra (nula si la base aún no la pasó).
+  subastaPasada: z.object({ cierre: iso.nullable(), situacion: z.string().nullable() }).nullable(),
+  // Cuándo se actualizaron los datos del vehículo y si hay una fuente de afuera (apibara encendida en un origen de subasta); nulo sin vehículo.
+  actualizacion: z.object({ fecha: iso, conFuente: z.boolean() }).nullable(),
+  // Con qué se actualizan en el lugar («Actualizar datos del vehículo»): apibara encendida, quien mira edita el vehículo y hay con qué
+  // preguntar. Nulo si no se ofrece.
+  paraActualizar: z
+    .object({
+      vehiculoId: z.guid(),
+      origenId: z.guid(),
+      entrada: z.string().min(1),
+      actualizadoEn: z.string(),
+      puedeConfigurar: z.boolean(),
+    })
+    .nullable(),
+  puedeCrearPlantilla: z.boolean(),
+  puedeConfigurar: z.boolean(),
+  asistente: z.object({
+    configurado: z.boolean(),
+    atajos: z.array(z.object({ id: z.string(), nombre: z.string() })).max(TOPE_DE_ATAJOS),
+  }),
+})
+export type SituacionParaCompartir = z.infer<typeof esquemaDeLaSituacion>
+
 export const esquemaDeLosDatos = z.object({
   numero: z.number().int(),
   // El título que se muestra y de dónde sale (`tituloDeLaCotizacion()`): con `vehiculo`, el texto no repite el título del vehículo.
@@ -60,6 +99,7 @@ export const esquemaDeLosDatos = z.object({
   // Las cotizaciones hermanas (glosario: «Cotizaciones hermanas»): los conceptos y el total de cada opción, en el orden de las opciones (con su cotización, para su
   // imagen). Sin ellas, la cotización sola.
   versiones: z.tuple([esquemaDeLaVersion, esquemaDeLaVersion]).optional(),
+  situacion: esquemaDeLaSituacion,
 })
 
 export type DatosParaCompartir = z.infer<typeof esquemaDeLosDatos>
