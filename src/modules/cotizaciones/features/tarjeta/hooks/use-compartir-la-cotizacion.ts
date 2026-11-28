@@ -6,12 +6,14 @@ import { useLive } from '@/shared/ui/live'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { useEnLinea } from '@/shared/ui/use-en-linea'
 import { pedirLasFotos } from '../../../areas/tarjeta/composicion-compartir.client'
+import type { FormatoDelCollage } from '../../../entities/tarjeta/compartir/collage'
 import type { FotoParaCompartir } from '../../../entities/tarjeta/compartir/datos-para-compartir'
 import { motivosDelBoton } from '../../../entities/tarjeta/compartir/motivos-del-boton'
 import type { VistaDeCompartir } from '../../../entities/tarjeta/compartir/vistas'
 import { PDF_DE_HOY as PDF_DE_HOY_EN_LA_RUTA } from '../../../entities/ruta-de-la-hoja'
 import type { LoQueSeComparte } from './acciones-de-compartir'
 import { useArteParaDibujar } from './use-arte-para-dibujar'
+import { useCollage } from './use-collage'
 import { useDatosParaCompartir } from './use-datos-para-compartir'
 import { useDescargaDelPdf } from './use-descarga-del-pdf'
 import { useDibujosDelArte } from './use-dibujos-del-arte'
@@ -25,7 +27,8 @@ const SIN_FOTOS: readonly FotoParaCompartir[] = []
 const datoDe = <T>(parte: ParteDeCompartir<T>): T | null =>
   parte.estado === 'listo' ? parte.dato : null
 
-// Las fotos del vehículo: la lista sólo desde que se eligen (y queda), las marcadas en el orden en que se marcaron.
+// Las fotos del vehículo: la lista sólo desde que se eligen (y queda), las marcadas en el orden en que se marcaron y, con «Collage», su
+// collage en el formato elegido (por omisión Cuadrado).
 function useFotosParaCompartir(cotizacionId: string, elegidas: boolean) {
   const pedir = useAbiertoAlgunaVez(elegidas)
   const fotos = useParteDeCompartir(
@@ -33,16 +36,43 @@ function useFotosParaCompartir(cotizacionId: string, elegidas: boolean) {
     pedir ? cotizacionId : null,
   )
   const marcadas = useFotosMarcadas(fotos.parte.estado === 'listo' ? fotos.parte.dato : SIN_FOTOS)
-  return { ...fotos, marcadas }
+  const [conCollage, setConCollage] = useState(false)
+  const [formato, setFormato] = useState<FormatoDelCollage>('cuadrado')
+  const armado = useCollage({
+    activo: elegidas && conCollage,
+    listas: marcadas.listas,
+    marcadas: marcadas.cuantas,
+    formato,
+  })
+  return {
+    ...fotos,
+    marcadas,
+    collage: {
+      ...armado,
+      activo: conCollage,
+      alCambiar: setConCollage,
+      formato,
+      elegirFormato: setFormato,
+    },
+  }
 }
 
 type LoQueSeMuestra = ReturnType<typeof useLoQueSeMuestra>
 type Fotos = ReturnType<typeof useFotosParaCompartir>
 
+const pngDeLasFotos = ({ collage }: Fotos) => (collage.activo ? collage.png : null)
+
+// El estado de lo que se ve en la imagen: el arte elegido o, con las fotos, su collage.
+const estadoDeLaImagen = ({ imagen }: LoQueSeMuestra, { collage }: Fotos) =>
+  imagen.eleccion?.tipo === 'fotos' ? collage.estado : imagen.estado
+
 // Lo que sale de la vista de imagen al copiar, descargar o compartir: siempre lo completo, con su moneda.
 function loQueSeComparte({ imagen }: LoQueSeMuestra, fotos: Fotos): LoQueSeComparte | null {
-  if (imagen.eleccion?.tipo === 'fotos') return { tipo: 'fotos', fotos: fotos.marcadas.listas }
-  return imagen.png === null ? null : { tipo: 'imagen', png: imagen.png }
+  const png = imagen.eleccion?.tipo === 'fotos' ? pngDeLasFotos(fotos) : imagen.png
+  if (imagen.eleccion?.tipo === 'fotos' && !fotos.collage.activo) {
+    return { tipo: 'fotos', fotos: fotos.marcadas.listas }
+  }
+  return png === null ? null : { tipo: 'imagen', png }
 }
 
 // La ruta del PDF que se baja: el de la plantilla de arte elegida o el de la cotización; sin saber todavía, el por defecto del origen.
@@ -84,11 +114,11 @@ export function useCompartirLaCotizacion(cotizacionId: string, activo: boolean) 
   const motivos = motivosDelBoton(vista, {
     imagen: {
       de: muestra.imagen.eleccion?.tipo === 'fotos' ? 'fotos' : 'arte',
-      estado: muestra.imagen.estado,
+      estado: estadoDeLaImagen(muestra, fotos),
       fotos: {
         marcadas: fotos.marcadas.cuantas,
         listas: fotos.marcadas.listas.length,
-        collage: false,
+        collage: fotos.collage.activo,
       },
     },
     texto: { vacio: (texto.texto ?? '').trim() === '', redactando: false },

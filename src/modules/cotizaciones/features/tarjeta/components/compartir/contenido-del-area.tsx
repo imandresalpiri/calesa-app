@@ -3,26 +3,15 @@
 import { PDF_DE_HOY, TARJETA } from '../../../../entities/tarjeta/compartir/lo-que-se-muestra'
 import type { useCompartirLaCotizacion } from '../../hooks/use-compartir-la-cotizacion'
 import { AreaDeCompartir } from './area-de-compartir'
-import { GrillaDeFotos } from './grilla-de-fotos'
 import { LaminaEnElArea } from './lamina-en-el-area'
+import { VistaDeLasFotos } from './vista-de-las-fotos'
 import { VistaDelTexto } from './vista-del-texto'
 
 type Estado = ReturnType<typeof useCompartirLaCotizacion>
 
 function DeLaImagen({ c, numero }: { c: Estado; numero: number }) {
   const { eleccion, lamina, elegir } = c.muestra.imagen
-  if (eleccion?.tipo === 'fotos') {
-    return (
-      <AreaDeCompartir desplazable>
-        <GrillaDeFotos
-          fotos={c.fotos.parte}
-          orden={c.fotos.marcadas.orden}
-          alAlternar={c.fotos.marcadas.alternar}
-          alReintentar={c.fotos.reintentar}
-        />
-      </AreaDeCompartir>
-    )
-  }
+  if (eleccion?.tipo === 'fotos') return <VistaDeLasFotos fotos={c.fotos} />
   return (
     <AreaDeCompartir>
       <LaminaEnElArea

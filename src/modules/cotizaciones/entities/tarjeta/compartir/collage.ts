@@ -80,3 +80,13 @@ export function celdasDelCollage(
     return { x: x0, y: y0, ancho: x1 - x0, alto: y1 - y0 }
   })
 }
+
+export type Recorte = { x: number; y: number; ancho: number; alto: number }
+
+// Lo que se toma de una foto para llenar una celda sin deformarla (tipo cover): el centro de la foto con la proporción de la celda.
+export function recorteQueCubre(foto: Medidas, celda: Medidas): Recorte {
+  const escala = Math.max(celda.ancho / foto.ancho, celda.alto / foto.alto)
+  const ancho = celda.ancho / escala
+  const alto = celda.alto / escala
+  return { x: (foto.ancho - ancho) / 2, y: (foto.alto - alto) / 2, ancho, alto }
+}

@@ -16,7 +16,13 @@ import { useDocumentoDelArte } from './use-documento-del-arte'
 // «Reintentar». `moneda` marca la variante para el CSS del Modo Live (`data-imagen-moneda`).
 export type Lamina =
   | { estado: 'leyendo' }
-  | { estado: 'listo'; paginas: readonly string[]; moneda: 'con' | 'sin'; medidas: Medidas | null }
+  | {
+      estado: 'listo'
+      paginas: readonly string[]
+      // Sin `moneda` (las fotos del collage), se ve igual con el Modo Live y sin él.
+      moneda?: 'con' | 'sin'
+      medidas: Medidas | null
+    }
   | { estado: 'error'; reintentar: () => void }
 
 // Una plantilla de arte por dibujar fuera de la vista (`DibujanteDelArte`), una a la vez.

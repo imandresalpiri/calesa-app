@@ -11,3 +11,4 @@ export {
   pedirLasFotos,
   pedirLosDatos,
 } from '../../infra/tarjeta/compartir.client'
+export { armarElCollage } from '../../infra/tarjeta/collage.client'

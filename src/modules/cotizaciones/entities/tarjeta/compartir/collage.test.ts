@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { acomodoDelCollage, celdasDelCollage } from './collage'
+import { acomodoDelCollage, celdasDelCollage, recorteQueCubre } from './collage'
 
 const CUADRADO = { ancho: 1080, alto: 1080 }
 const VERTICAL = { ancho: 1080, alto: 1350 }
@@ -54,5 +54,34 @@ describe('celdasDelCollage', () => {
     const [grande, izquierda, derecha] = celdasDelCollage(acomodo, VERTICAL, 8)
     expect(grande?.ancho).toBe(1064)
     expect((izquierda?.ancho ?? 0) + (derecha?.ancho ?? 0) + 8).toBe(1064)
+  })
+})
+
+describe('recorteQueCubre', () => {
+  it('una foto apaisada en una celda cuadrada: el centro, a lo alto entero', () => {
+    expect(recorteQueCubre({ ancho: 1600, alto: 1200 }, { ancho: 500, alto: 500 })).toEqual({
+      x: 200,
+      y: 0,
+      ancho: 1200,
+      alto: 1200,
+    })
+  })
+
+  it('una foto vertical en una celda apaisada: el centro, a lo ancho entero', () => {
+    expect(recorteQueCubre({ ancho: 1200, alto: 1600 }, { ancho: 600, alto: 300 })).toEqual({
+      x: 0,
+      y: 500,
+      ancho: 1200,
+      alto: 600,
+    })
+  })
+
+  it('con la misma proporción, la foto entera', () => {
+    expect(recorteQueCubre({ ancho: 800, alto: 400 }, { ancho: 400, alto: 200 })).toEqual({
+      x: 0,
+      y: 0,
+      ancho: 800,
+      alto: 400,
+    })
   })
 })
