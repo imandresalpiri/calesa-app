@@ -75,7 +75,8 @@ Inventario de vehículos por origen con atributos dinámicos: listado con filtro
 - `client.ts`: `<BadgeDeSituacion>` (la situación real; con `fase` delega en `<BadgeDeFase>`. Lo importa `logistica`: nada pesado puede colgar de ahí),
   `Situacion`, `SITUACIONES`, `esquemaDeSituacion`, `etiquetaDeSituacion`, `Vehiculo`; para la importación de `datos`, `validarVehiculo`, `camposComunes`, `camposActivos`,
   `claveDeAtributo` y sus tipos (cada fila se valida con el esquema del alta); para «Compartir la cotización», `<ActualizarDatosEnElLugar>`
-  («Actualizar datos del vehículo» con su toque y su fallo en el mismo lugar, `EntradaDelRefresco`; avisa `alActualizar` para volver a leer).
+  («Actualizar datos del vehículo» con su toque y su fallo en el mismo lugar, `EntradaDelRefresco`; avisa `alActualizar` para volver a leer), por `diferido()`
+  (`features/subasta/components/diferidos.tsx`, con el botón apagado en frío): su consulta trae supabase-js, que no puede viajar a `logistica`.
 - **Filtros «Subasta» y «Fase», y el orden** (`entities/filtros.ts`, `entities/filtros-de-subasta.ts`): en un origen de subasta (`conSubasta`), «Subasta» (`FILTRO_SUBASTA`,
   `eleccion`: «Cualquiera», las tres ventanas de `ventana-del-cierre.ts` como `cierre_entre`, y «Todas las vivas», «Sin resolver» y «No ganadas» como `situacion_en`) y,
   justo después, «Orden» (`FILTRO_ORDEN`: `reciente` | `cierre`; su por defecto es `cierre` si «Subasta» tiene valor: `esSubastaElegida()` antes del esquema y

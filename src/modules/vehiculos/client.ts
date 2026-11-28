@@ -15,6 +15,7 @@ export { camposComunes, type CampoComun, type ClaveComun, type TipoComun } from 
 export { camposActivos, type CampoDeVehiculo, type CategoriaDeVehiculo } from './entities/campo'
 export { claveDeAtributo } from './entities/formulario'
 export { useNoGanada } from './features/situacion/hooks/use-no-ganada'
-// «Actualizar datos del vehículo» en el lugar (compartir una cotización): consulta a apibara con su toque y avisa para volver a leer.
-export { ActualizarDatosEnElLugar } from './features/subasta/components/actualizar-datos-en-el-lugar'
+// «Actualizar datos del vehículo» en el lugar (compartir una cotización): consulta a apibara con su toque y avisa para volver a leer. Diferido:
+// su consulta trae supabase-js y `logistica` importa este barril.
+export { ActualizarDatosEnElLugarDiferido as ActualizarDatosEnElLugar } from './features/subasta/components/diferidos'
 export type { EntradaDelRefresco } from './features/subasta/hooks/use-refresco-en-el-lugar'
