@@ -1280,7 +1280,8 @@ permisosDelLive(efectivos, ajustes)` (pura, con test): el menú, «Nuevo», el a
 - **El selector es un menú de nombres.** Las plantillas llegan por su nombre, sin miniaturas: un `<Select>` con miniaturas pediría un dibujo por plantilla al
   abrirlo. «Crear una nueva» y «Ver más en Artes» abren otra pestaña: el panel sigue abierto.
 - **Con el Modo Live el texto va de sólo lectura y se copia completo.** Lo que se ve no lleva moneda; editar esa vista y copiar la completa haría que lo copiado
-  no fuera lo editado. El asistente de IA recibe y devuelve el texto completo.
+  no fuera lo editado. El asistente de IA recibe y devuelve el texto completo; como puede reescribir una cifra, `ocultarMontos()` quita además la
+  moneda (la que llevan los montos de la cotización) pegada a cualquier número. Una moneda escrita de otro modo («dólares») no se reconoce.
 - **El collage es un canvas del navegador, no el motor de artes.** Juntar fotos en una rejilla no necesita capas ni fuentes; un canvas pesa nada y no espera
   al chunk de Konva. Sale PNG y no se guarda.
 - **Los avisos van de a uno, en un hueco reservado, y «Compartir igual» no frena.** En orden: inválida, reportada, subasta pasada, vencida y lo que le falta a la
