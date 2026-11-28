@@ -11,7 +11,18 @@ export {
 export { claveDelEjemplo, type EjemploElegido } from './entities/datos/ejemplo-elegido'
 export { textoDeLoQueFalta } from './entities/datos/lo-que-falta'
 export { quedoVacio, resolverTexto, type TextoResuelto } from './entities/datos/resolver-texto'
-export type { DatosDelArte, FijosDelArte, TipoDeOrigenDelArte } from './entities/datos/tipos'
+export {
+  montosDelEnvio,
+  ocultarMontos,
+  textoDelEnvio,
+  type VersionDelEnvio,
+} from './entities/datos/texto-del-envio'
+export type {
+  DatosDelArte,
+  FijosDelArte,
+  MontoDelArte,
+  TipoDeOrigenDelArte,
+} from './entities/datos/tipos'
 export { valoresDelArte, type ValoresDelArte } from './entities/datos/valores-del-arte'
 export {
   variablesDelArte,
