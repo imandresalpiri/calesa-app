@@ -227,6 +227,10 @@ viejas como revertidas en su historial, **antes** de `db push` (paso 4):
 - **Producción:** lo corre la persona con el proyecto enlazado (y su ref mirado): `bash scripts/demo/alinear-historial.sh`. No toca
   esquema ni datos; si al proyecto le faltaba alguna de las aplastadas, se niega y lo dice.
 
+Si la versión de la base es la de una migración que nació y se aplastó en el mismo PR, ningún proyecto la tiene: el guion lee de git
+(el commit anterior al que agregó la base) qué reemplaza la base y, si el proyecto tiene todo eso, lo alinea igual y marca la base como
+aplicada. Por eso `demo.yml` clona con `fetch-depth: 0`; sin esa historia el guion se niega.
+
 Producción todavía no existe: su primer despliegue aplica la base directamente y no necesita nada de esto.
 
 ## La instalación de un cliente
