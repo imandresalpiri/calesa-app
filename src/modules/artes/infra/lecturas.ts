@@ -188,11 +188,18 @@ export async function leerPlantillasParaCompartir(
 }
 
 // El documento de una plantilla de arte para dibujarla al compartir, si quien mira la ve (la RLS acota), es de `origenId` y se lee; nulo si
-// no (el panel vuelve a la tarjeta o al PDF de la cotización). Por la PK.
+// no (el panel vuelve a la tarjeta o al PDF de la cotización). Con su fila del selector: la por defecto puede no estar en la primera página.
+// Por la PK.
 export async function leerDocumentoParaCompartir(
   id: string,
   origenId: string,
-): Promise<Resultado<{ documento: DocumentoDeArte; tipo: TipoDeArte } | null>> {
+): Promise<
+  Resultado<{
+    documento: DocumentoDeArte
+    tipo: TipoDeArte
+    plantilla: PlantillaParaCompartir
+  } | null>
+> {
   const leida = await getPlantillaParaEditar(id)
   if (!leida.ok) {
     return leida
@@ -201,5 +208,9 @@ export async function leerDocumentoParaCompartir(
   if (plantilla === null || plantilla.origenId !== origenId || !plantilla.documento.ok) {
     return ok(null)
   }
-  return ok({ documento: plantilla.documento.data, tipo: tipoDelFormato(plantilla.formato) })
+  return ok({
+    documento: plantilla.documento.data,
+    tipo: tipoDelFormato(plantilla.formato),
+    plantilla: plantillaParaCompartir(plantilla),
+  })
 }

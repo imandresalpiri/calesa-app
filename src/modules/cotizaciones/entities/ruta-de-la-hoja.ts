@@ -36,7 +36,11 @@ export function rutaDelListado(datos: { vehiculo?: string; lead?: string }): str
 export const rutaDeLaCotizacion = (id: string): string => `/cotizaciones/${id}`
 
 // El PDF de una cotización guardada (4.18-3a): bajo su página, lo arma el route handler con lo guardado. El único lugar que escribe esa ruta (la usa «Descargar PDF», 4.18-3b).
-export const rutaDelPdf = (id: string): string => `${rutaDeLaCotizacion(id)}/pdf`
+// `plantilla`: el PDF de esa plantilla de arte o `PDF_DE_HOY` (el de la tarjeta, aunque el origen tenga uno por defecto); sin ella, el
+// por defecto del origen (`GET /cotizaciones/<id>/pdf`).
+export const PDF_DE_HOY = 'de-hoy'
+export const rutaDelPdf = (id: string, plantilla?: string): string =>
+  `${rutaDeLaCotizacion(id)}/pdf${plantilla === undefined ? '' : `?plantilla=${encodeURIComponent(plantilla)}`}`
 
 // Los tamaños en que se pide la imagen de la tarjeta además de la grande (`.claude/rules/escala.md`: la miniatura de 480 px en toda lista). `?ancho=` con otro valor es
 // la grande.

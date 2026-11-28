@@ -46,6 +46,13 @@ vi.mock('@/shared/lib/almacen', () => ({
     ruta === null ? null : `https://almacen.test/${bucket}/${ruta}`,
 }))
 
+// La situación tiene su lectura aparte (`situacion-para-compartir.ts`): acá sólo importa que viaje.
+const SITUACION = { origenId: '00000000-0000-4000-8000-000000000001', insignia: null }
+const situacion = vi.fn()
+vi.mock('./situacion-para-compartir', () => ({
+  situacionParaCompartir: (entrada: unknown) => situacion(entrada),
+}))
+
 import { GET } from './route'
 
 const ID = '0b7a2f0e-1c2d-4e5f-8a9b-0c1d2e3f4a5b'
@@ -121,6 +128,7 @@ beforeEach(() => {
     data: { ajustes: { locale: 'es-BO', zonaHoraria: 'America/La_Paz' } },
   })
   cifras.mockResolvedValue({ ok: true, data: LINEAS })
+  situacion.mockResolvedValue(SITUACION)
 })
 afterEach(() => {
   vi.clearAllMocks()
@@ -167,6 +175,7 @@ describe('GET /cotizaciones/[id]/compartir', () => {
       ...LINEAS,
       zonaDeLaEmpresa: 'America/La_Paz',
       locale: 'es-BO',
+      situacion: SITUACION,
     })
     // Las cifras salen de la tarjeta de lo guardado, con el locale de la empresa, sin el cliente y con quien comparte de asesor.
     expect(cifras).toHaveBeenCalledWith(

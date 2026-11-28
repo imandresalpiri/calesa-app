@@ -44,6 +44,18 @@ export const DATOS_DE_PRUEBA = {
   modo: 'Oficial',
   zonaDeLaEmpresa: 'America/La_Paz',
   locale: 'es-BO',
+  situacion: {
+    origenId: '00000000-0000-4000-8000-000000000001',
+    insignia: null,
+    vencida: false,
+    venceEl: '2026-12-31',
+    subastaPasada: null,
+    actualizacion: null,
+    paraActualizar: null,
+    puedeCrearPlantilla: true,
+    puedeConfigurar: false,
+    asistente: { configurado: false, atajos: [] },
+  },
 } as const satisfies DatosParaCompartir
 
 // Antes del cierre de `DATOS_DE_PRUEBA`.

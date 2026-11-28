@@ -3,6 +3,7 @@ import {
   MOTIVO_DE_OTRA_PERSONA,
   MOTIVO_SIN_GESTIONAR,
   puedeCambiarLaVisibilidad,
+  puedeCrearPlantillaDeArte,
   puedeEditarLaPlantilla,
   puedeEliminarLaPlantilla,
   puedeGestionarLaImagen,
@@ -54,5 +55,19 @@ describe('permisos de la biblioteca de imágenes', () => {
     expect(puedeGestionarLaImagen({ yo: YO, gestiona: true }, ajena)).toEqual(DE_OTRA)
     expect(puedeGestionarLaImagen({ yo: YO, gestiona: false }, deLaEmpresa)).toEqual(SIN_GESTIONAR)
     expect(puedeGestionarLaImagen({ yo: YO, gestiona: true }, deLaEmpresa)).toEqual(SI)
+  })
+})
+
+describe('crear una plantilla de arte en un origen', () => {
+  const ORIGEN = '11111111-1111-4111-8111-111111111111'
+  const OTRO = '22222222-2222-4222-8222-222222222222'
+
+  it('pide ver las cotizaciones de ese origen, como la RPC', () => {
+    const permisos = [
+      { clave: 'cotizaciones.ver' as const, origenId: ORIGEN, alcance: 'propios' as const },
+    ]
+    expect(puedeCrearPlantillaDeArte(permisos, ORIGEN)).toBe(true)
+    expect(puedeCrearPlantillaDeArte(permisos, OTRO)).toBe(false)
+    expect(puedeCrearPlantillaDeArte([], ORIGEN)).toBe(false)
   })
 })

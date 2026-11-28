@@ -1,6 +1,7 @@
 // Quién puede qué con una plantilla de arte o una imagen de la biblioteca: espejo de `_artes_edita_plantilla()` y `_artes_gestiona_imagen()`
 // de la base, que es quien decide. Sin `artes.empresa.gestionar`, cada persona crea y cambia sus privadas y sus imágenes personales, y **usa**
 // (lee y duplica) las de la empresa. `gestiona` lo calcula el servidor con `puede()`: el navegador no importa el catálogo de permisos. Puro.
+import { puede, type Permisos } from '@/shared/lib/permisos'
 import type { AmbitoDeImagen, VisibilidadDeArte } from './tipos'
 
 export type QuienMira = { yo: string; gestiona: boolean }
@@ -54,4 +55,10 @@ export function puedeGestionarLaImagen(quien: QuienMira, imagen: DeLaImagen): Pe
     return quien.gestiona ? SI : no(MOTIVO_SIN_GESTIONAR)
   }
   return imagen.duenoId === quien.yo ? SI : no(MOTIVO_DE_OTRA_PERSONA)
+}
+
+// Crear una plantilla de arte en un origen: ver sus cotizaciones (espejo de `artes_plantilla_crear`). «Crear una nueva» de compartir una
+// cotización se ofrece sólo así.
+export function puedeCrearPlantillaDeArte(permisos: Permisos, origenId: string): boolean {
+  return puede(permisos, 'cotizaciones.ver', origenId)
 }

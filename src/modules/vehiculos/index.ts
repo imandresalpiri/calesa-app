@@ -50,6 +50,7 @@ export { elegidoDesde, type VehiculoElegido } from './entities/panel-para-cotiza
 // El aviso de la hoja cuando la subasta del vehículo elegido ya cerró (`pantallas/cotizar` › `<AvisoDeSubastaCerrada>`): lo que necesita, leído en el servidor
 export { avisoDeSubastaCerrada } from './features/panel-para-cotizar/lecturas'
 export type { DatosDelAviso as DatosDelAvisoDeSubastaCerrada } from './entities/subasta-cerrada'
+export { situacionDelAviso } from './entities/subasta-cerrada'
 // El dato del elegido que se elige entre las filas de una tabla de la hoja (4.14-2c3): qué datos de la hoja se ofrecen, con su valor y la versión
 export { datosParaElegirDe, valoresParaCasar, type ParaElegir } from './entities/dato-para-elegir'
 

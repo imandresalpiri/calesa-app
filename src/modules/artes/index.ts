@@ -45,6 +45,7 @@ export {
 export { origenesDeArtes } from './entities/origenes'
 export {
   MOTIVO_SIN_ARTES,
+  puedeCrearPlantillaDeArte,
   puedeEditarLaPlantilla,
   type QuienMira,
 } from './entities/permisos-de-artes'

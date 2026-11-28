@@ -47,11 +47,11 @@ const esquemaDeLaPlantilla = z.object({
 export type PlantillaParaCompartir = z.infer<typeof esquemaDeLaPlantilla>
 
 // Las de un tipo: la primera página (`TAMANO_DE_VER_MAS`), si hay más (el selector ofrece «Ver más en Artes») y la por defecto de quien mira
-// si todavía la ve (nula: la tarjeta o el PDF de la cotización).
+// si todavía la ve y su documento se lee (nula: la tarjeta o el PDF de la cotización), con su fila: puede no estar en la primera página.
 const esquemaDeLasDeUnTipo = z.object({
   filas: z.array(esquemaDeLaPlantilla).max(TAMANO_DE_VER_MAS),
   hayMas: z.boolean(),
-  porDefecto: z.guid().nullable(),
+  porDefecto: esquemaDeLaPlantilla.nullable(),
 })
 export type PlantillasParaCompartir = z.infer<typeof esquemaDeLasDeUnTipo>
 

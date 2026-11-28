@@ -9,6 +9,13 @@ import {
 } from './esquema-para-compartir'
 
 const PLANTILLA = '55555555-5555-4555-8555-555555555555'
+const POST = {
+  id: PLANTILLA,
+  nombre: 'Post',
+  formato: 'cuadrado',
+  ancho: 1080,
+  alto: 1080,
+} as const
 
 function arte(cambios: Partial<ArteParaCompartir> = {}): ArteParaCompartir {
   return {
@@ -18,9 +25,9 @@ function arte(cambios: Partial<ArteParaCompartir> = {}): ArteParaCompartir {
     textoBase: '{vehiculo}\nTotal: {total}',
     plantillas: {
       imagen: {
-        filas: [{ id: PLANTILLA, nombre: 'Post', formato: 'cuadrado', ancho: 1080, alto: 1080 }],
+        filas: [POST],
         hayMas: false,
-        porDefecto: PLANTILLA,
+        porDefecto: POST,
       },
       pdf: { filas: [], hayMas: false, porDefecto: null },
     },
