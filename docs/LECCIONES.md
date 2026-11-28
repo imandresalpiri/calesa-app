@@ -385,6 +385,8 @@ semilla, en `(semilla)`: al integrarse, el orquestador las sube solas al kit (`d
 - Lo que depende de la hora (la marca de «ahora», un vencimiento) cambia el DOM según cuándo corre: un texto que la prueba busca exacto va en su propio elemento, y la prueba fija el reloj (`page.clock`) o no mira las filas que la hora puede tocar.
 - Si un e2e siembra fotos por SQL (`sembrarFotos()`) y después las edita, siembra también su fila en `vehiculos_imagenes_version`: sin versión, mover o fijar la portada no mandan nada y el clic pasa sin error.
 - El total de la tarjeta de la hoja es `totales.usd` (la suma de los grupos, cada uno en su bucket), no el valor del nodo total: con la fórmula de prueba (`cotizar-formula.ts`) un cambio en el nodo `total` no lo mueve. Afirma una cifra de la fórmula en la celda de un nodo que el diseño dibuja (`[data-nodo]`).
+- Un spec que cae en la corrida y pasa al correrlo solo no es «inestable» si la rama tocó su pantalla: córrelo con `--repeat-each=3` y
+  `--retries=0` antes de descartarlo. Bajo carga es donde cae en el CI, y una caída intermitente que entra a `main` vuelve como urgente. (kit)
 
 ## Vitest
 
@@ -465,6 +467,12 @@ semilla, en `(semilla)`: al integrarse, el orquestador las sube solas al kit (`d
   comparar migraciones y contratos es `HEAD^1`, con `fetch-depth: 2` (sin el padre, `git ls-tree` falla y la guarda no compara nada). (kit)
 - Lint, typecheck y la suite entera sobre el mismo árbol no verifican nada nuevo: corren una vez, al final y en paralelo; entre commits
   alcanzan los hooks (lefthook y `Stop`) y las pruebas de lo tocado. (kit)
+- El título de un commit va en minúscula y con 72 caracteres como máximo (`commitlint.config.*`): commitlint lo revisa recién después de
+  todo el pre-commit (format, lint, typecheck y mapa), así que un título largo cuesta la vuelta entera. Cuéntalo antes de commitear. (kit)
+- Si el plan pide algo que el prompt de la tarea prohíbe (correr el e2e completo en local, que es del CI), manda el prompt: el completo
+  local se pasa del tiempo de la sesión y su resultado no sobrevive a una retoma. (kit)
+- Antes de subir un tope por la regla del 5 % trae `main`: otra rama de la tanda suele haber subido el mismo tope, y las dos chocan en
+  `e2e/soporte/presupuestos.ts` y `docs/RENDIMIENTO.md`. (kit)
 - Para que el orquestador tome un cambio suyo no reinicies el servicio: al integrarse en `main` se relanza solo con `exec` y las
   sesiones en curso siguen. `systemctl --user restart` corta esas sesiones (`KillMode=control-group`) y cada una se retoma con otra
   sesión que reconstruye lo hecho. Para frenar lanzamientos va `orquestador.sh pausar`. (kit)
