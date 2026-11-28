@@ -80,11 +80,14 @@ function Selector({ c, cotizacionId }: DelSelector) {
   return <span />
 }
 
-// La fila de arriba del área: a la izquierda, lo que se muestra; a la derecha, el interruptor de las vistas. Del mismo alto en las tres.
+// La fila de arriba del área: a la izquierda, lo que se muestra; a la derecha, el interruptor de las vistas. Del mismo alto en las tres: una sola
+// línea (el selector se corta con «…»; si se partiera en dos, el área bajaría al pasar a «Ver el texto», que no tiene selector).
 export function BarraDeCompartir({ c, cotizacionId }: { c: Estado; cotizacionId: string }) {
   return (
-    <div className="flex min-h-11 min-w-0 flex-wrap items-center justify-between gap-2 md:min-h-9">
-      <Selector c={c} cotizacionId={cotizacionId} />
+    <div className="flex min-h-11 min-w-0 items-center justify-between gap-2 md:min-h-9">
+      <div className="flex min-w-0 flex-1">
+        <Selector c={c} cotizacionId={cotizacionId} />
+      </div>
       <InterruptorDeVista vista={c.vista} alElegir={c.elegirVista} />
     </div>
   )
