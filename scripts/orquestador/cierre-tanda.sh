@@ -187,7 +187,10 @@ cierre_al_integrar() { # ID
   [ -f "$EST/$1/cierre_hecho" ] && return 0
   desde=$(cat "$EST/.cierre-desde" 2>/dev/null || echo 0)
   case "$(estado_de "$1")" in
-    integrado) podar_tanda "$desde" ;;
+    integrado)
+      podar_tanda "$desde"
+      limpiar_tanda "$desde"
+      ;;
     omitida) log "$1: el cierre de la tanda quedó omitido: la tanda siguiente cuenta desde ahora" ;;
     *) return 0 ;;
   esac
@@ -220,6 +223,24 @@ podar_tanda() { # desde (epoch)
     rm -f "$EST/$id/sesion-actual.jsonl"
   done
   log "tanda cerrada: podé $n transcriptos de sus sesiones ($(numfmt --to=iec "$bytes") liberados)"
+}
+
+# Deja la máquina limpia al cerrarse la tanda: scripts/flujo/limpiar-tanda.sh (worktrees e integradas, ramas, artefactos de e2e, respaldos,
+# estado de tandas anteriores, el store de pnpm y la base de la demo). Su salida va al log y su total, al aviso. Un fallo suyo no frena
+# al orquestador. `desde` (epoch) es el comienzo de la tanda que se cierra: lo anterior a eso es de tandas viejas. El guion se lee de la
+# principal (REPO): si todavía no trae el guion, se dice y se sigue.
+limpiar_tanda() { # desde (epoch)
+  local guion="$REPO/scripts/flujo/limpiar-tanda.sh" salida rc linea
+  if [ ! -f "$guion" ]; then
+    log "tanda cerrada: la principal aún no trae scripts/flujo/limpiar-tanda.sh: no limpio la máquina"
+    return 0
+  fi
+  salida=$(ORQ_DATOS="$DATOS" timeout --kill-after=30 "${LIMPIEZA_TIEMPO_MAX:-15m}" bash "$guion" --antes "$1" 2>&1 9>&-)
+  rc=$?
+  while IFS= read -r linea; do [ -n "$linea" ] && log "limpieza: $linea"; done <<<"$salida"
+  [ "$rc" = 0 ] || log "✗ la limpieza de la tanda terminó con $rc: mira las líneas con ✗ de arriba"
+  avisar "Tanda cerrada" "$(tail -n 1 <<<"$salida")" default broom
+  return 0
 }
 
 # El sufijo del aviso «Cola terminada» si hay un cierre en camino.
