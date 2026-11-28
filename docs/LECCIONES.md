@@ -216,8 +216,8 @@ semilla, en `(semilla)`: al integrarse, el orquestador las sube solas al kit (`d
 - Una página que sólo redirige (tras su `loading.tsx`, la redirección es del navegador) se anota en `SOLO_REDIRIGEN` de
   `e2e/soporte/accesibilidad-rutas.ts`, o como `pendiente` en `DINAMICAS` si su ruta lleva un `[param]`: al cambiar la URL todavía se ve el
   esqueleto del destino y el barrido cuenta «0 h1» o cae con «Execution context was destroyed».
-- Un control que sale de un `<Bloque>` plegado queda a la vista del barrido de accesibilidad: un `Switch` (un `span` con rol) no toma el nombre
-  del `htmlFor` de su etiqueta; dale `aria-labelledby`.
+- Un `Switch` (un `span` con rol) no toma el nombre del `htmlFor` de su etiqueta y el barrido de accesibilidad lo ve sin nombre: dale
+  `aria-labelledby`.
 - Cuando un envío apaga el campo que tenía el foco y el diálogo pasa a mostrar el resultado, lleva el foco al resultado: si no, queda en `body`
   y el Tab recorre la página antes de volver al diálogo (duplica las teclas de una tarea de oro).
 - Un `<a href="#ancla">` que salta dentro de la página desde un menú (`⋯`) espera a que el menú termine de cerrarse antes de enfocar el
@@ -247,9 +247,9 @@ semilla, en `(semilla)`: al integrarse, el orquestador las sube solas al kit (`d
   en vez de partir la cabecera en dos líneas.
 - Una ruta o un parámetro que se muda no deja redirección: se actualizan sus enlaces y, con una migración, sus datos guardados; la URL vieja da «no existe». Una redirección por cada mudanza se acumula y nadie la quita. (kit)
 - Un solo nivel de secciones por pantalla, a la vista: un acordeón o una sección dentro de otra esconden lo que hay y obligan a adivinar dónde está. Lo secundario va en un drawer o un modal con su URL. Una regla de interfaz que se puede romper sin que nada falle vuelve: lleva su guarda en el Nivel 1, con la lista de excepciones y su motivo dentro de la guarda (`scripts/guardas/sin-acordeones.test.ts`). (kit)
-- Lo que cambia de contenido dentro de un área (cargar, editar, cambiar de vista, mostrar un aviso) no cambia su tamaño: alto fijo o reservado, y el esqueleto mide lo mismo que el contenido; si no, lo de abajo salta y el toque cae en otro lado. Se comprueba midiendo con `boundingBox()` antes y después.
-  Lo que llega con la página y nada de la pantalla cambia (una lista corta de una tarjeta de ajustes) no reserva el alto de su tope: en una página que
-  entra a 1440×900 (`e2e/empresa-tarjetas.spec.ts`) ese hueco vacío es lo que la hace desplazar.
+- El alto reservado de `.claude/rules/ui.md` es para lo que cambia de contenido: lo que llega con la página y nada de la pantalla cambia (una lista
+  corta de una tarjeta de ajustes) no reserva el alto de su tope: en una página que entra a 1440×900 (`e2e/empresa-tarjetas.spec.ts`) ese hueco
+  vacío es lo que la hace desplazar.
 - Un alto fijo que tiene que contener texto sale de la letra (`max(44px, letra × 1,5 + relleno)`), no de un px literal: con la «Letra» grande o el texto al
   200 % un alto en px corta el valor. Lo que cambia de estado va en un lugar del mismo alto (una etiqueta que flota con `transform`, una línea cortada con «…»).
 - `container-type` crea un contexto de apilamiento: el globo (`::after`) de un nodo de adentro queda debajo del contenedor vecino que viene después. El
