@@ -18,6 +18,24 @@ vi.mock('../../../../areas/tarjeta/composicion-compartir.client', () => ({
   MENSAJE_SIN_ACCESO: 'No tienes acceso a esta cotización.',
 }))
 
+const generarTextoConElAsistente = vi.hoisted(() => vi.fn())
+vi.mock('../../actions/asistente/generar-texto', () => ({ generarTextoConElAsistente }))
+vi.mock('../../actions/asistente/reescribir-texto', () => ({
+  reescribirTextoConElAsistente: vi.fn(),
+}))
+// La entrada de cliente de empresa trae la action del tipo de cambio (del servidor): lo del asistente, como lo da empresa.
+vi.mock('@/modules/empresa/client', () => ({
+  LARGO_MAXIMO_TEXTO_DEL_ASISTENTE: 8000,
+  LARGO_MAXIMO_INSTRUCCION_DEL_ASISTENTE: 500,
+  esCausaDelAsistente: (causa: unknown) =>
+    causa === 'configurar' || causa === 'reemplazar_la_clave',
+  accionDelAsistente: (causa: string) => ({
+    tipo: 'ir',
+    etiqueta: causa === 'configurar' ? 'Configurar en Integraciones' : 'Reemplazar la clave',
+    ruta: '/configuracion/empresa/integraciones',
+  }),
+}))
+
 import { PanelDeCompartir } from './panel-de-compartir'
 
 const ID = '0b7a2f0e-1c2d-4e5f-8a9b-0c1d2e3f4a5b'
@@ -67,6 +85,25 @@ function abrir(cotizacionId = ID) {
 }
 
 const interruptor = () => screen.getByRole('group', { name: 'Vista' })
+
+const ATAJO = { id: 'para-whatsapp', nombre: 'Para WhatsApp' }
+const CON_ASISTENTE = {
+  ...DATOS_DE_PRUEBA,
+  situacion: {
+    ...DATOS_DE_PRUEBA.situacion,
+    puedeConfigurar: true,
+    asistente: { configurado: true, atajos: [ATAJO] },
+  },
+}
+
+async function abrirElTexto() {
+  abrir()
+  await screen.findByText('Creado por Ana Pérez')
+  fireEvent.click(within(interruptor()).getByRole('button', { name: 'Ver el texto' }))
+  return (await screen.findByRole('textbox', {
+    name: 'Texto para compartir',
+  })) as HTMLTextAreaElement
+}
 
 beforeEach(() => {
   pedirLosDatos.mockResolvedValue({ ok: true, data: DATOS_DE_PRUEBA })
@@ -158,6 +195,56 @@ describe('<PanelDeCompartir>', () => {
     abrir('../x')
     expect(await screen.findByText('No tienes acceso a esta cotización.')).toBeTruthy()
     expect(pedirLosDatos).not.toHaveBeenCalled()
+  })
+})
+
+describe('<PanelDeCompartir>: el asistente de IA del texto', () => {
+  it('sin configurar lo dice y no ofrece atajos ni instrucción', async () => {
+    await abrirElTexto()
+    expect(screen.getByText(/El asistente no está configurado\./)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Reescribir' })).toBeNull()
+  })
+
+  it('un atajo manda el texto completo y lo que vuelve reemplaza el del envío, con «Volver al texto base»', async () => {
+    pedirLosDatos.mockResolvedValue({ ok: true, data: CON_ASISTENTE })
+    generarTextoConElAsistente.mockResolvedValue({ data: { ok: true, data: { texto: 'Hola' } } })
+    await abrirElTexto()
+    fireEvent.click(screen.getByRole('button', { name: 'Para WhatsApp' }))
+    await vi.waitFor(() => {
+      expect(
+        screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Texto para compartir' }).value,
+      ).toBe('Hola')
+    })
+    expect(generarTextoConElAsistente).toHaveBeenCalledWith({
+      cotizacionId: ID,
+      atajoId: ATAJO.id,
+      texto: 'Total: $ 1.300,00',
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Volver al texto base' }))
+    expect(
+      screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Texto para compartir' }).value,
+    ).toBe('Total: $ 1.300,00')
+  })
+
+  it('un error deja el texto y dice el motivo con lo que lo destraba', async () => {
+    pedirLosDatos.mockResolvedValue({ ok: true, data: CON_ASISTENTE })
+    generarTextoConElAsistente.mockResolvedValue({
+      data: {
+        ok: false,
+        error: {
+          codigo: 'regla',
+          mensaje: 'La clave del asistente no es válida.',
+          causa: 'reemplazar_la_clave',
+        },
+      },
+    })
+    await abrirElTexto()
+    fireEvent.click(screen.getByRole('button', { name: 'Para WhatsApp' }))
+    expect(await screen.findByText(/La clave del asistente no es válida\./)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Reemplazar la clave' })).toBeTruthy()
+    expect(
+      screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Texto para compartir' }).value,
+    ).toBe('Total: $ 1.300,00')
   })
 })
 

@@ -20,6 +20,7 @@ import { useDibujosDelArte } from './use-dibujos-del-arte'
 import { useFotosMarcadas } from './use-fotos-marcadas'
 import { useLoQueSeMuestra } from './use-lo-que-se-muestra'
 import { useParteDeCompartir, type ParteDeCompartir } from './use-parte-de-compartir'
+import { useAsistenteDelTexto } from './use-asistente-del-texto'
 import { useTextoDelEnvio } from './use-texto-del-envio'
 
 const SIN_FOTOS: readonly FotoParaCompartir[] = []
@@ -110,6 +111,12 @@ export function useCompartirLaCotizacion(cotizacionId: string, activo: boolean) 
   })
   const fotos = useFotosParaCompartir(cotizacionId, muestra.imagen.eleccion?.tipo === 'fotos')
   const texto = useTextoDelEnvio(arte, versiones, live)
+  const asistente = useAsistenteDelTexto({
+    cotizacionId,
+    texto: texto.texto,
+    escribir: texto.escribir,
+    enLinea,
+  })
   const descarga = useDescargaDelPdf(cotizacionId, leidos?.numero ?? null, plantillaDelPdf(muestra))
   const motivos = motivosDelBoton(vista, {
     imagen: {
@@ -121,7 +128,7 @@ export function useCompartirLaCotizacion(cotizacionId: string, activo: boolean) 
         collage: fotos.collage.activo,
       },
     },
-    texto: { vacio: (texto.texto ?? '').trim() === '', redactando: false },
+    texto: { vacio: (texto.texto ?? '').trim() === '', redactando: asistente.redactando },
     pdf: { preparando: descarga.estado.tipo === 'bajando' },
     capacidades,
     enLinea,
@@ -139,6 +146,7 @@ export function useCompartirLaCotizacion(cotizacionId: string, activo: boolean) 
     muestra,
     fotos,
     texto,
+    asistente,
     descarga,
     loQueSeComparte: loQueSeComparte(muestra, fotos),
     motivos,
