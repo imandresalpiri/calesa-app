@@ -41,7 +41,7 @@ Un nodo nuevo lleva su tipo en el Zod de `nodos.ts`, su caso en `referenciasDe()
 **Los decimales de una celda** (glosario: «Decimales (de una celda)», `entities/decimales-de-celda.ts`): `decimales` dice con cuántos decimales se
 muestra el valor del nodo en todos lados (la hoja, sus subtotales, la tarjeta del total y su Bs, «Total guardado» y «Cotización n.º N guardada», lo pisado, la tarjeta de la cotización con su PDF, su
 imagen y su texto con datos, comparar, las revisiones y la columna Ejemplo de la planilla). **Sin la clave, «Automático»**: cada superficie muestra lo de
-siempre (2 en un monto, hasta 2 en un número o un porcentaje de la hoja, 1 en un porcentaje de la tarjeta), y una versión sin el dato se ve como antes.
+siempre (2 en un monto, hasta 2 en un número o un porcentaje de la hoja, 1 en un porcentaje de la tarjeta), también en una versión guardada sin el dato.
 Sólo cambia la vista: el motor no la lee, lo guardado sigue a precisión completa y lo que se edita también (`formatearParaEditar()`). En un porcentaje son
 decimales de puntos («14,9 %» con 1). No la lleva un nodo que se ve como texto (`aceptaDecimales()`: una bandera, la variante o una condición; ni, lo
 dice la planilla, un dato del vehículo que no es un número). La base la valida en `_formula_forma_nodo()` con el mismo rango y mensaje que el Zod, justo
@@ -465,9 +465,9 @@ tarjeta_total: {nodo, secundarios[]}, avanzado?: {fila} }`.
   exigente (`corteDeLaRejilla()`); por debajo, como al 200 %, apila sus piezas en **orden de lectura** (fila y luego columna), que es también el del DOM,
   el del `Tab` y el del lector de pantalla.
 - **La conversión al leer:** un diseño sin ninguna `posicion` ni `avanzado` es de flujo (lo escribe `_fdo_formula_en_blanco()` y lo traen las
-  versiones de antes) y se lee en la rejilla con el **mismo dibujo** que le daba el flujo a lo ancho de escritorio (`disenoEnRejilla()`, espejo de
-  `_diseno_en_rejilla()`, con el juego `entities/casos-de-rejilla.json`, 210 casos): cada pieza, en el lugar que CSS le daba sin `dense`
-  (`colocarEnFlujo()`); el bloque, en la fila donde aparecía la primera avanzada, y sin el `alto` que a 12 columnas no hacía nada. Es idempotente y
+  versiones guardadas sin posiciones) y se lee en la rejilla con el **mismo dibujo** que le da el flujo a lo ancho de escritorio (`disenoEnRejilla()`, espejo de
+  `_diseno_en_rejilla()`, con el juego `entities/casos-de-rejilla.json`, 210 casos): cada pieza, en el lugar que le da CSS sin `dense`
+  (`colocarEnFlujo()`); el bloque, en la fila donde cae la primera avanzada, y sin el `alto`, que en el flujo a 12 columnas no cuenta. Es idempotente y
   tolerante (lo que no tiene forma lo rechaza la forma), y ninguna versión guardada se reescribe: el editor guarda la rejilla al guardar.
 - **`items`:** `celda` (`nodo`, `ancho`, `secundario?`, `ayuda?` = de 1 a 8 **bloques** en orden (`docs/GLOSARIO.md` › «Bloque de la ayuda»):
   `titulo`, `texto` (con saltos de línea y `**negrita**`, lo único que se interpreta), `enlaces` (de 1 a 5 `{titulo, url}` —título de 1 a 60
@@ -638,8 +638,8 @@ plantilla_publicada_esperada)`: cada pieza con su esperada (la activa que se vio
   nuevo hace 2 min.» o «El borrador que abriste ya no está: se publicó o se descartó.» (publicar mira antes la publicada). Sin hora toman el
   que haya («No hay borrador»). La app manda siempre las esperadas; la base acepta la nula (excepción aprobada a
   `.claude/rules/migraciones.md`).
-- **Dónde se ven:** cada fórmula en la pestaña «Planilla» de la página del origen (`/planilla?formula=<fórmula>`): publicada, borrador (atrasado si su versión de origen ya no es la
-  publicada) y versiones por cursor (en el drawer «Versiones» de la barra de la fórmula), sin lo oculto (`docs/UX.md` › «Cotización: fórmula (estados propios)»); ahí se publica con nota, se
+- **Dónde se ven:** cada fórmula en la pestaña «Planilla» de la página del origen (`/planilla?formula=<fórmula>`), al frente: la publicada y el borrador (atrasado si su versión de origen ya no es la
+  publicada) en el modal «Información de la fórmula» (`?panel=info-formula`, el ⓘ junto al estado de la barra) y las versiones por cursor (en el drawer «Versiones» de la barra de la fórmula), sin lo oculto (`docs/UX.md` › «Cotización: fórmula (estados propios)»); ahí se publica con nota, se
   descarta (`<Confirmar>`) y se revierte.
 - **Carreras** (`scripts/carreras/tonos.mjs`, `formula-mixtas.mjs`): dos publicar, dos ⚙, el ⚙ contra publicar el borrador, revertir contra
   el ⚙ y el ⚙ de la cabecera contra el de una constante y contra publicar, en los dos órdenes: la segunda da PT409 y nada se pisa.
@@ -1081,7 +1081,7 @@ sigue con «Volver al valor por defecto». Con el monto escrito, el % de un par 
 
 Los «Decimales» de cada lado llegan con la hoja: `decimals` (el principal), `secondaryDecimals` (su %) y `calculatedDecimals` (los del lado pisado, para
 «Calculado: …»). Sin ellos, la XCell muestra lo de siempre; con ellos, N fijos redondeados como la base (`texto-de-valor.tsx`). El subtotal, la tarjeta del
-total (y su Bs, con los del total), lo pisado del resumen (`pisadasDeLaHoja()`) y el par usan los del nodo que muestran.
+total (y su Bs, con los del total), la lista de lo pisado bajo el total (`pisadasDeLaHoja()`) y el par usan los del nodo que muestran.
 
 En `/cotizaciones/[id]` se dibujan además «Revisiones» (`cotizacion_revisiones`, de a 20 por cursor), la cadena (`anterior`, `encima`) y
 «Cotizar encima» (`cotizacion_encima`, con un intento que sólo se conserva tras una pérdida); el botón sale con `puede_cotizar_encima`, no
