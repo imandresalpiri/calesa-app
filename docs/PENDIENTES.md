@@ -119,6 +119,7 @@ Al cerrar una, se borra su línea (el PR lo cuenta). Lo nuevo que aparezca al tr
 
 ## Errores conocidos
 
+- **[—]** Varios e2e esperan lo que dibuja el servidor y no la hidratación (`roles-niveles`, `niveles-casos`, `testimonios`, `roles-pegado`, `shell-menu-plegable`) y caen bajo carga en el CI: una señal de hidratación del marco (`data-hidratado` en el layout) que `e2e/soporte/` espere antes de tocar.
 - **[4-54]** Si se elige otro vehículo o cliente, o se crea un lead, mientras la hoja guarda, se guarda con el de antes sin tarjeta de éxito y puede quedar una cotización de más — la barra queda fuera de `[data-hoja]` y su `inert`; assert: o dice que se guardó o el panel no deja elegir.
 - **[—]** Guardada: enviarla a la papelera, invalidarla o reactivarla descarta lo tipeado sin aviso (la `key` con `actualizadoEn` remonta la hoja); un guardado pendiente sobrevive al envío y, tras «Deshacer», da PT409 contra uno mismo.
 - **[5a-39]** Equipo › «Dadas de baja» dice «Por ahora el equipo eres tú…» aunque haya personas en la lista: el aviso cuenta el equipo activo y no mira el filtro (`cabecera-equipo.tsx`).
@@ -227,18 +228,26 @@ Al cerrar una, se borra su línea (el PR lo cuenta). Lo nuevo que aparezca al tr
 
 ### Flujo
 
-- **[—]** El orquestador une sin sesión sólo los choques en `docs/*.md`: sumar las fichas `src/modules/*/CLAUDE.md` y `.claude/rules/*.md`, que son la mayoría de los choques y abren sesión sólo por eso.
+- **[—]** El orquestador une sin sesión sólo los choques en `docs/*.md`: sumar las fichas `src/modules/*/CLAUDE.md` y `.claude/rules/*.md`, que son la mayoría de los choques y abren sesión sólo por eso; en `e2e/soporte/presupuestos.ts` y `docs/RENDIMIENTO.md`, dos subidas del mismo tope se unen quedándose con el mayor (`scripts/orquestador/sin-sesion.sh`).
 - **[—]** Los arreglos van primero al soltarse un carril, pero esperan a que termine una sesión de tarea (2–4 h) — sin salida clara (¿reservar un carril si hay un PR por arreglar?).
 - **[—]** Ninguna guarda ve un término repetido en `docs/GLOSARIO.md` (un bloque duplicado entra a `main`): que `mapa.sh --check` falle con un término o un título repetido en un doc.
 - **[—]** El «Final del log» del job caído puede llegar vacío al prompt de arreglo (`gh run view --log-failed` no devuelve nada mientras la corrida sigue, y los jobs que no son e2e se mandan antes): pedirlo por la API de jobs (`actions/jobs/<job>/logs`) con las anotaciones del check-run. Y `ES_INFRA` (`scripts/orquestador/sin-sesion.sh`) no reconoce un puerto ocupado del runner («address already in use», «un puerto de la pila estaba ocupado»): abre una sesión que sólo puede relanzar con un commit vacío.
 - **[—]** `vitest.config.mts` corta un test a los 5 s en local y a los 15 s en CI: con la máquina cargada (varias sesiones, o `pnpm test` junto a `db:probar`) da timeouts que obligan a repetir `verificar.sh`, sobre todo `logistica/entities/dinero/reparto.test.ts` («para cualquier monto…», ~2700 casos) — 15 s también en local, menos casos o un `timeout` propio en ese test, o que `verificar.sh` reintente una vez sólo los archivos caídos.
 - **[—]** `verificar.sh` no corre `shellcheck`, que el Nivel 1 del CI sí corre sobre `*.sh`: correrlo, o fallar si falta, cuando la rama toca un `.sh`.
 - **[—]** El estado `por_arreglar` no se limpia si el PR se integra antes de que arranque el arreglo: puede lanzarse un arreglo sobre un PR ya integrado.
-- **[—]** El hook de esperas (`.claude/hooks/bloquear-esperas.sh`) no ve otras formas de esperar: leer `tasks/<id>.output` antes de su aviso, `ScheduleWakeup` sin nada que esperar, `echo esperando` de relleno y el mismo bucle relanzado con `run_in_background` tras el rechazo. Y rechaza de más: el `for … sleep` dentro del heredoc de un guion python.
+- **[—]** El hook de esperas (`.claude/hooks/bloquear-esperas.sh`) no ve otras formas de esperar: leer `tasks/<id>.output` antes de su aviso, `ScheduleWakeup` sin nada que esperar, `echo esperando` de relleno y el mismo bucle relanzado con `run_in_background` tras el rechazo, también un `until grep FIN …; sleep` en segundo plano sobre el log propio (una sesión lanzó 16, con avisos duplicados). Y rechaza de más: el `for … sleep` dentro del heredoc de un guion python.
 - **[—]** Las sesiones editan casi siempre con un heredoc de python o `sed -i` en vez de Edit, así que el lint por archivo del hook `PostToolUse` casi no corre y el error llega recién en el `Stop` (`verificar-al-terminar.sh`): que el prompt de la tarea (`scripts/orquestador/prompts/tarea.md`) pida Edit.
 - **[—]** El plan entero (35–61 KB) va dentro del prompt de la tarea y se relee tras cada compactación: dejarlo en `estado/<ID>/plan.md` y que el prompt lo nombre.
 - **[—]** Traer el flujo del kit vuelve a pegar las lecciones `(kit)` que el proyecto ya tiene, en otra sección y con «(calesa-app, PR #n)»: el traer del kit omite las que ya están en `docs/LECCIONES.md`.
 - **[—]** Probar `AUTOCOMPACT_SESION` en ≈ 200k (hoy 300000) para las sesiones de tarea: la lectura de caché es la mayor parte del costo — comparar el costo por tarea en el cierre siguiente.
+
+- **[—]** Un issue con `Closes #n` de su propio PR integrado se toma por «cerrado a mano sin integrarse» y la tarea queda omitida: antes de omitir, mirar `mergedAt` del PR de la rama (`scripts/orquestador/cola-github.sh`), con su caso en las pruebas de la cola.
+- **[—]** Los hooks de Bash (`bloquear-secretos.sh`, `bloquear-peligrosos.sh`) leen como comando lo que va entre comillas o en un heredoc: un `env)` o un `playwright test` dentro del patrón de un `grep`, un `declare` de plpgsql en un heredoc SQL, un `until … sleep` en un texto. Ignorar lo citado y el cuerpo de los heredocs, con casos en sus pruebas.
+- **[—]** El orquestador vacía el `TMPDIR` de la tarea en cada corrida (`orquestador.sh`, `rm -rf "$TMPDIR"`), también en una retoma, que pierde los informes de la sesión cortada: vaciarlo sólo al lanzar la primera sesión de tarea.
+- **[—]** El plan puede pedir el e2e completo en local contra el prompt de la tarea, que lo deja al CI: que `prompts/planificar.md` lo prohíba.
+- **[—]** Un e2e que pasa sólo al reintentar en el CI no avisa a nadie hasta que cae en `main` y abre la urgente: juntar los avisos «pasó al reintentar» de las corridas y abrir la urgente cuando un spec suma 2 en 24 h.
+- **[—]** Una migración de la rama que redefine una función que `main` redefinió después de la base del merge la pisa sin conflicto de texto: que `pnpm db:revisar` lo detecte (hoy es sólo una lección, `docs/LECCIONES.md` › «Migraciones»).
+- **[—]** Una migración cambiada después del último `db:types` cae recién en «Base» del CI: que el `Stop` hook corra `db:types` y compare cuando la rama tocó `supabase/`.
 
 ### Límites aceptados
 
