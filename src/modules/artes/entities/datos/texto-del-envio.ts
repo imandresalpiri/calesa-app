@@ -62,8 +62,26 @@ export function montosDelEnvio(
   return montos
 }
 
-// El texto como se ve con el Modo Live: cada monto con su moneda cambia por el mismo sin ella. Los más largos primero, para que uno no pise
-// una parte de otro («USD 1.000,00» dentro de «USD 21.000,00»).
+// Lo que el monto lleva de más con su moneda, adelante o atrás del número («USD», «Bs»): con eso se ocultan también las cifras que no están
+// tal cual se armaron (un texto que reescribió el asistente de IA: «USD 21,300»).
+function monedasDe(montos: readonly MontoDelArte[]): string[] {
+  const monedas = new Set<string>()
+  for (const { conMoneda, sinMoneda } of montos) {
+    const donde = sinMoneda === '' ? -1 : conMoneda.indexOf(sinMoneda)
+    if (donde < 0) continue
+    for (const parte of [conMoneda.slice(0, donde), conMoneda.slice(donde + sinMoneda.length)]) {
+      const moneda = parte.trim()
+      if (moneda !== '') monedas.add(moneda)
+    }
+  }
+  return [...monedas].toSorted((a, b) => b.length - a.length)
+}
+
+const comoPatron = (texto: string) => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+// El texto como se ve con el Modo Live: cada monto con su moneda cambia por el mismo sin ella (los más largos primero, para que uno no pise
+// una parte de otro: «USD 1.000,00» dentro de «USD 21.000,00»); después, la moneda pegada a cualquier otra cifra se quita. Una moneda
+// escrita de otro modo («US$», «dólares») no se reconoce.
 export function ocultarMontos(texto: string, montos: readonly MontoDelArte[]): string {
   const pares = montos
     .filter((m) => m.conMoneda !== '' && m.conMoneda !== m.sinMoneda)
@@ -71,6 +89,12 @@ export function ocultarMontos(texto: string, montos: readonly MontoDelArte[]): s
   let oculto = texto
   for (const { conMoneda, sinMoneda } of pares) {
     oculto = oculto.replaceAll(conMoneda, sinMoneda)
+  }
+  for (const moneda of monedasDe(pares)) {
+    const patron = comoPatron(moneda)
+    oculto = oculto
+      .replace(new RegExp(`${patron}[ \u00a0]?(?=[-−]?\\d)`, 'g'), '')
+      .replace(new RegExp(`(?<=\\d)[ \u00a0]?${patron}`, 'g'), '')
   }
   return oculto
 }

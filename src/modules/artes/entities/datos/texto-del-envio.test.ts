@@ -90,6 +90,21 @@ describe('ocultar los montos con el Modo Live', () => {
     expect(ocultarMontos('USD 1.500 y USD 1', montos)).toBe('1.500 y 1')
   })
 
+  it('la moneda pegada a una cifra escrita de otro modo también se oculta (lo que reescribe el asistente)', () => {
+    const montos = [
+      { conMoneda: 'USD 21.300,00', sinMoneda: '21.300,00' },
+      { conMoneda: '1.800,00 Bs', sinMoneda: '1.800,00' },
+    ]
+    expect(ocultarMontos('Total USD 21,300 y flete 1800 Bs. Modelo USDM 2019.', montos)).toBe(
+      'Total 21,300 y flete 1800. Modelo USDM 2019.',
+    )
+  })
+
+  it('una moneda con caracteres de patrón se busca tal cual', () => {
+    const montos = [{ conMoneda: 'US$ 5,00', sinMoneda: '5,00' }]
+    expect(ocultarMontos('Son US$7 o US 7', montos)).toBe('Son 7 o US 7')
+  })
+
   it('sin cotización no hay montos que ocultar', () => {
     expect(montosDelEnvio(datosReales({ cotizacion: null }))).toEqual([])
   })
