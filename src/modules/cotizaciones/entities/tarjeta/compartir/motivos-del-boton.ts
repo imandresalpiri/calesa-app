@@ -1,0 +1,101 @@
+// Por qué está apagado el botón único de «Compartir la cotización» y cada línea de su menú (`null`: se puede), según la vista. Imagen:
+// «Compartir» abre «Copiar imagen», «Descargar imagen» y, con el menú del sistema, «Compartir con…»; texto: «Copiar texto»; PDF: «Descargar
+// PDF». El motivo del botón va debajo; el de una línea, en la línea. Lo que ya está en memoria se copia o se comparte sin red; el PDF se pide.
+import {
+  MOTIVO_SIN_PORTAPAPELES,
+  MOTIVO_SIN_PORTAPAPELES_DE_IMAGENES,
+  type Capacidades,
+} from '@/shared/lib/compartir'
+import { MOTIVO_COLLAGE_CORTO } from './collage'
+import {
+  conMenuDelSistema,
+  MOTIVO_FOTOS_BAJANDO,
+  MOTIVO_IMAGEN_FALLIDA,
+  MOTIVO_SIN_FOTOS,
+  MOTIVO_SIN_IMAGEN,
+  MOTIVO_SIN_RED,
+  MOTIVO_SIN_TEXTO,
+  MOTIVO_UNA_SOLA_FOTO,
+  type EstadoDeLaParte,
+} from './motivos-de-compartir'
+import type { VistaDeCompartir } from './vistas'
+
+export { MOTIVO_COLLAGE_CORTO }
+export const MOTIVO_PDF_PREPARANDO = 'Preparando el PDF…'
+export const MOTIVO_ASISTENTE_REDACTANDO = 'El asistente está redactando…'
+export const MOTIVO_TEXTO_LARGO = 'El texto es muy largo para el asistente.'
+export const MOTIVO_LIVE_SIN_EDITAR = 'En el Modo Live el texto no se edita.'
+
+export type EstadoDelBoton = {
+  // Lo que se ve en la imagen: un arte (la tarjeta o una plantilla de arte) o las fotos; `estado` es el del arte o del collage.
+  imagen: {
+    de: 'arte' | 'fotos'
+    estado: EstadoDeLaParte
+    fotos: { marcadas: number; listas: number; collage: boolean }
+  }
+  texto: { vacio: boolean; redactando: boolean }
+  pdf: { preparando: boolean }
+  capacidades: Capacidades
+  enLinea: boolean
+}
+
+export type MotivosDelBoton = {
+  boton: string | null
+  // Sólo en la imagen: las líneas del menú de «Compartir».
+  copiar: string | null
+  descargar: string | null
+  compartirCon: string | null
+  conCompartirCon: boolean
+}
+
+function motivoDelEstado(estado: EstadoDeLaParte, enLinea: boolean): string | null {
+  if (estado === 'listo') return null
+  if (estado === 'error') return MOTIVO_IMAGEN_FALLIDA
+  return enLinea ? MOTIVO_SIN_IMAGEN : MOTIVO_SIN_RED
+}
+
+function motivoDeLasFotos({ imagen, enLinea }: EstadoDelBoton): string | null {
+  const { marcadas, listas, collage } = imagen.fotos
+  if (collage && marcadas < 2) return MOTIVO_COLLAGE_CORTO
+  if (marcadas === 0) return MOTIVO_SIN_FOTOS
+  if (listas < marcadas) return enLinea ? MOTIVO_FOTOS_BAJANDO : MOTIVO_SIN_RED
+  return collage ? motivoDelEstado(imagen.estado, enLinea) : null
+}
+
+function deLaImagen(e: EstadoDelBoton): MotivosDelBoton {
+  const boton =
+    e.imagen.de === 'fotos' ? motivoDeLasFotos(e) : motivoDelEstado(e.imagen.estado, e.enLinea)
+  const variasSueltas =
+    e.imagen.de === 'fotos' && !e.imagen.fotos.collage && e.imagen.fotos.marcadas > 1
+  const copiar =
+    boton ??
+    (variasSueltas ? MOTIVO_UNA_SOLA_FOTO : null) ??
+    (e.capacidades.portapapelesDeImagenes ? null : MOTIVO_SIN_PORTAPAPELES_DE_IMAGENES)
+  return {
+    boton,
+    copiar,
+    descargar: boton,
+    compartirCon: boton,
+    conCompartirCon: conMenuDelSistema(e.capacidades),
+  }
+}
+
+function soloElBoton(boton: string | null): MotivosDelBoton {
+  return { boton, copiar: null, descargar: null, compartirCon: null, conCompartirCon: false }
+}
+
+function motivoDelTexto({ texto, capacidades }: EstadoDelBoton): string | null {
+  if (texto.redactando) return MOTIVO_ASISTENTE_REDACTANDO
+  if (texto.vacio) return MOTIVO_SIN_TEXTO
+  return capacidades.portapapeles ? null : MOTIVO_SIN_PORTAPAPELES
+}
+
+function motivoDelPdf({ pdf, enLinea }: EstadoDelBoton): string | null {
+  if (!enLinea) return MOTIVO_SIN_RED
+  return pdf.preparando ? MOTIVO_PDF_PREPARANDO : null
+}
+
+export function motivosDelBoton(vista: VistaDeCompartir, estado: EstadoDelBoton): MotivosDelBoton {
+  if (vista === 'imagen') return deLaImagen(estado)
+  return soloElBoton(vista === 'texto' ? motivoDelTexto(estado) : motivoDelPdf(estado))
+}
