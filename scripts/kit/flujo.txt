@@ -59,6 +59,7 @@ scripts/contratos/**
 scripts/guardas/contratos-publicados.test.ts
 scripts/guardas/workflows-contratos.test.ts
 e2e/soporte/reporter-de-inestables.ts
+e2e/soporte/reporter-de-repeticiones.ts
 e2e/soporte/reporter-de-fallos.ts
 vitest.config.mts
 docs/FLUJO.md

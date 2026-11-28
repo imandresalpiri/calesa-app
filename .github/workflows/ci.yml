@@ -4,7 +4,8 @@ name: ci
 # de este repo (546xx, sin bloque: supabase/config.toml) y las funciones edge, las de e2e/soporte/guardia.ts. Por niveles (docs/FLUJO.md,
 # .claude/rules/e2e.md): un PR
 # corre el Nivel 1 y los e2e dirigidos a lo tocado (el completo de escritorio si toca un disparador del Nivel 2:
-# scripts/e2e-dirigidos.mjs); cada noche, el completo con los dos proyectos sobre main si hubo commits (y el aviso de la noche abre el issue
+# scripts/e2e-dirigidos.mjs) y, además, repite tres veces sin reintentos los specs que agrega o cambia (hasta 10; sólo en el PR, no en la cola
+# ni en la noche: un e2e intermitente cae en su PR y no después en `main`); cada noche, el completo con los dos proyectos sobre main si hubo commits (y el aviso de la noche abre el issue
 # `noche-roja`, que a la segunda noche seguida entra a la cola: scripts/flujo/noche.mjs); antes de desplegar, el completo con los
 # dos proyectos a mano (workflow_dispatch, `proyectos: ambos`). El job `listo` resume a todos: es el único check que main exige, y con
 # él en verde el PR entra a la cola de integración (auto-merge), que corre esto otra vez sobre el commit combinado con main y los PR de
@@ -145,6 +146,8 @@ jobs:
       e2e_bloques: ${{ steps.e2e.outputs.e2e_bloques }}
       e2e_de: ${{ steps.e2e.outputs.e2e_de }}
       e2e_proyectos: ${{ steps.e2e.outputs.e2e_proyectos }}
+      e2e_repetir: ${{ steps.e2e.outputs.e2e_repetir }}
+      e2e_repetir_fuera: ${{ steps.e2e.outputs.e2e_repetir_fuera }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -385,6 +388,43 @@ jobs:
           if [ "$PROYECTOS" = ambos ]; then proyecto=(); fi
           read -ra especs <<< "$ESPECS"
           pnpm exec playwright test --shard=${{ matrix.bloque }}/"$DE" "${proyecto[@]}" "${especs[@]}"
+      # Sólo un PR (no la cola de integración ni la noche): los specs que agrega o cambia (`e2e_repetir`, hasta 10, de
+      # scripts/e2e-dirigidos.mjs › `specsARepetir`) corren tres veces seguidas, sin reintentos y en escritorio, con la misma app compilada.
+      # Que uno caiga una sola vez es rojo: el reintento de arriba lo dejaría pasar y el e2e intermitente llegaría a `main`. Los specs se
+      # reparten entre los bloques (el i-ésimo, al bloque i mod N) para que ninguno pase de unos minutos. Sin specs que repetir, lo dice.
+      - name: e2e repetidos 3 veces sin reintentos (los specs del PR), bloque ${{ matrix.bloque }} de ${{ needs.cambios.outputs.e2e_de }}
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          E2E_PROD: '1'
+          E2E_COMPLETO: '1'
+          DE: ${{ needs.cambios.outputs.e2e_de || '8' }}
+          BLOQUE: ${{ matrix.bloque }}
+          REPETIR: ${{ needs.cambios.outputs.e2e_repetir }}
+          FUERA: ${{ needs.cambios.outputs.e2e_repetir_fuera }}
+        run: |
+          read -ra todos <<< "$REPETIR"
+          if [ "${#todos[@]}" -eq 0 ]; then
+            echo "El PR no agrega ni cambia specs de e2e: nada que repetir."
+            if [ "$BLOQUE" = 1 ]; then
+              printf '### e2e repetidos\n\nEl PR no agrega ni cambia specs de e2e: nada que repetir.\n' >> "$GITHUB_STEP_SUMMARY"
+            fi
+            exit 0
+          fi
+          if [ -n "$FUERA" ] && [ "$BLOQUE" = 1 ]; then
+            printf '### e2e repetidos: fuera del tope\n\nSe repiten los 10 specs con más líneas cambiadas. Quedaron fuera:\n\n' >> "$GITHUB_STEP_SUMMARY"
+            for f in $FUERA; do printf -- '- `%s`\n' "$f" >> "$GITHUB_STEP_SUMMARY"; done
+          fi
+          propios=()
+          for i in "${!todos[@]}"; do
+            if [ $((i % DE)) -eq $((BLOQUE - 1)) ]; then propios+=("${todos[$i]}"); fi
+          done
+          if [ "${#propios[@]}" -eq 0 ]; then
+            echo "Este bloque no repite ningún spec (${#todos[@]} en total)."
+            exit 0
+          fi
+          # `--pass-with-no-tests`: un spec sin pruebas en escritorio (todas saltadas por su marca) no es un fallo; el resumen nombra lo saltado.
+          pnpm exec playwright test --project=escritorio --repeat-each=3 --retries=0 --pass-with-no-tests \
+            --reporter=list,./e2e/soporte/reporter-de-repeticiones.ts,./e2e/soporte/reporter-de-fallos.ts "${propios[@]}"
       - name: el log de las funciones y de la base, junto a los artefactos
         if: failure()
         run: |

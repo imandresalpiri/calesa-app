@@ -53,3 +53,47 @@ export function lineasDeCaidos(caidas: readonly Inestable[]): string {
   ].sort()
   return lineas.length === 0 ? '' : `${lineas.join('\n')}\n`
 }
+
+// Una repetición de un spec que un PR agrega o cambia (`--repeat-each=3 --retries=0`, `scripts/e2e-dirigidos.mjs` › `specsARepetir`).
+// `repeticion` cuenta desde 1; `motivo` es el de un salto (`test.skip(cond, 'motivo')`).
+export interface Repeticion extends Inestable {
+  repeticion: number
+  estado: 'pasó' | 'cayó' | 'saltada'
+  motivo?: string
+}
+
+// El resultado de repetir los specs de un PR: una prueba que cae una sola vez de las `total` es rojo (el reintento de CI la dejaría pasar,
+// y el PR llevaría a `main` un e2e intermitente). Una anotación de GitHub por repetición caída, el resumen para la página de la corrida;
+// el código de salida lo da Playwright. Las saltadas no fallan: el resumen dice cuáles y por qué.
+export function avisoDeRepeticiones(
+  repeticiones: readonly Repeticion[],
+  total: number,
+): { anotaciones: string[]; resumen: string } {
+  const donde = (r: Repeticion) => `\`${r.archivo}:${String(r.linea)}\` ${r.titulo} (${r.proyecto})`
+  const caidas = repeticiones.filter((r) => r.estado === 'cayó')
+  const saltadas = [
+    ...new Set(
+      repeticiones
+        .filter((r) => r.estado === 'saltada')
+        .map((r) => `${donde(r)}${r.motivo ? `: ${r.motivo}` : ''}`),
+    ),
+  ]
+  const anotaciones = caidas.map(
+    (r) =>
+      `::error file=${r.archivo},line=${String(r.linea)},title=e2e intermitente::${r.titulo} (${r.proyecto}) cayó en la repetición ${String(r.repeticion)} de ${String(total)} sin reintentos`,
+  )
+  const resumen = [
+    caidas.length === 0
+      ? `Repetidas ${String(total)} veces sin reintentos: ninguna cayó.`
+      : `**${String(caidas.length)} repeticiones cayeron** (sin reintentos, un solo fallo es rojo):`,
+    '',
+    ...caidas.map(
+      (r) => `- ${donde(r)}: cayó en la repetición ${String(r.repeticion)} de ${String(total)}`,
+    ),
+    ...(saltadas.length > 0
+      ? ['', 'Saltadas (no cuentan):', ...saltadas.map((s) => `- ${s}`)]
+      : []),
+    '',
+  ].join('\n')
+  return { anotaciones, resumen }
+}

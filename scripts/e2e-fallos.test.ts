@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { avisoDeInestables, lineasDeCaidos, marcaDeFecha, sobrantes } from './e2e-fallos'
+import {
+  avisoDeInestables,
+  avisoDeRepeticiones,
+  lineasDeCaidos,
+  marcaDeFecha,
+  sobrantes,
+} from './e2e-fallos'
 
 describe('e2e-fallos', () => {
   it('la carpeta se llama con la fecha y la hora, ordenable', () => {
@@ -66,5 +72,49 @@ describe('e2e-fallos', () => {
         '',
       ].join('\n'),
     )
+  })
+})
+
+describe('e2e-fallos › repeticiones de los specs de un PR', () => {
+  const base = { archivo: 'e2e/x.spec.ts', linea: 12, titulo: 'hace x', proyecto: 'escritorio' }
+
+  it('si ninguna cae, lo dice y no anota nada', () => {
+    const r = avisoDeRepeticiones(
+      [1, 2, 3].map((repeticion) => ({ ...base, repeticion, estado: 'pasó' as const })),
+      3,
+    )
+    expect(r.anotaciones).toEqual([])
+    expect(r.resumen).toContain('ninguna cayó')
+  })
+
+  it('una que cae una sola vez es un error en su archivo y línea, con la repetición en que cayó', () => {
+    const r = avisoDeRepeticiones(
+      [
+        { ...base, repeticion: 1, estado: 'pasó' },
+        { ...base, repeticion: 2, estado: 'cayó' },
+        { ...base, repeticion: 3, estado: 'pasó' },
+      ],
+      3,
+    )
+    expect(r.anotaciones).toEqual([
+      '::error file=e2e/x.spec.ts,line=12,title=e2e intermitente::hace x (escritorio) cayó en la repetición 2 de 3 sin reintentos',
+    ])
+    expect(r.resumen).toContain(
+      '`e2e/x.spec.ts:12` hace x (escritorio): cayó en la repetición 2 de 3',
+    )
+  })
+
+  it('las saltadas no cuentan, pero el resumen dice cuáles y su motivo, una vez cada una', () => {
+    const r = avisoDeRepeticiones(
+      [1, 2, 3].map((repeticion) => ({
+        ...base,
+        repeticion,
+        estado: 'saltada' as const,
+        motivo: 'sólo en el celular',
+      })),
+      3,
+    )
+    expect(r.anotaciones).toEqual([])
+    expect(r.resumen.match(/sólo en el celular/g)).toHaveLength(1)
   })
 })

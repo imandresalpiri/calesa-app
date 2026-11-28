@@ -40,6 +40,16 @@ describe('ci.yml › lo que pide el flujo de un PR', () => {
     )
   })
 
+  it('un PR repite tres veces, sin reintentos y en escritorio, los specs que agrega o cambia; la cola y la noche, no', () => {
+    expect(job('cambios')).toContain('e2e_repetir')
+    const paso = /- name: e2e repetidos[\s\S]*?(?=\n {6}- name: )/.exec(job('e2e'))?.[0] ?? ''
+    expect(paso).toContain("if: ${{ !cancelled() && github.event_name == 'pull_request' }}")
+    expect(paso).toContain('--repeat-each=3 --retries=0')
+    expect(paso).toContain('--project=escritorio')
+    expect(paso).toContain('needs.cambios.outputs.e2e_repetir')
+    expect(paso).toContain('nada que repetir')
+  })
+
   it('en la cola de integración lo que trae el PR es HEAD^1...HEAD: migraciones, contratos y e2e dirigidos contra HEAD^1', () => {
     const nivel1 = job('nivel-1')
     expect(nivel1).toMatch(/if \[ "\$EVENTO" = merge_group \]; then\n\s+base=HEAD\^1\n/)
