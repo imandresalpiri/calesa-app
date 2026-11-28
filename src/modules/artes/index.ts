@@ -4,16 +4,25 @@ export {
   archivoDeLaImagenDeArte,
   archivoDelLogoDeArte,
   leerArteParaCompartir,
+  leerDocumentoParaCompartir,
   leerMisPorDefecto,
   leerPaginaDeImagenes,
   leerPaginaDePlantillas,
   leerPlantillaParaEditar,
+  leerPlantillasParaCompartir,
   leerTextoBase,
   pdfDelArte,
   type PdfDelArte,
   type PedidoDelPdfDelArte,
   type TextoBaseLeido,
 } from './composicion'
+export {
+  esquemaDelArteParaCompartir,
+  esquemaDelDocumentoParaCompartir,
+  type ArteParaCompartir,
+  type PlantillaParaCompartir,
+  type PlantillasParaCompartir,
+} from './entities/datos/esquema-para-compartir'
 export {
   claveDelPedido,
   esquemaDeFiltrosDeArtes,

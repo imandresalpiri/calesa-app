@@ -1,12 +1,23 @@
 import 'server-only'
 import { z } from 'zod'
+import { cortarAlTope } from '@/shared/lib/conteo'
 import { errorDePostgrest, fallo, ok, type Resultado } from '@/shared/lib/errores'
+import { TAMANO_DE_VER_MAS } from '@/shared/lib/paginacion'
 import { createClient } from '@/shared/lib/supabase/server'
-import { leerDocumento } from '../entities/documento'
+import { leerDocumento, type DocumentoDeArte } from '../entities/documento'
 import type { PedidoDePlantillas } from '../entities/filtros'
-import { CLAVES_DE_FORMATO, type TipoDeArte } from '../entities/formatos'
+import {
+  CLAVES_DE_FORMATO,
+  FORMATOS_DE_ARTE,
+  tipoDelFormato,
+  type TipoDeArte,
+} from '../entities/formatos'
 import { queSeComparte, type QueSeComparte } from '../entities/por-defecto'
 import type { PlantillaParaEditar } from '../entities/tipos'
+import {
+  plantillaParaCompartir,
+  type PlantillaParaCompartir,
+} from '../entities/datos/esquema-para-compartir'
 import { leerImagenes, leerPlantillas, leerPorDefecto } from './consultas'
 
 // Lo que lee el servidor con la sesión de quien mira: cada página de las pestañas de `/artes` (la primera, con la página; las que siguen, por
@@ -138,4 +149,57 @@ export async function leerArteParaCompartir(
       tipo,
     }),
   )
+}
+
+const esquemaDeLaFilaParaCompartir = z.object({
+  id: z.guid(),
+  nombre: z.string(),
+  formato: z.enum(CLAVES_DE_FORMATO),
+  ancho: z.number().int(),
+  alto: z.number().int(),
+})
+
+// Las plantillas de arte de `tipo` que quien mira ve en `origenId` (la RLS acota), de la más reciente a la más vieja: la primera página del
+// selector de «Compartir la cotización» y si hay más («Ver más en Artes»). Sin miniatura ni documento. Índice: `artes_plantillas_origen_idx`
+// (tabla de configuración: decenas de filas por origen).
+export async function leerPlantillasParaCompartir(
+  origenId: string,
+  tipo: TipoDeArte,
+): Promise<Resultado<{ filas: PlantillaParaCompartir[]; hayMas: boolean }>> {
+  const supabase = await createClient()
+  const formatos = FORMATOS_DE_ARTE.filter((f) => f.tipo === tipo).map((f) => f.clave)
+  const { data, error } = await supabase
+    .from('artes_plantillas')
+    .select('id, nombre, formato, ancho, alto')
+    .eq('origen_id', origenId)
+    .in('formato', formatos)
+    .order('actualizado_en', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(TAMANO_DE_VER_MAS + 1)
+  if (error) {
+    return { ok: false, error: errorDePostgrest(error) }
+  }
+  const leidas = z.array(esquemaDeLaFilaParaCompartir).safeParse(data)
+  if (!leidas.success) {
+    return fallo('inesperado', 'No se pudieron leer las plantillas de arte.')
+  }
+  const { filas, hayMas } = cortarAlTope(leidas.data, TAMANO_DE_VER_MAS)
+  return ok({ filas: filas.map(plantillaParaCompartir), hayMas })
+}
+
+// El documento de una plantilla de arte para dibujarla al compartir, si quien mira la ve (la RLS acota), es de `origenId` y se lee; nulo si
+// no (el panel vuelve a la tarjeta o al PDF de la cotización). Por la PK.
+export async function leerDocumentoParaCompartir(
+  id: string,
+  origenId: string,
+): Promise<Resultado<{ documento: DocumentoDeArte; tipo: TipoDeArte } | null>> {
+  const leida = await getPlantillaParaEditar(id)
+  if (!leida.ok) {
+    return leida
+  }
+  const plantilla = leida.data
+  if (plantilla === null || plantilla.origenId !== origenId || !plantilla.documento.ok) {
+    return ok(null)
+  }
+  return ok({ documento: plantilla.documento.data, tipo: tipoDelFormato(plantilla.formato) })
 }

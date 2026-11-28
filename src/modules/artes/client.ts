@@ -9,6 +9,13 @@ export {
   type Falta,
 } from './entities/datos/capas-con-datos'
 export { claveDelEjemplo, type EjemploElegido } from './entities/datos/ejemplo-elegido'
+export {
+  esquemaDelArteParaCompartir,
+  esquemaDelDocumentoParaCompartir,
+  type ArteParaCompartir,
+  type PlantillaParaCompartir,
+  type PlantillasParaCompartir,
+} from './entities/datos/esquema-para-compartir'
 export { textoDeLoQueFalta } from './entities/datos/lo-que-falta'
 export { quedoVacio, resolverTexto, type TextoResuelto } from './entities/datos/resolver-texto'
 export {
@@ -29,6 +36,18 @@ export {
   type CampoDelArte,
   type CatalogoDelArte,
 } from './entities/datos/variables-del-arte'
-export type { ClaveDeFormato, TipoDeArte } from './entities/formatos'
+export type { DocumentoDeArte } from './entities/documento'
+export {
+  FORMATOS_DE_ARTE,
+  tipoDelFormato,
+  type ClaveDeFormato,
+  type Medidas,
+  type TipoDeArte,
+} from './entities/formatos'
 export type { ImagenDeArte, PlantillaDeArte } from './entities/tipos'
+export {
+  ArteDibujadoDiferido,
+  PaginasDibujadasDiferidas,
+} from './features/editor/components/diferidos-de-compartir'
+export type { PaginaDibujada } from './features/editor/components/lienzo/arte-dibujado'
 export { recordarElEjemplo } from './features/editor/hooks/ejemplo-recordado'
