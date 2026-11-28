@@ -158,7 +158,7 @@ export const PASA = [
   'git rm --cached .eslintcache',
   'git rm --cached -q test-salidas/x.log',
   'git commit -m "feat(config): algo"',
-  'git commit -am "x"',
+  'git commit -am "fix(app): arreglar x"',
   'git restore --staged src/a.ts',
   'git restore -S src/a.ts',
   'git checkout -b nueva',

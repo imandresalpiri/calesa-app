@@ -18,6 +18,8 @@ scripts/mapa.sh
 .claude/hooks/bloquear-peligrosos.sh
 .claude/hooks/bloquear-secretos.sh
 .claude/hooks/bloquear-esperas.sh
+.claude/hooks/bloquear-mensaje.sh
+.claude/hooks/mensaje-del-commit.mjs
 .claude/hooks/verificar-al-terminar.sh
 .claude/hooks/lint-archivo.sh
 .claude/hooks/solo-lectura.sh
@@ -30,6 +32,8 @@ scripts/guardas/workflows-flujo.test.ts
 scripts/guardas/bloquear-peligrosos.casos.ts
 scripts/guardas/bloquear-secretos.casos.ts
 scripts/guardas/bloquear-esperas.casos.ts
+scripts/guardas/bloquear-mensaje.casos.ts
+scripts/guardas/bloquear-mensaje.test.ts
 scripts/guardas/bloquear-peligrosos.test.ts
 scripts/guardas/primer-push-de-main.test.ts
 scripts/guardas/solo-lectura.casos.ts

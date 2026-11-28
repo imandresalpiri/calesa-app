@@ -17,6 +17,8 @@
 #   Esperas:        un Bash en primer plano que espera sondeando (un bucle until/while/for con `sleep`, o un `sleep` de más de 5 s) y un
 #                   Monitor que sólo cuenta tiempo se rechazan: se lanza con `run_in_background` y se espera el aviso. Vive en
 #                   `bloquear-esperas.sh`; el hook corre sobre `Bash|Monitor` (settings.json).
+#   El mensaje:     el de un `git commit -m/-F` se pasa por commitlint antes del pre-commit y, si lo rechaza, se rechaza el comando con su salida
+#                   (`bloquear-mensaje.sh` y `mensaje-del-commit.mjs`); lo que no se puede leer sin ejecutar algo pasa y `commit-msg` lo juzga.
 #   El revisor:     su Bash es de sólo lectura (`solo-lectura.sh`) aunque la carpeta no esté confiada: los hooks del frontmatter de
 #                   `.claude/agents/revisor.md` sólo corren con la carpeta confiada y `claude -p` (el orquestador) no la confía; los de
 #                   settings sí corren y su entrada trae `agent_type`.
@@ -69,6 +71,9 @@ ESPERAS="$(dirname "${BASH_SOURCE[0]}")/bloquear-esperas.sh"
 # shellcheck source=bloquear-esperas.sh
 . "$ESPERAS" 2>/dev/null || bloquear "Falta $ESPERAS (las reglas de esperas del hook): sin él no corre nada."
 revisar_esperas
+MENSAJE="$(dirname "${BASH_SOURCE[0]}")/bloquear-mensaje.sh"
+# shellcheck source=bloquear-mensaje.sh
+. "$MENSAJE" 2>/dev/null || bloquear "Falta $MENSAJE (las reglas del mensaje de commit del hook): sin él no corre nada."
 
 # --- Sobre el comando entero (lo de siempre) ---
 case "$CMD" in
@@ -374,4 +379,6 @@ SEGMENTOS=$(printf '%s' "$CMD" | sed -E 's/[0-9]*[<>]&[0-9-]*//g; s/&>>?/>/g' | 
 while IFS= read -r segmento; do
   revisar_segmento "$segmento"
 done <<<"$SEGMENTOS"
+# Lo último: un comando que otra regla ya bloqueó da su motivo, no el del mensaje.
+revisar_mensaje_del_commit
 exit 0
