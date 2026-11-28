@@ -5,6 +5,10 @@ import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { usePanelPorUrl } from '@/shared/ui/use-panel-por-url'
 import { hayFiltrosDePlantillas, type PedidoDePlantillas } from '../../../entities/filtros'
 import { PANEL_NUEVA_PLANTILLA } from '../../../entities/paneles'
+import {
+  CLAVE_DEL_EJEMPLO,
+  type EjemploDeNuevaPlantilla,
+} from '../../../entities/ruta-de-nueva-plantilla'
 import type { QuienMira } from '../../../entities/permisos-de-artes'
 import type {
   OrigenDeArtes,
@@ -38,16 +42,25 @@ type Props = {
   // Los orígenes donde quien mira ve cotizaciones: los del filtro y los de «Nueva plantilla».
   origenes: readonly OrigenDeArtes[]
   porDefecto: readonly PorDefecto[]
+  // La cotización de ejemplo de «Nueva plantilla» (`?ejemplo=`), ya resuelta en el servidor.
+  ejemplo: EjemploDeNuevaPlantilla | null
 }
 
 // La pestaña Plantillas de `/artes`: los filtros arriba, la rejilla con «Ver más» y lo que se abre encima por URL («Nueva plantilla» y las
 // confirmaciones de eliminar y de hacer privada la de otra persona, «Duplicar en otro formato»). La página le pone una `key` por filtros: otros
 // filtros empiezan de cero. Un clic que abre una plantilla anota antes la dirección de la lista, para volver a ella desde el editor.
-export function PestanaDePlantillas({ inicial, pedido, quien, origenes, porDefecto }: Props) {
+export function PestanaDePlantillas({
+  inicial,
+  pedido,
+  quien,
+  origenes,
+  porDefecto,
+  ejemplo,
+}: Props) {
   const filtros = useFiltrosDeArtes()
   const plantillas = usePlantillas({ inicial, pedido })
   const acciones = useAccionesDeLasPlantillas({ quien, origenes, porDefecto, plantillas })
-  const nueva = usePanelPorUrl(PANEL_NUEVA_PLANTILLA)
+  const nueva = usePanelPorUrl(PANEL_NUEVA_PLANTILLA, [CLAVE_DEL_EJEMPLO])
   const { confirmarEliminar, confirmarPrivada, otroFormato } = acciones
   const montarEliminar = useAbiertoAlgunaVez(confirmarEliminar.abierto)
   const montarPrivada = useAbiertoAlgunaVez(confirmarPrivada.abierto)
@@ -78,6 +91,8 @@ export function PestanaDePlantillas({ inicial, pedido, quien, origenes, porDefec
         <ModalNuevaPlantillaDiferido
           origenes={origenes}
           origenInicial={origenInicial(origenes, pedido.origenId)}
+          ejemplo={ejemplo}
+          personaId={quien.yo}
           alCerrar={nueva.cerrar}
         />
       ) : null}

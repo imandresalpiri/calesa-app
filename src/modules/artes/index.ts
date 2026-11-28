@@ -33,6 +33,10 @@ export {
 } from './entities/filtros'
 export { tipoDelFormato, type ClaveDeFormato, type TipoDeArte } from './entities/formatos'
 export {
+  cotizacionDelEjemploPedida,
+  type EjemploDeNuevaPlantilla,
+} from './entities/ruta-de-nueva-plantilla'
+export {
   cabecerasDelMedio,
   esquemaDeLaVarianteDelLogo,
   etiquetaDeLaRuta,

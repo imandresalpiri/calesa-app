@@ -10,7 +10,8 @@ cada persona para compartir una cotización.
 - Sale: `/artes` (`pantallas/artes-seccion.ts`), en el menú después de Cotizaciones. Dos pestañas (`?pestana=imagenes`; sin el parámetro, Plantillas),
   `<PestanasDeArtes>` sobre nuqs: cambiar de pestaña borra los filtros y los paneles.
   - **Plantillas**: tarjetas con su «⋯» (`lineasDeLaPlantilla()`), filtros como chips en la URL (`?origen=`, `?formato=`, `?de=mias|empresa`), «Nueva
-    plantilla» en `?panel=nueva`, eliminar en `?panel=eliminar&plantilla=<id>` y hacer privada la de otra persona en `?panel=privada&plantilla=<id>`.
+    plantilla» en `?panel=nueva` (con `?origen=` y `?ejemplo=<cotización>`, el «Crear una nueva» de compartir: `rutaDeNuevaPlantilla()`; la
+    página resuelve su vehículo y su lead con `leerCotizacionDelArte` y, al crear en ese origen, queda elegida y se abre el editor), eliminar en `?panel=eliminar&plantilla=<id>` y hacer privada la de otra persona en `?panel=privada&plantilla=<id>`.
   - **Imágenes** (diferida: su código no viaja en frío): «Subir imagen» en `?panel=subir`, renombrar en `?panel=renombrar&imagen=<id>` y quitar en
     `?panel=quitar&imagen=<id>` (con los usos leídos al abrir).
   - Las dos: «Ver más» por una Server Action que lee en el servidor (`leerMasPlantillasDeArte`, `leerMasImagenesDeArte`; `TAMANO_DE_VER_MAS`, hasta

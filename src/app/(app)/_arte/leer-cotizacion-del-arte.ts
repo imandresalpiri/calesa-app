@@ -25,7 +25,11 @@ import { cotizacionParaElArte } from './datos-del-arte'
 
 type Sesion = Awaited<ReturnType<typeof requerirSesion>>
 
-export type CotizacionDelArte = { respuesta: CotizacionDeEjemplo; vehiculoId: string | null }
+export type CotizacionDelArte = {
+  respuesta: CotizacionDeEjemplo
+  vehiculoId: string | null
+  origenId: string
+}
 
 const NO_SE_LEYO = 'No se pudieron leer los datos de la cotización.'
 
@@ -98,5 +102,6 @@ export async function cotizacionDelArteDeUnaLeida(
       leadId: leadId ?? null,
     },
     vehiculoId: hoja.cotizacion.vehiculoId,
+    origenId: hoja.cotizacion.origenId,
   })
 }

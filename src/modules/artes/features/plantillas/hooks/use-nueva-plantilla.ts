@@ -1,14 +1,21 @@
 'use client'
 
 import { useAction } from 'next-safe-action/hooks'
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { enviarAccion } from '@/shared/lib/enviar-accion'
+import { rutaDeLaPlantillaDeArte } from '@/shared/lib/rutas'
 import { leerNumeroTipeado } from '@/shared/lib/numero-tipeado'
 import { useRegional } from '@/shared/ui/regional'
 import { avisarExito } from '@/shared/ui/toasts'
 import { useEnvioDeModal } from '@/shared/ui/use-envio-de-modal'
 import { formatoDe, medidasDelFormato, type ClaveDeFormato } from '../../../entities/formatos'
 import { esquemaDelNombreDeArte, NOMBRE_INICIAL } from '../../../entities/nombres'
+import {
+  eleccionAlCrear,
+  type EjemploDeNuevaPlantilla,
+} from '../../../entities/ruta-de-nueva-plantilla'
+import { recordarElEjemplo } from '../../editor/hooks/ejemplo-recordado'
 import { crearPlantillaDeArte } from '../actions/crear-plantilla-de-arte'
 
 export const CAMPO_DEL_ORIGEN = 'nueva-plantilla-origen'
@@ -28,13 +35,35 @@ const CAMPO_DEL_HINT: Record<string, string> = {
   ancho: CAMPO_DEL_ANCHO,
 }
 
-type Args = { origenInicial: string; alCerrar: () => void }
+// Al crear: el aviso y, sin una cotización de ejemplo en ese origen, cerrar; con ella, dejarla elegida y abrir el editor.
+function useTrasCrear({ ejemplo, personaId, alCerrar }: Omit<Args, 'origenInicial'>) {
+  const router = useRouter()
+  return (id: string, origenId: string) => {
+    avisarExito('Plantilla de arte creada.')
+    const eleccion = eleccionAlCrear(ejemplo, origenId)
+    if (eleccion === null) {
+      alCerrar()
+      return
+    }
+    recordarElEjemplo(personaId, id, eleccion)
+    router.push(rutaDeLaPlantillaDeArte(id))
+  }
+}
+
+type Args = {
+  origenInicial: string
+  ejemplo: EjemploDeNuevaPlantilla | null
+  personaId: string
+  alCerrar: () => void
+}
 
 // El estado de «Nueva plantilla»: origen, formato (con ancho y alto si es Personalizado) y el nombre, «Nueva plantilla» precargado. El id del
 // intento vive mientras el modal está abierto (un reintento, también el que sale solo al volver la red, no crea dos). Lo que la base rechaza
-// por un campo se dice junto a él; lo demás, arriba. Al crear se cierra y la tarjeta aparece primera (la action revalida `/artes`).
-export function useNuevaPlantilla({ origenInicial, alCerrar }: Args) {
+// por un campo se dice junto a él; lo demás, arriba. Al crear se cierra y la tarjeta aparece primera (la action revalida `/artes`); con una
+// cotización de ejemplo en ese origen, la deja elegida (`recordarElEjemplo`) y abre el editor.
+export function useNuevaPlantilla({ origenInicial, ejemplo, personaId, alCerrar }: Args) {
   const { locale } = useRegional()
+  const trasCrear = useTrasCrear({ ejemplo, personaId, alCerrar })
   const [intento] = useState(() => crypto.randomUUID())
   const [origenId, setOrigenId] = useState(origenInicial)
   const [formato, setFormato] = useState<ClaveDeFormato>(FORMATO_INICIAL)
@@ -81,9 +110,8 @@ export function useNuevaPlantilla({ origenInicial, alCerrar }: Args) {
         }),
         MENSAJE_DE_VALIDACION,
       ),
-    alGuardar: () => {
-      avisarExito('Plantilla de arte creada.')
-      alCerrar()
+    alGuardar: ({ id }) => {
+      trasCrear(id, origenId)
     },
     campoDelRechazo: (error) => (error.causa ? (CAMPO_DEL_HINT[error.causa] ?? null) : null),
   })

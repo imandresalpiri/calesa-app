@@ -44,6 +44,7 @@ export {
   type Medidas,
   type TipoDeArte,
 } from './entities/formatos'
+export { rutaDeNuevaPlantilla } from './entities/ruta-de-nueva-plantilla'
 export type { ImagenDeArte, PlantillaDeArte } from './entities/tipos'
 export {
   ArteDibujadoDiferido,
