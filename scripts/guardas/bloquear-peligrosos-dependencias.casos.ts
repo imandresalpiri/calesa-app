@@ -45,7 +45,7 @@ export const BLOQUEA_DEPENDENCIAS = [
   'npm add html-to-image',
   'yarn add @xyflow/react',
   'npx yarn@1 add @xyflow/react',
-  'git commit -m "nota: pnpm add -g x"',
+  'git commit -m "docs(docs): nota sobre pnpm add -g x"',
   // una versión que pnpm leería como ruta o tarball
   'pnpm add html-to-image@.',
   'pnpm add html-to-image@..',

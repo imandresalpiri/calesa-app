@@ -57,6 +57,11 @@ bucle de espera relee todo el contexto de la sesión. `.claude/hooks/bloquear-es
 y `Monitor`) rechaza un Bash en primer plano con un bucle `until`/`while`/`for` con `sleep` o un `sleep` de más de 5 s, y un Monitor
 que sólo cuenta tiempo; con `run_in_background`, un `sleep` corto o un Monitor que lee un log, pasa. Mira el comando, no el guion que se corre.
 
+El mensaje de un `git commit -m/-F` se revisa antes del pre-commit: `.claude/hooks/bloquear-mensaje.sh` (parte de `bloquear-peligrosos.sh`) lo pasa por
+commitlint con la configuración del repo y, si lo rechaza, rechaza el comando con su salida (título de más de 72, mayúscula, scope que no está, una línea
+larga del cuerpo): el `commit-msg` de lefthook corre siempre después del pre-commit entero. Lo que no se lee sin ejecutar algo (sin `-m` ni `-F`, una
+variable, `$(…)`) pasa y lo juzga `commit-msg`.
+
 Rigor máximo (mutaciones, carreras, volumen) sólo en fórmulas del cotizador, dinero, RLS y permisos. La interfaz decide sus
 microdecisiones sola (`.claude/rules/ui.md`).
 
