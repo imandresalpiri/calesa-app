@@ -7,15 +7,22 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 export type Dibujo =
   { estado: 'listo'; paginas: { url: string; png: Blob }[] } | { estado: 'error' }
 
+const lecturaDe = (clave: string) => clave.slice(clave.lastIndexOf(':') + 1)
+
+const urlsDe = (dibujo: Dibujo | undefined) =>
+  dibujo?.estado === 'listo' ? dibujo.paginas.map((p) => p.url) : []
+
 // Los dibujos de una apertura, por clave (`claveDelDibujo()`), en memoria mientras vive el panel: volver a una plantilla de arte o a una vista
-// no la dibuja de nuevo. Las URL se sueltan al cerrar.
+// no la dibuja de nuevo. Lo dibujado con una lectura anterior (antes de «Actualizar datos del vehículo») ya no se muestra: al llegar uno de la
+// nueva, se suelta. Las demás URL, al cerrar.
 export function useDibujosDelArte() {
   const [dibujos, setDibujos] = useState<ReadonlyMap<string, Dibujo>>(() => new Map())
-  const urls = useRef<string[]>([])
+  const vivos = useRef<Map<string, Dibujo>>(new Map())
   useEffect(() => {
-    const deEstaApertura = urls.current
+    const deEstaApertura = vivos.current
     return () => {
-      for (const url of deEstaApertura) URL.revokeObjectURL(url)
+      for (const dibujo of deEstaApertura.values()) urlsDe(dibujo).forEach(URL.revokeObjectURL)
+      deEstaApertura.clear()
     }
   }, [])
 
@@ -25,22 +32,24 @@ export function useDibujosDelArte() {
         ? { estado: 'error' }
         : {
             estado: 'listo',
-            paginas: pngs.map((png) => {
-              const url = URL.createObjectURL(png)
-              urls.current.push(url)
-              return { url, png }
-            }),
+            paginas: pngs.map((png) => ({ url: URL.createObjectURL(png), png })),
           }
-    setDibujos((antes) => new Map(antes).set(clave, dibujo))
+    const lectura = lecturaDe(clave)
+    for (const [otra, viejo] of vivos.current) {
+      if (otra === clave || lecturaDe(otra) !== lectura) {
+        urlsDe(viejo).forEach(URL.revokeObjectURL)
+        vivos.current.delete(otra)
+      }
+    }
+    vivos.current.set(clave, dibujo)
+    setDibujos(new Map(vivos.current))
   }, [])
 
   // «Reintentar»: se olvida el fallo y se vuelve a dibujar.
   const olvidar = useCallback((clave: string) => {
-    setDibujos((antes) => {
-      const despues = new Map(antes)
-      despues.delete(clave)
-      return despues
-    })
+    urlsDe(vivos.current.get(clave)).forEach(URL.revokeObjectURL)
+    vivos.current.delete(clave)
+    setDibujos(new Map(vivos.current))
   }, [])
 
   return { dibujos, guardar, olvidar }
