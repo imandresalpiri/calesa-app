@@ -215,6 +215,67 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** Un e2e que pasa al reintentar no avisa — urgente si suma 2 en 24 h.
 - **[—]** Una migración que redefine lo que `main` redefinió pasa (`docs/LECCIONES.md` › «Migraciones») — `db:revisar`.
 - **[—]** Una migración cambiada tras `db:types` cae en «Base» — `db:types` en el `Stop` hook.
+- **[—]** La ficha de `empresa` y el comentario de `contenido-de-tipos-cambio.tsx` dicen que con el Modo Live el popover de la barra conserva el lápiz; `e2e/tipos-de-cambio-en-la-barra.spec.ts` y `docs/DECISIONES.md` › «Lo que el Live muestra» exigen que no: alinear la ficha y el comentario.
+- **[—]** Editor de artes: `unidadesQueSeMueven()` (`entities/editor/inspector.ts`) repite `unidadesDe()` de `acciones-de-capas.ts`, y la variante
+  `'principal'` del logo está escrita en `medios.ts`, `fuente-de-la-capa.ts` y `capas-en-la-lista.ts` — una sola de cada una.
+- **[—]** `src/modules/empresa/features/tipos-cambio/hooks/use-guardar-leyenda.ts` no lo importa nadie: quitarlo.
+- **[—]** Un texto y un comentario hablan de plegar lo que es un modal: «con las demás desplegables» en `cotizaciones/features/listado/components/opciones-del-listado.tsx` (el grupo abre un modal) y «resumen plegable» en el comentario de `quien-crea-y-quien-ve.tsx` (es un modal).
+- **[—]** `artes/features/textos/components/seccion-del-texto-base.tsx` enlaza `docs/GLOSARIO.md › «Texto base»`, y el término es «Texto base del origen».
+- **[—]** Los comentarios de `e2e/soporte/presupuestos.ts` cuentan la historia de cada tope (números de tarea, medidas viejas): que digan el tope y lo que pesa hoy, como `docs/RENDIMIENTO.md`.
+- **[—]** El lienzo de la hoja (la pestaña Hoja del origen) no dibuja la variante en par (`hojaDeLaVistaPrevia()` no trae `par`); la planilla de la fórmula sí la dice («Se cotiza en par» en «Tipo de celda › Variante»).
+  En la rejilla libre pesa más: la hoja en par parte cada celda en dos columnas angostas y su sección suele quedar bajo el corte (apilada en orden de
+  lectura), y quien acomoda las piezas en el lienzo no lo ve.
+- **[—]** En la vista previa de las hermanas, «Copiar texto» copia sólo el de la tarjeta de la cotización abierta (no une los dos).
+- **[—]** `medir-cotizacion-crear.sql` y `medir-cotizacion-guardar.sql` no tienen un caso en par: crear y guardar en par llaman dos veces a lo que ya miden.
+- **[4-45]** `cotizaciones.moneda_mostrar` y `cotizaciones.plantilla_id` no tienen uso real (`moneda_mostrar` sólo viaja por `cotizaciones_listado()`) — migración que la recree sin ellas, con su medición y `db:types`.
+- **[—]** `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` están en `esquemaDelServidor` (`src/shared/config/esquemas.ts`) y en `.env.example`, pero sólo los lee la función `push` — dejarlos sólo en `esquemaDeLasFunciones`.
+- **[—]** Copias que deberían subir al núcleo o a `shared`: el esquema de la nota de publicar, `FILAS_POR_PEDIDO`, `MARCAS_DE_GESTORES`, `valorTipeado`, `diasParaLaPurga`/`textoDePurga`, las lecturas de tonos, `normalizar` de la XCell y la subida por hash a bucket privado.
+- **[—]** Dos claves para «el mismo nombre de catálogo»: `_catalogo_clave()` ↔ `claveDeCatalogo` (`shared/lib/catalogos`: logística y tipos de documento, tabla
+  ASCII de tildes) y `_nombre_de_catalogo()` ↔ `claveDeNombre` (`shared/lib/catalogo`: grupos de campos y categorías, `unaccent`) — unificar en una
+  sola función y una sola carpeta; cambia qué nombres choca cada índice único, así que va con su migración y sus pruebas.
+- **[—]** Dos arrastres con dnd-kit que se parecen: el de las filas del lienzo de la tarjeta (`cotizaciones/features/plantilla/hooks/use-asa-de-fila.ts`) y `shared/ui/campos/arrastre/` — unificarlos en un `shared/ui/orden` (asa, sensores, anuncios en español, coordenadas por contenedor).
+- **[—]** `e2e/configuracion-200-capturas.spec.ts` captura un panel por la URL apenas se ve el diálogo, sin esperar lo que trae su `diferido()`: «Datos del origen» y «Columnas de…» salen vacíos en la hoja — esperar un texto del cuerpo antes de `capturar()`.
+- **[—]** «Ver comprobante» duplicado en repuestos y logística (`ver-comprobante.ts` y `useComprobante.ver`); `XCell` no tiene `emptyLabel`.
+- **[—]** Las guardas de áreas (`areas-de-cotizaciones`, `-flujos`, `-logistica`, `areas-b/areas-de-web`, `areas-c/areas-de-repuestos`) son cinco copias de la misma lógica, y los registros de `<Confirmar>`, `<Drawer>` y RPC paginadas están partidos en `areas-b/`, `areas-c/`, `*-formula.ts` y `*-papelera.ts` — unificar en una guarda parametrizada y un registro por módulo.
+- **[—]** Repuestos sube imágenes con `subirPorHash` desde el hook — debería ir a `infra/items/imagenes.client.ts`.
+- **[—]** Huérfanos de Storage: `storage_gc_encolar_huerfanos` sólo se corre sobre `vehiculos`, `cotizaciones` y `artes`; quedan los de `repuestos` (subidas cuyo registro falló) y los de `web` (imágenes de guías y fotos de testimonios subidas y nunca guardadas).
+- **[—]** El CSV de una importación que el job deja `fallida` tras 24 h sin avance no se borra (ni el objeto de un borrado fallido en el navegador), y un error que se repite reintenta cada 2 min esas 24 h.
+- **[—]** La importación total lee «2.125» como 2125: un campo `numero` con 3 decimales y parte entera ≤ 3 dígitos escrito con punto no vuelve igual.
+- **[—]** Las ramas `p_repuesto` de las RPC de logística sólo se prueban con filas sembradas por SQL (ninguna pantalla las usa); el e2e de compras no sube un comprobante.
+- **[4-95]** El `creado_en` de una revisión es el `now()` de su transacción: «Ir a una fecha» puede dejar del lado equivocado una revisión de esa ventana — `clock_timestamp()` o saltar por `(creado_en, id)`, si alguna vez se ve.
+- **[4-74]** `schemas/edicion.ts` acota `notas` con `.max(2000)`, que cuenta unidades UTF-16 mientras la base cuenta caracteres (un emoji cerca del tope da distinto); `cotizar-guardada-guardar.spec.ts` usa `waitForTimeout(600)`.
+- **[—]** La muestra de la tarjeta del modal de colores (`como-se-ve-el-color.tsx`) usa la tinta de `_color_tinta_de_la_tarjeta()` y la tarjeta de la cotización, `auto` (#1b2130 o blanco) — alinearla y retirar `_color_tinta_de_la_tarjeta()` si queda sin uso.
+- **[7-3]** El `aplicado_en` de `chat.participar` y `chat.moderar` en el catálogo dice «policy …» y no nombra las RPC que los exigen — dato de catálogo en una migración nueva.
+- **[5a-42]** `medir-bajas.sql` falla sin regresión cuando el disco tarda en `fsync` (topes de tiempo) — juzgar el trabajo (40 lotes, ≤ 16 M buffers) y los tiempos sólo con la ventana sana (`pg_stat_checkpointer`, `/proc/pressure/io`).
+- **[5a-43]** `medir-importacion-volumen.sql` falla si la segunda pasada es más rápida (banda 0,8–1,2) — tope de razón sólo por arriba y el mismo trabajo por fila en las dos pasadas.
+- **[—]** `supabase/tests/medir-jobs.sql` corre la limpieza con `now() + 12 h`: entre las 12:00 y las 15:00 de La Paz no mide nada.
+- **[—]** `fase_mover` con `orden` repetido previo y ancla compartida deja la movida detrás de la otra fase — desempatar si molesta.
+- **[—]** `scripts/demo/sembrar.mjs` no siembra proyectos de repuestos, eventos ni tareas de la agenda, ni vehículos fuera de la primera fase del flujo: la demo muestra esas pantallas vacías.
+- **[—]** `bloquear-peligrosos.sh` lee el texto del comando: un agregar que no aparece en él (dentro de `bash guion.sh`, armado con `printf`/`base64`, un `.npmrc` o un `package.json` escritos con Write) no se mira — una guarda de CI que exija que toda dependencia nueva de `package.json` esté en `scripts/orquestador/dependencias-aprobadas.txt` y que el PR que suma a la lista lleve «Dependencias nuevas».
+
+### Flujo
+
+- **[—]** `scripts/docs-pesos.test.ts` › «avisa sin fallar un doc grande…» corre tres veces `mapa.sh --check` sobre el repo real: 38 s sola, y en `pnpm test` completo pasa sus 60 s — que use un `mapa.sh` reducido o el chequeo de pesos solo.
+- **[—]** El orquestador une sin sesión sólo los choques en `docs/*.md`: sumar las fichas `src/modules/*/CLAUDE.md` y `.claude/rules/*.md`, que son la mayoría de los choques y abren sesión sólo por eso; en `e2e/soporte/presupuestos.ts` y `docs/RENDIMIENTO.md`, dos subidas del mismo tope se unen quedándose con el mayor (`scripts/orquestador/sin-sesion.sh`).
+- **[—]** Los arreglos van primero al soltarse un carril, pero esperan a que termine una sesión de tarea (2–4 h) — sin salida clara (¿reservar un carril si hay un PR por arreglar?).
+- **[—]** Ninguna guarda ve un término repetido en `docs/GLOSARIO.md` (un bloque duplicado entra a `main`): que `mapa.sh --check` falle con un término o un título repetido en un doc.
+- **[—]** El «Final del log» del job caído puede llegar vacío al prompt de arreglo (`gh run view --log-failed` no devuelve nada mientras la corrida sigue, y los jobs que no son e2e se mandan antes): pedirlo por la API de jobs (`actions/jobs/<job>/logs`) con las anotaciones del check-run. Y `ES_INFRA` (`scripts/orquestador/sin-sesion.sh`) no reconoce un puerto ocupado del runner («address already in use», «un puerto de la pila estaba ocupado»): abre una sesión que sólo puede relanzar con un commit vacío.
+- **[—]** `vitest.config.mts` corta un test a los 5 s en local y a los 15 s en CI: con la máquina cargada (varias sesiones, o `pnpm test` junto a `db:probar`) da timeouts que obligan a repetir `verificar.sh`, sobre todo `logistica/entities/dinero/reparto.test.ts` («para cualquier monto…», ~2700 casos) — 15 s también en local, menos casos o un `timeout` propio en ese test, o que `verificar.sh` reintente una vez sólo los archivos caídos.
+- **[—]** `verificar.sh` no corre `shellcheck`, que el Nivel 1 del CI sí corre sobre `*.sh`: correrlo, o fallar si falta, cuando la rama toca un `.sh`.
+- **[—]** El estado `por_arreglar` no se limpia si el PR se integra antes de que arranque el arreglo: puede lanzarse un arreglo sobre un PR ya integrado.
+- **[—]** El hook de esperas (`.claude/hooks/bloquear-esperas.sh`) no ve otras formas de esperar: leer `tasks/<id>.output` antes de su aviso, `ScheduleWakeup` sin nada que esperar, `echo esperando` de relleno y el mismo bucle relanzado con `run_in_background` tras el rechazo, también un `until grep FIN …; sleep` en segundo plano sobre el log propio (una sesión lanzó 16, con avisos duplicados). Y rechaza de más: el `for … sleep` dentro del heredoc de un guion python.
+- **[—]** Las sesiones editan casi siempre con un heredoc de python o `sed -i` en vez de Edit, así que el lint por archivo del hook `PostToolUse` casi no corre y el error llega recién en el `Stop` (`verificar-al-terminar.sh`): que el prompt de la tarea (`scripts/orquestador/prompts/tarea.md`) pida Edit.
+- **[—]** El plan entero (35–61 KB) va dentro del prompt de la tarea y se relee tras cada compactación: dejarlo en `estado/<ID>/plan.md` y que el prompt lo nombre.
+- **[—]** Traer el flujo del kit vuelve a pegar las lecciones `(kit)` que el proyecto ya tiene, en otra sección y con «(calesa-app, PR #n)»: el traer del kit omite las que ya están en `docs/LECCIONES.md`.
+- **[—]** Probar `AUTOCOMPACT_SESION` en ≈ 200k (hoy 300000) para las sesiones de tarea: la lectura de caché es la mayor parte del costo — comparar el costo por tarea en el cierre siguiente.
+
+- **[—]** Un issue con `Closes #n` de su propio PR integrado se toma por «cerrado a mano sin integrarse» y la tarea queda omitida: antes de omitir, mirar `mergedAt` del PR de la rama (`scripts/orquestador/cola-github.sh`), con su caso en las pruebas de la cola.
+- **[—]** Los hooks de Bash (`bloquear-secretos.sh`, `bloquear-peligrosos.sh`) leen como comando lo que va entre comillas o en un heredoc: un `env)` o un `playwright test` dentro del patrón de un `grep`, un `declare` de plpgsql en un heredoc SQL, un `until … sleep` en un texto. Ignorar lo citado y el cuerpo de los heredocs, con casos en sus pruebas.
+- **[—]** El orquestador vacía el `TMPDIR` de la tarea en cada corrida (`orquestador.sh`, `rm -rf "$TMPDIR"`), también en una retoma, que pierde los informes de la sesión cortada: vaciarlo sólo al lanzar la primera sesión de tarea.
+- **[—]** El plan puede pedir el e2e completo en local contra el prompt de la tarea, que lo deja al CI: que `prompts/planificar.md` lo prohíba.
+- **[—]** Un e2e que pasa sólo al reintentar en el CI no avisa a nadie hasta que cae en `main` y abre la urgente: juntar los avisos «pasó al reintentar» de las corridas y abrir la urgente cuando un spec suma 2 en 24 h.
+- **[—]** Una migración de la rama que redefine una función que `main` redefinió después de la base del merge la pisa sin conflicto de texto: que `pnpm db:revisar` lo detecte (hoy es sólo una lección, `docs/LECCIONES.md` › «Migraciones»).
+- **[—]** Una migración cambiada después del último `db:types` cae recién en «Base» del CI: que el `Stop` hook corra `db:types` y compare cuando la rama tocó `supabase/`.
 
 ### Límites aceptados
 
