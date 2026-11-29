@@ -189,6 +189,7 @@ Al cerrar una, se borra su línea (el PR lo cuenta). Lo nuevo que aparezca al tr
 
 ### Limpieza y código
 
+- **[—]** La ficha de `empresa` y el comentario de `contenido-de-tipos-cambio.tsx` dicen que con el Modo Live el popover de la barra conserva el lápiz; `e2e/tipos-de-cambio-en-la-barra.spec.ts` y `docs/DECISIONES.md` › «Lo que el Live muestra» exigen que no: alinear la ficha y el comentario.
 - **[—]** Editor de artes: `unidadesQueSeMueven()` (`entities/editor/inspector.ts`) repite `unidadesDe()` de `acciones-de-capas.ts`, y la variante
   `'principal'` del logo está escrita en `medios.ts`, `fuente-de-la-capa.ts` y `capas-en-la-lista.ts` — una sola de cada una.
 - **[—]** `src/modules/empresa/features/tipos-cambio/hooks/use-guardar-leyenda.ts` no lo importa nadie: quitarlo.
@@ -228,6 +229,7 @@ Al cerrar una, se borra su línea (el PR lo cuenta). Lo nuevo que aparezca al tr
 
 ### Flujo
 
+- **[—]** `scripts/docs-pesos.test.ts` › «avisa sin fallar un doc grande…» corre tres veces `mapa.sh --check` sobre el repo real: 38 s sola, y en `pnpm test` completo pasa sus 60 s — que use un `mapa.sh` reducido o el chequeo de pesos solo.
 - **[—]** El orquestador une sin sesión sólo los choques en `docs/*.md`: sumar las fichas `src/modules/*/CLAUDE.md` y `.claude/rules/*.md`, que son la mayoría de los choques y abren sesión sólo por eso; en `e2e/soporte/presupuestos.ts` y `docs/RENDIMIENTO.md`, dos subidas del mismo tope se unen quedándose con el mayor (`scripts/orquestador/sin-sesion.sh`).
 - **[—]** Los arreglos van primero al soltarse un carril, pero esperan a que termine una sesión de tarea (2–4 h) — sin salida clara (¿reservar un carril si hay un PR por arreglar?).
 - **[—]** Ninguna guarda ve un término repetido en `docs/GLOSARIO.md` (un bloque duplicado entra a `main`): que `mapa.sh --check` falle con un término o un título repetido en un doc.
