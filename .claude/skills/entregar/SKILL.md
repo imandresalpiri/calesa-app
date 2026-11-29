@@ -16,7 +16,7 @@ Una actualización está terminada cuando su PR quedó integrado en `main` (`doc
    compartido, que si no se corren aparecen recién en el CI. Si algo falla, arréglalo: no se entrega trabajo rojo.
 3. **Docs que toca el cambio** (la tabla de `docs/FLUJO.md`): borra de `docs/PENDIENTES.md` lo que cerraste y anota en una línea lo que
    descubriste y no hiciste; la ficha del módulo si cambió su contrato; `GLOSARIO` si hay término nuevo; `DECISIONES` si hubo una
-   decisión no obvia; `LECCIONES` si una trampa costó tiempo. `docs/ESTADO.md` sólo si cambió el estado del producto. Nunca historia.
+   decisión no obvia; `LECCIONES` si una trampa costó tiempo. `docs/ESTADO.md` sólo si cambió el estado del producto. Nunca historia; cada doc tiene su tope de peso (`docs/FLUJO.md` › «Docs: qué se toca en cada actualización»).
 4. **Commits.** `git status` en este turno y Conventional Commits (scopes en `CLAUDE.md`); un commit, un cambio. Nunca `--no-verify`.
 5. **Publicar.** `bash scripts/flujo/publicar.sh` (con `--titulo '<tipo(scope): descripción>'` si la rama lleva más de un commit, y
    `--cuerpo <archivo.md>` con qué cambió, por qué y cómo se verificó). Empuja, abre el PR con auto-merge (en verde entra a la cola de integración) y espera a verlo integrado:

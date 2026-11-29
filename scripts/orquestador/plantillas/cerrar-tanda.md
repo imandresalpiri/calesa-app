@@ -33,7 +33,8 @@ En este orden; cada paso tiene su criterio de terminado.
 2. **Docs aplastados** (en este PR): `docs/PENDIENTES.md` verificado contra el código (se borra lo cerrado, se junta lo repetido);
    `docs/DECISIONES.md` con una viñeta por decisión vigente, sin historia ni números de tarea; `docs/LECCIONES.md` sin duplicadas;
    `docs/UX.md`, `docs/GLOSARIO.md` y `docs/RENDIMIENTO.md` sin contradicciones con lo integrado; `docs/ESTADO.md` al día (60 líneas
-   como máximo). Terminado: ningún doc cuenta historia (`docs/FLUJO.md` › «Docs: qué se toca en cada actualización»).
+   como máximo). Terminado: ningún doc cuenta historia y cada doc bajo su tope (`mapa.sh --check` sin avisos de peso: falla en este PR; los topes y la
+   regla, en `docs/FLUJO.md` › «Docs: qué se toca en cada actualización»). Pasado el tope se poda, no se sube.
 3. **Lo que sobra fuera de main:** las capturas o informes de la tanda en `docs/referencias/` salen del repo (un informe vive en el
    cuerpo de su PR: antes de borrarlo, que los enlaces de ese cuerpo apunten al sha del commit y no a la rama, con
    `gh api -X PATCH repos/{owner}/{repo}/pulls/<n> -F body=@<archivo>`); los archivos huérfanos que dejó la tanda; las ramas remotas
@@ -55,7 +56,7 @@ En este orden; cada paso tiene su criterio de terminado.
 ## Anclajes
 
 `docs/PENDIENTES.md`, `docs/DECISIONES.md`, `docs/LECCIONES.md`, `docs/ESTADO.md`, `docs/UX.md`, `docs/GLOSARIO.md`,
-`docs/RENDIMIENTO.md`, `docs/referencias/`, `docs/FLUJO.md`, `scripts/orquestador/plantilla-tarea.md`, `scripts/flujo/limpiar-ramas.mjs`.
+`docs/RENDIMIENTO.md`, `scripts/docs-topes.txt`, `docs/referencias/`, `docs/FLUJO.md`, `scripts/orquestador/plantilla-tarea.md`, `scripts/flujo/limpiar-ramas.mjs`.
 
 ## Estados no felices
 
@@ -65,7 +66,7 @@ PR con la `## Retro` que lo dice.
 
 ## Verificación
 
-`pnpm lint`, `pnpm typecheck`, `pnpm test` y `bash scripts/mapa.sh --check` (que revisa también los enlaces entre docs).
+`pnpm lint`, `pnpm typecheck`, `pnpm test` y `bash scripts/mapa.sh --check` (que revisa también los enlaces entre docs y el peso de cada uno).
 
 ## Tareas de la tanda
 

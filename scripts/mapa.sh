@@ -6,7 +6,8 @@
 #                                  no tiene CLAUDE.md, o si un módulo importa las tripas de otro
 #                                  (cualquier cosa que no sea `@/modules/<x>` o `@/modules/<x>/client`), o si un
 #                                  enlace interno está roto (`scripts/enlaces-internos.mjs`: un doc citado que no existe, o
-#                                  una sección «…» que no es título del doc)
+#                                  una sección «…» que no es título del doc), o si un tope de peso está mal escrito, o (en el PR del
+#                                  cierre de la tanda) si un doc pasa su tope (`scripts/docs-pesos.mjs`; los demás casos sólo avisan)
 #
 # docs/MAPA.md no se versiona (está en .gitignore): dos PR en paralelo lo cambiarían y chocarían. Lo regeneran el hook Stop de
 # Claude Code, lefthook (pre-commit con --check; post-checkout y post-merge), scripts/worktree/preparar.sh y CI (--check).
@@ -264,6 +265,8 @@ if [ "$MODO" = "--check" ]; then
   fi
   # No depende del mapa sino de los docs: va aparte para que `generar` no escriba fechas en MAPA.md.
   if [ -f scripts/enlaces-internos.mjs ] && ! node scripts/enlaces-internos.mjs; then fallo=1; fi
+  # El peso de cada doc contra su tope (`scripts/docs-topes.txt`): avisa; falla en el PR del cierre de la tanda o con un tope mal escrito.
+  if [ -f scripts/docs-pesos.mjs ] && ! node scripts/docs-pesos.mjs; then fallo=1; fi
   exit $fallo
 fi
 

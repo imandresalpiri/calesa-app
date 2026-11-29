@@ -27,20 +27,20 @@ del PR cuenta qué cambió, por qué y cómo se verificó: es la bitácora. No h
 
 ## Qué se verifica y dónde
 
-| Dónde                        | Qué corre                                                                                                                                                                                                                                                                                                             |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Al editar (hook)             | ESLint del archivo; en `.sql`, `auth.uid()` envuelto y `security definer` con `search_path`                                                                                                                                                                                                                           |
-| Al parar (hook `Stop`)       | Árbol sucio: typecheck, ESLint y `vitest related` de lo cambiado, `scripts/guardas`, mapa. Árbol limpio: typecheck y mapa                                                                                                                                                                                             |
-| Al commitear (lefthook)      | ESLint y Prettier de lo que va en el commit, typecheck, `mapa.sh --check`, commitlint                                                                                                                                                                                                                                 |
-| Al empujar SQL (lefthook)    | `db:probar` en modo rápido (≈ 1,5 min)                                                                                                                                                                                                                                                                                |
-| Antes de publicar (la skill) | `bash scripts/flujo/verificar.sh` (lint, tipos, `pnpm test` y mapa en paralelo, una vez al final; no repite si el árbol ya pasó); con `supabase/` tocado: `pnpm db:reset`, `pnpm db:types`, `pnpm db:probar:rapido`, `pnpm db:lint`, `pnpm db:revisar`; los e2e afectados (`node scripts/e2e-afectados.mjs --correr`) |
-| CI del PR (la autoridad)     | Nivel 1 (lint, tipos, mapa, título, orden de migraciones, `pnpm test` en 3 partes); «Base» si cambia código (reset, tipos sin diff, `db:probar` completo, privilegios, `db:lint`, advisors);                                                                                                                          |
-|                              | los e2e dirigidos a lo tocado, o el completo de escritorio en 8 bloques si toca un disparador del Nivel 2 (`.claude/rules/e2e.md`). `Listo · todo en verde` los resume                                                                                                                                                |
-|                              | Con contratos entre repos (`.claude/rules/contratos.md`): «Contrato · la base cumple sus versiones» (el proveedor) y «Contrato · el consumidor usa sólo lo fijado» (con los tipos sin diff)                                                                                                                           |
-|                              | Un PR repite además, tres veces sin reintentos y sólo en escritorio, los specs de e2e que agrega o cambia (hasta 10; con más, los de más líneas cambiadas y el resumen nombra los que quedaron fuera): que uno caiga una vez es rojo, y el job dice cuál y en qué repetición                                          |
-|                              | Y otra vez en la cola de integración, sobre el commit combinado (`merge_group`): lo mismo que pidió el PR, con migraciones y contratos contra `HEAD^1` (`main` y los PR de delante)                                                                                                                                   |
-| Cada noche (CI)              | El e2e completo con los dos proyectos sobre `main`, si hubo commits; si cae dos noches seguidas, el issue `noche-roja` entra a la cola (`scripts/flujo/noche.mjs`)                                                                                                                                                    |
-| Antes de desplegar           | El completo con los dos proyectos: Actions › ci › Run workflow, `proyectos: ambos` (lo dispara la persona), o `pnpm test:e2e:completo` en local                                                                                                                                                                       |
+| Dónde                        | Qué corre                                                                                                                                                                                    |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Al editar (hook)             | ESLint del archivo; en `.sql`, `auth.uid()` envuelto y `security definer` con `search_path`                                                                                                  |
+| Al parar (hook `Stop`)       | Árbol sucio: typecheck, ESLint y `vitest related` de lo cambiado, `scripts/guardas`, mapa. Árbol limpio: typecheck y mapa                                                                    |
+| Al commitear (lefthook)      | ESLint y Prettier de lo que va en el commit, typecheck, `mapa.sh --check`, commitlint                                                                                                        |
+| Al empujar SQL (lefthook)    | `db:probar` en modo rápido (≈ 1,5 min)                                                                                                                                                       |
+| Antes de publicar (la skill) | `bash scripts/flujo/verificar.sh` (una vez al final); con `supabase/` tocado, los `pnpm db:*` (reset, types, probar:rapido, lint, revisar); los e2e afectados                                |
+| CI del PR (la autoridad)     | Nivel 1 (lint, tipos, mapa, título, orden de migraciones, `pnpm test` en 3 partes); «Base» si cambia código (reset, tipos sin diff, `db:probar` completo, privilegios, `db:lint`, advisors); |
+|                              | los e2e dirigidos a lo tocado, o el completo de escritorio en 8 bloques si toca un disparador del Nivel 2 (`.claude/rules/e2e.md`). `Listo · todo en verde` los resume                       |
+|                              | Con contratos entre repos (`.claude/rules/contratos.md`): «Contrato · la base cumple sus versiones» (el proveedor) y «Contrato · el consumidor usa sólo lo fijado» (con los tipos sin diff)  |
+|                              | Un PR repite además, tres veces sin reintentos y sólo en escritorio, los specs de e2e que agrega o cambia (hasta 10): que uno caiga una vez es rojo                                          |
+|                              | Y otra vez en la cola de integración, sobre el commit combinado (`merge_group`): lo mismo que pidió el PR, con migraciones y contratos contra `HEAD^1` (`main` y los PR de delante)          |
+| Cada noche (CI)              | El e2e completo con los dos proyectos sobre `main`, si hubo commits; si cae dos noches seguidas, el issue `noche-roja` entra a la cola (`scripts/flujo/noche.mjs`)                           |
+| Antes de desplegar           | El completo con los dos proyectos: Actions › ci › Run workflow, `proyectos: ambos` (lo dispara la persona), o `pnpm test:e2e:completo` en local                                              |
 
 `scripts/flujo/verificar.sh` es la verificación de una sesión: corre lint, tipos, `pnpm test` y `mapa.sh --check` en paralelo (la salida de
 cada uno en `$TMPDIR`, una línea de resumen por comando y la cola del que cayó) y, si pasan todos, guarda el árbol (lo commiteado más lo
@@ -49,8 +49,8 @@ verificado» y sale en 0 sin correr nada; `--forzar` lo corre igual. Se pide una
 ni en serie. El CI no lo usa: sigue corriéndolo todo.
 
 Los e2e afectados (`node scripts/e2e-afectados.mjs`, sin `--correr` dice qué eligió y por qué) suman a lo dirigido, los textos y los compartidos lo que
-`src/` no deja ver: los specs que escriben una URL o un parámetro que la rama quita, los de lo que una migración crea o redefine, los de toda pantalla que
-miden un presupuesto o una tarea de oro si toca el marco, y los de una lista exacta de textos donde agrega uno (`.claude/rules/e2e.md`).
+`src/` no deja ver: los specs de una URL o un parámetro que la rama quita, de lo que una migración crea o redefine, de toda pantalla que
+mide un presupuesto si toca el marco y de una lista exacta de textos donde agrega uno (`.claude/rules/e2e.md`).
 
 Lo largo (esta verificación, los e2e afectados, `db:probar`) se lanza con `run_in_background` y se espera su aviso: cada vuelta de un
 bucle de espera relee todo el contexto de la sesión. `.claude/hooks/bloquear-esperas.sh` (parte de `bloquear-peligrosos.sh`, sobre `Bash`
@@ -58,9 +58,8 @@ y `Monitor`) rechaza un Bash en primer plano con un bucle `until`/`while`/`for` 
 que sólo cuenta tiempo; con `run_in_background`, un `sleep` corto o un Monitor que lee un log, pasa. Mira el comando, no el guion que se corre.
 
 El mensaje de un `git commit -m/-F` se revisa antes del pre-commit: `.claude/hooks/bloquear-mensaje.sh` (parte de `bloquear-peligrosos.sh`) lo pasa por
-commitlint con la configuración del repo y, si lo rechaza, rechaza el comando con su salida (título de más de 72, mayúscula, scope que no está, una línea
-larga del cuerpo): el `commit-msg` de lefthook corre siempre después del pre-commit entero. Lo que no se lee sin ejecutar algo (sin `-m` ni `-F`, una
-variable, `$(…)`) pasa y lo juzga `commit-msg`.
+commitlint con la configuración del repo y, si lo rechaza, rechaza el comando con su salida: el `commit-msg` de lefthook corre siempre después del
+pre-commit entero. Lo que no se lee sin ejecutar algo (sin `-m` ni `-F`, una variable, `$(…)`) pasa y lo juzga `commit-msg`.
 
 Rigor máximo (mutaciones, carreras, volumen) sólo en fórmulas del cotizador, dinero, RLS y permisos. La interfaz decide sus
 microdecisiones sola (`.claude/rules/ui.md`).
@@ -70,13 +69,12 @@ microdecisiones sola (`.claude/rules/ui.md`).
 - `main` está protegida: sólo avanza por PR y exige el check **`Listo · todo en verde`** (el job `listo` de `ci.yml`, que resume a los
   demás), sin exigir la rama al día. Además exige la **cola de integración** (un ruleset de `main`: «Require merge queue», método
   squash, el mismo check): un PR en verde entra a la cola con su auto-merge, GitHub arma el grupo (`main`, los PR de delante y este,
-  un commit cada uno), corre `ci.yml` sobre él (`merge_group`) y, en verde, lo integra. Un PR corre su CI una vez y otra en el grupo,
-  no una más por cada PR que entra antes; nadie trae `main` a la rama, y el orden de migraciones lo valida el grupo. Si el grupo cae,
+  un commit cada uno), corre `ci.yml` sobre él (`merge_group`) y, en verde, lo integra. Un PR corre su CI una vez y otra en el grupo;
+  el orden de migraciones lo valida el grupo. Si el grupo cae,
   GitHub saca al PR: `publicar.sh` dice el motivo y sale con 1; el orquestador renombra sus migraciones si quedaron antes de una de
   `main`, lo vuelve a encolar si lo caído es ajeno (la máquina del CI, un e2e que no toca), o lo manda a arreglo como un choque
-  (`scripts/orquestador/integracion.sh`). La cola se activa en un ruleset, no en la protección clásica: `cola_activa`
-  (`scripts/flujo/cola-de-integracion.sh`) sólo lee los rulesets. Sin la cola, el auto-merge integra como siempre, sin probar el PR
-  combinado. Si igual `main` queda en rojo, el orquestador encola la tarea urgente de arreglarlo y no arranca tareas nuevas hasta verlo
+  (`scripts/orquestador/integracion.sh`). La cola se activa en un ruleset (`cola_activa`, `scripts/flujo/cola-de-integracion.sh`); sin ella, el auto-merge integra como
+  siempre. Si igual `main` queda en rojo, el orquestador encola la tarea urgente de arreglarlo y no arranca tareas nuevas hasta verlo
   verde (`scripts/orquestador/main-en-tanda.sh`, la red de seguridad). El repo sólo admite squash, con auto-merge y borrado de la rama
   al integrar. La persona, como administradora, puede saltarse la protección; una sesión no empuja `main`
   (`.claude/hooks/bloquear-peligrosos.sh`).
@@ -87,11 +85,10 @@ microdecisiones sola (`.claude/rules/ui.md`).
   La app no va en ningún bypass de la protección de `main`.
 - Un e2e que pasa al reintentar en CI no pone el PR en rojo; queda anotado en el PR (`e2e/soporte/reporter-de-inestables.ts`). Los specs
   que el PR agrega o cambia no tienen esa red: el paso «e2e repetidos» del job `e2e` los corre tres veces con `--retries=0`
-  (`specsARepetir`, repartidos entre los bloques; `e2e/soporte/reporter-de-repeticiones.ts` anota la repetición caída), sólo en el PR: ni la
-  cola de integración (`merge_group`) ni la noche lo repiten. Un PR sin specs nuevos ni cambiados lo dice y no corre nada; sin el diff contra la
-  base el CI cae con el motivo, nunca pasa en verde sin correr. Sólo
-  se arregla si cae dos noches seguidas en el completo: el job `aviso-noche` lleva la cuenta en el issue `noche-roja` y a la segunda
-  noche lo vuelve una tarea de la cola (`scripts/flujo/noche.mjs`). Es el único job con un permiso de escritura (`issues: write`).
+  (`specsARepetir`; `e2e/soporte/reporter-de-repeticiones.ts` anota la repetición caída), sólo en el PR. Sin el diff contra la base el CI cae
+  con el motivo, nunca pasa en verde sin correr. Un inestable sólo se arregla si cae dos noches seguidas en el completo: el job
+  `aviso-noche` (el único con un permiso de escritura, `issues: write`) lleva la cuenta en el issue `noche-roja` y a la segunda lo vuelve
+  una tarea de la cola (`scripts/flujo/noche.mjs`).
 - Disparar un workflow a mano (`gh workflow run`, el Nivel 3, las carreras) es de la persona. La única excepción es del orquestador: el
   e2e de escritorio sobre `main` antes de cerrar una tanda, que sale de la app.
 
@@ -107,12 +104,12 @@ Una tanda de varias actualizaciones que corre sola durante días va con el **orq
 una tarea por issue con la etiqueta `cola` (en espejo con `.orquestador/cola/`), cada una en su carril, su sesión de `claude -p` y su
 PR, que cierra su issue. Una tarea nombra un nivel de modelo (`rapido`, `normal` o `capaz`), nunca un modelo. Desde el celular se
 cargan tareas, se responde a una trabada comentando y se escribe un pedido en texto libre (un issue con la etiqueta `pedido`), que una
-sesión redacta como spec con tus respuestas. Una vez al mes entra sola la actualización de dependencias, y el e2e que cae dos noches
-seguidas entra como tarea urgente; el e2e roto en `main` que una sesión de arreglo encuentra sin haberlo tocado también, y la tarea que lo encontró lo espera. Al vaciarse la cola de una tanda, el orquestador verifica `main` con el e2e de escritorio y encola
+sesión redacta como spec con tus respuestas. Una vez al mes entra sola la actualización de dependencias; el e2e que cae dos noches
+seguidas, o el roto en `main` que una sesión de arreglo encuentra sin haberlo tocado, entra como tarea urgente. Al vaciarse la cola de una tanda, el orquestador verifica `main` con el e2e de escritorio y encola
 el cierre de la tanda: docs aplastados, lo que sobra fuera y la retro, que abre las mejoras del flujo (`scripts/orquestador/README.md`
 › «El cierre de la tanda»); al integrarse el cierre, `scripts/flujo/limpiar-tanda.sh` deja la máquina limpia (worktrees y ramas integrados,
-artefactos de e2e, respaldos viejos, store de pnpm, la demo alineada) y la persona no limpia a mano. Es de este repo: el de otro proyecto corre a la vez sin cruzarse (comparten la RAM y, por máquina,
-los turnos de sesión y la pausa por el límite del plan).
+artefactos de e2e, respaldos viejos, store de pnpm, la demo alineada) y la persona no limpia a mano. El de otro proyecto corre a la vez sin
+cruzarse (comparten la RAM, los turnos de sesión y la pausa por el límite del plan).
 
 Si dos PR tocan lo mismo, el segundo choca: `git merge origin/main` en su rama (nunca rebase con push forzado), se resuelve, se
 commitea y se vuelve a publicar. Una migración que quedó antes de una ya integrada (o de una de un PR de delante en la cola) se crea de
@@ -154,7 +151,12 @@ kit en los dos sentidos, como tareas de la cola (`docs/KIT.md` › «El flujo en
 | `docs/UX.md`, `COTIZADOR.md`, `RENDIMIENTO.md` | Si cambió la pantalla, la regla de cálculo o un presupuesto                                                                                                                                                                                                        |
 | `docs/ESTADO.md`                               | Sólo si cambia el estado del producto (algo nuevo funcionando, un verde que dejó de serlo). No en cada cambio                                                                                                                                                      |
 
-Ningún doc lleva historia («se encontró X y se arregló»): eso es el PR. Lo que queda escrito es la regla que resultó.
+**La regla de los docs** (una sola vez, aquí): un doc dice lo que es y qué no hacer, nunca cómo se llegó: la historia de un cambio es su PR.
+Una lección es una regla en una línea («X: hacer Y, nunca Z»), sin la historia del error; una decisión, una viñeta con su porqué en una
+frase; ni números de tarea, PR ni fechas, salvo en `docs/ESTADO.md`. Cada doc tiene además un **tope de peso** (`scripts/docs-topes.txt`:
+UX 120 KB, DECISIONES y GLOSARIO 80, COTIZADOR 60, RENDIMIENTO y LECCIONES 40, PENDIENTES y KIT 25, ESTADO 60 líneas, cada ficha
+`CLAUDE.md` 8, cualquier otro 20): `mapa.sh --check` avisa, sin fallar, el doc que lo pasa (su peso y su tope) y falla en el PR del cierre de
+la tanda (`cierre: tanda`), que los deja todos bajo el suyo. Lo que pasa del tope se poda; el tope no se sube.
 
 ## La base
 
