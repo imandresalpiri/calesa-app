@@ -1,0 +1,26 @@
+# El peso máximo de cada doc, en un solo lugar: lo lee scripts/docs-pesos.mjs (y con él `bash scripts/mapa.sh --check`).
+# Por qué hay tope: cada sesión que hace grep en los docs paga su peso entero; un doc grande se lee peor y cuesta más. Un doc dice lo que
+# es y qué no hacer, nunca cómo se llegó (`docs/FLUJO.md` › «Docs: qué se toca en cada actualización»): lo que pasa del tope se poda,
+# no se sube el tope.
+#
+# Formato, una línea por tope: `<qué> <número> [unidad]`. La unidad es `kb` (1 KB = 1024 bytes; es la de por defecto) o `lineas`.
+#   <qué> es una ruta (`docs/UX.md`), `fichas` (cada `CLAUDE.md` de `src/`, la ficha de un módulo o de una unidad) o `resto`
+#   (cualquier otro `docs/**/*.md` sin tope propio, y `CLAUDE.md` de la raíz). `docs/MAPA.md` no cuenta: se genera.
+#   Una línea mal escrita, un número que no lo es o una ruta que no existe: `mapa.sh --check` falla diciendo cuál.
+#
+# `modo`: `cierre` = un doc que pasa su tope se avisa (sin fallar) y sólo falla en el PR del cierre de la tanda (rama
+# `*/cerrar-tanda-*`, el que lleva `cierre: tanda`; `MAPA_CIERRE=1` lo fuerza), para no frenar las tareas de producto. `siempre` =
+# falla en cada `--check`: lo pasa la tarea que adelgazó los docs hasta dejarlos todos bajo su tope.
+modo cierre
+
+docs/UX.md 120
+docs/DECISIONES.md 80
+docs/GLOSARIO.md 80
+docs/COTIZADOR.md 60
+docs/RENDIMIENTO.md 40
+docs/LECCIONES.md 40
+docs/PENDIENTES.md 25
+docs/KIT.md 25
+docs/ESTADO.md 60 lineas
+fichas 8
+resto 20

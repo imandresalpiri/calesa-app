@@ -14,7 +14,9 @@ pre-commit:
       glob: '*.{ts,tsx,mts}'
       run: pnpm typecheck
     - name: mapa
-      run: bash scripts/mapa.sh --check # docs/MAPA.md no se versiona y va en .prettierignore
+      # docs/MAPA.md no se versiona y va en .prettierignore. El peso de los docs sólo avisa aquí: en el cierre de la tanda se baja de a poco
+      # y un commit no puede esperar a que estén todos bajo su tope (verificar.sh y el CI sí fallan).
+      run: MAPA_PESOS=avisar bash scripts/mapa.sh --check
 
 # El schema en PGlite con sus pruebas: una vez al empujar SQL, no en cada commit, y en su modo rápido (sin los bloques `-- @test [lento] …`
 # de scripts/probar-schema.mjs). El job «Base» del CI corre el completo, también contra la base real (.claude/rules/migraciones.md).
