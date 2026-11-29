@@ -94,9 +94,10 @@ function verificar(opciones: { falla?: string; args?: string[]; sinShellcheck?: 
   rmSync(join(raiz, 'arranques'), { recursive: true, force: true })
   rmSync(join(raiz, 'corridas'), { force: true })
   rmSync(join(raiz, 'shellcheck-args'), { force: true })
+  // Sin binario, el PATH es sólo los enlaces: si siguiera el PATH real, un shellcheck instalado en /usr/bin (el CI) se encontraría igual.
   const primeros = [join(raiz, 'bin')]
   if (opciones.sinShellcheck) primeros.push(sinShellcheck())
-  else primeros.push(join(raiz, 'con-shellcheck'))
+  else primeros.push(join(raiz, 'con-shellcheck'), process.env['PATH'] ?? '')
   const r = spawnSync(
     'bash',
     [join(repo, 'scripts/flujo/verificar.sh'), ...(opciones.args ?? [])],
@@ -110,7 +111,7 @@ function verificar(opciones: { falla?: string; args?: string[]; sinShellcheck?: 
         RAIZ: raiz,
         FALLA: opciones.falla ?? '',
         VERIFICAR_BREW_BIN: join(raiz, 'brew'),
-        PATH: `${primeros.join(':')}:${process.env['PATH'] ?? ''}`,
+        PATH: primeros.join(':'),
       },
     },
   )
