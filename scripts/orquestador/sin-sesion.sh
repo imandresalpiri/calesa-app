@@ -5,7 +5,8 @@
 #     Docker, la red, el runner, GitHub) → se vuelven a correr los jobs caídos, hasta REINTENTOS_CI_POR_PUNTA veces por punta del PR
 #     (con un bloque de e2e entre lo caído, una sola vez por tarea).
 #   - `poner_al_dia_sin_sesion`: el PR choca con main sólo en docs Markdown (las listas que suman todas las tareas: PENDIENTES,
-#     DECISIONES, LECCIONES…) → merge de main con la unión de las dos partes en esos docs. Si choca algo más, va la sesión. Es el
+#     DECISIONES, LECCIONES…) → merge de main con la unión de las dos partes en esos docs, sólo si en cada bloque en choque los dos lados agregan
+#     (la base vacía: si uno reescribió o borró líneas, la unión dejaría las dos versiones). Si choca algo más, va la sesión. Es el
 #     arreglo de un choque (o de un e2e roto en main), no una puesta al día de rutina: la cola de integración prueba el PR combinado.
 #   - `migraciones_tras_main`: otra tarea integró una migración más nueva que las de la rama (el CI exige que las del PR vayan después,
 #     scripts/guardas/orden-de-migraciones.test.ts; en la cola de integración, contra lo de delante) → merge de main y las de la rama
@@ -174,7 +175,16 @@ renumerar_migraciones() {
   echo "$n"
 }
 
-# id pr → merge de main en la rama (un choque sólo en docs se une; otro choque deja todo como estaba), las migraciones de la rama
+# base nuestro suyo → 0 si en cada bloque en choque la parte de la base está vacía (los dos lados sólo agregan líneas); 1 si un lado
+# cambió o borró algo de la base, o si `git merge-file` falla.
+solo_agregan() {
+  local rc=0 salida
+  salida=$(git merge-file -p --diff3 "$2" "$1" "$3") || rc=$?
+  [ "$rc" -lt 128 ] || return 1
+  awk '/^\|\|\|\|\|\|\|( |$)/ { b = 1; next } b && /^=======$/ { b = 0; next } b { malo = 1 } END { exit malo }' <<<"$salida"
+}
+
+# id pr → merge de main en la rama (un choque sólo en docs, donde los dos lados sólo agregan, se une; otro choque deja todo como estaba), las migraciones de la rama
 # después de las de main, y push (el arreglo de un choque, de una salida de la cola o de un e2e roto en main). 0 si empujó (o ya no había nada que hacer); 1 si va la sesión.
 poner_al_dia_sin_sesion() {
   local id=$1 pr=$2 wt="$WTS/$1" rama chocan="" f base nuestro suyo renombradas hecho=""
@@ -187,7 +197,20 @@ poner_al_dia_sin_sesion() {
       git -C "$wt" merge --abort >/dev/null 2>&1
       return 1
     fi
+    # Se une sólo si en todos los docs los dos lados únicamente agregan (la base de cada bloque en choque, vacía). Si uno reescribió o
+    # borró líneas, `--union` dejaría las dos versiones: se aborta todo (ninguno se une) y va la sesión.
     base=$(mktemp) nuestro=$(mktemp) suyo=$(mktemp)
+    for f in $chocan; do
+      git -C "$wt" show ":1:$f" >"$base" 2>/dev/null || : >"$base"
+      git -C "$wt" show ":2:$f" >"$nuestro" 2>/dev/null || : >"$nuestro"
+      git -C "$wt" show ":3:$f" >"$suyo" 2>/dev/null || : >"$suyo"
+      if ! solo_agregan "$base" "$nuestro" "$suyo"; then
+        log "$id: el PR #$pr no se unió sin sesión ($f: un lado reescribió líneas)"
+        rm -f "$base" "$nuestro" "$suyo"
+        git -C "$wt" merge --abort >/dev/null 2>&1
+        return 1
+      fi
+    done
     for f in $chocan; do
       git -C "$wt" show ":1:$f" >"$base" 2>/dev/null || : >"$base"
       git -C "$wt" show ":2:$f" >"$nuestro" 2>/dev/null || : >"$nuestro"
