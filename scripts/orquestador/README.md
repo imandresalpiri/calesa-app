@@ -221,7 +221,9 @@ PR o el spec corrido sobre `origin/main`) no lo arregla ni se traba: termina con
   `estado` dicen «espera a T<m> (e2e roto en main: <spec>:<línea>; T<m> está <estado>)». Avisa «T<n> espera a T<m> (e2e roto en main: <spec>)».
   Una urgente trabada no la suelta: sigue esperando.
 - **La retoma sin sesión:** integrada (u omitida) la urgente, pone la rama al día con main (`poner_al_dia_sin_sesion`, el merge en su
-  worktree limpio) y vuelve a esperar al CI; unos 10 minutos no mira el rojo viejo que GitHub aún muestra. Sin worktree limpio, o si
+  worktree limpio; un choque en `docs/*.md` se une con `--union` sólo si en cada bloque en choque la base está vacía, o sea los dos lados
+  sólo agregan líneas: si uno reescribió o borró, el log dice «docs/X.md: un lado reescribió líneas» y va la sesión; con varios docs en
+  choque basta uno así para que no se una ninguno) y vuelve a esperar al CI; unos 10 minutos no mira el rojo viejo que GitHub aún muestra. Sin worktree limpio, o si
   después cae otra cosa, sigue el camino de siempre (una sesión de arreglo, que trae main).
 - **Un AJENO no gasta un intento de `MAX_ARREGLOS`:** cuenta aparte, con `MAX_AJENOS` (3) por tarea; a la siguiente, trabada. También
   es una trabada un `AJENO` sin spec y línea válidos, o fuera de una sesión de arreglo. Sin red al crear el issue, la tarea queda esperando y
