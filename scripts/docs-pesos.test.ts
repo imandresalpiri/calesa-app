@@ -149,6 +149,22 @@ describe('mapa.sh --check › los topes de peso', () => {
     expect(bajo.stderr).not.toContain('pasan su tope')
   }, 60_000)
 
+  it('avisando lista sólo los 5 más pasados; fallando, todos', () => {
+    const docs = Object.fromEntries(
+      Array.from({ length: 7 }, (_, i) => [`docs/D${i}.md`, (21 + i) * 1024]),
+    )
+    const base = armar({ 'scripts/docs-topes.txt': 'resto 20\n', ...docs })
+    const aviso = correr(base, {})
+    expect(aviso.status).toBe(0)
+    expect(aviso.stderr).toContain('⚠ 7 docs pasan su tope')
+    expect(aviso.stderr).toContain('docs/D6.md')
+    expect(aviso.stderr).not.toContain('docs/D0.md')
+    expect(aviso.stderr).toContain('… y 2 más')
+    const cierre = correr(base, { MAPA_CIERRE: '1' })
+    expect(cierre.stderr).toContain('docs/D0.md')
+    expect(cierre.stderr).not.toContain('… y')
+  }, 60_000)
+
   it('`modo siempre` falla sin ser el cierre; un tope mal escrito falla diciendo cuál', () => {
     const siempre = armar({
       'scripts/docs-topes.txt': TOPES.replace('modo cierre', 'modo siempre'),

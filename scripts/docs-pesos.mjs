@@ -18,6 +18,7 @@ const IGNORADAS = new Set([
   '.git',
 ])
 const GENERADOS = new Set(['docs/MAPA.md'])
+const MAX_AVISADOS = 5
 export const TOPE_DEL_RESTO = 20 * KB
 
 /**
@@ -166,7 +167,17 @@ function principal() {
   console.error(
     `${marca} ${String(medidos.pasados.length)} docs pasan su tope (scripts/docs-topes.txt):`,
   )
-  for (const p of medidos.pasados) console.error(`  - ${decir(p)}`)
+  // Avisando, los más pasados de su tope (cada commit lo imprime: 27 líneas por commit pesan); fallando, todos.
+  const vistos = falla
+    ? medidos.pasados
+    : [...medidos.pasados]
+        .sort((a, b) => b.medida / b.tope - a.medida / a.tope)
+        .slice(0, MAX_AVISADOS)
+  for (const p of vistos) console.error(`  - ${decir(p)}`)
+  if (vistos.length < medidos.pasados.length)
+    console.error(
+      `  … y ${String(medidos.pasados.length - vistos.length)} más (\`node scripts/docs-pesos.mjs\` con \`MAPA_CIERRE=1\` los lista todos)`,
+    )
   console.error(
     '  Se poda lo que sobra, no se sube el tope: docs/FLUJO.md › «Docs: qué se toca en cada actualización».',
   )
