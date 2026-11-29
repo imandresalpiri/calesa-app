@@ -545,3 +545,4 @@ Niveles y e2e afectados: `.claude/rules/e2e.md`; CI: `docs/FLUJO.md`; demo, base
 - **`db:medir` y `db:medir:volumen` fuera del CI** (`FUERA_DE_CI`): un runner de 2 vCPU los vuelve inestables. Entrar pide runner dedicado y 5 corridas a ≤ 10 % de su mediana.
 - **`deno check` fuera del CI**: meter las funciones Deno en lint y typecheck pide una dependencia nueva.
 - **Una URL vieja como dato en un test de `shared` no es un enlace**: no prueba una redirección y se queda.
+- **`verificar.sh` pasa shellcheck a todo `.sh` que la rama toca, no sólo a `scripts/` y `.claude/hooks/`.** El CI revisa esos dos globs; la sesión revisa lo tocado donde esté, así que un guion fuera de ellos se revisa antes de publicar aunque el CI no lo mire.

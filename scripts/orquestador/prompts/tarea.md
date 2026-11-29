@@ -39,7 +39,7 @@ y los codemods siguen bloqueados.
 ## Verificar (Nivel 1) y publicar
 
 - `bash scripts/flujo/verificar.sh`, **una vez, al final** y en segundo plano (corre en paralelo `pnpm lint`, `pnpm typecheck`, `pnpm test` y
-  `bash scripts/mapa.sh --check`, y si el árbol es el que ya pasó, dice «ya verificado» y no corre nada; `--forzar` lo corre igual). No
+  `bash scripts/mapa.sh --check`, más `shellcheck` si la rama toca un `.sh`; y si el árbol es el que ya pasó, dice «ya verificado» y no corre nada; `--forzar` lo corre igual). No
   repitas los comandos sueltos ni lo corras tras cada commit. Con `supabase/` tocado: migración nueva (`pnpm exec supabase migration new`), `pnpm db:reset`,
   `pnpm db:types`, `pnpm db:probar:rapido`, `pnpm db:lint` y `pnpm db:revisar` (lo que el job «Base» del CI compara: advisors, `db:lint` contra su lista e inventario); con dinero, RLS o permisos de por medio, también `pnpm db:carreras`.
 - Los e2e afectados, sin elegirlos a mano: `node scripts/e2e-afectados.mjs --correr` (los dirigidos, que ya incluyen los nuevos de esta
