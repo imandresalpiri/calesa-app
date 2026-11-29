@@ -10,6 +10,7 @@ import {
   soporteAfectado,
   specsQueNombran,
 } from '../e2e-dirigidos.mjs'
+import { esDocumento } from '../nivel.mjs'
 import { clasesDeLoQueSrcNoDeja } from './clases.mjs'
 import { claveDeRuta, esDelMarco, grafoInverso, palabras, pantallasQueUsan } from './pantallas.mjs'
 import { MIDE_PRESUPUESTO, presupuestosDeLasPantallas } from './presupuestos.mjs'
@@ -245,7 +246,9 @@ export function e2eAfectados({
   // El orden: puntos y las palabras que el nombre del spec comparte con lo tocado.
   const lugares = [
     ...archivos.filter(
-      (a) => a.startsWith('src/') || clases.migraciones.some((m) => m.archivo === a),
+      (a) =>
+        (a.startsWith('src/') && !esDocumento(a)) ||
+        clases.migraciones.some((m) => m.archivo === a),
     ),
     ...[...alcances.values()].flatMap((a) => (a.todaPantalla ? [] : a.app)),
   ]

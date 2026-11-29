@@ -43,7 +43,10 @@ paths:
   índice. Además de lo dirigido, el e2e completo de escritorio: lo corre el CI del PR en sus ocho bloques
   (`scripts/e2e-dirigidos.mjs` pasa a modo completo cuando el PR toca un disparador o algo que mueve a todos los
   specs: dependencias, `playwright.config.ts`, `supabase/config.toml`, las migraciones), no la sesión. En local,
-  sólo los afectados.
+  sólo los afectados. Un `.md` (una ficha `src/**/CLAUDE.md`, un doc, una regla) no es código: no es disparador, no mueve a todos los
+  specs, no es interfaz y, en el CI, no corre la «Base» ni el e2e (`scripts/ci-cambios.sh`); sólo el Nivel 1 de `pnpm test`, `lint`,
+  `typecheck` y `mapa.sh --check`. Cuentan los `.md` de `scripts/` y `.github/` (el orquestador los lee al correr) y cualquier otra
+  extensión (`.mdx`, `docs/package.json`).
 - Nivel 3, antes de desplegar: el completo con los dos proyectos (Actions › ci › Run workflow,
   `proyectos: ambos`, que dispara la persona; o `pnpm test:e2e:completo` en local, ≈ 95 min). Cada noche el CI
   corre el completo con los dos proyectos sobre `main` si hubo commits. Un nivel no corrido se dice en el PR.

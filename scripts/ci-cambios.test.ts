@@ -263,3 +263,37 @@ describe('ci-cambios.sh › la cola de integración', () => {
     expect(r.motivo).toContain('sin commit de comparación')
   })
 })
+
+// Un `.md` no es código (T676): una ficha o un doc no corre la base ni el e2e. Lo que el código lee al correr sí cuenta.
+describe('ci-cambios.sh › los .md no son código', () => {
+  const pr = (archivos: string[]) => {
+    const antes = git(repo, 'rev-parse', 'HEAD')
+    commitear(`md-${archivos.join('+')}`, archivos)
+    return decidir(repo, { EVENTO: 'pull_request', BASE_PR: antes }, 'HEAD')
+  }
+
+  it('una ficha de src/ con un doc: nada pesado', () => {
+    expect(pr(['src/shared/CLAUDE.md', 'docs/X.md'])).toEqual(NADA)
+  })
+
+  it('una ficha de un módulo y una regla: nada pesado', () => {
+    expect(pr(['src/modules/leads/CLAUDE.md', '.claude/rules/e2e.md'])).toEqual(NADA)
+  })
+
+  it('una ficha y un .ts de src/: pesado, como antes', () => {
+    expect(pr(['src/shared/CLAUDE.md', 'src/shared/lib/x.ts'])).toEqual({
+      ...NADA,
+      pesado: 'true',
+      e2e: 'true',
+    })
+  })
+
+  it('cualquier otra extensión cuenta, también dentro de docs/ o de src/', () => {
+    expect(pr(['src/modules/leads/ficha.mdx'])).toEqual({ ...NADA, pesado: 'true', e2e: 'true' })
+  })
+
+  it('un .md de scripts/ o de .github/ (que el orquestador lee al correr) sigue contando', () => {
+    expect(pr(['scripts/orquestador/prompts/tarea.md']).pesado).toBe('true')
+    expect(pr(['.github/pull_request_template.md']).pesado).toBe('true')
+  })
+})
