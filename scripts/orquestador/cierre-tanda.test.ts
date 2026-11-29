@@ -9,71 +9,22 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
-import { cuerpo, escenario, TIEMPO } from './prueba/escenario'
+import {
+  corridas,
+  enMantenimiento,
+  FECHA,
+  integradas,
+  MAIN,
+  nuevos,
+  OTRO,
+  terminar,
+  TRES,
+} from './prueba/cierre'
+import { TIEMPO } from './prueba/escenario'
 
 // El cierre de la tanda (cierre-tanda.sh y cierre-main.sh, README.md › «El cierre de la tanda»): con la cola quieta y al menos
 // CIERRE_MIN_TAREAS integradas desde el último cierre, el espejo dispara una vez por sha el e2e de main y, según salga, encola la tarea
 // urgente de main en rojo o el cierre (con el resumen de la tanda). Con el gh falso (prueba/escenario.ts): su `ci` hace de Actions.
-
-const MAIN = 'a'.repeat(40)
-const OTRO = 'b'.repeat(40)
-const FECHA = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/La_Paz' }).format(new Date())
-
-type T = ReturnType<typeof escenario>
-
-/** Un repo en mantenimiento con el cierre encendido, contado desde el epoch 1, y main en MAIN. */
-function enMantenimiento(local = '') {
-  const t = escenario(`CIERRE_TANDA="si"\n${local}`)
-  const manifiesto = join(t.repo, '.proyecto/proyecto.yaml')
-  writeFileSync(
-    manifiesto,
-    readFileSync(manifiesto, 'utf8').replace(
-      'tienda-app, github: Cuenta/tienda-app, etapa: construccion',
-      'tienda-app, github: Cuenta/tienda-app, etapa: mantenimiento',
-    ),
-  )
-  t.ponerEst('.', '.cierre-desde', '1')
-  t.cambiarGh((g) => {
-    g.ci = { main: MAIN, corridas: [] }
-    g.siguiente = 100 // lo que crea el orquestador, desde el #100 (nuevos)
-  })
-  return t
-}
-
-/** Las tareas (número → rama y campos extra), en la cola e integradas el 2026-01-01 con su PR 30+n y su issue cerrado; `otras`
- * (número → rama y estado), en la cola con ese estado. Termina con una vuelta del espejo. */
-function integradas(
-  t: T,
-  tareas: Record<number, [string, string?]>,
-  otras: Record<number, [string, string]> = {},
-) {
-  for (const [n, [rama, extra]] of Object.entries(tareas)) t.issue(Number(n), cuerpo(rama, extra))
-  for (const [n, [rama]] of Object.entries(otras)) t.issue(Number(n), cuerpo(rama))
-  t.orq('espejo')
-  for (const [n, [, estado]] of Object.entries(otras)) t.ponerEst(`T${n}`, 'estado', estado)
-  for (const n of Object.keys(tareas)) {
-    t.ponerEst(`T${n}`, 'estado', 'integrado')
-    t.ponerEst(`T${n}`, 'integrado_en', '2026-01-01 10:00:00')
-    t.ponerEst(`T${n}`, 'pr', String(30 + Number(n)))
-    t.ponerEst(`T${n}`, 'issue_cerrado', '2026-01-01T14:00:00Z')
-  }
-  t.cambiarGh((g) => {
-    for (const n of Object.keys(tareas)) g.issues[n]!.state = 'closed'
-  })
-  t.orq('espejo')
-}
-
-const TRES: Record<number, [string, string?]> = {
-  11: ['feat/once'],
-  12: ['feat/doce'],
-  13: ['feat/trece'],
-}
-const corridas = (t: T) => t.gh().ci?.corridas ?? []
-const terminar = (t: T, conclusion: string) =>
-  t.cambiarGh((g) => {
-    for (const c of g.ci!.corridas) Object.assign(c, { status: 'completed', conclusion })
-  })
-const nuevos = (t: T) => Object.values(t.gh().issues).filter((i) => i.number >= 100)
 
 it(
   'la primera vez sólo empieza a contar; con menos de 3 tareas o con una trabada no cierra (y lo dice una vez)',

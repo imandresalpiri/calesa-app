@@ -110,7 +110,8 @@ cargan tareas, se responde a una trabada comentando y se escribe un pedido en te
 sesión redacta como spec con tus respuestas. Una vez al mes entra sola la actualización de dependencias, y el e2e que cae dos noches
 seguidas entra como tarea urgente; el e2e roto en `main` que una sesión de arreglo encuentra sin haberlo tocado también, y la tarea que lo encontró lo espera. Al vaciarse la cola de una tanda, el orquestador verifica `main` con el e2e de escritorio y encola
 el cierre de la tanda: docs aplastados, lo que sobra fuera y la retro, que abre las mejoras del flujo (`scripts/orquestador/README.md`
-› «El cierre de la tanda»). Es de este repo: el de otro proyecto corre a la vez sin cruzarse (comparten la RAM y, por máquina,
+› «El cierre de la tanda»); al integrarse el cierre, `scripts/flujo/limpiar-tanda.sh` deja la máquina limpia (worktrees y ramas integrados,
+artefactos de e2e, respaldos viejos, store de pnpm, la demo alineada) y la persona no limpia a mano. Es de este repo: el de otro proyecto corre a la vez sin cruzarse (comparten la RAM y, por máquina,
 los turnos de sesión y la pausa por el límite del plan).
 
 Si dos PR tocan lo mismo, el segundo choca: `git merge origin/main` en su rama (nunca rebase con push forzado), se resuelve, se
