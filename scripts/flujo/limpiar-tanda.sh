@@ -126,12 +126,14 @@ main_al_dia() {
 
 ramas() {
   local salida
+  local -a banderas=()
   [ "$SIN_RED" = no ] || return 0
   if ! command -v gh >/dev/null 2>&1; then
     dice "sin gh: salto las ramas"
     return 0
   fi
-  if salida=$(cd "$REPO" && node "$AQUI/limpiar-ramas.mjs" $([ "$EN_SECO" = si ] && echo --en-seco) 2>&1); then
+  if [ "$EN_SECO" = si ]; then banderas=(--en-seco); fi
+  if salida=$(cd "$REPO" && node "$AQUI/limpiar-ramas.mjs" "${banderas[@]}" 2>&1); then
     dice "$salida"
   else
     falla "limpiar-ramas: $(tail -n 1 <<<"$salida")"
@@ -146,9 +148,14 @@ artefactos() {
 }
 
 respaldos() {
-  local r
+  local r i
+  local -a todos=()
   [ -d "$REPO/respaldos" ] || return 0
-  for r in $(ls -1 "$REPO/respaldos" | sort | head -n -2); do quitar "$REPO/respaldos/$r" "respaldos/$r"; done
+  # El glob ya viene ordenado; quedan los 2 últimos (los más nuevos).
+  for r in "$REPO"/respaldos/*; do
+    [ -e "$r" ] && todos+=("$(basename "$r")")
+  done
+  for ((i = 0; i < ${#todos[@]} - 2; i++)); do quitar "$REPO/respaldos/${todos[i]}" "respaldos/${todos[i]}"; done
 }
 
 # El epoch en que terminó una tarea, como `terminada_en` de cierre-tanda.sh.
@@ -200,7 +207,11 @@ tienda_de_pnpm() {
   antes=$([ -n "$ruta" ] && tam "$ruta" || echo 0)
   if (cd "$REPO" && pnpm store prune >/dev/null 2>&1); then
     despues=$([ -n "$ruta" ] && tam "$ruta" || echo 0)
-    [ "${antes:-0}" -gt "${despues:-0}" ] && borrado $((antes - despues)) "store de pnpm (pnpm store prune)" || dice "store de pnpm podado (nada que liberar)"
+    if [ "${antes:-0}" -gt "${despues:-0}" ]; then
+      borrado $((antes - despues)) "store de pnpm (pnpm store prune)"
+    else
+      dice "store de pnpm podado (nada que liberar)"
+    fi
   else
     falla "pnpm store prune falló"
   fi
@@ -216,7 +227,7 @@ base_de_la_demo() {
     return 0
   }
   enlazado=$(cat "$REPO/supabase/.temp/project-ref")
-  demo="${DEMO_PROJECT_REF:-$(cd "$REPO" && gh variable get DEMO_PROJECT_REF 2>/dev/null || true)}"
+  demo="${DEMO_PROJECT_REF:-$(cd "$REPO" && { gh variable get DEMO_PROJECT_REF 2>/dev/null || true; })}"
   if [ -z "$demo" ]; then
     dice "base: no sé cuál es la demo (DEMO_PROJECT_REF): salto la base"
     return 0
