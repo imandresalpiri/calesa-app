@@ -56,6 +56,32 @@ describe('nivel.mjs › los seis disparadores del Nivel 2', () => {
   ])('%s solo no es un disparador: nivel 1', (archivo) => {
     expect(nivelDe([archivo], sinContenido).nivel).toBe(1)
   })
+
+  // Un `.md` no es código (T676): una ficha no dispara nada ni toca interfaz; un `.mdx` o el `.md` que lee el orquestador, sí cuentan.
+  it.each([
+    'src/shared/CLAUDE.md',
+    'src/shared/ui/CLAUDE.md',
+    'src/proxy.md',
+    'src/modules/equipo/features/auth/CLAUDE.md',
+    'src/app/(app)/_shell/CLAUDE.md',
+    'src/app/(app)/CLAUDE.md',
+    'design/marca.md',
+  ])('la ficha %s es nivel 1 y no toca interfaz', (archivo) => {
+    const r = nivelDe([archivo], sinContenido)
+    expect(r.nivel).toBe(1)
+    expect(r.disparadores).toEqual([])
+    expect(r.toca_interfaz).toBe(false)
+  })
+
+  it('una ficha junto a un archivo que dispara sigue siendo nivel 2, sólo por el otro', () => {
+    const r = nivelDe(['src/shared/CLAUDE.md', 'src/shared/lib/x.ts'], sinContenido)
+    expect(r.nivel).toBe(2)
+    expect(r.disparadores).toEqual([{ id: 'shared', archivos: ['src/shared/lib/x.ts'] }])
+  })
+
+  it('un .mdx de src/shared sí dispara (no es un .md)', () => {
+    expect(ids(['src/shared/guia.mdx'])).toEqual(['shared'])
+  })
 })
 
 describe('nivel.mjs › RLS se lee por contenido', () => {

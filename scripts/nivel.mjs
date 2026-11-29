@@ -13,6 +13,10 @@ const TIPOS = 'src/shared/types/database.types.ts'
 // Los tipos de los contratos fijados (`pnpm contrato:tipos`): como database.types.ts, generados; adoptar una versión no es un cambio de
 // lo compartido.
 const TIPOS_DE_CONTRATOS = 'src/shared/types/contratos/'
+// Un `.md` no es código (una ficha `src/**/CLAUDE.md`, un doc): no es disparador ni interfaz. Lo que el orquestador lee al correr
+// (`scripts/`, `.github/`) sí cuenta. La regla, igual que en `scripts/ci-cambios.sh`, está en `.claude/rules/e2e.md` › «Niveles de verificación».
+export const esDocumento = (archivo) =>
+  archivo.endsWith('.md') && !/^(scripts|\.github)\//.test(archivo)
 const empieza = (archivo, ...prefijos) => prefijos.some((p) => archivo.startsWith(p))
 
 // SQL sin sus comentarios: una policy nombrada en un `--` no es una policy.
@@ -67,11 +71,12 @@ const tocaInterfaz = (a) =>
 
 /** `leer(archivo)` devuelve el contenido, o null si el archivo ya no existe. */
 export function nivelDe(archivos, leer) {
+  const codigo = archivos.filter((a) => !esDocumento(a))
   const disparadores = DISPARADORES.map(({ id, aplica }) => ({
     id,
-    archivos: archivos.filter((a) => aplica(a, leer)),
+    archivos: codigo.filter((a) => aplica(a, leer)),
   })).filter((d) => d.archivos.length > 0)
-  const interfaz = archivos.filter(tocaInterfaz)
+  const interfaz = codigo.filter(tocaInterfaz)
   return {
     nivel: disparadores.length > 0 ? 2 : 1,
     disparadores,

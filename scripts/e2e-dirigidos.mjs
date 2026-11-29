@@ -17,7 +17,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { basename } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { nivelDe } from './nivel.mjs'
+import { esDocumento, nivelDe } from './nivel.mjs'
 
 // Lo que mueve a todos los specs a la vez: la configuración del runner, las dependencias y la base (migraciones y semillas).
 export const MUEVE_TODO = [
@@ -97,8 +97,9 @@ export function dirigidosDe(archivos, specs, leer, soportes = []) {
   }
   const huerfanos = []
   for (const archivo of archivos) {
-    // Un spec ya está elegido; una prueba de Vitest la cubre `pnpm test`.
-    if (esSpec(archivo) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(archivo)) continue
+    // Un spec ya está elegido; una prueba de Vitest la cubre `pnpm test`; un `.md` (una ficha) no es código.
+    if (esDocumento(archivo) || esSpec(archivo) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(archivo))
+      continue
     const clave = claveDe(archivo)
     if (!clave) {
       if (archivo.startsWith('src/')) huerfanos.push(archivo)

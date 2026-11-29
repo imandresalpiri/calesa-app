@@ -22,12 +22,18 @@
 # tiene (un clon superficial: el job pide `fetch-depth: 0`; un push forzado) o si `git diff` falla. En esos caminos (y en la noche)
 # los dos de contratos valen lo mismo que `pesado`.
 # El diff va con `--no-renames`: mover un archivo fuera de `infra/` también cuenta como tocar `infra/`.
+# Un `.md` no cuenta como código (salvo en `scripts/` y `.github/`, que el código lee al correr): `.claude/rules/e2e.md` › «Niveles de verificación».
 # Se prueba en `scripts/ci-cambios.test.ts`.
 set -uo pipefail
 
 PATRON='^(src/|supabase/|e2e/|scripts/|\.github/|package\.json$|pnpm-lock\.yaml$|playwright\.config\.ts$|next\.config\.ts$)'
 PATRON_CONTRATO='^(supabase/|contratos/|\.proyecto/proyecto\.yaml$|scripts/(contratos|proyecto|lib)/|scripts/candado\.sh$|\.github/|package\.json$|pnpm-lock\.yaml$)'
 PATRON_CONTRATO_USO='^(\.proyecto/contratos/|\.proyecto/proyecto\.yaml$|src/(.+/)?infra/|src/shared/types/contratos/|scripts/(contratos|proyecto)/|\.github/|package\.json$|pnpm-lock\.yaml$)'
+# Un `.md` no es código: una ficha `src/**/CLAUDE.md` o un doc no mueve la base ni el e2e (los lee `mapa.sh --check` en el Nivel 1). Los
+# de `scripts/` y `.github/` (los prompts y plantillas del orquestador) sí cuentan: el código los lee al correr. Cualquier otra extensión
+# cuenta, también dentro de `docs/` (`docs/package.json`). El patrón sólo quita de lo pesado: los contratos no cambian.
+PATRON_DOCUMENTO='\.md$'
+PATRON_LEIDO_AL_CORRER='^(scripts|\.github)/'
 CEROS=0000000000000000000000000000000000000000
 EVENTO="${EVENTO:-}"
 
@@ -71,7 +77,10 @@ fi
 if ! archivos=$(git diff --name-only --no-renames "${desde}...${hasta}" 2>/dev/null); then
   salir true "git diff ${desde:0:12}...${hasta} falló"
 fi
-tocados=$(grep -cE "$PATRON" <<< "$archivos" || true)
+# Sólo los archivos de código: los de $PATRON, sin los `.md` que no lee el código.
+codigo=$(grep -E "$PATRON" <<< "$archivos" | grep -vE "$PATRON_DOCUMENTO" || true)
+leidos=$(grep -E "$PATRON" <<< "$archivos" | grep -E "$PATRON_DOCUMENTO" | grep -E "$PATRON_LEIDO_AL_CORRER" || true)
+tocados=$(grep -c . <<< "$codigo"$'\n'"$leidos" || true)
 contrato=$(toca "$PATRON_CONTRATO" "$archivos")
 contrato_uso=$(toca "$PATRON_CONTRATO_USO" "$archivos")
 if [ "$tocados" -gt 0 ]; then

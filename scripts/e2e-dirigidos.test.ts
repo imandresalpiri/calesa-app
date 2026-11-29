@@ -55,6 +55,25 @@ describe('e2e-dirigidos › completo', () => {
   })
 })
 
+describe('e2e-dirigidos › un .md no es código (T676)', () => {
+  it('una ficha sola, de src/shared o de un módulo, no pide el completo: ningún e2e', () => {
+    expect(elegir(['src/shared/CLAUDE.md']).modo).toBe('ninguno')
+    expect(elegir(['src/modules/notificaciones/CLAUDE.md', 'docs/UX.md']).modo).toBe('ninguno')
+  })
+
+  it('una ficha junto a un archivo de src/ sin spec pide el completo, por el archivo', () => {
+    expect(
+      elegir([
+        'src/modules/notificaciones/CLAUDE.md',
+        'src/modules/notificaciones/entities/aviso.ts',
+      ]),
+    ).toMatchObject({
+      modo: 'completo',
+      motivo: 'sin spec que los nombre: src/modules/notificaciones/entities/aviso.ts',
+    })
+  })
+})
+
 describe('e2e-dirigidos › dirigidos', () => {
   it('el módulo: por el nombre del spec o por su ruta', () => {
     expect(elegir(['src/modules/leads/features/alta/components/formulario.tsx'])).toMatchObject({
