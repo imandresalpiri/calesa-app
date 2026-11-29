@@ -43,10 +43,12 @@ del PR cuenta qué cambió, por qué y cómo se verificó: es la bitácora. No h
 | Antes de desplegar           | El completo con los dos proyectos: Actions › ci › Run workflow, `proyectos: ambos` (lo dispara la persona), o `pnpm test:e2e:completo` en local                                              |
 
 `scripts/flujo/verificar.sh` es la verificación de una sesión: corre lint, tipos, `pnpm test` y `mapa.sh --check` en paralelo (la salida de
-cada uno en `$TMPDIR`, una línea de resumen por comando y la cola del que cayó) y, si pasan todos, guarda el árbol (lo commiteado más lo
-que haya sin commitear; lo ignorado no cuenta) en `verificado-<rama>` dentro del `.git` del worktree. Con el mismo árbol dice «ya
-verificado» y sale en 0 sin correr nada; `--forzar` lo corre igual. Se pide una vez, al final, en segundo plano: no tras cada commit
-ni en serie. El CI no lo usa: sigue corriéndolo todo.
+cada uno en `$TMPDIR`, una línea de resumen por comando y la cola del que cayó). Si la rama toca algún `.sh` (lo que agrega o cambia contra
+`origin/main`, más lo sin commitear; lo borrado no cuenta), suma un quinto, `shellcheck` sobre esos archivos con el `.shellcheckrc` del repo,
+igual que el paso del CI; sin `.sh` tocado no aparece. Si no hay `shellcheck` en el PATH ni en `/home/linuxbrew/.linuxbrew/bin`, esa línea cae
+diciendo «falta shellcheck» (no se instala nada). Si pasan todos, guarda el árbol (lo commiteado más lo que haya sin commitear; lo ignorado no
+cuenta) en `verificado-<rama>` dentro del `.git` del worktree. Con el mismo árbol dice «ya verificado» y sale en 0 sin correr nada; `--forzar`
+lo corre igual. Se pide una vez, al final, en segundo plano: no tras cada commit ni en serie. El CI no lo usa: sigue corriéndolo todo.
 
 Los e2e afectados (`node scripts/e2e-afectados.mjs`, sin `--correr` dice qué eligió y por qué) suman a lo dirigido, los textos y los compartidos lo que
 `src/` no deja ver: los specs de una URL o un parámetro que la rama quita, de lo que una migración crea o redefine, de toda pantalla que
