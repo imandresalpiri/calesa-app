@@ -8,7 +8,7 @@ import { CLAVE_DE_CURSOR } from '@/shared/lib/filtros'
 import { buttonVariants } from '@/shared/ui/button'
 import { EstadoPaginaSinFilas, EstadoSinResultados, EstadoVacio } from '@/shared/ui/estados'
 import { useFiltrosDelListado } from '@/shared/ui/filtros'
-import { UnaSolaVista } from '@/shared/ui/lista'
+import { CajaDeLaLista, UnaSolaVista } from '@/shared/ui/lista'
 import { Paginacion } from '@/shared/ui/paginacion'
 import type { EstadoDelListado, PaginaDeProyectos } from '../../../entities/proyectos/listado'
 import { rutaDelProyecto } from '../../../entities/proyectos/rutas'
@@ -44,26 +44,13 @@ function VolverAlPrincipio() {
 // `md` y tarjetas por debajo). Ningún total: la base no cuenta.
 export function ResultadoDeProyectos({ pagina, estado, nuevo }: Props) {
   const router = useRouter()
-  const filtros = useFiltrosDelListado()
   const hayCursor = useSearchParams().has(CLAVE_DE_CURSOR)
 
   if (pagina.filas.length === 0) {
-    if (hayCursor) {
-      return <EstadoPaginaSinFilas />
-    }
-    if (filtros.hayFiltros) {
-      return <EstadoSinResultados alLimpiar={filtros.limpiar} />
-    }
     return (
-      <EstadoVacio
-        titulo="Todavía no hay proyectos de repuestos."
-        descripcion={
-          estado === 'abiertos'
-            ? 'Los proyectos cerrados no se muestran: elige «Todos» en Estado para verlos.'
-            : undefined
-        }
-        accion={nuevo}
-      />
+      <CajaDeLaLista centrado>
+        <SinProyectos estado={estado} nuevo={nuevo} hayCursor={hayCursor} />
+      </CajaDeLaLista>
     )
   }
 
@@ -71,16 +58,45 @@ export function ResultadoDeProyectos({ pagina, estado, nuevo }: Props) {
     router.push(rutaDelProyecto(id) as Route)
   }
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-      {hayCursor ? <VolverAlPrincipio /> : null}
+    <CajaDeLaLista
+      arriba={hayCursor ? <VolverAlPrincipio /> : null}
+      pie={
+        <Paginacion
+          siguiente={pagina.siguiente === null ? null : String(pagina.siguiente)}
+          anterior={null}
+        />
+      }
+    >
       <UnaSolaVista
         tabla={() => <TablaDeProyectos proyectos={pagina.filas} alAbrir={abrir} />}
         tarjetas={() => <TarjetasDeProyectos proyectos={pagina.filas} alAbrir={abrir} />}
       />
-      <Paginacion
-        siguiente={pagina.siguiente === null ? null : String(pagina.siguiente)}
-        anterior={null}
-      />
-    </div>
+    </CajaDeLaLista>
+  )
+}
+
+// Sin proyectos: una página que se quedó sin filas, vacío por filtro (con «Limpiar») o el vacío de primera vez.
+function SinProyectos({
+  estado,
+  nuevo,
+  hayCursor,
+}: Pick<Props, 'estado' | 'nuevo'> & { hayCursor: boolean }) {
+  const filtros = useFiltrosDelListado()
+  if (hayCursor) {
+    return <EstadoPaginaSinFilas />
+  }
+  if (filtros.hayFiltros) {
+    return <EstadoSinResultados alLimpiar={filtros.limpiar} />
+  }
+  return (
+    <EstadoVacio
+      titulo="Todavía no hay proyectos de repuestos."
+      descripcion={
+        estado === 'abiertos'
+          ? 'Los proyectos cerrados no se muestran: elige «Todos» en Estado para verlos.'
+          : undefined
+      }
+      accion={nuevo}
+    />
   )
 }
