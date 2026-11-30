@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect } from './prueba'
 
-// Los ítems de `/repuestos/[id]` son tarjetas: un clic abre su drawer con la fila como Excel, «⋯» lleva Imágenes, Stock, Mover a… y Eliminar, y «Agregar ítem» abre un drawer con la fila nueva.
+// Los ítems de `/repuestos/[id]` son tarjetas: un clic abre su drawer con la fila como Excel, «⋯» lleva Imágenes, Stock, Mover a… y Eliminar, y «Agregar ítem» abre un drawer con su formulario.
 // Estos ayudantes son lo único que sabe cómo se llega a cada cosa; los specs no repiten los nombres.
 
 /** La tarjeta de un ítem por su nombre (su descripción, si no tiene tipo de pieza ni condición). */
@@ -28,21 +28,22 @@ export async function accionDelItem(page: Page, nombre: string, accion: string) 
   await page.getByRole('menuitem', { name: accion, exact: true }).click()
 }
 
-/** Abre «Agregar ítem» y devuelve su drawer; con descripciones, agrega cada una con el teclado (Enter) y lo cierra. */
+/** Abre «Agregar ítem» y devuelve su drawer; con descripciones, agrega cada una con «Agregar y seguir» y la última con «Agregar ítem» (que cierra). */
 export async function agregarItems(page: Page, descripciones: readonly string[] = []) {
   await page.getByRole('button', { name: 'Agregar ítem', exact: true }).click()
   const drawer = page.getByRole('dialog', { name: 'Agregar ítems' })
   await expect(drawer).toBeVisible()
-  const nueva = drawer.getByLabel('Nuevo ítem: descripción')
-  for (const descripcion of descripciones) {
-    await nueva.fill(descripcion)
-    await nueva.press('Enter')
-    await expect(drawer.getByLabel(`Descripción del ítem ${descripcion}`)).toBeVisible()
-    await expect(nueva).toBeFocused()
-  }
-  if (descripciones.length > 0) {
-    await nueva.press('Escape')
-    await expect(drawer).toBeHidden()
+  const descripcion = drawer.getByLabel('Descripción', { exact: true })
+  for (const [posicion, texto] of descripciones.entries()) {
+    await expect(descripcion).toBeFocused()
+    await descripcion.fill(texto)
+    if (posicion === descripciones.length - 1) {
+      await drawer.getByRole('button', { name: 'Agregar ítem', exact: true }).click()
+      await expect(drawer).toBeHidden()
+    } else {
+      await drawer.getByRole('button', { name: 'Agregar y seguir', exact: true }).click()
+      await expect(drawer.getByText(`${String(posicion + 1)} agregad`)).toBeVisible()
+    }
   }
   return drawer
 }

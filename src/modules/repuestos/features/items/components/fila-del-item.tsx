@@ -95,7 +95,7 @@ export function CeldaDeLaFila({ clave, children }: { clave: ClaveDeColumna; chil
 }
 
 // El ítem como una fila de Excel (glosario: «Fila del ítem»): Ítem · Cantidad · Precio al cliente · País de origen · Vía de transporte · Moneda · Tracking · Notas, cada celda editable como en la hoja (Enter
-// o al salir guarda; Esc vuelve). Va dentro de una `<TablaDeLaFila>`. `data-fila-de-item`: Enter baja a la fila de abajo (la lista de «Agregar ítems»).
+// o al salir guarda; Esc vuelve). Va dentro de una `<TablaDeLaFila>`. `data-fila-de-item`: Enter baja a la fila de abajo, si la hay.
 export function FilaDelItem({ fila, contexto }: { fila: FilaDeItem; contexto: ContextoDeLaHoja }) {
   const c = controlesDeItem(fila, contexto)
   return (
