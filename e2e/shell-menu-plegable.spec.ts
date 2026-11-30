@@ -45,8 +45,8 @@ test('E2E el botón pliega el menú a sólo íconos y lo despliega', async ({ pa
   await entrar(page, t.ana.email)
   await page.goto('/leads')
   await expect(barra(page)).not.toHaveAttribute('data-plegado', '')
-  // 15,5 rem desplegada y 3,5 rem plegada (el texto de la prueba mide 16 px por rem).
-  await expect(barra(page)).toHaveCSS('width', '248px')
+  // 180 px desplegada (en px: no sigue al texto) y 3,5 rem plegada (el texto de la prueba mide 16 px por rem).
+  await expect(barra(page)).toHaveCSS('width', '180px')
   const enlace = navegacion(page).getByRole('link', { name: 'Leads' })
   await expect(enlace).toContainText('Leads')
 
@@ -67,8 +67,28 @@ test('E2E el botón pliega el menú a sólo íconos y lo despliega', async ({ pa
 
   await page.getByRole('button', { name: 'Desplegar menú' }).click()
   await expect(barra(page)).not.toHaveAttribute('data-plegado', '')
-  await expect(enlace).not.toHaveAttribute('title', /.+/)
-  await expect(barra(page)).toHaveCSS('width', '248px')
+  // Desplegada, el nombre sigue en `title`: uno largo se corta con elipsis y se lee ahí.
+  await expect(enlace).toHaveAttribute('title', 'Leads')
+  await expect(barra(page)).toHaveCSS('width', '180px')
+})
+
+test('E2E desplegado mide 180 px, también con el texto al 200 %, y los nombres largos se cortan', async ({
+  page,
+}) => {
+  await entrar(page, t.ana.email)
+  await page.goto('/leads')
+  await expect(barra(page)).toBeVisible()
+  const ancho = async () => Math.round((await barra(page).boundingBox())?.width ?? 0)
+  expect(await ancho()).toBe(180)
+
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%'
+  })
+  await expect.poll(ancho).toBe(180)
+  // Con el texto al doble un nombre no cabe: se corta con elipsis (no ensancha la barra) y su `title` lo dice entero.
+  const nombre = navegacion(page).getByRole('link', { name: 'Leads' }).locator('span').first()
+  await expect(nombre).toHaveCSS('text-overflow', 'ellipsis')
+  expect(await ancho()).toBe(180)
 })
 
 test('E2E Ctrl/Cmd+B pliega y despliega, pero no mientras se escribe', async ({ page }) => {

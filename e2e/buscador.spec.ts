@@ -112,6 +112,30 @@ test('Ctrl+K, el nombre de un lead y Enter abren su ficha, que sale en «Último
   await expect(paleta(page).getByRole('option', { name: new RegExp(AJENO_CARLOS) })).toHaveCount(0)
 })
 
+test('el ícono «Buscar» de la barra, a la derecha, abre la paleta y su title dice el atajo', async ({
+  page,
+}) => {
+  await entrar(page, r.ana.email)
+  await irALeads(page)
+  const barra = page.locator('header').first()
+  const icono = barra.getByRole('button', { name: 'Buscar', exact: true })
+  await expect(icono).toHaveAttribute('title', /Ctrl\/Cmd\+K/)
+  // Sólo el ícono: sin el texto «Buscar» ni el atajo a la vista.
+  await expect(icono).toHaveText('')
+  const recargar = barra.getByRole('button', { name: 'Recargar la página' })
+  if (await recargar.isVisible()) {
+    const cajaRecargar = await recargar.boundingBox()
+    const cajaIcono = await icono.boundingBox()
+    expect(cajaIcono?.x ?? 0, 'Buscar queda a la derecha de Recargar').toBeGreaterThan(
+      (cajaRecargar?.x ?? 0) + (cajaRecargar?.width ?? 0),
+    )
+  }
+  await expect(async () => {
+    await icono.click()
+    await expect(paleta(page)).toBeVisible({ timeout: 1000 })
+  }).toPass()
+})
+
 test('Nueva cotización lleva a la hoja, Nuevo lead abre el alta y Ver todos va al listado', async ({
   page,
 }) => {

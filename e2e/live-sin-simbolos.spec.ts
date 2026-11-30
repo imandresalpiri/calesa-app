@@ -6,6 +6,7 @@ import {
   correoDePrueba,
   crearDuenaDePrueba,
 } from './soporte/base'
+import { encenderElLive, itemDelLive } from './soporte/live'
 import { celdaDeLaHoja } from './soporte/cotizar-guardar'
 import { guardarLaHojaAbierta } from './soporte/cotizar-pdf'
 import { abrirLaHoja, cotizarEnLaSubasta, urlDeLaSubasta } from './soporte/cotizar-vista-previa'
@@ -18,7 +19,7 @@ import { cargarVehiculos, vehiculoPorTitulo } from './soporte/vehiculos'
 
 // El Modo Live (`docs/GLOSARIO.md` › «Modo Live») oculta sólo los símbolos y los códigos de moneda: los números se ven con los mismos decimales. Se recorre la hoja
 // (la celda se edita como texto), la guardada, la lista y el resumen (la imagen de la tarjeta sin moneda), «Compartir» (se ve sin moneda, se copia completo) y
-// apagarlo (vuelven las monedas). Con el texto al 200 % el interruptor sigue a mano. La subasta de la semilla, con su plantilla.
+// apagarlo (vuelven las monedas). Con el texto al 200 % el menú del Live sigue a mano. La subasta de la semilla, con su plantilla.
 test.describe.configure({ mode: 'serial' })
 
 let asesora = { email: '', nombre: '' }
@@ -29,18 +30,15 @@ let guardada = ''
 
 // Un número sin moneda: dígitos, separadores y, si los hay, espacios del locale.
 const SIN_MONEDA = /^-?[\d.,\s]+$/
-const interruptor = (page: Page) =>
-  page.getByRole('button', { name: 'Modo Live: ocultar los símbolos de moneda' }).first()
+const menuDelPerfil = (page: Page) => page.getByRole('button', { name: /^Menú de / })
 const sinMoneda = (lugar: Locator) => lugar.locator('[data-monto-sin-moneda]').first()
 const panel = (page: Page) => page.getByRole('dialog', { name: 'Compartir cotización' })
 
 async function encender(page: Page) {
-  await interruptor(page).click()
-  await expect(interruptor(page)).toHaveAttribute('aria-pressed', 'true')
-  await expect(interruptor(page)).toHaveAttribute(
-    'title',
-    'Modo Live encendido: se ven los números sin moneda',
-  )
+  await encenderElLive(page)
+  // El ítem del menú del perfil dice su estado.
+  await expect(await itemDelLive(page)).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('Escape')
 }
 
 test.beforeAll(async ({}, info) => {
@@ -98,7 +96,7 @@ test('E2E la hoja y la guardada: los números sin moneda y la celda se edita com
   await expect(entrada).toHaveAttribute('type', 'text')
   await expect(entrada).toHaveValue(/9\.?500/)
   await page.keyboard.press('Escape')
-  await tactil(page, interruptor(page))
+  await tactil(page, menuDelPerfil(page))
   await capturar(page, info, 'guardada')
 })
 
@@ -144,7 +142,7 @@ test('E2E la lista y el resumen: la imagen de la tarjeta sin moneda; apagarlo vu
   )
 })
 
-test('E2E con el texto al 200 % el interruptor sigue a mano y nada ensancha la página', async ({
+test('E2E con el texto al 200 % el menú del Live sigue a mano y nada ensancha la página', async ({
   page,
 }, info) => {
   await abrirLaHoja(page, asesora.email, `/cotizaciones/${guardada}`)
@@ -153,7 +151,9 @@ test('E2E con el texto al 200 % el interruptor sigue a mano y nada ensancha la p
   })
   await encender(page)
   await expect(sinMoneda(page.locator('[data-total]').first())).toHaveText(SIN_MONEDA)
-  await tactil(page, interruptor(page))
+  await tactil(page, menuDelPerfil(page))
+  await tactil(page, await itemDelLive(page))
+  await page.keyboard.press('Escape')
   await sinScrollHorizontal(page)
   await capturar(page, info, 'texto-al-200')
 })
