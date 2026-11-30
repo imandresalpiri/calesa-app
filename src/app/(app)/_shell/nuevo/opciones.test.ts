@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ClavePermiso, Concesion, Permisos } from '@/shared/lib/permisos'
-import { CLAVES_DE_NUEVO, CATALOGO_DE_NUEVO, delGrupo, panelEnLaMismaPantalla } from './catalogo'
+import { CLAVES_DE_NUEVO } from '@/shared/lib/claves-de-nuevo'
+import { CATALOGO_DE_NUEVO, delGrupo, panelEnLaMismaPantalla } from './catalogo'
 import { opcionesDeNuevo } from './opciones'
 
 const con = (...claves: ClavePermiso[]): Permisos =>

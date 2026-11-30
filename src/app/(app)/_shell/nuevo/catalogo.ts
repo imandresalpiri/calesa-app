@@ -1,21 +1,9 @@
 // Lo que «Nuevo» (la barra superior) puede ofrecer y a dónde lleva cada cosa. Datos puros, sin permisos: el servidor decide qué claves ve cada persona
 // (`opciones.ts`) y sólo esas claves cruzan al navegador; este archivo viaja con el modal (diferido), no con el documento de cada pantalla.
+import type { ClaveDeNuevo } from '@/shared/lib/claves-de-nuevo'
 import { RUTAS } from '@/shared/lib/rutas'
 
-export const CLAVES_DE_NUEVO = [
-  'lead',
-  'vehiculo',
-  // Quien sólo da de alta vehículos desde la hoja de cotizar: lo que hace hoy «Nuevo» apagado en el inventario.
-  'vehiculo-al-cotizar',
-  'cotizacion',
-  'proyecto',
-  'seguimiento',
-  'recordatorio',
-  'evento',
-  'tarea',
-] as const
-
-export type ClaveDeNuevo = (typeof CLAVES_DE_NUEVO)[number]
+export type { ClaveDeNuevo }
 
 export type DestinoDeNuevo =
   // El drawer `?panel=nuevo-lead` en la pantalla de ahora (no navega).
