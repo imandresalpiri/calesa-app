@@ -68,38 +68,36 @@ export function PasosDeLaHoja({
   const conVistaPrevia = use(ContextoDeLaVistaPrevia) !== null
   const lista = pasosDeLaHoja({ clase, vistaPrevia: conVistaPrevia ? PANEL_DE_VISTA_PREVIA : null })
   return (
-    <nav
-      aria-label="Pasos de la hoja"
-      data-pasos-de-la-hoja=""
-      className="grid min-w-0 grid-cols-2 gap-2 md:grid-cols-4"
-    >
-      {lista.map((paso) => {
-        if (paso.clave === 'hoja') {
-          return (
-            <div
-              key={paso.clave}
-              data-paso="hoja"
-              aria-current="step"
-              className={`${CLASE_DE_LA_TARJETA_DE_PASO} order-1`}
-            >
-              <ContenidoDeLaTarjetaDeUnPaso hecho icono={<FileText className={ICONO} />}>
-                <span className="min-w-0 truncate">{paso.etiqueta}</span>
-              </ContenidoDeLaTarjetaDeUnPaso>
-            </div>
+    <nav aria-label="Pasos de la hoja" data-pasos-de-la-hoja="" className="@container min-w-0">
+      <div className="grid min-w-0 grid-cols-1 gap-2 @xs:grid-cols-2 @2xl:grid-cols-4">
+        {lista.map((paso) => {
+          if (paso.clave === 'hoja') {
+            return (
+              <div
+                key={paso.clave}
+                data-paso="hoja"
+                aria-current="step"
+                className={`${CLASE_DE_LA_TARJETA_DE_PASO} order-1`}
+              >
+                <ContenidoDeLaTarjetaDeUnPaso hecho icono={<FileText className={ICONO} />}>
+                  <span className="min-w-0 truncate">{paso.etiqueta}</span>
+                </ContenidoDeLaTarjetaDeUnPaso>
+              </div>
+            )
+          }
+          if (paso.clave === 'cliente') {
+            return (
+              <div key={paso.clave} className="order-2 flex min-w-0">
+                {cliente}
+              </div>
+            )
+          }
+          return paso.panel === null ? null : (
+            <PasoDeLaVistaPrevia key={paso.clave} etiqueta={paso.etiqueta} panel={paso.panel} />
           )
-        }
-        if (paso.clave === 'cliente') {
-          return (
-            <div key={paso.clave} className="order-2 flex min-w-0">
-              {cliente}
-            </div>
-          )
-        }
-        return paso.panel === null ? null : (
-          <PasoDeLaVistaPrevia key={paso.clave} etiqueta={paso.etiqueta} panel={paso.panel} />
-        )
-      })}
-      <RanuraDeLosPasos />
+        })}
+        <RanuraDeLosPasos />
+      </div>
     </nav>
   )
 }

@@ -6,8 +6,9 @@ import { Miniatura } from '../../listado/components/miniatura'
 export const SIN_VER = 'No puedes ver los vehículos de este origen.'
 
 // Una etiqueta propia y no `<Badge>`: éste arrastra Base UI a la carga en frío de la hoja (≈ 9 KB, medido en el 4.14-2b).
+// Las insignias de la derecha se esconden cuando la tarjeta mide menos de 20 rem (el texto al 200 % en el celular): ahí lo principal es el título, y el motivo de «Guardar» ya dice qué falta.
 const ETIQUETA =
-  'inline-flex h-5 shrink-0 items-center rounded-4xl px-2 text-xs font-medium whitespace-nowrap'
+  'inline-flex h-5 shrink-0 items-center rounded-4xl px-2 text-xs font-medium whitespace-nowrap @max-xs:hidden'
 
 // La tarjeta del vehículo tiene dos renglones: arriba lo principal (el título o «Selecciona o crea un vehículo»), abajo lo de apoyo en gris (el vehículo y su lote o VIN). Ambos
 // se cortan con «…» y quedan completos en `title` y en el panel: al 200 % y en el celular no desborda, la tarjeta crece de alto como mucho, nunca de ancho.

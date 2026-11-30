@@ -55,7 +55,7 @@ type Props = {
 // La tarjeta de la captura de la v1: a todo el ancho de la hoja, con el acento muy suave de fondo y de borde; 64 px de alto siempre (con y sin vehículo, con y sin título), así
 // elegir uno no la mueve ni mueve la hoja.
 const CLASE_DE_LA_BARRA =
-  'flex min-h-16 w-full min-w-0 items-center gap-3 rounded-(--radius-card) border border-(--color-primario)/30 bg-(--color-primario-soft) px-3 py-2 text-left text-(length:--text-sm)'
+  '@container flex min-h-16 w-full min-w-0 items-center gap-3 rounded-(--radius-card) border border-(--color-primario)/30 bg-(--color-primario-soft) px-3 py-2 text-left text-(length:--text-sm)'
 
 // Lo opcional, con su valor por omisión.
 function opcionesDe(props: Props) {
