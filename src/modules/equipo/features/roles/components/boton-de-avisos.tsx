@@ -1,8 +1,6 @@
 'use client'
 
-import { CircleAlertIcon } from 'lucide-react'
-import { cn } from 'cn'
-import { Button } from '@/shared/ui/button'
+import { BotonDeAvisos as BotonDeAvisosCompartido } from '@/shared/ui/boton-de-avisos'
 import { nombreDelBotonDeAvisos } from '../../../entities/avisos-de-roles'
 
 type Props = {
@@ -13,21 +11,13 @@ type Props = {
   className?: string
 }
 
-// El «!» que abre los avisos de un rol o de la página: la matriz no dice nada en línea. 44 px de toque en el celular.
+// El «!» que abre los avisos de un rol o de la página: la matriz no dice nada en línea. Es el botón de avisos compartido, sin número a la vista.
 export function BotonDeAvisos({ titulo, cantidad, alAbrir, className }: Props) {
-  const nombre = nombreDelBotonDeAvisos(titulo, cantidad)
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon-sm"
-      aria-label={nombre}
-      aria-haspopup="dialog"
-      title={nombre}
-      className={cn('text-(--color-ink-soft) max-md:size-11', className)}
-      onClick={alAbrir}
-    >
-      <CircleAlertIcon aria-hidden />
-    </Button>
+    <BotonDeAvisosCompartido
+      nombre={nombreDelBotonDeAvisos(titulo, cantidad)}
+      alAbrir={alAbrir}
+      {...(className === undefined ? {} : { className })}
+    />
   )
 }

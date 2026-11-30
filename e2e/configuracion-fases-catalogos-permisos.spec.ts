@@ -79,7 +79,10 @@ test('E2E con sólo los catálogos de logística en A: Fases de A en lectura, cr
   await entrar(page, catalogos, { fresco: true })
   await page.goto(`/configuracion/origenes/${a().id}`)
   await expect(page).toHaveURL(new RegExp(`/configuracion/origenes/${a().id}/fases`))
-  await expect(page.getByText('Toca una fase para verla.')).toBeVisible()
+  await expect(
+    page.getByText('Las fases las cambia quien tiene el permiso «Configurar el flujo».'),
+  ).toBeVisible()
+  await expect(page.getByText('Toca una fase para verla.')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Nueva fase' })).toHaveCount(0)
 
   await page

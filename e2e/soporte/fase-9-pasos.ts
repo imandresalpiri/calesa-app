@@ -13,8 +13,7 @@ export async function cambiarDeCuenta(page: Page, correo: string): Promise<void>
 }
 
 // De `e2e/soporte/cotizar-recorrido.ts:22-24` (privados de ese archivo).
-export const barraDelCliente = (page: Page): Locator =>
-  page.getByRole('button', { name: /^Cliente:/ })
+export const barraDelCliente = (page: Page): Locator => page.locator('button[data-paso="cliente"]')
 export const panelDelCliente = (page: Page): Locator =>
   page.getByRole('dialog', { name: 'Cliente', exact: true })
 

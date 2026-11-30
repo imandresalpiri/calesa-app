@@ -77,7 +77,7 @@ test('E2E «Cotizar lead» del «⋯» de la ficha abre la hoja con este lead el
   const url = new URL(page.url())
   expect(url.searchParams.get('lead')).toBe(lead)
   expect(url.searchParams.get('returnTo')).toBe(`/leads/${lead}`)
-  await expect(page.getByRole('button', { name: /^Cliente:/ })).toContainText('ficha cotizar')
+  await expect(page.locator('button[data-paso="cliente"]')).toContainText('ficha cotizar')
   // El origen de la URL es la primera pestaña de la hoja.
   const primera = page.getByRole('navigation', { name: 'Orígenes' }).getByRole('link').first()
   await expect(primera).toHaveAttribute('aria-current', 'page')

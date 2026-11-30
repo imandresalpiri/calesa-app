@@ -28,6 +28,8 @@ type Props = {
   secciones: SeccionesDelPanel
   soloLectura: boolean
   catalogos: ReactNode
+  // El id de lo que nombra la región de las fases (la pestaña que la abre); sin él, «Fases».
+  rotuladaPor: string | undefined
 }
 
 type PropsDelFlujoAbierto = Props & {
@@ -52,6 +54,7 @@ export function FlujoAbierto({
   desde,
   soloLectura,
   catalogos,
+  rotuladaPor,
 }: PropsDelFlujoAbierto) {
   const disponibles = useMemo(
     () => SECCIONES_DEL_PANEL.filter((clave) => secciones[clave] !== undefined),
@@ -89,6 +92,7 @@ export function FlujoAbierto({
               secciones={secciones}
               soloLectura={soloLectura}
               catalogos={catalogos}
+              rotuladaPor={rotuladaPor}
             />
           </ProveedorDelFlujo>
         </ContextoDelTipoCreado>
@@ -105,6 +109,7 @@ function Abierto({
   secciones,
   soloLectura,
   catalogos,
+  rotuladaPor,
 }: Props) {
   const panel = useContenidoDelPanel(flujo)
   const montado = useAbiertoAlgunaVez(panel.abierto)
@@ -116,7 +121,12 @@ function Abierto({
     <Orden flujo={flujo}>
       <FasesDelDiagrama flujo={flujo}>
         <SalidasDelDiagrama flujo={flujo}>
-          <section aria-labelledby="titulo-de-fases" className="grid min-w-0 gap-3">
+          <section
+            {...(rotuladaPor === undefined
+              ? { 'aria-label': 'Fases' }
+              : { 'aria-labelledby': rotuladaPor })}
+            className="grid min-w-0 gap-3"
+          >
             <BarraDelFlujo
               flujo={flujo}
               huecos={huecos}

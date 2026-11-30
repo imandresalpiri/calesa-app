@@ -20,7 +20,7 @@ export const barraDelVehiculo = (page: Page): Locator =>
   page.getByRole('button', { name: /^Vehículo:/ })
 export const panelDelVehiculo = (page: Page): Locator =>
   page.getByRole('dialog', { name: 'Vehículo' })
-const barraDelCliente = (page: Page): Locator => page.getByRole('button', { name: /^Cliente:/ })
+const barraDelCliente = (page: Page): Locator => page.locator('button[data-paso="cliente"]')
 const panelDelCliente = (page: Page): Locator =>
   page.getByRole('dialog', { name: 'Cliente', exact: true })
 const valor = (page: Page, nodo: string) => celdaDeLaHoja(page, nodo).locator('[data-parada="0"]')

@@ -119,7 +119,7 @@ test('E2E Flujo: la raíz lo abre y una fase abre su panel', async ({ page }, in
   await entrar(page, duena, { fresco: true })
   await page.goto(RAIZ)
   await expect(page).toHaveURL(/\/repuestos\/configuracion\/flujo$/)
-  await expect(page.getByRole('heading', { name: 'Fases', level: 2 })).toBeVisible()
+  await expect(page.getByRole('region', { name: /^Flujo/ })).toBeVisible()
   await page.goto(`${RAIZ}/flujo?vista=lista`)
   await page.locator('[data-abre-resumen]', { hasText: faseNombre }).first().click()
   await expect(page).toHaveURL(new RegExp(`fase=${faseId}`))

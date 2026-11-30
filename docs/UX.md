@@ -50,14 +50,17 @@ La hoja es **configurable por origen** (`docs/COTIZADOR.md` › «El diseño de 
 `docs/COTIZADOR.md`; cada pieza, en las secciones «Cotización: …».
 
 1. **Entrada:** la ficha del lead («Cotizar lead», «Cotizar» del bloque: ese lead, en el primer origen donde cotiza), «Cotizar vehículo»
-   del inventario, el listado o `Ctrl/Cmd+K`. Arriba, pestañas de orígenes y, con dos o más, los **modos** de tipo de cambio: nace con el
-   **modo por defecto** y dibuja los **modos visibles** más el elegido; van en la fila de las barras con «Ver total en moneda local» y el ⚙
-   (glosario: «Ranura de la cabecera»).
+   del inventario, el listado o `Ctrl/Cmd+K`. **Fila 1 (barras):** los orígenes como control segmentado y, con dos o más, los **modos**
+   de tipo de cambio, también segmentados (la elegida, con el acento suave): nace con el **modo por defecto** y dibuja los **modos
+   visibles** más el elegido; en la misma fila, «Ver total en moneda local» y el ⚙ al final (glosario: «Ranura de la cabecera»).
    - **El ⚙ de la cabecera** (quien configura el origen): `?ajuste=cabecera`, los valores por defecto de las nuevas del origen (el modo
      por defecto queda visible) y «Aplicar también a esta cotización» (apagada con motivo si su versión no tiene el modo o sólo la ve).
      Sin cifras; un conflicto ofrece «Volver a leer» sin perder lo elegido.
-2. **Pasos:** la hoja (preventa o final), vehículo (`?panel=vehiculo`), cliente (`?panel=cliente`) y vista previa; no hay «Oficina».
-   **Pasos de la hoja** «Privada · Vista previa» («Privada», sólo en la nueva y a quien puede), fuera del orden de Tab.
+2. **Pasos:** **fila 2**, tarjetas del mismo ancho y alto (4 columnas desde 42 rem de ancho, 2 desde 20 rem y 1 debajo: al 200 % en el celular se apilan), cada una con su punto de estado
+   (de acento = hecho o activo, gris = falta): «Hoja · Preventa» (o «· Final»), «Cliente» (con lead, su nombre; `?panel=cliente`),
+   «Vista previa» (`?panel=vista-previa`) y, sólo en la nueva y a quien puede, «Privada»; no hay «Oficina». **Pasos de la hoja**: la
+   «Vista previa» va fuera del orden de Tab. **El vehículo** (`?panel=vehiculo`) es la tarjeta grande de debajo de los pasos, antes de
+   la hoja: «Selecciona o crea un vehículo» y ›; con vehículo, su foto, su título y el lote o VIN; sin ver los vehículos, sólo el título.
    - **Vehículo:** **«Título de la cotización»** (≤ 120; automático hasta que se escribe; vaciarlo lo vuelve automático). Busca por nombre,
      VIN o lote (desde 3) o trae un enlace de subasta (`apibara`); «+» a mano; los dos abren el alta en el panel y «Crear y elegir» no
      guarda la cotización. Pestañas «Últ. cotización» y «Cierre subasta»; del elegido, «Historial de cotizaciones» (`?ver=historial`) y
@@ -70,7 +73,8 @@ La hoja es **configurable por origen** (`docs/COTIZADOR.md` › «El diseño de 
    - **Lead y vehículo son obligatorios salvo con las claves del rol en ese origen** (`cotizaciones.crear.sin_lead`, `.sin_vehiculo`; la
      final los exige): «Guardar» apagado con su motivo (el cliente primero), «Elegir el …» (sin `leads.ver` / `vehiculos.ver`, a quién
      pedirlo) e insignia «Obligatorio». Se recalcula al cambiar de origen y con «Ver como».
-   - **Sin vehículo, el título es obligatorio** (todo rol; sólo espacios es vacío): «Escribir el título» abre `?panel=vehiculo`.
+   - **Sin vehículo, el título es obligatorio** (todo rol; sólo espacios es vacío): el motivo de «Guardar» lo dice y la tarjeta del vehículo
+     invita a «Selecciona un vehículo o escribe el título» (abre `?panel=vehiculo`); no hay un botón «Escribir el título».
    - **Con una variante en par** (glosario): lo que cambia según la opción va en dos celdas lado a lado, lo común una vez y dos totales;
      «Guardar» crea las dos **cotizaciones hermanas**.
 3. **La hoja:** piezas en su lugar de la rejilla; DOM, `Tab` y vista apilada en orden de lectura. Cada monto es una **XCell**
@@ -81,7 +85,10 @@ La hoja es **configurable por origen** (`docs/COTIZADOR.md` › «El diseño de 
      «Aplicar también a esta cotización». El de una celda de tipo de cambio lo cambia para toda la empresa (las guardadas conservan el
      suyo; la hoja se reabre con lo tipeado); en una guardada, sólo dice dónde se cambia.
    - **La ayuda** (`?ayuda=bloques&nodo=`): sus bloques (título, texto, enlaces, tablas de hasta 1.000 filas; con Live, sin moneda).
-     **Llenar una celda:** una cifra de una columna que llena una celda visible y editable la escribe como tipear y avisa con «Deshacer».
+     **Llenar una celda:** toda cifra de una tabla (columna numérica) es un botón que la escribe en la celda dueña de la ayuda como tipear
+     («Usar 2.400 en «Transporte Chile»»: cursor de mano, `Tab` y `Enter`/`Espacio`) y avisa con «Deshacer»; una columna que el bloque
+     configura para llenar otra celda visible y editable manda su configuración. Al abrir la ayuda otra vez, la fila usada lleva «Usada»
+     mientras la celda siga con ese valor. Con la celda con candado (o la hoja guardando) las cifras no se tocan y su `title` dice por qué.
      **«Tu vehículo»** marca la fila del elegido.
    - **Editar la tabla desde la ayuda** (hoja nueva, quien configura el origen): una fila a la vez, quitar y «+ Añadir fila»; > 2.000 filas,
      en la configuración; si cambió desde que se abrió la hoja, lo avisa. «Guardar» la publica y la hoja vuelve con la versión nueva y lo
@@ -235,7 +242,7 @@ contador de Chat es un punto (el número sigue para el lector). El ancho no se a
   aviso. El vehículo no se cambia. Vista previa, PDF, «Compartir» y la papelera llevan las dos.
 - **Cotización guardada** — `/cotizaciones/[id]` (`cotizaciones.ver`; edita quien `puede_guardar`; si no, sólo lectura): la hoja de SU
   versión; estados en «Flujo 2 — Cotizar» y «Cotización: compartir (estados propios)».
-  - **La barra del vehículo:** quien guarda abre el panel con «Título de la cotización». En preventa elige otro (`?vehiculo=`, recalcula
+  - **La tarjeta del vehículo** (y los pasos, con «Hoja · Final» o «· Preventa» y el «Cliente» sólo de lectura): quien guarda abre el panel con «Título de la cotización». En preventa elige otro (`?vehiculo=`, recalcula
     sin guardar; deja «Cambió el vehículo: A → B»); uno que no se puede usar ofrece «Elegir otro vehículo». En una final, sólo lectura.
   - A la vista: «Aprobar» (sin confirmar, «Deshacer» 10 s) o «Aprobada», **«Guardar»** y **«Compartir»** (`?panel=compartir`, también con
     el Modo Live). El «⋯» es el del listado más «Vista previa» (`?panel=vista-previa`; su pie lleva **«Retocar»**: «Cotización: retocar
@@ -557,8 +564,9 @@ Componentes, URL y RPC: `src/modules/flujos/CLAUDE.md`.
   catálogos sí se cambian.
 - **Sin selector:** cada página abre un flujo fijo.
 - **Empezar el flujo** (sin fases): «Empezar con las fases de…» otro origen (lo que no se copió se lista) o «Empezar en blanco».
-- **Barra del flujo:** «Reglas del flujo», el grupo «Catálogos» («Catálogos de logística (drawer)»), «Ver como lista» / «Ver como diagrama»
-  y «Nueva fase».
+- **Barra del flujo:** sin título ni frase de ayuda (la región la nombra su pestaña): «Reglas del flujo», el grupo «Catálogos»
+  («Catálogos de logística (drawer)»), «Ver como lista» / «Ver como diagrama», «Nueva fase» y, al final, el botón de avisos de «Revisar»
+  («Flujos: revisar (estados propios)»). La pestaña arranca directo con el diagrama o la lista.
 - **Diagrama** (`diferido()`, por defecto desde 768 px): cada fase **donde se la dejó** (una posición por flujo, para todos; sin mover, el
   acomodo automático).
   - **Mover:** arrastrar **no cambia el orden** (va por el «⋯»); con teclado, flechas (Shift, de a 10). Sin red, reintenta solo.
@@ -575,8 +583,11 @@ Componentes, URL y RPC: `src/modules/flujos/CLAUDE.md`.
 
 ### Flujos: revisar (estados propios)
 
-- Franja sobre el flujo; la misma lectura marca cajas, lista y panel. Mientras se lee, nada dice «sin avisos».
-- Cada aviso con la **palabra** de su nivel (error › aviso › información); la información no cuenta en el resumen. Tope 200.
+- **Botón de avisos** (`<BotonDeAvisos>`, el de la hoja) al final de la barra del flujo: ícono de alerta y el número de errores y avisos
+  (`200+` con más del tope); abre un modal `?panel=avisos-del-flujo` con la lista. Sin avisos o mientras se lee, no se dibuja (nada dice
+  «sin avisos»); si la lectura falla, el botón lo dice y el modal ofrece «Reintentar». La misma lectura marca cajas (el ⚠), lista y panel.
+- Cada aviso con la **palabra** de su nivel (error › aviso › información); la información no cuenta en el número (sólo ella: ícono sin
+  número). Tope 200. «Ir a la fase» (de un aviso de fase) cierra el modal y abre `?fase=<id>`.
 - Se relee tras guardar. **No frena:** nunca impide guardar ni arregla solo.
 
 ### Catálogos de logística (drawer)
@@ -918,7 +929,7 @@ y se borra): el editor del **borrador** de la tarjeta como un Excel; lo publica 
 operaciones y sus topes: `docs/COTIZADOR.md`.
 
 - **Quién y origen:** como la fórmula; la pestaña va tras «Hoja». Sin fórmula publicada no hay editor, sólo «Ir a la fórmula».
-- **En la barra de la fórmula:** «Guardar borrador» (Ctrl/Cmd+S), «Publicar…» (apagado con su motivo escrito), el «⋯» con «Descartar
+- **En la barra de la fórmula:** «Guardar borrador» (Ctrl/Cmd+S), «Publicar…» (apagado; su motivo y el de «Guardar borrador» escritos debajo del lienzo, para que el primer cambio no lo empuje), el «⋯» con «Descartar
   borrador…» y el ⓘ «Información de la tarjeta» (`?panel=info-tarjeta`: de qué parte y la publicada).
 - **Avisos:** lo dicho al abrir (convertida a cuadrícula, recortada, versión ilegible; nada se guarda solo), «Con esto no se podría
   publicar: <motivo>» (no apaga guardar) y el logo que no se dibujó.
@@ -956,7 +967,7 @@ operaciones y sus topes: `docs/COTIZADOR.md`.
 «Compartir la cotización» (`PanelDeCompartir`): `?panel=compartir` en el detalle y `?panel=compartir&para=<id>` en la lista, sus tarjetas,
 el resumen y la ficha del vehículo. Lo abre quien ve la cotización; nada de lo elegido va a la URL ni se guarda.
 
-- **Forma:** avisos y línea del vehículo de alto reservado; el selector y «Vista» («Ver la imagen», «Ver el texto», «Ver el PDF»); **el
+- **Forma:** el aviso va sobre el borde de arriba de la caja de la vista (sin lugar propio: sin aviso no hay hueco) y la línea del vehículo, de alto reservado; el selector y «Vista» («Ver la imagen», «Ver el texto», «Ver el PDF»); **el
   área**, la misma caja en las tres; al pie, **un solo botón** con su motivo debajo.
 - **Abre en «Ver la imagen»** con la plantilla de arte por defecto de quien comparte en ese origen o, sin ella, «Tarjeta de la cotización».
 - **El selector:** las plantillas de arte del origen (hasta 20, «Ver más en Artes»), «Tarjeta de la cotización», «Fotos del vehículo» y

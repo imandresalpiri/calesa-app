@@ -146,20 +146,20 @@ describe('editar la tabla desde la ayuda', () => {
     fireEvent.click(volver)
     // Sin nada editado, vuelve la tabla de la hoja: sin barra y con las cifras que llenan la celda.
     expect(screen.queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /^Usar .* en IVA %$/ })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: /^Usar .* en «IVA %»$/ })).toHaveLength(2)
   })
 
   it('✎ y «Cancelar» sin cambios vuelven a la tabla de la hoja, con los botones que llenan la celda', async () => {
     leer.mockResolvedValue(leida())
     montar()
-    expect(screen.getAllByRole('button', { name: /^Usar .* en IVA %$/ })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: /^Usar .* en «IVA %»$/ })).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: 'Editar la fila 2' }))
     await screen.findByRole('textbox', { name: 'IVA, fila 2' })
     // Mientras se edita, lo que se ve es lo que se publica: sin botones que llenan.
     expect(screen.queryByRole('button', { name: /^Usar / })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
     expect(screen.queryByText('Sin cambios.')).not.toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /^Usar .* en IVA %$/ })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: /^Usar .* en «IVA %»$/ })).toHaveLength(2)
   })
 })
 

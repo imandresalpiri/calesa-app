@@ -1,28 +1,30 @@
-// Los pasos de la hoja (docs/GLOSARIO.md › «Pasos de la hoja»): la fila «Privada · Vista previa» de arriba de las secciones. «Privada» es el interruptor de la marca
-// (sólo para quien puede marcarla, en la hoja nueva); «Vista previa» abre la tarjeta (sólo con el proveedor de la tarjeta). Elegir el vehículo y el cliente es de sus
-// barras, y lo que falta lo dice el motivo de «Guardar». Reglas puras, cero I/O.
+// Los pasos de la hoja (docs/GLOSARIO.md › «Pasos de la hoja»): la fila de tarjetas de arriba de la hoja, «Hoja · Preventa», «Cliente» y «Vista previa» (y, en la hoja nueva y a
+// quien puede marcarla, «Privada», que dibuja la hoja misma). La hoja es el paso activo; el cliente se elige en su panel; la vista previa abre la tarjeta. Elegir el vehículo
+// es de su tarjeta, de arriba de la hoja, y lo que falta lo dice el motivo de «Guardar». No hay «Oficina». Reglas puras, cero I/O.
 
-export type ClaveDelPaso = 'privada' | 'vista_previa'
+export type ClaveDelPaso = 'hoja' | 'cliente' | 'vista_previa'
 
 export type PasoDeLaHoja = {
   clave: ClaveDelPaso
   etiqueta: string
-  // El panel que abre (`?panel=`); nulo en «Privada», que es un interruptor.
+  // El panel que abre (`?panel=`); nulo en «Hoja» (el paso en que se está) y en «Cliente», cuyo panel lo trae su propia tarjeta.
   panel: string | null
 }
 
-// Los pasos, en su orden: «Privada» si la hoja dibuja el interruptor; «Vista previa» si la hoja la tiene (su panel, `?panel=vista-previa`). Sin ninguno, la fila no se
-// dibuja.
+const ETIQUETA_DE_LA_CLASE = { preventa: 'Preventa', final: 'Final' } as const
+
+// Los pasos, en su orden: «Hoja · Preventa» (o «· Final»), «Cliente» y, si la hoja la tiene (su panel, `?panel=vista-previa`), «Vista previa».
 export function pasosDeLaHoja({
-  privada,
+  clase,
   vistaPrevia,
 }: {
-  privada: boolean
+  clase: keyof typeof ETIQUETA_DE_LA_CLASE
   // El nombre del panel de la vista previa; nulo sin ella.
   vistaPrevia: string | null
 }): PasoDeLaHoja[] {
   return [
-    ...(privada ? [{ clave: 'privada' as const, etiqueta: 'Privada', panel: null }] : []),
+    { clave: 'hoja', etiqueta: `Hoja · ${ETIQUETA_DE_LA_CLASE[clase]}`, panel: null },
+    { clave: 'cliente', etiqueta: 'Cliente', panel: null },
     ...(vistaPrevia === null
       ? []
       : [{ clave: 'vista_previa' as const, etiqueta: 'Vista previa', panel: vistaPrevia }]),
