@@ -7,8 +7,6 @@ import { acordeonesEn } from './sin-acordeones'
 // lugar. Una excepción es un archivo con su motivo; una que ya no se necesita falla («excepción sin uso»).
 // «pendiente: …» es una excepción temporal que también está en `docs/PENDIENTES.md`.
 const CON_MOTIVO: Record<string, string> = {
-  'src/shared/ui/filtros/filter-shell.tsx':
-    'el panel de filtros se abre al costado: no esconde una sección',
   'src/modules/cotizaciones/features/formulas-del-origen/components/archivadas.tsx':
     'pendiente: «Archivadas» se pliega y lee al abrirse; pasarla a un drawer con su URL (docs/PENDIENTES.md)',
 }

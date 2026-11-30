@@ -8,6 +8,7 @@ import type { ConteoAcotado } from '@/shared/lib/conteo'
 import type { Pagina } from '@/shared/lib/paginacion'
 import { Aviso } from '@/shared/ui/aviso'
 import { FilterShell } from '@/shared/ui/filtros'
+import { HASTA_LA_CAJA } from '@/shared/ui/lista'
 import type { VistaDeLista } from '@/shared/lib/vista-de-lista'
 import type { AlcanceDeAvisos } from '../../../entities/avisos-de-vehiculo'
 import type { AprobadasDeLaPagina } from '../../../entities/cotizacion-aprobada-de-la-fila'
@@ -148,7 +149,7 @@ function CuerpoDelListado({
   typeof ResultadoDelListado
 >) {
   return (
-    <div className="grid gap-3">
+    <div className={`grid grid-cols-[minmax(0,1fr)] gap-3 ${HASTA_LA_CAJA}`}>
       <AtajoSinResolver esquema={esquema} conteo={sinResolver} />
       <ResultadoConVistos {...resultado} />
     </div>
@@ -180,11 +181,16 @@ export function ListadoDeVehiculos(props: Props) {
       <div className="grid gap-4">
         {/* El título de la página para quien lee en voz alta: la barra de filtros ocupa la cabecera (como en `/leads`). */}
         <h1 className="sr-only">Vehículos</h1>
-        <PestanasDeOrigen origenes={origenes} actual={origen.id} />
-        <MotivoDeAlta permiso={permisoDeAlta} paraCotizar={paraCotizar} />
-        {/* Los filtros salen del layout de cada origen: al cambiar de pestaña se arma otro. */}
+        {/* Los filtros salen del layout de cada origen: al cambiar de pestaña se arma otro. Las pestañas y el motivo van dentro del listado: la
+            caja de la lista descuenta su alto. */}
         <FilterShell
           key={origen.id}
+          encabezado={
+            <>
+              <PestanasDeOrigen origenes={origenes} actual={origen.id} />
+              <MotivoDeAlta permiso={permisoDeAlta} paraCotizar={paraCotizar} />
+            </>
+          }
           esquema={esquema}
           porPagina={porPagina}
           opciones={opciones}

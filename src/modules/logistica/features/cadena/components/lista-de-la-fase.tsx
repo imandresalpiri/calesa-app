@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import type { EsquemaDeFiltros } from '@/shared/lib/filtros'
 import { FilterShell } from '@/shared/ui/filtros'
 import type { VehiculoDeLaFase } from '../../../entities/cadena/leer'
@@ -16,6 +16,10 @@ type Props = {
   // El instante de la lectura, ISO (lo toma el servidor): los días en la fase se cuentan contra él.
   ahora: string
   hrefDeLaCadena: string
+  // Arriba de la barra, dentro del listado: el nombre de la fase y el camino a la cadena (la caja de la lista descuenta su alto).
+  encabezado?: ReactNode
+  // Al pie de la caja: la barra del lote, con algo elegido.
+  lote?: ReactNode
 }
 
 // La lista de una fase con sus filtros en la URL (`FilterShell`) y, si quien mira puede mover (hay proveedor de la selección), una casilla por vehículo y la de «Elegir los de esta página».
@@ -27,6 +31,8 @@ export function ListaDeLaFase({
   fase,
   ahora,
   hrefDeLaCadena,
+  encabezado,
+  lote,
 }: Props) {
   const seleccion = useSeleccionDeLaCadena()
   const instante = useMemo(() => new Date(ahora), [ahora])
@@ -48,8 +54,9 @@ export function ListaDeLaFase({
     }
   }, [seleccion, fase, vehiculos])
   return (
-    <FilterShell esquema={esquema}>
+    <FilterShell esquema={esquema} encabezado={encabezado}>
       <ResultadoDeLaFase
+        lote={lote}
         vehiculos={vehiculos}
         siguiente={siguiente}
         ahora={instante}

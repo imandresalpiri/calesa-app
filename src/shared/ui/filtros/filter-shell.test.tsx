@@ -192,7 +192,39 @@ describe('FilterShell', () => {
 
   it('el botón dice cuántos filtros hay puestos', () => {
     montar('?fase=a&a.llave=no')
-    expect(screen.getByRole('button', { name: /Filtros\s*2/ })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Filtros, 2 activos' })).toBeDefined()
+  })
+
+  it('con un filtro puesto lo dice en singular; sin filtros, sólo «Filtros»', () => {
+    montar('?fase=a')
+    expect(screen.getByRole('button', { name: 'Filtros, 1 activo' })).toBeDefined()
+    cleanup()
+    montar('')
+    expect(screen.getByRole('button', { name: 'Filtros' })).toBeDefined()
+  })
+
+  it('el botón de filtros va antes que el buscador y no lleva texto a la vista (la insignia no se lee)', () => {
+    montar('?fase=a&a.llave=no')
+    const boton = screen.getByRole('button', { name: 'Filtros, 2 activos' })
+    const buscador = screen.getByRole('searchbox', { name: 'Buscar por título' })
+    expect(boton.compareDocumentPosition(buscador) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(boton.querySelector('[aria-hidden]:not(svg)')?.textContent).toBe('2')
+    expect([...boton.childNodes].filter((nodo) => nodo.nodeType === Node.TEXT_NODE).length).toBe(0)
+  })
+
+  it('el encabezado se dibuja dentro del listado, antes de la barra', () => {
+    render(
+      <NuqsTestingAdapter searchParams="" hasMemory>
+        <FilterShell esquema={ESQUEMA} encabezado={<nav aria-label="Pestañas">pestañas</nav>}>
+          <Lista />
+        </FilterShell>
+      </NuqsTestingAdapter>,
+    )
+    const encabezado = screen.getByRole('navigation', { name: 'Pestañas' })
+    const buscador = screen.getByRole('searchbox', { name: 'Buscar por título' })
+    expect(
+      encabezado.compareDocumentPosition(buscador) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
   })
 })
 

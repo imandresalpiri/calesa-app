@@ -8,7 +8,7 @@ import { Button } from '@/shared/ui/button'
 import { EstadoPaginaSinFilas, EstadoSinResultados, EstadoVacio } from '@/shared/ui/estados'
 import { useFiltrosDelListado } from '@/shared/ui/filtros'
 import { SimbolosDeIconos } from '@/shared/ui/icono-del-catalogo/simbolos-de-iconos'
-import { UnaSolaVista } from '@/shared/ui/lista'
+import { CajaDeLaLista, UnaSolaVista } from '@/shared/ui/lista'
 import { Paginacion, UbicacionDeLaPagina } from '@/shared/ui/paginacion'
 import { useRegional } from '@/shared/ui/regional'
 import type { ModoDelListado } from '../../../entities/alcance'
@@ -95,8 +95,37 @@ function VacioDeLeads({
   )
 }
 
+// La página sin filas: todo tachado, nada hasta el tope del recorrido, nada por filtro, una página que se quedó sin filas o sin leads todavía.
+function SinFilas({
+  ocultos,
+  recorrido,
+  hayCursor,
+  modo,
+  puedeVerTodos,
+  puedeCrear,
+}: Pick<Props, 'ocultos' | 'recorrido' | 'modo' | 'puedeVerTodos' | 'puedeCrear'> & {
+  hayCursor: boolean
+}) {
+  const filtros = useFiltrosDelListado()
+  if (ocultos.n > 0 && !hayCursor) {
+    return <TodoTachado ocultos={ocultos} />
+  }
+  // Se miró hasta el tope y no se encontró nada: no es «nada coincide», es «nada hasta ahora».
+  if (recorrido) {
+    return <NadaPorAhora recorrido={recorrido} />
+  }
+  if (filtros.hayFiltros) {
+    return <EstadoSinResultados alLimpiar={filtros.limpiar} />
+  }
+  if (hayCursor) {
+    return <EstadoPaginaSinFilas />
+  }
+  return <VacioDeLeads modo={modo} puedeVerTodos={puedeVerTodos} puedeCrear={puedeCrear} />
+}
+
 // La lista de leads o el estado que corresponda: sin leads, sin resultados por filtro o una página
-// que se quedó sin filas. Se dibuja una sola vista (`<UnaSolaVista>`): la tabla desde `md`, las tarjetas por debajo.
+// que se quedó sin filas, centrado en la caja de la lista. Se dibuja una sola vista (`<UnaSolaVista>`): la tabla desde `md`, las tarjetas por
+// debajo; la paginación, al pie de la caja.
 export function ResultadoDelListado(props: Props) {
   const {
     pagina,
@@ -109,29 +138,33 @@ export function ResultadoDelListado(props: Props) {
     ultimoContacto,
     ...datos
   } = props
-  const filtros = useFiltrosDelListado()
   const hayCursor = useSearchParams().has(CLAVE_DE_CURSOR)
 
   if (pagina.filas.length === 0) {
-    if (ocultos.n > 0 && !hayCursor) {
-      return <TodoTachado ocultos={ocultos} />
-    }
-    // Se miró hasta el tope y no se encontró nada: no es «nada coincide», es «nada hasta ahora».
-    if (recorrido) {
-      return <NadaPorAhora recorrido={recorrido} />
-    }
-    if (filtros.hayFiltros) {
-      return <EstadoSinResultados alLimpiar={filtros.limpiar} />
-    }
-    if (hayCursor) {
-      return <EstadoPaginaSinFilas />
-    }
-    return <VacioDeLeads modo={modo} puedeVerTodos={puedeVerTodos} puedeCrear={puedeCrear} />
+    return (
+      <CajaDeLaLista centrado>
+        <SinFilas
+          ocultos={ocultos}
+          recorrido={recorrido}
+          hayCursor={hayCursor}
+          modo={modo}
+          puedeVerTodos={puedeVerTodos}
+          puedeCrear={puedeCrear}
+        />
+      </CajaDeLaLista>
+    )
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-      <UbicacionDeLaPagina ubicacion={ubicacionDeLaPagina(pagina)} />
+    <CajaDeLaLista
+      arriba={<UbicacionDeLaPagina ubicacion={ubicacionDeLaPagina(pagina)} />}
+      pie={
+        <>
+          <Paginacion siguiente={pagina.siguiente} anterior={pagina.anterior} />
+          {recorrido ? <AvisoDelRecorrido recorrido={recorrido} /> : null}
+        </>
+      }
+    >
       <SimbolosDeIconos
         claves={iconosEnUso(pagina.filas, datos.origenes, datos.tipos, ultimoContacto.tipos)}
       />
@@ -153,8 +186,6 @@ export function ResultadoDelListado(props: Props) {
           />
         )}
       />
-      <Paginacion siguiente={pagina.siguiente} anterior={pagina.anterior} />
-      {recorrido ? <AvisoDelRecorrido recorrido={recorrido} /> : null}
-    </div>
+    </CajaDeLaLista>
   )
 }

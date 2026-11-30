@@ -9,6 +9,7 @@ import { CLAVE_DE_PANEL, camposFiltrables, type EsquemaDeFiltros } from '@/share
 import type { Pagina } from '@/shared/lib/paginacion'
 import { Button } from '@/shared/ui/button'
 import { FilterShell, useFiltrosDelListado } from '@/shared/ui/filtros'
+import { HASTA_LA_CAJA } from '@/shared/ui/lista'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import type { ModoDelListado } from '../../../entities/alcance'
 import type { CampoDeLead } from '../../../entities/campo'
@@ -219,7 +220,7 @@ export function ListadoDeLeads(props: Props) {
         accionesDeSeccion={{ [SECCION_MARCAS]: <GestionarEtiquetas alAbrir={gestionar.abrir} /> }}
         pieDelPanel={<PieDelPanel campos={datos.campos} puedeConfigurar={puedeConfigurarCampos} />}
       >
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+        <div className={`grid grid-cols-[minmax(0,1fr)] gap-3 ${HASTA_LA_CAJA}`}>
           <AvisosDelListado
             campos={datos.campos}
             modo={modo}

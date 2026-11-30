@@ -8,7 +8,7 @@ import { CLAVE_DE_CURSOR } from '@/shared/lib/filtros'
 import { buttonVariants } from '@/shared/ui/button'
 import { EstadoPaginaSinFilas, EstadoSinResultados, EstadoVacio } from '@/shared/ui/estados'
 import { useFiltrosDelListado } from '@/shared/ui/filtros'
-import { UnaSolaVista } from '@/shared/ui/lista'
+import { CajaDeLaLista, UnaSolaVista } from '@/shared/ui/lista'
 import { Paginacion } from '@/shared/ui/paginacion'
 import type { FilaDeDeclaracion } from '../../../entities/aduana/declaracion'
 import { TablaDeDeclaraciones } from './tabla-de-declaraciones'
@@ -44,27 +44,19 @@ function DondeEstas() {
 // La lista o el estado que corresponda: vacío de primera vez, vacío por filtro (con «Limpiar») o una página que se quedó sin filas. Una sola vista (`<UnaSolaVista>`): la tabla desde
 // `md` y las tarjetas por debajo. Ningún total ni suma.
 export function ResultadoDeAduana({ pagina, alAbrir, abierta }: Props) {
-  const filtros = useFiltrosDelListado()
-  const hayCursor = useSearchParams().has(CLAVE_DE_CURSOR)
-
   if (pagina.filas.length === 0) {
-    if (filtros.hayFiltros) {
-      return (
-        <EstadoSinResultados
-          alLimpiar={filtros.limpiar}
-          descripcion="Ninguna declaración coincide con los filtros."
-        />
-      )
-    }
-    if (hayCursor) {
-      return <EstadoPaginaSinFilas />
-    }
-    return <EstadoVacio titulo="Todavía no hay declaraciones." />
+    return (
+      <CajaDeLaLista centrado>
+        <SinDeclaraciones />
+      </CajaDeLaLista>
+    )
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-      <DondeEstas />
+    <CajaDeLaLista
+      arriba={<DondeEstas />}
+      pie={<Paginacion siguiente={pagina.siguiente} anterior={null} />}
+    >
       <UnaSolaVista
         tabla={() => (
           <TablaDeDeclaraciones declaraciones={pagina.filas} alAbrir={alAbrir} abierta={abierta} />
@@ -77,7 +69,24 @@ export function ResultadoDeAduana({ pagina, alAbrir, abierta }: Props) {
           />
         )}
       />
-      <Paginacion siguiente={pagina.siguiente} anterior={null} />
-    </div>
+    </CajaDeLaLista>
   )
+}
+
+// Sin declaraciones: vacío por filtro (con «Limpiar»), una página que se quedó sin filas o todavía ninguna.
+function SinDeclaraciones() {
+  const filtros = useFiltrosDelListado()
+  const hayCursor = useSearchParams().has(CLAVE_DE_CURSOR)
+  if (filtros.hayFiltros) {
+    return (
+      <EstadoSinResultados
+        alLimpiar={filtros.limpiar}
+        descripcion="Ninguna declaración coincide con los filtros."
+      />
+    )
+  }
+  if (hayCursor) {
+    return <EstadoPaginaSinFilas />
+  }
+  return <EstadoVacio titulo="Todavía no hay declaraciones." />
 }
