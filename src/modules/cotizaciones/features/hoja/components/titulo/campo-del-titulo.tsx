@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { Input } from '@/shared/ui/input'
 import {
   AVISO_DEL_TOPE_DEL_TITULO,
@@ -42,15 +42,7 @@ function Contador({ largo, tope }: { largo: number; tope: number }) {
 function Campo({ titulo }: { titulo: TituloDeLaCotizacion }) {
   const id = useId()
   const idDeLaAyuda = useId()
-  const campo = useRef<HTMLInputElement>(null)
   const [vaciado, setVaciado] = useState(false)
-  const { focoPedido, soltarFoco } = titulo
-  useEffect(() => {
-    if (focoPedido) {
-      campo.current?.focus()
-      soltarFoco()
-    }
-  }, [focoPedido, soltarFoco])
   const automatico = tituloAutomatico(titulo.vehiculo)
   const valor = valorDelCampo(titulo, automatico, vaciado)
   const ayuda = ayudaDelCampo(titulo, automatico)
@@ -64,7 +56,6 @@ function Campo({ titulo }: { titulo: TituloDeLaCotizacion }) {
         <Contador largo={largoDelTitulo(valor)} tope={titulo.tope ?? TOPE_DEL_TITULO} />
       </div>
       <Input
-        ref={campo}
         id={id}
         type="text"
         autoComplete="off"
@@ -101,7 +92,7 @@ function Campo({ titulo }: { titulo: TituloDeLaCotizacion }) {
 
 // «Título de la cotización», arriba del panel del vehículo (T307; V1: `quote-title-field.tsx`). Automático, muestra el del vehículo; escribir lo vuelve manual (cambiar de
 // vehículo lo respeta) y vaciarlo lo devuelve a automático: con el foco puesto queda vacío, con el del vehículo de ejemplo y la ayuda. El contador aparece cerca del tope
-// y el campo no deja pasar de 120. El rechazo de la base va debajo. Toma el foco sólo si «Escribir el título» lo pidió. Sin el proveedor o sin poder escribirlo, nada.
+// y el campo no deja pasar de 120. El rechazo de la base va debajo. Sin el proveedor o sin poder escribirlo, nada.
 export function CampoDelTitulo() {
   const titulo = useTituloDeLaCotizacion()
   return titulo === null || !titulo.puede ? null : <Campo titulo={titulo} />

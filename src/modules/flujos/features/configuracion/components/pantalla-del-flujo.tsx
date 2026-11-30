@@ -41,6 +41,8 @@ type Props = {
   soloLectura?: boolean
   // Los botones de los catálogos de logística y su drawer, en la barra (los compone la página: `flujos` no importa `logistica`).
   catalogos?: ReactNode
+  // El id de la pestaña que abre esta pantalla: nombra la región de las fases (`aria-labelledby`). Sin él, «Fases».
+  rotuladaPor?: string
 }
 
 // El editor de un flujo (5.02): la pestaña Fases de un origen o Repuestos › Flujo de repuestos, leído en el servidor con la sesión de quien mira y detrás
@@ -56,6 +58,7 @@ export async function PantallaDelFlujo({
   secciones,
   soloLectura = false,
   catalogos = null,
+  rotuladaPor,
 }: Props) {
   const [flujos, listaDeOrigenes, rolesLeidos] = await Promise.all([
     leerFlujosVisibles(permisos),
@@ -86,12 +89,13 @@ export async function PantallaDelFlujo({
         desde={desde}
         soloLectura={lectura}
         catalogos={catalogos}
+        rotuladaPor={rotuladaPor}
       />
     </ConRevisar>
   )
 }
 
-// La franja y el proveedor de «Revisar» (huecos del área `revisar`), si la página los pone: envuelven lo de arriba de las fases y el flujo abierto.
+// El proveedor de «Revisar» (hueco del área `revisar`), si la página lo pone: envuelve lo de arriba de las fases y el flujo abierto. Su botón va en la barra.
 function ConRevisar({
   flujo,
   huecos,
@@ -101,14 +105,8 @@ function ConRevisar({
   huecos: HuecosDelFlujo
   children: ReactNode
 }) {
-  const Franja = huecos.franjaDeRevisar
   const Revisar = huecos.proveedorDeRevisar
-  const contenido = (
-    <div className="grid min-w-0 gap-4">
-      {Franja ? <Franja flujo={flujo} /> : null}
-      {children}
-    </div>
-  )
+  const contenido = <div className="grid min-w-0 gap-4">{children}</div>
   return Revisar ? <Revisar flujo={flujo}>{contenido}</Revisar> : contenido
 }
 

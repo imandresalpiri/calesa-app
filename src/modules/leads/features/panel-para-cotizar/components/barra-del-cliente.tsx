@@ -1,8 +1,13 @@
 'use client'
 
+import { User } from 'lucide-react'
 import { useRef } from 'react'
 import { CLAVE_DE_CURSOR } from '@/shared/lib/filtros'
 import { NumeroDeLead } from '@/shared/ui/numero-de-lead'
+import {
+  CLASE_DE_LA_TARJETA_DE_PASO,
+  ContenidoDeLaTarjetaDeUnPaso,
+} from '@/shared/ui/tarjeta-de-paso'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { usePanelPorUrl } from '@/shared/ui/use-panel-por-url'
 import type { ClienteElegido } from '../../../entities/panel-para-cotizar'
@@ -26,24 +31,26 @@ type Props = {
   enElLive?: 'apagado' | 'nombres' | null
 }
 
-const CAJA =
-  'flex min-h-[44px] w-full min-w-0 items-center gap-2 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) px-2 py-1 text-left md:pointer-fine:min-h-9'
+const ICONO = <User aria-hidden className="size-[1.125rem]" />
 
-// Con el Modo Live que oculta los clientes: la misma caja y el mismo alto, sin abrir nada (el cliente se elige al salir del Live).
-function BarraApagadaPorElLive() {
+// Sin abrir nada (el Modo Live que oculta los clientes, o sin `leads.ver`): la misma tarjeta y el mismo alto, apagada con su motivo.
+function BarraApagada({ motivo, leer }: { motivo: string; leer: boolean }) {
   return (
-    <div className="min-w-0">
-      <div role="group" aria-disabled="true" className={CAJA}>
-        <span className="sr-only">Cliente: </span>
-        <span className="min-w-0 flex-1 truncate text-(--color-ink-soft)">
-          Se elige al salir del Modo Live
-        </span>
-      </div>
+    <div
+      role="group"
+      aria-disabled="true"
+      data-paso="cliente"
+      className={CLASE_DE_LA_TARJETA_DE_PASO}
+    >
+      <ContenidoDeLaTarjetaDeUnPaso hecho={false} icono={ICONO}>
+        {leer ? <span className="sr-only">Cliente: </span> : null}
+        <span className="min-w-0 truncate text-(--color-ink-soft)">{motivo}</span>
+      </ContenidoDeLaTarjetaDeUnPaso>
     </div>
   )
 }
 
-// La barra del cliente sobre la hoja de cotizar, baja como la del vehículo (44 px en el celular, 36 con puntero fino desde `md`): una sola parada de Tab que abre el panel del cliente (`?panel=cliente`). Va fuera de la hoja (`[data-hoja]`) y del
+// El paso «Cliente» de la fila de pasos de la hoja de cotizar: una tarjeta como las demás (punto de estado, ícono de persona y «Cliente»; con lead elegido, su nombre y número) y una sola parada de Tab que abre el panel del cliente (`?panel=cliente`). Va fuera de la hoja (`[data-hoja]`) y del
 // componente que se vuelve a montar al cambiar de lead: elegir otro no la desmonta y el foco vuelve a ella. Sin `<Badge>` (arrastra Base UI a la carga en frío de la hoja).
 export function BarraDelCliente({
   elegido,
@@ -62,15 +69,13 @@ export function BarraDelCliente({
   const montado = useAbiertoAlgunaVez(panel.abierto)
   const boton = useRef<HTMLButtonElement>(null)
   if (enElLive === 'apagado') {
-    return <BarraApagadaPorElLive />
+    return <BarraApagada motivo="Se elige al salir del Modo Live" leer />
   }
   if (!puedeVer) {
-    return (
-      <p className="text-(length:--text-sm) text-(--color-ink-soft)">No puedes ver los leads.</p>
-    )
+    return <BarraApagada motivo="No puedes ver los leads." leer={false} />
   }
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 flex-1">
       <button
         ref={boton}
         type="button"
@@ -80,32 +85,33 @@ export function BarraDelCliente({
         onClick={() => {
           panel.abrir()
         }}
-        className={`${CAJA} hover:bg-(--color-surface-3)`}
+        data-paso="cliente"
+        className={`${CLASE_DE_LA_TARJETA_DE_PASO} transition hover:bg-(--color-surface-3) focus-visible:shadow-(--shadow-focus) focus-visible:outline-none`}
       >
-        <span className="sr-only">Cliente: </span>
-        {elegido ? (
-          <>
-            <span className="min-w-0 flex-1 truncate font-medium text-(--color-ink)">
-              {elegido.nombre}
-            </span>
-            <NumeroDeLead
-              numeros={elegido.numeros}
-              className="shrink-0 text-(length:--text-xs) text-(--color-ink-soft) tabular-nums"
-            />
-          </>
-        ) : (
-          <>
-            <span className="min-w-0 flex-1 truncate text-(--color-ink-soft)">
-              Selecciona un cliente
-            </span>
-            {/* Una etiqueta propia y no `<Badge>` (Base UI a la carga en frío de la hoja); en su propio `<span>`: «Selecciona un cliente» no se parte. */}
-            {obligatorio ? (
-              <span className="inline-flex h-5 shrink-0 items-center rounded-4xl bg-(--color-peligro-soft) px-2 text-xs font-medium whitespace-nowrap text-(--color-peligro-ink)">
-                Obligatorio
+        <ContenidoDeLaTarjetaDeUnPaso hecho={elegido !== null} icono={ICONO}>
+          {elegido ? (
+            <>
+              <span className="sr-only">Cliente: </span>
+              <span className="min-w-0 truncate" title={elegido.nombre}>
+                {elegido.nombre}
               </span>
-            ) : null}
-          </>
-        )}
+              <NumeroDeLead
+                numeros={elegido.numeros}
+                className="shrink-0 text-(length:--text-xs) font-normal text-(--color-ink-soft) tabular-nums"
+              />
+            </>
+          ) : (
+            <>
+              <span className="min-w-0 truncate">Cliente</span>
+              {/* Una etiqueta propia y no `<Badge>` (Base UI a la carga en frío de la hoja); en su propio `<span>`: «Cliente» no se parte. */}
+              {obligatorio ? (
+                <span className="inline-flex h-5 shrink-0 items-center rounded-4xl bg-(--color-peligro-soft) px-2 text-xs font-medium whitespace-nowrap text-(--color-peligro-ink)">
+                  Obligatorio
+                </span>
+              ) : null}
+            </>
+          )}
+        </ContenidoDeLaTarjetaDeUnPaso>
       </button>
       {montado ? (
         <PanelDelClienteDiferido

@@ -149,6 +149,8 @@ test('E2E R1 la asesora, la tarea de oro 2 entera con un enlace de Copart: del l
   const inicio = performance.now()
 
   await abrirLaHojaDesdeElListado(page, teclado, subasta)
+  // El cliente va antes que el vehículo en la fila de arriba (y «Guardar» pide el cliente primero): el recorrido sigue el orden de la pantalla.
+  await elegirElCliente(page, teclado, { nombre: nombreDelLeadDeLaAsesora, id: leadDeLaAsesora })
   await teclado.tabularHasta(barraDelVehiculo(page))
   await teclado.pulsar('Enter')
   await expect(panelDelVehiculo(page).getByRole('searchbox')).toBeFocused()
@@ -166,7 +168,6 @@ test('E2E R1 la asesora, la tarea de oro 2 entera con un enlace de Copart: del l
   await teclado.pulsar('Enter')
   await expect(panelDelVehiculo(page)).toBeHidden()
   await expect(barraDelVehiculo(page)).toBeFocused()
-  await elegirElCliente(page, teclado, { nombre: nombreDelLeadDeLaAsesora, id: leadDeLaAsesora })
   const descarga = await cotizarYBajar(page, teclado)
   const fin = performance.now()
 
@@ -211,6 +212,7 @@ test('E2E R2 la dueña, la misma tarea con un vehículo del inventario: del list
   const inicio = performance.now()
 
   await abrirLaHojaDesdeElListado(page, teclado, subasta)
+  await elegirElCliente(page, teclado, { nombre: nombreDelLeadDeLaDuena, id: leadDeLaDuena })
   await teclado.tabularHasta(barraDelVehiculo(page))
   await teclado.pulsar('Enter')
   await expect(panelDelVehiculo(page).getByRole('searchbox')).toBeFocused()
@@ -225,7 +227,6 @@ test('E2E R2 la dueña, la misma tarea con un vehículo del inventario: del list
   await expect(barraDelVehiculo(page)).toContainText(tituloDeLaDuena)
   await expect(page).toHaveURL(new RegExp(`vehiculo=${vehiculoDeLaDuena}`))
   await expect(barraDelVehiculo(page)).toBeFocused()
-  await elegirElCliente(page, teclado, { nombre: nombreDelLeadDeLaDuena, id: leadDeLaDuena })
   const descarga = await cotizarYBajar(page, teclado)
   const fin = performance.now()
 

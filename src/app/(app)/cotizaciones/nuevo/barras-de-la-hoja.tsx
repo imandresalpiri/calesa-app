@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { CLAVE_DE_LEAD } from '@/modules/cotizaciones'
-import { RanuraDeLaCabecera } from '@/modules/cotizaciones/pantallas/cotizar'
+import { PasosDeLaHoja, RanuraDeLaCabecera } from '@/modules/cotizaciones/pantallas/cotizar'
 import { barraDelClienteEnElLive, type EstadoDelLive } from '@/modules/equipo'
 import { type ClienteElegido } from '@/modules/leads'
 import { BarraDelCliente } from '@/modules/leads/pantallas/cotizar'
@@ -39,13 +39,16 @@ function BarraDelClienteDeLaHoja({
   )
 }
 
-// La cabecera de la página de la hoja (`data-cabecera-de-la-hoja`): las dos barras, bajas, y la ranura de la cabecera (los modos, «Ver total en moneda local» y el ⚙ de la
-// hoja, que llegan por un portal), en una sola fila desde 64 rem de ancho; más angosta, las barras lado a lado y la ranura debajo. El aviso de subasta cerrada, abajo. Fuera
-// de la hoja (`[data-hoja]`) y del componente con `key`, así elegir otro vehículo o cliente no la vuelve a montar. Cada barra dice «Obligatorio» si el rol de quien mira no
-// puede guardar sin ese vínculo en este origen. `reservaDeLaCabecera`: la cabecera quieta que la ranura muestra antes de hidratar.
+// Lo de arriba de la hoja de cotizar, en tres filas que no se vuelven a montar al elegir (`docs/UX.md` › «Cotizar»): (1) las barras, `data-cabecera-de-la-hoja`: las
+// pestañas de origen y, por la ranura de la cabecera (los modos de tipo de cambio, «Ver total en moneda local» y el ⚙ de la hoja, que llegan por un portal), lo que es de la
+// hoja entera; (2) los pasos, tarjetas del mismo ancho y alto: «Hoja · Preventa», «Cliente», «Vista previa» y, a quien puede, «Privada»; (3) la tarjeta del vehículo, a todo
+// el ancho, y bajo ella el aviso de subasta cerrada. Fuera de la hoja (`[data-hoja]`) y del componente con `key`, así elegir otro vehículo o cliente no las vuelve a montar.
+// Cada tarjeta dice «Obligatorio» si el rol de quien mira no puede guardar sin ese vínculo en este origen. `reservaDeLaCabecera`: la cabecera quieta que la ranura muestra
+// antes de hidratar.
 export function BarrasDeLaHoja({
   sesion,
   origen,
+  pestanas,
   elegido,
   cliente,
   reglas,
@@ -53,6 +56,7 @@ export function BarrasDeLaHoja({
 }: {
   sesion: { permisos: Permisos; live: EstadoDelLive }
   origen: OrigenResumen
+  pestanas: ReactNode
   elegido: VehiculoDeLaUrl
   cliente: ClienteElegido | null
   reglas: Pick<Awaited<ReturnType<typeof leerLoDeLaHoja>>, 'conteo' | 'alta'> & {
@@ -63,39 +67,45 @@ export function BarrasDeLaHoja({
   reservaDeLaCabecera: ReactNode
 }) {
   const { obligatorios, conteo, alta, paraElegir, abierta } = reglas
+  // El título es lo que falta para guardar cuando no hay vehículo y ni el cliente ni el vehículo obligatorios lo impiden antes (el orden de `loQueFalta()`): entonces la tarjeta
+  // del vehículo invita también a escribirlo.
+  const pideElTitulo = !obligatorios.vehiculo && !(obligatorios.lead && cliente === null)
   return (
     <>
       <div className="@container/cabecera min-w-0">
         <div
           data-cabecera-de-la-hoja=""
-          className="grid min-w-0 grid-cols-2 items-center gap-2 @5xl/cabecera:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+          className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2"
         >
-          <div className="min-w-0">
-            <BarraConHistorial
-              origen={origen}
-              elegido={elegido ? elegidoDesde(elegido.vehiculo) : null}
-              conteo={conteo}
-              alta={alta}
-              puedeVer={puede(sesion.permisos, 'vehiculos.ver', origen.id)}
-              paraElegir={paraElegir}
-              abierta={abierta}
-              obligatorio={obligatorios.vehiculo}
-            />
-          </div>
-          <div className="min-w-0">
-            <BarraDelClienteDeLaHoja
-              cliente={cliente}
-              permisos={sesion.permisos}
-              live={sesion.live}
-              obligatorio={obligatorios.lead}
-            />
-          </div>
-          <div className="col-span-2 min-w-0 @5xl/cabecera:col-span-1">
-            <RanuraDeLaCabecera reserva={reservaDeLaCabecera} />
-          </div>
+          {pestanas}
+          <RanuraDeLaCabecera reserva={reservaDeLaCabecera} />
         </div>
       </div>
-      <AvisoDeSubastaDeLaHoja elegido={elegido} origen={origen} permisos={sesion.permisos} />
+      <PasosDeLaHoja
+        clase="preventa"
+        cliente={
+          <BarraDelClienteDeLaHoja
+            cliente={cliente}
+            permisos={sesion.permisos}
+            live={sesion.live}
+            obligatorio={obligatorios.lead}
+          />
+        }
+      />
+      <div className="min-w-0">
+        <BarraConHistorial
+          origen={origen}
+          elegido={elegido ? elegidoDesde(elegido.vehiculo) : null}
+          conteo={conteo}
+          alta={alta}
+          puedeVer={puede(sesion.permisos, 'vehiculos.ver', origen.id)}
+          paraElegir={paraElegir}
+          abierta={abierta}
+          obligatorio={obligatorios.vehiculo}
+          pideElTitulo={pideElTitulo}
+        />
+        <AvisoDeSubastaDeLaHoja elegido={elegido} origen={origen} permisos={sesion.permisos} />
+      </div>
     </>
   )
 }

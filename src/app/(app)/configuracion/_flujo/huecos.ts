@@ -10,20 +10,20 @@ import {
 } from '@/modules/flujos/pantallas/fases'
 import type { HuecosDelFlujo } from '@/modules/flujos/pantallas/configuracion'
 import { BloqueDeRequisitos } from '@/modules/flujos/pantallas/requisitos'
-import { FranjaDeRevisar, ProveedorDeRevisar } from '@/modules/flujos/pantallas/revisar'
+import { BotonDeRevisar, ProveedorDeRevisar } from '@/modules/flujos/pantallas/revisar'
 import {
   BloqueDeSalidas,
   ProveedorDeSalidasDelDiagrama,
   SalidasDeLaFila,
 } from '@/modules/flujos/pantallas/transiciones'
 
-// Lo que cada área de `flujos` pone en el editor del flujo (`HuecosDelFlujo`): «Revisar» (su lectura única y la franja), el orden de las fases, lo que el
+// Lo que cada área de `flujos` pone en el editor del flujo (`HuecosDelFlujo`): «Revisar» (su lectura única y el botón de sus avisos), el orden de las fases, lo que el
 // diagrama escribe (posiciones y fase nueva; salidas), la barra,
 // el vacío de un flujo sin fases (cómo empezarlo), el «⋯» y las salidas de cada fila de la lista, y el panel de una fase (su «⋯» y sus tres pestañas). Son componentes
 // de cliente.
 export const HUECOS_DE_FLUJOS: HuecosDelFlujo = {
   proveedorDeRevisar: ProveedorDeRevisar,
-  franjaDeRevisar: FranjaDeRevisar,
+  botonDeRevisar: BotonDeRevisar,
   ordenDeFases: ProveedorDeOrden,
   diagramaDeFases: ProveedorDelDiagramaDeFases,
   salidasDelDiagrama: ProveedorDeSalidasDelDiagrama,

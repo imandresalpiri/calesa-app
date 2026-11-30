@@ -36,7 +36,7 @@ test.afterAll(async () => {
   await limpiarGuardado()
 })
 
-const barra = (page: Page): Locator => page.getByRole('button', { name: /^Cliente:/ })
+const barra = (page: Page): Locator => page.locator('button[data-paso="cliente"]')
 const panelCliente = (page: Page): Locator =>
   page.getByRole('dialog', { name: 'Cliente', exact: true })
 const nuevoLead = (page: Page): Locator => page.getByRole('button', { name: 'Nuevo lead' })
@@ -76,7 +76,7 @@ test('E2E «+» cierra el panel y abre «Nuevo lead» con `elegir`, el foco en e
   await expect(alta).toBeHidden()
   await expect(panelCliente(page)).toBeHidden()
   await expect.poll(() => new URL(page.url()).searchParams.get('panel')).toBeNull()
-  await expect(barra(page)).toContainText('Selecciona un cliente')
+  await expect(barra(page)).toHaveText(/^Cliente(Obligatorio)?$/)
 })
 
 test('E2E guardar el lead elige al creado, conserva lo tipeado, deja el foco en la barra y guardar la cotización lleva ese lead', async ({

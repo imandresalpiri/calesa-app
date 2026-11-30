@@ -51,7 +51,7 @@ test('quien configura repuestos entra al flujo y a los cuatro catálogos', async
   await expect(
     page.getByRole('heading', { name: 'Configuración de repuestos', level: 1 }),
   ).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Fases', level: 2 })).toBeVisible()
+  await expect(page.getByRole('region', { name: /^Flujo/ })).toBeVisible()
   const tira = page.getByRole('tablist')
   await expect(tira.getByRole('tab', { name: 'Flujo' })).toHaveAttribute('aria-selected', 'true')
   await tira.getByRole('tab', { name: 'Catálogos' }).click()
