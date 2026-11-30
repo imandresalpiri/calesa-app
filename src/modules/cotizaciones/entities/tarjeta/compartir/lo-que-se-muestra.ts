@@ -27,6 +27,7 @@ export const ETIQUETA_DE_CREAR = 'Crear una nueva'
 export const ETIQUETA_DE_VER_MAS = 'Ver más en Artes'
 
 export const TARJETA: EleccionDeImagen = { tipo: 'tarjeta' }
+export const FOTOS: EleccionDeImagen = { tipo: 'fotos' }
 export const PDF_DE_HOY: EleccionDePdf = { tipo: 'de_hoy' }
 
 export function imagenAlAbrir(plantillas: PlantillasOfrecidas): EleccionDeImagen {
@@ -72,14 +73,20 @@ const fija = (etiqueta: string, eleccion: Eleccion): OpcionDelSelector => ({
   eleccion,
 })
 
-// Las opciones de la imagen: las plantillas de arte, la tarjeta y, sólo con un vehículo con fotos, las fotos.
+// Las opciones de la imagen: las plantillas de arte, la tarjeta y, sólo con un vehículo con fotos, las fotos. Sin cotización no hay tarjeta y las fotos se
+// ofrecen siempre (sin ellas, el área lo dice).
 export function opcionesDeImagen({
   plantillas,
   conFotos,
+  sinCotizacion = false,
 }: {
   plantillas: PlantillasOfrecidas
   conFotos: boolean
+  sinCotizacion?: boolean
 }): OpcionDelSelector[] {
+  if (sinCotizacion) {
+    return [...deLasPlantillas(plantillas), fija(ETIQUETA_DE_LAS_FOTOS, FOTOS)]
+  }
   const opciones = [...deLasPlantillas(plantillas), fija(ETIQUETA_DE_LA_TARJETA, TARJETA)]
   return conFotos ? [...opciones, fija(ETIQUETA_DE_LAS_FOTOS, { tipo: 'fotos' })] : opciones
 }
@@ -105,17 +112,42 @@ export function etiquetaDeLaEleccion(eleccion: Eleccion, plantillas: PlantillasO
   return plantillaElegida(eleccion, plantillas)?.nombre ?? ETIQUETA_DE_LA_TARJETA
 }
 
+// La plantilla elegida si el selector la ofrece; si no, el respaldo.
+function siSeOfrece<E extends Eleccion>(
+  eleccion: E,
+  plantillas: PlantillasOfrecidas | null,
+  respaldo: E,
+): E {
+  return plantillas !== null && plantillaElegida(eleccion, plantillas) !== null
+    ? eleccion
+    : respaldo
+}
+
+// Sin cotización abre en las fotos y cae a ellas: no hay tarjeta (ni PDF de la cotización) que mostrar; sólo una plantilla de arte que el selector ofrece.
+function imagenSinCotizacion(
+  elegida: EleccionDeImagen | null,
+  plantillas: PlantillasOfrecidas | null,
+): EleccionDeImagen {
+  const eleccion = elegida ?? FOTOS
+  return eleccion.tipo === 'plantilla' ? siSeOfrece(eleccion, plantillas, FOTOS) : FOTOS
+}
+
 // Lo que se ve en la imagen: lo elegido o, sin elegir, lo del abrir. Sin las plantillas (`null`: la lectura de artes falló), la tarjeta; una
 // plantilla de arte que el selector no ofrece, la tarjeta; las fotos sin un vehículo con fotos, la tarjeta. Una que ya no se ve (404) la
 // descarta quien pidió su documento.
 export function imagenALaVista(
   elegida: EleccionDeImagen | null,
-  { plantillas, conFotos }: { plantillas: PlantillasOfrecidas | null; conFotos: boolean },
+  {
+    plantillas,
+    conFotos,
+    sinCotizacion = false,
+  }: { plantillas: PlantillasOfrecidas | null; conFotos: boolean; sinCotizacion?: boolean },
 ): EleccionDeImagen {
+  if (sinCotizacion) return imagenSinCotizacion(elegida, plantillas)
   const eleccion = elegida ?? (plantillas === null ? TARJETA : imagenAlAbrir(plantillas))
   if (eleccion.tipo === 'fotos') return conFotos ? eleccion : TARJETA
   if (eleccion.tipo === 'tarjeta') return eleccion
-  return plantillas !== null && plantillaElegida(eleccion, plantillas) !== null ? eleccion : TARJETA
+  return siSeOfrece(eleccion, plantillas, TARJETA)
 }
 
 export function pdfALaVista(

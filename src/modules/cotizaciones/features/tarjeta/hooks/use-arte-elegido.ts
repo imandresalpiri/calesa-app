@@ -9,6 +9,7 @@ import {
   type PlantillaParaCompartir,
   type TipoDeArte,
 } from '@/modules/artes/client'
+import type { FuenteDeCompartir } from '../../../entities/tarjeta/compartir/fuente'
 import type { EstadoDeLaParte } from '../../../entities/tarjeta/compartir/motivos-del-boton'
 import { conQueSeLlena, type ArteParaDibujar, type ConQueSeLlena } from './use-arte-para-dibujar'
 import { claveDelDibujo, type Dibujo, type useDibujosDelArte } from './use-dibujos-del-arte'
@@ -145,7 +146,7 @@ function deLosDibujos({
 }
 
 type DeLaApertura = {
-  cotizacionId: string
+  fuente: FuenteDeCompartir
   arte: ArteParaCompartir | null
   dibujo: ArteParaDibujar | null
   dibujos: Dibujos
@@ -155,11 +156,11 @@ type DeLaApertura = {
 // moneda para copiar y, con el Modo Live, sin ella para ver. `pedidos` son los que faltan dibujar; `noEncontrado`, que ya no se ve (404):
 // quien elige vuelve a la tarjeta o al PDF de la cotización.
 export function useArteElegido(
-  { cotizacionId, arte, dibujo, dibujos }: DeLaApertura,
+  { fuente, arte, dibujo, dibujos }: DeLaApertura,
   opciones: Opciones,
 ): ArteElegido {
   const { plantilla } = opciones
-  const { pedido, reintentar } = useDocumentoDelArte(cotizacionId, arte, {
+  const { pedido, reintentar } = useDocumentoDelArte(fuente, arte, {
     plantillaId: plantilla?.id ?? null,
     tipo: opciones.tipo,
   })

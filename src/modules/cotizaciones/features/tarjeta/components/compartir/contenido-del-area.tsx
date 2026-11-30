@@ -1,6 +1,10 @@
 'use client'
 
-import { PDF_DE_HOY, TARJETA } from '../../../../entities/tarjeta/compartir/lo-que-se-muestra'
+import {
+  FOTOS,
+  PDF_DE_HOY,
+  TARJETA,
+} from '../../../../entities/tarjeta/compartir/lo-que-se-muestra'
 import type { useCompartirLaCotizacion } from '../../hooks/use-compartir-la-cotizacion'
 import { LEYENDO } from '../../hooks/use-arte-elegido'
 import { AreaDeCompartir } from './area-de-compartir'
@@ -11,20 +15,37 @@ import { VistaDelTexto } from './vista-del-texto'
 
 type Estado = ReturnType<typeof useCompartirLaCotizacion>
 
+// Lo que dice la imagen para quien no la ve: la de la cotización o, sin cotización, la del vehículo.
+const altDeLaImagen = (c: Estado, numero: number) =>
+  c.sinCotizacion
+    ? `Imagen de ${c.leidos?.vehiculo?.titulo ?? 'el vehículo'}`
+    : `Imagen de la cotización n.º ${String(numero)}`
+
 function DeLaImagen({ c, numero }: { c: Estado; numero: number }) {
   const { eleccion, lamina, elegir } = c.muestra.imagen
-  if (eleccion?.tipo === 'fotos') return <VistaDeLasFotos fotos={c.fotos} />
+  if (eleccion?.tipo === 'fotos') {
+    const vehiculo = c.leidos?.vehiculo ?? null
+    return (
+      <VistaDeLasFotos
+        fotos={c.fotos}
+        vehiculo={vehiculo}
+        titulo={vehiculo?.titulo ?? 'el vehículo'}
+      />
+    )
+  }
+  // La salida si falla una plantilla de arte: la tarjeta o, sin cotización (no hay tarjeta), las fotos.
+  const salida = c.sinCotizacion ? FOTOS : TARJETA
   return (
     <AreaDeCompartir>
       <LaminaEnElArea
         lamina={lamina}
-        alt={() => `Imagen de la cotización n.º ${String(numero)}`}
+        alt={() => altDeLaImagen(c, numero)}
         otra={
           eleccion?.tipo === 'plantilla'
             ? {
-                etiqueta: 'Usar la tarjeta',
+                etiqueta: c.sinCotizacion ? 'Ver las fotos' : 'Usar la tarjeta',
                 alHacer: () => {
-                  elegir(TARJETA)
+                  elegir(salida)
                 },
               }
             : undefined
@@ -67,7 +88,7 @@ function DelTexto({ c }: { c: Estado }) {
         live={c.live}
         redactando={c.asistente.redactando}
         asistente={
-          situacion === undefined
+          situacion === undefined || c.sinCotizacion
             ? undefined
             : (antes) => (
                 <AsistenteDelTexto

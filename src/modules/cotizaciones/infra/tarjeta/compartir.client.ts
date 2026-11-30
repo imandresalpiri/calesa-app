@@ -4,12 +4,14 @@
 // cotización.», la redirección la sesión vencida y un pedido que no llegó, sin conexión.
 import { MENSAJE_SIN_CONEXION, fallo, ok, type Resultado } from '@/shared/lib/errores'
 import {
+  esquemaDeLaCotizacionDelVehiculo,
   esquemaDeLasFotos,
   esquemaDeLosDatos,
   type DatosParaCompartir,
   type FotoParaCompartir,
 } from '../../entities/tarjeta/compartir/datos-para-compartir'
-import { rutaDeLaCotizacion, rutaDeLaImagen } from '../../entities/ruta-de-la-hoja'
+import { rutaDeLaImagen } from '../../entities/ruta-de-la-hoja'
+import { rutaDeLaFuente, type FuenteDeCompartir } from '../../entities/tarjeta/compartir/fuente'
 
 export const MENSAJE_SIN_ACCESO = 'No tienes acceso a esta cotización.'
 export const MENSAJE_SESION_QUE_NO_VALE = 'Tu sesión ya no vale: vuelve a entrar.'
@@ -75,10 +77,25 @@ const NO_SE_ARMO_EL_TEXTO = 'No se pudo armar el texto.'
 const NO_SE_LEYERON_LAS_FOTOS = 'No se pudieron leer las fotos.'
 const NO_SE_ARMO_LA_IMAGEN = 'No se pudo armar la imagen.'
 
-// Los datos del texto (`GET /cotizaciones/<id>/compartir`): una vez por apertura.
-export async function pedirLosDatos(id: string, senal?: AbortSignal) {
+// Con qué cotización abre «Compartir» de un vehículo (`GET /vehiculos/<id>/compartir/cotizacion`): la aprobada o la más reciente que quien mira ve; nula si no ve
+// ninguna. Un 404 es el vehículo que ya no se ve. Una vez por apertura, antes de pedir lo demás.
+export async function pedirLaCotizacionDelVehiculo(
+  vehiculoId: string,
+  senal?: AbortSignal,
+): Promise<Resultado<string | null>> {
   const pedido = { tipo: JSON_, cache: 'no-store', alFallar: NO_SE_ARMO_EL_TEXTO, senal } as const
-  const respuesta = await pedir(`${rutaDeLaCotizacion(id)}/compartir`, pedido)
+  const respuesta = await pedir(
+    `${rutaDeLaFuente({ tipo: 'vehiculo', id: vehiculoId })}/compartir/cotizacion`,
+    pedido,
+  )
+  const leida = await leerJson(respuesta, esquemaDeLaCotizacionDelVehiculo, NO_SE_ARMO_EL_TEXTO)
+  return leida.ok ? ok(leida.data.cotizacionId) : leida
+}
+
+// Los datos del texto (`GET /cotizaciones/<id>/compartir`, o `/vehiculos/<id>/compartir` sin cotización): una vez por apertura.
+export async function pedirLosDatos(fuente: FuenteDeCompartir, senal?: AbortSignal) {
+  const pedido = { tipo: JSON_, cache: 'no-store', alFallar: NO_SE_ARMO_EL_TEXTO, senal } as const
+  const respuesta = await pedir(`${rutaDeLaFuente(fuente)}/compartir`, pedido)
   return leerJson<DatosParaCompartir>(respuesta, esquemaDeLosDatos, NO_SE_ARMO_EL_TEXTO)
 }
 
@@ -89,7 +106,7 @@ export const MENSAJE_SIN_LA_PLANTILLA = 'No se encontró esa plantilla de arte.'
 // Lo que el panel lee de artes (`…/compartir/arte`: los datos reales, las plantillas y el documento de cada por defecto): una vez por apertura,
 // a la par de los datos.
 export async function pedirElArteParaCompartir<T>(
-  id: string,
+  fuente: FuenteDeCompartir,
   esquema: Esquema<T>,
   senal?: AbortSignal,
 ): Promise<Resultado<T>> {
@@ -99,13 +116,13 @@ export async function pedirElArteParaCompartir<T>(
     alFallar: NO_SE_LEYERON_LAS_PLANTILLAS,
     senal,
   } as const
-  const respuesta = await pedir(`${rutaDeLaCotizacion(id)}/compartir/arte`, pedido)
+  const respuesta = await pedir(`${rutaDeLaFuente(fuente)}/compartir/arte`, pedido)
   return leerJson(respuesta, esquema, NO_SE_LEYERON_LAS_PLANTILLAS)
 }
 
 // El documento de otra plantilla de arte (`…/compartir/arte/<plantilla>?tipo=`), al elegirla. Un 404 es la plantilla que ya no está.
 export async function pedirElDocumentoDelArte<T>(
-  id: string,
+  fuente: FuenteDeCompartir,
   {
     plantillaId,
     tipo,
@@ -119,7 +136,7 @@ export async function pedirElDocumentoDelArte<T>(
     alFallar: NO_SE_LEYO_LA_PLANTILLA,
     senal,
   } as const
-  const ruta = `${rutaDeLaCotizacion(id)}/compartir/arte/${encodeURIComponent(plantillaId)}?tipo=${tipo}`
+  const ruta = `${rutaDeLaFuente(fuente)}/compartir/arte/${encodeURIComponent(plantillaId)}?tipo=${tipo}`
   const respuesta = await pedir(ruta, pedido)
   if (!respuesta.ok && respuesta.error.codigo === 'no_encontrado') {
     return fallo('no_encontrado', MENSAJE_SIN_LA_PLANTILLA)
@@ -127,9 +144,9 @@ export async function pedirElDocumentoDelArte<T>(
   return leerJson(respuesta, esquema, NO_SE_LEYO_LA_PLANTILLA)
 }
 
-// La lista de fotos del vehículo (`…/compartir/fotos`): al elegir «Fotos».
+// La lista de fotos del vehículo (`…/compartir/fotos`): al elegir «Fotos» (con cotización) o al abrir (sin ella).
 export async function pedirLasFotos(
-  id: string,
+  fuente: FuenteDeCompartir,
   senal?: AbortSignal,
 ): Promise<Resultado<FotoParaCompartir[]>> {
   const pedido = {
@@ -138,7 +155,7 @@ export async function pedirLasFotos(
     alFallar: NO_SE_LEYERON_LAS_FOTOS,
     senal,
   } as const
-  const respuesta = await pedir(`${rutaDeLaCotizacion(id)}/compartir/fotos`, pedido)
+  const respuesta = await pedir(`${rutaDeLaFuente(fuente)}/compartir/fotos`, pedido)
   const leidas = await leerJson(respuesta, esquemaDeLasFotos, NO_SE_LEYERON_LAS_FOTOS)
   return leidas.ok ? ok(leidas.data.fotos) : leidas
 }

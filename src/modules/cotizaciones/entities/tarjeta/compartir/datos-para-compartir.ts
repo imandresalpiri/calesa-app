@@ -39,8 +39,8 @@ export const esquemaDeLaSituacion = z.object({
   origenId: z.guid(),
   insignia: z.enum(['Inválida', 'Reportada']).nullable(),
   vencida: z.boolean(),
-  // `YYYY-MM-DD`: el día en que vence.
-  venceEl: z.iso.date(),
+  // `YYYY-MM-DD`: el día en que vence; nulo en un vehículo sin cotización.
+  venceEl: z.iso.date().nullable(),
   // La subasta del vehículo ya cerró y sigue en su tramo: cuándo (nulo sin fecha) y la situación que se nombra (nula si la base aún no la pasó).
   subastaPasada: z.object({ cierre: iso.nullable(), situacion: z.string().nullable() }).nullable(),
   // Cuándo se actualizaron los datos del vehículo y si hay una fuente de afuera (apibara encendida en un origen de subasta); nulo sin vehículo.
@@ -77,6 +77,7 @@ export const esquemaDeLosDatos = z.object({
     .nullable(),
   vehiculo: z
     .object({
+      id: z.guid(),
       titulo: z.string(),
       lote: z.string().nullable(),
       anio: z.number().nullable(),
@@ -89,6 +90,8 @@ export const esquemaDeLosDatos = z.object({
       zonaDelPatio: z.string().nullable(),
       // Si tiene fotos (su portada): sin ellas no se ofrece «Fotos».
       hayFotos: z.boolean(),
+      // Sin fotos y quien mira edita el vehículo: el área de las fotos ofrece «Agregar fotos» (`?panel=imagenes`).
+      puedeAgregarFotos: z.boolean(),
     })
     .nullable(),
   conceptos: z.array(esquemaDeLaLinea),
@@ -116,6 +119,9 @@ export const esquemaDeLasFotos = z.object({
     .array(z.object({ id: z.guid(), miniatura: z.url(), completa: z.url() }))
     .max(TOPE_DE_FOTOS_PARA_COMPARTIR),
 })
+
+// Con qué cotización abre «Compartir» de un vehículo (`GET /vehiculos/<id>/compartir/cotizacion`); nula si quien mira no ve ninguna.
+export const esquemaDeLaCotizacionDelVehiculo = z.object({ cotizacionId: z.guid().nullable() })
 
 export type FotoParaCompartir = z.infer<typeof esquemaDeLasFotos>['fotos'][number]
 
