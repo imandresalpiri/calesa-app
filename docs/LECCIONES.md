@@ -197,7 +197,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - `container-type` crea contexto de apilamiento (`relative focus-within:z-10 hover:z-10`) y en una caja medida por su contenido (`w-max`) colapsa a 0 (`XCELL_COMPACTA`).
 - Clase larga en un componente repetido se paga por instancia: lo común va a `@layer components` con `:where()`.
 - Bajo CSS `zoom`: divide por `caja.width / estilo.width` antes de buscar la celda (`medir-la-rejilla.ts`).
-- Un hueco de avisos de alto reservado arriba de un área (`min-h-*` en un contenedor que casi siempre está vacío) se ve como un bloque fantasma: el alto se reserva dentro del área que ya tiene alto fijo (el aviso va encima de su borde) o no se reserva (`empty:hidden`) cuando lo que cambia de alto no es una caja de alto fijo.
+- Un hueco de avisos de alto reservado arriba de un área (`min-h-*` en un contenedor que casi siempre está vacío) se ve como un bloque fantasma: el alto se reserva dentro del área que ya tiene alto fijo (el aviso va encima de su borde) o no se reserva (`empty:hidden`) cuando lo que cambia de alto no es una caja de alto fijo. Un texto que aparece con el primer cambio (el motivo de un botón apagado) no va arriba del lienzo: va debajo, o lo empuja al editar.
 
 ## Realtime y notificaciones
 
@@ -244,6 +244,8 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Hora de Postgres: compara la ida y vuelta, no el largo.
 - Antes de un atajo o un Tab, el estado final (valor, resultados, hidratación, foco): antes de hidratar la `N` abre «Nuevo lead».
 - Clic antes de hidratar: reintenta con tope corto hasta que la URL pida el panel (cada clic de más suma historial).
+- Línea de un «⋯» cerca del borde de abajo: el menú se abre volteado y se acomoda, y en el celular el clic apenas se queda quieto se pierde.
+  Reintenta con tope corto hasta que el menú se cierre (`accionDeLaFila()` de `e2e/soporte/leads-vehiculos.ts`).
 - `diferido({ enFrio })` se ve antes de su código: espera lo que sólo trae el código (`abrirElMenu()` de `e2e/soporte/editor-de-campos.ts`).
 - Lo del servidor no dice que hidrató: en Roles, `esperarLaMatrizHidratada()` de `e2e/soporte/niveles.ts`.
 - Clic que abre un visor o modal: afírmalo y ciérralo (`toBeHidden()`) antes del siguiente.

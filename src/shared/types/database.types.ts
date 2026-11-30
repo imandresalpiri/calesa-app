@@ -221,6 +221,9 @@ export type Database = {
       }
       ajustes_leads: {
         Row: {
+          datos_principales: string[]
+          datos_principales_actualizado_en: string
+          datos_principales_actualizado_por: string | null
           embudo_actualizado_en: string
           embudo_etapas: Json | null
           id: number
@@ -232,6 +235,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          datos_principales?: string[]
+          datos_principales_actualizado_en?: string
+          datos_principales_actualizado_por?: string | null
           embudo_actualizado_en?: string
           embudo_etapas?: Json | null
           id?: number
@@ -242,6 +248,9 @@ export type Database = {
           telefonos_extra_maximo?: number
         }
         Update: {
+          datos_principales?: string[]
+          datos_principales_actualizado_en?: string
+          datos_principales_actualizado_por?: string | null
           embudo_actualizado_en?: string
           embudo_etapas?: Json | null
           id?: number
@@ -12001,6 +12010,10 @@ export type Database = {
           tipo_lead_id: string
           ultimo_seguimiento_en: string
         }[]
+      }
+      datos_principales_guardar: {
+        Args: { p_actualizado_en_esperado: string; p_claves: string[] }
+        Returns: string
       }
       declaracion_canal: {
         Args: { p_actualizado_en_esperado: string; p_canal: string; p_id: string }

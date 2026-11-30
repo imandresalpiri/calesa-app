@@ -21,3 +21,11 @@ export const ModalDeDatosDelLeadDiferido = diferido(
   () => import('./modal-de-datos-del-lead').then((modulo) => modulo.ModalDeDatosDelLead),
   { aviso: 'pantalla' },
 )
+
+// «Información del lead» (el ⓘ de «Datos») se pide al abrirse: la ficha está al borde de su presupuesto de JS. Se monta con
+// `useAbiertoAlgunaVez()`; sin red, lo dice sobre la pantalla con «Reintentar».
+export const ModalDeInformacionDelLeadDiferido = diferido(
+  () =>
+    import('./modal-de-informacion-del-lead').then((modulo) => modulo.ModalDeInformacionDelLead),
+  { aviso: 'pantalla' },
+)

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { MenuMovil } from './menu-movil'
+import { AtrasYAdelante, AtrasYAdelanteEnElMenu } from '@/shared/ui/atras-y-adelante'
 import { RecargarEnElMenu, RecargarLaPagina } from '@/shared/ui/recargar-la-pagina'
 import { HuecoBuscador } from './huecos/buscador'
-import { ConmutadorLive } from './conmutador-live'
 import { Flotantes } from './flotantes'
 import { LateralPlegable } from './lateral-plegable'
 
@@ -26,7 +26,7 @@ type Props = {
   aviso?: ReactNode
   // La campana de avisos, a la derecha del tipo de cambio (`huecos/campana.tsx`). Sin ella no ocupa lugar.
   campana?: ReactNode
-  // El buscador global (`huecos/buscador.tsx`); sin él, el botón con la paleta y sin acciones (sólo busca).
+  // El buscador global (`huecos/buscador.tsx`): el ícono «Buscar» a la derecha de la barra; sin él, el botón con la paleta y sin acciones (sólo busca).
   buscador?: ReactNode
   // Lo que flota sobre toda pantalla, como la burbuja del chat (`huecos/chat.tsx`): va a la derecha de «Copiar el enlace de esta página» (`flotantes.tsx`).
   flotante?: ReactNode
@@ -77,11 +77,12 @@ export function Marco({
                 {tipoCambio}
               </div>
             ) : null}
-            {/* Con la barra angosta «Recargar la página» no entra en ella: queda acá. */}
+            {/* Con la barra angosta «Atrás», «Adelante» y «Recargar la página» no entran en ella: quedan acá. */}
+            <AtrasYAdelanteEnElMenu />
             <RecargarEnElMenu />
           </MenuMovil>
+          <AtrasYAdelante />
           <RecargarLaPagina />
-          {buscador}
           <div className="ml-auto flex shrink-0 items-center gap-1">
             {altaDeLead}
             {nuevo}
@@ -91,8 +92,8 @@ export function Marco({
                 {tipoCambio}
               </div>
             ) : null}
+            {buscador}
             {campana}
-            <ConmutadorLive />
             {menuUsuario}
           </div>
         </header>

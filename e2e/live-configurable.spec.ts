@@ -8,12 +8,12 @@ import {
   crearDuenaDePrueba,
 } from './soporte/base'
 import { CONTRASENA, entrar } from './soporte/alta'
-import { encenderElLive, interruptorDelLive, personaConRol, rolDePrueba } from './soporte/live'
+import { encenderElLive, itemDelLive, personaConRol, rolDePrueba } from './soporte/live'
 import { literal, sql } from './soporte/sql'
 
 // Configuración › Modo Live (`docs/GLOSARIO.md` › «Ajustes del Live»): la dueña le da a un rol «Sólo la cadena» en Logística y a una persona de ese
 // rol Clientes «Completo» (su «Ajuste propio»). Con el Live encendido, Leads se oculta para quien sigue al rol y se ve para quien lo pisa, y
-// Logística muestra la cadena; quien tiene un rol sin «Puede encender» no ve el interruptor. Al final, cada uno vuelve a lo de antes.
+// Logística muestra la cadena; quien tiene un rol sin «Puede encender» no ve el ítem «Modo Live». Al final, cada uno vuelve a lo de antes.
 test.describe.configure({ mode: 'serial' })
 
 const ROL = 'E2E Live Ventas'
@@ -128,11 +128,12 @@ test('E2E escritorio: con el Live, quien tiene Clientes «Completo» propio ve L
   await expect(page.getByText(OCULTO)).toHaveCount(0)
 })
 
-test('E2E escritorio: un rol sin «Puede encender» no ve el interruptor', async ({ page }) => {
+test('E2E escritorio: un rol sin «Puede encender» no ve el ítem «Modo Live»', async ({ page }) => {
   await entrar(page, ciro.email, { fresco: true })
   await page.goto('/vehiculos')
   await expect(page.locator('main[data-live="apagado"]')).toBeVisible()
-  await expect(interruptorDelLive(page)).toHaveCount(0)
+  // El menú se abre (sin otro motivo que mirar) y el ítem no está.
+  await expect(await itemDelLive(page)).toHaveCount(0)
 })
 
 test('E2E escritorio: la persona vuelve a lo de su rol y el rol a lo por defecto', async ({

@@ -2,7 +2,7 @@
 
 import { diferido } from '@/shared/ui/diferido'
 
-// Los modales de las tarjetas de Embudo, Mensaje del portal y Teléfonos extra, y las confirmaciones de «Restablecer», se piden la primera vez que
+// Los modales de las tarjetas de Embudo, Mensaje del portal, Teléfonos extra y Datos principales de la ficha, y las confirmaciones de «Restablecer», se piden la primera vez que
 // se abren (`useFamiliaDelPanel().montar`, `useAbiertoAlgunaVez()`): la página dibuja sólo texto y los formularios no viajan en frío.
 export const ModalDePlantillaDelEmbudoDiferido = diferido(
   () =>
@@ -17,6 +17,11 @@ export const ModalDelMensajeDelPortalDiferido = diferido(
 
 export const ModalDeTelefonosExtraDiferido = diferido(
   () => import('./modal-de-telefonos-extra').then((modulo) => modulo.ModalDeTelefonosExtra),
+  { aviso: 'pantalla' },
+)
+
+export const ModalDeDatosPrincipalesDiferido = diferido(
+  () => import('./modal-de-datos-principales').then((modulo) => modulo.ModalDeDatosPrincipales),
   { aviso: 'pantalla' },
 )
 

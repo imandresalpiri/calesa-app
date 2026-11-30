@@ -19,6 +19,7 @@ import {
 import {
   NO_DISPONIBLE,
   abrirVerMas,
+  cabeceraDeLaFicha,
   editarDelMenuDeLaFicha,
   idDeLead,
   irAFicha,
@@ -56,10 +57,10 @@ test('la cartera ve su ficha: teléfono completo, quién lo tiene y sus datos', 
   await entrar(page, t.personas.berta)
   await irAFicha(page, id)
   await expect(tituloDeLaFicha(page, nombre(PROPIO_BERTA))).toBeVisible()
-  // Sin el permiso del número global, la cabecera dice el propio.
-  await expect(
-    page.getByText(`Tu n.º ${formatearNumero(t.numeroPropioDeBerta, { decimales: 0 })}`).first(),
-  ).toBeVisible()
+  // La cabecera dice el propio, sin «Tu».
+  await expect(cabeceraDeLaFicha(page).locator('[data-numero="propio"]')).toHaveText(
+    `N.º ${formatearNumero(t.numeroPropioDeBerta, { decimales: 0 })}`,
+  )
   // «Quién lo tiene», a la vista en la columna de la izquierda: quien mira, marcado.
   await expect(
     page.getByRole('region', { name: 'Quién lo tiene', exact: true }).getByText('(tú)'),

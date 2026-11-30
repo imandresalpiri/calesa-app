@@ -12,6 +12,7 @@ import { ocultoDeUnaFormulaSembrada } from './soporte/cotizar-formula'
 import { guardarLaHojaAbierta } from './soporte/cotizar-pdf'
 import { abrirLaHoja, cotizarEnLaSubasta, urlDeLaSubasta } from './soporte/cotizar-vista-previa'
 import { borrarFotosDe } from './soporte/fotos'
+import { encenderElLive, apartarLaVentanaDelLive } from './soporte/live'
 import { borrarLeadsDePrueba, crearLead } from './soporte/leads'
 import { telefonoAlAzar } from './soporte/leads-alta'
 import { capturar, crearAsesoraDeLaSemilla } from './soporte/recorrido'
@@ -267,12 +268,8 @@ test('E2E con el Modo Live se comparte: se ve sin moneda y lo copiado va complet
 }, info) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await abrirLaHoja(page, asesora.email, `/cotizaciones/${guardada}`)
-  // El de la barra (la hoja también tiene el suyo).
-  const live = page
-    .getByRole('button', { name: 'Modo Live: ocultar los símbolos de moneda' })
-    .first()
-  await live.click()
-  await expect(live).toHaveAttribute('aria-pressed', 'true')
+  await encenderElLive(page)
+  await apartarLaVentanaDelLive(page)
   await cabeceraDeLaGuardada(page).getByRole('button', { name: 'Compartir', exact: true }).click()
   await expect(panel(page).getByText(`Creado por ${asesora.nombre}`)).toBeVisible()
   await expect(panel(page).getByText('Con el Modo Live no se comparte.')).toHaveCount(0)

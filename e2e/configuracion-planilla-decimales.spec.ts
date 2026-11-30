@@ -4,6 +4,7 @@ import { CONTRASENA, entrar } from './soporte/alta'
 import { barraDeLaFormula } from './soporte/barra-de-la-formula'
 import { borrarPersonasDePrueba, correoDePrueba, crearDuenaDePrueba } from './soporte/base'
 import { celdaDeLaHoja, esperarElTotal, totalDeLaHoja } from './soporte/cotizar-guardar'
+import { apagarElLive, encenderElLive } from './soporte/live'
 import { crearOrigenDePrueba, PREFIJO_CLAVE_E2E } from './soporte/origenes'
 import { abrirPlanilla, guardado, guardar, menuDeLaFila } from './soporte/planilla'
 import { capturar } from './soporte/recorrido'
@@ -198,15 +199,10 @@ test('E2E un monto en 0 y un porcentaje en 2 desde la planilla: se publican y la
   await capturar(page, info, 'hoja-con-decimales')
 
   // (6) Con el Modo Live, el monto de la celda va sin símbolo, con sus decimales, como cualquier otro.
-  const live = page
-    .getByRole('button', { name: 'Modo Live: ocultar los símbolos de moneda' })
-    .first()
-  await live.click()
-  await expect(page.locator('html')).toHaveClass(/live/)
+  await encenderElLive(page)
   const sinMoneda = celdaDeLaHoja(page, 'flete').locator('[data-monto-sin-moneda]').first()
   await expect(sinMoneda).toBeVisible()
   await expect(sinMoneda).toHaveText('1.235')
   await expect(flete.first()).toBeHidden()
-  await live.click()
-  await expect(page.locator('html')).not.toHaveClass(/live/)
+  await apagarElLive(page)
 })

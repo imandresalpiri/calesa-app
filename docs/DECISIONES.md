@@ -57,12 +57,14 @@ registro: si una decisión cambia, se edita o se quita su viñeta (la historia e
 - **Lo que falta en el inicio de Configuración: sólo lo accionable, una línea por origen.** Si la integración no se lee, apibara cuenta como activa.
 - **PWA.** `id: '/'` igual que `start_url` (cambiarlo reinstala la app); sin aviso de instalar; los atajos del manifest no se filtran por permiso.
 - **El menú lateral se pliega a sólo íconos, por persona y sin animar** (reacomodaría la página en cada cuadro); tooltip `title` nativo. Descartados: plegar al pasar el puntero, ancho arrastrable y plegar el del celular.
+- **El menú lateral desplegado mide 180 px, en px** (no en rem: con el texto al 200 % no crece y los nombres se cortan con elipsis, con su `title`). Los avisos (`<Toaster>`) salen sobre él con un carril propio de 13,5 rem: 180 px no alcanza para un aviso legible.
+- **Atrás y adelante de la barra usan el historial del navegador**; «Adelante» sólo se apaga si la Navigation API lo permite saber (no hay forma fiable en Safari/Firefox): ahí queda encendido y sin efecto.
 - **Las páginas de ajustes son tarjetas resumen que se editan en un modal** (ficha de `shared/ui/tarjetas-de-ajustes`). **Una escritura por modal**: dos encadenadas sobre la misma versión chocan; la versión nunca va en la `key`. Descartados: bloques plegables, edición en el lugar, drawer al costado y mampostería con JS.
 - **Una ruta que se muda no redirige** (`.claude/rules/rutas.md`); lo guardado sin destino se olvida.
 - **«Programar próximo contacto» suma un campo y no se pliega**: mostrarlo siempre sugeriría un recordatorio al registrar.
 - **El Modo Live oculta la moneda y lo que sus ajustes apagan, nunca el número de lo que se ve.** Lo oculto no se dibuja; el número sin moneda sale de `formatToParts`, nunca recortando texto. Lo copiado o compartido sale completo (va a un cliente).
 - **El Modo Live va en una cookie (`modo-live`), no sólo en `localStorage`**: el servidor no dibuja ni manda lo oculto.
-- **Con el Modo Live, el marco se achica:** sin campana, sin «Ver como» (nombra los roles) y sin interruptor para quien no puede encenderlo.
+- **Con el Modo Live, el marco se achica:** sin campana, sin «Ver como» (nombra los roles) y sin el ítem «Modo Live» del menú del usuario para quien no puede encenderlo.
 
 ### La página del origen en pestañas planas
 
@@ -180,6 +182,11 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`; aquí, el porqué.
 - **La ficha del lead en dos columnas.** El «⋯» en la fila del nombre (flotando taparía un nombre largo al 200 %); «Ver más» es modal (un acordeón mete los grupos en un documento al tope); «Compartir acceso» copia el código (la clave no se conoce después); el portal va a la izquierda (la tarea de oro, sin el índice). Sus menús no van con `diferido()`: ya viajan con el «⋯» de la cabecera. Descartados: pestañas, mini kanban, acordeones, tres columnas y «Vehículos» aparte de Relacionados.
 - **La ficha en dos columnas: la página quieta, cada columna por dentro.** El alto lo sabe el marco compartido, no cada pantalla. Con el banner de «ver como» la página se desplaza un poco: aceptable. Descartadas columnas `sticky` con la página desplazándose (se pierde la izquierda al bajar).
 - **Los listados con filtros, en una caja que se desplaza por dentro.** Mismo criterio que la ficha en dos columnas: la barra y la paginación a la vista. Es una variante de CSS (`caja:`, media y contenedor), no JS: el servidor dibuja lo mismo en todo ancho y el celular o el texto al 200 % vuelven solos a la página que se desplaza. El alto es un mínimo (nunca un alto fijo) para que, si no cabe, vuelva el desplazamiento de la página. La tabla deja su desplazamiento propio en la caja: con dos, la cabecera no se pega. La posición se recuerda por URL en memoria, no en `history.state` (lo pisa `shallow: false`). El área no lleva `tabIndex` (las filas ya son paradas de Tab); es `region` «Lista» sólo si se desborda. Fuera: el kanban de leads (`?vista=embudo`), las papeleras, `/actividad` y el stock (sin `<FilterShell>`).
+- **Los datos principales de la ficha: de fábrica, tipo, origen, país y teléfono; se filtran al leer.** Una empresa que no entra a
+  Configuración ve lo de siempre con las notas arriba; «ninguno» es una elección. Un campo borrado o apagado se salta al leer y no se rellena:
+  así no se redefinen `lead_campo_eliminar` ni `lead_campo_guardar`; la clave vieja sale al guardar otra vez. En la ficha, a la vista sólo el número
+  propio, sin «Tu» («N.º 12 · Berta» si es de otra persona: sin el nombre se leería como de quien mira); el dueño y el global, en
+  «Información del lead».
 - **Los teléfonos de la ficha son de sólo lectura; se editan en el panel**: un solo lugar. «Cambiar el principal» se apaga con algo escrito (mueve la versión).
 - **La lista de leads lleva a la ficha, como en vehículos**; el kanban de `/leads` no se arrastra («Mover a…»).
 - **El «⋯» del lead llega a otros módulos con `MARCADOR_DE_LEAD`**, sin un pedido por fila; la principal se destaca en negrita, no con color (es un menú). Descartado navegar a la ficha para editar (pierde la lista).
