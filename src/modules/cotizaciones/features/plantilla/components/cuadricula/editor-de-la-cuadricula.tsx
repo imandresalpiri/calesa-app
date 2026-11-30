@@ -13,6 +13,7 @@ import { useGuardarLaPlantilla } from '../../hooks/use-guardar-la-plantilla'
 import { useLienzoDelEditor } from '../../hooks/use-lienzo-del-editor'
 import type { PanelDeLaTarjeta } from '../../hooks/use-panel-de-la-tarjeta'
 import { AvisosDelEditor } from '../avisos-del-editor'
+import { MotivosDeLaPlantilla } from '../botones-de-la-plantilla'
 import { CabezaDelEditor } from './cabeza-del-editor'
 import { DrawerDelPanelDiferido } from './panel/diferidos'
 import { ZonaDelLienzo } from './zona-del-lienzo'
@@ -109,6 +110,11 @@ export function EditorDeLaCuadricula(props: PropsDelEditorDeLaCuadricula) {
         alElegirReferencia={props.alElegirReferencia}
         Lienzo={props.Lienzo}
         alFallarElLogo={logo.alFallar}
+      />
+      <MotivosDeLaPlantilla
+        esperada={props.esperada}
+        hayCambios={editor.hayCambios}
+        motivoDeGuardar={editor.motivoParaNoGuardar}
       />
       {montarPanel ? (
         <DrawerDelPanelDiferido

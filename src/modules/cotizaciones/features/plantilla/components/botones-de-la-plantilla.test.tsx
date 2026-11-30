@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { BotonesDeLaPlantilla } from './botones-de-la-plantilla'
+import { BotonesDeLaPlantilla, MotivosDeLaPlantilla } from './botones-de-la-plantilla'
 
 const HORA = '2026-11-07T15:00:00.123456+00:00'
 
@@ -13,15 +13,22 @@ function montar(cambios: Partial<Props> = {}, guardar: Partial<Props['guardar']>
   const alDescartar = vi.fn()
   const alGuardar = vi.fn()
   render(
-    <BotonesDeLaPlantilla
-      esperada={HORA}
-      hayCambios={false}
-      ocupado={false}
-      guardar={{ puede: true, motivo: null, enCurso: false, alGuardar, ...guardar }}
-      alPublicar={alPublicar}
-      alDescartar={alDescartar}
-      {...cambios}
-    />,
+    <>
+      <BotonesDeLaPlantilla
+        esperada={HORA}
+        hayCambios={false}
+        ocupado={false}
+        guardar={{ puede: true, motivo: null, enCurso: false, alGuardar, ...guardar }}
+        alPublicar={alPublicar}
+        alDescartar={alDescartar}
+        {...cambios}
+      />
+      <MotivosDeLaPlantilla
+        esperada={cambios.esperada === undefined ? HORA : cambios.esperada}
+        hayCambios={cambios.hayCambios ?? false}
+        motivoDeGuardar={guardar.motivo ?? null}
+      />
+    </>,
   )
   return { alPublicar, alDescartar, alGuardar }
 }
