@@ -109,6 +109,8 @@ A menos del 5 % de su tope en la última medición (medido / tope):
 - Límite sin assert: editar uno más viejo que los 20 más nuevos no se refresca en la otra sesión.
 - Selector `#`: `chat_menciones_buscar`, 5 por clase (máx. 20), tope de recorrido de 2.000 por `recordatorios_usuario_vivos_idx`,
   `eventos_inicio_idx`, `tareas_creado_idx` y `repuestos_proyectos_numero_key`; más allá no se encuentra (más texto, o `/agenda` y `/repuestos`).
+  Son 2.000 **visibles**: sin `agenda.ver_todo`, quien ve pocos eventos o tareas recorre los ajenos con su policy hasta juntarlas (la agenda no
+  es una tabla que crece, `.claude/rules/escala.md`; si crece, acotar por fecha).
   Chips de esas clases: por PK, una lectura por clase y tanda de 100, más una `chat_menciones_eliminadas` por tanda si falta alguno.
 
 ## Inicio: la bandeja
