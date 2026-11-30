@@ -72,8 +72,9 @@ export function useVistaDeCompartir({
   const [leida, setLeida] = useState<VistaPorDefecto | null>(null)
   // La de la persona tras tocar la tuerca; `undefined` = la leída.
   const [deLaPersona, setDeLaPersona] = useState<VistaDeCompartir | null | undefined>(undefined)
-  // El último pedido de la tuerca: sólo el último vuelve atrás si falla.
+  // El último pedido de la tuerca: sólo el último vuelve atrás si falla, y a lo último que se guardó (no a lo elegido por otro pedido en vuelo).
   const ultimo = useRef(0)
+  const guardada = useRef<VistaDeCompartir | null | undefined>(undefined)
 
   // Se ajusta durante el render (sin efecto): la vista se ve desde el primer cuadro con los datos.
   const alAbrir = inicial === null ? inicialDe(datos, enLinea) : null
@@ -88,7 +89,6 @@ export function useVistaDeCompartir({
 
   async function elegirPorDefecto(opcion: OpcionDeLaVistaPorDefecto): Promise<void> {
     if (porDefecto === null) return
-    const anterior = porDefecto.deLaPersona
     const nueva = opcion === LO_DE_LA_EMPRESA ? null : opcion
     const pedido = ++ultimo.current
     setDeLaPersona(nueva)
@@ -97,8 +97,12 @@ export function useVistaDeCompartir({
       guardarPreferencia({ clave: CLAVE_DE_VISTA_DE_COMPARTIR, valor: nueva }),
       NO_SE_GUARDO,
     )
-    if (envio.ok || pedido !== ultimo.current) return
-    setDeLaPersona(anterior)
+    if (envio.ok) {
+      guardada.current = nueva
+      return
+    }
+    if (pedido !== ultimo.current) return
+    setDeLaPersona(guardada.current)
     avisarQueNoSeGuardo(envio, () => {
       void elegirPorDefecto(opcion)
     })
