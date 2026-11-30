@@ -31,8 +31,20 @@ export default function PasoSeguimientoCargado({ alta, contexto, zona }: Props) 
     const motivo = () => raiz.querySelector<HTMLElement>('[aria-invalid="true"]')
     const hayMotivos = alMontarse.current.conMotivos
     if (!hayMotivos || motivo()) {
-      ;(motivo() ?? document.getElementById(`${ID_DEL_SEGUIMIENTO_DEL_ALTA}-titulo`))?.focus()
-      return
+      const enfocar = () => {
+        ;(motivo() ?? document.getElementById(`${ID_DEL_SEGUIMIENTO_DEL_ALTA}-titulo`))?.focus()
+      }
+      enfocar()
+      // El campo del paso 1 que tenía el foco se acaba de ocultar, y el drawer (Base UI, `restoreFocus`) lleva el foco a su contenedor
+      // un cuadro después: si este paso llegó antes, se lo quitaba al resumen a media palabra. Se repone en ese mismo cuadro.
+      const cuadro = requestAnimationFrame(() => {
+        if (!document.activeElement?.closest('input, textarea, select, [contenteditable]')) {
+          enfocar()
+        }
+      })
+      return () => {
+        cancelAnimationFrame(cuadro)
+      }
     }
     // El motivo es del detalle y el editor llega aparte: se espera a que aparezca marcado.
     const observador = new MutationObserver(() => {

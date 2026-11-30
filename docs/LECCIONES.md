@@ -180,6 +180,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Ancla desde un menú `⋯`: enfoca después de que el menú se cierre (devuelve el foco a su botón).
 - Título del servidor destino de un ancla: queda en el servidor; la isla diferida pone lo suyo con `createPortal` en una ranura.
 - Foco al montar: nunca se lo quita a lo ya enfocado en su zona (`ZonaDelHilo`).
+- Foco al montar en un drawer tras ocultar el campo enfocado: se repone en el cuadro siguiente (Base UI lleva el foco al contenedor un cuadro después).
 - Barra `sticky bottom-0` que aparece al tipear: desplaza para dejar el campo a la vista (`BarraDeCambiosSinGuardar`).
 - `DropdownMenuSubTrigger`: `openOnHover={false}`.
 - `autocomplete="off"` en un `type="password"`: sólo a mano (Chrome lo ignora y Playwright no lo reproduce).
