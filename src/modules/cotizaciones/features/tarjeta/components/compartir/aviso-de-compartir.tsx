@@ -67,16 +67,17 @@ function Accion({
   )
 }
 
-// El hueco de los avisos de «Compartir la cotización», arriba de la barra: de alto reservado y siempre presente (que aparezca o se descarte uno
-// no mueve el área). Sin conexión lo dice primero; si no, el aviso que toca, de a uno, con sus acciones. Avisa y deja compartir: el botón
-// único nunca se apaga por un aviso.
+// Los avisos de «Compartir la cotización»: no ocupan un lugar propio arriba (sería un hueco vacío cuando no hay nada) sino que van sobre el borde
+// de arriba de la caja de la vista, que ya tiene alto fijo (que aparezca o se descarte uno no mueve nada). Siempre presente, para el foco y el
+// anuncio. Sin conexión lo dice primero; si no, el aviso que toca, de a uno, con sus acciones. Avisa y deja compartir: el botón único nunca se
+// apaga por un aviso. Su padre es `relative` y es la caja de la vista.
 export function AvisoDeCompartir(props: Props) {
   const { aviso, enLinea } = props
   return (
     <div
       id={ID_DEL_HUECO}
       tabIndex={-1}
-      className="grid min-h-28 min-w-0 content-start outline-none md:min-h-16"
+      className="pointer-events-none absolute inset-x-2 top-2 z-10 grid min-w-0 content-start shadow-sm outline-none *:pointer-events-auto"
       data-aviso-de-compartir
     >
       {!enLinea ? (

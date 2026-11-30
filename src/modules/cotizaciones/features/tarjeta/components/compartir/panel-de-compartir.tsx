@@ -89,8 +89,8 @@ function ElArea({ c }: { c: Estado }) {
   return <ContenidoDelArea c={c} />
 }
 
-// Arriba, el aviso que toca; debajo del área, la línea del vehículo. «Actualizar datos del vehículo» va en un solo lugar: en el aviso de la
-// subasta pasada si lo ofrece, o en la línea.
+// El aviso que toca va sobre el borde de arriba de la caja de la vista (sin lugar propio: sin avisos no hay hueco); debajo del área, la línea del
+// vehículo. «Actualizar datos del vehículo» va en un solo lugar: en el aviso de la subasta pasada si lo ofrece, o en la línea.
 function AvisoYLinea({ c, children }: { c: Estado; children: ReactNode }) {
   const situacion = c.leidos?.situacion ?? null
   const { aviso } = c.avisos
@@ -98,18 +98,20 @@ function AvisoYLinea({ c, children }: { c: Estado; children: ReactNode }) {
   const paraActualizar = situacion?.paraActualizar ?? null
   return (
     <>
-      <AvisoDeCompartir
-        aviso={aviso}
-        enLinea={c.enLinea}
-        paraActualizar={paraActualizar}
-        alDescartar={c.avisos.descartar}
-        alUsarLaTarjeta={() => {
-          if (c.vista === 'pdf') c.muestra.pdf.elegir(PDF_DE_HOY)
-          else c.muestra.imagen.elegir(TARJETA)
-        }}
-        alActualizar={c.alActualizarElVehiculo}
-      />
-      {children}
+      <div className="relative grid min-w-0">
+        <AvisoDeCompartir
+          aviso={aviso}
+          enLinea={c.enLinea}
+          paraActualizar={paraActualizar}
+          alDescartar={c.avisos.descartar}
+          alUsarLaTarjeta={() => {
+            if (c.vista === 'pdf') c.muestra.pdf.elegir(PDF_DE_HOY)
+            else c.muestra.imagen.elegir(TARJETA)
+          }}
+          alActualizar={c.alActualizarElVehiculo}
+        />
+        {children}
+      </div>
       <LineaDelVehiculo
         key={c.lectura}
         actualizacion={situacion?.actualizacion ?? null}
@@ -145,8 +147,8 @@ export function PanelDeCompartir(props: PropsDelPanelDeCompartir) {
       pie={<PieDeCompartir c={c} />}
     >
       <div className="grid min-w-0 gap-3">
+        <BarraDeCompartir c={c} cotizacionId={props.cotizacionId} />
         <AvisoYLinea c={c}>
-          <BarraDeCompartir c={c} cotizacionId={props.cotizacionId} />
           <ElArea c={c} />
         </AvisoYLinea>
       </div>
