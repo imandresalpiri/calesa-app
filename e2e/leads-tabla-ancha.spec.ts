@@ -60,7 +60,8 @@ test('con poco ancho la tabla se desplaza por dentro y el nombre se queda pegado
   await irALeads(page)
   const nombre = page.getByRole('link', { name: NOMBRE_LARGO, exact: true }).first()
   await expect(nombre).toBeVisible()
-  const contenedor = page.locator('[data-slot="table-container"]').first()
+  // A 1100 × 800 la lista va en su caja (`<CajaDeLaLista>`): la tabla se desplaza de costado con el área de la caja, no con su contenedor.
+  const contenedor = page.locator('[data-area-de-la-lista]').first()
   const medidas = await contenedor.evaluate((el) => ({
     ancho: el.scrollWidth,
     visible: el.clientWidth,
