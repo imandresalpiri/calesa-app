@@ -221,8 +221,8 @@ test('E2E plegado, el botón es sólo el ícono con su nombre en el title', asyn
   await expect(boton.locator('svg')).toBeVisible()
   // El nombre queda sólo para el lector (1 px).
   await expect(boton.locator('span').first()).toHaveCSS('width', '1px')
-  const caja = await boton.boundingBox()
-  expect(caja!.width).toBeLessThanOrEqual(40)
+  // Plegado, el botón no llena el menú: mide a lo sumo 40 px.
+  await expect(boton).toHaveCSS('width', /^(?:[1-3]?\d|40)(?:\.\d+)?px$/)
   await page.getByRole('button', { name: 'Desplegar menú' }).click()
   sql(
     `delete from public.preferencias_usuario where usuario_id = '${idDe(personas.asesora)}' and clave = 'menu.plegado'`,
