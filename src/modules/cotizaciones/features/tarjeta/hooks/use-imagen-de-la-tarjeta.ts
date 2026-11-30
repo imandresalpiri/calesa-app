@@ -1,10 +1,13 @@
 'use client'
 
+import { useEffect } from 'react'
 import { pngDesde } from '@/shared/lib/compartir'
 import { fallo, ok, type Resultado } from '@/shared/lib/errores'
 import {
+  adelantarLaImagen,
   apilarImagenes,
   pedirLaImagenParaCompartir,
+  tomarLaAdelantada,
 } from '../../../areas/tarjeta/composicion-compartir.client'
 import type { DatosParaCompartir } from '../../../entities/tarjeta/compartir/datos-para-compartir'
 import { useParteDeCompartir } from './use-parte-de-compartir'
@@ -14,14 +17,19 @@ export type ImagenDeLaTarjetaParaCompartir = { url: string; png: Blob }
 
 const NO_SE_ARMO = 'No se pudo armar la imagen.'
 
-// Una imagen o las de las hermanas apiladas, en el orden de las opciones (glosario: «Cotizaciones hermanas»): si una no llega, ninguna.
+// Una imagen o las de las hermanas apiladas, en el orden de las opciones (glosario: «Cotizaciones hermanas»): si una no llega, ninguna. La primera lectura
+// toma la adelantada al abrir (`conAdelantada`); tras releer los datos, se pide de nuevo.
 async function leerLasImagenes(
   ids: readonly string[],
   senal: AbortSignal,
-  sinMoneda: boolean,
+  { sinMoneda, conAdelantada }: { sinMoneda: boolean; conAdelantada: boolean },
 ): Promise<Resultado<ImagenDeLaTarjetaParaCompartir>> {
   const webps = await Promise.all(
-    ids.map((id) => pedirLaImagenParaCompartir(id, senal, { sinMoneda })),
+    ids.map(
+      (id) =>
+        (conAdelantada ? tomarLaAdelantada(id, { sinMoneda }) : null) ??
+        pedirLaImagenParaCompartir(id, senal, { sinMoneda }),
+    ),
   )
   const [a, b] = webps
   if (!a?.ok) return a ?? fallo('inesperado', NO_SE_ARMO)
@@ -42,7 +50,8 @@ const soltarLaImagen = (imagen: { url: string }) => {
 
 // La imagen de la tarjeta de la cotización (o de las hermanas), sólo cuando se la necesita (`pedir`: la tarjeta elegida en la imagen o el PDF
 // de la cotización en el PDF) y otra vez tras releer los datos (`lectura`). Con el Modo Live, además, la vista sin moneda: lo que se ve. La
-// completa se pide igual: es la que se copia y se comparte, armada antes del toque (Safari no copia tras un `await`).
+// completa se pide igual: es la que se copia y se comparte, armada antes del toque (Safari no copia tras un `await`). La de esta cotización se pide al
+// abrirse, sin esperar a saber si se mira (`adelantarLaImagen()`): su armado es lo más largo de la apertura.
 export function useImagenDeLaTarjeta(
   id: string,
   {
@@ -57,16 +66,21 @@ export function useImagenDeLaTarjeta(
     lectura: number
   },
 ) {
-  // Hasta que lleguen los datos no se sabe si son hermanas: no se pide nada.
+  useEffect(() => {
+    adelantarLaImagen(id)
+    if (live) adelantarLaImagen(id, { sinMoneda: true })
+  }, [id, live])
+  // Hasta que lleguen los datos no se sabe si son hermanas: no se lee nada.
   const ids = versiones === null ? [] : versiones ? versiones.map((v) => v.cotizacionId) : [id]
   const clave = pedir && ids.length > 0 ? `${ids.join(':')}:${String(lectura)}` : null
+  const conAdelantada = lectura === 0
   const imagen = useParteDeCompartir(
-    (senal) => leerLasImagenes(ids, senal, false),
+    (senal) => leerLasImagenes(ids, senal, { sinMoneda: false, conAdelantada }),
     clave,
     soltarLaImagen,
   )
   const sinMoneda = useParteDeCompartir(
-    (senal) => leerLasImagenes(ids, senal, true),
+    (senal) => leerLasImagenes(ids, senal, { sinMoneda: true, conAdelantada }),
     live && clave !== null ? `sin:${clave}` : null,
     soltarLaImagen,
   )
