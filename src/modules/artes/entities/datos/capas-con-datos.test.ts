@@ -103,6 +103,40 @@ describe('lo que se esconde con un vehículo elegido', () => {
     expect(faltan).toEqual([{ clave: 'foto.2', nombre: 'la foto 3' }])
   })
 
+  it('la foto 4 y la 5 se llenan si el vehículo las tiene y, si no, se esconden y se nombran', () => {
+    const base = datosReales()
+    if (!base.vehiculo) {
+      throw new Error('falta el vehículo')
+    }
+    const foto = (n: number) => ({
+      id: `${String(n).repeat(8)}-0000-4000-8000-000000000000`,
+      ancho: 1600,
+      alto: 1067,
+    })
+    const conCuatro = datosReales({
+      vehiculo: { ...base.vehiculo, fotos: [1, 2, 3, 4].map(foto) },
+    })
+    const { resueltas, escondidas, faltan } = conDatos(
+      [capaDeFoto('f4', 3), capaDeFoto('f5', 4)],
+      conCuatro,
+    )
+    expect(resueltas.get('f4')).toMatchObject({
+      tipo: 'imagen',
+      fuente: { src: `/artes/fotos/${VEHICULO_ID}/${foto(4).id}?ancho=1600` },
+    })
+    expect([...escondidas]).toEqual(['f5'])
+    expect(faltan).toEqual([{ clave: 'foto.4', nombre: 'la foto 5' }])
+    const conCinco = datosReales({
+      vehiculo: { ...base.vehiculo, fotos: [1, 2, 3, 4, 5].map(foto) },
+    })
+    const llenas = conDatos([capaDeFoto('f5', 4)], conCinco)
+    expect(llenas.resueltas.get('f5')).toMatchObject({
+      tipo: 'imagen',
+      fuente: { src: `/artes/fotos/${VEHICULO_ID}/${foto(5).id}?ancho=1600` },
+    })
+    expect(llenas.faltan).toEqual([])
+  })
+
   it('sin ninguna foto, faltan «las fotos» una sola vez', () => {
     const base = datosReales()
     if (!base.vehiculo) {

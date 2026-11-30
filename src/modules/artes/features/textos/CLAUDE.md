@@ -1,7 +1,8 @@
 # artes/features/textos
 
-La pestaña «Textos» del editor de artes, junto al lienzo: el **Texto base del origen** (docs/GLOSARIO.md) con su vista previa con los datos del
-lienzo y, debajo, el **Mensaje del portal** de `leads`. Dos secciones planas, cada una con su título y su guardado.
+La pestaña «Textos» del editor de artes, junto al lienzo: un selector «Texto base de <origen> | Mensaje del portal» (`selector-del-texto.tsx`, control
+segmentado) y, del elegido, su vista previa con los datos del lienzo y su editor, cada uno de alto fijo. El **Texto base del origen** (docs/GLOSARIO.md) y el
+**Mensaje del portal** de `leads` son dos secciones planas, cada una con su guardado; las dos quedan montadas y la otra se esconde con `hidden`.
 
 ## Entra y sale
 
@@ -22,7 +23,7 @@ lienzo y, debajo, el **Mensaje del portal** de `leads`. Dos secciones planas, ca
 - `hooks/use-texto-base.ts` — lo escrito sobre lo guardado (una versión nueva por props sólo pisa lo escrito si no había nada), las reglas en
   vivo, un envío a la vez con la versión (`useEnvioConVersion`), el estado de la línea del guardado (guardando, guardado, conflicto, sin red,
   error) y el borrador en `sessionStorage` (`artes:texto-base:<origenId>:<actualizadoEn>`).
-- `components/seccion-del-texto-base.tsx` — el `EditorConVariables` compacto con las variables del catálogo (las `{ficha.<campo>}` activas y las
+- `components/seccion-del-texto-base.tsx` — la vista previa y, debajo, el `EditorConVariables` `enPanel` con los datos de `datosDelBuscador()` (el catálogo, sin celdas) (las `{ficha.<campo>}` activas y las
   `{celda.<concepto>}` valen al escribirlas: `valeEnElOrigen()`), la vista previa, «Guardar», «Restablecer» (pone el inicial del tipo) y la línea
   de dos renglones reservados (o el aviso de conflicto con «Recargar»).
 - `components/vista-previa-con-datos.tsx` — `resolverTexto()` con `valoresDelArte()`: como sale al compartir (la línea de una variable vacía se
@@ -33,5 +34,7 @@ lienzo y, debajo, el **Mensaje del portal** de `leads`. Dos secciones planas, ca
 - La versión esperada viaja como el texto que dio la base, nunca por `Date`; nula sólo si la fila no se pudo leer.
 - Guardar no remonta ni refresca la página: el panel aplica la versión que devolvió la RPC. Si la pestaña se desmonta, la página debe darle la
   versión nueva o mantenerlo montado: con la vieja, el próximo guardado choca con uno mismo (`PT409`).
+- La pestaña no se desplaza: la vista previa (`h-32`) y la caja del editor (`h-40`) tienen alto fijo y se desplazan por dentro; a 1440 × 900 todo entra
+  (`e2e/artes-editor-con-datos.spec.ts`). El selector no desmonta nada: cada texto conserva su versión y su borrador.
 - Nada salta: la vista previa tiene alto fijo y la línea del guardado, dos renglones reservados.
 - Las `{celda.*}` no se ofrecen como botón (cambian con cada cotización): se aceptan escritas.

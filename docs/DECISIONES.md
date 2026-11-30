@@ -385,6 +385,8 @@ Lo demás, en las fichas de `artes` y de su editor.
 - **El PDF de la cotización usa la plantilla de PDF por defecto**; sin una válida, la tarjeta de siempre. **La hermana no va** (el arte nombra una cotización). Un arte que falla da 500, nunca la tarjeta en silencio.
 - **La tira de páginas va abajo en el panel izquierdo, alto fijo, sólo en Carta y A4.** Descartadas: bajo el lienzo (el marco en frío no sabe el formato) y una pestaña (escondería las páginas al trabajar en «Capas»).
 - **Una página de un PDF lleva hasta 500 líneas de texto**: un documento válido puede pedir cientos de miles de `<Text>`; una página legible no llega. La que pasa da 422; el lienzo no tiene tope.
+- **Los datos de un texto se eligen en un buscador, no en una lista de botones:** con cientos de campos de ficha una lista a la vista es un desplazamiento enorme. `BuscadorDeDatos` (`Popover` + `Command` con el filtro de cmdk apagado, que no dibujaría 500 nodos) filtra con `buscarDatos()`, puro, y dibuja de a 50 con «Ver más»; a la vista, seis atajos fijos (lo que «más usa la empresa» no se mide). «Texto con datos» agrega la capa al elegir el dato —no antes—, así cancelar no deja un texto vacío; dentro del texto de una capa (que se escribe en el lienzo) no hay buscador: es texto plano.
+- **«Textos» es un selector y dos secciones montadas.** Alto fijo para la vista previa y el editor, que se desplazan por dentro; el texto que no se ve se esconde con `hidden` en vez de desmontarse, porque desmontarlo perdería su versión y su borrador (`PT409` contra uno mismo).
 
 ## Flujos
 

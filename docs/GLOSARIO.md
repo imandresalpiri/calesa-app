@@ -721,7 +721,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Tarjeta de ajustes** — `<TarjetaDeAjustes>`, `<TarjetaEditable>`, `<TarjetaTocable>`, `?panel=<tarjeta>`: bloque de ajustes con sus valores y su
   «⋯»; nunca un botón suelto. No es la «tarjeta de la lista» ni la «tarjeta de la cotización».
 - **Para todos los orígenes** — `paneles-para-todos.ts`: el bloque de Configuración › Orígenes con **Colores** y **Vigencia**. No es «Tablas compartidas».
-- **Editor de texto con variables** — `<EditorConVariables>`: textarea con un **botón de variable** por cada una que el texto acepta. No es la «Ficha».
+- **Editor de texto con variables** — `<EditorConVariables>`: textarea con un **botón de variable** por cada una que el texto acepta (`enPanel`: un **buscador de datos** y sólo los atajos como botones). No es la «Ficha».
+- **Buscador de datos** — `<BuscadorDeDatos>`, `buscarDatos()`: combobox con búsqueda y grupos para elegir una variable entre muchas (Editor de artes: «Agregar › Texto con datos» y «Textos»). No es el «Botón de variable» ni el «Texto con datos» del cotizador.
 - **Variable de un texto** — `{clave}`, `partesDelTexto()`: toda `{…}` cuenta. No es el «Dato de la tarjeta» ni el «Texto con datos».
 - **Estado de un documento legal** — `estadoDeLegal()`: `publicada` o `sin-publicar`; guardar publica. No: «versión», «borrador».
 - **Estado de la integración** — `estadoDeIntegracion()`: `activa` · `apagada` · `falta_la_clave`.
