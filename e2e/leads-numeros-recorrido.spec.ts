@@ -1,8 +1,13 @@
-import { expect, test } from './soporte/prueba'
+import { expect, test, type Page } from './soporte/prueba'
 import { entrar } from './soporte/alta'
 import { admin } from './soporte/base'
 import { exigir } from './soporte/leads'
-import { cabeceraDeLaFicha, irAFicha } from './soporte/leads-ficha'
+import {
+  abrirInformacion,
+  cabeceraDeLaFicha,
+  filaDeInformacion,
+  irAFicha,
+} from './soporte/leads-ficha'
 import { AJENO_CARLOS, delLead, fila, irALeads } from './soporte/leads-listado'
 import { compartirCon } from './soporte/leads-vehiculos'
 import {
@@ -49,6 +54,9 @@ test.afterAll(async () => {
   await limpiarRecorrido(r)
 })
 
+// El número propio a la vista en la cabecera de la ficha («N.º 12», o «N.º 12 · Ana» si es de otra persona).
+const propioDeLaFicha = (page: Page) => cabeceraDeLaFicha(page).locator('[data-numero="propio"]')
+
 const busqueda = (texto: string) => `?${new URLSearchParams({ q: texto }).toString()}`
 // La dueña ve «míos» por defecto: lo de las demás es `alcance=todos`.
 const todos = (consulta: string) => `${consulta}&alcance=todos`
@@ -86,7 +94,7 @@ async function quitarElPermisoDelRol() {
   exigir(error, 'quitarle el permiso al rol')
 }
 
-test('A · la dueña, con el permiso: el global y, aparte, el propio de quien lo creó, con su nombre', async ({
+test('A · la dueña, con el permiso: el propio de quien lo creó, con su nombre, y el global en «Información del lead»', async ({
   page,
 }, info) => {
   await entrar(page, r.t.personas.duena)
@@ -100,10 +108,9 @@ test('A · la dueña, con el permiso: el global y, aparte, el propio de quien lo
   await capturar(page, info, 'duena-listado')
 
   await irAFicha(page, r.uno.id)
-  await expect(page.getByText(`N.º ${escrito(GLOBAL)}`).first()).toBeVisible()
-  await expect(
-    page.getByText(new RegExp(`N\\.º ${escrito(PROPIO)} · ${r.ana.nombre}`)).first(),
-  ).toBeVisible()
+  // En la ficha, a la vista sólo el propio (con quién lo creó); el global, en el ⓘ.
+  await expect(propioDeLaFicha(page)).toHaveText(`N.º ${escrito(PROPIO)} · ${r.ana.nombre}`)
+  await expect(cabeceraDeLaFicha(page)).not.toContainText(escrito(GLOBAL))
   await sinScrollHorizontal(page)
   // El título y las acciones no se montan (en el celular, con cuatro botones, se tapaban).
   const titulo = await page.getByRole('heading', { level: 1 }).boundingBox()
@@ -131,7 +138,7 @@ test('A · la dueña, con el permiso: el global y, aparte, el propio de quien lo
   ).toBeVisible()
 })
 
-test('B · Ana, sin el permiso: sólo «Tu n.º»; el global no llega ni al HTML ni se encuentra', async ({
+test('B · Ana, sin el permiso: «Tu n.º» en la lista y «N.º» en la ficha; el global no llega ni al HTML ni se encuentra', async ({
   page,
 }, info) => {
   await entrar(page, r.ana.email)
@@ -143,9 +150,15 @@ test('B · Ana, sin el permiso: sólo «Tu n.º»; el global no llega ni al HTML
   await capturar(page, info, 'asesora-listado')
 
   await irAFicha(page, r.uno.id)
-  await expect(page.getByText(`Tu n.º ${escrito(PROPIO)}`).first()).toBeVisible()
+  await expect(propioDeLaFicha(page)).toHaveText(`N.º ${escrito(PROPIO)}`)
   await sinScrollHorizontal(page)
   await capturar(page, info, 'asesora-ficha')
+  // «Información del lead» no tiene la fila del global.
+  const informacion = await abrirInformacion(page)
+  await expect(filaDeInformacion(informacion, 'Dueño')).toBeVisible()
+  await expect(filaDeInformacion(informacion, 'N.º global')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(informacion).toBeHidden()
   // Ni el texto ni el HTML que llegó (la RSC va adentro) llevan el global.
   expect(await page.content()).not.toContain(String(GLOBAL))
 
@@ -161,14 +174,17 @@ test('C · conceder o quitar el permiso con la sesión abierta se ve al volver a
 }) => {
   await entrar(page, r.ana.email)
   await irAFicha(page, r.uno.id)
-  await expect(page.getByText(`Tu n.º ${escrito(PROPIO)}`).first()).toBeVisible()
+  await expect(propioDeLaFicha(page)).toHaveText(`N.º ${escrito(PROPIO)}`)
   await expect(page.getByText(`N.º ${escrito(GLOBAL)}`)).toHaveCount(0)
 
   await darElPermisoAlRol()
   await page.reload()
-  await expect(page.getByText(`N.º ${escrito(GLOBAL)}`).first()).toBeVisible()
-  // Con el permiso, el propio pasa a ser el dato secundario.
-  await expect(page.getByText(`Tu n.º ${escrito(PROPIO)}`).first()).toBeVisible()
+  // Con el permiso, el global en «Información del lead»; el propio sigue a la vista.
+  await expect(propioDeLaFicha(page)).toHaveText(`N.º ${escrito(PROPIO)}`)
+  const informacion = await abrirInformacion(page)
+  await expect(filaDeInformacion(informacion, 'N.º global')).toHaveText(
+    `N.º ${escrito(GLOBAL)} en toda la empresa`,
+  )
   await irALeads(page, busqueda(`#${String(GLOBAL)}`))
   await expect(fila(page, nombreCorto())).toBeVisible()
 

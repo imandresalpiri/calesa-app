@@ -74,3 +74,6 @@ export const PRIMEROS_DE_RECORDATORIOS = 1
 // «Ver más» de los datos del lead: un modal con su propia clave en la URL (`?ver=datos`), para no pisar los de `?panel=`.
 export const CLAVE_DE_VER = 'ver'
 export const VER_DATOS = 'datos'
+
+// «Información del lead» (el ⓘ de «Datos»): un modal por la URL (`?panel=informacion-del-lead`) con el dueño, el número global y el alta.
+export const PANEL_INFORMACION_DEL_LEAD = 'informacion-del-lead'
