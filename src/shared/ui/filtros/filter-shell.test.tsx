@@ -203,7 +203,7 @@ describe('FilterShell', () => {
     expect(screen.getByRole('button', { name: 'Filtros' })).toBeDefined()
   })
 
-  it('el embudo va antes que el buscador y no lleva texto a la vista (la insignia no se lee)', () => {
+  it('el botón de filtros va antes que el buscador y no lleva texto a la vista (la insignia no se lee)', () => {
     montar('?fase=a&a.llave=no')
     const boton = screen.getByRole('button', { name: 'Filtros, 2 activos' })
     const buscador = screen.getByRole('searchbox', { name: 'Buscar por título' })

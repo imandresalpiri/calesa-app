@@ -50,7 +50,7 @@ test.afterAll(async () => {
   await limpiarListado(t)
 })
 
-// Las piezas de la barra de leads para Berta, en el orden del DOM: el embudo de «Filtros» (sólo el ícono), el buscador (crece) y «Vista y
+// Las piezas de la barra de leads para Berta, en el orden del DOM: el botón de filtros (sólo el ícono), el buscador (crece) y «Vista y
 // opciones», que agrupa la vista, el alcance, «Ítems por página», las vistas guardadas, importar y la papelera.
 function piezasDeLeads(page: Page): PiezaDeLaBarra[] {
   return [

@@ -11,7 +11,7 @@ export function nombreDelBotonDeFiltros(cantidad: number): string {
   return cantidad === 1 ? 'Filtros, 1 activo' : `Filtros, ${cantidad} activos`
 }
 
-// El embudo a la izquierda del buscador: abre el panel (o lo pliega, en escritorio). Sólo el ícono; con filtros puestos, cuántos en una
+// El botón de filtros (`docs/GLOSARIO.md`), a la izquierda del buscador: abre el panel (o lo pliega, en escritorio). Sólo el ícono; con filtros puestos, cuántos en una
 // insignia (que el lector no lee: lo dice el nombre). `title` lo nombra al pasar el puntero.
 export function BotonDeFiltros(props: {
   cantidad: number

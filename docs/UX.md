@@ -415,7 +415,7 @@ RPC de cada módulo: su `CLAUDE.md`.
 - **Atajos:** `Ctrl/Cmd+K` buscar · `N` nuevo de la pantalla (si no hay, un lead) · `Shift+N` «Nuevo» · `Ctrl/Cmd+S` guardar (alta de
   vehículo: y cerrar; «Nuevo lead»: y otro) · `Ctrl/Cmd+Enter` guardar y seguir · `Ctrl/Cmd+B` plegar el menú · `Esc` cerrar o volver · `?`
   «Atajos de teclado». `Shift+N` y `?` no se disparan mientras se escribe.
-- **Filtros:** el embudo (sólo el ícono, a la izquierda del buscador; se llama «Filtros», «Filtros, 1 activo» o «Filtros, N activos» y
+- **Filtros:** el **botón de filtros** (sólo el ícono, a la izquierda del buscador; se llama «Filtros», «Filtros, 1 activo» o «Filtros, N activos» y
   cuenta los puestos en una insignia); panel lateral si el listado mide 40 rem o más (si no, hoja inferior), chips activos y «limpiar»;
   esquema declarativo por listado; vistas guardadas por usuario. Un formulario vuelve con `returnTo`.
 - **Caja de la lista** (`<CajaDeLaLista>`): un listado con filtros, desde 768 px de ancho, 600 de alto y 40 rem de listado, entra en la
@@ -435,7 +435,7 @@ RPC de cada módulo: su `CLAUDE.md`.
 - **Confirmaciones con URL** (`?panel=mover-oportunidad`, `salir-lead`, `purgar`, `deshacer-importacion`, `desvincular`,
   `etapas&eliminar=embudo`, `eliminar-origen`): «atrás» cierra, recargar reabre, no se cierran mientras actúan; si lo nombrado ya no existe,
   avisa y limpia la URL.
-- **Barra de un listado (`<FilterShell>`):** el embudo de «Filtros», la búsqueda (el ancho libre; marcador corto), «Vista y opciones» y
+- **Barra de un listado (`<FilterShell>`):** el botón de filtros, la búsqueda (el ancho libre; marcador corto), «Vista y opciones» y
   «Nuevo».
   - **«Vista y opciones»** (`<VistaYOpciones>`): agrupa vista (`?vista=`), alcance (`?alcance=`), «Ítems por página» (`?por=`), vistas
     guardadas y «Más» (exportar, importar, papelera), cada uno con su permiso; sin nada, no hay botón. Popover desde 768 px, hoja inferior

@@ -9,7 +9,7 @@ import { capturar, textoGrandeAlCargar } from './soporte/recorrido'
 
 // La caja de la lista (`<CajaDeLaLista>`, T696): desde 768 px de ancho, 600 de alto y 40 rem de listado, un listado con filtros entra en la
 // pantalla; la barra arriba y la lista en una caja que se desplaza por dentro, con la cabecera pegada y la paginación al pie, a la vista. El
-// embudo de «Filtros» es sólo un ícono, a la izquierda del buscador. Al volver a la lista, la caja recupera su posición. En el celular y con el
+// botón de filtros es sólo un ícono, a la izquierda del buscador. Al volver a la lista, la caja recupera su posición. En el celular y con el
 // texto al 200 %, la página se desplaza como siempre.
 test.describe.configure({ mode: 'serial' })
 
@@ -35,26 +35,27 @@ test.afterAll(async () => {
 
 const area = (page: Page): Locator => aLaVista(page.locator('[data-area-de-la-lista]'))
 const paginas = (page: Page): Locator => page.getByRole('navigation', { name: 'Páginas' })
-const embudo = (page: Page): Locator => aLaVista(page.getByRole('button', { name: /^Filtros/ }))
+const botonDeFiltros = (page: Page): Locator =>
+  aLaVista(page.getByRole('button', { name: /^Filtros/ }))
 const buscador = (page: Page): Locator => aLaVista(page.getByRole('searchbox').first())
 
-// Que la lista llegó y se hidrató: la caja tiene filas y el embudo responde.
+// Que la lista llegó y se hidrató: la caja tiene filas y el botón de filtros responde.
 async function listaLista(page: Page): Promise<void> {
   await expect(area(page)).toBeVisible()
-  await expect(embudo(page)).toBeEnabled()
+  await expect(botonDeFiltros(page)).toBeEnabled()
 }
 
-// En escritorio: la ventana quieta, la caja con su desplazamiento, el pie a la vista y el embudo a la izquierda del buscador, sin texto.
+// En escritorio: la ventana quieta, la caja con su desplazamiento, el pie a la vista y el botón de filtros a la izquierda del buscador, sin texto.
 async function afirmarLaCaja(page: Page, conPaginas: boolean): Promise<void> {
   await expect.poll(() => desplazamientoDeLaVentana(page)).toBeLessThanOrEqual(1)
   expect((await medidaDe(area(page))).overflowY).toBe('auto')
   if (conPaginas) {
     await expect(paginas(page)).toBeInViewport()
   }
-  const deEmbudo = await embudo(page).boundingBox()
+  const deLosFiltros = await botonDeFiltros(page).boundingBox()
   const deBuscador = await buscador(page).boundingBox()
-  expect(deEmbudo?.x ?? 0).toBeLessThan(deBuscador?.x ?? 0)
-  expect((await embudo(page).innerText()).replace(/\d/g, '').trim()).toBe('')
+  expect(deLosFiltros?.x ?? 0).toBeLessThan(deBuscador?.x ?? 0)
+  expect((await botonDeFiltros(page).innerText()).replace(/\d/g, '').trim()).toBe('')
 }
 
 test('E2E en escritorio la página de leads, vehículos y cotizaciones no se desplaza: la lista lo hace en su caja', async ({

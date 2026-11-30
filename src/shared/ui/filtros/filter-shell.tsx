@@ -62,7 +62,7 @@ function HojaDeFiltros(props: {
   )
 }
 
-// El embudo: en escritorio pliega el panel al costado; en el celular abre la hoja.
+// El botón de filtros: en escritorio pliega el panel al costado; en el celular abre la hoja.
 function useBotonDeFiltros(
   alLado: boolean,
   filtros: { panelAbierto: boolean; abrirPanel: () => void },
@@ -119,7 +119,7 @@ type Props = {
   children: ReactNode
 }
 
-// El armazón de un listado con filtros: el embudo de «Filtros», la búsqueda (ocupa el ancho libre), «Vista y opciones», «Nuevo», chips de lo
+// El armazón de un listado con filtros: el botón de filtros, la búsqueda (ocupa el ancho libre), «Vista y opciones», «Nuevo», chips de lo
 // que está activo y «Limpiar»; el panel al costado en escritorio (plegable) y en una hoja inferior en el celular. Desde 768 px de ancho, 600 de
 // alto y 40 rem de listado (variante `caja:`) la página no se desplaza: el listado llena la ventana y la lista lo hace por dentro de su caja.
 // Todo el estado vive en la URL. No sabe de ningún módulo: cada listado le pasa su esquema y sus opciones.
@@ -158,8 +158,8 @@ export function FilterShell(props: Props) {
       <div ref={raiz} className="@container/lista">
         <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-3', ALTO_DEL_LISTADO)}>
           {encabezado}
-          {/* Una barra plana: cada pieza envuelve por su cuenta, a la izquierda y en el orden en que se leen (el embudo, el buscador, «Vista y
-            opciones», «Nuevo»); el buscador crece y llena el resto de la fila. */}
+          {/* Una barra plana: cada pieza envuelve por su cuenta, a la izquierda y en el orden en que se leen (el botón de filtros, el
+            buscador, «Vista y opciones», «Nuevo»); el buscador crece y llena el resto de la fila. */}
           <div data-barra-de-filtros className="flex flex-wrap items-center gap-2">
             {hayPanel ? (
               <BotonDeFiltros

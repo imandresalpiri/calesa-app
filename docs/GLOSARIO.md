@@ -263,6 +263,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
   **tarjeta de la cotización**.
 - **Caja de la lista** — `<CajaDeLaLista>`, `data-area-de-la-lista`, variante `caja:`: el recuadro de un listado con filtros que llena la
   pantalla y se desplaza por dentro, con su pie fijo. No es la **tarjeta de la lista** (un ítem de la vista Tarjetas).
+- **Botón de filtros** — `<BotonDeFiltros>`: el ícono a la izquierda del buscador de un listado; se llama «Filtros» o «Filtros, N activos».
+  No: «embudo» (es el de las oportunidades).
 - **Grupo de un vehículo** — `cotizaciones_listado_por_vehiculo()`, `?agrupar=`: las de un vehículo juntas; sin vehículo, **suelta**. No es el
   **Grupo (de la hoja)**, el **Grupo (de la bandeja del día)** ni el **Grupo (de transporte)**.
 - **Modal del grupo** — `ModalDelGrupo`: las cotizaciones de un grupo. No es el **resumen**.
