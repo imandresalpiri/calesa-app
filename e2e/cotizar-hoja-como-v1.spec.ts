@@ -221,7 +221,9 @@ test('E2E C6: en el celular los pasos miden 44 px; al 200 % no se salen de su fi
   // Ningún paso se sale por la derecha ni desborda la fila.
   const desborde = await pasos.evaluate((nav) => {
     const visible = document.documentElement.clientWidth
-    const derecha = Math.max(...[...nav.children].map((b) => b.getBoundingClientRect().right))
+    const derecha = Math.max(
+      ...[...nav.querySelectorAll('[data-paso]')].map((b) => b.getBoundingClientRect().right),
+    )
     return { derecha, visible, propio: nav.scrollWidth - nav.clientWidth }
   })
   expect(desborde.derecha).toBeLessThanOrEqual(desborde.visible + 1)
