@@ -11,8 +11,10 @@ Calendario de eventos, tareas con responsable, recordatorios de leads y subastas
   `darTareaVinculada()` (una tarea sin fecha vinculada al vehículo, por `tarea_crear`). `<ChipEvento>` dibuja «visto»; las marcas las monta
   `src/app` con `equipo/pantallas/marcas-de-visto`.
 - Depende de `leads` (`completarRecordatorio`), `buscador` (`<ElegirLead>`), `vehiculos` y `cotizaciones`. El nombre del lead de un evento
-  lo lee `src/app` (`agenda/pedidos.ts`). `chat` depende de `agenda`, no al revés: la conversación de una tarea llega por
+  lo lee `src/app` (`_agenda/pedidos.ts`). `chat` depende de `agenda`, no al revés: la conversación de una tarea llega por
   `mensaje_tarea_crear`.
+- `pantallas/paneles-de-agenda.ts` (`PanelesDeAgenda`) lo dibujan `/agenda` y `/chat` (una mención de un evento, una tarea o un recordatorio
+  abre su panel sin salir de la conversación); los dos leen los pedidos de la URL con `src/app/(app)/_agenda/pedidos.ts`.
 
 ## Archivos clave
 
