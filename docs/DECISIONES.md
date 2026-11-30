@@ -181,6 +181,11 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`; aquí, el porqué.
 - **El embudo de la ficha se arrastra con mouse y teclado, no con el dedo**: arrastrar pelearía con el desplazamiento y «Mover a» ya existe. Crear en otro embudo pasa a ése y lo recuerda. Descartados asa de arrastre y conteos por columna (serían totales).
 - **La ficha del lead en dos columnas.** El «⋯» en la fila del nombre (flotando taparía un nombre largo al 200 %); «Ver más» es modal (un acordeón mete los grupos en un documento al tope); «Compartir acceso» copia el código (la clave no se conoce después); el portal va a la izquierda (la tarea de oro, sin el índice). Sus menús no van con `diferido()`: ya viajan con el «⋯» de la cabecera. Descartados: pestañas, mini kanban, acordeones, tres columnas y «Vehículos» aparte de Relacionados.
 - **La ficha en dos columnas: la página quieta, cada columna por dentro.** El alto lo sabe el marco compartido, no cada pantalla. Con el banner de «ver como» la página se desplaza un poco: aceptable. Descartadas columnas `sticky` con la página desplazándose (se pierde la izquierda al bajar).
+- **Los datos principales de la ficha: de fábrica, tipo, origen, país y teléfono; se filtran al leer.** Una empresa que no entra a
+  Configuración ve lo de siempre con las notas arriba; «ninguno» es una elección. Un campo borrado o apagado se salta al leer y no se rellena:
+  así no se redefinen `lead_campo_eliminar` ni `lead_campo_guardar`; la clave vieja sale al guardar otra vez. En la ficha, a la vista sólo el número
+  propio, sin «Tu» («N.º 12 · Berta» si es de otra persona: sin el nombre se leería como de quien mira); el dueño y el global, en
+  «Información del lead».
 - **Los teléfonos de la ficha son de sólo lectura; se editan en el panel**: un solo lugar. «Cambiar el principal» se apaga con algo escrito (mueve la versión).
 - **La lista de leads lleva a la ficha, como en vehículos**; el kanban de `/leads` no se arrastra («Mover a…»).
 - **El «⋯» del lead llega a otros módulos con `MARCADOR_DE_LEAD`**, sin un pedido por fila; la principal se destaca en negrita, no con color (es un menú). Descartado navegar a la ficha para editar (pierde la lista).

@@ -3,6 +3,8 @@ import {
   CAMPOS_DE_NUMEROS,
   SIN_NUMEROS,
   escribirNumeros,
+  escribirPropio,
+  globalEnFrase,
   numerosDesde,
   partesDelPropio,
 } from './numeros-de-lead'
@@ -96,6 +98,42 @@ describe('partesDelPropio', () => {
   it('sin propio, nada', () => {
     expect(
       partesDelPropio({ numero: 62, numeroPropio: null, creadorDelPropio: null }, formatear),
+    ).toBeNull()
+  })
+})
+
+describe('escribirPropio (la ficha)', () => {
+  it('el de quien mira es «N.º», nunca «Tu n.º»', () => {
+    expect(
+      escribirPropio({ numero: 1234, numeroPropio: 12, creadorDelPropio: null }, formatear),
+    ).toBe('N.º 12')
+  })
+  it('el de otra persona lleva su nombre', () => {
+    expect(
+      escribirPropio({ numero: 1234, numeroPropio: 12, creadorDelPropio: 'Berta' }, formatear),
+    ).toBe('N.º 12 · Berta')
+  })
+  it('se formatea con el separador de la empresa', () => {
+    expect(
+      escribirPropio({ numero: null, numeroPropio: 1234, creadorDelPropio: null }, formatear),
+    ).toBe(`N.º ${(1234).toLocaleString('es-BO')}`)
+  })
+  it('sin propio, nada (aunque llegue el global)', () => {
+    expect(
+      escribirPropio({ numero: 1234, numeroPropio: null, creadorDelPropio: null }, formatear),
+    ).toBeNull()
+  })
+})
+
+describe('globalEnFrase', () => {
+  it('«N.º 124 en toda la empresa»', () => {
+    expect(
+      globalEnFrase({ numero: 124, numeroPropio: 12, creadorDelPropio: null }, formatear),
+    ).toBe('N.º 124 en toda la empresa')
+  })
+  it('sin el permiso no llega: nada', () => {
+    expect(
+      globalEnFrase({ numero: null, numeroPropio: 12, creadorDelPropio: null }, formatear),
     ).toBeNull()
   })
 })

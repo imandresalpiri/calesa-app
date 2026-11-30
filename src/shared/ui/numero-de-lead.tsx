@@ -5,6 +5,8 @@ import { useRegional } from './regional'
 import {
   SIN_NUMEROS,
   escribirNumeros,
+  escribirPropio,
+  globalEnFrase,
   type NumeroEscrito,
   type NumerosDeLead,
 } from '@/shared/lib/numeros-de-lead'
@@ -53,4 +55,27 @@ export function NumeroDeLead({
       ) : null}
     </>
   )
+}
+
+// El propio a la vista en la ficha: «N.º 12», o «N.º 12 · Berta» si es de otra persona (`escribirPropio()`). Sin propio no dibuja nada: el
+// global va en «Información del lead» (`useGlobalEnFrase()`).
+export function NumeroPropioDeLead({ numeros }: { numeros: NumerosDeLead }) {
+  const { locale } = useRegional()
+  const propio = escribirPropio(numeros, (valor) =>
+    formatearNumero(valor, { locale, decimales: 0 }),
+  )
+  if (propio === null) {
+    return null
+  }
+  return (
+    <span className="whitespace-nowrap tabular-nums" data-numero="propio">
+      {propio}
+    </span>
+  )
+}
+
+// «N.º 124 en toda la empresa» con el separador de la empresa; nulo si el global no llegó.
+export function useGlobalEnFrase(numeros: NumerosDeLead): string | null {
+  const { locale } = useRegional()
+  return globalEnFrase(numeros, (valor) => formatearNumero(valor, { locale, decimales: 0 }))
 }

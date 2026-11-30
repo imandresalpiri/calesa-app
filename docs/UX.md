@@ -323,8 +323,8 @@ contador de Chat es un punto (el número sigue para el lector). El ancho no se a
     sub-sección que no se abre va apagada con su motivo y su URL abre la primera que sí. Orígenes: un sub-ítem por origen (hasta 20).
   - **El inicio:** por sección, **lo que falta** donde se resuelve (orígenes activos, lo que la persona puede hacer; hasta 3).
 - **Leads (config)** — `/configuracion/leads` (`leads.configurar`; «Campos», su sub-sección, con `leads.campos.gestionar`): tarjetas con
-  modal `?panel=tipos|origenes|seguimientos|embudo|portal|telefonos` (`restablecer-embudo`, `restablecer-portal`, `numeros-repetidos`
-  —sólo con la regla encendida—…). Sin `leads.configurar`, sólo «Campos»; sin ninguno, ni en el menú.
+  modal `?panel=tipos|origenes|seguimientos|embudo|portal|telefonos|datos-principales` (`restablecer-embudo`, `restablecer-portal`,
+  `numeros-repetidos` —sólo con la regla encendida—…). Sin `leads.configurar`, sólo «Campos»; sin ninguno, ni en el menú.
 - **Empresa** — `/configuracion/empresa` (`empresa.*`): «Datos de la empresa», «Monedas y tipos de
   cambio» (`/monedas`: `?panel=moneda-base|monedas|leyenda`, `?tc=`, `?moneda=`, `?par=`; «En la barra», hasta 3), «Integraciones» y
   «Comprobantes» (`empresa.ajustes.gestionar`).
@@ -1131,10 +1131,13 @@ nombran los grupos de una fórmula y el diseño. **Guarda al instante** (fuera d
 Forma: «Lead» en «Pantallas»; el porqué, `docs/DECISIONES.md`.
 
 - **Entrar:** `leads.ver`. Inexistente, en papelera, en limbo o ajeno **se ven igual**: ni nombre ni número.
-- **Cabecera:** dueño y compartidos sólo por nombre («(tú)», tope «99+»). Tope 20 etiquetas por lead; `?panel=etiquetas` las gestiona
-  (eliminar una en uso confirma).
-- **Datos:** el «País» sale del campo o del teléfono (enmascarado, «—»); fuera de la cartera, teléfono enmascarado. «Ver más» = `?ver=datos`
-  (sólo lectura). **Editar** sólo con `leads.editar` y **en la cartera**; `Ctrl/Cmd+S` guarda y cierra; un seguimiento nuevo, compartir o
+- **Cabecera:** el nombre, el número propio («N.º 12», o «N.º 12 · Berta» si lo creó otra persona; sin propio visible, ningún número) y las
+  marcas. Tope 20 etiquetas por lead; `?panel=etiquetas` las gestiona (eliminar una en uso confirma).
+- **Datos:** las notas primero, hasta 6 líneas (vacías: «Sin notas» y, con la edición, «Agregar notas»); debajo, los datos principales de la
+  ficha en su orden (un campo borrado o apagado no se dibuja ni se rellena; ninguno elegido: sólo las notas y «Ver más»). El «País» sale del
+  campo o del teléfono (enmascarado, «—»); fuera de la cartera, teléfono enmascarado. «Ver más» = `?ver=datos` (sólo lectura). El ⓘ abre
+  «Información del lead» (`?panel=informacion-del-lead`): dueño («(tú)»), N.º global («N.º 124 en toda la empresa», sólo si llegó), creado y
+  creado por; sólo «Cerrar». **Editar** sólo con `leads.editar` y **en la cartera**; `Ctrl/Cmd+S` guarda y cierra; un seguimiento nuevo, compartir o
   transferir no dan conflicto.
 - **Quién lo tiene:** nunca correo ni teléfono. «Compartir» y «Transferir» (`?panel=compartir-lead|transferir-lead`) para el dueño o quien
   tiene el permiso en «todos»; nunca sobre quien mira. «Quitar acceso» con «Deshacer»; «Salir de este lead» confirma; al dueño se le

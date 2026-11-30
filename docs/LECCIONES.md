@@ -242,6 +242,8 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Hora de Postgres: compara la ida y vuelta, no el largo.
 - Antes de un atajo o un Tab, el estado final (valor, resultados, hidratación, foco): antes de hidratar la `N` abre «Nuevo lead».
 - Clic antes de hidratar: reintenta con tope corto hasta que la URL pida el panel (cada clic de más suma historial).
+- Línea de un «⋯» cerca del borde de abajo: el menú se abre volteado y se acomoda, y en el celular el clic apenas se queda quieto se pierde.
+  Reintenta con tope corto hasta que el menú se cierre (`accionDeLaFila()` de `e2e/soporte/leads-vehiculos.ts`).
 - `diferido({ enFrio })` se ve antes de su código: espera lo que sólo trae el código (`abrirElMenu()` de `e2e/soporte/editor-de-campos.ts`).
 - Lo del servidor no dice que hidrató: en Roles, `esperarLaMatrizHidratada()` de `e2e/soporte/niveles.ts`.
 - Clic que abre un visor o modal: afírmalo y ciérralo (`toBeHidden()`) antes del siguiente.

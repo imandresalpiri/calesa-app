@@ -219,6 +219,32 @@ export async function abrirVerMas(page: Page): Promise<Locator> {
   return modal
 }
 
+// El ⓘ de «Datos» (`?panel=informacion-del-lead`): el dueño, el número global, el alta y quién lo creó. Abre el modal y lo devuelve (un clic
+// antes de hidratar se pierde).
+export const modalDeInformacion = (page: Page): Locator =>
+  page.getByRole('dialog', { name: 'Información del lead', exact: true })
+
+export const botonDeInformacion = (page: Page): Locator =>
+  page
+    .getByRole('region', { name: 'Datos', exact: true })
+    .getByRole('button', { name: 'Información del lead', exact: true })
+
+export async function abrirInformacion(page: Page): Promise<Locator> {
+  const modal = modalDeInformacion(page)
+  await expect(async () => {
+    if (await modal.isVisible()) {
+      return
+    }
+    await aLaVista(botonDeInformacion(page)).click({ timeout: 1000 })
+    await expect(modal).toBeVisible({ timeout: 1000 })
+  }).toPass()
+  return modal
+}
+
+// Una fila del modal «Información del lead» por su etiqueta (el `dd` de su `dt`).
+export const filaDeInformacion = (modal: Locator, etiqueta: string): Locator =>
+  modal.locator(`dt:text-is("${etiqueta}") + dd`)
+
 // Abre el panel de edición con «Editar lead» del «⋯» y espera a que esté.
 export async function abrirEdicion(page: Page): Promise<Locator> {
   const panel = panelDeEdicion(page)

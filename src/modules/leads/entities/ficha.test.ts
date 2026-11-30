@@ -27,11 +27,14 @@ const CRUDA = {
   origen_lead_id: OTRA,
   atributos: { ciudad: 'La Paz' },
   creado_en: '2026-10-14T10:00:00+00:00',
+  creado_por_nombre: 'Berta',
+  creado_por_es_yo: false,
   actualizado_en: '2026-10-14T10:05:00.123456+00:00',
   tiene_id: YO,
   tiene_nombre: 'Berta',
   telefonos: [{ id: OTRA, telefono: '59170011003', etiqueta: 'Casa' }],
   telefonos_maximo: 6,
+  datos_principales: ['tipo', 'edad'],
   recordatorios_vencidos: 2,
   vehiculos_vinculados: 1,
 }
@@ -79,6 +82,18 @@ describe('fichaDesde', () => {
     // La base cuenta hasta 21 (`TOPE_DE_VENCIDOS + 1`): más que eso es una forma que no entrega.
     expect(fichaDesde({ ...CRUDA, recordatorios_vencidos: TOPE_DE_VENCIDOS + 1 })).not.toBeNull()
     expect(fichaDesde({ ...CRUDA, recordatorios_vencidos: TOPE_DE_VENCIDOS + 2 })).toBeNull()
+  })
+
+  it('trae los datos principales de la empresa tal cual y quién lo creó', () => {
+    const ficha = fichaDesde(CRUDA)
+    expect(ficha?.datosPrincipales).toEqual(['tipo', 'edad'])
+    expect(ficha?.creadoPor).toEqual({ nombre: 'Berta', esYo: false })
+    expect(
+      fichaDesde({ ...CRUDA, creado_por_nombre: 'Yo', creado_por_es_yo: true })?.creadoPor,
+    ).toEqual({ nombre: 'Yo', esYo: true })
+    // Sin autor (la web, una importación sin persona): no se nombra a nadie.
+    expect(fichaDesde({ ...CRUDA, creado_por_nombre: null })?.creadoPor).toBeNull()
+    expect(fichaDesde({ ...CRUDA, datos_principales: [] })?.datosPrincipales).toEqual([])
   })
 
   it('sin atributos ni teléfono llega vacío, no roto', () => {

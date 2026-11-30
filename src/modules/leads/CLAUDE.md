@@ -20,10 +20,10 @@ Leads (prospectos y clientes) con teléfono principal único y enmascarado salvo
 
 `leads`, `leads_campos`, `leads_campos_grupos`, `leads_telefonos`, `leads_asesores`, `leads_favoritos`, `leads_tachados`, `etiquetas`,
 `leads_etiquetas`, `tipos_seguimiento`, `seguimientos`, `recordatorios`, `embudos`, `embudos_etapas`, `oportunidades`, `accesos_portal`,
-`origenes_lead`, `tipos_lead`, `importaciones`, `ajustes_leads` (fila única con tres versiones independientes: `embudo_actualizado_en`,
-`portal_actualizado_en`, `telefonos_actualizado_en`); `lotes_papelera` es compartida. **Todas sólo se leen; se escriben por RPC**
-(`crear_lead`, `lead_*`, `seguimiento_*`, `oportunidad_*`…); se leen por `leads_vista`, `leads_cartera_vista` y RPC invocadoras. `leads_catalogos()`:
-una llamada para listado, ficha y exportación.
+`origenes_lead`, `tipos_lead`, `importaciones`, `ajustes_leads` (fila única con cuatro versiones independientes: `embudo_actualizado_en`,
+`portal_actualizado_en`, `telefonos_actualizado_en`, `datos_principales_actualizado_en`); `lotes_papelera` es compartida. **Todas sólo se
+leen; se escriben por RPC** (`crear_lead`, `lead_*`, `seguimiento_*`, `oportunidad_*`…); se leen por `leads_vista`, `leads_cartera_vista` y
+RPC invocadoras. `leads_catalogos()`: una llamada para listado, ficha y exportación.
 
 ## No se rompe
 
@@ -61,7 +61,9 @@ una llamada para listado, ficha y exportación.
 - **`leads_asesores.lead_reciente_en`** copia `coalesce(ultimo_seguimiento_en, creado_en)` en **todas** las filas del lead, también las revocadas.
   Sólo la escriben `leads_asesores_creado_en()` y `leads_reciente_seguir()` (`leads_asesores_creado_en_guarda()`). Un `insert` con triggers apagados
   nombra las dos copias.
-- Ningún componente decide qué número mostrar: el global si llegó, si no el propio.
+- **Números:** `escribirNumeros()` en las listas (el global si llegó, si no el propio); la ficha, el propio a la vista y el global en
+  «Información del lead». Nadie pregunta por el permiso del global: la base lo manda o no.
+- **Datos principales:** se leen con `principalesVigentes()`, que salta un campo borrado o apagado sin rellenar (la base no limpia la lista).
 - **Recordatorios:** el job `recordatorios-notificar` avisa una vez por hora fijada. La `ruta` nombra el lead sólo si su dueño aún lo tiene vivo en
   la cartera; si no, `/agenda?recordatorio=<id>`. Cambiar la hora reemplaza el aviso abierto.
 - **La cartera avisa** (`lead_compartido`, `lead_transferido`; `sin_cambios` no avisa): ningún aviso lleva teléfono, número ni nombre del lead

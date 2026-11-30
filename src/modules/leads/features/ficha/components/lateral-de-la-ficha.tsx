@@ -2,11 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { BloqueDeFicha } from '@/shared/ui/ficha-en-bloques'
-import {
-  textoDeLaCartera,
-  type AccionesDeCartera,
-  type PersonaDeCartera,
-} from '../../../entities/cartera'
+import { duenoDe, type AccionesDeCartera, type PersonaDeCartera } from '../../../entities/cartera'
 import type { TipoDeLeadEnCatalogo } from '../../../entities/catalogos'
 import type { CampoDeLead } from '../../../entities/campo'
 import { edicionDelMenu } from '../../../entities/acciones-de-lead'
@@ -28,15 +24,15 @@ type Props = {
   // Con la cartera: `leads.editar` («Editar» en «Ver más») y `leads.telefonos_extra.editar` (sin el otro, «Editar teléfonos»).
   puedeEditar: boolean
   puedeEditarExtras: boolean
-  // Como la leyó la página; la que se mueve vive acá (`useCartera`): la línea de la cabecera y «Quién lo tiene» leen la misma.
+  // Como la leyó la página; la que se mueve vive acá (`useCartera`): el dueño de «Información del lead» y «Quién lo tiene» leen la misma.
   cartera: readonly PersonaDeCartera[]
   accionesDeCartera: AccionesDeCartera
   // «Acceso al portal» (la cartera y `leads.portal.gestionar`; lo compone la página detrás de su `<Suspense>`), o nulo.
   portal: ReactNode
 }
 
-// La columna de la izquierda de la ficha, una tarjeta en orden: quién es (nombre con su «⋯», quién lo tiene, números y marcas), los datos
-// clave con «Ver más», «Quién lo tiene» y, para quien lo gestiona, «Acceso al portal» (a la vista en escritorio; en el celular, antes que
+// La columna de la izquierda de la ficha, una tarjeta en orden: quién es (nombre con su «⋯», su número propio y marcas), los datos
+// clave con el ⓘ y «Ver más», «Quién lo tiene» y, para quien lo gestiona, «Acceso al portal» (a la vista en escritorio; en el celular, antes que
 // los bloques).
 export function LateralDeLaFicha({
   ficha,
@@ -54,15 +50,11 @@ export function LateralDeLaFicha({
   const cartera = useCartera(ficha.id, carteraInicial)
   return (
     <>
-      <CabeceraDeLead
-        ficha={ficha}
-        menu={menu}
-        cartera={textoDeLaCartera(cartera.cartera)}
-        marcas={marcas}
-      />
+      <CabeceraDeLead ficha={ficha} menu={menu} marcas={marcas} />
       <DatosClaveDelLead
         {...{ ficha, campos, origen, tipo }}
         edicion={edicionDelMenu({ editar: puedeEditar, telefonos: puedeEditarExtras })}
+        dueno={duenoDe(cartera.cartera)}
       />
       <BloqueDeCartera
         lead={{
