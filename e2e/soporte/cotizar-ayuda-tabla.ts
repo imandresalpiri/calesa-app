@@ -39,9 +39,29 @@ const filasEnSql = (filas: FilasDeLaTabla) =>
     ? json(filas.lista)
     : `(select coalesce(jsonb_agg(jsonb_build_object('anio', 1980 + (g % 40), 'tipo', '${TIPO_LARGO}', 'factor', g * 1.5) order by g), '[]'::jsonb) from generate_series(1, ${String(filas.generadas)}) g)`
 
-// Publica en el origen la fórmula de prueba (versión 1) con `ch_tabla` congelada con esas filas, y le da su copia viva.
-export function publicarConTabla(origenId: string, filas: FilasDeLaTabla, anchas = 0): void {
-  const { definicion, params, diseno } = formulaDePrueba()
+// Publica en el origen la fórmula de prueba (versión 1) con `ch_tabla` congelada con esas filas, y le da su copia viva. Con `ayudaTambienEn`, esa celda (una con candado, como
+// `anio`, que viene del vehículo) también abre la tabla.
+export function publicarConTabla(
+  origenId: string,
+  filas: FilasDeLaTabla,
+  anchas = 0,
+  ayudaTambienEn?: string,
+): void {
+  const base = formulaDePrueba()
+  const { definicion, params } = base
+  const diseno = ayudaTambienEn
+    ? {
+        ...base.diseno,
+        secciones: base.diseno.secciones.map((s) => ({
+          ...s,
+          items: s.items.map((it) =>
+            'nodo' in it && it.nodo === ayudaTambienEn
+              ? { ...it, ayuda: { tabla: 'ch_tabla' } }
+              : it,
+          ),
+        })),
+      }
+    : base.diseno
   sql(`
     do $f$
     declare v_def jsonb := ${json(definicion)}; v_par jsonb := ${json(params)}; v_dis jsonb := ${json(diseno)};

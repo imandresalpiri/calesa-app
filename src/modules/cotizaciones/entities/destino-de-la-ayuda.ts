@@ -36,19 +36,44 @@ export function destinoDeLaAyuda(c: ContextoDeHoja, nodo: string | null): Destin
   return celda.secundario ? { ...comun, formato: celda.secundario.formato } : null
 }
 
-// Las columnas de un bloque que llenan una celda que se puede tipear, por su clave.
+// Las columnas de un bloque cuyas cifras se tocan, por su clave: toda columna numérica (`cifras`, las que dibuja el bloque) escribe en la celda dueña de la ayuda
+// (`propia`, su destino si se tipea ahora); la que el bloque configura para llenar otra celda que también se tipea manda esa configuración.
 export function destinosDelBloque(
   c: ContextoDeHoja,
   columnas: readonly { columna: string; llena: string | null }[] | null,
+  cifras: readonly string[],
+  propia: DestinoDeLaAyuda | null,
 ): ReadonlyMap<string, DestinoDeLaAyuda> {
-  const destinos = new Map<string, DestinoDeLaAyuda>()
+  const configuradas = new Map<string, DestinoDeLaAyuda>()
   for (const { columna, llena } of columnas ?? []) {
     const destino = destinoDeLaAyuda(c, llena)
+    if (destino) {
+      configuradas.set(columna, destino)
+    }
+  }
+  const destinos = new Map<string, DestinoDeLaAyuda>()
+  for (const columna of cifras) {
+    const destino = configuradas.get(columna) ?? propia
     if (destino) {
       destinos.set(columna, destino)
     }
   }
   return destinos
+}
+
+// Por qué las cifras de la ayuda de esta celda no se tocan: lo que dice su candado o, sin él, que la hoja no se escribe ahora (guardando, en par). Nulo si se pueden tocar.
+export const SIN_ESCRIBIR_AHORA = 'La hoja no se puede escribir ahora.'
+export function motivoSinLlenar(
+  c: ContextoDeHoja,
+  celda: string,
+  seEscribe: boolean,
+): string | null {
+  return bloqueoDeLado(celda, c) ?? (seEscribe ? null : SIN_ESCRIBIR_AHORA)
+}
+
+// Si la celda que llenó una cifra sigue con ese valor tipeado: de ahí, la fila que se usó va marcada. Otro valor (a mano, «Deshacer», ↺) la suelta.
+export function sigueConElValor(c: ContextoDeHoja, nodo: string, valor: number): boolean {
+  return (c.entradas.inputs.get(nodo) ?? c.entradas.overrides.get(nodo)) === valor
 }
 
 type Regional = { locale: string; monedaBase: string }
@@ -76,14 +101,14 @@ export function textoDelValor(
   }
 }
 
-// El nombre del botón de un valor: «Usar 14,94 % en IVA». Con el Modo Live (`sinMoneda`), un monto sin su moneda.
+// El nombre del botón de un valor: «Usar 14,94 % en «IVA»». Con el Modo Live (`sinMoneda`), un monto sin su moneda.
 export function nombreDelValor(
   destino: DestinoDeLaAyuda,
   valor: number,
   r: Regional,
   sinMoneda: boolean,
 ): string {
-  return `Usar ${textoDelValor(valor, destino.formato, r, sinMoneda)} en ${destino.etiqueta}`
+  return `Usar ${textoDelValor(valor, destino.formato, r, sinMoneda)} en «${destino.etiqueta}»`
 }
 
 // El aviso tras tocar un valor: «IVA = 14,94 %». Con el Modo Live (`sinMoneda`), un monto sin su moneda.

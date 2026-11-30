@@ -87,7 +87,7 @@ test('un factor llena «Pública», cierra la ayuda y avisa con «Deshacer», qu
   await expect(celdaDeLaHoja(page, 'pub')).toContainText('7,00')
   const ayuda = await abrirLaAyuda(page)
   // El factor de 2019 dicho como lo diría «Pública» (dólares).
-  await ayuda.getByRole('button', { name: /^Usar .*9\.192,00 en Pública$/ }).click()
+  await ayuda.getByRole('button', { name: /^Usar .*9\.192,00 en «Pública»$/ }).click()
   await expect(ayuda).toBeHidden()
   await expect(celdaDeLaHoja(page, 'pub')).toContainText('9.192,00')
   const aviso = page.locator('[data-sonner-toast]').filter({ hasText: 'Pública' })
