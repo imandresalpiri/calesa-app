@@ -4,8 +4,7 @@ import {
   Component,
   Suspense,
   createElement,
-  lazy,
-  useMemo,
+  useEffect,
   useState,
   useSyncExternalStore,
   type ComponentType,
@@ -23,6 +22,10 @@ import { Button } from './button'
 // Carga con un reintento. Si igual falla, dice «Sin conexión» *ahí*, con «Reintentar» (que vuelve a pedir
 // el código), y deja el resto de la pantalla en pie: nada de lo escrito afuera se pierde. Una vez
 // cargado, el componente queda guardado: volver a montarlo no suspende.
+//
+// El código se pide en un efecto y llega con un `setState`, no con `lazy`: lo que suspendió React lo
+// revela con un reintento que espera 300 ms desde el último fallback, y cada primera apertura de un
+// modal los pagaba enteros con el código ya bajado (`docs/RENDIMIENTO.md` › «Imagen de la tarjeta»).
 //
 // Uso: `export const ModalDeX = diferido(() => import('./modal-de-x').then((m) => m.ModalDeX))`, y se
 // monta con `useAbiertoAlgunaVez(abierto)` cuando es un modal. Sólo corre en el navegador: en el
@@ -69,6 +72,8 @@ async function cargarConReintento<P>(cargar: Cargador<P>): Promise<ComponentType
 
 type PropsDelLimite = {
   aviso: 'aqui' | 'pantalla'
+  // El código no llegó, tampoco con su reintento: el aviso, igual que si algo cayera adentro.
+  sinCodigo: boolean
   alReintentar: () => void
   respaldo: ReactNode
   ubicar: ((aviso: ReactNode) => ReactNode) | null
@@ -87,7 +92,7 @@ class LimiteDeCarga extends Component<PropsDelLimite, { fallo: boolean }> {
   }
 
   override render() {
-    if (!this.state.fallo) {
+    if (!this.state.fallo && !this.props.sinCodigo) {
       return this.props.children
     }
     const aviso = (
@@ -124,10 +129,21 @@ export function diferido<P extends object>(
   { esqueleto = null, aviso = 'pantalla', respaldo, enFrio, conElAviso }: Opciones<P> = {},
 ): ComponentType<P> {
   let resuelto: ComponentType<P> | undefined
+  // Una sola carga en vuelo para todas las instancias; si falla, la próxima la vuelve a pedir.
+  let enVuelo: Promise<ComponentType<P>> | null = null
 
-  const pedir = async () => {
-    resuelto = await cargarConReintento(cargar)
-    return { default: resuelto }
+  const pedir = () => {
+    enVuelo ??= cargarConReintento(cargar).then(
+      (componente) => {
+        resuelto = componente
+        return componente
+      },
+      (error: unknown) => {
+        enVuelo = null
+        throw error
+      },
+    )
+    return enVuelo
   }
 
   function Diferido(props: P) {
@@ -138,24 +154,44 @@ export function diferido<P extends object>(
       () => false,
     )
     const [intento, setIntento] = useState(0)
-    // Si el código ya estaba cargado al montarse, se dibuja directo. Si no, pasa por el `lazy` y **sigue
-    // pasando por él** mientras viva esta instancia: cambiar de camino cuando termina de cargar
+    // Si el código ya estaba cargado al montarse, se dibuja directo. Si no, va dentro del límite de carga
+    // y **sigue dentro** mientras viva esta instancia: cambiar de camino cuando termina de cargar
     // desmontaría el componente y perdería su estado (lo escrito, el resultado de una acción).
     const [yaCargado] = useState(() => resuelto !== undefined)
-    // Un intento nuevo, un `lazy` nuevo: el anterior guarda su rechazo para siempre.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    const Perezoso = useMemo(() => lazy(pedir), [intento])
+    const [cargado, setCargado] = useState(() => resuelto)
+    // El intento cuyo código no llegó (el aviso es de ese intento: «Reintentar» lo limpia).
+    const [falloEn, setFalloEn] = useState<number | null>(null)
+    useEffect(() => {
+      if (!enElNavegador || cargado !== undefined) {
+        return
+      }
+      let vigente = true
+      void pedir().then(
+        (componente) => {
+          if (vigente) setCargado(() => componente)
+        },
+        (error: unknown) => {
+          console.warn('No se pudo cargar el código diferido', String(error))
+          if (vigente) setFalloEn(intento)
+        },
+      )
+      return () => {
+        vigente = false
+      }
+    }, [enElNavegador, cargado, intento])
     if (!enElNavegador) {
       return enFrio ? enFrio(props) : null
     }
     if (yaCargado && resuelto) {
       return createElement(resuelto, props)
     }
+    const mientras = enFrio ? enFrio(props) : esqueleto
     const debajo = respaldo ?? enFrio
     return (
       <LimiteDeCarga
         key={intento}
         aviso={aviso}
+        sinCodigo={falloEn === intento}
         respaldo={aviso === 'aqui' && debajo ? debajo(props) : null}
         ubicar={
           aviso === 'aqui' && conElAviso
@@ -166,8 +202,9 @@ export function diferido<P extends object>(
           setIntento((n) => n + 1)
         }}
       >
-        <Suspense fallback={enFrio ? enFrio(props) : esqueleto}>
-          {createElement(Perezoso, props)}
+        {/* Lo que suspenda adentro, ya cargado, espera aquí y no en la pantalla. */}
+        <Suspense fallback={mientras}>
+          {cargado ? createElement(cargado, props) : mientras}
         </Suspense>
       </LimiteDeCarga>
     )
