@@ -115,7 +115,9 @@ test('E2E la vista por defecto: la empresa en Texto abre en el texto; la tuerca 
   await capturar(page, info, 'compartir-abre-en-el-texto')
 
   // La tuerca: elegir el PDF cambia la vista activa y lo guarda; al volver a abrir, el PDF.
-  await elegirEnLaTuerca(page, 'PDF')
+  await panel(page).getByRole('button', { name: 'Vista al abrir' }).click()
+  await capturar(page, info, 'compartir-la-tuerca')
+  await page.getByRole('menuitemradio', { name: 'PDF' }).click()
   await expect(vista(page, 'Ver el PDF')).toHaveAttribute('aria-pressed', 'true')
   await expect.poll(preferencia).toBe('"pdf"')
   await abrirCompartir(page)
