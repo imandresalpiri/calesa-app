@@ -148,7 +148,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 
 - Dos escrituras seguidas de un lienzo: en cola, cada una con la versión que devolvió la anterior (si no, PT409 contra uno mismo).
 - Texto al 200 %: los media queries siguen en px; columna lateral `minmax(0, 24rem)` y, en 12 pistas que colapsan, `gap-x-0 @lg:gap-x-3`.
-- `<Flotantes>` en el celular ocupan 80–124 px abajo y 16–112 px a la derecha: una fila pegada abajo con un control a la derecha lleva `max-md:pr-[96px]`.
+- `<Flotantes>` en el celular ocupan 80–124 px abajo y 16–112 px a la derecha: toda barra o pie pegado abajo en la página lleva `deja-libre-lo-flotante` (`-por-dentro` si sale del relleno con `-mx-4`) y lo pegajoso de arriba `top-(--alto-de-la-barra)`, nunca una cifra a mano (`scripts/guardas/flotantes-sin-tapar.test.ts`); el `sticky` se pega por su borde, no por su margen: para subirlo se cambia su `bottom`.
 - `TableCell`/`TableHead` son `whitespace-nowrap`: texto que se parte, `whitespace-normal`.
 - Contenedores con nombre (`@container/hoja`); una consulta nunca mira al propio contenedor (va en un envoltorio aparte).
 - Portal: hasta hidratar, el lugar muestra una copia quieta (`inert`) escondida por CSS (`peer-empty`) en el mismo cuadro.

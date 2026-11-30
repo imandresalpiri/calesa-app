@@ -36,7 +36,7 @@ A menos del 5 % de su tope en la última medición (medido / tope):
   `/cotizaciones/[id]` 490,5 / 500 · `/cotizaciones` 402,4 / 410 · `/cotizaciones/papelera` 441,3 / 445 · `/logistica/vehiculo/[id]`
   472,5 / 480 · `/logistica` 373,8 / 390 · `/vehiculos` 506,8 / 530 · del origen `/fases` 450,3 / 460, `/planilla` 496,0 / 510, `/hoja`
   420,3 / 430, `/tarjeta` 418,1 / 430, `/campos` 409,9 / 420, `/categorias` 410,8 / 420, `puesta-en-marcha/formula` 461,4 / 470.
-- Documento: `/perfil` 123,3 / 124 KB; la ficha del vehículo sobre `/perfil` 69,3 / 73 KB; `/cotizaciones/papelera` 485,2 / 490 KB.
+- Documento: `/perfil` 125,0 / 131 KB; la ficha del vehículo sobre `/perfil` 69,3 / 73 KB; `/cotizaciones/papelera` 485,2 / 490 KB.
 - Nodos y bytes: inventario con 100 filas 6.150 / 6.300 nodos; listado de leads con 100, 3.435 / 3.610; «De este vehículo» 5.327 /
   5.600 B; vista previa de la tarjeta 17.929 / 18.700 B; pestaña «Tarjeta» con volumen 267.903 / 280.700 B; el ⚙ en la subasta 565 /
   585 nodos.

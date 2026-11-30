@@ -95,6 +95,11 @@ export async function GET(
     cifras: cifras.data,
     ajustes: { locale, zonaHoraria },
     situacion,
+    // La vista por defecto (docs/GLOSARIO.md): la de quien pide sale de su sesión y la de la empresa, de los ajustes ya leídos; sin consultas nuevas.
+    vistaPorDefecto: {
+      deLaPersona: sesion.preferencias.vistaDeCompartir,
+      deLaEmpresa: ajustes.data.ajustes.vistaDeCompartir,
+    },
   })
   return Response.json(enPar ? { ...datos, versiones: enPar.versiones } : datos, {
     headers: SIN_GUARDAR,

@@ -6,6 +6,7 @@ import {
   esTamanoDePagina,
   type TamanoDePagina,
 } from '@/shared/lib/paginacion'
+import { VISTAS_DE_COMPARTIR, type VistaDeCompartir } from '@/shared/lib/vista-de-compartir'
 import { VISTAS_DE_LISTA, type VistaDeLista } from '@/shared/lib/vista-de-lista'
 import type { Densidad } from '@/shared/ui/densidad'
 import {
@@ -60,6 +61,8 @@ export type Preferencias = {
   // El último origen de logística (`logistica.ultimo_origen`, docs/GLOSARIO.md › «Último origen»): el que eligió por última vez en Logística. null = nunca eligió:
   // Logística abre el primero que ve. Que siga siendo válido (activo, con la logística encendida, que lo vea) lo decide Logística al leerlo.
   ultimoOrigenDeLogistica: string | null
+  // En qué vista abre «Compartir la cotización» (`compartir.vista`, docs/GLOSARIO.md › «Vista por defecto de compartir»). null = la de la empresa.
+  vistaDeCompartir: VistaDeCompartir | null
 }
 
 export const CLAVE_DE_VISTA_DE_VEHICULOS = 'vehiculos.vista'
@@ -69,6 +72,7 @@ export const CLAVE_DE_AGRUPAR_COTIZACIONES = 'cotizaciones.agrupar'
 export const CLAVE_DE_EMBUDO_DE_LA_FICHA = 'leads.embudo_de_la_ficha'
 export const CLAVE_DEL_MENU_PLEGADO = 'menu.plegado'
 export const CLAVE_DEL_ULTIMO_ORIGEN_DE_LOGISTICA = 'logistica.ultimo_origen'
+export const CLAVE_DE_VISTA_DE_COMPARTIR = 'compartir.vista'
 
 export const CLAVE_DE_ZONA_HORARIA = 'zona_horaria'
 
@@ -87,6 +91,7 @@ export const esquemaZonaHoraria = z
 
 const esquemaDensidad = z.enum(DENSIDADES)
 const esquemaVistaDeLista = z.enum(VISTAS_DE_LISTA)
+const esquemaVistaDeCompartir = z.enum(VISTAS_DE_COMPARTIR)
 const esquemaTema = z.enum(TEMAS)
 // Un número de la lista del selector: ni «50» como texto, ni 7, ni 1000.
 const esquemaPorPagina = z.custom<TamanoDePagina>(esTamanoDePagina)
@@ -116,6 +121,7 @@ export function preferenciasDesde(crudo: unknown): Preferencias {
     embudoDeLaFicha: elegido(z.guid(), valores[CLAVE_DE_EMBUDO_DE_LA_FICHA]),
     menuPlegado: elegido(z.boolean(), valores[CLAVE_DEL_MENU_PLEGADO]),
     ultimoOrigenDeLogistica: elegido(z.guid(), valores[CLAVE_DEL_ULTIMO_ORIGEN_DE_LOGISTICA]),
+    vistaDeCompartir: elegido(esquemaVistaDeCompartir, valores[CLAVE_DE_VISTA_DE_COMPARTIR]),
   }
 }
 
@@ -149,6 +155,10 @@ export const esquemaPreferencia = z.discriminatedUnion('clave', [
   z.object({ clave: z.literal(CLAVE_DE_EMBUDO_DE_LA_FICHA), valor: z.guid().nullable() }),
   z.object({ clave: z.literal(CLAVE_DEL_MENU_PLEGADO), valor: z.boolean().nullable() }),
   z.object({ clave: z.literal(CLAVE_DEL_ULTIMO_ORIGEN_DE_LOGISTICA), valor: z.guid().nullable() }),
+  z.object({
+    clave: z.literal(CLAVE_DE_VISTA_DE_COMPARTIR),
+    valor: esquemaVistaDeCompartir.nullable(),
+  }),
 ])
 
 export type Preferencia = z.infer<typeof esquemaPreferencia>

@@ -36,6 +36,8 @@ export function resumenDelRefresco(actualizados: number, conservados: readonly s
 export type ResultadoDelRefresco =
   | {
       ok: true
+      // La versión del vehículo que dejó la escritura (la base la mueve aunque no cambie ningún dato): la que manda la próxima consulta.
+      actualizadoEn: string
       actualizados: number
       conservados: string[]
       // Las fotos de la respuesta que el vehículo no tiene y si no tiene ninguna: «Actualizar los datos» las trae (el resto lo ignora).
@@ -69,7 +71,7 @@ export function useRefrescoDeSubasta({
   const { executeAsync } = useAction(refrescarSubasta)
   const [enCurso, setEnCurso] = useState(false)
 
-  async function consultar(): Promise<ResultadoDelRefresco> {
+  async function consultar(version: string): Promise<ResultadoDelRefresco> {
     const ficha = await consultarFicha(origenId, entrada)
     if (!ficha.ok) {
       const { codigo, mensaje } = ficha.error
@@ -85,7 +87,7 @@ export function useRefrescoDeSubasta({
     const escrito = await respuestaDe(
       executeAsync({
         vehiculoId,
-        actualizadoEnEsperado: actualizadoEn,
+        actualizadoEnEsperado: version,
         consulta: ficha.data.consulta,
       }),
     )
@@ -102,14 +104,15 @@ export function useRefrescoDeSubasta({
     return { ok: true, ...escrito.data }
   }
 
-  // Un envío a la vez; `null` si ya hay uno en curso.
-  async function enUnEnvio(): Promise<ResultadoDelRefresco | null> {
+  // Un envío a la vez; `null` si ya hay uno en curso. `version`: la que se espera, si quien llama ya sabe una más nueva que la de `actualizadoEn`
+  // (la que dejó su consulta anterior, mientras la pantalla vuelve a leer).
+  async function enUnEnvio(version?: string): Promise<ResultadoDelRefresco | null> {
     if (enCurso) {
       return null
     }
     setEnCurso(true)
     try {
-      return await consultar()
+      return await consultar(version ?? actualizadoEn)
     } finally {
       setEnCurso(false)
     }

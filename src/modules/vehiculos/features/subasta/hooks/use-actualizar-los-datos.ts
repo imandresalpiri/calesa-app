@@ -3,6 +3,7 @@
 import type { Route } from 'next'
 import { useRouter } from 'next/navigation'
 import { avisar, avisarError, avisarExito } from '@/shared/ui/toasts'
+import { PEDIDO_DE_LA_INTEGRACION } from '../../../entities/apibara'
 import { SIN_ENTRADA_PARA_CONSULTAR } from '../../../entities/ofertas-del-menu-de-vehiculo'
 import { entradaDeRefresco } from '../../../entities/subasta'
 import { RUTA_DE_INTEGRACIONES } from '../ruta'
@@ -12,9 +13,6 @@ import {
   useRefrescoDeSubasta,
   type ResultadoDelRefresco,
 } from './use-refresco-de-subasta'
-
-export const PEDIDO_DE_LA_INTEGRACION =
-  'Pídele a quien administra la empresa que revise la integración con apibara.'
 
 // Cómo se dice un refresco que no se escribió: la clave o la cuota (a Integraciones quien puede; al resto, a quién pedírselo), un fallo del momento
 // («Reintentar») o el error tal cual (con `conflicto`, «Recargar»).

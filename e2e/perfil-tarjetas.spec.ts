@@ -87,16 +87,28 @@ test('?panel=preferencias abre su modal y elegir se aplica y se guarda al instan
       ),
     )
     .toBe('25')
+  // La vista por defecto de compartir: sin elegir dice la de la empresa (de fábrica, la imagen); la elegida se guarda al instante.
+  const vista = modal.getByLabel('Abrir «Compartir» en')
+  await expect(vista.locator('option:checked')).toHaveText('La de la empresa (Imagen)')
+  await vista.selectOption('pdf')
+  await expect
+    .poll(() =>
+      sql(
+        `select pu.valor::text from public.preferencias_usuario pu join public.perfiles p on p.id = pu.usuario_id where p.email = ${literal(duena)} and pu.clave = 'compartir.vista'`,
+      ),
+    )
+    .toBe('"pdf"')
   await modal.getByRole('button', { name: 'Listo' }).click()
   await expect(modal).toBeHidden()
   const tarjeta = page.getByRole('region', { name: 'Preferencias', exact: true })
   await expect(tarjeta).toContainText('Oscuro')
   await expect(tarjeta).toContainText('25')
+  await expect(tarjeta).toContainText('PDF')
   // Lo deja como estaba para los demás specs.
   const otra = await editarTarjeta(page, 'Preferencias')
   await otra.getByRole('group', { name: 'Tema' }).getByText('Claro', { exact: true }).click()
   sql(
-    `delete from public.preferencias_usuario where clave = 'listas.por_pagina' and usuario_id = (select id from public.perfiles where email = ${literal(duena)})`,
+    `delete from public.preferencias_usuario where clave in ('listas.por_pagina', 'compartir.vista') and usuario_id = (select id from public.perfiles where email = ${literal(duena)})`,
   )
 })
 

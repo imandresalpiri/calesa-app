@@ -21,7 +21,8 @@ const BOTON =
   'grid size-[44px] place-items-center rounded-(--radius-md) border border-(--color-line) text-(--color-ink-soft) outline-none transition hover:bg-(--color-surface-3) focus-visible:shadow-(--shadow-focus) md:size-9'
 
 type Props = {
-  vista: VistaDeCompartir
+  // Nula mientras no se sabe en cuál abre: ninguna marcada y la primera lleva el Tab.
+  vista: VistaDeCompartir | null
   alElegir: (vista: VistaDeCompartir) => void
 }
 
@@ -45,7 +46,7 @@ export function InterruptorDeVista({ vista, alElegir }: Props) {
             aria-pressed={elegida}
             aria-label={NOMBRE_DE_LA_VISTA[v]}
             title={NOMBRE_DE_LA_VISTA[v]}
-            tabIndex={elegida ? 0 : -1}
+            tabIndex={elegida || (vista === null && v === VISTAS[0]) ? 0 : -1}
             data-vista-de-compartir={v}
             onClick={() => {
               alElegir(v)

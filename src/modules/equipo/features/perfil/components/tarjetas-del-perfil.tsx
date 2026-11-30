@@ -11,6 +11,7 @@ import { TEMAS } from '../../../entities/preferencias'
 import {
   textoDeItemsPorPagina,
   textoDeLaDensidad,
+  textoDeLaVistaDeCompartir,
   textoDeLaZona,
   textoDelTema,
   textoDeVistos,
@@ -19,6 +20,7 @@ import { usePreferenciaDeVistos } from '../../vistos/components/proveedor-de-vis
 import { usePanelesDelPerfil } from '../hooks/use-paneles-del-perfil'
 import { ModalDePreferenciasDiferido, ModalDeTuDiferido } from './diferidos'
 import type { PropsDeModalDeTu } from './modal-de-tu'
+import type { VistaDeCompartirDelPerfil } from './vista-de-compartir-del-perfil'
 
 type Props = Pick<
   PropsDeModalDeTu,
@@ -26,6 +28,7 @@ type Props = Pick<
 > & {
   // La zona horaria elegida (`null` = la de la empresa).
   zonaElegida: string | null
+  vistaDeCompartir: VistaDeCompartirDelPerfil
 }
 
 const sinSuscripcion = () => () => undefined
@@ -41,7 +44,9 @@ function useTemaElegido() {
   return montado ? (TEMAS.find((opcion) => opcion === theme) ?? null) : null
 }
 
-function Preferencias({ zonaElegida, abrir }: { zonaElegida: string | null; abrir: () => void }) {
+type PropsDePreferencias = Pick<Props, 'zonaElegida' | 'vistaDeCompartir'> & { abrir: () => void }
+
+function Preferencias({ zonaElegida, vistaDeCompartir, abrir }: PropsDePreferencias) {
   const tema = textoDelTema(useTemaElegido())
   const { preferencia: densidad } = useDensidad()
   const porPagina = usePorPagina()
@@ -56,6 +61,13 @@ function Preferencias({ zonaElegida, abrir }: { zonaElegida: string | null; abri
           { etiqueta: 'Ítems por página', valor: textoDeItemsPorPagina(porPagina.preferencia) },
           { etiqueta: 'Zona horaria', valor: textoDeLaZona(zonaElegida, zonaHoraria) },
           { etiqueta: 'Marcar lo que abrí', valor: textoDeVistos(vistos) },
+          {
+            etiqueta: 'Compartir abre en',
+            valor: textoDeLaVistaDeCompartir(
+              vistaDeCompartir.elegida,
+              vistaDeCompartir.deLaEmpresa,
+            ),
+          },
         ]}
       />
     </TarjetaEditable>
@@ -64,7 +76,7 @@ function Preferencias({ zonaElegida, abrir }: { zonaElegida: string | null; abri
 
 // Las tarjetas «Tú» (nombre y foto) y «Preferencias» de `/perfil`: lo guardado a la vista y «Editar» abre su modal (`?panel=tu|preferencias`), que se pide
 // recién entonces. Cada una va dentro del tablero de la página (`<TarjetasDeAjustes>`).
-export function TarjetasDelPerfil({ zonaElegida, ...tu }: Props) {
+export function TarjetasDelPerfil({ zonaElegida, vistaDeCompartir, ...tu }: Props) {
   const paneles = usePanelesDelPerfil()
   return (
     <>
@@ -81,13 +93,18 @@ export function TarjetasDelPerfil({ zonaElegida, ...tu }: Props) {
           </div>
         </div>
       </TarjetaEditable>
-      <Preferencias zonaElegida={zonaElegida} abrir={paneles.preferencias.abrir} />
+      <Preferencias
+        zonaElegida={zonaElegida}
+        vistaDeCompartir={vistaDeCompartir}
+        abrir={paneles.preferencias.abrir}
+      />
       {paneles.tu.montar ? (
         <ModalDeTuDiferido {...tu} abierto={paneles.tu.abierto} alCerrar={paneles.cerrar} />
       ) : null}
       {paneles.preferencias.montar ? (
         <ModalDePreferenciasDiferido
           zonaElegida={zonaElegida}
+          vistaDeCompartir={vistaDeCompartir}
           abierto={paneles.preferencias.abierto}
           alCerrar={paneles.cerrar}
         />
