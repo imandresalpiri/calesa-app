@@ -436,6 +436,7 @@ Qué se ve: `docs/UX.md` › «Logística: estados propios»; piezas y RPC: fich
 - **Mover sin actualización optimista;** `cambiar_fase` toma la unidad `for no key update`.
 - **Acciones de «Qué falta» resueltas en la action de la lectura.** Descartados: `mis_permisos` en el navegador (JS y permisos expuestos) y un contexto desde la página.
 - **«Revisar» antes que «Subir»:** `por_revisar` cuenta lo subido que cumpliría al aprobarse; sin eso, quien sube vería «Subir» otra vez.
+- **Los teléfonos del cliente, por una RPC y no por la RLS de `leads`:** logística llama al cliente sin ver leads. `logistica_cliente_telefonos()` es la única salida del teléfono completo fuera de la cartera: la clave en el origen, la unidad visible y el vehículo en logística («Sin fase» no cuenta); si no, `null`, sin decir por qué. El nombre es texto (la ficha la abre «Relacionados») y en el Live no se dibuja; `estaEnLogistica` sólo evita pedirla.
 - **«Pedirlo»:** una tarea, sin tipo de aviso nuevo. La base acota las claves que se buscan (`agenda_quienes_reciben`, `CLAVES_QUE_SE_PIDEN`): si no, se averiguaría quién tiene cualquier permiso. Al responsable se le exige recibir tareas, no la clave.
 
 ### Documentos

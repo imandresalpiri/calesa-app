@@ -35,7 +35,7 @@ A menos del 5 % de su tope en la última medición (medido / tope):
 
 - JS en frío (KB gz): `/leads/[id]` 600,6 / 610 · `/vehiculos/[id]` 543,3 / 550 · `/cotizaciones/nuevo` 480,4 / 485 ·
   `/cotizaciones/[id]` 490,5 / 500 · `/cotizaciones` 402,4 / 410 · `/cotizaciones/papelera` 441,3 / 445 · `/logistica/vehiculo/[id]`
-  472,5 / 480 · `/logistica` 373,8 / 390 · `/vehiculos` 506,8 / 530 · del origen `/fases` 450,3 / 460, `/planilla` 496,0 / 510, `/hoja`
+  480,7 / 485 · `/logistica` 373,8 / 390 · `/vehiculos` 506,8 / 530 · del origen `/fases` 450,3 / 460, `/planilla` 496,0 / 510, `/hoja`
   420,3 / 430, `/tarjeta` 418,1 / 430, `/campos` 409,9 / 420, `/categorias` 410,8 / 420, `puesta-en-marcha/formula` 461,4 / 470.
 - Documento: `/perfil` 125,0 / 131 KB; la ficha del vehículo sobre `/perfil` 69,3 / 73 KB; `/cotizaciones/papelera` 485,2 / 490 KB.
 - Nodos y bytes: inventario con 100 filas 6.150 / 6.300 nodos; listado de leads con 100, 3.435 / 3.610; «De este vehículo» 5.327 /
@@ -271,8 +271,10 @@ vive en «Vista y opciones» (no se dibuja hasta abrirse); en el celular, una so
 - Mide `medir-logistica.sql` (300.000 vivos, pesimista sin VACUUM; la fase crece sumando, nunca moviendo: mover deja filas muertas).
 - **Página de la unidad** (`/logistica/vehiculo/[id]`), en el servidor y en paralelo: la unidad, `leerVehiculo`, las pasadas
   (`TOPE_DE_PASADAS` + 1 por `historial_fases_vehiculo_idx`) y un resumen acotado por tarjeta tras su `Suspense` (50 + 1; la última nota
-  por `notas_vehiculo_vivas_idx`). **Ninguna tarjeta lee en el navegador** (`e2e/logistica-unidad-cadena-y-tarjetas.spec.ts`): sólo «Qué
-  falta» y los drawers, por cursor hasta `TOPE_DE_LO_CARGADO`. Cada parte desplaza dentro de su marco.
+  por `notas_vehiculo_vivas_idx`), y los teléfonos del cliente tras su `Suspense` (`logistica_cliente_telefonos()`: el vehículo y el lead
+  por su PK, los extras, ≤ 20, por `leads_telefonos_unico`). **Ninguna tarjeta lee en el navegador**
+  (`e2e/logistica-unidad-cadena-y-tarjetas.spec.ts`): sólo «Qué falta» y los drawers, por cursor hasta `TOPE_DE_LO_CARGADO`. Cada parte
+  desplaza dentro de su marco.
 - Miniatura de un documento sólo si pesa ≤ **1,5 MB** (`TOPE_DE_PESO_DE_LA_MINIATURA`); URLs en una `createSignedUrls` por lista.
 - Filtros del historial: `historial_fases_vehiculo_fase_idx` y `…_quien_idx` (parciales; `medir-historial-de-fases.sql`).
 

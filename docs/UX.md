@@ -388,7 +388,8 @@ contador de Chat es un punto (el número sigue para el lector). El ancho no se a
 
 - **Asesor:** crear lead y ver los suyos; cotizar; crear y ver vehículos (por origen); chat y tareas; importar leads (`leads.crear`) y
   deshacer su importación (24 h).
-- **Logística:** crear y ver vehículos; mover de fase y aprobar documentos (por origen); chat y tareas.
+- **Logística:** crear y ver vehículos; mover de fase y aprobar documentos (por origen); chat y tareas. Los teléfonos del cliente en la
+  unidad, sólo si se le da `logistica.cliente_telefonos.ver` (ningún rol de ejemplo la trae).
 - **Repuestos:** proyectos, costos y cotizador de repuestos; chat y tareas.
 - **Dueño:** todo lo anterior, más leads de otros (teléfono enmascarado), fórmulas, costos y margen, vitrina web y guías,
   equipo/roles/bloqueo/registro, exportar e importar todo, exportar su cartera (`leads.exportar`).
@@ -678,6 +679,9 @@ cada tarjeta abre la suya en `?seccion=<tarjeta>`. El atajo de una falta abre la
   ya no está disponible», nunca «sin permiso» (confirmaría que existe).
 - **Cabecera** (alto fijo): portada, título (el primer `h2`), VIN y lote, origen, situación (fase, «Sin fase», «En subasta», «Sin
   resolver»), días en la fase con «Demorada» (demora de la fase o de la empresa) y «Relacionados» **en una línea** (`leads.ver`).
+  Con `logistica.cliente_telefonos.ver` en el origen y la unidad en logística, el bloque «Cliente» (glosario: «Teléfonos del cliente»):
+  el principal con copiar, WhatsApp y llamar, y «+N» abre todos; si no, «Sin cliente vinculado», «El cliente no está disponible» o «No se
+  pudieron leer los teléfonos» con «Reintentar», del mismo tamaño. En el Live, no.
   **Tocarla abre la ficha completa** (`?ver=ficha`, con «Abrir en Vehículos» si lo ves); un relacionado se toca aparte.
 - **Cadena** (alto fijo): las pasadas (la última a la derecha; «Cambios anteriores» si el tope cortó), la actual centrada y las que faltan
   por el camino principal, punteadas; sin fase, las iniciales. Un solo Tab, ← → Inicio Fin; Enter **elige** (`?fase_vista=`, `replace`, sin
