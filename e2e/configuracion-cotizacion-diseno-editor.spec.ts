@@ -253,7 +253,13 @@ test('E8: el lienzo usa todo el ancho, el inspector es un drawer y los avisos un
   page,
 }) => {
   await abrirElEditor(page)
-  const ancho = async (nodo: ReturnType<typeof lienzo>) => (await nodo.boundingBox())!.width
+  // La caja de un elemento en la ventana (el editor no existe bajo 1.024 px: el celular no le agrega nada a esta medición).
+  const caja = (nodo: ReturnType<typeof lienzo>) =>
+    nodo.evaluate((e) => {
+      const { x, y, width } = e.getBoundingClientRect()
+      return { x, y, width }
+    })
+  const ancho = async (nodo: ReturnType<typeof lienzo>) => (await caja(nodo)).width
 
   // Sin pieza elegida: el lienzo mide el ancho del editor, y los dos botones de sumar van arriba, iguales, repartiéndoselo.
   await expect
@@ -261,12 +267,12 @@ test('E8: el lienzo usa todo el ancho, el inspector es un drawer y los avisos un
     .toBeLessThan(1)
   const sumar = page.locator('[data-sumar-seccion]')
   const [principal, avanzada] = await Promise.all([
-    sumar.getByRole('button', { name: 'Sección principal', exact: true }).boundingBox(),
-    sumar.getByRole('button', { name: 'Sección avanzada', exact: true }).boundingBox(),
+    caja(sumar.getByRole('button', { name: 'Sección principal', exact: true })),
+    caja(sumar.getByRole('button', { name: 'Sección avanzada', exact: true })),
   ])
-  expect(principal!.y).toBeLessThan((await lienzo(page).boundingBox())!.y)
-  expect(Math.abs(principal!.width - avanzada!.width)).toBeLessThan(1)
-  expect(principal!.width + avanzada!.width).toBeGreaterThan((await ancho(editor(page))) - 16)
+  expect(principal.y).toBeLessThan((await caja(lienzo(page))).y)
+  expect(Math.abs(principal.width - avanzada.width)).toBeLessThan(1)
+  expect(principal.width + avanzada.width).toBeGreaterThan((await ancho(editor(page))) - 16)
 
   // Elegir una pieza abre su inspector en un drawer; el lienzo se reajusta y la pieza queda a la izquierda del drawer.
   const completo = await ancho(lienzo(page))
@@ -274,8 +280,8 @@ test('E8: el lienzo usa todo el ancho, el inspector es un drawer y los avisos un
   const drawer = page.getByRole('dialog', { name: /^Celda de una fila «Precio/ })
   await expect(drawer).toBeVisible()
   await expect.poll(() => ancho(lienzo(page))).toBeLessThan(completo)
-  const pieza = (await boton(page, 'precio').boundingBox())!
-  expect(pieza.x + pieza.width).toBeLessThanOrEqual((await drawer.boundingBox())!.x)
+  const pieza = await caja(boton(page, 'precio'))
+  expect(pieza.x + pieza.width).toBeLessThanOrEqual((await caja(drawer)).x)
 
   // Cerrarlo suelta la pieza (`?pieza=` se va) y el lienzo vuelve a todo el ancho.
   await drawer.getByRole('button', { name: 'Cerrar', exact: true }).click()
