@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest'
+import {
+  CAMPOS_DE_CATALOGO_DEL_ALTA,
+  ENTRADA_VACIA,
+  campoDeLaColumna,
+  entradaDeItemNuevo,
+  entradaParaSeguir,
+  hayAlgoEscrito,
+  nombresDeLaTanda,
+  opcionesDelAlta,
+  textoDeLaTanda,
+  validarEntradaDelAlta,
+} from './alta'
+import type { CatalogosDeLaHoja } from './hoja'
+
+const ID = '7f9c1d2e-3a4b-4c5d-8e6f-0123456789ab'
+const OTRO = '8f9c1d2e-3a4b-4c5d-8e6f-0123456789ab'
+
+describe('el alta de un ítem', () => {
+  it('seguir deja la descripción y la cantidad vacías y conserva lo común de la tanda', () => {
+    const entrada = {
+      descripcion: 'Faro',
+      cantidad: '4',
+      tipoPiezaId: ID,
+      condicionId: OTRO,
+      paisOrigenId: ID,
+      modoTransporteId: OTRO,
+    }
+    expect(entradaParaSeguir(entrada)).toEqual({
+      ...ENTRADA_VACIA,
+      tipoPiezaId: ID,
+      condicionId: OTRO,
+      paisOrigenId: ID,
+      modoTransporteId: OTRO,
+    })
+  })
+
+  it('sólo la descripción o una cantidad cambiada cuentan como escrito', () => {
+    expect(hayAlgoEscrito(ENTRADA_VACIA)).toBe(false)
+    expect(hayAlgoEscrito({ ...ENTRADA_VACIA, tipoPiezaId: ID })).toBe(false)
+    expect(hayAlgoEscrito({ ...ENTRADA_VACIA, descripcion: ' x ' })).toBe(true)
+    expect(hayAlgoEscrito({ ...ENTRADA_VACIA, cantidad: '3' })).toBe(true)
+  })
+})
+
+describe('lo escrito en el alta de un ítem', () => {
+  it('valida con las reglas de las celdas y no manda una elección vacía', () => {
+    expect(validarEntradaDelAlta({ ...ENTRADA_VACIA, descripcion: ' Faro ' })).toEqual({
+      ok: true,
+      datos: { descripcion: 'Faro', cantidad: 1 },
+    })
+    expect(
+      validarEntradaDelAlta({
+        ...ENTRADA_VACIA,
+        descripcion: 'Faro',
+        cantidad: '',
+        paisOrigenId: ID,
+      }),
+    ).toEqual({ ok: true, datos: { descripcion: 'Faro', pais_origen_id: ID } })
+    expect(validarEntradaDelAlta(ENTRADA_VACIA)).toMatchObject({
+      ok: false,
+      columna: 'descripcion',
+    })
+    for (const cantidad of ['0', '1.5', 'dos', '-2', '99999999999']) {
+      expect(validarEntradaDelAlta({ ...ENTRADA_VACIA, descripcion: 'x', cantidad })).toMatchObject(
+        {
+          ok: false,
+          columna: 'cantidad',
+        },
+      )
+    }
+    expect(
+      validarEntradaDelAlta({ ...ENTRADA_VACIA, descripcion: 'x', tipoPiezaId: 'no-es-guid' }),
+    ).toMatchObject({ ok: false, columna: 'tipo_pieza_id' })
+  })
+
+  it('una cantidad que no es entero llega como NaN para que la regla la rechace', () => {
+    expect(entradaDeItemNuevo({ ...ENTRADA_VACIA, cantidad: '1.5' }).cantidad).toBeNaN()
+  })
+
+  it('cada columna del alta tiene su campo', () => {
+    expect(campoDeLaColumna('descripcion')).toBe('descripcion')
+    expect(campoDeLaColumna('cantidad')).toBe('cantidad')
+    for (const c of CAMPOS_DE_CATALOGO_DEL_ALTA) {
+      expect(campoDeLaColumna(c.columna)).toBe(c.campo)
+    }
+    expect(campoDeLaColumna('precio_cliente')).toBeNull()
+  })
+
+  it('ofrece sólo los valores activos', () => {
+    const vacio = { valores: [] }
+    const catalogos: CatalogosDeLaHoja = {
+      tipo_pieza: {
+        valores: [
+          { id: ID, nombre: 'Bomba', activo: true },
+          { id: OTRO, nombre: 'Vieja', activo: false },
+        ],
+      },
+      condicion: vacio,
+      pais_origen: vacio,
+      modo_transporte: vacio,
+    }
+    expect(opcionesDelAlta(catalogos, 'tipo_pieza')).toEqual([{ valor: ID, etiqueta: 'Bomba' }])
+    expect(opcionesDelAlta(catalogos, 'condicion')).toEqual([])
+  })
+
+  it('la tanda dice cuántos y nombra los últimos cinco, el más reciente primero', () => {
+    expect(textoDeLaTanda(0)).toBe('Todavía no agregas ítems en esta tanda.')
+    expect(textoDeLaTanda(1)).toBe('1 agregado en esta tanda')
+    expect(textoDeLaTanda(3)).toBe('3 agregados en esta tanda')
+    expect(nombresDeLaTanda(['a', 'b', 'c', 'd', 'e', 'f', 'g'])).toEqual(['g', 'f', 'e', 'd', 'c'])
+    expect(nombresDeLaTanda(['a'])).toEqual(['a'])
+  })
+})

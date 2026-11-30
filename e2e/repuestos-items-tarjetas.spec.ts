@@ -6,8 +6,8 @@ import { abrirItem, accionDelItem, agregarItems, tarjetaDe } from './soporte/rep
 import { literal, sql } from './soporte/sql'
 
 // Los ítems de `/repuestos/[id]` como tarjetas (`docs/UX.md` › «Repuestos: proyecto (estados propios)»): el buscador y las fichas filtran en el navegador con «N de M ítems»; un clic en la tarjeta abre el drawer de
-// abajo (`?item=`) con la fila del ítem como Excel, editable celda a celda con el teclado, y sus secciones; Esc lo cierra y el foco vuelve a la tarjeta; «Agregar ítem» abre otro con la fila
-// nueva (Enter crea y deja otra); el «⋯» lleva a Imágenes y Eliminar; el asa cambia el alto en escritorio. Todo se siembra por SQL; cada proyecto de Playwright usa los suyos.
+// abajo (`?item=`) con la fila del ítem como Excel, editable celda a celda con el teclado, y sus secciones; Esc lo cierra y el foco vuelve a la tarjeta; «Agregar ítem» abre otro con su
+// formulario; el «⋯» lleva a Imágenes y Eliminar; el asa cambia el alto en escritorio. Todo se siembra por SQL; cada proyecto de Playwright usa los suyos.
 test.describe.configure({ mode: 'serial' })
 
 const BOMBA = 'Bomba de agua delantera'
@@ -171,9 +171,7 @@ test('un clic en la tarjeta abre el drawer con el ítem en grupos, se edita un g
   await expect(page.getByRole('button', { name: `Abrir ${TAPA}`, exact: true })).toBeFocused()
 })
 
-test('«Agregar ítem» crea cada ítem con Enter y deja otra fila nueva; las tarjetas quedan en la hoja', async ({
-  page,
-}, info) => {
+test('«Agregar ítem» crea los ítems y las tarjetas quedan en la hoja', async ({ page }, info) => {
   await entrar(page, duena, { fresco: true })
   await page.goto(`/repuestos/${proyecto}`)
   await page.getByRole('button', { name: 'Agregar ítem', exact: true }).click()

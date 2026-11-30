@@ -128,7 +128,7 @@ function useAccionesDeLaTarjeta(url: Url, editable: boolean, hueco: HuecoDeLaHoj
 }
 
 // Los ítems de un proyecto (8.09-2, C8 a C13; imágenes: 8.09-3): el buscador y los filtros, y los ítems como tarjetas agrupadas por paso (hasta 200, filtradas en el navegador). Un clic en la tarjeta abre su
-// panel de abajo (`?item=`) con la fila del ítem como Excel, editable celda a celda con `repuestos.editar` y el proyecto abierto; «Agregar ítem» abre otro con la fila nueva (`?panel=nuevo-item`). Con el
+// panel de abajo (`?item=`) con la fila del ítem como Excel, editable celda a celda con `repuestos.editar` y el proyecto abierto; «Agregar ítem» abre su formulario (`?panel=nuevo-item`). Con el
 // proyecto cerrado, sin permiso o con el tope de 200 se dice en su lugar.
 export function HojaDeItems(props: PropsDeLaHoja) {
   const editable = props.puedeEditar && !props.cerrado

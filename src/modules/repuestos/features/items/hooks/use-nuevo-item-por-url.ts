@@ -7,9 +7,8 @@ import { useRevisionAlAbrir } from '@/shared/ui/use-revision-al-abrir'
 import { MENSAJE_NO_SE_PUEDEN_AGREGAR, PANEL_NUEVO_ITEM } from '../../../entities/items/paneles'
 import { TEXTO_DEL_TOPE_DE_LA_HOJA } from '../../../entities/items/hoja'
 
-// «Agregar ítems» en la URL (`?panel=nuevo-item`): se puede recargar y «atrás» lo cierra. Sin permiso para editar, con el proyecto cerrado o con la hoja llena no abre: se avisa y la URL se
-// limpia, una vez; ya abierto, que la hoja se llene no lo cierra. `agregados` son los ítems que se agregaron en esta apertura (cada apertura empieza vacía): el drawer los muestra como filas
-// editables sobre la fila nueva.
+// «Agregar ítem» en la URL (`?panel=nuevo-item`): se puede recargar y «atrás» lo cierra. Sin permiso para editar, con el proyecto cerrado o con la hoja llena no abre: se avisa y la URL se
+// limpia, una vez; ya abierto, que la hoja se llene no lo cierra. `agregados` son los ítems que se agregaron en esta apertura (cada apertura empieza vacía): el drawer dice cuántos van y nombra los últimos.
 export function useNuevoItemPorUrl({ editable, llena }: { editable: boolean; llena: boolean }) {
   const url = usePanelPorUrl(PANEL_NUEVO_ITEM)
   const apertura = useApertura(url.abierto)
