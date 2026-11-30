@@ -41,6 +41,7 @@ export function DrawerDelInspector({ elegida, apoyo, elegir, alQuitar, alUbicarE
       }}
       titulo={mostrada === null ? '' : tituloDelInspector(mostrada, trabajo, nombresDeNodos)}
       alCostado
+      focoAlAbrir={false}
       ancho="estrecho"
     >
       {mostrada === null ? null : (

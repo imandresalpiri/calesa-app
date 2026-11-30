@@ -49,6 +49,9 @@ type Props = {
   // A dónde va el foco al cerrar (el de Base UI). Sin esto: el elemento que tenía el foco antes de abrir, que un panel abierto por la
   // URL (con `shallow: false`) a veces ya no tiene: un panel que se apila sobre otro devuelve el foco a quien lo abrió.
   focoAlCerrar?: Popup['finalFocus']
+  // A dónde va el foco al abrir (el de Base UI). Sin esto: adentro del panel. `false`: se queda donde estaba, para un panel que acompaña a un lienzo que se maneja con el teclado
+  // (elegir una pieza no se lleva el foco de la pieza).
+  focoAlAbrir?: Popup['initialFocus']
   // Al costado de la pantalla y no modal: sin fondo, lo de atrás se sigue usando (tocar otra cosa no lo cierra; Esc y la ✕ sí). Para un panel que
   // acompaña a la pantalla en un escritorio ancho (el de una fase del flujo); en angosto va modal, como todos.
   alCostado?: boolean
@@ -153,6 +156,7 @@ export function Drawer({
   desplazamiento = 'cuerpo',
   alto,
   focoAlCerrar,
+  focoAlAbrir,
   alCostado = false,
   acciones,
   children,
@@ -200,6 +204,7 @@ export function Drawer({
         <SheetContent
           side={lado}
           finalFocus={focoAlCerrar}
+          initialFocus={focoAlAbrir}
           conFondo={!alCostado}
           className={clasesDelPanel(lado, ancho, ajuste.ajustable)}
           {...ajuste.propsDelPanel}
