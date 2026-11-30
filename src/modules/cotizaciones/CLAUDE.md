@@ -60,6 +60,7 @@ Reglas de las áreas:
 - El historial (`composicion-historial.client.ts`) y las revisiones van aparte de `composicion.client.ts`: lo que importa la hoja viaja en frío.
 - react-pdf, el dibujo de la imagen y `sharp` se cargan con `import()`: nunca llegan al navegador.
 - Quien suma al «⋯» de la guardada (`useAporteAlMenu()`) no lee las líneas: se dibujaría en bucle.
+- «Compartir» pide la imagen al abrirse (`adelantarLaImagen()`): la toma sólo la primera lectura; «Reintentar» y releer piden otra.
 - Los diálogos del listado van dentro del Drawer del resumen mientras está abierto: montados fuera, abrirlos lo cerraría.
 - La ranura de la cabecera reserva su lugar con `CabeceraQuieta`: un alto reservado no alcanza.
 - La hoja del lienzo (`hojaDeLaVistaPrevia()`) no usa `LugaresDeLaHoja`: leería `?ayuda=` y `?panel=` y chocaría con la pestaña.

@@ -123,6 +123,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Stream que lee con la sesión tras responder: token fijo sin refresco (rotar cierra la sesión por reuso).
 - Constante que lee un Server Component: fuera de todo `'use client'`; las claves de URL compartidas van en `entities/`.
 - StrictMode: descarta lo viejo por «último pedido», nunca con un `useRef` de «ya leí».
+- Lo que suspendió un `lazy` se revela a ≥ 300 ms de su último fallback: el código que llega entra con un `setState` (`diferido()`), nunca con `lazy`.
 - Filas con `memo`: callbacks estables (los `set` de `useState`).
 - Nada que se hidrata usa `Date` del cliente: «Hoy» viaja del servidor como `YYYY-MM-DD`.
 - Variables de plantilla: una pasada con función (`String.replace` expande `$&`).
@@ -301,6 +302,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Spec caído en `/ingreso` bajo carga: es el inestable conocido; repítelo solo antes de culpar al cambio.
 - Lo que depende de la hora: texto exacto en su propio elemento y `page.clock` fijo.
 - Spec que cae en la corrida y pasa solo, con la pantalla tocada por la rama: no es «inestable»; córrelo con `--repeat-each=3 --retries=0` (una intermitente que entra a `main` vuelve como urgente). (kit)
+- Un e2e de tiempo: mediana de 5 en frío (un contexto por muestra) tras una de calentamiento; dos versiones, en la misma sesión e intercaladas (la carga de la máquina dobla el dibujo del servidor).
 
 ## Vitest
 
