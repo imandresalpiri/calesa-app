@@ -11,6 +11,8 @@ export type Nombrar = (p: PiezaDeLaHoja) => string
 export const SECCION_SIN_TITULO = 'Sección sin título'
 export const EN_LA_VISTA_APILADA =
   'En esta vista las piezas se apilan: elige una vista más ancha para acomodarlas.'
+export const EN_LA_VISTA_APILADA_NO_CAMBIA =
+  'En esta vista las piezas se apilan: elige una vista más ancha para cambiar su tamaño.'
 export const LA_ULTIMA_FILA = `Fila ${String(FILAS_DE_LA_REJILLA)} es la última.`
 const AVANZADO = '«Avanzado»'
 

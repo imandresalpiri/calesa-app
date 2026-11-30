@@ -19,6 +19,8 @@ type Acciones = {
   // Lo que entraría de lo pedido (sin empujar a nadie); nulo si la pieza ya no está.
   topar: (pedido: Partial<Tamano>) => Tamano | null
   alCambiar: (pedido: Partial<Tamano>) => void
+  // La vista apila las piezas: el borde no empieza y lo dice.
+  alApilar: () => void
 }
 
 // Las columnas de la rejilla con sus huecos, en sus px.
@@ -40,11 +42,11 @@ function pedidoDelBorde(
 
 // Un borde de la pieza elegida: arrastrarlo cambia su ancho o su alto en la rejilla, hasta donde entra (mientras se arrastra, lo que quedaría a la vista). Un solo
 // cambio, al soltar; Esc cancela. Mide la rejilla en el navegador (`medirLaRejilla()`: el lienzo va con `zoom`, el puntero pasa a sus px); en la vista que
-// apila no empieza, porque ahí no se ve ningún lugar.
+// apila no empieza, porque ahí no se ve ningún lugar, y lo anuncia.
 export function useTamanoConBorde(
   lado: LadoDelBorde,
   lugar: PiezaEnLaRejilla,
-  { topar, alCambiar }: Acciones,
+  { topar, alCambiar, alApilar }: Acciones,
 ) {
   const [tamano, setTamano] = useState<Tamano | null>(null)
   const medida = useRef<Medida | null>(null)
@@ -63,7 +65,11 @@ export function useTamanoConBorde(
       const pieza = e.currentTarget.parentElement
       const id = pieza?.closest(DONDE_ESTA)?.getAttribute('data-rejilla')
       const rejilla = id == null ? null : medirLaRejilla(id)
-      if (pieza == null || rejilla === null || rejilla.apilada) return
+      if (pieza == null || rejilla === null) return
+      if (rejilla.apilada) {
+        alApilar()
+        return
+      }
       e.preventDefault()
       e.stopPropagation()
       e.currentTarget.setPointerCapture(e.pointerId)
