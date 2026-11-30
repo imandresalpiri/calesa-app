@@ -51,6 +51,8 @@ export type ApoyoDelLienzo = {
   // El borde: pone lo que entra y lo anuncia. Alt+Shift+flechas: una columna o una fila más o menos.
   cambiarTamano: (p: PiezaDeLaHoja, pedido: Partial<Tamano>) => void
   cambiarTamanoUnPaso: (p: PiezaDeLaHoja, lado: keyof Tamano, paso: Paso) => void
+  // Dice algo por el anuncio (`role="status"`) sin cambiar nada: lo que el borde no puede hacer en la vista que apila.
+  anunciar: (texto: string) => void
   quitar: (clave: ClaveDePieza) => void
   ofertas: (seccion: SeccionDeDiseno) => OfertaParaSumar[]
   // Al primer lugar libre de la sección (con `despues`, el primero después de esa posición: el «+» de la pieza elegida).
@@ -133,6 +135,7 @@ export function useApoyoDelLienzo({
     cambiarTamano: (p, pedido) => {
       anunciarYEnfocar(p, editor.cambiarElTamano(p, pedido))
     },
+    anunciar: alAnunciar,
     cambiarTamanoUnPaso: (p, lado, paso) => {
       const hay = lugarDe(trabajo, p)?.pieza
       const pedido =

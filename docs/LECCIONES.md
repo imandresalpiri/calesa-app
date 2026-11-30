@@ -371,6 +371,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Fuente de react-pdf leída del disco: cada ruta la suma a `outputFileTracingIncludes`.
 - Plantilla de la tarjeta: valídala contra la visibilidad compilada (`_compilar_visibilidad()`), nunca «todo del nivel todos».
 - Una guarda que sigue los imports de un `'use client'` corta en un `'use server'`.
+- «No puedo cambiar el ancho» de una celda (también la de tipo de cambio: la rejilla no distingue tipos): la semilla llena la fila con tres «tercio» (crecer topa con la vecina) y una vista que apila no deja arrastrar el borde; todo gesto que no se hace dice por qué, nunca calla (`e2e/soporte/hoja-con-tipos-de-cambio.ts`).
 
 ### vehiculos
 

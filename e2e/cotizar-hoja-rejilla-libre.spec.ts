@@ -8,6 +8,7 @@ import {
 } from './soporte/base'
 import { celdaDeLaHoja } from './soporte/cotizar-guardar'
 import { borrarOrigenesDeCotizar, crearOrigenDeCotizar } from './soporte/cotizar-formula'
+import { publicarLaHojaConTiposDeCambio } from './soporte/hoja-con-tipos-de-cambio'
 import { PRECIO_CON_EL_HUECO, publicarLaHojaEnLaRejilla } from './soporte/hoja-en-rejilla'
 import { capturar, sinScrollHorizontal, textoGrandeAlCargar } from './soporte/recorrido'
 import { sql } from './soporte/sql'
@@ -175,4 +176,22 @@ test('R6: la subasta sembrada, un diseño de antes, a 1.920 px: «Avanzado» ent
   await expect.poll(async () => apiladas(await cajasDe(lugaresDeLaHoja(page)))).toBe(true)
   expect((await cajasDe(lugaresDeLaHoja(page))).map((c) => c.nombre)).toEqual(orden)
   await capturar(page, info, 'subasta-412')
+})
+
+test('R7: la celda de tipo de cambio ensanchada en el editor sale más ancha que su vecina de 4 columnas, a 1.920 px', async ({
+  page,
+}, info) => {
+  const origen = await crearOrigenDeCotizar(info.project.name, 'hcambio', false)
+  publicarLaHojaConTiposDeCambio(origen.id, 'ensanchada')
+  await page.setViewportSize(ESCRITORIO)
+  await abrir(page, origen.id)
+  const cambio = seccion(page, 'cambio')
+  const rejilla = await cajaDe(cambio.locator(':scope > div'))
+  const oficial = await cajaDe(cambio.locator('[data-nodo="tc_oficial"]'))
+  const paralelo = await cajaDe(cambio.locator('[data-nodo="paralelo"]'))
+  // 6 de 12 columnas (menos medio hueco) frente a 4 de 12: la ensanchada se lleva casi la mitad de la rejilla.
+  expect(oficial.ancho / rejilla.ancho).toBeGreaterThan(0.45)
+  expect(oficial.ancho / rejilla.ancho).toBeLessThan(0.5)
+  expect(oficial.ancho).toBeGreaterThan(paralelo.ancho * 1.3)
+  await capturar(page, info, 'tipo-de-cambio-ensanchado')
 })

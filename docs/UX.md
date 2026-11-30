@@ -1041,7 +1041,7 @@ la hoja».
   movida se anuncia, la que no se hace dice por qué y pasar a una sección con otro nivel lo avisa. **El total** no va a una sección avanzada
   ni con nivel.
 - **Lugar:** 12 columnas, alto hasta 4 filas; crecer o elegir en el inspector nunca empuja ni achica a otra pieza (la opción que no entra,
-  apagada con su motivo). En la vista que apila no se mueve. «Avanzado» sólo tiene «Fila»; una sección avanzada va a todo el ancho.
+  apagada con su motivo). En la vista que apila no se mueve ni se arrastra un borde (el anuncio lo dice). «Avanzado» sólo tiene «Fila»; una sección avanzada va a todo el ancho.
 - **Sumar:** el «+» de cada sección ofrece lo que cabe y va al primer lugar libre; tope 40 piezas. **Quitar:** en el acto, con «Deshacer».
 - **Inspector:** sección (título, Principal | Avanzado, quién ve y edita), celda (rótulo y formato editan la fila de la fórmula; niveles;
   **«Ayuda»**: hasta 8 bloques Título, Texto, Enlaces o Tabla, 3 tablas), atajos, interruptor, cabecera (modos de tipo de cambio y «Ver
