@@ -10,7 +10,7 @@ import { validarItemNuevo } from '../../../entities/items/nuevo'
 import type { FilaDeItem } from '../../../entities/nucleo/item'
 import { esquemaCrearItem } from '../schemas/item'
 
-// Agrega un ítem (8.09-2, C10): el permiso se mira antes de escribir; lo tecleado en la fila nueva se valida con las reglas de la hoja y lo que protege es la base (`repuesto_item_crear`).
+// Agrega un ítem (8.09-2, C10): el permiso se mira antes de escribir; lo tecleado en «Agregar ítem» se valida con las reglas de la hoja y lo que protege es la base (`repuesto_item_crear`).
 // Idempotente por `id`: un reintento tras un corte devuelve el mismo ítem. Devuelve la fila entera para dibujarla.
 export const crearItem = actionClient
   .inputSchema(esquemaCrearItem)
@@ -21,6 +21,10 @@ export const crearItem = actionClient
     const nuevo = validarItemNuevo({
       descripcion: parsedInput.descripcion,
       cantidad: parsedInput.cantidad,
+      tipoPiezaId: parsedInput.tipoPiezaId,
+      condicionId: parsedInput.condicionId,
+      paisOrigenId: parsedInput.paisOrigenId,
+      modoTransporteId: parsedInput.modoTransporteId,
       precioCliente: parsedInput.precioCliente,
       moneda: parsedInput.moneda,
     })

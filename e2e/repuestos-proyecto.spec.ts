@@ -89,7 +89,7 @@ test('la dueña crea un proyecto, carga dos ítems con el teclado en «Agregar �
   await expect(page.getByRole('heading', { name: /^Proyecto #\d+$/ })).toBeVisible()
   await expect(page.getByText('Este proyecto todavía no tiene ítems.')).toBeVisible()
 
-  // Dos ítems sólo con el teclado, en «Agregar ítem»: descripción, Enter, descripción, Enter. El foco se queda en la fila nueva.
+  // Dos ítems en «Agregar ítem»: «Agregar y seguir» con el primero y «Agregar ítem» con el segundo (cierra).
   const agregar = await agregarItems(page, [FARO, PARACHOQUES])
   await expect(agregar).toBeHidden()
   await expect(tarjetaDe(page, FARO)).toBeVisible()
