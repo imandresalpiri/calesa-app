@@ -23,6 +23,7 @@ import {
   leerCatalogosDeLead,
   leerEtiquetas,
   leerLayoutDeLeads,
+  leerTarjetasDeLaPagina,
 } from '../../composicion'
 import type { TipoDeLeadEnCatalogo } from '../../entities/catalogos'
 import type { OrigenConEstado } from '../../entities/ficha'
@@ -127,6 +128,18 @@ function permisosDelListado(permisos: Permisos) {
   }
 }
 
+// Lo de la tarjeta (oportunidades abiertas y dueño): una llamada con los ids de la página. Si falla, la página se dibuja igual, sin eso.
+async function conLoDeLaTarjeta(pagina: Pagina<FilaDeLead>): Promise<Pagina<FilaDeLead>> {
+  const tarjetas = await leerTarjetasDeLaPagina(pagina.filas.map((fila) => fila.id))
+  if (!tarjetas.ok) {
+    return pagina
+  }
+  return {
+    ...pagina,
+    filas: pagina.filas.map((fila) => ({ ...fila, tarjeta: tarjetas.data.get(fila.id) ?? null })),
+  }
+}
+
 export async function leerListadoDeLeads(entrada: Entrada): Promise<Resultado<DatosDelListado>> {
   const { permisos, parametros, zona, usuarioId, preferenciaDePagina } = entrada
   const [layout, catalogos, etiquetas] = await Promise.all([
@@ -183,11 +196,12 @@ export async function leerListadoDeLeads(entrada: Entrada): Promise<Resultado<Da
   if (!leida.ok) {
     return leida
   }
+  const pagina = await conLoDeLaTarjeta(leida.data)
   return {
     ok: true,
     data: {
       esquema,
-      pagina: leida.data,
+      pagina,
       porPagina: { valor: tamano, opciones: tamanosHasta(MAXIMO_DE_PAGINA_DE_LEADS) },
       campos,
       origenes: catalogos.data.origenes,

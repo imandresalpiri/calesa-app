@@ -122,28 +122,3 @@ export function useContextoDeUltimoContacto(datos: DatosDeUltimoContacto): ParaU
   const { zonaHoraria: zona } = useRegional()
   return { tipos: datos.tipos, ahora, zona }
 }
-
-// Los dos datos en la tarjeta del celular: dos columnas con su rótulo arriba (una sola con el texto al 200 %). `dt` y `dd` van sin envoltorio
-// (`grid-flow-col` los acomoda de a dos por columna): cada tarjeta de 100 paga cada nodo (`docs/RENDIMIENTO.md`).
-export function UltimoContactoDeTarjeta({
-  lead,
-  contexto,
-}: {
-  lead: FilaDeLead
-  contexto: ParaUltimoContacto
-}) {
-  return (
-    <dl className="grid grid-flow-col grid-cols-2 grid-rows-[auto_1fr] gap-x-3 border-t border-(--color-line) pt-2 @max-[16rem]:grid-flow-row @max-[16rem]:grid-cols-1 @max-[16rem]:grid-rows-none">
-      <dt className="truncate text-(length:--text-xs) text-(--color-ink-soft)">
-        Último seguimiento
-      </dt>
-      <dd className="min-w-0">
-        <UltimoSeguimientoDeFila lead={lead} contexto={contexto} />
-      </dd>
-      <dt className="truncate text-(length:--text-xs) text-(--color-ink-soft)">Recordatorio</dt>
-      <dd className="min-w-0">
-        <RecordatorioDeFila lead={lead} contexto={contexto} />
-      </dd>
-    </dl>
-  )
-}
