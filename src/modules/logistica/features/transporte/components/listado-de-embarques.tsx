@@ -109,24 +109,28 @@ export function ListadoDeEmbarques({
       </Button>
     ) : null
   return (
-    <div className="grid gap-4">
-      <div className="grid gap-2">
-        <Vistas vista={lista.vista} vistas={vistas} ruta={ruta} origenId={fila.origenId} />
-        <p className="text-(length:--text-sm) text-(--color-ink-soft)">
-          {lista.vista === 'contenedores' ? QUE_ES_EL_CONTENEDOR : QUE_ES_EL_EMBARQUE}
-        </p>
-      </div>
-      <FilterShell esquema={esquema} opciones={opciones} acciones={nuevo}>
-        <ResultadoDeEmbarques
-          {...fila}
-          lista={lista}
-          origenNombre={origenNombre}
-          preferida={vista.vista}
-          abierto={paneles.contenedor}
-          alAbrir={paneles.abrirContenedor}
-          accionDelVacio={nuevo}
-        />
-      </FilterShell>
-    </div>
+    <FilterShell
+      esquema={esquema}
+      opciones={opciones}
+      acciones={nuevo}
+      encabezado={
+        <div className="grid gap-2">
+          <Vistas vista={lista.vista} vistas={vistas} ruta={ruta} origenId={fila.origenId} />
+          <p className="text-(length:--text-sm) text-(--color-ink-soft)">
+            {lista.vista === 'contenedores' ? QUE_ES_EL_CONTENEDOR : QUE_ES_EL_EMBARQUE}
+          </p>
+        </div>
+      }
+    >
+      <ResultadoDeEmbarques
+        {...fila}
+        lista={lista}
+        origenNombre={origenNombre}
+        preferida={vista.vista}
+        abierto={paneles.contenedor}
+        alAbrir={paneles.abrirContenedor}
+        accionDelVacio={nuevo}
+      />
+    </FilterShell>
   )
 }

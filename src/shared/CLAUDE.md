@@ -33,7 +33,9 @@ Infraestructura transversal sin reglas de negocio: clientes de Supabase, permiso
   `history.state` y en `sessionStorage`, porque `shallow: false` la borra); la usa `usePanelPorUrl()`.
 - `ui/bloque.tsx`: `<Bloque>` es siempre una `<section>` a la vista con su `h3`, nunca plegable; el anidado (`h4`) sólo lo usa el panel
   de una fase en Configuración.
-- `ui/lista/`: el patrón de toda lista (`UnaSolaVista`, `TablaDeLista`, `TarjetaDeLista`, `ConmutadorDeVista`).
+- `ui/lista/`: el patrón de toda lista (`UnaSolaVista`, `TablaDeLista`, `TarjetaDeLista`, `ConmutadorDeVista`) y `CajaDeLaLista` (la lista de
+  un `<FilterShell>` que se desplaza por dentro; sus clases en `caja-de-la-lista.estilos.ts`, que comparte `<EsqueletoListado>`; su posición
+  por URL en `use-posicion-de-la-caja.ts`).
 - Modo Live: `lib/modo-live.ts` (cookie `modo-live`), `ui/live.ts` (`useLive()`), `ui/proveedor-del-live.tsx` (`useConmutarElLive()`).
   Qué oculta lo decide `equipo`; `shared` sólo sabe si está encendido.
 - `ui/monto.tsx` (`<Monto>`), `ui/monto-en-texto.ts` (`useMontoEnTexto()`), `<MontoConDecimales>` (redondea antes como la base).
