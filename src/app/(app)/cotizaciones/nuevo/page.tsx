@@ -142,7 +142,7 @@ function ConElTitulo({
   )
 }
 
-// La hoja del origen elegido, con sus dos barras (vehículo y cliente) y las pestañas de origen.
+// La hoja del origen elegido, con lo de arriba (pestañas de origen, pasos y tarjeta del vehículo).
 // En una hoja en par el título lleva « · <opción>»: su tope es menor.
 const topeDelTitulo = (hoja: { par?: Parameters<typeof topeDelTituloEnPar>[0] }) =>
   hoja.par ? topeDelTituloEnPar(hoja.par) : undefined
@@ -220,51 +220,49 @@ async function HojaDelOrigen({
   const paraElegir = paraElegirDe(apertura.hoja, elegido, layout)
   const { obligatorios, elecciones } = reglasDeLaHoja(sesion.permisos, origen.id, sesion.live)
   return (
-    <>
-      {pestanas}
-      <ConElTitulo
-        key={origen.id}
-        sesion={sesion}
-        origen={origen}
-        elegido={elegido}
-        tope={topeDelTitulo(apertura.hoja)}
-      >
-        <ProveedorDeLaRanuraDeLaCabecera>
+    <ConElTitulo
+      key={origen.id}
+      sesion={sesion}
+      origen={origen}
+      elegido={elegido}
+      tope={topeDelTitulo(apertura.hoja)}
+    >
+      <ProveedorDeLaRanuraDeLaCabecera>
+        <ConProveedorDeLaHoja
+          origenId={origen.id}
+          cotizacionId={null}
+          permisos={sesion.permisos}
+          tarjeta={tarjetaDeLaHojaNueva({ elegido, cliente, asesor: elAsesor })}
+        >
           <BarrasDeLaHoja
             sesion={sesion}
             origen={origen}
+            pestanas={pestanas}
             elegido={elegido}
             cliente={cliente}
             reglas={{ obligatorios, conteo, alta, paraElegir, abierta: apertura.hoja.abierta }}
             reservaDeLaCabecera={<CabeceraQuieta cabecera={apertura.hoja.cabecera} />}
           />
-          <ConProveedorDeLaHoja
-            origenId={origen.id}
-            cotizacionId={null}
-            permisos={sesion.permisos}
-            tarjeta={tarjetaDeLaHojaNueva({ elegido, cliente, asesor: elAsesor })}
+          <ConLaEdicionDeLasTablas
+            puedeConfigurar={puede(sesion.permisos, 'cotizaciones.configurar', origen.id)}
           >
-            <ConLaEdicionDeLasTablas
-              puedeConfigurar={puede(sesion.permisos, 'cotizaciones.configurar', origen.id)}
-            >
-              <PantallaDeLaHoja
-                key={`${origen.id}:${leadUsado ?? '-'}:${vehiculoUsado ?? '-'}`}
-                hoja={apertura.hoja}
-                iniciales={[apertura.inicial, inicialDeLaSegunda]}
-                vehiculoId={vehiculoUsado}
-                vehiculoSoltado={vehiculoSoltado}
-                leadId={leadUsado}
-                obligatorios={obligatorios}
-                elecciones={elecciones}
-                personaId={sesion.usuarioId}
-                // La celda sin valor por un dato que quien mira elige en el panel dice dónde se elige (4.14-2c3).
-                seEligen={camposQueSeEligen(paraElegir)}
-                valoresDelVehiculo={valoresDelVehiculoDe(apertura.hoja, elegido?.vehiculo ?? null)}
-              />
-            </ConLaEdicionDeLasTablas>
-          </ConProveedorDeLaHoja>
-        </ProveedorDeLaRanuraDeLaCabecera>
-      </ConElTitulo>
-    </>
+            <PantallaDeLaHoja
+              key={`${origen.id}:${leadUsado ?? '-'}:${vehiculoUsado ?? '-'}`}
+              hoja={apertura.hoja}
+              iniciales={[apertura.inicial, inicialDeLaSegunda]}
+              vehiculoId={vehiculoUsado}
+              vehiculoSoltado={vehiculoSoltado}
+              leadId={leadUsado}
+              obligatorios={obligatorios}
+              elecciones={elecciones}
+              personaId={sesion.usuarioId}
+              // La celda sin valor por un dato que quien mira elige en el panel dice dónde se elige (4.14-2c3).
+              seEligen={camposQueSeEligen(paraElegir)}
+              valoresDelVehiculo={valoresDelVehiculoDe(apertura.hoja, elegido?.vehiculo ?? null)}
+            />
+          </ConLaEdicionDeLasTablas>
+        </ConProveedorDeLaHoja>
+      </ProveedorDeLaRanuraDeLaCabecera>
+    </ConElTitulo>
   )
 }

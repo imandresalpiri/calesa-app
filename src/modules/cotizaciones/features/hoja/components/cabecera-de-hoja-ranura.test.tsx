@@ -42,7 +42,9 @@ describe('CabeceraDeHoja y la ranura de la cabecera', () => {
 
   it('con proveedor y la ranura sin montar no se dibuja en ningún lado', () => {
     render(
-      <ContextoDeLaRanuraDeLaCabecera value={{ poner: vi.fn(), elemento: null }}>
+      <ContextoDeLaRanuraDeLaCabecera
+        value={{ poner: vi.fn(), elemento: null, ponerPasos: vi.fn(), pasos: null }}
+      >
         <Cabecera />
       </ContextoDeLaRanuraDeLaCabecera>,
     )

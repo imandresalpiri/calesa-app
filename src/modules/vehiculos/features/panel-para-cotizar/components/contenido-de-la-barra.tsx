@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { referenciaDelVehiculo, type VehiculoElegido } from '../../../entities/panel-para-cotizar'
 import { Miniatura } from '../../listado/components/miniatura'
@@ -8,21 +9,25 @@ export const SIN_VER = 'No puedes ver los vehículos de este origen.'
 const ETIQUETA =
   'inline-flex h-5 shrink-0 items-center rounded-4xl px-2 text-xs font-medium whitespace-nowrap'
 
-// La barra es baja (una línea): el título se corta con «…» y queda completo en `title` y en el panel; lo de debajo va en la misma línea, tras él, y se corta
-// primero. Al 200 % y en el celular no desborda: la barra crece de alto, nunca de ancho.
-const GRANDE = 'min-w-0 shrink truncate font-medium text-(--color-ink)'
-const DEBAJO = 'min-w-0 truncate text-(length:--text-xs) text-(--color-ink-soft)'
-const LINEA = 'flex min-w-0 flex-1 items-baseline gap-2'
+// La tarjeta del vehículo tiene dos renglones: arriba lo principal (el título o «Selecciona o crea un vehículo»), abajo lo de apoyo en gris (el vehículo y su lote o VIN). Ambos
+// se cortan con «…» y quedan completos en `title` y en el panel: al 200 % y en el celular no desborda, la tarjeta crece de alto como mucho, nunca de ancho.
+const PRINCIPAL = 'min-w-0 truncate font-medium text-(--color-ink)'
+const APOYO = 'min-w-0 truncate text-(length:--text-xs) text-(--color-ink-soft)'
+const TEXTOS = 'grid min-w-0 flex-1'
 
 type Props = {
   elegido: VehiculoElegido | null
   puedeVer: boolean
   cotizado: string | null
   obligatorio: boolean
-  // `undefined`: la barra sólo nombra el vehículo; null: todavía no hay título.
+  // `undefined`: la tarjeta sólo nombra el vehículo; null: todavía no hay título.
   titulo: string | null | undefined
-  // `undefined`: «Selecciona un vehículo».
+  // `undefined`: «Selecciona o crea un vehículo» (sin permiso para crear, «Selecciona un vehículo»).
   textoSinVehiculo: string | null | undefined
+  // Quien mira puede crear un vehículo desde el panel (`alta`): sólo cambia lo que invita a hacer.
+  puedeCrear: boolean
+  // La flecha › de la derecha: la tarjeta abre el panel. Sin ella (sólo lectura), no es un botón.
+  conFlecha: boolean
 }
 
 function ConElegido({
@@ -38,24 +43,16 @@ function ConElegido({
   const debajo = [titulo === elegido.titulo ? null : elegido.titulo, referenciaDelVehiculo(elegido)]
     .filter((t) => t !== null)
     .join(' · ')
+  const principal = titulo ?? elegido.titulo
   return (
     <>
-      <span className={LINEA}>
-        {titulo === null ? (
-          <>
-            <span className={GRANDE} title={elegido.titulo}>
-              {elegido.titulo}
-            </span>
-            <span className={`${DEBAJO} tabular-nums`}>{referenciaDelVehiculo(elegido)}</span>
-          </>
-        ) : (
-          <>
-            <span className={GRANDE} title={titulo}>
-              {titulo}
-            </span>
-            <span className={`${DEBAJO} tabular-nums`}>{debajo}</span>
-          </>
-        )}
+      <span className={TEXTOS}>
+        <span className={PRINCIPAL} title={principal}>
+          {principal}
+        </span>
+        <span className={`${APOYO} tabular-nums`}>
+          {titulo === null ? referenciaDelVehiculo(elegido) : debajo}
+        </span>
       </span>
       {cotizado === null ? null : (
         <span className={`${ETIQUETA} bg-(--color-surface-3) text-(--color-ink)`}>
@@ -78,13 +75,17 @@ function SinElegido({
   return (
     <>
       {titulo === null ? (
-        <span className="min-w-0 flex-1 truncate text-(--color-ink-soft)">{texto}</span>
+        <span className={TEXTOS}>
+          <span className={`${PRINCIPAL} ${texto === null ? 'text-(--color-ink-soft)' : ''}`}>
+            {texto}
+          </span>
+        </span>
       ) : (
-        <span className={LINEA}>
-          <span className={GRANDE} title={titulo}>
+        <span className={TEXTOS}>
+          <span className={PRINCIPAL} title={titulo}>
             {titulo}
           </span>
-          {texto === null ? null : <span className={DEBAJO}>{texto}</span>}
+          {texto === null ? null : <span className={APOYO}>{texto}</span>}
         </span>
       )}
       {etiqueta}
@@ -92,15 +93,19 @@ function SinElegido({
   )
 }
 
-// Lo que dice la barra del vehículo (botón o no), en una línea: con título, el título y tras él el vehículo; sin vehículo, el título con «Selecciona un vehículo»
-// tras él; sin ninguno de los dos, «Selecciona un vehículo» como siempre.
+// Lo que dice la tarjeta del vehículo (botón o no): la foto chica en un cuadro blanco (sin foto, el ícono de auto), y al lado con título, el título y debajo el vehículo; sin
+// vehículo, el título con «Selecciona o crea un vehículo» debajo; sin ninguno de los dos, ese texto solo. A la derecha, «Obligatorio» o «Cotizado (n)» si corresponde y la flecha ›.
 export function ContenidoDeLaBarra(props: Props) {
   const { elegido, puedeVer, cotizado, obligatorio, titulo, textoSinVehiculo } = props
   const conTitulo = titulo ?? null
+  const invitacion = props.puedeCrear ? 'Selecciona o crea un vehículo' : 'Selecciona un vehículo'
   return (
     <>
-      <Miniatura ruta={elegido?.portadaRuta} className="w-8" />
-      {/* La barra abre el panel «Vehículo»: su nombre empieza así siempre, con o sin título. */}
+      <Miniatura
+        ruta={elegido?.portadaRuta}
+        className="aspect-square w-10 border border-(--color-line) bg-(--color-surface) text-(--color-primario)"
+      />
+      {/* La tarjeta abre el panel «Vehículo»: su nombre empieza así siempre, con o sin título. */}
       <span className="sr-only">Vehículo: </span>
       {elegido ? (
         <ConElegido elegido={elegido} titulo={conTitulo} cotizado={cotizado} />
@@ -108,15 +113,11 @@ export function ContenidoDeLaBarra(props: Props) {
         <SinElegido
           titulo={conTitulo}
           texto={
-            puedeVer
-              ? textoSinVehiculo === undefined
-                ? 'Selecciona un vehículo'
-                : textoSinVehiculo
-              : SIN_VER
+            puedeVer ? (textoSinVehiculo === undefined ? invitacion : textoSinVehiculo) : SIN_VER
           }
           etiqueta={
             obligatorio && puedeVer ? (
-              // En su propio `<span>`: «Selecciona un vehículo» no se parte.
+              // En su propio `<span>`: «Selecciona o crea un vehículo» no se parte.
               <span className={`${ETIQUETA} bg-(--color-peligro-soft) text-(--color-peligro-ink)`}>
                 Obligatorio
               </span>
@@ -124,6 +125,9 @@ export function ContenidoDeLaBarra(props: Props) {
           }
         />
       )}
+      {props.conFlecha ? (
+        <ChevronRight aria-hidden className="size-5 shrink-0 text-(--color-ink-soft)" />
+      ) : null}
     </>
   )
 }

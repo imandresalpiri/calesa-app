@@ -21,7 +21,7 @@ const montar = (conArea: boolean, busqueda = '') => {
   const alActualizar = vi.fn<OnUrlUpdateFunction>()
   const vista = (
     <NuqsTestingAdapter searchParams={busqueda} onUrlUpdate={alActualizar}>
-      <PasosDeLaHoja privada={null} />
+      <PasosDeLaHoja clase="preventa" cliente={null} />
       <VistaPreviaDeLaHoja
         formulaId={FORMULA}
         calculo={calculoDePrueba()}
@@ -44,8 +44,9 @@ afterEach(cleanup)
 
 describe('<VistaPreviaDeLaHoja>: el modal, abierto desde los pasos de la hoja', () => {
   it('sin proveedor del área no dibuja nada: ni botón ni nodos', () => {
-    const { container } = montar(false)
-    expect(container.innerHTML).toBe('')
+    montar(false)
+    expect(screen.queryByRole('button', { name: 'Vista previa' })).toBeNull()
+    expect(document.querySelector('[data-vista-previa-espia]')).toBeNull()
   })
 
   it('con el hueco no dibuja un botón propio (el de los pasos es el único) y no monta el modal hasta abrirlo', () => {

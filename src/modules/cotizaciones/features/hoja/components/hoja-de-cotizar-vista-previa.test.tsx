@@ -65,15 +65,16 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-describe('HojaDeCotizar: «Vista previa» en los pasos de la hoja', () => {
-  it('sin proveedor no hay botón; con él, la fila de los pasos y su botón son dos nodos más', () => {
+describe('HojaDeCotizar: «Vista previa» (el paso es de la fila de pasos de la página; la hoja sólo lleva el botón del teclado)', () => {
+  it('sin guardado (sin cierre) la hoja no suma nodos con el proveedor: el paso es de la fila de pasos de la página', () => {
     montar({ conArea: false })
     expect(screen.queryByRole('button', { name: 'Vista previa' })).toBeNull()
     const sin = nodosDeLaHoja()
     cleanup()
     montar()
-    expect(screen.getByRole('button', { name: 'Vista previa' })).toBeTruthy()
-    expect(nodosDeLaHoja()).toBe(sin + 2)
+    expect(screen.queryByRole('button', { name: 'Vista previa' })).toBeNull()
+    expect(document.querySelector('[data-pasos-de-la-hoja]')).toBeNull()
+    expect(nodosDeLaHoja()).toBe(sin)
   })
 
   it('la hoja nueva dibuja lo que la hoja calcula ahora, con su estado y sin avisos', () => {
@@ -98,9 +99,9 @@ describe('HojaDeCotizar: «Vista previa» en los pasos de la hoja', () => {
 
   it('quien sólo ve la cotización también tiene el botón: ver la tarjeta no es guardar', () => {
     montar({ soloLectura: true })
-    // El del paso y, al final del cierre, el que sólo se ve al enfocarlo (fuera de una guardada).
+    // Al final del cierre, el que sólo se ve al enfocarlo (fuera de una guardada).
     const botones = screen.getAllByRole('button', { name: 'Vista previa' })
-    expect(botones).toHaveLength(2)
+    expect(botones).toHaveLength(1)
     expect(screen.queryByRole('button', { name: 'Guardar' })).toBeNull()
     fireEvent.click(botones[0] as HTMLElement)
   })

@@ -5,7 +5,6 @@ import {
   tituloCambio,
   tituloParaGuardar,
 } from '../../../entities/titulo-de-la-cotizacion'
-import type { BotonDeGuardar } from '../components/boton-guardar'
 import type { TituloDeLaCotizacion } from './use-titulo-de-la-cotizacion'
 
 export type TituloDeLaEdicion = {
@@ -38,16 +37,4 @@ export function tituloDeLaEdicion(
     falta: cotizacion !== null && vehiculoId === null && titulo.mostrado === null ? 'titulo' : null,
     paraGuardar: tituloParaGuardar(titulo.estado),
   }
-}
-
-// «Escribir el título» junto al motivo, si eso es lo que falta y la página dijo en qué panel se escribe.
-export function paraElegirElTitulo(
-  motivo: string | null,
-  falta: TituloDeLaEdicion['falta'],
-  edicion: { panelDelTitulo?: string | undefined } | null,
-): BotonDeGuardar['paraElegir'] {
-  const panel = edicion?.panelDelTitulo
-  return motivo !== null && falta !== null && panel !== undefined
-    ? { que: falta, eleccion: { panel } }
-    : null
 }

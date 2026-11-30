@@ -15,6 +15,7 @@ import { TEXTO_DE_SOLO_LECTURA } from './cierre-de-la-hoja'
 import { ContextoDeLaVistaPrevia } from './hueco-de-la-vista-previa'
 import { ContextoDeLaRanura } from './menu-de-la-guardada/contexto'
 import { MenuDeLaGuardada } from './menu-de-la-guardada/menu-de-la-guardada'
+import { PasosDeLaHoja, TarjetaDelClienteDeSoloLectura } from './pasos-de-la-hoja'
 import { RanuraDeLaCabecera } from './ranura-de-la-cabecera'
 
 type Props = {
@@ -49,8 +50,9 @@ type Props = {
 
 // La cabecera de una cotización guardada: «Cotización n.º N», su clase, hasta cuándo vale (o «Vencida»), las insignias de las áreas («Aprobar» o «Aprobada», «Reportada»…),
 // lo principal a la vista («Guardar», que la hoja dibuja aquí por un portal, o «Sólo lectura» para quien no la puede guardar, y «Compartir», del hueco de la vista previa) y lo
-// demás en el «⋯» (`docs/UX.md` › «Cotización guardada»); debajo, la cadena de versiones, de qué origen y cliente es y, en una fila, la barra (su título y su vehículo) y la
-// ranura de la cabecera (glosario: «Ranura de la cabecera»: los modos, «Ver total en moneda local» y el ⚙ de la hoja). En el celular el «⋯» queda en la fila del título y «Guardar» y
+// demás en el «⋯» (`docs/UX.md` › «Cotización guardada»); debajo, la cadena de versiones, de qué origen es y, en filas, la
+// ranura de la cabecera (glosario: «Ranura de la cabecera»: los modos, «Ver total en moneda local» y el ⚙ de la hoja), los pasos («Hoja · Final», «Cliente», «Vista previa») y la
+// tarjeta del vehículo (su título y su vehículo). En el celular el «⋯» queda en la fila del título y «Guardar» y
 // «Compartir» van debajo, mitad y mitad; desde `md`, todo en una fila con el «⋯» al final. El número es un identificador: va sin separador de miles. La fecha se muestra en la
 // zona de la empresa.
 export function CabeceraDeLaGuardada({
@@ -99,18 +101,18 @@ export function CabeceraDeLaGuardada({
       <CadenaDeVersiones version={version} cadena={cadena} />
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-(length:--text-sm) [overflow-wrap:anywhere] text-(--color-ink-soft)">
         <span>{origen}</span>
-        {cliente === null ? null : <span>Cliente: {cliente}</span>}
         {vehiculo === null || barra !== undefined ? null : <span>Vehículo: {vehiculo}</span>}
       </p>
       <div className="@container/cabecera min-w-0">
         <div
           data-cabecera-de-la-hoja=""
-          className="grid min-w-0 items-center gap-2 @3xl/cabecera:grid-cols-[minmax(0,1fr)_auto]"
+          className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2"
         >
-          {barra === undefined ? null : <div className="min-w-0">{barra}</div>}
           <RanuraDeLaCabecera reserva={reservaDeLaCabecera} />
         </div>
       </div>
+      <PasosDeLaHoja clase={clase} cliente={<TarjetaDelClienteDeSoloLectura nombre={cliente} />} />
+      {barra === undefined ? null : <div className="min-w-0">{barra}</div>}
     </header>
   )
 }

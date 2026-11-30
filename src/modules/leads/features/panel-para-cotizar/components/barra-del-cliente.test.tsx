@@ -42,10 +42,10 @@ function montar(props: Partial<Parameters<typeof BarraDelCliente>[0]> = {}, url 
 }
 
 describe('BarraDelCliente', () => {
-  it('«Obligatorio» sólo si el rol no guarda sin lead y no hay cliente, en su propio texto: «Selecciona un cliente» no se parte', () => {
+  it('«Obligatorio» sólo si el rol no guarda sin lead y no hay cliente, en su propio texto: «Cliente» no se parte', () => {
     montar({ obligatorio: true })
     expect(screen.getByText('Obligatorio')).toBeTruthy()
-    expect(screen.getByText('Selecciona un cliente')).toBeTruthy()
+    expect(screen.getByText('Cliente')).toBeTruthy()
     expect(screen.getAllByRole('button')).toHaveLength(1)
     cleanup()
     montar()
@@ -55,9 +55,9 @@ describe('BarraDelCliente', () => {
     expect(screen.queryByText('Obligatorio')).toBeNull()
   })
 
-  it('sin cliente invita a elegir uno, con una sola parada de Tab', () => {
+  it('sin cliente la tarjeta dice «Cliente», con una sola parada de Tab', () => {
     montar()
-    expect(screen.getByRole('button', { name: /Selecciona un cliente/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Cliente' })).toBeTruthy()
     expect(screen.getAllByRole('button')).toHaveLength(1)
   })
 
@@ -72,9 +72,7 @@ describe('BarraDelCliente', () => {
 
   it('el botón lleva `data-elige` con la clave de la URL: a él vuelve el foco al cerrar «Nuevo lead»', () => {
     montar()
-    expect(
-      screen.getByRole('button', { name: /Selecciona un cliente/ }).getAttribute('data-elige'),
-    ).toBe('lead')
+    expect(screen.getByRole('button', { name: 'Cliente' }).getAttribute('data-elige')).toBe('lead')
   })
 
   it('le pasa al panel si se puede crear un lead', () => {
@@ -91,7 +89,7 @@ describe('BarraDelCliente', () => {
   it('abre `?panel=cliente` y no monta el panel hasta que se abre', async () => {
     const { cambios } = montar()
     expect(panelMontado).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: /Selecciona un cliente/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cliente' }))
     await waitFor(() => expect(cambios.at(-1)?.queryString).toBe('?origen=o&panel=cliente'))
   })
 

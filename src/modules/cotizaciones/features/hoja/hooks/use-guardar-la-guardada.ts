@@ -9,7 +9,7 @@ import type { RespuestaDeRecalculo } from '../../../entities/recalculo'
 import { motivoParaNoGuardar } from '../../../entities/se-puede-guardar'
 import type { BotonDeGuardar } from '../components/boton-guardar'
 import { useAlGuardar } from './use-al-guardar'
-import { paraElegirElTitulo, tituloDeLaEdicion } from './titulo-de-la-edicion'
+import { tituloDeLaEdicion } from './titulo-de-la-edicion'
 import type { GuardadoDeUnaGuardada } from './use-guardado-de-una-guardada'
 import type { ArmarDe } from './use-nucleo-del-guardado'
 import type { useHoja } from './use-hoja'
@@ -26,7 +26,7 @@ export type EdicionDeLaHoja = {
   vehiculoId: string | null
   // Quien mira puede elegir otro vehículo (una preventa que guarda): el rechazo de uno que ya no se usa ofrece «Elegir otro vehículo».
   cambiaVehiculo: boolean
-  // El panel donde se escribe el título (`?panel=vehiculo`; el nombre lo pasa `src/app`): «Escribir el título» lo abre. Sin él, sólo se dice qué falta.
+  // El panel donde se escribe el título (`?panel=vehiculo`; el nombre lo pasa `src/app`): «Elegir otro vehículo» lo abre.
   panelDelTitulo?: string | undefined
 }
 
@@ -129,7 +129,7 @@ export function useGuardarLaGuardada({
           motivoYaDicho: total.tipo === 'faltante',
           ocupado: guardado.ocupado,
           alGuardar,
-          paraElegir: paraElegirElTitulo(motivo, titulo.falta, edicion),
+          paraElegir: null,
         }
   return { boton, hayCambios }
 }
