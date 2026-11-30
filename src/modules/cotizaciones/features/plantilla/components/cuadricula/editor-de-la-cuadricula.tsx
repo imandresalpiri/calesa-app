@@ -87,7 +87,7 @@ export function EditorDeLaCuadricula(props: PropsDelEditorDeLaCuadricula) {
       data-editor-de-la-tarjeta=""
     >
       <h3 className="sr-only">Tarjeta de {origen.nombre}</h3>
-      <div className="grid min-h-12 min-w-0 content-start gap-2" data-avisos-del-editor="">
+      <div className="grid min-w-0 content-start gap-2 empty:hidden" data-avisos-del-editor="">
         <CabezaDelEditor props={props} editor={editor} guardar={guardar} panel={props.panel} />
         <AvisosDelEditor
           deLaLectura={[...props.avisos, ...Object.values(guardar.porCampo)]}
