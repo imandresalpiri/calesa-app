@@ -13,6 +13,7 @@ import {
   definicionYParamsComoLaPublicada,
   leerElBorradorDelDiseno,
   publicarFormulaConModos,
+  guardarDesdeLaBarraDeAbajo,
 } from './soporte/diseno-editor'
 import { abrirLaFormula } from './soporte/rutas-de-la-formula'
 
@@ -113,9 +114,12 @@ test('D2: cabecera, modos, interruptor, ayuda y tarjeta se editan y se guardan; 
   await expect(garantia(page)).not.toBeChecked()
   await garantia(page).click()
 
-  await expect(page.locator('[data-avisos-del-diseno]')).not.toContainText('Revisa el diseño')
+  // Sin rechazo de la base ni deducciones no hay botón de avisos en la barra.
+  await expect(
+    page.locator('[data-barra-de-la-hoja]').getByRole('button', { name: /avisos?$/ }),
+  ).toHaveCount(0)
   await expect(guardar(page)).toBeEnabled()
-  await guardar(page).click()
+  await guardarDesdeLaBarraDeAbajo(page)
   await expect(estado(page)).toHaveText('Se guardó el borrador.')
 
   const borrador = leerElBorradorDelDiseno(origen.id)
@@ -173,7 +177,7 @@ test('D3: lo de por defecto de la cabecera y un bloque de enlaces de la ayuda se
   await precio.getByLabel('Dirección del enlace 1').fill('https://www.copart.com/')
   await expect(precio.getByText('Tiene que empezar con https://.')).toHaveCount(0)
 
-  await guardar(page).click()
+  await guardarDesdeLaBarraDeAbajo(page)
   await expect(estado(page)).toHaveText('Se guardó el borrador.')
   const diseno = leerElBorradorDelDiseno(origen.id)?.diseno
   expect(diseno?.cabecera).toMatchObject({

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useCambiosSinGuardar } from '@/shared/ui/cambios-del-panel'
 import { Campo } from '@/shared/ui/campo'
 import { CampoSeleccion } from '@/shared/ui/campo-seleccion'
 import { MAXIMO_DEL_ROTULO } from '../../../../entities/diseno/edicion-de-nodos'
@@ -37,6 +38,14 @@ export function CamposDelNodo({
 }: Props) {
   const [texto, setTexto] = useState(nodo.etiqueta)
   const vacio = texto.trim() === ''
+  // El rótulo a medio escribir no tiene borrador: cerrar el drawer del inspector con él sin aplicar pregunta en el mismo drawer.
+  useCambiosSinGuardar(
+    texto !== nodo.etiqueta,
+    () => {
+      setTexto(nodo.etiqueta)
+    },
+    { preguntaAlCerrar: true },
+  )
   const aplicar = () => {
     if (vacio) setTexto(nodo.etiqueta)
     else if (texto.trim() !== nodo.etiqueta) alPonerEtiqueta(texto)

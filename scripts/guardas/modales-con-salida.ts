@@ -145,6 +145,10 @@ export const MODALES: Record<string, RegistroDeModal> = {
     sinFormulario:
       'la lista de los colores: «Nuevo color», «Editar» y «Eliminar» abren su propio modal (con su aviso de cambios); nada tipeado en éste',
   },
+  'src/modules/cotizaciones/features/diseno/components/editor/modal-de-avisos-del-diseno.tsx': {
+    sinFormulario:
+      'los avisos del diseño (lo que la base rechazaría y lo que se deduce restando): sólo se leen; «Ir a la pieza» cierra el modal y elige la pieza',
+  },
   'src/modules/cotizaciones/features/formula/components/informacion/modal-de-la-informacion.tsx': {
     sinFormulario:
       'sólo lee la publicada, el borrador y los avisos de la copia: «Descartar el borrador…» abre su <Confirmar> con URL y «Ocultar» borra los avisos; nada tipeado',

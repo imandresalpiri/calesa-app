@@ -13,6 +13,7 @@ import {
   definicionYParamsComoLaPublicada,
   leerElBorradorDelDiseno,
   publicarFormulaDeTresSumandos,
+  guardarDesdeLaBarraDeAbajo,
 } from './soporte/diseno-editor'
 import { abrirLaFormula } from './soporte/rutas-de-la-formula'
 
@@ -74,16 +75,21 @@ test('D1: se ve la hoja; «Costos» en una celda avisa sin bloquear; se guarda e
   await elegir(page, 'flete').click()
   await expect(inspector(page)).toHaveAttribute('data-pieza', 'flete')
   await inspector(page).getByLabel('Quién la ve').selectOption('costos')
-  await expect(page.locator('[data-avisos-del-diseno]')).toContainText(
+  // Lo que se deduce restando ya no va en línea: es el botón de avisos de la barra y su modal.
+  await page.getByRole('button', { name: '1 aviso', exact: true }).click()
+  const avisos = page.getByRole('dialog', { name: 'Avisos del diseño' })
+  await expect(avisos.locator('[data-avisos-del-diseno]')).toContainText(
     'puede deducir «Flete» restando',
   )
+  await page.keyboard.press('Escape')
+  await expect(avisos).toBeHidden()
   await expect(inspector(page).getByLabel('Quién la edita')).toHaveValue('costos')
   // Una sección se elige por su título: el centro cae sobre sus piezas.
   await elegir(page, 'seccion-extras').click({ position: { x: 24, y: 6 } })
   await inspector(page).getByLabel('Dónde va').selectOption('avanzado')
   await expect(guardar(page)).toBeEnabled()
 
-  await guardar(page).click()
+  await guardarDesdeLaBarraDeAbajo(page)
   await expect(estado(page)).toHaveText('Se guardó el borrador.')
   const borrador = leerElBorradorDelDiseno(origen.id)
   expect(borrador).not.toBeNull()

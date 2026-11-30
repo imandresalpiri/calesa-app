@@ -36,8 +36,9 @@ type Props = {
   descripcion?: string
   // En móvil conviene 'bottom' (hoja inferior).
   lado?: 'right' | 'left' | 'bottom'
-  // Un formulario con muchos campos pide más lugar que una ficha corta.
-  ancho?: 'normal' | 'amplio'
+  // Un formulario con muchos campos pide más lugar que una ficha corta. `'estrecho'`: el ancho de `'normal'` (28 rem) y, como `'amplio'`, a todo el ancho bajo 40 rem
+  // (un panel que acompaña a un lienzo y le deja lo más posible, pero en pantalla chica es lo único que se ve).
+  ancho?: 'normal' | 'amplio' | 'estrecho'
   pie?: ReactNode
   // Quién se desplaza: el cuerpo (por defecto) o lo de adentro, que lo hace por su cuenta y deja fijo lo de arriba (una cabecera con pestañas que llenan el resto). Con `'propio'`
   // el cuerpo no se desplaza y sus hijos deben ocupar su alto.
@@ -82,7 +83,9 @@ function clasesDelPanel(
         ? 'max-h-[85dvh] rounded-t-(--radius-card)'
         : ancho === 'amplio'
           ? 'data-[side=left]:w-full data-[side=right]:w-full sm:max-w-xl data-[side=left]:sm:max-w-xl data-[side=right]:sm:max-w-xl'
-          : 'sm:max-w-md',
+          : ancho === 'estrecho'
+            ? 'data-[side=left]:w-full data-[side=right]:w-full sm:max-w-md data-[side=left]:sm:max-w-md data-[side=right]:sm:max-w-md'
+            : 'sm:max-w-md',
   )
 }
 

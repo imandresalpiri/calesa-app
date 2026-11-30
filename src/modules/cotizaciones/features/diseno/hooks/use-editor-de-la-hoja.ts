@@ -9,6 +9,7 @@ import { itemParaSumar } from '../../../entities/diseno/ofertas-para-sumar'
 import {
   mismaPieza,
   piezaDelItemDeLaHoja,
+  type PiezaDeLaHoja,
   textoDeLaPieza,
 } from '../../../entities/diseno/pieza-de-la-hoja'
 import type { FilaSinLugar } from '../../../entities/diseno/sin-lugar'
@@ -17,6 +18,7 @@ import type { ApoyoDelInspector } from '../components/inspector/apoyo-del-inspec
 import { enfocarLaPieza } from './use-apoyo-del-lienzo'
 import { useEdicionesDelDiseno } from './use-ediciones-del-diseno'
 import { useEditorDelDiseno } from './use-editor-del-diseno'
+import { usePanelDeLaHoja } from './use-panel-de-la-hoja'
 import { usePiezaElegida } from './use-pieza-elegida'
 
 type Args = {
@@ -31,7 +33,7 @@ type Args = {
   alCrearColor: ApoyoDelInspector['alCrearColor']
 }
 
-// El editor de la hoja entero: el diseño de trabajo y sus ediciones, la pieza elegida (`?pieza=`), lo que el lienzo anuncia y lo que el inspector hace fuera
+// El editor de la hoja entero: el diseño de trabajo y sus ediciones, la pieza elegida (`?pieza=`), el panel abierto (`?panel=`), lo que el lienzo anuncia y lo que el inspector hace fuera
 // de la pieza («Agregar» una fila sin lugar, quitar una pieza cuya fila ya no está, «Ubicar en la hoja» la tarjeta del total).
 export function useEditorDeLaHoja({
   origen,
@@ -54,7 +56,13 @@ export function useEditorDeLaHoja({
     tablas,
   })
   const ediciones = useEdicionesDelDiseno(editor.aplicar, leida.definicion)
-  const { pieza: elegida, elegir } = usePiezaElegida()
+  const { pieza: elegida, elegir: elegirEnLaUrl } = usePiezaElegida()
+  const panel = usePanelDeLaHoja()
+  // Un solo drawer a la vez en el costado: elegir una pieza cierra «Sin lugar en la hoja» (o los avisos) y abrir «Sin lugar» suelta la pieza.
+  const elegir = (pieza: PiezaDeLaHoja | null) => {
+    if (pieza !== null) panel.cerrar()
+    elegirEnLaUrl(pieza)
+  }
   const [anuncio, setAnuncio] = useState('')
   const apoyo: ApoyoDelInspector = {
     editor,
@@ -73,6 +81,11 @@ export function useEditorDeLaHoja({
     apoyo,
     elegida,
     elegir,
+    panel,
+    abrirSinLugar: () => {
+      elegirEnLaUrl(null)
+      panel.abrirSinLugar()
+    },
     anuncio,
     anunciar: setAnuncio,
     // «Agregar» de «Sin lugar en la hoja»: al final de la primera sección principal (o de la primera), y queda elegida.
