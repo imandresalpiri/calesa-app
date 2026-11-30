@@ -178,17 +178,22 @@ test('E2E C4: el «Avanzado» dice su línea: con el ⚙, las dos frases; sin é
   await expect(linea(page)).toHaveText('Tocar un valor lo cambia sólo en esta cotización.')
 })
 
-test('E2E C5: los pasos son «Privada · Vista previa»: «Vista previa» abre su panel y «atrás» lo cierra', async ({
+test('E2E C5: los pasos son tarjetas «Hoja · Preventa», «Cliente», «Vista previa» (y «Privada»), sin «Oficina»: «Vista previa» abre su panel y «atrás» lo cierra', async ({
   page,
 }, info) => {
   const pasos = page.getByRole('navigation', { name: 'Pasos de la hoja' })
   const paso = (clave: string) => pasos.locator(`[data-paso="${clave}"]`)
   await abrir(page, ana)
+  await expect(paso('hoja')).toHaveText(/^Hoja · (Preventa|Final)$/)
+  await expect(paso('cliente')).toBeVisible()
   await expect(paso('vista_previa')).toHaveText('Vista previa')
-  // «Hoja», «Vehículo» y «Cliente» ya no son pasos: las barras de arriba abren sus paneles.
+  // «Vehículo» no es un paso: su tarjeta va aparte, arriba de la hoja; y no hay «Oficina».
   await expect(
-    pasos.locator('[data-paso]:not([data-paso="privada"], [data-paso="vista_previa"])'),
+    pasos.locator(
+      '[data-paso]:not([data-paso="hoja"], [data-paso="cliente"], [data-paso="privada"], [data-paso="vista_previa"])',
+    ),
   ).toHaveCount(0)
+  await expect(pasos.getByText('Oficina')).toHaveCount(0)
   await capturar(page, info, 'pasos')
   await paso('vista_previa').click()
   await expect(page).toHaveURL(/[?&]panel=vista-previa/)

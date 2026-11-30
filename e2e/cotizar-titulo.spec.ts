@@ -102,7 +102,7 @@ test('E2E elegir un vehículo llena el título; a mano se respeta al cambiar de 
   await expect(barraDelVehiculo(page)).not.toContainText('Para Juan Pérez')
 })
 
-test('E2E sin vehículo «Guardar» pide el título y «Escribir el título» abre el panel con el foco en el campo; escrito, guarda', async ({
+test('E2E sin vehículo «Guardar» pide el título y la tarjeta del vehículo lo ofrece (no hay «Escribir el título»); escrito, guarda', async ({
   page,
 }, info) => {
   await entrar(page, duena, { fresco: true })
@@ -111,9 +111,11 @@ test('E2E sin vehículo «Guardar» pide el título y «Escribir el título» ab
   await tipearEnLaHoja(page, 'pub', '1200')
   await expect(page.getByText('Escribe el título de la cotización.')).toBeVisible()
   await capturar(page, info, 'falta-el-titulo')
-  await page.getByRole('button', { name: 'Escribir el título' }).click()
+  await expect(page.getByRole('button', { name: 'Escribir el título' })).toHaveCount(0)
+  await expect(barraDelVehiculo(page)).toContainText('Selecciona un vehículo o escribe el título')
+  await barraDelVehiculo(page).click()
   await expect(panelDelVehiculo(page)).toBeVisible()
-  await expect(campoDelTitulo(page)).toBeFocused()
+  await expect(campoDelTitulo(page)).toBeVisible()
   await escribirYCerrar(page, titulo)
   await expect(barraDelVehiculo(page)).toContainText(titulo)
   await expect(page.getByText('Escribe el título de la cotización.')).toBeHidden()
