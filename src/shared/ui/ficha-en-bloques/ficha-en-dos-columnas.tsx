@@ -8,15 +8,20 @@ import {
   ALTO_DEL_INDICE,
   ATRIBUTO_DE_COLUMNA,
   ATRIBUTO_DE_LA_FICHA,
+  COLUMNAS_SEGUN_EL_LADO,
+  type LadoDelLateral,
 } from './estilos'
 import { usePosicionDeLasColumnas } from './use-posicion-de-las-columnas'
 
 type Props = {
   // Lo que va arriba de las dos columnas, a lo ancho (volver, avisos).
   antes?: ReactNode
-  // La columna de la izquierda: la tarjeta con lo que identifica a quien se mira. En escritorio se desplaza sola si no cabe.
+  // La columna lateral: la tarjeta con lo que identifica a quien se mira. En escritorio se desplaza sola si no cabe.
   lateral: ReactNode
-  // El nombre de la columna de la izquierda cuando se desplaza sola y recibe el foco del teclado.
+  // De qué lado va el lateral en dos columnas (la ficha del vehículo, a la izquierda y angosto; la del lead, a la derecha y con los bloques
+  // más anchos). En una sola columna va siempre arriba.
+  ladoDelLateral?: LadoDelLateral
+  // El nombre de la columna lateral cuando se desplaza sola y recibe el foco del teclado.
   etiquetaDelLateral: string
   // El índice de los bloques (`<IndiceDeBloques>`): arriba de la columna principal, fijo mientras sus bloques se desplazan.
   indice: ReactNode
@@ -26,11 +31,12 @@ type Props = {
   children: ReactNode
 }
 
-// El corte lo decide el contenedor, no la pantalla (`@container/ficha`): desde 56 rem, dos columnas (la izquierda hasta 24 rem), cada una con
-// su fila de alto fijo (`minmax(0, 1fr)`: el contenido no la estira); por debajo (y con el texto al 200 %, porque los rem crecen), una sola, la
-// izquierda primero, con el desplazamiento de la página. En rem y con `minmax(0, …)`: nunca ensancha la página.
+// El corte lo decide el contenedor, no la pantalla (`@container/ficha`): desde 56 rem, dos columnas (su reparto según el lado del lateral:
+// `COLUMNAS_SEGUN_EL_LADO`), cada una con su fila de alto fijo (`minmax(0, 1fr)`: el contenido no la estira); por debajo (y con el texto al
+// 200 %, porque los rem crecen), una sola, el lateral primero, con el desplazamiento de la página. En rem y con `minmax(0, …)`: nunca
+// ensancha la página.
 const COLUMNAS =
-  'grid grid-cols-[minmax(0,1fr)] gap-4 @[56rem]/ficha:min-h-0 @[56rem]/ficha:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] @[56rem]/ficha:grid-rows-[minmax(0,1fr)] @[56rem]/ficha:gap-6'
+  'grid grid-cols-[minmax(0,1fr)] gap-4 @[56rem]/ficha:min-h-0 @[56rem]/ficha:grid-rows-[minmax(0,1fr)] @[56rem]/ficha:gap-6'
 
 // Una columna que en escritorio se desplaza por dentro: si lo que lleva no cabe, su propio desplazamiento (si no, su final quedaría
 // inalcanzable), su pista y el foco del teclado, y sólo entonces. Va `relative`: lo absoluto de adentro (el texto sólo para lectores de
@@ -68,14 +74,22 @@ function Desplazable({
   )
 }
 
-// La izquierda: la tarjeta con lo que identifica, del alto de su contenido y, si no cabe en el de la ficha, con su desplazamiento.
-function Lateral({ children, etiqueta }: { children: ReactNode; etiqueta: string }) {
+// El lateral: la tarjeta con lo que identifica, del alto de su contenido y, si no cabe en el de la ficha, con su desplazamiento.
+function Lateral({
+  children,
+  etiqueta,
+  colocacion,
+}: {
+  children: ReactNode
+  etiqueta: string
+  colocacion: string
+}) {
   return (
     <Desplazable
       etiqueta={etiqueta}
       columna="lateral"
       fondo="tarjeta"
-      envoltorioClase="relative flex min-w-0 flex-col @[56rem]/ficha:max-h-full @[56rem]/ficha:self-start"
+      envoltorioClase={`relative flex min-w-0 flex-col @[56rem]/ficha:max-h-full @[56rem]/ficha:self-start ${colocacion}`}
       cajaClase="relative grid min-w-0 content-start gap-5 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) p-4 @[56rem]/ficha:min-h-0 @[56rem]/ficha:overflow-y-auto"
     >
       {children}
@@ -83,19 +97,23 @@ function Lateral({ children, etiqueta }: { children: ReactNode; etiqueta: string
   )
 }
 
-// La derecha: el índice arriba, quieto, y debajo los bloques con su desplazamiento. El margen de 0,25 rem a los lados deja ver el aro de foco de
+// La columna principal: el índice arriba, quieto, y debajo los bloques con su desplazamiento. El margen de 0,25 rem a los lados deja ver el aro de foco de
 // lo que toca el borde (el desplazamiento lo recortaría) sin mover el texto.
 function Principal({
   indice,
   etiqueta,
+  colocacion,
   children,
 }: {
   indice: ReactNode
   etiqueta: string
+  colocacion: string
   children: ReactNode
 }) {
   return (
-    <div className="grid min-w-0 content-start gap-8 @[56rem]/ficha:h-full @[56rem]/ficha:min-h-0 @[56rem]/ficha:grid-rows-[auto_minmax(0,1fr)] @[56rem]/ficha:gap-0">
+    <div
+      className={`grid min-w-0 content-start gap-8 @[56rem]/ficha:h-full @[56rem]/ficha:min-h-0 @[56rem]/ficha:grid-rows-[auto_minmax(0,1fr)] @[56rem]/ficha:gap-0 ${colocacion}`}
+    >
       {indice}
       <Desplazable
         etiqueta={etiqueta}
@@ -110,17 +128,19 @@ function Principal({
   )
 }
 
-// Una ficha en dos columnas: la página no se desplaza, cada columna lo hace por dentro. A la izquierda, lo que identifica a quien se mira; a la
-// derecha, el índice fijo arriba y todos los bloques a la vista, sin pestañas ni acordeones. En el celular, una columna en el mismo orden (la
-// izquierda, el índice y los bloques) con el desplazamiento de la página.
+// Una ficha en dos columnas: la página no se desplaza, cada columna lo hace por dentro. De un lado, lo que identifica a quien se mira (el
+// lateral); del otro, el índice fijo arriba y todos los bloques a la vista, sin pestañas ni acordeones. En el celular, una columna en el
+// mismo orden (el lateral, el índice y los bloques) con el desplazamiento de la página.
 export function FichaEnDosColumnas({
   antes,
   lateral,
+  ladoDelLateral = 'izquierda',
   etiquetaDelLateral,
   indice,
   etiquetaDeLosBloques = 'Bloques de la ficha',
   children,
 }: Props) {
+  const lado = COLUMNAS_SEGUN_EL_LADO[ladoDelLateral]
   const raiz = useRef<HTMLDivElement>(null)
   usePosicionDeLasColumnas(raiz)
   return (
@@ -133,9 +153,11 @@ export function FichaEnDosColumnas({
         className={`grid gap-4 ${ALTO_DE_LA_FICHA} ${antes ? '@[56rem]/ficha:grid-rows-[auto_minmax(0,1fr)]' : '@[56rem]/ficha:grid-rows-[minmax(0,1fr)]'}`}
       >
         {antes ? <div className="grid gap-4">{antes}</div> : null}
-        <div className={COLUMNAS}>
-          <Lateral etiqueta={etiquetaDelLateral}>{lateral}</Lateral>
-          <Principal indice={indice} etiqueta={etiquetaDeLosBloques}>
+        <div className={`${COLUMNAS} ${lado.grilla}`}>
+          <Lateral etiqueta={etiquetaDelLateral} colocacion={lado.lateral}>
+            {lateral}
+          </Lateral>
+          <Principal indice={indice} etiqueta={etiquetaDeLosBloques} colocacion={lado.principal}>
             {children}
           </Principal>
         </div>

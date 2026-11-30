@@ -191,7 +191,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Esquina de acciones** — `<EsquinaDeAcciones>`: el lugar del «⋯» en una tarjeta de la lista.
 - **Condiciones (de una cotización de repuestos)** — su último bloque: notas y la configuración del cálculo.
 - **Filtro descartado** — `filtrosDescartados()`: filtro de la URL sobre un campo que ya no está.
-- **Ficha del lead** — `/leads/[id]` / `lead_ficha()`: la ficha del lead en dos columnas.
+- **Ficha del lead** — `/leads/[id]` / `lead_ficha()`: la ficha del lead en dos columnas; a la izquierda, más ancha, los bloques de trabajo y a la derecha los datos.
 - **Datos clave del lead** — `<DatosClaveDelLead>`: tipo, origen, país, teléfono y notas; no se eligen.
 - **Ver más (ficha del lead)** — `?ver=datos`, `<ModalDeDatosDelLead>`: todos los datos del lead; no pisa `?panel=`.
 - **Ficha del vehículo** — `/vehiculos/[id]`, `BLOQUES_DE_LA_FICHA`: en dos columnas; a la derecha lo de ventas. No: «detalle del vehículo».

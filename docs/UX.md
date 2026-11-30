@@ -165,14 +165,13 @@ contador de Chat es un punto (el número sigue para el lector). El ancho no se a
   origen, `?q=`, `?cursor=`, vistas guardadas; marcas `?tachados=`, `?favoritos=`, `?etiqueta=`. «Lista | Embudo»:
   `?vista=embudo&embudo=<id>` es el kanban de las oportunidades (`?etapa=` en el celular; `?panel=etapas`, `?panel=nuevo-embudo`);
   `&lead=<id>` lo filtra a ese lead (chip «De <nombre>»); un `lead=` inválido o ajeno se quita de la URL.
-- **Lead** — `/leads/[id]` (`leads.ver` y acceso): **dos columnas a la vista, sin pestañas** (desde 56 rem; si no, una); cada columna se
-  desplaza por dentro. **Izquierda:** cabecera con su «⋯» («Cotizar lead», «Editar lead»; sin botones sueltos), «Datos» (`?ver=datos`),
-  «Quién lo tiene» («Compartir», «Transferir») y «Acceso al portal». **Derecha:** «Índice de la ficha» (en el celular, pegajoso) y los
-  bloques por permiso: «Seguimiento» (`?panel=anotar-seguimiento|editar-seguimiento|agendar-recordatorio|editar-recordatorio`;
+- **Lead** — `/leads/[id]` (`leads.ver` y acceso): **dos columnas a la vista, sin pestañas** (desde 56 rem; si no, una: cabecera y «Datos»
+  primero, después los bloques); cada columna se desplaza por dentro. **Izquierda, la ancha (3/5):** «Índice de la ficha» (en el celular,
+  pegajoso) y los bloques por permiso: «Seguimiento» (`?panel=anotar-seguimiento|editar-seguimiento|agendar-recordatorio|editar-recordatorio`;
   `?todos=seguimientos|recordatorios`), «Cotizaciones» (`cotizaciones.ver` en algún origen), «Vehículos» (`vehiculos.ver`;
   `?panel=agregar-vehiculo|desvincular`) y «Oportunidades» (la cartera; `?panel=nueva-oportunidad|editar-oportunidad`).
   `?seccion=seguimientos|vehiculos|oportunidades|cotizaciones|portal` (y `#relacionados`) lleva al bloque con el foco en su título. Un
-  bloque sin permiso no está, tampoco en el índice.
+  bloque sin permiso no está, tampoco en el índice. **Derecha, la angosta (2/5):** cabecera con su «⋯» («Cotizar lead», «Editar lead»; sin botones sueltos), «Datos» (`?ver=datos`), «Quién lo tiene» («Compartir», «Transferir») y «Acceso al portal».
 - **Vehículos** — `/vehiculos` (`vehiculos.*`): pestaña por origen (`?origen=`); filtros en URL (`q`, `subasta`, `orden`, `fase`,
   `categoria`, `anio.min`, `a.<campo>`…), `?cursor=`, vistas guardadas; fila y tarjeta enlazan a `/vehiculos/<id>`. Alta `?panel=nuevo`
   (con sólo el alta de cotizar, «Cotizar un vehículo nuevo»); `?editar=`, `?vitrina=si|no`, `?limpieza=si|no`; el «⋯» de la ficha, con sus

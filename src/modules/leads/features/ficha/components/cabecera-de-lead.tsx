@@ -13,7 +13,7 @@ type Props = {
   marcas?: ReactNode
 }
 
-// Lo que identifica al lead arriba de la columna de la izquierda: su nombre con el «⋯» a la derecha (el lugar fijo del «⋯» de una
+// Lo que identifica al lead arriba de la columna de los datos: su nombre con el «⋯» a la derecha (el lugar fijo del «⋯» de una
 // tarjeta sin imagen: arriba a la derecha y siempre a la vista), quién lo tiene, sus números y las marcas de quien mira. Tipo, origen y
 // teléfono van en «Datos»; el detalle de la cartera, en «Quién lo tiene».
 export function CabeceraDeLead({ ficha, menu, cartera, marcas }: Props) {
