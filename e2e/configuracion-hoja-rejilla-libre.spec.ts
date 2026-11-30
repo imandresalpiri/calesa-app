@@ -17,6 +17,7 @@ import {
   PRECIO_CON_EL_HUECO,
   publicarLaHojaEnLaRejilla,
 } from './soporte/hoja-en-rejilla'
+import { publicarLaHojaConTiposDeCambio } from './soporte/hoja-con-tipos-de-cambio'
 import { capturar } from './soporte/recorrido'
 import { literal, sql } from './soporte/sql'
 import { abrirLaFormula } from './soporte/rutas-de-la-formula'
@@ -193,4 +194,70 @@ test('R4: el «Ancho» del inspector no mueve a las vecinas, y la columna en la 
   await guardarElBorrador(page)
   expect(itemsDeLaBase(editor.id).find((i) => i.nodo === 'flete')?.ancho).toBe(4)
   await capturar(page, info, 'despues')
+})
+
+// Las celdas de tipo de cambio cambian de ancho como cualquier otra pieza (docs/LECCIONES.md › «Por módulo» › «cotizaciones»): con lugar libre al lado, por teclado, por el borde y desde el
+// inspector; el borrador lo guarda y recargar lo conserva (lo que dibuja la hoja de cotizar con ese ancho, en `cotizar-hoja-rejilla-libre.spec.ts`).
+test('R5: «TC oficial» con lugar libre cambia de ancho con Alt+Shift+→, con el borde y desde el inspector', async ({
+  page,
+}, info) => {
+  const origen = await crearOrigenDeCotizar(info.project.name, 'dcambio', false)
+  publicarLaHojaConTiposDeCambio(origen.id, 'lugar-libre')
+  await entrar(page, duena, { fresco: true })
+  await abrirLaFormula(page, origen.id, 'hoja', 'vista=1920&pieza=tc_oficial')
+  await enLaPestana(page, 'Hoja')
+  await expect(inspector(page)).toHaveAttribute('data-pieza', 'tc_oficial')
+  const ancho = campo(page, 'Ancho')
+  await expect(ancho).toHaveValue('4')
+  const borde = page.locator('[data-borde-del-tamano="derecho"]')
+  await expect(borde).toHaveAccessibleName('Ancho de «TC oficial»: 4 de 12 columnas')
+  await boton(page, 'tc_oficial').focus()
+  await page.keyboard.press('Alt+Shift+ArrowRight')
+  await expect(ancho).toHaveValue('5')
+  await expect(anuncio(page)).toHaveText('«TC oficial» mide 5 columnas y 1 fila.')
+  // El borde llevado sobre «TC paralelo» crece, y no más allá de la columna 8: ella empieza en la 9.
+  await borde.dragTo(boton(page, 'paralelo'), { steps: 10, force: true })
+  await expect.poll(async () => Number(await ancho.inputValue())).toBeGreaterThan(5)
+  expect(Number(await ancho.inputValue())).toBeLessThanOrEqual(8)
+  await ancho.selectOption('6')
+  await expect(lugar(page, 'tc_oficial')).toHaveCSS('grid-column-end', 'span 6')
+  await guardarElBorrador(page)
+  await page.reload()
+  await expect(campo(page, 'Ancho')).toHaveValue('6')
+  const items = leerElBorradorDelDiseno(origen.id)?.diseno.secciones.find(
+    (s) => s.id === 'cambio',
+  )?.items
+  expect(items?.find((i) => i.nodo === 'tc_oficial')?.ancho).toBe(6)
+})
+
+test('R6: con la fila llena el motivo lo dice (teclado, inspector) y la vista que apila no calla el borde', async ({
+  page,
+}, info) => {
+  const origen = await crearOrigenDeCotizar(info.project.name, 'dfilla', false)
+  publicarLaHojaConTiposDeCambio(origen.id, 'fila-llena')
+  await entrar(page, duena, { fresco: true })
+  // A 1.280 px la sección «Cambio» es de 6 columnas y sus piezas se apilan: el borde dice por qué no se arrastra.
+  await abrirLaFormula(page, origen.id, 'hoja', 'vista=1280&pieza=paralelo')
+  await enLaPestana(page, 'Hoja')
+  await expect(inspector(page)).toHaveAttribute('data-pieza', 'paralelo')
+  const apilado = page.locator('[data-borde-del-tamano="derecho"]')
+  await expect(apilado).toBeVisible()
+  await apilado.click({ force: true })
+  await expect(anuncio(page)).toHaveText(
+    'En esta vista las piezas se apilan: elige una vista más ancha para cambiar su tamaño.',
+  )
+
+  await abrirLaFormula(page, origen.id, 'hoja', 'vista=1920&pieza=tc_oficial')
+  await expect(inspector(page)).toHaveAttribute('data-pieza', 'tc_oficial')
+  const ancho = campo(page, 'Ancho')
+  await expect(ancho).toHaveValue('4')
+  await boton(page, 'tc_oficial').focus()
+  await page.keyboard.press('Alt+Shift+ArrowRight')
+  await expect(anuncio(page)).toHaveText('No crece: «TC paralelo» está al lado.')
+  await expect(ancho.locator('option[value="5"]')).toBeDisabled()
+  await expect(ancho.locator('option[value="5"]')).toHaveText('5 — se pisa con «TC paralelo»')
+  // Achicar siempre entra.
+  await ancho.selectOption('3')
+  await expect(ancho).toHaveValue('3')
+  await expect(lugar(page, 'tc_oficial')).toHaveClass(/col-span-3/)
 })
