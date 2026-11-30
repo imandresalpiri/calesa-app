@@ -195,7 +195,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - `container-type` crea contexto de apilamiento (`relative focus-within:z-10 hover:z-10`) y en una caja medida por su contenido (`w-max`) colapsa a 0 (`XCELL_COMPACTA`).
 - Clase larga en un componente repetido se paga por instancia: lo común va a `@layer components` con `:where()`.
 - Bajo CSS `zoom`: divide por `caja.width / estilo.width` antes de buscar la celda (`medir-la-rejilla.ts`).
-- Un hueco de avisos de alto reservado arriba de un área (`min-h-*` en un contenedor que casi siempre está vacío) se ve como un bloque fantasma: el alto se reserva dentro del área que ya tiene alto fijo (el aviso va encima de su borde) o no se reserva (`empty:hidden`) cuando lo que cambia de alto no es una caja de alto fijo.
+- Un hueco de avisos de alto reservado arriba de un área (`min-h-*` en un contenedor que casi siempre está vacío) se ve como un bloque fantasma: el alto se reserva dentro del área que ya tiene alto fijo (el aviso va encima de su borde) o no se reserva (`empty:hidden`) cuando lo que cambia de alto no es una caja de alto fijo. Un texto que aparece con el primer cambio (el motivo de un botón apagado) no va arriba del lienzo: va debajo, o lo empuja al editar.
 
 ## Realtime y notificaciones
 
