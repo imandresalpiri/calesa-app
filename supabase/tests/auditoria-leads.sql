@@ -156,6 +156,9 @@ declare
     ('lead_campo_guardar(uuid,timestamp with time zone,jsonb)', 'X'),
     ('lead_campo_eliminar(uuid,timestamp with time zone)', 'X'),
     ('lead_campo_mover(uuid,timestamp with time zone,uuid)', 'X'),
+    -- Los datos principales de la ficha (`leads.configurar`): una lista de claves del layout en `ajustes_leads`, no un lead
+    -- (`areas/plantillas/datos-principales.sql`).
+    ('datos_principales_guardar(text[],timestamp with time zone)', 'X'),
     ('origen_lead_eliminar(uuid,timestamp with time zone)', 'X'),
     ('tipo_lead_eliminar(uuid,timestamp with time zone)', 'X'),
     ('tipo_seguimiento_eliminar(uuid,timestamp with time zone)', 'X'),

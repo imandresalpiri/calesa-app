@@ -79,7 +79,7 @@ do $$
 declare gala uuid := pg_temp.tel_persona(array['leads.configurar:todos']); a uuid := pg_temp.tel_asesor(); j jsonb; v timestamptz; v2 timestamptz; r jsonb;
 begin
   j := pg_temp.tel_corre(a, 'select public.ajustes_leads_leer()');
-  if (select array_agg(k order by k) from jsonb_object_keys(j) k) <> array['embudo', 'portal', 'telefonos']
+  if (select array_agg(k order by k) from jsonb_object_keys(j) k) <> array['datos_principales', 'embudo', 'portal', 'telefonos']
      or (select array_agg(k order by k) from jsonb_object_keys(j -> 'telefonos') k) <> array['actualizado_en', 'como_principal', 'maximo']
      or (j #>> '{telefonos,maximo}')::int <> 6 or (j #>> '{telefonos,como_principal}')::boolean is not false then
     raise exception 'la lectura: %', j;
