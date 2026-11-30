@@ -30,6 +30,8 @@ const CON_MOTIVO: Record<string, string> = {
     'el título del módulo se pega bajo la fila de los roles, dentro de la tarjeta que se desplaza',
   'src/modules/cotizaciones/features/hoja/components/tabla-de-la-ayuda.tsx':
     'la cabecera se pega al borde de arriba de su propia caja (`max-h-[60dvh]`), que se desplaza',
+  'src/shared/ui/lista/tabla-de-lista.tsx':
+    'la cabecera se pega al borde de arriba del área de la caja de la lista (`caja:`), que se desplaza y ya queda bajo la barra superior',
 }
 
 const RAIZ = process.cwd()
