@@ -102,6 +102,7 @@ function AvisoYLinea({ c, children }: { c: Estado; children: ReactNode }) {
         <AvisoDeCompartir
           aviso={aviso}
           enLinea={c.enLinea}
+          cayoAImagen={c.cayoAImagen}
           paraActualizar={paraActualizar}
           alDescartar={c.avisos.descartar}
           alUsarLaTarjeta={() => {
@@ -125,7 +126,7 @@ function AvisoYLinea({ c, children }: { c: Estado; children: ReactNode }) {
 }
 
 // «Compartir cotización» (`docs/GLOSARIO.md` › «Compartir la cotización»): tres vistas en la misma área (la imagen, el texto y el PDF, con el
-// interruptor de arriba a la derecha), lo que se muestra en cada una (la plantilla de arte por defecto del origen o, sin ella, la tarjeta de la
+// interruptor de arriba a la derecha y su tuerca; abre en la vista por defecto), lo que se muestra en cada una (la plantilla de arte por defecto del origen o, sin ella, la tarjeta de la
 // cotización) y un solo botón abajo. Lo abre su URL (`?panel=compartir`, y `&para=<id>` fuera del detalle); la vista no va a la URL. Se pide con
 // `diferido()` y cada apertura empieza de cero (`key`). Con el Modo Live se ve sin moneda y lo que se copia, descarga o comparte va completo.
 export function PanelDeCompartir(props: PropsDelPanelDeCompartir) {

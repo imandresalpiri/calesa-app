@@ -8,12 +8,17 @@ import type {
   AvisoDeCompartir,
   ClaveDelAviso,
 } from '../../../../entities/tarjeta/compartir/avisos-de-compartir'
-import { MOTIVO_SIN_RED } from '../../../../entities/tarjeta/compartir/motivos-del-boton'
+import {
+  MOTIVO_SIN_RED,
+  MOTIVO_SIN_RED_CAYO_A_IMAGEN,
+} from '../../../../entities/tarjeta/compartir/motivos-del-boton'
 import { ID_DEL_BOTON } from './boton-de-compartir'
 
 type Props = {
   aviso: AvisoDeCompartir | null
   enLinea: boolean
+  // La vista por defecto era el PDF y, sin red, abrió en la imagen: el aviso sin red lo dice.
+  cayoAImagen: boolean
   // Con qué se actualizan los datos del vehículo en el lugar (nulo si no se ofrece).
   paraActualizar: EntradaDelRefresco | null
   alDescartar: (clave: ClaveDelAviso) => void
@@ -42,7 +47,10 @@ function Accion({
   accion,
   aviso,
   ...props
-}: Omit<Props, 'aviso' | 'enLinea'> & { accion: AccionDeCompartir; aviso: AvisoDeCompartir }) {
+}: Omit<Props, 'aviso' | 'enLinea' | 'cayoAImagen'> & {
+  accion: AccionDeCompartir
+  aviso: AvisoDeCompartir
+}) {
   if (accion.tipo === 'actualizar_datos') {
     if (props.paraActualizar === null) return null
     return (
@@ -83,7 +91,7 @@ export function AvisoDeCompartir(props: Props) {
       {!enLinea ? (
         <p role="status" className={`${CAJA} bg-(--color-aviso-soft) text-(--color-aviso-ink)`}>
           <WifiOffIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-          {MOTIVO_SIN_RED}
+          {props.cayoAImagen ? MOTIVO_SIN_RED_CAYO_A_IMAGEN : MOTIVO_SIN_RED}
         </p>
       ) : aviso === null ? (
         <p role="status" className="sr-only" />

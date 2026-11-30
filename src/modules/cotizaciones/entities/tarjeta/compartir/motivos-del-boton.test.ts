@@ -8,6 +8,7 @@ import {
   MOTIVO_ASISTENTE_REDACTANDO,
   MOTIVO_COLLAGE_CORTO,
   MOTIVO_PDF_PREPARANDO,
+  MOTIVO_PREPARANDO,
   motivosDelBoton,
   type EstadoDelBoton,
   MOTIVO_FOTOS_BAJANDO,
@@ -116,5 +117,17 @@ describe('motivosDelBoton: texto y PDF', () => {
     expect(motivosDelBoton('pdf', { ...LISTO, pdf: { preparando: true } }).boton).toBe(
       MOTIVO_PDF_PREPARANDO,
     )
+  })
+})
+
+describe('motivosDelBoton: sin saber todavía en qué vista abre', () => {
+  it('todo dice «Preparando…»', () => {
+    expect(motivosDelBoton(null, { ...LISTO, capacidades: CELULAR })).toEqual({
+      boton: MOTIVO_PREPARANDO,
+      copiar: MOTIVO_PREPARANDO,
+      descargar: MOTIVO_PREPARANDO,
+      compartirCon: MOTIVO_PREPARANDO,
+      conCompartirCon: false,
+    })
   })
 })
