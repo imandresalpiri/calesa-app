@@ -10,7 +10,7 @@ export function BarraDeMover() {
   return (
     <div
       data-pie-de-panel
-      className="sticky bottom-0 z-10 -mx-4 mt-3 border-t border-(--color-line) bg-(--color-surface) px-4 py-2 @min-[56rem]/unidad:hidden"
+      className="deja-libre-lo-flotante-por-dentro sticky bottom-0 z-10 -mx-4 mt-3 border-t border-(--color-line) bg-(--color-surface) px-4 py-2 @min-[56rem]/unidad:hidden"
     >
       <Button
         type="button"

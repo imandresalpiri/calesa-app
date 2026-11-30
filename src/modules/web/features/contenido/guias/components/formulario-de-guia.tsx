@@ -102,7 +102,7 @@ export function FormularioDeGuia({ guia, opciones, ahora, puedePublicarGuias }: 
             data-panel-de-la-guia
             aria-label="Panel de la guía"
             inert={!f.panel.abierto}
-            className={`sticky top-14 max-h-[calc(100dvh-3.5rem)] shrink-0 overflow-x-hidden overflow-y-auto border-s border-(--color-line) transition-[width] duration-200 motion-reduce:transition-none ${f.panel.abierto ? 'w-[320px]' : 'w-0 border-s-0'}`}
+            className={`sticky top-[calc(var(--alto-de-la-barra)+3.5rem)] max-h-[calc(100dvh-var(--alto-de-la-barra)-3.5rem)] shrink-0 overflow-x-hidden overflow-y-auto border-s border-(--color-line) transition-[width] duration-200 motion-reduce:transition-none ${f.panel.abierto ? 'w-[320px]' : 'w-0 border-s-0'}`}
           >
             <div className="w-[320px] p-4">{panel}</div>
           </aside>

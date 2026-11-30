@@ -18,7 +18,7 @@ export function BarraDeSeleccion({ origen, cantidad, enCurso, alEnviar, alLimpia
     <div
       role="region"
       aria-label="Selección"
-      className="sticky bottom-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) px-3 py-2 shadow-(--shadow-md)"
+      className="deja-libre-lo-flotante sticky bottom-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) px-3 py-2 shadow-(--shadow-md)"
     >
       <p aria-live="polite" className="text-(length:--text-sm) font-medium text-(--color-ink)">
         Selección: {contados(cantidad, origen.sustantivo)}
