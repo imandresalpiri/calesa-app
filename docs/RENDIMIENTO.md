@@ -129,6 +129,10 @@ Mide `medir-escala.sql` salvo que se diga otro.
 - La cartera corta («la chica», o «todos» con `leads_cartera_corta()` ≤ 5.000) va por `leads_cartera_vista` e
   `leads_asesores_listado_idx (usuario_id, lead_creado_en desc, lead_id desc) include (tipo_acceso, revocado_en) where revocado_en is null`
   (`fuenteDelListado()`): ≤ 3.000 descartes con 62.000 y 212.000.
+- Tarjetas de `/leads`: `leads_de_la_pagina(ids)`, una llamada por página (hasta `MAXIMO_DE_PAGINA_DE_LEADS` ids), las oportunidades abiertas por
+  `oportunidades_lead_abiertas_idx` con `limit 10` por lead y el dueño por `leads_asesores`; ninguna consulta por tarjeta. Sólo se dibuja la vista
+  elegida (`<UnaSolaVista>`): el documento de la tabla no cambia. La tarjeta del celular pesa ~55 nodos (era ~28): 3.056 con 50 por página y 5.557 con 100
+  (`e2e/leads-escala.spec.ts`).
 - Último seguimiento y próximo recordatorio (`medir-leads-ultimo-contacto.sql`): subconsultas `limit 1` por `seguimientos_lead_fecha_idx`
   y `recordatorios_lead_pendientes_idx`; el costo por fila no cambia con 40 seguimientos por lead.
 - «Míos» por lo más reciente (`leerMios`, `medir-cartera-reciente.sql`): `leads_asesores_reciente_idx`, sin `Sort`. **Límite aceptado:**
