@@ -2,6 +2,7 @@
 
 import { TriangleAlertIcon } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactElement, type ReactNode } from 'react'
+import { idDeLaPestana } from './id-de-la-pestana'
 import { PistaDeDesborde } from './pista-de-desborde'
 import { Tabs, TabsList, TabsTrigger } from './tabs'
 import { traerLaAbiertaALaVista } from './traer-la-abierta-a-la-vista'
@@ -19,6 +20,8 @@ type Props = {
     // Un punto en la pestaña (algo con errores, algo escrito sin guardar) y su texto en el nombre accesible: nunca sólo color.
     marca?: { texto: string; tono: 'peligro' | 'info' } | undefined
   }[]
+  // Con `prefijoDeId`, cada pestaña lleva el `id` `<prefijo>-<clave>` (`idDeLaPestana()`): lo que ella abre se nombra con `aria-labelledby`.
+  prefijoDeId?: string | undefined
   // La abierta (vive en la URL de quien usa la barra) y qué hace elegir otra.
   valor: string
   alElegir: (clave: string) => void
@@ -61,14 +64,17 @@ function PestanaDeLaBarra({
   pestana,
   idDelMotivo,
   conAviso,
+  prefijoDeId,
 }: {
   pestana: Props['pestanas'][number]
   idDelMotivo: string
   conAviso: Props['conAviso']
+  prefijoDeId: Props['prefijoDeId']
 }) {
   const disparador = (
     <TabsTrigger
       value={pestana.clave}
+      {...(prefijoDeId === undefined ? {} : { id: idDeLaPestana(prefijoDeId, pestana.clave) })}
       className="px-3"
       disabled={Boolean(pestana.motivo)}
       aria-describedby={pestana.motivo ? idDelMotivo : undefined}
@@ -97,7 +103,14 @@ function PestanaDeLaBarra({
     : disparador
 }
 
-export function PestanasConDesborde({ pestanas, valor, alElegir, conAviso, children }: Props) {
+export function PestanasConDesborde({
+  pestanas,
+  valor,
+  alElegir,
+  conAviso,
+  prefijoDeId,
+  children,
+}: Props) {
   const idDelMotivo = useId()
   const motivos = motivosDe(pestanas)
   const lista = useRef<HTMLDivElement>(null)
@@ -138,6 +151,7 @@ export function PestanasConDesborde({ pestanas, valor, alElegir, conAviso, child
               pestana={pestana}
               idDelMotivo={idDelMotivo}
               conAviso={conAviso}
+              prefijoDeId={prefijoDeId}
             />
           ))}
         </TabsList>

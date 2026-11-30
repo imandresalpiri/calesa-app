@@ -503,7 +503,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Oferta de transporte** — `flujos_transporte_oferta`: filtra los selectores; nunca invalida.
 - **Jubilar** — `fase_eliminar`: sacar una fase sin romper el historial.
 - **Fuera de regla** — `flujo_fuera_de_regla()`: unidad que ya no cumple su fase.
-- **Revisar** — `revisar_flujo()`: avisos de coherencia del flujo.
+- **Revisar** — `revisar_flujo()`: avisos de coherencia del flujo; se leen desde el botón «Avisos del flujo» de la barra (`?panel=avisos-del-flujo`).
 - **Cadena** — `/logistica?origen=`, `logistica_cadena_resumen`: la gráfica por fase. No: «tablero».
 - **Pestaña de Logística** — `PestanaDeLogistica`: Cadena, Bandeja del día, Embarques, Aduana o Gastos. No: «sección».
 - **Bandeja del día** — `/logistica/bandeja?origen=`: lo de hoy en un origen. No: «bandeja de Inicio».

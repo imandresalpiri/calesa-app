@@ -3,6 +3,7 @@ import { unParametro } from '@/shared/lib/rutas'
 import { EstadoSinPermiso } from '@/shared/ui/estados'
 import { EditorDelFlujo } from '../../../configuracion/_flujo/editor-del-flujo'
 import { abrirLaPestana } from '../abrir'
+import { ID_DE_LA_PESTANA_DEL_FLUJO } from '../pestanas'
 import { ocultoEnElLive } from '../../../_live/guarda'
 
 export const metadata: Metadata = { title: 'Flujo de repuestos' }
@@ -26,6 +27,7 @@ export default async function PaginaDelFlujoDeRepuestos({
       fijo={{ ambito: 'repuestos' }}
       seccionPedida={unParametro(parametros['seccion'])}
       panelPedido={unParametro(parametros['panel'])}
+      rotuladaPor={ID_DE_LA_PESTANA_DEL_FLUJO}
     />
   )
 }

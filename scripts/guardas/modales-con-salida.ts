@@ -127,6 +127,10 @@ export const MODALES: Record<string, RegistroDeModal> = {
       '«Quién crea y quién ve» de la matriz de Roles: cada elección (un interruptor o un selector) guarda al instante por las actions de la matriz; no hay nada tipeado que perder',
   },
   // --- flujos
+  'src/modules/flujos/features/revisar/components/boton-de-revisar.tsx': {
+    sinFormulario:
+      'sólo lista los avisos de «Revisar» de lo ya guardado; «Ir a la fase» abre la fase en el panel y «Reintentar» relee; nada tipeado que se pierda al cerrar',
+  },
   'src/modules/flujos/features/fases/components/resultado-de-la-copia.tsx': {
     sinFormulario:
       'lo que no se copió tras «Empezar con las fases de…»: de sólo lectura, la copia ya se hizo («Listo» sólo cierra)',

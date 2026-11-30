@@ -557,8 +557,9 @@ Componentes, URL y RPC: `src/modules/flujos/CLAUDE.md`.
   catálogos sí se cambian.
 - **Sin selector:** cada página abre un flujo fijo.
 - **Empezar el flujo** (sin fases): «Empezar con las fases de…» otro origen (lo que no se copió se lista) o «Empezar en blanco».
-- **Barra del flujo:** «Reglas del flujo», el grupo «Catálogos» («Catálogos de logística (drawer)»), «Ver como lista» / «Ver como diagrama»
-  y «Nueva fase».
+- **Barra del flujo:** sin título ni frase de ayuda (la región la nombra su pestaña): «Reglas del flujo», el grupo «Catálogos»
+  («Catálogos de logística (drawer)»), «Ver como lista» / «Ver como diagrama», «Nueva fase» y, al final, el botón de avisos de «Revisar»
+  («Flujos: revisar (estados propios)»). La pestaña arranca directo con el diagrama o la lista.
 - **Diagrama** (`diferido()`, por defecto desde 768 px): cada fase **donde se la dejó** (una posición por flujo, para todos; sin mover, el
   acomodo automático).
   - **Mover:** arrastrar **no cambia el orden** (va por el «⋯»); con teclado, flechas (Shift, de a 10). Sin red, reintenta solo.
@@ -575,8 +576,11 @@ Componentes, URL y RPC: `src/modules/flujos/CLAUDE.md`.
 
 ### Flujos: revisar (estados propios)
 
-- Franja sobre el flujo; la misma lectura marca cajas, lista y panel. Mientras se lee, nada dice «sin avisos».
-- Cada aviso con la **palabra** de su nivel (error › aviso › información); la información no cuenta en el resumen. Tope 200.
+- **Botón de avisos** (`<BotonDeAvisos>`, el de la hoja) al final de la barra del flujo: ícono de alerta y el número de errores y avisos
+  (`200+` con más del tope); abre un modal `?panel=avisos-del-flujo` con la lista. Sin avisos o mientras se lee, no se dibuja (nada dice
+  «sin avisos»); si la lectura falla, el botón lo dice y el modal ofrece «Reintentar». La misma lectura marca cajas (el ⚠), lista y panel.
+- Cada aviso con la **palabra** de su nivel (error › aviso › información); la información no cuenta en el número (sólo ella: ícono sin
+  número). Tope 200. «Ir a la fase» (de un aviso de fase) cierra el modal y abre `?fase=<id>`.
 - Se relee tras guardar. **No frena:** nunca impide guardar ni arregla solo.
 
 ### Catálogos de logística (drawer)
