@@ -40,7 +40,7 @@ export const PanelDelItemEnLaHojaDiferido = diferido(() =>
   import('./panel-del-item-en-la-hoja').then((modulo) => modulo.PanelDelItemEnLaHoja),
 )
 
-// «Agregar ítems» (`?panel=nuevo-item`): el drawer con la fila nueva. Se pide al abrirse (`useAbiertoAlgunaVez()`).
+// «Agregar ítem» (`?panel=nuevo-item`): el drawer con su formulario. Se pide al abrirse (`useAbiertoAlgunaVez()`).
 export const DrawerDeItemsNuevosDiferido = diferido(() =>
   import('./drawer-de-items-nuevos').then((modulo) => modulo.DrawerDeItemsNuevos),
 )
