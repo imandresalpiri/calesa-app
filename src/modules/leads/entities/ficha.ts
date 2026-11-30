@@ -36,6 +36,9 @@ export type LeadDeFicha = {
   // Los que le llegan a quien mira.
   atributos: Record<string, unknown>
   creadoEn: string
+  // Quién lo creó (la fila «Creado por» de «Información del lead»): su nombre, «Otra persona» si ya no está, y si es quien mira. Nulo si
+  // no lo creó una persona (lo trajo la web o una importación sin autor).
+  creadoPor: { nombre: string; esYo: boolean } | null
   // La versión de edición: la mueve un cambio de lo editable, no un seguimiento ni compartir.
   actualizadoEn: string
   // Quién lo tiene (el dueño, o el primero de la cartera).
@@ -44,6 +47,9 @@ export type LeadDeFicha = {
   telefonos: TelefonoExtra[]
   // El máximo de teléfonos extra de la empresa (`ajustes_leads`): con él se sabe si se puede agregar otro.
   telefonosMaximo: number
+  // Los datos principales de la ficha que eligió la empresa (`ajustes_leads.datos_principales`), en su orden, tal como están guardados:
+  // `datosPrincipalesDeLaFicha()` se salta lo que ya no está.
+  datosPrincipales: string[]
   // Los recordatorios de quien mira sobre este lead que ya pasaron y no completó, hasta
   // `TOPE_DE_VENCIDOS + 1` (la base no cuenta más: el número exacto crecía con el total).
   recordatoriosVencidos: number
@@ -73,6 +79,8 @@ const esquemaFicha = z.object({
   origen_lead_id: z.guid().nullable(),
   atributos: z.record(z.string(), z.unknown()).nullable(),
   creado_en: z.string(),
+  creado_por_nombre: z.string().nullable(),
+  creado_por_es_yo: z.boolean(),
   actualizado_en: z.string(),
   tiene_id: z.guid().nullable(),
   tiene_nombre: z.string().nullable(),
@@ -80,6 +88,7 @@ const esquemaFicha = z.object({
     z.object({ id: z.guid(), telefono: z.string(), etiqueta: z.string().nullable() }),
   ),
   telefonos_maximo: z.number().int().nonnegative(),
+  datos_principales: z.array(z.string()),
   recordatorios_vencidos: z
     .number()
     .int()
@@ -114,11 +123,16 @@ export function fichaDesde(crudo: unknown): LeadDeFicha | null {
     origenId: f.origen_lead_id,
     atributos: f.atributos ?? {},
     creadoEn: f.creado_en,
+    creadoPor:
+      f.creado_por_nombre === null
+        ? null
+        : { nombre: f.creado_por_nombre, esYo: f.creado_por_es_yo },
     actualizadoEn: f.actualizado_en,
     tieneId: f.tiene_id,
     tieneNombre: f.tiene_nombre,
     telefonos: f.telefonos,
     telefonosMaximo: f.telefonos_maximo,
+    datosPrincipales: f.datos_principales,
     recordatoriosVencidos: f.recordatorios_vencidos,
     vehiculosVinculados: f.vehiculos_vinculados,
     marcas: marcasDesde(f),
