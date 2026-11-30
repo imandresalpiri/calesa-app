@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { usePanelPorUrl } from '@/shared/ui/use-panel-por-url'
-import type { AccionSobreUnLead, GrupoDeNuevo } from './catalogo'
+import type { AccionSobreUnLead, ClaveDeNuevo, GrupoDeNuevo } from './catalogo'
 import {
   PANEL_NUEVO_DE_LA_BARRA,
   PANEL_NUEVO_EN_LA_AGENDA,
@@ -12,17 +12,19 @@ import {
 
 // Qué panel de «Nuevo» está abierto y con qué se abrió: el grupo (la agenda) y el paso (la acción rápida de seguimiento o recordatorio abre
 // el mismo modal ya en el paso de elegir el lead). Ambos se conservan mientras el modal se va, para que la lista no cambie en el cierre.
-export function usePanelDeNuevo() {
+export function usePanelDeNuevo(opciones: readonly ClaveDeNuevo[]) {
   const general = usePanelPorUrl(PANEL_NUEVO_DE_LA_BARRA)
   const deLaAgenda = usePanelPorUrl(PANEL_NUEVO_EN_LA_AGENDA)
   const deSeguimiento = usePanelPorUrl(PANEL_NUEVO_SEGUIMIENTO)
   const deRecordatorio = usePanelPorUrl(PANEL_NUEVO_RECORDATORIO)
   const panel = [deSeguimiento, deRecordatorio, deLaAgenda].find((p) => p.abierto) ?? general
-  const pasoAbierto: AccionSobreUnLead | null = deSeguimiento.abierto
-    ? 'anotar-seguimiento'
-    : deRecordatorio.abierto
-      ? 'agendar-recordatorio'
-      : null
+  // Escribir `?panel=crear-seguimiento` a mano sin poder hacerlo no abre el paso: queda el modal de siempre.
+  const pasoAbierto: AccionSobreUnLead | null =
+    deSeguimiento.abierto && opciones.includes('seguimiento')
+      ? 'anotar-seguimiento'
+      : deRecordatorio.abierto && opciones.includes('recordatorio')
+        ? 'agendar-recordatorio'
+        : null
   const [paso, setPaso] = useState<AccionSobreUnLead | null>(null)
   if (panel.abierto && paso !== pasoAbierto) {
     setPaso(pasoAbierto)

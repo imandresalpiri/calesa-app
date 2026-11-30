@@ -12,6 +12,8 @@ Infraestructura transversal sin reglas de negocio: clientes de Supabase, permiso
 - `lib/supabase/server.ts` (`createClient()`, uno por request); `admin.ts` (secret key, salta la RLS: ver «Ojo»).
 - `lib/safe-action.ts`: `actionClient` (exige sesión; `ctx` con `supabase`, `usuarioId`, `permisos`) y `actionClientPublico`. Toda mutación.
 - `lib/errores.ts`: `Resultado<T>`; `errorDePostgrest()` traduce `PT409` → conflicto y `42501` → sin_permiso.
+- `lib/claves-de-nuevo.ts`: las claves de «Nuevo» (`CLAVES_DE_NUEVO`), `accionRapidaEfectiva()` y `PANEL_ACCION_RAPIDA`; el `check` de `menu.accion_rapida`
+  repite la lista (`scripts/guardas/accion-rapida-y-su-check.test.ts` las compara).
 - `lib/permisos.ts`: `puede()`, `CLAVES_PERMISO`; las claves de nivel (`esClaveDeNivel()`) las crea la empresa.
 - `lib/formato.ts`, `lib/fechas.ts`: todo número y fecha, en el locale y la zona de la empresa; una fecha de otra zona (la de una subasta)
   con `ciudadDeLaZona()` y `abreviaturaDeZona()`. `leerNumeroTipeado()` (`lib/numero-tipeado.ts`) es el único lector de un número

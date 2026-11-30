@@ -33,7 +33,7 @@ type Props = {
 export function NuevoDeLaBarraSuperior({ opciones }: Props) {
   const router = useRouter()
   const ir = useIrAlDestino()
-  const { panel, abrirGeneral, paso, grupo } = usePanelDeNuevo()
+  const { panel, abrirGeneral, paso, grupo } = usePanelDeNuevo(opciones)
   // Elegido algo, el modal se va al instante aunque la pantalla de destino tarde en llegar.
   const [elegido, setElegido] = useState(false)
   if (!panel.abierto && elegido) {
