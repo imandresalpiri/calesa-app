@@ -108,7 +108,7 @@ const modalDeLaAccion = (page: Page): Locator => page.getByRole('dialog', { name
 
 async function abrirElModalDesdeElMenu(page: Page): Promise<void> {
   const nav = await menu(page)
-  await nav.getByRole('button', { name: 'Más acciones de la acción rápida' }).click()
+  await nav.getByRole('button', { name: 'Cambiar la acción rápida', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Cambiar la acción rápida…' }).click()
   await expect(modalDeLaAccion(page)).toBeVisible()
   await expect(page).toHaveURL(/panel=accion-rapida/)

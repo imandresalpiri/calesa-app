@@ -164,7 +164,7 @@ contador de Chat es un punto (el número sigue para el lector). El ancho no se a
 
 **Acción rápida** (glosario): sobre «Inicio», un botón con el ícono y el verbo de una de las acciones de «Nuevo» («Nuevo lead»), con lo mismo
 que esa opción; plegado, sólo el ícono con `title`. Por defecto, la primera que la persona puede hacer, en el orden de «Nuevo»; sin ninguna,
-no hay botón ni tarjeta. Su «⋯» («Cambiar la acción rápida…») y la tarjeta «Acción rápida» de `/perfil` abren `?panel=accion-rapida`, una lista
+no hay botón ni tarjeta. Sus nombres accesibles («Acción rápida: Nuevo lead», «Cambiar la acción rápida») no cuentan como un «Nuevo …» ni un «Más acciones de …» de la pantalla. Su «⋯» («Cambiar la acción rápida…») y la tarjeta «Acción rápida» de `/perfil` abren `?panel=accion-rapida`, una lista
 de opciones (radio) que guarda al elegir (`menu.accion_rapida`; llega dibujada del servidor; sin red, se guarda al volver y avisa). Una
 elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apagada con su motivo. Con Live, no se dibuja si Live esconde
 esa acción.

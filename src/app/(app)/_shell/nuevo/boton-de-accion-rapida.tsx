@@ -20,7 +20,8 @@ type Props = {
 // La acción rápida (docs/GLOSARIO.md › «Acción rápida»): el botón de arriba del menú lateral, a lo ancho del menú, con el ícono y el verbo de la acción que eligió la
 // persona (sin elegir o ya sin poder hacerla, la primera de «Nuevo»). Hace lo mismo que esa opción de «Nuevo» (`useIrAlDestino`). Su «⋯» lleva «Cambiar la acción
 // rápida…» (`?panel=accion-rapida`). Plegado el menú queda el ícono (el verbo, en `title` y para el lector) y el «⋯» debajo. En el menú del celular, tocarlo cierra el menú
-// (`data-cierra-el-menu`). Sin acción, o si el Live la esconde, no dibuja nada.
+// (`data-cierra-el-menu`). Sus nombres accesibles («Acción rápida: Nuevo lead», «Cambiar la acción rápida») no empiezan por «Nuevo …» ni «Más acciones de …»: las pantallas
+// que cuentan sus propios botones por ese nombre no los toman por suyos. Sin acción, o si el Live la esconde, no dibuja nada.
 export function BotonDeAccionRapida({ opciones, ocultasEnElLive }: Props) {
   const { guardada } = useAccionRapida()
   const ir = useIrAlDestino()
@@ -40,6 +41,7 @@ export function BotonDeAccionRapida({ opciones, ocultasEnElLive }: Props) {
       <Button
         data-cierra-el-menu=""
         title={rotulo}
+        aria-label={`Acción rápida: ${rotulo}`}
         className="h-(--fila) min-h-9 min-w-0 flex-1 justify-start gap-2.5 px-2.5 text-(length:--text-sm) group-data-plegado/lateral:justify-center group-data-plegado/lateral:px-0 [&_svg]:size-4"
         onClick={() => {
           ir(clave)
@@ -51,6 +53,7 @@ export function BotonDeAccionRapida({ opciones, ocultasEnElLive }: Props) {
       <div className="shrink-0 group-data-plegado/lateral:flex group-data-plegado/lateral:justify-center">
         <MasAcciones
           nombre="la acción rápida"
+          rotulo="Cambiar la acción rápida"
           acciones={[
             {
               tipo: 'accion',
