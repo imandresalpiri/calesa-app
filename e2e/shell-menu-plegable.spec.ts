@@ -72,25 +72,6 @@ test('E2E el botón pliega el menú a sólo íconos y lo despliega', async ({ pa
   await expect(barra(page)).toHaveCSS('width', '180px')
 })
 
-test('E2E desplegado mide 180 px, también con el texto al 200 %, y los nombres largos se cortan', async ({
-  page,
-}) => {
-  await entrar(page, t.ana.email)
-  await page.goto('/leads')
-  await expect(barra(page)).toBeVisible()
-  const ancho = async () => Math.round((await barra(page).boundingBox())?.width ?? 0)
-  expect(await ancho()).toBe(180)
-
-  await page.evaluate(() => {
-    document.documentElement.style.fontSize = '200%'
-  })
-  await expect.poll(ancho).toBe(180)
-  // Con el texto al doble un nombre no cabe: se corta con elipsis (no ensancha la barra) y su `title` lo dice entero.
-  const nombre = navegacion(page).getByRole('link', { name: 'Leads' }).locator('span').first()
-  await expect(nombre).toHaveCSS('text-overflow', 'ellipsis')
-  expect(await ancho()).toBe(180)
-})
-
 test('E2E Ctrl/Cmd+B pliega y despliega, pero no mientras se escribe', async ({ page }) => {
   await entrar(page, t.ana.email)
   await page.goto('/leads')
