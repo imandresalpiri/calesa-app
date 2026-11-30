@@ -2,11 +2,13 @@ import { z } from 'zod'
 import {
   anchoDeLaImagen,
   armarLaImagen,
+  cabeceraDeTiempos,
   CLAVE_DEL_ANCHO,
   CLAVE_SIN_MONEDA,
   coincideLaEtiqueta,
   etiquetaDeLaImagen,
   leerHuellaDeLaImagen,
+  pasosDelArmado,
   sinMonedaDeLaImagen,
 } from '@/modules/cotizaciones'
 import { clienteDeLaCotizacion, requerirSesion, type EstadoDelLive } from '@/modules/equipo'
@@ -52,12 +54,6 @@ const conEtiqueta = (etiqueta: string) => ({
   ETag: etiqueta,
   ...SIN_ADIVINAR,
 })
-
-// Cuánto tardó cada paso, para la pestaña de red (`Server-Timing`), en ms enteros: es una cabecera, no un número que se muestra.
-const tiempos = (pasos: Record<string, number>) =>
-  Object.entries(pasos)
-    .map(([paso, ms]) => `${paso};dur=${String(Math.round(ms))}`)
-    .join(', ')
 
 // La etiqueta de quien mira con sus permisos, o nula con «Ver como» (y con el Live en algunos orígenes). Un fallo de la huella es la respuesta (404 o 500).
 async function etiquetaDe(
@@ -115,10 +111,13 @@ export async function GET(
   if (etiqueta !== null && coincideLaEtiqueta(peticion.headers.get('if-none-match'), etiqueta)) {
     return new Response(null, {
       status: 304,
-      headers: { ...conEtiqueta(etiqueta), 'Server-Timing': tiempos({ huella }) },
+      headers: { ...conEtiqueta(etiqueta), 'Server-Timing': cabeceraDeTiempos({ huella }) },
     })
   }
   let origenId: string | null = null
+  // Cuánto tardó cada paso, para la pestaña de red y los e2e que miden la vista previa (`Server-Timing`): `huella`, `armar` (todo lo demás) y, dentro
+  // de `armar`, `hoja`, `contexto`, `tarjeta`, `imagenes`, `dibujo` y `webp`.
+  const { pasos, anotar } = pasosDelArmado()
   const armada = await armarLaImagen(id, {
     contextoDe: (hoja) => {
       origenId = hoja.cotizacion.origenId
@@ -126,6 +125,7 @@ export async function GET(
     },
     ancho,
     sinMoneda,
+    anotar,
   })
   if (!armada.ok) {
     return falla(armada.error.codigo)
@@ -141,7 +141,11 @@ export async function GET(
     headers: {
       'Content-Type': 'image/webp',
       ...cabeceras,
-      'Server-Timing': tiempos({ huella, armar: performance.now() - inicio - huella }),
+      'Server-Timing': cabeceraDeTiempos({
+        huella,
+        armar: performance.now() - inicio - huella,
+        ...pasos,
+      }),
     },
   })
 }

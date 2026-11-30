@@ -15,7 +15,8 @@ const leerHoja = vi.fn()
 const leerAutor = vi.fn()
 const leerAsesor = vi.fn()
 const cifras = vi.fn()
-vi.mock('@/modules/cotizaciones', () => ({
+vi.mock('@/modules/cotizaciones', async () => ({
+  ...(await vi.importActual<object>('@/modules/cotizaciones/entities/tarjeta/tiempos-del-armado')),
   leerHojaDeUnaGuardada: (id: string) => leerHoja(id),
   leerAutorDeLaCotizacion: (id: string) => leerAutor(id),
   leerAsesorQueMira: () => leerAsesor(),
@@ -163,6 +164,7 @@ describe('GET /cotizaciones/[id]/compartir', () => {
     const r = await pedir()
     expect(r.status).toBe(200)
     expect(r.headers.get('cache-control')).toBe('private, no-store')
+    expect(r.headers.get('server-timing')).toMatch(/^sesion;dur=\d+, hoja;dur=\d+, total;dur=\d+$/)
     expect(await r.json()).toEqual({
       numero: 12,
       titulo: { texto: 'Toyota Hilux 2022', fuente: 'vehiculo' },

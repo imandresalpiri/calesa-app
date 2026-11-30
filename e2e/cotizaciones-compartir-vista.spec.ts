@@ -156,6 +156,8 @@ test('E2E actualizar datos del vehículo: el ícono junto a Compartir con su úl
     name: 'Actualizar datos del vehículo · Última: hace 2 horas',
   })
   await expect(icono).toBeVisible()
+  // Listo: el apagado del mismo nombre es el de mientras llega su código, y se cambia por este al llegar (medirlo en el cambio da una caja nula).
+  await expect(icono).toBeEnabled()
   await expect(
     panel(page)
       .locator('[data-aviso-de-compartir]')

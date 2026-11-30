@@ -23,8 +23,12 @@ export function VisorDeLaImagen({ clave, variante, titulo, url, pedidos }: Props
   useEffect(() => {
     abrirRef.current = galeria.abrir
   })
+  // Los pedidos ya atendidos: un efecto que depende del contador se corre de nuevo cuando `<Activity>` reactiva la pantalla al volver a ella, y sin esto reabriría el visor
+  // que ya se cerró. El ref se conserva con el estado; un visor recién montado (el primer clic, que lo carga) parte de cero y atiende el pedido que lo montó.
+  const atendidos = useRef(0)
   useEffect(() => {
-    if (pedidos > 0) {
+    if (pedidos > atendidos.current) {
+      atendidos.current = pedidos
       abrirRef.current(0)
     }
   }, [pedidos])

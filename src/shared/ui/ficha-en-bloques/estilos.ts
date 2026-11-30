@@ -25,3 +25,25 @@ export type ColumnaDeFicha = 'lateral' | 'principal'
 // alto natural. Una clase literal, para que Tailwind la vea; la comparten la ficha y su esqueleto.
 export const ALTO_DE_LA_FICHA =
   '@[56rem]/ficha:h-[calc(100dvh-var(--topbar)-5rem)] @[56rem]/ficha:min-h-[28rem]'
+
+// De qué lado va la columna lateral (la que identifica) y cómo se reparte el ancho, desde 56 rem de contenedor. `izquierda` (la ficha del
+// vehículo): el lateral hasta 24 rem y los bloques con el resto. `derecha` (la del lead): los bloques a la izquierda con 3/5 y el lateral a
+// la derecha con 2/5 (nunca menos de 20 rem). El DOM no cambia (el lateral va primero: es lo que se lee antes en una sola columna y con
+// el lector de pantalla): en dos columnas lo coloca la grilla. Clases literales, para que Tailwind las vea; las comparten la ficha y su
+// esqueleto. Cada fila ocupa el alto fijo de la ficha (`minmax(0, 1fr)`: el contenido no la estira).
+export type LadoDelLateral = 'izquierda' | 'derecha'
+export const COLUMNAS_SEGUN_EL_LADO: Record<
+  LadoDelLateral,
+  { grilla: string; lateral: string; principal: string }
+> = {
+  izquierda: {
+    grilla: '@[56rem]/ficha:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]',
+    lateral: '',
+    principal: '',
+  },
+  derecha: {
+    grilla: '@[56rem]/ficha:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)]',
+    lateral: '@[56rem]/ficha:col-start-2 @[56rem]/ficha:row-start-1',
+    principal: '@[56rem]/ficha:col-start-1 @[56rem]/ficha:row-start-1',
+  },
+}
