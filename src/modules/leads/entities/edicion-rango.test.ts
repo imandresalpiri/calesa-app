@@ -49,6 +49,8 @@ const FICHA: LeadDeFicha = {
   telefono: '59170011002',
   enCartera: true,
   telefonosMaximo: 6,
+  datosPrincipales: ['tipo', 'origen', 'pais', 'telefono'],
+  creadoPor: null,
   tipoLeadId: TIPO,
   origenId: null,
   atributos: { ciudad: 'La Paz', puntaje: 8 },

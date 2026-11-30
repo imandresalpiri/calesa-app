@@ -7,6 +7,7 @@ import {
   prepararGuardado,
   tipearEnLaHoja,
 } from './soporte/cotizar-guardar'
+import { apagarElLive, encenderElLive } from './soporte/live'
 import { capturar } from './soporte/recorrido'
 import { sql } from './soporte/sql'
 
@@ -152,12 +153,13 @@ test('la tarjeta del total: superficie invertida, el rótulo en mayúsculas y el
   await expect(tarjeta.locator('[data-total]')).toBeVisible()
   expect(await estilo(tarjeta, 'background-color')).toBe(await colorDelToken(page, '--color-ink'))
   expect(await estilo(tarjeta.locator('span').first(), 'text-transform')).toBe('uppercase')
-  // El Modo Live sólo está en la barra de arriba: la hoja no lleva otro botón.
-  const live = page.getByRole('button', { name: /^Modo Live/ })
-  await expect(live).toHaveCount(1)
-  await live.click()
+  // El Modo Live sólo está en el menú del perfil: la hoja no lleva otro botón.
+  await expect(page.locator('[data-hoja]').getByRole('button', { name: /Modo Live/ })).toHaveCount(
+    0,
+  )
+  await encenderElLive(page)
   await expect(tarjeta.locator('[data-total] [data-monto-valor]')).toBeHidden()
-  await live.click()
+  await apagarElLive(page)
 })
 
 test('«Avanzado»: el botón a lo ancho y el modal con sus secciones sin marco, las franjas en monoespaciada y los tercios en una fila', async ({
@@ -165,7 +167,8 @@ test('«Avanzado»: el botón a lo ancho y el modal con sus secciones sin marco,
 }, info) => {
   await abrir(page)
   const boton = page.locator('[data-avanzado]')
-  const ancho = (await page.locator('[data-seccion="compra"]').boundingBox())?.width ?? 0
+  // A todo el ancho de las secciones (con el menú de 180 px, desde 1280 px «Compra» ya va en media columna).
+  const ancho = (await page.locator('[data-secciones]').boundingBox())?.width ?? 0
   expect(Math.abs(((await boton.boundingBox())?.width ?? 0) - ancho)).toBeLessThanOrEqual(1)
   await abrirAvanzado(page)
   for (const seccion of ['cif', 'poliza']) {

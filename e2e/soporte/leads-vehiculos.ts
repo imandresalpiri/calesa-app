@@ -173,14 +173,24 @@ export const interesados = (page: Page): Locator =>
 export const panelAgregar = (page: Page): Locator =>
   page.getByRole('dialog', { name: 'Agregar vehículo' })
 
-// Una acción del «⋯» de la fila de un vehículo en un grupo de Relacionados («Desvincular», «Quitar interés»…).
+// Una acción del «⋯» de la fila de un vehículo en un grupo de Relacionados («Desvincular», «Quitar interés»…). Con tope corto por vuelta,
+// hasta que el menú se cierra: cerca del borde de abajo el menú se abre volteado y se acomoda, y en el celular el clic en la línea apenas
+// se queda quieta se pierde (el menú sigue abierto). Si ya se cerró, eligió: no se repite.
 export async function accionDeLaFila(
   grupo: Locator,
   titulo: string,
   accion: string,
 ): Promise<void> {
-  await grupo.getByRole('button', { name: `Más acciones de ${titulo}` }).click()
-  await grupo.page().getByRole('menuitem', { name: accion, exact: true }).click()
+  const menu = grupo.page().getByRole('menu', { name: `Más acciones de ${titulo}`, exact: true })
+  await expect(async () => {
+    if (!(await menu.isVisible())) {
+      await grupo
+        .getByRole('button', { name: `Más acciones de ${titulo}`, exact: true })
+        .click({ timeout: 1000 })
+    }
+    await menu.getByRole('menuitem', { name: accion, exact: true }).click({ timeout: 1000 })
+    await expect(menu).toBeHidden({ timeout: 1000 })
+  }).toPass()
 }
 
 // «Vincular o marcar» del título del bloque «Vehículos». Un clic antes de hidratar se pierde: reintenta con tope corto y, en cada vuelta, mira

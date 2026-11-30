@@ -11,11 +11,12 @@ import {
   totalDeLaHoja,
 } from './soporte/cotizar-guardar'
 import { esMovil } from './soporte/inventario'
+import { cerrarElMenuDelPerfil, itemDelLive } from './soporte/live'
 import { capturar, tactil } from './soporte/recorrido'
 
 // La hoja de cotizar compacta (`docs/UX.md` › «Cotizar»; `docs/DECISIONES.md` › «La hoja sin el resumen de la derecha»): la cabecera de la hoja (los modos y «Ver total
 // en moneda local») va en la fila de las pestañas de origen (glosario: «Ranura de la cabecera»), debajo la fila de pasos (tarjetas iguales) y la tarjeta del vehículo, el total encima de «Avanzado», «Guardar» debajo y a todo
-// el ancho, el Modo Live sólo en la barra de arriba, y nada salta al hidratar ni al recalcular. El origen de prueba tiene dos modos y una sección avanzada.
+// el ancho, el Modo Live sólo en el menú del perfil de arriba, y nada salta al hidratar ni al recalcular. El origen de prueba tiene dos modos y una sección avanzada.
 
 test.describe.configure({ mode: 'serial' })
 
@@ -144,7 +145,7 @@ test('arriba de la hoja: la fila de las barras (pestañas y cabecera), la de pas
   await capturar(page, info, 'cabecera-compacta')
 })
 
-test('el total va encima de «Avanzado» y «Guardar» debajo, a todo el ancho; el Modo Live sólo está en la barra de arriba', async ({
+test('el total va encima de «Avanzado» y «Guardar» debajo, a todo el ancho; el Modo Live sólo está en el menú del perfil', async ({
   page,
 }) => {
   await ir(page)
@@ -166,7 +167,9 @@ test('el total va encima de «Avanzado» y «Guardar» debajo, a todo el ancho; 
   await expect(page.locator('[data-hoja]').getByRole('button', { name: /Modo Live/ })).toHaveCount(
     0,
   )
-  await expect(page.getByRole('button', { name: /^Modo Live/ })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: /^Modo Live/ })).toHaveCount(0)
+  await expect(await itemDelLive(page)).toBeVisible()
+  await cerrarElMenuDelPerfil(page)
 })
 
 test('nada salta al hidratar ni al recalcular', async ({ page }) => {

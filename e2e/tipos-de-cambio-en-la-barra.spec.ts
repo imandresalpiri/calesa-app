@@ -14,6 +14,7 @@ import {
   type InstantaneaDeEmpresa,
 } from './soporte/empresa'
 import { ingresar } from './soporte/pasos'
+import { apagarElLive, encenderElLive } from './soporte/live'
 import { capturar } from './soporte/recorrido'
 
 // Los tipos de cambio de la barra superior: la empresa elige en Configuración cuáles se ven a la vista («En la barra», hasta 3; sin
@@ -221,10 +222,7 @@ test('dos sesiones dan el conflicto con nombre y valor', async ({ page, browser 
   await expect(popover).toBeHidden()
 
   // El Modo Live deja el valor sin su moneda y sin lápiz: lo de la empresa se oculta siempre (`docs/DECISIONES.md` › «Lo que el Live muestra»).
-  const live = page.getByRole('button', { name: 'Modo Live: ocultar los símbolos de moneda' })
-  await live.click()
-  await expect(live).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('main[data-live="encendido"]')).toBeVisible()
+  await encenderElLive(page)
   const conLive = await abrirElPopover(page)
   await expect(
     conLive
@@ -235,6 +233,5 @@ test('dos sesiones dan el conflicto con nombre y valor', async ({ page, browser 
   await expect(conLive.getByRole('button', { name: /^Cambiar el valor de/ })).toHaveCount(0)
   await capturar(page, info, 'live')
   await page.keyboard.press('Escape')
-  await live.click()
-  await expect(live).toHaveAttribute('aria-pressed', 'false')
+  await apagarElLive(page)
 })

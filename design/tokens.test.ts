@@ -153,3 +153,10 @@ describe('el contraste de los tokens', () => {
     }
   }
 })
+
+// El menú lateral desplegado mide 180 px y en px (no en rem): con el texto al 200 % no crece (`docs/UX.md` › «Menú lateral»).
+describe('ancho del menú lateral', () => {
+  it('--sidebar son 180 px, en px', () => {
+    expect(claro.get('sidebar')).toMatch(/^180px\b/)
+  })
+})

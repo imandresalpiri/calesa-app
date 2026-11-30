@@ -10,7 +10,7 @@ import { ocultoEnElLive } from '../../_live/guarda'
 
 export const metadata: Metadata = { title: 'Configuración de leads' }
 
-// Configuración › Leads: seis tarjetas, cada una con su modal por `?panel=` (`leads.configurar`). Quien sólo gestiona los campos va a «Campos» (una
+// Configuración › Leads: siete tarjetas, cada una con su modal por `?panel=` (`leads.configurar`). Quien sólo gestiona los campos va a «Campos» (una
 // redirección estructural); sin ninguno de los dos permisos, «No tienes permiso».
 export default async function PaginaDeLeads() {
   const oculto = await ocultoEnElLive('siempre-oculto')

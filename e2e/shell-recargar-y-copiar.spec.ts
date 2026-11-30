@@ -58,6 +58,52 @@ test('E2E recargar: va a la izquierda del buscador (o en el menú del celular) y
   ).resolves.toBeUndefined()
 })
 
+// «Atrás» y «Adelante» de la barra (en el celular angosto, al pie del menú): usan el historial del navegador, como los botones del navegador.
+async function delHistorial(page: Page, nombre: 'Ir atrás' | 'Ir adelante'): Promise<Locator> {
+  if (!esMovil(page)) {
+    return page.locator('header').first().getByRole('button', { name: nombre })
+  }
+  const menu = page.getByRole('dialog')
+  if (!(await menu.isVisible())) {
+    await page.getByRole('button', { name: 'Abrir el menú' }).click()
+  }
+  return menu.getByRole('button', { name: nombre })
+}
+
+test('E2E atrás y adelante: navegan entre dos páginas y vuelven; van a la izquierda de recargar', async ({
+  page,
+}) => {
+  await entrar(page, t.ana.email)
+  await page.goto('/')
+  await page.goto('/leads')
+  await expect(page).toHaveURL(/\/leads/)
+  if (!esMovil(page)) {
+    const barra = page.locator('header').first()
+    const atras = barra.getByRole('button', { name: 'Ir atrás' })
+    const adelante = barra.getByRole('button', { name: 'Ir adelante' })
+    await izquierdaDe(atras, adelante)
+    await izquierdaDe(adelante, barra.getByRole('button', { name: 'Recargar la página' }))
+  }
+  await expect(await delHistorial(page, 'Ir atrás')).toBeEnabled()
+  await (await delHistorial(page, 'Ir atrás')).click()
+  await expect(page).not.toHaveURL(/\/leads/)
+  await expect(await delHistorial(page, 'Ir adelante')).toBeEnabled()
+  await (await delHistorial(page, 'Ir adelante')).click()
+  await expect(page).toHaveURL(/\/leads/)
+  // Al final de la historia no hay a dónde ir hacia adelante.
+  await expect(await delHistorial(page, 'Ir adelante')).toBeDisabled()
+})
+
+test('E2E atrás sin historial en la pestaña: apagado y dice por qué', async ({ page, context }) => {
+  await entrar(page, t.ana.email)
+  const nueva = await context.newPage()
+  await nueva.goto('/')
+  const atras = await delHistorial(nueva, 'Ir atrás')
+  await expect(atras).toBeDisabled()
+  await expect(atras).toHaveAttribute('title', 'No hay página anterior')
+  await nueva.close()
+})
+
 test('E2E copiar: queda a la izquierda del chat, copia la URL y avisa', async ({
   page,
   context,

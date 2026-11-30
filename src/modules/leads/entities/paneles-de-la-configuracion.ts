@@ -14,6 +14,7 @@ export const PANEL_DE_SEGUIMIENTOS = 'seguimientos'
 export const PANEL_DEL_EMBUDO = 'embudo'
 export const PANEL_DEL_PORTAL = 'portal'
 export const PANEL_DE_TELEFONOS = 'telefonos'
+export const PANEL_DE_DATOS_PRINCIPALES = 'datos-principales'
 // La lista de «Números repetidos»: un modal aparte, que abre la tarjeta de Teléfonos extra.
 export const PANEL_DE_NUMEROS_REPETIDOS = 'numeros-repetidos'
 
@@ -24,6 +25,7 @@ export const CLAVES_DE_LAS_FAMILIAS = [
   'embudo',
   'portal',
   'telefonos',
+  'datos-principales',
 ] as const
 export type ClaveDeFamilia = (typeof CLAVES_DE_LAS_FAMILIAS)[number]
 
@@ -58,4 +60,8 @@ export const FAMILIAS_DE_LA_CONFIGURACION: Readonly<
   embudo: { principal: PANEL_DEL_EMBUDO, paneles: [PANEL_DEL_EMBUDO, PANEL_RESTABLECER_EMBUDO] },
   portal: { principal: PANEL_DEL_PORTAL, paneles: [PANEL_DEL_PORTAL, PANEL_RESTABLECER_PORTAL] },
   telefonos: { principal: PANEL_DE_TELEFONOS, paneles: [PANEL_DE_TELEFONOS] },
+  'datos-principales': {
+    principal: PANEL_DE_DATOS_PRINCIPALES,
+    paneles: [PANEL_DE_DATOS_PRINCIPALES],
+  },
 }
