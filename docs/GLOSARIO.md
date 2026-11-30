@@ -448,7 +448,10 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Serie de comprobantes** — `comprobantes_ajustes.serie`, `comprobantes_contadores`: numeración sin huecos.
 - **Diseño de la hoja** — `formulas.diseno`, `validar_diseno()`: cómo se ve la hoja de un origen.
 - **Hoja (pestaña)** — `/configuracion/origenes/<id>/hoja`: donde se edita el diseño de la hoja.
-- **Inspector de la hoja** — `InspectorDeLaHoja`, `?pieza=`: la pieza elegida. No es el **Inspector de fase**.
+- **Inspector de la hoja** — `InspectorDeLaHoja`, `?pieza=`: la pieza elegida, en un drawer al costado. No es el **Inspector de fase**.
+- **Barra de la hoja** — `BarraDeLaHoja`: sobre el lienzo, «Vista», «Sin lugar en la hoja (N)» y los avisos. No es la **Barra de la fórmula**.
+- **Sin lugar en la hoja** — `filasSinLugar()`, `?panel=sin-lugar`: las filas de la fórmula que la hoja dibuja y aún no tienen pieza.
+- **Avisos del diseño** — `ModalDeAvisosDelDiseno`, `?panel=avisos-del-diseno`: el rechazo de la base en espejo y lo que se deduce restando.
 - **Pieza (de la hoja)** — `PiezaDeLaHoja`, `ClaveDePieza`: lo que se elige en el lienzo de la hoja.
 - **Barra de la fórmula** — `BarraDeLaFormulaDelOrigen`: la de Planilla, Hoja y Tarjeta. No: «toolbar».
 - **Estado de la edición** — `EstadoDeLaEdicion`: «Cambios sin guardar», «Borrador» o «Publicada vN».
