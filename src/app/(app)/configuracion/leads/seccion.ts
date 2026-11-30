@@ -3,8 +3,8 @@ import type { ClavePermiso } from '@/shared/lib/permisos'
 import { RUTAS } from '@/shared/lib/rutas'
 import type { SeccionDeConfiguracion, SubseccionDeConfiguracion } from '../secciones'
 
-// La entrada de Configuración › Leads en el registro. La ruta de la sección es una página de seis tarjetas (tipos de lead, orígenes del lead,
-// tipos de seguimiento, embudo, mensaje del portal y teléfonos extra: `leads.configurar`) y «Campos», su única sub-ruta, pide
+// La entrada de Configuración › Leads en el registro. La ruta de la sección es una página de siete tarjetas (tipos de lead, orígenes del lead,
+// tipos de seguimiento, embudo, mensaje del portal, teléfonos extra y datos principales de la ficha: `leads.configurar`) y «Campos», su única sub-ruta, pide
 // `leads.campos.gestionar`. Quien sólo gestiona los campos, al abrir la raíz va a «Campos»; la que no puedes abrir se ve apagada con su motivo
 // y su URL abre la que sí (`abrir.ts`). El tipo se trae con `import type`: el ciclo con `secciones.ts` se borra al compilar.
 
@@ -33,7 +33,7 @@ export const SECCION_DE_LEADS = {
   clave: 'leads',
   titulo: 'Leads',
   descripcion:
-    'Los tipos y orígenes del lead, los seguimientos, el embudo, el mensaje del portal y los teléfonos extra.',
+    'Los tipos y orígenes del lead, los seguimientos, el embudo, el mensaje del portal, los teléfonos extra y los datos principales de la ficha.',
   palabras: [
     'clientes',
     'prospectos',
@@ -41,6 +41,8 @@ export const SECCION_DE_LEADS = {
     'seguimientos',
     'portal',
     'teléfonos',
+    'datos principales',
+    'ficha',
     'orígenes',
     'fuente',
     'canal',

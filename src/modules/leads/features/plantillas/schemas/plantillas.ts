@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { TOPE_DE_DATOS_PRINCIPALES } from '../../../entities/datos-principales'
 import { LARGO_MAXIMO_DE_ETAPA, MAXIMO_DE_ETAPAS, MINIMO_DE_ETAPAS } from '../../../entities/embudo'
 import { CLAVES_DE_COLOR } from '../../../entities/etiqueta'
 import { LIMITES_DEL_MAXIMO } from '../../../entities/telefonos'
@@ -36,4 +37,16 @@ export const esquemaGuardarTelefonosExtra = z.object({
   // El rango fino lo dice la base («El máximo va de 0 a 20.»); esto pone el mismo techo.
   maximo: z.int().min(LIMITES_DEL_MAXIMO.minimo).max(LIMITES_DEL_MAXIMO.maximo),
   comoPrincipal: z.boolean(),
+})
+
+export const esquemaGuardarDatosPrincipales = z.object({
+  actualizadoEnEsperado: version,
+  // En su orden. Si cada una existe y está activa lo dice la base («Ese dato ya no está…»); esto pone la forma de una clave (la de
+  // `leads_campos_clave_check`, que también cumplen las fijas), el tope y sin repetir.
+  claves: z
+    .array(z.string().regex(/^[a-z][a-z0-9_]{1,40}$/))
+    .max(TOPE_DE_DATOS_PRINCIPALES)
+    .refine((claves) => new Set(claves).size === claves.length, {
+      error: 'Cada dato va una sola vez.',
+    }),
 })
