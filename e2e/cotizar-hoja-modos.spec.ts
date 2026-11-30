@@ -14,10 +14,11 @@ import {
 } from './soporte/cotizar-guardar'
 import { crearOrigenDeCotizar } from './soporte/cotizar-formula'
 import { publicarFormulaConElTotal } from './soporte/diseno-editor'
+import { apagarElLive, encenderElLive } from './soporte/live'
 import { sql } from './soporte/sql'
 
-// Lo que la cabecera le suma a la hoja de cotizar: los modos de tipo de cambio con el primero marcado, «Ver total en moneda local», el Modo Live (sólo en la barra de
-// arriba) y la tarjeta del total en su sección. La fórmula de prueba tiene dos modos (`m1`, `m2`); la planilla, ninguno.
+// Lo que la cabecera le suma a la hoja de cotizar: los modos de tipo de cambio con el primero marcado, «Ver total en moneda local», el Modo Live (sólo en el menú del
+// perfil) y la tarjeta del total en su sección. La fórmula de prueba tiene dos modos (`m1`, `m2`); la planilla, ninguno.
 
 test.describe.configure({ mode: 'serial' })
 
@@ -138,28 +139,22 @@ test('una fórmula sin modos (la planilla) no dibuja la cabecera', async ({ page
   await expect(cabecera(page)).toHaveCount(0)
 })
 
-test('el modo elegido queda marcado en la cabecera, y el Modo Live de la barra de arriba deja los montos de la hoja sin moneda', async ({
+test('el modo elegido queda marcado en la cabecera, y el Modo Live del menú del perfil deja los montos de la hoja sin moneda', async ({
   page,
 }) => {
   await ir(page, origen.id)
   await elegirModo(page, 'Modo dos')
   await expect(modo(page, 'Modo dos')).toBeChecked()
-  // El Modo Live vive sólo en la barra de arriba: la hoja no dibuja otro.
+  // El Modo Live vive sólo en el menú del perfil: la hoja no dibuja otro.
   await expect(page.locator('[data-hoja]').getByRole('button', { name: /Modo Live/ })).toHaveCount(
     0,
   )
-  const live = page.getByRole('button', { name: /^Modo Live/ })
-  await expect(live).toHaveCount(1)
-  await expect(live).toHaveAttribute('aria-pressed', 'false')
-  await live.click()
-  await expect(live).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('html')).toHaveClass(/live/)
+  await encenderElLive(page)
   await expect(page.locator('[data-total] [data-monto-valor]')).toBeHidden()
   await expect(page.locator('[data-total] [data-monto-sin-moneda]').first()).toHaveText(
     /^-?[\d.,\s]+$/,
   )
-  await live.click()
-  await expect(page.locator('html')).not.toHaveClass(/live/)
+  await apagarElLive(page)
 })
 
 test('con la tarjeta del total ubicada en una sección se ve un solo total, en su sección', async ({

@@ -57,12 +57,14 @@ registro: si una decisión cambia, se edita o se quita su viñeta (la historia e
 - **Lo que falta en el inicio de Configuración: sólo lo accionable, una línea por origen.** Si la integración no se lee, apibara cuenta como activa.
 - **PWA.** `id: '/'` igual que `start_url` (cambiarlo reinstala la app); sin aviso de instalar; los atajos del manifest no se filtran por permiso.
 - **El menú lateral se pliega a sólo íconos, por persona y sin animar** (reacomodaría la página en cada cuadro); tooltip `title` nativo. Descartados: plegar al pasar el puntero, ancho arrastrable y plegar el del celular.
+- **El menú lateral desplegado mide 180 px, en px** (no en rem: con el texto al 200 % no crece y los nombres se cortan con elipsis, con su `title`). Los avisos (`<Toaster>`) salen sobre él con un carril propio de 13,5 rem: 180 px no alcanza para un aviso legible.
+- **Atrás y adelante de la barra usan el historial del navegador**; «Adelante» sólo se apaga si la Navigation API lo permite saber (no hay forma fiable en Safari/Firefox): ahí queda encendido y sin efecto.
 - **Las páginas de ajustes son tarjetas resumen que se editan en un modal** (ficha de `shared/ui/tarjetas-de-ajustes`). **Una escritura por modal**: dos encadenadas sobre la misma versión chocan; la versión nunca va en la `key`. Descartados: bloques plegables, edición en el lugar, drawer al costado y mampostería con JS.
 - **Una ruta que se muda no redirige** (`.claude/rules/rutas.md`); lo guardado sin destino se olvida.
 - **«Programar próximo contacto» suma un campo y no se pliega**: mostrarlo siempre sugeriría un recordatorio al registrar.
 - **El Modo Live oculta la moneda y lo que sus ajustes apagan, nunca el número de lo que se ve.** Lo oculto no se dibuja; el número sin moneda sale de `formatToParts`, nunca recortando texto. Lo copiado o compartido sale completo (va a un cliente).
 - **El Modo Live va en una cookie (`modo-live`), no sólo en `localStorage`**: el servidor no dibuja ni manda lo oculto.
-- **Con el Modo Live, el marco se achica:** sin campana, sin «Ver como» (nombra los roles) y sin interruptor para quien no puede encenderlo.
+- **Con el Modo Live, el marco se achica:** sin campana, sin «Ver como» (nombra los roles) y sin el ítem «Modo Live» del menú del usuario para quien no puede encenderlo.
 
 ### La página del origen en pestañas planas
 

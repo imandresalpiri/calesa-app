@@ -2,7 +2,6 @@
 
 import type { Route } from 'next'
 import Link from 'next/link'
-import { LifeBuoyIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useRef, useTransition } from 'react'
 import { Avatar } from '@/shared/ui/avatar'
@@ -24,6 +23,7 @@ import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { usePanelPorUrl } from '@/shared/ui/use-panel-por-url'
 import { adelantarElModalDeAyuda, ModalDeAyudaDiferido } from './ayuda/diferidos'
 import { PANEL_DE_AYUDA } from './ayuda/panel'
+import { ItemDelLive } from './item-del-live'
 import { VerComo } from './ver-como'
 
 // Alto de un renglón del menú: cómodo para el dedo en móvil, compacto con mouse.
@@ -154,9 +154,9 @@ export function MenuUsuario({ persona, entradas, alCerrarSesion, puedeConfigurar
               ayuda.abrir()
             }}
           >
-            <LifeBuoyIcon aria-hidden />
             Ayuda
           </DropdownMenuItem>
+          <ItemDelLive />
           <DropdownMenuSeparator />
           <InstalarApp className={RENGLON} />
           {enElLive ? null : <VerComo />}
