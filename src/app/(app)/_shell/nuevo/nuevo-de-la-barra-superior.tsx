@@ -8,11 +8,10 @@ import { adelantarElAlta } from '@/modules/leads/shell.client'
 import { useAtajo } from '@/shared/ui/atajos'
 import { Button } from '@/shared/ui/button'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
-import { usePanelPorUrl } from '@/shared/ui/use-panel-por-url'
-import { CATALOGO_DE_NUEVO, delGrupo, type ClaveDeNuevo, type GrupoDeNuevo } from './catalogo'
+import { CATALOGO_DE_NUEVO, delGrupo, type ClaveDeNuevo } from './catalogo'
 import { adelantarElModalDeNuevo, ModalDeNuevoDiferido } from './diferidos'
-import { PANEL_NUEVO_DE_LA_BARRA, PANEL_NUEVO_EN_LA_AGENDA } from './panel'
 import { useIrAlDestino } from './use-ir-al-destino'
+import { usePanelDeNuevo } from './use-panel-de-nuevo'
 
 export { PANEL_NUEVO_DE_LA_BARRA } from './panel'
 
@@ -34,15 +33,7 @@ type Props = {
 export function NuevoDeLaBarraSuperior({ opciones }: Props) {
   const router = useRouter()
   const ir = useIrAlDestino()
-  const general = usePanelPorUrl(PANEL_NUEVO_DE_LA_BARRA)
-  const deLaAgenda = usePanelPorUrl(PANEL_NUEVO_EN_LA_AGENDA)
-  const panel = deLaAgenda.abierto ? deLaAgenda : general
-  // El grupo con que se abrió: se conserva mientras el modal se va, para que la lista no cambie en el cierre.
-  const [grupo, setGrupo] = useState<GrupoDeNuevo>(null)
-  const grupoAbierto: GrupoDeNuevo = deLaAgenda.abierto ? 'agenda' : null
-  if (panel.abierto && grupo !== grupoAbierto) {
-    setGrupo(grupoAbierto)
-  }
+  const { panel, abrirGeneral, paso, grupo } = usePanelDeNuevo()
   // Elegido algo, el modal se va al instante aunque la pantalla de destino tarde en llegar.
   const [elegido, setElegido] = useState(false)
   if (!panel.abierto && elegido) {
@@ -62,7 +53,7 @@ export function NuevoDeLaBarraSuperior({ opciones }: Props) {
     setTimeout(() => {
       setRecienAbierto(false)
     }, GRACIA_DEL_DOBLE_CLIC_MS)
-    general.abrir()
+    abrirGeneral()
   }
   useAtajo('abrirNuevo', () => {
     if (!panel.abierto && !hayUnDialogoAbierto()) {
@@ -92,6 +83,7 @@ export function NuevoDeLaBarraSuperior({ opciones }: Props) {
           recienAbierto={recienAbierto}
           opciones={delGrupo(opciones, grupo)}
           grupo={grupo}
+          pasoInicial={paso}
           alElegir={(clave) => {
             setElegido(true)
             ir(clave)

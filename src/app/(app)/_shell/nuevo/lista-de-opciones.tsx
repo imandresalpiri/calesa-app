@@ -1,30 +1,8 @@
 'use client'
 
-import {
-  BellPlusIcon,
-  CalculatorIcon,
-  CalendarPlusIcon,
-  CarIcon,
-  ListChecksIcon,
-  MessageSquarePlusIcon,
-  UserPlusIcon,
-  WrenchIcon,
-  type LucideIcon,
-} from 'lucide-react'
 import type { KeyboardEvent, Ref } from 'react'
 import { CATALOGO_DE_NUEVO, type ClaveDeNuevo } from './catalogo'
-
-const ICONO: Record<ClaveDeNuevo, LucideIcon> = {
-  lead: UserPlusIcon,
-  vehiculo: CarIcon,
-  'vehiculo-al-cotizar': CarIcon,
-  cotizacion: CalculatorIcon,
-  proyecto: WrenchIcon,
-  seguimiento: MessageSquarePlusIcon,
-  recordatorio: BellPlusIcon,
-  evento: CalendarPlusIcon,
-  tarea: ListChecksIcon,
-}
+import { ICONO_DE_NUEVO } from './iconos'
 
 type Props = {
   opciones: readonly ClaveDeNuevo[]
@@ -53,7 +31,7 @@ export function ListaDeOpciones({ opciones, alElegir, alAdelantar, primero }: Pr
     <ul aria-label="Qué crear" className="grid gap-1" onKeyDown={moverConFlechas}>
       {opciones.map((clave, i) => {
         const opcion = CATALOGO_DE_NUEVO[clave]
-        const Icono = ICONO[clave]
+        const Icono = ICONO_DE_NUEVO[clave]
         return (
           <li key={clave}>
             <button

@@ -15,8 +15,23 @@ export const CLAVES_DE_NUEVO = [
   'tarea',
 ] as const
 
+// El `?panel=` del modal para elegir la acción rápida: lo abren el «⋯» del botón del menú lateral y la tarjeta «Acción rápida» de `/perfil`, y lo monta el marco.
+export const PANEL_ACCION_RAPIDA = 'accion-rapida'
+
 export type ClaveDeNuevo = (typeof CLAVES_DE_NUEVO)[number]
 
 export function esClaveDeNuevo(valor: unknown): valor is ClaveDeNuevo {
   return CLAVES_DE_NUEVO.some((clave) => clave === valor)
+}
+
+// La guardada, si todavía es una de las que puede; si no (cambió su rol) o si nunca eligió, la primera que puede. Sin ninguna, nulo: no hay botón. No toca lo
+// guardado: si el rol vuelve, vuelve la elegida.
+export function accionRapidaEfectiva(
+  opciones: readonly ClaveDeNuevo[],
+  guardada: ClaveDeNuevo | null,
+): ClaveDeNuevo | null {
+  if (guardada !== null && opciones.includes(guardada)) {
+    return guardada
+  }
+  return opciones[0] ?? null
 }

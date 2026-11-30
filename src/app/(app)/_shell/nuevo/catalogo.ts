@@ -13,10 +13,15 @@ export type DestinoDeNuevo =
   // Un segundo paso dentro del modal: elegir el lead de la cartera y, con él, ir a su ficha.
   | { tipo: 'elegir-lead'; accion: 'anotar-seguimiento' | 'agendar-recordatorio' }
 
+// El segundo paso del modal «Nuevo»: elegir el lead de la cartera para esta acción.
+export type AccionSobreUnLead = Extract<DestinoDeNuevo, { tipo: 'elegir-lead' }>['accion']
+
 export type OpcionDeNuevo = {
   clave: ClaveDeNuevo
   titulo: string
   descripcion: string
+  // Lo que dice el botón de la «Acción rápida» cuando es esta opción (verbo y objeto).
+  accionRapida: string
   destino: DestinoDeNuevo
 }
 
@@ -25,18 +30,21 @@ export const CATALOGO_DE_NUEVO: Record<ClaveDeNuevo, OpcionDeNuevo> = {
     clave: 'lead',
     titulo: 'Lead',
     descripcion: 'Registrar a una persona que quiere comprar.',
+    accionRapida: 'Nuevo lead',
     destino: { tipo: 'drawer-de-lead' },
   },
   vehiculo: {
     clave: 'vehiculo',
     titulo: 'Vehículo',
     descripcion: 'Dar de alta un vehículo en el inventario.',
+    accionRapida: 'Nuevo vehículo',
     destino: { tipo: 'ruta', ruta: RUTAS.nuevoVehiculo },
   },
   'vehiculo-al-cotizar': {
     clave: 'vehiculo-al-cotizar',
     titulo: 'Vehículo',
     descripcion: 'Tu rol lo da de alta al cotizar: abre la hoja con el vehículo nuevo.',
+    accionRapida: 'Nuevo vehículo',
     destino: {
       tipo: 'ruta',
       ruta: `${RUTAS.nuevaCotizacion}?panel=vehiculo&alta=mano`,
@@ -46,36 +54,42 @@ export const CATALOGO_DE_NUEVO: Record<ClaveDeNuevo, OpcionDeNuevo> = {
     clave: 'cotizacion',
     titulo: 'Cotización',
     descripcion: 'Cotizar un vehículo para un cliente.',
+    accionRapida: 'Cotizar',
     destino: { tipo: 'ruta', ruta: RUTAS.nuevaCotizacion },
   },
   proyecto: {
     clave: 'proyecto',
     titulo: 'Proyecto de repuestos',
     descripcion: 'Abrir un proyecto de repuestos de un vehículo o externo.',
+    accionRapida: 'Nuevo proyecto',
     destino: { tipo: 'ruta', ruta: `${RUTAS.repuestos}?panel=nuevo-proyecto` },
   },
   seguimiento: {
     clave: 'seguimiento',
     titulo: 'Seguimiento',
     descripcion: 'Anotar un seguimiento a uno de tus leads.',
+    accionRapida: 'Anotar seguimiento',
     destino: { tipo: 'elegir-lead', accion: 'anotar-seguimiento' },
   },
   recordatorio: {
     clave: 'recordatorio',
     titulo: 'Recordatorio',
     descripcion: 'Agendar un recordatorio sobre uno de tus leads.',
+    accionRapida: 'Agendar recordatorio',
     destino: { tipo: 'elegir-lead', accion: 'agendar-recordatorio' },
   },
   evento: {
     clave: 'evento',
     titulo: 'Evento',
     descripcion: 'Una cita o una llamada con hora.',
+    accionRapida: 'Nuevo evento',
     destino: { tipo: 'ruta', ruta: '/agenda?panel=nuevo-evento', conservaLaPantalla: true },
   },
   tarea: {
     clave: 'tarea',
     titulo: 'Tarea',
     descripcion: 'Un pendiente, con o sin fecha, para ti o para otra persona.',
+    accionRapida: 'Nueva tarea',
     destino: { tipo: 'ruta', ruta: '/agenda?panel=nueva-tarea', conservaLaPantalla: true },
   },
 }
