@@ -64,6 +64,7 @@ Antes de construir una pantalla, lee su fila en `docs/UX.md` (patrón, roles, es
 - Toda lista de registros usa el patrón de `@/shared/ui/lista` (modelos: listado de leads e inventario
   de vehículos): una sola vista elegida en el servidor (`<UnaSolaVista>`: tabla desde 768 px, tarjetas
   debajo), nombre a la izquierda, `<MasAcciones>` a la derecha, tabla con `w-max min-w-full`.
+- Toda tabla alterna el fondo de sus filas (cebra): las pares llevan `--color-fila-alterna`, ya puesto en `<TableRow>` y en las celdas pegadas de `TablaDeLista`; una tabla suelta lo pide con `even:bg-(--color-fila-alterna)`. Hover, elegida, «último visto» y los fondos de significado mandan sobre la cebra, que nunca es una señal. Quedan fuera la planilla de la fórmula y la hoja de cotizar.
 - El clic en la fila abre su resumen (`?cotizacion=`) salvo casilla, «⋯», enlace o botón propio
   (`esClicPropio` de `src/shared/lib/clic-de-fila.ts`; `data-no-abre`). Con teclado, `<AbrirResumen nombre>`.
   En una lista con ficha y sin resumen (vehículos y leads) abre su ficha: `href` en la fila o la tarjeta y `<EnlaceDeLaFila>`
