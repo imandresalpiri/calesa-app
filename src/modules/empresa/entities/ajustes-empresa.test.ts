@@ -30,6 +30,7 @@ const fila: Tables<'ajustes_empresa'> = {
   limpieza_automatica: true,
   limpieza_dias_gracia: 7,
   leyenda_tipos_cambio: null,
+  compartir_vista: 'texto',
   actualizado_en: '2026-10-12T14:00:00.123456+00:00',
   actualizado_por: null,
 }
@@ -43,6 +44,13 @@ describe('ajustesEmpresaDesde', () => {
     expect(ajustes.iconos).toBeNull()
     expect(ajustes.logoOscuroRuta).toBeNull()
     expect(ajustes.actualizadoEn).toBe('2026-10-12T14:00:00.123456+00:00')
+  })
+
+  it('lee la vista por defecto de compartir; una que no conoce, la de fábrica', () => {
+    expect(ajustesEmpresaDesde(fila).vistaDeCompartir).toBe('texto')
+    expect(ajustesEmpresaDesde({ ...fila, compartir_vista: 'video' }).vistaDeCompartir).toBe(
+      'imagen',
+    )
   })
 })
 

@@ -15,6 +15,8 @@ import { MOTIVO_SIN_LOGO, MOTIVO_SIN_PERMISO_AJUSTES } from '../../../entities/m
 import { TarjetaDeEnlacesDeAyuda } from '../../enlaces-de-ayuda/components/tarjeta-de-enlaces-de-ayuda'
 import { useVolverALosNeutros } from '../../iconos/hooks/use-iconos'
 import { TarjetaDeLogos } from '../../logos/components/tarjeta-de-logos'
+import { ModalDeVistaDeCompartirDiferido } from '../../vista-de-compartir/components/diferidos'
+import { TarjetaDeVistaDeCompartir } from '../../vista-de-compartir/components/tarjeta-de-vista-de-compartir'
 import { usePanelesDeLaEmpresa, type MotivosDeLosPaneles } from '../hooks/use-paneles-de-la-empresa'
 import {
   ModalDeDatosLegalesDiferido,
@@ -96,7 +98,7 @@ function TarjetaDeIconos({
 
 type Paneles = ReturnType<typeof usePanelesDeLaEmpresa>
 
-// Los cinco modales, cada uno recién cuando se abre por primera vez.
+// Los seis modales, cada uno recién cuando se abre por primera vez.
 function ModalesDeLaEmpresa({ props, paneles }: { props: Props; paneles: Paneles }) {
   const { ajustes } = props
   const deLosModales = { ajustes, alCerrar: paneles.cerrar }
@@ -133,11 +135,19 @@ function ModalesDeLaEmpresa({ props, paneles }: { props: Props; paneles: Paneles
           actualizadoEn={ajustes.actualizadoEn}
         />
       ) : null}
+      {paneles.compartir.montar ? (
+        <ModalDeVistaDeCompartirDiferido
+          abierto={paneles.compartir.abierto}
+          alCerrar={paneles.cerrar}
+          vista={ajustes.vistaDeCompartir}
+          actualizadoEn={ajustes.actualizadoEn}
+        />
+      ) : null}
     </>
   )
 }
 
-// Las siete tarjetas de Datos de la empresa (la de los enlaces de ayuda, con su lista y sus modales, va tercera: así «Datos legales» abre la
+// Las ocho tarjetas de Datos de la empresa (la de los enlaces de ayuda, con su lista y sus modales, va tercera: así «Datos legales» abre la
 // segunda columna y la página entra a 1440×900), con lo guardado a la vista; cada «Editar» abre su modal (`?panel=<tarjeta>`), que se pide
 // recién entonces. Una escritura por modal, todas con la misma versión de la fila.
 export function TarjetasDeLaEmpresa(props: Props) {
@@ -149,6 +159,7 @@ export function TarjetasDeLaEmpresa(props: Props) {
     'datos-legales': motivo,
     politicas: motivo,
     iconos: motivo ?? (props.logoUrl === null ? MOTIVO_SIN_LOGO : null),
+    compartir: motivo,
   }
   const paneles = usePanelesDeLaEmpresa(motivos)
 
@@ -181,6 +192,11 @@ export function TarjetasDeLaEmpresa(props: Props) {
           alCambiarEnIdentidad={paneles.identidad.abrir}
         />
         <TarjetaDeIconos props={props} motivo={motivos.iconos} abrir={paneles.iconos.abrir} />
+        <TarjetaDeVistaDeCompartir
+          vista={ajustes.vistaDeCompartir}
+          motivo={motivo}
+          abrir={paneles.compartir.abrir}
+        />
       </TarjetasDeAjustes>
       <ModalesDeLaEmpresa props={props} paneles={paneles} />
     </>

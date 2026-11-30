@@ -484,8 +484,9 @@ Detalle: `src/modules/empresa/CLAUDE.md`; Comprobantes, `src/modules/cotizacione
 
 - **Entrar:** `empresa.ajustes.gestionar` o `empresa.tipos_cambio.gestionar`; cada sub-sección con su permiso (sin él, todo a la vista y
   apagado con su motivo).
-- **Datos de la empresa:** tarjetas Identidad, Región, Enlaces de ayuda, Datos legales y de contacto, Políticas, Logos e Íconos de la app
-  (sin logo, apagada).
+- **Datos de la empresa:** tarjetas Identidad, Región, Enlaces de ayuda, Datos legales y de contacto, Políticas, Logos, Íconos de la app
+  (sin logo, apagada) y Compartir (`?panel=compartir`: en qué vista abre «Compartir la cotización» para quien no eligió la suya; Imagen, Texto
+  o PDF; `PT409` con quién y cuándo).
 - **Logos** (glosario «Variante del logo»): «Principal» y «Para fondo oscuro» fijas; hasta 12 propias; quitar una dice cuántas ventanas de
   cámara la usan.
 - **Enlaces de ayuda:** hasta 30, sólo `https://`.
