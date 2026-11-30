@@ -6,6 +6,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
 export function EsqueletoDeLaFase() {
   return (
     <EsqueletoListado
+      enCaja
       filas={8}
       columnas={6}
       encabezado={

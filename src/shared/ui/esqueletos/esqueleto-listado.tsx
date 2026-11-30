@@ -11,20 +11,20 @@ type Props = {
   // La fila lleva una miniatura adelante.
   conMiniatura?: boolean
   // Si la lista que carga va en la caja de la lista (`<CajaDeLaLista>`, todo `<FilterShell>`): en escritorio el esqueleto llena la ventana igual
-  // que ella. Sin caja (`/actividad`), del alto de sus filas.
+  // que ella. Sin caja (`/actividad`, un panel, una hoja, lo diferido de una pantalla), del alto de sus filas.
   enCaja?: boolean
   // Lo que el listado dibuja arriba de la barra (el encabezado de una fase), ya en su forma de esqueleto.
   encabezado?: ReactNode
 }
 
-// Patrón «tabla + panel de filtros»: pestañas, barra con el embudo de «Filtros» y la búsqueda, el panel al costado desde 40 rem de listado y las
+// Patrón «tabla + panel de filtros»: pestañas, barra con el botón de filtros y la búsqueda, el panel al costado desde 40 rem de listado y las
 // filas de la altura de la densidad. Es la forma de `<FilterShell>`, con las mismas clases de la caja: mide lo mismo que lo que llega.
 export function EsqueletoListado({
   pestanas = 0,
   filas = 8,
   columnas = 5,
   conMiniatura = false,
-  enCaja = true,
+  enCaja = false,
   encabezado,
 }: Props) {
   return (
