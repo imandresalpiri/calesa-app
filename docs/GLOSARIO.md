@@ -489,7 +489,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Sección (de la hoja)** — `diseno.secciones[]`: bloque de ítems con título y nivel.
 - **Celda (de la hoja)** — ítem `celda`: la `XCell` de un nodo.
 - **Ayuda (de una celda)** — `ayuda` de una `celda`, `?ayuda=bloques&nodo=<id>`: de 1 a 8 **bloques de la ayuda**.
-- **Bloque de la ayuda** — `BloqueDeAyuda`: `titulo`, `texto`, `enlaces` o `tabla`.
+- **Bloque de la ayuda** — `BloqueDeAyuda`: `titulo`, `texto`, `enlaces` o `tabla`. Toda cifra de una `tabla` llena la celda dueña de la ayuda; `llena` de una columna elige otra.
 - **Secundario (de una celda)** — `secundario`: el % junto al valor.
 - **Subtotal (de la hoja)** — ítem `subtotal`: un cálculo como franja.
 - **Tarjeta del total** — `diseno.tarjeta_total`, `TotalDeHoja`: el total de la hoja; una sola.

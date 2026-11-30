@@ -13,9 +13,11 @@ import type { DeDondeCalcula } from '../../../../entities/pedido-de-recalculo'
 import { pideRecargar } from '../../../../entities/recalculo'
 import { columnasDelBloque, type TablaDeAyuda } from '../../../../entities/tabla-de-ayuda'
 import type { PropsDeLaEdicionDeLaTabla } from '../huecos'
+import type { LugarDeLaCifra } from '../fila-de-la-ayuda'
 import { TablaDeLaAyuda, type PropsDeLaTablaDeLaAyuda } from '../tabla-de-la-ayuda'
 import { FalloDeLaTabla, LeyendoLaTabla } from './estados-de-la-tabla'
 import { ContextoDeLaEdicionDeLaTabla } from './hueco-de-la-edicion'
+import type { DondeSeUso } from './use-aplicar-desde-la-ayuda'
 import { useTablaDeLaAyuda } from './use-tabla-de-la-ayuda'
 
 export type BloqueDeTablaEnLaHoja = Extract<BloqueEnLaHoja, { tipo: 'tabla' }>
@@ -27,8 +29,16 @@ type Props = {
   contexto: ContextoDeHoja
   // El rótulo de la celda que abre la ayuda: la nota de la tabla publicada desde aquí.
   rotulo: string
-  // Escribe en la hoja una cifra de una columna que llena (`useAplicarDesdeLaAyuda`). Sin él, todas las cifras son texto.
-  alElegir: ((destino: DestinoDeLaAyuda, valor: number) => void) | undefined
+  // Escribe en la hoja una cifra que llena una celda (`useAplicarDesdeLaAyuda`). Sin él, todas las cifras son texto.
+  alElegir: ((destino: DestinoDeLaAyuda, valor: number, donde: DondeSeUso) => void) | undefined
+  // El destino de la celda dueña de la ayuda (`destinoDeLaAyuda`): lo que llena toda cifra de una columna sin otra celda configurada. Nulo, si no se tipea ahora.
+  propia?: DestinoDeLaAyuda | null
+  // Por qué las cifras sin destino no se tocan (`motivoSinLlenar`); nulo si se pueden tocar.
+  motivo?: string | null
+  // El lugar de este bloque en los de la ayuda: con él, la hoja recuerda qué cifra se usó.
+  clave?: string
+  // La cifra que se usó la última vez en este bloque, si su celda sigue con ese valor.
+  usada?: LugarDeLaCifra | null
 }
 
 // La fila de «Tu vehículo», sólo con un vehículo elegido que quien mira ve (`valoresDelVehiculo`, que manda la página) y si el bloque lo pide: los nodos que casan salen del
@@ -85,6 +95,43 @@ type PropsDeLaTablaLeida = Omit<Props, 'lectura'> & {
   alPublicada: PropsDeLaEdicionDeLaTabla['alPublicada']
 }
 
+type PropsDeLoQueSeLlena = Pick<Props, 'alElegir' | 'propia' | 'motivo' | 'clave' | 'usada'>
+
+// Lo que dibuja la tabla de la ayuda: sus columnas y, con `alElegir`, el destino de cada cifra (toda columna numérica llena la celda dueña; una configurada, la suya).
+function propsDeLaTabla(
+  {
+    bloque,
+    tabla,
+    columnas,
+    dinero,
+    contexto,
+  }: Pick<Props, 'bloque' | 'dinero' | 'contexto'> & {
+    tabla: TablaDeAyuda
+    columnas: PropsDeLaTablaDeLaAyuda['columnas']
+  },
+  { alElegir, propia = null, motivo = null, clave = '', usada = null }: PropsDeLoQueSeLlena,
+): PropsDeLaTablaDeLaAyuda {
+  return {
+    tabla,
+    columnas,
+    dinero,
+    llenaPor: alElegir
+      ? destinosDelBloque(
+          contexto,
+          bloque.columnas,
+          columnas.filter((c) => c.tipo === 'numero').map((c) => c.clave),
+          propia,
+        )
+      : undefined,
+    alElegir: alElegir
+      ? (destino, valor, donde) => alElegir(destino, valor, { ...donde, bloque: clave })
+      : undefined,
+    motivo,
+    usada,
+    filaResaltada: filaResaltadaDe(bloque, tabla, contexto),
+  }
+}
+
 // Lo leído: el nombre de la tabla arriba y sus filas con las columnas del bloque. A quien configura (sólo a él le llega el id de la tabla viva), el aviso de cada columna que
 // el bloque pide y la tabla ya no tiene; a los demás, la columna simplemente no se dibuja. Con el hueco de la edición (la hoja nueva de quien configura), la
 // tabla se edita ahí mismo; si no, a quien configura, el camino a la configuración.
@@ -94,22 +141,15 @@ function TablaLeida({
   dinero,
   contexto,
   rotulo,
-  alElegir,
   alPublicada,
+  ...llena
 }: PropsDeLaTablaLeida) {
   const Edicion = useContext(ContextoDeLaEdicionDeLaTabla)
   const { columnas, faltan } = columnasDelBloque(
     tabla,
     bloque.columnas === null ? null : bloque.columnas.map((c) => c.columna),
   )
-  const base: PropsDeLaTablaDeLaAyuda = {
-    tabla,
-    columnas,
-    dinero,
-    llenaPor: alElegir ? destinosDelBloque(contexto, bloque.columnas) : undefined,
-    alElegir,
-    filaResaltada: filaResaltadaDe(bloque, tabla, contexto),
-  }
+  const base = propsDeLaTabla({ bloque, tabla, columnas, dinero, contexto }, llena)
   const seEdita = Edicion !== null && bloque.id !== null
   const quieta =
     tabla.filas.length === 0 ? (
