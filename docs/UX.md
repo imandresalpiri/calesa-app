@@ -408,14 +408,16 @@ RPC de cada módulo: su `CLAUDE.md`.
   página de `(app)` con su `loading.tsx` de la forma de lo que dibuja (`scripts/guardas/estados-de-ruta.test.ts`).
 - **Atrás, adelante, recargar y copiar el enlace** (toda pantalla con sesión): «Ir atrás» y «Ir adelante» (el historial del navegador: `router.back()` / `router.forward()`) y luego «Recargar la página», a la izquierda de la barra (bajo 28 rem, al
   pie del menú, los tres). «Ir atrás» sin página anterior en la pestaña va apagado con `title` «No hay página anterior»; «Ir adelante» se apaga si el navegador deja saber que no hay a dónde ir (Navigation API) y, si no, queda encendido y sin efecto. «Copiar el enlace de esta página»: flotante a la izquierda del chat (si el portapapeles falla, un modal con el enlace).
+  Lo flotante publica su lugar (`--reserva-flotante-derecha`, `-abajo`) y el marco el alto de la barra (`--alto-de-la-barra`): lo pegado
+  abajo lo deja libre (`deja-libre-lo-flotante`) y lo pegajoso de arriba va a `top-(--alto-de-la-barra)` (guarda `flotantes-sin-tapar`).
 - **Destructivas:** papelera (vehículos, cotizaciones, leads) con «Deshacer» 10 s; purga y baja de usuario, diálogo que nombra el objeto;
   masivas irreversibles, confirmación tipeada.
 - **Fotos:** toda foto abre el visor (`?visor=`: ← →, Esc, «3 de 12», miniaturas) en la tocada.
 - **Vistos** (`/perfil` › «Vistos»): en las listas de vehículos, leads, cotizaciones, repuestos, logística y los chips de la agenda, lo no
   abierto en **negrita** y lo último visto con borde de acento y un ojo; nunca sólo el peso (texto para el lector). Sin saber qué se abrió,
   sin negritas. Aduana y notificaciones no marcan.
-- **Barra de cambios sin guardar** (formulario de página): `sticky` abajo con «Descartar» y «Guardar»; salir con cambios pregunta; «atrás»
-  no.
+- **Barra de cambios sin guardar** (formulario de página): `sticky` abajo con «Descartar» y «Guardar», sin tapar el chat ni «Copiar el enlace»
+  (se achica por la derecha; bajo 640 px sube sobre ellos); salir con cambios pregunta; «atrás» no.
 - **Fechas de subasta:** en la zona de quien mira (`/perfil` › «Zona horaria»; si no, la de la empresa) con abreviatura; el tooltip suma la
   del patio y la de la empresa. Lo demás, en la zona de la empresa.
 - **Formatos:** `Intl` con locale y moneda de la empresa (`es-BO`). **Modo Live** oculta monedas y lo que sus ajustes apagan (el servidor no

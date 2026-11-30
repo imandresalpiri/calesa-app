@@ -54,7 +54,9 @@ export function Marco({
   children,
 }: Props) {
   return (
-    <div className="flex min-h-dvh flex-1">
+    // `--alto-de-la-barra`: lo que mide la barra superior, para todo lo pegajoso de arriba (`sticky top-(--alto-de-la-barra)`). Su par de abajo,
+    // `--reserva-flotante-derecha`, lo publica `<Flotantes>`. Una sola fuente: ninguna pantalla pone su propia cifra.
+    <div className="flex min-h-dvh flex-1 [--alto-de-la-barra:var(--topbar)]">
       <a
         href="#contenido"
         className="sr-only z-50 rounded-(--radius-md) bg-(--color-surface) px-3 py-2 text-(--color-ink) shadow-(--shadow-md) focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
@@ -65,7 +67,7 @@ export function Marco({
       <LateralPlegable marca={marca} navegacion={navegacion} />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="@container sticky top-0 z-30 flex h-(--topbar) shrink-0 items-center gap-2 border-b border-(--color-line) bg-(--color-surface) px-2 md:px-5">
+        <header className="@container sticky top-0 z-30 flex h-(--alto-de-la-barra) shrink-0 items-center gap-2 border-b border-(--color-line) bg-(--color-surface) px-2 md:px-5">
           <MenuMovil titulo={nombreEmpresa}>
             {navegacion}
             {tipoCambio ? (
