@@ -231,7 +231,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 
 ## Pulido de interfaz
 
-- **[—]** Acordeones exceptuados en `sin-acordeones.test.ts` (`franja-de-revisar.tsx`, `archivadas.tsx`) — a drawer o modal.
+- **[—]** Acordeón exceptuado en `sin-acordeones.test.ts` (`archivadas.tsx`) — a drawer o modal.
 - **[—]** La guarda de acordeones no ve una sección dentro de otra — lo cubre `/revisar`.
 - **[—]** «Textos» de artes: los botones de variables empujan el campo y «Guardar».
 - **[—]** Barra de artes en sólo lectura a 1024 px corta el motivo.

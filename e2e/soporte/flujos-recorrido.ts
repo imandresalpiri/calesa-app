@@ -136,16 +136,16 @@ export async function quitarRequisito(page: Page, descripcion: string): Promise<
   await expect(confirmar).toBeHidden()
 }
 
-// La franja de «Revisar» del flujo del origen, abierta.
-export async function franjaAbierta(page: Page, origenId: string): Promise<Locator> {
+// El modal de avisos de «Revisar» del flujo del origen, abierto desde el botón de la barra.
+export async function avisosAbiertos(page: Page, origenId: string): Promise<Locator> {
   await page.goto(`/configuracion/origenes/${origenId}/fases`)
-  const franja = page.getByRole('region', { name: 'Revisar el flujo' })
-  const resumen = franja.getByRole('button', { name: /^Revisar:/ })
-  await expect(resumen).toBeVisible()
-  if ((await resumen.getAttribute('aria-expanded')) !== 'true') await resumen.click()
-  await expect(resumen).toHaveAttribute('aria-expanded', 'true')
-  return franja
+  const boton = page.getByRole('button', { name: /^Avisos del flujo/ })
+  await expect(boton).toBeVisible()
+  await boton.click()
+  const modal = page.getByRole('dialog', { name: 'Avisos del flujo' })
+  await expect(modal).toBeVisible()
+  return modal
 }
 
-export const aviso = (franja: Locator, fase: string, texto: string): Locator =>
-  franja.getByRole('listitem').filter({ hasText: fase }).filter({ hasText: texto })
+export const aviso = (modal: Locator, fase: string, texto: string): Locator =>
+  modal.getByRole('listitem').filter({ hasText: fase }).filter({ hasText: texto })

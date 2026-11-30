@@ -18,8 +18,8 @@ type Props = {
   alAbrirLaFase: (faseId: string) => void
 }
 
-// Un aviso de «Revisar»: icono y palabra del nivel (nunca sólo color) y el texto tal cual viene de la base. Si es de una fase, «Abrir la fase» abre su
-// inspector; un botón y no un enlace (los specs vecinos buscan enlaces por nombre sin acotar a una región, y abrir ya suma al historial).
+// Un aviso de «Revisar»: icono y palabra del nivel (nunca sólo color) y el texto tal cual viene de la base. Si es de una fase, «Ir a la fase» abre su
+// inspector y cierra el modal; un botón y no un enlace (los specs vecinos buscan enlaces por nombre sin acotar a una región, y abrir ya suma al historial).
 export function AvisoDeRevisionEnLaLista({ aviso, nombreDeLaFase, alAbrirLaFase }: Props) {
   const { palabra, Icono, color } = POR_NIVEL[aviso.nivel]
   const faseId = aviso.faseId
@@ -35,12 +35,12 @@ export function AvisoDeRevisionEnLaLista({ aviso, nombreDeLaFase, alAbrirLaFase 
         <Button
           variant="link"
           className="h-auto p-0"
-          aria-label={`Abrir la fase «${nombreDeLaFase}»`}
+          aria-label={`Ir a la fase «${nombreDeLaFase}»`}
           onClick={() => {
             alAbrirLaFase(faseId)
           }}
         >
-          Abrir la fase
+          Ir a la fase
         </Button>
       ) : null}
     </li>

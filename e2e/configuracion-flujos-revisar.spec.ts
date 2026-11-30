@@ -10,8 +10,9 @@ import {
 import { borrarOrigenes, crearOrigenDePrueba } from './soporte/origenes'
 import { literal, sql } from './soporte/sql'
 
-// El flujo de un origen › la franja de «Revisar» (5.12-2, `docs/UX.md` › «Flujos: revisar (estados propios)»): un flujo con una fase sin salida y una espera
-// mutua con el flujo de repuestos da «2 avisos»; abierta, el aviso de la fase sin salida abre su inspector, y al agregarle la salida desde ahí el aviso se va.
+// El flujo de un origen › el botón de avisos de «Revisar» (5.12-2, `docs/UX.md` › «Flujos: revisar (estados propios)»): un flujo con una fase sin salida y una espera
+// mutua con el flujo de repuestos da un botón con «2»; su modal (`?panel=avisos-del-flujo`) lista los avisos, «Ir a la fase» de la fase sin salida cierra el modal y abre
+// su inspector, y al agregarle la salida desde ahí el aviso se va.
 // Un solo recorrido: cada código lo prueba la base (`supabase/tests/flujos-revisar.sql`). Todo se siembra por SQL.
 test.describe.configure({ mode: 'serial' })
 
@@ -113,26 +114,29 @@ test.afterAll(async () => {
   await borrarRolesDePrueba()
 })
 
-test(`${P} la franja marca la fase sin salida y la espera cruzada, abre la fase y el aviso se va al agregarle la salida`, async ({
+test(`${P} el botón de avisos marca la fase sin salida y la espera cruzada, lleva a la fase y el aviso se va al agregarle la salida`, async ({
   page,
 }) => {
   await entrar(page, duena, { fresco: true })
   await page.goto(`/configuracion/origenes/${origen.id}/fases`)
-  const franja = page.getByRole('region', { name: 'Revisar el flujo' })
-  const resumen = franja.getByRole('button', { name: /^Revisar:/ })
-  await expect(resumen).toHaveText(/2 avisos/)
-  await expect(resumen).toHaveAttribute('aria-expanded', 'false')
+  // Sin título ni frase sobre el diagrama: la región la nombra su pestaña.
+  await expect(page.getByRole('region', { name: 'Fases' })).toBeVisible()
+  await expect(page.getByText('Toca una fase para editarla')).toHaveCount(0)
+  const boton = page.getByRole('button', { name: /^Avisos del flujo/ })
+  await expect(boton).toHaveText('2')
+  await expect(boton).toHaveAccessibleName('Avisos del flujo: 2 avisos')
 
-  await resumen.click()
-  await expect(resumen).toHaveAttribute('aria-expanded', 'true')
-  await expect(franja.getByRole('listitem').filter({ hasText: B })).toContainText('no tiene salida')
-  await expect(franja.getByRole('listitem').filter({ hasText: A })).toContainText(
-    'Esperas cruzadas',
-  )
+  await boton.click()
+  await expect(page).toHaveURL(/panel=avisos-del-flujo/)
+  const modal = page.getByRole('dialog', { name: 'Avisos del flujo' })
+  await expect(modal.getByRole('listitem').filter({ hasText: B })).toContainText('no tiene salida')
+  await expect(modal.getByRole('listitem').filter({ hasText: A })).toContainText('Esperas cruzadas')
 
-  // El aviso abre el inspector de la fase sin salida; ahí se le agrega la salida.
-  await franja.getByRole('button', { name: `Abrir la fase «${B}»` }).click()
+  // «Ir a la fase» cierra el modal y abre el inspector de la fase sin salida; ahí se le agrega la salida.
+  await modal.getByRole('button', { name: `Ir a la fase «${B}»` }).click()
   await expect(page).toHaveURL(new RegExp(`fase=${fases[B] ?? ''}`))
+  await expect(page).not.toHaveURL(/panel=avisos-del-flujo/)
+  await expect(modal).toBeHidden()
   const inspector = page.getByRole('dialog').filter({ hasText: 'Salidas y quién mueve' })
   await expect(inspector).toBeVisible()
   await expect(inspector.getByRole('heading', { name: B })).toBeVisible()
@@ -145,11 +149,9 @@ test(`${P} la franja marca la fase sin salida y la espera cruzada, abre la fase 
   await page.keyboard.press('Escape')
   await expect(inspector).toBeHidden()
 
-  // Releída tras guardar, sigue abierta: queda la espera cruzada y la fase sin salida ya no está.
-  await expect(resumen).toHaveText(/1 aviso\b/)
-  await expect(resumen).toHaveAttribute('aria-expanded', 'true')
-  await expect(franja.getByRole('listitem').filter({ hasText: B })).toHaveCount(0)
-  await expect(franja.getByRole('listitem').filter({ hasText: A })).toContainText(
-    'Esperas cruzadas',
-  )
+  // Releída tras guardar: queda la espera cruzada y la fase sin salida ya no está.
+  await expect(boton).toHaveText('1')
+  await boton.click()
+  await expect(modal.getByRole('listitem').filter({ hasText: B })).toHaveCount(0)
+  await expect(modal.getByRole('listitem').filter({ hasText: A })).toContainText('Esperas cruzadas')
 })

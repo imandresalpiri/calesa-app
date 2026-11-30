@@ -17,7 +17,7 @@ import {
   crearFase,
   fasesDelOrigen,
   fijarEsperas,
-  franjaAbierta,
+  avisosAbiertos,
   idDeFase as faseDe,
   inspectorDe,
   leerEsperas,
@@ -96,7 +96,7 @@ test(`${P} la dueña crea un origen y arma 5 fases con sus salidas`, async ({ pa
   await expect(page).toHaveURL(/\/configuracion\/origenes\/[^/]+\/fases$/)
   origenId = new URL(page.url()).pathname.split('/')[3] ?? ''
   expect(origenId).toBe(sql(`select id from public.origenes where nombre = ${literal(ORIGEN)}`))
-  await expect(page.getByRole('heading', { name: 'Fases', level: 2 })).toBeVisible()
+  await expect(page.getByRole('region', { name: /^Fases/ })).toBeVisible()
   await expect(nombresDeFases(page)).toHaveCount(0)
 
   // La primera desde el vacío; las demás desde la barra de la lista (en el diagrama, la fase creada abre su panel).
@@ -164,14 +164,13 @@ test(`${P} la dueña pide un documento, un dato y una espera; Revisar marca la f
   expect(descripcionInversa).not.toBe('')
 
   // «Revisar» marca las dos.
-  let franja = await franjaAbierta(page, origenId)
-  await expect(franja.getByRole('button', { name: /^Revisar:/ })).toHaveText(/\d+ avisos/)
-  await expect(aviso(franja, LLEGADA, 'no tiene salida')).toHaveCount(1)
-  await expect(aviso(franja, LLEGADA, 'Esperas cruzadas')).toHaveCount(1)
+  let modal = await avisosAbiertos(page, origenId)
+  await expect(aviso(modal, LLEGADA, 'no tiene salida')).toHaveCount(1)
+  await expect(aviso(modal, LLEGADA, 'Esperas cruzadas')).toHaveCount(1)
 
-  // La fase sin salida: el aviso abre su inspector y ahí se le agrega la salida.
-  await franja
-    .getByRole('button', { name: `Abrir la fase «${LLEGADA}»` })
+  // La fase sin salida: «Ir a la fase» cierra el modal, abre su inspector y ahí se le agrega la salida.
+  await modal
+    .getByRole('button', { name: `Ir a la fase «${LLEGADA}»` })
     .first()
     .click()
   await expect(page).toHaveURL(new RegExp(`fase=${idDeFase(LLEGADA)}`))
@@ -180,15 +179,16 @@ test(`${P} la dueña pide un documento, un dato y una espera; Revisar marca la f
   await agregarSalida(desdeElAviso, ENTREGA, 'Entregar')
   await page.keyboard.press('Escape')
   await expect(desdeElAviso).toBeHidden()
-  await expect(aviso(franja, LLEGADA, 'no tiene salida')).toHaveCount(0)
-  await expect(aviso(franja, LLEGADA, 'Esperas cruzadas')).toHaveCount(1)
+  await page.getByRole('button', { name: /^Avisos del flujo/ }).click()
+  await expect(aviso(modal, LLEGADA, 'no tiene salida')).toHaveCount(0)
+  await expect(aviso(modal, LLEGADA, 'Esperas cruzadas')).toHaveCount(1)
 
   // La espera cruzada: se quita la inversa en repuestos; la de «Llegada» queda.
   await inspectorDe(page, urlDeRepuestos, nombreDeRepuestos)
   await quitarRequisito(page, descripcionInversa)
-  franja = await franjaAbierta(page, origenId)
-  await expect(aviso(franja, LLEGADA, 'Esperas cruzadas')).toHaveCount(0)
-  await expect(aviso(franja, LLEGADA, 'no tiene salida')).toHaveCount(0)
+  modal = await avisosAbiertos(page, origenId)
+  await expect(aviso(modal, LLEGADA, 'Esperas cruzadas')).toHaveCount(0)
+  await expect(aviso(modal, LLEGADA, 'no tiene salida')).toHaveCount(0)
   expect(
     sql(
       `select string_agg(tipo::text, ',' order by tipo::text) from public.fases_requisitos where fase_id in ${delOrigen}`,

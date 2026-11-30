@@ -12,6 +12,7 @@ import {
   type ParteDelOrigen,
 } from '@/shared/lib/rutas'
 import { PestanasConDesborde } from '@/shared/ui/pestanas-con-desborde'
+import { PREFIJO_DE_PESTANA_DEL_ORIGEN } from './id-de-pestana'
 import { salirSinPerder } from '@/shared/ui/salida-con-cambios'
 import { ConTooltip } from '@/shared/ui/tooltip'
 
@@ -47,6 +48,7 @@ export function PestanasDeLaRuta({ origenId, pestanas }: Props) {
     <PestanasConDesborde
       pestanas={pestanas}
       valor={abierta ?? ''}
+      prefijoDeId={PREFIJO_DE_PESTANA_DEL_ORIGEN}
       conAviso={(aviso, pestana) => (
         <ConTooltip texto={aviso} lado="bottom">
           {pestana}

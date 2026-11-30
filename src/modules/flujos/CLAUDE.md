@@ -54,7 +54,7 @@ Toda la configuración se escribe por RPC con la versión del flujo. Lo abierto,
 - La clave de URL `eliminar` la comparten salidas, requisitos y agenda: cada hook abre sólo con su valor.
 - «Deshacer» de las reglas usa la última versión conocida (`useEscrituraDeReglas`), no la del toast.
 - El formulario de la fase se reinicia con `key` (`fase.id` + versión); la pestaña Reglas no se desmonta al guardar.
-- Un aviso de «Revisar» abre su fase con un botón, nunca un `<Link>` ni `<AbrirResumen>`: los specs vecinos buscan `[data-abre-resumen]` y enlaces por nombre.
+- Un aviso de «Revisar» (modal del botón «Avisos del flujo», `?panel=avisos-del-flujo`) abre su fase con un botón «Ir a la fase», nunca un `<Link>` ni `<AbrirResumen>`: los specs vecinos buscan `[data-abre-resumen]` y enlaces por nombre. `useFaseAbierta().abrir` limpia el `?panel=`: un solo paso que cierra el modal y abre la fase.
 - Clave de dato nueva = caso en `_requisito_dato_cumplido()` **y** en `claves_dato_requisito()`, o la UI la ofrece y la RPC la rechaza.
 - `fases.demora_dias`: nulo hereda `ajustes_empresa.demora_dias_default`, 0 apaga la alerta; un solo lector (`alertas_demora`).
 - El vehículo nace en la fase inicial sólo si no hay nada que decidir (`vehiculo_crear`: una sola inicial activa, sin nota, sin bloqueantes ni roles que excluyan); si no, sin fase. Entrar al nacer no pide `flujos.mover`.
