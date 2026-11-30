@@ -1,4 +1,5 @@
 import { expect, test } from './soporte/prueba'
+import { esperarHidratado } from './soporte/listas-por-pagina'
 import { sql } from './soporte/sql'
 import {
   TAIWAN,
@@ -256,7 +257,8 @@ test('un origen desactivado se sigue viendo, y «Nuevo» sale apagado con el mot
       page.getByText('Taiwán está desactivado: no recibe registros nuevos.', { exact: false }),
     ),
   ).toBeVisible()
-  // La tecla N no abre nada, y pedirlo por URL tampoco.
+  // La tecla N no abre nada, y pedirlo por URL tampoco. Antes de hidratar la `N` abre «Nuevo lead» (docs/LECCIONES.md).
+  await esperarHidratado(page)
   await page.keyboard.press('n')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.goto(`/vehiculos?origen=${taiwan.id}&panel=nuevo`)
