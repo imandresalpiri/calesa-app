@@ -11,12 +11,13 @@ import type { TablaDeAyuda } from '../../../entities/tabla-de-ayuda'
 import type { Guardado } from '../hooks/use-guardado'
 import { HojaDeCotizar } from './hoja-de-cotizar'
 
-const { leerTablaDeAyuda, avisarConDeshacer, avisar } = vi.hoisted(() => ({
+const { recalcular, leerTablaDeAyuda, avisarConDeshacer, avisar } = vi.hoisted(() => ({
+  recalcular: vi.fn(),
   leerTablaDeAyuda: vi.fn(),
   avisarConDeshacer: vi.fn(),
   avisar: vi.fn(),
 }))
-vi.mock('../../../composicion.client', () => ({ recalcular: vi.fn(), leerTablaDeAyuda }))
+vi.mock('../../../composicion.client', () => ({ recalcular, leerTablaDeAyuda }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 vi.mock('@/shared/ui/toasts', async (original) => ({
   ...(await original<typeof Toasts>()),
@@ -175,6 +176,9 @@ function tipear(nodo: string, texto: string) {
 beforeEach(() => {
   vuelta += 1
   window.sessionStorage.clear()
+  // Lo escrito recalcula a los 150 ms: la prueba que sigue montada hasta entonces necesita una respuesta.
+  recalcular.mockReset()
+  recalcular.mockResolvedValue({ ok: true, data: respuestaDePrueba({ valores: { bloqueada: 7 } }) })
   leerTablaDeAyuda.mockReset()
   leerTablaDeAyuda.mockResolvedValue({ ok: true, data: TABLA })
   avisarConDeshacer.mockReset()
