@@ -1216,7 +1216,12 @@ Forma: «Repuestos» en «Pantallas»; el porqué, `docs/DECISIONES.md`.
   fijo; Documentos, Historial y Notas (`?seccion=<clave>`) no leen hasta abrirse.
 - **Sólo lectura** (sin `repuestos.editar`, cerrado o la Cadena): sin editar, agregar ni eliminar; mover apagado con motivo. Sin
   `repuestos.costos.ver`: ni Compras, ni Proveedor, ni Pagos, ni su lectura (`?pestana=compras` no lee nada).
-- **Agregar ítem** (`?panel=nuevo-item`): sólo la descripción es obligatoria; tope 200 (`<AvisoDeTope>`).
+- **Agregar ítem** (`?panel=nuevo-item`): drawer al costado con **una sola sección**, a dos columnas (descripción a lo ancho, con el foco al abrir):
+  Descripción (obligatoria), Cantidad y, si el catálogo tiene valores activos, Tipo de pieza, Condición, País de origen y Vía de transporte. Lo demás se
+  completa en el panel del ítem («Editar <grupo>»); una línea al pie lo dice. «Agregar ítem» (Enter) agrega y cierra; «Agregar y seguir» (Ctrl/Cmd+Enter)
+  agrega y deja el formulario vacío con el foco en la descripción, conservando tipo, condición, país y vía. Arriba, «N agregados en esta tanda» con los
+  últimos 5 nombres (alto reservado: nada baja al sumar el primero). Sin descripción: el rechazo junto al campo, con el foco. Con algo escrito, «Listo», la ✕
+  y Esc preguntan en el pie. Sin red o si falla: lo escrito queda. Tope 200 (`<AvisoDeTope>`): ambos botones se apagan. Sin permiso o proyecto cerrado no abre.
 - **Eliminar el ítem** (`<Confirmar>`): con historial, documentos, compras, gastos o stock, no. **Cerrar** el proyecto: sin confirmar, con
   «Deshacer». `PT409`: lo escrito no se guarda.
 - **Vehículo y cliente** (cabecera): uno que no se ve (papelera, otra cartera, limbo, sin `leads.ver`): «… que no puedes ver», sin datos;
