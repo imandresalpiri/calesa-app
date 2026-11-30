@@ -82,6 +82,8 @@ export { leerPapeleraDeLeads } from './composicion'
 export { puedeAbrirLaPapelera, puedeEnviarLead, puedePurgarLeads } from './entities/papelera'
 // Cambiar el principal y los extras: con el lead en la cartera, como editarlo.
 export { puedeCambiarTelefonoDeLead, puedeEditarTelefonosExtra } from './entities/telefonos'
+// Cómo se muestra un número (función pura): la usa también `src/app` para los teléfonos del cliente en logística.
+export { telefonoParaMostrar } from './entities/telefono'
 export { CLAVE_DE_SECCION, seccionDeLead } from './entities/ficha'
 // «Cotizar lead» y «Ver actividad» del «⋯» de la lista y del kanban: `src/app` arma sus rutas una vez por página con el marcador.
 export { MARCADOR_DE_LEAD, type RutasDelMenuDeLead } from './entities/ruta-por-lead'

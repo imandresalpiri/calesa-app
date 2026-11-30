@@ -28,7 +28,7 @@ RPC invocadoras. `leads_catalogos()`: una llamada para listado, ficha y exportac
 ## No se rompe
 
 - **Privados recortados en la base:** un campo `solo_cartera` y el teléfono completo sólo llegan a quien tiene el lead en su cartera, también con
-  «todos» (incluido el dueño: deliberado). `leads.atributos` y `telefono_principal` sin grant: la app lee `leads_vista`. Falla cerrada: a un ajeno
+  «todos» (incluido el dueño: deliberado), salvo `logistica_cliente_telefonos()`. `leads.atributos` y `telefono_principal` sin grant: la app lee `leads_vista`. Falla cerrada: a un ajeno
   sólo llegan claves que el layout conoce como no privadas. Un privado ajeno no se encuentra filtrando.
 - **Clase 1** (editar, teléfonos, seguimientos, recordatorios, portal, vehículos, oportunidades): cartera **y** permiso, vía `puede_actuar_lead()` o
   `_lead_mio()`, nunca `puede_lead(…, 'leads.editar')`; limbo, papelera, ajeno e inexistente dan el mismo `42501`. **Clase 2** (compartir,

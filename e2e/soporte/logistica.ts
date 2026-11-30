@@ -20,7 +20,7 @@ function exigir(error: { message: string } | null, que: string): void {
 
 const DIAS_EN_LA_FASE = 3
 
-async function crearFase(
+export async function crearFase(
   origenId: string,
   nombre: string,
 ): Promise<{ id: string; nombre: string }> {
