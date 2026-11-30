@@ -43,7 +43,7 @@ function FormularioDeDatosPrincipales({ abierto, alCerrar, datosPrincipales, opc
       abierto={abierto}
       alCerrar={alCerrar}
       titulo="Datos principales de la ficha"
-      descripcion="Se ven en el bloque «Datos» de la ficha de cada lead, debajo de las notas. El resto sigue en «Ver más»."
+      descripcion="Se muestran en la ficha de cada lead debajo de las notas, en este orden. Sin ninguno, la ficha muestra las notas y «Ver más»."
       formulario={modal.formulario}
       detalleDelConflicto="Lo que elegiste sigue acá."
     >
@@ -63,7 +63,7 @@ function Elegidos({ modal }: { modal: Modal }) {
         En la ficha ({modal.elegidos.length} de {TOPE_DE_DATOS_PRINCIPALES})
       </h3>
       {modal.elegidos.length === 0 ? (
-        <p className={NOTA}>Ninguno: la ficha muestra sólo las notas y «Ver más».</p>
+        <p className={NOTA}>Ninguno.</p>
       ) : (
         <ol className="grid gap-1" aria-describedby={modal.motivo ? idDelMotivo : undefined}>
           {modal.elegidos.map((dato, indice) => (
