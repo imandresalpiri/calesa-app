@@ -17,11 +17,13 @@ import {
 } from './soporte/cotizar-ayuda-tabla'
 import { crearOrigenDeCotizar } from './soporte/cotizar-formula'
 import {
+  celdaDeLaHoja,
   escribirEnLaHoja,
   guardarConElAtajo,
   limpiarGuardado,
   prepararGuardado,
   tarjetaGuardada,
+  totalDeLaHoja,
   vigilarGuardados,
 } from './soporte/cotizar-guardar'
 import { sinScrollHorizontal, sinTextoCortado, textoGrandeAlCargar } from './soporte/recorrido'
@@ -106,6 +108,45 @@ test('el botón de la celda abre la tabla con su URL, sus columnas con etiqueta 
   await expect(ayuda).toBeHidden()
   expect(enLaUrl(page, 'ayuda')).toBeNull()
   await expect(botonDeAyuda(page)).toBeFocused()
+})
+
+// Tocar una cifra de una tabla sin columna configurada para llenar nada la escribe en la celda dueña de la ayuda (T686).
+test('tocar o pulsar Enter en una cifra llena la celda de la ayuda, recalcula el total, marca la fila y «Deshacer» la vuelve', async ({
+  page,
+}) => {
+  await abrir(page, url('&ayuda=bloques&nodo=con_ayuda'))
+  const ayuda = panel(page)
+  await expect(ayuda.getByRole('button', { name: 'Editar la fila 1' })).toBeVisible()
+  const celda = celdaDeLaHoja(page, 'con_ayuda')
+  const totalAntes = (await totalDeLaHoja(page).textContent()) ?? ''
+  // Con el ratón: el factor de la fila 2 (9.192,00) a «Con ayuda».
+  await ayuda.getByRole('button', { name: /^Usar .*9\.192,00 en «Con ayuda»$/ }).click()
+  await expect(ayuda).toBeHidden()
+  await expect(celda).toContainText('9.192,00')
+  await expect.poll(async () => totalDeLaHoja(page).textContent()).not.toBe(totalAntes)
+  // La fila usada queda marcada al abrir otra vez.
+  await botonDeAyuda(page).click()
+  await expect(ayuda.locator('[data-fila-usada]')).toContainText('2019')
+  // Con el teclado: la cifra recibe el foco con Tab y Enter la usa (el factor de la fila 1, 9.191,50).
+  const cifra = ayuda.getByRole('button', { name: /^Usar .*9\.191,50 en «Con ayuda»$/ })
+  await cifra.focus()
+  await page.keyboard.press('Enter')
+  await expect(ayuda).toBeHidden()
+  await expect(celda).toContainText('9.191,50')
+  const aviso = page.locator('[data-sonner-toast]').filter({ hasText: /Con ayuda = .*9\.191,50/ })
+  await aviso.getByRole('button', { name: 'Deshacer' }).click()
+  await expect(celda).toContainText('9.192,00')
+  await expect(celda).not.toContainText('9.191,50')
+})
+
+test('una celda con candado no deja tocar las cifras y su title dice por qué', async ({ page }) => {
+  const candada = await crearOrigenDeCotizar(proyecto, 'tcand', true)
+  publicarConTabla(candada.id, { lista: filasDePrueba(9191.5) }, 0, 'anio')
+  await abrir(page, url('&ayuda=bloques&nodo=anio', candada.id))
+  const ayuda = page.getByRole('dialog', { name: 'Ayuda de Año' })
+  await expect(ayuda.getByRole('columnheader').first()).toBeVisible()
+  await expect(ayuda.getByRole('button', { name: /^Usar / })).toHaveCount(0)
+  await expect(ayuda.locator('td[title="Viene del vehículo."]').first()).toBeVisible()
 })
 
 test('recargada con la URL de antes la tabla se abre y la URL pasa a `bloques`; al cerrarla el foco vuelve al botón de su celda', async ({

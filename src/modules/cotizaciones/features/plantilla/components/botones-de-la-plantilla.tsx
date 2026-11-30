@@ -1,7 +1,6 @@
 'use client'
 
 import { MoreHorizontalIcon } from 'lucide-react'
-import { useId } from 'react'
 import { Button } from '@/shared/ui/button'
 import {
   DropdownMenu,
@@ -26,10 +25,11 @@ type Props = {
 }
 
 export const ID_DEL_MOTIVO_DE_PUBLICAR = 'tarjeta-motivo-de-publicar'
+const ID_DEL_MOTIVO_DE_GUARDAR = 'tarjeta-motivo-de-guardar'
 
 // Los botones de las versiones, con una acción principal: «Guardar borrador»; «Publicar…» a la vista (cambia la imagen que recibe el cliente, como en V1) y
-// «Descartar borrador…» en el «⋯». Viven en el editor porque saben si hay cambios sin guardar. «Publicar…» se apaga con su motivo **escrito a la vista**: sin borrador, o con
-// cambios sin guardar (se publica lo guardado, no lo que se ve). No se apaga por «Con esto no se podría publicar»: decide la base, cuyo rechazo vuelve al modal. El «⋯»
+// «Descartar borrador…» en el «⋯». Viven en el editor porque saben si hay cambios sin guardar. «Publicar…» se apaga: sin borrador, o con cambios sin guardar (se
+// publica lo guardado, no lo que se ve); el motivo lo escribe `<MotivosDeLaPlantilla>`. No se apaga por «Con esto no se podría publicar»: decide la base, cuyo rechazo vuelve al modal. El «⋯»
 // sólo existe con borrador. El permiso es el de la pestaña (`cotizaciones.configurar` del origen); la action y la base lo vuelven a pedir.
 export function BotonesDeLaPlantilla({
   esperada,
@@ -40,16 +40,15 @@ export function BotonesDeLaPlantilla({
   alDescartar,
 }: Props) {
   const motivo = motivoParaNoPublicar({ esperada, hayCambios })
-  const idDeGuardar = useId()
   return (
-    // Vacío (sin motivos que decir) no ocupa lugar: en la página del origen los botones van a la barra de la fórmula y acá quedan sólo sus motivos.
+    // Vacío no ocupa lugar: en la página del origen los botones van a la barra de la fórmula y acá no queda nada.
     <div className="flex flex-wrap items-center justify-end gap-2 empty:hidden">
       <AccionesEnLaBarra orden={1}>
         <Button
           type="button"
           className="min-h-11 md:min-h-9"
           disabled={!guardar.puede || ocupado}
-          aria-describedby={guardar.motivo === null ? undefined : idDeGuardar}
+          aria-describedby={guardar.motivo === null ? undefined : ID_DEL_MOTIVO_DE_GUARDAR}
           onClick={guardar.alGuardar}
         >
           {guardar.enCurso ? 'Guardando…' : 'Guardar borrador'}
@@ -85,18 +84,32 @@ export function BotonesDeLaPlantilla({
           </DropdownMenu>
         </AccionesEnLaBarra>
       )}
-      {guardar.motivo === null ? null : (
+    </div>
+  )
+}
+
+// Por qué «Guardar borrador» y «Publicar…» están apagados, **escrito a la vista** y debajo del lienzo: el primer cambio los hace aparecer, y arriba empujarían el lienzo
+// mientras se edita (nada salta). Vacío no ocupa lugar. Los ids son los de `aria-describedby` de los botones.
+export function MotivosDeLaPlantilla({
+  esperada,
+  hayCambios,
+  motivoDeGuardar,
+}: Pick<Props, 'esperada' | 'hayCambios'> & { motivoDeGuardar: string | null }) {
+  const motivo = motivoParaNoPublicar({ esperada, hayCambios })
+  return (
+    <div className="grid min-w-0 gap-1 empty:hidden">
+      {motivoDeGuardar === null ? null : (
         <p
-          id={idDeGuardar}
-          className="basis-full text-right text-(length:--text-sm) text-(--color-peligro-ink)"
+          id={ID_DEL_MOTIVO_DE_GUARDAR}
+          className="text-(length:--text-sm) text-(--color-peligro-ink)"
         >
-          {guardar.motivo}
+          {motivoDeGuardar}
         </p>
       )}
       {motivo === null ? null : (
         <p
           id={ID_DEL_MOTIVO_DE_PUBLICAR}
-          className="basis-full text-right text-(length:--text-sm) text-(--color-ink-soft)"
+          className="text-(length:--text-sm) text-(--color-ink-soft)"
         >
           {motivo}
         </p>

@@ -18,6 +18,7 @@ import {
   type DineroDeLaAyuda,
   type Eleccion,
   type FilaEditadaDeLaAyuda,
+  type LugarDeLaCifra,
 } from './fila-de-la-ayuda'
 
 export type PropsDeLaTablaDeLaAyuda = {
@@ -28,7 +29,11 @@ export type PropsDeLaTablaDeLaAyuda = {
   dinero: DineroDeLaAyuda
   // Las columnas cuyas cifras llenan una celda que quien mira puede tipear ahora (`destinosDelBloque`), por su clave. Sin ellas o sin `alElegir`, todo es texto.
   llenaPor?: ReadonlyMap<string, DestinoDeLaAyuda> | undefined
-  alElegir?: ((destino: DestinoDeLaAyuda, valor: number) => void) | undefined
+  alElegir?: ((destino: DestinoDeLaAyuda, valor: number, donde: LugarDeLaCifra) => void) | undefined
+  // Por qué las cifras que no llenan nada no se tocan (`motivoSinLlenar`): el `title` de cada una.
+  motivo?: string | null | undefined
+  // La cifra que se usó la última vez (si la celda sigue con ese valor): su fila va marcada.
+  usada?: LugarDeLaCifra | null | undefined
   // La fila del vehículo (`filaDelVehiculo`): resaltada con «Tu vehículo» y siempre entre las dibujadas.
   filaResaltada?: number | null | undefined
 }
@@ -73,18 +78,41 @@ function PieDeLaTabla({
   ) : null
 }
 
+function EncabezadoDeAcciones() {
+  return (
+    <th
+      scope="col"
+      className="sticky top-0 z-10 border-b border-(--color-line) bg-(--color-surface) px-2 py-2"
+    >
+      <span className="sr-only">Acciones</span>
+    </th>
+  )
+}
+
+// Las filas que se dibujan: las pedidas y, si alguna de las que siempre se ven (la del vehículo, la usada, la abierta) queda más abajo, hasta ella.
+function filasDibujadas(
+  tabla: TablaDeAyuda,
+  pedidas: number,
+  siempre: readonly (number | null | undefined)[],
+): TablaDeAyuda['filas'] {
+  const aLaVista = Math.max(-1, ...siempre.map((fila) => fila ?? -1))
+  return tabla.filas.slice(0, filasAMostrar(pedidas, aLaVista === -1 ? null : aLaVista))
+}
+
 function useEleccion(
   llenaPor: PropsDeLaTablaDeLaAyuda['llenaPor'],
   alElegir: PropsDeLaTablaDeLaAyuda['alElegir'],
+  motivo: string | null,
 ): Eleccion | null {
   const regional = useRegional()
   const { live } = useLive()
-  if (!llenaPor || llenaPor.size === 0 || !alElegir) {
+  if ((!llenaPor || llenaPor.size === 0 || !alElegir) && motivo === null) {
     return null
   }
   return {
-    llenaPor,
-    alElegir,
+    llenaPor: llenaPor ?? new Map(),
+    alElegir: alElegir ?? (() => {}),
+    motivo,
     nombre: (destino, valor) => nombreDelValor(destino, valor, regional, live),
   }
 }
@@ -98,15 +126,16 @@ export function TablaDeLaAyuda({
   dinero,
   llenaPor,
   alElegir,
+  motivo,
+  usada,
   filaResaltada = null,
   edicion = null,
 }: PropsDeLaTablaDeLaAyuda & { edicion?: EdicionEnLaTablaDeLaAyuda | null }) {
   const contenedor = useRef<HTMLDivElement>(null)
   const desborde = useDesborde(contenedor)
-  const eleccion = useEleccion(llenaPor, alElegir)
+  const eleccion = useEleccion(llenaPor, alElegir, motivo ?? null)
   const [pedidas, setPedidas] = useState(TAMANO_DE_VER_MAS)
-  const aLaVista = Math.max(filaResaltada ?? -1, edicion?.abierta ?? -1)
-  const filas = tabla.filas.slice(0, filasAMostrar(pedidas, aLaVista === -1 ? null : aLaVista))
+  const filas = filasDibujadas(tabla, pedidas, [filaResaltada, usada?.fila, edicion?.abierta])
   return (
     <div className="grid min-w-0 gap-3">
       <div className="relative min-w-0">
@@ -132,14 +161,7 @@ export function TablaDeLaAyuda({
                     {columna.etiqueta}
                   </th>
                 ))}
-                {edicion ? (
-                  <th
-                    scope="col"
-                    className="sticky top-0 z-10 border-b border-(--color-line) bg-(--color-surface) px-2 py-2"
-                  >
-                    <span className="sr-only">Acciones</span>
-                  </th>
-                ) : null}
+                {edicion ? <EncabezadoDeAcciones /> : null}
               </tr>
             </thead>
             <tbody>
@@ -147,11 +169,13 @@ export function TablaDeLaAyuda({
                 <FilaDeLaAyuda
                   // Las filas no tienen id y no se reordenan con la tabla abierta: la posición las distingue.
                   key={i}
+                  indice={i}
                   fila={fila}
                   columnas={columnas}
                   dinero={dinero}
                   eleccion={eleccion}
                   delVehiculo={i === filaResaltada}
+                  usada={i === usada?.fila}
                   editada={edicion ? edicion.fila(i) : null}
                 />
               ))}

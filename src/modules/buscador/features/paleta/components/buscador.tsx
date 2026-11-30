@@ -3,6 +3,7 @@
 import { SearchIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useAtajo } from '@/shared/ui/atajos'
+import { Button } from '@/shared/ui/button'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import type { AccionDeLaPaleta } from '../../../entities/acciones-de-la-paleta'
 import { TIPOS_DEL_BUSCADOR, type TipoDelBuscador } from '../../../entities/ranking'
@@ -25,9 +26,8 @@ function useTiposEstables(tipos: readonly TipoDelBuscador[]): readonly TipoDelBu
   )
 }
 
-// El botón del buscador global de la barra y la paleta que abre (`Ctrl/Cmd+K`). Es opcional en la barra del celular (`.claude/rules/ui.md`): con la barra de menos de 24 rem
-// (el celular con el texto al 200 %) queda sólo el icono, en un blanco de 44 px (en px, no en rem: en rem se duplicaba con el texto) y con su nombre; desde 24 rem, el icono y
-// «Buscar» entero. La barra es el `@container` (`marco.tsx`), no la ventana. La paleta va diferida: no viaja hasta que alguien pulsa el botón o lo toca con el puntero.
+// El botón del buscador global de la barra y la paleta que abre (`Ctrl/Cmd+K`). Es sólo el ícono, a la derecha de la barra, en un blanco de 44 px en el celular y de 36 en
+// escritorio (en px, no en rem: en rem se duplicaba con el texto); el atajo va en su `title`. La paleta va diferida: no viaja hasta que alguien pulsa el botón o lo toca con el puntero.
 export function Buscador({
   acciones,
   tipos = TIPOS_DEL_BUSCADOR,
@@ -43,28 +43,22 @@ export function Buscador({
   const montada = useAbiertoAlgunaVez(abierta)
   return (
     <>
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="icon-lg"
+        className="size-[44px] md:size-9"
         aria-label="Buscar"
+        title="Buscar (Ctrl/Cmd+K)"
         aria-haspopup="dialog"
+        aria-keyshortcuts="Control+K Meta+K"
         onPointerEnter={adelantarLaPaleta}
         onFocus={adelantarLaPaleta}
         onClick={() => {
           setAbierta(true)
         }}
-        className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-(--radius-md) border border-(--color-line) bg-(--color-surface-2) text-(length:--text-sm) text-(--color-ink-soft) hover:text-(--color-ink) md:h-9 md:max-w-none @min-[24rem]:w-auto @min-[24rem]:min-w-0 @min-[24rem]:flex-1 @min-[24rem]:justify-start @min-[24rem]:gap-2 @min-[24rem]:px-2.5 md:@min-[24rem]:max-w-sm"
       >
-        <SearchIcon aria-hidden className="size-4 shrink-0" />
-        <span aria-hidden className="hidden @min-[24rem]:inline">
-          Buscar
-        </span>
-        <kbd
-          aria-hidden
-          className="ml-auto hidden rounded-(--radius-sm) border border-(--color-line) px-1.5 font-mono text-(length:--text-xs) md:@min-[24rem]:inline"
-        >
-          Ctrl K
-        </kbd>
-      </button>
+        <SearchIcon aria-hidden />
+      </Button>
       {montada && (
         <PaletaDiferida
           abierta={abierta}

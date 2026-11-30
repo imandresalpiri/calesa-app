@@ -7,21 +7,12 @@ import {
   type EntradaDeLosAvisos,
 } from './avisos-de-compartir'
 
-const PARA_ACTUALIZAR = {
-  vehiculoId: '00000000-0000-4000-8000-000000000002',
-  origenId: '00000000-0000-4000-8000-000000000001',
-  entrada: '12345678',
-  actualizadoEn: '2026-11-20T10:00:00Z',
-  puedeConfigurar: false,
-}
-
 const NADA: EntradaDeLosAvisos = {
   situacion: {
     insignia: null,
     vencida: false,
     venceEl: '2026-12-31',
     subastaPasada: null,
-    paraActualizar: null,
   },
   faltan: [],
   zonaDelCierre: 'America/New_York',
@@ -36,7 +27,6 @@ const TODO: EntradaDeLosAvisos = {
     vencida: true,
     venceEl: '2026-11-20',
     subastaPasada: { cierre: '2026-11-25T15:00:00.000Z', situacion: 'Sin resolver' },
-    paraActualizar: PARA_ACTUALIZAR,
   },
   faltan: ['el vehículo'],
 }
@@ -69,15 +59,10 @@ describe('avisosDeCompartir', () => {
     })
   })
 
-  it('la subasta ofrece actualizar sólo con con qué, y no otra vez tras consultar', () => {
+  it('la subasta sólo ofrece «Compartir igual» y, tras consultar, dice que sigue cerrada', () => {
     const subasta = (e: EntradaDeLosAvisos) =>
       avisosDeCompartir(e).find((a) => a.clave === 'subasta')
-    expect(subasta(TODO)?.acciones.map((a) => a.tipo)).toEqual([
-      'actualizar_datos',
-      'compartir_igual',
-    ])
-    const sinCon = { ...TODO, situacion: { ...TODO.situacion, paraActualizar: null } }
-    expect(subasta(sinCon)?.acciones.map((a) => a.tipo)).toEqual(['compartir_igual'])
+    expect(subasta(TODO)?.acciones.map((a) => a.tipo)).toEqual(['compartir_igual'])
     const consultada = subasta({ ...TODO, consultada: true })
     expect(consultada?.texto.startsWith('Consultada: la subasta sigue cerrada.')).toBe(true)
     expect(consultada?.acciones.map((a) => a.tipo)).toEqual(['compartir_igual'])

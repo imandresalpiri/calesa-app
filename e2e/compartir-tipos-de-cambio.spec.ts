@@ -14,6 +14,7 @@ import {
   tomarInstantaneaDeEmpresa,
   type InstantaneaDeEmpresa,
 } from './soporte/empresa'
+import { apagarElLive, encenderElLive } from './soporte/live'
 import { ingresar } from './soporte/pasos'
 import { capturar } from './soporte/recorrido'
 
@@ -254,9 +255,7 @@ test('con el Modo Live se comparte: la vista previa sin moneda y lo copiado comp
 }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await entrar(page, duena)
-  const live = page.getByRole('button', { name: 'Modo Live: ocultar los símbolos de moneda' })
-  await live.click()
-  await expect(live).toHaveAttribute('aria-pressed', 'true')
+  await encenderElLive(page)
   const pedidos: string[] = []
   page.on('request', (r) => {
     if (r.url().includes('/tipos-de-cambio/')) pedidos.push(r.url())
@@ -275,8 +274,7 @@ test('con el Modo Live se comparte: la vista previa sin moneda y lo copiado comp
     /Oficial: 1 USD = Bs\s11,68/,
   )
   await page.keyboard.press('Escape')
-  await live.click()
-  await expect(live).toHaveAttribute('aria-pressed', 'false')
+  await apagarElLive(page)
 })
 
 test('en el celular «Compartir» abre el menú del sistema con la imagen y el texto', async ({

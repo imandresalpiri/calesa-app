@@ -3,9 +3,12 @@ import { entrar } from './soporte/alta'
 import { idDe } from './soporte/leads'
 import { rpcComo } from './soporte/leads-cartera'
 import {
+  abrirInformacion,
   abrirVerMas,
+  botonDeInformacion,
   cabeceraDeLaFicha,
   esperarFichaHidratada,
+  filaDeInformacion,
   irAFicha,
   modalDeDatos,
   nuevoLead,
@@ -21,14 +24,15 @@ import { otorgarComo, seccionPortal } from './soporte/leads-portal'
 import { capturar } from './soporte/recorrido'
 
 // La columna izquierda de la ficha del lead (`docs/UX.md` › «Lead»): el «⋯» arriba a la derecha del nombre (sin «Cotizar» ni «Editar»
-// sueltos), quién lo tiene bajo el nombre, los datos clave con «Notas» a lo ancho y «Ver más» (`?ver=datos`), «Compartir» y «Transferir» a
-// todo el ancho y el portal con una línea de estado y un botón principal.
+// sueltos), el número propio bajo el nombre y el dueño en el ⓘ («Información del lead»), los datos clave con «Notas» primero y a lo ancho y
+// «Ver más» (`?ver=datos`), «Compartir» y «Transferir» a todo el ancho y el portal con una línea de estado y un botón principal.
 test.describe.configure({ mode: 'serial' })
 
 let t: TerrenoDelListado
 let completo: LeadDePrueba
 
-const NOTAS = 'Primera línea\nSegunda línea\nTercera línea\nCuarta línea\nQuinta línea\nSexta línea'
+const NOTAS =
+  'Primera línea\nSegunda línea\nTercera línea\nCuarta línea\nQuinta línea\nSexta línea\nSéptima línea\nOctava línea'
 const datoClave = (page: Page, etiqueta: string) =>
   page
     .locator('main section[aria-labelledby="datos-de-la-ficha"]')
@@ -69,7 +73,7 @@ test.beforeEach(async ({ context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
 })
 
-test('E2E la cabecera: el «⋯» arriba a la derecha del nombre y quién lo tiene debajo', async ({
+test('E2E la cabecera: el «⋯» arriba a la derecha del nombre; el dueño, en «Información del lead»', async ({
   page,
 }, info) => {
   await entrar(page, t.personas.duena)
@@ -88,13 +92,18 @@ test('E2E la cabecera: el «⋯» arriba a la derecha del nombre y quién lo tie
   // Ningún «Cotizar» ni «Editar» sueltos: viven en el «⋯».
   await expect(cabecera.getByRole('link')).toHaveCount(0)
   await expect(cabecera.getByRole('button', { name: /^Editar/ })).toHaveCount(0)
-  await expect(cabecera.getByText(/^Dueño: .+ \(tú\) · Compartido con .+ y 1 más$/)).toBeVisible()
+  await expect(cabecera).not.toContainText('Dueño')
   await capturar(page, info, 'ficha')
+  const informacion = await abrirInformacion(page)
+  await expect(filaDeInformacion(informacion, 'Dueño')).toHaveText(/^.+ \(tú\)$/)
+  await page.keyboard.press('Escape')
+  await expect(informacion).toBeHidden()
+  await expect(botonDeInformacion(page)).toBeFocused()
   await menu.click()
   await expect(page.getByRole('menuitem', { name: 'Editar lead' })).toBeVisible()
 })
 
-test('E2E los datos clave: el país del campo y, sin él, el del teléfono; «Notas» a lo ancho y en 4 líneas', async ({
+test('E2E los datos clave: «Notas» primero, a lo ancho y en 6 líneas; el país del campo y, sin él, el del teléfono', async ({
   page,
 }, info) => {
   await entrar(page, t.personas.duena)
@@ -106,15 +115,17 @@ test('E2E los datos clave: el país del campo y, sin él, el del teléfono; «No
   const notas = datoClave(page, 'Notas')
   await expect(notas).toContainText('Primera línea')
   const lista = page.locator('main section[aria-labelledby="datos-de-la-ficha"] dl')
+  await expect(lista.locator('dt').first()).toHaveText('Notas')
   const [cajaDeNotas, cajaDeLaLista] = await Promise.all([caja(notas), caja(lista)])
   expect(Math.abs(cajaDeNotas.width - cajaDeLaLista.width)).toBeLessThanOrEqual(1)
   const alto = await notas.evaluate((dd) => {
     const linea = Number.parseFloat(getComputedStyle(dd).lineHeight)
     return dd.getBoundingClientRect().height / linea
   })
-  expect(alto).toBeLessThanOrEqual(4.1)
+  expect(alto).toBeLessThanOrEqual(6.1)
+  expect(alto).toBeGreaterThan(5.9)
 
-  // Sin «País» y con un número de Bolivia, el país del teléfono; sólo el dueño: «Dueño: … (tú)».
+  // Sin «País» y con un número de Bolivia, el país del teléfono; sin notas, «Agregar notas» para la dueña (puede editar).
   const sinPais = await nuevoLead({
     corto: `Sin país ${info.project.name}`,
     telefono: `591${nacional()}`,
@@ -123,8 +134,10 @@ test('E2E los datos clave: el país del campo y, sin él, el del teléfono; «No
   })
   await irAFicha(page, sinPais.id)
   await expect(datoClave(page, 'País')).toHaveText('Bolivia')
-  await expect(cabeceraDeLaFicha(page).getByText(/^Dueño: .+ \(tú\)$/)).toBeVisible()
-  await expect(datoClave(page, 'Notas')).toHaveText('Sin notas')
+  await expect(datoClave(page, 'Notas')).toContainText('Sin notas')
+  await expect(
+    datoClave(page, 'Notas').getByRole('button', { name: 'Agregar notas' }),
+  ).toBeVisible()
 })
 
 test('E2E «Ver más»: el modal por la URL con todo, Esc vuelve el foco y «Editar» lo reemplaza por el panel', async ({

@@ -49,6 +49,10 @@ export const MODALES: Record<string, RegistroDeModal> = {
       '«Ver más» de la ficha: los datos del lead de sólo lectura; «Editar» abre el panel de edición (con su propio aviso de cambios)',
     tambien: ['src/modules/leads/features/ficha/components/telefonos-de-la-ficha.tsx'],
   },
+  'src/modules/leads/features/ficha/components/modal-de-informacion-del-lead.tsx': {
+    sinFormulario:
+      '«Información del lead» (el ⓘ de «Datos»): el dueño, el número global y el alta, de sólo lectura; sólo «Cerrar»',
+  },
   'src/modules/leads/features/listado/components/modal-de-accion-de-fila.tsx': {
     sinFormulario:
       'sólo dibuja los estados de carga, error y sin tipos; los formularios de anotar y agendar son ModalDeFormulario',

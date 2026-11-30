@@ -2,6 +2,7 @@
 
 import { PDF_DE_HOY, TARJETA } from '../../../../entities/tarjeta/compartir/lo-que-se-muestra'
 import type { useCompartirLaCotizacion } from '../../hooks/use-compartir-la-cotizacion'
+import { LEYENDO } from '../../hooks/use-arte-elegido'
 import { AreaDeCompartir } from './area-de-compartir'
 import { AsistenteDelTexto } from './asistente-del-texto'
 import { LaminaEnElArea } from './lamina-en-el-area'
@@ -87,6 +88,14 @@ function DelTexto({ c }: { c: Estado }) {
 // es la misma en las tres.
 export function ContenidoDelArea({ c }: { c: Estado }) {
   const numero = c.leidos?.numero ?? 0
+  // Sin saber todavía en qué vista abre: la misma lámina que mientras se lee lo que se muestra.
+  if (!c.vistaLista) {
+    return (
+      <AreaDeCompartir>
+        <LaminaEnElArea lamina={LEYENDO} alt={() => ''} />
+      </AreaDeCompartir>
+    )
+  }
   if (c.vista === 'imagen') return <DeLaImagen c={c} numero={numero} />
   if (c.vista === 'pdf') return <DelPdf c={c} numero={numero} />
   return <DelTexto c={c} />

@@ -9,7 +9,7 @@ const recargar = () => {
   window.location.reload()
 }
 
-// «Recargar la página» de la barra superior, a la izquierda del buscador. Desde 28 rem de barra (un celular angosto no tiene lugar: sumarlo desbordaba la barra o
+// «Recargar la página» de la barra superior, a la derecha de «Atrás» y «Adelante». Desde 28 rem de barra (un celular angosto no tiene lugar: sumarlo desbordaba la barra o
 // dejaba el buscador en 22 px) va en un ícono; debajo de eso queda en el menú (`<RecargarEnElMenu>`). La barra es el `@container` (`marco.tsx`).
 export function RecargarLaPagina() {
   return (
@@ -31,7 +31,7 @@ export function RecargarEnElMenu() {
   return (
     <Button
       variant="ghost"
-      className="mt-4 h-[44px] w-full justify-start gap-2 px-2"
+      className="mt-2 h-[44px] w-full justify-start gap-2 px-2"
       onClick={recargar}
     >
       <RotateCwIcon aria-hidden />

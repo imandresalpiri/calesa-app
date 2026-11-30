@@ -129,6 +129,7 @@ export type Database = {
           actualizado_por: string | null
           ciudad: string | null
           color_acento: string | null
+          compartir_vista: string
           demora_dias_default: number
           direccion: string | null
           email: string | null
@@ -161,6 +162,7 @@ export type Database = {
           actualizado_por?: string | null
           ciudad?: string | null
           color_acento?: string | null
+          compartir_vista?: string
           demora_dias_default?: number
           direccion?: string | null
           email?: string | null
@@ -192,6 +194,7 @@ export type Database = {
           actualizado_por?: string | null
           ciudad?: string | null
           color_acento?: string | null
+          compartir_vista?: string
           demora_dias_default?: number
           direccion?: string | null
           email?: string | null
@@ -221,6 +224,9 @@ export type Database = {
       }
       ajustes_leads: {
         Row: {
+          datos_principales: string[]
+          datos_principales_actualizado_en: string
+          datos_principales_actualizado_por: string | null
           embudo_actualizado_en: string
           embudo_etapas: Json | null
           id: number
@@ -232,6 +238,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          datos_principales?: string[]
+          datos_principales_actualizado_en?: string
+          datos_principales_actualizado_por?: string | null
           embudo_actualizado_en?: string
           embudo_etapas?: Json | null
           id?: number
@@ -242,6 +251,9 @@ export type Database = {
           telefonos_extra_maximo?: number
         }
         Update: {
+          datos_principales?: string[]
+          datos_principales_actualizado_en?: string
+          datos_principales_actualizado_por?: string | null
           embudo_actualizado_en?: string
           embudo_etapas?: Json | null
           id?: number
@@ -12002,6 +12014,10 @@ export type Database = {
           ultimo_seguimiento_en: string
         }[]
       }
+      datos_principales_guardar: {
+        Args: { p_actualizado_en_esperado: string; p_claves: string[] }
+        Returns: string
+      }
       declaracion_canal: {
         Args: { p_actualizado_en_esperado: string; p_canal: string; p_id: string }
         Returns: Json
@@ -12138,6 +12154,10 @@ export type Database = {
       }
       empresa_guardar_leyenda_de_tipos_cambio: {
         Args: { p_actualizado_en_esperado: string; p_leyenda: string }
+        Returns: string
+      }
+      empresa_guardar_vista_de_compartir: {
+        Args: { p_actualizado_en_esperado: string; p_vista: string }
         Returns: string
       }
       en_cartera: { Args: { p_lead: string }; Returns: boolean }

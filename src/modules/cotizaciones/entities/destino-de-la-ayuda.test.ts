@@ -4,7 +4,10 @@ import {
   avisoDelValor,
   destinoDeLaAyuda,
   destinosDelBloque,
+  motivoSinLlenar,
   nombreDelValor,
+  SIN_ESCRIBIR_AHORA,
+  sigueConElValor,
   textoDelValor,
 } from './destino-de-la-ayuda'
 import { ENTRADAS_VACIAS, indiceDeHoja, type Entradas } from './entradas'
@@ -65,15 +68,56 @@ describe('destinoDeLaAyuda: la celda que llena un valor, sólo si se puede tipea
       nodo: 'garantia',
     })
   })
+})
 
-  it('destinosDelBloque: sólo las columnas que llenan una celda que se tipea', () => {
-    const destinos = destinosDelBloque(contexto(), [
-      { columna: 'iva', llena: 'transf_pct' },
-      { columna: 'zona', llena: null },
-      { columna: 'flete', llena: 'transferencia' },
-    ])
-    expect([...destinos.keys()]).toStrictEqual(['iva'])
-    expect(destinosDelBloque(contexto(), null).size).toBe(0)
+describe('destinosDelBloque y motivoSinLlenar: toda cifra llena la celda de la ayuda', () => {
+  it('destinosDelBloque: toda columna numérica llena la celda dueña de la ayuda y la configurada manda', () => {
+    const propia = destinoDeLaAyuda(contexto(), 'remate')
+    const destinos = destinosDelBloque(
+      contexto(),
+      [
+        { columna: 'iva', llena: 'transf_pct' },
+        { columna: 'zona', llena: null },
+        { columna: 'flete', llena: 'transferencia' },
+      ],
+      ['iva', 'flete', 'extra'],
+      propia,
+    )
+    expect([...destinos.keys()]).toStrictEqual(['iva', 'flete', 'extra'])
+    expect(destinos.get('iva')?.nodo).toBe('transf_pct')
+    // `transferencia` tiene candado: manda la celda dueña.
+    expect(destinos.get('flete')?.nodo).toBe('remate')
+    expect(destinos.get('extra')?.nodo).toBe('remate')
+  })
+
+  it('destinosDelBloque: sin celda dueña que se tipee sólo llenan las configuradas; sin columnas, las de la dueña', () => {
+    const c = contexto()
+    const configuradas = destinosDelBloque(
+      c,
+      [{ columna: 'iva', llena: 'transf_pct' }],
+      ['iva', 'flete'],
+      null,
+    )
+    expect([...configuradas.keys()]).toStrictEqual(['iva'])
+    expect(destinosDelBloque(c, null, ['a', 'b'], null).size).toBe(0)
+    expect(destinosDelBloque(c, null, ['a', 'b'], destinoDeLaAyuda(c, 'remate')).size).toBe(2)
+  })
+
+  it('sigueConElValor: sólo mientras lo tipeado en la celda sea ese valor', () => {
+    const c = contexto()
+    expect(sigueConElValor(c, 'remate', 5)).toBe(false)
+    const tipeada = { ...ENTRADAS_VACIAS, inputs: new Map([['remate', 5]]) }
+    expect(sigueConElValor(contexto(null, tipeada), 'remate', 5)).toBe(true)
+    expect(sigueConElValor(contexto(null, tipeada), 'remate', 6)).toBe(false)
+    const pisada = { ...ENTRADAS_VACIAS, overrides: new Map([['fees', 7]]) }
+    expect(sigueConElValor(contexto(null, pisada), 'fees', 7)).toBe(true)
+  })
+
+  it('motivoSinLlenar: el candado de la celda, o que la hoja no se escribe; nulo si se puede', () => {
+    const c = contexto()
+    expect(motivoSinLlenar(c, 'remate', true)).toBeNull()
+    expect(motivoSinLlenar(c, 'remate', false)).toBe(SIN_ESCRIBIR_AHORA)
+    expect(motivoSinLlenar(c, 'transferencia', true)).toEqual(expect.any(String))
   })
 })
 
@@ -101,14 +145,14 @@ describe('los textos del valor que se usa', () => {
   })
 
   it('el nombre del botón y el aviso dicen la cifra y la celda', () => {
-    expect(nombreDelValor(iva, 0.1494, REGIONAL, false)).toMatch(/^Usar 14,94\s?% en IVA$/)
+    expect(nombreDelValor(iva, 0.1494, REGIONAL, false)).toMatch(/^Usar 14,94\s?% en «IVA»$/)
     expect(avisoDelValor(iva, 0.1494, REGIONAL, false)).toMatch(/^IVA = 14,94\s?%$/)
   })
 
   it('con el Modo Live un monto va sin su moneda, con la misma cifra; un porcentaje, igual', () => {
     expect(textoDelValor(1500, 'usd', REGIONAL, true)).toBe('1.500,00')
     expect(textoDelValor(1500, 'moneda', REGIONAL, true)).toBe('1.500,00')
-    expect(nombreDelValor(flete, 1500, REGIONAL, true)).toBe('Usar 1.500,00 en Flete')
+    expect(nombreDelValor(flete, 1500, REGIONAL, true)).toBe('Usar 1.500,00 en «Flete»')
     expect(avisoDelValor(flete, 1500, REGIONAL, true)).toBe('Flete = 1.500,00')
     expect(avisoDelValor(flete, 1500, REGIONAL, false)).toMatch(/US\$|USD/)
     expect(avisoDelValor(iva, 0.1494, REGIONAL, true)).toMatch(/^IVA = 14,94\s?%$/)

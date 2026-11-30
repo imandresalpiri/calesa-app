@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  opcionesDeLaVistaDeCompartir,
   textoDeItemsPorPagina,
   textoDeLaDensidad,
+  textoDeLaVistaDeCompartir,
   textoDeLaZona,
   textoDelTema,
   textoDeVistos,
@@ -33,5 +35,20 @@ describe('resumen de preferencias', () => {
     expect(textoDeVistos({ activado: false, dias: 7, ultimo: true })).toBe('No')
     expect(textoDeVistos({ activado: true, dias: 30, ultimo: true })).toBe('Sí, 30 días')
     expect(textoDeVistos({ activado: true, dias: 365, ultimo: false })).toBe('Sí, 1 año')
+  })
+
+  it('la vista de compartir sin elegir es la de la empresa, y dice cuál si se pudo leer', () => {
+    expect(textoDeLaVistaDeCompartir(null, 'imagen')).toBe('La de la empresa (Imagen)')
+    expect(textoDeLaVistaDeCompartir(null, null)).toBe('La de la empresa')
+    expect(textoDeLaVistaDeCompartir('pdf', 'texto')).toBe('PDF')
+  })
+
+  it('el selector de la vista de compartir ofrece la de la empresa primero y las tres vistas', () => {
+    expect(opcionesDeLaVistaDeCompartir('texto')).toEqual([
+      { valor: '', etiqueta: 'La de la empresa (Texto)' },
+      { valor: 'imagen', etiqueta: 'Imagen' },
+      { valor: 'texto', etiqueta: 'Texto' },
+      { valor: 'pdf', etiqueta: 'PDF' },
+    ])
   })
 })

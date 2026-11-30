@@ -175,7 +175,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Enmascarado** — `enmascarar_telefono()`: teléfono fuera de tu cartera (3 primeros y 2 últimos dígitos).
 - **País del teléfono** — `paisDelNumero()`: país del código de llamada, en el navegador.
 - **Ítems por página** — `listas.por_pagina`, `?por=`: 10, 25, 50 o 100.
-- **Número propio** — `leads.numero_propio`: consecutivo por creador («Tu n.º 12»).
+- **Número propio** — `leads.numero_propio`: consecutivo por creador («Tu n.º 12»; en la ficha, «N.º 12», sin «Tu»).
 - **Número global** — `leads.numero`, `leads.numero_global.ver`: consecutivo de la empresa.
 - **Resumen** — `?cotizacion=` / `<ResumenDeCotizacion>`: vistazo de una cotización sin salir de la lista, con la **barra del resumen** y la
   **cabecera del resumen**.
@@ -192,7 +192,11 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Condiciones (de una cotización de repuestos)** — su último bloque: notas y la configuración del cálculo.
 - **Filtro descartado** — `filtrosDescartados()`: filtro de la URL sobre un campo que ya no está.
 - **Ficha del lead** — `/leads/[id]` / `lead_ficha()`: la ficha del lead en dos columnas.
-- **Datos clave del lead** — `<DatosClaveDelLead>`: tipo, origen, país, teléfono y notas; no se eligen.
+- **Datos clave del lead** — `<DatosClaveDelLead>`: el bloque «Datos» de la ficha: las notas, los datos principales de la ficha y «Ver más».
+- **Datos principales de la ficha** — `ajustes_leads.datos_principales`, `DatoPrincipal`: hasta 4 datos, en orden, debajo de las notas; se eligen en
+  Configuración › Leads (`?panel=datos-principales`).
+- **Información del lead** — `?panel=informacion-del-lead`, `<ModalDeInformacionDelLead>`: el modal del ⓘ de «Datos»: dueño, N.º global, creado y
+  creado por.
 - **Ver más (ficha del lead)** — `?ver=datos`, `<ModalDeDatosDelLead>`: todos los datos del lead; no pisa `?panel=`.
 - **Ficha del vehículo** — `/vehiculos/[id]`, `BLOQUES_DE_LA_FICHA`: en dos columnas; a la derecha lo de ventas. No: «detalle del vehículo».
 - **Teléfono extra** — `leads_telefonos`: número alterno del lead con etiqueta opcional.
@@ -348,8 +352,12 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **PDF de la cotización** — `/cotizaciones/<id>/pdf`: lo guardado en A4 o la **Plantilla por defecto**. No es el **Compartir** de un lead.
 - **Compartir la cotización** — `PanelDeCompartir`, `?panel=compartir`: mandarle la cotización a un cliente (imagen, texto o PDF). No es el
   **Compartir** de un lead ni **Compartir los tipos de cambio**.
+- **Vista por defecto de compartir** — `VistaDeCompartir`, `vistaAlAbrir()`: en qué vista (imagen, texto o PDF) abre **Compartir la
+  cotización**: la de la persona (`compartir.vista`, la tuerca o `/perfil`), si no la de la empresa (`ajustes_empresa.compartir_vista`,
+  Configuración › Empresa › «Compartir»), si no la imagen.
 - **Collage** — `acomodoDelCollage()`: fotos marcadas en una imagen. No es una **Plantilla de arte**.
-- **Actualizar datos del vehículo** — `<ActualizarDatosEnElLugar>`: reconsulta apibara al compartir. No es **Actualizar los datos**.
+- **Actualizar datos del vehículo** — `<ActualizarDatosEnElLugar>`: el ícono junto al botón de **Compartir la cotización** que reconsulta
+  apibara (el toque, en un popover). No es **Actualizar los datos**.
 - **Arte** — módulo `artes`: pieza o PDF desde una **Plantilla de arte**. No es la **Imagen de la tarjeta** ni el **PDF de la cotización**.
 - **Plantilla de arte** — `artes_plantillas`: el diseño de un arte; **privada** o **de la empresa**. Nunca sólo «plantilla».
 - **Formato de arte** — `FORMATOS_DE_ARTE`: medida fija de una plantilla de arte.
@@ -488,7 +496,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Sección (de la hoja)** — `diseno.secciones[]`: bloque de ítems con título y nivel.
 - **Celda (de la hoja)** — ítem `celda`: la `XCell` de un nodo.
 - **Ayuda (de una celda)** — `ayuda` de una `celda`, `?ayuda=bloques&nodo=<id>`: de 1 a 8 **bloques de la ayuda**.
-- **Bloque de la ayuda** — `BloqueDeAyuda`: `titulo`, `texto`, `enlaces` o `tabla`.
+- **Bloque de la ayuda** — `BloqueDeAyuda`: `titulo`, `texto`, `enlaces` o `tabla`. Toda cifra de una `tabla` llena la celda dueña de la ayuda; `llena` de una columna elige otra.
 - **Secundario (de una celda)** — `secundario`: el % junto al valor.
 - **Subtotal (de la hoja)** — ítem `subtotal`: un cálculo como franja.
 - **Tarjeta del total** — `diseno.tarjeta_total`, `TotalDeHoja`: el total de la hoja; una sola.
