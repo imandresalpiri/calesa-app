@@ -7,7 +7,7 @@ import {
   crearDuenaDePrueba,
 } from './soporte/base'
 import { CONTRASENA, entrar } from './soporte/alta'
-import { encenderElLive, interruptorDelLive } from './soporte/live'
+import { apagarElLive, encenderElLive, itemDelLive } from './soporte/live'
 import { literal, sql } from './soporte/sql'
 
 // El marco del Live (borde animado y «EN VIVO») y la ventana de cámara (docs/GLOSARIO.md › «Marco del Live», «Ventana de cámara»), con la cámara falsa de
@@ -87,7 +87,8 @@ test.afterAll(async () => {
 test('E2E escritorio: sin el Live no hay marco ni ventana', async ({ page }) => {
   await page.addInitScript(CONTAR_CAMARAS)
   await entrar(page, duena, { fresco: true })
-  await expect(interruptorDelLive(page)).toBeVisible()
+  await expect(await itemDelLive(page)).toBeVisible()
+  await page.keyboard.press('Escape')
   await expect(marco(page)).toBeHidden()
   await expect(page.locator('[data-ventana-de-camara]')).toHaveCount(0)
   expect(
@@ -259,9 +260,8 @@ test('E2E escritorio: al apagar el Live no queda marco ni ventana y la cámara s
   await encenderElLive(page)
   await expect(ventana(page).locator('[data-camara="lista"]')).toBeVisible()
 
-  // Un clic en el interruptor, que queda debajo del marco, llega: el marco no los recibe.
-  await interruptorDelLive(page).click()
-  await expect(page.locator('html')).not.toHaveClass(/\blive\b/)
+  // Un clic en el menú del perfil, que queda debajo del marco, llega: el marco no los recibe.
+  await apagarElLive(page)
   await expect(marco(page)).toBeHidden()
   await expect(ventana(page)).toHaveCount(0)
   await expect(pildora(page)).toHaveCount(0)

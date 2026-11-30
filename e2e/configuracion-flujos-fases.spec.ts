@@ -84,7 +84,7 @@ async function cerrarInspector(page: Page) {
 test('la dueña crea fases, sube una y elimina otra', async ({ page }) => {
   await entrar(page, duena, { fresco: true })
   await page.goto(`/configuracion/origenes/${origenId}/fases?vista=lista`)
-  await expect(page.getByRole('heading', { name: 'Fases', level: 2 })).toBeVisible()
+  await expect(page.getByRole('region', { name: /^Fases/ })).toBeVisible()
   await expect(nombresEnPantalla(page)).toHaveCount(0)
 
   // Crear tres: la primera inicial, la última final, y un nombre repetido dice su motivo junto al campo.

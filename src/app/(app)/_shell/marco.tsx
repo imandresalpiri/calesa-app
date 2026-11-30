@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { MenuMovil } from './menu-movil'
+import { AtrasYAdelante, AtrasYAdelanteEnElMenu } from '@/shared/ui/atras-y-adelante'
 import { RecargarEnElMenu, RecargarLaPagina } from '@/shared/ui/recargar-la-pagina'
 import { HuecoBuscador } from './huecos/buscador'
-import { ConmutadorLive } from './conmutador-live'
 import { Flotantes } from './flotantes'
 import { LateralPlegable } from './lateral-plegable'
 
@@ -26,7 +26,7 @@ type Props = {
   aviso?: ReactNode
   // La campana de avisos, a la derecha del tipo de cambio (`huecos/campana.tsx`). Sin ella no ocupa lugar.
   campana?: ReactNode
-  // El buscador global (`huecos/buscador.tsx`); sin él, el botón con la paleta y sin acciones (sólo busca).
+  // El buscador global (`huecos/buscador.tsx`): el ícono «Buscar» a la derecha de la barra; sin él, el botón con la paleta y sin acciones (sólo busca).
   buscador?: ReactNode
   // Lo que flota sobre toda pantalla, como la burbuja del chat (`huecos/chat.tsx`): va a la derecha de «Copiar el enlace de esta página» (`flotantes.tsx`).
   flotante?: ReactNode
@@ -54,7 +54,9 @@ export function Marco({
   children,
 }: Props) {
   return (
-    <div className="flex min-h-dvh flex-1">
+    // `--alto-de-la-barra`: lo que mide la barra superior, para todo lo pegajoso de arriba (`sticky top-(--alto-de-la-barra)`). Su par de abajo,
+    // `--reserva-flotante-derecha`, lo publica `<Flotantes>`. Una sola fuente: ninguna pantalla pone su propia cifra.
+    <div className="flex min-h-dvh flex-1 [--alto-de-la-barra:var(--topbar)]">
       <a
         href="#contenido"
         className="sr-only z-50 rounded-(--radius-md) bg-(--color-surface) px-3 py-2 text-(--color-ink) shadow-(--shadow-md) focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
@@ -65,7 +67,7 @@ export function Marco({
       <LateralPlegable marca={marca} navegacion={navegacion} />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="@container sticky top-0 z-30 flex h-(--topbar) shrink-0 items-center gap-2 border-b border-(--color-line) bg-(--color-surface) px-2 md:px-5">
+        <header className="@container sticky top-0 z-30 flex h-(--alto-de-la-barra) shrink-0 items-center gap-2 border-b border-(--color-line) bg-(--color-surface) px-2 md:px-5">
           <MenuMovil titulo={nombreEmpresa}>
             {navegacion}
             {tipoCambio ? (
@@ -77,11 +79,12 @@ export function Marco({
                 {tipoCambio}
               </div>
             ) : null}
-            {/* Con la barra angosta «Recargar la página» no entra en ella: queda acá. */}
+            {/* Con la barra angosta «Atrás», «Adelante» y «Recargar la página» no entran en ella: quedan acá. */}
+            <AtrasYAdelanteEnElMenu />
             <RecargarEnElMenu />
           </MenuMovil>
+          <AtrasYAdelante />
           <RecargarLaPagina />
-          {buscador}
           <div className="ml-auto flex shrink-0 items-center gap-1">
             {altaDeLead}
             {nuevo}
@@ -91,8 +94,8 @@ export function Marco({
                 {tipoCambio}
               </div>
             ) : null}
+            {buscador}
             {campana}
-            <ConmutadorLive />
             {menuUsuario}
           </div>
         </header>

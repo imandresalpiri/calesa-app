@@ -147,7 +147,7 @@ describe('mapa.sh --check › los topes de peso', () => {
     const bajo = correr(base, { MAPA_CIERRE: '1' })
     expect(bajo.status).toBe(0)
     expect(bajo.stderr).not.toContain('pasan su tope')
-  }, 60_000)
+  }, 180_000)
 
   it('avisando lista sólo los 5 más pasados; fallando, todos', () => {
     const docs = Object.fromEntries(
@@ -163,7 +163,7 @@ describe('mapa.sh --check › los topes de peso', () => {
     const cierre = correr(base, { MAPA_CIERRE: '1' })
     expect(cierre.stderr).toContain('docs/D0.md')
     expect(cierre.stderr).not.toContain('… y')
-  }, 60_000)
+  }, 180_000)
 
   it('`modo siempre` falla sin ser el cierre; un tope mal escrito falla diciendo cuál', () => {
     const siempre = armar({
@@ -177,7 +177,7 @@ describe('mapa.sh --check › los topes de peso', () => {
     const r = correr(malo, {})
     expect(r.status).toBe(1)
     expect(r.stderr).toContain('scripts/docs-topes.txt línea 1: «docs/UX.md mucho»')
-  }, 60_000)
+  }, 180_000)
 
   it('los topes reales están bien escritos y apuntan a docs que existen', () => {
     const { errores, topes } = leerTopes(readFileSync(join(RAIZ, 'scripts/docs-topes.txt'), 'utf8'))

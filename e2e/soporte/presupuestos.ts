@@ -12,7 +12,8 @@ export const PRESUPUESTO_DE_JS_EN_KB: Readonly<Record<string, number>> = {
   // El listado de cotizaciones (4.16-4a), sin el resumen (4.16-4b): medido 358,4 KB en 23 chunks, más un 5 % hacia arriba a la decena. Con las tarjetas de la lista
   // (T319: la imagen de la tarjeta en frío, el conmutador, «Agrupar» y sus preferencias; el despliegue y «Comparar» diferidos) midió 386,9 KB: regla del 5 % sobre 380, a la decena.
   // Con el resumen en pestañas y su lectura sobre las fichas (T414) midió 391,2 KB: regla del 5 % sobre 390, a la decena.
-  '/cotizaciones': 400,
+  // Con la caja de la lista y el botón de filtros (T696) midió 402,4 KB: regla del 5 % sobre 400, a la decena.
+  '/cotizaciones': 410,
   // La hoja de cotizar con la subasta de la semilla (`?origen=`, el diseño más grande del juego), su presupuesto formal desde el 4.13-4d: medido 429,5 KB en 25 chunks, más un 5 % hacia arriba a la decena.
   // Con la línea «Descargar PDF» y el contexto del «⋯» de la guardada, que viajan con la hoja (T321; el pedido del PDF sin la lectura de la tarjeta), llegó a 460,4 KB en 28
   // chunks: 465 (regla del 5 %). Con la hoja en par (T317: el ítem que dibuja las celdas en par, las piezas del resumen y la opción del recálculo; la hoja en par va con
@@ -54,8 +55,9 @@ export const PRESUPUESTO_DE_JS_EN_KB: Readonly<Record<string, number>> = {
   '/vehiculos/[id]': 550,
   // La ficha de un lead (T33), sin tope hasta las dos columnas: medido 548,5 KB en 36 chunks con pestañas y 554,7 KB en 36 con todo a la vista
   // (el marco de bloques, el índice y el resumen de seguimientos), con un lead recién creado; más un 5 % hacia arriba a la decena. Con Artes en el
-  // menú (T592: su entrada y su icono en el marco de toda pantalla), 595,2 KB en 39 chunks: 600 (regla del 5 %).
-  '/leads/[id]': 600,
+  // menú (T592: su entrada y su icono en el marco de toda pantalla), 595,2 KB en 39 chunks: 600 (regla del 5 %). Con la caja de la lista y el
+  // embudo de filtros en `shared` (T696), 600,6 KB en 41 chunks: 610 (regla del 5 %).
+  '/leads/[id]': 610,
   // Artes (T591), con la rejilla de plantillas vacía de la dueña de la prueba: medido 387,8 KB en 28 chunks (la pestaña Imágenes, el modal «Nueva
   // plantilla» y los diálogos van con `diferido()`; «Ver más» es una Server Action, sin supabase-js); más un 5 % hacia arriba a la decena.
   '/artes': 410,
@@ -106,5 +108,6 @@ export const PRESUPUESTO_DE_LA_FICHA_DEL_VEHICULO_EN_KB = 73
 // catálogos y el layout de campos) en cada documento: 79,3 KB con la semilla y 106,6 con 100 + 100 (~26 KB de más); ahora pesa lo mismo con
 // los dos (77,4 KB, tolerancia ±1 KB). Con las entradas del marco que se fueron encendiendo (Logística, 6.01) pesa 82,8 KB (84.810 B en
 // escritorio) y con la campana en la barra (7.02-2: su botón, las rutas con pantalla y el usuario por props) 86,6 KB (86.627 B). Con el bloque
-// «Notificaciones» del perfil (7.04: su <Bloque>, el esqueleto de su <Suspense> y las props del bloque diferido) 91,2 KB (93.382 B): sobre lo medido más un 5 %. Con las acciones de la paleta (7.13-3: las de crear, ir a y Configuración que la dueña puede, como props del hueco del buscador) 98,1 KB (100.444 B): lo medido más un 5 %. Con «Turnos de la web» y «Tu ficha en la web» en el perfil (8.05-2: el interruptor de disponibilidad, el bloque plegado de la ficha y el interruptor de su formulario, que se monta recién al abrirla) 107,0 KB (109.522 B): lo medido más un 5 %. Con el bloque «Vistos» del perfil (A3a: tres opciones y la preferencia en el proveedor) 113,3 KB (116.028 B): 119 (regla del 5 %).
-export const PRESUPUESTO_DEL_DOCUMENTO_DE_PERFIL_EN_KB = 124
+// «Notificaciones» del perfil (7.04: su <Bloque>, el esqueleto de su <Suspense> y las props del bloque diferido) 91,2 KB (93.382 B): sobre lo medido más un 5 %. Con las acciones de la paleta (7.13-3: las de crear, ir a y Configuración que la dueña puede, como props del hueco del buscador) 98,1 KB (100.444 B): lo medido más un 5 %. Con «Turnos de la web» y «Tu ficha en la web» en el perfil (8.05-2: el interruptor de disponibilidad, el bloque plegado de la ficha y el interruptor de su formulario, que se monta recién al abrirla) 107,0 KB (109.522 B): lo medido más un 5 %. Con el bloque «Vistos» del perfil (A3a: tres opciones y la preferencia en el proveedor) 113,3 KB (116.028 B): 119 (regla del 5 %). Con «Compartir abre en» en Preferencias (la vista de la persona y la de la empresa, y la
+// opción en el modal) 125,0 KB en el celular (128.033 B): 131 (regla del 5 %).
+export const PRESUPUESTO_DEL_DOCUMENTO_DE_PERFIL_EN_KB = 131

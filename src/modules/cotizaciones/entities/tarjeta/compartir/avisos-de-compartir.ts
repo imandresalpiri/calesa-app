@@ -8,9 +8,7 @@ import type { SituacionParaCompartir } from './datos-para-compartir'
 export type ClaveDelAviso = 'invalida' | 'reportada' | 'subasta' | 'vencida' | 'faltan'
 
 export type AccionDeCompartir =
-  | { tipo: 'actualizar_datos'; etiqueta: string }
-  | { tipo: 'usar_la_tarjeta'; etiqueta: string }
-  | { tipo: 'compartir_igual'; etiqueta: string }
+  { tipo: 'usar_la_tarjeta'; etiqueta: string } | { tipo: 'compartir_igual'; etiqueta: string }
 
 export type AvisoDeCompartir = {
   clave: ClaveDelAviso
@@ -24,10 +22,6 @@ export const AVISO_SIGUE_CERRADA = 'Consultada: la subasta sigue cerrada.'
 
 const COMPARTIR_IGUAL: AccionDeCompartir = { tipo: 'compartir_igual', etiqueta: 'Compartir igual' }
 const USAR_LA_TARJETA: AccionDeCompartir = { tipo: 'usar_la_tarjeta', etiqueta: 'Usar la tarjeta' }
-const ACTUALIZAR: AccionDeCompartir = {
-  tipo: 'actualizar_datos',
-  etiqueta: 'Actualizar datos del vehículo',
-}
 
 // Los primeros 5 de lo que falta y «y N más», como el aviso del editor (`textoDeLoQueFalta()` de artes).
 const TOPE_DE_LO_QUE_FALTA = 5
@@ -43,10 +37,7 @@ function listaDeLoQueFalta(nombres: readonly string[]): string {
 export const avisoDeLoQueFalta = (nombres: readonly string[]) =>
   `A esta plantilla de arte le faltan datos: ${listaDeLoQueFalta(nombres)}.`
 
-type Situacion = Pick<
-  SituacionParaCompartir,
-  'insignia' | 'vencida' | 'venceEl' | 'subastaPasada' | 'paraActualizar'
->
+type Situacion = Pick<SituacionParaCompartir, 'insignia' | 'vencida' | 'venceEl' | 'subastaPasada'>
 
 export type EntradaDeLosAvisos = {
   situacion: Situacion
@@ -55,7 +46,7 @@ export type EntradaDeLosAvisos = {
   // La zona con que se dice el cierre de la subasta (la del patio o, sin ella, la de la empresa) y la de la empresa para el vencimiento.
   zonaDelCierre: string
   zona: string
-  // Ya se actualizaron los datos en el panel y la subasta sigue cerrada: no se ofrece otra consulta.
+  // Ya se actualizaron los datos en el panel (el ícono junto al botón) y la subasta sigue cerrada: el aviso lo dice.
   consultada: boolean
 }
 
@@ -69,9 +60,7 @@ function avisoDeLaSubasta({ situacion, zonaDelCierre, consultada }: EntradaDeLos
   const conSituacion =
     pasada.situacion === null ? cuando : `${cuando} Situación: ${pasada.situacion}.`
   const texto = consultada ? `${AVISO_SIGUE_CERRADA} ${conSituacion}` : conSituacion
-  const actualizar = !consultada && situacion.paraActualizar !== null
-  const acciones = actualizar ? [ACTUALIZAR, COMPARTIR_IGUAL] : [COMPARTIR_IGUAL]
-  return { clave: 'subasta', texto, acciones } satisfies AvisoDeCompartir
+  return { clave: 'subasta', texto, acciones: [COMPARTIR_IGUAL] } satisfies AvisoDeCompartir
 }
 
 export function avisosDeCompartir(entrada: EntradaDeLosAvisos): AvisoDeCompartir[] {

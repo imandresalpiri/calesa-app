@@ -1,5 +1,10 @@
 // La fila entera de `ajustes_empresa`, como la edita Configuración › Empresa. Lo mínimo que usa
 // toda pantalla (y las de antes de ingresar) es `Ajustes`, en `ajustes.ts`.
+import {
+  VISTA_DE_COMPARTIR_DE_FABRICA,
+  esVistaDeCompartir,
+  type VistaDeCompartir,
+} from '@/shared/lib/vista-de-compartir'
 import type { Tables } from '@/shared/types/database.types'
 import { iconosDesde, type Iconos } from './iconos'
 
@@ -32,6 +37,9 @@ export type AjustesEmpresa = {
   // desde que terminó la subasta hasta que, sin ancla, el vehículo va a la papelera.
   limpiezaAutomatica: boolean
   limpiezaDiasGracia: number
+  // En qué vista abre «Compartir la cotización» para quien no eligió la suya (docs/GLOSARIO.md › «Vista por defecto de compartir»). Sólo la
+  // cambia `guardarVistaDeCompartir` (su RPC): no es un cambio de `CambiosDeAjustes`.
+  vistaDeCompartir: VistaDeCompartir
   // ISO. La versión de los ajustes: la mandan de vuelta las ediciones.
   actualizadoEn: string
 }
@@ -60,13 +68,16 @@ export function ajustesEmpresaDesde(fila: Tables<'ajustes_empresa'>): AjustesEmp
     actividadDias: fila.actividad_dias,
     limpiezaAutomatica: fila.limpieza_automatica,
     limpiezaDiasGracia: fila.limpieza_dias_gracia,
+    vistaDeCompartir: esVistaDeCompartir(fila.compartir_vista)
+      ? fila.compartir_vista
+      : VISTA_DE_COMPARTIR_DE_FABRICA,
     actualizadoEn: fila.actualizado_en,
   }
 }
 
 // Lo que una edición puede cambiar. Una clave ausente no se toca; `null` vacía el dato (quitar el
-// logo, volver a los íconos neutros).
-export type CambiosDeAjustes = Partial<Omit<AjustesEmpresa, 'actualizadoEn'>>
+// logo, volver a los íconos neutros). La vista por defecto de compartir tiene su RPC: `empresa_guardar_ajustes()` no la acepta.
+export type CambiosDeAjustes = Partial<Omit<AjustesEmpresa, 'actualizadoEn' | 'vistaDeCompartir'>>
 
 const COLUMNA: Record<keyof CambiosDeAjustes, string> = {
   nombre: 'nombre',

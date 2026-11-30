@@ -2,6 +2,7 @@
 // implementación (Supabase) vive en `infra/` y se la entrega `composicion.ts`.
 import type { ConteoAcotado } from '@/shared/lib/conteo'
 import type { ErrorApp, Resultado } from '@/shared/lib/errores'
+import type { VistaDeCompartir } from '@/shared/lib/vista-de-compartir'
 import type { AjustesDeCotizacion } from './ajustes-de-cotizacion'
 import type { LeyendaDeTiposCambio, ParaCompartir } from './compartir-tipos-cambio'
 import type { AjustesEmpresa, CambiosDeAjustes } from './ajustes-empresa'
@@ -131,6 +132,15 @@ export type RepositorioLeyendaDeTiposCambio = {
     actualizadoEnEsperado: string
   }) => Promise<Resultado<Editado>>
 }
+// La vista por defecto de compartir de la empresa, con la misma versión de la fila que el formulario de Empresa.
+export type RepositorioVistaDeCompartir = {
+  guardar: (pedido: {
+    vista: VistaDeCompartir
+    actualizadoEnEsperado: string
+  }) => Promise<Resultado<Editado>>
+}
+// Para mostrarla (`/perfil`): nula si no se pudo leer; nunca tumba la pantalla.
+export type LectorDeVistaDeCompartir = () => Promise<VistaDeCompartir | null>
 // Falla en vez de dar una leyenda vacía: se guardaría encima de la verdadera.
 export type LectorDeLeyendaDeTiposCambio = () => Promise<Resultado<LeyendaDeTiposCambio>>
 // Lo que se comparte, de los tipos elegidos (los activos entre ellos, en el orden pedido) y de la empresa, con la sesión de quien pide.

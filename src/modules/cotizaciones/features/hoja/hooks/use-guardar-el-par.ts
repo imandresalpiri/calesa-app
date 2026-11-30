@@ -19,7 +19,7 @@ import type { RespuestaDeRecalculo } from '../../../entities/recalculo'
 import { motivoParaNoGuardar } from '../../../entities/se-puede-guardar'
 import { tituloParaGuardar } from '../../../entities/titulo-de-la-cotizacion'
 import type { BotonDeGuardar } from '../components/boton-guardar'
-import { paraElegirElTitulo, tituloDeLaEdicion } from './titulo-de-la-edicion'
+import { tituloDeLaEdicion } from './titulo-de-la-edicion'
 import { useAlGuardar } from './use-al-guardar'
 import type { GuardadoDeUnPar } from './use-guardado-de-un-par'
 import type { GuardadoEnPar } from './use-guardado-en-par'
@@ -252,7 +252,7 @@ function useGuardarElParGuardado(p: {
           motivoYaDicho: motivoYaDichoEn(p.contextos),
           ocupado: e.guardado.ocupado,
           alGuardar,
-          paraElegir: paraElegirElTitulo(motivo, titulo.falta, edicion),
+          paraElegir: null,
         }
   return { boton, hayCambios: e.guardado !== null && (!sinCambios || e.guardado.hayPendiente) }
 }

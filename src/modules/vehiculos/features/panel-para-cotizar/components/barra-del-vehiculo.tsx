@@ -44,7 +44,7 @@ type Props = {
   // Lo que va arriba del panel, antes del buscador (el campo del título, que llena `src/app`). Con él, quien no ve los vehículos del origen abre igual el panel, sólo con esto.
   arribaDelPanel?: ReactNode
   modo?: ModoDeLaBarra
-  // Lo que dice sin vehículo elegido: «Selecciona un vehículo» al elegir; en una guardada, «Sin vehículo», o nada si tiene uno que quien mira no ve.
+  // Lo que dice sin vehículo elegido: «Selecciona o crea un vehículo» al elegir (sin permiso para crear, «Selecciona un vehículo»); en una guardada, «Sin vehículo», o nada si tiene uno que quien mira no ve.
   textoSinVehiculo?: string | null
   // Por qué el panel de `ver_elegido` no deja elegir otro (lo escribe `src/app`: «Una cotización final no cambia de vehículo.»); va bajo lo de arriba. null = nada.
   motivoSinCambiar?: string | null
@@ -52,9 +52,10 @@ type Props = {
   avisoDelElegido?: string | null
 }
 
-// Baja: 44 px en el celular y 36 con puntero fino desde `md` (la cabecera de la hoja cabe en una línea con ella).
+// La tarjeta de la captura de la v1: a todo el ancho de la hoja, con el acento muy suave de fondo y de borde; 64 px de alto siempre (con y sin vehículo, con y sin título), así
+// elegir uno no la mueve ni mueve la hoja.
 const CLASE_DE_LA_BARRA =
-  'flex min-h-[44px] w-full min-w-0 items-center gap-2 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) px-2 py-1 text-left md:pointer-fine:min-h-9'
+  '@container flex min-h-16 w-full min-w-0 items-center gap-3 rounded-(--radius-card) border border-(--color-primario)/30 bg-(--color-primario-soft) px-3 py-2 text-left text-(length:--text-sm)'
 
 // Lo opcional, con su valor por omisión.
 function opcionesDe(props: Props) {
@@ -89,7 +90,7 @@ function AvisoDelElegido({ texto, alElegir }: { texto: string; alElegir: () => v
   )
 }
 
-// La barra del vehículo sobre la hoja de cotizar: una sola parada de Tab que abre el panel del vehículo (`?panel=vehiculo`). Va fuera de
+// La tarjeta del vehículo de arriba de la hoja de cotizar («BarraDelVehiculo»): una sola parada de Tab que abre el panel del vehículo (`?panel=vehiculo`). Va fuera de
 // la hoja (`[data-hoja]`) y del componente que se vuelve a montar al cambiar de vehículo: elegir otro no la desmonta y el foco vuelve a ella.
 export function BarraDelVehiculo(props: Props) {
   const { origenId, esSubasta, elegido, alta, puedeVer, claveDeLaUrl, cotizado, historial } = props
@@ -110,6 +111,8 @@ export function BarraDelVehiculo(props: Props) {
       obligatorio={props.obligatorio ?? false}
       titulo={props.titulo}
       textoSinVehiculo={props.textoSinVehiculo}
+      puedeCrear={alta !== null}
+      conFlecha={modo !== 'solo_mostrar'}
     />
   )
   // Sin ver los vehículos del origen y sin nada que escribir arriba, no hay panel que abrir.
@@ -133,7 +136,7 @@ export function BarraDelVehiculo(props: Props) {
         onClick={() => {
           panel.abrir()
         }}
-        className={`${CLASE_DE_LA_BARRA} hover:bg-(--color-surface-3)`}
+        className={`${CLASE_DE_LA_BARRA} transition hover:border-(--color-primario) focus-visible:shadow-(--shadow-focus) focus-visible:outline-none`}
       >
         {contenido}
       </button>

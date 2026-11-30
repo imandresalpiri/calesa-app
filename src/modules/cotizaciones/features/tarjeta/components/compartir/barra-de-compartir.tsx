@@ -10,6 +10,7 @@ import {
 } from '../../../../entities/tarjeta/compartir/lo-que-se-muestra'
 import type { useCompartirLaCotizacion } from '../../hooks/use-compartir-la-cotizacion'
 import { InterruptorDeVista } from './interruptor-de-vista'
+import { MenuDeLaVistaPorDefecto } from './menu-de-la-vista-por-defecto'
 import { SelectorDeLoQueSeMuestra } from './selector-de-lo-que-se-muestra'
 
 type Estado = ReturnType<typeof useCompartirLaCotizacion>
@@ -74,21 +75,32 @@ function SelectorDePdf({ c }: { c: Estado }) {
 }
 
 function Selector({ c, cotizacionId }: DelSelector) {
+  // Sin saber todavía en qué vista abre, el lugar queda vacío (del mismo alto: la barra es de una línea).
+  if (!c.vistaLista) return <span />
   if (c.vista === 'imagen') return <SelectorDeImagen c={c} cotizacionId={cotizacionId} />
   if (c.vista === 'pdf') return <SelectorDePdf c={c} />
   // El texto no tiene selector: el texto base es uno por origen.
   return <span />
 }
 
-// La fila de arriba del área: a la izquierda, lo que se muestra; a la derecha, el interruptor de las vistas. Del mismo alto en las tres: una sola
-// línea (el selector se corta con «…»; si se partiera en dos, el área bajaría al pasar a «Ver el texto», que no tiene selector).
+// La fila de arriba del área: a la izquierda, lo que se muestra; a la derecha, el interruptor de las vistas y su tuerca (en qué vista abre). Del
+// mismo alto en las tres: una sola línea (el selector se corta con «…»; si se partiera en dos, el área bajaría al pasar a «Ver el texto», que no
+// tiene selector).
 export function BarraDeCompartir({ c, cotizacionId }: { c: Estado; cotizacionId: string }) {
   return (
     <div className="flex min-h-11 min-w-0 items-center justify-between gap-2 md:min-h-9">
       <div className="flex min-w-0 flex-1">
         <Selector c={c} cotizacionId={cotizacionId} />
       </div>
-      <InterruptorDeVista vista={c.vista} alElegir={c.elegirVista} />
+      <div className="flex shrink-0 gap-1">
+        <InterruptorDeVista vista={c.vistaLista ? c.vista : null} alElegir={c.elegirVista} />
+        <MenuDeLaVistaPorDefecto
+          porDefecto={c.vistaPorDefecto}
+          alElegir={(opcion) => {
+            void c.elegirVistaPorDefecto(opcion)
+          }}
+        />
+      </div>
     </div>
   )
 }

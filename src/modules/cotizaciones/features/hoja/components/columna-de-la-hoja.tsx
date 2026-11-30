@@ -5,12 +5,12 @@ import type { ContextoDeHoja } from '../../../entities/binding'
 import type { HojaLista } from '../../../entities/hoja'
 import type { useHoja } from '../hooks/use-hoja'
 import { CabeceraDeHoja } from './cabecera-de-hoja'
-import { PasosDeLaHoja } from './pasos-de-la-hoja'
+import { PasoDePrivada } from './pasos-de-la-hoja'
 import { RegionDelAvisoDePisado } from './pisadas'
 import { SeccionesDeLaHoja } from './secciones-de-la-hoja'
 
 // La columna de la hoja: lo que se pone encima (el aviso de versión de una guardada), la cabecera (modos, «Ver total en moneda local» y el ⚙, que suben a la ranura de
-// la cabecera de la página si la hay), los pasos («Privada · Vista previa»), el aviso de la primera vez que se pisa un cálculo y las secciones del diseño con el total
+// la cabecera de la página si la hay), «Privada» (que sube a la fila de pasos de la página), el aviso de la primera vez que se pisa un cálculo y las secciones del diseño con el total
 // suelto y el cierre.
 export function ColumnaDeLaHoja({
   hoja,
@@ -50,7 +50,7 @@ export function ColumnaDeLaHoja({
         origen={hoja.origen.nombre}
         formula={hoja.formula}
       />
-      <PasosDeLaHoja privada={privada} />
+      <PasoDePrivada privada={privada} />
       <RegionDelAvisoDePisado visible={h.avisoDePisado} alCerrar={h.cerrarAvisoDePisado} />
       <SeccionesDeLaHoja
         secciones={secciones}

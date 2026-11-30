@@ -50,14 +50,17 @@ La hoja es **configurable por origen** (`docs/COTIZADOR.md` › «El diseño de 
 `docs/COTIZADOR.md`; cada pieza, en las secciones «Cotización: …».
 
 1. **Entrada:** la ficha del lead («Cotizar lead», «Cotizar» del bloque: ese lead, en el primer origen donde cotiza), «Cotizar vehículo»
-   del inventario, el listado o `Ctrl/Cmd+K`. Arriba, pestañas de orígenes y, con dos o más, los **modos** de tipo de cambio: nace con el
-   **modo por defecto** y dibuja los **modos visibles** más el elegido; van en la fila de las barras con «Ver total en moneda local» y el ⚙
-   (glosario: «Ranura de la cabecera»).
+   del inventario, el listado o `Ctrl/Cmd+K`. **Fila 1 (barras):** los orígenes como control segmentado y, con dos o más, los **modos**
+   de tipo de cambio, también segmentados (la elegida, con el acento suave): nace con el **modo por defecto** y dibuja los **modos
+   visibles** más el elegido; en la misma fila, «Ver total en moneda local» y el ⚙ al final (glosario: «Ranura de la cabecera»).
    - **El ⚙ de la cabecera** (quien configura el origen): `?ajuste=cabecera`, los valores por defecto de las nuevas del origen (el modo
      por defecto queda visible) y «Aplicar también a esta cotización» (apagada con motivo si su versión no tiene el modo o sólo la ve).
      Sin cifras; un conflicto ofrece «Volver a leer» sin perder lo elegido.
-2. **Pasos:** la hoja (preventa o final), vehículo (`?panel=vehiculo`), cliente (`?panel=cliente`) y vista previa; no hay «Oficina».
-   **Pasos de la hoja** «Privada · Vista previa» («Privada», sólo en la nueva y a quien puede), fuera del orden de Tab.
+2. **Pasos:** **fila 2**, tarjetas del mismo ancho y alto (4 columnas desde 42 rem de ancho, 2 desde 20 rem y 1 debajo: al 200 % en el celular se apilan), cada una con su punto de estado
+   (de acento = hecho o activo, gris = falta): «Hoja · Preventa» (o «· Final»), «Cliente» (con lead, su nombre; `?panel=cliente`),
+   «Vista previa» (`?panel=vista-previa`) y, sólo en la nueva y a quien puede, «Privada»; no hay «Oficina». **Pasos de la hoja**: la
+   «Vista previa» va fuera del orden de Tab. **El vehículo** (`?panel=vehiculo`) es la tarjeta grande de debajo de los pasos, antes de
+   la hoja: «Selecciona o crea un vehículo» y ›; con vehículo, su foto, su título y el lote o VIN; sin ver los vehículos, sólo el título.
    - **Vehículo:** **«Título de la cotización»** (≤ 120; automático hasta que se escribe; vaciarlo lo vuelve automático). Busca por nombre,
      VIN o lote (desde 3) o trae un enlace de subasta (`apibara`); «+» a mano; los dos abren el alta en el panel y «Crear y elegir» no
      guarda la cotización. Pestañas «Últ. cotización» y «Cierre subasta»; del elegido, «Historial de cotizaciones» (`?ver=historial`) y
@@ -70,7 +73,8 @@ La hoja es **configurable por origen** (`docs/COTIZADOR.md` › «El diseño de 
    - **Lead y vehículo son obligatorios salvo con las claves del rol en ese origen** (`cotizaciones.crear.sin_lead`, `.sin_vehiculo`; la
      final los exige): «Guardar» apagado con su motivo (el cliente primero), «Elegir el …» (sin `leads.ver` / `vehiculos.ver`, a quién
      pedirlo) e insignia «Obligatorio». Se recalcula al cambiar de origen y con «Ver como».
-   - **Sin vehículo, el título es obligatorio** (todo rol; sólo espacios es vacío): «Escribir el título» abre `?panel=vehiculo`.
+   - **Sin vehículo, el título es obligatorio** (todo rol; sólo espacios es vacío): el motivo de «Guardar» lo dice y la tarjeta del vehículo
+     invita a «Selecciona un vehículo o escribe el título» (abre `?panel=vehiculo`); no hay un botón «Escribir el título».
    - **Con una variante en par** (glosario): lo que cambia según la opción va en dos celdas lado a lado, lo común una vez y dos totales;
      «Guardar» crea las dos **cotizaciones hermanas**.
 3. **La hoja:** piezas en su lugar de la rejilla; DOM, `Tab` y vista apilada en orden de lectura. Cada monto es una **XCell**
@@ -81,7 +85,10 @@ La hoja es **configurable por origen** (`docs/COTIZADOR.md` › «El diseño de 
      «Aplicar también a esta cotización». El de una celda de tipo de cambio lo cambia para toda la empresa (las guardadas conservan el
      suyo; la hoja se reabre con lo tipeado); en una guardada, sólo dice dónde se cambia.
    - **La ayuda** (`?ayuda=bloques&nodo=`): sus bloques (título, texto, enlaces, tablas de hasta 1.000 filas; con Live, sin moneda).
-     **Llenar una celda:** una cifra de una columna que llena una celda visible y editable la escribe como tipear y avisa con «Deshacer».
+     **Llenar una celda:** toda cifra de una tabla (columna numérica) es un botón que la escribe en la celda dueña de la ayuda como tipear
+     («Usar 2.400 en «Transporte Chile»»: cursor de mano, `Tab` y `Enter`/`Espacio`) y avisa con «Deshacer»; una columna que el bloque
+     configura para llenar otra celda visible y editable manda su configuración. Al abrir la ayuda otra vez, la fila usada lleva «Usada»
+     mientras la celda siga con ese valor. Con la celda con candado (o la hoja guardando) las cifras no se tocan y su `title` dice por qué.
      **«Tu vehículo»** marca la fila del elegido.
    - **Editar la tabla desde la ayuda** (hoja nueva, quien configura el origen): una fila a la vez, quitar y «+ Añadir fila»; > 2.000 filas,
      en la configuración; si cambió desde que se abrió la hoja, lo avisa. «Guardar» la publica y la hoja vuelve con la versión nueva y lo
@@ -143,14 +150,15 @@ Estados propios:
 
 Navegación (`src/app/(app)/_shell/navegacion.ts`, por permisos): Inicio · Leads · Vehículos · Cotizaciones · Artes · Logística · Agenda ·
 Chat; Repuestos con permiso. Menú del usuario y `Ctrl/Cmd+K`: Configuración, Actividad, Datos, «Mi perfil», «Instalar la app» (si se
-puede), «Ayuda», «Ver como» (quien gestiona roles; no con Live), tema, densidad y «Cerrar sesión». Con Live, sólo lo que sus ajustes
+puede), «Ayuda» (sin ícono), «Modo Live» (sin ícono, casilla con su estado; sólo quien puede encenderlo), «Ver como» (quien gestiona roles; no con Live), tema, densidad y «Cerrar sesión». Con Live, sólo lo que sus ajustes
 muestran.
 
 **Ayuda (menú del usuario):** modal `?panel=ayuda` con los enlaces de ayuda de quien mira, leídos al abrirlo; «Elegir mis enlaces»
 (`/perfil?panel=enlaces-de-ayuda`). Vacío: «Agregar en Configuración» (`empresa.ajustes.gestionar`,
 `/configuracion/empresa?panel=enlaces-de-ayuda`) o «Agregar uno propio» (`/perfil?panel=nuevo-enlace-propio`).
 
-**Menú lateral** (desde 768 px): «Plegar menú» / `Ctrl/Cmd+B` (no mientras se escribe) lo deja en íconos, con el nombre en `title`. Se
+**Menú lateral** (desde 768 px): desplegado mide 180 px (en px: con el texto al 200 % no crece; los nombres largos se cortan con elipsis y
+llevan su `title`). «Plegar menú» / `Ctrl/Cmd+B` (no mientras se escribe) lo deja en íconos, con el nombre en `title`. Se
 recuerda por persona (`menu.plegado`; por defecto, desplegado) y llega dibujado del servidor; sin red, se guarda al volver. Plegado, el
 contador de Chat es un punto (el número sigue para el lector). El ancho no se anima.
 
@@ -234,7 +242,7 @@ contador de Chat es un punto (el número sigue para el lector). El ancho no se a
   aviso. El vehículo no se cambia. Vista previa, PDF, «Compartir» y la papelera llevan las dos.
 - **Cotización guardada** — `/cotizaciones/[id]` (`cotizaciones.ver`; edita quien `puede_guardar`; si no, sólo lectura): la hoja de SU
   versión; estados en «Flujo 2 — Cotizar» y «Cotización: compartir (estados propios)».
-  - **La barra del vehículo:** quien guarda abre el panel con «Título de la cotización». En preventa elige otro (`?vehiculo=`, recalcula
+  - **La tarjeta del vehículo** (y los pasos, con «Hoja · Final» o «· Preventa» y el «Cliente» sólo de lectura): quien guarda abre el panel con «Título de la cotización». En preventa elige otro (`?vehiculo=`, recalcula
     sin guardar; deja «Cambió el vehículo: A → B»); uno que no se puede usar ofrece «Elegir otro vehículo». En una final, sólo lectura.
   - A la vista: «Aprobar» (sin confirmar, «Deshacer» 10 s) o «Aprobada», **«Guardar»** y **«Compartir»** (`?panel=compartir`, también con
     el Modo Live). El «⋯» es el del listado más «Vista previa» (`?panel=vista-previa`; su pie lleva **«Retocar»**: «Cotización: retocar
@@ -294,7 +302,7 @@ contador de Chat es un punto (el número sigue para el lector). El ancho no se a
   `/tarea`, `/evento`; widget flotante fuera de `/chat`.
 - **Notificaciones** — `/notificaciones` (todos): la campana trae las que piden acción; enlace a `/perfil#notificaciones`.
 - **Perfil** — `/perfil` (todos): tarjetas de ajustes; entra sin desplazar a 1440×900.
-  - **Tú** (`?panel=tu`): el correo no se cambia aquí. **Preferencias** (`?panel=preferencias`): guardan al elegir.
+  - **Tú** (`?panel=tu`): el correo no se cambia aquí. **Preferencias** (`?panel=preferencias`, también «Compartir abre en»): guardan al elegir.
   - **Turnos de la web:** «Disponible para recibir turnos», interruptor sin «⋯» (apagado, la ruleta no le reparte; el pegajoso sí);
     deshabilitado si su rol no recibe turnos. **Tu ficha en la web** (`?panel=ficha`): la usa lo que comparte.
   - **Notificaciones** (`?panel=notificaciones`; `#notificaciones` lo abre): el push de este navegador y uno por tipo (apaga el push, no la
@@ -314,8 +322,8 @@ contador de Chat es un punto (el número sigue para el lector). El ancho no se a
     sub-sección que no se abre va apagada con su motivo y su URL abre la primera que sí. Orígenes: un sub-ítem por origen (hasta 20).
   - **El inicio:** por sección, **lo que falta** donde se resuelve (orígenes activos, lo que la persona puede hacer; hasta 3).
 - **Leads (config)** — `/configuracion/leads` (`leads.configurar`; «Campos», su sub-sección, con `leads.campos.gestionar`): tarjetas con
-  modal `?panel=tipos|origenes|seguimientos|embudo|portal|telefonos` (`restablecer-embudo`, `restablecer-portal`, `numeros-repetidos`
-  —sólo con la regla encendida—…). Sin `leads.configurar`, sólo «Campos»; sin ninguno, ni en el menú.
+  modal `?panel=tipos|origenes|seguimientos|embudo|portal|telefonos|datos-principales` (`restablecer-embudo`, `restablecer-portal`,
+  `numeros-repetidos` —sólo con la regla encendida—…). Sin `leads.configurar`, sólo «Campos»; sin ninguno, ni en el menú.
 - **Empresa** — `/configuracion/empresa` (`empresa.*`): «Datos de la empresa», «Monedas y tipos de
   cambio» (`/monedas`: `?panel=moneda-base|monedas|leyenda`, `?tc=`, `?moneda=`, `?par=`; «En la barra», hasta 3), «Integraciones» y
   «Comprobantes» (`empresa.ajustes.gestionar`).
@@ -397,16 +405,18 @@ RPC de cada módulo: su `CLAUDE.md`.
   corrido y los formularios.
 - **Secciones**, **Sin saltos de interfaz**, **Estados obligatorios** y **Avisos con acciones**: `.claude/rules/ui.md`. **Cargando**: cada
   página de `(app)` con su `loading.tsx` de la forma de lo que dibuja (`scripts/guardas/estados-de-ruta.test.ts`).
-- **Recargar y copiar el enlace** (toda pantalla con sesión): «Recargar la página» en la barra, a la izquierda del buscador (bajo 28 rem, al
-  pie del menú); «Copiar el enlace de esta página», flotante a la izquierda del chat (si el portapapeles falla, un modal con el enlace).
+- **Atrás, adelante, recargar y copiar el enlace** (toda pantalla con sesión): «Ir atrás» y «Ir adelante» (el historial del navegador: `router.back()` / `router.forward()`) y luego «Recargar la página», a la izquierda de la barra (bajo 28 rem, al
+  pie del menú, los tres). «Ir atrás» sin página anterior en la pestaña va apagado con `title` «No hay página anterior»; «Ir adelante» se apaga si el navegador deja saber que no hay a dónde ir (Navigation API) y, si no, queda encendido y sin efecto. «Copiar el enlace de esta página»: flotante a la izquierda del chat (si el portapapeles falla, un modal con el enlace).
+  Lo flotante publica su lugar (`--reserva-flotante-derecha`, `-abajo`) y el marco el alto de la barra (`--alto-de-la-barra`): lo pegado
+  abajo lo deja libre (`deja-libre-lo-flotante`) y lo pegajoso de arriba va a `top-(--alto-de-la-barra)` (guarda `flotantes-sin-tapar`).
 - **Destructivas:** papelera (vehículos, cotizaciones, leads) con «Deshacer» 10 s; purga y baja de usuario, diálogo que nombra el objeto;
   masivas irreversibles, confirmación tipeada.
 - **Fotos:** toda foto abre el visor (`?visor=`: ← →, Esc, «3 de 12», miniaturas) en la tocada.
 - **Vistos** (`/perfil` › «Vistos»): en las listas de vehículos, leads, cotizaciones, repuestos, logística y los chips de la agenda, lo no
   abierto en **negrita** y lo último visto con borde de acento y un ojo; nunca sólo el peso (texto para el lector). Sin saber qué se abrió,
   sin negritas. Aduana y notificaciones no marcan.
-- **Barra de cambios sin guardar** (formulario de página): `sticky` abajo con «Descartar» y «Guardar»; salir con cambios pregunta; «atrás»
-  no.
+- **Barra de cambios sin guardar** (formulario de página): `sticky` abajo con «Descartar» y «Guardar», sin tapar el chat ni «Copiar el enlace»
+  (se achica por la derecha; bajo 640 px sube sobre ellos); salir con cambios pregunta; «atrás» no.
 - **Fechas de subasta:** en la zona de quien mira (`/perfil` › «Zona horaria»; si no, la de la empresa) con abreviatura; el tooltip suma la
   del patio y la de la empresa. Lo demás, en la zona de la empresa.
 - **Formatos:** `Intl` con locale y moneda de la empresa (`es-BO`). **Modo Live** oculta monedas y lo que sus ajustes apagan (el servidor no
@@ -414,8 +424,14 @@ RPC de cada módulo: su `CLAUDE.md`.
 - **Atajos:** `Ctrl/Cmd+K` buscar · `N` nuevo de la pantalla (si no hay, un lead) · `Shift+N` «Nuevo» · `Ctrl/Cmd+S` guardar (alta de
   vehículo: y cerrar; «Nuevo lead»: y otro) · `Ctrl/Cmd+Enter` guardar y seguir · `Ctrl/Cmd+B` plegar el menú · `Esc` cerrar o volver · `?`
   «Atajos de teclado». `Shift+N` y `?` no se disparan mientras se escribe.
-- **Filtros:** panel lateral si el listado mide 40 rem o más (si no, hoja inferior), chips activos y «limpiar»; esquema declarativo por
-  listado; vistas guardadas por usuario. Un formulario vuelve con `returnTo`.
+- **Filtros:** el **botón de filtros** (sólo el ícono, a la izquierda del buscador; se llama «Filtros», «Filtros, 1 activo» o «Filtros, N activos» y
+  cuenta los puestos en una insignia); panel lateral si el listado mide 40 rem o más (si no, hoja inferior), chips activos y «limpiar»;
+  esquema declarativo por listado; vistas guardadas por usuario. Un formulario vuelve con `returnTo`.
+- **Caja de la lista** (`<CajaDeLaLista>`): un listado con filtros, desde 768 px de ancho, 600 de alto y 40 rem de listado, entra en la
+  pantalla y la página no se desplaza: la barra, los chips y la lista en una caja que llena el alto que queda y se desplaza por dentro, con
+  la cabecera de la tabla pegada, el pie fijo (paginación, «Seguir buscando», la barra de lo elegido) y el panel de filtros del mismo alto,
+  también por dentro. Un estado (vacío, por filtro, error) va centrado en la caja; el esqueleto mide lo mismo; al volver, la caja recupera
+  su posición. En el celular, con el texto al 200 % o en una ventana baja, la página se desplaza como siempre.
 - **Patrón de lista** (`.claude/rules/ui.md`): nombre pegado, entero hasta 16 rem; la tabla se desplaza dentro de su tarjeta; una parada de
   Tab por fila, y el foco vuelve ahí al cerrar el resumen. El «⋯» siempre a la vista y de 44 px. Lo que no se puede no aparece; lo visible
   pero imposible dice por qué.
@@ -428,7 +444,8 @@ RPC de cada módulo: su `CLAUDE.md`.
 - **Confirmaciones con URL** (`?panel=mover-oportunidad`, `salir-lead`, `purgar`, `deshacer-importacion`, `desvincular`,
   `etapas&eliminar=embudo`, `eliminar-origen`): «atrás» cierra, recargar reabre, no se cierran mientras actúan; si lo nombrado ya no existe,
   avisa y limpia la URL.
-- **Barra de un listado (`<FilterShell>`):** búsqueda (el ancho libre; marcador corto), «Filtros», «Vista y opciones» y «Nuevo».
+- **Barra de un listado (`<FilterShell>`):** el botón de filtros, la búsqueda (el ancho libre; marcador corto), «Vista y opciones» y
+  «Nuevo».
   - **«Vista y opciones»** (`<VistaYOpciones>`): agrupa vista (`?vista=`), alcance (`?alcance=`), «Ítems por página» (`?por=`), vistas
     guardadas y «Más» (exportar, importar, papelera), cada uno con su permiso; sin nada, no hay botón. Popover desde 768 px, hoja inferior
     debajo, sin URL; el botón dice lo activo. Lo que lleva a otra lista o pantalla lo cierra; lo demás, no. Sin red, lo que navega queda
@@ -446,7 +463,8 @@ RPC de cada módulo: su `CLAUDE.md`.
   - **Tipos de cambio:** los elegidos «En la barra» (hasta 3; sin ninguno, el por defecto), según el ancho. Al abrirlo, los vigentes con
     quién y cuándo cambió (nunca el correo) y el lápiz para quien los gestiona (en Live, sin moneda ni lápiz). «Compartir» (toda persona)
     arma imagen y texto de los tipos elegidos para copiar, descargar o compartir.
-  - El interruptor del Modo Live sólo lo ve quien puede encenderlo; con Live, sin campana ni chat.
+  - **«Buscar»** es sólo su ícono (nombre accesible «Buscar», `title` con `Ctrl/Cmd+K`), a la derecha, junto a lo demás de la derecha.
+  - El Modo Live no está en la barra: es el ítem «Modo Live» del menú del usuario, sólo para quien puede encenderlo; con Live, sin campana ni chat.
 - **Permisos en UI**: ocultar lo que nunca va a usar; deshabilitar con motivo lo que espera poder hacer (**dominancia**: lo que no puede dar
   nunca se esconde). RLS es la seguridad. **«Ver como»:** banner fijo «Viendo como <rol> · Salir»; cambia lo que se ve, no lo que se puede.
 - **Conflictos:** todo formulario de edición manda `actualizado_en` esperado; `PT409` dice quién cambió y cuándo, con «Recargar». Barras que
@@ -476,8 +494,8 @@ Detalle: `src/modules/empresa/CLAUDE.md`; Comprobantes, `src/modules/cotizacione
 
 - **Entrar:** `empresa.ajustes.gestionar` o `empresa.tipos_cambio.gestionar`; cada sub-sección con su permiso (sin él, todo a la vista y
   apagado con su motivo).
-- **Datos de la empresa:** tarjetas Identidad, Región, Enlaces de ayuda, Datos legales y de contacto, Políticas, Logos e Íconos de la app
-  (sin logo, apagada).
+- **Datos de la empresa:** tarjetas Identidad, Región, Enlaces de ayuda, Datos legales y de contacto, Políticas, Logos, Íconos de la app
+  (sin logo, apagada) y Compartir (`?panel=compartir`: la vista por defecto de la empresa).
 - **Logos** (glosario «Variante del logo»): «Principal» y «Para fondo oscuro» fijas; hasta 12 propias; quitar una dice cuántas ventanas de
   cámara la usan.
 - **Enlaces de ayuda:** hasta 30, sólo `https://`.
@@ -556,8 +574,9 @@ Componentes, URL y RPC: `src/modules/flujos/CLAUDE.md`.
   catálogos sí se cambian.
 - **Sin selector:** cada página abre un flujo fijo.
 - **Empezar el flujo** (sin fases): «Empezar con las fases de…» otro origen (lo que no se copió se lista) o «Empezar en blanco».
-- **Barra del flujo:** «Reglas del flujo», el grupo «Catálogos» («Catálogos de logística (drawer)»), «Ver como lista» / «Ver como diagrama»
-  y «Nueva fase».
+- **Barra del flujo:** sin título ni frase de ayuda (la región la nombra su pestaña): «Reglas del flujo», el grupo «Catálogos»
+  («Catálogos de logística (drawer)»), «Ver como lista» / «Ver como diagrama», «Nueva fase» y, al final, el botón de avisos de «Revisar»
+  («Flujos: revisar (estados propios)»). La pestaña arranca directo con el diagrama o la lista.
 - **Diagrama** (`diferido()`, por defecto desde 768 px): cada fase **donde se la dejó** (una posición por flujo, para todos; sin mover, el
   acomodo automático).
   - **Mover:** arrastrar **no cambia el orden** (va por el «⋯»); con teclado, flechas (Shift, de a 10). Sin red, reintenta solo.
@@ -574,8 +593,11 @@ Componentes, URL y RPC: `src/modules/flujos/CLAUDE.md`.
 
 ### Flujos: revisar (estados propios)
 
-- Franja sobre el flujo; la misma lectura marca cajas, lista y panel. Mientras se lee, nada dice «sin avisos».
-- Cada aviso con la **palabra** de su nivel (error › aviso › información); la información no cuenta en el resumen. Tope 200.
+- **Botón de avisos** (`<BotonDeAvisos>`, el de la hoja) al final de la barra del flujo: ícono de alerta y el número de errores y avisos
+  (`200+` con más del tope); abre un modal `?panel=avisos-del-flujo` con la lista. Sin avisos o mientras se lee, no se dibuja (nada dice
+  «sin avisos»); si la lectura falla, el botón lo dice y el modal ofrece «Reintentar». La misma lectura marca cajas (el ⚠), lista y panel.
+- Cada aviso con la **palabra** de su nivel (error › aviso › información); la información no cuenta en el número (sólo ella: ícono sin
+  número). Tope 200. «Ir a la fase» (de un aviso de fase) cierra el modal y abre `?fase=<id>`.
 - Se relee tras guardar. **No frena:** nunca impide guardar ni arregla solo.
 
 ### Catálogos de logística (drawer)
@@ -917,7 +939,7 @@ y se borra): el editor del **borrador** de la tarjeta como un Excel; lo publica 
 operaciones y sus topes: `docs/COTIZADOR.md`.
 
 - **Quién y origen:** como la fórmula; la pestaña va tras «Hoja». Sin fórmula publicada no hay editor, sólo «Ir a la fórmula».
-- **En la barra de la fórmula:** «Guardar borrador» (Ctrl/Cmd+S), «Publicar…» (apagado con su motivo escrito), el «⋯» con «Descartar
+- **En la barra de la fórmula:** «Guardar borrador» (Ctrl/Cmd+S), «Publicar…» (apagado; su motivo y el de «Guardar borrador» escritos debajo del lienzo, para que el primer cambio no lo empuje), el «⋯» con «Descartar
   borrador…» y el ⓘ «Información de la tarjeta» (`?panel=info-tarjeta`: de qué parte y la publicada).
 - **Avisos:** lo dicho al abrir (convertida a cuadrícula, recortada, versión ilegible; nada se guarda solo), «Con esto no se podría
   publicar: <motivo>» (no apaga guardar) y el logo que no se dibujó.
@@ -953,11 +975,13 @@ operaciones y sus topes: `docs/COTIZADOR.md`.
 ### Cotización: compartir (estados propios)
 
 «Compartir la cotización» (`PanelDeCompartir`): `?panel=compartir` en el detalle y `?panel=compartir&para=<id>` en la lista, sus tarjetas,
-el resumen y la ficha del vehículo. Lo abre quien ve la cotización; nada de lo elegido va a la URL ni se guarda.
+el resumen y la ficha del vehículo. Lo abre quien ve la cotización; nada de lo elegido va a la URL ni se guarda, salvo con la tuerca.
 
-- **Forma:** avisos y línea del vehículo de alto reservado; el selector y «Vista» («Ver la imagen», «Ver el texto», «Ver el PDF»); **el
-  área**, la misma caja en las tres; al pie, **un solo botón** con su motivo debajo.
-- **Abre en «Ver la imagen»** con la plantilla de arte por defecto de quien comparte en ese origen o, sin ella, «Tarjeta de la cotización».
+- **Forma:** el aviso va sobre el borde de arriba de la caja de la vista (sin lugar propio: sin aviso no hay hueco) y la línea del vehículo, de alto reservado; el selector y «Vista» («Ver la imagen», «Ver el texto», «Ver el PDF») y su tuerca; **el
+  área**, la misma caja en las tres; al pie, **un solo botón** con su motivo debajo y, a su izquierda, «Actualizar datos del vehículo».
+- **Abre en la vista por defecto** con la plantilla de arte por defecto de quien comparte en ese origen o, sin ella, «Tarjeta de la
+  cotización»; sin red, un PDF abre en la imagen y el aviso lo dice. La tuerca la cambia y la guarda (si falla, «Reintentar»).
+  **Actualizar datos del vehículo:** con la última en su nombre; pide el toque en un popover, gira mientras consulta y avisa lo que trajo.
 - **El selector:** las plantillas de arte del origen (hasta 20, «Ver más en Artes»), «Tarjeta de la cotización», «Fotos del vehículo» y
   «Crear una nueva» (con permiso); en el PDF, las de PDF y «PDF de la cotización».
 - **Imagen y PDF:** dibujados en el navegador; si fallan o pasan 10 s, «Reintentar» y «Usar la tarjeta» («Usar el PDF de la cotización»).
@@ -966,7 +990,7 @@ el resumen y la ficha del vehículo. Lo abre quien ve la cotización; nada de lo
   error deja el texto y ofrece su salida).
 - **El botón:** «Compartir» (copiar, descargar y «Compartir con…» si el navegador comparte archivos), «Copiar texto» o «Descargar PDF».
 - **Avisos, de a uno** y en este orden: inválida o con reportes, subasta pasada, vencida, faltan datos a la plantilla. Todos con «Compartir
-  igual»: nunca apagan el botón. «Actualizar datos del vehículo» está en un solo lugar: el aviso de la subasta o la línea del vehículo.
+  igual»: nunca apagan el botón.
 - **Sin acceso** (no existe, papelera, no se ve): «No tienes acceso a esta cotización.» con «Cerrar».
 - **Modo Live:** imagen y texto sin moneda y el texto no se edita; lo que sale va completo. **Sin red:** PDF, asistente y «Actualizar»
   apagados; lo que está en memoria se copia o comparte.
@@ -1117,10 +1141,13 @@ nombran los grupos de una fórmula y el diseño. **Guarda al instante** (fuera d
 Forma: «Lead» en «Pantallas»; el porqué, `docs/DECISIONES.md`.
 
 - **Entrar:** `leads.ver`. Inexistente, en papelera, en limbo o ajeno **se ven igual**: ni nombre ni número.
-- **Cabecera:** dueño y compartidos sólo por nombre («(tú)», tope «99+»). Tope 20 etiquetas por lead; `?panel=etiquetas` las gestiona
-  (eliminar una en uso confirma).
-- **Datos:** el «País» sale del campo o del teléfono (enmascarado, «—»); fuera de la cartera, teléfono enmascarado. «Ver más» = `?ver=datos`
-  (sólo lectura). **Editar** sólo con `leads.editar` y **en la cartera**; `Ctrl/Cmd+S` guarda y cierra; un seguimiento nuevo, compartir o
+- **Cabecera:** el nombre, el número propio («N.º 12», o «N.º 12 · Berta» si lo creó otra persona; sin propio visible, ningún número) y las
+  marcas. Tope 20 etiquetas por lead; `?panel=etiquetas` las gestiona (eliminar una en uso confirma).
+- **Datos:** las notas primero, hasta 6 líneas (vacías: «Sin notas» y, con la edición, «Agregar notas»); debajo, los datos principales de la
+  ficha en su orden (un campo borrado o apagado no se dibuja ni se rellena; ninguno elegido: sólo las notas y «Ver más»). El «País» sale del
+  campo o del teléfono (enmascarado, «—»); fuera de la cartera, teléfono enmascarado. «Ver más» = `?ver=datos` (sólo lectura). El ⓘ abre
+  «Información del lead» (`?panel=informacion-del-lead`): dueño («(tú)»), N.º global («N.º 124 en toda la empresa», sólo si llegó), creado y
+  creado por; sólo «Cerrar». **Editar** sólo con `leads.editar` y **en la cartera**; `Ctrl/Cmd+S` guarda y cierra; un seguimiento nuevo, compartir o
   transferir no dan conflicto.
 - **Quién lo tiene:** nunca correo ni teléfono. «Compartir» y «Transferir» (`?panel=compartir-lead|transferir-lead`) para el dueño o quien
   tiene el permiso en «todos»; nunca sobre quien mira. «Quitar acceso» con «Deshacer»; «Salir de este lead» confirma; al dueño se le
@@ -1199,7 +1226,12 @@ Forma: «Repuestos» en «Pantallas»; el porqué, `docs/DECISIONES.md`.
   fijo; Documentos, Historial y Notas (`?seccion=<clave>`) no leen hasta abrirse.
 - **Sólo lectura** (sin `repuestos.editar`, cerrado o la Cadena): sin editar, agregar ni eliminar; mover apagado con motivo. Sin
   `repuestos.costos.ver`: ni Compras, ni Proveedor, ni Pagos, ni su lectura (`?pestana=compras` no lee nada).
-- **Agregar ítem** (`?panel=nuevo-item`): sólo la descripción es obligatoria; tope 200 (`<AvisoDeTope>`).
+- **Agregar ítem** (`?panel=nuevo-item`): drawer al costado con **una sola sección**, a dos columnas (descripción a lo ancho, con el foco al abrir):
+  Descripción (obligatoria), Cantidad y, si el catálogo tiene valores activos, Tipo de pieza, Condición, País de origen y Vía de transporte. Lo demás se
+  completa en el panel del ítem («Editar <grupo>»); una línea al pie lo dice. «Agregar ítem» (Enter) agrega y cierra; «Agregar y seguir» (Ctrl/Cmd+Enter)
+  agrega y deja el formulario vacío con el foco en la descripción, conservando tipo, condición, país y vía. Arriba, «N agregados en esta tanda» con los
+  últimos 5 nombres (alto reservado: nada baja al sumar el primero). Sin descripción: el rechazo junto al campo, con el foco. Con algo escrito, «Listo», la ✕
+  y Esc preguntan en el pie. Sin red o si falla: lo escrito queda. Tope 200 (`<AvisoDeTope>`): ambos botones se apagan. Sin permiso o proyecto cerrado no abre.
 - **Eliminar el ítem** (`<Confirmar>`): con historial, documentos, compras, gastos o stock, no. **Cerrar** el proyecto: sin confirmar, con
   «Deshacer». `PT409`: lo escrito no se guarda.
 - **Vehículo y cliente** (cabecera): uno que no se ve (papelera, otra cartera, limbo, sin `leads.ver`): «… que no puedes ver», sin datos;
@@ -1224,7 +1256,7 @@ Forma: «Repuestos» en «Pantallas»; el porqué, `docs/DECISIONES.md`.
 
 - **Configuración › Modo Live:** con el Live encendido se oculta. Sin «Ver el equipo», sin «Ajustes por persona». «Sólo estos» sin orígenes
   no se guarda.
-- **El interruptor:** quien no puede encenderlo no lo ve; si su rol deja de poder, se apaga solo y lo dice. Cambiado en otra pestaña,
+- **El ítem «Modo Live» del menú del usuario:** quien no puede encenderlo no lo ve; si su rol deja de poder, se apaga solo y lo dice. Cambiado en otra pestaña,
   «Recargar».
 - **Oculto en Modo Live:** lo oculto abierto por URL dice «Oculto en Modo Live» con «Salir del Modo Live» (apaga y recarga); nada se leyó.
 - **Qué oculta:** Inicio, el trabajo del día; el tablero, todo menos los widgets de cotizaciones; con los clientes apagados, «Cliente» en lo

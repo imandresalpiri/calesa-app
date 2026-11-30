@@ -72,16 +72,6 @@ describe('CampoDelTitulo (T307)', () => {
     expect(screen.getByText('100/120')).toBeTruthy()
   })
 
-  it('toma el foco sólo si «Escribir el título» lo pidió', () => {
-    montar(null)
-    expect(document.activeElement).not.toBe(campo())
-    act(() => {
-      espiado.actual?.pedirFoco()
-    })
-    expect(document.activeElement).toBe(campo())
-    expect(espiado.actual?.focoPedido).toBe(false)
-  })
-
   it('el rechazo de la base va debajo del campo; escribir lo quita', () => {
     montar(null)
     act(() => {

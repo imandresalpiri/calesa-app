@@ -175,7 +175,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Enmascarado** — `enmascarar_telefono()`: teléfono fuera de tu cartera (3 primeros y 2 últimos dígitos).
 - **País del teléfono** — `paisDelNumero()`: país del código de llamada, en el navegador.
 - **Ítems por página** — `listas.por_pagina`, `?por=`: 10, 25, 50 o 100.
-- **Número propio** — `leads.numero_propio`: consecutivo por creador («Tu n.º 12»).
+- **Número propio** — `leads.numero_propio`: consecutivo por creador («Tu n.º 12»; en la ficha, «N.º 12», sin «Tu»).
 - **Número global** — `leads.numero`, `leads.numero_global.ver`: consecutivo de la empresa.
 - **Resumen** — `?cotizacion=` / `<ResumenDeCotizacion>`: vistazo de una cotización sin salir de la lista, con la **barra del resumen** y la
   **cabecera del resumen**.
@@ -192,7 +192,11 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Condiciones (de una cotización de repuestos)** — su último bloque: notas y la configuración del cálculo.
 - **Filtro descartado** — `filtrosDescartados()`: filtro de la URL sobre un campo que ya no está.
 - **Ficha del lead** — `/leads/[id]` / `lead_ficha()`: la ficha del lead en dos columnas; a la izquierda, más ancha, los bloques de trabajo y a la derecha los datos.
-- **Datos clave del lead** — `<DatosClaveDelLead>`: tipo, origen, país, teléfono y notas; no se eligen.
+- **Datos clave del lead** — `<DatosClaveDelLead>`: el bloque «Datos» de la ficha: las notas, los datos principales de la ficha y «Ver más».
+- **Datos principales de la ficha** — `ajustes_leads.datos_principales`, `DatoPrincipal`: hasta 4 datos, en orden, debajo de las notas; se eligen en
+  Configuración › Leads (`?panel=datos-principales`).
+- **Información del lead** — `?panel=informacion-del-lead`, `<ModalDeInformacionDelLead>`: el modal del ⓘ de «Datos»: dueño, N.º global, creado y
+  creado por.
 - **Ver más (ficha del lead)** — `?ver=datos`, `<ModalDeDatosDelLead>`: todos los datos del lead; no pisa `?panel=`.
 - **Ficha del vehículo** — `/vehiculos/[id]`, `BLOQUES_DE_LA_FICHA`: en dos columnas; a la derecha lo de ventas. No: «detalle del vehículo».
 - **Teléfono extra** — `leads_telefonos`: número alterno del lead con etiqueta opcional.
@@ -261,6 +265,10 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Comparar cotizaciones** — `/cotizaciones/comparar?ids=`: 2 o 3, **lo guardado**; lo **distinto**, **contra la primera**; desde el **modal del grupo**.
 - **Tarjeta de la lista** — `<TarjetaDeLista>`, `TarjetaEnLaLista`: ítem de la vista Tarjetas, con la **imagen de la tarjeta**. No es la
   **tarjeta de la cotización**.
+- **Caja de la lista** — `<CajaDeLaLista>`, `data-area-de-la-lista`, variante `caja:`: el recuadro de un listado con filtros que llena la
+  pantalla y se desplaza por dentro, con su pie fijo. No es la **tarjeta de la lista** (un ítem de la vista Tarjetas).
+- **Botón de filtros** — `<BotonDeFiltros>`: el ícono a la izquierda del buscador de un listado; se llama «Filtros» o «Filtros, N activos».
+  No: «embudo» (es el de las oportunidades).
 - **Grupo de un vehículo** — `cotizaciones_listado_por_vehiculo()`, `?agrupar=`: las de un vehículo juntas; sin vehículo, **suelta**. No es el
   **Grupo (de la hoja)**, el **Grupo (de la bandeja del día)** ni el **Grupo (de transporte)**.
 - **Modal del grupo** — `ModalDelGrupo`: las cotizaciones de un grupo. No es el **resumen**.
@@ -348,8 +356,12 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **PDF de la cotización** — `/cotizaciones/<id>/pdf`: lo guardado en A4 o la **Plantilla por defecto**. No es el **Compartir** de un lead.
 - **Compartir la cotización** — `PanelDeCompartir`, `?panel=compartir`: mandarle la cotización a un cliente (imagen, texto o PDF). No es el
   **Compartir** de un lead ni **Compartir los tipos de cambio**.
+- **Vista por defecto de compartir** — `VistaDeCompartir`, `vistaAlAbrir()`: en qué vista (imagen, texto o PDF) abre **Compartir la
+  cotización**: la de la persona (`compartir.vista`, la tuerca o `/perfil`), si no la de la empresa (`ajustes_empresa.compartir_vista`,
+  Configuración › Empresa › «Compartir»), si no la imagen.
 - **Collage** — `acomodoDelCollage()`: fotos marcadas en una imagen. No es una **Plantilla de arte**.
-- **Actualizar datos del vehículo** — `<ActualizarDatosEnElLugar>`: reconsulta apibara al compartir. No es **Actualizar los datos**.
+- **Actualizar datos del vehículo** — `<ActualizarDatosEnElLugar>`: el ícono junto al botón de **Compartir la cotización** que reconsulta
+  apibara (el toque, en un popover). No es **Actualizar los datos**.
 - **Arte** — módulo `artes`: pieza o PDF desde una **Plantilla de arte**. No es la **Imagen de la tarjeta** ni el **PDF de la cotización**.
 - **Plantilla de arte** — `artes_plantillas`: el diseño de un arte; **privada** o **de la empresa**. Nunca sólo «plantilla».
 - **Formato de arte** — `FORMATOS_DE_ARTE`: medida fija de una plantilla de arte.
@@ -378,8 +390,10 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Modo de tipo de cambio** — `diseno.cabecera.modos[]`, `cotizaciones.modo_tc`: qué tipo de cambio llena cada bucket.
 - **Modo por defecto** — `diseno.cabecera.modo_por_defecto`: con el que abre una cotización nueva.
 - **Modos visibles** — `diseno.cabecera.modos_visibles`: los que se dibujan en el encabezado.
-- **Pasos de la hoja** — `<PasosDeLaHoja>`: la fila «Privada · Vista previa».
-- **Ranura de la cabecera** — `<RanuraDeLaCabecera>`: donde se dibuja la cabecera de la hoja; hasta hidratar, la **cabecera quieta**.
+- **Pasos de la hoja** — `<PasosDeLaHoja>`: la fila de tarjetas «Hoja · Preventa», «Cliente», «Vista previa» y, a quien puede, «Privada». No hay «Oficina».
+- **Ranura de los pasos** — `<RanuraDeLosPasos>`: el final de la fila de pasos, donde la hoja nueva pone «Privada» por un portal.
+- **Tarjeta del vehículo** — `<BarraDelVehiculo>`: la tarjeta a todo el ancho, antes de la hoja, que abre `?panel=vehiculo`.
+- **Ranura de la cabecera** — `<RanuraDeLaCabecera>`: donde se dibuja la cabecera de la hoja (modos, «Ver total Bs» y ⚙), en la fila de las pestañas de origen; hasta hidratar, la **cabecera quieta**.
 - **Grupo (de la hoja)** — `definicion.grupos[]`: filas con bucket, plazo y color. No es un grupo de campos.
 - **Plazo de pago** — atributo del grupo: cuándo se paga, como texto.
 - **Total en dólares** — `definicion.total_en`, `totales.usd`: total en Bs ÷ tipo de cambio.
@@ -423,6 +437,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Imagen del ítem** — `repuestos_items_imagenes`: imagen de un repuesto. No: «foto».
 - **Ítems (de un proyecto)** — `HojaDeItems`: la pestaña Ítems. No: «hoja de ítems».
 - **Fila del ítem** — `FilaDelItem`: el ítem como fila de hoja de cálculo.
+- **Tanda (de ítems)** — `textoDeLaTanda()`, `nombresDeLaTanda()`: los ítems que se agregan seguidos con «Agregar y seguir» en una apertura de «Agregar ítem». No: «lote», «sesión».
 - **Filtros de los ítems** — `FiltroDeItems`: en el navegador y en la URL.
 - **Cliente (de un proyecto)** — `repuestos_proyectos.lead_id`: el lead al que se venden. No: «comprador».
 - **Hoja de una guardada** — `cotizacion_hoja_guardada()`: abre una guardada con SU versión, vigencia y cadena.
@@ -483,7 +498,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Sección (de la hoja)** — `diseno.secciones[]`: bloque de ítems con título y nivel.
 - **Celda (de la hoja)** — ítem `celda`: la `XCell` de un nodo.
 - **Ayuda (de una celda)** — `ayuda` de una `celda`, `?ayuda=bloques&nodo=<id>`: de 1 a 8 **bloques de la ayuda**.
-- **Bloque de la ayuda** — `BloqueDeAyuda`: `titulo`, `texto`, `enlaces` o `tabla`.
+- **Bloque de la ayuda** — `BloqueDeAyuda`: `titulo`, `texto`, `enlaces` o `tabla`. Toda cifra de una `tabla` llena la celda dueña de la ayuda; `llena` de una columna elige otra.
 - **Secundario (de una celda)** — `secundario`: el % junto al valor.
 - **Subtotal (de la hoja)** — ítem `subtotal`: un cálculo como franja.
 - **Tarjeta del total** — `diseno.tarjeta_total`, `TotalDeHoja`: el total de la hoja; una sola.
@@ -503,7 +518,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Oferta de transporte** — `flujos_transporte_oferta`: filtra los selectores; nunca invalida.
 - **Jubilar** — `fase_eliminar`: sacar una fase sin romper el historial.
 - **Fuera de regla** — `flujo_fuera_de_regla()`: unidad que ya no cumple su fase.
-- **Revisar** — `revisar_flujo()`: avisos de coherencia del flujo.
+- **Revisar** — `revisar_flujo()`: avisos de coherencia del flujo; se leen desde el botón «Avisos del flujo» de la barra (`?panel=avisos-del-flujo`).
 - **Cadena** — `/logistica?origen=`, `logistica_cadena_resumen`: la gráfica por fase. No: «tablero».
 - **Pestaña de Logística** — `PestanaDeLogistica`: Cadena, Bandeja del día, Embarques, Aduana o Gastos. No: «sección».
 - **Bandeja del día** — `/logistica/bandeja?origen=`: lo de hoy en un origen. No: «bandeja de Inicio».

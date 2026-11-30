@@ -13,6 +13,7 @@ import { useGuardarLaPlantilla } from '../../hooks/use-guardar-la-plantilla'
 import { useLienzoDelEditor } from '../../hooks/use-lienzo-del-editor'
 import type { PanelDeLaTarjeta } from '../../hooks/use-panel-de-la-tarjeta'
 import { AvisosDelEditor } from '../avisos-del-editor'
+import { MotivosDeLaPlantilla } from '../botones-de-la-plantilla'
 import { CabezaDelEditor } from './cabeza-del-editor'
 import { DrawerDelPanelDiferido } from './panel/diferidos'
 import { ZonaDelLienzo } from './zona-del-lienzo'
@@ -87,7 +88,7 @@ export function EditorDeLaCuadricula(props: PropsDelEditorDeLaCuadricula) {
       data-editor-de-la-tarjeta=""
     >
       <h3 className="sr-only">Tarjeta de {origen.nombre}</h3>
-      <div className="grid min-h-12 min-w-0 content-start gap-2" data-avisos-del-editor="">
+      <div className="grid min-w-0 content-start gap-2 empty:hidden" data-avisos-del-editor="">
         <CabezaDelEditor props={props} editor={editor} guardar={guardar} panel={props.panel} />
         <AvisosDelEditor
           deLaLectura={[...props.avisos, ...Object.values(guardar.porCampo)]}
@@ -109,6 +110,11 @@ export function EditorDeLaCuadricula(props: PropsDelEditorDeLaCuadricula) {
         alElegirReferencia={props.alElegirReferencia}
         Lienzo={props.Lienzo}
         alFallarElLogo={logo.alFallar}
+      />
+      <MotivosDeLaPlantilla
+        esperada={props.esperada}
+        hayCambios={editor.hayCambios}
+        motivoDeGuardar={editor.motivoParaNoGuardar}
       />
       {montarPanel ? (
         <DrawerDelPanelDiferido

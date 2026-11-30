@@ -69,3 +69,33 @@ export function resumenDeAvisos(
   ].filter((p) => p !== null)
   return { texto: partes.length > 0 ? partes.join(' y ') : 'Todo en orden', nivel }
 }
+
+export const NOMBRE_DEL_BOTON_DE_AVISOS = 'Avisos del flujo'
+
+export type BotonDeAvisosDelFlujo = {
+  // El nombre accesible del botón y el título del modal que abre.
+  nombre: string
+  // Lo que se ve junto al ícono: errores y avisos (la información no cuenta), «200+» con más del tope y nada si sólo hay información.
+  cantidad: string | null
+  tono: 'neutro' | 'aviso' | 'peligro'
+}
+
+// El botón de avisos de «Revisar»: nulo sin ningún aviso (no se dibuja). Con sólo información lleva el ícono sin número y en neutro: describe, no avisa.
+export function botonDeAvisosDelFlujo(
+  avisos: readonly AvisoDeRevision[],
+  hayMas: boolean,
+): BotonDeAvisosDelFlujo | null {
+  if (avisos.length === 0) {
+    return null
+  }
+  const resumen = resumenDeAvisos(avisos, hayMas)
+  const problemas = avisos.filter((a) => a.nivel !== 'info').length
+  const hayProblemas = problemas > 0
+  return {
+    nombre: hayProblemas
+      ? `${NOMBRE_DEL_BOTON_DE_AVISOS}: ${resumen.texto}`
+      : NOMBRE_DEL_BOTON_DE_AVISOS,
+    cantidad: !hayProblemas ? null : hayMas ? `${String(TOPE_DE_AVISOS)}+` : String(problemas),
+    tono: resumen.nivel === 'error' ? 'peligro' : resumen.nivel === 'aviso' ? 'aviso' : 'neutro',
+  }
+}

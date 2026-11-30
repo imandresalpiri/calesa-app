@@ -49,6 +49,10 @@ export const MODALES: Record<string, RegistroDeModal> = {
       '«Ver más» de la ficha: los datos del lead de sólo lectura; «Editar» abre el panel de edición (con su propio aviso de cambios)',
     tambien: ['src/modules/leads/features/ficha/components/telefonos-de-la-ficha.tsx'],
   },
+  'src/modules/leads/features/ficha/components/modal-de-informacion-del-lead.tsx': {
+    sinFormulario:
+      '«Información del lead» (el ⓘ de «Datos»): el dueño, el número global y el alta, de sólo lectura; sólo «Cerrar»',
+  },
   'src/modules/leads/features/listado/components/modal-de-accion-de-fila.tsx': {
     sinFormulario:
       'sólo dibuja los estados de carga, error y sin tipos; los formularios de anotar y agendar son ModalDeFormulario',
@@ -127,6 +131,10 @@ export const MODALES: Record<string, RegistroDeModal> = {
       '«Quién crea y quién ve» de la matriz de Roles: cada elección (un interruptor o un selector) guarda al instante por las actions de la matriz; no hay nada tipeado que perder',
   },
   // --- flujos
+  'src/modules/flujos/features/revisar/components/boton-de-revisar.tsx': {
+    sinFormulario:
+      'sólo lista los avisos de «Revisar» de lo ya guardado; «Ir a la fase» abre la fase en el panel y «Reintentar» relee; nada tipeado que se pierda al cerrar',
+  },
   'src/modules/flujos/features/fases/components/resultado-de-la-copia.tsx': {
     sinFormulario:
       'lo que no se copió tras «Empezar con las fases de…»: de sólo lectura, la copia ya se hizo («Listo» sólo cierra)',

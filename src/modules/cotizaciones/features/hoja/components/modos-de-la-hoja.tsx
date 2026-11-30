@@ -23,7 +23,7 @@ export function ModosDeLaHoja({ modos, elegido, alElegir, deshabilitado = false 
         {modos.map((modo) => (
           <label
             key={modo.clave}
-            className="flex min-h-[44px] cursor-pointer items-center rounded-4xl px-3 text-(length:--text-sm) text-[color:var(--tono-tinta,var(--color-ink))] has-checked:bg-(--color-primario-soft) has-checked:font-medium has-checked:text-(--color-ink) has-checked:shadow-[inset_0_0_0_1px_var(--color-primario)] has-focus-visible:shadow-(--shadow-focus) md:pointer-fine:min-h-8"
+            className="flex min-h-[44px] cursor-pointer items-center rounded-4xl px-3 text-(length:--text-sm) text-[color:var(--tono-tinta,var(--color-ink))] has-checked:bg-(--color-primario-soft) has-checked:font-medium has-checked:text-(--color-primario-ink) has-focus-visible:shadow-(--shadow-focus) md:pointer-fine:min-h-8"
           >
             <input
               type="radio"

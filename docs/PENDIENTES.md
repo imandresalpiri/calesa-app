@@ -231,7 +231,13 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 
 ## Pulido de interfaz
 
-- **[—]** Acordeones exceptuados en `sin-acordeones.test.ts` (`franja-de-revisar.tsx`, `archivadas.tsx`) — a drawer o modal.
+- **[—]** La caja de la lista (`<CajaDeLaLista>`) sólo en los listados con `<FilterShell>`: el kanban de leads, las papeleras, `/actividad`
+  y el stock de repuestos siguen desplazando la página (el esqueleto de `/repuestos` ya tiene la forma de la caja también para el stock).
+- **[—]** Con el banner de «Ver como» el listado en su caja deja desplazar la página unos píxeles (el alto no lo resta).
+- **[—]** El esqueleto de Aduana, Embarques y Gastos no dibuja la línea de introducción del encabezado: al llegar, la caja baja una línea.
+- **[—]** La pista de la cadena de repuestos (tablero) usa el color del papel sobre la superficie de la caja.
+
+- **[—]** Acordeón exceptuado en `sin-acordeones.test.ts` (`archivadas.tsx`) — a drawer o modal.
 - **[—]** La guarda de acordeones no ve una sección dentro de otra — lo cubre `/revisar`.
 - **[—]** «Textos» de artes: los botones de variables empujan el campo y «Guardar».
 - **[—]** Barra de artes en sólo lectura a 1024 px corta el motivo.
@@ -260,6 +266,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** `<Opciones>`: el radio `sr-only` sin `relative` cae bajo otra etiqueta.
 - **[—]** Los flotantes de compartir y chat tapan controles al pie en el celular (`data-pie-de-panel`).
 - **[—]** El selector de embudo no se cierra al elegir (`cerrarAlElegir`).
+- **[—]** «Compartir la cotización» abierto en el texto o el PDF deja el foco (y su anillo) en «Ver la imagen».
 - **[—]** El motivo de una sub-sección apagada de Configuración ocupa cinco renglones.
 - **[—]** «Cotizar» de «Cotizaciones de este vehículo» sin borde (`buttonVariants()` sin `cn()`).
 - **[—]** Tras sumar un teléfono el foco va a «Nombre».

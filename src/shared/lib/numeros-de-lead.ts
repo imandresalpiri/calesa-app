@@ -81,6 +81,28 @@ export function escribirNumeros(
     : { principal: propio, secundario: null }
 }
 
+// El propio como lo muestra la ficha, a la vista y sin «Tu»: «N.º 12» (el de quien mira) o «N.º 12 · Berta» (el de otra persona: sin el nombre
+// se leería como de quien mira). Nulo si no se ve. La lista y las demás pantallas siguen con `escribirNumeros()`.
+export function escribirPropio(
+  numeros: NumerosDeLead,
+  formatear: (valor: number) => string,
+): string | null {
+  if (numeros.numeroPropio === null) {
+    return null
+  }
+  const numero = `N.º ${formatear(numeros.numeroPropio)}`
+  return numeros.creadorDelPropio ? `${numero} · ${numeros.creadorDelPropio}` : numero
+}
+
+// El global dicho en una línea corta, para «Información del lead»: «N.º 124 en toda la empresa». Nulo si no llegó (quien mira no tiene
+// `leads.numero_global.ver`: la base no lo manda).
+export function globalEnFrase(
+  numeros: NumerosDeLead,
+  formatear: (valor: number) => string,
+): string | null {
+  return numeros.numero === null ? null : `N.º ${formatear(numeros.numero)} en toda la empresa`
+}
+
 // El número principal en una frase («Ya existe: Ana (N.º 1.234)»): con el locale de fábrica, porque quien arma la
 // frase no conoce el de la empresa. Nulo si no se ve ninguno.
 export function numeroEnFrase(numeros: NumerosDeLead): string | null {

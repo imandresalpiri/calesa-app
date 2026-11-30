@@ -45,8 +45,8 @@ test('E2E el botón pliega el menú a sólo íconos y lo despliega', async ({ pa
   await entrar(page, t.ana.email)
   await page.goto('/leads')
   await expect(barra(page)).not.toHaveAttribute('data-plegado', '')
-  // 15,5 rem desplegada y 3,5 rem plegada (el texto de la prueba mide 16 px por rem).
-  await expect(barra(page)).toHaveCSS('width', '248px')
+  // 180 px desplegada (en px: no sigue al texto) y 3,5 rem plegada (el texto de la prueba mide 16 px por rem).
+  await expect(barra(page)).toHaveCSS('width', '180px')
   const enlace = navegacion(page).getByRole('link', { name: 'Leads' })
   await expect(enlace).toContainText('Leads')
 
@@ -67,8 +67,9 @@ test('E2E el botón pliega el menú a sólo íconos y lo despliega', async ({ pa
 
   await page.getByRole('button', { name: 'Desplegar menú' }).click()
   await expect(barra(page)).not.toHaveAttribute('data-plegado', '')
-  await expect(enlace).not.toHaveAttribute('title', /.+/)
-  await expect(barra(page)).toHaveCSS('width', '248px')
+  // Desplegada, el nombre sigue en `title`: uno largo se corta con elipsis y se lee ahí.
+  await expect(enlace).toHaveAttribute('title', 'Leads')
+  await expect(barra(page)).toHaveCSS('width', '180px')
 })
 
 test('E2E Ctrl/Cmd+B pliega y despliega, pero no mientras se escribe', async ({ page }) => {

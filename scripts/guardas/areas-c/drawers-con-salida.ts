@@ -43,9 +43,9 @@ export const REGISTRO: Record<string, RegistroDeDrawer> = {
     sinFormulario:
       'cada celda guarda al pulsar Enter o al salir de ella (Esc la devuelve): no hay borrador que se pierda al cerrar',
   },
-  // «Agregar ítems» de `/repuestos/[id]` (`?panel=nuevo-item`): la fila nueva dice que tiene algo escrito con `useCambiosSinGuardar` (`preguntaAlCerrar`).
+  // «Agregar ítem» de `/repuestos/[id]` (`?panel=nuevo-item`): el formulario dice que tiene algo escrito con `useCambiosSinGuardar` (`preguntaAlCerrar`).
   'src/modules/repuestos/features/items/components/drawer-de-items-nuevos.tsx': {
-    formulario: 'src/modules/repuestos/features/items/components/fila-nueva.tsx',
+    formulario: 'src/modules/repuestos/features/items/hooks/use-alta-de-item.ts',
     mecanismo: 'contexto',
   },
   // El stock de un ítem de repuestos (8.10-2): `?panel=stock&item=<id>`. El formulario «Pasar a stock» dice que tiene algo escrito con `useCambiosSinGuardar`.

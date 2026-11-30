@@ -10,7 +10,7 @@ export type RepositorioDeItems = {
     fila: FilaDeUpdate
     actualizadoEn: string
   }) => Promise<ResultadoDeAccion<FilaDeItem>>
-  // `repuesto_item_crear`: idempotente por `id` (el que genera la fila nueva al abrirse). Devuelve la fila entera, con su fase.
+  // `repuesto_item_crear`: idempotente por `id` (el que genera cada intento de «Agregar ítem»). Devuelve la fila entera, con su fase.
   crear: (pedido: {
     id: string
     proyectoId: string
@@ -23,10 +23,14 @@ export type RepositorioDeItems = {
   }) => Promise<ResultadoDeAccion<{ id: string }>>
 }
 
-// Lo que acepta `repuesto_item_crear` en `p_datos` desde la hoja: la descripción y, si ya se tecleó, la cantidad, el precio y su moneda.
+// Lo que acepta `repuesto_item_crear` en `p_datos` desde la hoja: la descripción y, si ya se tecleó, la cantidad, los datos de catálogo, el precio y su moneda.
 export type DatosDeItemNuevo = {
   descripcion: string
   cantidad?: number
+  tipo_pieza_id?: string
+  condicion_id?: string
+  pais_origen_id?: string
+  modo_transporte_id?: string
   precio_cliente?: number
   moneda?: string
 }

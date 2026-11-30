@@ -12,10 +12,10 @@ type DeUnaFaseConRoles = DeUnaFase & { roles: readonly RolLeido[] }
 // Los huecos de la pantalla de flujos (5.02): cada área de `flujos` llena el suyo en su paso, sin editar la pantalla. Son componentes **de cliente**
 // opcionales (D14): lo que cruza de `src/app` a la pantalla sólo es serializable si lo es; vacío = nada dibujado. Los junta `src/app/(app)/configuracion/_flujo/huecos.ts`.
 export type HuecosDelFlujo = {
-  // Envuelve la franja y el flujo: lee «Revisar» una vez y da las marcas de cada fase (`ContextoDeMarcasDelDiagrama`).
+  // Envuelve el flujo abierto: lee «Revisar» una vez y da las marcas de cada fase (`ContextoDeMarcasDelDiagrama`).
   proveedorDeRevisar?: ComponentType<DelFlujoConHijos>
-  // Sobre el flujo, la franja de avisos de «Revisar» (5.12).
-  franjaDeRevisar?: ComponentType<DelFlujo>
+  // En la barra del flujo, el botón de alerta con los avisos de «Revisar» (5.12), que los abre en un modal (`?panel=avisos-del-flujo`).
+  botonDeRevisar?: ComponentType<DelFlujo>
   // Envuelve el flujo abierto: ordenar las fases con «Mover antes/después» (`ContextoDeOrdenDeFases`).
   ordenDeFases?: ComponentType<DelFlujoConHijos>
   // Envuelve el flujo abierto: guardar las posiciones de las fases en el diagrama y pedir una fase nueva en un punto (`ContextoDeFasesDelDiagrama`).

@@ -8,6 +8,10 @@ import {
 
 const VERSION = '2026-11-12T12:00:00.123456+00:00'
 const TELEFONOS = { maximo: 6, como_principal: false, actualizado_en: VERSION }
+const DATOS_PRINCIPALES = {
+  claves: ['tipo', 'origen', 'pais', 'telefono'],
+  actualizado_en: VERSION,
+}
 
 describe('ajustesDeLeadsDesde, el contrato de ajustes_leads_leer()', () => {
   it('las de fábrica llegan sin marcas: valen false, sin id', () => {
@@ -23,6 +27,7 @@ describe('ajustesDeLeadsDesde, el contrato de ajustes_leads_leer()', () => {
       },
       portal: { mensaje: null, actualizado_en: VERSION },
       telefonos: TELEFONOS,
+      datos_principales: DATOS_PRINCIPALES,
     })
     expect(leidos?.embudo.deFabrica).toBe(true)
     expect(leidos?.embudo.etapas[1]).toEqual({
@@ -35,6 +40,10 @@ describe('ajustesDeLeadsDesde, el contrato de ajustes_leads_leer()', () => {
     })
     expect(leidos?.portal).toEqual({ mensaje: null, actualizadoEn: VERSION })
     expect(leidos?.telefonos).toEqual({ maximo: 6, comoPrincipal: false, actualizadoEn: VERSION })
+    expect(leidos?.datosPrincipales).toEqual({
+      claves: ['tipo', 'origen', 'pais', 'telefono'],
+      actualizadoEn: VERSION,
+    })
   })
 
   it('una plantilla completa sale igual, y el mensaje propio también', () => {
@@ -54,11 +63,13 @@ describe('ajustesDeLeadsDesde, el contrato de ajustes_leads_leer()', () => {
       },
       portal: { mensaje: 'Entra con {codigo} y {clave}.', actualizado_en: VERSION },
       telefonos: { ...TELEFONOS, maximo: 20, como_principal: true },
+      datos_principales: { claves: [], actualizado_en: VERSION },
     })
     expect(leidos?.embudo.etapas[0]?.esPerdida).toBe(true)
     expect(leidos?.embudo.deFabrica).toBe(false)
     expect(leidos?.portal.mensaje).toBe('Entra con {codigo} y {clave}.')
     expect(leidos?.telefonos).toMatchObject({ maximo: 20, comoPrincipal: true })
+    expect(leidos?.datosPrincipales).toEqual({ claves: [], actualizadoEn: VERSION })
   })
 
   it('sin la forma, null', () => {
@@ -66,15 +77,25 @@ describe('ajustesDeLeadsDesde, el contrato de ajustes_leads_leer()', () => {
     expect(ajustesDeLeadsDesde({ portal: { mensaje: null, actualizado_en: VERSION } })).toBeNull()
   })
 
+  const embudo = { etapas: [], de_fabrica: true, actualizado_en: VERSION }
+  const portal = { mensaje: null, actualizado_en: VERSION }
+  const resto = { embudo, portal, datos_principales: DATOS_PRINCIPALES }
+
   it('un máximo fuera de 0 a 20 no es de la base: null', () => {
-    const embudo = { etapas: [], de_fabrica: true, actualizado_en: VERSION }
-    const portal = { mensaje: null, actualizado_en: VERSION }
+    expect(ajustesDeLeadsDesde({ ...resto, telefonos: TELEFONOS })).not.toBeNull()
+    expect(ajustesDeLeadsDesde({ ...resto, telefonos: { ...TELEFONOS, maximo: 21 } })).toBeNull()
+    expect(ajustesDeLeadsDesde({ ...resto, telefonos: { ...TELEFONOS, maximo: -1 } })).toBeNull()
+  })
+
+  it('más de cuatro datos principales, o sin ellos, no es de la base: null', () => {
+    const cinco = {
+      claves: ['tipo', 'origen', 'pais', 'telefono', 'edad'],
+      actualizado_en: VERSION,
+    }
     expect(
-      ajustesDeLeadsDesde({ embudo, portal, telefonos: { ...TELEFONOS, maximo: 21 } }),
+      ajustesDeLeadsDesde({ ...resto, telefonos: TELEFONOS, datos_principales: cinco }),
     ).toBeNull()
-    expect(
-      ajustesDeLeadsDesde({ embudo, portal, telefonos: { ...TELEFONOS, maximo: -1 } }),
-    ).toBeNull()
+    expect(ajustesDeLeadsDesde({ embudo, portal, telefonos: TELEFONOS })).toBeNull()
   })
 })
 

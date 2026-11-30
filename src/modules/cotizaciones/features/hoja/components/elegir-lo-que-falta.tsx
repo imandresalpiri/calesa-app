@@ -3,12 +3,10 @@
 import { Button } from '@/shared/ui/button'
 import { usePanelPorUrl } from '@/shared/ui/use-panel-por-url'
 import type { EleccionDeLoQueFalta, LoQueFalta } from '../../../entities/obligatorios-al-cotizar'
-import { useTituloDeLaCotizacion } from '../hooks/use-titulo-de-la-cotizacion'
 
-const TEXTO_DEL_BOTON: Readonly<Record<LoQueFalta, string>> = {
+const TEXTO_DEL_BOTON: Readonly<Record<Exclude<LoQueFalta, 'titulo'>, string>> = {
   lead: 'Elegir el cliente',
   vehiculo: 'Elegir el vehículo',
-  titulo: 'Escribir el título',
 }
 
 function BotonDeElegir({
@@ -17,12 +15,10 @@ function BotonDeElegir({
   texto,
 }: {
   panel: string
-  que: LoQueFalta
+  que: Exclude<LoQueFalta, 'titulo'>
   texto: string | undefined
 }) {
   const abrir = usePanelPorUrl(panel).abrir
-  // El título se escribe en el panel del vehículo: el campo toma el foco al abrirse (no por la URL: el buscador del panel no se lo quita).
-  const pedirFoco = useTituloDeLaCotizacion()?.pedirFoco
   return (
     <Button
       variant="outline"
@@ -32,9 +28,6 @@ function BotonDeElegir({
         evento.preventDefault()
       }}
       onClick={() => {
-        if (que === 'titulo') {
-          pedirFoco?.()
-        }
         abrir()
       }}
     >
@@ -43,8 +36,9 @@ function BotonDeElegir({
   )
 }
 
-// La salida de «Para guardar, elige el cliente…»: el botón que abre el panel de lo que falta (`?panel=cliente` o `?panel=vehiculo`, también para «Escribir el título»; los
-// nombres los pasa `src/app`), o, sin permiso para ver leads o vehículos de ese origen, a quién pedirlo (`docs/UX.md` › «Cotizar»).
+// La salida de «Para guardar, elige el cliente…»: el botón que abre el panel de lo que falta (`?panel=cliente` o `?panel=vehiculo`; los nombres los pasa `src/app`), o, sin
+// permiso para ver leads o vehículos de ese origen, a quién pedirlo (`docs/UX.md` › «Cotizar»). **El título no tiene botón**: se escribe en el panel del vehículo, que abre la
+// tarjeta del vehículo de arriba de la hoja («Selecciona un vehículo o escribe el título»); el motivo de «Guardar» lo dice.
 export function ElegirLoQueFalta({
   que,
   eleccion,
@@ -52,6 +46,9 @@ export function ElegirLoQueFalta({
   que: LoQueFalta
   eleccion: EleccionDeLoQueFalta
 }) {
+  if (que === 'titulo') {
+    return null
+  }
   if ('pedido' in eleccion) {
     return <p className="text-(length:--text-sm) text-(--color-ink-soft)">{eleccion.pedido}</p>
   }

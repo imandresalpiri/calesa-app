@@ -178,17 +178,22 @@ test('E2E C4: el «Avanzado» dice su línea: con el ⚙, las dos frases; sin é
   await expect(linea(page)).toHaveText('Tocar un valor lo cambia sólo en esta cotización.')
 })
 
-test('E2E C5: los pasos son «Privada · Vista previa»: «Vista previa» abre su panel y «atrás» lo cierra', async ({
+test('E2E C5: los pasos son tarjetas «Hoja · Preventa», «Cliente», «Vista previa» (y «Privada»), sin «Oficina»: «Vista previa» abre su panel y «atrás» lo cierra', async ({
   page,
 }, info) => {
   const pasos = page.getByRole('navigation', { name: 'Pasos de la hoja' })
   const paso = (clave: string) => pasos.locator(`[data-paso="${clave}"]`)
   await abrir(page, ana)
+  await expect(paso('hoja')).toHaveText(/^Hoja · (Preventa|Final)$/)
+  await expect(paso('cliente')).toBeVisible()
   await expect(paso('vista_previa')).toHaveText('Vista previa')
-  // «Hoja», «Vehículo» y «Cliente» ya no son pasos: las barras de arriba abren sus paneles.
+  // «Vehículo» no es un paso: su tarjeta va aparte, arriba de la hoja; y no hay «Oficina».
   await expect(
-    pasos.locator('[data-paso]:not([data-paso="privada"], [data-paso="vista_previa"])'),
+    pasos.locator(
+      '[data-paso]:not([data-paso="hoja"], [data-paso="cliente"], [data-paso="privada"], [data-paso="vista_previa"])',
+    ),
   ).toHaveCount(0)
+  await expect(pasos.getByText('Oficina')).toHaveCount(0)
   await capturar(page, info, 'pasos')
   await paso('vista_previa').click()
   await expect(page).toHaveURL(/[?&]panel=vista-previa/)
@@ -216,7 +221,9 @@ test('E2E C6: en el celular los pasos miden 44 px; al 200 % no se salen de su fi
   // Ningún paso se sale por la derecha ni desborda la fila.
   const desborde = await pasos.evaluate((nav) => {
     const visible = document.documentElement.clientWidth
-    const derecha = Math.max(...[...nav.children].map((b) => b.getBoundingClientRect().right))
+    const derecha = Math.max(
+      ...[...nav.querySelectorAll('[data-paso]')].map((b) => b.getBoundingClientRect().right),
+    )
     return { derecha, visible, propio: nav.scrollWidth - nav.clientWidth }
   })
   expect(desborde.derecha).toBeLessThanOrEqual(desborde.visible + 1)

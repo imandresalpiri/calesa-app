@@ -148,7 +148,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 
 - Dos escrituras seguidas de un lienzo: en cola, cada una con la versión que devolvió la anterior (si no, PT409 contra uno mismo).
 - Texto al 200 %: los media queries siguen en px; columna lateral `minmax(0, 24rem)` y, en 12 pistas que colapsan, `gap-x-0 @lg:gap-x-3`.
-- `<Flotantes>` en el celular ocupan 80–124 px abajo y 16–112 px a la derecha: una fila pegada abajo con un control a la derecha lleva `max-md:pr-[96px]`.
+- `<Flotantes>` en el celular ocupan 80–124 px abajo y 16–112 px a la derecha: toda barra o pie pegado abajo en la página lleva `deja-libre-lo-flotante` (`-por-dentro` si sale del relleno con `-mx-4`) y lo pegajoso de arriba `top-(--alto-de-la-barra)`, nunca una cifra a mano (`scripts/guardas/flotantes-sin-tapar.test.ts`); el `sticky` se pega por su borde, no por su margen: para subirlo se cambia su `bottom`.
 - `TableCell`/`TableHead` son `whitespace-nowrap`: texto que se parte, `whitespace-normal`.
 - Contenedores con nombre (`@container/hoja`); una consulta nunca mira al propio contenedor (va en un envoltorio aparte).
 - Portal: hasta hidratar, el lugar muestra una copia quieta (`inert`) escondida por CSS (`peer-empty`) en el mismo cuadro.
@@ -185,6 +185,8 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Escala al ancho del contenedor (`useEscalaDeLaTarjeta`): mide un nodo `contain: inline-size` redondeando hacia abajo y con `scrollbar-gutter: stable`, o entra en ciclo.
 - Columna que se desplaza por dentro: ajusta el `scrollLeft` de la barra, nunca `scrollIntoView`; la columna va `relative` por sus `sr-only`.
 - Posición recuperada de una columna (`usePosicionDeLasColumnas()`): insiste unos segundos.
+- Cabecera `sticky` dentro de una caja que se desplaza: un solo desplazamiento entre las dos (la tabla, `overflow-visible`); con dos, la cabecera se pega al de adentro y se va.
+- Alto que llena la pantalla y vuelve a la página si no cabe: cadena de `min-h` y `flex-1`, lo que se desplaza `absolute inset-0`, y ningún `min-h-0` (corta el mínimo de abajo).
 - Modal cerrado sigue montado: un secreto se borra al cerrar (`useModalDeSecreto`).
 - Modal con formulario abierto desde otro: su `submit` sube por React; el `onSubmit` de afuera sale si `evento.target !== evento.currentTarget`.
 - Lo que aparece bajo una barra al elegir algo tiene alto fijo aunque esté vacío (si crece, el doble clic cae en otra fila).
@@ -195,6 +197,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - `container-type` crea contexto de apilamiento (`relative focus-within:z-10 hover:z-10`) y en una caja medida por su contenido (`w-max`) colapsa a 0 (`XCELL_COMPACTA`).
 - Clase larga en un componente repetido se paga por instancia: lo común va a `@layer components` con `:where()`.
 - Bajo CSS `zoom`: divide por `caja.width / estilo.width` antes de buscar la celda (`medir-la-rejilla.ts`).
+- Un hueco de avisos de alto reservado arriba de un área (`min-h-*` en un contenedor que casi siempre está vacío) se ve como un bloque fantasma: el alto se reserva dentro del área que ya tiene alto fijo (el aviso va encima de su borde) o no se reserva (`empty:hidden`) cuando lo que cambia de alto no es una caja de alto fijo. Un texto que aparece con el primer cambio (el motivo de un botón apagado) no va arriba del lienzo: va debajo, o lo empuja al editar.
 
 ## Realtime y notificaciones
 
@@ -241,6 +244,8 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Hora de Postgres: compara la ida y vuelta, no el largo.
 - Antes de un atajo o un Tab, el estado final (valor, resultados, hidratación, foco): antes de hidratar la `N` abre «Nuevo lead».
 - Clic antes de hidratar: reintenta con tope corto hasta que la URL pida el panel (cada clic de más suma historial).
+- Línea de un «⋯» cerca del borde de abajo: el menú se abre volteado y se acomoda, y en el celular el clic apenas se queda quieto se pierde.
+  Reintenta con tope corto hasta que el menú se cierre (`accionDeLaFila()` de `e2e/soporte/leads-vehiculos.ts`).
 - `diferido({ enFrio })` se ve antes de su código: espera lo que sólo trae el código (`abrirElMenu()` de `e2e/soporte/editor-de-campos.ts`).
 - Lo del servidor no dice que hidrató: en Roles, `esperarLaMatrizHidratada()` de `e2e/soporte/niveles.ts`.
 - Clic que abre un visor o modal: afírmalo y ciérralo (`toBeHidden()`) antes del siguiente.

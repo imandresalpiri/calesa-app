@@ -9,11 +9,14 @@ import type { ResultadoDelRefresco } from '../hooks/use-refresco-de-subasta'
 import { RUTA_DE_INTEGRACIONES } from '../ruta'
 
 export const CLASE_DE_BOTON = 'min-h-11 md:min-h-8'
+// «Actualizar datos del vehículo» sin texto: el alto del botón de compartir que tiene al lado (44 px en el celular).
+export const CLASE_DEL_ICONO = 'size-[44px] shrink-0 md:size-8'
 
 type Fallo = Extract<ResultadoDelRefresco, { ok: false }>
 
-// Los pasos de un refresco de apibara en el mismo lugar («Refrescar la subasta» del aviso de la hoja, «Actualizar datos del vehículo» de
-// compartir una cotización): el toque que pide confirmar (consultar gasta cuota) y el fallo con su salida. Cada uno dice su pregunta y su sí.
+// Los pasos de un refresco de apibara en el mismo lugar: el toque que pide confirmar (consultar gasta cuota; también en el popover de
+// «Actualizar datos del vehículo» de compartir una cotización) y el fallo con su salida («Refrescar la subasta» del aviso de la hoja). Cada uno dice
+// su pregunta y su sí.
 export function PedirElToque({
   pregunta,
   si,

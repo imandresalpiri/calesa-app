@@ -22,7 +22,7 @@ export function BarraDelLote() {
   return (
     <div
       data-barra-del-lote
-      className="sticky bottom-2 z-10 grid gap-2 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) p-3 shadow-(--shadow-md)"
+      className="caja:static caja:shadow-none deja-libre-lo-flotante sticky bottom-2 z-10 grid gap-2 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) p-3 shadow-(--shadow-md)"
     >
       {estado.aviso ? (
         <p role="status" className="text-(length:--text-sm) text-(--color-ink-soft)">

@@ -14,7 +14,7 @@ Autenticación, perfiles, roles y permisos (RBAC puro), invitaciones, bloqueo, b
 - `entities/preferencias.ts` — última escritura gana, sin versión; cada clave con su `check` en `preferencias_usuario`
   (`supabase/tests/areas/equipo/preferencia*.sql`). En `ProveedorPreferencias` viajan sólo `vistos` y `menu.plegado` (copia en la
   cookie `menu-plegado` para la cáscara); las demás (`*.vista`, `logistica.ultimo_origen`, `origenes.ultima_pestana`) las lee su página
-  en el servidor.
+  en el servidor (`compartir.vista`, la ruta de los datos de «Compartir la cotización» y `/perfil`).
 - `entities/matriz.ts` — `partesDelGrupo()`: los niveles de acceso (sólo `MODULO_DE_LOS_NIVELES`) van juntos donde está el primero.
 - `entities/dominancia.ts` — espejo de `concesion_dominada()` y `rol_dominado()`. `puede()`: `@/shared/lib/permisos`.
 - `entities/cuadro-de-cotizaciones.ts` — «Quién crea y quién ve» (glosario): `celdaDelCuadro()` (en un origen suma lo de «Todos los

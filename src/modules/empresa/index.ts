@@ -26,6 +26,9 @@ export { puedeCambiarAjustesDeCotizacion } from './entities/ajustes-de-cotizacio
 export type { AjustesDeCotizacion } from './entities/ajustes-de-cotizacion'
 export { MOTIVO_SIN_PERMISO_AJUSTES_DE_COTIZACION } from './entities/motivos'
 
+// La vista por defecto de compartir de la empresa (docs/GLOSARIO.md): para nombrarla en `/perfil` (nula si no se pudo leer)
+export { leerVistaDeCompartir } from './composicion'
+
 // Compartir los tipos de cambio con un cliente: las rutas `/tipos-de-cambio/texto` y `/tipos-de-cambio/imagen` (sesión y ids de la URL) y la leyenda
 export { leerLeyendaDeTiposCambio, responderCompartirTiposCambio } from './composicion'
 export type { FormatoParaCompartir } from './features/compartir-tipos-cambio/responder'

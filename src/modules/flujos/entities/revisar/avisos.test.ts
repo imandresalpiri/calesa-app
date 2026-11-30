@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   avisosDesde,
+  botonDeAvisosDelFlujo,
   ordenarAvisos,
   resumenDeAvisos,
   TOPE_DE_AVISOS,
@@ -81,6 +82,43 @@ describe('resumenDeAvisos', () => {
     expect(resumenDeAvisos([aviso('aviso')], true)).toEqual({
       texto: `Más de ${String(TOPE_DE_AVISOS)} avisos`,
       nivel: 'aviso',
+    })
+  })
+})
+
+describe('botonDeAvisosDelFlujo', () => {
+  it('sin avisos no hay botón', () => {
+    expect(botonDeAvisosDelFlujo([], false)).toBeNull()
+  })
+
+  it('cuenta errores y avisos, no la información, y toma el tono del peor', () => {
+    expect(
+      botonDeAvisosDelFlujo([aviso('error'), aviso('aviso'), aviso('aviso'), aviso('info')], false),
+    ).toEqual({
+      nombre: 'Avisos del flujo: 1 error y 2 avisos',
+      cantidad: '3',
+      tono: 'peligro',
+    })
+    expect(botonDeAvisosDelFlujo([aviso('aviso')], false)).toEqual({
+      nombre: 'Avisos del flujo: 1 aviso',
+      cantidad: '1',
+      tono: 'aviso',
+    })
+  })
+
+  it('con sólo información lleva el ícono sin número', () => {
+    expect(botonDeAvisosDelFlujo([aviso('info'), aviso('info')], false)).toEqual({
+      nombre: 'Avisos del flujo',
+      cantidad: null,
+      tono: 'neutro',
+    })
+  })
+
+  it('con más del tope no dice un total', () => {
+    expect(botonDeAvisosDelFlujo([aviso('aviso')], true)).toEqual({
+      nombre: 'Avisos del flujo: Más de 200 avisos',
+      cantidad: '200+',
+      tono: 'aviso',
     })
   })
 })

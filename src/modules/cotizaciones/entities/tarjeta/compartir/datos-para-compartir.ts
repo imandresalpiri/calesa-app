@@ -2,6 +2,7 @@
 // zona sin volver a pedir. Las cifras llegan ya escritas desde la geometría de la tarjeta de lo guardado (sólo lo del nivel «todos», `cotizacion_tarjeta`), con el
 // formato del PDF; nunca valores sueltos de lo guardado. El vehículo, sólo si quien pide lo ve. Las fotos, aparte y al pedirlas (`esquemaDeLasFotos`).
 import { z } from 'zod'
+import { VISTAS } from './vistas'
 
 // Las fotos de un vehículo, como mucho (el tope de `vehiculos_imagenes`).
 export const TOPE_DE_FOTOS_PARA_COMPARTIR = 24
@@ -100,6 +101,11 @@ export const esquemaDeLosDatos = z.object({
   // imagen). Sin ellas, la cotización sola.
   versiones: z.tuple([esquemaDeLaVersion, esquemaDeLaVersion]).optional(),
   situacion: esquemaDeLaSituacion,
+  // En qué vista abre (`vistaAlAbrir()`): la de quien pide (`compartir.vista`; nula = la de la empresa) y la de la empresa.
+  vistaPorDefecto: z.object({
+    deLaPersona: z.enum(VISTAS).nullable(),
+    deLaEmpresa: z.enum(VISTAS),
+  }),
 })
 
 export type DatosParaCompartir = z.infer<typeof esquemaDeLosDatos>

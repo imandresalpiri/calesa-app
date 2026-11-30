@@ -12,6 +12,7 @@ import { ocultoDeUnaFormulaSembrada } from './soporte/cotizar-formula'
 import { guardarLaHojaAbierta } from './soporte/cotizar-pdf'
 import { abrirLaHoja, cotizarEnLaSubasta, urlDeLaSubasta } from './soporte/cotizar-vista-previa'
 import { borrarFotosDe } from './soporte/fotos'
+import { encenderElLive, apartarLaVentanaDelLive } from './soporte/live'
 import { borrarLeadsDePrueba, crearLead } from './soporte/leads'
 import { telefonoAlAzar } from './soporte/leads-alta'
 import { capturar, crearAsesoraDeLaSemilla } from './soporte/recorrido'
@@ -188,6 +189,51 @@ test('E2E desde el detalle: abre en la imagen de la tarjeta, marca dos fotos, el
   expect((await descarga).suggestedFilename()).toBe(`cotizacion-${numero}.pdf`)
 })
 
+test('E2E sin hueco arriba: nada vacío antes de la barra y, con un aviso, el área de la imagen no se mueve', async ({
+  page,
+}, info) => {
+  info.setTimeout(120_000)
+  expect(guardada, 'la cotización del caso anterior').not.toBe('')
+  sql(`update public.vehiculos set estado_subasta = 'abierta', subasta_en = ${literal(cierre)}::timestamptz - interval '1 hour',
+    subasta_fin_en = ${literal(cierre)}::timestamptz where id = ${literal(vehiculo)}::uuid`)
+  await entrar(page, asesora.email, { fresco: true })
+  await page.goto(`/cotizaciones/${guardada}`)
+  await cabeceraDeLaGuardada(page).getByRole('button', { name: 'Compartir', exact: true }).click()
+  await expect(panel(page).getByText(`Creado por ${asesora.nombre}`)).toBeVisible()
+  const area = panel(page).locator('[data-area-de-compartir]')
+  await expect(area).toBeVisible()
+  // Nada vacío con alto antes de la barra (el primer contenido): ni un hueco reservado para un aviso que no hay.
+  const vacios = await panel(page)
+    .getByRole('group', { name: 'Vista' })
+    .evaluate((interruptor) => {
+      // El grupo «Vista» está dentro de la barra, y la barra es hija del contenedor del panel.
+      let barra: Element = interruptor
+      while (barra.parentElement !== null && barra.parentElement.children.length < 3)
+        barra = barra.parentElement
+      const hermanos = Array.from(barra.parentElement?.children ?? [])
+      return hermanos
+        .slice(0, hermanos.indexOf(barra))
+        .filter((el) => el.getBoundingClientRect().height > 0 && el.textContent.trim() === '')
+        .length
+    })
+  expect(vacios).toBe(0)
+  const barraCaja = await panel(page).getByRole('group', { name: 'Vista' }).boundingBox()
+  const titulo = await panel(page)
+    .getByRole('heading', { name: 'Compartir cotización' })
+    .boundingBox()
+  expect((barraCaja?.y ?? 0) - ((titulo?.y ?? 0) + (titulo?.height ?? 0))).toBeLessThan(48)
+  const antes = await area.boundingBox()
+  // La subasta cierra: el aviso aparece al abrir de nuevo y el área queda donde estaba.
+  sql(`update public.vehiculos set estado_subasta = 'terminada', subasta_en = now() - interval '2 days 1 hour', subasta_fin_en = now() - interval '2 days'
+    where id = ${literal(vehiculo)}::uuid`)
+  await page.reload()
+  await expect(panel(page).getByText(`Creado por ${asesora.nombre}`)).toBeVisible()
+  await expect(panel(page).locator('[data-aviso-de-compartir]')).toContainText(
+    'La subasta de este vehículo cerró el',
+  )
+  expect(await panel(page).locator('[data-area-de-compartir]').boundingBox()).toEqual(antes)
+})
+
 test('E2E desde la tarjeta de la lista se abre con su id; un id ajeno dice que no hay acceso', async ({
   page,
 }) => {
@@ -222,12 +268,8 @@ test('E2E con el Modo Live se comparte: se ve sin moneda y lo copiado va complet
 }, info) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await abrirLaHoja(page, asesora.email, `/cotizaciones/${guardada}`)
-  // El de la barra (la hoja también tiene el suyo).
-  const live = page
-    .getByRole('button', { name: 'Modo Live: ocultar los símbolos de moneda' })
-    .first()
-  await live.click()
-  await expect(live).toHaveAttribute('aria-pressed', 'true')
+  await encenderElLive(page)
+  await apartarLaVentanaDelLive(page)
   await cabeceraDeLaGuardada(page).getByRole('button', { name: 'Compartir', exact: true }).click()
   await expect(panel(page).getByText(`Creado por ${asesora.nombre}`)).toBeVisible()
   await expect(panel(page).getByText('Con el Modo Live no se comparte.')).toHaveCount(0)

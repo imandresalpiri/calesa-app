@@ -3,6 +3,7 @@ import { CONTRASENA, entrar } from './soporte/alta'
 import { PREFIJO_ROL_E2E, correoDePrueba, crearPersona, darRolDePrueba } from './soporte/base'
 import { borrarOrigenesDeCotizar, crearOrigenDeCotizar } from './soporte/cotizar-formula'
 import {
+  barraDelLienzo,
   borradorGuardado,
   escribirEnLaCelda,
   lienzoDeLaTarjeta,
@@ -174,4 +175,30 @@ test('E4: lo escrito en una celda y sin guardar vuelve tras recargar con «Desca
   await page.getByRole('button', { name: 'Descartar', exact: true }).click()
   await expect(tarjetaDibujada(page).getByText('Cotización número', { exact: true })).toBeVisible()
   await expect(guardar(page)).toBeDisabled()
+})
+
+test('E5: el editor empieza con su contenido: ningún bloque vacío con alto antes de la barra del lienzo', async ({
+  page,
+}) => {
+  await entrar(page, configuradora, { fresco: true })
+  await abrirTarjeta(page)
+  // Con un borrador guardado no hay ningún aviso arriba: lo primero es la barra.
+  if (await guardar(page).isEnabled()) {
+    await guardar(page).click()
+    await expect(page.getByText('Se guardó el borrador.')).toBeVisible()
+    await page.reload()
+  }
+  await expect(lienzoDeLaTarjeta(page)).toBeVisible()
+  const editor = page.locator('[data-editor-de-la-tarjeta]')
+  const vacios = await editor.evaluate((seccion) => {
+    const hijos = Array.from(seccion.children)
+    const primero = hijos.find((el) =>
+      el.querySelector('[role="grid"], [data-tarjeta-de-cotizacion]'),
+    )
+    return hijos
+      .slice(0, primero ? hijos.indexOf(primero) : 0)
+      .filter((el) => el.getBoundingClientRect().height > 0 && el.textContent.trim() === '').length
+  })
+  expect(vacios).toBe(0)
+  await expect(barraDelLienzo(page)).toBeVisible()
 })

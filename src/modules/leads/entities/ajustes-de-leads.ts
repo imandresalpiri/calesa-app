@@ -1,8 +1,9 @@
 // Los ajustes de leads de la empresa (`ajustes_leads`, una sola fila): la plantilla del embudo, con la que nace el embudo de cada
-// persona, y el mensaje del portal, el texto para WhatsApp al dar acceso. Cada uno con su versión. Se leen con `ajustes_leads_leer()`
-// (toda cuenta activa) y se escriben por RPC con `leads.configurar` (9.04-4).
+// persona, el mensaje del portal (el texto para WhatsApp al dar acceso), los teléfonos extra y los datos principales de la ficha. Cada uno
+// con su versión. Se leen con `ajustes_leads_leer()` (toda cuenta activa) y se escriben por RPC con `leads.configurar`.
 import { z } from 'zod'
 import type { ErrorApp, Resultado } from '@/shared/lib/errores'
+import { TOPE_DE_DATOS_PRINCIPALES } from './datos-principales'
 import type { Etapa } from './embudo'
 import { CLAVES_DE_COLOR } from './etiqueta'
 import { LIMITES_DEL_MAXIMO } from './telefonos'
@@ -28,6 +29,11 @@ export type AjustesDeLeads = {
   telefonos: {
     maximo: number
     comoPrincipal: boolean
+    actualizadoEn: string
+  }
+  // Los datos principales de la ficha, en su orden, como están guardados (con lo que ya no está: lo filtra `principalesVigentes()`).
+  datosPrincipales: {
+    claves: string[]
     actualizadoEn: string
   }
 }
@@ -61,6 +67,10 @@ const esquemaAjustes = z.object({
     como_principal: z.boolean(),
     actualizado_en: z.string().min(1),
   }),
+  datos_principales: z.object({
+    claves: z.array(z.string()).max(TOPE_DE_DATOS_PRINCIPALES),
+    actualizado_en: z.string().min(1),
+  }),
 })
 
 // La respuesta de `ajustes_leads_leer()`; `null` si no tiene esa forma.
@@ -69,7 +79,7 @@ export function ajustesDeLeadsDesde(crudo: unknown): AjustesDeLeads | null {
   if (!leido.success) {
     return null
   }
-  const { embudo, portal, telefonos } = leido.data
+  const { embudo, portal, telefonos, datos_principales: datosPrincipales } = leido.data
   return {
     embudo: {
       etapas: embudo.etapas.map((etapa) => ({
@@ -88,6 +98,10 @@ export function ajustesDeLeadsDesde(crudo: unknown): AjustesDeLeads | null {
       maximo: telefonos.maximo,
       comoPrincipal: telefonos.como_principal,
       actualizadoEn: telefonos.actualizado_en,
+    },
+    datosPrincipales: {
+      claves: datosPrincipales.claves,
+      actualizadoEn: datosPrincipales.actualizado_en,
     },
   }
 }
@@ -129,6 +143,11 @@ export type EscritorDeAjustesDeLeads = {
   guardarAjustesDeTelefonos: (pedido: {
     maximo: number
     comoPrincipal: boolean
+    actualizadoEnEsperado: string
+  }) => Version
+  // `claves` vacía: la ficha muestra sólo las notas y «Ver más».
+  guardarDatosPrincipales: (pedido: {
+    claves: readonly string[]
     actualizadoEnEsperado: string
   }) => Version
 }
