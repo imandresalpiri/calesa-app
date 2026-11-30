@@ -33,7 +33,11 @@ vi.mock('@/modules/cotizaciones', async () => {
     sinMonedaDeLaImagen: unknown
     CLAVE_SIN_MONEDA: unknown
   }>('@/modules/cotizaciones/entities/ruta-de-la-hoja')
+  const tiempos = await vi.importActual<object>(
+    '@/modules/cotizaciones/entities/tarjeta/tiempos-del-armado',
+  )
   return {
+    ...tiempos,
     etiquetaDeLaImagen: etiqueta.etiquetaDeLaImagen,
     coincideLaEtiqueta: etiqueta.coincideLaEtiqueta,
     anchoDeLaImagen: ruta.anchoDeLaImagen,
@@ -109,9 +113,12 @@ beforeEach(() => {
         ancho: unknown
         sinMoneda?: unknown
         contextoDe: (h: typeof hoja) => Promise<{ completo: boolean }>
+        anotar?: (paso: string, ms: number) => void
       },
     ) => {
       const leido = await opciones.contextoDe(hoja)
+      // Los pasos de adentro van al `Server-Timing` tras `armar`.
+      opciones.anotar?.('hoja', 7)
       pedidoDeArmar = { ancho: opciones.ancho, sinMoneda: opciones.sinMoneda, contexto: leido }
       return { ok: true, data: { bytes: BYTES, conRecalculo: true, completa: leido.completo } }
     },
@@ -196,7 +203,7 @@ describe('GET /cotizaciones/[id]/imagen: la ETag', () => {
     expect(r.headers.get('etag')).toBe(etiqueta())
     expect(r.headers.get('cache-control')).toBe('private, no-cache')
     expect(r.headers.get('x-content-type-options')).toBe('nosniff')
-    expect(r.headers.get('server-timing')).toMatch(/^huella;dur=\d+, armar;dur=\d+$/)
+    expect(r.headers.get('server-timing')).toMatch(/^huella;dur=\d+, armar;dur=\d+, hoja;dur=7$/)
     expect(new Uint8Array(await r.arrayBuffer())).toEqual(BYTES)
     expect(pedidoDeArmar?.ancho).toBeNull()
   })
