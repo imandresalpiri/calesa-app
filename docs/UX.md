@@ -143,14 +143,15 @@ Estados propios:
 
 Navegación (`src/app/(app)/_shell/navegacion.ts`, por permisos): Inicio · Leads · Vehículos · Cotizaciones · Artes · Logística · Agenda ·
 Chat; Repuestos con permiso. Menú del usuario y `Ctrl/Cmd+K`: Configuración, Actividad, Datos, «Mi perfil», «Instalar la app» (si se
-puede), «Ayuda», «Ver como» (quien gestiona roles; no con Live), tema, densidad y «Cerrar sesión». Con Live, sólo lo que sus ajustes
+puede), «Ayuda» (sin ícono), «Modo Live» (sin ícono, casilla con su estado; sólo quien puede encenderlo), «Ver como» (quien gestiona roles; no con Live), tema, densidad y «Cerrar sesión». Con Live, sólo lo que sus ajustes
 muestran.
 
 **Ayuda (menú del usuario):** modal `?panel=ayuda` con los enlaces de ayuda de quien mira, leídos al abrirlo; «Elegir mis enlaces»
 (`/perfil?panel=enlaces-de-ayuda`). Vacío: «Agregar en Configuración» (`empresa.ajustes.gestionar`,
 `/configuracion/empresa?panel=enlaces-de-ayuda`) o «Agregar uno propio» (`/perfil?panel=nuevo-enlace-propio`).
 
-**Menú lateral** (desde 768 px): «Plegar menú» / `Ctrl/Cmd+B` (no mientras se escribe) lo deja en íconos, con el nombre en `title`. Se
+**Menú lateral** (desde 768 px): desplegado mide 180 px (en px: con el texto al 200 % no crece; los nombres largos se cortan con elipsis y
+llevan su `title`). «Plegar menú» / `Ctrl/Cmd+B` (no mientras se escribe) lo deja en íconos, con el nombre en `title`. Se
 recuerda por persona (`menu.plegado`; por defecto, desplegado) y llega dibujado del servidor; sin red, se guarda al volver. Plegado, el
 contador de Chat es un punto (el número sigue para el lector). El ancho no se anima.
 
@@ -398,8 +399,8 @@ RPC de cada módulo: su `CLAUDE.md`.
   corrido y los formularios.
 - **Secciones**, **Sin saltos de interfaz**, **Estados obligatorios** y **Avisos con acciones**: `.claude/rules/ui.md`. **Cargando**: cada
   página de `(app)` con su `loading.tsx` de la forma de lo que dibuja (`scripts/guardas/estados-de-ruta.test.ts`).
-- **Recargar y copiar el enlace** (toda pantalla con sesión): «Recargar la página» en la barra, a la izquierda del buscador (bajo 28 rem, al
-  pie del menú); «Copiar el enlace de esta página», flotante a la izquierda del chat (si el portapapeles falla, un modal con el enlace).
+- **Atrás, adelante, recargar y copiar el enlace** (toda pantalla con sesión): «Ir atrás» y «Ir adelante» (el historial del navegador: `router.back()` / `router.forward()`) y luego «Recargar la página», a la izquierda de la barra (bajo 28 rem, al
+  pie del menú, los tres). «Ir atrás» sin página anterior en la pestaña va apagado con `title` «No hay página anterior»; «Ir adelante» se apaga si el navegador deja saber que no hay a dónde ir (Navigation API) y, si no, queda encendido y sin efecto. «Copiar el enlace de esta página»: flotante a la izquierda del chat (si el portapapeles falla, un modal con el enlace).
 - **Destructivas:** papelera (vehículos, cotizaciones, leads) con «Deshacer» 10 s; purga y baja de usuario, diálogo que nombra el objeto;
   masivas irreversibles, confirmación tipeada.
 - **Fotos:** toda foto abre el visor (`?visor=`: ← →, Esc, «3 de 12», miniaturas) en la tocada.
@@ -447,7 +448,8 @@ RPC de cada módulo: su `CLAUDE.md`.
   - **Tipos de cambio:** los elegidos «En la barra» (hasta 3; sin ninguno, el por defecto), según el ancho. Al abrirlo, los vigentes con
     quién y cuándo cambió (nunca el correo) y el lápiz para quien los gestiona (en Live, sin moneda ni lápiz). «Compartir» (toda persona)
     arma imagen y texto de los tipos elegidos para copiar, descargar o compartir.
-  - El interruptor del Modo Live sólo lo ve quien puede encenderlo; con Live, sin campana ni chat.
+  - **«Buscar»** es sólo su ícono (nombre accesible «Buscar», `title` con `Ctrl/Cmd+K`), a la derecha, junto a lo demás de la derecha.
+  - El Modo Live no está en la barra: es el ítem «Modo Live» del menú del usuario, sólo para quien puede encenderlo; con Live, sin campana ni chat.
 - **Permisos en UI**: ocultar lo que nunca va a usar; deshabilitar con motivo lo que espera poder hacer (**dominancia**: lo que no puede dar
   nunca se esconde). RLS es la seguridad. **«Ver como»:** banner fijo «Viendo como <rol> · Salir»; cambia lo que se ve, no lo que se puede.
 - **Conflictos:** todo formulario de edición manda `actualizado_en` esperado; `PT409` dice quién cambió y cuándo, con «Recargar». Barras que
@@ -1225,7 +1227,7 @@ Forma: «Repuestos» en «Pantallas»; el porqué, `docs/DECISIONES.md`.
 
 - **Configuración › Modo Live:** con el Live encendido se oculta. Sin «Ver el equipo», sin «Ajustes por persona». «Sólo estos» sin orígenes
   no se guarda.
-- **El interruptor:** quien no puede encenderlo no lo ve; si su rol deja de poder, se apaga solo y lo dice. Cambiado en otra pestaña,
+- **El ítem «Modo Live» del menú del usuario:** quien no puede encenderlo no lo ve; si su rol deja de poder, se apaga solo y lo dice. Cambiado en otra pestaña,
   «Recargar».
 - **Oculto en Modo Live:** lo oculto abierto por URL dice «Oculto en Modo Live» con «Salir del Modo Live» (apaga y recarga); nada se leyó.
 - **Qué oculta:** Inicio, el trabajo del día; el tablero, todo menos los widgets de cotizaciones; con los clientes apagados, «Cliente» en lo
