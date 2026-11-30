@@ -348,6 +348,9 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **PDF de la cotización** — `/cotizaciones/<id>/pdf`: lo guardado en A4 o la **Plantilla por defecto**. No es el **Compartir** de un lead.
 - **Compartir la cotización** — `PanelDeCompartir`, `?panel=compartir`: mandarle la cotización a un cliente (imagen, texto o PDF). No es el
   **Compartir** de un lead ni **Compartir los tipos de cambio**.
+- **Vista por defecto de compartir** — `VistaDeCompartir`, `vistaAlAbrir()`: en qué vista (imagen, texto o PDF) abre **Compartir la
+  cotización**: la de la persona (`compartir.vista`, la tuerca o `/perfil`), si no la de la empresa (`ajustes_empresa.compartir_vista`,
+  Configuración › Empresa › «Compartir»), si no la imagen.
 - **Collage** — `acomodoDelCollage()`: fotos marcadas en una imagen. No es una **Plantilla de arte**.
 - **Actualizar datos del vehículo** — `<ActualizarDatosEnElLugar>`: reconsulta apibara al compartir. No es **Actualizar los datos**.
 - **Arte** — módulo `artes`: pieza o PDF desde una **Plantilla de arte**. No es la **Imagen de la tarjeta** ni el **PDF de la cotización**.

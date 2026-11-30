@@ -129,6 +129,7 @@ export type Database = {
           actualizado_por: string | null
           ciudad: string | null
           color_acento: string | null
+          compartir_vista: string
           demora_dias_default: number
           direccion: string | null
           email: string | null
@@ -161,6 +162,7 @@ export type Database = {
           actualizado_por?: string | null
           ciudad?: string | null
           color_acento?: string | null
+          compartir_vista?: string
           demora_dias_default?: number
           direccion?: string | null
           email?: string | null
@@ -192,6 +194,7 @@ export type Database = {
           actualizado_por?: string | null
           ciudad?: string | null
           color_acento?: string | null
+          compartir_vista?: string
           demora_dias_default?: number
           direccion?: string | null
           email?: string | null
@@ -12138,6 +12141,10 @@ export type Database = {
       }
       empresa_guardar_leyenda_de_tipos_cambio: {
         Args: { p_actualizado_en_esperado: string; p_leyenda: string }
+        Returns: string
+      }
+      empresa_guardar_vista_de_compartir: {
+        Args: { p_actualizado_en_esperado: string; p_vista: string }
         Returns: string
       }
       en_cartera: { Args: { p_lead: string }; Returns: boolean }
