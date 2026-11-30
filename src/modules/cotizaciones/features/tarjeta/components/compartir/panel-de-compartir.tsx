@@ -1,9 +1,12 @@
 'use client'
 
-import type { ComponentProps, ReactNode } from 'react'
+import { useState, type ComponentProps, type ReactNode } from 'react'
+import { ActualizarDatosEnElLugar } from '@/modules/vehiculos/client'
 import { Button } from '@/shared/ui/button'
 import { Modal } from '@/shared/ui/modal'
+import { tituloDeActualizarElVehiculo } from '../../../../entities/tarjeta/compartir/actualizacion-del-vehiculo'
 import { PDF_DE_HOY, TARJETA } from '../../../../entities/tarjeta/compartir/lo-que-se-muestra'
+import { MOTIVO_SIN_RED } from '../../../../entities/tarjeta/compartir/motivos-del-boton'
 import { esIdDeCotizacion } from '../../../../entities/tarjeta/compartir/url'
 import { useCompartirLaCotizacion } from '../../hooks/use-compartir-la-cotizacion'
 import { AreaDeCompartir } from './area-de-compartir'
@@ -53,21 +56,52 @@ function PanelConAviso({
   )
 }
 
-// El pie: «Creado por <autor>» (como V1) a la izquierda y el botón único con su motivo a la derecha.
+// «Actualizar datos del vehículo» como ícono a la izquierda del botón único, con la última actualización en su nombre. Sólo si se ofrece (apibara
+// encendida en un origen de subasta y quien mira puede editar el vehículo); mientras se vuelve a leer queda el de la lectura anterior, que no salta.
+function IconoDeActualizar({ c }: { c: Estado }) {
+  const leidos = c.ultimosLeidos
+  // La hora con que se dice «hace N minutos»: la de la lectura que se ve.
+  const [hora, setHora] = useState(() => ({ de: leidos, ahora: new Date() }))
+  if (hora.de !== leidos) {
+    setHora({ de: leidos, ahora: new Date() })
+  }
+  const paraActualizar = leidos?.situacion.paraActualizar ?? null
+  if (leidos === null || paraActualizar === null) return null
+  return (
+    <ActualizarDatosEnElLugar
+      datos={paraActualizar}
+      titulo={tituloDeActualizarElVehiculo({
+        fecha: leidos.situacion.actualizacion?.fecha ?? null,
+        ahora: hora.ahora,
+        zona: leidos.zonaDeLaEmpresa,
+        enLinea: c.enLinea,
+      })}
+      motivo={c.enLinea ? null : MOTIVO_SIN_RED}
+      alActualizar={c.alActualizarElVehiculo}
+    />
+  )
+}
+
+// El pie: «Creado por <autor>» (como V1) a la izquierda y, a la derecha, «Actualizar datos del vehículo» (el ícono) y el botón único con su motivo.
 function PieDeCompartir({ c }: { c: Estado }) {
   return (
     <div className="grid w-full min-w-0 items-start gap-2 md:grid-cols-[minmax(0,1fr)_auto]">
       <p className="min-h-[1lh] text-(length:--text-sm) text-(--color-ink-soft) max-md:order-last">
         {c.leidos?.autor ? `Creado por ${c.leidos.autor}` : null}
       </p>
-      <BotonDeCompartir
-        vista={c.vista}
-        motivos={c.motivos}
-        numero={c.leidos?.numero ?? 0}
-        lo={c.loQueSeComparte}
-        texto={c.texto.texto}
-        descarga={c.descarga}
-      />
+      <div className="flex min-w-0 items-start gap-2">
+        <IconoDeActualizar c={c} />
+        <div className="min-w-0 flex-1">
+          <BotonDeCompartir
+            vista={c.vista}
+            motivos={c.motivos}
+            numero={c.leidos?.numero ?? 0}
+            lo={c.loQueSeComparte}
+            texto={c.texto.texto}
+            descarga={c.descarga}
+          />
+        </div>
+      </div>
     </div>
   )
 }
@@ -90,12 +124,10 @@ function ElArea({ c }: { c: Estado }) {
 }
 
 // El aviso que toca va sobre el borde de arriba de la caja de la vista (sin lugar propio: sin avisos no hay hueco); debajo del área, la línea del
-// vehículo. «Actualizar datos del vehículo» va en un solo lugar: en el aviso de la subasta pasada si lo ofrece, o en la línea.
+// vehículo.
 function AvisoYLinea({ c, children }: { c: Estado; children: ReactNode }) {
   const situacion = c.leidos?.situacion ?? null
   const { aviso } = c.avisos
-  const enElAviso = aviso?.acciones.some((a) => a.tipo === 'actualizar_datos') === true
-  const paraActualizar = situacion?.paraActualizar ?? null
   return (
     <>
       <div className="relative grid min-w-0">
@@ -103,23 +135,18 @@ function AvisoYLinea({ c, children }: { c: Estado; children: ReactNode }) {
           aviso={aviso}
           enLinea={c.enLinea}
           cayoAImagen={c.cayoAImagen}
-          paraActualizar={paraActualizar}
           alDescartar={c.avisos.descartar}
           alUsarLaTarjeta={() => {
             if (c.vista === 'pdf') c.muestra.pdf.elegir(PDF_DE_HOY)
             else c.muestra.imagen.elegir(TARJETA)
           }}
-          alActualizar={c.alActualizarElVehiculo}
         />
         {children}
       </div>
       <LineaDelVehiculo
         key={c.lectura}
         actualizacion={situacion?.actualizacion ?? null}
-        paraActualizar={enElAviso ? null : paraActualizar}
         zona={c.leidos?.zonaDeLaEmpresa ?? 'UTC'}
-        enLinea={c.enLinea}
-        alActualizar={c.alActualizarElVehiculo}
       />
     </>
   )

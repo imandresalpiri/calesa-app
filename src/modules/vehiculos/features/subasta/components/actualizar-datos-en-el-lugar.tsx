@@ -1,65 +1,66 @@
 'use client'
 
 import { RefreshCwIcon } from 'lucide-react'
-import { useId } from 'react'
 import { Button } from '@/shared/ui/button'
-import { useRefrescoEnElLugar, type EntradaDelRefresco } from '../hooks/use-refresco-en-el-lugar'
-import { CLASE_DE_BOTON, FalloDelRefresco, PedirElToque } from './pasos-del-refresco'
+import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
+import {
+  PREGUNTA_DE_ACTUALIZAR,
+  SI_ACTUALIZAR,
+} from '../../../entities/actualizar-datos-del-vehiculo'
+import { useActualizarDatosDelVehiculo } from '../hooks/use-actualizar-datos-del-vehiculo'
+import type { EntradaDelRefresco } from '../hooks/use-refresco-en-el-lugar'
+import { CLASE_DEL_ICONO, PedirElToque } from './pasos-del-refresco'
 
 type Props = {
   datos: EntradaDelRefresco
+  // El nombre del ícono con la última actualización (o por qué no se puede ahora): su `aria-label` y su `title`.
+  titulo: string
   // Por qué no se puede ahora (sin conexión); null si se puede.
   motivo: string | null
   // Se escribió (o hubo un conflicto): quien lo monta vuelve a leer lo que muestra.
   alActualizar: () => void
 }
 
-// «Actualizar datos del vehículo» (docs/GLOSARIO.md) en el mismo lugar, sin abrir otro modal (va dentro de «Compartir la cotización»): pide el
-// toque (consultar a apibara gasta cuota), consulta, escribe con la misma action que «Refrescar la subasta» y avisa para volver a leer. El fallo
-// dice su salida: «Reintentar» si es del momento, «Ir a Integraciones» a quien puede si lo frena la clave o la cuota.
-export function ActualizarDatosEnElLugar({ datos, motivo, alActualizar }: Props) {
-  const idDelMotivo = useId()
-  const { fase, pedir, cancelar, consultar } = useRefrescoEnElLugar(datos, alActualizar)
-  const consultando = fase.tipo === 'consultando'
-  if (fase.tipo === 'confirmando') {
-    return (
-      <PedirElToque
-        pregunta="¿Actualizar ahora?"
-        si="Sí, actualizar"
-        alConfirmar={() => void consultar()}
-        alCancelar={cancelar}
-      />
-    )
-  }
+// «Actualizar datos del vehículo» (docs/GLOSARIO.md) como ícono, junto al botón de «Compartir la cotización»: el toque que pide confirmar
+// (consultar a apibara gasta cuota) va en un popover sobre el ícono, que gira y se apaga mientras consulta. Cómo terminó lo dice un aviso.
+export function ActualizarDatosEnElLugar({ datos, titulo, motivo, alActualizar }: Props) {
+  const { fase, pedir, cancelar, consultar } = useActualizarDatosDelVehiculo(datos, alActualizar)
+  const consultando = fase === 'consultando'
   return (
-    <>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className={CLASE_DE_BOTON}
-        disabled={consultando || motivo !== null}
-        aria-describedby={motivo === null ? undefined : idDelMotivo}
-        onClick={pedir}
+    <Popover
+      open={fase === 'confirmando'}
+      onOpenChange={(abierto) => {
+        if (abierto) pedir()
+        else cancelar()
+      }}
+    >
+      <PopoverTrigger
+        render={
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className={CLASE_DEL_ICONO}
+            aria-label={titulo}
+            title={titulo}
+            aria-busy={consultando}
+            disabled={consultando || motivo !== null}
+          />
+        }
       >
         <RefreshCwIcon
           aria-hidden
           className={consultando ? 'animate-spin motion-reduce:animate-none' : undefined}
         />
-        {consultando ? 'Consultando…' : 'Actualizar datos del vehículo'}
-      </Button>
-      {motivo === null ? null : (
-        <span id={idDelMotivo} className="text-(length:--text-sm) text-(--color-ink-faint)">
-          {motivo}
-        </span>
-      )}
-      {fase.tipo === 'fallo' ? (
-        <FalloDelRefresco
-          fallo={fase.fallo}
-          puedeConfigurar={datos.puedeConfigurar}
-          alReintentar={() => void consultar()}
+      </PopoverTrigger>
+      <PopoverContent align="end" side="top" className="max-w-(--available-width)">
+        <PedirElToque
+          pregunta={PREGUNTA_DE_ACTUALIZAR}
+          si={SI_ACTUALIZAR}
+          alConfirmar={() => void consultar()}
+          alCancelar={cancelar}
         />
-      ) : null}
-    </>
+      </PopoverContent>
+    </Popover>
   )
 }

@@ -5,6 +5,7 @@ import { capacidadesDelNavegador } from '@/shared/lib/compartir'
 import { useLive } from '@/shared/ui/live'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { useEnLinea } from '@/shared/ui/use-en-linea'
+import { useUltimo } from '@/shared/ui/use-ultimo'
 import { pedirLasFotos } from '../../../areas/tarjeta/composicion-compartir.client'
 import type { FormatoDelCollage } from '../../../entities/tarjeta/compartir/collage'
 import type { FotoParaCompartir } from '../../../entities/tarjeta/compartir/datos-para-compartir'
@@ -95,6 +96,8 @@ export function useCompartirLaCotizacion(cotizacionId: string, activo: boolean) 
   const deLaVista = useVistaDeCompartir({ datos: lecturas.datos.parte, enLinea })
   const { vista } = deLaVista
   const leidos = datoDe(lecturas.datos.parte)
+  // Lo de la última lectura que llegó: mientras se vuelve a leer (tras «Actualizar datos del vehículo») queda la anterior, y el ícono no salta.
+  const ultimosLeidos = useUltimo(leidos)
   const arte = datoDe(lecturas.arte.parte)
   const dibujo = useArteParaDibujar(arte)
   const dibujos = useDibujosDelArte()
@@ -148,6 +151,7 @@ export function useCompartirLaCotizacion(cotizacionId: string, activo: boolean) 
     live,
     ...lecturas,
     leidos,
+    ultimosLeidos,
     arteLeido: arte,
     dibujos,
     muestra,

@@ -1,7 +1,6 @@
 'use client'
 
 import { TriangleAlertIcon, WifiOffIcon } from 'lucide-react'
-import { ActualizarDatosEnElLugar, type EntradaDelRefresco } from '@/modules/vehiculos/client'
 import { Button } from '@/shared/ui/button'
 import type {
   AccionDeCompartir,
@@ -19,11 +18,8 @@ type Props = {
   enLinea: boolean
   // La vista por defecto era el PDF y, sin red, abrió en la imagen: el aviso sin red lo dice.
   cayoAImagen: boolean
-  // Con qué se actualizan los datos del vehículo en el lugar (nulo si no se ofrece).
-  paraActualizar: EntradaDelRefresco | null
   alDescartar: (clave: ClaveDelAviso) => void
   alUsarLaTarjeta: () => void
-  alActualizar: () => void
 }
 
 const CAJA = 'flex min-w-0 items-start gap-2 rounded-(--radius-md) px-3 py-2'
@@ -51,16 +47,6 @@ function Accion({
   accion: AccionDeCompartir
   aviso: AvisoDeCompartir
 }) {
-  if (accion.tipo === 'actualizar_datos') {
-    if (props.paraActualizar === null) return null
-    return (
-      <ActualizarDatosEnElLugar
-        datos={props.paraActualizar}
-        motivo={null}
-        alActualizar={props.alActualizar}
-      />
-    )
-  }
   const alHacer =
     accion.tipo === 'usar_la_tarjeta'
       ? props.alUsarLaTarjeta
@@ -109,10 +95,8 @@ export function AvisoDeCompartir(props: Props) {
                 key={accion.tipo}
                 accion={accion}
                 aviso={aviso}
-                paraActualizar={props.paraActualizar}
                 alDescartar={props.alDescartar}
                 alUsarLaTarjeta={props.alUsarLaTarjeta}
-                alActualizar={props.alActualizar}
               />
             ))}
           </div>
