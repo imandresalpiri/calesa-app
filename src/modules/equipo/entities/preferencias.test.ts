@@ -16,6 +16,7 @@ const SIN_ELEGIR = {
   embudoDeLaFicha: null,
   menuPlegado: null,
   ultimoOrigenDeLogistica: null,
+  vistaDeCompartir: null,
 }
 
 describe('preferenciasDesde', () => {
@@ -235,5 +236,24 @@ describe('«logistica.ultimo_origen»', () => {
     expect(esquemaPreferencia.safeParse({ clave, valor: null }).success).toBe(true)
     expect(esquemaPreferencia.safeParse({ clave, valor: 'subasta' }).success).toBe(false)
     expect(esquemaPreferencia.safeParse({ clave, valor: 7 }).success).toBe(false)
+  })
+})
+
+describe('«compartir.vista»', () => {
+  const clave = 'compartir.vista'
+
+  it('se lee si es imagen, texto o pdf; otra cosa es la de la empresa (null)', () => {
+    expect(preferenciasDesde({ [clave]: 'pdf' }).vistaDeCompartir).toBe('pdf')
+    expect(preferenciasDesde({ [clave]: 'texto' }).vistaDeCompartir).toBe('texto')
+    expect(preferenciasDesde({ [clave]: 'video' }).vistaDeCompartir).toBeNull()
+    expect(preferenciasDesde({ [clave]: true }).vistaDeCompartir).toBeNull()
+    expect(preferenciasDesde({}).vistaDeCompartir).toBeNull()
+  })
+
+  it('se guarda una de las tres vistas, o null para volver a la de la empresa', () => {
+    expect(esquemaPreferencia.safeParse({ clave, valor: 'imagen' }).success).toBe(true)
+    expect(esquemaPreferencia.safeParse({ clave, valor: null }).success).toBe(true)
+    expect(esquemaPreferencia.safeParse({ clave, valor: 'video' }).success).toBe(false)
+    expect(esquemaPreferencia.safeParse({ clave, valor: 'PDF' }).success).toBe(false)
   })
 })

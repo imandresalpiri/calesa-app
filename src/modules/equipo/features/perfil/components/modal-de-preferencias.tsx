@@ -4,6 +4,10 @@ import { Button } from '@/shared/ui/button'
 import { Modal } from '@/shared/ui/modal'
 import { ControlesDeVistos } from '../../vistos/components/vistos-del-perfil'
 import { ControlesDePreferencias } from './preferencias-perfil'
+import {
+  CampoDeVistaDeCompartir,
+  type VistaDeCompartirDelPerfil,
+} from './vista-de-compartir-del-perfil'
 import { CampoDeZonaHoraria } from './zona-del-perfil'
 
 type Props = {
@@ -11,10 +15,11 @@ type Props = {
   alCerrar: () => void
   // La zona horaria elegida (`null` = la de la empresa).
   zonaElegida: string | null
+  vistaDeCompartir: VistaDeCompartirDelPerfil
 }
 
 // «Preferencias» (`?panel=preferencias`): cada cambio se aplica y se guarda al elegirlo, así que no hay «Guardar»: sólo «Listo».
-export function ModalDePreferencias({ abierto, alCerrar, zonaElegida }: Props) {
+export function ModalDePreferencias({ abierto, alCerrar, zonaElegida, vistaDeCompartir }: Props) {
   return (
     <Modal
       abierto={abierto}
@@ -25,6 +30,7 @@ export function ModalDePreferencias({ abierto, alCerrar, zonaElegida }: Props) {
     >
       <ControlesDePreferencias />
       <CampoDeZonaHoraria elegida={zonaElegida} />
+      <CampoDeVistaDeCompartir {...vistaDeCompartir} />
       <ControlesDeVistos />
     </Modal>
   )
