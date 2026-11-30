@@ -24,6 +24,9 @@ export type PropsDelEditorDelMensajeDelPortal = {
   empresa: string
   // Por qué no se puede editar (lo decide quien lo dibuja): el editor queda de sólo lectura y lo dice.
   motivo: string | null
+  // En una columna angosta (la pestaña «Textos» del editor de artes): la vista previa arriba, los datos en un buscador y las cajas de alto fijo
+  // (`enPanel` de `EditorConVariables`).
+  enPanel?: boolean
 }
 
 type Estado = { texto: string; tono: 'suave' | 'aviso' | 'peligro' } | null
@@ -44,6 +47,7 @@ function Campo({
   deshabilitado,
   cliente,
   empresa,
+  enPanel,
 }: {
   texto: string
   alCambiar: (valor: string) => void
@@ -51,6 +55,7 @@ function Campo({
   deshabilitado: boolean
   cliente: string
   empresa: string
+  enPanel?: boolean
 }) {
   const id = useId()
   return (
@@ -64,6 +69,7 @@ function Campo({
       motivo={motivo}
       largoMaximo={LARGO_MAXIMO_DEL_MENSAJE}
       deshabilitado={deshabilitado}
+      enPanel={enPanel}
     />
   )
 }
@@ -129,6 +135,7 @@ function DeSoloLectura({
   cliente,
   empresa,
   motivo,
+  enPanel,
 }: Omit<PropsDelEditorDelMensajeDelPortal, 'actualizadoEn' | 'motivo'> & { motivo: string }) {
   return (
     <div className="grid gap-4">
@@ -139,6 +146,7 @@ function DeSoloLectura({
         deshabilitado
         cliente={cliente}
         empresa={empresa}
+        enPanel={enPanel}
       />
       <Pie
         puedeGuardar={false}
@@ -173,6 +181,7 @@ function Editable({
   actualizadoEn,
   cliente,
   empresa,
+  enPanel,
 }: Omit<PropsDelEditorDelMensajeDelPortal, 'actualizadoEn' | 'motivo'> & {
   actualizadoEn: string
 }) {
@@ -201,6 +210,7 @@ function Editable({
         deshabilitado={formulario.enCurso}
         cliente={cliente}
         empresa={empresa}
+        enPanel={enPanel}
       />
       <Pie
         puedeGuardar={

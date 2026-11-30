@@ -2,3 +2,4 @@
 export { EditorConVariables } from './editor-con-variables'
 export { TextoConVariables } from './texto-con-variables'
 export type { VariableDelEditor } from './tipos'
+export { BuscadorDeDatos } from './buscador-de-datos'

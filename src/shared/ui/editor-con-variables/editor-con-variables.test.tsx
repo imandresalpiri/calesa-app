@@ -88,7 +88,7 @@ describe('EditorConVariables', () => {
   })
 })
 
-describe('EditorConVariables con aceptaLaClave y compacto', () => {
+describe('EditorConVariables con aceptaLaClave y en panel', () => {
   it('una clave que acepta quien lo usa no se avisa ni se marca en rojo', () => {
     const { container } = render(
       <EditorConVariables
@@ -110,21 +110,32 @@ describe('EditorConVariables con aceptaLaClave y compacto', () => {
     expect(container.querySelector('[data-variable="foo"]')?.className).toContain('peligro')
   })
 
-  it('compacto, el botón lleva sólo el nombre y la clave en el título', () => {
-    render(
-      <EditorConVariables
-        id="texto"
-        etiqueta="Texto"
-        valor=""
-        alCambiar={() => undefined}
-        variables={VARIABLES}
-        largoMaximo={100}
-        compacto
-      />,
-    )
+  it('en panel, a la vista sólo los atajos y las obligatorias; el resto, en el buscador', () => {
+    function EnPanel() {
+      const [texto, setTexto] = useState('')
+      return (
+        <EditorConVariables
+          id="texto"
+          etiqueta="Texto"
+          valor={texto}
+          alCambiar={setTexto}
+          variables={[
+            { clave: 'cliente', etiqueta: 'Cliente', atajo: true },
+            { clave: 'codigo', etiqueta: 'Código', obligatoria: true },
+            { clave: 'empresa', etiqueta: 'Empresa', grupo: 'Empresa' },
+          ]}
+          largoMaximo={100}
+          enPanel
+        />
+      )
+    }
+    render(<EnPanel />)
     const boton = screen.getByRole('button', { name: 'Insertar Cliente ({cliente})' })
     expect(boton.textContent).toBe('Cliente')
     expect(boton.getAttribute('title')).toBe('{cliente}')
+    expect(screen.getByRole('button', { name: 'Insertar Código ({codigo})' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Insertar Empresa ({empresa})' })).toBeNull()
+    expect(screen.getByRole('button', { name: /Insertar un dato/ })).toBeTruthy()
   })
 })
 

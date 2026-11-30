@@ -14,7 +14,7 @@ type Props = {
 }
 
 // El texto base resuelto con los datos del ejemplo del lienzo, como saldría al compartir: cada `{clave}` con su valor y la línea de una que
-// queda vacía, quitada (`resolverTexto()`, el mismo del lienzo y de compartir). Caja de alto fijo con su desplazamiento: escribir no la agranda.
+// queda vacía, quitada (`resolverTexto()`, el mismo del lienzo y de compartir). Caja de alto fijo (`h-32`, el mismo de la del Mensaje del portal) con su desplazamiento: escribir no la agranda.
 export function VistaPreviaConDatos({ texto, catalogo, datos, sinMoneda }: Props) {
   const idEtiqueta = useId()
   const valores = useMemo(
@@ -31,8 +31,9 @@ export function VistaPreviaConDatos({ texto, catalogo, datos, sinMoneda }: Props
       </p>
       <div
         role="group"
+        tabIndex={0}
         aria-labelledby={idEtiqueta}
-        className="h-48 overflow-y-auto rounded-(--radius-md) bg-(--color-surface-2) p-3 text-(length:--text-sm) break-words whitespace-pre-wrap text-(--color-ink)"
+        className="h-32 overflow-y-auto rounded-(--radius-md) bg-(--color-surface-2) p-3 text-(length:--text-sm) break-words whitespace-pre-wrap text-(--color-ink)"
       >
         {vacio ? (
           <span className="text-(--color-ink-faint)">
