@@ -44,14 +44,27 @@ async function leerLasImagenes(
   }
 }
 
+// La imagen de la tarjeta de esta cotización, pedida al abrir a la par de los datos y sin esperar a saber si se mira (`adelantarLaImagen()`): su
+// armado es lo más largo de la apertura. Con un id que no vale (`activo` falso), nada.
+export function useImagenAdelantada(
+  id: string,
+  { activo, live }: { activo: boolean; live: boolean },
+) {
+  useEffect(() => {
+    if (!activo) return
+    adelantarLaImagen(id)
+    if (live) adelantarLaImagen(id, { sinMoneda: true })
+  }, [id, activo, live])
+}
+
 const soltarLaImagen = (imagen: { url: string }) => {
   URL.revokeObjectURL(imagen.url)
 }
 
 // La imagen de la tarjeta de la cotización (o de las hermanas), sólo cuando se la necesita (`pedir`: la tarjeta elegida en la imagen o el PDF
 // de la cotización en el PDF) y otra vez tras releer los datos (`lectura`). Con el Modo Live, además, la vista sin moneda: lo que se ve. La
-// completa se pide igual: es la que se copia y se comparte, armada antes del toque (Safari no copia tras un `await`). La de esta cotización se pide al
-// abrirse, sin esperar a saber si se mira (`adelantarLaImagen()`): su armado es lo más largo de la apertura.
+// completa se pide igual: es la que se copia y se comparte, armada antes del toque (Safari no copia tras un `await`). La de esta cotización ya se pidió al
+// abrirse (`useImagenAdelantada()`): la primera lectura la toma.
 export function useImagenDeLaTarjeta(
   id: string,
   {
@@ -66,10 +79,6 @@ export function useImagenDeLaTarjeta(
     lectura: number
   },
 ) {
-  useEffect(() => {
-    adelantarLaImagen(id)
-    if (live) adelantarLaImagen(id, { sinMoneda: true })
-  }, [id, live])
   // Hasta que lleguen los datos no se sabe si son hermanas: no se lee nada.
   const ids = versiones === null ? [] : versiones ? versiones.map((v) => v.cotizacionId) : [id]
   const clave = pedir && ids.length > 0 ? `${ids.join(':')}:${String(lectura)}` : null
