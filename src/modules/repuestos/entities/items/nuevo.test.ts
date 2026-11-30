@@ -31,3 +31,33 @@ describe('validarItemNuevo', () => {
     })
   })
 })
+
+describe('validarItemNuevo con datos de catálogo', () => {
+  const ID = '7f9c1d2e-3a4b-4c5d-8e6f-0123456789ab'
+  it('los ids de catálogo van a su columna', () => {
+    expect(
+      validarItemNuevo({
+        descripcion: 'Faro',
+        tipoPiezaId: ID,
+        condicionId: ID,
+        paisOrigenId: ID,
+        modoTransporteId: ID,
+      }),
+    ).toEqual({
+      ok: true,
+      datos: {
+        descripcion: 'Faro',
+        tipo_pieza_id: ID,
+        condicion_id: ID,
+        pais_origen_id: ID,
+        modo_transporte_id: ID,
+      },
+    })
+  })
+  it('un id que no es guid se rechaza junto a su columna', () => {
+    expect(validarItemNuevo({ descripcion: 'x', paisOrigenId: 'x' })).toMatchObject({
+      ok: false,
+      columna: 'pais_origen_id',
+    })
+  })
+})

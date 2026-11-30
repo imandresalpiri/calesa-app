@@ -59,6 +59,25 @@ test('Datos: «Editar» abre el modal, guardar lo cierra y la tarjeta dice lo nu
   await expect(page.getByRole('dialog', { name: 'Región', exact: true })).toBeVisible()
 })
 
+test('Compartir: ?panel=compartir abre su modal, guardar «Texto» lo cierra y la tarjeta lo dice', async ({
+  page,
+}) => {
+  await entrar(page)
+  await page.goto('/configuracion/empresa?panel=compartir')
+  const compartir = page.getByRole('dialog', { name: 'Compartir', exact: true })
+  await expect(compartir.getByRole('radio', { name: 'Imagen', exact: true })).toBeChecked()
+  await compartir
+    .getByRole('group', { name: 'Abre «Compartir la cotización» en' })
+    .getByText('Texto', { exact: true })
+    .click()
+  await expect(compartir.getByRole('radio', { name: 'Texto', exact: true })).toBeChecked()
+  await compartir.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await expect(page.getByText('Vista por defecto guardada.')).toBeVisible()
+  await expect(compartir).toBeHidden()
+  await expect(page.getByRole('region', { name: 'Compartir', exact: true })).toContainText('Texto')
+  expect(sql('select compartir_vista from public.ajustes_empresa')).toBe('texto')
+})
+
 test('PT409: si otra persona guardó antes, «Recargar» conserva lo tipeado y «Guardar» guarda', async ({
   page,
 }) => {
@@ -117,7 +136,7 @@ test('Comprobantes: la tarjeta abre su modal con ?panel=serie', async ({ page })
   await expect(page.getByRole('dialog', { name: 'Cambiar serie' })).toBeHidden()
 })
 
-// A 1440×900 Integraciones y Comprobantes entran enteras: sin desplazar la página ni el `main`. Datos de la empresa, con siete tarjetas en
+// A 1440×900 Integraciones y Comprobantes entran enteras: sin desplazar la página ni el `main`. Datos de la empresa, con ocho tarjetas en
 // dos columnas, ya no cabe y se desplaza.
 test('a 1440×900 ni Integraciones ni Comprobantes se desplazan', async ({ browser }) => {
   const contexto = await browser.newContext({ viewport: { width: 1440, height: 900 } })

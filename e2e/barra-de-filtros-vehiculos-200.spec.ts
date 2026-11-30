@@ -46,12 +46,12 @@ for (const zoom of ['100', '200'] as const) {
     }
     const piezas: PiezaDeLaBarra[] = [
       {
-        nombre: 'Buscar',
-        lugar: aLaVista(barra.getByPlaceholder('Título, VIN o lote')),
-      },
-      {
         nombre: 'Filtros',
         lugar: aLaVista(barra.getByRole('button', { name: 'Filtros', exact: true })),
+      },
+      {
+        nombre: 'Buscar',
+        lugar: aLaVista(barra.getByPlaceholder('Título, VIN o lote')),
       },
       { nombre: 'Vista y opciones', lugar: botonDeVistaYOpciones(page) },
       { nombre: 'Nuevo', lugar: aLaVista(barra.getByRole('button', { name: /^Nuev[oa] / })) },

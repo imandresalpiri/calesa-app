@@ -42,7 +42,7 @@ export default function PaginaDeGastosDeLogistica({
         <Suspense fallback={<EsqueletoDeLaBarra />}>
           <BarraDeLogistica searchParams={searchParams} pestana="gastos" />
         </Suspense>
-        <Suspense fallback={<EsqueletoListado filas={8} columnas={5} />}>
+        <Suspense fallback={<EsqueletoListado enCaja filas={8} columnas={5} />}>
           <Listado searchParams={searchParams} />
         </Suspense>
       </SiSeVeEnElLive>

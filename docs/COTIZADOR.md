@@ -638,4 +638,6 @@ bucket): la evita volver a dibujar la caché del navegador.
 - **La ETag** (`etiquetaDeLaImagen()`): huella, usuario, `VERSION_DEL_DIBUJO`, ancho y la variante (`.s` sin moneda, `.c` cliente oculto).
 - **`GET /cotizaciones/<id>/imagen`** (`?ancho=480`, `?sin-moneda=1`): `If-None-Match` igual da 304; si no, `private, no-cache`. Con «Ver
   como», sin recálculo o incompleta (`ImagenArmada.completa`): `no-store` sin ETag. Si falla, 500 `no-store`: nunca una vieja.
+- `Server-Timing`: `huella` y `armar` (dentro, `hoja`, `contexto`, `tarjeta`, `imagenes`, `dibujo` y `webp`); `…/compartir` y `…/compartir/arte`,
+  `sesion`, `hoja` y `total`. «Compartir» la pide al abrirse, a la par de los datos (`adelantarLaImagen()`).
 - En pantalla `<ImagenDeLaTarjeta>` (`pantallas/tarjeta-imagen.ts`): a la vista, a lo sumo cuatro a la vez (`useCargaDeLaImagen()`).

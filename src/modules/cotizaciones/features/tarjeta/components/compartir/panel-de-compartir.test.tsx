@@ -6,6 +6,7 @@ import { DATOS_DE_PRUEBA } from '../../../../entities/tarjeta/compartir/comparti
 const pedirLosDatos = vi.hoisted(() => vi.fn())
 const pedirElArteParaCompartir = vi.hoisted(() => vi.fn())
 const pedirLaImagenParaCompartir = vi.hoisted(() => vi.fn())
+const adelantarLaImagen = vi.hoisted(() => vi.fn())
 vi.mock('../../../../areas/tarjeta/composicion-compartir.client', () => ({
   pedirLosDatos,
   pedirElArteParaCompartir,
@@ -14,6 +15,8 @@ vi.mock('../../../../areas/tarjeta/composicion-compartir.client', () => ({
   pedirLaFoto: vi.fn(),
   pedirElDocumentoDelArte: vi.fn(() => new Promise(() => undefined)),
   apilarImagenes: vi.fn(),
+  adelantarLaImagen,
+  tomarLaAdelantada: vi.fn(() => null),
   MENSAJE_SIN_ACCESO: 'No tienes acceso a esta cotización.',
 }))
 
@@ -38,6 +41,12 @@ vi.mock('@/modules/empresa/client', () => ({
 // La entrada de cliente de vehiculos trae actions del servidor: «Actualizar datos del vehículo» tiene sus pruebas allá.
 vi.mock('@/modules/vehiculos/client', () => ({
   ActualizarDatosEnElLugar: () => <button type="button">Actualizar datos del vehículo</button>,
+}))
+
+// La entrada de cliente de equipo trae la action de la preferencia (del servidor): la tuerca tiene sus pruebas en `panel-de-compartir-vista.test.tsx`.
+vi.mock('@/modules/equipo/client', () => ({
+  CLAVE_DE_VISTA_DE_COMPARTIR: 'compartir.vista',
+  guardarPreferencia: vi.fn(),
 }))
 
 import { PanelDeCompartir } from './panel-de-compartir'
@@ -88,6 +97,8 @@ describe('<PanelDeCompartir>', () => {
       await screen.findByRole('button', { name: 'Imagen: Tarjeta de la cotización' }),
     ).toBeTruthy()
     expect(screen.getByText('Preparando la imagen…')).toBeTruthy()
+    // La imagen se pidió al abrir, a la par de los datos.
+    expect(adelantarLaImagen).toHaveBeenCalledWith(ID)
     const compartir = screen.getByRole('button', { name: 'Compartir' })
     expect(
       compartir.hasAttribute('disabled') || compartir.getAttribute('aria-disabled') === 'true',
@@ -158,6 +169,7 @@ describe('<PanelDeCompartir>', () => {
     abrir('../x')
     expect(await screen.findByText('No tienes acceso a esta cotización.')).toBeTruthy()
     expect(pedirLosDatos).not.toHaveBeenCalled()
+    expect(adelantarLaImagen).not.toHaveBeenCalled()
   })
 })
 

@@ -8,7 +8,7 @@ import { CLAVE_DE_CURSOR } from '@/shared/lib/filtros'
 import { ubicacionDeLaPagina } from '@/shared/lib/paginacion'
 import type { VistaDeLista } from '@/shared/lib/vista-de-lista'
 import { AvisoDeTope } from '@/shared/ui/aviso-de-tope'
-import { UnaSolaVista } from '@/shared/ui/lista'
+import { CajaDeLaLista, UnaSolaVista } from '@/shared/ui/lista'
 import { Paginacion, UbicacionDeLaPagina } from '@/shared/ui/paginacion'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { useUltimo } from '@/shared/ui/use-ultimo'
@@ -115,6 +115,22 @@ function useGrupoEnElModal({
   }
 }
 
+// Al pie de la caja, siempre a la vista: el aviso del tope de la búsqueda, «Seguir buscando» y Anterior o Siguiente.
+function PieDelListado({ pagina, acotada }: Pick<Props, 'pagina' | 'acotada'>) {
+  return (
+    <>
+      {acotada ? (
+        <AvisoDeTope
+          texto={`La búsqueda nombra a lo sumo ${String(TOPE_DE_COINCIDENCIAS)} clientes, vehículos o personas, los más recientes.`}
+          camino="Escribe más para afinarla."
+        />
+      ) : null}
+      {pagina.cortada === null ? null : <SeguirBuscando cursor={pagina.cortada} />}
+      <Paginacion siguiente={pagina.siguiente} anterior={pagina.anterior} />
+    </>
+  )
+}
+
 // La lista o el estado que corresponda (`SinFilas`). Una sola vista (`<UnaSolaVista preferida>`): la tabla sólo en escritorio y si la persona la eligió; si no, las
 // tarjetas. Agrupada, «N cotizaciones de este vehículo» abre un modal con las del vehículo (`?panel=cotizaciones-del-vehiculo&vehiculo=`). Sin total ni «Página N de M»: dónde estás y Anterior o
 // Siguiente; si la base recorrió su tope sin completar la página, «Seguir buscando».
@@ -137,14 +153,14 @@ export function ResultadoDelListado({
   const grupos = useGrupoEnElModal({ pagina, filtrosDelGrupo, huecos, alAbrir })
   if (pagina.filas.length === 0) {
     return (
-      <>
+      <CajaDeLaLista centrado>
         {pagina.cortada === null ? (
           <SinFilas accionDeVacio={accionDeVacio} vacioDeLoFiltrado={vacioDeLoFiltrado} />
         ) : (
           <SeguirBuscando cursor={pagina.cortada} />
         )}
         {grupos.modal}
-      </>
+      </CajaDeLaLista>
     )
   }
   const ubicacion = ubicacionDeLaPagina({
@@ -152,8 +168,10 @@ export function ResultadoDelListado({
     filas: pagina.filas.map((entrada) => ({ id: entrada.ordenId, creadoEn: entrada.ordenEn })),
   })
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-      <UbicacionDeLaPagina ubicacion={ubicacion} />
+    <CajaDeLaLista
+      arriba={<UbicacionDeLaPagina ubicacion={ubicacion} />}
+      pie={<PieDelListado pagina={pagina} acotada={acotada} />}
+    >
       <UnaSolaVista
         preferida={vista}
         tabla={() => (
@@ -182,15 +200,7 @@ export function ResultadoDelListado({
           />
         )}
       />
-      {acotada ? (
-        <AvisoDeTope
-          texto={`La búsqueda nombra a lo sumo ${String(TOPE_DE_COINCIDENCIAS)} clientes, vehículos o personas, los más recientes.`}
-          camino="Escribe más para afinarla."
-        />
-      ) : null}
-      {pagina.cortada === null ? null : <SeguirBuscando cursor={pagina.cortada} />}
-      <Paginacion siguiente={pagina.siguiente} anterior={pagina.anterior} />
       {grupos.modal}
-    </div>
+    </CajaDeLaLista>
   )
 }

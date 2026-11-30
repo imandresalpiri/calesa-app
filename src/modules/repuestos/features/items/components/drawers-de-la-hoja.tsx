@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
+import type { EntradaDelAlta } from '../../../entities/items/alta'
 import type { useEliminarItemPorUrl } from '../hooks/use-eliminar-item-por-url'
 import type { useHojaDeItems } from '../hooks/use-hoja-de-items'
 import type { useImagenesPorUrl } from '../hooks/use-imagenes-por-url'
@@ -41,7 +42,7 @@ type PropsDeLosDrawers = {
   hueco: HuecoDeLaHoja | undefined
 }
 
-// Los drawers de la hoja, cada uno pedido al abrirse por primera vez (`useAbiertoAlgunaVez`): el panel del ítem, «Agregar ítems», eliminar y las imágenes. Siguen montados al cerrarse para deslizarse.
+// Los drawers de la hoja, cada uno pedido al abrirse por primera vez (`useAbiertoAlgunaVez`): el panel del ítem, «Agregar ítem», eliminar y las imágenes. Siguen montados al cerrarse para deslizarse.
 export function DrawersDeLaHoja({
   hoja,
   url,
@@ -62,12 +63,12 @@ export function DrawersDeLaHoja({
   if (idAbierto !== null && idAbierto !== ultimoAbierto) {
     setUltimoAbierto(idAbierto)
   }
-  const alAgregar = async (id: string, descripcion: string) => {
-    const motivo = await hoja.agregar(id, descripcion)
-    if (motivo === null) {
+  const alAgregar = async (id: string, entrada: EntradaDelAlta) => {
+    const resultado = await hoja.agregar(id, entrada)
+    if (resultado.ok) {
       nuevo.agregado(id)
     }
-    return motivo
+    return resultado
   }
   return (
     <>
@@ -91,11 +92,9 @@ export function DrawersDeLaHoja({
           apertura={nuevo.apertura}
           filas={hoja.filas}
           ids={nuevo.ids}
-          contexto={contexto}
+          catalogos={contexto.catalogos}
           alAgregar={alAgregar}
           llena={llena}
-          conflicto={hoja.conflicto}
-          alRecargar={hoja.olvidarConflicto}
           focoAlCerrar={() => document.querySelector<HTMLElement>('[data-agregar-item]') ?? true}
         />
       ) : null}

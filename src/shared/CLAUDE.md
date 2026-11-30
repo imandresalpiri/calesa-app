@@ -24,14 +24,16 @@ Infraestructura transversal sin reglas de negocio: clientes de Supabase, permiso
   compartido), `loQueUsanLosOrigenes()`.
 - `lib/email/`: `enviarEmail()`, la única puerta del correo (`EMAIL_PROVEEDOR`: `mailpit`, `resend`, `cloudflare`; `pnpm email:probar`).
 - `config/esquemas.ts`: el entorno en Zod (`entornoPublico()`, `entornoDelServidor()`, `pnpm env:check`).
-- `ui/diferido.tsx`: `diferido()`; con `aviso: 'aqui'`, `respaldo(props)` se dibuja bajo «Sin conexión» si el código no llega.
+- `ui/diferido.tsx`: `diferido()`, con el código pedido en un efecto y puesto con un `setState` (un `lazy` revela a ≥ 300 ms); con `aviso: 'aqui'`, `respaldo(props)` se dibuja bajo «Sin conexión» si el código no llega.
 - Diálogos por URL: `ui/modal.tsx`, `ui/confirmar.tsx`, `ui/drawer.tsx` (`desplazamiento="propio"`, `alto="ajustable"`, `alCostado`: no
   modal, tocar afuera no cierra). `useEnvioConVersion()`: envío con versión y conflicto («Recargar»).
 - `ui/vuelta-del-foco.ts`: `abrirConVuelta()` y `useVueltaDelFoco()`: «atrás» devuelve el foco a quien abrió el panel (marca en
   `history.state` y en `sessionStorage`, porque `shallow: false` la borra); la usa `usePanelPorUrl()`.
 - `ui/bloque.tsx`: `<Bloque>` es siempre una `<section>` a la vista con su `h3`, nunca plegable; el anidado (`h4`) sólo lo usa el panel
   de una fase en Configuración.
-- `ui/lista/`: el patrón de toda lista (`UnaSolaVista`, `TablaDeLista`, `TarjetaDeLista`, `ConmutadorDeVista`).
+- `ui/lista/`: el patrón de toda lista (`UnaSolaVista`, `TablaDeLista`, `TarjetaDeLista`, `ConmutadorDeVista`) y `CajaDeLaLista` (la lista de
+  un `<FilterShell>` que se desplaza por dentro; sus clases en `caja-de-la-lista.estilos.ts`, que comparte `<EsqueletoListado>`; su posición
+  por URL en `use-posicion-de-la-caja.ts`).
 - Modo Live: `lib/modo-live.ts` (cookie `modo-live`), `ui/live.ts` (`useLive()`), `ui/proveedor-del-live.tsx` (`useConmutarElLive()`).
   Qué oculta lo decide `equipo`; `shared` sólo sabe si está encendido.
 - `ui/monto.tsx` (`<Monto>`), `ui/monto-en-texto.ts` (`useMontoEnTexto()`), `<MontoConDecimales>` (redondea antes como la base).

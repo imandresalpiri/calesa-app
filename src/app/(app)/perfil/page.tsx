@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
+import { leerVistaDeCompartir } from '@/modules/empresa'
 import { requerirSesion } from '@/modules/equipo'
 import { TarjetasDelPerfil } from '@/modules/equipo/pantallas/perfil'
 import { TurnosDelPerfil } from '@/modules/web/pantallas/perfil'
@@ -19,7 +20,7 @@ export default async function PaginaPerfil() {
   if (oculto) {
     return oculto
   }
-  const sesion = await requerirSesion()
+  const [sesion, vistaDeLaEmpresa] = await Promise.all([requerirSesion(), leerVistaDeCompartir()])
   return (
     <div className="grid gap-4">
       <h1 className="text-(length:--text-xl) font-semibold text-(--color-ink)">Mi perfil</h1>
@@ -32,6 +33,10 @@ export default async function PaginaPerfil() {
           avatarUrl={urlPublicaONull('avatares', sesion.avatarRuta)}
           actualizadoEn={sesion.perfilActualizadoEn}
           zonaElegida={sesion.preferencias.zonaHoraria}
+          vistaDeCompartir={{
+            elegida: sesion.preferencias.vistaDeCompartir,
+            deLaEmpresa: vistaDeLaEmpresa,
+          }}
         />
         <Suspense
           fallback={

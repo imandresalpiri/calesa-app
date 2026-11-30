@@ -60,7 +60,7 @@ export function PasoAPaso({
   return (
     <nav
       aria-label="Pasos de la puesta en marcha"
-      className="min-w-0 md:sticky md:top-4 md:self-start"
+      className="min-w-0 md:sticky md:top-[calc(var(--alto-de-la-barra)+1rem)] md:self-start"
     >
       <ol className="grid gap-1">
         {pasos.map((paso, i) => {

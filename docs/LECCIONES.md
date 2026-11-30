@@ -123,6 +123,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Stream que lee con la sesión tras responder: token fijo sin refresco (rotar cierra la sesión por reuso).
 - Constante que lee un Server Component: fuera de todo `'use client'`; las claves de URL compartidas van en `entities/`.
 - StrictMode: descarta lo viejo por «último pedido», nunca con un `useRef` de «ya leí».
+- Lo que suspendió un `lazy` se revela a ≥ 300 ms de su último fallback: el código que llega entra con un `setState` (`diferido()`), nunca con `lazy`.
 - Filas con `memo`: callbacks estables (los `set` de `useState`).
 - Nada que se hidrata usa `Date` del cliente: «Hoy» viaja del servidor como `YYYY-MM-DD`.
 - Variables de plantilla: una pasada con función (`String.replace` expande `$&`).
@@ -148,7 +149,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 
 - Dos escrituras seguidas de un lienzo: en cola, cada una con la versión que devolvió la anterior (si no, PT409 contra uno mismo).
 - Texto al 200 %: los media queries siguen en px; columna lateral `minmax(0, 24rem)` y, en 12 pistas que colapsan, `gap-x-0 @lg:gap-x-3`.
-- `<Flotantes>` en el celular ocupan 80–124 px abajo y 16–112 px a la derecha: una fila pegada abajo con un control a la derecha lleva `max-md:pr-[96px]`.
+- `<Flotantes>` en el celular ocupan 80–124 px abajo y 16–112 px a la derecha: toda barra o pie pegado abajo en la página lleva `deja-libre-lo-flotante` (`-por-dentro` si sale del relleno con `-mx-4`) y lo pegajoso de arriba `top-(--alto-de-la-barra)`, nunca una cifra a mano (`scripts/guardas/flotantes-sin-tapar.test.ts`); el `sticky` se pega por su borde, no por su margen: para subirlo se cambia su `bottom`.
 - `TableCell`/`TableHead` son `whitespace-nowrap`: texto que se parte, `whitespace-normal`.
 - Contenedores con nombre (`@container/hoja`); una consulta nunca mira al propio contenedor (va en un envoltorio aparte).
 - Portal: hasta hidratar, el lugar muestra una copia quieta (`inert`) escondida por CSS (`peer-empty`) en el mismo cuadro.
@@ -179,12 +180,15 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Ancla desde un menú `⋯`: enfoca después de que el menú se cierre (devuelve el foco a su botón).
 - Título del servidor destino de un ancla: queda en el servidor; la isla diferida pone lo suyo con `createPortal` en una ranura.
 - Foco al montar: nunca se lo quita a lo ya enfocado en su zona (`ZonaDelHilo`).
+- Foco al montar en un drawer tras ocultar el campo enfocado: se repone en el cuadro siguiente (Base UI lleva el foco al contenedor un cuadro después).
 - Barra `sticky bottom-0` que aparece al tipear: desplaza para dejar el campo a la vista (`BarraDeCambiosSinGuardar`).
 - `DropdownMenuSubTrigger`: `openOnHover={false}`.
 - `autocomplete="off"` en un `type="password"`: sólo a mano (Chrome lo ignora y Playwright no lo reproduce).
 - Escala al ancho del contenedor (`useEscalaDeLaTarjeta`): mide un nodo `contain: inline-size` redondeando hacia abajo y con `scrollbar-gutter: stable`, o entra en ciclo.
 - Columna que se desplaza por dentro: ajusta el `scrollLeft` de la barra, nunca `scrollIntoView`; la columna va `relative` por sus `sr-only`.
 - Posición recuperada de una columna (`usePosicionDeLasColumnas()`): insiste unos segundos.
+- Cabecera `sticky` dentro de una caja que se desplaza: un solo desplazamiento entre las dos (la tabla, `overflow-visible`); con dos, la cabecera se pega al de adentro y se va.
+- Alto que llena la pantalla y vuelve a la página si no cabe: cadena de `min-h` y `flex-1`, lo que se desplaza `absolute inset-0`, y ningún `min-h-0` (corta el mínimo de abajo).
 - Modal cerrado sigue montado: un secreto se borra al cerrar (`useModalDeSecreto`).
 - Modal con formulario abierto desde otro: su `submit` sube por React; el `onSubmit` de afuera sale si `evento.target !== evento.currentTarget`.
 - Lo que aparece bajo una barra al elegir algo tiene alto fijo aunque esté vacío (si crece, el doble clic cae en otra fila).
@@ -299,6 +303,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Spec caído en `/ingreso` bajo carga: es el inestable conocido; repítelo solo antes de culpar al cambio.
 - Lo que depende de la hora: texto exacto en su propio elemento y `page.clock` fijo.
 - Spec que cae en la corrida y pasa solo, con la pantalla tocada por la rama: no es «inestable»; córrelo con `--repeat-each=3 --retries=0` (una intermitente que entra a `main` vuelve como urgente). (kit)
+- Un e2e de tiempo: mediana de 5 en frío (un contexto por muestra) tras una de calentamiento; dos versiones, en la misma sesión e intercaladas (la carga de la máquina dobla el dibujo del servidor).
 
 ## Vitest
 

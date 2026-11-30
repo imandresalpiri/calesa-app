@@ -154,6 +154,49 @@ export async function pedirLaImagenParaCompartir(
   return leerBlob(await pedir(rutaDeLaImagen(id, { sinMoneda }), pedido), NO_SE_ARMO_LA_IMAGEN)
 }
 
+// La imagen de la tarjeta pedida antes de que el panel sepa si la va a mostrar (al abrirse, a la par de los datos y de lo de artes, que deciden
+// si es la tarjeta o una plantilla y si son hermanas): su armado deja de esperarlos, y el pedido calienta la caché que usa la capa de la
+// tarjeta de una plantilla de arte. Una por cotización y variante, que se toma **una sola vez** y vence a los 10 s; un fallo no se guarda.
+const VIDA_DE_LA_ADELANTADA_MS = 10_000
+
+type Adelantada = { promesa: Promise<Resultado<Blob>>; vence: number }
+
+const adelantadas = new Map<string, Adelantada>()
+
+const claveDeLaAdelantada = (id: string, sinMoneda: boolean) => `${id}:${sinMoneda ? 'sin' : 'con'}`
+
+function soltarLaAdelantada(clave: string, adelantada: Adelantada) {
+  if (adelantadas.get(clave) === adelantada) adelantadas.delete(clave)
+}
+
+export function adelantarLaImagen(id: string, { sinMoneda = false }: { sinMoneda?: boolean } = {}) {
+  const clave = claveDeLaAdelantada(id, sinMoneda)
+  const previa = adelantadas.get(clave)
+  if (previa !== undefined && previa.vence > Date.now()) return
+  const adelantada = {
+    promesa: pedirLaImagenParaCompartir(id, undefined, { sinMoneda }),
+    vence: Date.now() + VIDA_DE_LA_ADELANTADA_MS,
+  }
+  adelantadas.set(clave, adelantada)
+  void adelantada.promesa.then((resultado) => {
+    if (!resultado.ok) soltarLaAdelantada(clave, adelantada)
+  })
+  setTimeout(() => {
+    soltarLaAdelantada(clave, adelantada)
+  }, VIDA_DE_LA_ADELANTADA_MS)
+}
+
+// La adelantada de esa cotización y variante si está y no venció (y deja de estar), o nula: entonces se pide como siempre.
+export function tomarLaAdelantada(
+  id: string,
+  { sinMoneda = false }: { sinMoneda?: boolean } = {},
+): Promise<Resultado<Blob>> | null {
+  const clave = claveDeLaAdelantada(id, sinMoneda)
+  const adelantada = adelantadas.get(clave)
+  adelantadas.delete(clave)
+  return adelantada !== undefined && adelantada.vence > Date.now() ? adelantada.promesa : null
+}
+
 // Una foto a tamaño completo, del bucket público (otro origen): un `fetch` (nunca un `<img>`) para tener los bytes que se comparten.
 export async function pedirLaFoto(url: string, senal?: AbortSignal): Promise<Resultado<Blob>> {
   const pedido = {

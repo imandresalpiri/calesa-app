@@ -171,6 +171,7 @@ export async function restaurarEmpresa(instantanea?: InstantaneaDeEmpresa): Prom
             limpieza_automatica: true,
             limpieza_dias_gracia: 7,
             leyenda_tipos_cambio: null,
+            compartir_vista: 'imagen',
           },
     )
     .eq('id', 1)

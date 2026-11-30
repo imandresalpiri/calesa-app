@@ -7,6 +7,7 @@ import { useMemo, type ReactNode } from 'react'
 import { CLAVE_DE_CURSOR, type EsquemaDeFiltros } from '@/shared/lib/filtros'
 import { buttonVariants } from '@/shared/ui/button'
 import { FilterShell, type GrupoDeVistaYOpciones } from '@/shared/ui/filtros'
+import { CajaDeLaLista } from '@/shared/ui/lista'
 import {
   CLAVE_DE_PROYECTO_DE_LA_CADENA,
   cadenaFiltrada,
@@ -94,8 +95,10 @@ export function CadenaDeRepuestos({
       {...(opciones ? { opciones } : {})}
       {...(acciones ? { acciones } : {})}
     >
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
-        {filtros.proyecto ? <AvisoDelProyecto hrefSinProyecto={hrefSinProyecto} /> : null}
+      <CajaDeLaLista
+        arriba={filtros.proyecto ? <AvisoDelProyecto hrefSinProyecto={hrefSinProyecto} /> : null}
+        centrado={vacia || sinFases}
+      >
         {sinFases ? (
           <CadenaSinFases enlaceAFlujos={enlaceAFlujos} />
         ) : vacia && filtrada ? (
@@ -111,7 +114,7 @@ export function CadenaDeRepuestos({
             alAbrir={item.abrir}
           />
         )}
-      </div>
+      </CajaDeLaLista>
     </FilterShell>
   )
 }

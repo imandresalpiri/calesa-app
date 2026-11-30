@@ -40,7 +40,8 @@ type Props = {
 
 const FORMULARIO = 'guardar-la-hoja'
 const CON_EL_INSPECTOR = 'grid min-w-0 items-start gap-4 grid-cols-[minmax(0,1fr)_minmax(0,24rem)]'
-const INSPECTOR_FIJO = 'sticky top-4 max-h-[calc(100dvh-2rem)] min-w-0 overflow-y-auto'
+const INSPECTOR_FIJO =
+  'sticky top-[calc(var(--alto-de-la-barra)+1rem)] max-h-[calc(100dvh-var(--alto-de-la-barra)-2rem)] min-w-0 overflow-y-auto'
 
 // El editor de la hoja (desde 1.024 px): la hoja real a la vista elegida, editable tocándola (el lienzo), y a su derecha el inspector de la pieza elegida (o
 // «Sin lugar en la hoja (N)» si hay filas sin pieza; si no, el lienzo ocupa todo el ancho). Arriba, «Guardar el borrador», los avisos y las vistas; abajo, la

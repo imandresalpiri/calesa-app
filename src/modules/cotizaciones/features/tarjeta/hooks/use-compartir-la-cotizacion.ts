@@ -5,11 +5,11 @@ import { capacidadesDelNavegador } from '@/shared/lib/compartir'
 import { useLive } from '@/shared/ui/live'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { useEnLinea } from '@/shared/ui/use-en-linea'
+import { useUltimo } from '@/shared/ui/use-ultimo'
 import { pedirLasFotos } from '../../../areas/tarjeta/composicion-compartir.client'
 import type { FormatoDelCollage } from '../../../entities/tarjeta/compartir/collage'
 import type { FotoParaCompartir } from '../../../entities/tarjeta/compartir/datos-para-compartir'
 import { motivosDelBoton } from '../../../entities/tarjeta/compartir/motivos-del-boton'
-import type { VistaDeCompartir } from '../../../entities/tarjeta/compartir/vistas'
 import { PDF_DE_HOY as PDF_DE_HOY_EN_LA_RUTA } from '../../../entities/ruta-de-la-hoja'
 import type { LoQueSeComparte } from './acciones-de-compartir'
 import { useArteParaDibujar } from './use-arte-para-dibujar'
@@ -18,11 +18,13 @@ import { useDatosParaCompartir } from './use-datos-para-compartir'
 import { useDescargaDelPdf } from './use-descarga-del-pdf'
 import { useDibujosDelArte } from './use-dibujos-del-arte'
 import { useFotosMarcadas } from './use-fotos-marcadas'
+import { useImagenAdelantada } from './use-imagen-de-la-tarjeta'
 import { useLoQueSeMuestra } from './use-lo-que-se-muestra'
 import { useParteDeCompartir, type ParteDeCompartir } from './use-parte-de-compartir'
 import { useAsistenteDelTexto } from './use-asistente-del-texto'
 import { useAvisosDeCompartir } from './use-avisos-de-compartir'
 import { useTextoDelEnvio } from './use-texto-del-envio'
+import { useVistaDeCompartir } from './use-vista-de-compartir'
 
 const SIN_FOTOS: readonly FotoParaCompartir[] = []
 
@@ -83,17 +85,21 @@ function plantillaDelPdf({ pdf }: LoQueSeMuestra): string | undefined {
   return pdf.eleccion.tipo === 'plantilla' ? pdf.eleccion.id : PDF_DE_HOY_EN_LA_RUTA
 }
 
-// El estado de una apertura de «Compartir la cotización»: la vista (imagen, texto o PDF; estado local, no va a la URL), lo que se muestra en
-// cada una, lo leído, el texto del envío y el motivo del botón único. Con `activo` falso (un id que no vale) no pide nada. Con el Modo Live se
-// ve sin moneda y lo que se copia, descarga o comparte sale completo.
+// El estado de una apertura de «Compartir la cotización»: la vista (imagen, texto o PDF; abre en la vista por defecto, estado local que no va a la
+// URL), lo que se muestra en cada una, lo leído, el texto del envío y el motivo del botón único. Con `activo` falso (un id que no vale) no pide
+// nada. Con el Modo Live se ve sin moneda y lo que se copia, descarga o comparte sale completo.
 export function useCompartirLaCotizacion(cotizacionId: string, activo: boolean) {
-  const [vista, elegirVista] = useState<VistaDeCompartir>('imagen')
   // Se arma tras abrir, en el navegador (el panel es diferido): no hay hidratación que desparejar.
   const [capacidades] = useState(capacidadesDelNavegador)
   const enLinea = useEnLinea()
   const { live } = useLive()
   const lecturas = useDatosParaCompartir(cotizacionId, activo)
+  useImagenAdelantada(cotizacionId, { activo, live })
+  const deLaVista = useVistaDeCompartir({ datos: lecturas.datos.parte, enLinea })
+  const { vista } = deLaVista
   const leidos = datoDe(lecturas.datos.parte)
+  // Lo de la última lectura que llegó: mientras se vuelve a leer (tras «Actualizar datos del vehículo») queda la anterior, y el ícono no salta.
+  const ultimosLeidos = useUltimo(leidos)
   const arte = datoDe(lecturas.arte.parte)
   const dibujo = useArteParaDibujar(arte)
   const dibujos = useDibujosDelArte()
@@ -120,7 +126,7 @@ export function useCompartirLaCotizacion(cotizacionId: string, activo: boolean) 
   })
   const avisos = useAvisosDeCompartir({ leidos, faltan: muestra.faltan })
   const descarga = useDescargaDelPdf(cotizacionId, leidos?.numero ?? null, plantillaDelPdf(muestra))
-  const motivos = motivosDelBoton(vista, {
+  const motivos = motivosDelBoton(deLaVista.lista ? vista : null, {
     imagen: {
       de: muestra.imagen.eleccion?.tipo === 'fotos' ? 'fotos' : 'arte',
       estado: estadoDeLaImagen(muestra, fotos),
@@ -137,12 +143,17 @@ export function useCompartirLaCotizacion(cotizacionId: string, activo: boolean) 
   })
   return {
     vista,
-    elegirVista,
+    vistaLista: deLaVista.lista,
+    elegirVista: deLaVista.elegir,
+    vistaPorDefecto: deLaVista.porDefecto,
+    elegirVistaPorDefecto: deLaVista.elegirPorDefecto,
+    cayoAImagen: deLaVista.cayoAImagen,
     capacidades,
     enLinea,
     live,
     ...lecturas,
     leidos,
+    ultimosLeidos,
     arteLeido: arte,
     dibujos,
     muestra,

@@ -28,7 +28,7 @@ Abierto: **8-13a** a **8-13c** y la revisión de seguridad del stock y de los pa
 - `infra/items/guardar.ts`: una celda es un `update` por columna versionado (`.eq('actualizado_en', …)`): cero filas nunca es éxito; `colaPorClave` evita
   que dos celdas del mismo ítem choquen.
 - `infra/compras/comprobante.client.ts`: bucket privado `comprobantes`, `<proyecto>/<sha-256>.<ext>`, sin comprimir.
-- La `XCell` de la hoja, del panel del ítem y de «Agregar ítem» va densa: su contenedor lleva `XCELL_COMPACTA`.
+- La `XCell` de la hoja y del panel del ítem va densa: su contenedor lleva `XCELL_COMPACTA`. «Agregar ítem» es un formulario corto (`formulario-de-alta.tsx`, reglas en `entities/items/alta.ts`), no una fila de hoja.
 - Carreras del stock: `scripts/carreras/repuestos-stock.mjs`.
 
 ## Tablas

@@ -3,6 +3,8 @@
 // llama igual en todas partes. Toda lista de un módulo lo usa;
 // `scripts/guardas/listas-con-patron.ts` falla si una no lo hace.
 export { AbrirResumen } from './abrir-resumen'
+export { CajaDeLaLista } from './caja-de-la-lista'
+export { HASTA_LA_CAJA } from './caja-de-la-lista.estilos'
 export { ConmutadorDeVista } from './conmutador-de-vista'
 export { EnlaceDeLaFila } from './enlace-de-la-fila'
 export type { AccionDeMenu } from './acciones'

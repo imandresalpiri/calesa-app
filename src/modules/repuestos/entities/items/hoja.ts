@@ -10,7 +10,7 @@ export function armarHoja(leidas: readonly FilaDeItem[]): HojaLeida {
   return cortarAlTope(leidas, TOPE_DE_ITEMS_DE_LA_HOJA)
 }
 
-/** Con 200 ítems no cabe otro (D54): la hoja no dibuja la fila nueva. */
+/** Con 200 ítems no cabe otro (D54): la hoja «Agregar ítem» no agrega más. */
 export function hojaLlena(filas: readonly FilaDeItem[], hayMas: boolean): boolean {
   return hayMas || filas.length >= TOPE_DE_ITEMS_DE_LA_HOJA
 }

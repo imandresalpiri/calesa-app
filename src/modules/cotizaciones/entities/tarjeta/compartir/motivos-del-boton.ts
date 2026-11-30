@@ -21,6 +21,11 @@ export const MOTIVO_PDF_PREPARANDO = 'Preparando el PDF…'
 export const MOTIVO_ASISTENTE_REDACTANDO = 'El asistente está redactando…'
 export const MOTIVO_TEXTO_LARGO = 'El texto es muy largo para el asistente.'
 export const MOTIVO_LIVE_SIN_EDITAR = 'En el Modo Live el texto no se edita.'
+// Mientras no se sabe en qué vista abre (los datos de la apertura no llegaron), nada se comparte todavía.
+export const MOTIVO_PREPARANDO = 'Preparando…'
+// La caja del aviso sin red cuando la vista por defecto es el PDF y abrió en la imagen (`vistaAlAbrir()`).
+export const MOTIVO_SIN_RED_CAYO_A_IMAGEN =
+  'No hay conexión: se abrió en la imagen porque el PDF la necesita.'
 
 export type EstadoDeLaParte = 'leyendo' | 'listo' | 'error'
 
@@ -96,7 +101,20 @@ function motivoDelPdf({ pdf, enLinea }: EstadoDelBoton): string | null {
   return pdf.preparando ? MOTIVO_PDF_PREPARANDO : null
 }
 
-export function motivosDelBoton(vista: VistaDeCompartir, estado: EstadoDelBoton): MotivosDelBoton {
+// `vista` nula: todavía no se sabe en cuál abre.
+export function motivosDelBoton(
+  vista: VistaDeCompartir | null,
+  estado: EstadoDelBoton,
+): MotivosDelBoton {
+  if (vista === null) {
+    return {
+      boton: MOTIVO_PREPARANDO,
+      copiar: MOTIVO_PREPARANDO,
+      descargar: MOTIVO_PREPARANDO,
+      compartirCon: MOTIVO_PREPARANDO,
+      conCompartirCon: false,
+    }
+  }
   if (vista === 'imagen') return deLaImagen(estado)
   return soloElBoton(vista === 'texto' ? motivoDelTexto(estado) : motivoDelPdf(estado))
 }

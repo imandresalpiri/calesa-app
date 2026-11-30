@@ -15,7 +15,8 @@ const leerHoja = vi.fn()
 const leerAutor = vi.fn()
 const leerAsesor = vi.fn()
 const cifras = vi.fn()
-vi.mock('@/modules/cotizaciones', () => ({
+vi.mock('@/modules/cotizaciones', async () => ({
+  ...(await vi.importActual<object>('@/modules/cotizaciones/entities/tarjeta/tiempos-del-armado')),
   leerHojaDeUnaGuardada: (id: string) => leerHoja(id),
   leerAutorDeLaCotizacion: (id: string) => leerAutor(id),
   leerAsesorQueMira: () => leerAsesor(),
@@ -114,7 +115,12 @@ const pedir = (id = ID) =>
 const fallo = (codigo: string) => ({ ok: false, error: { codigo, mensaje: 'x' } })
 
 beforeEach(() => {
-  sesion.mockResolvedValue({ usuarioId: ID, estado: 'activa', permisos: [] })
+  sesion.mockResolvedValue({
+    usuarioId: ID,
+    estado: 'activa',
+    permisos: [],
+    preferencias: { vistaDeCompartir: 'pdf' },
+  })
   leerHoja.mockResolvedValue({ ok: true, data: { hoja, inicial: {} } })
   leerAutor.mockResolvedValue({ ok: true, data: 'Ana Pérez' })
   leerAsesor.mockResolvedValue({ ok: true, data: LUIS })
@@ -125,7 +131,9 @@ beforeEach(() => {
   })
   leerAjustes.mockResolvedValue({
     ok: true,
-    data: { ajustes: { locale: 'es-BO', zonaHoraria: 'America/La_Paz' } },
+    data: {
+      ajustes: { locale: 'es-BO', zonaHoraria: 'America/La_Paz', vistaDeCompartir: 'texto' },
+    },
   })
   cifras.mockResolvedValue({ ok: true, data: LINEAS })
   situacion.mockResolvedValue(SITUACION)
@@ -156,6 +164,7 @@ describe('GET /cotizaciones/[id]/compartir', () => {
     const r = await pedir()
     expect(r.status).toBe(200)
     expect(r.headers.get('cache-control')).toBe('private, no-store')
+    expect(r.headers.get('server-timing')).toMatch(/^sesion;dur=\d+, hoja;dur=\d+, total;dur=\d+$/)
     expect(await r.json()).toEqual({
       numero: 12,
       titulo: { texto: 'Toyota Hilux 2022', fuente: 'vehiculo' },
@@ -176,6 +185,8 @@ describe('GET /cotizaciones/[id]/compartir', () => {
       zonaDeLaEmpresa: 'America/La_Paz',
       locale: 'es-BO',
       situacion: SITUACION,
+      // La de quien pide (su sesión) y la de la empresa (sus ajustes).
+      vistaPorDefecto: { deLaPersona: 'pdf', deLaEmpresa: 'texto' },
     })
     // Las cifras salen de la tarjeta de lo guardado, con el locale de la empresa, sin el cliente y con quien comparte de asesor.
     expect(cifras).toHaveBeenCalledWith(

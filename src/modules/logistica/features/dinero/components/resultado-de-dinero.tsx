@@ -8,7 +8,7 @@ import { CLAVE_DE_CURSOR } from '@/shared/lib/filtros'
 import { buttonVariants } from '@/shared/ui/button'
 import { EstadoPaginaSinFilas, EstadoSinResultados, EstadoVacio } from '@/shared/ui/estados'
 import { useFiltrosDelListado } from '@/shared/ui/filtros'
-import { UnaSolaVista } from '@/shared/ui/lista'
+import { CajaDeLaLista, UnaSolaVista } from '@/shared/ui/lista'
 import { Paginacion } from '@/shared/ui/paginacion'
 import { useRegional } from '@/shared/ui/regional'
 import type { ListaDeDinero } from './tipos-de-la-lista'
@@ -53,24 +53,23 @@ function DondeEstas({ desde }: { desde: string | null }) {
 // La lista o el estado que corresponda: vacío de primera vez (sin acción: se carga desde una unidad), vacío por filtro (con «Limpiar») o una página que se quedó sin filas. Una sola vista
 // (`<UnaSolaVista>`): la tabla desde `md` y las tarjetas por debajo. Ningún total ni suma.
 export function ResultadoDeDinero({ lista, alAbrir, abierta }: Props) {
-  const filtros = useFiltrosDelListado()
   const hayCursor = useSearchParams().has(CLAVE_DE_CURSOR)
   const { pagina } = lista
 
   if (pagina.filas.length === 0) {
-    if (filtros.hayFiltros) {
-      return <EstadoSinResultados alLimpiar={filtros.limpiar} />
-    }
-    if (hayCursor) {
-      return <EstadoPaginaSinFilas />
-    }
-    return <EstadoVacio titulo={VACIO_DE_PRIMERA_VEZ[lista.vista]} />
+    return (
+      <CajaDeLaLista centrado>
+        <SinFilas vista={lista.vista} hayCursor={hayCursor} />
+      </CajaDeLaLista>
+    )
   }
 
   const primera = pagina.filas[0]
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-      <DondeEstas desde={hayCursor && primera ? primera.fecha : null} />
+    <CajaDeLaLista
+      arriba={<DondeEstas desde={hayCursor && primera ? primera.fecha : null} />}
+      pie={<Paginacion siguiente={pagina.siguiente} anterior={null} />}
+    >
       {lista.vista === 'gastos' ? (
         <UnaSolaVista
           tabla={() => (
@@ -90,7 +89,18 @@ export function ResultadoDeDinero({ lista, alAbrir, abierta }: Props) {
           )}
         />
       )}
-      <Paginacion siguiente={pagina.siguiente} anterior={null} />
-    </div>
+    </CajaDeLaLista>
   )
+}
+
+// Sin filas: vacío por filtro (con «Limpiar»), una página que se quedó sin filas o el vacío de primera vez.
+function SinFilas({ vista, hayCursor }: { vista: Props['lista']['vista']; hayCursor: boolean }) {
+  const filtros = useFiltrosDelListado()
+  if (filtros.hayFiltros) {
+    return <EstadoSinResultados alLimpiar={filtros.limpiar} />
+  }
+  if (hayCursor) {
+    return <EstadoPaginaSinFilas />
+  }
+  return <EstadoVacio titulo={VACIO_DE_PRIMERA_VEZ[vista]} />
 }

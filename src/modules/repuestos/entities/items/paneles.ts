@@ -14,7 +14,7 @@ export function rutaDeLasImagenesDelItem(proyectoId: string, itemId: string): st
   return `${RUTAS.repuestos}/${proyectoId}?${parametros.toString()}`
 }
 
-// «Agregar ítem»: un drawer de abajo con su propia clave (`?panel=nuevo-item`): una fila editable por cada ítem agregado en esa apertura y, al pie, la fila nueva (8.09-2, C10).
+// «Agregar ítem»: un drawer al costado con su propia clave (`?panel=nuevo-item`): un formulario corto y, arriba, lo agregado en esa apertura (8.09-2, C10).
 export { PANEL_NUEVO_ITEM } from '../nucleo/paneles'
 export const MENSAJE_NO_SE_PUEDEN_AGREGAR =
   'No se pueden agregar ítems: el proyecto está cerrado o no tienes permiso para editarlo.'

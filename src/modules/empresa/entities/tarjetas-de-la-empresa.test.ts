@@ -31,6 +31,7 @@ const AJUSTES: AjustesEmpresa = {
   actividadDias: 14,
   limpiezaAutomatica: true,
   limpiezaDiasGracia: 7,
+  vistaDeCompartir: 'imagen',
   actualizadoEn: '2026-10-12T14:00:00+00:00',
 }
 

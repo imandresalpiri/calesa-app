@@ -20,7 +20,8 @@ anota aquí con una línea). Tope = lo que se dibuja o se lee de una vez; presup
 - Buffers por relación (`pg_stat_get_xact_blocks_fetched`), nunca totales: el autovacuum de las tablas de permisos los mueve.
 - «No crece con N» = con 250.000 ≤ máx(1,5 × t; t + 3 ms) y buffers ≤ 1,2 × + 20 de los de 50.000. Cada guarda se prueba con una
   versión mala (cuadrática, N+1, sin el índice) que debe caer.
-- Pantalla: `E2E_VOLUMEN=1 pnpm test:e2e` (volumen por SQL en `e2e/soporte/sql.ts`): pedidos, bytes y nodos, sin cronómetros. JS en
+- Pantalla: `E2E_VOLUMEN=1 pnpm test:e2e` (volumen por SQL en `e2e/soporte/sql.ts`): pedidos, bytes y nodos, sin cronómetros (salvo «Compartir», en
+  «Imagen de la tarjeta», que la persona pidió en segundos). JS en
   frío: los `.js` gzip que nombra el documento (`e2e/soporte/js-en-frio.ts`), en `e2e/presupuesto-js.spec.ts`.
 - Jobs y baja con transacciones de verdad (`medir-jobs.sql`, `medir-bajas.sql`; pausa el cron `equipo-bajas`); `pnpm db:carreras` para
   los candados. Lo que escribe a disco depende de un `fsync` lento: si cae sin que cambie el trabajo (lotes, buffers), se anota con su
@@ -32,11 +33,11 @@ anota aquí con una línea). Tope = lo que se dibuja o se lee de una vez; presup
 
 A menos del 5 % de su tope en la última medición (medido / tope):
 
-- JS en frío (KB gz): `/leads/[id]` 595,2 / 600 · `/vehiculos/[id]` 543,3 / 550 · `/cotizaciones/nuevo` 480,4 / 485 ·
-  `/cotizaciones/[id]` 490,5 / 500 · `/cotizaciones` 400,4 / 410 · `/cotizaciones/papelera` 441,3 / 445 · `/logistica/vehiculo/[id]`
+- JS en frío (KB gz): `/leads/[id]` 600,6 / 610 · `/vehiculos/[id]` 543,3 / 550 · `/cotizaciones/nuevo` 480,4 / 485 ·
+  `/cotizaciones/[id]` 490,5 / 500 · `/cotizaciones` 402,4 / 410 · `/cotizaciones/papelera` 441,3 / 445 · `/logistica/vehiculo/[id]`
   472,5 / 480 · `/logistica` 373,8 / 390 · `/vehiculos` 506,8 / 530 · del origen `/fases` 450,3 / 460, `/planilla` 496,0 / 510, `/hoja`
   420,3 / 430, `/tarjeta` 418,1 / 430, `/campos` 409,9 / 420, `/categorias` 410,8 / 420, `puesta-en-marcha/formula` 461,4 / 470.
-- Documento: `/perfil` 123,3 / 124 KB; la ficha del vehículo sobre `/perfil` 69,3 / 73 KB; `/cotizaciones/papelera` 480,1 / 485 KB.
+- Documento: `/perfil` 125,0 / 131 KB; la ficha del vehículo sobre `/perfil` 69,3 / 73 KB; `/cotizaciones/papelera` 485,2 / 490 KB.
 - Nodos y bytes: inventario con 100 filas 6.150 / 6.300 nodos; listado de leads con 100, 3.435 / 3.610; «De este vehículo» 5.327 /
   5.600 B; vista previa de la tarjeta 17.929 / 18.700 B; pestaña «Tarjeta» con volumen 267.903 / 280.700 B; el ⚙ en la subasta 565 /
   585 nodos.
@@ -385,6 +386,11 @@ fijo)` buffers), `cotizacion_crear()`, `cotizacion_guardar()`, `cotizacion_encim
 - **Imagen de la tarjeta** (`GET /cotizaciones/<id>/imagen`): una `cotizacion_imagen_huella()` y, con la ETag igual, 304; si no, el WebP
   (`sharp`). La página pide **a lo sumo cuatro a la vez** y sólo las de la vista (`useCargaDeLaImagen()` sobre `crearCola()`), a 480 px
   (`?ancho=480`); `private, no-cache` con `Server-Timing` (`e2e/cotizaciones-imagen-de-la-tarjeta.spec.ts`).
+- **Compartir: la imagen dibujada en ≤ 1,5 s** (`e2e/compartir-presupuesto-de-tiempo.spec.ts`, escritorio): del clic a la imagen, mediana de 5
+  en frío (un contexto nuevo por muestra, tras una de calentamiento), con la tarjeta y con una plantilla de arte por defecto. En reposo ≈ 0,6 s
+  las dos (la vista previa de cotizar ≈ 0,12, la de la guardada ≈ 0,26, el resumen ≈ 0,11); con la máquina cargada ≈ 1,1 y 1,0. Lo sostienen
+  la imagen pedida al abrir, a la par de los datos (`adelantarLaImagen()`), y `diferido()` sin el freno de Suspense; el resto es dibujarla
+  en el servidor (`Server-Timing`). Dos versiones se comparan en la misma sesión, intercaladas.
 - Tarea de oro 2 (`e2e/cotizar-tarea-de-oro*.spec.ts`): robot < 30 s, KLM ≤ 90 s; teclas de control hasta el PDF ≤ 29 (con enlace de
   subasta, exactamente 33; con cliente nuevo ≤ 30). Una parada nueva en el camino las rompe.
 - Comentarios (sin medir): raíces por `cotizaciones_comentarios_raices_idx` y 20 respuestas por raíz

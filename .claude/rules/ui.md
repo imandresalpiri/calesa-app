@@ -73,6 +73,11 @@ Antes de construir una pantalla, lee su fila en `docs/UX.md` (patrón, roles, es
 - En Configuración y Perfil las filas de una lista (`<ListaDeCatalogo>`) llevan «Subir» y «Bajar» en su «⋯» (apagadas con su motivo) y el foco vuelve al «⋯» de la fila movida (`useFocoTrasMover`).
 - El «⋯» de una tarjeta de la lista va en `<EsquinaDeAcciones>` (`TarjetaDeLista acciones` ya la usa; sobre una foto, `sobreImagen`, y la
   casilla con `lado="izquierda"`), nunca suelto en el contenido ni en el pie; en la tabla, en `CeldaPegada lado="acciones"`.
+- Un listado con filtros (`<FilterShell>`) dibuja su lista en `<CajaDeLaLista>` (`arriba`, `pie`, `centrado` para un estado): desde 768 px
+  de ancho, 600 de alto y 40 rem de listado (variante `caja:`) la página no se desplaza y la caja sí, por dentro. Cada envoltorio entre el
+  cuerpo del listado y la caja lleva `HASTA_LA_CAJA`, y ninguno `min-h-0` (el mínimo de 20 rem de la caja devuelve el desplazamiento de la
+  página si no cabe). Lo que va arriba de la barra (pestañas, vistas) va en `encabezado`; lo fijo de abajo (paginación, barra de lo
+  elegido), en `pie`.
 - Una lista de tarjetas no ensancha la página con el texto al 200 %: `<ul>` con
   `grid-cols-[minmax(0,1fr)]`, `<li>` con `min-w-0`, `flex-wrap` en barras que se parten. Se comprueba
   con `sinScrollHorizontal()` y `aLaVistaSinDesplazar()` de `e2e/soporte/recorrido.ts`.

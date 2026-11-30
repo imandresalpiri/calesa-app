@@ -17,7 +17,7 @@ function isoONulo(texto: string | null): string | null {
 }
 
 // Lo que el panel «Compartir» recibe, armado con lo que la ruta leyó (puro): el título que se muestra, el autor, el asesor (quien comparte, sin su foto), el vehículo (si quien pide lo ve, con la zona de su
-// patio y el cierre de su subasta), las cifras de la tarjeta de lo guardado y la zona y el locale de la empresa.
+// patio y el cierre de su subasta), las cifras de la tarjeta de lo guardado, la zona y el locale de la empresa y en qué vista abre.
 export function datosParaCompartir({
   cotizacion,
   vehiculo,
@@ -27,6 +27,7 @@ export function datosParaCompartir({
   cifras,
   ajustes,
   situacion,
+  vistaPorDefecto,
 }: {
   cotizacion: { numero: number; titulo: string | null }
   vehiculo: Vehiculo | null
@@ -36,6 +37,7 @@ export function datosParaCompartir({
   cifras: Pick<DatosParaCompartir, 'conceptos' | 'total' | 'modo'>
   ajustes: { zonaHoraria: string; locale: string }
   situacion: SituacionParaCompartir
+  vistaPorDefecto: DatosParaCompartir['vistaPorDefecto']
 }): DatosParaCompartir {
   const titulo = tituloDeLaCotizacion({
     titulo: cotizacion.titulo,
@@ -68,5 +70,6 @@ export function datosParaCompartir({
     zonaDeLaEmpresa: ajustes.zonaHoraria,
     locale: ajustes.locale,
     situacion,
+    vistaPorDefecto,
   }
 }

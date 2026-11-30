@@ -40,6 +40,7 @@ const ajustes: AjustesEmpresa = {
   actividadDias: 14,
   limpiezaAutomatica: true,
   limpiezaDiasGracia: 7,
+  vistaDeCompartir: 'imagen',
   actualizadoEn: '2026-10-12T14:00:00+00:00',
 } as AjustesEmpresa
 
@@ -91,7 +92,7 @@ describe('TarjetasDeLaEmpresa', () => {
     )
   }
 
-  it('con permiso hay siete tarjetas con su «⋯» y sin aviso', () => {
+  it('con permiso hay ocho tarjetas con su «⋯» y sin aviso', () => {
     tarjetas(true)
     for (const titulo of ['Identidad', 'Región', 'Datos legales y de contacto', 'Políticas']) {
       expect(screen.getByRole('region', { name: titulo })).toBeTruthy()
@@ -102,9 +103,11 @@ describe('TarjetasDeLaEmpresa', () => {
     expect(screen.getByRole('region', { name: 'Logos' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Gestionar logos' })).toBeTruthy()
     expect(screen.getByText('Todavía no hay enlaces de ayuda.')).toBeTruthy()
+    // «Compartir» dice en qué vista abre «Compartir la cotización».
+    expect(screen.getByRole('region', { name: 'Compartir' }).textContent).toContain('Imagen')
     // «Íconos de la app» no abre sin logo: su botón no se dibuja y su «⋯» lo dice.
-    expect(screen.getAllByRole('button', { name: /^Editar / })).toHaveLength(5)
-    expect(screen.getAllByRole('button', { name: /^Más acciones de / })).toHaveLength(7)
+    expect(screen.getAllByRole('button', { name: /^Editar / })).toHaveLength(6)
+    expect(screen.getAllByRole('button', { name: /^Más acciones de / })).toHaveLength(8)
     expect(screen.queryByText(MOTIVO_SIN_PERMISO_AJUSTES)).toBeNull()
   })
 
@@ -113,7 +116,7 @@ describe('TarjetasDeLaEmpresa', () => {
     expect(screen.getByText(MOTIVO_SIN_PERMISO_AJUSTES)).toBeTruthy()
     expect(screen.queryAllByRole('button', { name: /^Editar / })).toHaveLength(0)
     expect(screen.queryByRole('button', { name: 'Gestionar logos' })).toBeNull()
-    expect(screen.getAllByRole('button', { name: /^Más acciones de / })).toHaveLength(7)
+    expect(screen.getAllByRole('button', { name: /^Más acciones de / })).toHaveLength(8)
   })
 })
 

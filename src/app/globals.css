@@ -19,6 +19,20 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
+ * La caja de la lista (`<CajaDeLaLista>`, `src/shared/ui/lista/caja-de-la-lista.estilos.ts`): un listado con filtros entra en la pantalla y
+ * su lista se desplaza por dentro sólo con una ventana de 768 px de ancho y 600 px de alto o más (en px: una media query no ve el texto al
+ * 200 %, que agranda el rem de `html`) y un listado de 40 rem o más (`@container/lista`, la raíz de `<FilterShell>`: con el texto al 200 % el
+ * listado mide menos de 40 rem y vuelve el desplazamiento de la página). Un solo lugar decide cuándo: toda clase de la caja va con `caja:`.
+ */
+@custom-variant caja {
+  @media (width >= 768px) and (height >= 600px) {
+    @container lista (width >= 40rem) {
+      @slot;
+    }
+  }
+}
+
+/*
  * Puente shadcn → tokens. Los componentes de src/shared/ui hablan en las variables semánticas de
  * shadcn (`bg-primary`, `text-muted-foreground`, `border-input`…); acá cada una apunta a un token.
  * Como los tokens ya conmutan con `.dark`, el puente no necesita su propio bloque oscuro.
@@ -364,6 +378,16 @@ html:not(.live) [data-imagen-moneda='sin'] {
 }
 
 /*
+ * La misma columna en la cabecera pegada de una tabla dentro de la caja de la lista: la línea de la izquierda y la de abajo (el borde de la fila
+ * no viaja con una celda pegada). Mismo `::before`, mismo contenedor.
+ */
+@utility sombra-de-la-columna-pegada-arriba {
+  box-shadow:
+    inset 1px 0 0 var(--color-line),
+    inset 0 -1px 0 var(--color-line);
+}
+
+/*
  * Transiciones entre páginas (View Transitions, <TransicionPagina>): un fundido corto con los
  * tiempos de los tokens. Con `prefers-reduced-motion` no se anima nada.
  */
@@ -393,5 +417,47 @@ html:not(.live) [data-imagen-moneda='sin'] {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+}
+
+/*
+ * Toda barra o pie pegado abajo en la página (`sticky bottom-*`) deja libre el lugar de los botones flotantes (el chat y «Copiar el enlace de
+ * esta página»), que `<Flotantes>` mide y publica: `--reserva-flotante-derecha` (desde el borde derecho de la pantalla) y `--reserva-flotante-abajo`
+ * (desde el de abajo). La barra se achica por la derecha en todo ancho. Por debajo de 640 px, donde con el texto grande ya no entra al lado,
+ * además sube por encima de ellos: su `bottom` es la reserva (un `sticky` se pega por su borde, no por su margen) y el margen de abajo deja
+ * ese alto libre al final de la página, para que el último campo no quede tapado. Sin flotantes valen 0 y la barra usa todo el ancho.
+ * `1rem`/`1.5rem`: el relleno del marco (`p-4`, `md:p-6`), que ya separa la barra del borde. Una barra que sale del relleno con `-mx-4` usa
+ * `deja-libre-lo-flotante-por-dentro`: conserva su ancho y es su relleno el que se corre. `&&` (doble clase) para ganarle a `bottom-0`,
+ * `px-4`… de la barra, sin importar el orden en que salen las clases.
+ */
+@utility deja-libre-lo-flotante {
+  && {
+    margin-right: max(0px, calc(var(--reserva-flotante-derecha, 0px) - 1rem));
+  }
+
+  @media (width < 40rem) {
+    && {
+      bottom: var(--reserva-flotante-abajo, 0px);
+      margin-bottom: max(0px, calc(var(--reserva-flotante-abajo, 0px) - 1rem));
+    }
+  }
+
+  @media (width >= 48rem) {
+    && {
+      margin-right: max(0px, calc(var(--reserva-flotante-derecha, 0px) - 1.5rem));
+    }
+  }
+}
+
+@utility deja-libre-lo-flotante-por-dentro {
+  && {
+    padding-right: max(1rem, var(--reserva-flotante-derecha, 0px));
+  }
+
+  @media (width < 40rem) {
+    && {
+      bottom: var(--reserva-flotante-abajo, 0px);
+      margin-bottom: max(0px, calc(var(--reserva-flotante-abajo, 0px) - 1rem));
+    }
   }
 }

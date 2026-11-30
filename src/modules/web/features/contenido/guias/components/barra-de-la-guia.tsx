@@ -98,7 +98,7 @@ export function BarraDeLaGuia({
   alAlternarPanel,
 }: Props) {
   return (
-    <header className="sticky top-0 z-30 flex min-h-14 flex-wrap items-center gap-x-2 gap-y-1 border-b border-(--color-line) bg-(--color-paper) px-2 py-1">
+    <header className="sticky top-(--alto-de-la-barra) z-30 flex min-h-14 flex-wrap items-center gap-x-2 gap-y-1 border-b border-(--color-line) bg-(--color-paper) px-2 py-1">
       <Link
         href={RUTA_DE_LA_LISTA_DE_GUIAS as Route}
         className="inline-flex min-h-11 items-center px-2 text-(length:--text-sm) text-(--color-ink-soft) underline-offset-2 hover:underline md:min-h-9"
