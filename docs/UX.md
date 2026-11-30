@@ -85,7 +85,10 @@ La hoja es **configurable por origen** (`docs/COTIZADOR.md` › «El diseño de 
      «Aplicar también a esta cotización». El de una celda de tipo de cambio lo cambia para toda la empresa (las guardadas conservan el
      suyo; la hoja se reabre con lo tipeado); en una guardada, sólo dice dónde se cambia.
    - **La ayuda** (`?ayuda=bloques&nodo=`): sus bloques (título, texto, enlaces, tablas de hasta 1.000 filas; con Live, sin moneda).
-     **Llenar una celda:** una cifra de una columna que llena una celda visible y editable la escribe como tipear y avisa con «Deshacer».
+     **Llenar una celda:** toda cifra de una tabla (columna numérica) es un botón que la escribe en la celda dueña de la ayuda como tipear
+     («Usar 2.400 en «Transporte Chile»»: cursor de mano, `Tab` y `Enter`/`Espacio`) y avisa con «Deshacer»; una columna que el bloque
+     configura para llenar otra celda visible y editable manda su configuración. Al abrir la ayuda otra vez, la fila usada lleva «Usada»
+     mientras la celda siga con ese valor. Con la celda con candado (o la hoja guardando) las cifras no se tocan y su `title` dice por qué.
      **«Tu vehículo»** marca la fila del elegido.
    - **Editar la tabla desde la ayuda** (hoja nueva, quien configura el origen): una fila a la vez, quitar y «+ Añadir fila»; > 2.000 filas,
      en la configuración; si cambió desde que se abrió la hoja, lo avisa. «Guardar» la publica y la hoja vuelve con la versión nueva y lo
