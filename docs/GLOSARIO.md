@@ -175,7 +175,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Enmascarado** — `enmascarar_telefono()`: teléfono fuera de tu cartera (3 primeros y 2 últimos dígitos).
 - **País del teléfono** — `paisDelNumero()`: país del código de llamada, en el navegador.
 - **Ítems por página** — `listas.por_pagina`, `?por=`: 10, 25, 50 o 100.
-- **Número propio** — `leads.numero_propio`: consecutivo por creador («Tu n.º 12»).
+- **Número propio** — `leads.numero_propio`: consecutivo por creador («Tu n.º 12»; en la ficha, «N.º 12», sin «Tu»).
 - **Número global** — `leads.numero`, `leads.numero_global.ver`: consecutivo de la empresa.
 - **Resumen** — `?cotizacion=` / `<ResumenDeCotizacion>`: vistazo de una cotización sin salir de la lista, con la **barra del resumen** y la
   **cabecera del resumen**.
@@ -192,7 +192,11 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Condiciones (de una cotización de repuestos)** — su último bloque: notas y la configuración del cálculo.
 - **Filtro descartado** — `filtrosDescartados()`: filtro de la URL sobre un campo que ya no está.
 - **Ficha del lead** — `/leads/[id]` / `lead_ficha()`: la ficha del lead en dos columnas.
-- **Datos clave del lead** — `<DatosClaveDelLead>`: tipo, origen, país, teléfono y notas; no se eligen.
+- **Datos clave del lead** — `<DatosClaveDelLead>`: el bloque «Datos» de la ficha: las notas, los datos principales de la ficha y «Ver más».
+- **Datos principales de la ficha** — `ajustes_leads.datos_principales`, `DatoPrincipal`: hasta 4 datos, en orden, debajo de las notas; se eligen en
+  Configuración › Leads (`?panel=datos-principales`).
+- **Información del lead** — `?panel=informacion-del-lead`, `<ModalDeInformacionDelLead>`: el modal del ⓘ de «Datos»: dueño, N.º global, creado y
+  creado por.
 - **Ver más (ficha del lead)** — `?ver=datos`, `<ModalDeDatosDelLead>`: todos los datos del lead; no pisa `?panel=`.
 - **Ficha del vehículo** — `/vehiculos/[id]`, `BLOQUES_DE_LA_FICHA`: en dos columnas; a la derecha lo de ventas. No: «detalle del vehículo».
 - **Teléfono extra** — `leads_telefonos`: número alterno del lead con etiqueta opcional.
