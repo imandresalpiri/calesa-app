@@ -11,12 +11,13 @@ import type { TablaDeAyuda } from '../../../entities/tabla-de-ayuda'
 import type { Guardado } from '../hooks/use-guardado'
 import { HojaDeCotizar } from './hoja-de-cotizar'
 
-const { leerTablaDeAyuda, avisarConDeshacer, avisar } = vi.hoisted(() => ({
+const { recalcular, leerTablaDeAyuda, avisarConDeshacer, avisar } = vi.hoisted(() => ({
+  recalcular: vi.fn(),
   leerTablaDeAyuda: vi.fn(),
   avisarConDeshacer: vi.fn(),
   avisar: vi.fn(),
 }))
-vi.mock('../../../composicion.client', () => ({ recalcular: vi.fn(), leerTablaDeAyuda }))
+vi.mock('../../../composicion.client', () => ({ recalcular, leerTablaDeAyuda }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 vi.mock('@/shared/ui/toasts', async (original) => ({
   ...(await original<typeof Toasts>()),
@@ -64,6 +65,9 @@ const AYUDA = [
   },
 ]
 
+// Una ayuda sin columnas elegidas: todas las de la tabla, sin celda configurada para llenar.
+const AYUDA_LIBRE = [{ tipo: 'tabla', tabla: 'impuestos' }]
+
 function hojaConAyuda(abierta: string): HojaLista {
   const hoja = hojaDesde({
     ...crudaDeLaHoja(),
@@ -74,6 +78,13 @@ function hojaConAyuda(abierta: string): HojaLista {
         presentacion: 'principal',
         items: [
           celda('ayudada', { ayuda: AYUDA }),
+          celda('libre', { ayuda: AYUDA_LIBRE }),
+          celda('candada', {
+            ayuda: AYUDA_LIBRE,
+            tipo_nodo: 'calculo',
+            editable: false,
+            motivo: { codigo: 'se_calcula' },
+          }),
           celda('iva'),
           celda('flete', { formato: 'usd' }),
           celda('bloqueada', {
@@ -131,9 +142,9 @@ const montar = (valoresDelVehiculo?: Record<string, number | string>) =>
     </NuqsTestingAdapter>,
   )
 
-const abrir = async () => {
-  fireEvent.click(screen.getByRole('button', { name: 'Ayuda de AYUDADA' }))
-  const panel = await screen.findByRole('dialog', { name: 'Ayuda de AYUDADA' })
+const abrir = async (nodo = 'AYUDADA') => {
+  fireEvent.click(screen.getByRole('button', { name: `Ayuda de ${nodo}` }))
+  const panel = await screen.findByRole('dialog', { name: `Ayuda de ${nodo}` })
   await within(panel).findByRole('region', { name: 'Tabla Impuestos por tipo' })
   return panel
 }
@@ -165,6 +176,9 @@ function tipear(nodo: string, texto: string) {
 beforeEach(() => {
   vuelta += 1
   window.sessionStorage.clear()
+  // Lo escrito recalcula a los 150 ms: la prueba que sigue montada hasta entonces necesita una respuesta.
+  recalcular.mockReset()
+  recalcular.mockResolvedValue({ ok: true, data: respuestaDePrueba({ valores: { bloqueada: 7 } }) })
   leerTablaDeAyuda.mockReset()
   leerTablaDeAyuda.mockResolvedValue({ ok: true, data: TABLA })
   avisarConDeshacer.mockReset()
@@ -185,7 +199,7 @@ describe('HojaDeCotizar: un valor de la tabla de la ayuda llena su celda', () =>
     montar()
     const panel = await abrir()
     const antes = valorDe('iva')
-    fireEvent.click(within(panel).getByRole('button', { name: 'Usar 0,13 en IVA' }))
+    fireEvent.click(within(panel).getByRole('button', { name: 'Usar 0,13 en «IVA»' }))
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: 'Ayuda de AYUDADA' })).toBeNull()
     })
@@ -199,7 +213,7 @@ describe('HojaDeCotizar: un valor de la tabla de la ayuda llena su celda', () =>
   it('después de otro cambio en la hoja, «Deshacer» no toca nada y lo dice', async () => {
     montar()
     const panel = await abrir()
-    fireEvent.click(within(panel).getByRole('button', { name: 'Usar 0,12 en IVA' }))
+    fireEvent.click(within(panel).getByRole('button', { name: 'Usar 0,12 en «IVA»' }))
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull()
     })
@@ -209,23 +223,51 @@ describe('HojaDeCotizar: un valor de la tabla de la ayuda llena su celda', () =>
     expect(avisar).toHaveBeenCalledWith(SIN_DESHACER_EN_LA_HOJA)
   })
 
-  it('una columna que llena una celda con candado, o que no llena nada, queda como texto', async () => {
+  it('una columna configurada para una celda con candado llena la dueña de la ayuda; sólo lo que no es cifra queda como texto', async () => {
     montar()
     const panel = await abrir()
-    expect(within(panel).queryByRole('button', { name: /en BLOQUEADA/ })).toBeNull()
+    expect(within(panel).queryByRole('button', { name: /en «BLOQUEADA»/ })).toBeNull()
     const nombres = within(panel)
       .getAllByRole('button')
       .map((b) => b.getAttribute('aria-label') ?? '')
       .filter((n) => n.startsWith('Usar '))
-    // Dos filas por las dos columnas que llenan una celda que se tipea.
-    expect(nombres).toHaveLength(4)
+    // Dos filas por las tres columnas numéricas: IVA y FLETE a su celda, la otra a la dueña.
+    expect(nombres).toHaveLength(6)
+    expect(nombres.filter((n) => n.endsWith('en «AYUDADA»'))).toHaveLength(2)
+  })
+
+  it('sin nada configurado, tocar una cifra la escribe en la celda dueña, marca su fila y «Deshacer» la vuelve', async () => {
+    montar()
+    const panel = await abrir('LIBRE')
+    const antes = valorDe('libre')
+    fireEvent.click(within(panel).getByRole('button', { name: 'Usar 1.500 en «LIBRE»' }))
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Ayuda de LIBRE' })).toBeNull()
+    })
+    expect(valorDe('libre')).toMatch(/1\.500/)
+    expect(avisarConDeshacer).toHaveBeenCalledWith('LIBRE = 1.500', expect.any(Function))
+    // Al abrirla otra vez, la fila que se usó va marcada.
+    const otra = await abrir('LIBRE')
+    expect(otra.querySelectorAll('[data-fila-usada]')).toHaveLength(1)
+    expect(otra.querySelector('[data-fila-usada]')?.textContent).toContain('SUV')
+    fireEvent.keyDown(otra, { key: 'Escape' })
+    deshacer()
+    expect(valorDe('libre')).toBe(antes)
+  })
+
+  it('una celda con candado deja las cifras como texto y su title dice por qué', async () => {
+    montar()
+    const panel = await abrir('CANDADA')
+    expect(within(panel).queryByRole('button', { name: /^Usar / })).toBeNull()
+    const cifra = within(panel).getAllByRole('cell', { name: '1.500' })[0] as HTMLElement
+    expect(cifra.getAttribute('title')).toMatch(/calcula/i)
   })
 
   it('con el Modo Live, un destino de dinero dice la cifra sin su moneda en el botón y en el aviso', async () => {
     document.documentElement.classList.add(CLASE_LIVE)
     montar()
     const panel = await abrir()
-    const deFlete = within(panel).getAllByRole('button', { name: /^Usar [\d.,]+ en FLETE$/ })
+    const deFlete = within(panel).getAllByRole('button', { name: /^Usar [\d.,]+ en «FLETE»$/ })
     expect(deFlete).toHaveLength(2)
     fireEvent.click(deFlete[1] as HTMLElement)
     expect(avisarConDeshacer).toHaveBeenCalledWith(

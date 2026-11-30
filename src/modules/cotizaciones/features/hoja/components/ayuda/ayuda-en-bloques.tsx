@@ -12,13 +12,22 @@ import {
   celdaConAyuda,
   tituloDeLaAyuda,
 } from '../../../../entities/presentacion-de-la-hoja'
-import type { DestinoDeLaAyuda } from '../../../../entities/destino-de-la-ayuda'
+import {
+  destinoDeLaAyuda,
+  motivoSinLlenar,
+  sigueConElValor,
+  type DestinoDeLaAyuda,
+} from '../../../../entities/destino-de-la-ayuda'
 import type { AyudaDeLaHoja } from '../../hooks/use-ayuda-de-la-hoja'
 import { botonDeAyuda, botonDelValor } from '../boton-de-ayuda'
 import { BloqueDeEnlaces } from './bloque-de-enlaces'
 import { BloqueDeTabla } from './bloque-de-tabla'
 import { BloqueDeTexto, BloqueDeTitulo } from './bloque-de-texto'
-import { useAplicarDesdeLaAyuda } from './use-aplicar-desde-la-ayuda'
+import {
+  useAplicarDesdeLaAyuda,
+  type CifraUsada,
+  type DondeSeUso,
+} from './use-aplicar-desde-la-ayuda'
 
 type Props = {
   // Las secciones donde se busca la celda que nombra la URL: la ayuda de una celda del modal se abre dentro del modal, la de la hoja en la hoja.
@@ -34,11 +43,15 @@ type PropsDeLosBloques = {
   celda: CeldaDeHoja
   lectura: DeDondeCalcula
   contexto: ContextoDeHoja
-  alElegir: ((destino: DestinoDeLaAyuda, valor: number) => void) | undefined
+  alElegir: ((destino: DestinoDeLaAyuda, valor: number, donde: DondeSeUso) => void) | undefined
+  usada: CifraUsada | null
 }
 
 // Los bloques en su orden (sin el primer título, que es el del panel). Cada tabla lee la suya a la vez que las demás; si la celda es dinero, sus cifras pasan por `<Monto>`.
-function BloquesDeLaAyuda({ celda, lectura, contexto, alElegir }: PropsDeLosBloques) {
+function BloquesDeLaAyuda({ celda, lectura, contexto, alElegir, usada }: PropsDeLosBloques) {
+  // Toda cifra de una tabla llena la celda dueña de la ayuda (la que no tiene otra configurada); si no se puede tipear, el `title` de la cifra dice por qué.
+  const propia = alElegir ? destinoDeLaAyuda(contexto, celda.nodo) : null
+  const motivo = propia ? null : motivoSinLlenar(contexto, celda.nodo, alElegir !== undefined)
   const dinero =
     formatoDeCelda(celda.formato) === 'monto' ? { moneda: monedaDeFormato(celda.formato) } : null
   return (
@@ -63,6 +76,10 @@ function BloquesDeLaAyuda({ celda, lectura, contexto, alElegir }: PropsDeLosBloq
                 contexto={contexto}
                 rotulo={celda.etiqueta}
                 alElegir={alElegir}
+                propia={propia}
+                motivo={motivo}
+                clave={clave}
+                usada={usada?.bloque === clave ? usada : null}
               />
             )
         }
@@ -76,8 +93,8 @@ function focoAlCerrar(celda: CeldaDeHoja, llenado: DestinoDeLaAyuda | null) {
   return (llenado && botonDelValor(llenado.celda, llenado.lado)) ?? botonDeAyuda(celda)
 }
 
-// La ayuda de una celda (docs/GLOSARIO.md › «Ayuda (de una celda)»): un panel con sus bloques, con su URL; una cifra de una columna que llena una celda que se tipea es
-// un botón que la escribe ahí. Si la URL nombra una celda que estas secciones no dibujan o que no tiene ayuda, no abre nada. Cada apertura vuelve a montar el cuerpo
+// La ayuda de una celda (docs/GLOSARIO.md › «Ayuda (de una celda)»): un panel con sus bloques, con su URL; toda cifra de sus tablas es un botón que la escribe en la celda (la
+// que una columna configura, si se tipea). Si la URL nombra una celda que estas secciones no dibujan o que no tiene ayuda, no abre nada. Cada apertura vuelve a montar el cuerpo
 // (`key`): una tabla que la memoria ya olvidó se lee otra vez.
 export function AyudaEnBloques({ secciones, contexto, ayuda }: Props) {
   const celda = celdaConAyuda(secciones, ayuda.nodo, contexto)
@@ -88,7 +105,7 @@ export function AyudaEnBloques({ secciones, contexto, ayuda }: Props) {
   }
   const apertura = useApertura(celda !== null)
   const alCostado = useConsultaDeMedios(AL_COSTADO)
-  const { alElegir, llenado } = useAplicarDesdeLaAyuda(ayuda, apertura)
+  const { alElegir, usada, llenado } = useAplicarDesdeLaAyuda(ayuda, apertura)
   const mostrada = celda ?? ultima
   if (mostrada === null) {
     return null
@@ -108,6 +125,7 @@ export function AyudaEnBloques({ secciones, contexto, ayuda }: Props) {
         lectura={ayuda.lectura}
         contexto={contexto}
         alElegir={alElegir}
+        usada={usada && sigueConElValor(contexto, usada.nodo, usada.valor) ? usada : null}
       />
     </Drawer>
   )
