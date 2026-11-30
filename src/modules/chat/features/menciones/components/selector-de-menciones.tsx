@@ -52,9 +52,12 @@ function GruposDelSelector({
               posicion === activa ? 'bg-(--color-surface-2)' : 'hover:bg-(--color-surface-3)',
             )}
           >
-            <span className="truncate">{opcion.etiqueta.slice(1)}</span>
+            {/* El detalle (un lead con su fecha puede ser largo) cede hasta la mitad: el título siempre se lee. */}
+            <span className="min-w-0 flex-1 truncate">{opcion.etiqueta.slice(1)}</span>
             {opcion.detalle !== null ? (
-              <span className="shrink-0 text-xs text-(--color-ink-soft)">{opcion.detalle}</span>
+              <span className="max-w-[50%] min-w-0 truncate text-xs text-(--color-ink-soft)">
+                {opcion.detalle}
+              </span>
             ) : null}
           </button>
         )
