@@ -197,7 +197,7 @@ test('R4: el «Ancho» del inspector no mueve a las vecinas, y la columna en la 
 })
 
 // Las celdas de tipo de cambio cambian de ancho como cualquier otra pieza (docs/LECCIONES.md › «Por módulo» › «cotizaciones»): con lugar libre al lado, por teclado, por el borde y desde el
-// inspector; el borrador lo guarda, recargar lo conserva y publicado es lo que dibuja la hoja de cotizar.
+// inspector; el borrador lo guarda y recargar lo conserva (lo que dibuja la hoja de cotizar con ese ancho, en `cotizar-hoja-rejilla-libre.spec.ts`).
 test('R5: «TC oficial» con lugar libre cambia de ancho con Alt+Shift+→, con el borde y desde el inspector', async ({
   page,
 }, info) => {
@@ -215,14 +215,8 @@ test('R5: «TC oficial» con lugar libre cambia de ancho con Alt+Shift+→, con 
   await page.keyboard.press('Alt+Shift+ArrowRight')
   await expect(ancho).toHaveValue('5')
   await expect(anuncio(page)).toHaveText('«TC oficial» mide 5 columnas y 1 fila.')
-  // El borde llevado a la derecha crece, y no más allá de la columna 8: «TC paralelo» empieza en la 9.
-  const caja = await borde.boundingBox()
-  if (caja === null) throw new Error('el borde derecho no se dibujó')
-  const y = caja.y + caja.height / 2
-  await page.mouse.move(caja.x + caja.width / 2, y)
-  await page.mouse.down()
-  await page.mouse.move(caja.x + caja.width / 2 + 120, y, { steps: 10 })
-  await page.mouse.up()
+  // El borde llevado sobre «TC paralelo» crece, y no más allá de la columna 8: ella empieza en la 9.
+  await borde.dragTo(boton(page, 'paralelo'), { steps: 10, force: true })
   await expect.poll(async () => Number(await ancho.inputValue())).toBeGreaterThan(5)
   expect(Number(await ancho.inputValue())).toBeLessThanOrEqual(8)
   await ancho.selectOption('6')
@@ -234,17 +228,6 @@ test('R5: «TC oficial» con lugar libre cambia de ancho con Alt+Shift+→, con 
     (s) => s.id === 'cambio',
   )?.items
   expect(items?.find((i) => i.nodo === 'tc_oficial')?.ancho).toBe(6)
-  publicarElBorradorDelDiseno(origen.id)
-  await page.setViewportSize({ width: 1920, height: 1080 })
-  await page.goto(`/cotizaciones/nuevo?origen=${origen.id}`)
-  await expect(page.locator('[data-hoja]')).toBeVisible()
-  await expect(page.locator('[data-hoja] [data-nodo="tc_oficial"]')).toBeVisible()
-  const alAncho = await page.locator('[data-hoja] [data-nodo="tc_oficial"]').evaluate((el) => {
-    let pieza: HTMLElement | null = el as HTMLElement
-    while (pieza !== null && !pieza.className.includes('col-span-')) pieza = pieza.parentElement
-    return pieza?.className.match(/col-span-\d+/g)?.join(' ') ?? ''
-  })
-  expect(alAncho).toContain('col-span-6')
 })
 
 test('R6: con la fila llena el motivo lo dice (teclado, inspector) y la vista que apila no calla el borde', async ({
@@ -259,11 +242,7 @@ test('R6: con la fila llena el motivo lo dice (teclado, inspector) y la vista qu
   await expect(inspector(page)).toHaveAttribute('data-pieza', 'paralelo')
   const apilado = page.locator('[data-borde-del-tamano="derecho"]')
   await expect(apilado).toBeVisible()
-  const caja = await apilado.boundingBox()
-  if (caja === null) throw new Error('el borde derecho no se dibujó')
-  await page.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2)
-  await page.mouse.down()
-  await page.mouse.up()
+  await apilado.click({ force: true })
   await expect(anuncio(page)).toHaveText(
     'En esta vista las piezas se apilan: elige una vista más ancha para cambiar su tamaño.',
   )

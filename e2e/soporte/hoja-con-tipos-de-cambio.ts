@@ -65,14 +65,15 @@ const resto = (cambio: unknown[], conPosicion: boolean) => {
 }
 
 // Con lugar libre: `tc_oficial` de 4 columnas en la 1 y `paralelo` de 4 en la 9 (el hueco de la 5 a la 8 entre las dos), y `dolar_unificado` en la fila 2.
-const conLugarLibre = resto(
-  [
-    celda('tc_oficial', 4, { columna: 1, fila: 1 }),
-    celda('paralelo', 4, { columna: 9, fila: 1 }),
-    celda('dolar_unificado', 4, { columna: 1, fila: 2 }),
-  ],
-  true,
-)
+const conLugarLibre = (anchoDeTcOficial: number) =>
+  resto(
+    [
+      celda('tc_oficial', anchoDeTcOficial, { columna: 1, fila: 1 }),
+      celda('paralelo', 4, { columna: 9, fila: 1 }),
+      celda('dolar_unificado', 4, { columna: 1, fila: 2 }),
+    ],
+    true,
+  )
 
 // Una fila llena, como la de la semilla (un diseño de flujo que se convierte al leerlo): los tres tipos de cambio con ancho «tercio» llenan las 12 columnas.
 const conLaFilaLlena = resto(
@@ -80,11 +81,12 @@ const conLaFilaLlena = resto(
   false,
 )
 
-export type FormaDeLaHoja = 'lugar-libre' | 'fila-llena'
+export type FormaDeLaHoja = 'lugar-libre' | 'ensanchada' | 'fila-llena'
 
 // Publica la versión 1 del origen con esa fórmula y el diseño de esa forma.
 export function publicarLaHojaConTiposDeCambio(origenId: string, forma: FormaDeLaHoja): void {
-  const diseno = forma === 'lugar-libre' ? conLugarLibre : conLaFilaLlena
+  const diseno =
+    forma === 'fila-llena' ? conLaFilaLlena : conLugarLibre(forma === 'ensanchada' ? 6 : 4)
   sql(`
     do $f$
     declare v_def jsonb := ${json(definicion)}; v_par jsonb := '{}'::jsonb; v_dis jsonb := ${json(diseno)};
