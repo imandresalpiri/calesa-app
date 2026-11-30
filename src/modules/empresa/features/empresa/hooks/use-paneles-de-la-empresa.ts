@@ -4,7 +4,8 @@ import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { usePanelPorUrl } from '@/shared/ui/use-panel-por-url'
 import { useRevisionAlAbrir } from '@/shared/ui/use-revision-al-abrir'
 
-export type PanelDeLaEmpresa = 'identidad' | 'region' | 'datos-legales' | 'politicas' | 'iconos'
+export type PanelDeLaEmpresa =
+  'identidad' | 'region' | 'datos-legales' | 'politicas' | 'iconos' | 'compartir'
 
 // Por qué un panel no se puede abrir (o `null`): sin permiso, o íconos sin logo.
 export type MotivosDeLosPaneles = Record<PanelDeLaEmpresa, string | null>
@@ -26,7 +27,7 @@ function useEstadoDelPanel(
   return { abrir, abierto, montar: useAbiertoAlgunaVez(abierto) }
 }
 
-// Los cinco paneles de Datos de la empresa en la URL (`?panel=`): cuál está abierto, cuál ya se montó y el cierre. Un `?panel=` que no
+// Los seis paneles de Datos de la empresa en la URL (`?panel=`): cuál está abierto, cuál ya se montó y el cierre. Un `?panel=` que no
 // se puede abrir (sin permiso, íconos sin logo) se avisa y se limpia: no abre el modal.
 export function usePanelesDeLaEmpresa(motivos: MotivosDeLosPaneles) {
   const identidad = usePanelPorUrl('identidad')
@@ -34,6 +35,7 @@ export function usePanelesDeLaEmpresa(motivos: MotivosDeLosPaneles) {
   const legales = usePanelPorUrl('datos-legales')
   const politicas = usePanelPorUrl('politicas')
   const iconos = usePanelPorUrl('iconos')
+  const compartir = usePanelPorUrl('compartir')
 
   const enUrl: [PanelDeLaEmpresa, boolean][] = [
     ['identidad', identidad.abierto],
@@ -41,6 +43,7 @@ export function usePanelesDeLaEmpresa(motivos: MotivosDeLosPaneles) {
     ['datos-legales', legales.abierto],
     ['politicas', politicas.abierto],
     ['iconos', iconos.abierto],
+    ['compartir', compartir.abierto],
   ]
   const panelAbierto = enUrl.find(([, abierto]) => abierto)?.[0] ?? null
   const motivoDelPanel = panelAbierto === null ? null : motivos[panelAbierto]
@@ -53,5 +56,6 @@ export function usePanelesDeLaEmpresa(motivos: MotivosDeLosPaneles) {
     legales: useEstadoDelPanel('datos-legales', rechazado, panelAbierto, legales.abrir),
     politicas: useEstadoDelPanel('politicas', rechazado, panelAbierto, politicas.abrir),
     iconos: useEstadoDelPanel('iconos', rechazado, panelAbierto, iconos.abrir),
+    compartir: useEstadoDelPanel('compartir', rechazado, panelAbierto, compartir.abrir),
   }
 }

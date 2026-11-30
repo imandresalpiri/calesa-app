@@ -7,7 +7,8 @@ Ajustes de la empresa (marca, datos legales, país, formato regional, zona horar
 - Entra: Configuración › Empresa (sub-rutas Datos, Monedas, Integraciones; «Comprobantes» es de `cotizaciones`), la vigencia de Configuración ›
   Orígenes, Perfil › «Ayuda», el menú del perfil y la barra superior (tipos de cambio), las rutas `/tipos-de-cambio/{texto,imagen}`.
 - Sale: `getAjustes()` (una lectura por request, sin sesión; **nunca tumba**: si la base no responde, identidad neutra con registro cerrado);
-  `leerAjustes()` y `leerAjustesDeCotizacion()` fallan en vez de dar lo de fábrica (pantalla y PDF de una cotización); el asistente de IA
+  `leerAjustes()` y `leerAjustesDeCotizacion()` fallan en vez de dar lo de fábrica (pantalla y PDF de una cotización); `leerVistaDeCompartir()`
+  (la vista por defecto de compartir de la empresa para `/perfil`; nula si no se puede leer); el asistente de IA
   (`redactarConElAsistente`: quien llama comprueba antes el acceso a lo que se redacta). `client.ts` saca `guardarTipoCambio` (la action exige
   `empresa.tipos_cambio.gestionar`) y las reglas del SVG para `artes`.
 - No depende de ningún módulo.
@@ -31,8 +32,8 @@ oscuro» reservados; `storage_refcount()` la suma). Las RPC de listas (enlaces, 
 
 ## No se rompe
 
-- Toda edición manda `actualizado_en`; otra es `PT409`. La fila de ajustes la comparten Datos, íconos, ajustes de cotización y la leyenda: la versión
-  llega por props al abrir el modal, nunca en su `key`, y cada apertura (`useApertura()`) parte de lo guardado.
+- Toda edición manda `actualizado_en`; otra es `PT409`. La fila de ajustes la comparten Datos, íconos, ajustes de cotización, la leyenda y la vista
+  por defecto de compartir: la versión llega por props al abrir el modal, nunca en su `key`, y cada apertura (`useApertura()`) parte de lo guardado.
 - Cada tarjeta manda sólo lo que cambió (`cambiosDeLaTarjeta()`); la RPC no toca lo ausente. Un `?panel=` sin permiso se avisa y se limpia.
 - **Mientras guarda, el modal no se edita** (`enCurso` apaga los campos; el `<fieldset>` no basta con Base UI): lo tecleado se perdería.
 - El borrador de Datos legales (`sessionStorage`) guarda sólo lo cambiado; quien no puede editar no tiene borrador.
@@ -41,7 +42,9 @@ oscuro» reservados; `storage_refcount()` la suma). Las RPC de listas (enlaces, 
   oscuro, en el mismo `guardarConLogos()`). Un logo no pasa por `comprimirImagen()`: el SVG sube tal cual; un raster > 1024 px se reduce a PNG.
 - Un color sin contraste AA con el texto de los botones se rechaza con motivo, en el campo y en el servidor (`validarColorDeMarca()`). Locale y zona
   se validan contra `Intl`; con uno inválido, `formato.ts` usa el de fábrica.
-- La moneda base no se cambia con datos cargados (UI y `empresa_guardar_ajustes()`). `vigencia_dias` sólo por `guardarAjustesDeCotizacion`.
+- La moneda base no se cambia con datos cargados (UI y `empresa_guardar_ajustes()`). `vigencia_dias` sólo por `guardarAjustesDeCotizacion`;
+  `compartir_vista` sólo por `guardarVistaDeCompartir` (`empresa_guardar_vista_de_compartir()`, su `PT409` dice quién y cuándo): `CambiosDeAjustes` no
+  la lleva y `empresa_guardar_ajustes()` la rechaza.
 - Un valor vigente por clave; el historial **no** altera cotizaciones guardadas (snapshot). Entre dos monedas un solo por defecto (marcar otro
   desmarca en la misma RPC); el por defecto, la base y las que usa un tipo activo no se desactivan. La clave de un tipo de cambio sale del nombre al
   crearlo y no cambia (la nombran las fórmulas). Nada se borra: se desactiva.

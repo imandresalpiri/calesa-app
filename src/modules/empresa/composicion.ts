@@ -15,6 +15,7 @@ import type {
   LectorDeUltimosCambios,
   LectorDeUsosDelAsistente,
   LectorDeVehiculosQueCambian,
+  LectorDeVistaDeCompartir,
   ProbadorDeRevalidacion,
   ProbadorDelAsistente,
   RedactorDelAsistente,
@@ -26,6 +27,7 @@ import type {
   RepositorioIntegraciones,
   RepositorioLeyendaDeTiposCambio,
   RepositorioTiposCambio,
+  RepositorioVistaDeCompartir,
 } from './entities/repositorios'
 import { CLAVE_SIN_MONEDA, sinMonedaDe } from './entities/compartir-tipos-cambio'
 import { asistenteParaCompartir, type AsistenteParaCompartir } from './entities/asistente-ia/config'
@@ -60,6 +62,8 @@ import {
   getUltimosCambios,
 } from './infra/queries/tipos-cambio'
 import { getUsosDelAsistente } from './infra/queries/usos-del-asistente'
+import { getVistaDeCompartir } from './infra/queries/vista-de-compartir'
+import { vistaDeCompartirSupabase } from './infra/vista-de-compartir'
 import {
   probarElAsistente,
   redactarConElAsistente as redactarEnElProveedor,
@@ -78,6 +82,7 @@ export const repositorioAjustesDeCotizacion: RepositorioAjustesDeCotizacion =
   ajustesDeCotizacionSupabase
 export const repositorioLeyendaDeTiposCambio: RepositorioLeyendaDeTiposCambio =
   leyendaDeTiposCambioSupabase
+export const repositorioVistaDeCompartir: RepositorioVistaDeCompartir = vistaDeCompartirSupabase
 export const repositorioDeEnlacesDeAyuda: RepositorioDeEnlacesDeAyuda = enlacesDeAyudaSupabase
 export const repositorioDeMisEnlacesDeAyuda: RepositorioDeMisEnlacesDeAyuda =
   misEnlacesDeAyudaSupabase
@@ -98,6 +103,7 @@ export const leerLeyendaDeTiposCambio: LectorDeLeyendaDeTiposCambio = getLeyenda
 export const leerEnlacesDeAyuda: LectorDeEnlacesDeAyuda = getEnlacesDeAyuda
 export const leerMisEnlacesDeAyuda: LectorDeMisEnlacesDeAyuda = getMisEnlacesDeAyuda
 export const leerLogos: LectorDeLogos = getLogos
+export const leerVistaDeCompartir: LectorDeVistaDeCompartir = getVistaDeCompartir
 
 // El asistente de IA para el panel de compartir: si se puede usar y sus atajos activos. Si la base no responde, no configurado.
 export async function atajosDelAsistente(): Promise<AsistenteParaCompartir> {

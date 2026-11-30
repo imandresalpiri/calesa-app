@@ -130,7 +130,7 @@ describe('AvisoDeSubastaCerrada', () => {
 
 describe('AvisoDeSubastaCerrada: refrescar la subasta', () => {
   it('«Refrescar la subasta» avisa que gasta cuota y no consulta hasta confirmar', async () => {
-    consultar.mockResolvedValue({ ok: true, actualizados: 3, conservados: [] })
+    consultar.mockResolvedValue({ ok: true, actualizadoEn: 'v2', actualizados: 3, conservados: [] })
     montar()
     fireEvent.click(screen.getByRole('button', { name: 'Refrescar la subasta' }))
     expect(screen.getByText(/gasta cuota/)).toBeTruthy()
@@ -157,7 +157,12 @@ describe('AvisoDeSubastaCerrada: refrescar la subasta', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Refrescar la subasta' }))
     fireEvent.click(screen.getByRole('button', { name: 'Sí, refrescar' }))
     expect(await screen.findByText('apibara no respondió.')).toBeTruthy()
-    consultar.mockResolvedValueOnce({ ok: true, actualizados: 0, conservados: [] })
+    consultar.mockResolvedValueOnce({
+      ok: true,
+      actualizadoEn: 'v2',
+      actualizados: 0,
+      conservados: [],
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     await waitFor(() => {
       expect(consultar).toHaveBeenCalledTimes(2)

@@ -129,7 +129,10 @@ export function mensajeDeApibara(codigo: CodigoDeApibara): string {
   return MENSAJES[codigo]
 }
 
-// Con estos códigos tiene sentido llevar a Configuración › Integraciones (quien puede gestionarlas).
+// Con estos códigos tiene sentido llevar a Configuración › Integraciones (quien puede gestionarlas); a quien no puede, se le dice a quién pedírselo.
+export const PEDIDO_DE_LA_INTEGRACION =
+  'Pídele a quien administra la empresa que revise la integración con apibara.'
+
 export function pideRevisarIntegracion(codigo: CodigoDeApibara): boolean {
   return codigo === 'clave_invalida' || codigo === 'cuota' || codigo === 'apagada'
 }

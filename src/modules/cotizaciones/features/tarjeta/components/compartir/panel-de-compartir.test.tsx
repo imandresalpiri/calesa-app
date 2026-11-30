@@ -40,6 +40,12 @@ vi.mock('@/modules/vehiculos/client', () => ({
   ActualizarDatosEnElLugar: () => <button type="button">Actualizar datos del vehículo</button>,
 }))
 
+// La entrada de cliente de equipo trae la action de la preferencia (del servidor): la tuerca tiene sus pruebas en `panel-de-compartir-vista.test.tsx`.
+vi.mock('@/modules/equipo/client', () => ({
+  CLAVE_DE_VISTA_DE_COMPARTIR: 'compartir.vista',
+  guardarPreferencia: vi.fn(),
+}))
+
 import { PanelDeCompartir } from './panel-de-compartir'
 import { ARTE_DE_PRUEBA, ID } from './panel-de-compartir.soporte'
 

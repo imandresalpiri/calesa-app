@@ -260,6 +260,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** `<Opciones>`: el radio `sr-only` sin `relative` cae bajo otra etiqueta.
 - **[—]** Los flotantes de compartir y chat tapan controles al pie en el celular (`data-pie-de-panel`).
 - **[—]** El selector de embudo no se cierra al elegir (`cerrarAlElegir`).
+- **[—]** «Compartir la cotización» abierto en el texto o el PDF deja el foco (y su anillo) en «Ver la imagen».
 - **[—]** El motivo de una sub-sección apagada de Configuración ocupa cinco renglones.
 - **[—]** «Cotizar» de «Cotizaciones de este vehículo» sin borde (`buttonVariants()` sin `cn()`).
 - **[—]** Tras sumar un teléfono el foco va a «Nombre».
