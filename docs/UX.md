@@ -56,7 +56,7 @@ La hoja es **configurable por origen** (`docs/COTIZADOR.md` › «El diseño de 
    - **El ⚙ de la cabecera** (quien configura el origen): `?ajuste=cabecera`, los valores por defecto de las nuevas del origen (el modo
      por defecto queda visible) y «Aplicar también a esta cotización» (apagada con motivo si su versión no tiene el modo o sólo la ve).
      Sin cifras; un conflicto ofrece «Volver a leer» sin perder lo elegido.
-2. **Pasos:** **fila 2**, tarjetas del mismo ancho y alto (4 columnas desde `md`, 2 en el celular), cada una con su punto de estado
+2. **Pasos:** **fila 2**, tarjetas del mismo ancho y alto (4 columnas desde 42 rem de ancho, 2 desde 20 rem y 1 debajo: al 200 % en el celular se apilan), cada una con su punto de estado
    (de acento = hecho o activo, gris = falta): «Hoja · Preventa» (o «· Final»), «Cliente» (con lead, su nombre; `?panel=cliente`),
    «Vista previa» (`?panel=vista-previa`) y, sólo en la nueva y a quien puede, «Privada»; no hay «Oficina». **Pasos de la hoja**: la
    «Vista previa» va fuera del orden de Tab. **El vehículo** (`?panel=vehiculo`) es la tarjeta grande de debajo de los pasos, antes de
