@@ -70,6 +70,8 @@ describe('permisosDelLive', () => {
       [{ clientes: 'completo' }, 'leads.crear', true],
       [{ logistica: 'cadena' }, 'logistica.ver', true],
       [{ logistica: 'cadena' }, 'logistica.gastos.ver', false],
+      // Ni con Clientes completo: los teléfonos del cliente en logística no se dibujan en el Live.
+      [{ logistica: 'cadena', clientes: 'completo' }, 'logistica.cliente_telefonos.ver', false],
       [{ logistica: 'apagado' }, 'logistica.ver', false],
       [{ repuestos: 'estadisticas' }, 'repuestos.ver', true],
       [{ repuestos: 'estadisticas' }, 'repuestos.costos.ver', false],

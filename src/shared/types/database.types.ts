@@ -12767,6 +12767,7 @@ export type Database = {
         Returns: Json
       }
       logistica_cadena_resumen: { Args: { p_origen: string; p_tope?: number }; Returns: Json }
+      logistica_cliente_telefonos: { Args: { p_vehiculo: string }; Returns: Json }
       logistica_donde_esta: {
         Args: { p_buscar: string; p_origen?: string; p_tope?: number }
         Returns: Json

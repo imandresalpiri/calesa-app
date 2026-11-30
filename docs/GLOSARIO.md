@@ -708,6 +708,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Unidad** — `Unidad`, `refDeUnidad`: el vehículo o repuesto de logística (`vehiculo_id` o `repuesto_id`, uno y sólo uno).
 - **Panel de la unidad** — `/logistica/vehiculo/<id>` (`<PaginaDeLaUnidad>`), `<PanelDeLaUnidad>`, `?hueco=<tarjeta>`: cabecera, «Qué falta» y las
   **tarjetas de la unidad**; un vehículo se abre siempre en su página.
+- **Teléfonos del cliente** — `logistica.cliente_telefonos.ver`, `logistica_cliente_telefonos()`, `<TelefonosDelCliente>`: nombre y teléfonos sin
+  enmascarar del lead vinculado, en la cabecera de la unidad mientras el vehículo está en logística. No: «contacto», «datos del cliente».
 - **Panel del ítem** — `?item=<id>`: el ítem **en dos columnas**: **grupos** a la izquierda, **tarjetas** a la derecha. No: «hoja del ítem».
 - **Grupo (del ítem)** — `GRUPOS_DEL_ITEM`, `?editar=<grupo>`: sección izquierda del panel del ítem, editada en su **modal**. No: «sección», «tarjeta».
 - **Tarjeta (del ítem)** — `TARJETAS_DEL_ITEM`: sección derecha del panel del ítem; abre su modal o drawer. No: «bloque».
