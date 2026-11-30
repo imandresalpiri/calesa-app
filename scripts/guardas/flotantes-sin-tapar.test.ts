@@ -22,6 +22,8 @@ const CON_MOTIVO: Record<string, string> = {
     'el pie de un drawer (`PieConSalida`)',
   'src/modules/vehiculos/features/vitrina/components/formulario-de-vitrina.tsx':
     'el pie de un drawer o modal (`PieConSalida`)',
+  'src/modules/repuestos/features/items/components/pie-del-alta.tsx':
+    'el pie de un drawer (`PieConSalida`)',
   'src/modules/empresa/features/tipos-cambio/components/popover-de-la-barra/compartir/panel-de-compartir.tsx':
     'el pie de un popover',
   'src/modules/equipo/features/roles/components/tabla-de-roles.tsx':
