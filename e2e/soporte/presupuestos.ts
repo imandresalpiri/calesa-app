@@ -55,8 +55,9 @@ export const PRESUPUESTO_DE_JS_EN_KB: Readonly<Record<string, number>> = {
   '/vehiculos/[id]': 550,
   // La ficha de un lead (T33), sin tope hasta las dos columnas: medido 548,5 KB en 36 chunks con pestañas y 554,7 KB en 36 con todo a la vista
   // (el marco de bloques, el índice y el resumen de seguimientos), con un lead recién creado; más un 5 % hacia arriba a la decena. Con Artes en el
-  // menú (T592: su entrada y su icono en el marco de toda pantalla), 595,2 KB en 39 chunks: 600 (regla del 5 %).
-  '/leads/[id]': 600,
+  // menú (T592: su entrada y su icono en el marco de toda pantalla), 595,2 KB en 39 chunks: 600 (regla del 5 %). Con la caja de la lista y el
+  // embudo de filtros en `shared` (T696), 600,6 KB en 41 chunks: 610 (regla del 5 %).
+  '/leads/[id]': 610,
   // Artes (T591), con la rejilla de plantillas vacía de la dueña de la prueba: medido 387,8 KB en 28 chunks (la pestaña Imágenes, el modal «Nueva
   // plantilla» y los diálogos van con `diferido()`; «Ver más» es una Server Action, sin supabase-js); más un 5 % hacia arriba a la decena.
   '/artes': 410,
