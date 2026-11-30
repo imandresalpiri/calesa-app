@@ -156,6 +156,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Lo que se desplaza de costado no ensancha la página: `min-w-0` en la raíz y `relative` en el `overflow-x-auto` con un `sr-only`.
 - nuqs: para que el servidor relea, `shallow: false`, nunca `router.refresh()` (`usePedidoAlServidor`); la URL que lee un panel con nuqs se escribe con nuqs.
 - `history.state` se respalda en `sessionStorage` (Next lo pisa con `shallow: false`).
+- Un panel, modal o visor abierto vive sólo en la URL: nada lo abre desde un efecto que depende de un contador o de un estado propio. `<Activity>` conserva la pantalla al irse y vuelve a correr sus efectos al volver: un `useEffect(…, [pedidos])` reabre lo que se cerró (el visor de la imagen de la tarjeta). El efecto atiende cada pedido una sola vez (un ref con los atendidos).
 - Primera pestaña: `parseAsStringLiteral(claves).withDefault(primera)`.
 - Lo que convive lleva su propia clave de URL (un `?panel=` compartido cierra el otro).
 - Diálogos por URL: monta uno a la vez (un `Confirmar` cerrado y montado traba el siguiente).
