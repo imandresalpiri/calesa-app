@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { unParametro } from '@/shared/lib/rutas'
 import { EditorDelFlujo } from '../../../../_flujo/editor-del-flujo'
 import { abrirOrigen } from '../../abrir-origen'
+import { idDeLaPestanaDelOrigen } from '../../id-de-pestana'
 import { NoSeAbre } from '../../no-se-abre'
 import { ocultoEnElLive } from '../../../../../_live/guarda'
 
@@ -29,6 +30,7 @@ export default async function PaginaFlujoDelOrigen({
       fijo={{ origenId: abierto.origen.id }}
       seccionPedida={unParametro(parametros['seccion'])}
       panelPedido={unParametro(parametros['panel'])}
+      rotuladaPor={idDeLaPestanaDelOrigen('fases')}
     />
   )
 }

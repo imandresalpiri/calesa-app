@@ -16,6 +16,7 @@ export function BarraConHistorial({
   paraElegir,
   abierta,
   obligatorio,
+  pideElTitulo,
 }: {
   origen: { id: string; tipo: string }
   elegido: VehiculoElegido | null
@@ -26,6 +27,8 @@ export function BarraConHistorial({
   abierta: string
   // Sin vehículo elegido y el rol no guarda sin él en este origen: la barra dice «Obligatorio».
   obligatorio: boolean
+  // Lo que falta para guardar es el título: sin vehículo ni título, la tarjeta invita a elegir uno o escribirlo.
+  pideElTitulo: boolean
 }) {
   const cotizado = elegido && conteo?.ok ? conteo.data : null
   // El «n» de la insignia ya escrito («2», «20+»); con 0, sin insignia. La barra va en la carga en frío de la hoja y recibe el texto, no el conteo.
@@ -42,6 +45,7 @@ export function BarraConHistorial({
       paraElegir={paraElegir}
       abierta={abierta}
       obligatorio={obligatorio}
+      pideElTitulo={pideElTitulo}
       historial={
         elegido ? (
           <HistorialDelVehiculo key={elegido.id} vehiculoId={elegido.id} conteo={cotizado} />

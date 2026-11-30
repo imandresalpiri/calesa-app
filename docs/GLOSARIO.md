@@ -378,8 +378,10 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Modo de tipo de cambio** — `diseno.cabecera.modos[]`, `cotizaciones.modo_tc`: qué tipo de cambio llena cada bucket.
 - **Modo por defecto** — `diseno.cabecera.modo_por_defecto`: con el que abre una cotización nueva.
 - **Modos visibles** — `diseno.cabecera.modos_visibles`: los que se dibujan en el encabezado.
-- **Pasos de la hoja** — `<PasosDeLaHoja>`: la fila «Privada · Vista previa».
-- **Ranura de la cabecera** — `<RanuraDeLaCabecera>`: donde se dibuja la cabecera de la hoja; hasta hidratar, la **cabecera quieta**.
+- **Pasos de la hoja** — `<PasosDeLaHoja>`: la fila de tarjetas «Hoja · Preventa», «Cliente», «Vista previa» y, a quien puede, «Privada». No hay «Oficina».
+- **Ranura de los pasos** — `<RanuraDeLosPasos>`: el final de la fila de pasos, donde la hoja nueva pone «Privada» por un portal.
+- **Tarjeta del vehículo** — `<BarraDelVehiculo>`: la tarjeta a todo el ancho, antes de la hoja, que abre `?panel=vehiculo`.
+- **Ranura de la cabecera** — `<RanuraDeLaCabecera>`: donde se dibuja la cabecera de la hoja (modos, «Ver total Bs» y ⚙), en la fila de las pestañas de origen; hasta hidratar, la **cabecera quieta**.
 - **Grupo (de la hoja)** — `definicion.grupos[]`: filas con bucket, plazo y color. No es un grupo de campos.
 - **Plazo de pago** — atributo del grupo: cuándo se paga, como texto.
 - **Total en dólares** — `definicion.total_en`, `totales.usd`: total en Bs ÷ tipo de cambio.
@@ -503,7 +505,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Oferta de transporte** — `flujos_transporte_oferta`: filtra los selectores; nunca invalida.
 - **Jubilar** — `fase_eliminar`: sacar una fase sin romper el historial.
 - **Fuera de regla** — `flujo_fuera_de_regla()`: unidad que ya no cumple su fase.
-- **Revisar** — `revisar_flujo()`: avisos de coherencia del flujo.
+- **Revisar** — `revisar_flujo()`: avisos de coherencia del flujo; se leen desde el botón «Avisos del flujo» de la barra (`?panel=avisos-del-flujo`).
 - **Cadena** — `/logistica?origen=`, `logistica_cadena_resumen`: la gráfica por fase. No: «tablero».
 - **Pestaña de Logística** — `PestanaDeLogistica`: Cadena, Bandeja del día, Embarques, Aduana o Gastos. No: «sección».
 - **Bandeja del día** — `/logistica/bandeja?origen=`: lo de hoy en un origen. No: «bandeja de Inicio».

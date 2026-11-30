@@ -17,10 +17,6 @@ export type TituloDeLaCotizacion = {
   // Quien mira lo puede escribir (una guardada de sólo lectura, no).
   puede: boolean
   escribir: (texto: string) => void
-  // «Escribir el título» pide el foco antes de abrir el panel: el campo lo toma al montarse y lo suelta.
-  focoPedido: boolean
-  pedirFoco: () => void
-  soltarFoco: () => void
   // El rechazo de la base sobre el título (otra pestaña lo vació, o más largo que el tope): se repite debajo del campo.
   rechazo: string | null
   ponerRechazo: (texto: string | null) => void
