@@ -62,11 +62,11 @@ function Vistas({
 export function ListadoDeDinero({ lista, vistas, esquema, claveDeUnidad, origenId }: Props) {
   const unidad = useAbrirLaUnidad(claveDeUnidad)
   return (
-    <div className="grid gap-4">
-      <Vistas vista={lista.vista} vistas={vistas} origenId={origenId} />
-      <FilterShell esquema={esquema}>
-        <ResultadoDeDinero lista={lista} alAbrir={unidad.abrir} abierta={unidad.abierta} />
-      </FilterShell>
-    </div>
+    <FilterShell
+      esquema={esquema}
+      encabezado={<Vistas vista={lista.vista} vistas={vistas} origenId={origenId} />}
+    >
+      <ResultadoDeDinero lista={lista} alAbrir={unidad.abrir} abierta={unidad.abierta} />
+    </FilterShell>
   )
 }

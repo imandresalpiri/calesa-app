@@ -9,7 +9,7 @@ import type { VistaDeLista } from '@/shared/lib/vista-de-lista'
 import { buttonVariants } from '@/shared/ui/button'
 import { EstadoPaginaSinFilas, EstadoSinResultados, EstadoVacio } from '@/shared/ui/estados'
 import { useFiltrosDelListado } from '@/shared/ui/filtros'
-import { UnaSolaVista } from '@/shared/ui/lista'
+import { CajaDeLaLista, UnaSolaVista } from '@/shared/ui/lista'
 import { Paginacion } from '@/shared/ui/paginacion'
 import type {
   PaginaDeContenedores,
@@ -117,11 +117,13 @@ export function ResultadoDeEmbarques(props: Props) {
   const { lista, preferida, abierto, alAbrir, ...fila } = props
   if (lista.pagina.filas.length === 0) {
     return (
-      <SinFilas
-        lista={lista}
-        origenNombre={props.origenNombre}
-        accionDelVacio={props.accionDelVacio}
-      />
+      <CajaDeLaLista centrado>
+        <SinFilas
+          lista={lista}
+          origenNombre={props.origenNombre}
+          accionDelVacio={props.accionDelVacio}
+        />
+      </CajaDeLaLista>
     )
   }
   const filaDe = {
@@ -130,8 +132,19 @@ export function ResultadoDeEmbarques(props: Props) {
     puedeEditar: fila.puedeEditar,
   }
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3" data-vista={lista.vista}>
-      <DondeEstas />
+    <CajaDeLaLista
+      arriba={<DondeEstas />}
+      pie={
+        <>
+          {lista.pagina.cortada && lista.pagina.siguiente !== null ? (
+            <p className="text-(length:--text-sm) text-(--color-ink-soft)">
+              {textoDeLaCortada(lista.vista)} «Siguiente» sigue buscando.
+            </p>
+          ) : null}
+          <Paginacion siguiente={lista.pagina.siguiente} anterior={null} />
+        </>
+      }
+    >
       {lista.vista === 'embarques' ? (
         <UnaSolaVista
           preferida={preferida}
@@ -159,12 +172,6 @@ export function ResultadoDeEmbarques(props: Props) {
           )}
         />
       )}
-      {lista.pagina.cortada && lista.pagina.siguiente !== null ? (
-        <p className="text-(length:--text-sm) text-(--color-ink-soft)">
-          {textoDeLaCortada(lista.vista)} «Siguiente» sigue buscando.
-        </p>
-      ) : null}
-      <Paginacion siguiente={lista.pagina.siguiente} anterior={null} />
-    </div>
+    </CajaDeLaLista>
   )
 }
