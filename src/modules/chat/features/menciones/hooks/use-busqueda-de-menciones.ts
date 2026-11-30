@@ -12,18 +12,20 @@ import {
 } from '@/modules/buscador/client'
 import { interpretarBusqueda } from '@/modules/leads/client'
 import type { Resultado } from '@/shared/lib/errores'
-import { leerPersonas } from '../../../composicion.client'
+import { formatearFechaHora } from '@/shared/lib/fechas'
+import { useRegional } from '@/shared/ui/regional'
+import { buscarMencionesDeAgenda, leerPersonas } from '../../../composicion.client'
 import {
-  etiquetaDeMencion,
-  type ClaseDeMencion,
-  type OpcionDeMencion,
-} from '../../../entities/menciones'
+  gruposDeAgenda,
+  POR_CLASE_DE_MENCION,
+  TITULOS_DE_GRUPO,
+  type GrupoDeOpciones,
+} from '../../../entities/busqueda-de-menciones'
+import { etiquetaDeMencion } from '../../../entities/menciones'
 import {
   MINIMO_DE_BUSQUEDA_DE_PERSONAS,
   type PersonasEncontradas,
 } from '../../../entities/personas'
-
-export type GrupoDeOpciones = { clase: ClaseDeMencion; titulo: string; opciones: OpcionDeMencion[] }
 
 // Lo que dibuja el selector: bajo el mínimo, buscando, una lista (con un aviso si una lectura no llegó), sin coincidencias o el error con «Reintentar».
 export type EstadoDelSelector =
@@ -36,13 +38,6 @@ export type EstadoDelSelector =
 const ESTADO_MINIMO: EstadoDelSelector = { tipo: 'minimo' }
 const ESTADO_CARGANDO: EstadoDelSelector = { tipo: 'cargando' }
 const RETRASO_EN_MS = 250
-const POR_CLASE = 5
-const TITULOS: Record<ClaseDeMencion, string> = {
-  lead: 'Leads',
-  vehiculo: 'Vehículos',
-  cotizacion: 'Cotizaciones',
-  usuario: 'Personas',
-}
 const SIN_CONEXION = 'No pudimos llegar al servidor.'
 
 function gruposDeSeccion(seccion: Seccion): GrupoDeOpciones {
@@ -50,7 +45,7 @@ function gruposDeSeccion(seccion: Seccion): GrupoDeOpciones {
     case 'lead':
       return {
         clase: 'lead',
-        titulo: TITULOS.lead,
+        titulo: TITULOS_DE_GRUPO.lead,
         opciones: seccion.filas.map((f) => ({
           clase: 'lead',
           id: f.id,
@@ -61,7 +56,7 @@ function gruposDeSeccion(seccion: Seccion): GrupoDeOpciones {
     case 'vehiculo':
       return {
         clase: 'vehiculo',
-        titulo: TITULOS.vehiculo,
+        titulo: TITULOS_DE_GRUPO.vehiculo,
         opciones: seccion.filas.map((f) => ({
           clase: 'vehiculo',
           id: f.id,
@@ -72,7 +67,7 @@ function gruposDeSeccion(seccion: Seccion): GrupoDeOpciones {
     case 'cotizacion':
       return {
         clase: 'cotizacion',
-        titulo: TITULOS.cotizacion,
+        titulo: TITULOS_DE_GRUPO.cotizacion,
         opciones: seccion.filas.map((f) => ({
           clase: 'cotizacion',
           id: f.id,
@@ -111,37 +106,43 @@ function gruposDePersonas(personas: PersonasEncontradas): GrupoDeOpciones[] {
   if (personas.personas.length === 0) {
     return []
   }
-  const opciones = personas.personas.slice(0, POR_CLASE).map((p) => ({
+  const opciones = personas.personas.slice(0, POR_CLASE_DE_MENCION).map((p) => ({
     clase: 'usuario' as const,
     id: p.id,
     etiqueta: etiquetaDeMencion(p.nombre, 'Persona'),
     detalle: null,
   }))
-  return [{ clase: 'usuario', titulo: TITULOS.usuario, opciones }]
+  return [{ clase: 'usuario', titulo: TITULOS_DE_GRUPO.usuario, opciones }]
 }
 
-async function leer(consulta: string, yo: string, signal: AbortSignal): Promise<EstadoDelSelector> {
+type Pedido = { consulta: string; yo: string; zona: string; signal: AbortSignal }
+
+async function leer({ consulta, yo, zona, signal }: Pedido): Promise<EstadoDelSelector> {
   const interp = interpretarBusqueda(consulta)
   if (interp === null) {
     return { tipo: 'minimo' }
   }
   const pideLasPersonas =
     !interp.soloNumero && interp.texto.length >= MINIMO_DE_BUSQUEDA_DE_PERSONAS
-  const [secciones, personas] = await Promise.all([
+  const [secciones, personas, agenda] = await Promise.all([
     Promise.all(seccionesQueBuscan(interp).map((tipo) => lecturaDe(tipo, interp, signal))),
     pideLasPersonas ? atrapar(leerPersonas(interp.texto, yo)) : null,
+    atrapar(buscarMencionesDeAgenda({ texto: interp.texto, signal })),
   ])
   const resultados: Resultado<unknown>[] = [
     ...secciones.map((l) => l[1]),
     ...(personas ? [personas] : []),
+    agenda,
   ]
   const fallo = resultados.find((r) => !r.ok)
   const porTipo = Object.fromEntries(
     secciones.flatMap(([tipo, r]) => (r.ok ? [[tipo, r.data]] : [])),
   )
+  // Lo de la agenda y repuestos va después de Personas; sus fechas, en la zona de la empresa.
   const grupos = [
     ...agruparResultados(interp, porTipo as LeidasPorTipo).map(gruposDeSeccion),
     ...(personas?.ok ? gruposDePersonas(personas.data) : []),
+    ...(agenda.ok ? gruposDeAgenda(agenda.data, (iso) => formatearFechaHora(iso, { zona })) : []),
   ]
   if (grupos.length > 0) {
     return { tipo: 'lista', grupos, parcial: fallo !== undefined }
@@ -149,9 +150,10 @@ async function leer(consulta: string, yo: string, signal: AbortSignal): Promise<
   return fallo?.ok === false ? { tipo: 'error', mensaje: fallo.error.mensaje } : { tipo: 'vacia' }
 }
 
-// Busca lo que se menciona mientras se tipea: espera un momento, pide en paralelo las secciones que busca el texto (y las personas) y descarta la
-// respuesta de una búsqueda ya cancelada. El estado se deriva: lo guardado vale sólo si es de la búsqueda de ahora; si no, se está buscando.
+// Busca lo que se menciona mientras se tipea: espera un momento, pide en paralelo las secciones que busca el texto (más las personas, y la agenda y los
+// proyectos de repuestos por `chat_menciones_buscar`) y descarta la respuesta de una búsqueda ya cancelada. El estado se deriva: lo guardado vale sólo si es de la búsqueda de ahora; si no, se está buscando.
 export function useBusquedaDeMenciones(consulta: string | null, yo: string) {
+  const { zonaHoraria: zona } = useRegional()
   const [intento, setIntento] = useState(0)
   const [respuesta, setRespuesta] = useState<{ clave: string; estado: EstadoDelSelector } | null>(
     null,
@@ -169,7 +171,7 @@ export function useBusquedaDeMenciones(consulta: string | null, yo: string) {
     }
     const controlador = new AbortController()
     const espera = setTimeout(() => {
-      void leer(buscado, yo, controlador.signal).then((estado) => {
+      void leer({ consulta: buscado, yo, zona, signal: controlador.signal }).then((estado) => {
         if (!controlador.signal.aborted) {
           setRespuesta({ clave, estado })
         }
@@ -179,7 +181,7 @@ export function useBusquedaDeMenciones(consulta: string | null, yo: string) {
       clearTimeout(espera)
       controlador.abort()
     }
-  }, [buscado, clave, yo])
+  }, [buscado, clave, yo, zona])
 
   // Constantes y no objetos nuevos: quien las mira (el selector) depende de su identidad.
   const estado: EstadoDelSelector = minimo

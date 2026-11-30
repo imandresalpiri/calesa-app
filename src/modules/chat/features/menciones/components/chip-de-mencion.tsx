@@ -1,29 +1,31 @@
 'use client'
 
+import type { Route } from 'next'
+import Link from 'next/link'
 import { NumeroDeLead } from '@/shared/ui/numero-de-lead'
 import { useRegional } from '@/shared/ui/regional'
 import { formatearNumero } from '@/shared/lib/formato'
 import { cn } from 'cn'
-import type { ClaseDeMencion, Referencia } from '../../../entities/menciones'
-import type { DatosDeReferencia, EstadoDeReferencia } from '../../../entities/referencias'
+import { rutaDelProyectoMencionado, textoNoVisible } from '../../../entities/destinos-de-mencion'
+import type { Referencia } from '../../../entities/menciones'
+import {
+  esClaseConBorradoOculto,
+  esDatoDeAgenda,
+  etiquetaDeAgenda,
+  nombreAccesibleDeAgenda,
+  type DatosDeReferencia,
+  type EstadoDeReferencia,
+} from '../../../entities/referencias'
 import type { ContextoDeMenciones } from '../contexto-de-menciones'
-
-// «este lead», «este vehículo», «esta cotización»: lo que se dice de lo que no se ve.
-const DEMOSTRATIVO: Record<ClaseDeMencion, string> = {
-  lead: 'este lead',
-  vehiculo: 'este vehículo',
-  cotizacion: 'esta cotización',
-  usuario: 'esta persona',
-}
-
-export const textoSinAcceso = (clase: ClaseDeMencion) =>
-  clase === 'usuario' ? 'Persona no disponible' : `No tienes acceso a ${DEMOSTRATIVO[clase]}`
 
 const CLASES_DEL_CHIP =
   'inline-flex min-h-11 items-center rounded-(--radius-md) bg-(--color-surface-2) px-1.5 text-(--color-primario-ink) underline-offset-2 hover:underline md:min-h-0'
 
 function EtiquetaDelChip({ datos }: { datos: DatosDeReferencia }) {
   const { locale } = useRegional()
+  if (esDatoDeAgenda(datos)) {
+    return <>{etiquetaDeAgenda(datos)}</>
+  }
   switch (datos.clase) {
     case 'lead':
       return (
@@ -58,6 +60,9 @@ function EtiquetaDelChip({ datos }: { datos: DatosDeReferencia }) {
 }
 
 function etiquetaAccesible(datos: DatosDeReferencia): string {
+  if (esDatoDeAgenda(datos)) {
+    return nombreAccesibleDeAgenda(datos)
+  }
   switch (datos.clase) {
     case 'lead':
       return `Abrir lead ${datos.nombre ?? ''}`.trim()
@@ -76,8 +81,8 @@ type Props = {
   menciones: ContextoDeMenciones
 }
 
-// Una mención en el texto: un botón si se ve (la persona no abre nada: sólo hay un nombre); si no, lo que pasa en palabras. Sin nombre ni id de lo
-// que no se ve.
+// Una mención en el texto: un botón si se ve (la persona no abre nada: sólo hay un nombre; el proyecto de repuestos es un enlace a su página); si no,
+// lo que pasa en palabras. Sin nombre ni id de lo que no se ve.
 export function ChipDeMencion({ referencia, estado, menciones }: Props) {
   if (estado === null) {
     return (
@@ -98,9 +103,14 @@ export function ChipDeMencion({ referencia, estado, menciones }: Props) {
     )
   }
   if (estado.situacion !== 'visible') {
-    // Lo que no se ve o ya no está se dice en palabras; la persona no abre nada, y lo demás abre el drawer, que dice lo mismo sin datos.
-    const texto = estado.situacion === 'eliminado' ? 'Eliminado' : textoSinAcceso(referencia.clase)
-    if (referencia.clase === 'usuario' || referencia.id === '') {
+    // Lo que no se ve o ya no está se dice en palabras. La persona y lo de la agenda o repuestos no abren nada («un evento que no puedes ver»); lead,
+    // vehículo y cotización abren el drawer, que dice lo mismo sin datos.
+    const texto = textoNoVisible(referencia.clase, estado.situacion)
+    if (
+      referencia.clase === 'usuario' ||
+      esClaseConBorradoOculto(referencia.clase) ||
+      referencia.id === ''
+    ) {
       return <span className="text-(--color-ink-soft) italic">{texto}</span>
     }
     return (
@@ -120,6 +130,18 @@ export function ChipDeMencion({ referencia, estado, menciones }: Props) {
       <span className="rounded-(--radius-md) bg-(--color-surface-2) px-1.5 text-(--color-ink)">
         <EtiquetaDelChip datos={estado.datos} />
       </span>
+    )
+  }
+  if (estado.datos.clase === 'proyecto_repuestos') {
+    // Un enlace y no un botón: lleva a la página del proyecto (con Ctrl o Cmd, a otra pestaña).
+    return (
+      <Link
+        href={rutaDelProyectoMencionado(estado.id) as Route}
+        aria-label={etiquetaAccesible(estado.datos)}
+        className={CLASES_DEL_CHIP}
+      >
+        <EtiquetaDelChip datos={estado.datos} />
+      </Link>
     )
   }
   return (

@@ -4,7 +4,8 @@ import { useEffect, useMemo } from 'react'
 import { Button } from '@/shared/ui/button'
 import { cn } from 'cn'
 import type { OpcionDeMencion } from '../../../entities/menciones'
-import { useBusquedaDeMenciones, type GrupoDeOpciones } from '../hooks/use-busqueda-de-menciones'
+import type { GrupoDeOpciones } from '../../../entities/busqueda-de-menciones'
+import { useBusquedaDeMenciones } from '../hooks/use-busqueda-de-menciones'
 
 type Props = {
   // Lo escrito tras el `#`; nulo = cerrado (el panel no se desmonta: ya se pidió su código).

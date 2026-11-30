@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   aCuerpoConTokens,
+  CLASES_DE_MENCION,
   claveDeReferencia,
   comandoDelTexto,
   consultaAbierta,
@@ -9,6 +10,7 @@ import {
   MAXIMO_DE_MENCIONES,
   mencionesDelCuerpo,
   partirCuerpo,
+  esClaseDelDrawer,
   referenciaDeUrl,
 } from './menciones'
 
@@ -37,7 +39,7 @@ describe('partirCuerpo', () => {
   it.each([
     ['un # suelto', 'hola #1 y # nada'],
     ['un token sin uuid', '#[lead:xx]'],
-    ['un tipo desconocido', `#[tarea:${LEAD}]`],
+    ['un tipo desconocido', `#[proyecto:${LEAD}]`],
     ['un uuid corto', '#[lead:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa]'],
     ['sin cerrar', `#[lead:${LEAD}`],
   ])('deja %s como texto', (_nombre, cuerpo) => {
@@ -46,6 +48,16 @@ describe('partirCuerpo', () => {
 
   it('un cuerpo vacío no tiene trozos', () => {
     expect(partirCuerpo('')).toEqual([])
+  })
+
+  it('lee las clases de la agenda y de repuestos (con su guion bajo)', () => {
+    const cuerpo = `#[recordatorio:${LEAD}] #[evento:${LEAD}] #[tarea:${LEAD}] #[proyecto_repuestos:${VEHICULO}]`
+    expect(mencionesDelCuerpo(cuerpo)).toEqual([
+      { clase: 'recordatorio', id: LEAD },
+      { clase: 'evento', id: LEAD },
+      { clase: 'tarea', id: LEAD },
+      { clase: 'proyecto_repuestos', id: VEHICULO },
+    ])
   })
 
   it('normaliza a minúsculas el uuid con letras A-F, como la base', () => {
@@ -83,12 +95,26 @@ describe('referenciaDeUrl', () => {
     expect(claveDeReferencia({ clase: 'lead', id: LEAD })).toBe(`lead:${LEAD}`)
   })
 
-  it.each([null, '', 'lead', 'lead:xx', `tarea:${LEAD}`, `lead:${LEAD}] #[lead:${LEAD}`])(
+  it('lee una clase nueva (quien la abre decide si va al drawer)', () => {
+    expect(referenciaDeUrl(`evento:${LEAD}`)).toEqual({ clase: 'evento', id: LEAD })
+    expect(referenciaDeUrl(`proyecto_repuestos:${LEAD}`)).toEqual({
+      clase: 'proyecto_repuestos',
+      id: LEAD,
+    })
+  })
+
+  it.each([null, '', 'lead', 'lead:xx', `proyecto:${LEAD}`, `lead:${LEAD}] #[lead:${LEAD}`])(
     'un valor ilegible (%s) no es una referencia',
     (valor) => {
       expect(referenciaDeUrl(valor)).toBeNull()
     },
   )
+})
+
+describe('esClaseDelDrawer', () => {
+  it('sólo lead, vehículo y cotización abren el drawer', () => {
+    expect(CLASES_DE_MENCION.filter(esClaseDelDrawer)).toEqual(['vehiculo', 'lead', 'cotizacion'])
+  })
 })
 
 describe('consultaAbierta', () => {
