@@ -44,6 +44,10 @@ test.describe.configure({ mode: 'serial' })
 
 const PREFIJO = 'E2E Tiempo de compartir'
 const MUESTRAS = 5
+// El presupuesto (`docs/RENDIMIENTO.md` › «Imagen de la tarjeta»): la mediana en frío, con la tarjeta y con la plantilla.
+const TOPE_MS = 1500
+// El tope es el de escritorio; en el celular sólo se compara la imagen.
+const SOLO_ESCRITORIO = 'Sólo escritorio: el presupuesto de tiempo es el de escritorio.'
 const IMAGEN = 'img[data-compartir-imagen]'
 
 type Sesion = Awaited<ReturnType<BrowserContext['storageState']>>
@@ -205,12 +209,13 @@ test.afterAll(async ({}, info) => {
   await restaurarEmpresa(instantanea)
 })
 
-// @sin-celular: el presupuesto de tiempo es el de escritorio; en el celular sólo se compara la imagen
-test('E2E la tarjeta en el modal de compartir, dibujada en frío y al volver a abrir', async ({
+test('E2E la tarjeta en el modal de compartir, dibujada en ≤ 1,5 s en frío', async ({
   page,
 }, info) => {
+  test.skip(info.project.name !== 'escritorio', SOLO_ESCRITORIO)
   info.setTimeout(240_000)
-  await medirElModal(page, info, 'la tarjeta en compartir')
+  const { fria } = await medirElModal(page, info, 'la tarjeta en compartir')
+  expect(fria.ms, 'la mediana en frío, del clic a la imagen').toBeLessThanOrEqual(TOPE_MS)
 })
 
 test('E2E la tarjeta en el modal de compartir sale idéntica a la de la ruta y al volver a abrir', async ({
@@ -245,12 +250,15 @@ test('E2E la tarjeta en el modal de compartir sale idéntica a la de la ruta y a
   })
 })
 
-// @sin-celular: el presupuesto de tiempo es el de escritorio; en el celular sólo se compara la imagen
-test('E2E la plantilla de arte en el modal de compartir, dibujada en frío y al volver a abrir', async ({
+test('E2E la plantilla de arte en el modal de compartir, dibujada en ≤ 1,5 s en frío', async ({
   page,
 }, info) => {
+  test.skip(info.project.name !== 'escritorio', SOLO_ESCRITORIO)
   info.setTimeout(300_000)
-  await conLaPlantillaPorDefecto(() => medirElModal(page, info, 'la plantilla en compartir'))
+  const { fria } = await conLaPlantillaPorDefecto(() =>
+    medirElModal(page, info, 'la plantilla en compartir'),
+  )
+  expect(fria.ms, 'la mediana en frío, del clic a la imagen').toBeLessThanOrEqual(TOPE_MS)
 })
 
 test('E2E la plantilla de arte en el modal de compartir sale idéntica en frío, con todo ya pedido y al volver a abrir', async ({
