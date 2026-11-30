@@ -6,7 +6,7 @@ import {
   correoDePrueba,
   crearDuenaDePrueba,
 } from './soporte/base'
-import { encenderElLive, itemDelLive } from './soporte/live'
+import { cerrarElMenuDelPerfil, encenderElLive, itemDelLive } from './soporte/live'
 import { celdaDeLaHoja } from './soporte/cotizar-guardar'
 import { guardarLaHojaAbierta } from './soporte/cotizar-pdf'
 import { abrirLaHoja, cotizarEnLaSubasta, urlDeLaSubasta } from './soporte/cotizar-vista-previa'
@@ -38,7 +38,7 @@ async function encender(page: Page) {
   await encenderElLive(page)
   // El ítem del menú del perfil dice su estado.
   await expect(await itemDelLive(page)).toHaveAttribute('aria-checked', 'true')
-  await page.keyboard.press('Escape')
+  await cerrarElMenuDelPerfil(page)
 }
 
 test.beforeAll(async ({}, info) => {
@@ -149,11 +149,12 @@ test('E2E con el texto al 200 % el menú del Live sigue a mano y nada ensancha l
   await page.evaluate(() => {
     document.documentElement.style.fontSize = '200%'
   })
-  await encender(page)
-  await expect(sinMoneda(page.locator('[data-total]').first())).toHaveText(SIN_MONEDA)
+  // Con el texto al 200 % la ventana de cámara del Live tapa la barra: el menú y su ítem se miden antes de encenderlo.
   await tactil(page, menuDelPerfil(page))
   await tactil(page, await itemDelLive(page))
-  await page.keyboard.press('Escape')
+  await cerrarElMenuDelPerfil(page)
+  await encenderElLive(page)
+  await expect(sinMoneda(page.locator('[data-total]').first())).toHaveText(SIN_MONEDA)
   await sinScrollHorizontal(page)
   await capturar(page, info, 'texto-al-200')
 })

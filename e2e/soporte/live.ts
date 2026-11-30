@@ -25,6 +25,21 @@ export async function encenderElLive(page: Page): Promise<void> {
   await expect(page.locator('main[data-live="encendido"]')).toBeVisible()
 }
 
+// La ventana de cámara (desde 1024 px) nace arriba a la derecha y, según cómo se acomode la pantalla, tapa un botón de la cabecera: se baja con las flechas
+// (Mayús mueve 64 px) hasta dejar libre la cabecera de la pantalla.
+export async function apartarLaVentanaDelLive(page: Page): Promise<void> {
+  if ((page.viewportSize()?.width ?? 0) < 1024) return
+  const ventana = page.locator('[data-ventana-de-camara]')
+  await ventana.focus()
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Shift+ArrowDown')
+}
+
+// Cerrar el menú del perfil y esperar a que salga: con su animación de salida el ítem sigue en el DOM un instante y un clic ahí lo pierde.
+export async function cerrarElMenuDelPerfil(page: Page): Promise<void> {
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menuitem', { name: 'Ayuda' })).toBeHidden()
+}
+
 export async function apagarElLive(page: Page): Promise<void> {
   await conmutarElLive(page)
   await expect(page.locator('html')).not.toHaveClass(/\blive\b/)
