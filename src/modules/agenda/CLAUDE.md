@@ -71,3 +71,4 @@ el origen de la unidad y la ve, `_quien_puede_en_la_unidad`, espejo de `alertas_
 - `tarea_validar` sólo mira `agenda.tareas.recibir` al crear; el pasado y la baja o el bloqueo de quien recibe los frenan las RPC
   (`_agenda_puede_recibir`).
 - El recordatorio es del lead: la agenda lo muestra y lo completa por la action de `leads` (`recordatorio_completar`).
+- `eventos: leer` y `tareas: leer` están copiadas en `_chat_mencion_visible` (`chat`): si cambian, cambian allí.

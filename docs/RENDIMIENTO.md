@@ -107,6 +107,9 @@ A menos del 5 % de su tope en la última medición (medido / tope):
 - Hilo, en el navegador: 21 por `mensajes_hilo_idx (conversacion_id, creado_en desc, id desc)`, tope 500 con `<IrAUnaFecha>`; ≤ 500
   burbujas. La cita de un respondido se lee **aparte** por `mensajes_pkey` (≤ 21 ids): PostgREST no embebe una relación a sí misma.
 - Límite sin assert: editar uno más viejo que los 20 más nuevos no se refresca en la otra sesión.
+- Selector `#`: `chat_menciones_buscar`, 5 por clase (máx. 20), tope de recorrido de 2.000 por `recordatorios_usuario_vivos_idx`,
+  `eventos_inicio_idx`, `tareas_creado_idx` y `repuestos_proyectos_numero_key`; más allá no se encuentra (más texto, o `/agenda` y `/repuestos`).
+  Chips de esas clases: por PK, una lectura por clase y tanda de 100, más una `chat_menciones_eliminadas` por tanda si falta alguno.
 
 ## Inicio: la bandeja
 
