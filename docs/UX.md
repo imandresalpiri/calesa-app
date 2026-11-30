@@ -415,8 +415,14 @@ RPC de cada módulo: su `CLAUDE.md`.
 - **Atajos:** `Ctrl/Cmd+K` buscar · `N` nuevo de la pantalla (si no hay, un lead) · `Shift+N` «Nuevo» · `Ctrl/Cmd+S` guardar (alta de
   vehículo: y cerrar; «Nuevo lead»: y otro) · `Ctrl/Cmd+Enter` guardar y seguir · `Ctrl/Cmd+B` plegar el menú · `Esc` cerrar o volver · `?`
   «Atajos de teclado». `Shift+N` y `?` no se disparan mientras se escribe.
-- **Filtros:** panel lateral si el listado mide 40 rem o más (si no, hoja inferior), chips activos y «limpiar»; esquema declarativo por
-  listado; vistas guardadas por usuario. Un formulario vuelve con `returnTo`.
+- **Filtros:** el embudo (sólo el ícono, a la izquierda del buscador; se llama «Filtros», «Filtros, 1 activo» o «Filtros, N activos» y
+  cuenta los puestos en una insignia); panel lateral si el listado mide 40 rem o más (si no, hoja inferior), chips activos y «limpiar»;
+  esquema declarativo por listado; vistas guardadas por usuario. Un formulario vuelve con `returnTo`.
+- **Caja de la lista** (`<CajaDeLaLista>`): un listado con filtros, desde 768 px de ancho, 600 de alto y 40 rem de listado, entra en la
+  pantalla y la página no se desplaza: la barra, los chips y la lista en una caja que llena el alto que queda y se desplaza por dentro, con
+  la cabecera de la tabla pegada, el pie fijo (paginación, «Seguir buscando», la barra de lo elegido) y el panel de filtros del mismo alto,
+  también por dentro. Un estado (vacío, por filtro, error) va centrado en la caja; el esqueleto mide lo mismo; al volver, la caja recupera
+  su posición. En el celular, con el texto al 200 % o en una ventana baja, la página se desplaza como siempre.
 - **Patrón de lista** (`.claude/rules/ui.md`): nombre pegado, entero hasta 16 rem; la tabla se desplaza dentro de su tarjeta; una parada de
   Tab por fila, y el foco vuelve ahí al cerrar el resumen. El «⋯» siempre a la vista y de 44 px. Lo que no se puede no aparece; lo visible
   pero imposible dice por qué.
@@ -429,7 +435,8 @@ RPC de cada módulo: su `CLAUDE.md`.
 - **Confirmaciones con URL** (`?panel=mover-oportunidad`, `salir-lead`, `purgar`, `deshacer-importacion`, `desvincular`,
   `etapas&eliminar=embudo`, `eliminar-origen`): «atrás» cierra, recargar reabre, no se cierran mientras actúan; si lo nombrado ya no existe,
   avisa y limpia la URL.
-- **Barra de un listado (`<FilterShell>`):** búsqueda (el ancho libre; marcador corto), «Filtros», «Vista y opciones» y «Nuevo».
+- **Barra de un listado (`<FilterShell>`):** el embudo de «Filtros», la búsqueda (el ancho libre; marcador corto), «Vista y opciones» y
+  «Nuevo».
   - **«Vista y opciones»** (`<VistaYOpciones>`): agrupa vista (`?vista=`), alcance (`?alcance=`), «Ítems por página» (`?por=`), vistas
     guardadas y «Más» (exportar, importar, papelera), cada uno con su permiso; sin nada, no hay botón. Popover desde 768 px, hoja inferior
     debajo, sin URL; el botón dice lo activo. Lo que lleva a otra lista o pantalla lo cierra; lo demás, no. Sin red, lo que navega queda

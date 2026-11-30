@@ -185,6 +185,8 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Escala al ancho del contenedor (`useEscalaDeLaTarjeta`): mide un nodo `contain: inline-size` redondeando hacia abajo y con `scrollbar-gutter: stable`, o entra en ciclo.
 - Columna que se desplaza por dentro: ajusta el `scrollLeft` de la barra, nunca `scrollIntoView`; la columna va `relative` por sus `sr-only`.
 - Posición recuperada de una columna (`usePosicionDeLasColumnas()`): insiste unos segundos.
+- Cabecera `sticky` dentro de una caja que se desplaza: un solo desplazamiento entre las dos (la tabla, `overflow-visible`); con dos, la cabecera se pega al de adentro y se va.
+- Alto que llena la pantalla y vuelve a la página si no cabe: cadena de `min-h` y `flex-1`, lo que se desplaza `absolute inset-0`, y ningún `min-h-0` (corta el mínimo de abajo).
 - Modal cerrado sigue montado: un secreto se borra al cerrar (`useModalDeSecreto`).
 - Modal con formulario abierto desde otro: su `submit` sube por React; el `onSubmit` de afuera sale si `evento.target !== evento.currentTarget`.
 - Lo que aparece bajo una barra al elegir algo tiene alto fijo aunque esté vacío (si crece, el doble clic cae en otra fila).

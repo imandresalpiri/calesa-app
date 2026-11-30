@@ -231,6 +231,12 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 
 ## Pulido de interfaz
 
+- **[—]** La caja de la lista (`<CajaDeLaLista>`) sólo en los listados con `<FilterShell>`: el embudo de leads, las papeleras, `/actividad`
+  y el stock de repuestos siguen desplazando la página.
+- **[—]** Con el banner de «Ver como» el listado en su caja deja desplazar la página unos píxeles (el alto no lo resta).
+- **[—]** El esqueleto de Aduana, Embarques y Gastos no dibuja la línea de introducción del encabezado: al llegar, la caja baja una línea.
+- **[—]** La pista de la cadena de repuestos (tablero) usa el color del papel sobre la superficie de la caja.
+
 - **[—]** Acordeones exceptuados en `sin-acordeones.test.ts` (`franja-de-revisar.tsx`, `archivadas.tsx`) — a drawer o modal.
 - **[—]** La guarda de acordeones no ve una sección dentro de otra — lo cubre `/revisar`.
 - **[—]** «Textos» de artes: los botones de variables empujan el campo y «Guardar».
