@@ -2,3 +2,5 @@ export { ProveedorDeLaRanuraDeLaCabecera } from './proveedor-de-la-ranura-de-la-
 export { CabeceraQuieta } from './cabecera-quieta'
 export { RanuraDeLaCabecera } from './ranura-de-la-cabecera'
 export { useRanuraDeLaCabecera } from './use-ranura-de-la-cabecera'
+export { RanuraDeLosPasos } from './ranura-de-los-pasos'
+export { useRanuraDeLosPasos } from './use-ranura-de-los-pasos'

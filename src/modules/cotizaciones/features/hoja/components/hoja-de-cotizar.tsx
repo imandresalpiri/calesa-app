@@ -65,7 +65,7 @@ type Props = {
   privada?: { valor: boolean; interruptor: ReactNode }
 }
 
-// Las salidas del aviso de guardado: las de la hoja nueva o, en una guardada, «Escribir el título» y, si puede cambiarlo, «Elegir otro vehículo» (abren el panel del vehículo).
+// Las salidas del aviso de guardado: las de la hoja nueva o, en una guardada, si puede cambiar el vehículo, «Elegir otro vehículo» (abren el panel del vehículo).
 const eleccionesDelAviso = (
   elecciones: EleccionesDeLaHoja | undefined,
   edicion: EdicionDeLaHoja | undefined,

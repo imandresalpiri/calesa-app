@@ -7,18 +7,20 @@ import { BarraDelVehiculo, type ParaElegir } from '@/modules/vehiculos/pantallas
 
 type Props = Omit<
   ComponentProps<typeof BarraDelVehiculo>,
-  'paraElegir' | 'titulo' | 'arribaDelPanel'
+  'paraElegir' | 'titulo' | 'arribaDelPanel' | 'textoSinVehiculo'
 > & {
   // El dato del elegido que se elige entre las filas de una tabla de la hoja (4.14-2c3), sin el lector; null = ninguno.
   paraElegir: ParaElegir | null
   // La hoja abierta: las opciones se leen con ella (`cotizacion_tabla`), de la versión que se dibuja.
   abierta: string
+  // Lo que falta para guardar es el título: sin vehículo ni título, la tarjeta invita a elegir un vehículo o a escribirlo.
+  pideElTitulo: boolean
 }
 
-// La barra del vehículo de la hoja con el lector de las opciones del dato del vehículo y el título de la cotización: `vehiculos` no conoce `cotizaciones` y una función no
+// La tarjeta del vehículo de la hoja con el lector de las opciones del dato del vehículo y el título de la cotización: `vehiculos` no conoce `cotizaciones` y una función no
 // viaja del servidor al navegador, así que este componente de la página arma con los hooks de `cotizaciones/client` el lector, el título que se ve (grande, con el vehículo
 // debajo) y el campo del título arriba del panel (T307).
-export function BarraDeLaHoja({ paraElegir, abierta, ...props }: Props) {
+export function BarraDeLaHoja({ paraElegir, abierta, pideElTitulo, ...props }: Props) {
   const leerOpciones = useLectorDeOpciones({ origenId: props.origenId, abierta })
   const titulo = useTituloDeLaCotizacion()
   const conLector = useMemo(
@@ -30,6 +32,11 @@ export function BarraDeLaHoja({ paraElegir, abierta, ...props }: Props) {
       {...props}
       paraElegir={conLector}
       titulo={titulo?.mostrado ?? null}
+      textoSinVehiculo={
+        pideElTitulo && props.puedeVer && !props.elegido && titulo?.mostrado == null
+          ? 'Selecciona un vehículo o escribe el título'
+          : undefined
+      }
       arribaDelPanel={<CampoDelTituloDiferido />}
     />
   )

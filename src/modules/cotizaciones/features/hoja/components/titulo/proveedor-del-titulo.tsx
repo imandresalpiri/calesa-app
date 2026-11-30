@@ -37,7 +37,7 @@ type Props = {
 const claveDe = (de: DeLaPestana) =>
   'cotizacionId' in de ? claveDelTituloDeUnaGuardada(de) : claveDelTitulo(de)
 
-// El título de la cotización que se edita (T307): su estado (automático o manual), su borrador en la pestaña, el foco que pide «Escribir el título» y el rechazo de la
+// El título de la cotización que se edita (T307): su estado (automático o manual), su borrador en la pestaña, el rechazo de la
 // base. `src/app` lo pone sobre las barras y la hoja (fuera de la `key` de la hoja: cambiar de vehículo o de cliente lo conserva), con `key` del origen en la nueva. En
 // una guardada **no lleva `key`** (remontaría la hoja y su guardado, que sobreviven a la versión nueva): al cambiar la versión (guardar, «Recargar») vuelve a lo guardado
 // y su borrador pasa a la clave de esa versión.
@@ -61,7 +61,6 @@ export function ProveedorDelTitulo({
   }))
   const { clave, inicial } = abierto
   const [estado, setEstado] = useState<EstadoDelTitulo>(inicial)
-  const [focoPedido, setFocoPedido] = useState(false)
   const [rechazo, setRechazo] = useState<string | null>(null)
   if (version !== abierto.version) {
     const otro = {
@@ -92,13 +91,6 @@ export function ProveedorDelTitulo({
         setEstado(alEscribirElTitulo(texto))
         setRechazo(null)
       },
-      focoPedido,
-      pedirFoco: () => {
-        setFocoPedido(true)
-      },
-      soltarFoco: () => {
-        setFocoPedido(false)
-      },
       rechazo,
       ponerRechazo: setRechazo,
       alGuardar: () => {
@@ -109,7 +101,7 @@ export function ProveedorDelTitulo({
         }
       },
     }),
-    [estado, inicial, vehiculo, puede, focoPedido, rechazo, limpiar, nueva, tope],
+    [estado, inicial, vehiculo, puede, rechazo, limpiar, nueva, tope],
   )
   return <ContextoDelTitulo value={valor}>{children}</ContextoDelTitulo>
 }

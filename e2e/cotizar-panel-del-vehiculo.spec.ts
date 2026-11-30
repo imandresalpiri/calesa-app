@@ -110,7 +110,7 @@ test('E2E «Últ. cotización»: de la más reciente, por cursor y sin ir al ser
   page,
 }) => {
   await abrirLaHoja(page, subasta.id)
-  await expect(barra(page)).toContainText('Selecciona un vehículo')
+  await expect(barra(page)).toContainText(/Selecciona (o crea )?un vehículo/)
   await barra(page).focus()
   const idas = vigilarIdasAlServidor(page)
   await page.keyboard.press('Enter')
@@ -186,7 +186,7 @@ test('E2E elegir cierra el panel y guarda con ese vehículo; quitar lo saca; «a
   await expect(tarjetas(page).filter({ hasText: 'Panel cot 05' })).toContainText('Seleccionado')
   await panel(page).getByRole('button', { name: 'Quitar' }).click()
   await expect(panel(page)).toBeHidden()
-  await expect(barra(page)).toContainText('Selecciona un vehículo')
+  await expect(barra(page)).toContainText(/Selecciona (o crea )?un vehículo/)
   expect(new URL(page.url()).searchParams.get('vehiculo')).toBeNull()
 
   // Elegido el 01 y después el 02, «atrás» vuelve a la hoja del 01 sin el panel: elegir reemplaza la entrada de abrirlo.

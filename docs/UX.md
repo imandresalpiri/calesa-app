@@ -50,14 +50,17 @@ La hoja es **configurable por origen** (`docs/COTIZADOR.md` › «El diseño de 
 `docs/COTIZADOR.md`; cada pieza, en las secciones «Cotización: …».
 
 1. **Entrada:** la ficha del lead («Cotizar lead», «Cotizar» del bloque: ese lead, en el primer origen donde cotiza), «Cotizar vehículo»
-   del inventario, el listado o `Ctrl/Cmd+K`. Arriba, pestañas de orígenes y, con dos o más, los **modos** de tipo de cambio: nace con el
-   **modo por defecto** y dibuja los **modos visibles** más el elegido; van en la fila de las barras con «Ver total en moneda local» y el ⚙
-   (glosario: «Ranura de la cabecera»).
+   del inventario, el listado o `Ctrl/Cmd+K`. **Fila 1 (barras):** los orígenes como control segmentado y, con dos o más, los **modos**
+   de tipo de cambio, también segmentados (la elegida, con el acento suave): nace con el **modo por defecto** y dibuja los **modos
+   visibles** más el elegido; en la misma fila, «Ver total en moneda local» y el ⚙ al final (glosario: «Ranura de la cabecera»).
    - **El ⚙ de la cabecera** (quien configura el origen): `?ajuste=cabecera`, los valores por defecto de las nuevas del origen (el modo
      por defecto queda visible) y «Aplicar también a esta cotización» (apagada con motivo si su versión no tiene el modo o sólo la ve).
      Sin cifras; un conflicto ofrece «Volver a leer» sin perder lo elegido.
-2. **Pasos:** la hoja (preventa o final), vehículo (`?panel=vehiculo`), cliente (`?panel=cliente`) y vista previa; no hay «Oficina».
-   **Pasos de la hoja** «Privada · Vista previa» («Privada», sólo en la nueva y a quien puede), fuera del orden de Tab.
+2. **Pasos:** **fila 2**, tarjetas del mismo ancho y alto (4 columnas desde 42 rem de ancho, 2 desde 20 rem y 1 debajo: al 200 % en el celular se apilan), cada una con su punto de estado
+   (de acento = hecho o activo, gris = falta): «Hoja · Preventa» (o «· Final»), «Cliente» (con lead, su nombre; `?panel=cliente`),
+   «Vista previa» (`?panel=vista-previa`) y, sólo en la nueva y a quien puede, «Privada»; no hay «Oficina». **Pasos de la hoja**: la
+   «Vista previa» va fuera del orden de Tab. **El vehículo** (`?panel=vehiculo`) es la tarjeta grande de debajo de los pasos, antes de
+   la hoja: «Selecciona o crea un vehículo» y ›; con vehículo, su foto, su título y el lote o VIN; sin ver los vehículos, sólo el título.
    - **Vehículo:** **«Título de la cotización»** (≤ 120; automático hasta que se escribe; vaciarlo lo vuelve automático). Busca por nombre,
      VIN o lote (desde 3) o trae un enlace de subasta (`apibara`); «+» a mano; los dos abren el alta en el panel y «Crear y elegir» no
      guarda la cotización. Pestañas «Últ. cotización» y «Cierre subasta»; del elegido, «Historial de cotizaciones» (`?ver=historial`) y
@@ -70,7 +73,8 @@ La hoja es **configurable por origen** (`docs/COTIZADOR.md` › «El diseño de 
    - **Lead y vehículo son obligatorios salvo con las claves del rol en ese origen** (`cotizaciones.crear.sin_lead`, `.sin_vehiculo`; la
      final los exige): «Guardar» apagado con su motivo (el cliente primero), «Elegir el …» (sin `leads.ver` / `vehiculos.ver`, a quién
      pedirlo) e insignia «Obligatorio». Se recalcula al cambiar de origen y con «Ver como».
-   - **Sin vehículo, el título es obligatorio** (todo rol; sólo espacios es vacío): «Escribir el título» abre `?panel=vehiculo`.
+   - **Sin vehículo, el título es obligatorio** (todo rol; sólo espacios es vacío): el motivo de «Guardar» lo dice y la tarjeta del vehículo
+     invita a «Selecciona un vehículo o escribe el título» (abre `?panel=vehiculo`); no hay un botón «Escribir el título».
    - **Con una variante en par** (glosario): lo que cambia según la opción va en dos celdas lado a lado, lo común una vez y dos totales;
      «Guardar» crea las dos **cotizaciones hermanas**.
 3. **La hoja:** piezas en su lugar de la rejilla; DOM, `Tab` y vista apilada en orden de lectura. Cada monto es una **XCell**
@@ -235,7 +239,7 @@ contador de Chat es un punto (el número sigue para el lector). El ancho no se a
   aviso. El vehículo no se cambia. Vista previa, PDF, «Compartir» y la papelera llevan las dos.
 - **Cotización guardada** — `/cotizaciones/[id]` (`cotizaciones.ver`; edita quien `puede_guardar`; si no, sólo lectura): la hoja de SU
   versión; estados en «Flujo 2 — Cotizar» y «Cotización: compartir (estados propios)».
-  - **La barra del vehículo:** quien guarda abre el panel con «Título de la cotización». En preventa elige otro (`?vehiculo=`, recalcula
+  - **La tarjeta del vehículo** (y los pasos, con «Hoja · Final» o «· Preventa» y el «Cliente» sólo de lectura): quien guarda abre el panel con «Título de la cotización». En preventa elige otro (`?vehiculo=`, recalcula
     sin guardar; deja «Cambió el vehículo: A → B»); uno que no se puede usar ofrece «Elegir otro vehículo». En una final, sólo lectura.
   - A la vista: «Aprobar» (sin confirmar, «Deshacer» 10 s) o «Aprobada», **«Guardar»** y **«Compartir»** (`?panel=compartir`, también con
     el Modo Live). El «⋯» es el del listado más «Vista previa» (`?panel=vista-previa`; su pie lleva **«Retocar»**: «Cotización: retocar

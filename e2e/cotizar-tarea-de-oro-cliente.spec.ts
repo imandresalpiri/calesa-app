@@ -75,7 +75,7 @@ test.afterAll(async () => {
 })
 
 const valor = (page: Page, nodo: string) => celdaDeLaHoja(page, nodo).locator('[data-parada="0"]')
-const barra = (page: Page) => page.getByRole('button', { name: /^Cliente:/ })
+const barra = (page: Page) => page.locator('button[data-paso="cliente"]')
 const panelCliente = (page: Page) => page.getByRole('dialog', { name: 'Cliente', exact: true })
 
 // De la barra «Cliente» con el foco al guardado: el remate, la grúa y Ctrl+S, como en el tramo de la hoja de la tarea de oro 2.

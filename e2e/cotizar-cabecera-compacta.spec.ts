@@ -14,7 +14,7 @@ import { esMovil } from './soporte/inventario'
 import { capturar, tactil } from './soporte/recorrido'
 
 // La hoja de cotizar compacta (`docs/UX.md` › «Cotizar»; `docs/DECISIONES.md` › «La hoja sin el resumen de la derecha»): la cabecera de la hoja (los modos y «Ver total
-// en moneda local») va en la fila de las barras del vehículo y del cliente (glosario: «Ranura de la cabecera»), el total encima de «Avanzado», «Guardar» debajo y a todo
+// en moneda local») va en la fila de las pestañas de origen (glosario: «Ranura de la cabecera»), debajo la fila de pasos (tarjetas iguales) y la tarjeta del vehículo, el total encima de «Avanzado», «Guardar» debajo y a todo
 // el ancho, el Modo Live sólo en la barra de arriba, y nada salta al hidratar ni al recalcular. El origen de prueba tiene dos modos y una sección avanzada.
 
 test.describe.configure({ mode: 'serial' })
@@ -33,7 +33,14 @@ test.afterAll(async () => {
 })
 
 // Lo que se mide en cada cuadro desde que la página empieza a dibujarse: el borde de arriba (en la página, no en la ventana) de la hoja, de «Avanzado» y del cierre.
-const MEDIDOS = ['[data-hoja]', '[data-avanzado]', '[data-cierre-de-la-hoja]'] as const
+const MEDIDOS = [
+  '[data-cabecera-de-la-hoja]',
+  '[data-pasos-de-la-hoja]',
+  '[data-barra-del-vehiculo]',
+  '[data-hoja]',
+  '[data-avanzado]',
+  '[data-cierre-de-la-hoja]',
+] as const
 
 async function medirCadaCuadro(page: Page): Promise<void> {
   await page.addInitScript((selectores: readonly string[]) => {
@@ -82,28 +89,46 @@ const caja = async (lugar: Locator) => {
   return c ?? { x: 0, y: 0, width: 0, height: 0 }
 }
 
-test('la cabecera va en la fila de las barras: una línea a 1440 px y dos filas en el celular, con blancos de 44 px', async ({
+test('arriba de la hoja: la fila de las barras (pestañas y cabecera), la de pasos en tarjetas iguales y la tarjeta del vehículo a todo el ancho, con blancos de 44 px', async ({
   page,
 }, info) => {
   if (!esMovil(page)) await page.setViewportSize({ width: 1440, height: 900 })
   await ir(page)
-  const barras = fila(page).locator(':scope > div')
-  const vehiculo = await caja(barras.nth(0))
-  const cliente = await caja(barras.nth(1))
+  const pestanas = await caja(page.getByRole('navigation', { name: 'Orígenes' }))
   const cabecera = await caja(ranura(page))
-  // Las dos barras, siempre lado a lado.
-  expect(Math.abs(vehiculo.y - cliente.y)).toBeLessThanOrEqual(1)
+  const pasos = page.getByRole('navigation', { name: 'Pasos de la hoja' })
+  const tarjetas = await pasos.locator('[data-paso]').evaluateAll((ps) =>
+    ps.map((p) => {
+      const c = p.getBoundingClientRect()
+      return { ancho: Math.round(c.width), alto: Math.round(c.height), y: Math.round(c.top) }
+    }),
+  )
+  expect(tarjetas.length).toBeGreaterThanOrEqual(3)
+  // Iguales: el mismo ancho y el mismo alto, y en el celular de a dos por fila.
+  for (const t of tarjetas) {
+    expect(Math.abs(t.ancho - (tarjetas[0]?.ancho ?? 0))).toBeLessThanOrEqual(1)
+    expect(Math.abs(t.alto - (tarjetas[0]?.alto ?? 0))).toBeLessThanOrEqual(1)
+    expect(t.alto).toBeGreaterThanOrEqual(44)
+  }
+  const vehiculo = await caja(page.locator('[data-barra-del-vehiculo]'))
+  const hoja = await caja(page.locator('[data-hoja]'))
+  const filaDePasos = await caja(pasos)
+  // De arriba abajo: las barras, los pasos, el vehículo y la hoja; el vehículo a todo el ancho de la hoja.
+  expect(filaDePasos.y).toBeGreaterThanOrEqual(pestanas.y + pestanas.height - 1)
+  expect(vehiculo.y).toBeGreaterThanOrEqual(filaDePasos.y + filaDePasos.height - 1)
+  expect(hoja.y).toBeGreaterThanOrEqual(vehiculo.y + vehiculo.height - 1)
+  expect(Math.abs(vehiculo.width - filaDePasos.width)).toBeLessThanOrEqual(2)
   if (esMovil(page)) {
-    // En el celular la cabecera es la segunda fila, a todo el ancho.
-    expect(cabecera.y).toBeGreaterThanOrEqual(vehiculo.y + vehiculo.height - 1)
     for (const objetivo of await ranura(page).locator('label').all()) {
       await tactil(page, objetivo)
     }
   } else {
-    // A 1440 px, una sola línea: la cabecera a la derecha de las barras y a su misma altura.
-    expect(cabecera.x).toBeGreaterThanOrEqual(cliente.x + cliente.width - 1)
-    expect(cabecera.y).toBeLessThan(vehiculo.y + vehiculo.height)
-    expect(vehiculo.y).toBeLessThan(cabecera.y + cabecera.height)
+    // A 1440 px, una sola línea: la cabecera a la derecha de las pestañas y a su misma altura.
+    expect(cabecera.x).toBeGreaterThanOrEqual(pestanas.x + pestanas.width - 1)
+    expect(cabecera.y).toBeLessThan(pestanas.y + pestanas.height)
+    expect(pestanas.y).toBeLessThan(cabecera.y + cabecera.height)
+    // Los cuatro pasos, en una sola fila.
+    expect(new Set(tarjetas.map((t) => t.y)).size).toBe(1)
   }
   const secciones = await caja(page.locator('[data-secciones]'))
   info.annotations.push(

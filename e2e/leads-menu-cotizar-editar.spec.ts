@@ -117,7 +117,7 @@ test('«Cotizar lead» va primero y destacado en la fila, la ficha y el kanban; 
   expect(url.searchParams.get('lead')).toBe(lead.id)
   expect(url.searchParams.get('returnTo')).toBe('/leads?por=25')
   await expect(page.locator('[data-hoja]')).toBeVisible()
-  await expect(page.getByRole('button', { name: /^Cliente:/ })).toContainText(corto)
+  await expect(page.locator('button[data-paso="cliente"]')).toContainText(corto)
   await page.getByRole('link', { name: 'Volver' }).click()
   await expect(page).toHaveURL(/\/leads\?por=25$/)
 

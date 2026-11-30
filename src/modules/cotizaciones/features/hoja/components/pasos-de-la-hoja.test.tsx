@@ -3,14 +3,27 @@ import { NuqsTestingAdapter, type UrlUpdateEvent } from 'nuqs/adapters/testing'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ContextoDeLaVistaPrevia } from './hueco-de-la-vista-previa'
-import { PasosDeLaHoja } from './pasos-de-la-hoja'
+import { PasoDePrivada, PasosDeLaHoja, TarjetaDelClienteDeSoloLectura } from './pasos-de-la-hoja'
+import { ProveedorDeLaRanuraDeLaCabecera } from './ranura-de-la-cabecera'
 
 function montar({
-  privada = <button type="button">Privada</button>,
   vistaPrevia = true,
-}: { privada?: ReactNode; vistaPrevia?: boolean } = {}) {
+  clase = 'preventa',
+  cliente = <TarjetaDelClienteDeSoloLectura nombre={null} />,
+  privada = null,
+}: {
+  vistaPrevia?: boolean
+  clase?: 'preventa' | 'final'
+  cliente?: ReactNode
+  privada?: ReactNode
+} = {}) {
   const cambios = vi.fn<(e: UrlUpdateEvent) => void>()
-  const nav = <PasosDeLaHoja privada={privada} />
+  const nav = (
+    <ProveedorDeLaRanuraDeLaCabecera>
+      <PasosDeLaHoja clase={clase} cliente={cliente} />
+      <PasoDePrivada privada={privada} />
+    </ProveedorDeLaRanuraDeLaCabecera>
+  )
   render(
     <NuqsTestingAdapter onUrlUpdate={cambios}>
       {vistaPrevia ? (
@@ -27,18 +40,25 @@ function montar({
 
 afterEach(cleanup)
 
+const pasos = () =>
+  [
+    ...screen.getByRole('navigation', { name: 'Pasos de la hoja' }).querySelectorAll('[data-paso]'),
+  ].map((p) => p.textContent)
+
 describe('PasosDeLaHoja', () => {
-  it('«Privada · Vista previa», sin «Hoja», «Vehículo» ni «Cliente»', () => {
+  it('«Hoja · Preventa», «Cliente» y «Vista previa»; no hay «Oficina», «Vehículo» ni botón de la hoja', () => {
     montar()
-    const nav = screen.getByRole('navigation', { name: 'Pasos de la hoja' })
-    expect([...nav.querySelectorAll('[data-paso]')].map((p) => p.textContent)).toEqual([
-      'Privada',
-      'Vista previa',
-    ])
-    for (const quitado of ['Hoja', 'Vehículo', 'Cliente']) {
-      expect(screen.queryByRole('button', { name: quitado })).toBeNull()
+    expect(pasos()).toEqual(['Hoja · Preventa', 'Cliente', 'Vista previa'])
+    for (const quitado of ['Oficina', 'Vehículo']) {
+      expect(screen.queryByText(quitado)).toBeNull()
     }
     expect(screen.getByRole('button', { name: 'Vista previa' }).tabIndex).toBe(-1)
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+  })
+
+  it('una final dice «Hoja · Final»', () => {
+    montar({ clase: 'final' })
+    expect(pasos()[0]).toBe('Hoja · Final')
   })
 
   it('«Vista previa» abre su panel por la URL', async () => {
@@ -49,14 +69,26 @@ describe('PasosDeLaHoja', () => {
     })
   })
 
-  it('sin el interruptor (quien no puede marcarla, una guardada), sólo «Vista previa»', () => {
-    montar({ privada: null })
-    const nav = screen.getByRole('navigation', { name: 'Pasos de la hoja' })
-    expect(nav.textContent).toBe('Vista previa')
+  it('sin la vista previa, sólo la hoja y el cliente', () => {
+    montar({ vistaPrevia: false })
+    expect(pasos()).toEqual(['Hoja · Preventa', 'Cliente'])
   })
 
-  it('sin interruptor ni vista previa, la fila no se dibuja', () => {
-    montar({ privada: null, vistaPrevia: false })
-    expect(screen.queryByRole('navigation', { name: 'Pasos de la hoja' })).toBeNull()
+  it('«Privada» (el interruptor de la hoja nueva) es la cuarta tarjeta, en la ranura de los pasos', () => {
+    montar({ privada: <button type="button">Privada</button> })
+    expect(pasos()).toEqual(['Hoja · Preventa', 'Cliente', 'Vista previa', 'Privada'])
+    expect(
+      document.querySelector('[data-ranura-de-los-pasos] > [data-paso="privada"]'),
+    ).not.toBeNull()
+  })
+
+  it('la tarjeta del cliente de sólo lectura lleva su nombre; sin él, «Cliente», con el punto gris', () => {
+    montar({ cliente: <TarjetaDelClienteDeSoloLectura nombre="Ana Pérez" /> })
+    const tarjeta = document.querySelector('[data-paso="cliente"]')
+    expect(tarjeta?.textContent).toBe('Ana Pérez')
+    expect(tarjeta?.querySelector('[data-hecho]')).not.toBeNull()
+    cleanup()
+    montar()
+    expect(document.querySelector('[data-paso="cliente"] [data-hecho]')).toBeNull()
   })
 })

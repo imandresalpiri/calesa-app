@@ -62,7 +62,7 @@ test.afterAll(async () => {
   await limpiarGuardado()
 })
 
-const barra = (page: Page): Locator => page.getByRole('button', { name: /^Cliente:/ })
+const barra = (page: Page): Locator => page.locator('button[data-paso="cliente"]')
 const panel = (page: Page): Locator => page.getByRole('dialog', { name: 'Cliente', exact: true })
 const filas = (page: Page): Locator =>
   panel(page).getByRole('list', { name: 'Leads' }).getByRole('listitem')
@@ -99,7 +99,7 @@ test('E2E «Todos»: lo más reciente primero, por cursor y sin ir al servidor; 
   page,
 }) => {
   await abrirLaHoja(page)
-  await expect(barra(page)).toContainText('Selecciona un cliente')
+  await expect(barra(page)).toHaveText(/^Cliente(Obligatorio)?$/)
   await barra(page).focus()
   const idas = vigilarIdasAlServidor(page)
   await page.keyboard.press('Enter')
@@ -190,7 +190,7 @@ test('E2E elegir cierra el panel y guarda con ese lead; «Quitar» lo saca; «at
       .getByRole('button'),
   ).toHaveAttribute('aria-current', 'true')
   await panel(page).getByRole('button', { name: 'Quitar' }).click()
-  await expect(barra(page)).toContainText('Selecciona un cliente')
+  await expect(barra(page)).toHaveText(/^Cliente(Obligatorio)?$/)
   expect(new URL(page.url()).searchParams.get('lead')).toBeNull()
   for (const n of [1, 2]) {
     await barra(page).click()
@@ -209,7 +209,7 @@ test('E2E un lead de la URL que no se ve se suelta: la barra queda sin cliente y
   page,
 }) => {
   await abrirLaHoja(page, '&lead=11111111-2222-4333-8444-555555555555')
-  await expect(barra(page)).toContainText('Selecciona un cliente')
+  await expect(barra(page)).toHaveText(/^Cliente(Obligatorio)?$/)
   const enlaces = page.getByRole('navigation', { name: 'Orígenes' }).getByRole('link')
   await expect(enlaces.first()).toBeVisible()
   for (const enlace of await enlaces.all()) {
