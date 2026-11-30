@@ -6,11 +6,13 @@ import {
   MENSAJE_SESION_QUE_NO_VALE,
   MENSAJE_SIN_ACCESO,
   MENSAJE_SIN_LA_PLANTILLA,
+  adelantarLaImagen,
   pedirElArteParaCompartir,
   pedirElDocumentoDelArte,
   pedirLaImagenParaCompartir,
   pedirLasFotos,
   pedirLosDatos,
+  tomarLaAdelantada,
 } from './compartir.client'
 
 const ID = '00000000-0000-4000-8000-0000000000aa'
@@ -83,6 +85,57 @@ describe('pedirLasFotos y la imagen de la tarjeta', () => {
       redirect: 'manual',
       cache: 'default',
     })
+  })
+})
+
+describe('la imagen adelantada al abrir', () => {
+  const webp = () =>
+    new Response(new Uint8Array([1, 2]), {
+      status: 200,
+      headers: { 'Content-Type': 'image/webp' },
+    })
+  const otraId = (n: number) => `00000000-0000-4000-8000-00000000010${String(n)}`
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('se pide una vez, se toma una sola vez y cada variante va aparte', async () => {
+    const espia = vi.fn<typeof fetch>(() => Promise.resolve(webp()))
+    vi.stubGlobal('fetch', espia)
+    const id = otraId(1)
+    adelantarLaImagen(id)
+    adelantarLaImagen(id)
+    expect(espia).toHaveBeenCalledTimes(1)
+    expect(tomarLaAdelantada(id, { sinMoneda: true })).toBeNull()
+    const tomada = tomarLaAdelantada(id)
+    expect(tomada).not.toBeNull()
+    expect((await tomada)?.ok).toBe(true)
+    expect(tomarLaAdelantada(id)).toBeNull()
+  })
+
+  it('un fallo no se guarda: la próxima lectura la pide de nuevo', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(() => Promise.reject(new Error('sin red'))),
+    )
+    const id = otraId(2)
+    adelantarLaImagen(id)
+    // El fallo ya llegó (una vuelta del reloj): se tomaría una sola vez, así que se mira una sola vez.
+    await new Promise((listo) => setTimeout(listo, 0))
+    expect(tomarLaAdelantada(id)).toBeNull()
+  })
+
+  it('vence a los 10 s: lo recordado de antes no se usa', () => {
+    vi.useFakeTimers()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(() => new Promise<Response>(() => undefined)),
+    )
+    const id = otraId(3)
+    adelantarLaImagen(id)
+    vi.advanceTimersByTime(10_001)
+    expect(tomarLaAdelantada(id)).toBeNull()
   })
 })
 

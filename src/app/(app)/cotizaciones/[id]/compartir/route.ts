@@ -9,7 +9,13 @@ import {
   vehiculoDe,
   vehiculoDeLaTarjeta,
 } from '../../datos-de-la-tarjeta'
-import { abrirParaCompartir, NO_DISPONIBLE, SIN_GUARDAR, texto } from './abrir-para-compartir'
+import {
+  abrirParaCompartir,
+  conLosTiempos,
+  NO_DISPONIBLE,
+  SIN_GUARDAR,
+  texto,
+} from './abrir-para-compartir'
 import { datosParaCompartir } from './datos-para-compartir'
 import { situacionParaCompartir } from './situacion-para-compartir'
 import { contextoParaCompartir, versionesParaCompartir } from './versiones'
@@ -102,6 +108,6 @@ export async function GET(
     },
   })
   return Response.json(enPar ? { ...datos, versiones: enPar.versiones } : datos, {
-    headers: SIN_GUARDAR,
+    headers: conLosTiempos(abierta.tiempos, SIN_GUARDAR),
   })
 }

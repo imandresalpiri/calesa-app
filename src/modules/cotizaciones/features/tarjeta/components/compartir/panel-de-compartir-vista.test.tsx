@@ -15,6 +15,8 @@ vi.mock('../../../../areas/tarjeta/composicion-compartir.client', () => ({
   pedirLaFoto: vi.fn(),
   pedirElDocumentoDelArte: vi.fn(() => new Promise(() => undefined)),
   apilarImagenes: vi.fn(),
+  adelantarLaImagen: vi.fn(),
+  tomarLaAdelantada: vi.fn(() => null),
   MENSAJE_SIN_ACCESO: 'No tienes acceso a esta cotización.',
 }))
 vi.mock('../../actions/asistente/generar-texto', () => ({ generarTextoConElAsistente: vi.fn() }))

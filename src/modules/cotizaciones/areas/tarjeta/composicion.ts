@@ -17,6 +17,7 @@ import {
   type Geometria,
 } from '../../entities/tarjeta/geometria-de-la-tarjeta'
 import { lecturaRetocada } from '../../entities/tarjeta/retoques/aplicar-retoques'
+import { conTiempo, type AnotarPaso } from '../../entities/tarjeta/tiempos-del-armado'
 import { getAsesorQueMira } from '../../infra/tarjeta/asesor-que-mira'
 import { getAutorDeLaCotizacion } from '../../infra/tarjeta/autor-de-la-cotizacion'
 import { getCotizacionVisible } from '../../infra/tarjeta/cotizacion-visible'
@@ -59,15 +60,19 @@ export type EntradaDelPdf = {
 
 type EntradaDeLaGeometria = Pick<EntradaDelPdf, 'lectura' | 'contexto' | 'locale'>
 
+// Lo que anota cuánto tardó cada paso (`Server-Timing` de `GET /cotizaciones/[id]/imagen`): `tarjeta`, `imagenes`, `dibujo` y `webp`.
+type ConTiempos = { anotar?: AnotarPaso | undefined }
+
 // La geometría de la tarjeta de **lo guardado** de una cotización (`calculoDeLoGuardado()`, como «Vista previa» de esa guardada; nunca lo de hoy), con la lectura
 // de la tarjeta de SU versión como quien pide y SUS retoques (los que aplican: `lecturaRetocada()`). El PDF, compartir y la imagen salen de aquí. `sin_permiso`
 // si la tarjeta no se ve.
 // `dibujar(sinMoneda)` dibuja la geometría de la misma lectura con su moneda o sin ella (la variante del Modo Live), sin volver a leer.
 async function dibujoDeUnaGuardada(
   entrada: EntradaDeLaGeometria,
+  { anotar }: ConTiempos = {},
 ): Promise<Resultado<{ dibujar: (sinMoneda: boolean) => Geometria; hoja: HojaDeUnaGuardada }>> {
   const { hoja, inicial } = entrada.lectura
-  const tarjeta = await getTarjeta(hoja.diseno.formula.id)
+  const tarjeta = await conTiempo(anotar, 'tarjeta', () => getTarjeta(hoja.diseno.formula.id))
   if (!tarjeta.ok) {
     return { ok: false, error: tarjeta.error }
   }
@@ -87,9 +92,9 @@ async function dibujoDeUnaGuardada(
 
 async function geometriaDeUnaGuardada(
   entrada: EntradaDeLaGeometria,
-  { sinMoneda = false }: { sinMoneda?: boolean } = {},
+  { sinMoneda = false, anotar }: { sinMoneda?: boolean } & ConTiempos = {},
 ): Promise<Resultado<{ geometria: Geometria; hoja: HojaDeUnaGuardada }>> {
-  const dibujo = await dibujoDeUnaGuardada(entrada)
+  const dibujo = await dibujoDeUnaGuardada(entrada, { anotar })
   return dibujo.ok
     ? ok({ geometria: dibujo.data.dibujar(sinMoneda), hoja: dibujo.data.hoja })
     : dibujo
@@ -171,19 +176,24 @@ export async function pdfDeUnaGuardada(
 // lo demás, `inesperado`. Con `sinMoneda`, los montos sin su moneda (la imagen que se ve con el Modo Live); el PDF nunca la pide.
 export async function imagenDeUnaGuardada(
   entrada: EntradaDelPdf,
-  opciones: { sinMoneda?: boolean } = {},
+  opciones: { sinMoneda?: boolean } & ConTiempos = {},
 ): Promise<
   Resultado<{ bytes: Uint8Array<ArrayBuffer>; ancho: number; alto: number; completa: boolean }>
 > {
+  const { anotar } = opciones
   const armada = await geometriaDeUnaGuardada(entrada, opciones)
   if (!armada.ok) {
     return armada
   }
   const { geometria } = armada.data
-  const { logo, foto, completas } = await imagenesParaDibujar([geometria], entrada)
+  const { logo, foto, completas } = await conTiempo(anotar, 'imagenes', () =>
+    imagenesParaDibujar([geometria], entrada),
+  )
   try {
-    const { pngDeLaTarjeta } = await import('../../infra/tarjeta/imagen/imagen-de-la-tarjeta')
-    const bytes = await pngDeLaTarjeta({ geometria, logo, foto })
+    const bytes = await conTiempo(anotar, 'dibujo', async () => {
+      const { pngDeLaTarjeta } = await import('../../infra/tarjeta/imagen/imagen-de-la-tarjeta')
+      return pngDeLaTarjeta({ geometria, logo, foto })
+    })
     return ok({
       bytes,
       ancho: Math.ceil(geometria.ancho),
@@ -201,15 +211,21 @@ export async function imagenDeUnaGuardada(
 // del Modo Live (`?sin-moneda=1`).
 export async function webpDeUnaGuardada(
   entrada: EntradaDelPdf,
-  { ancho, sinMoneda = false }: { ancho: AnchoDeLaImagen | null; sinMoneda?: boolean },
+  {
+    ancho,
+    sinMoneda = false,
+    anotar,
+  }: { ancho: AnchoDeLaImagen | null; sinMoneda?: boolean } & ConTiempos,
 ): Promise<Resultado<{ bytes: Uint8Array<ArrayBuffer>; completa: boolean }>> {
-  const png = await imagenDeUnaGuardada(entrada, { sinMoneda })
+  const png = await imagenDeUnaGuardada(entrada, { sinMoneda, anotar })
   if (!png.ok) {
     return png
   }
   try {
-    const { webpDeLaTarjeta } = await import('../../infra/tarjeta/imagen/webp-de-la-tarjeta')
-    const bytes = await webpDeLaTarjeta(png.data.bytes, ancho === null ? {} : { ancho })
+    const bytes = await conTiempo(anotar, 'webp', async () => {
+      const { webpDeLaTarjeta } = await import('../../infra/tarjeta/imagen/webp-de-la-tarjeta')
+      return webpDeLaTarjeta(png.data.bytes, ancho === null ? {} : { ancho })
+    })
     return ok({ bytes, completa: png.data.completa })
   } catch (error) {
     console.error('[imagen] No se pudo pasar la tarjeta a WebP.', error)

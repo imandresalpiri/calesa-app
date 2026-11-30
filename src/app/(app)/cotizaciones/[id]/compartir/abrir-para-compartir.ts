@@ -4,7 +4,7 @@
 // el PDF, nunca 403. Con la sesión de quien pide: la RLS decide.
 import 'server-only'
 import { z } from 'zod'
-import { leerHojaDeUnaGuardada } from '@/modules/cotizaciones'
+import { cabeceraDeTiempos, conTiempo, leerHojaDeUnaGuardada } from '@/modules/cotizaciones'
 import { requerirSesion } from '@/modules/equipo'
 import { origenOcultoEnElLive } from '../../../_live/guarda'
 
@@ -24,8 +24,22 @@ export const texto = (cuerpo: string, status: number) =>
 type Sesion = Awaited<ReturnType<typeof requerirSesion>>
 type Leida = Extract<Awaited<ReturnType<typeof leerHojaDeUnaGuardada>>, { ok: true }>['data']
 
+// Cuánto tardó cada paso de la apertura (`sesion` y `hoja`) y desde cuándo, para el `Server-Timing` de la respuesta (`conLosTiempos()`).
+type Tiempos = { pasos: Record<string, number>; inicio: number }
+
 export type AbiertaParaCompartir =
-  { ok: true; sesion: Sesion; id: string; lectura: Leida } | { ok: false; respuesta: Response }
+  | { ok: true; sesion: Sesion; id: string; lectura: Leida; tiempos: Tiempos }
+  | { ok: false; respuesta: Response }
+
+// Las cabeceras de una respuesta con su `Server-Timing`: los pasos de la apertura y el `total` (los e2e que miden la vista previa lo leen; es una
+// cabecera, no un número que se muestra).
+export const conLosTiempos = (
+  { pasos, inicio }: Tiempos,
+  cabeceras: Record<string, string>,
+): Record<string, string> => ({
+  ...cabeceras,
+  'Server-Timing': cabeceraDeTiempos({ ...pasos, total: performance.now() - inicio }),
+})
 
 // `noSePudo`: el texto del 500 de cada ruta. `oculta`: la guarda del Modo Live de la ruta (`rutaOcultaEnElLive()` con su área de
 // `_live/pantallas-del-live.ts`), que cada ruta nombra para que la vea `scripts/guardas/live-en-las-paginas.test.ts`; corre tras la sesión.
@@ -34,7 +48,12 @@ export async function abrirParaCompartir(
   noSePudo: string,
   oculta: () => Promise<boolean>,
 ): Promise<AbiertaParaCompartir> {
-  const sesion = await requerirSesion()
+  const inicio = performance.now()
+  const pasos: Record<string, number> = {}
+  const anotar = (paso: string, ms: number) => {
+    pasos[paso] = ms
+  }
+  const sesion = await conTiempo(anotar, 'sesion', () => requerirSesion())
   const noDisponible = { ok: false, respuesta: texto(NO_DISPONIBLE, 404) } as const
   if (await oculta()) {
     return noDisponible
@@ -43,7 +62,7 @@ export async function abrirParaCompartir(
   if (!z.guid().safeParse(id).success) {
     return noDisponible
   }
-  const lectura = await leerHojaDeUnaGuardada(id)
+  const lectura = await conTiempo(anotar, 'hoja', () => leerHojaDeUnaGuardada(id))
   if (!lectura.ok) {
     return lectura.error.codigo === 'sin_permiso'
       ? noDisponible
@@ -52,5 +71,5 @@ export async function abrirParaCompartir(
   if (await origenOcultoEnElLive(lectura.data.hoja.cotizacion.origenId)) {
     return noDisponible
   }
-  return { ok: true, sesion, id, lectura: lectura.data }
+  return { ok: true, sesion, id, lectura: lectura.data, tiempos: { pasos, inicio } }
 }

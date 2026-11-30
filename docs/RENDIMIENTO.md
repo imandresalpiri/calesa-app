@@ -20,7 +20,8 @@ anota aquí con una línea). Tope = lo que se dibuja o se lee de una vez; presup
 - Buffers por relación (`pg_stat_get_xact_blocks_fetched`), nunca totales: el autovacuum de las tablas de permisos los mueve.
 - «No crece con N» = con 250.000 ≤ máx(1,5 × t; t + 3 ms) y buffers ≤ 1,2 × + 20 de los de 50.000. Cada guarda se prueba con una
   versión mala (cuadrática, N+1, sin el índice) que debe caer.
-- Pantalla: `E2E_VOLUMEN=1 pnpm test:e2e` (volumen por SQL en `e2e/soporte/sql.ts`): pedidos, bytes y nodos, sin cronómetros. JS en
+- Pantalla: `E2E_VOLUMEN=1 pnpm test:e2e` (volumen por SQL en `e2e/soporte/sql.ts`): pedidos, bytes y nodos, sin cronómetros (salvo «Compartir», en
+  «Imagen de la tarjeta», que la persona pidió en segundos). JS en
   frío: los `.js` gzip que nombra el documento (`e2e/soporte/js-en-frio.ts`), en `e2e/presupuesto-js.spec.ts`.
 - Jobs y baja con transacciones de verdad (`medir-jobs.sql`, `medir-bajas.sql`; pausa el cron `equipo-bajas`); `pnpm db:carreras` para
   los candados. Lo que escribe a disco depende de un `fsync` lento: si cae sin que cambie el trabajo (lotes, buffers), se anota con su
@@ -385,6 +386,11 @@ fijo)` buffers), `cotizacion_crear()`, `cotizacion_guardar()`, `cotizacion_encim
 - **Imagen de la tarjeta** (`GET /cotizaciones/<id>/imagen`): una `cotizacion_imagen_huella()` y, con la ETag igual, 304; si no, el WebP
   (`sharp`). La página pide **a lo sumo cuatro a la vez** y sólo las de la vista (`useCargaDeLaImagen()` sobre `crearCola()`), a 480 px
   (`?ancho=480`); `private, no-cache` con `Server-Timing` (`e2e/cotizaciones-imagen-de-la-tarjeta.spec.ts`).
+- **Compartir: la imagen dibujada en ≤ 1,5 s** (`e2e/compartir-presupuesto-de-tiempo.spec.ts`, escritorio): del clic a la imagen, mediana de 5
+  en frío (un contexto nuevo por muestra, tras una de calentamiento), con la tarjeta y con una plantilla de arte por defecto. En reposo ≈ 0,6 s
+  las dos (la vista previa de cotizar ≈ 0,12, la de la guardada ≈ 0,26, el resumen ≈ 0,11); con la máquina cargada ≈ 1,1 y 1,0. Lo sostienen
+  la imagen pedida al abrir, a la par de los datos (`adelantarLaImagen()`), y `diferido()` sin el freno de Suspense; el resto es dibujarla
+  en el servidor (`Server-Timing`). Dos versiones se comparan en la misma sesión, intercaladas.
 - Tarea de oro 2 (`e2e/cotizar-tarea-de-oro*.spec.ts`): robot < 30 s, KLM ≤ 90 s; teclas de control hasta el PDF ≤ 29 (con enlace de
   subasta, exactamente 33; con cliente nuevo ≤ 30). Una parada nueva en el camino las rompe.
 - Comentarios (sin medir): raíces por `cotizaciones_comentarios_raices_idx` y 20 respuestas por raíz
