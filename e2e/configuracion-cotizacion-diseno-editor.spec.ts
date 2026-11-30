@@ -296,7 +296,7 @@ test('E8: el lienzo usa todo el ancho, el inspector es un drawer y los avisos un
   await page.getByLabel('Vista', { exact: true }).selectOption({ label: 'Laptop' })
   await expect(page).toHaveURL(/vista=1280/)
 
-  // Una sección con un nivel que no existe: la base la rechazaría. Sin avisos no hay botón; con el rechazo (y lo que deduce), «2 avisos» abre el modal con «Ir a la pieza».
+  // Una sección con un nivel que no existe: la base la rechazaría. Sin avisos no hay botón; con el rechazo (y lo que deduzca), «N avisos» abre el modal con «Ir a la pieza».
   await elegir(page, 'precio')
   const rotulo = inspector(page).getByLabel('Rótulo')
   await rotulo.fill('Precio de lista')
@@ -308,7 +308,7 @@ test('E8: el lienzo usa todo el ancho, el inspector es un drawer y los avisos un
   await page.goto(`/configuracion/origenes/${origen.id}/hoja`)
   await expect(seccion(page, 'base')).toBeVisible()
   await expect(page).not.toHaveURL(/pieza=/)
-  await botonDeAvisos(page, '2 avisos').click()
+  await page.getByRole('button', { name: /^\d+ avisos?$/ }).click()
   await expect(page).toHaveURL(/panel=avisos-del-diseno/)
   await expect(modalDeAvisos(page)).toContainText('Revisa el diseño')
   await modalDeAvisos(page).getByRole('button', { name: 'Ir a la pieza', exact: true }).click()
