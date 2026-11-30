@@ -100,11 +100,12 @@ test('lo que no se puede no aparece: con sólo «editar» el «⋯» tiene «Com
   await expect(menu.getByRole('separator')).toHaveCount(0)
 })
 
-test('sin nada que ofrecer no hay «⋯»', async ({ page }) => {
+test('quien sólo ve el vehículo tiene «⋯» con «Compartir…» y nada más', async ({ page }) => {
   await entrar(page, t.lectorSinLeads)
   await alInventario(page, t.terreno.corea.id)
   await expect(enlaceDe(page, TITULO)).toBeAttached()
-  await expect(menuDeVehiculo(page, TITULO)).toHaveCount(0)
+  const menu = await abrir(menuDeVehiculo(page, TITULO), page)
+  expect(await opciones(menu)).toEqual(['Compartir…'])
 })
 
 test('«Publicar en la web…» abre el panel de la vitrina sin salir de la lista', async ({
