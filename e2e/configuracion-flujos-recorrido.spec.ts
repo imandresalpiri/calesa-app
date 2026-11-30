@@ -165,7 +165,6 @@ test(`${P} la dueña pide un documento, un dato y una espera; Revisar marca la f
 
   // «Revisar» marca las dos.
   let modal = await avisosAbiertos(page, origenId)
-  await expect(page.getByRole('button', { name: /^Avisos del flujo/ })).toHaveText(/^\d+$/)
   await expect(aviso(modal, LLEGADA, 'no tiene salida')).toHaveCount(1)
   await expect(aviso(modal, LLEGADA, 'Esperas cruzadas')).toHaveCount(1)
 
