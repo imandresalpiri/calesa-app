@@ -158,6 +158,10 @@ export function anotarLaMedida(info: TestInfo, lugar: string, medidas: readonly 
   console.warn(`[medido-json] ${JSON.stringify({ lugar, proyecto: info.project.name, ...tabla })}`)
   const otros = [...new Set(medidas.flatMap((m) => m.otros))]
   if (otros.length > 0) console.warn(`[medido-otros] ${lugar}: ${otros.join(' ')}`)
+  // Una muestra del doble de la mediana, entera: la mediana la deja afuera, pero dice qué se trabó.
+  for (const m of medidas.filter((x) => x.ms > 2 * tabla.ms)) {
+    console.warn(`[medido-atipica] ${lugar}: ${JSON.stringify(m)}`)
+  }
   return tabla
 }
 
