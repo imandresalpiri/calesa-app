@@ -929,7 +929,7 @@ y se borra): el editor del **borrador** de la tarjeta como un Excel; lo publica 
 operaciones y sus topes: `docs/COTIZADOR.md`.
 
 - **Quién y origen:** como la fórmula; la pestaña va tras «Hoja». Sin fórmula publicada no hay editor, sólo «Ir a la fórmula».
-- **En la barra de la fórmula:** «Guardar borrador» (Ctrl/Cmd+S), «Publicar…» (apagado con su motivo escrito), el «⋯» con «Descartar
+- **En la barra de la fórmula:** «Guardar borrador» (Ctrl/Cmd+S), «Publicar…» (apagado; su motivo y el de «Guardar borrador» escritos debajo del lienzo, para que el primer cambio no lo empuje), el «⋯» con «Descartar
   borrador…» y el ⓘ «Información de la tarjeta» (`?panel=info-tarjeta`: de qué parte y la publicada).
 - **Avisos:** lo dicho al abrir (convertida a cuadrícula, recortada, versión ilegible; nada se guarda solo), «Con esto no se podría
   publicar: <motivo>» (no apaga guardar) y el logo que no se dibujó.
