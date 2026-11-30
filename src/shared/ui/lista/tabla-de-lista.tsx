@@ -5,6 +5,16 @@ import { cn } from 'cn'
 import { Table, TableCell, TableHead } from '../table'
 import { FueraDeLaCaja, useEnLaCaja } from './caja-de-la-lista'
 
+// Si esta tabla está en la caja (lo que lleva adentro, otra tabla en una celda, no: `FueraDeLaCaja`).
+const TablaEnLaCaja = createContext(false)
+
+const EN_LA_CAJA = {
+  tarjeta: 'caja:overflow-visible caja:rounded-none caja:border-0',
+  contenedor: 'caja:overflow-visible caja:[container-type:normal]',
+  cabecera:
+    'caja:[&_thead_th]:sticky caja:[&_thead_th]:top-0 caja:[&_thead_th]:bg-(--color-surface) caja:[&_thead_th:not([data-pegada])]:z-20 caja:[&_thead_th:not([data-pegada])]:shadow-[inset_0_-1px_0_var(--color-line)]',
+}
+
 // La tabla ancha de una lista: tan ancha como lo pidan sus columnas (el nombre nunca se achica para que quepan las demás), se
 // desplaza de costado dentro de su tarjeta —nunca la página— y deja a la vista el nombre, pegado a la izquierda, y el «⋯», pegado a la
 // derecha: una acción por fila nunca queda fuera de la vista. Las celdas pegadas son opacas, para que lo que pasa por debajo no se
@@ -18,16 +28,6 @@ import { FueraDeLaCaja, useEnLaCaja } from './caja-de-la-lista'
 // el único que se desplaza, a lo alto y de costado (con otro `overflow` en el medio, la cabecera se pegaría a él y no a la caja), y es el
 // contenedor `scroll-state` que consulta la sombra del «⋯». La cabecera queda pegada arriba, opaca y con su línea de abajo (un `box-shadow`: el
 // borde de la fila no viaja con una celda pegada); las esquinas (`CabeceraPegada`) quedan encima de todo.
-// Si esta tabla está en la caja (lo que lleva adentro, otra tabla en una celda, no: `FueraDeLaCaja`).
-const TablaEnLaCaja = createContext(false)
-
-const EN_LA_CAJA = {
-  tarjeta: 'caja:overflow-visible caja:rounded-none caja:border-0',
-  contenedor: 'caja:overflow-visible caja:[container-type:normal]',
-  cabecera:
-    'caja:[&_thead_th]:sticky caja:[&_thead_th]:top-0 caja:[&_thead_th]:bg-(--color-surface) caja:[&_thead_th:not([data-pegada])]:z-20 caja:[&_thead_th:not([data-pegada])]:shadow-[inset_0_-1px_0_var(--color-line)]',
-}
-
 export function TablaDeLista({ children, className }: { children: ReactNode; className?: string }) {
   const enLaCaja = useEnLaCaja()
   return (
