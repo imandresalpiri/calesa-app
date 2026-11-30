@@ -302,7 +302,7 @@ contador de Chat es un punto (el número sigue para el lector). El ancho no se a
   `/tarea`, `/evento`; widget flotante fuera de `/chat`.
 - **Notificaciones** — `/notificaciones` (todos): la campana trae las que piden acción; enlace a `/perfil#notificaciones`.
 - **Perfil** — `/perfil` (todos): tarjetas de ajustes; entra sin desplazar a 1440×900.
-  - **Tú** (`?panel=tu`): el correo no se cambia aquí. **Preferencias** (`?panel=preferencias`): guardan al elegir.
+  - **Tú** (`?panel=tu`): el correo no se cambia aquí. **Preferencias** (`?panel=preferencias`, también «Compartir abre en»): guardan al elegir.
   - **Turnos de la web:** «Disponible para recibir turnos», interruptor sin «⋯» (apagado, la ruleta no le reparte; el pegajoso sí);
     deshabilitado si su rol no recibe turnos. **Tu ficha en la web** (`?panel=ficha`): la usa lo que comparte.
   - **Notificaciones** (`?panel=notificaciones`; `#notificaciones` lo abre): el push de este navegador y uno por tipo (apaga el push, no la
@@ -485,8 +485,7 @@ Detalle: `src/modules/empresa/CLAUDE.md`; Comprobantes, `src/modules/cotizacione
 - **Entrar:** `empresa.ajustes.gestionar` o `empresa.tipos_cambio.gestionar`; cada sub-sección con su permiso (sin él, todo a la vista y
   apagado con su motivo).
 - **Datos de la empresa:** tarjetas Identidad, Región, Enlaces de ayuda, Datos legales y de contacto, Políticas, Logos, Íconos de la app
-  (sin logo, apagada) y Compartir (`?panel=compartir`: en qué vista abre «Compartir la cotización» para quien no eligió la suya; Imagen, Texto
-  o PDF; `PT409` con quién y cuándo).
+  (sin logo, apagada) y Compartir (`?panel=compartir`: la vista por defecto de la empresa).
 - **Logos** (glosario «Variante del logo»): «Principal» y «Para fondo oscuro» fijas; hasta 12 propias; quitar una dice cuántas ventanas de
   cámara la usan.
 - **Enlaces de ayuda:** hasta 30, sólo `https://`.
@@ -966,11 +965,13 @@ operaciones y sus topes: `docs/COTIZADOR.md`.
 ### Cotización: compartir (estados propios)
 
 «Compartir la cotización» (`PanelDeCompartir`): `?panel=compartir` en el detalle y `?panel=compartir&para=<id>` en la lista, sus tarjetas,
-el resumen y la ficha del vehículo. Lo abre quien ve la cotización; nada de lo elegido va a la URL ni se guarda.
+el resumen y la ficha del vehículo. Lo abre quien ve la cotización; nada de lo elegido va a la URL ni se guarda, salvo con la tuerca.
 
-- **Forma:** el aviso va sobre el borde de arriba de la caja de la vista (sin lugar propio: sin aviso no hay hueco) y la línea del vehículo, de alto reservado; el selector y «Vista» («Ver la imagen», «Ver el texto», «Ver el PDF»); **el
-  área**, la misma caja en las tres; al pie, **un solo botón** con su motivo debajo.
-- **Abre en «Ver la imagen»** con la plantilla de arte por defecto de quien comparte en ese origen o, sin ella, «Tarjeta de la cotización».
+- **Forma:** el aviso va sobre el borde de arriba de la caja de la vista (sin lugar propio: sin aviso no hay hueco) y la línea del vehículo, de alto reservado; el selector y «Vista» («Ver la imagen», «Ver el texto», «Ver el PDF») y su tuerca; **el
+  área**, la misma caja en las tres; al pie, **un solo botón** con su motivo debajo y, a su izquierda, «Actualizar datos del vehículo».
+- **Abre en la vista por defecto** con la plantilla de arte por defecto de quien comparte en ese origen o, sin ella, «Tarjeta de la
+  cotización»; sin red, un PDF abre en la imagen y el aviso lo dice. La tuerca la cambia y la guarda (si falla, «Reintentar»).
+  **Actualizar datos del vehículo:** con la última en su nombre; pide el toque en un popover, gira mientras consulta y avisa lo que trajo.
 - **El selector:** las plantillas de arte del origen (hasta 20, «Ver más en Artes»), «Tarjeta de la cotización», «Fotos del vehículo» y
   «Crear una nueva» (con permiso); en el PDF, las de PDF y «PDF de la cotización».
 - **Imagen y PDF:** dibujados en el navegador; si fallan o pasan 10 s, «Reintentar» y «Usar la tarjeta» («Usar el PDF de la cotización»).
@@ -979,7 +980,7 @@ el resumen y la ficha del vehículo. Lo abre quien ve la cotización; nada de lo
   error deja el texto y ofrece su salida).
 - **El botón:** «Compartir» (copiar, descargar y «Compartir con…» si el navegador comparte archivos), «Copiar texto» o «Descargar PDF».
 - **Avisos, de a uno** y en este orden: inválida o con reportes, subasta pasada, vencida, faltan datos a la plantilla. Todos con «Compartir
-  igual»: nunca apagan el botón. «Actualizar datos del vehículo» está en un solo lugar: el aviso de la subasta o la línea del vehículo.
+  igual»: nunca apagan el botón.
 - **Sin acceso** (no existe, papelera, no se ve): «No tienes acceso a esta cotización.» con «Cerrar».
 - **Modo Live:** imagen y texto sin moneda y el texto no se edita; lo que sale va completo. **Sin red:** PDF, asistente y «Actualizar»
   apagados; lo que está en memoria se copia o comparte.
