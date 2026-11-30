@@ -1,4 +1,3 @@
-// @sin-celular-archivo: Configuración se usa en escritorio (la persona pidió no probarla en celular); el ancho angosto se prueba aquí con la ventana y el texto al 200 %.
 import { expect, test, type Locator, type Page } from './soporte/prueba'
 import { enLaPestana } from './soporte/pestanas-del-origen'
 import { CONTRASENA, entrar } from './soporte/alta'
