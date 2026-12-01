@@ -111,7 +111,9 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Cola de limpieza** — `cola_gc_storage`: objetos de Storage quizá sin uso.
 - **Bucket (de Storage)** — `storage.buckets`: dónde se guardan los archivos, diez. No es el **Bucket** del dinero.
 - **Huérfano** — un objeto de Storage que ninguna fila usa (`storage_refcount()` = 0).
-- **Barrido de huérfanos** — `storage_gc_encolar_huerfanos()`: encola los huérfanos de más de 24 h de un bucket.
+- **Barrido de huérfanos** — `storage_gc_encolar_huerfanos()`: encola los huérfanos de más de 24 h de cada bucket (los diez), una ventana
+  por bucket en cada `storage_gc_reclamar()` (`_storage_gc_barrer()`).
+- **Miniatura sin foto** — miniatura cuya foto ya no está en Storage; cuenta como huérfana (`storage_refcount()`, barrido).
 - **Bandeja de subida** — `<BandejaDeSubida>`: lo elegido para subir; nada toca Storage hasta confirmar.
 - **Interesado** — `vehiculos_interesados` / `vehiculo_interesado_marcar()`: lead interesado en un vehículo (N:M); un tipo de **Relacionados**.
 - **Relacionados** — `vehiculo_relacionados()`, `lead_relacionados()`, `<Relacionados>`: el bloque de cada detalle con **Vinculado**,

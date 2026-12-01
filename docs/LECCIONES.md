@@ -32,7 +32,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Ningún ayudante recibe como único argumento una fila de tabla: PostgREST lo expone como columna calculada.
 - Privilegios por columna: `update (columnas)`, nunca `update` de tabla; revoke de columna si el grant es por columna (el de tabla se lleva los demás).
 - Índice completo de una FK aunque haya uno parcial (`where eliminado_en is null` no sirve a la cascada); toda columna de `storage_refcount()` lleva índice.
-- Un bucket sin rama en `storage_gc_encolar_huerfanos()` no se barre: lo subido sin fila queda para siempre (ningún comentario lo da por barrido).
+- Un bucket sin rama no se barre (`storage_gc_encolar_huerfanos()` avisa y devuelve 0); `areas/storage/barandilla.sql` falla si una columna de ruta queda fuera de la rama, del refcount, sin índice o sin rescate. Una ruta dentro de jsonb no la detecta: va al registro a mano.
 - Un motivo de rechazo guardado nunca copia el valor de la celda.
 
 ## Migraciones
