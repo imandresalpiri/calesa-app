@@ -34,7 +34,7 @@ anota aquí con una línea). Tope = lo que se dibuja o se lee de una vez; presup
 A menos del 5 % de su tope en la última medición (medido / tope):
 
 - JS en frío (KB gz): `/leads/[id]` 602,9 / 610 · `/vehiculos/[id]` 546,2 / 550 · `/cotizaciones/nuevo` 486,0 / 490 ·
-  `/cotizaciones/[id]` 496,3 / 500 · `/cotizaciones` 404,2 / 410 · `/cotizaciones/papelera` 444,2 / 445 · `/logistica/vehiculo/[id]`
+  `/cotizaciones/[id]` 496,3 / 500 · `/cotizaciones` 404,2 / 410 · `/cotizaciones/papelera` 445,2 / 450 · `/logistica/vehiculo/[id]`
   481,1 / 490 · `/logistica` 378,0 / 390 · `/vehiculos` 523,8 / 530 · del origen `/fases` 460,2 / 470, `/planilla` 508,4 / 510, `/hoja`
   424,5 / 430, `/tarjeta` 429,5 / 430, `/campos` 418,9 / 420, `/categorias` 418,3 / 420, `puesta-en-marcha/formula` 462,5 / 470.
 - Documento: `/perfil` 125,0 / 131 KB; la ficha del vehículo sobre `/perfil` 69,3 / 73 KB; `/cotizaciones/papelera` 488,5 / 490 KB.
