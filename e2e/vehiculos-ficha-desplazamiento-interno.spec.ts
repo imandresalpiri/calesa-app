@@ -98,7 +98,9 @@ test('en escritorio la ventana no se desplaza y cada columna lo hace por dentro;
   await expect.poll(async () => (await medidaDe(columnaLateral(page))).sobra).toBeGreaterThan(0)
   await expect(columnaLateral(page)).toHaveAttribute('tabindex', '0')
   await expect(columnaPrincipal(page)).toHaveAttribute('tabindex', '0')
-  // «Ir al bloque» desplaza la columna derecha, no la ventana, y deja el índice a la vista.
+  // «Ir al bloque» desplaza la columna derecha, no la ventana, y deja el índice a la vista. Antes, que los bloques ya hayan llegado: un esqueleto
+  // más alto que lo que lo reemplaza achica la columna y devuelve su posición a 0.
+  await bloquesLlegaron(page)
   const enlace = indice(page).getByRole('link', { name: 'Actividad' })
   await enlace.click()
   await expect(tituloDe(page, 'Actividad reciente')).toBeFocused()
