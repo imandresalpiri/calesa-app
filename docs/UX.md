@@ -274,7 +274,11 @@ esa acción.
 - **Editor de artes** — `/artes/[id]` (quien ve la plantilla), a pantalla completa fuera del marco, sólo desde 1024 px.
   - En Carta y A4, «Descargar PDF» (lo que se ve, sin guardar) y la **tira de páginas**
     (se reordena arrastrando o con Espacio, ← →, Espacio; Esc cancela). El «⋯»: «Exportar PNG», «Duplicar en otro formato»
-    (`?panel=otro-formato`), «Atajos de teclado».
+    (`?panel=otro-formato`); separadas, **«Nueva plantilla…»** (`?panel=nueva`: la actual queda; con lo no guardado, antes
+    `?panel=guardar-antes` con «Cancelar», «Descartar» y «Guardar y seguir»), **«Reemplazar por una nueva…»** (`?panel=reemplazar`
+    confirma nombrándola y abre `?panel=nueva&reemplaza=<id>`: al crear la nueva elimina la actual), **«Vaciar la plantilla»** (una
+    página en blanco, con «Deshacer» o Ctrl+Z; queda sin guardar) y **«Eliminar la plantilla…»** (`?panel=eliminar`, vuelve a la lista);
+    al final, «Atajos de teclado». Las dos de eliminar dicen si es tu por defecto o de la empresa.
   - **Vehículo de ejemplo:** de los del origen que quien mira ve, con su «Cotización» y su «Lead»; se recuerda en el navegador por
     plantilla, no en ella. Lo que falta se esconde; en un texto, se quita la línea cuya variable queda vacía.
   - Atajos (ninguno mientras se escribe; lista en «?»): V, H, T, R, E, L, P; Ctrl+Z, Ctrl+Shift+Z o Ctrl+Y, Ctrl+C, Ctrl+V,
@@ -1138,7 +1142,8 @@ nombran los grupos de una fórmula y el diseño. **Guarda al instante** (fuera d
   hasta las 500 más recientes.
 - **Editor de artes:** bajo 1024 px no abre (ni pide su código); en el Modo Live, «Oculto en Modo Live». **Sólo lectura** (de otra persona,
   o de la empresa sin la clave): capas e inspector a la vista y apagados, sin borrador, con «Duplicar para editar» (copia propia y privada);
-  PDF y PNG sí.
+  PDF y PNG sí; en su «⋯», «Nueva plantilla…» sí y «Vaciar», «Reemplazar» y «Eliminar» apagadas con su motivo (como eliminar en la lista).
+  Sin conexión, «Reemplazar» y «Eliminar» se apagan («Vaciar» es local); eliminar con `PT409` o una que ya no está avisa y vuelve a `/artes`.
 - **Guardado y borrador:** el estado en su renglón; sin red sale al volver; `PT409` encima del lienzo y lo propio queda en el borrador. Un
   borrador sobre otra versión ofrece «Recuperarlos» o «Descartar».
 - **Topes:** 300 elementos por página, 20 páginas (al menos 1), 512 KB por plantilla, 500 líneas de texto por página del PDF, un PDF a la

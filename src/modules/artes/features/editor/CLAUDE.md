@@ -13,6 +13,11 @@ El editor de artes a pantalla completa (`/artes/<id>`): riel, «Agregar» y «Ca
 - «Descargar PDF» (`use-descarga-del-pdf-del-arte.ts`, también en sólo lectura): termina el texto abierto, manda lo que se ve con
   `eleccionDelEjemplo()`, un pedido a la vez, apagado sin conexión, y avisa si salió en blanco o sin alguna imagen.
 
+- El «⋯» (`entities/editor/menu-del-editor.ts`, `hooks/use-menu-del-editor.ts`): lo de hoy y, para dejar la plantilla, `use-dejar-la-plantilla.ts`
+  (nueva, reemplazar y guardar antes por `?panel=`), `use-eliminar-desde-el-editor.ts` y `use-vaciar-la-plantilla.ts`; sus tres `<Confirmar>`
+  son `components/barra/confirmaciones-al-dejar-la-plantilla.tsx` y «Nueva plantilla» es el modal de `plantillas` con `alCrear` y `reemplaza`.
+  Le llegan `quien`, `origenes` y `porDefecto` (de quien mira) por `PropsDelEditorDeArtes`.
+
 ## Archivos clave
 
 - `components/editor-de-artes.tsx` — la raíz diferida: arma el estado y lo reparte por props (`tipos.ts` es el contrato entre las partes).
@@ -52,6 +57,8 @@ El editor de artes a pantalla completa (`/artes/<id>`): riel, «Agregar» y «Ca
   lienzo (`e2e/artes-editor-sin-saltos.spec.ts`, `artes-editor-con-datos.spec.ts`); los avisos van encima (`ENCIMA_DEL_LIENZO`).
 - A 1024 px la barra entra entera (`ANCHOS_DE_LA_BARRA`): lo de la derecha no se encoge y se corta el nombre (`artes-editor-con-datos.spec.ts` ›
   «a 1024 px»).
+- Eliminar y reemplazar mandan la versión guardada de ahora (`guardado.version`), no la de la página: guardar antes no da `PT409` contra uno mismo
+  (`e2e/artes-editor-menu.spec.ts`).
 - En sólo lectura el reducer no cambia el documento, sólo hay mover y mano, y no hay borrador.
 
 ## Ojo
