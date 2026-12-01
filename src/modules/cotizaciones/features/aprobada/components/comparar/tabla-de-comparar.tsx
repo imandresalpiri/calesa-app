@@ -25,7 +25,7 @@ type Props = {
 
 // La columna de las etiquetas queda fija al desplazar de costado; su ancho, en rem y a lo sumo el 35 % de la tabla (en el celular asoma la segunda columna).
 const ETIQUETA =
-  'sticky left-0 z-10 min-w-32 max-w-[35cqw] bg-(--color-surface) px-3 py-2 text-left align-top font-normal [overflow-wrap:anywhere]'
+  'sticky left-0 z-10 min-w-32 max-w-[35cqw] bg-(--color-surface) group-even/fila:bg-(--color-fila-alterna) px-3 py-2 text-left align-top font-normal [overflow-wrap:anywhere]'
 const COLUMNA = 'min-w-40 max-w-72 px-3 py-3 align-top'
 
 // «Comparar cotizaciones»: una columna por cotización con su cabecera, una fila por sección y por nodo (alineadas por el servidor, `compararCotizaciones`) y, al pie,
@@ -159,7 +159,7 @@ function FilaDeLaTabla({
     )
   }
   return (
-    <tr data-fila-comparada={fila.nodo}>
+    <tr data-fila-comparada={fila.nodo} className="group/fila even:bg-(--color-fila-alterna)">
       <th
         scope="row"
         className={`${ETIQUETA} border-t border-(--color-line) text-(--color-ink-soft)`}

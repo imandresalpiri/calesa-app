@@ -169,7 +169,7 @@ export function FilaDeLaAyuda({
       data-quitada={editada?.quitada ? '' : undefined}
       className={cn(
         'border-b border-(--color-line) last:border-b-0',
-        (delVehiculo || usada) && 'bg-(--color-primario-soft)',
+        delVehiculo || usada ? 'bg-(--color-primario-soft)' : 'even:bg-(--color-fila-alterna)',
         editada?.quitada && 'text-(--color-ink-soft) line-through',
       )}
     >

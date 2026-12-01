@@ -437,6 +437,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Imagen del ítem** — `repuestos_items_imagenes`: imagen de un repuesto. No: «foto».
 - **Ítems (de un proyecto)** — `HojaDeItems`: la pestaña Ítems. No: «hoja de ítems».
 - **Fila del ítem** — `FilaDelItem`: el ítem como fila de hoja de cálculo.
+- **Cebra** — `--color-fila-alterna` (`design/tokens.css`): el fondo apenas más oscuro de las filas pares de una tabla; no es una señal (`.claude/rules/ui.md` › Listas).
 - **Tanda (de ítems)** — `textoDeLaTanda()`, `nombresDeLaTanda()`: los ítems que se agregan seguidos con «Agregar y seguir» en una apertura de «Agregar ítem». No: «lote», «sesión».
 - **Filtros de los ítems** — `FiltroDeItems`: en el navegador y en la URL.
 - **Cliente (de un proyecto)** — `repuestos_proyectos.lead_id`: el lead al que se venden. No: «comprador».
