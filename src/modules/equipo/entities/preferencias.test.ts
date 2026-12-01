@@ -12,6 +12,7 @@ const SIN_ELEGIR = {
   vistaDeVehiculos: null,
   vistaDeCotizaciones: null,
   vistaDeEmbarques: null,
+  vistaDeLeads: null,
   agruparCotizaciones: null,
   embudoDeLaFicha: null,
   menuPlegado: null,
@@ -156,6 +157,17 @@ describe('la lista de cotizaciones', () => {
     expect(
       esquemaPreferencia.safeParse({ clave: 'cotizaciones.vista', valor: 'Tabla' }).success,
     ).toBe(false)
+  })
+
+  it('«leads.vista» se lee si es tabla o tarjetas; otra cosa queda sin elegir', () => {
+    expect(preferenciasDesde({ 'leads.vista': 'tarjetas' }).vistaDeLeads).toBe('tarjetas')
+    expect(preferenciasDesde({ 'leads.vista': 'Tabla' }).vistaDeLeads).toBeNull()
+    expect(esquemaPreferencia.safeParse({ clave: 'leads.vista', valor: 'tabla' }).success).toBe(
+      true,
+    )
+    expect(esquemaPreferencia.safeParse({ clave: 'leads.vista', valor: 'lista' }).success).toBe(
+      false,
+    )
   })
 
   it('«embarques.vista» se lee si es tabla o tarjetas; otra cosa queda sin elegir', () => {
