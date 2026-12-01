@@ -125,3 +125,60 @@ it(
   },
   TIEMPO,
 )
+
+const TRABADA =
+  '```yaml\ntitulo: con decisiones\nrama: feat/turnos\n```\n\n## Decisiones ya tomadas\n\n- Una.\n'
+
+it(
+  'cola en issues › una respuesta por la entrada a una trabada se aplica en el acto aunque el comentario sea del bot',
+  () => {
+    const t = escenario()
+    t.issue(7, TRABADA)
+    t.orq('espejo')
+    t.ponerEst('T7', 'estado', 'trabada')
+    t.cambiarGh((g) => {
+      g.issues[7]!.labels.push('cola:trabada')
+    })
+    // Con la rama ya empezada (su worktree), la tarea se retoma.
+    mkdirSync(join(t.datos, 'worktrees/T7'), { recursive: true })
+    writeFileSync(join(t.datos, 'worktrees/T7/.git'), 'gitdir: x\n')
+    mkdirSync(join(t.datos, 'entrada'))
+    writeFileSync(join(t.datos, 'entrada/respuesta-T7.md'), 'Usa tres turnos.\n')
+    expect(t.orq('entrada').estado).toBe(0)
+    expect(existsSync(join(t.datos, 'entrada/respuesta-T7.md'))).toBe(false)
+    expect(t.est('T7', 'estado')).toBe('por_retomar')
+    expect(t.est('T7', 'respuesta.md')).toBe('Usa tres turnos.')
+    expect(t.gh().issues[7]!.body).toMatch(
+      /- Una\.\n- Respuesta de la persona \(\d{4}-\d\d-\d\d\): Usa tres turnos\./,
+    )
+    expect(t.spec('T7-turnos.md')).toContain('- Respuesta de la persona (')
+    const c = t.gh().issues[7]!.comentarios.map((x) => x.body)
+    expect(c[0]).toBe('Usa tres turnos.\n')
+    expect(c.at(-1)).toContain('recibí tu respuesta')
+    // La etiqueta la quita el espejo de la vuelta siguiente, y no vuelve a tomar la respuesta.
+    t.orq('espejo')
+    expect(t.gh().issues[7]!.labels).not.toContain('cola:trabada')
+    expect(t.gh().issues[7]!.body.match(/Respuesta de la persona/g)).toHaveLength(1)
+  },
+  TIEMPO,
+)
+
+it(
+  'cola en issues › una respuesta por la entrada a una tarea que no está trabada sólo queda como comentario; una vacía no se publica',
+  () => {
+    const t = escenario()
+    t.issue(7, TRABADA)
+    t.orq('espejo')
+    mkdirSync(join(t.datos, 'entrada'))
+    writeFileSync(join(t.datos, 'entrada/respuesta-T7.md'), 'Usa tres turnos.\n')
+    writeFileSync(join(t.datos, 'entrada/respuesta-T8.md'), '  \n')
+    expect(t.orq('entrada').estado).toBe(0)
+    expect(t.gh().issues[7]!.comentarios.map((x) => x.body)).toEqual(['Usa tres turnos.\n'])
+    expect(t.gh().issues[7]!.body).not.toContain('Respuesta de la persona')
+    expect(t.est('T7', 'estado')).not.toBe('por_retomar')
+    expect(t.est('T7', 'respuesta.md')).toBe('')
+    expect(existsSync(join(t.datos, 'entrada/respuesta-T8.md'))).toBe(false)
+    expect(t.log()).toContain('respuesta-T8.md está vacía')
+  },
+  TIEMPO,
+)

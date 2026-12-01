@@ -91,13 +91,36 @@ publicar_entrada() { # archivo [etiquetas extra…] — deja en PUBLICADA el id 
   return 0
 }
 
+# La publica el bot del orquestador y `buscar_respuestas` descarta los comentarios de bots: por eso, si la tarea está `trabada`, la
+# respuesta se aplica en el acto con el mismo texto (`aplicar_respuesta`). Si no está trabada, sólo queda el comentario. Una respuesta
+# vacía no se publica (se descarta con su aviso). Si GitHub no responde, el archivo sigue en la entrada para la vuelta siguiente.
 publicar_respuesta() { # entrada/respuesta-T<n>.md → comentario (sin el prefijo del orquestador: es la respuesta de la persona)
-  local f=$1 n
+  local f=$1 n id texto
   n=$(basename "$f" .md)
   n=${n#respuesta-T}
+  texto=$(cat "$f")
+  if [ -z "${texto//[[:space:]]/}" ]; then
+    rm -f "$f"
+    log "T$n: entrada/respuesta-T$n.md está vacía: no se publica"
+    return 0
+  fi
   ghc api -X POST "repos/{owner}/{repo}/issues/$n/comments" -F body=@"$f" >/dev/null || return 1
   rm -f "$f"
   log "T$n: la respuesta de entrada/ quedó como comentario en el issue #$n"
+  id=$(id_de_issue "$n")
+  if [ -n "$id" ] && [ "$(estado_de "$id")" = trabada ]; then
+    aplicar_respuesta "$id" "$n" "$texto"
+  fi
+  return 0
+}
+
+# La tarea de la cola cuyo issue es el número <n> (vacío si no hay).
+id_de_issue() { # n
+  local id
+  for id in $(ids); do
+    [ "$(est_get "$id" issue)" = "$1" ] && { echo "$id"; return 0; }
+  done
+  return 0
 }
 
 # ------------------------------------------------------------------------------------------------- la tarea mensual de dependencias
