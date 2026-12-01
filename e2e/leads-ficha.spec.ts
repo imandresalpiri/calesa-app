@@ -121,7 +121,8 @@ test('el toast «Abrir ficha» del alta lleva al lead recién creado', async ({ 
   await expect(page.getByText(/Lead creado/)).toBeVisible()
   await page.getByRole('button', { name: 'Abrir ficha' }).click()
   await expect(tituloDeLaFicha(page, nombre(corto))).toBeVisible()
-  await expect(page).toHaveURL(/\/leads\/[0-9a-f-]{36}$/)
+  // Todavía no tiene seguimientos: la ficha abre en esa sección.
+  await expect(page).toHaveURL(/\/leads\/[0-9a-f-]{36}\?seccion=seguimientos$/)
 })
 
 // @sin-celular: igual en pasos y elementos en escritorio y celular, y su JS del celular lo ejecuta otra prueba que se queda (scripts/comparar-anchos.mjs, 5a-fix-3)

@@ -144,6 +144,7 @@ test('`Ctrl+S` no abre «Lead creado»: deja el alta vacía y avisa con «Abrir 
   await expect(dialogoDeLeadCreado(page)).toHaveCount(0)
   const id = await idDelLead(nacional)
 
+  // Todavía no tiene seguimientos: la ficha abre en esa sección.
   await page.getByRole('button', { name: 'Abrir ficha' }).click()
-  await expect(page).toHaveURL(new RegExp(`/leads/${id}$`))
+  await expect(page).toHaveURL(new RegExp(`/leads/${id}\\?seccion=seguimientos$`))
 })
