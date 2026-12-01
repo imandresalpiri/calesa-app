@@ -20,6 +20,7 @@ export const CLAVES_RESERVADAS_DE_LEAD: readonly string[] = [
   'telefonos',
   'telefono_cc',
   'telefono_principal',
+  'telefonos_extra',
   'tipo',
   'origen',
   'origen_lead_id',

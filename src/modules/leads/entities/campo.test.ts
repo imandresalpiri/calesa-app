@@ -122,6 +122,7 @@ describe('claveDeCampoDeLead', () => {
   it('las reservadas son las de la base', () => {
     expect(CLAVES_RESERVADAS_DE_LEAD).toContain('telefono_principal')
     expect(CLAVES_RESERVADAS_DE_LEAD).toContain('atributos')
+    expect(CLAVES_RESERVADAS_DE_LEAD).toContain('telefonos_extra')
     expect(CLAVES_RESERVADAS_DE_LEAD).not.toContain('ciudad')
   })
 })
