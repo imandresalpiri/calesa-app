@@ -1,7 +1,7 @@
 import { responderCompartirTiposCambio } from '@/modules/empresa'
 import { requerirSesion } from '@/modules/equipo'
 
-// El texto para WhatsApp de los tipos de cambio elegidos en el popover de la barra (`docs/UX.md` › «Barra superior»): la empresa, el momento en su zona, un tipo
+// El texto para WhatsApp de los tipos de cambio elegidos en el popover de la barra (`docs/UX.md` › «Barra superior»): el momento en su zona (sin nombrar a la empresa), un tipo
 // por línea y la leyenda, armado en el servidor con la sesión de quien lo pide. Lo ve toda persona activa (como el popover), sin clave propia.
 //
 //   GET /tipos-de-cambio/texto?ids=<guid>,<guid>…   (de 1 a 30); `&sin-moneda=1`: la vista del Modo Live, sin moneda

@@ -1,5 +1,5 @@
-// Compartir los tipos de cambio con un cliente: una imagen con la marca de la empresa y un texto para WhatsApp, los dos con lo mismo (la
-// empresa, el momento en su zona, un tipo por línea y la leyenda). Acá, lo puro: el tope, el armado del texto y los ids de la URL.
+// Compartir los tipos de cambio con un cliente: una imagen con el logo de la empresa y un texto para WhatsApp, los dos con lo mismo (el
+// momento en su zona, un tipo por línea y la leyenda). Acá, lo puro: el tope, el armado del texto y los ids de la URL.
 import { z } from 'zod'
 import { formatearFechaHoraConZona } from '@/shared/lib/fechas'
 import { formatearMonto, formatearMontoSinMoneda } from '@/shared/lib/formato'
@@ -91,15 +91,10 @@ export function caracteresDeLaLeyenda(texto: string): number {
   return Array.from(texto).length
 }
 
-// El texto listo para pegar en WhatsApp: el nombre en negrita (`*…*`), el momento, un tipo por línea y la leyenda. Un `*` en el nombre
-// rompería la negrita: no se imprime.
+// El texto listo para pegar en WhatsApp: «Tipos de cambio» con el momento, un tipo por línea y la leyenda. No nombra a la empresa (la imagen lleva su logo).
 export function armarTextoParaCompartir(datos: ParaCompartir): string {
-  const nombre = datos.empresa.replaceAll('*', '').trim()
   const lineas = [
-    nombre === '' ? 'Tipos de cambio' : `*${nombre}*`,
-    nombre === ''
-      ? momentoParaCompartir(datos.ahora, datos.zonaHoraria)
-      : `Tipos de cambio · ${momentoParaCompartir(datos.ahora, datos.zonaHoraria)}`,
+    `Tipos de cambio · ${momentoParaCompartir(datos.ahora, datos.zonaHoraria)}`,
     '',
     ...datos.tipos.map(
       (tipo) =>
