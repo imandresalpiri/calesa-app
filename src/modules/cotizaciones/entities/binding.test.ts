@@ -239,7 +239,7 @@ describe('qué se dibuja', () => {
     const cruda = crudaDeLaHoja()
     const seccion = cruda.secciones[0] as { items: { nodo: string }[] }
     seccion.items = seccion.items.filter((i) => i.nodo !== 'cuenta')
-    const sinInterruptor = hojaDesde(cruda) as HojaLista
+    const sinInterruptor = hojaDesde(cruda, { live: false }) as HojaLista
     const c = { ...sinGarantia, indice: indiceDeHoja(sinInterruptor.secciones) }
     const cuentaEsp = sinInterruptor.secciones[0]?.items.find((x) => x.nodo === 'cuenta_esp')
     expect(cuentaEsp && itemSeDibuja(cuentaEsp, c)).toBe(true)

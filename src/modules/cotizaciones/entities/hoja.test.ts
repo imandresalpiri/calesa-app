@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { ANCHOS, EFECTOS_DE_INTERRUPTOR, PRESENTACIONES, SECUNDARIOS } from './diseno'
-import { hojaDesde, type HojaLista } from './hoja'
+import type { HojaLista } from './hoja'
 import { TIPOS_DE_NODO } from './hoja-esquema'
 import { crudaDeLaHoja } from './hoja-de-prueba.soporte'
-import { ABIERTA, COLORES, ID, lista } from './hoja.soporte'
+import { ABIERTA, COLORES, desde, ID, lista } from './hoja.soporte'
 import { esquemaNodo, FORMATOS } from './nodos'
 
 describe('hojaDesde: lo que abre la hoja de cotizar', () => {
   it('lee una hoja completa y la pasa a camelCase, con la versión y la hora de la apertura', () => {
-    const hoja = hojaDesde(lista()) as HojaLista
+    const hoja = desde(lista()) as HojaLista
     expect(hoja.estado).toBe('lista')
     expect(hoja.formula).toEqual({ id: ID, version: 3 })
     expect(hoja.abiertaEn).toBe('2026-10-26T14:00:00.123456+00:00')
@@ -60,7 +60,7 @@ describe('hojaDesde: lo que abre la hoja de cotizar', () => {
 
 describe('hojaDesde: el candado, lo que falta y sin publicar', () => {
   it('un candado dice su motivo, con el nombre del nivel cuando es de un nivel', () => {
-    const items = (hojaDesde(lista()) as HojaLista).secciones[0]?.items ?? []
+    const items = (desde(lista()) as HojaLista).secciones[0]?.items ?? []
     expect(items[1]).toMatchObject({
       editable: false,
       motivo: { codigo: 'nivel', nivel: 'Gerencia' },
@@ -69,7 +69,7 @@ describe('hojaDesde: el candado, lo que falta y sin publicar', () => {
   })
 
   it('lo que falta en un ítem queda nulo y un chip sin valor se conserva', () => {
-    const hoja = hojaDesde(lista()) as HojaLista
+    const hoja = desde(lista()) as HojaLista
     const items = hoja.secciones[0]?.items ?? []
     expect(items[3]).toMatchObject({
       tono: null,
@@ -90,7 +90,7 @@ describe('hojaDesde: el candado, lo que falta y sin publicar', () => {
 
   it('una fórmula sin publicar no trae versión ni hoja', () => {
     expect(
-      hojaDesde({
+      desde({
         estado: 'sin_publicar',
         origen: { id: ID, nombre: 'Planilla' },
         puede_configurar: true,
@@ -106,7 +106,7 @@ describe('hojaDesde: el candado, lo que falta y sin publicar', () => {
     const cruda = lista() as Record<string, unknown>
     cruda['buckets'] = { exterior: 'tc_paralelo' }
     ;(cruda['cabecera'] as Record<string, unknown>)['total_en'] = 'tc_paralelo'
-    const hoja = hojaDesde(cruda) as HojaLista
+    const hoja = desde(cruda) as HojaLista
     expect(JSON.stringify(hoja)).not.toContain('tc_paralelo')
   })
 })
@@ -117,7 +117,7 @@ describe('hojaDesde: el tipo del porcentaje de un par (4-31)', () => {
       const cruda = lista()
       const celda = cruda.secciones[0]?.items[2] as { secundario: { tipo_nodo: string } }
       celda.secundario.tipo_nodo = tipo
-      const hoja = hojaDesde(cruda) as HojaLista
+      const hoja = desde(cruda) as HojaLista
       const leida = hoja.secciones[0]?.items[2]
       expect(leida?.tipo === 'celda' && leida.secundario?.tipoDeNodo).toBe(tipo)
     }
@@ -125,16 +125,16 @@ describe('hojaDesde: el tipo del porcentaje de un par (4-31)', () => {
 
   it('el porcentaje sigue al monto sólo si la base lo dice (`sigue_al_monto`)', () => {
     const cruda = lista()
-    const sin = hojaDesde(cruda) as HojaLista
+    const sin = desde(cruda) as HojaLista
     const sinLeida = sin.secciones[0]?.items[2]
     expect(sinLeida?.tipo === 'celda' && sinLeida.secundario?.sigueAlMonto).toBeUndefined()
     const celda = cruda.secciones[0]?.items[2] as { secundario: { sigue_al_monto?: boolean } }
     celda.secundario.sigue_al_monto = true
-    const con = hojaDesde(cruda) as HojaLista
+    const con = desde(cruda) as HojaLista
     const conLeida = con.secciones[0]?.items[2]
     expect(conLeida?.tipo === 'celda' && conLeida.secundario?.sigueAlMonto).toBe(true)
     celda.secundario.sigue_al_monto = false
-    expect(hojaDesde(cruda)).toBeNull()
+    expect(desde(cruda)).toBeNull()
   })
 })
 
@@ -196,7 +196,7 @@ describe('hojaDesde: lo que la base no promete', () => {
       nada: () => null,
     }
     for (const [caso, rompe] of Object.entries(casos)) {
-      expect(hojaDesde(rompe(lista())), caso).toBeNull()
+      expect(desde(rompe(lista())), caso).toBeNull()
     }
   })
 })
@@ -225,7 +225,7 @@ describe('hojaDesde: la hoja abierta y el tipo del par que la base promete', () 
       }),
     }
     for (const [caso, rompe] of Object.entries(casos)) {
-      expect(hojaDesde(rompe(lista())), caso).toBeNull()
+      expect(desde(rompe(lista())), caso).toBeNull()
     }
   })
 })
@@ -236,14 +236,14 @@ describe('hojaDesde: la moneda del total en Bs', () => {
       const h = lista()
       return { ...h, cabecera: { modos: h.cabecera.modos, ver_total_bs: true, moneda_bs } }
     }
-    expect((hojaDesde(conMoneda(null)) as HojaLista).cabecera.monedaBs).toBeNull()
-    expect((hojaDesde(conMoneda('XTS')) as HojaLista).cabecera.monedaBs).toBe('XTS')
+    expect((desde(conMoneda(null)) as HojaLista).cabecera.monedaBs).toBeNull()
+    expect((desde(conMoneda('XTS')) as HojaLista).cabecera.monedaBs).toBe('XTS')
     const h = lista()
     expect(
-      hojaDesde({ ...h, cabecera: { modos: h.cabecera.modos, ver_total_bs: true } }),
+      desde({ ...h, cabecera: { modos: h.cabecera.modos, ver_total_bs: true } }),
       'sin la clave',
     ).toBeNull()
-    expect(hojaDesde(conMoneda('BOBO')), 'con otro largo').toBeNull()
+    expect(desde(conMoneda('BOBO')), 'con otro largo').toBeNull()
   })
 })
 
@@ -271,7 +271,7 @@ describe('hojaDesde: el aspecto (la rejilla de 12)', () => {
     const items = seccion.items.map((i, k) =>
       k === 0 ? { ...i, ancho: 8, alto: 2, letra: 'grande', enfasis: 'fuerte' } : i,
     )
-    const leida = hojaDesde({
+    const leida = desde({
       ...cruda,
       cabecera: { ...cruda.cabecera, tono: 'verde', relleno: 'grande' },
       secciones: [{ ...seccion, ancho: 6, densidad: 'compacta', tono: 'verde', items }],
@@ -282,7 +282,7 @@ describe('hojaDesde: el aspecto (la rejilla de 12)', () => {
     expect(s?.items[0]).toMatchObject({ ancho: 8, alto: 2, letra: 'grande', enfasis: 'fuerte' })
     expect(leida.cabecera).toMatchObject({ tono: 'verde', relleno: 'grande' })
     // Lo demás, sin claves de aspecto.
-    const vieja = hojaDesde(crudaDeLaHoja())
+    const vieja = desde(crudaDeLaHoja())
     if (vieja?.estado !== 'lista') throw new Error('no se leyó')
     expect(Object.keys(vieja.cabecera).sort()).toEqual([
       'ajustes',
@@ -306,7 +306,7 @@ describe('hojaDesde: el aspecto (la rejilla de 12)', () => {
     const [seccion] = cruda.secciones
     if (!seccion) throw new Error('sin sección')
     const con = (cambio: Record<string, unknown>) =>
-      hojaDesde({ ...cruda, secciones: [{ ...seccion, ...cambio }] })
+      desde({ ...cruda, secciones: [{ ...seccion, ...cambio }] })
     expect(con({ ancho: 13 })).toBeNull()
     expect(con({ relleno: 'enorme' })).toBeNull()
     expect(

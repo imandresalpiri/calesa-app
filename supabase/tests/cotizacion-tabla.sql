@@ -209,15 +209,15 @@ begin
 end $$;
 rollback;
 
--- @test cotizacion_tabla: una sola firma (la de cuatro), de authenticated y no de anon ni PUBLIC; su ayudante, de nadie; aplicado_en de cotizaciones.crear la nombra
+-- @test cotizacion_tabla: una sola firma (la de seis: el nodo y el bloque de la ayuda del Live van al final), de authenticated y no de anon ni PUBLIC; su ayudante, de nadie; aplicado_en de cotizaciones.crear la nombra
 begin;
 do $$
 declare
-  c_f constant text := 'public.cotizacion_tabla(text,uuid,uuid,text)'; c_v constant text := 'public._cotizacion_tabla_version(uuid,uuid,text)';
+  c_f constant text := 'public.cotizacion_tabla(text,uuid,uuid,text,text,integer)'; c_v constant text := 'public._cotizacion_tabla_version(uuid,uuid,text)';
 begin
   if to_regprocedure('public.cotizacion_tabla(text,uuid,uuid)') is not null then raise exception 'queda la firma de tres argumentos'; end if;
   if (select count(*) from pg_proc p where p.proname = 'cotizacion_tabla' and p.pronamespace = 'public'::regnamespace) <> 1 then raise exception 'cotizacion_tabla tiene más de una firma'; end if;
-  if to_regprocedure(c_f) is null or to_regprocedure(c_v) is null then raise exception 'falta la firma de cuatro o el ayudante'; end if;
+  if to_regprocedure(c_f) is null or to_regprocedure(c_v) is null then raise exception 'falta la firma de seis o el ayudante'; end if;
   if not has_function_privilege('authenticated', c_f, 'execute') or has_function_privilege('anon', c_f, 'execute') then raise exception 'los grants de cotizacion_tabla'; end if;
   if has_function_privilege('authenticated', c_v, 'execute') or has_function_privilege('anon', c_v, 'execute') then raise exception '_cotizacion_tabla_version la ejecuta authenticated o anon'; end if;
   if exists (select 1 from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) x where p.oid in (to_regprocedure(c_f), to_regprocedure(c_v)) and x.grantee = 0) then

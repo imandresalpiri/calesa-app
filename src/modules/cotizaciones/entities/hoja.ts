@@ -181,7 +181,7 @@ const edicionDe = (e: { editable: boolean; motivo?: MotivoDeCandado }): EdicionD
   motivo: e.motivo ?? null,
 })
 
-function celdaDe(c: Crudo<typeof esquemaCelda>): CeldaDeHoja {
+function celdaDe(c: Crudo<typeof esquemaCelda>, live: boolean): CeldaDeHoja {
   return {
     ...edicionDe(c),
     tipo: 'celda',
@@ -194,7 +194,7 @@ function celdaDe(c: Crudo<typeof esquemaCelda>): CeldaDeHoja {
     ...aspectoDeItem(c),
     tono: c.tono ?? null,
     ajustes: c.ajustes,
-    ayuda: ayudaDeLaHoja(c.ayuda),
+    ayuda: ayudaDeLaHoja(c.ayuda, live),
     datoDelVehiculo: c.dato_del_vehiculo ?? null,
     soloEn: c.solo_en ?? null,
     condicion: c.condicion ?? null,
@@ -215,10 +215,10 @@ function celdaDe(c: Crudo<typeof esquemaCelda>): CeldaDeHoja {
   }
 }
 
-function itemDe(i: Crudo<typeof esquemaItem>): ItemDeHoja {
+function itemDe(i: Crudo<typeof esquemaItem>, live: boolean): ItemDeHoja {
   switch (i.tipo) {
     case 'celda':
-      return celdaDe(i)
+      return celdaDe(i, live)
     case 'atajos':
       return { tipo: 'atajos', nodo: i.nodo, chips: i.chips, ...aspectoDeItemConAncho(i) }
     case 'variante':
@@ -268,8 +268,15 @@ function itemDe(i: Crudo<typeof esquemaItem>): ItemDeHoja {
   }
 }
 
+// Cómo se lee la hoja: con el Modo Live encendido (la cookie, que lee el servidor), la ayuda va sin lo que el diseño esconde en el Live (`ayudaDeLaHoja()`).
+// Sin valor por defecto: todo lector lo dice.
+export type LecturaDeLaHoja = { live: boolean }
+
 // El diseño leído, en camelCase: lo comparten `listaDe()` y la hoja de una guardada.
-export function disenoDe(h: Crudo<typeof esquemaDeDiseno>): DisenoDeHoja {
+export function disenoDe(
+  h: Crudo<typeof esquemaDeDiseno>,
+  { live }: LecturaDeLaHoja,
+): DisenoDeHoja {
   return {
     origen: h.origen,
     formula: h.formula,
@@ -288,7 +295,7 @@ export function disenoDe(h: Crudo<typeof esquemaDeDiseno>): DisenoDeHoja {
       titulo: s.titulo ?? null,
       presentacion: s.presentacion,
       ...aspectoDeSeccion(s),
-      items: s.items.map(itemDe),
+      items: s.items.map((i) => itemDe(i, live)),
     })),
     tarjetaTotal: h.tarjeta_total,
     tonos: h.tonos,
@@ -299,9 +306,9 @@ export function disenoDe(h: Crudo<typeof esquemaDeDiseno>): DisenoDeHoja {
   }
 }
 
-function listaDe(h: Crudo<typeof esquemaLista>): HojaLista {
+function listaDe(h: Crudo<typeof esquemaLista>, lectura: LecturaDeLaHoja): HojaLista {
   return {
-    ...disenoDe(h),
+    ...disenoDe(h, lectura),
     estado: 'lista',
     abiertaEn: h.abierta_en,
     abierta: h.abierta,
@@ -309,7 +316,7 @@ function listaDe(h: Crudo<typeof esquemaLista>): HojaLista {
 }
 
 // La respuesta de `cotizacion_hoja()` ya en la forma que usa la pantalla, o nulo si no es lo que la base promete.
-export function hojaDesde(crudo: unknown): HojaParaCotizar | null {
+export function hojaDesde(crudo: unknown, lectura: LecturaDeLaHoja): HojaParaCotizar | null {
   const leida = esquemaHoja.safeParse(crudo)
   if (!leida.success) {
     return null
@@ -318,7 +325,7 @@ export function hojaDesde(crudo: unknown): HojaParaCotizar | null {
   if (h.estado === 'sin_publicar') {
     return { estado: 'sin_publicar', origen: h.origen, puedeConfigurar: h.puede_configurar }
   }
-  return listaDe(h)
+  return listaDe(h, lectura)
 }
 
 // Si el diseño ubica la tarjeta del total en una sección (sólo puede ir en una principal): el resumen esconde la suya al costado.

@@ -57,8 +57,8 @@ function BloquesDeLaAyuda({ celda, lectura, contexto, alElegir, usada }: PropsDe
   return (
     <div className="grid min-w-0 gap-5">
       {bloquesDeLaAyuda(celda).map((bloque, i) => {
-        // Los bloques no tienen id ni cambian con el panel abierto: la posición los distingue.
-        const clave = `${String(i)}:${bloque.tipo}`
+        // Los bloques no tienen id ni cambian con el panel abierto: la posición los distingue. Una tabla del Live lleva otra (se lee de otro modo: no se mezcla con lo recordado).
+        const clave = `${String(i)}:${bloque.tipo}${bloque.tipo === 'tabla' && bloque.indiceEnElLive !== null ? ':live' : ''}`
         switch (bloque.tipo) {
           case 'titulo':
             return <BloqueDeTitulo key={clave} texto={bloque.texto} />
@@ -71,6 +71,7 @@ function BloquesDeLaAyuda({ celda, lectura, contexto, alElegir, usada }: PropsDe
               <BloqueDeTabla
                 key={clave}
                 bloque={bloque}
+                nodo={celda.nodo}
                 lectura={lectura}
                 dinero={dinero}
                 contexto={contexto}

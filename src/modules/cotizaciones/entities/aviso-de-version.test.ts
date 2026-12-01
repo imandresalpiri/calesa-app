@@ -5,7 +5,7 @@ import { crudaDeUnaGuardada } from './hoja-de-una-guardada.soporte'
 
 const OTRA_FORMULA = '00000000-0000-4000-8000-0000000000ff'
 const hoja = (mas: Record<string, unknown> = {}) => {
-  const leida = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada(mas))
+  const leida = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada(mas), { live: false })
   if (!leida) {
     throw new Error('La hoja de prueba no se leyó.')
   }

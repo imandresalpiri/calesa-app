@@ -29,7 +29,7 @@ const area = {
 
 // Lo guardado: remate 1000 y total 2350 (la base de `crudaDeUnaGuardada`). Lo de hoy: el primer recálculo.
 function montar(usdDeHoy: number, valoresDeHoy: Record<string, number | string | null>) {
-  const hoja = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada())
+  const hoja = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada(), { live: false })
   if (!hoja) {
     throw new Error('La hoja de prueba no se leyó.')
   }

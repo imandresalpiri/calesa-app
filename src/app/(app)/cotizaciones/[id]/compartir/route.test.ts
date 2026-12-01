@@ -120,6 +120,7 @@ beforeEach(() => {
     estado: 'activa',
     permisos: [],
     preferencias: { vistaDeCompartir: 'pdf' },
+    live: { encendido: false, puedeEncender: true },
   })
   leerHoja.mockResolvedValue({ ok: true, data: { hoja, inicial: {} } })
   leerAutor.mockResolvedValue({ ok: true, data: 'Ana Pérez' })

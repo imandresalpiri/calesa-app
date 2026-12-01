@@ -22,7 +22,7 @@ describe('getHojaParaCotizar: la lectura que abre la hoja', () => {
 
   it('hace UNA llamada a cotizacion_hoja con el origen y devuelve la hoja leída', async () => {
     rpc.mockResolvedValue({ data: sinPublicar, error: null })
-    const r = await getHojaParaCotizar(ORIGEN)
+    const r = await getHojaParaCotizar(ORIGEN, { live: false })
     expect(rpc).toHaveBeenCalledTimes(1)
     expect(rpc).toHaveBeenCalledWith('cotizacion_hoja', { p_origen: ORIGEN })
     expect(r).toEqual({
@@ -40,7 +40,7 @@ describe('getHojaParaCotizar: la lectura que abre la hoja', () => {
       data: null,
       error: { code: '42501', message: 'No tienes el permiso «cotizaciones.crear».' },
     })
-    const r = await getHojaParaCotizar(ORIGEN)
+    const r = await getHojaParaCotizar(ORIGEN, { live: false })
     expect(r).toEqual({
       ok: false,
       error: { codigo: 'sin_permiso', mensaje: 'No tienes el permiso «cotizaciones.crear».' },
@@ -49,20 +49,20 @@ describe('getHojaParaCotizar: la lectura que abre la hoja', () => {
 
   it('una respuesta que no es lo que promete la base es un error inesperado, no una hoja', async () => {
     rpc.mockResolvedValue({ data: { estado: 'lista' }, error: null })
-    const r = await getHojaParaCotizar(ORIGEN)
+    const r = await getHojaParaCotizar(ORIGEN, { live: false })
     expect(r.ok).toBe(false)
     expect(!r.ok && r.error.codigo).toBe('inesperado')
   })
 
   it('un origen que no es un uuid no llega a la base', async () => {
-    const r = await getHojaParaCotizar('subasta_usa')
+    const r = await getHojaParaCotizar('subasta_usa', { live: false })
     expect(rpc).not.toHaveBeenCalled()
     expect(!r.ok && r.error.codigo).toBe('validacion')
   })
 
   it('un pedido que no llegó al servidor dice que es la conexión', async () => {
     rpc.mockResolvedValue({ data: null, error: { message: 'TypeError: fetch failed' } })
-    const r = await getHojaParaCotizar(ORIGEN)
+    const r = await getHojaParaCotizar(ORIGEN, { live: false })
     expect(!r.ok && r.error.codigo).toBe('inesperado')
     expect(!r.ok && r.error.mensaje).toMatch(/conexi/i)
   })
