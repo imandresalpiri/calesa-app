@@ -5,6 +5,7 @@ import {
   dialogo,
   dialogoDeLeadCreado,
   entrar,
+  elegirOpcion,
   tipoDelAlta,
 } from './soporte/alta'
 import { admin } from './soporte/base'
@@ -71,7 +72,7 @@ test('el alta ofrece los tipos activos, propone el de la clase prospecto y guard
 
   await panel.getByLabel('Teléfono principal').fill(numero)
   await panel.getByLabel('Nombre').fill(`E2E Tipo alta ${info.project.name}`)
-  await tipoDelAlta(page, mayorista.nombre).check()
+  await elegirOpcion(tipoDelAlta(page, mayorista.nombre))
   await crearElLead(page)
   await expect(dialogoDeLeadCreado(page)).toBeVisible()
 
@@ -94,7 +95,7 @@ test('un tipo que se apaga mientras se escribe no se guarda: lo dice y deja lo d
   const panel = dialogo(page)
   await panel.getByLabel('Teléfono principal').fill(numero)
   await panel.getByLabel('Nombre').fill(nombre)
-  await tipoDelAlta(page, efimero.nombre).check()
+  await elegirOpcion(tipoDelAlta(page, efimero.nombre))
 
   await encender(efimero.id, false)
   await crearElLead(page)
@@ -105,7 +106,7 @@ test('un tipo que se apaga mientras se escribe no se guarda: lo dice y deja lo d
   expect(await leadsConTelefono(`${t.codigo}${numero}`)).toEqual([])
   // Ya no se ofrece; se vuelve a elegir y entra.
   await expect(tipoDelAlta(page, efimero.nombre)).toHaveCount(0)
-  await tipoDelAlta(page, mayorista.nombre).check()
+  await elegirOpcion(tipoDelAlta(page, mayorista.nombre))
   await crearElLead(page)
   await expect(dialogoDeLeadCreado(page)).toBeVisible()
   const [lead] = await leadsConTelefono(`${t.codigo}${numero}`)

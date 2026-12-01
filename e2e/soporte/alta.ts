@@ -142,8 +142,15 @@ export const origenDelAlta = (page: Page, nombre: string): Locator =>
     .getByRole('group', { name: 'Origen del lead' })
     .getByRole('radio', { name: nombre, exact: true })
 
+// Elige una opción de `<Opciones>` (chips o segmentos): el radio es `sr-only` y el clic va a su etiqueta, como el de una persona
+// (`check()` choca con la etiqueta, que lo tapa).
+export async function elegirOpcion(radio: Locator): Promise<void> {
+  await radio.locator('..').click()
+  await expect(radio).toBeChecked()
+}
+
 export async function elegirOrigen(page: Page, nombre: string): Promise<void> {
-  await origenDelAlta(page, nombre).check()
+  await elegirOpcion(origenDelAlta(page, nombre))
 }
 
 // El tipo de lead, en segmentos (radios del grupo «Tipo»).

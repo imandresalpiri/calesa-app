@@ -6,6 +6,7 @@ import {
   dialogo,
   dialogoDeLeadCreado,
   entrar,
+  elegirOpcion,
   tipoDelAlta,
 } from './soporte/alta'
 import {
@@ -99,7 +100,7 @@ test('A · la dueña crea un tipo de la clase cliente, lo usa en un alta y lo de
   const panel = dialogo(page)
   await panel.getByLabel('Teléfono principal').fill(numero)
   await panel.getByLabel('Nombre').fill(`E2E Tipo recorrido ${proyecto}`)
-  await tipoDelAlta(page, mayorista()).check()
+  await elegirOpcion(tipoDelAlta(page, mayorista()))
   await capturar(page, info, 'duena-alta-con-el-tipo')
   await crearElLead(page)
   await expect(dialogoDeLeadCreado(page)).toBeVisible()

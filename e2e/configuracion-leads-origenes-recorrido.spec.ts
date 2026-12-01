@@ -5,6 +5,7 @@ import {
   crearElLead,
   dialogo,
   dialogoDeLeadCreado,
+  elegirOpcion,
   elegirOrigen,
   entrar,
 } from './soporte/alta'
@@ -289,7 +290,7 @@ test('D · el alta con el origen que se apagó mientras se escribía: no queda n
   await expect(panel.getByText('Verificando el teléfono')).toBeHidden()
   await sinScrollHorizontal(page)
   await capturar(page, info, 'duena-apagable-despues')
-  await origenes.getByRole('radio').first().check()
+  await elegirOpcion(origenes.getByRole('radio').first())
   await crearElLead(page)
   await expect(dialogoDeLeadCreado(page)).toBeVisible()
 })
