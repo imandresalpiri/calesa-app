@@ -11,13 +11,38 @@ export type BloqueDeTabla = Extract<BloqueDeAyuda, { tipo: 'tabla' }>
 // Una columna (su clave) de un bloque de tabla.
 export type DondeDeLaColumna = DondeDelBloque & { columna: string }
 
-const enTabla = (
+// Cambia el bloque `donde.bloque` si es de tabla.
+export const enTabla = (
   diseno: Diseno,
   donde: DondeDelBloque,
   cambiar: (b: BloqueDeTabla) => BloqueDeTabla,
 ): Diseno => enBloque(diseno, donde, (b) => (b.tipo === 'tabla' ? cambiar(b) : b))
 
 const sinColumnas = ({ columnas: _columnas, ...b }: BloqueDeTabla): BloqueDeTabla => b
+
+// Lo que el bloque esconde en el Modo Live (docs/GLOSARIO.md › «Ayuda en el Live»; se edita en `edicion-de-la-ayuda-en-el-live.ts`). Otra tabla tiene otras
+// columnas y filas: nada queda escondido y el título del Live se va.
+export const sinNadaEnElLive = ({
+  columnas_ocultas_en_live: _c,
+  filas_ocultas_en_live: _f,
+  titulo_en_live: _t,
+  ...b
+}: BloqueDeTabla): BloqueDeTabla => b
+
+// Las columnas que esconde en el Live; sin ninguna, la clave se va.
+export function conColumnasOcultas(b: BloqueDeTabla, ocultas: readonly string[]): BloqueDeTabla {
+  const { columnas_ocultas_en_live: _antes, ...resto } = b
+  return ocultas.length === 0 ? resto : { ...resto, columnas_ocultas_en_live: [...ocultas] }
+}
+
+// Saca una columna de las que esconde en el Live (también al dejar de mostrarla en el bloque).
+export const sinColumnaEnElLive = (b: BloqueDeTabla, columna: string): BloqueDeTabla =>
+  b.columnas_ocultas_en_live?.includes(columna) === true
+    ? conColumnasOcultas(
+        b,
+        b.columnas_ocultas_en_live.filter((c) => c !== columna),
+      )
+    : b
 
 // Las columnas que muestra el bloque: las suyas o, sin lista, todas las de la tabla (`todas`, las claves del catálogo en su orden).
 export const columnasMostradas = (
@@ -37,11 +62,14 @@ function conColumnas(
   return lasDeLaTabla ? sinColumnas(b) : { ...b, columnas: [...columnas] }
 }
 
-// Otra tabla: sus columnas son otras, así que muestra todas y no llena nada. «Resaltar» se conserva.
+// Otra tabla: sus columnas son otras, así que muestra todas, no llena nada y no esconde nada en el Live. «Resaltar» se conserva.
 export const ponerTablaDelBloque = (diseno: Diseno, donde: DondeDelBloque, tabla: string): Diseno =>
-  enTabla(diseno, donde, (b) => (b.tabla === tabla ? b : { ...sinColumnas(b), tabla }))
+  enTabla(diseno, donde, (b) =>
+    b.tabla === tabla ? b : { ...sinNadaEnElLive(sinColumnas(b)), tabla },
+  )
 
-// «Mostrar» una columna (en el lugar que tiene en la tabla) o dejar de mostrarla. La última que queda no se quita: el bloque muestra al menos una.
+// «Mostrar» una columna (en el lugar que tiene en la tabla) o dejar de mostrarla (y deja de esconderse en el Live). La última que queda no se quita: el bloque
+// muestra al menos una.
 export function mostrarColumna(
   diseno: Diseno,
   donde: DondeDeLaColumna,
@@ -52,7 +80,8 @@ export function mostrarColumna(
   return enTabla(diseno, donde, (b) => {
     const actuales = columnasMostradas(b, todas)
     const sin = actuales.filter((c) => c.columna !== columna)
-    if (!mostrar) return sin.length === 0 ? b : conColumnas(b, sin, todas)
+    if (!mostrar)
+      return sin.length === 0 ? b : conColumnas(sinColumnaEnElLive(b, columna), sin, todas)
     if (sin.length !== actuales.length) return b
     const lugar = todas.indexOf(columna)
     const antesDe = sin.findIndex((c) => todas.indexOf(c.columna) > lugar)
