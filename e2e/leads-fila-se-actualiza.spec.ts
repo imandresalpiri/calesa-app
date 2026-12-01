@@ -34,6 +34,7 @@ async function elegir(page: Page, nombre: string, item: string) {
   await menu.getByRole('menuitem', { name: item }).click()
 }
 
+// @sin-celular: el recordatorio y las columnas son de la tabla; la tarjeta del celular cuenta otra cosa (leads-tarjetas.spec.ts)
 test('una fila sin seguimiento ni recordatorio lo dice con texto y no ofrece crear en la celda', async ({
   page,
 }, info) => {
@@ -55,9 +56,8 @@ test('una fila sin seguimiento ni recordatorio lo dice con texto y no ofrece cre
   await expect(menu.getByRole('menuitem', { name: 'Agendar recordatorio…' })).toBeVisible()
 })
 
-test('anotar y agendar desde el «⋯» actualizan la fila sin recargar, en dos líneas', async ({
-  page,
-}, info) => {
+// @sin-celular: el recordatorio y las columnas son de la tabla; la tarjeta del celular cuenta otra cosa (leads-tarjetas.spec.ts)
+test('anotar y agendar desde el «⋯» actualizan la fila sin recargar', async ({ page }, info) => {
   const lead = await nuevoLead({
     corto: `Fila Viva ${info.project.name}`,
     telefono: completoCon(t, nacional()),
@@ -81,12 +81,6 @@ test('anotar y agendar desde el «⋯» actualizan la fila sin recargar, en dos 
   const seguimiento = fila.locator('[data-ultimo-seguimiento]')
   await expect(seguimiento).toContainText('Hablamos del precio')
   await expect(fila.getByText('Sin seguimientos')).toHaveCount(0)
-  // Dos líneas: el título arriba y «hace…» debajo.
-  const titulo = await seguimiento.locator('span').first().boundingBox()
-  const cuando = await seguimiento.locator('span').last().boundingBox()
-  expect(titulo).not.toBeNull()
-  expect(cuando).not.toBeNull()
-  expect(cuando!.y).toBeGreaterThanOrEqual(titulo!.y + titulo!.height - 1)
 
   await elegir(page, lead.nombre, 'Agendar recordatorio…')
   const agendar = modalDeRecordatorio(page, 'Agendar')

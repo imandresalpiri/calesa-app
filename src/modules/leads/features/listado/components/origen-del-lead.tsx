@@ -1,5 +1,4 @@
 import { cn } from 'cn'
-import type { OrigenConEstado } from '../../../entities/ficha'
 import { IconoDelCatalogo } from '@/shared/ui/icono-del-catalogo/icono-del-catalogo'
 
 // El origen de un lead con su nombre (el que configuró la empresa) y, si lo tiene, su icono: nunca sólo el icono. Un nombre largo se corta con «…»
@@ -40,16 +39,4 @@ export function OrigenDelLead({
       )}
     </span>
   )
-}
-
-// La línea del origen en la tarjeta del celular: nada si el lead no tiene.
-export function OrigenDeLaTarjeta({ origen }: { origen: OrigenConEstado | null }) {
-  return origen ? (
-    <OrigenDelLead
-      nombre={origen.nombre}
-      icono={origen.icono ?? null}
-      enLista
-      className="text-(length:--text-xs) text-(--color-ink-soft)"
-    />
-  ) : null
 }

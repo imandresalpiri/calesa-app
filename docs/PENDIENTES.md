@@ -125,6 +125,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 
 ### Rendimiento y escala
 
+- **[—]** `leads_de_la_pagina()` (tarjetas de `/leads`) sin `EXPLAIN` en `db:medir:volumen`: medir con 100 ids el plan (sin `Seq Scan`, índices de oportunidades y dueño) y el `COST` de `puede_lead`.
 - **[—]** El listado de cotizaciones con 100 filas: 50.003 B sobre 49.500 — medir la imagen o la regla del 5 %.
 - **[—]** Retirar `vehiculo_interesados()` y `lead_telefonos_leer()` (sin uso) y sus sondas.
 - **[—]** `origenes_resumen()` cuenta con `count(*)` — `conteoCorto()` o quitar el número.

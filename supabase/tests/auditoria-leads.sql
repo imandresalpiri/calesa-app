@@ -56,6 +56,8 @@ declare
     ('telefonos_extra_choques(uuid,integer)', 'X'),
     ('lead_cartera(uuid)', 'L'),
     ('lead_cartera_candidatos(uuid)', 'L'),
+    -- La tarjeta de /leads: las oportunidades abiertas de quien mira y el nombre del dueño, sólo de los ids de la página que `puede_lead` deja ver.
+    ('leads_de_la_pagina(uuid[])', 'L'),
     ('en_cartera(uuid)', 'L'),
     ('lead_en_limbo(uuid)', 'L'),
     ('mis_leads()', 'L'),

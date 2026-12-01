@@ -105,14 +105,25 @@ test('el «⋯» de la fila marca sin salir de la lista, y la ficha muestra las 
   await expect
     .poll(async () => (await marcasEnLaBase(lead.id, t.personas.berta)).favorito)
     .toBe(true)
-  await expect(delLead(page, corto).getByText('Favorito', { exact: true })).toBeAttached()
+  // La tabla lo dice con la insignia; la tarjeta, con la estrella apretada de su pie.
+  const fila = delLead(page, corto)
+  await expect(
+    fila
+      .getByText('Favorito', { exact: true })
+      .or(fila.getByRole('button', { name: /^Favorito/, pressed: true })),
+  ).toBeAttached()
 
   // La ficha: lo dice (las insignias son de lectura; se cambian en su «⋯»).
   await aLaVista(page.getByRole('link', { name: nombre(corto), exact: true }))
     .first()
     .click()
   await expect(page.getByRole('heading', { name: nombre(corto), level: 1 })).toBeVisible()
-  await expect(page.getByRole('main').getByText('Favorito', { exact: true }).first()).toBeAttached()
+  await page.getByRole('button', { name: `Más acciones de ${nombre(corto)}` }).click()
+  await expect(page.getByRole('menuitemcheckbox', { name: 'Favorito' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await page.keyboard.press('Escape')
   await expect(page.getByRole('main').getByRole('button', { name: 'Favorito' })).toHaveCount(0)
 })
 

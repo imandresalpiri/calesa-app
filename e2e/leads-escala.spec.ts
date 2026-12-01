@@ -62,10 +62,13 @@ const nodos = (page: Page) => page.evaluate(() => document.querySelectorAll('*')
 const PRESUPUESTO_DE_NODOS = {
   // Sin el «+ Oportunidad» de cada fila (T25: «Nueva oportunidad…» pasó al «⋯»; eran 5 nodos por fila de la tabla y 3 por tarjeta): 1.985 medidos en la tabla
   // (eran 2.285) y 1.720 en las tarjetas, tope +5 %.
-  listado: { escritorio: 2_100, movil: 1_810 },
+  // T698: la tarjeta de `/leads` en el celular es más ancha (dos partes, pie con tachar, favorito y «Cambiar tipo»): ~55 nodos por tarjeta, no ~28. Con 50
+  // tarjetas, 3.056 medidos y el tope +5 %; es el precio de lo que el pedido quiere ver de un vistazo, y una página se reemplaza por otra (no se suman).
+  listado: { escritorio: 2_100, movil: 3_210 },
   // El último seguimiento y el recordatorio de cada fila (T07) suman ~9 nodos por fila en la tabla. Con filas sin seguimientos, 100 por página: 3.435 medidos
   // en la tabla y 2.920 en las tarjetas, tope +5 %.
-  listadoDe100: { escritorio: 3_610, movil: 3_070 },
+  // Con 100 tarjetas del celular (T698): 5.557 medidos, tope +5 %.
+  listadoDe100: { escritorio: 3_610, movil: 5_840 },
   // 9i: el «⋯» de cada tarjeta sumaba 6 nodos (3.000 en 500 tarjetas): 8.212 → 11.212 y el presupuesto, 11.800. 9j: el «⋯» es un
   // `<svg>` con un `<use>` (3 nodos con el botón): 9.718 medidos, más un 5 %. El menú lateral plegable suma a toda pantalla un `<span>` por entrada y su
   // botón «Plegar menú» (unos 14 nodos): 10.252 medidos en escritorio, tope 10.300.
