@@ -1,6 +1,6 @@
 'use client'
 
-import * as React from 'react'
+import type * as React from 'react'
 import { cn } from 'cn'
 
 // `contenedor`: clases del que se desplaza (p. ej. `scroll-pl-44`, el relleno de desplazamiento de una columna pegada a la izquierda).
