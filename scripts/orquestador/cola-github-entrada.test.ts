@@ -65,3 +65,63 @@ it(
   },
   TIEMPO,
 )
+
+it(
+  'cola en issues › una spec de la entrada con un depende que no es T<n> ni <repo>:<rama> no se publica y el .error nombra todas las malas',
+  () => {
+    const t = escenario()
+    mkdirSync(join(t.datos, 'entrada'))
+    const f = join(t.datos, 'entrada/mala.md')
+    writeFileSync(f, '---\ntitulo: mala\nrama: feat/mala\ndepende: T701 TBASE\n---\n')
+    expect(t.orq('entrada').estado).toBe(0)
+    expect(t.gh().issues).toEqual({})
+    expect(readFileSync(`${f}.error`, 'utf8').trim()).toBe(
+      'depende: «TBASE» no es T<n> ni <repo>:<rama>',
+    )
+    expect(t.log()).toContain('depende: «TBASE» no es T<n> ni <repo>:<rama>')
+
+    writeFileSync(f, '---\ntitulo: mala\nrama: feat/mala\ndepende: T701 TBASE T7x\n---\n')
+    t.orq('entrada')
+    expect(readFileSync(`${f}.error`, 'utf8').trim()).toBe(
+      'depende: «TBASE», «T7x» no son T<n> ni <repo>:<rama>',
+    )
+    expect(t.gh().issues).toEqual({})
+  },
+  TIEMPO,
+)
+
+it(
+  'cola en issues › un depende vacío, T<n> de una tarea que no existe o <repo>:<rama> sí se publica',
+  () => {
+    const t = escenario()
+    mkdirSync(join(t.datos, 'entrada'))
+    const f = join(t.datos, 'entrada')
+    writeFileSync(join(f, 'a.md'), '---\ntitulo: a\nrama: feat/a\ndepende:\n---\n')
+    writeFileSync(join(f, 'b.md'), '---\ntitulo: b\nrama: feat/b\ndepende: T999\n---\n')
+    writeFileSync(join(f, 'c.md'), '---\ntitulo: c\nrama: feat/c\ndepende: kit:feat/x T999\n---\n')
+    expect(t.orq('entrada').estado).toBe(0)
+    expect(Object.keys(t.gh().issues)).toHaveLength(3)
+    expect(existsSync(join(f, 'c.md'))).toBe(false)
+  },
+  TIEMPO,
+)
+
+it(
+  'cola en issues › una tarea pendiente con un depende mal escrito queda trabada con el motivo y se avisa una sola vez',
+  () => {
+    const t = escenario()
+    t.issue(5, cuerpo('feat/cinco', 'depende: T701 TBASE\n'))
+    t.issue(6, cuerpo('feat/seis', 'depende: kit:feat/x\n'))
+    t.orq('espejo')
+    expect(t.est('T5', 'estado')).toBe('')
+    expect(t.funciones('token_gh; trabar_depende_mal_escrito').estado).toBe(0)
+    expect(t.est('T5', 'estado')).toBe('trabada')
+    expect(t.est('T5', 'trabada.md')).toContain('depende: «TBASE» no es T<n> ni <repo>:<rama>')
+    expect(t.est('T6', 'estado')).not.toBe('trabada')
+    // Una segunda vuelta no vuelve a avisar: ya no está pendiente.
+    t.funciones('token_gh; trabar_depende_mal_escrito')
+    expect(t.log().match(/AVISO · T5 trabada/g)).toHaveLength(1)
+    expect(t.log().match(/T5: depende: «TBASE»/g)).toHaveLength(1)
+  },
+  TIEMPO,
+)

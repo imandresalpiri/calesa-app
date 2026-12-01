@@ -75,7 +75,8 @@ escribe en el issue o en el archivo: lo que cambie en uno pasa al otro en la vue
 issue con la etiqueta `cola` desde el celular, o dejando su spec (sin `id`) en `.orquestador/entrada/<tema>.md`.
 
 Los campos: `titulo` y `rama` (única entre las vivas); `depende` (separadas por espacio: `T<n>`, una tarea de esta cola, o
-`<repo>:<rama>`, un PR de esa rama integrado en ese repo; abajo); `conflicto` (llaves de área: dos tareas con una llave en común no
+`<repo>:<rama>`, un PR de esa rama integrado en ese repo; abajo; cualquier otra palabra, como un marcador sin reemplazar, no se
+publica desde la entrada y deja trabada una tarea que ya está en la cola); `conflicto` (llaves de área: dos tareas con una llave en común no
 corren a la vez); `planificar: si` para que una sesión del nivel capaz en modo plan escriba el plan antes; `nivel` y `effort` (y
 `nivel_plan`, `effort_plan`) si no valen los de `config.env`; `permite: dependencias` para que la sesión pueda correr `pnpm update`
 y `pnpm dedupe` (abajo, «La tarea mensual de dependencias»; otra palabra deja la spec rota); `al_integrar: etiquetar <nombre>` para
@@ -135,7 +136,9 @@ Las de lo que entra solo a la cola no son de estado, y el espejo no las toca:
 **El espejo, en cada vuelta** (o ya, con `espejo`):
 
 - La entrada: cada `entrada/<tema>.md` se vuelve un issue, pasa a la cola como `T<n>` y se borra; una spec rota, o con la rama de una
-  tarea ya integrada, queda con su motivo en `<tema>.md.error`. `entrada/respuesta-T<n>.md` se publica como comentario en el issue
+  tarea ya integrada, o con un `depende` que no es `T<n>` ni `<repo>:<rama>` («depende: «TBASE» no es T<n> ni <repo>:<rama>»), queda con
+  su motivo en `<tema>.md.error`. Una tarea ya en la cola (o de un issue editado) con ese `depende` queda `trabada` con el motivo, y el
+  log y el aviso lo dicen una vez; `plan` lo sigue diciendo como espera. `entrada/respuesta-T<n>.md` se publica como comentario en el issue
   `<n>`. La publica un proceso por vez (`estado/.entrada.lock`): el comando `entrada` y la vuelta del bucle no la duplican.
 - Issues abiertos con `cola` → archivo nuevo o actualizado. Si cambió el archivo y no el issue, el archivo sube al issue; si
   cambiaron los dos, manda el issue (la copia del archivo queda en `estado/<ID>/`). Un issue editado mientras su tarea corre no
