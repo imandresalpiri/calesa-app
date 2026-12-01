@@ -60,6 +60,7 @@ registro: si una decisión cambia, se edita o se quita su viñeta (la historia e
 - **PWA.** `id: '/'` igual que `start_url` (cambiarlo reinstala la app); sin aviso de instalar; los atajos del manifest no se filtran por permiso.
 - **El menú lateral se pliega a sólo íconos, por persona y sin animar** (reacomodaría la página en cada cuadro); tooltip `title` nativo. Descartados: plegar al pasar el puntero, ancho arrastrable y plegar el del celular.
 - **El menú lateral desplegado mide 180 px, en px** (no en rem: con el texto al 200 % no crece y los nombres se cortan con elipsis, con su `title`). Los avisos (`<Toaster>`) salen sobre él con un carril propio de 13,5 rem: 180 px no alcanza para un aviso legible.
+- **La acción rápida es una de las de «Nuevo», no un atajo libre.** Reutiliza su catálogo y su `puede()` (sin permiso nuevo ni destino propio) y se guarda como preferencia con `check` por clave: una elegida que se pierde se ignora sin borrarla, porque el permiso puede volver. Descartados: elegir cualquier ruta y un botón fijo por rol.
 - **Atrás y adelante de la barra usan el historial del navegador**; «Adelante» sólo se apaga si la Navigation API lo permite saber (no hay forma fiable en Safari/Firefox): ahí queda encendido y sin efecto.
 - **Las páginas de ajustes son tarjetas resumen que se editan en un modal** (ficha de `shared/ui/tarjetas-de-ajustes`). **Una escritura por modal**: dos encadenadas sobre la misma versión chocan; la versión nunca va en la `key`. Descartados: bloques plegables, edición en el lugar, drawer al costado y mampostería con JS.
 - **Una ruta que se muda no redirige** (`.claude/rules/rutas.md`); lo guardado sin destino se olvida.
@@ -330,6 +331,7 @@ El qué: `docs/COTIZADOR.md` › «La cotización aprobada» y la ficha del áre
 - **Una sola regla de reposición:** dos darían otro resultado según el orden de los eventos.
 - **`cotizaciones.aprobar` se concede a quien ya cierra finales**, en su origen.
 - **«De este vehículo» tiene su propia lectura:** cambiar el retorno de `cotizaciones_listado()` es `drop` + `create` y rompe infra, `datos`, pruebas y medición.
+- **«Compartir…» del vehículo es otro panel (`compartir-vehiculo`), no el `compartir` con otro `para`.** Con el mismo nombre, `para=<id>` sería una cotización o un vehículo según quien lo lea. Abre el mismo modal: con una cotización visible, la aprobada o la más reciente (`cotizacionConQueAbre()`); sin ninguna, en las fotos, con el texto base sin las líneas de la cotización (el texto ya quita la línea con una variable vacía) y el PDF apagado. Las lecturas salen de `/vehiculos/<id>/compartir…` (la fuente), no de las de una cotización inexistente.
 - **El modo del «Costo estimado» va por una RPC invocadora:** PostgREST no llama `_nombre_del_modo()` en un `select`.
 - **Comparar vive en el área `aprobada`** (necesita «Aprobar esta») y alinea por sección del diseño: la etiqueta de un grupo de la fórmula no viaja a quien no configura. Columnas en el orden de «De este vehículo»: la aprobada es la referencia de lo distinto. Su `returnTo` va sin filtros (pedirían `useSearchParams()` fuera de `<Suspense>`).
 

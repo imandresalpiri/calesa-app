@@ -39,10 +39,13 @@ export function MenuMovil({ titulo, children }: Props) {
         titulo={titulo}
         lado="left"
       >
-        {/* Al elegir un destino el panel se cierra solo. */}
+        {/* Al elegir un destino (un enlace o la acción rápida) el panel se cierra solo. */}
         <div
           onClick={(evento) => {
-            if (evento.target instanceof Element && evento.target.closest('a')) {
+            if (
+              evento.target instanceof Element &&
+              evento.target.closest('a, [data-cierra-el-menu]')
+            ) {
               setAbierto(false)
             }
           }}

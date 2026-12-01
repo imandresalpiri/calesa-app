@@ -30,6 +30,7 @@ const NODOS_DE_LA_PAPELERA_DE_COTIZACIONES = 3_000
 // es que no crezca con el lote: con 21 o con 200 mide lo mismo. Tope: lo medido más un 5 % (una variante más liviana ahorraría ≈ 2,5 %, no el botón);
 // con el marco del Live (su distintivo viaja en toda pantalla) mide 479,3–480,1 KB según los ids del terreno: 485.000 (regla del 5 %). Con la
 // caja de la lista y el embudo de filtros (T696), 484,5–485,2 KB: 490.000 (regla del 5 %).
+// Con la acción rápida en el menú lateral (T683: el botón y el «⋯» viajan en toda pantalla), 488,1–488,5 KB: sigue en 490.000.
 const BYTES_DE_LA_PAPELERA_DE_COTIZACIONES = 490_000
 // Medido 417,9 KB en 23 chunks (el marco de `(app)` pone casi todo: `/perfil` mide 417,2), más un 5 % hacia arriba a la decena. Con el Modo Live
 // configurable en el marco (T587: su proveedor y el silencio del push), 441,3 KB en 28 chunks: 445 (regla del 5 %).

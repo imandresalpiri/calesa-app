@@ -109,6 +109,9 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Hash** — `hashDe()`: SHA-256 de un contenido; el nombre del objeto en Storage.
 - **Refcount** — `storage_refcount(bucket, ruta)`: filas que usan un objeto; sólo se borra con 0.
 - **Cola de limpieza** — `cola_gc_storage`: objetos de Storage quizá sin uso.
+- **Bucket (de Storage)** — `storage.buckets`: dónde se guardan los archivos, diez. No es el **Bucket** del dinero.
+- **Huérfano** — un objeto de Storage que ninguna fila usa (`storage_refcount()` = 0).
+- **Barrido de huérfanos** — `storage_gc_encolar_huerfanos()`: encola los huérfanos de más de 24 h de un bucket.
 - **Bandeja de subida** — `<BandejaDeSubida>`: lo elegido para subir; nada toca Storage hasta confirmar.
 - **Interesado** — `vehiculos_interesados` / `vehiculo_interesado_marcar()`: lead interesado en un vehículo (N:M); un tipo de **Relacionados**.
 - **Relacionados** — `vehiculo_relacionados()`, `lead_relacionados()`, `<Relacionados>`: el bloque de cada detalle con **Vinculado**,
@@ -165,6 +168,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Candidatos de la búsqueda** — `leads_candidatos()`, `leads_busqueda_idx`: primeros leads que coinciden con un nombre.
 - **Buscador** — `buscador_leads()`, `buscador_vehiculos()`, `buscador_cotizaciones()`: búsqueda global, tope 5 por sección.
 - **Nuevo (barra superior)** — `<NuevoDeLaBarraSuperior>`, `?panel=crear`: el modal con lo que quien mira puede crear. No es «Nuevo lead».
+- **Acción rápida** — `menu.accion_rapida`, `<BotonDeAccionRapida>`, `?panel=accion-rapida`: el botón de arriba del menú lateral, que hace una de las acciones de «Nuevo» (la que cada persona elige; sin elegir, la primera que puede). No es «Nuevo».
 - **Buscador de Configuración** — `<BuscadorDeConfiguracion>`: filtra las secciones de Configuración (`/`).
 - **Paleta** — `<Paleta>` (`src/modules/buscador`): `Ctrl/Cmd+K`, busca y ejecuta acciones; sin URL.
 - **Visto** — `vistos` / `visto_registrar()`: lo que la persona abrió en un módulo; lo **no visto** va en negrita.
@@ -360,6 +364,9 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **PDF de la cotización** — `/cotizaciones/<id>/pdf`: lo guardado en A4 o la **Plantilla por defecto**. No es el **Compartir** de un lead.
 - **Compartir la cotización** — `PanelDeCompartir`, `?panel=compartir`: mandarle la cotización a un cliente (imagen, texto o PDF). No es el
   **Compartir** de un lead ni **Compartir los tipos de cambio**.
+- **Compartir el vehículo** — `?panel=compartir-vehiculo&para=<vehículo>`: el mismo `PanelDeCompartir` abierto desde el «⋯» de un vehículo; con una
+  cotización visible abre con la aprobada o la más reciente (`cotizacionConQueAbre()`), sin ella en las fotos y sin las líneas de la cotización.
+  No es **Compartir la cotización** (`?panel=compartir&para=<cotización>`: el `para` es de otra cosa).
 - **Vista por defecto de compartir** — `VistaDeCompartir`, `vistaAlAbrir()`: en qué vista (imagen, texto o PDF) abre **Compartir la
   cotización**: la de la persona (`compartir.vista`, la tuerca o `/perfil`), si no la de la empresa (`ajustes_empresa.compartir_vista`,
   Configuración › Empresa › «Compartir»), si no la imagen.

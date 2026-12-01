@@ -7,13 +7,11 @@ import { Button } from '@/shared/ui/button'
 import { Modal } from '@/shared/ui/modal'
 import {
   CATALOGO_DE_NUEVO,
+  type AccionSobreUnLead,
   type ClaveDeNuevo,
-  type DestinoDeNuevo,
   type GrupoDeNuevo,
 } from './catalogo'
 import { ListaDeOpciones } from './lista-de-opciones'
-
-type AccionSobreUnLead = Extract<DestinoDeNuevo, { tipo: 'elegir-lead' }>['accion']
 
 export type PropsDelModalDeNuevo = {
   abierto: boolean
@@ -22,6 +20,8 @@ export type PropsDelModalDeNuevo = {
   opciones: readonly ClaveDeNuevo[]
   // `agenda`: lo abrió «Nuevo» de la agenda (sólo lo que se agenda).
   grupo: GrupoDeNuevo
+  // Abierto ya en el paso de elegir el lead (lo abre la acción rápida), sin pasar por la lista.
+  pasoInicial?: AccionSobreUnLead | null
   // Elegir una opción que no necesita más datos: quien lo monta cierra, abre el drawer o navega.
   alElegir: (clave: ClaveDeNuevo) => void
   alAdelantar: (clave: ClaveDeNuevo) => void
@@ -50,13 +50,16 @@ export function ModalDeNuevo({
   alCerrar,
   opciones,
   grupo,
+  pasoInicial = null,
   alElegir,
   alAdelantar,
   recienAbierto,
   alIrA,
 }: PropsDelModalDeNuevo) {
   const primero = useRef<HTMLButtonElement>(null)
-  const [paso, setPaso] = useState<AccionSobreUnLead | null>(null)
+  // `undefined`: nadie eligió todavía adentro del modal, manda el paso con que se abrió.
+  const [pasoPropio, setPaso] = useState<AccionSobreUnLead | null | undefined>(undefined)
+  const paso = pasoPropio === undefined ? pasoInicial : pasoPropio
   const textos = paso ? TEXTOS_DEL_PASO[paso] : null
 
   return (
@@ -71,7 +74,7 @@ export function ModalDeNuevo({
       focoInicial={paso ? undefined : primero}
       sinCierreAfuera={recienAbierto}
       alTerminarDeCerrar={() => {
-        setPaso(null)
+        setPaso(undefined)
       }}
       pie={
         paso ? (

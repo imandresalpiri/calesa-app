@@ -35,6 +35,7 @@ const CLAVE_DE_SUBASTA = 'subasta_menu'
 const DE_SUBASTA = 'Ford Bronco del menú'
 const TODAS = [
   'Cotizar vehículo',
+  'Compartir…',
   'Editar',
   'Editar imágenes',
   'Publicar en la web…',
@@ -121,7 +122,7 @@ async function esElMenuUnico(menu: Locator) {
   const cotizar = menu.getByRole('menuitem', { name: 'Cotizar vehículo' })
   await expect(cotizar).toHaveAttribute('data-principal', '')
   await expect(menu.locator('[data-principal]')).toHaveCount(1)
-  // Cotizar; editar, imágenes y la web; actividad; la papelera.
+  // Cotizar; compartir, editar, imágenes y la web; actividad; la papelera.
   await expect(menu.getByRole('separator')).toHaveCount(3)
 }
 

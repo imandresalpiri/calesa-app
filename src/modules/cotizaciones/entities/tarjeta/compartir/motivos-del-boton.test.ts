@@ -9,6 +9,7 @@ import {
   MOTIVO_COLLAGE_CORTO,
   MOTIVO_PDF_PREPARANDO,
   MOTIVO_PREPARANDO,
+  MOTIVO_SIN_COTIZACION,
   motivosDelBoton,
   type EstadoDelBoton,
   MOTIVO_FOTOS_BAJANDO,
@@ -116,6 +117,15 @@ describe('motivosDelBoton: texto y PDF', () => {
     expect(motivosDelBoton('pdf', { ...LISTO, enLinea: false }).boton).toBe(MOTIVO_SIN_RED)
     expect(motivosDelBoton('pdf', { ...LISTO, pdf: { preparando: true } }).boton).toBe(
       MOTIVO_PDF_PREPARANDO,
+    )
+  })
+
+  it('el PDF de un vehículo sin cotización está apagado, con o sin red', () => {
+    expect(motivosDelBoton('pdf', { ...LISTO, sinCotizacion: true }).boton).toBe(
+      MOTIVO_SIN_COTIZACION,
+    )
+    expect(motivosDelBoton('pdf', { ...LISTO, sinCotizacion: true, enLinea: false }).boton).toBe(
+      MOTIVO_SIN_COTIZACION,
     )
   })
 })

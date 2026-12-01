@@ -15,8 +15,8 @@ import {
   BotonDeVitrinaDeLaFicha,
   CabeceraDeVehiculo,
   InsigniaDeVitrina,
-  MenuDeVehiculoDeLaFicha,
 } from '@/modules/vehiculos/pantallas/ficha'
+import { MenuDeLaFichaConCompartir } from './menu-de-la-ficha-con-compartir'
 
 type Props = {
   vehiculo: Vehiculo
@@ -68,7 +68,7 @@ export function Encabezado(props: Props) {
       sobreLaFoto={
         <>
           <BotonDeVitrinaDeLaFicha vehiculo={vehiculo} permiso={publicar} />
-          <MenuDeVehiculoDeLaFicha
+          <MenuDeLaFichaConCompartir
             vehiculo={vehiculo}
             publicar={publicar}
             papelera={papelera}

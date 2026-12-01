@@ -66,6 +66,7 @@ test('con todo, el orden es el mismo en la fila y la ficha, y la papelera va sep
   // La dueña tiene `actividad.ver`: «Ver actividad» también en la fila.
   const TODAS = [
     'Cotizar vehículo',
+    'Compartir…',
     'Editar',
     'Editar imágenes',
     'Publicar en la web…',
@@ -89,21 +90,22 @@ test('con todo, el orden es el mismo en la fila y la ficha, y la papelera va sep
   await cerrar(page, deLaFicha)
 })
 
-test('lo que no se puede no aparece: con sólo «editar» el «⋯» tiene «Editar» y «Editar imágenes»', async ({
+test('lo que no se puede no aparece: con sólo «editar» el «⋯» tiene «Compartir…», «Editar» y «Editar imágenes»', async ({
   page,
 }) => {
   await entrar(page, t.terreno.soloCorea)
   await alInventario(page, t.terreno.corea.id)
   const menu = await abrir(menuDeVehiculo(page, TITULO), page)
-  expect(await opciones(menu)).toEqual(['Editar', 'Editar imágenes'])
+  expect(await opciones(menu)).toEqual(['Compartir…', 'Editar', 'Editar imágenes'])
   await expect(menu.getByRole('separator')).toHaveCount(0)
 })
 
-test('sin nada que ofrecer no hay «⋯»', async ({ page }) => {
+test('quien sólo ve el vehículo tiene «⋯» con «Compartir…» y nada más', async ({ page }) => {
   await entrar(page, t.lectorSinLeads)
   await alInventario(page, t.terreno.corea.id)
   await expect(enlaceDe(page, TITULO)).toBeAttached()
-  await expect(menuDeVehiculo(page, TITULO)).toHaveCount(0)
+  const menu = await abrir(menuDeVehiculo(page, TITULO), page)
+  expect(await opciones(menu)).toEqual(['Compartir…'])
 })
 
 test('«Publicar en la web…» abre el panel de la vitrina sin salir de la lista', async ({

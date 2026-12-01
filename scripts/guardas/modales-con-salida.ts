@@ -95,6 +95,10 @@ export const MODALES: Record<string, RegistroDeModal> = {
       '«Nuevo» de la barra: lista lo que se puede crear y, para un seguimiento o un recordatorio, busca y elige un lead; el texto de búsqueda no se guarda y elegir actúa al instante',
     tambien: ['src/modules/buscador/features/elegir-lead/components/elegir-lead.tsx'],
   },
+  'src/app/(app)/_shell/nuevo/modal-de-la-accion-rapida.tsx': {
+    sinFormulario:
+      '«Acción rápida» del menú lateral y del perfil: elegir una opción la aplica y la guarda al instante; no hay nada tipeado que se pierda al cerrar («Listo» sólo cierra)',
+  },
   'src/app/(app)/_shell/ayuda/modal-de-ayuda.tsx': {
     sinFormulario:
       '«Ayuda» del menú del perfil: sólo lista los enlaces de ayuda de quien mira, que se abren en otra pestaña; nada tipeado',

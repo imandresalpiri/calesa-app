@@ -35,7 +35,9 @@ export {
   type DatosParaCompartir,
   type FotoParaCompartir,
   type SituacionParaCompartir,
+  type VehiculoParaCompartir,
 } from '../../entities/tarjeta/compartir/datos-para-compartir'
+export { cotizacionConQueAbre } from '../../entities/tarjeta/compartir/cotizacion-con-que-abre'
 export { archivoDelPdf } from '../../entities/tarjeta/archivo-del-pdf'
 export {
   armarLaImagen,

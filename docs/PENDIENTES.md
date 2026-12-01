@@ -180,8 +180,6 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** `ver-comprobante.ts` repetido en repuestos y logística; `XCell` sin `emptyLabel`.
 - **[—]** Guardas de áreas en cinco copias; registros de `<Confirmar>`, `<Drawer>` y RPC paginadas partidos.
 - **[—]** Repuestos llama `subirPorHash` desde el hook — a `infra/`.
-- **[—]** `storage_gc_encolar_huerfanos` sin `repuestos` ni `web`.
-- **[—]** El CSV de una importación `fallida` no se borra; un error repetido reintenta 24 h.
 - **[—]** La importación lee «2.125» como 2125 en un `numero` de 3 decimales.
 - **[—]** Las ramas `p_repuesto` de logística sólo con filas sembradas; el e2e de compras sin comprobante.
 - **[4-95]** El `creado_en` de una revisión es `now()`: «Ir a una fecha» puede errar — `clock_timestamp()`.
@@ -229,6 +227,15 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** `storage-gc`, `apibara` e `importar-csv` fuera de lint; `lead_dormido_meses` sin interfaz.
 - **[—]** Restaurar un lead mira sólo su teléfono principal.
 - **[—]** «De este vehículo» puede quedar con título y sin filas.
+
+### Storage (`docs/RENDIMIENTO.md` › «Storage»)
+
+- **[—]** Barrer `documentos` y `comprobantes`: ≤ 25 y 10 MB por subida sin fila (sus `*.client.ts` ya lo dan por hecho).
+- **[—]** Barrer `repuestos`, `web` y `avatares` (≤ 5, 5 y 2 MB por imagen); antes, índice en sus columnas del refcount.
+- **[—]** `comprobantes`: encolar el anterior al reemplazar o quitar (≤ 10 MB cada vez).
+- **[—]** `importaciones`: borrar el CSV de la fallida y el sin fila (≤ 10 MB; índice en `archivo_ruta`); un error repetido reintenta 24 h.
+- **[—]** Decide la persona: purgar tras un plazo los comprobantes eliminados y lo de ítems de repuestos eliminados.
+- **[—]** Bajar topes: `vehiculos`, `repuestos` a 2 MB; `cotizaciones`, `importaciones` a 10 (guarda contra originales).
 
 ## Pulido de interfaz
 

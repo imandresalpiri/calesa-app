@@ -12,6 +12,7 @@ import {
 import { AltaDeLead, ProveedorDeEscribirPorChat } from '@/modules/leads/shell'
 import { urlPublicaONull } from '@/shared/lib/almacen'
 import { anchoDeEstaPeticion } from '@/shared/lib/ancho.server'
+import type { ClaveDeNuevo } from '@/shared/lib/claves-de-nuevo'
 import type { Permisos } from '@/shared/lib/permisos'
 import { ProveedorDeAncho } from '@/shared/ui/ancho-de-pantalla'
 import { EstiloDeMarca } from '@/shared/ui/estilo-de-marca'
@@ -31,6 +32,8 @@ import { HuecoChat } from './_shell/huecos/chat'
 import { HuecoSilencioDelPush } from './_shell/huecos/silencio-del-push'
 import { HuecoVentanaDeCamara } from './_shell/huecos/ventana-de-camara'
 import { entradasVisibles } from './_shell/navegacion'
+import { accionesOcultasEnElLive } from './_shell/nuevo/accion-rapida'
+import { ElegirLaAccionRapida } from './_shell/nuevo/elegir-la-accion-rapida'
 import { NuevoDeLaBarraSuperior } from './_shell/nuevo/nuevo-de-la-barra-superior'
 import { opcionesDeNuevo } from './_shell/nuevo/opciones'
 import { RUTAS_CON_PANTALLA } from './_shell/rutas-con-pantalla'
@@ -42,9 +45,14 @@ function altaDeLead(permisos: Permisos): ReactNode {
 }
 
 // «Nuevo»: sólo las claves de lo que quien mira puede crear (no `permisos.ts`: lo que el layout pasa viaja en todas las pantallas); sin nada que crear, no hay botón.
-function nuevoDeLaBarra(permisos: Permisos): ReactNode {
-  const opciones = opcionesDeNuevo(permisos)
-  return opciones.length > 0 ? <NuevoDeLaBarraSuperior opciones={opciones} /> : undefined
+// Con él, el modal de la acción rápida (se dibuja en un portal y no ocupa lugar en la barra): lo abren el «⋯» del menú lateral y `/perfil`.
+function nuevoDeLaBarra(opciones: readonly ClaveDeNuevo[]): ReactNode {
+  return opciones.length > 0 ? (
+    <>
+      <NuevoDeLaBarraSuperior opciones={opciones} />
+      <ElegirLaAccionRapida opciones={opciones} />
+    </>
+  ) : undefined
 }
 
 // La marca de la barra lateral: plegada, el nombre queda sólo para el lector y se ve el logo.
@@ -109,6 +117,9 @@ async function Shell({ children }: { children: ReactNode }) {
     anchoDeEstaPeticion(),
   ])
 
+  // Lo que quien mira puede crear: lo usan «Nuevo» de la barra, la acción rápida del menú y su modal.
+  const opcionesNuevo = opcionesDeNuevo(sesion.permisos)
+
   return (
     <ProveedorRegional
       locale={ajustes.locale}
@@ -137,7 +148,14 @@ async function Shell({ children }: { children: ReactNode }) {
                   nombreEmpresa={ajustes.nombre}
                   marca={marcaDeLaEmpresa(ajustes)}
                   enElLive={sesion.live.encendido}
-                  navegacion={<BarraLateral permisos={sesion.permisos} live={sesion.live} />}
+                  navegacion={
+                    <BarraLateral
+                      permisos={sesion.permisos}
+                      live={sesion.live}
+                      opcionesDeNuevo={opcionesNuevo}
+                      ocultasEnElLive={accionesOcultasEnElLive(sesion.live)}
+                    />
+                  }
                   // Los que la empresa eligió para la barra (hasta 3; sin ninguno, el por defecto). Sin tipos de cambio vigentes el hueco no ocupa lugar.
                   tipoCambio={
                     tiposCambio.length > 0 ? (
@@ -148,7 +166,7 @@ async function Shell({ children }: { children: ReactNode }) {
                     ) : undefined
                   }
                   altaDeLead={altaDeLead(sesion.permisos)}
-                  nuevo={nuevoDeLaBarra(sesion.permisos)}
+                  nuevo={nuevoDeLaBarra(opcionesNuevo)}
                   aviso={<BannerPerspectiva />}
                   buscador={
                     <HuecoBuscador

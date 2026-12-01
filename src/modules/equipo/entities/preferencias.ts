@@ -1,6 +1,7 @@
 // Preferencias de interfaz de la persona (`preferencias_usuario`: una fila por clave, valor jsonb).
 // Privadas: sólo las lee y las escribe su dueña.
 import { z } from 'zod'
+import { CLAVES_DE_NUEVO, type ClaveDeNuevo } from '@/shared/lib/claves-de-nuevo'
 import {
   CLAVE_DE_PREFERENCIA_POR_PAGINA,
   esTamanoDePagina,
@@ -60,6 +61,9 @@ export type Preferencias = {
   embudoDeLaFicha: string | null
   // Si ve el menú lateral plegado a sólo íconos en escritorio (`menu.plegado`). null = nunca eligió: desplegado.
   menuPlegado: boolean | null
+  // La acción del botón de arriba del menú lateral (`menu.accion_rapida`, docs/GLOSARIO.md › «Acción rápida»): una clave de «Nuevo». null = nunca eligió: la primera
+  // que puede. Que la persona todavía pueda hacerla lo decide el shell al dibujarla (una guardada que ya no puede se ignora, sin borrarla).
+  accionRapida: ClaveDeNuevo | null
   // El último origen de logística (`logistica.ultimo_origen`, docs/GLOSARIO.md › «Último origen»): el que eligió por última vez en Logística. null = nunca eligió:
   // Logística abre el primero que ve. Que siga siendo válido (activo, con la logística encendida, que lo vea) lo decide Logística al leerlo.
   ultimoOrigenDeLogistica: string | null
@@ -74,6 +78,7 @@ export const CLAVE_DE_VISTA_DE_LEADS = 'leads.vista'
 export const CLAVE_DE_AGRUPAR_COTIZACIONES = 'cotizaciones.agrupar'
 export const CLAVE_DE_EMBUDO_DE_LA_FICHA = 'leads.embudo_de_la_ficha'
 export const CLAVE_DEL_MENU_PLEGADO = 'menu.plegado'
+export const CLAVE_DE_LA_ACCION_RAPIDA = 'menu.accion_rapida'
 export const CLAVE_DEL_ULTIMO_ORIGEN_DE_LOGISTICA = 'logistica.ultimo_origen'
 export const CLAVE_DE_VISTA_DE_COMPARTIR = 'compartir.vista'
 
@@ -96,6 +101,7 @@ const esquemaDensidad = z.enum(DENSIDADES)
 const esquemaVistaDeLista = z.enum(VISTAS_DE_LISTA)
 const esquemaVistaDeCompartir = z.enum(VISTAS_DE_COMPARTIR)
 const esquemaTema = z.enum(TEMAS)
+const esquemaAccionRapida = z.enum(CLAVES_DE_NUEVO)
 // Un número de la lista del selector: ni «50» como texto, ni 7, ni 1000.
 const esquemaPorPagina = z.custom<TamanoDePagina>(esTamanoDePagina)
 
@@ -124,6 +130,7 @@ export function preferenciasDesde(crudo: unknown): Preferencias {
     agruparCotizaciones: elegido(z.boolean(), valores[CLAVE_DE_AGRUPAR_COTIZACIONES]),
     embudoDeLaFicha: elegido(z.guid(), valores[CLAVE_DE_EMBUDO_DE_LA_FICHA]),
     menuPlegado: elegido(z.boolean(), valores[CLAVE_DEL_MENU_PLEGADO]),
+    accionRapida: elegido(esquemaAccionRapida, valores[CLAVE_DE_LA_ACCION_RAPIDA]),
     ultimoOrigenDeLogistica: elegido(z.guid(), valores[CLAVE_DEL_ULTIMO_ORIGEN_DE_LOGISTICA]),
     vistaDeCompartir: elegido(esquemaVistaDeCompartir, valores[CLAVE_DE_VISTA_DE_COMPARTIR]),
   }
@@ -162,6 +169,7 @@ export const esquemaPreferencia = z.discriminatedUnion('clave', [
   z.object({ clave: z.literal(CLAVE_DE_AGRUPAR_COTIZACIONES), valor: z.boolean().nullable() }),
   z.object({ clave: z.literal(CLAVE_DE_EMBUDO_DE_LA_FICHA), valor: z.guid().nullable() }),
   z.object({ clave: z.literal(CLAVE_DEL_MENU_PLEGADO), valor: z.boolean().nullable() }),
+  z.object({ clave: z.literal(CLAVE_DE_LA_ACCION_RAPIDA), valor: esquemaAccionRapida.nullable() }),
   z.object({ clave: z.literal(CLAVE_DEL_ULTIMO_ORIGEN_DE_LOGISTICA), valor: z.guid().nullable() }),
   z.object({
     clave: z.literal(CLAVE_DE_VISTA_DE_COMPARTIR),

@@ -5,6 +5,7 @@
 
 export type ClaveDeAccionDeVehiculo =
   | 'cotizar'
+  | 'compartir'
   | 'editar'
   | 'imagenes'
   | 'fechas'
@@ -16,6 +17,8 @@ export type ClaveDeAccionDeVehiculo =
 export const ETIQUETA_DE_ACCION_DE_VEHICULO: Readonly<Record<ClaveDeAccionDeVehiculo, string>> = {
   // Lleva a la hoja de cotizar con este vehículo y su origen (`rutaParaCotizar()`), con `returnTo` = donde se estaba.
   cotizar: 'Cotizar vehículo',
+  // Abre «Compartir» de este vehículo (`?panel=compartir-vehiculo&para=<id>`): sus fotos y su texto, con su cotización si la tiene.
+  compartir: 'Compartir…',
   editar: 'Editar',
   // Abre su propio drawer (`?panel=imagenes`).
   imagenes: 'Editar imágenes',
@@ -43,10 +46,10 @@ export function etiquetaDeAccionDeVehiculo(
     : ETIQUETA_DE_ACCION_DE_VEHICULO[clave]
 }
 
-// El orden, en bloques: cotizar sola arriba; editar, sus imágenes, sus fechas de subasta, la web y la subasta; «Ver actividad»; y la papelera al final y separada.
+// El orden, en bloques: cotizar sola arriba; compartir, editar, sus imágenes, sus fechas de subasta, la web y la subasta; «Ver actividad»; y la papelera al final y separada.
 export const BLOQUES_DEL_MENU_DE_VEHICULO: readonly (readonly ClaveDeAccionDeVehiculo[])[] = [
   ['cotizar'],
-  ['editar', 'imagenes', 'fechas', 'publicar', 'actualizar'],
+  ['compartir', 'editar', 'imagenes', 'fechas', 'publicar', 'actualizar'],
   ['actividad'],
   ['papelera'],
 ]

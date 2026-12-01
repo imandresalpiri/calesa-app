@@ -162,6 +162,13 @@ llevan su `title`). «Plegar menú» / `Ctrl/Cmd+B` (no mientras se escribe) lo 
 recuerda por persona (`menu.plegado`; por defecto, desplegado) y llega dibujado del servidor; sin red, se guarda al volver. Plegado, el
 contador de Chat es un punto (el número sigue para el lector). El ancho no se anima.
 
+**Acción rápida** (glosario): sobre «Inicio», un botón con el ícono y el verbo de una de las acciones de «Nuevo» («Nuevo lead»), con lo mismo
+que esa opción; plegado, sólo el ícono con `title`. Por defecto, la primera que la persona puede hacer, en el orden de «Nuevo»; sin ninguna,
+no hay botón ni tarjeta. Sus nombres accesibles («Acción rápida: Nuevo lead», «Opciones de la acción rápida») no cuentan como un «Nuevo …», un «Cambiar …» ni un «Más acciones de …» de la pantalla. Su «⋯» («Cambiar la acción rápida…») y la tarjeta «Acción rápida» de `/perfil` abren `?panel=accion-rapida`, una lista
+de opciones (radio) que guarda al elegir (`menu.accion_rapida`; llega dibujada del servidor; sin red, se guarda al volver y avisa). Una
+elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apagada con su motivo. Con Live, no se dibuja si Live esconde
+esa acción.
+
 - **Acceso** — `/ingreso`, `/registro`, `/recuperar` (sin sesión): `?returnTo=`, `?aviso=`; `/registro` sólo con registro abierto o sin
   equipo; `/auth/nueva-contrasena` tras el enlace del correo.
 - **Inicio** — `/` (todos): bloques por permiso; cada contador lleva a la lista filtrada; «Ver todos» sólo en el tope (5) y si puede abrir
@@ -311,6 +318,7 @@ contador de Chat es un punto (el número sigue para el lector). El ancho no se a
 - **Notificaciones** — `/notificaciones` (todos): la campana trae las que piden acción; enlace a `/perfil#notificaciones`.
 - **Perfil** — `/perfil` (todos): tarjetas de ajustes; entra sin desplazar a 1440×900.
   - **Tú** (`?panel=tu`): el correo no se cambia aquí. **Preferencias** (`?panel=preferencias`, también «Compartir abre en»): guardan al elegir.
+  - **Acción rápida** (`?panel=accion-rapida`): el botón del menú; sólo si puede hacer alguna acción de «Nuevo».
   - **Turnos de la web:** «Disponible para recibir turnos», interruptor sin «⋯» (apagado, la ruleta no le reparte; el pegajoso sí);
     deshabilitado si su rol no recibe turnos. **Tu ficha en la web** (`?panel=ficha`): la usa lo que comparte.
   - **Notificaciones** (`?panel=notificaciones`; `#notificaciones` lo abre): el push de este navegador y uno por tipo (apaga el push, no la
@@ -527,8 +535,8 @@ Detalle de paneles y archivos: `src/modules/vehiculos/CLAUDE.md`.
 - **Fotos:** sólo en «Editar imágenes» (`?panel=imagenes`): lo que no entra (no es foto, > 25 MB, repetida, pasa de 24) se dice antes de
   subir; reordenar con `Alt+←/→`; eliminar con «Deshacer».
 - **«⋯» del vehículo** (igual en fila, tarjeta y ficha; `accionesDeVehiculo()`): **«Cotizar vehículo»** (principal, sin lead, `returnTo` =
-  de donde salió) · «Editar» · «Editar imágenes» · «Publicar en la web…» · «Actualizar los datos» · «Ver actividad» · aparte, «Enviar a la
-  papelera». Con el permiso y un vehículo que no edita, apagadas con motivo; sin el permiso, no están. «Actualizar los datos» sólo en
+  de donde salió) · «Compartir…» (`?panel=compartir-vehiculo&para=<id>`: el modal de «Cotizar»; ver «Cotización: compartir (estados propios)») ·
+  «Editar» · «Editar imágenes» · «Publicar en la web…» · «Actualizar los datos» · «Ver actividad» · aparte, «Enviar a la papelera». Con el permiso y un vehículo que no edita, apagadas con motivo; sin el permiso, no están. «Actualizar los datos» sólo en
   subasta con apibara encendida.
 - **Actualizar los datos:** avisa que gasta cuota; sin clave o cuota, «Ir a Integraciones» a quien configura y a quién pedírselo al resto.
   Conserva lo editado a mano.
@@ -1000,6 +1008,15 @@ el resumen y la ficha del vehículo. Lo abre quien ve la cotización; nada de lo
 - **Avisos, de a uno** y en este orden: inválida o con reportes, subasta pasada, vencida, faltan datos a la plantilla. Todos con «Compartir
   igual»: nunca apagan el botón.
 - **Sin acceso** (no existe, papelera, no se ve): «No tienes acceso a esta cotización.» con «Cerrar».
+- **Desde el vehículo** («Compartir…» del «⋯» de la fila, la tarjeta y la ficha: `?panel=compartir-vehiculo&para=<vehículo>`, quien ve el vehículo): el
+  mismo modal. Con una cotización que la persona ve, abre con la aprobada o, si no hay, la más reciente, en «Ver la imagen» con la plantilla por
+  defecto (título «Compartir cotización»). Sin ninguna, abre en **«Fotos del vehículo»** («Compartir vehículo»): el texto es el base del origen
+  sin las líneas de la cotización, el selector no ofrece la tarjeta ni plantillas que la piden y el PDF queda apagado con «Sin cotización».
+  Sin fotos ni cotización: «Este vehículo no tiene fotos» y «Agregar fotos» (con permiso). Papelera o sin acceso: «No tienes acceso a este
+  vehículo.» con «Cerrar».
+- **Fotos del vehículo:** la foto en grande con su carrusel (← →, «3 de 12») y la tira de casillas, dentro de la misma caja de alto fijo.
+  «Elegir esta foto» marca la que se ve: una sola marcada se comparte sola; con dos o más, el collage. Una foto que no carga queda marcada y no entra al
+  collage. «Fotos (N)» de la línea del vehículo lleva a esta vista (no abre el visor: un modal no abre otro).
 - **Modo Live:** imagen y texto sin moneda y el texto no se edita; lo que sale va completo. **Sin red:** PDF, asistente y «Actualizar»
   apagados; lo que está en memoria se copia o comparte.
 

@@ -23,8 +23,9 @@ export const PRESUPUESTO_DE_JS_EN_KB: Readonly<Record<string, number>> = {
   // Con la tarjeta del total como pieza de una sección (T522: `TotalDeHoja` y su caso en la lectura de la hoja; nada del editor), 473,9 KB en 31 chunks: 480 (regla
   // del 5 %).
   // Con el Modo Live configurable (T587: su proveedor y el silencio del push en el marco, la barra del cliente según sus ajustes), 480,4 KB en 31 chunks: 485
-  // (regla del 5 %).
-  '/cotizaciones/nuevo': 485,
+  // (regla del 5 %). Con la acción rápida en el menú lateral (T683: su botón, el «⋯» y el modal de elegirla) y la caja de la lista (T696), 486 KB en 31
+  // chunks: 490 (regla del 5 %).
+  '/cotizaciones/nuevo': 490,
   // La página de una cotización guardada (4.15-3), con una cotización sembrada en la subasta de la semilla: el mismo marco y la misma hoja, sin las barras del vehículo y del cliente: medido 438,6 KB en 27 chunks, más un 2 % hacia arriba. Con la burbuja del chat en el marco (7.11-1: el botón, el contador y su store; el panel y Realtime van con `diferido()`) pasó de 447,3 a 449,2 KB en 28 chunks: 452. Con las acciones de los avisos (`avisarError` con `<AccionesDelAviso>`, que importa `toasts.ts`) llegó a 452,2: 460 (regla del 5 %). Con el título de la cotización (T307: su proveedor sobre la cabecera y la hoja, y la cáscara de la barra del vehículo, que va con `diferido()`) llegó a 463,7 KB en 30 chunks: 470 (regla del 5 %). Con la cabecera compacta (T321: el «⋯» con su menú de Base UI y las líneas que suman las áreas, en vez de
   // ocho botones) llegó a 472,0 KB en 29 chunks: 480 (regla del 5 %). Con la hoja en par (T317, la guardada de una hermana va con `diferido()`), 475,0 KB en 30 chunks. Con la
   // cotización privada (T413: «Hacer privada» del «⋯» y la insignia) y los botones «Recargar la página» y «Copiar el enlace de esta página» del marco, 480,1 KB en 30 chunks: 490
@@ -45,8 +46,8 @@ export const PRESUPUESTO_DE_JS_EN_KB: Readonly<Record<string, number>> = {
   '/logistica/embarques': 410,
   '/logistica/embarques/[id]': 410,
   '/logistica/aduana': 410,
-  // El detalle de un vehículo en logística (T20), con el vehículo medido de la subasta de la semilla: medido 438,9 KB en 28 chunks antes de las zonas y 442,3 KB en 27 después, más un 5 % hacia arriba a la decena.
-  '/logistica/vehiculo/[id]': 480,
+  // El detalle de un vehículo en logística (T20), con el vehículo medido de la subasta de la semilla: medido 438,9 KB en 28 chunks antes de las zonas y 442,3 KB en 27 después, más un 5 % hacia arriba a la decena. Con la acción rápida en el menú lateral (T683) y la caja de la lista (T696), 481,1 KB en 32 chunks: 490.
+  '/logistica/vehiculo/[id]': 490,
   // La ficha de un vehículo (T34), con el vehículo medido de la subasta de la semilla: medido 504,3 KB en 33 chunks con las pestañas, más un 5 % hacia
   // arriba a la decena. La ficha en dos columnas tiene que caber en lo mismo. Con la cotización privada (T413: la insignia de las tarjetas y la pregunta de «Aprobar
   // esta») midió 529,6 KB en 35 chunks y, con los botones «Recargar la página» y «Copiar el enlace de esta página» del marco, 530,7; con la cuenta regresiva de la subasta en la izquierda, 531,8: 540 (regla del 5 %).
@@ -57,6 +58,7 @@ export const PRESUPUESTO_DE_JS_EN_KB: Readonly<Record<string, number>> = {
   // (el marco de bloques, el índice y el resumen de seguimientos), con un lead recién creado; más un 5 % hacia arriba a la decena. Con Artes en el
   // menú (T592: su entrada y su icono en el marco de toda pantalla), 595,2 KB en 39 chunks: 600 (regla del 5 %). Con la caja de la lista y el
   // embudo de filtros en `shared` (T696), 600,6 KB en 41 chunks: 610 (regla del 5 %).
+  // Con la acción rápida en el menú lateral (T683: su botón, el «⋯» y el modal de elegirla), 602,9 KB en 41 chunks: sigue en 610.
   '/leads/[id]': 610,
   // Artes (T591), con la rejilla de plantillas vacía de la dueña de la prueba: medido 387,8 KB en 28 chunks (la pestaña Imágenes, el modal «Nueva
   // plantilla» y los diálogos van con `diferido()`; «Ver más» es una Server Action, sin supabase-js); más un 5 % hacia arriba a la decena.
@@ -75,7 +77,8 @@ export const PRESUPUESTO_DE_JS_EN_KB: Readonly<Record<string, number>> = {
   // Las pestañas de la página del origen, con la subasta de la semilla: lo medido antes de las pestañas planas más un 5 %, a la decena (Fases era la
   // pestaña Flujo; Planilla, Hoja y Tarjeta, el editor de una fórmula). Medido el 2026-11-21: 442,9 · 496,0 · 410,8 · 418,1 · 407,1 · 405,1
   // (`docs/RENDIMIENTO.md`). La barra de la fórmula y la cabecera con las migas viajan en las seis.
-  '/configuracion/origenes/[id]/fases': 460,
+  // Con la acción rápida en el menú lateral (T683) y la caja de la lista (T696), Fases mide 460,2 KB: 470.
+  '/configuracion/origenes/[id]/fases': 470,
   '/configuracion/origenes/[id]/planilla': 510,
   // Hoja, con Artes en el menú (T592: su entrada y su icono en el marco), 420,3 KB en 31 chunks: 430 (regla del 5 %).
   '/configuracion/origenes/[id]/hoja': 430,

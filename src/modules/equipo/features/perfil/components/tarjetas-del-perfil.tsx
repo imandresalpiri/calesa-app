@@ -2,11 +2,17 @@
 
 import { useTheme } from 'next-themes'
 import { useSyncExternalStore } from 'react'
+import {
+  accionRapidaEfectiva,
+  PANEL_ACCION_RAPIDA,
+  type ClaveDeNuevo,
+} from '@/shared/lib/claves-de-nuevo'
 import { Avatar } from '@/shared/ui/avatar'
 import { useDensidad } from '@/shared/ui/densidad'
 import { usePorPagina } from '@/shared/ui/por-pagina'
 import { useRegional } from '@/shared/ui/regional'
 import { TarjetaEditable, ValoresDeLaTarjeta } from '@/shared/ui/tarjetas-de-ajustes'
+import { usePanelPorUrl } from '@/shared/ui/use-panel-por-url'
 import { TEMAS } from '../../../entities/preferencias'
 import {
   textoDeItemsPorPagina,
@@ -17,6 +23,7 @@ import {
   textoDeVistos,
 } from '../../../entities/resumen-de-preferencias'
 import { usePreferenciaDeVistos } from '../../vistos/components/proveedor-de-vistos'
+import { useAccionRapida } from '../hooks/use-accion-rapida'
 import { usePanelesDelPerfil } from '../hooks/use-paneles-del-perfil'
 import { ModalDePreferenciasDiferido, ModalDeTuDiferido } from './diferidos'
 import type { PropsDeModalDeTu } from './modal-de-tu'
@@ -29,7 +36,11 @@ type Props = Pick<
   // La zona horaria elegida (`null` = la de la empresa).
   zonaElegida: string | null
   vistaDeCompartir: VistaDeCompartirDelPerfil
+  // Lo que puede hacer el botón de arriba del menú (las opciones de «Nuevo» de quien mira, con lo que dice cada una), en el orden de «Nuevo». Vacío: no hay tarjeta.
+  accionesRapidas: readonly AccionRapidaDelPerfil[]
 }
+
+export type AccionRapidaDelPerfil = { clave: ClaveDeNuevo; rotulo: string }
 
 const sinSuscripcion = () => () => undefined
 
@@ -74,9 +85,31 @@ function Preferencias({ zonaElegida, vistaDeCompartir, abrir }: PropsDePreferenc
   )
 }
 
+// «Acción rápida» (docs/GLOSARIO.md): lo que hace el botón de arriba del menú. Sólo su «⋯»; el modal (`?panel=accion-rapida`) lo monta el marco, y esta tarjeta sigue
+// lo que se elige en él (`useAccionRapida`).
+function TarjetaDeLaAccionRapida({ acciones }: { acciones: readonly AccionRapidaDelPerfil[] }) {
+  const { abrir } = usePanelPorUrl(PANEL_ACCION_RAPIDA)
+  const { guardada } = useAccionRapida()
+  const efectiva = accionRapidaEfectiva(
+    acciones.map((accion) => accion.clave),
+    guardada,
+  )
+  const rotulo = acciones.find((accion) => accion.clave === efectiva)?.rotulo ?? null
+  return (
+    <TarjetaEditable titulo="Acción rápida" motivo={null} abrir={abrir}>
+      <ValoresDeLaTarjeta filas={[{ etiqueta: 'El botón del menú hace', valor: rotulo }]} />
+    </TarjetaEditable>
+  )
+}
+
 // Las tarjetas «Tú» (nombre y foto) y «Preferencias» de `/perfil`: lo guardado a la vista y «Editar» abre su modal (`?panel=tu|preferencias`), que se pide
 // recién entonces. Cada una va dentro del tablero de la página (`<TarjetasDeAjustes>`).
-export function TarjetasDelPerfil({ zonaElegida, vistaDeCompartir, ...tu }: Props) {
+export function TarjetasDelPerfil({
+  zonaElegida,
+  vistaDeCompartir,
+  accionesRapidas,
+  ...tu
+}: Props) {
   const paneles = usePanelesDelPerfil()
   return (
     <>
@@ -98,6 +131,7 @@ export function TarjetasDelPerfil({ zonaElegida, vistaDeCompartir, ...tu }: Prop
         vistaDeCompartir={vistaDeCompartir}
         abrir={paneles.preferencias.abrir}
       />
+      {accionesRapidas.length > 0 ? <TarjetaDeLaAccionRapida acciones={accionesRapidas} /> : null}
       {paneles.tu.montar ? (
         <ModalDeTuDiferido {...tu} abierto={paneles.tu.abierto} alCerrar={paneles.cerrar} />
       ) : null}

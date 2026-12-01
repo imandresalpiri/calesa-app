@@ -20,9 +20,9 @@ anota aquí con una línea). Tope = lo que se dibuja o se lee de una vez; presup
 - Buffers por relación (`pg_stat_get_xact_blocks_fetched`), nunca totales: el autovacuum de las tablas de permisos los mueve.
 - «No crece con N» = con 250.000 ≤ máx(1,5 × t; t + 3 ms) y buffers ≤ 1,2 × + 20 de los de 50.000. Cada guarda se prueba con una
   versión mala (cuadrática, N+1, sin el índice) que debe caer.
-- Pantalla: `E2E_VOLUMEN=1 pnpm test:e2e` (volumen por SQL en `e2e/soporte/sql.ts`): pedidos, bytes y nodos, sin cronómetros (salvo «Compartir», en
-  «Imagen de la tarjeta», que la persona pidió en segundos). JS en
-  frío: los `.js` gzip que nombra el documento (`e2e/soporte/js-en-frio.ts`), en `e2e/presupuesto-js.spec.ts`.
+- Pantalla: `E2E_VOLUMEN=1 pnpm test:e2e` (volumen por SQL en `e2e/soporte/sql.ts`): pedidos, bytes y nodos, sin cronómetros (salvo
+  «Compartir», que la persona pidió en segundos). JS en frío: los `.js` gzip que nombra el documento (`e2e/soporte/js-en-frio.ts`), en
+  `e2e/presupuesto-js.spec.ts`.
 - Jobs y baja con transacciones de verdad (`medir-jobs.sql`, `medir-bajas.sql`; pausa el cron `equipo-bajas`); `pnpm db:carreras` para
   los candados. Lo que escribe a disco depende de un `fsync` lento: si cae sin que cambie el trabajo (lotes, buffers), se anota con su
   carga; no se afloja el tope ni se reintenta a ciegas.
@@ -33,11 +33,11 @@ anota aquí con una línea). Tope = lo que se dibuja o se lee de una vez; presup
 
 A menos del 5 % de su tope en la última medición (medido / tope):
 
-- JS en frío (KB gz): `/leads/[id]` 600,6 / 610 · `/vehiculos/[id]` 543,3 / 550 · `/cotizaciones/nuevo` 480,4 / 485 ·
-  `/cotizaciones/[id]` 490,5 / 500 · `/cotizaciones` 402,4 / 410 · `/cotizaciones/papelera` 441,3 / 445 · `/logistica/vehiculo/[id]`
-  472,5 / 480 · `/logistica` 373,8 / 390 · `/vehiculos` 506,8 / 530 · del origen `/fases` 450,3 / 460, `/planilla` 496,0 / 510, `/hoja`
-  420,3 / 430, `/tarjeta` 418,1 / 430, `/campos` 409,9 / 420, `/categorias` 410,8 / 420, `puesta-en-marcha/formula` 461,4 / 470.
-- Documento: `/perfil` 125,0 / 131 KB; la ficha del vehículo sobre `/perfil` 69,3 / 73 KB; `/cotizaciones/papelera` 485,2 / 490 KB.
+- JS en frío (KB gz): `/leads/[id]` 602,9 / 610 · `/vehiculos/[id]` 546,2 / 550 · `/cotizaciones/nuevo` 486,0 / 490 ·
+  `/cotizaciones/[id]` 496,3 / 500 · `/cotizaciones` 404,2 / 410 · `/cotizaciones/papelera` 444,2 / 445 · `/logistica/vehiculo/[id]`
+  481,1 / 490 · `/logistica` 378,0 / 390 · `/vehiculos` 523,8 / 530 · del origen `/fases` 460,2 / 470, `/planilla` 508,4 / 510, `/hoja`
+  424,5 / 430, `/tarjeta` 429,5 / 430, `/campos` 418,9 / 420, `/categorias` 418,3 / 420, `puesta-en-marcha/formula` 462,5 / 470.
+- Documento: `/perfil` 125,0 / 131 KB; la ficha del vehículo sobre `/perfil` 69,3 / 73 KB; `/cotizaciones/papelera` 488,5 / 490 KB.
 - Nodos y bytes: inventario con 100 filas 6.150 / 6.300 nodos; listado de leads con 100, 3.435 / 3.610; «De este vehículo» 5.327 /
   5.600 B; vista previa de la tarjeta 17.929 / 18.700 B; pestaña «Tarjeta» con volumen 267.903 / 280.700 B; el ⚙ en la subasta 565 /
   585 nodos.
@@ -105,13 +105,13 @@ A menos del 5 % de su tope en la última medición (medido / tope):
 - `chat_conversaciones()`: 20 por «Ver más» (máx. 50), cursor `(ultimo_mensaje_en, id)`, desde `conversaciones_miembros_usuario_idx`;
   no leídos ≤ 100 entradas de `mensajes_hilo_idx` por fila. `chat_no_leidos()` corta en 100; una al montar y otra por ráfaga (≥ 250 ms).
 - Hilo, en el navegador: 21 por `mensajes_hilo_idx (conversacion_id, creado_en desc, id desc)`, tope 500 con `<IrAUnaFecha>`; ≤ 500
-  burbujas. La cita de un respondido se lee **aparte** por `mensajes_pkey` (≤ 21 ids): PostgREST no embebe una relación a sí misma.
+  burbujas. La cita de un respondido se lee **aparte** por `mensajes_pkey` (≤ 21 ids).
 - Límite sin assert: editar uno más viejo que los 20 más nuevos no se refresca en la otra sesión.
 - Selector `#`: `chat_menciones_buscar`, 5 por clase (máx. 20), tope de recorrido de 2.000 por `recordatorios_usuario_vivos_idx`,
-  `eventos_inicio_idx`, `tareas_creado_idx` y `repuestos_proyectos_numero_key`; más allá no se encuentra (más texto, o `/agenda` y `/repuestos`).
-  Son 2.000 **visibles**: sin `agenda.ver_todo`, quien ve pocos eventos o tareas recorre los ajenos con su policy hasta juntarlas (la agenda no
-  es una tabla que crece, `.claude/rules/escala.md`; si crece, acotar por fecha).
-  Chips de esas clases: por PK, una lectura por clase y tanda de 100, más una `chat_menciones_eliminadas` por tanda si falta alguno.
+  `eventos_inicio_idx`, `tareas_creado_idx` y `repuestos_proyectos_numero_key`; más allá no se encuentra (más texto, o `/agenda` y
+  `/repuestos`). Son 2.000 **visibles**: sin `agenda.ver_todo`, quien ve pocos eventos o tareas recorre los ajenos con su policy hasta
+  juntarlas (si crece, acotar por fecha). Chips de esas clases: por PK, una lectura por clase y tanda de 100, más una
+  `chat_menciones_eliminadas` por tanda si falta alguno.
 
 ## Inicio: la bandeja
 
@@ -137,7 +137,7 @@ Mide `medir-escala.sql` salvo que se diga otro.
   (`fuenteDelListado()`): ≤ 3.000 descartes con 62.000 y 212.000.
 - Tarjetas de `/leads`: `leads_de_la_pagina(ids)`, una llamada por página (hasta `MAXIMO_DE_PAGINA_DE_LEADS` ids), las oportunidades abiertas por
   `oportunidades_lead_abiertas_idx` con `limit 10` por lead y el dueño por `leads_asesores`; ninguna consulta por tarjeta. Sólo se dibuja la vista
-  elegida (`<UnaSolaVista>`): el documento de la tabla no cambia. La tarjeta del celular pesa ~55 nodos (era ~28): 3.056 con 50 por página y 5.557 con 100
+  elegida (`<UnaSolaVista>`): el documento de la tabla no cambia. La tarjeta del celular pesa ~55 nodos: 3.056 con 50 por página y 5.557 con 100
   (`e2e/leads-escala.spec.ts`).
 - Último seguimiento y próximo recordatorio (`medir-leads-ultimo-contacto.sql`): subconsultas `limit 1` por `seguimientos_lead_fecha_idx`
   y `recordatorios_lead_pendientes_idx`; el costo por fila no cambia con 40 seguimientos por lead.
@@ -171,15 +171,14 @@ Mide `medir-escala.sql` salvo que se diga otro.
 - **Relacionados** (`vehiculo_relacionados()`, `lead_relacionados()` y sus `*_pagina()`; `medir-relacionados.sql`): un definer por
   bloque, 3 por grupo y ventana de 101 («100+»); «Ver todos» de a 20 por `(fecha, id)` hasta 500, recorrido ≤ 2.000 (`cortada`). Índices
   `vehiculos_interesados_vehiculo_reciente_idx`, `…_lead_reciente_idx`, `vehiculos_vinculos_lead_abierto_idx`,
-  `cotizaciones_relacion_vehiculo_idx`, `…_lead_idx`, `…_par_idx`. Llevan `set random_page_cost = 1.1` (sin él el plan genérico ordena
-  todo lo del vehículo caliente).
+  `cotizaciones_relacion_vehiculo_idx`, `…_lead_idx`, `…_par_idx`. Llevan `set random_page_cost = 1.1`.
 - Inventario: `MAXIMO_DE_PAGINA_DE_VEHICULOS` por cursor, `vehiculos_origen_listado_idx` (20 ms; búsqueda y limpieza 100 / 150).
   `medir-vehiculos-lectura.sql`. Quien ve «propios» lee por `vehiculos_inventario()`: por PostgREST quien tiene vehículos sin lead
   recorre el origen.
 - **`vehiculos_inventario()`** (`medir-vehiculos-inventario*.sql`; plpgsql invocadora que planea en cada llamada): R1 el origen
   (`vehiculos_origen_listado_idx`; «todos» o cartera > 5.000), R2 lo creado (`vehiculos_creador_idx`), R3 la cartera corta (lateral por
-  lead sobre `vehiculos_lead_id_idx`). El tiempo no se compara entre volúmenes (el ruido parece crecimiento). «Situación»: una propia por
-  `vehiculos_situacion_idx`; varias, una ruta por rama con `union all` (nunca `= any`). Por cierre: `vehiculos_subasta_viva_cierre_idx`,
+  lead sobre `vehiculos_lead_id_idx`). El tiempo no se compara entre volúmenes. «Situación»: una propia por `vehiculos_situacion_idx`;
+  varias, una ruta por rama con `union all` (nunca `= any`). Por cierre: `vehiculos_subasta_viva_cierre_idx`,
   `vehiculos_subasta_viva_sin_fecha_idx` y el del origen; la forma se exige sólo con 250.000.
 - Límites del inventario sin assert: R3 crece con los vehículos de la cartera; un filtro sin coincidencias recorre lo creado. **Límite
   aceptado:** con la limpieza apagada se leen las no ganadas intercaladas (crece con su densidad, no con N).
@@ -196,8 +195,8 @@ Mide `medir-escala.sql` salvo que se diga otro.
   con `creado_en` (`docs/PENDIENTES.md`).
 - «Compartir la cotización»: fotos ≤ 24 miniaturas de 480 px y la completa sólo de lo marcado; las plantillas, de a una a `pixelRatio` 1.
 - Papeleras de vehículos y cotizaciones: como la de leads, 200 ms. «Le queda alguna en la papelera»: una sonda `limit 1` por lote
-  (`cotizaciones_lote_papelera_idx`), nunca un `exists` (semi join que lee el índice entero). `e2e/cotizaciones-papelera.spec.ts`: igual
-  (± 2 %) con lotes de 21 que de 200. «Más de 1.000» archivos por borrar (`cola_gc_storage_edad_idx`).
+  (`cotizaciones_lote_papelera_idx`), nunca un `exists`. `e2e/cotizaciones-papelera.spec.ts`: igual (± 2 %) con lotes de 21 que de 200.
+  «Más de 1.000» archivos por borrar (`cola_gc_storage_edad_idx`).
 - Requisitos de una fase: `requisito_impacto()` y `flujo_fuera_de_regla()` ≤ 1.000 unidades por fase (`revisadas`), cortan en `tope + 1` (50, máx. 100); exentos.
 - Equipo: `TOPE_DEL_EQUIPO` (`equipo_lista()` lee 101), etapa W de 2.000 e I por trigram (`perfiles_vigentes_orden_idx`,
   `perfiles_estado_orden_idx`, `perfiles_busqueda_idx`; `unaccent` declarada `immutable`: `reindex` si cambia); < 3.500 nodos
@@ -223,13 +222,72 @@ Mide `medir-jobs.sql`; los presupuestos son 10 a 30 veces lo típico.
   `leads-campos-privacidad`: 5.000, 10. `importaciones-continuar` (cada 2 min): 5 detenidas y 50 sin avance por corrida.
 - `importar-csv` (edge): ≤ 45 s por invocación; archivo ≤ 10 MB y 20.000 filas; el navegador convierte de a 500
   (`convertir-por-tramos.ts`). La lista: sondeo cada 5 s con ≤ 21 ids, sólo con una en curso.
-- `storage-gc`: 100 por ronda, 5 rondas, 2.000 huérfanos por pasada; barrido por bucket (`cola_gc_barrido`), 10.000 objetos por pasada,
-  5 por corrida.
+
+## Storage
+
+Se borra sólo por la cola: `_encolar_para_limpiar()` encola si `storage_refcount()` da 0 y `storage-gc` (cada hora) borra lo encolado hace
+≥ 24 h (`_gracia_de_storage()`; 100 por ronda, 5 rondas). El **barrido de huérfanos** (`storage_gc_encolar_huerfanos()`, 10.000 objetos
+por ronda, cursor en `cola_gc_barrido`) sólo recorre `vehiculos`, `cotizaciones` y `artes`: en los otros siete, lo subido que ninguna fila
+usó queda para siempre, salvo que el navegador lo quite (`quitarSiHuerfano()`). Los diez se usan. Ningún sembrado sube archivos: en local,
+sin medir; lo que crece sale del tope y lo real, de la consulta de abajo. «Imágenes» = jpeg, png y webp.
+Arreglos: `docs/PENDIENTES.md` › «Storage».
+
+- `vehiculos` (pública, 5 MB, imágenes): fotos WebP ≤ 1600 px y miniatura de 480 (`vehiculos_imagenes.ruta`, `ruta_miniatura`), ≤ 24 por
+  vehículo. Borrar una foto encola las dos; purgar el vehículo, todo; lo no guardado, el barrido. Opciones: dejarlo · tope a 2 MB.
+- `cotizaciones` (privada, 25 MB, pdf, imágenes, docx): adjuntos (`cotizaciones_adjuntos.ruta`), ≤ 20 por cotización; las imágenes, a
+  WebP. Quitar y purgar encolan; lo no guardado, el barrido. Opciones: dejarlo · tope a 10 MB.
+- `artes` (privada, 5 MB, imágenes y svg): imágenes y miniatura de 480 (`artes_imagenes.ruta`, `miniatura_ruta`; con transparencia, PNG;
+  un SVG es su miniatura) y miniaturas de plantillas (`artes_plantillas.miniatura_ruta`). Cola o barrido. Opciones: dejarlo.
+- `repuestos` (pública, 5 MB, imágenes): WebP ≤ 1600 sin miniatura (`repuestos_items_imagenes.ruta`), ≤ 8 por ítem. Borrar la fila
+  encola; queda lo de un `agregarImagenes` fallido y lo de un ítem eliminado (suave, sin restaurar). Opciones: barrerlo · purgar lo
+  eliminado.
+- `documentos` (privada, 25 MB, pdf, imágenes, mp4, doc, docx): de logística, sin comprimir (`documentos.ruta`, filas vivas), un objeto
+  para ≤ 100 filas. Eliminar (suave) encola el archivo: se va a las 24 h y la fila queda. Queda lo de un `documento_registrar` fallido y
+  lo de un ítem de repuestos eliminado. Opciones: barrerlo · bajar el tope (un mp4 es el peor caso).
+- `comprobantes` (privada, 10 MB, pdf e imágenes): de `gastos`, `pagos` y `repuestos_compras` (`comprobante_ruta`; el refcount cuenta las
+  eliminadas), sin comprimir, subidos al elegirlos. Nada encola: cancelar, reemplazar o eliminar (suave) lo deja para siempre. Opciones:
+  barrerlo · encolar al reemplazar · purgar lo eliminado tras un plazo · fotos a WebP.
+- `avatares` (pública, 2 MB, imágenes): 512 px y miniatura de 96 (`perfiles.avatar_ruta`, `avatar_miniatura_ruta`). El viejo lo quita el
+  navegador y su miniatura, el trigger; queda lo de una red caída y la miniatura de `avatares-miniaturas` de un avatar que cambió.
+  Opciones: barrerlo · tope a 1 MB.
+- `marca` (pública, 2 MB, imágenes y svg): logos (`ajustes_empresa.logo_ruta`, `logo_oscuro_ruta`, `logos_empresa.ruta`) e iconos
+  (`ajustes_empresa.iconos`), ≤ 1024 px en su formato (más grande, a PNG). El navegador quita lo viejo. Opciones: dejarlo.
+- `web` (pública, 5 MB, imágenes): guías (`web_guias.portada_ruta`, `cuerpo_doc`) y testimonios (`web_testimonios.foto_ruta`), WebP
+  ≤ 1600 px. Una guía nunca guardada deja sus imágenes. Opciones: barrerlo.
+- `importaciones` (privada, 50 MB, csv): el CSV convertido (`importaciones.archivo_ruta`, fuera del refcount). `importar-csv` lo borra al
+  terminar o fallar; queda si el job la da por fallida o si crearla falla sin error claro, y la purga de 30 días no lo toca. Opciones:
+  borrarlo al vencer · tope a 10 MB (el de la app).
+
+Bytes, huérfanos de más de 24 h y miniaturas sin foto por bucket, de sólo lectura (editor SQL del proyecto; muchos huérfanos de más de
+25 h = `storage-gc` no corre):
+
+```sql
+with o as (
+  select b.id as bucket, x.name, (x.metadata->>'size')::bigint as bytes,
+         x.created_at < now() - interval '24 hours' and case b.id
+           when 'importaciones' then not exists (select 1 from public.importaciones i where i.archivo_ruta = x.name)
+           else public.storage_refcount(b.id, x.name) = 0 end as huerfano
+  from storage.buckets b left join storage.objects x on x.bucket_id = b.id
+), sin_foto as (
+  select f.bucket, count(*) as n from (
+    select 'vehiculos' as bucket, ruta as foto from public.vehiculos_imagenes where ruta_miniatura <> ruta
+    union all select 'artes', ruta from public.artes_imagenes where miniatura_ruta <> ruta
+    union all select 'avatares', avatar_ruta from public.perfiles where avatar_miniatura_ruta is not null
+  ) f where not exists (select 1 from storage.objects x where x.bucket_id = f.bucket and x.name = f.foto)
+  group by f.bucket
+)
+select o.bucket, count(o.name) as objetos, pg_size_pretty(coalesce(sum(o.bytes), 0)) as tamano,
+       count(*) filter (where o.huerfano) as huerfanos,
+       pg_size_pretty(coalesce(sum(o.bytes) filter (where o.huerfano), 0)) as tamano_huerfanos,
+       coalesce(max(s.n), 0) as miniaturas_sin_foto
+from o left join sin_foto s on s.bucket = o.bucket
+group by o.bucket order by o.bucket;
+```
 
 ## Ítems por página: qué lista lo admite y su máximo
 
-Ofrecen `TAMANOS_DE_PAGINA` y declaran su máximo; se mide con `db:medir:volumen` y `e2e/listas-por-pagina-volumen.spec.ts`. El selector
-vive en «Vista y opciones» (no se dibuja hasta abrirse); en el celular, una sola vista (`UnaSolaVista`).
+Se miden con `db:medir:volumen` y `e2e/listas-por-pagina-volumen.spec.ts`. El selector vive en «Vista y opciones» (no se dibuja hasta
+abrirse).
 
 - Listado de leads: 100 (`leads-escala.spec.ts`). La fila no lleva «+ Oportunidad» (va en el «⋯»).
 - Inventario de vehículos: 100, el tope de nodos un 5 % sobre 6.000. El `dt` y el `dd` van directo en la grilla, sin envoltorio por
@@ -246,14 +304,13 @@ vive en «Vista y opciones» (no se dibuja hasta abrirse); en el celular, una so
   «Ver más» 500, buscar 700 / 200; una columna, «Ver más» y total acotado ≤ 25 ms y ≤ 200 descartes.
 - Por lead (`?lead=`): `embudo_tablero_del_lead` y `embudo_etapa_pagina_del_lead` por `oportunidades_lead_etapa_idx`
   (`medir-lead-oportunidades.sql`). «Una abierta por lead y embudo»: `limit 1` por `oportunidades_lead_abiertas_idx` tras un candado.
-- Nodos con una columna en el tope: ≤ 10.300 en escritorio y 6.000 en celular (`leads-escala.spec.ts`); el «⋯» de una tarjeta, 3 nodos
-  . El servidor dibuja una sola distribución. Ficha: el documento igual con 10 o 1.000
-  (`e2e/leads-oportunidades-ver-todas.spec.ts`).
+- Nodos con una columna en el tope: ≤ 10.300 en escritorio y 6.000 en celular (`leads-escala.spec.ts`); el «⋯» de una tarjeta, 3 nodos.
+  El servidor dibuja una sola distribución. Ficha: el documento igual con 10 o 1.000 (`e2e/leads-oportunidades-ver-todas.spec.ts`).
 
 ## Vistos
 
 - `vistos_de(módulo, tipo, ids)`: una lectura por pantalla, ≤ 100 ids por llamada (≤ 200 por tipo), por la PK y `vistos_ultimo_idx`. La
-  lista recortada va a una variable antes de consultar: dentro de la consulta la RLS la deja como filtro y recorre todo el par.
+  lista recortada va a una variable antes de consultar.
 - `medir-vistos.sql` (2.000 y 20.000 por persona). `vistos_purgar()` cada hora por `vistos_usuario_visto_idx`, lotes de 5.000 y 50.000
   por corrida; techo 20.000 por persona, contado sólo al insertar.
 
@@ -277,7 +334,7 @@ vive en «Vista y opciones» (no se dibuja hasta abrirse); en el celular, una so
   (`TOPE_DEL_LOTE`) en una llamada.
 - **Bandeja del día:** `logistica_bandeja_grupo()`, `p_origen` obligatorio, un índice por grupo; `PRIMERAS_DE_LA_BANDEJA` con conteo hasta
   `TOPE_DE_LA_BANDEJA`, página `TAMANO_DE_LA_BANDEJA`; lo fechado para a las 2.000 (`cortada`), trabados evalúa 200.
-- Mide `medir-logistica.sql` (300.000 vivos, pesimista sin VACUUM; la fase crece sumando, nunca moviendo: mover deja filas muertas).
+- Mide `medir-logistica.sql` (300.000 vivos, pesimista sin VACUUM).
 - **Página de la unidad** (`/logistica/vehiculo/[id]`), en el servidor y en paralelo: la unidad, `leerVehiculo`, las pasadas
   (`TOPE_DE_PASADAS` + 1 por `historial_fases_vehiculo_idx`) y un resumen acotado por tarjeta tras su `Suspense` (50 + 1; la última nota
   por `notas_vehiculo_vivas_idx`). **Ninguna tarjeta lee en el navegador** (`e2e/logistica-unidad-cadena-y-tarjetas.spec.ts`): sólo «Qué
@@ -338,12 +395,9 @@ paralelo, 250 ms entre teclas.
   bloques entero va con `diferido()`).
 - La hoja no lleva `diseno.ts` ni su Zod (las constantes en `rejilla-de-la-hoja.ts`); dnd-kit sólo en los `diferido()` de «Hoja» y
   «Tarjeta»; `@xyflow/react` sólo en el del diagrama (`scripts/guardas/xyflow-diferido.test.ts`).
-- El `index.ts` de un módulo no exporta componentes (`scripts/guardas/barriles.test.ts`): cada pantalla trae los suyos por
-  `pantallas/<pantalla>.ts`.
 - **Trampa:** con `loading.tsx` importando el barril de pantallas, un Client Component nuevo baja dos chunks casi iguales; por eso
   `pantallas/esqueleto-de-hoja.ts` y `pantallas/agenda-esqueletos.ts`. Se ve comparando `entryJSFiles` de
   `page_client-reference-manifest.js` entre dos builds.
-- react-pdf en el grafo del servidor suma ≈ 0,45 KB al runtime de Turbopack de todas las rutas.
 - El marco viaja en toda pantalla: en frío sólo sus botones; el cliente de Supabase, Realtime, popovers y paneles, con `diferido()`. El
   Live: en frío sólo su CSS. «Vista y opciones»: sólo el botón (viaja con `FilterShell`).
 
@@ -365,17 +419,15 @@ medido + 20 %, y la razón entre tamaños la fija el pedido.
   recibe las filas sin recortar.
 - `cotizacion_hoja_guardada()`, `cotizacion_evaluar()` (`medir-evaluar.sql`: guarda de ARMAR ≤ `1,2 × (páginas + 4 × (hojas + 3) + costo
 fijo)` buffers), `cotizacion_crear()`, `cotizacion_guardar()`, `cotizacion_encima()` y la lectura (`medir-cotizaciones-lectura.sql`):
-  0 recorridos (`pg_stat_xact_user_tables.seq_scan`), no crecen con N, 0 llamadas por fila a `en_cartera`, `alcance_de` y `mis_leads()`.
-  Cada corrida de crear reescribe `cotizado_en` (`pg_temp.sin_cotizar()` antes de cada `explain`). En par cuestan dos altas.
+  0 recorridos (`pg_stat_xact_user_tables.seq_scan`), no crecen con N, 0 llamadas por fila a `en_cartera`, `alcance_de` y `mis_leads()`. En par cuestan dos altas.
 - Listado (`cotizaciones_listado()`, `medir-cotizaciones-listado.sql`): «todos» por `cotizaciones_listado_idx`
   (`cotizaciones_finales_idx`) o un lateral por origen sobre `cotizaciones_origen_creado_idx`; lo propio por `cotizaciones_creador_idx`;
   la cartera, lateral por lead de `mis_leads()` sobre `cotizaciones_lead_creado_idx`; el vehículo por `cotizaciones_vehiculo_creado_idx`.
   La clase nunca es columna de índice (`enum_eq` no es leakproof). Una privada ajena se descarta sobre la fila leída (la siembra no tiene
   privadas: `docs/PENDIENTES.md`).
 - Agrupado por vehículo (`medir-cotizaciones-listado-por-vehiculo.sql`): lotes de `_cotizaciones_lote_del_listado()` desde 4 × la página
-  hasta 2.020 (`cortada`); la cabeza por `cotizaciones_pkey` y `cotizaciones_aprobadas_pkey` en laterales con `limit` (sin ellos, hash
-  join sobre la tabla). Aprobada (`medir-cotizaciones-aprobadas.sql`): tres lecturas de ≤ 100 ids por página; `_aprobada_reponer()` no
-  crece.
+  hasta 2.020 (`cortada`); la cabeza por `cotizaciones_pkey` y `cotizaciones_aprobadas_pkey` en laterales con `limit`. Aprobada
+  (`medir-cotizaciones-aprobadas.sql`): tres lecturas de ≤ 100 ids por página; `_aprobada_reponer()` no crece.
 - Pantalla del listado (`e2e/cotizaciones-listado.spec.ts`): ≤ 39.500 B y ≤ 2.200 nodos, iguales tras diez «Siguiente»; el resumen no
   relee la página; nombres en tres lecturas por PK de ≤ 100 ids; pestañas del resumen al elegirlas hasta `TOPE_DE_LO_CARGADO`.
 - Límites sin assert del listado: ≈ 160–240 buffers fijos de `mis_permisos()` (`docs/PENDIENTES.md`); un `en_cartera()` por ajena con un
@@ -395,11 +447,10 @@ fijo)` buffers), `cotizacion_crear()`, `cotizacion_guardar()`, `cotizacion_encim
 - **Imagen de la tarjeta** (`GET /cotizaciones/<id>/imagen`): una `cotizacion_imagen_huella()` y, con la ETag igual, 304; si no, el WebP
   (`sharp`). La página pide **a lo sumo cuatro a la vez** y sólo las de la vista (`useCargaDeLaImagen()` sobre `crearCola()`), a 480 px
   (`?ancho=480`); `private, no-cache` con `Server-Timing` (`e2e/cotizaciones-imagen-de-la-tarjeta.spec.ts`).
-- **Compartir: la imagen dibujada en ≤ 1,5 s** (`e2e/compartir-presupuesto-de-tiempo.spec.ts`, escritorio): del clic a la imagen, mediana de 5
-  en frío (un contexto nuevo por muestra, tras una de calentamiento), con la tarjeta y con una plantilla de arte por defecto. En reposo ≈ 0,6 s
-  las dos (la vista previa de cotizar ≈ 0,12, la de la guardada ≈ 0,26, el resumen ≈ 0,11); con la máquina cargada ≈ 1,1 y 1,0. Lo sostienen
-  la imagen pedida al abrir, a la par de los datos (`adelantarLaImagen()`), y `diferido()` sin el freno de Suspense; el resto es dibujarla
-  en el servidor (`Server-Timing`). Dos versiones se comparan en la misma sesión, intercaladas.
+- **Compartir: la imagen dibujada en ≤ 1,5 s** (`e2e/compartir-presupuesto-de-tiempo.spec.ts`, escritorio): del clic a la imagen, mediana
+  de 5 en frío, con la tarjeta y con una plantilla de arte por defecto. Lo sostienen la imagen pedida a la par de los datos
+  (`adelantarLaImagen()`) y `diferido()` sin el freno de Suspense; el resto es dibujarla en el servidor (`Server-Timing`). Dos versiones
+  se comparan en la misma sesión, intercaladas.
 - Tarea de oro 2 (`e2e/cotizar-tarea-de-oro*.spec.ts`): robot < 30 s, KLM ≤ 90 s; teclas de control hasta el PDF ≤ 29 (con enlace de
   subasta, exactamente 33; con cliente nuevo ≤ 30). Una parada nueva en el camino las rompe.
 - Comentarios (sin medir): raíces por `cotizaciones_comentarios_raices_idx` y 20 respuestas por raíz
@@ -419,5 +470,4 @@ fijo)` buffers), `cotizacion_crear()`, `cotizacion_guardar()`, `cotizacion_encim
 - Filtros al costado si el contenedor mide ≥ 40 rem (15 + 1 + 24); si no, hoja. Nada se ensancha al 200 % (`sinScrollHorizontal()`), el
   texto no se corta (`sinTextoCortado()`, `exigirMarcadorQueCabe`); botones del pie del modal de 44 px.
 - Barra del listado: buscador de 44 × 44 px, «Buscar» entero desde 24 rem (`barra-de-filtros-200.spec.ts`, `barra-compacta.spec.ts`). Matriz de Roles a 412 px al 200 %: ningún control fuera de la vista.
-- El celular corre en e2e sólo lo que tiene rama propia (`E2E_HUELLA` + `scripts/comparar-anchos.mjs`). `E2E_ESTRES=1` repite «ítems por
-  página» con la lectura lenta al tocar `shared/ui/filtros` o la preferencia.
+- `E2E_ESTRES=1` repite «ítems por página» con la lectura lenta al tocar `shared/ui/filtros` o la preferencia.

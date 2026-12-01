@@ -8,14 +8,11 @@ import { CLAVE_DE_PREFERENCIA_POR_PAGINA, type TamanoDePagina } from '@/shared/l
 import { ProveedorDensidad, type Densidad } from '@/shared/ui/densidad'
 import { ProveedorPorPagina, type ResultadoDeGuardar } from '@/shared/ui/por-pagina'
 import { avisarError } from '@/shared/ui/toasts'
-import {
-  CLAVE_DEL_MENU_PLEGADO,
-  TEMAS,
-  type Preferencias,
-  type Tema,
-} from '../../../entities/preferencias'
+import { TEMAS, type Preferencias, type Tema } from '../../../entities/preferencias'
 import { ProveedorDeVistos } from '../../vistos/components/proveedor-de-vistos'
 import { guardarPreferencia } from '../actions/guardar-preferencia'
+import { useGuardarLoDelMenu } from '../hooks/use-guardar-lo-del-menu'
+import { ProveedorDeLaAccionRapida } from './proveedor-de-la-accion-rapida'
 import { ProveedorDelMenuPlegado } from './proveedor-del-menu-plegado'
 
 function esTema(valor: string | undefined): valor is Tema {
@@ -23,7 +20,7 @@ function esTema(valor: string | undefined): valor is Tema {
 }
 
 // `widgetsDelTablero` no viaja a todo el árbol: sólo lo lee `/tablero`.
-// `menuPlegado` sí viaja: lo lee `<ProveedorDelMenuPlegado>`, que el menú lateral usa por `useMenuPlegado()`.
+// `menuPlegado` sí viaja: lo lee `<ProveedorDelMenuPlegado>`, que el menú lateral usa por `useMenuPlegado()`; `accionRapida`, `<ProveedorDeLaAccionRapida>` (`useAccionRapida()`).
 // `zonaHoraria` va a `ProveedorRegional` (lo arma el layout), no a este proveedor; `vistaDeVehiculos` la lee `/vehiculos`, y `vistaDeCotizaciones` y
 // `agruparCotizaciones`, `/cotizaciones`; `vistaDeEmbarques`, `/logistica/embarques`; `vistaDeLeads`, `/leads`; `embudoDeLaFicha`, la ficha del lead; `ultimoOrigenDeLogistica`, las páginas de Logística en el servidor;
 // `vistaDeCompartir`, la ruta de los datos de «Compartir la cotización».
@@ -52,6 +49,7 @@ export function ProveedorPreferencias({
   porPagina,
   vistos,
   menuPlegado,
+  accionRapida,
   children,
 }: Props) {
   const { execute } = useAction(guardarPreferencia, {
@@ -79,17 +77,7 @@ export function ProveedorPreferencias({
     },
     [executeAsync],
   )
-  // El menú plegado también espera la respuesta: sin red, el proveedor reenvía el último valor al volver.
-  const guardarMenu = useCallback(
-    async (plegado: boolean): Promise<boolean> => {
-      const envio = await enviarAccion(
-        executeAsync({ clave: CLAVE_DEL_MENU_PLEGADO, valor: plegado }),
-        'No se pudo guardar tu preferencia.',
-      )
-      return envio.ok
-    },
-    [executeAsync],
-  )
+  const { guardarMenu, guardarAccionRapida } = useGuardarLoDelMenu()
   const guardar = useRef(execute)
   useEffect(() => {
     guardar.current = execute
@@ -123,7 +111,9 @@ export function ProveedorPreferencias({
       <ProveedorPorPagina inicial={porPagina} alGuardar={guardarPorPagina}>
         <ProveedorDeVistos preferencia={vistos}>
           <ProveedorDelMenuPlegado inicial={menuPlegado} alGuardar={guardarMenu}>
-            {children}
+            <ProveedorDeLaAccionRapida inicial={accionRapida} alGuardar={guardarAccionRapida}>
+              {children}
+            </ProveedorDeLaAccionRapida>
           </ProveedorDelMenuPlegado>
         </ProveedorDeVistos>
       </ProveedorPorPagina>
