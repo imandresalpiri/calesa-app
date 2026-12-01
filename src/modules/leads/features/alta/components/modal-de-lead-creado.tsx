@@ -2,7 +2,7 @@
 
 import type { Route } from 'next'
 import Link from 'next/link'
-import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { numeroEnFrase } from '@/shared/lib/numeros-de-lead'
 import { RUTAS } from '@/shared/lib/rutas'
 import { Button, buttonVariants } from '@/shared/ui/button'
@@ -97,6 +97,14 @@ export function ModalDeLeadCreado({ id, abierto, puedeEditar, alCerrar, alCrearO
     }
   }, [abierto])
   const lead = lectura.estado === 'leido' ? lectura.dato : null
+  const leido = lectura.estado === 'leido'
+  // Leído después de abrir (tras recargar, o uno tomado del limbo): la principal aparece tarde y toma el foco si sigue en el modal.
+  useEffect(() => {
+    const boton = principal.current
+    if (abierto && leido && boton?.closest('[role="dialog"]')?.contains(document.activeElement)) {
+      boton.focus()
+    }
+  }, [abierto, leido])
   const salir = () => {
     saliendo.current = true
   }
