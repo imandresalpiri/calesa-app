@@ -23,7 +23,6 @@ import type { EditorDelDiseno } from '../../hooks/use-editor-del-diseno'
 import { MarcoEscalado } from './marco-escalado'
 import { CabeceraDelLienzo, TotalSueltoDelLienzo } from './piezas-fijas-del-lienzo'
 import { SeccionesDelLienzo } from './secciones-del-lienzo'
-import { SumarSeccion } from './sumar-seccion'
 
 type Props = {
   origen: { id: string; nombre: string }
@@ -69,7 +68,7 @@ function LoQueSeArrastra({ nombre }: { nombre: string | null }) {
 // El lienzo del editor de la hoja: la hoja dibujada con los componentes de `/cotizaciones/nuevo` a la vista elegida (escalada para entrar), con cifras de prueba.
 // Cada pieza se elige con un clic y se mueve arrastrándola a un lugar libre (de su sección o de otra); cada sección y el bloque «Avanzado», igual en la rejilla
 // de las secciones. La cabecera se elige; la tarjeta del total suelta, en el bloque, sólo si todavía no está en una sección (un diseño de antes: su inspector la
-// ubica). Debajo, «+ Sección principal» y «+ Sección avanzada».
+// ubica). «+ Sección principal» y «+ Sección avanzada» van arriba, fuera del lienzo (`sumar-seccion.tsx`).
 export function LienzoDeLaHoja({
   origen,
   editor,
@@ -132,12 +131,6 @@ export function LienzoDeLaHoja({
           />
           <LoQueSeArrastra nombre={arrastre.nombre} />
         </DndContext>
-        <SumarSeccion
-          ocupado={editor.ocupado}
-          alSumar={(presentacion) => {
-            elegir({ pieza: 'seccion', seccion: editor.sumarSeccion(presentacion) })
-          }}
-        />
       </div>
     </MarcoEscalado>
   )

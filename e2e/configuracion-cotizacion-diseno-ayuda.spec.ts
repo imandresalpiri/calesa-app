@@ -9,7 +9,11 @@ import {
   crearDuenaDePrueba,
 } from './soporte/base'
 import { borrarOrigenesDeCotizar, crearOrigenDeCotizar } from './soporte/cotizar-formula'
-import { leerElBorradorDelDiseno, publicarFormulaConModos } from './soporte/diseno-editor'
+import {
+  leerElBorradorDelDiseno,
+  publicarFormulaConModos,
+  guardarDesdeLaBarraDeAbajo,
+} from './soporte/diseno-editor'
 import { abrirLaFormula } from './soporte/rutas-de-la-formula'
 import { literal, sql } from './soporte/sql'
 
@@ -58,8 +62,6 @@ test.afterAll(async () => {
 const inspector = (page: Page) => page.locator('aside[data-inspector-de-la-hoja]')
 const bloque = (page: Page, tipo: string) =>
   inspector(page).locator(`li[data-bloque-de-la-ayuda="${tipo}"]`)
-const guardar = (page: Page) =>
-  page.getByRole('button', { name: 'Guardar el borrador', exact: true })
 const estado = (page: Page) => page.locator('[data-guardado] [role="status"]')
 
 async function abrirLaAyudaDelPrecio(page: Page) {
@@ -108,7 +110,7 @@ test('un texto y dos tablas se arman en el inspector, «Abrir en Tablas» no pie
   await expect(tablas).toBeHidden()
   await expect(iva.getByLabel('«IVA» llena la celda')).toHaveValue('garantia')
 
-  await guardar(page).click()
+  await guardarDesdeLaBarraDeAbajo(page)
   await expect(estado(page)).toHaveText('Se guardó el borrador.')
   const precio = leerElBorradorDelDiseno(origen.id)
     ?.diseno.secciones.flatMap((s) => s.items)

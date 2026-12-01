@@ -11,6 +11,7 @@ import { filasSinLugar, type FilaSinLugar } from '../../../../entities/diseno/si
 import type { EditorDelDiseno } from '../../hooks/use-editor-del-diseno'
 
 export const tituloSinLugar = (n: number) => `Sin lugar en la hoja (${String(n)})`
+export const TODAS_CON_LUGAR = 'Todas las filas de la fórmula tienen su pieza en la hoja.'
 export const TEXTO_SIN_LUGAR =
   'Filas de la fórmula que la hoja tiene que dibujar y todavía no tienen pieza: sin ellas no se publica. «Agregar» la suma al final de la primera sección principal.'
 
@@ -26,22 +27,13 @@ type Props = {
   alAgregar: (fila: FilaSinLugar) => void
 }
 
-// Lo que el inspector lista sin nada elegido: «Sin lugar en la hoja (N)», cada fila con la pieza que la dibuja y «Agregar» (apagado en el tope de piezas).
+// El cuerpo del drawer «Sin lugar en la hoja (N)» (su título es el del drawer): cada fila con la pieza que la dibuja y «Agregar» (apagado en el tope de piezas).
 export function SinLugarEnLaHoja({ filas, editor, alAgregar }: Props) {
-  if (filas.length === 0) return null
+  if (filas.length === 0)
+    return <p className="text-(length:--text-sm) text-(--color-ink-soft)">{TODAS_CON_LUGAR}</p>
   const hayLugar = hayLugarParaOtraPieza(editor.trabajo)
   return (
-    <section
-      data-sin-lugar=""
-      aria-labelledby="sin-lugar-en-la-hoja"
-      className="grid min-w-0 gap-2"
-    >
-      <h3
-        id="sin-lugar-en-la-hoja"
-        className="text-(length:--text-base) font-medium text-(--color-ink)"
-      >
-        {tituloSinLugar(filas.length)}
-      </h3>
+    <div data-sin-lugar="" className="grid min-w-0 gap-2">
       <p className="text-(length:--text-sm) text-(--color-ink-soft)">
         {hayLugar ? TEXTO_SIN_LUGAR : MOTIVO_DEL_TOPE_DE_PIEZAS}
       </p>
@@ -75,6 +67,6 @@ export function SinLugarEnLaHoja({ filas, editor, alAgregar }: Props) {
           </li>
         ))}
       </ul>
-    </section>
+    </div>
   )
 }

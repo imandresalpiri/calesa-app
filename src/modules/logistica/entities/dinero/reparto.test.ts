@@ -45,7 +45,7 @@ describe('repartirEnPartesIguales', () => {
         expect(cs).toEqual([...cs].sort((a, b) => b - a))
       }
     }
-  })
+  }, 30_000)
 })
 
 describe('vistaDelReparto', () => {

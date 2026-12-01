@@ -11,7 +11,12 @@ import {
 import { arrastrarEnElLienzo } from './soporte/arrastre-del-lienzo'
 import { barraDeLaFormula } from './soporte/barra-de-la-formula'
 import { borrarOrigenesDeCotizar, crearOrigenDeCotizar } from './soporte/cotizar-formula'
-import { leerElBorradorDelDiseno, publicarFormulaDeTresSumandos } from './soporte/diseno-editor'
+import {
+  cerrarElInspector,
+  leerElBorradorDelDiseno,
+  publicarFormulaDeTresSumandos,
+  guardarDesdeLaBarraDeAbajo,
+} from './soporte/diseno-editor'
 import { borrarNivelesDePrueba, nivelEnLaBase, PREFIJO_DE_NIVEL_E2E } from './soporte/niveles'
 import { literal, sql } from './soporte/sql'
 import { abrirLaFormula } from './soporte/rutas-de-la-formula'
@@ -50,8 +55,11 @@ const lienzo = (page: Page) => page.locator('[data-lienzo-de-la-hoja]')
 const seccion = (page: Page, id: string) => lienzo(page).locator(`section[data-seccion="${id}"]`)
 const boton = (page: Page, pieza: string) => page.locator(`[data-elegir="${pieza}"]`)
 const inspector = (page: Page) => page.locator('aside[data-inspector-de-la-hoja]')
-const guardar = (page: Page) =>
-  page.getByRole('button', { name: 'Guardar el borrador', exact: true })
+const editor = (page: Page) => page.locator('[data-editor-de-la-hoja]')
+// Los avisos del diseño: el botón de la barra (con su número) y su modal.
+const botonDeAvisos = (page: Page, nombre: string) =>
+  page.getByRole('button', { name: nombre, exact: true })
+const modalDeAvisos = (page: Page) => page.getByRole('dialog', { name: 'Avisos del diseño' })
 const estado = (page: Page) => page.locator('[data-guardado] [role="status"]')
 
 // Elige una pieza con el clic. Una sección se toca por su título: el centro cae sobre sus piezas, que la tapan.
@@ -68,8 +76,9 @@ async function abrirElEditor(page: Page) {
 }
 
 async function guardarElBorrador(page: Page) {
-  await guardar(page).click()
-  await expect(estado(page)).toHaveText('Se guardó el borrador.')
+  await guardarDesdeLaBarraDeAbajo(page)
+  // En CI el guardado de un borrador con una pieza movida llegó a tardar 5,8 s en el servidor («Guardando…» en la traza): más que el tope de 5 s.
+  await expect(estado(page)).toHaveText('Se guardó el borrador.', { timeout: 20_000 })
 }
 
 const piezasDe = (page: Page, id: string) =>
@@ -101,8 +110,14 @@ test('E2: arrastra una celda a un lugar libre de otra sección y el inspector av
   await abrirElEditor(page)
   await elegir(page, 'seccion-extras')
   await inspector(page).getByLabel('Quién la ve').selectOption('costos')
-  // El aviso de lo que se deduce sube el lienzo: se arrastra con él ya dibujado.
-  await expect(page.locator('[data-avisos-del-diseno]')).toContainText('puede deducir «Aduana»')
+  // El aviso de lo que se deduce va al botón de avisos de la barra y su modal; sube el lienzo: se arrastra con él ya dibujado.
+  await botonDeAvisos(page, '1 aviso').click()
+  await expect(page).toHaveURL(/panel=avisos-del-diseno/)
+  await expect(modalDeAvisos(page).locator('[data-avisos-del-diseno]')).toContainText(
+    'puede deducir «Aduana»',
+  )
+  await page.keyboard.press('Escape')
+  await expect(modalDeAvisos(page)).toBeHidden()
   await elegir(page, 'flete')
   // Debajo de «Aduana», en la fila del «+» de «Extras»: un lugar libre.
   const hueco = seccion(page, 'extras').locator('[data-hueco-para-sumar]')
@@ -156,6 +171,8 @@ test('E4: suma la tarjeta del total y la publica desde la barra de la fórmula',
   await expect(publicar).toHaveAccessibleDescription('Guarda el borrador antes de publicar.')
   await guardarElBorrador(page)
   await expect(publicar).toBeEnabled()
+  // El inspector de la tarjeta recién sumada (un drawer) tapa «Publicar…»: se cierra.
+  await cerrarElInspector(page)
   await publicar.click()
   const modal = page.getByRole('dialog', { name: 'Publicar el borrador' })
   await modal.getByLabel('Nota').fill('La tarjeta del total en el resumen')
@@ -186,9 +203,15 @@ test('E5: quita una celda con «Deshacer» a mano y la vuelve a sumar desde «Si
   await expect(page.getByText('Quitaste «Aduana».')).toBeVisible()
   await expect(boton(page, 'aduana')).toHaveCount(0)
 
-  const sinLugar = inspector(page).locator('[data-sin-lugar]')
-  await expect(sinLugar).toContainText('Sin lugar en la hoja (1)')
+  // «Sin lugar en la hoja (1)» es un botón de la barra que abre su drawer (`?panel=sin-lugar`); «Agregar» elige la pieza y deja su inspector en el lugar del drawer.
+  await page.getByRole('button', { name: 'Sin lugar en la hoja (1)', exact: true }).click()
+  await expect(page).toHaveURL(/panel=sin-lugar/)
+  const drawer = page.getByRole('dialog', { name: 'Sin lugar en la hoja (1)' })
+  const sinLugar = drawer.locator('[data-sin-lugar]')
+  await expect(sinLugar).toContainText('Aduana')
   await sinLugar.getByRole('button', { name: 'Agregar «Aduana»', exact: true }).click()
+  await expect(drawer).toBeHidden()
+  await expect(page).not.toHaveURL(/panel=sin-lugar/)
   // Va al final de la primera sección principal, y queda elegida.
   await expect.poll(() => piezasDe(page, 'base')).toEqual(['precio', 'aduana'])
   await expect(inspector(page)).toHaveAttribute('data-pieza', 'aduana')
@@ -223,4 +246,74 @@ test('E7: salir con cambios pregunta y «Seguir editando» los deja', async ({ p
   await expect(inspector(page).getByLabel('Dónde va')).toHaveValue('avanzado')
   await barra.getByRole('button', { name: 'Descartar', exact: true }).click()
   await expect(estado(page)).toHaveText('No hay cambios por guardar.')
+})
+
+// Lo que el editor deja libre para el lienzo (T688): sin pieza elegida el lienzo ocupa todo el ancho; elegir abre el inspector en un drawer al costado y el lienzo se
+// reajusta para no quedar debajo; la vista es un select; los avisos son un botón con su modal y «Ir a la pieza» cierra el modal y elige la pieza.
+test('E8: el lienzo usa todo el ancho, el inspector es un drawer y los avisos un botón con su modal', async ({
+  page,
+}) => {
+  await abrirElEditor(page)
+  // La caja de un elemento en la ventana (el editor no existe bajo 1.024 px: el celular no le agrega nada a esta medición).
+  const caja = (nodo: ReturnType<typeof lienzo>) =>
+    nodo.evaluate((e) => {
+      const { x, y, width } = e.getBoundingClientRect()
+      return { x, y, width }
+    })
+  const ancho = async (nodo: ReturnType<typeof lienzo>) => (await caja(nodo)).width
+
+  // Sin pieza elegida: el lienzo mide el ancho del editor, y los dos botones de sumar van arriba, iguales, repartiéndoselo.
+  await expect
+    .poll(async () => Math.abs((await ancho(lienzo(page))) - (await ancho(editor(page)))))
+    .toBeLessThan(1)
+  const sumar = page.locator('[data-sumar-seccion]')
+  const [principal, avanzada] = await Promise.all([
+    caja(sumar.getByRole('button', { name: 'Sección principal', exact: true })),
+    caja(sumar.getByRole('button', { name: 'Sección avanzada', exact: true })),
+  ])
+  expect(principal.y).toBeLessThan((await caja(lienzo(page))).y)
+  expect(Math.abs(principal.width - avanzada.width)).toBeLessThan(1)
+  expect(principal.width + avanzada.width).toBeGreaterThan((await ancho(editor(page))) - 16)
+
+  // Elegir una pieza abre su inspector en un drawer; el lienzo se reajusta y la pieza queda a la izquierda del drawer.
+  const completo = await ancho(lienzo(page))
+  await elegir(page, 'precio')
+  const drawer = page.getByRole('dialog', { name: /^Celda de una fila «Precio/ })
+  await expect(drawer).toBeVisible()
+  await expect.poll(() => ancho(lienzo(page))).toBeLessThan(completo)
+  const pieza = await caja(boton(page, 'precio'))
+  expect(pieza.x + pieza.width).toBeLessThanOrEqual((await caja(drawer)).x)
+
+  // Cerrarlo suelta la pieza (`?pieza=` se va) y el lienzo vuelve a todo el ancho.
+  await drawer.getByRole('button', { name: 'Cerrar', exact: true }).click()
+  await expect(drawer).toBeHidden()
+  await expect(page).not.toHaveURL(/pieza=/)
+  await expect.poll(() => ancho(lienzo(page))).toBeGreaterThan(completo - 1)
+
+  // La vista es un select en la barra y va en la URL.
+  await page.getByLabel('Vista', { exact: true }).selectOption({ label: 'Grande' })
+  await expect(page).toHaveURL(/vista=1920/)
+  await expect(lienzo(page)).toHaveAttribute('data-vista', '1920')
+  await page.getByLabel('Vista', { exact: true }).selectOption({ label: 'Laptop' })
+  await expect(page).toHaveURL(/vista=1280/)
+
+  // Una sección con un nivel que no existe: la base la rechazaría. Sin avisos no hay botón; con el rechazo (y lo que deduzca), «N avisos» abre el modal con «Ir a la pieza».
+  await elegir(page, 'precio')
+  const rotulo = inspector(page).getByLabel('Rótulo')
+  await rotulo.fill('Precio de lista')
+  await rotulo.press('Tab')
+  await guardarElBorrador(page)
+  sql(
+    `update public.formulas set diseno = jsonb_set(diseno, '{secciones,1,nivel_ver}', '"fantasma"'::jsonb) where origen_id = ${literal(origen.id)}::uuid and estado = 'borrador'`,
+  )
+  await page.goto(`/configuracion/origenes/${origen.id}/hoja`)
+  await expect(seccion(page, 'base')).toBeVisible()
+  await expect(page).not.toHaveURL(/pieza=/)
+  await page.getByRole('button', { name: /^\d+ avisos?$/ }).click()
+  await expect(page).toHaveURL(/panel=avisos-del-diseno/)
+  await expect(modalDeAvisos(page)).toContainText('Revisa el diseño')
+  await modalDeAvisos(page).getByRole('button', { name: 'Ir a la pieza', exact: true }).click()
+  await expect(modalDeAvisos(page)).toBeHidden()
+  await expect(page).not.toHaveURL(/panel=avisos-del-diseno/)
+  await expect(inspector(page)).toHaveAttribute('data-pieza', 'seccion-extras')
 })

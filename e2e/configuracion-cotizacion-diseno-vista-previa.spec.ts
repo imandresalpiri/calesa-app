@@ -38,16 +38,14 @@ test.afterAll(async () => {
 })
 
 const lienzo = (page: Page) => page.locator('[data-lienzo-de-la-hoja]')
-const vistas = (page: Page) => page.getByRole('group', { name: 'Vista de la hoja' })
+// «Vista: Laptop ▾»: un select en la barra de la hoja.
+const vistas = (page: Page) => page.getByLabel('Vista', { exact: true })
 const inspector = (page: Page) => page.locator('aside[data-inspector-de-la-hoja]')
 const tituloDeLaBase = (page: Page) => lienzo(page).locator('section[data-seccion="base"] h2')
 
 async function elegirLaVista(page: Page, nombre: string, vista: string) {
-  await vistas(page).getByRole('button', { name: nombre, exact: true }).click()
-  await expect(vistas(page).getByRole('button', { name: nombre, exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
+  await vistas(page).selectOption({ label: nombre })
+  await expect(vistas(page).locator('option:checked')).toHaveText(nombre)
   await expect(page).toHaveURL(new RegExp(`vista=${vista}(&|$)`))
   await expect(lienzo(page)).toHaveAttribute('data-vista', vista)
 }
@@ -68,10 +66,7 @@ test('V1: las cuatro vistas dibujan la hoja a su ancho, van en la URL y en cada 
   await enLaPestana(page, 'Hoja')
   // Sin `?vista=`, la de la ventana: 1.280 px es la laptop.
   await expect(lienzo(page)).toHaveAttribute('data-vista', '1280')
-  await expect(vistas(page).getByRole('button', { name: 'Laptop', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
+  await expect(vistas(page).locator('option:checked')).toHaveText('Laptop')
   await elegirLaVista(page, 'Texto al 200 %', '200')
   await page.reload()
   await expect(lienzo(page)).toHaveAttribute('data-vista', '200')

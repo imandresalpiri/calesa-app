@@ -18,6 +18,7 @@ import {
   publicarElBorradorDelDiseno,
   publicarFormulaDeTresSumandos,
   publicarLaVersionConAspecto,
+  guardarDesdeLaBarraDeAbajo,
 } from './soporte/diseno-editor'
 import { capturar, sinScrollHorizontal, textoGrandeAlCargar } from './soporte/recorrido'
 import { literal, sql } from './soporte/sql'
@@ -186,7 +187,7 @@ test('G1: mover con el teclado y arrastrando a un lugar libre, el ancho de 8 de 
   await expect(xcellDe(base, 'precio')).toHaveCSS('background-color', FONDO_DEL_TONO)
 
   // Guardar el borrador: queda el aspecto y cada lugar (con la fila vacía), y la base lo valida entero al publicarlo.
-  await page.getByRole('button', { name: 'Guardar el borrador', exact: true }).click()
+  await guardarDesdeLaBarraDeAbajo(page)
   await expect(page.locator('[data-guardado] [role="status"]')).toHaveText('Se guardó el borrador.')
   const borrador = leerElBorradorDelDiseno(editor.id)
   expect(borrador?.diseno.secciones.map((s) => [s.id, s.posicion])).toEqual([

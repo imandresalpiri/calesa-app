@@ -269,6 +269,7 @@ Sólo el porqué; el cómo, en `docs/COTIZADOR.md` y las fichas de `cotizaciones
 - **El catálogo de tablas se revisa sólo al publicar a mano:** si no, una ayuda que nombra una columna quitada trabaría publicar la tabla. Una tabla que sólo nombra una ayuda se lee viva.
 - **Editar la tabla desde la ayuda es publicarla entera, sobre la viva**, sólo en la hoja nueva; si cambió desde que se abrió la hoja, sólo se abre. Descartados guardar cada fila (una N+1 por fila) y editar la copia congelada (no es lo que se cotiza).
 - **El aviso de subasta cerrada de una guardada es sólo del vehículo recién elegido:** la guardada no paga esas lecturas al abrir.
+- **El editor de la hoja da el ancho al lienzo; lo demás se abre cuando hace falta.** El inspector y «Sin lugar en la hoja» son drawers al costado (no modales, como el panel de la pestaña Tarjeta; `ancho="estrecho"`: 28 rem, completo bajo 40 rem), los avisos un botón con su modal y «Vista» un select. Mientras un drawer está abierto el lienzo se reajusta al ancho que deja (en vez de desplazarse): ninguna pieza queda debajo y un clic en otra pieza sigue valiendo. El drawer tapa la barra de la fórmula; «Guardar» de la barra de abajo queda a la vista. Nunca dos drawers a la vez: elegir una pieza cierra «Sin lugar» y abrir «Sin lugar» suelta la pieza.
 
 ### Diseño, plantilla y tarjeta
 

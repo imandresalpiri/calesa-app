@@ -1067,12 +1067,13 @@ Configuración › Orígenes › «Para todos los orígenes» › Vigencia (`?pa
 ### Cotización: hoja (estados propios)
 
 Configuración › Orígenes › un origen › Hoja (`/configuracion/origenes/<id>/hoja?formula=<fórmula>`): la hoja en un lienzo donde se elige
-cada pieza (sección, celda, ítem, cabecera, tarjeta del total) y se edita en el inspector. Las filas sin lugar se suman desde «Sin lugar en
-la hoja».
+cada pieza (sección, celda, ítem, cabecera, tarjeta del total) y se edita en el inspector, un drawer. Las filas sin lugar se suman desde
+«Sin lugar en la hoja», otro.
 
 - **Quién entra:** como «Fórmula». Abre el borrador o la publicada; sin diseño lo dice (aquí no se crea).
 - **El lienzo:** cifras de prueba y el diseño en edición, visto por quien lo ve todo. Lo dibujado va `inert`; cada pieza tiene «Elegir «X»».
-  Vistas «Celular», «Laptop», «Grande», «Texto al 200 %» en `?vista=` (sin él, la de la ventana); la hoja se achica (`zoom`).
+  Ocupa todo el ancho; con un drawer abierto se reajusta al ancho que éste deja (`zoom`). **La barra**, sobre él (`flex-wrap`): el select «Vista: Laptop ▾» (Celular, Laptop, Grande, Texto al 200 %, en `?vista=`; sin él, la de la ventana), «Sin lugar en la
+  hoja (N)» (con filas sin pieza) y los avisos. Debajo, «+ Sección principal» y «+ Sección avanzada», iguales.
 - **Elegir:** `?pieza=` (nodo, `seccion-<id>`, `atajos-<nodo>`, `cabecera-de-la-hoja`, `tarjeta-del-total`). La elegida lleva su «⋯» («Mover
   a la sección anterior/siguiente», «Quitar») y bordes de ancho y alto; el bloque «Avanzado» es una pieza sin «⋯».
 - **Mover:** arrastrar a un lugar libre de su sección o de otra; nada se corre y la marca dice qué pasaría; soltar donde no entra no mueve a
@@ -1082,7 +1083,9 @@ la hoja».
 - **Lugar:** 12 columnas, alto hasta 4 filas; crecer o elegir en el inspector nunca empuja ni achica a otra pieza (la opción que no entra,
   apagada con su motivo). En la vista que apila no se mueve ni se arrastra un borde (el anuncio lo dice). «Avanzado» sólo tiene «Fila»; una sección avanzada va a todo el ancho.
 - **Sumar:** el «+» de cada sección ofrece lo que cabe y va al primer lugar libre; tope 40 piezas. **Quitar:** en el acto, con «Deshacer».
-- **Inspector:** sección (título, Principal | Avanzado, quién ve y edita), celda (rótulo y formato editan la fila de la fórmula; niveles;
+- **Inspector:** un drawer al costado, no modal: elegir una pieza lo abre; cerrarlo (✕, Esc) la suelta y
+  borra `?pieza=`; con el rótulo a medio escribir, pregunta en el mismo drawer. Bajo 40 rem va a todo el ancho; tapa la barra de
+  la fórmula (queda el «Guardar» de abajo). Contiene: sección (título, Principal | Avanzado, quién ve y edita), celda (rótulo y formato editan la fila de la fórmula; niveles;
   **«Ayuda»**: hasta 8 bloques Título, Texto, Enlaces o Tabla, 3 tablas), atajos, interruptor, cabecera (modos de tipo de cambio y «Ver
   total en moneda local») y tarjeta del total (qué nodos y qué «aparte»; una vez, en una sección principal sin nivel). Variante y subtotal
   no se editan.
@@ -1091,8 +1094,10 @@ la hoja».
   `nodo_inexistente` («Quitar la pieza») marcan la pieza.
 - **Aspecto:** escalas y color del catálogo («+ Nuevo color», `?color=nuevo`); el valor por defecto no se escribe. Un color fuera del
   catálogo publicar lo rechaza; sin catálogo, sin colores.
-- **Avisos** (`role="status"`, no frenan guardar): lo deducible restando sin un nivel y «Revisa el diseño: <regla de la base>» con «Ir a la
-  pieza».
+- **Sin lugar en la hoja (N):** el botón de la barra abre su drawer (`?panel=sin-lugar`); «Agregar» suma la fila y elige la pieza (nunca dos a la vez).
+- **Avisos** (no frenan guardar): sin avisos no hay botón; con ellos, un botón con alerta y su número («3 avisos») abre el modal
+  (`?panel=avisos-del-diseno`) con lo deducible restando sin un nivel y «Revisa el diseño: <regla de la base>», que lleva «Ir a la pieza» si
+  apunta a una pieza (cierra el modal y la elige).
 - **Guardar el borrador:** `PT409` pierde lo no guardado; lo demás lo conserva y vuelve al volver a la pestaña. **Publicar…**
   (`?panel=publicar-formula`) apagado con cambios sin guardar.
 - **Celular (< 1.024 px):** sin editor; la hoja a 412 px en sólo lectura.

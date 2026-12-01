@@ -10,7 +10,11 @@ import {
   crearDuenaDePrueba,
 } from './soporte/base'
 import { borrarOrigenesDeCotizar, crearOrigenDeCotizar } from './soporte/cotizar-formula'
-import { leerElBorradorDelDiseno, publicarElBorradorDelDiseno } from './soporte/diseno-editor'
+import {
+  leerElBorradorDelDiseno,
+  publicarElBorradorDelDiseno,
+  guardarDesdeLaBarraDeAbajo,
+} from './soporte/diseno-editor'
 import {
   disenoEnLaRejilla,
   PRECIO_A_LA_IZQUIERDA,
@@ -70,7 +74,7 @@ async function elegir(page: Page, pieza: string) {
 }
 
 async function guardarElBorrador(page: Page) {
-  await page.getByRole('button', { name: 'Guardar el borrador', exact: true }).click()
+  await guardarDesdeLaBarraDeAbajo(page)
   await expect(page.locator('[data-guardado] [role="status"]')).toHaveText('Se guardó el borrador.')
 }
 
