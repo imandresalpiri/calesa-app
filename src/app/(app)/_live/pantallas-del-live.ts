@@ -10,6 +10,11 @@ export const PANTALLAS_DEL_LIVE: Readonly<Record<string, AreaDelLive | 'siempre-
 
   'vehiculos/page.tsx': 'vehiculos',
   'vehiculos/[id]/page.tsx': 'vehiculos',
+  'vehiculos/[id]/compartir/route.ts': 'vehiculos',
+  'vehiculos/[id]/compartir/cotizacion/route.ts': 'vehiculos',
+  'vehiculos/[id]/compartir/fotos/route.ts': 'vehiculos',
+  'vehiculos/[id]/compartir/arte/route.ts': 'vehiculos',
+  'vehiculos/[id]/compartir/arte/[plantilla]/route.ts': 'vehiculos',
   'vehiculos/papelera/page.tsx': 'siempre-oculto',
 
   'cotizaciones/page.tsx': 'cotizaciones',

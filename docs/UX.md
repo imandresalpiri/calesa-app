@@ -528,8 +528,8 @@ Detalle de paneles y archivos: `src/modules/vehiculos/CLAUDE.md`.
 - **Fotos:** sólo en «Editar imágenes» (`?panel=imagenes`): lo que no entra (no es foto, > 25 MB, repetida, pasa de 24) se dice antes de
   subir; reordenar con `Alt+←/→`; eliminar con «Deshacer».
 - **«⋯» del vehículo** (igual en fila, tarjeta y ficha; `accionesDeVehiculo()`): **«Cotizar vehículo»** (principal, sin lead, `returnTo` =
-  de donde salió) · «Editar» · «Editar imágenes» · «Publicar en la web…» · «Actualizar los datos» · «Ver actividad» · aparte, «Enviar a la
-  papelera». Con el permiso y un vehículo que no edita, apagadas con motivo; sin el permiso, no están. «Actualizar los datos» sólo en
+  de donde salió) · «Compartir…» (`?panel=compartir-vehiculo&para=<id>`: el modal de «Cotizar»; ver «Cotización: compartir (estados propios)») ·
+  «Editar» · «Editar imágenes» · «Publicar en la web…» · «Actualizar los datos» · «Ver actividad» · aparte, «Enviar a la papelera». Con el permiso y un vehículo que no edita, apagadas con motivo; sin el permiso, no están. «Actualizar los datos» sólo en
   subasta con apibara encendida.
 - **Actualizar los datos:** avisa que gasta cuota; sin clave o cuota, «Ir a Integraciones» a quien configura y a quién pedírselo al resto.
   Conserva lo editado a mano.
@@ -1001,6 +1001,15 @@ el resumen y la ficha del vehículo. Lo abre quien ve la cotización; nada de lo
 - **Avisos, de a uno** y en este orden: inválida o con reportes, subasta pasada, vencida, faltan datos a la plantilla. Todos con «Compartir
   igual»: nunca apagan el botón.
 - **Sin acceso** (no existe, papelera, no se ve): «No tienes acceso a esta cotización.» con «Cerrar».
+- **Desde el vehículo** («Compartir…» del «⋯» de la fila, la tarjeta y la ficha: `?panel=compartir-vehiculo&para=<vehículo>`, quien ve el vehículo): el
+  mismo modal. Con una cotización que la persona ve, abre con la aprobada o, si no hay, la más reciente, en «Ver la imagen» con la plantilla por
+  defecto (título «Compartir cotización»). Sin ninguna, abre en **«Fotos del vehículo»** («Compartir vehículo»): el texto es el base del origen
+  sin las líneas de la cotización, el selector no ofrece la tarjeta ni plantillas que la piden y el PDF queda apagado con «Sin cotización».
+  Sin fotos ni cotización: «Este vehículo no tiene fotos» y «Agregar fotos» (con permiso). Papelera o sin acceso: «No tienes acceso a este
+  vehículo.» con «Cerrar».
+- **Fotos del vehículo:** la foto en grande con su carrusel (← →, «3 de 12») y la tira de casillas, dentro de la misma caja de alto fijo.
+  «Elegir esta foto» marca la que se ve: una sola marcada se comparte sola; con dos o más, el collage. Una foto que no carga queda marcada y no entra al
+  collage. «Fotos (N)» de la línea del vehículo lleva a esta vista (no abre el visor: un modal no abre otro).
 - **Modo Live:** imagen y texto sin moneda y el texto no se edita; lo que sale va completo. **Sin red:** PDF, asistente y «Actualizar»
   apagados; lo que está en memoria se copia o comparte.
 

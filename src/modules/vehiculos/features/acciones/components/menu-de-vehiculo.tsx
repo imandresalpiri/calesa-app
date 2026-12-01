@@ -34,6 +34,8 @@ type Props = {
   // «Ver actividad»: `/actividad` de este vehículo.
   paraActividad: string | null
   // Lo que abre cada panel donde se dibuja el menú (el inventario con `para=<id>`, la ficha sin él).
+  // «Compartir…»: lo da `src/app` (el modal es de `cotizaciones`); sin él, la línea no se ofrece.
+  alCompartir?: () => void
   alEditarImagenes?: () => void
   alEditarFechas?: () => void
   alPublicar?: () => void
@@ -75,6 +77,7 @@ export function MenuDeVehiculo(props: Props) {
     editar: () => {
       panel.editar(vehiculo.id)
     },
+    compartir: props.alCompartir ?? sinAccion,
     imagenes: props.alEditarImagenes ?? sinAccion,
     fechas: props.alEditarFechas ?? sinAccion,
     publicar: props.alPublicar ?? sinAccion,

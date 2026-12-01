@@ -361,6 +361,9 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **PDF de la cotización** — `/cotizaciones/<id>/pdf`: lo guardado en A4 o la **Plantilla por defecto**. No es el **Compartir** de un lead.
 - **Compartir la cotización** — `PanelDeCompartir`, `?panel=compartir`: mandarle la cotización a un cliente (imagen, texto o PDF). No es el
   **Compartir** de un lead ni **Compartir los tipos de cambio**.
+- **Compartir el vehículo** — `?panel=compartir-vehiculo&para=<vehículo>`: el mismo `PanelDeCompartir` abierto desde el «⋯» de un vehículo; con una
+  cotización visible abre con la aprobada o la más reciente (`cotizacionConQueAbre()`), sin ella en las fotos y sin las líneas de la cotización.
+  No es **Compartir la cotización** (`?panel=compartir&para=<cotización>`: el `para` es de otra cosa).
 - **Vista por defecto de compartir** — `VistaDeCompartir`, `vistaAlAbrir()`: en qué vista (imagen, texto o PDF) abre **Compartir la
   cotización**: la de la persona (`compartir.vista`, la tuerca o `/perfil`), si no la de la empresa (`ajustes_empresa.compartir_vista`,
   Configuración › Empresa › «Compartir»), si no la imagen.

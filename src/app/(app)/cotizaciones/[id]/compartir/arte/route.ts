@@ -1,18 +1,8 @@
-import {
-  esquemaDelArteParaCompartir,
-  leerArteParaCompartir,
-  leerDocumentoParaCompartir,
-  leerPlantillasParaCompartir,
-  leerTextoBase,
-  textoBaseInicial,
-  type ArteParaCompartir,
-  type DocumentoDeArte,
-  type PlantillasParaCompartir,
-  type TipoDeArte,
-} from '@/modules/artes'
+import { esquemaDelArteParaCompartir, leerTextoBase, textoBaseInicial } from '@/modules/artes'
 import { leerDatosDeLaCotizacionParaElPdf } from '../../../../_arte/pdf/datos-de-la-cotizacion-para-el-pdf'
 import { abrirParaCompartir, conLosTiempos, SIN_GUARDAR, texto } from '../abrir-para-compartir'
 import { rutaOcultaEnElLive } from '../../../../_live/guarda'
+import { documentosDe, lasDeUnTipo } from './plantillas-del-origen'
 
 // Lo que «Compartir la cotización» lee de artes al abrirse (`ArteParaCompartir`, `artes/entities/datos/esquema-para-compartir.ts`): los datos
 // reales de la guardada como los usa un arte (los mismos del PDF con plantilla: `leerDatosDeLaCotizacionParaElPdf()`), el tipo y los campos
@@ -26,43 +16,6 @@ import { rutaOcultaEnElLive } from '../../../../_live/guarda'
 // Una lista de plantillas que no se lee sale vacía y una por defecto que no se lee o ya no se ve, nula: el panel abre con la tarjeta o el PDF
 // de la cotización. Sin los datos de la cotización, 500: sin ellos no se dibuja ningún arte.
 const NO_SE_PUDO = 'No se pudieron leer las plantillas de arte. Vuelve a intentarlo.'
-
-const VACIA = { filas: [], hayMas: false }
-
-type DeUnTipo = { plantillas: PlantillasParaCompartir; documento: DocumentoDeArte | null }
-
-// La por defecto de un tipo, si se ve, es de ese tipo y su documento se lee.
-async function laPorDefecto(origenId: string, tipo: TipoDeArte) {
-  const porDefecto = await leerArteParaCompartir(origenId, tipo)
-  if (!porDefecto.ok || porDefecto.data.tipo !== 'plantilla') {
-    return null
-  }
-  const leida = await leerDocumentoParaCompartir(porDefecto.data.plantillaId, origenId)
-  return leida.ok && leida.data?.tipo === tipo ? leida.data : null
-}
-
-// La primera página de un tipo y su por defecto.
-async function lasDeUnTipo(origenId: string, tipo: TipoDeArte): Promise<DeUnTipo> {
-  const [lista, conDocumento] = await Promise.all([
-    leerPlantillasParaCompartir(origenId, tipo),
-    laPorDefecto(origenId, tipo),
-  ])
-  const pagina = lista.ok ? lista.data : VACIA
-  return {
-    plantillas: { ...pagina, porDefecto: conDocumento?.plantilla ?? null },
-    documento: conDocumento?.documento ?? null,
-  }
-}
-
-function documentosDe(...tipos: DeUnTipo[]): ArteParaCompartir['documentos'] {
-  const documentos: ArteParaCompartir['documentos'] = {}
-  for (const { plantillas, documento } of tipos) {
-    if (plantillas.porDefecto !== null && documento !== null) {
-      documentos[plantillas.porDefecto.id] = documento
-    }
-  }
-  return documentos
-}
 
 export async function GET(
   _peticion: Request,

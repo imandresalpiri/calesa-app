@@ -47,6 +47,8 @@ export type ParaElMenuDeLaLista = {
   paraActividad: string | null
   // «Actualizar los datos»: en un origen de subasta con apibara, los de esta página que tienen enlace, lote o VIN (`entradaDeRefresco()`); null = no aplica.
   consultables: ReadonlySet<string> | null
+  // «Compartir…»: abre «Compartir» de ese vehículo (lo da `src/app`); null = no se ofrece.
+  compartir: ((id: string) => void) | null
   abrirVitrina: (id: string) => void
   abrirImagenes: (id: string) => void
   abrirActualizar: (id: string) => void
@@ -67,7 +69,10 @@ export type DatosDelMenuDeLaLista = {
 // Lo que recibe el listado como listas, hecho conjuntos para preguntar por fila, con lo que abre cada panel.
 export function paraElMenuDe(
   datos: DatosDelMenuDeLaLista,
-  paneles: Pick<ParaElMenuDeLaLista, 'abrirVitrina' | 'abrirImagenes' | 'abrirActualizar'>,
+  paneles: Pick<
+    ParaElMenuDeLaLista,
+    'abrirVitrina' | 'abrirImagenes' | 'abrirActualizar' | 'compartir'
+  >,
 ): ParaElMenuDeLaLista {
   return {
     editables: new Set(datos.editables),
@@ -85,7 +90,11 @@ export function paraElMenuDe(
 
 // ¿Alguna fila de la página tiene algo en su «⋯»? Si no, la columna de acciones no se dibuja.
 export function hayMenuEnLaPagina(filas: readonly Vehiculo[], para: ParaElMenuDeLaLista): boolean {
-  const paraTodas = para.cotizar !== null || para.editaEnElOrigen || para.paraActividad !== null
+  const paraTodas =
+    para.cotizar !== null ||
+    para.compartir !== null ||
+    para.editaEnElOrigen ||
+    para.paraActividad !== null
   return (
     para.publicar.estado === 'habilitado' ||
     (paraTodas && filas.length > 0) ||

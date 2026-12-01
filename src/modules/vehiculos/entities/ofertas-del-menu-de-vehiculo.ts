@@ -14,6 +14,8 @@ export type EdicionDelMenu = 'editable' | 'propios' | 'sin_permiso'
 export type EntradaDelMenuDeVehiculo = {
   // Cotiza en el origen (`origenesParaCotizar()`).
   cotizar: boolean
+  // La superficie sabe abrir «Compartir» de un vehículo (la monta `src/app`: `vehiculos` no conoce `cotizaciones`); lo ve quien ve el vehículo.
+  compartir: boolean
   edicion: EdicionDelMenu
   // La vitrina del origen; null = no se ofrece (la lista sin el permiso).
   publicar: PermisoDeVitrina | null
@@ -68,6 +70,7 @@ export function ofertasDelMenuDeVehiculo(entrada: EntradaDelMenuDeVehiculo): Ofe
   const edicion = porEdicion(entrada.edicion)
   return {
     cotizar: si(entrada.cotizar),
+    compartir: si(entrada.compartir),
     editar: edicion,
     imagenes: edicion,
     fechas: entrada.fechas ? edicion : OCULTA,

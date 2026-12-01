@@ -9,6 +9,7 @@ import {
   adelantarLaImagen,
   pedirElArteParaCompartir,
   pedirElDocumentoDelArte,
+  pedirLaCotizacionDelVehiculo,
   pedirLaImagenParaCompartir,
   pedirLasFotos,
   pedirLosDatos,
@@ -16,6 +17,8 @@ import {
 } from './compartir.client'
 
 const ID = '00000000-0000-4000-8000-0000000000aa'
+const COTIZACION = { tipo: 'cotizacion', id: ID } as const
+const VEHICULO = { tipo: 'vehiculo', id: ID } as const
 
 function responder(respuesta: Response | Error) {
   const espia = vi.fn<typeof fetch>(() =>
@@ -35,7 +38,7 @@ afterEach(() => {
 describe('pedirLosDatos', () => {
   it('pide la ruta sin caché ni redirección y valida lo que llega', async () => {
     const espia = responder(json(DATOS_DE_PRUEBA))
-    expect(await pedirLosDatos(ID)).toEqual({ ok: true, data: DATOS_DE_PRUEBA })
+    expect(await pedirLosDatos(COTIZACION)).toEqual({ ok: true, data: DATOS_DE_PRUEBA })
     expect(espia).toHaveBeenCalledWith(`/cotizaciones/${ID}/compartir`, {
       redirect: 'manual',
       cache: 'no-store',
@@ -44,17 +47,17 @@ describe('pedirLosDatos', () => {
 
   it('un 404 es «sin acceso»; la redirección, la sesión; sin red, sin conexión', async () => {
     responder(new Response('x', { status: 404 }))
-    expect(await pedirLosDatos(ID)).toMatchObject({
+    expect(await pedirLosDatos(COTIZACION)).toMatchObject({
       ok: false,
       error: { mensaje: MENSAJE_SIN_ACCESO },
     })
     responder(new Response(null, { status: 307, headers: { Location: '/ingreso' } }))
-    expect(await pedirLosDatos(ID)).toMatchObject({
+    expect(await pedirLosDatos(COTIZACION)).toMatchObject({
       ok: false,
       error: { codigo: 'no_autenticado', mensaje: MENSAJE_SESION_QUE_NO_VALE },
     })
     responder(new TypeError('Failed to fetch'))
-    expect(await pedirLosDatos(ID)).toMatchObject({
+    expect(await pedirLosDatos(COTIZACION)).toMatchObject({
       ok: false,
       error: { mensaje: MENSAJE_SIN_CONEXION },
     })
@@ -62,14 +65,17 @@ describe('pedirLosDatos', () => {
 
   it('lo que no cumple el esquema no se muestra', async () => {
     responder(json({ numero: 'doce' }))
-    expect(await pedirLosDatos(ID)).toMatchObject({ ok: false, error: { codigo: 'inesperado' } })
+    expect(await pedirLosDatos(COTIZACION)).toMatchObject({
+      ok: false,
+      error: { codigo: 'inesperado' },
+    })
   })
 })
 
 describe('pedirLasFotos y la imagen de la tarjeta', () => {
   it('las fotos llegan como lista', async () => {
     responder(json({ fotos: [] }))
-    expect(await pedirLasFotos(ID)).toEqual({ ok: true, data: [] })
+    expect(await pedirLasFotos(COTIZACION)).toEqual({ ok: true, data: [] })
   })
 
   it('la imagen se pide a su ruta con la caché del navegador (su ETag) y llega como blob', async () => {
@@ -145,7 +151,7 @@ describe('lo que se lee de artes', () => {
 
   it('el arte pide su ruta sin caché y valida con el esquema que le pasan', async () => {
     const espia = responder(json({ documento: { version: 3 } }))
-    expect(await pedirElArteParaCompartir(ID, esquema)).toEqual({
+    expect(await pedirElArteParaCompartir(COTIZACION, esquema)).toEqual({
       ok: true,
       data: { documento: { version: 3 } },
     })
@@ -154,20 +160,48 @@ describe('lo que se lee de artes', () => {
       cache: 'no-store',
     })
     responder(json({ documento: 'x' }))
-    expect(await pedirElArteParaCompartir(ID, esquema)).toMatchObject({ ok: false })
+    expect(await pedirElArteParaCompartir(COTIZACION, esquema)).toMatchObject({ ok: false })
   })
 
   it('el documento de otra plantilla va con su tipo; un 404 es la plantilla que ya no está', async () => {
     const espia = responder(json({ documento: { version: 3 } }))
     const pedido = { plantillaId: PLANTILLA, tipo: 'pdf', esquema } as const
-    expect(await pedirElDocumentoDelArte(ID, pedido)).toMatchObject({ ok: true })
+    expect(await pedirElDocumentoDelArte(COTIZACION, pedido)).toMatchObject({ ok: true })
     expect(espia.mock.calls[0]?.[0]).toBe(
       `/cotizaciones/${ID}/compartir/arte/${PLANTILLA}?tipo=pdf`,
     )
     responder(new Response('x', { status: 404 }))
-    expect(await pedirElDocumentoDelArte(ID, pedido)).toMatchObject({
+    expect(await pedirElDocumentoDelArte(COTIZACION, pedido)).toMatchObject({
       ok: false,
       error: { codigo: 'no_encontrado', mensaje: MENSAJE_SIN_LA_PLANTILLA },
+    })
+  })
+})
+
+describe('«Compartir» de un vehículo', () => {
+  it('las lecturas cuelgan de la página del vehículo, con la misma forma', async () => {
+    const espia = responder(json(DATOS_DE_PRUEBA))
+    expect(await pedirLosDatos(VEHICULO)).toEqual({ ok: true, data: DATOS_DE_PRUEBA })
+    expect(espia.mock.calls[0]?.[0]).toBe(`/vehiculos/${ID}/compartir`)
+    const fotos = responder(json({ fotos: [] }))
+    await pedirLasFotos(VEHICULO)
+    expect(fotos.mock.calls[0]?.[0]).toBe(`/vehiculos/${ID}/compartir/fotos`)
+  })
+
+  it('con qué cotización abre: la que dice la ruta o ninguna', async () => {
+    const COTIZACION_ID = '00000000-0000-4000-8000-0000000000cc'
+    const espia = responder(json({ cotizacionId: COTIZACION_ID }))
+    expect(await pedirLaCotizacionDelVehiculo(ID)).toEqual({ ok: true, data: COTIZACION_ID })
+    expect(espia.mock.calls[0]?.[0]).toBe(`/vehiculos/${ID}/compartir/cotizacion`)
+    responder(json({ cotizacionId: null }))
+    expect(await pedirLaCotizacionDelVehiculo(ID)).toEqual({ ok: true, data: null })
+  })
+
+  it('un 404 es el vehículo que ya no se ve', async () => {
+    responder(new Response('x', { status: 404 }))
+    expect(await pedirLaCotizacionDelVehiculo(ID)).toMatchObject({
+      ok: false,
+      error: { codigo: 'no_encontrado', mensaje: MENSAJE_SIN_ACCESO },
     })
   })
 })

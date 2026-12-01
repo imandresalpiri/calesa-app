@@ -7,6 +7,7 @@ export {
   MENSAJE_SIN_LA_PLANTILLA,
   pedirElArteParaCompartir,
   pedirElDocumentoDelArte,
+  pedirLaCotizacionDelVehiculo,
   pedirLaFoto,
   pedirLaImagenParaCompartir,
   pedirLasFotos,

@@ -8,6 +8,7 @@ import {
   type TipoDeArte,
 } from '@/modules/artes/client'
 import { pedirElDocumentoDelArte } from '../../../areas/tarjeta/composicion-compartir.client'
+import type { FuenteDeCompartir } from '../../../entities/tarjeta/compartir/fuente'
 
 export type DocumentoPedido =
   | { estado: 'leyendo' }
@@ -30,7 +31,7 @@ function pedidoDe(
 // otra se pide al elegirla y queda en memoria mientras vive el panel. Una que ya no se ve (404) vuelve a la tarjeta o al PDF de la cotización
 // (`noEncontrado`: lo decide quien elige).
 export function useDocumentoDelArte(
-  cotizacionId: string,
+  fuente: FuenteDeCompartir,
   arte: ArteParaCompartir | null,
   { plantillaId, tipo }: { plantillaId: string | null; tipo: TipoDeArte },
 ) {
@@ -47,7 +48,7 @@ export function useDocumentoDelArte(
     if (clave === null || plantillaId === null) return
     const control = new AbortController()
     void pedirElDocumentoDelArte(
-      cotizacionId,
+      fuente,
       { plantillaId, tipo, esquema: esquemaDelDocumentoParaCompartir },
       control.signal,
     ).then((leido) => {
@@ -62,7 +63,7 @@ export function useDocumentoDelArte(
     return () => {
       control.abort()
     }
-  }, [cotizacionId, plantillaId, tipo, clave])
+  }, [fuente, plantillaId, tipo, clave])
 
   return {
     pedido: elegida ? pedidoDe(documento, ultimo, clave) : null,

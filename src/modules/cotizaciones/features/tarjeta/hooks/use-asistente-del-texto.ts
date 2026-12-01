@@ -16,7 +16,8 @@ import { reescribirTextoConElAsistente } from '../actions/asistente/reescribir-t
 const MENSAJE_DE_VALIDACION = 'Revisa el texto y la instrucción.'
 
 type Entrada = {
-  cotizacionId: string
+  // Nula sin cotización: no hay asistente (se redacta sobre una cotización).
+  cotizacionId: string | null
   // El texto completo (con su moneda, también con el Modo Live): es lo que el asistente recibe.
   texto: string | null
   escribir: (texto: string) => void
@@ -55,7 +56,7 @@ export function useAsistenteDelTexto({ cotizacionId, texto, escribir, enLinea }:
     motivo,
     error,
     conAtajo: async (atajoId: string) => {
-      if (motivo !== null || redactando || texto === null) return
+      if (motivo !== null || redactando || texto === null || cotizacionId === null) return
       recibir(
         await enviarAccion(
           generar.executeAsync({ cotizacionId, atajoId, texto }),
@@ -64,7 +65,7 @@ export function useAsistenteDelTexto({ cotizacionId, texto, escribir, enLinea }:
       )
     },
     conInstruccion: async (instruccion: string): Promise<boolean> => {
-      if (motivo !== null || redactando || texto === null) return false
+      if (motivo !== null || redactando || texto === null || cotizacionId === null) return false
       return recibir(
         await enviarAccion(
           reescribir.executeAsync({ cotizacionId, instruccion, texto }),

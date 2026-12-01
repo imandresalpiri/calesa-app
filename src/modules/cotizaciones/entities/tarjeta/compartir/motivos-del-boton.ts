@@ -11,6 +11,8 @@ import type { VistaDeCompartir } from './vistas'
 
 export { MOTIVO_COLLAGE_CORTO }
 export const MOTIVO_SIN_RED = 'No hay conexión.'
+// El PDF es de una cotización: un vehículo sin ninguna que quien mira vea no lo tiene.
+export const MOTIVO_SIN_COTIZACION = 'Sin cotización'
 export const MOTIVO_SIN_IMAGEN = 'La imagen todavía no está lista.'
 export const MOTIVO_IMAGEN_FALLIDA = 'No se pudo armar la imagen.'
 export const MOTIVO_SIN_TEXTO = 'El texto todavía no está listo.'
@@ -43,6 +45,7 @@ export type EstadoDelBoton = {
   pdf: { preparando: boolean }
   capacidades: Capacidades
   enLinea: boolean
+  sinCotizacion?: boolean
 }
 
 export type MotivosDelBoton = {
@@ -96,7 +99,8 @@ function motivoDelTexto({ texto, capacidades }: EstadoDelBoton): string | null {
   return capacidades.portapapeles ? null : MOTIVO_SIN_PORTAPAPELES
 }
 
-function motivoDelPdf({ pdf, enLinea }: EstadoDelBoton): string | null {
+function motivoDelPdf({ pdf, enLinea, sinCotizacion }: EstadoDelBoton): string | null {
+  if (sinCotizacion === true) return MOTIVO_SIN_COTIZACION
   if (!enLinea) return MOTIVO_SIN_RED
   return pdf.preparando ? MOTIVO_PDF_PREPARANDO : null
 }

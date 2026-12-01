@@ -22,7 +22,8 @@ const PREPARANDO = 'Preparando…'
 const rutaDeArtesDelOrigen = (origenId: string) =>
   `${RUTAS.artes}?${new URLSearchParams({ origen: origenId }).toString()}` as Route
 
-type DelSelector = { c: Estado; cotizacionId: string }
+// `cotizacionId` nulo: «Compartir» de un vehículo sin cotización.
+type DelSelector = { c: Estado; cotizacionId: string | null }
 
 const plantillasDe = (c: Estado, tipo: 'imagen' | 'pdf') =>
   c.arteLeido?.plantillas[tipo] ?? SIN_PLANTILLAS
@@ -32,7 +33,7 @@ const verMasDe = (c: Estado, de: PlantillasParaCompartir) => {
   return situacion !== undefined && de.hayMas ? rutaDeArtesDelOrigen(situacion.origenId) : null
 }
 
-const crearDe = (c: Estado, cotizacionId: string) => {
+const crearDe = (c: Estado, cotizacionId: string | null) => {
   const situacion = c.leidos?.situacion
   return situacion?.puedeCrearPlantilla === true
     ? rutaDeNuevaPlantilla({ origenId: situacion.origenId, cotizacionId })
@@ -48,6 +49,7 @@ function SelectorDeImagen({ c, cotizacionId }: DelSelector) {
       opciones={opcionesDeImagen({
         plantillas: deImagen,
         conFotos: c.leidos?.vehiculo?.hayFotos === true,
+        sinCotizacion: c.sinCotizacion,
       })}
       elegida={eleccion}
       etiqueta={eleccion === null ? PREPARANDO : etiquetaDeLaEleccion(eleccion, deImagen)}
@@ -86,14 +88,18 @@ function Selector({ c, cotizacionId }: DelSelector) {
 // La fila de arriba del área: a la izquierda, lo que se muestra; a la derecha, el interruptor de las vistas y su tuerca (en qué vista abre). Del
 // mismo alto en las tres: una sola línea (el selector se corta con «…»; si se partiera en dos, el área bajaría al pasar a «Ver el texto», que no
 // tiene selector).
-export function BarraDeCompartir({ c, cotizacionId }: { c: Estado; cotizacionId: string }) {
+export function BarraDeCompartir({ c, cotizacionId }: DelSelector) {
   return (
     <div className="flex min-h-11 min-w-0 items-center justify-between gap-2 md:min-h-9">
       <div className="flex min-w-0 flex-1">
         <Selector c={c} cotizacionId={cotizacionId} />
       </div>
       <div className="flex shrink-0 gap-1">
-        <InterruptorDeVista vista={c.vistaLista ? c.vista : null} alElegir={c.elegirVista} />
+        <InterruptorDeVista
+          vista={c.vistaLista ? c.vista : null}
+          alElegir={c.elegirVista}
+          sinPdf={c.sinCotizacion}
+        />
         <MenuDeLaVistaPorDefecto
           porDefecto={c.vistaPorDefecto}
           alElegir={(opcion) => {

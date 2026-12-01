@@ -23,7 +23,14 @@ type Inicial = { vista: VistaDeCompartir; cayoAImagen: boolean }
 const SIN_LEER: Inicial = { vista: 'imagen', cayoAImagen: false }
 
 // En qué vista abre, cuando la lectura terminó (bien o mal); nula mientras lee.
-function inicialDe(datos: ParteDeCompartir<DatosParaCompartir>, enLinea: boolean): Inicial | null {
+function inicialDe(
+  datos: ParteDeCompartir<DatosParaCompartir>,
+  enLinea: boolean,
+  sinCotizacion: boolean,
+): Inicial | null {
+  // Un vehículo sin cotización abre siempre en la imagen (sus fotos): no hay PDF que bajar ni vista de la persona que valga.
+  if (sinCotizacion)
+    return datos.estado === 'quieta' || datos.estado === 'leyendo' ? null : SIN_LEER
   if (datos.estado === 'listo') {
     return vistaAlAbrir({ ...datos.dato.vistaPorDefecto, pdfPosible: enLinea })
   }
@@ -62,9 +69,11 @@ function avisarQueNoSeGuardo(
 export function useVistaDeCompartir({
   datos,
   enLinea,
+  sinCotizacion,
 }: {
   datos: ParteDeCompartir<DatosParaCompartir>
   enLinea: boolean
+  sinCotizacion: boolean
 }) {
   const [elegida, setElegida] = useState<VistaDeCompartir | null>(null)
   const [inicial, setInicial] = useState<Inicial | null>(null)
@@ -77,7 +86,7 @@ export function useVistaDeCompartir({
   const guardada = useRef<VistaDeCompartir | null | undefined>(undefined)
 
   // Se ajusta durante el render (sin efecto): la vista se ve desde el primer cuadro con los datos.
-  const alAbrir = inicial === null ? inicialDe(datos, enLinea) : null
+  const alAbrir = inicial === null ? inicialDe(datos, enLinea, sinCotizacion) : null
   if (alAbrir !== null) {
     setInicial(alAbrir)
   }
@@ -92,7 +101,9 @@ export function useVistaDeCompartir({
     const nueva = opcion === LO_DE_LA_EMPRESA ? null : opcion
     const pedido = ++ultimo.current
     setDeLaPersona(nueva)
-    setElegida(nueva ?? porDefecto.deLaEmpresa)
+    const vista = nueva ?? porDefecto.deLaEmpresa
+    // Sin cotización no hay PDF: la preferencia se guarda y esta vez se queda donde estaba.
+    if (!(sinCotizacion && vista === 'pdf')) setElegida(vista)
     const envio = await enviarAccion(
       guardarPreferencia({ clave: CLAVE_DE_VISTA_DE_COMPARTIR, valor: nueva }),
       NO_SE_GUARDO,

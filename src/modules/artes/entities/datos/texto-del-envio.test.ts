@@ -52,6 +52,16 @@ describe('el texto del envío con el texto base del origen', () => {
     expect(texto).toBe('Asesor: Teo Vargas\nCargo: Asesor comercial\nWhatsApp: +591 71111111')
   })
 
+  it('un vehículo sin cotización: queda lo del vehículo y se quitan las líneas del total', () => {
+    const datos = datosReales({ cotizacion: null })
+    const texto = textoDelEnvio(textoBaseInicial('subasta'), valores(datos), null, subasta)
+    expect(texto).toContain('Nissan Frontier 2019')
+    expect(texto).toContain('Lote: 5678')
+    expect(texto).toContain('Asesor: Teo Vargas')
+    expect(texto).not.toMatch(/total/i)
+    expect(texto).not.toContain('USD')
+  })
+
   it('con las cotizaciones hermanas, cada línea con {total} se repite por versión con su etiqueta', () => {
     const versiones = [
       { etiqueta: 'Opción A', total: { conMoneda: 'USD 10,00', sinMoneda: '10,00' } },
