@@ -18,6 +18,8 @@ import { unParametro } from '@/shared/lib/rutas'
 import { Aviso } from '@/shared/ui/aviso'
 import { EstadoSinPermiso } from '@/shared/ui/estados'
 import { EsqueletoDeChat } from './esqueleto-de-chat'
+import { PanelesDeLaAgendaEnElChat } from './paneles-de-la-agenda'
+import { leerPedidosDeLaUrl } from '../_agenda/pedidos'
 import { SiSeVeEnElLive } from '../_live/guarda'
 
 export const metadata: Metadata = { title: 'Chat' }
@@ -43,12 +45,17 @@ async function Conversaciones({ parametros }: { parametros: PageProps<'/chat'>['
   }
   // Una `?c=` ilegible es como no tener selección.
   const abierta = idDeConversacionEnLaUrl(unParametro(pedidos['c']))
-  const [lista, conversacion, ajustes] = await Promise.all([
+  // `?evento=`, `?tarea=` y `?recordatorio=` (una mención de la agenda tocada en el hilo) abren su panel de la agenda: se lee sólo si la URL lo pide.
+  const [lista, conversacion, ajustes, deLaAgenda] = await Promise.all([
     leerPaginaDeConversaciones({ tamano: TAMANO_DE_VER_MAS }),
     abierta ? leerConversacion(sesion.usuarioId, abierta) : null,
     leerAjustes(),
+    leerPedidosDeLaUrl(pedidos, sesion.usuarioId, sesion.permisos),
   ])
   const zona = (ajustes.ok ? ajustes.data.ajustes.zonaHoraria : null) ?? ZONA_POR_DEFECTO
+  const paneles = (
+    <PanelesDeLaAgendaEnElChat pedidos={deLaAgenda} permisos={sesion.permisos} zona={zona} />
+  )
   // En escritorio, las dos columnas; en el celular, una sola pantalla: con `?c=` el hilo, sin ella la lista.
   const pantalla = (
     <div className="grid h-[calc(100dvh-var(--topbar)-2rem)] overflow-hidden rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) md:h-[calc(100dvh-var(--topbar)-5rem)] md:grid-cols-[22rem_1fr]">
@@ -77,11 +84,18 @@ async function Conversaciones({ parametros }: { parametros: PageProps<'/chat'>['
       </div>
     </div>
   )
-  if (!sinAbrir) return pantalla
+  if (!sinAbrir)
+    return (
+      <>
+        {pantalla}
+        {paneles}
+      </>
+    )
   return (
     <div className="flex flex-col gap-3">
       <Aviso tono="peligro">{sinAbrir}</Aviso>
       {pantalla}
+      {paneles}
     </div>
   )
 }
