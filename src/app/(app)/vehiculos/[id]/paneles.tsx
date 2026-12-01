@@ -8,7 +8,10 @@ import {
   type Vehiculo,
   type VistaPreviaDeVitrina,
 } from '@/modules/vehiculos'
-import { DialogoDeCompartirDeLaFila } from '@/modules/cotizaciones/pantallas/tarjeta-compartir'
+import {
+  DialogoDeCompartirDeLaFila,
+  DialogoDeCompartirDelVehiculo,
+} from '@/modules/cotizaciones/pantallas/tarjeta-compartir'
 import { PanelDeFechas } from './panel-de-fechas'
 import {
   PanelDeVehiculo,
@@ -38,7 +41,7 @@ type Props = {
 }
 
 // Los paneles laterales de la ficha, cada uno con su URL: publicar (`?panel=vitrina`), editar (`?editar=`), sus imágenes (`?panel=imagenes`) y
-// editar las fechas de la subasta (`?panel=fechas-de-subasta`), actualizar los datos de la subasta (`?panel=actualizar-datos`) y compartir la cotización aprobada (`?panel=compartir&para=<id>`). Desde la ficha sólo se edita: el alta vive en el inventario.
+// editar las fechas de la subasta (`?panel=fechas-de-subasta`), actualizar los datos de la subasta (`?panel=actualizar-datos`) y compartir la cotización aprobada (`?panel=compartir&para=<id>`) y compartir el vehículo (`?panel=compartir-vehiculo&para=<id>`). Desde la ficha sólo se edita: el alta vive en el inventario.
 export function Paneles(props: Props) {
   const { vehiculo, origen, fase, layout, previa, publicar, enEdicion } = props
   return (
@@ -70,6 +73,7 @@ export function Paneles(props: Props) {
         </Suspense>
       ) : null}
       {props.conCompartir ? <DialogoDeCompartirDeLaFila /> : null}
+      <DialogoDeCompartirDelVehiculo />
     </>
   )
 }

@@ -87,3 +87,36 @@ describe('lo que se ve', () => {
     })
   })
 })
+
+describe('un vehículo sin cotización', () => {
+  const plantillas = { filas: [A], hayMas: false, porDefecto: A }
+
+  it('abre en las fotos, aunque el origen tenga una plantilla por defecto', () => {
+    expect(imagenALaVista(null, { plantillas, conFotos: true, sinCotizacion: true })).toEqual({
+      tipo: 'fotos',
+    })
+  })
+
+  it('abre en las fotos aunque no tenga (el área lo dice)', () => {
+    expect(
+      imagenALaVista(null, { plantillas: null, conFotos: false, sinCotizacion: true }),
+    ).toEqual({
+      tipo: 'fotos',
+    })
+  })
+
+  it('no ofrece la tarjeta; ofrece las plantillas y siempre las fotos', () => {
+    const opciones = opcionesDeImagen({ plantillas, conFotos: false, sinCotizacion: true })
+    expect(opciones.map((o) => o.clave)).toEqual(['plantilla:a', 'fotos'])
+  })
+
+  it('una plantilla que ya no se ofrece o la tarjeta caen a las fotos', () => {
+    const e = { plantillas, conFotos: true, sinCotizacion: true }
+    expect(imagenALaVista({ tipo: 'plantilla', id: 'z' }, e)).toEqual({ tipo: 'fotos' })
+    expect(imagenALaVista({ tipo: 'tarjeta' }, e)).toEqual({ tipo: 'fotos' })
+    expect(imagenALaVista({ tipo: 'plantilla', id: 'a' }, e)).toEqual({
+      tipo: 'plantilla',
+      id: 'a',
+    })
+  })
+})

@@ -98,13 +98,15 @@ test('en escritorio la ventana no se desplaza y cada columna lo hace por dentro;
   await expect.poll(async () => (await medidaDe(columnaLateral(page))).sobra).toBeGreaterThan(0)
   await expect(columnaLateral(page)).toHaveAttribute('tabindex', '0')
   await expect(columnaPrincipal(page)).toHaveAttribute('tabindex', '0')
-  // «Ir al bloque» desplaza la columna derecha, no la ventana, y deja el índice a la vista.
+  // «Ir al bloque» desplaza la columna derecha, no la ventana, y deja el índice a la vista. Antes, que los bloques ya hayan llegado: un esqueleto
+  // más alto que lo que lo reemplaza achica la columna y devuelve su posición a 0.
+  await bloquesLlegaron(page)
   const enlace = indice(page).getByRole('link', { name: 'Actividad' })
   await enlace.click()
   await expect(tituloDe(page, 'Actividad reciente')).toBeFocused()
   await expect(tituloDe(page, 'Actividad reciente')).toBeInViewport()
   await expect(enlace).toHaveAttribute('aria-current', 'location')
-  // El salto es suave (`scrollIntoView`): con el título ya a la vista las esperas de arriba pasan al instante y la columna todavía no llegó.
+  // El salto es suave y el título ya estaba a la vista: nada espera al desplazamiento, así que se espera a que la columna se mueva.
   await expect.poll(async () => (await medidaDe(columnaPrincipal(page))).arriba).toBeGreaterThan(0)
   expect(await desplazamientoDeLaVentana(page)).toBeLessThanOrEqual(1)
   await expect(indice(page)).toBeInViewport()
@@ -129,8 +131,8 @@ test('`?seccion=` desplaza la columna derecha y, al volver a la ficha, cada colu
   await expect(tituloDe(page, 'Actividad reciente')).toBeInViewport()
   expect(await desplazamientoDeLaVentana(page)).toBeLessThanOrEqual(1)
   await bloquesLlegaron(page)
+  await expect.poll(async () => (await medidaDe(columnaPrincipal(page))).arriba).toBeGreaterThan(0)
   const principal = (await medidaDe(columnaPrincipal(page))).arriba
-  expect(principal).toBeGreaterThan(0)
   await columnaLateral(page).evaluate((e) => {
     e.scrollTop = e.scrollHeight
   })

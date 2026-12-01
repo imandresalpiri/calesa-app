@@ -8,6 +8,7 @@ Dominio (motor, niveles, hoja, tarjeta): `docs/COTIZADOR.md`. Rutas, API, RPC y 
 
 - Entra: `/cotizaciones`, `/cotizaciones/nuevo?origen=&lead=&vehiculo=`, `/cotizaciones/[id]` (y `pdf`, `imagen`, `compartir`), `/cotizaciones/comparar`, las pestañas Planilla · Hoja · Tarjeta de `/configuracion/origenes/[id]/` (`?formula=`; sin él, la fórmula de trabajo) y el bloque «Cotizaciones» de la matriz de Roles. Los orígenes entran por props desde `src/app`.
 - Sale: `index.ts` (`recalcularAlAbrir()`, `rutaDeLaHoja()`, `contarCotizacionesDelVehiculo()`, `datosDelVehiculoDeLaHoja()`, `leerAprobadasDeVehiculos()`…), `client.ts` (`useLectorDeOpciones()`, `useTituloDeLaCotizacion()`…) y `pantallas/<área>-<pantalla>.ts`.
+- Desde un vehículo: `?panel=compartir-vehiculo&para=<id>` (`FuenteDeCompartir`).
 - Depende de `leads`, `vehiculos`, `empresa`, `equipo` y `artes` (sólo `@/modules/artes/client`, al compartir).
 
 ## Áreas

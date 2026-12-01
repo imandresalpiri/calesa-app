@@ -171,6 +171,8 @@ describe('GET /cotizaciones/[id]/compartir', () => {
       autor: 'Ana Pérez',
       asesor: { nombre: 'Luis Rojas', cargo: 'Asesor comercial', telefono: '+59170000002' },
       vehiculo: {
+        id: expect.any(String),
+        puedeAgregarFotos: false,
         titulo: 'Toyota Hilux 2022',
         lote: '4455',
         anio: 2022,

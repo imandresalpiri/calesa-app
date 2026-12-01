@@ -10,6 +10,7 @@ import {
 
 const TODO: EntradaDelMenuDeVehiculo = {
   cotizar: true,
+  compartir: true,
   edicion: 'editable',
   publicar: { estado: 'habilitado' },
   subasta: { consultable: true },
@@ -20,6 +21,7 @@ const TODO: EntradaDelMenuDeVehiculo = {
 
 const NADA: EntradaDelMenuDeVehiculo = {
   cotizar: false,
+  compartir: false,
   edicion: 'sin_permiso',
   publicar: null,
   subasta: null,
@@ -34,7 +36,7 @@ describe('ofertasDelMenuDeVehiculo', () => {
     expect(Object.values(ofertas).every((una) => una.oferta === 'habilitada')).toBe(true)
     expect(accionesDeVehiculo(soloLasOfertas(ofertas))).toEqual([
       ['cotizar'],
-      ['editar', 'imagenes', 'fechas', 'publicar', 'actualizar'],
+      ['compartir', 'editar', 'imagenes', 'fechas', 'publicar', 'actualizar'],
       ['actividad'],
       ['papelera'],
     ])
@@ -48,7 +50,14 @@ describe('ofertasDelMenuDeVehiculo', () => {
     const bloques = accionesDeVehiculo(
       soloLasOfertas(ofertasDelMenuDeVehiculo({ ...TODO, cotizar: false })),
     )
-    expect(bloques[0]).toEqual(['editar', 'imagenes', 'fechas', 'publicar', 'actualizar'])
+    expect(bloques[0]).toEqual([
+      'compartir',
+      'editar',
+      'imagenes',
+      'fechas',
+      'publicar',
+      'actualizar',
+    ])
   })
 
   it('con editar en el origen y un vehículo ajeno («propios»): editar, imágenes y actualizar apagadas con el motivo', () => {
@@ -122,5 +131,17 @@ describe('«Editar fechas de subasta»', () => {
     )
     // No depende de apibara: se escribe a mano.
     expect(ofertasDelMenuDeVehiculo({ ...TODO, subasta: null }).fechas.oferta).toBe('habilitada')
+  })
+})
+
+describe('«Compartir…»', () => {
+  it('«Compartir…» va primero del bloque de edición y es de quien ve el vehículo, edite o no', () => {
+    const sinEditar = { ...TODO, edicion: 'sin_permiso' as const, publicar: null, subasta: null }
+    const [, bloque] = accionesDeVehiculo(soloLasOfertas(ofertasDelMenuDeVehiculo(sinEditar)))
+    expect(bloque?.[0]).toBe('compartir')
+    const sinCompartir = { ...NADA, compartir: false, actividad: true }
+    expect(accionesDeVehiculo(soloLasOfertas(ofertasDelMenuDeVehiculo(sinCompartir)))).toEqual([
+      ['actividad'],
+    ])
   })
 })
