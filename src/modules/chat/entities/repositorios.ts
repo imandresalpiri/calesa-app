@@ -3,6 +3,7 @@ import type { Resultado } from '@/shared/lib/errores'
 import type { Cursor } from '@/shared/lib/paginacion'
 import type { Conversacion, CursorDeConversaciones, PaginaDeConversaciones } from './conversaciones'
 import type { FalloDeEscritura, RespuestaDeEscritura } from './escritura'
+import type { FilaDeMencionDeAgenda } from './busqueda-de-menciones'
 import type { ClaseDeMencion, Referencia } from './menciones'
 import type { MapaDeFichas, PedidoDeFicha } from './fichas'
 import type { PaginaDeMensajes } from './mensajes'
@@ -89,6 +90,13 @@ export type RepositorioDeMensajes = {
 export type LectorDeReferencias = (
   referencias: readonly Referencia[],
 ) => Promise<Resultado<Map<string, EstadoDeReferencia>>>
+
+// Los recordatorios propios, eventos, tareas y proyectos de repuestos que coinciden con lo tipeado tras «#», con la sesión de quien escribe
+// (`chat_menciones_buscar`). Cancelable; nunca lanza.
+export type BuscadorDeMencionesDeAgenda = (pedido: {
+  texto: string
+  signal: AbortSignal
+}) => Promise<Resultado<FilaDeMencionDeAgenda[]>>
 
 // Crear una tarea o un evento desde un mensaje del chat (7.10-3): `mensaje_tarea_crear` y `mensaje_evento_crear` crean la cosa y su ficha en una transacción.
 // `id` es el del mensaje, el del formulario al abrirse: reintentar es `repetido`, nunca dos tareas. Quién puede lo dice la base (42501, 23514); el `hint` es el campo.

@@ -588,7 +588,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Tareas sin fecha** — `agenda_tareas_sin_fecha()`: pendientes sin vencimiento.
 - **Conversación / Mensaje** — `conversaciones`, `mensajes`: directa, grupo o canal.
 - **Cita (de un mensaje)** — `mensajes.responde_a_id`: el mensaje al que responde.
-- **Mención** — `mensajes_menciones`: `#` a una entidad; no otorga acceso.
+- **Mención** — `mensajes_menciones`: `#` a un vehículo, lead, cotización, persona, recordatorio propio, evento, tarea o proyecto de
+  repuestos; no otorga acceso.
 - **No leídos** — `chat_no_leidos()`: ajenos tras tu última lectura («99+»).
 - **Notificación** — `notificaciones`: aviso en la campana.
 - **Campana** — `<Campana>`: las no leídas y las que piden acción.

@@ -359,6 +359,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Repo de una organización: `gh auth token --user <org>` falla; el token es el de la máquina (`GH_TOKEN` o `gh auth token`). (kit)
 - `merge_group` no tiene `pull_request.base.sha`: lo del PR es `HEAD^1...HEAD` y la base es `HEAD^1`, con `fetch-depth: 2` (sin el padre, `git ls-tree` falla y la guarda no compara). (kit)
 - Título de commit: minúscula y ≤ 72 caracteres (`commitlint.config.*`); el hook `bloquear-mensaje.sh` lo rechaza antes del pre-commit. (kit)
+- Commits por partes: el typecheck del pre-commit mira todo el árbol, salvo un archivo preparado a medias (lefthook esconde su parte sin `git add`): tras un `git mv` y una edición, preparar el archivo entero. (kit)
 - Un choque en un doc no se resuelve uniendo los dos lados: si uno reescribió las líneas, quedan las dos versiones; gana la reescrita y del otro se suma sólo lo que agregó. (kit)
 - Partir un trabajo hecho sobre una lista (los docs sobre su tope, las rutas de un cambio) en varias tareas: cada elemento queda nombrado en una, o ninguna lo hace. (kit)
 - Antes de subir un tope por la regla del 5 %, trae `main`: otra rama suele haber subido el mismo y chocan en `e2e/soporte/presupuestos.ts` y `docs/RENDIMIENTO.md`. (kit)
