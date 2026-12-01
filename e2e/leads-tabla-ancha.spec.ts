@@ -4,6 +4,8 @@ import { esMovil } from './soporte/inventario'
 import { completoCon, nacional } from './soporte/leads-ficha-telefonos'
 import { nuevoLead } from './soporte/leads-ficha'
 import {
+  buscar,
+  filas,
   irALeads,
   limpiarListado,
   prepararListado,
@@ -11,6 +13,7 @@ import {
 } from './soporte/leads-listado'
 import { recibeElClic, sinScrollHorizontal } from './soporte/recorrido'
 import { menuDelLead } from './soporte/leads-marcas'
+import { laTablaVaEnCebra } from './soporte/cebra'
 
 // El nombre del listado de escritorio no se corta a ~15 caracteres con el panel de filtros abierto (cierre 2): la tabla tiene un ancho
 // mínimo, la columna del nombre queda pegada a la izquierda y lo que sobra se desplaza dentro de la tarjeta, nunca en la página.
@@ -60,7 +63,8 @@ test('con poco ancho la tabla se desplaza por dentro y el nombre se queda pegado
   await irALeads(page)
   const nombre = page.getByRole('link', { name: NOMBRE_LARGO, exact: true }).first()
   await expect(nombre).toBeVisible()
-  const contenedor = page.locator('[data-slot="table-container"]').first()
+  // A 1100 × 800 la lista va en su caja (`<CajaDeLaLista>`): la tabla se desplaza de costado con el área de la caja, no con su contenedor.
+  const contenedor = page.locator('[data-area-de-la-lista]').first()
   const medidas = await contenedor.evaluate((el) => ({
     ancho: el.scrollWidth,
     visible: el.clientWidth,
@@ -80,3 +84,22 @@ test('con poco ancho la tabla se desplaza por dentro y el nombre se queda pegado
   await recibeElClic(menuDelLead(page, NOMBRE_LARGO))
   await sinScrollHorizontal(page)
 })
+
+for (const tema of ['light', 'dark'] as const) {
+  test(`las filas del listado alternan el fondo (${tema})`, async ({ page }) => {
+    test.skip(esMovil(page), 'La tabla es de escritorio: el celular dibuja tarjetas.')
+    for (const n of [1, 2, 3, 4]) {
+      await nuevoLead({
+        corto: `Cebra ${String(n)} ${tema}`,
+        telefono: completoCon(t, nacional()),
+        deQuien: t.personas.berta,
+      })
+    }
+    await page.emulateMedia({ colorScheme: tema })
+    await entrar(page, t.personas.berta)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await irALeads(page, buscar(`Cebra`))
+    await expect(filas(page).nth(3)).toBeVisible()
+    await laTablaVaEnCebra(page)
+  })
+}

@@ -55,7 +55,7 @@ type Props = {
   cotizaciones: ReactNode
   relacionados: ReactNode
   oportunidades: ReactNode
-  // «Acceso al portal», en la columna de la izquierda.
+  // «Acceso al portal», en la columna de los datos (la de la derecha).
   portal: ReactNode
   ve: LoQueVe
   // Las etiquetas de quien mira (para nombrar las del lead y elegir otras).
@@ -104,7 +104,7 @@ type PropsDelLateral = Pick<
   alGestionar: () => void
 }
 
-// La columna de la izquierda con el «⋯» de la cabecera y las insignias de quien mira.
+// La columna de los datos con el «⋯» de la cabecera y las insignias de quien mira.
 function LateralConAcciones({ marcas, etiquetas, alGestionar, ...props }: PropsDelLateral) {
   const {
     ficha,
@@ -130,8 +130,8 @@ function LateralConAcciones({ marcas, etiquetas, alGestionar, ...props }: PropsD
   )
 }
 
-// La ficha de un lead en dos columnas: a la izquierda quién es, sus datos clave, quién lo tiene y el portal; a la derecha
-// el índice y cuatro bloques compactos en orden de uso —Seguimiento, Cotizaciones, Vehículos, Oportunidades—, cada uno con su título y su
+// La ficha de un lead en dos columnas: a la derecha, más angosta, quién es, sus datos clave, quién lo tiene y el portal; a la izquierda, más
+// ancha, el índice y cuatro bloques compactos en orden de uso —Seguimiento, Cotizaciones, Vehículos, Oportunidades—, cada uno con su título y su
 // única acción, sin pestañas ni acordeones. `?seccion=` lleva a su bloque y le da el foco a su título.
 export function FichaDeLead({
   ficha,
@@ -174,6 +174,7 @@ export function FichaDeLead({
             <AvisoDeVencidos vencidos={ficha.recordatoriosVencidos} />
           </>
         }
+        ladoDelLateral="derecha"
         etiquetaDelLateral={`Datos de ${ficha.nombre}`}
         lateral={
           <LateralConAcciones

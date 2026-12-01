@@ -123,6 +123,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Stream que lee con la sesión tras responder: token fijo sin refresco (rotar cierra la sesión por reuso).
 - Constante que lee un Server Component: fuera de todo `'use client'`; las claves de URL compartidas van en `entities/`.
 - StrictMode: descarta lo viejo por «último pedido», nunca con un `useRef` de «ya leí».
+- Lo que suspendió un `lazy` se revela a ≥ 300 ms de su último fallback: el código que llega entra con un `setState` (`diferido()`), nunca con `lazy`.
 - Filas con `memo`: callbacks estables (los `set` de `useState`).
 - Nada que se hidrata usa `Date` del cliente: «Hoy» viaja del servidor como `YYYY-MM-DD`.
 - Variables de plantilla: una pasada con función (`String.replace` expande `$&`).
@@ -156,6 +157,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Lo que se desplaza de costado no ensancha la página: `min-w-0` en la raíz y `relative` en el `overflow-x-auto` con un `sr-only`.
 - nuqs: para que el servidor relea, `shallow: false`, nunca `router.refresh()` (`usePedidoAlServidor`); la URL que lee un panel con nuqs se escribe con nuqs.
 - `history.state` se respalda en `sessionStorage` (Next lo pisa con `shallow: false`).
+- Un panel, modal o visor abierto vive sólo en la URL: nada lo abre desde un efecto que depende de un contador o de un estado propio. `<Activity>` conserva la pantalla al irse y vuelve a correr sus efectos al volver: un `useEffect(…, [pedidos])` reabre lo que se cerró (el visor de la imagen de la tarjeta). El efecto atiende cada pedido una sola vez (un ref con los atendidos).
 - Primera pestaña: `parseAsStringLiteral(claves).withDefault(primera)`.
 - Lo que convive lleva su propia clave de URL (un `?panel=` compartido cierra el otro).
 - Diálogos por URL: monta uno a la vez (un `Confirmar` cerrado y montado traba el siguiente).
@@ -179,12 +181,15 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Ancla desde un menú `⋯`: enfoca después de que el menú se cierre (devuelve el foco a su botón).
 - Título del servidor destino de un ancla: queda en el servidor; la isla diferida pone lo suyo con `createPortal` en una ranura.
 - Foco al montar: nunca se lo quita a lo ya enfocado en su zona (`ZonaDelHilo`).
+- Foco al montar en un drawer tras ocultar el campo enfocado: se repone en el cuadro siguiente (Base UI lleva el foco al contenedor un cuadro después).
 - Barra `sticky bottom-0` que aparece al tipear: desplaza para dejar el campo a la vista (`BarraDeCambiosSinGuardar`).
 - `DropdownMenuSubTrigger`: `openOnHover={false}`.
 - `autocomplete="off"` en un `type="password"`: sólo a mano (Chrome lo ignora y Playwright no lo reproduce).
 - Escala al ancho del contenedor (`useEscalaDeLaTarjeta`): mide un nodo `contain: inline-size` redondeando hacia abajo y con `scrollbar-gutter: stable`, o entra en ciclo.
 - Columna que se desplaza por dentro: ajusta el `scrollLeft` de la barra, nunca `scrollIntoView`; la columna va `relative` por sus `sr-only`.
 - Posición recuperada de una columna (`usePosicionDeLasColumnas()`): insiste unos segundos.
+- Cabecera `sticky` dentro de una caja que se desplaza: un solo desplazamiento entre las dos (la tabla, `overflow-visible`); con dos, la cabecera se pega al de adentro y se va.
+- Alto que llena la pantalla y vuelve a la página si no cabe: cadena de `min-h` y `flex-1`, lo que se desplaza `absolute inset-0`, y ningún `min-h-0` (corta el mínimo de abajo).
 - Modal cerrado sigue montado: un secreto se borra al cerrar (`useModalDeSecreto`).
 - Modal con formulario abierto desde otro: su `submit` sube por React; el `onSubmit` de afuera sale si `evento.target !== evento.currentTarget`.
 - Lo que aparece bajo una barra al elegir algo tiene alto fijo aunque esté vacío (si crece, el doble clic cae en otra fila).
@@ -299,6 +304,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Spec caído en `/ingreso` bajo carga: es el inestable conocido; repítelo solo antes de culpar al cambio.
 - Lo que depende de la hora: texto exacto en su propio elemento y `page.clock` fijo.
 - Spec que cae en la corrida y pasa solo, con la pantalla tocada por la rama: no es «inestable»; córrelo con `--repeat-each=3 --retries=0` (una intermitente que entra a `main` vuelve como urgente). (kit)
+- Un e2e de tiempo: mediana de 5 en frío (un contexto por muestra) tras una de calentamiento; dos versiones, en la misma sesión e intercaladas (la carga de la máquina dobla el dibujo del servidor).
 
 ## Vitest
 
@@ -353,6 +359,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Repo de una organización: `gh auth token --user <org>` falla; el token es el de la máquina (`GH_TOKEN` o `gh auth token`). (kit)
 - `merge_group` no tiene `pull_request.base.sha`: lo del PR es `HEAD^1...HEAD` y la base es `HEAD^1`, con `fetch-depth: 2` (sin el padre, `git ls-tree` falla y la guarda no compara). (kit)
 - Título de commit: minúscula y ≤ 72 caracteres (`commitlint.config.*`); el hook `bloquear-mensaje.sh` lo rechaza antes del pre-commit. (kit)
+- Commits por partes: el typecheck del pre-commit mira todo el árbol, salvo un archivo preparado a medias (lefthook esconde su parte sin `git add`): tras un `git mv` y una edición, preparar el archivo entero. (kit)
 - Un choque en un doc no se resuelve uniendo los dos lados: si uno reescribió las líneas, quedan las dos versiones; gana la reescrita y del otro se suma sólo lo que agregó. (kit)
 - Partir un trabajo hecho sobre una lista (los docs sobre su tope, las rutas de un cambio) en varias tareas: cada elemento queda nombrado en una, o ninguna lo hace. (kit)
 - Antes de subir un tope por la regla del 5 %, trae `main`: otra rama suele haber subido el mismo y chocan en `e2e/soporte/presupuestos.ts` y `docs/RENDIMIENTO.md`. (kit)

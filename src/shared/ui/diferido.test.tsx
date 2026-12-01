@@ -191,6 +191,21 @@ describe('diferido: estado y caché', () => {
     expect(screen.getByText('clics 1 de 2')).toBeTruthy()
   })
 
+  it('dos montadas a la vez piden el código una sola vez', async () => {
+    const cargar = vi.fn<() => Promise<typeof Hola>>().mockResolvedValue(Hola)
+    const Perezoso = diferido(cargar)
+    render(
+      <>
+        <Perezoso nombre="Ana" />
+        <Perezoso nombre="Berta" />
+      </>,
+    )
+    await avanzar(0)
+    expect(screen.getByText('Hola Ana')).toBeTruthy()
+    expect(screen.getByText('Hola Berta')).toBeTruthy()
+    expect(cargar).toHaveBeenCalledTimes(1)
+  })
+
   it('una vez cargado no vuelve a pedir el código ni a suspender', async () => {
     const cargar = vi.fn<() => Promise<typeof Hola>>().mockResolvedValue(Hola)
     const Perezoso = diferido(cargar, { esqueleto: <p>Cargando…</p> })

@@ -56,6 +56,39 @@ describe('resolverClase', () => {
     expect(r.ok).toBe(false)
   })
 
+  it('en una clase nueva, lo que no vino y la base dijo eliminado es eliminado; lo demás, sin_acceso', () => {
+    const r = resolverClase(
+      'recordatorio',
+      [A, B],
+      [],
+      new Set([`recordatorio:${A}`, `evento:${B}`]),
+    )
+    expect(estado(r, `recordatorio:${A}`)).toEqual({ situacion: 'eliminado' })
+    expect(estado(r, `recordatorio:${B}`)).toEqual({ situacion: 'sin_acceso' })
+  })
+
+  it('una tarea o un proyecto que vino se ve con sus datos', () => {
+    const tarea = resolverClase(
+      'tarea',
+      [A],
+      [{ id: A, titulo: 'Revisar', vence_en: null, estado: 'pendiente' }],
+    )
+    expect(estado(tarea, `tarea:${A}`)).toEqual({
+      situacion: 'visible',
+      id: A,
+      datos: { clase: 'tarea', titulo: 'Revisar', venceEn: null, estado: 'pendiente' },
+    })
+    const proyecto = resolverClase(
+      'proyecto_repuestos',
+      [A],
+      [{ id: A, numero: 4, vehiculo_etiqueta: 'Hilux', cliente_nombre: null, vehiculo: null }],
+    )
+    expect(estado(proyecto, `proyecto_repuestos:${A}`)).toMatchObject({
+      situacion: 'visible',
+      datos: { clase: 'proyecto_repuestos', numero: 4, vehiculo: 'Hilux' },
+    })
+  })
+
   it('el lead no declara teléfono: una fila con teléfono no lo conserva', () => {
     const r = resolverClase(
       'lead',

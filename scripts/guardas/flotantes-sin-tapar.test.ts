@@ -22,6 +22,8 @@ const CON_MOTIVO: Record<string, string> = {
     'el pie de un drawer (`PieConSalida`)',
   'src/modules/vehiculos/features/vitrina/components/formulario-de-vitrina.tsx':
     'el pie de un drawer o modal (`PieConSalida`)',
+  'src/modules/repuestos/features/items/components/pie-del-alta.tsx':
+    'el pie de un drawer (`PieConSalida`)',
   'src/modules/empresa/features/tipos-cambio/components/popover-de-la-barra/compartir/panel-de-compartir.tsx':
     'el pie de un popover',
   'src/modules/equipo/features/roles/components/tabla-de-roles.tsx':
@@ -30,6 +32,8 @@ const CON_MOTIVO: Record<string, string> = {
     'el título del módulo se pega bajo la fila de los roles, dentro de la tarjeta que se desplaza',
   'src/modules/cotizaciones/features/hoja/components/tabla-de-la-ayuda.tsx':
     'la cabecera se pega al borde de arriba de su propia caja (`max-h-[60dvh]`), que se desplaza',
+  'src/shared/ui/lista/tabla-de-lista.tsx':
+    'la cabecera se pega al borde de arriba del área de la caja de la lista (`caja:`), que se desplaza y ya queda bajo la barra superior',
 }
 
 const RAIZ = process.cwd()

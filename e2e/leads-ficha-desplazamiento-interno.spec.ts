@@ -17,7 +17,7 @@ import { prepararListado, type TerrenoDelListado } from './soporte/leads-listado
 import { capturar } from './soporte/recorrido'
 
 // El desplazamiento de la ficha del lead en escritorio (T423): la ventana no se desplaza y cada columna lo hace por dentro; «ir al bloque»
-// (el índice y `?seccion=`) desplaza la columna derecha; al volver a la ficha, cada columna recupera su posición. En el celular, una columna con
+// (el índice y `?seccion=`) desplaza la columna de los bloques; al volver a la ficha, cada columna recupera su posición. En el celular, una columna con
 // el desplazamiento de la página.
 test.describe.configure({ mode: 'serial' })
 
@@ -53,7 +53,7 @@ test('en escritorio la ventana no se desplaza y cada columna lo hace por dentro;
   await irAFicha(page, completo.id)
   await esperarFichaHidratada(page)
   await afirmarColumnasPorDentro(page)
-  // La derecha trae todos los bloques: se desplaza y el índice se queda arriba de ella.
+  // La de los bloques (a la izquierda) trae todos: se desplaza y el índice se queda arriba de ella.
   await expect.poll(async () => (await medidaDe(columnaPrincipal(page))).sobra).toBeGreaterThan(50)
   // «Ir al bloque» desplaza la columna, no la ventana; el índice sigue a la vista y marca el bloque.
   const enlace = indice(page).getByRole('link', { name: 'Oportunidades' })
@@ -63,8 +63,8 @@ test('en escritorio la ventana no se desplaza y cada columna lo hace por dentro;
   await expect.poll(async () => (await medidaDe(columnaPrincipal(page))).arriba).toBeGreaterThan(0)
   expect(await desplazamientoDeLaVentana(page)).toBeLessThanOrEqual(1)
   await expect(indice(page)).toBeInViewport()
-  await capturar(page, info, 'columna-derecha-desplazada')
-  // La izquierda tiene el suyo cuando no cabe (una ventana baja): se alcanza con el teclado y el final llega a la vista.
+  await capturar(page, info, 'columna-de-bloques-desplazada')
+  // La de los datos (a la derecha) tiene el suyo cuando no cabe (una ventana baja): se alcanza con el teclado y el final llega a la vista.
   await page.setViewportSize(ESCRITORIO_BAJO)
   const lateral = columnaLateral(page)
   await expect.poll(async () => (await medidaDe(lateral)).sobra).toBeGreaterThan(0)
@@ -74,10 +74,10 @@ test('en escritorio la ventana no se desplaza y cada columna lo hace por dentro;
     e.scrollTop = e.scrollHeight
   })
   await expect(titulo(page, 'Acceso al portal')).toBeInViewport()
-  await capturar(page, info, 'columna-izquierda-desplazada')
+  await capturar(page, info, 'columna-de-datos-desplazada')
 })
 
-test('`?seccion=` desplaza la columna derecha y, al volver a la ficha, cada columna recupera su posición', async ({
+test('`?seccion=` desplaza la columna de los bloques y, al volver a la ficha, cada columna recupera su posición', async ({
   page,
 }) => {
   test.skip(
@@ -91,7 +91,7 @@ test('`?seccion=` desplaza la columna derecha y, al volver a la ficha, cada colu
   await expect(titulo(page, 'Oportunidades')).toBeInViewport()
   expect((await medidaDe(columnaPrincipal(page))).arriba).toBeGreaterThan(0)
   expect(await desplazamientoDeLaVentana(page)).toBeLessThanOrEqual(1)
-  // La derecha, donde la dejó el salto: con el embudo del lead ya dibujado (llega con su código y el bloque crece; el salto lo sigue).
+  // La de los bloques, donde la dejó el salto: con el embudo del lead ya dibujado (llega con su código y el bloque crece; el salto lo sigue).
   await expect(page.getByRole('group', { name: /^Etapas de/ })).toBeVisible()
   // El salto termina cuando el bloque queda 1 rem bajo el borde de la columna o la columna llega a su final (según el alto de la ficha): se
   // espera a que la posición quede quieta, sin atar la prueba a cuál de las dos pasó.
@@ -105,7 +105,7 @@ test('`?seccion=` desplaza la columna derecha y, al volver a la ficha, cada colu
       return quieta
     })
     .toBe(true)
-  // La izquierda, a su final.
+  // La de los datos, a su final.
   const principal = (await medidaDe(columnaPrincipal(page))).arriba
   await columnaLateral(page).evaluate((e) => {
     e.scrollTop = e.scrollHeight

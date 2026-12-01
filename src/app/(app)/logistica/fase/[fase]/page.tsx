@@ -1,6 +1,6 @@
 import type { Metadata, Route } from 'next'
 import Link from 'next/link'
-import { Suspense } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { leerFasesDeOrigen } from '@/modules/flujos'
 import {
   avisoDeEntidadQueNoEsta,
@@ -250,30 +250,29 @@ async function LaFase({
   }
   const { pagina, siguiente, esquema, filtros } = leida
 
-  const lectura = (
+  // La barra del lote va al pie de la caja de la lista (dentro del proveedor de la selección).
+  const lectura = (lote?: ReactNode) => (
     <MarcasDeLogistica ids={pagina.vehiculos.map((vehiculo) => vehiculo.id)}>
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
-        {encabezado}
-        <ListaDeLaFase
-          vehiculos={pagina.vehiculos}
-          siguiente={siguiente}
-          esquema={esquema}
-          fase={fase === null ? null : { id: fase.id, nombre: fase.nombre }}
-          ahora={new Date().toISOString()}
-          hrefDeLaCadena={hrefDeLaCadena}
-        />
-      </div>
+      <ListaDeLaFase
+        encabezado={encabezado}
+        lote={lote}
+        vehiculos={pagina.vehiculos}
+        siguiente={siguiente}
+        esquema={esquema}
+        fase={fase === null ? null : { id: fase.id, nombre: fase.nombre }}
+        ahora={new Date().toISOString()}
+        hrefDeLaCadena={hrefDeLaCadena}
+      />
     </MarcasDeLogistica>
   )
   // La selección del lote sólo con `flujos.mover` en el origen y en una fase de verdad; la base vuelve a decidir al mover.
-  if (fase === null || !puedeMoverEn(permisos, origen.id)) return lectura
+  if (fase === null || !puedeMoverEn(permisos, origen.id)) return lectura()
   return (
     <ProveedorDeLaSeleccion
       origenId={origen.id}
       firmaDelPedido={`${claveDeFase(faseId)}|${JSON.stringify(filtros)}`}
     >
-      {lectura}
-      <BarraDelLote />
+      {lectura(<BarraDelLote />)}
       <DrawerDelLote origenId={origen.id} />
     </ProveedorDeLaSeleccion>
   )

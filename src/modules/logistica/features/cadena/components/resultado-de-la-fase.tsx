@@ -3,11 +3,12 @@
 import type { Route } from 'next'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
+import type { ReactNode } from 'react'
 import { CLAVE_DE_CURSOR } from '@/shared/lib/filtros'
 import { buttonVariants } from '@/shared/ui/button'
 import { EstadoPaginaSinFilas, EstadoSinResultados, EstadoVacio } from '@/shared/ui/estados'
 import { useFiltrosDelListado } from '@/shared/ui/filtros'
-import { UnaSolaVista } from '@/shared/ui/lista'
+import { CajaDeLaLista, UnaSolaVista } from '@/shared/ui/lista'
 import { Paginacion } from '@/shared/ui/paginacion'
 import type { VehiculoDeLaFase } from '../../../entities/cadena/leer'
 import { useIrALaUnidad } from '../../nucleo/hooks/use-ir-a-la-unidad'
@@ -27,6 +28,8 @@ type Props = {
     elegirLaPagina: () => void
     paginaCompleta: boolean
   } | null
+  // La barra del lote, al pie de la caja.
+  lote?: ReactNode
 }
 
 // Dónde estás: sin total ni «Página N». Con cursor se ofrece volver al principio (la base sólo camina hacia adelante).
@@ -62,41 +65,28 @@ export function ResultadoDeLaFase({
   ahora,
   hrefDeLaCadena,
   seleccion,
+  lote,
 }: Props) {
-  const filtros = useFiltrosDelListado()
-  const hayCursor = useSearchParams().has(CLAVE_DE_CURSOR)
   const alAbrir = useIrALaUnidad()
 
   if (vehiculos.length === 0) {
-    if (filtros.hayFiltros) {
-      return (
-        <EstadoSinResultados
-          alLimpiar={filtros.limpiar}
-          descripcion="Ningún vehículo coincide con los filtros."
-        />
-      )
-    }
-    if (hayCursor) {
-      return <EstadoPaginaSinFilas />
-    }
     return (
-      <EstadoVacio
-        titulo="No hay vehículos en esta fase."
-        accion={
-          <Link
-            href={hrefDeLaCadena as Route}
-            className={buttonVariants({ variant: 'outline', className: 'h-11 md:h-9' })}
-          >
-            Ver la cadena
-          </Link>
-        }
-      />
+      <CajaDeLaLista centrado pie={lote}>
+        <SinVehiculos hrefDeLaCadena={hrefDeLaCadena} />
+      </CajaDeLaLista>
     )
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-      <DondeEstas />
+    <CajaDeLaLista
+      arriba={<DondeEstas />}
+      pie={
+        <>
+          <Paginacion siguiente={siguiente} anterior={null} />
+          {lote}
+        </>
+      }
+    >
       <UnaSolaVista
         tabla={() => (
           <TablaDeLaFase
@@ -115,7 +105,36 @@ export function ResultadoDeLaFase({
           />
         )}
       />
-      <Paginacion siguiente={siguiente} anterior={null} />
-    </div>
+    </CajaDeLaLista>
+  )
+}
+
+// Sin vehículos: vacío por filtro (con «Limpiar»), una página que se quedó sin filas o la fase vacía (con el camino a la cadena).
+function SinVehiculos({ hrefDeLaCadena }: { hrefDeLaCadena: string }) {
+  const filtros = useFiltrosDelListado()
+  const hayCursor = useSearchParams().has(CLAVE_DE_CURSOR)
+  if (filtros.hayFiltros) {
+    return (
+      <EstadoSinResultados
+        alLimpiar={filtros.limpiar}
+        descripcion="Ningún vehículo coincide con los filtros."
+      />
+    )
+  }
+  if (hayCursor) {
+    return <EstadoPaginaSinFilas />
+  }
+  return (
+    <EstadoVacio
+      titulo="No hay vehículos en esta fase."
+      accion={
+        <Link
+          href={hrefDeLaCadena as Route}
+          className={buttonVariants({ variant: 'outline', className: 'h-11 md:h-9' })}
+        >
+          Ver la cadena
+        </Link>
+      }
+    />
   )
 }

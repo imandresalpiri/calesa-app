@@ -181,6 +181,8 @@ test('en modo oscuro el editor y su ayuda se leen', async ({ page }) => {
   await page.keyboard.press('Control+Enter')
   await expect(dialogo(page).getByLabel('Resumen')).toBeFocused()
   await expect(page.locator('html')).toHaveClass(/dark/)
+  // El editor llega aparte, tras su esqueleto: se mide ya puesto.
+  await expect(editorDelAlta(page)).toBeVisible()
   await dialogo(page).getByRole('button', { name: 'Programar próximo contacto' }).click()
   const razones = await dialogo(page).evaluate((panel) => {
     const rgb = (texto: string) =>

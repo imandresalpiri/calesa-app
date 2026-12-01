@@ -56,6 +56,7 @@
   --color-surface: #ffffff; /* tarjetas */
   --color-surface-2: #f8f9fb; /* filas alternas, inputs */
   --color-surface-3: #f1f3f6; /* hover */
+  --color-fila-alterna: #f5f6f9; /* fila par de una tabla (cebra): entre surface y surface-3; el texto sigue AA */
   --color-ink: #1b2130;
   --color-ink-soft: #4a5468;
   --color-ink-faint: #646d85;
@@ -142,6 +143,7 @@
   --color-surface: #1d2330;
   --color-surface-2: #242b3a;
   --color-surface-3: #2c3445;
+  --color-fila-alterna: #212736;
   --color-ink: #f2f4f8;
   --color-ink-soft: #c4cbd8;
   --color-ink-faint: #929caf;

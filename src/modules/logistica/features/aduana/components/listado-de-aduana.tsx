@@ -24,24 +24,26 @@ export function ListadoDeAduana({ pagina, esquema, claveDeDeclaracion, puedeGest
   const declaracion = useAbrirLaDeclaracion(claveDeDeclaracion)
   const panel = usePanelDeDeclaracion()
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="min-w-0 text-(length:--text-sm) text-(--color-ink-soft)">
-          {QUE_ES_LA_DECLARACION}
-        </p>
-        {puedeGestionar ? (
-          <Button className="h-11 md:h-9" onClick={panel.abrirNueva}>
-            Nueva declaración
-          </Button>
-        ) : null}
-      </div>
-      <FilterShell esquema={esquema}>
-        <ResultadoDeAduana
-          pagina={pagina}
-          alAbrir={declaracion.abrir}
-          abierta={declaracion.abierta}
-        />
-      </FilterShell>
-    </div>
+    <FilterShell
+      esquema={esquema}
+      encabezado={
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="min-w-0 text-(length:--text-sm) text-(--color-ink-soft)">
+            {QUE_ES_LA_DECLARACION}
+          </p>
+          {puedeGestionar ? (
+            <Button className="h-11 md:h-9" onClick={panel.abrirNueva}>
+              Nueva declaración
+            </Button>
+          ) : null}
+        </div>
+      }
+    >
+      <ResultadoDeAduana
+        pagina={pagina}
+        alAbrir={declaracion.abrir}
+        abierta={declaracion.abierta}
+      />
+    </FilterShell>
   )
 }

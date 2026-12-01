@@ -64,6 +64,7 @@ Antes de construir una pantalla, lee su fila en `docs/UX.md` (patrón, roles, es
 - Toda lista de registros usa el patrón de `@/shared/ui/lista` (modelos: listado de leads e inventario
   de vehículos): una sola vista elegida en el servidor (`<UnaSolaVista>`: tabla desde 768 px, tarjetas
   debajo), nombre a la izquierda, `<MasAcciones>` a la derecha, tabla con `w-max min-w-full`.
+- Toda tabla alterna el fondo de sus filas (cebra): las pares llevan `--color-fila-alterna`, ya puesto en `<TableRow>` y en las celdas pegadas de `TablaDeLista`; una tabla suelta lo pide con `even:bg-(--color-fila-alterna)`. Hover, elegida, «último visto» y los fondos de significado mandan sobre la cebra, que nunca es una señal. Quedan fuera la planilla de la fórmula y la hoja de cotizar.
 - El clic en la fila abre su resumen (`?cotizacion=`) salvo casilla, «⋯», enlace o botón propio
   (`esClicPropio` de `src/shared/lib/clic-de-fila.ts`; `data-no-abre`). Con teclado, `<AbrirResumen nombre>`.
   En una lista con ficha y sin resumen (vehículos y leads) abre su ficha: `href` en la fila o la tarjeta y `<EnlaceDeLaFila>`
@@ -72,6 +73,11 @@ Antes de construir una pantalla, lee su fila en `docs/UX.md` (patrón, roles, es
 - En Configuración y Perfil las filas de una lista (`<ListaDeCatalogo>`) llevan «Subir» y «Bajar» en su «⋯» (apagadas con su motivo) y el foco vuelve al «⋯» de la fila movida (`useFocoTrasMover`).
 - El «⋯» de una tarjeta de la lista va en `<EsquinaDeAcciones>` (`TarjetaDeLista acciones` ya la usa; sobre una foto, `sobreImagen`, y la
   casilla con `lado="izquierda"`), nunca suelto en el contenido ni en el pie; en la tabla, en `CeldaPegada lado="acciones"`.
+- Un listado con filtros (`<FilterShell>`) dibuja su lista en `<CajaDeLaLista>` (`arriba`, `pie`, `centrado` para un estado): desde 768 px
+  de ancho, 600 de alto y 40 rem de listado (variante `caja:`) la página no se desplaza y la caja sí, por dentro. Cada envoltorio entre el
+  cuerpo del listado y la caja lleva `HASTA_LA_CAJA`, y ninguno `min-h-0` (el mínimo de 20 rem de la caja devuelve el desplazamiento de la
+  página si no cabe). Lo que va arriba de la barra (pestañas, vistas) va en `encabezado`; lo fijo de abajo (paginación, barra de lo
+  elegido), en `pie`.
 - Una lista de tarjetas no ensancha la página con el texto al 200 %: `<ul>` con
   `grid-cols-[minmax(0,1fr)]`, `<li>` con `min-w-0`, `flex-wrap` en barras que se parten. Se comprueba
   con `sinScrollHorizontal()` y `aLaVistaSinDesplazar()` de `e2e/soporte/recorrido.ts`.

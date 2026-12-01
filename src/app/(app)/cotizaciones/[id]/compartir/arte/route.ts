@@ -11,7 +11,7 @@ import {
   type TipoDeArte,
 } from '@/modules/artes'
 import { leerDatosDeLaCotizacionParaElPdf } from '../../../../_arte/pdf/datos-de-la-cotizacion-para-el-pdf'
-import { abrirParaCompartir, SIN_GUARDAR, texto } from '../abrir-para-compartir'
+import { abrirParaCompartir, conLosTiempos, SIN_GUARDAR, texto } from '../abrir-para-compartir'
 import { rutaOcultaEnElLive } from '../../../../_live/guarda'
 
 // Lo que «Compartir la cotización» lee de artes al abrirse (`ArteParaCompartir`, `artes/entities/datos/esquema-para-compartir.ts`): los datos
@@ -98,5 +98,5 @@ export async function GET(
   if (!arte.success) {
     return texto(NO_SE_PUDO, 500)
   }
-  return Response.json(arte.data, { headers: SIN_GUARDAR })
+  return Response.json(arte.data, { headers: conLosTiempos(abierta.tiempos, SIN_GUARDAR) })
 }

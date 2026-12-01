@@ -7,7 +7,7 @@ import { CLAVE_DE_CURSOR } from '@/shared/lib/filtros'
 import { ubicacionDeLaPagina, type Pagina } from '@/shared/lib/paginacion'
 import { EstadoPaginaSinFilas, EstadoSinResultados, EstadoVacio } from '@/shared/ui/estados'
 import { useFiltrosDelListado } from '@/shared/ui/filtros'
-import { UnaSolaVista } from '@/shared/ui/lista'
+import { CajaDeLaLista, UnaSolaVista } from '@/shared/ui/lista'
 import type { VistaDeLista } from '@/shared/lib/vista-de-lista'
 import { Paginacion, UbicacionDeLaPagina } from '@/shared/ui/paginacion'
 import { BarraDeSeleccion } from '../../papelera/components/barra-de-seleccion'
@@ -83,6 +83,34 @@ function SinFilas({ origen, accionDeVacio }: { origen: OrigenResumen; accionDeVa
   )
 }
 
+// Al pie de la caja: la paginación y, con filas elegidas, lo que se puede hacer con ellas.
+function PieDelListado({
+  pagina,
+  origen,
+  papelera,
+}: {
+  pagina: Pagina<FilaDeVehiculo>
+  origen: OrigenResumen
+  papelera: ReturnType<typeof usePapeleraDelListado>
+}) {
+  return (
+    <>
+      <Paginacion siguiente={pagina.siguiente} anterior={pagina.anterior} />
+      {papelera.cantidad > 0 ? (
+        <BarraDeSeleccion
+          origen={origen}
+          cantidad={papelera.cantidad}
+          enCurso={papelera.enCurso}
+          alEnviar={() => {
+            void papelera.enviar()
+          }}
+          alLimpiar={papelera.limpiar}
+        />
+      ) : null}
+    </>
+  )
+}
+
 // La lista de un origen o el estado que corresponda: vacío de primera vez (con la frase del
 // origen), vacío por filtro (con «Limpiar») o una página que se quedó sin filas. Una sola vista (`<UnaSolaVista>`, como el listado de
 // leads): la tabla desde `md` y las tarjetas por debajo, o las tarjetas en todo ancho si la persona las eligió.
@@ -105,16 +133,24 @@ export function ResultadoDelListado(props: Props) {
   const papelera = usePapeleraDelListado(pagina.filas, eliminables)
 
   if (pagina.filas.length === 0) {
-    return <SinFilas origen={origen} accionDeVacio={accionDeVacio} />
+    return (
+      <CajaDeLaLista centrado>
+        <SinFilas origen={origen} accionDeVacio={accionDeVacio} />
+      </CajaDeLaLista>
+    )
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-      {orden === 'cierre' ? (
-        <UbicacionPorCierre alPrincipio={pagina.anterior === null} />
-      ) : (
-        <UbicacionDeLaPagina ubicacion={ubicacionDeLaPagina(pagina)} />
-      )}
+    <CajaDeLaLista
+      arriba={
+        orden === 'cierre' ? (
+          <UbicacionPorCierre alPrincipio={pagina.anterior === null} />
+        ) : (
+          <UbicacionDeLaPagina ubicacion={ubicacionDeLaPagina(pagina)} />
+        )
+      }
+      pie={<PieDelListado pagina={pagina} origen={origen} papelera={papelera} />}
+    >
       <UnaSolaVista
         preferida={vista}
         tabla={() => (
@@ -149,18 +185,6 @@ export function ResultadoDelListado(props: Props) {
         fases={datos.fases}
         campos={datos.campos}
       />
-      <Paginacion siguiente={pagina.siguiente} anterior={pagina.anterior} />
-      {papelera.cantidad > 0 ? (
-        <BarraDeSeleccion
-          origen={origen}
-          cantidad={papelera.cantidad}
-          enCurso={papelera.enCurso}
-          alEnviar={() => {
-            void papelera.enviar()
-          }}
-          alLimpiar={papelera.limpiar}
-        />
-      ) : null}
-    </div>
+    </CajaDeLaLista>
   )
 }

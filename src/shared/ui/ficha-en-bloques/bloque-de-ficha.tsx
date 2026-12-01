@@ -12,7 +12,7 @@ type Props = {
   titulo: string
   // El marco dibuja el `h2` (el bloque no trae el suyo). Sin esto, el bloque trae su propia región con su `h2`.
   conTitulo?: boolean
-  // La columna: «principal» (bajo el índice) o «lateral» (la de la izquierda, sin índice encima).
+  // La columna: «principal» (bajo el índice) o «lateral» (la de lo que identifica, sin índice encima).
   lado?: 'principal' | 'lateral'
   // Lo de adentro se pide recién al acercarse (200 px antes de entrar a la vista): hasta entonces, `esqueleto`.
   alAcercarse?: boolean

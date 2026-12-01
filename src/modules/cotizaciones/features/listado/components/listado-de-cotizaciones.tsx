@@ -5,6 +5,7 @@ import type { VistaGuardada } from '@/modules/equipo/client'
 import type { EsquemaDeFiltros } from '@/shared/lib/filtros'
 import type { VistaDeLista } from '@/shared/lib/vista-de-lista'
 import { FilterShell } from '@/shared/ui/filtros'
+import { HASTA_LA_CAJA } from '@/shared/ui/lista'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { textoDelAviso, textoDelVacio } from '../../../entities/listado/aviso-del-listado'
 import {
@@ -114,26 +115,28 @@ export function ListadoDeCotizaciones(props: Props) {
       {/* El título de la página para quien lee en voz alta: la barra de filtros ocupa la cabecera (como en `/leads`). */}
       <h1 className="sr-only">Cotizaciones</h1>
       <FilterShell esquema={esquema} porPagina={porPagina} acciones={nueva} opciones={opciones}>
-        {aviso === null ? null : <AvisoDeLoFiltrado texto={aviso} />}
-        <ResultadoDelListado
-          pagina={pagina}
-          vista={vista.vista}
-          origenes={origenes}
-          accionDeVacio={nueva}
-          vacioDeLoFiltrado={textoDelVacio({
-            lead: lead !== undefined,
-            vehiculo: vehiculo !== undefined,
-          })}
-          alAbrir={resumen.abrir}
-          abierta={resumen.id}
-          menuDeFila={props.menuDeFila}
-          compartirDe={props.compartirDe}
-          huecos={props.huecos}
-          rutaDeClientes={props.rutaDeClientes}
-          vehiculosVisibles={props.vehiculosVisibles}
-          filtrosDelGrupo={props.filtrosDelGrupo}
-          acotada={props.acotada}
-        />
+        <div className={`grid grid-cols-[minmax(0,1fr)] gap-3 ${HASTA_LA_CAJA}`}>
+          {aviso === null ? null : <AvisoDeLoFiltrado texto={aviso} />}
+          <ResultadoDelListado
+            pagina={pagina}
+            vista={vista.vista}
+            origenes={origenes}
+            accionDeVacio={nueva}
+            vacioDeLoFiltrado={textoDelVacio({
+              lead: lead !== undefined,
+              vehiculo: vehiculo !== undefined,
+            })}
+            alAbrir={resumen.abrir}
+            abierta={resumen.id}
+            menuDeFila={props.menuDeFila}
+            compartirDe={props.compartirDe}
+            huecos={props.huecos}
+            rutaDeClientes={props.rutaDeClientes}
+            vehiculosVisibles={props.vehiculosVisibles}
+            filtrosDelGrupo={props.filtrosDelGrupo}
+            acotada={props.acotada}
+          />
+        </div>
       </FilterShell>
       {/* Los diálogos van una sola vez: dentro del resumen mientras está abierto (un modal hermano del Drawer contaría como un clic afuera y lo cerraría), y aquí si no. */}
       {enElResumen ? null : props.dialogos}

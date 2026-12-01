@@ -173,14 +173,13 @@ contador de Chat es un punto (el número sigue para el lector). El ancho no se a
   origen, `?q=`, `?cursor=`, vistas guardadas; marcas `?tachados=`, `?favoritos=`, `?etiqueta=`. «Lista | Embudo»:
   `?vista=embudo&embudo=<id>` es el kanban de las oportunidades (`?etapa=` en el celular; `?panel=etapas`, `?panel=nuevo-embudo`);
   `&lead=<id>` lo filtra a ese lead (chip «De <nombre>»); un `lead=` inválido o ajeno se quita de la URL.
-- **Lead** — `/leads/[id]` (`leads.ver` y acceso): **dos columnas a la vista, sin pestañas** (desde 56 rem; si no, una); cada columna se
-  desplaza por dentro. **Izquierda:** cabecera con su «⋯» («Cotizar lead», «Editar lead»; sin botones sueltos), «Datos» (`?ver=datos`),
-  «Quién lo tiene» («Compartir», «Transferir») y «Acceso al portal». **Derecha:** «Índice de la ficha» (en el celular, pegajoso) y los
-  bloques por permiso: «Seguimiento» (`?panel=anotar-seguimiento|editar-seguimiento|agendar-recordatorio|editar-recordatorio`;
+- **Lead** — `/leads/[id]` (`leads.ver` y acceso): **dos columnas a la vista, sin pestañas** (desde 56 rem; si no, una: cabecera y «Datos»
+  primero, después los bloques); cada columna se desplaza por dentro. **Izquierda, la ancha (3/5):** «Índice de la ficha» (en el celular,
+  pegajoso) y los bloques por permiso: «Seguimiento» (`?panel=anotar-seguimiento|editar-seguimiento|agendar-recordatorio|editar-recordatorio`;
   `?todos=seguimientos|recordatorios`), «Cotizaciones» (`cotizaciones.ver` en algún origen), «Vehículos» (`vehiculos.ver`;
   `?panel=agregar-vehiculo|desvincular`) y «Oportunidades» (la cartera; `?panel=nueva-oportunidad|editar-oportunidad`).
   `?seccion=seguimientos|vehiculos|oportunidades|cotizaciones|portal` (y `#relacionados`) lleva al bloque con el foco en su título. Un
-  bloque sin permiso no está, tampoco en el índice.
+  bloque sin permiso no está, tampoco en el índice. **Derecha, la angosta (2/5):** cabecera con su «⋯» («Cotizar lead», «Editar lead»; sin botones sueltos), «Datos» (`?ver=datos`), «Quién lo tiene» («Compartir», «Transferir») y «Acceso al portal».
 - **Vehículos** — `/vehiculos` (`vehiculos.*`): pestaña por origen (`?origen=`); filtros en URL (`q`, `subasta`, `orden`, `fase`,
   `categoria`, `anio.min`, `a.<campo>`…), `?cursor=`, vistas guardadas; fila y tarjeta enlazan a `/vehiculos/<id>`. Alta `?panel=nuevo`
   (con sólo el alta de cotizar, «Cotizar un vehículo nuevo»); `?editar=`, `?vitrina=si|no`, `?limpieza=si|no`; el «⋯» de la ficha, con sus
@@ -299,8 +298,8 @@ contador de Chat es un punto (el número sigue para el lector). El ancho no se a
     (`/repuestos/[id]/cotizaciones/[cotizacion]`): total en vivo en la borrador; con el proyecto cerrado o no borrador, sólo lectura.
 - **Agenda** — `/agenda` (todos): sin `?vista=`, la **hoja del día** (08:00 a 19:00 siempre; antes y después, sólo con algo) y los
   **pendientes** de quien mira. «Nuevo» (`N`, `?panel=nuevo-en-la-agenda`). «Qué agenda ver», con `agenda.ver_todo`.
-- **Chat** — `/chat` (`chat.participar`; `?c=`, `?panel=nueva|grupo|salir|borrar-mensaje&mensaje=<id>`): maestro-detalle; menciones `#`,
-  `/tarea`, `/evento`; widget flotante fuera de `/chat`.
+- **Chat** — `/chat` (`chat.participar`; `?c=`, `?panel=nueva|grupo|salir|borrar-mensaje&mensaje=<id>`, `?mencion=`,
+  `?evento|tarea|recordatorio=`): maestro-detalle; menciones `#`, `/tarea`, `/evento`; widget flotante fuera de `/chat`.
 - **Notificaciones** — `/notificaciones` (todos): la campana trae las que piden acción; enlace a `/perfil#notificaciones`.
 - **Perfil** — `/perfil` (todos): tarjetas de ajustes; entra sin desplazar a 1440×900.
   - **Tú** (`?panel=tu`): el correo no se cambia aquí. **Preferencias** (`?panel=preferencias`, también «Compartir abre en»): guardan al elegir.
@@ -425,8 +424,14 @@ RPC de cada módulo: su `CLAUDE.md`.
 - **Atajos:** `Ctrl/Cmd+K` buscar · `N` nuevo de la pantalla (si no hay, un lead) · `Shift+N` «Nuevo» · `Ctrl/Cmd+S` guardar (alta de
   vehículo: y cerrar; «Nuevo lead»: y otro) · `Ctrl/Cmd+Enter` guardar y seguir · `Ctrl/Cmd+B` plegar el menú · `Esc` cerrar o volver · `?`
   «Atajos de teclado». `Shift+N` y `?` no se disparan mientras se escribe.
-- **Filtros:** panel lateral si el listado mide 40 rem o más (si no, hoja inferior), chips activos y «limpiar»; esquema declarativo por
-  listado; vistas guardadas por usuario. Un formulario vuelve con `returnTo`.
+- **Filtros:** el **botón de filtros** (sólo el ícono, a la izquierda del buscador; se llama «Filtros», «Filtros, 1 activo» o «Filtros, N activos» y
+  cuenta los puestos en una insignia); panel lateral si el listado mide 40 rem o más (si no, hoja inferior), chips activos y «limpiar»;
+  esquema declarativo por listado; vistas guardadas por usuario. Un formulario vuelve con `returnTo`.
+- **Caja de la lista** (`<CajaDeLaLista>`): un listado con filtros, desde 768 px de ancho, 600 de alto y 40 rem de listado, entra en la
+  pantalla y la página no se desplaza: la barra, los chips y la lista en una caja que llena el alto que queda y se desplaza por dentro, con
+  la cabecera de la tabla pegada, el pie fijo (paginación, «Seguir buscando», la barra de lo elegido) y el panel de filtros del mismo alto,
+  también por dentro. Un estado (vacío, por filtro, error) va centrado en la caja; el esqueleto mide lo mismo; al volver, la caja recupera
+  su posición. En el celular, con el texto al 200 % o en una ventana baja, la página se desplaza como siempre.
 - **Patrón de lista** (`.claude/rules/ui.md`): nombre pegado, entero hasta 16 rem; la tabla se desplaza dentro de su tarjeta; una parada de
   Tab por fila, y el foco vuelve ahí al cerrar el resumen. El «⋯» siempre a la vista y de 44 px. Lo que no se puede no aparece; lo visible
   pero imposible dice por qué.
@@ -439,7 +444,8 @@ RPC de cada módulo: su `CLAUDE.md`.
 - **Confirmaciones con URL** (`?panel=mover-oportunidad`, `salir-lead`, `purgar`, `deshacer-importacion`, `desvincular`,
   `etapas&eliminar=embudo`, `eliminar-origen`): «atrás» cierra, recargar reabre, no se cierran mientras actúan; si lo nombrado ya no existe,
   avisa y limpia la URL.
-- **Barra de un listado (`<FilterShell>`):** búsqueda (el ancho libre; marcador corto), «Filtros», «Vista y opciones» y «Nuevo».
+- **Barra de un listado (`<FilterShell>`):** el botón de filtros, la búsqueda (el ancho libre; marcador corto), «Vista y opciones» y
+  «Nuevo».
   - **«Vista y opciones»** (`<VistaYOpciones>`): agrupa vista (`?vista=`), alcance (`?alcance=`), «Ítems por página» (`?por=`), vistas
     guardadas y «Más» (exportar, importar, papelera), cada uno con su permiso; sin nada, no hay botón. Popover desde 768 px, hoja inferior
     debajo, sin URL; el botón dice lo activo. Lo que lleva a otra lista o pantalla lo cierra; lo demás, no. Sin red, lo que navega queda
@@ -1270,7 +1276,8 @@ Forma: «Repuestos» en «Pantallas»; el porqué, `docs/DECISIONES.md`.
 
 - Mover de fase en la página de la unidad, con «Qué falta» a la vista; nunca drag & drop (oculta el porqué del rechazo). Los documentos se
   suben al confirmar.
-- Chat: una mención `#` abre el drawer de la entidad sin salir; referenciar no otorga acceso.
+- Chat: una mención `#` abre el drawer de la entidad o el panel de la agenda sin salir; un proyecto de repuestos lleva a su página; lo que
+  no se ve se dice sin datos. Referenciar no otorga acceso.
 - Los roles de una persona, un interruptor por rol (permisos = unión); la matriz guarda cada celda sola.
 - Empresa son cuatro sub-rutas: con uno de sus dos permisos, la parte del otro se ve apagada con motivo. El tipo de cambio se cambia en un
   panel con su historial.

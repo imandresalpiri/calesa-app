@@ -191,7 +191,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Esquina de acciones** — `<EsquinaDeAcciones>`: el lugar del «⋯» en una tarjeta de la lista.
 - **Condiciones (de una cotización de repuestos)** — su último bloque: notas y la configuración del cálculo.
 - **Filtro descartado** — `filtrosDescartados()`: filtro de la URL sobre un campo que ya no está.
-- **Ficha del lead** — `/leads/[id]` / `lead_ficha()`: la ficha del lead en dos columnas.
+- **Ficha del lead** — `/leads/[id]` / `lead_ficha()`: la ficha del lead en dos columnas; a la izquierda, más ancha, los bloques de trabajo y a la derecha los datos.
 - **Datos clave del lead** — `<DatosClaveDelLead>`: el bloque «Datos» de la ficha: las notas, los datos principales de la ficha y «Ver más».
 - **Datos principales de la ficha** — `ajustes_leads.datos_principales`, `DatoPrincipal`: hasta 4 datos, en orden, debajo de las notas; se eligen en
   Configuración › Leads (`?panel=datos-principales`).
@@ -265,6 +265,10 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Comparar cotizaciones** — `/cotizaciones/comparar?ids=`: 2 o 3, **lo guardado**; lo **distinto**, **contra la primera**; desde el **modal del grupo**.
 - **Tarjeta de la lista** — `<TarjetaDeLista>`, `TarjetaEnLaLista`: ítem de la vista Tarjetas, con la **imagen de la tarjeta**. No es la
   **tarjeta de la cotización**.
+- **Caja de la lista** — `<CajaDeLaLista>`, `data-area-de-la-lista`, variante `caja:`: el recuadro de un listado con filtros que llena la
+  pantalla y se desplaza por dentro, con su pie fijo. No es la **tarjeta de la lista** (un ítem de la vista Tarjetas).
+- **Botón de filtros** — `<BotonDeFiltros>`: el ícono a la izquierda del buscador de un listado; se llama «Filtros» o «Filtros, N activos».
+  No: «embudo» (es el de las oportunidades).
 - **Grupo de un vehículo** — `cotizaciones_listado_por_vehiculo()`, `?agrupar=`: las de un vehículo juntas; sin vehículo, **suelta**. No es el
   **Grupo (de la hoja)**, el **Grupo (de la bandeja del día)** ni el **Grupo (de transporte)**.
 - **Modal del grupo** — `ModalDelGrupo`: las cotizaciones de un grupo. No es el **resumen**.
@@ -433,6 +437,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Imagen del ítem** — `repuestos_items_imagenes`: imagen de un repuesto. No: «foto».
 - **Ítems (de un proyecto)** — `HojaDeItems`: la pestaña Ítems. No: «hoja de ítems».
 - **Fila del ítem** — `FilaDelItem`: el ítem como fila de hoja de cálculo.
+- **Cebra** — `--color-fila-alterna` (`design/tokens.css`): el fondo apenas más oscuro de las filas pares de una tabla; no es una señal (`.claude/rules/ui.md` › Listas).
 - **Tanda (de ítems)** — `textoDeLaTanda()`, `nombresDeLaTanda()`: los ítems que se agregan seguidos con «Agregar y seguir» en una apertura de «Agregar ítem». No: «lote», «sesión».
 - **Filtros de los ítems** — `FiltroDeItems`: en el navegador y en la URL.
 - **Cliente (de un proyecto)** — `repuestos_proyectos.lead_id`: el lead al que se venden. No: «comprador».
@@ -583,7 +588,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Tareas sin fecha** — `agenda_tareas_sin_fecha()`: pendientes sin vencimiento.
 - **Conversación / Mensaje** — `conversaciones`, `mensajes`: directa, grupo o canal.
 - **Cita (de un mensaje)** — `mensajes.responde_a_id`: el mensaje al que responde.
-- **Mención** — `mensajes_menciones`: `#` a una entidad; no otorga acceso.
+- **Mención** — `mensajes_menciones`: `#` a un vehículo, lead, cotización, persona, recordatorio propio, evento, tarea o proyecto de
+  repuestos; no otorga acceso.
 - **No leídos** — `chat_no_leidos()`: ajenos tras tu última lectura («99+»).
 - **Notificación** — `notificaciones`: aviso en la campana.
 - **Campana** — `<Campana>`: las no leídas y las que piden acción.

@@ -81,7 +81,7 @@ function FilaDePersona({
   )
 }
 
-// «Quién lo tiene», en la columna de la izquierda de la ficha: nombres y tipo de acceso de todas las personas
+// «Quién lo tiene», en la columna de los datos de la ficha: nombres y tipo de acceso de todas las personas
 // que lo tienen, para quien ve el lead. Compartir, transferir (con confirmación), quitar acceso y
 // «Salir de este lead» se dibujan sólo para quien puede; la base lo vuelve a decidir.
 export function BloqueDeCartera({ lead, cartera, acciones }: Props) {
