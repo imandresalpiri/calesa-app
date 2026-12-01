@@ -67,6 +67,8 @@ it(
     expect(log.indexOf('Git reparado tras un corte')).toBeLessThan(
       log.indexOf('su proceso ya no está'),
     )
+    // El log «su proceso ya no está» sale antes de fijar el estado (`revisar_procesos`): se espera el estado, no se lee de golpe.
+    await esperar(() => estado(r, 'T1') === 'por_retomar', 10_000)
     expect(estado(r, 'T1')).toBe('por_retomar')
   },
   TIEMPO,
