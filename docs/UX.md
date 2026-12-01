@@ -613,8 +613,8 @@ lead», que dice si el acomodo es de fábrica, propio o no se pudo leer): «Nuev
 - **Guardar:** con la versión; `PT409` dice quién lo cambió y que recargar pierde lo no guardado; la validación, su motivo. Lo no guardado
   avisa con la barra de cambios sin guardar y vuelve al volver a la pestaña.
 - **Restablecer** (`?panel=restablecer-acomodo`): vuelve el de fábrica para todos; un conflicto se dice dentro del diálogo.
-- **Ilegible:** «El acomodo guardado no se puede leer: el alta usa el de fábrica.» con «Restablecer el acomodo»; el lienzo arranca del de fábrica.
-- **Celular (< 1.024 px):** sin editor; el formulario a 412 px en sólo lectura, con «El acomodo se edita en una pantalla de al menos 1.024 px.».
+- **Ilegible:** «No se pudo leer el acomodo guardado. Se usa el de fábrica.» con «Restablecer el acomodo»; el lienzo arranca del de fábrica.
+- **Celular (< 1.024 px):** sin editor; el formulario a 412 px en sólo lectura, con «El acomodo se edita desde una pantalla de 1.024 px o más.».
 - **En el alta:** uno ilegible dibuja el de fábrica sin aviso; un campo nuevo cae al final de la última tarjeta con otro de su grupo.
 
 ### Flujos: configuración (estados propios)

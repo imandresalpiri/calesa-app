@@ -10,7 +10,7 @@ import type { RestablecerElAcomodo } from './use-restablecer-el-acomodo'
 import type { VistaDelAcomodo } from './use-vista-del-acomodo'
 import { SelectorDeLaVista } from './selector-de-la-vista'
 
-export const ILEGIBLE = 'El acomodo guardado no se puede leer: el alta usa el de fábrica.'
+export const ILEGIBLE = 'No se pudo leer el acomodo guardado. Se usa el de fábrica.'
 
 type Props = {
   editor: EditorDelAcomodo
