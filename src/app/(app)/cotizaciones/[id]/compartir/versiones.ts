@@ -1,4 +1,3 @@
-import { getLive } from '@/modules/equipo'
 import {
   contextoDeLaPagina,
   ladoDeLaOpcion,
@@ -9,6 +8,7 @@ import {
   type DatosParaCompartir,
   type HojaDeUnaGuardada,
 } from '@/modules/cotizaciones'
+import { getLive } from '@/modules/equipo'
 
 type Lectura = Parameters<typeof paraCompartirDeUnaGuardada>[0]['lectura']
 type Cifras = Pick<DatosParaCompartir, 'conceptos' | 'total'>

@@ -1,4 +1,3 @@
-import { getLive } from '@/modules/equipo'
 import {
   contextoDeLaPagina,
   ladoDeLaOpcion,
@@ -6,6 +5,7 @@ import {
   type AsesorDeLaTarjeta,
   type HojaDeUnaGuardada,
 } from '@/modules/cotizaciones'
+import { getLive } from '@/modules/equipo'
 import { tituloDeLaTarjeta, vehiculoDeLaTarjeta } from '../../datos-de-la-tarjeta'
 
 type Comun = {

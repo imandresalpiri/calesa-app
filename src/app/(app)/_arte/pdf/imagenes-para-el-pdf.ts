@@ -1,4 +1,3 @@
-import { getLive } from '@/modules/equipo'
 // Los bytes de cada imagen de un arte para su PDF, leídos con la sesión de quien pide y su lector, nunca pidiéndose la app a sí misma por HTTP ni
 // con una URL del documento: cada `src` (el que pone `fuenteDeLaCapa()` con los datos que la ruta volvió a leer) dice qué es
 // (`deDondeSaleLaImagen()`). La biblioteca y el logo, por su lector de `artes`; una foto, sólo del vehículo elegido y por su ruta en la galería;
@@ -15,6 +14,7 @@ import {
   type ImagenDelPdf,
 } from '@/modules/artes'
 import { armarLaImagen } from '@/modules/cotizaciones'
+import { getLive } from '@/modules/equipo'
 import { bajarLaFoto } from '../../artes/_medios'
 import { contextoDeQuienMira } from '../../cotizaciones/contexto-de-quien-mira'
 import type { QuienNombraAlCliente } from '../../cotizaciones/datos-de-la-tarjeta'

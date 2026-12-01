@@ -1,4 +1,3 @@
-import { getLive } from '@/modules/equipo'
 import {
   ladoDeLaOpcion,
   leerHojaDeUnaGuardada,
@@ -7,6 +6,7 @@ import {
   type ModoDeLaHermana,
   type ParDeHoja,
 } from '@/modules/cotizaciones'
+import { getLive } from '@/modules/equipo'
 
 type Lectura = Extract<Awaited<ReturnType<typeof leerHojaDeUnaGuardada>>, { ok: true }>['data']
 type DeDos<T> = readonly [T, T]
