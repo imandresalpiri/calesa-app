@@ -35,7 +35,7 @@ guardar_specs_ajenos() {
     done <<<"$hallados"
   done <<<"$caidos"
   [ -n "$specs" ] || return 0
-  est_set "$id" specs_ajenos "$(printf '%s\n' $specs | sort -u | paste -sd' ')"
+  est_set "$id" specs_ajenos "$(tr ' ' '\n' <<<"$specs" | sed '/^$/d' | sort -u | paste -sd' ')"
   est_set "$id" specs_ajenos_sha "$(jq -r '.headRefOid // ""' <<<"$j")"
   [ -z "$propio" ] || est_set "$id" specs_ajenos_propio 1
   return 0
