@@ -370,6 +370,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Antes de subir un tope por la regla del 5 %, trae `main`: otra rama suele haber subido el mismo y chocan en `e2e/soporte/presupuestos.ts` y `docs/RENDIMIENTO.md`. (kit)
 - Cambio del orquestador: nunca `systemctl --user restart` (corta las sesiones); al integrarse se relanza solo con `exec`; para frenar, `orquestador.sh pausar`. (kit)
 - `.orquestador/estado/` es de una máquina: antes de lanzar una tarea pendiente sin rastro local, pregunta a GitHub por su rama; sin respuesta no se lanza. (kit)
+- Un reinicio con sesiones en curso puede dejar git con objetos a medias (punta de rama inexistente, objetos vacíos, commit-graph o índice rotos) y `git fetch` falla para todas: el orquestador lo repara al arrancar (`reparar-git.sh`), nunca con `gc` ni `prune`. (kit)
 
 ## Por módulo
 
