@@ -427,7 +427,9 @@ medido + 20 %, y la razón entre tamaños la fija el pedido.
 - `cotizacion_hoja()` (`medir-cotizacion-hoja.sql`): ≤ 16 KB y 10 ms con aspecto y ayuda en bloques; 0 bloques de `cotizaciones`; un
   diseño publicable tiene ≤ 40 ítems (`demasiados_items`). Una sola función SQL por nodo: cada llamada de más con `set search_path`
   cuesta ~50 µs por ítem. `cotizacion_tabla()`: 1.000 filas (`tablas_referencia_filas_tabla_orden_idx`, `limit 1001`); quien configura
-  recibe las filas sin recortar.
+  recibe las filas sin recortar. Con el Live, las filas ocultas del bloque (≤ 500, `MAXIMO_DE_FILAS_OCULTAS_EN_EL_LIVE`) salen por un
+  anti-join de igualdad de jsonb antes del tope; la hoja nunca las lleva. El inspector lee hasta 2.001 filas por cursor (`(orden, id)`, ≤ 3
+  pedidos) al montar el bloque y dibuja 50 por página.
 - `cotizacion_hoja_guardada()`, `cotizacion_evaluar()` (`medir-evaluar.sql`: guarda de ARMAR ≤ `1,2 × (páginas + 4 × (hojas + 3) + costo
 fijo)` buffers), `cotizacion_crear()`, `cotizacion_guardar()`, `cotizacion_encima()` y la lectura (`medir-cotizaciones-lectura.sql`):
   0 recorridos (`pg_stat_xact_user_tables.seq_scan`), no crecen con N, 0 llamadas por fila a `en_cartera`, `alcance_de` y `mis_leads()`. En par cuestan dos altas.

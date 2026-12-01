@@ -5,9 +5,10 @@
 # y el orquestador hace el resto sin que nadie conteste:
 #   1. `ajeno_de_la_sesion`: la tarea queda `esperando_ci` con lo que dijo la sesión (`ajeno_spec`, `ajeno_proyecto`, `ajeno_evidencia`)
 #      y el intento de arreglo no se gasta (no cuenta para MAX_ARREGLOS; MAX_AJENOS acota los AJENO de una tarea).
-#   2. `ajeno_resolver`: si no hay una tarea viva de la cola para ese `<spec>:<línea>`, crea la urgente desde
+#   2. `ajeno_resolver`: si no hay una tarea viva de la cola para ese spec (el archivo, con cualquier línea), crea la urgente desde
 #      plantillas/e2e-roto-en-main.md (rama `fix/e2e-main-<slug>`, `cierre: verificar`); suma su T<m> al `depende` de la tarea que la
-#      encontró y la deja esperando (`espera_a`). Una urgente por `<spec>:<línea>`: dos tareas con el mismo spec esperan a la misma.
+#      encontró y la deja esperando (`espera_a`). Una urgente por spec: dos tareas con el mismo spec, en líneas distintas, esperan a la
+#      misma, y la línea nueva se suma a su evidencia (un comentario en su issue: `ajeno_sumar_linea`).
 #      Sin red, la tarea sigue esperando y `vigilar_prs` lo reintenta en la vuelta siguiente.
 #   3. `esperar_al_arreglo_de_main` (en cada vuelta de `vigilar_prs`): mientras la urgente no se integre, el rojo del PR no abre sesión;
 #      al integrarse, la rama se pone al día con main sin sesión (`poner_al_dia_sin_sesion`, el merge local en su worktree limpio) y
@@ -19,6 +20,9 @@
 #   arregla puede ser la de main en rojo (`main-en-tanda.sh`, `cierre-main.sh`); y si hace falta crearla, sale de
 #   plantillas/main-en-rojo-en-tanda.md con el archivo y la evidencia (y marca el sha como encolado: main-en-tanda no abre otra).
 #   Una trabada que dice que cae igual en main y nombra un PR se reintenta sola al integrarse ese PR (`ajeno_reintentar_trabadas`).
+#   La urgente (`cierre: verificar`) que llega cuando ya no hay nada que arreglar termina con `RESULTADO: SIN_CAMBIOS — <evidencia>`:
+#   queda `omitida`, su issue se cierra con la evidencia y quien la esperaba se pone al día como si se hubiera integrado
+#   (`sin_cambios_de_la_sesion`). Sin evidencia, o en una tarea que no es de verificar, es una trabada.
 # Lo carga orquestador.sh con `source`; usa sus `EST`, `WTS`, `ORQ`, `PREVIO`, `log`, `avisar`, `campo`, `cuerpo`, `ids`, `spec_de`,
 # `estado_de`, `est_get`, `est_set`, `est_del`, `num`, `sumar`, `urgente`, `ghr`, `ghc`, `comentar`, `con_issues`, `dep_lista`, `trabar`,
 # `a_arreglar`, `reintentar_tarea`, `REPO` y `publicar_entrada`, y `poner_al_dia_sin_sesion` de sin-sesion.sh.
@@ -33,11 +37,16 @@ AJENO_VENTANA_S=600
 
 # spec línea → el nombre de la rama y del archivo: `e2e/plantilla-postgrest.spec.ts` 59 → `plantilla-postgrest-59`.
 ajeno_slug() {
+  echo "$(ajeno_slug_base "$1")-$2"
+}
+
+# spec → el nombre del spec en kebab, sin línea: `e2e/plantilla-postgrest.spec.ts` → `plantilla-postgrest`.
+ajeno_slug_base() {
   local s=${1#./}
   s=${s#e2e/}
   s=${s%.spec.ts}
   s=$(tr '[:upper:]' '[:lower:]' <<<"$s" | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g')
-  echo "${s:-spec}-$2"
+  echo "${s:-spec}"
 }
 
 # Algo de la cola (viva o no) con esa rama.
@@ -61,12 +70,13 @@ ajeno_partes() {
   fi
 }
 
-# id archivo línea → imprime la tarea viva de la cola que ya arregla ese rojo. Un spec: la de su rama, o una urgente que nombra
-# `<spec>:<línea>` (la del e2e de la noche, la de main en rojo). Un test: una urgente que nombra el archivo, o la de main en rojo que
-# ya está encolada para un sha (`fix/main-rojo-<sha>` de main-en-tanda.sh, `fix/main-en-rojo-<sha>` del cierre): main en rojo ya tiene
-# quien lo arregla, y sus caídos son los jobs, no los archivos.
+# id archivo línea → imprime la tarea viva de la cola que ya arregla ese rojo. Un spec: una de su rama (`fix/e2e-main-<slug del spec>-<línea>`
+# con cualquier línea, y su `-<n>`), o una urgente que nombra `<spec>:<cualquier línea>` (la del e2e de la noche, la de main en rojo): una
+# urgente por spec, no por línea (dos líneas del mismo spec casi siempre tienen la misma causa). Un test: una urgente que nombra el
+# archivo, o la de main en rojo que ya está encolada para un sha (`fix/main-rojo-<sha>` de main-en-tanda.sh, `fix/main-en-rojo-<sha>` del
+# cierre): main en rojo ya tiene quien lo arregla, y sus caídos son los jobs, no los archivos.
 ajeno_urgente_viva() {
-  local propia=$1 otra f aguja="$2:$3" ramas="" sha
+  local propia=$1 otra f rama aguja="$2:" ramas="" sha re_rama="" re_aguja="" base
   if ajeno_es_test "$2"; then
     aguja=$2
     sha=$(cut -c1-7 "$EST/.main-rojo-encolado" 2>/dev/null)
@@ -74,19 +84,43 @@ ajeno_urgente_viva() {
     sha=$(cut -c1-7 "$EST/.cierre-rojo" 2>/dev/null)
     [ -z "$sha" ] || ramas="$ramas fix/main-en-rojo-$sha"
   else
-    ramas="fix/e2e-main-$(ajeno_slug "$2" "$3")"
+    base=$(ajeno_slug_base "$2")
+    re_rama="^fix/e2e-main-$base-[0-9]+(-[0-9]+)?$"
+    re_aguja="$(sed -E 's#[][\\.^$*+?(){}|/]#\\&#g' <<<"$2"):[0-9]"
   fi
   for otra in $(ids); do
     [ "$otra" = "$propia" ] && continue
     case "$(estado_de "$otra")" in integrado | omitida) continue ;; esac
     f=$(spec_de "$otra") || continue
-    [[ " $ramas " == *" $(campo "$f" rama) "* ]] && [ -n "$(campo "$f" rama)" ] && { echo "$otra"; return 0; }
-    if urgente "$f" && cuerpo "$f" | grep -qF -- "$aguja"; then
-      echo "$otra"
-      return 0
+    rama=$(campo "$f" rama)
+    if [ -n "$rama" ]; then
+      [[ " $ramas " == *" $rama "* ]] && { echo "$otra"; return 0; }
+      [ -n "$re_rama" ] && [[ "$rama" =~ $re_rama ]] && { echo "$otra"; return 0; }
+    fi
+    if urgente "$f"; then
+      if [ -n "$re_aguja" ]; then
+        cuerpo "$f" | grep -qE -- "$re_aguja" && { echo "$otra"; return 0; }
+      else
+        cuerpo "$f" | grep -qF -- "$aguja" && { echo "$otra"; return 0; }
+      fi
     fi
   done
   return 1
+}
+
+# id T<m> spec línea proyecto evidencia → la urgente viva de un spec aún no sabe de esta línea: se la suma a su evidencia con un
+# comentario en su issue (una vez por línea), para que la arregle también. Sin línea en su cuerpo ni en un comentario anterior.
+ajeno_sumar_linea() {
+  local id=$1 m=$2 spec=$3 linea=$4 proyecto=$5 evidencia=$6 f vistas evid
+  [ -n "$linea" ] || return 0
+  f=$(spec_de "$m") || return 0
+  grep -qF -- "$spec:$linea" <<<"$(cuerpo "$f")" && return 0
+  vistas="$EST/$m/ajeno_lineas"
+  mkdir -p "$EST/$m"
+  grep -qxF -- "$spec:$linea" "$vistas" 2>/dev/null && return 0
+  evid=$(tr '\r\n' '  ' <<<"$evidencia" | cut -c1-600)
+  comentar "$m" "$id vio también \`$spec:$linea\` (${proyecto:-escritorio}) caído en main: es el mismo spec, arréglalo aquí también. Evidencia: $evid" >/dev/null || return 0
+  echo "$spec:$linea" >>"$vistas"
 }
 
 # id spec línea proyecto evidencia → imprime T<m>, la urgente nueva. 1: GitHub no respondió (se reintenta); 2: la plantilla no se lee o la
@@ -232,6 +266,7 @@ ajeno_resolver() {
   fi
   if m=$(ajeno_urgente_viva "$id" "$spec" "$linea"); then
     aviso="ya la arregla $m"
+    [ -n "$es_test" ] || ajeno_sumar_linea "$id" "$m" "$spec" "$linea" "$(est_get "$id" ajeno_proyecto)" "$(cat "$EST/$id/ajeno_evidencia" 2>/dev/null)"
   else
     if [ -n "$es_test" ]; then
       m=$(ajeno_crear_urgente_test "$id" "$spec" "$linea" "$(cat "$EST/$id/ajeno_evidencia" 2>/dev/null)") || rc=$?
@@ -305,6 +340,42 @@ ajeno_de_la_sesion() {
   est_set "$id" estado esperando_ci
   log "$id: la sesión de arreglo dice que $spec${fila:+:$fila} cae también en main: espera a su tarea urgente"
   ajeno_resolver "$id" || true
+  return 0
+}
+
+# id línea → 0 si la urgente queda `omitida` (la sesión dijo `RESULTADO: SIN_CAMBIOS — <evidencia>`: el spec ya pasa en main); 1 si no vale:
+# deja en SIN_CAMBIOS_MOTIVO el motivo para trabarla. Vale sólo en una tarea `cierre: verificar` (las urgentes de main), con evidencia (el
+# comando corrido sobre `origin/main`) y sin nada propio en su rama (cambios sin commitear o commits sin integrar: eso sería perder
+# trabajo). Quien la esperaba la ve omitida y se pone al día con main en la vuelta siguiente (`esperar_al_arreglo_de_main`).
+sin_cambios_de_la_sesion() {
+  local id=$1 linea=$2 evidencia
+  SIN_CAMBIOS_MOTIVO=""
+  evidencia=${linea#RESULTADO: SIN_CAMBIOS}
+  evidencia=${evidencia# — }
+  if [ "$(campo "$(spec_de "$id")" cierre)" != verificar ]; then
+    SIN_CAMBIOS_MOTIVO="La sesión dijo SIN_CAMBIOS (${evidencia:-sin evidencia}) en una tarea que no es de verificar (sin «cierre: verificar»): sólo una urgente de main puede terminar sin cambio. Se trata como trabada."
+    return 1
+  fi
+  if [[ "$linea" != "RESULTADO: SIN_CAMBIOS — "* ]] || [ -z "${evidencia//[[:space:]]/}" ]; then
+    SIN_CAMBIOS_MOTIVO="La sesión dijo SIN_CAMBIOS sin evidencia ($linea): va RESULTADO: SIN_CAMBIOS — <el comando corrido sobre origin/main y lo que dio>. Se trata como trabada."
+    return 1
+  fi
+  if git -C "$WT" rev-parse -q --verify HEAD >/dev/null 2>&1 &&
+    { [ -n "$(git -C "$WT" status --porcelain 2>/dev/null)" ] ||
+      [ "$(git -C "$WT" rev-list --count origin/main..HEAD 2>/dev/null || echo 0)" -gt 0 ]; }; then
+    SIN_CAMBIOS_MOTIVO="La sesión dijo SIN_CAMBIOS pero la rama tiene cambios o commits sin integrar: o se publican o se descartan. Evidencia: $evidencia"
+    return 1
+  fi
+  est_set "$id" estado omitida
+  est_set "$id" sin_cambios "$(date '+%F %T')"
+  est_del "$id" motivo_retomar
+  quitar_worktree "$id"
+  log "$id: SIN_CAMBIOS: no hay nada que arreglar, queda omitida ($evidencia)"
+  if con_issues && [ -n "$(est_get "$id" issue)" ]; then
+    comentar "$id" "no hay nada que arreglar: queda omitida y quien la esperaba se pone al día con main. Evidencia: $evidencia" >/dev/null
+    cerrar_issue_de "$id" || log "$id: no se pudo cerrar el issue: se reintenta en la vuelta siguiente"
+  fi
+  avisar "$id omitida (sin cambios)" "$id: ${evidencia:0:200}" low white_check_mark "$(enlace_issue "$id")"
   return 0
 }
 

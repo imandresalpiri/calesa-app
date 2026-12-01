@@ -41,28 +41,31 @@ const celda = (nodo: string, mas: Record<string, unknown> = {}) => ({
 
 // a1 (dinero) y f1 (un factor, `raw`) con ayuda de tabla, t1 con ayuda de texto, s1 sin ayuda; y1, en «Avanzado», con ayuda de tabla.
 function hojaDeTablas(): HojaLista {
-  const hoja = hojaDesde({
-    ...crudaDeLaHoja(),
-    secciones: [
-      {
-        id: 'a',
-        titulo: 'Subasta',
-        presentacion: 'principal',
-        items: [
-          celda('a1', { ayuda: [{ tipo: 'tabla', tabla: 'aduana' }] }),
-          celda('f1', { formato: 'raw', ayuda: [{ tipo: 'tabla', tabla: 'factores' }] }),
-          celda('t1', { ayuda: [{ tipo: 'texto', texto: 'Cómo se usa t1' }] }),
-          celda('s1'),
-        ],
-      },
-      {
-        id: 'y',
-        titulo: 'Póliza',
-        presentacion: 'avanzado',
-        items: [celda('y1', { ayuda: [{ tipo: 'tabla', tabla: 'poliza' }] })],
-      },
-    ],
-  })
+  const hoja = hojaDesde(
+    {
+      ...crudaDeLaHoja(),
+      secciones: [
+        {
+          id: 'a',
+          titulo: 'Subasta',
+          presentacion: 'principal',
+          items: [
+            celda('a1', { ayuda: [{ tipo: 'tabla', tabla: 'aduana' }] }),
+            celda('f1', { formato: 'raw', ayuda: [{ tipo: 'tabla', tabla: 'factores' }] }),
+            celda('t1', { ayuda: [{ tipo: 'texto', texto: 'Cómo se usa t1' }] }),
+            celda('s1'),
+          ],
+        },
+        {
+          id: 'y',
+          titulo: 'Póliza',
+          presentacion: 'avanzado',
+          items: [celda('y1', { ayuda: [{ tipo: 'tabla', tabla: 'poliza' }] })],
+        },
+      ],
+    },
+    { live: false },
+  )
   if (hoja?.estado !== 'lista') {
     throw new Error('La hoja de prueba no se leyó.')
   }

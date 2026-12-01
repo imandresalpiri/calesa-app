@@ -50,6 +50,7 @@ Reglas de las áreas:
 - Los textos de candado, estado y faltante son propios, nunca el mensaje de la base, salvo los PT409 de guardar, publicar, el ⚙, revertir, tablas y `plantilla_*`, y los de comprobantes.
 - Con el Modo Live la configuración es de sólo lectura en pantalla (`SOLO_LECTURA_EN_EL_LIVE`); las actions y la RLS usan los permisos reales.
 - El asesor de la tarjeta, el PDF y la imagen es quien mira o comparte (`leerAsesorQueMira()`), nunca el autor.
+- El Live recorta la ayuda: `ayudaDeLaHoja(…, live)`, `cotizacion_tabla(…, p_bloque)` y `claveDeLaTabla()`.
 - El PDF va siempre con cifras (`formatearMonto()`), aunque el Live esté encendido: es lo que se entrega al cliente.
 
 ## Ojo

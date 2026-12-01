@@ -2,8 +2,9 @@
 import { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { definicionSql } from '../../../../../scripts/lib/definicion-sql'
-import { MAXIMO_DE_COLUMNAS_EN_LA_AYUDA } from '../diseno'
+import { MAXIMO_DE_COLUMNAS_EN_LA_AYUDA, MAXIMO_DE_FILAS_PARA_EL_LIVE } from '../diseno'
 import { claveDeColumna, claveDeLaTabla, esTipoDeColumna, TOPE_DE_COLUMNAS } from './estructura'
+import { TOPE_DE_FILAS } from './validacion'
 
 const NOMBRES = [
   'Fletes por puerto',
@@ -109,5 +110,11 @@ describe('esTipoDeColumna', () => {
 describe('TOPE_DE_COLUMNAS', () => {
   it('es el tope de columnas de un bloque de tabla de la ayuda (el núcleo no importa el área)', () => {
     expect(MAXIMO_DE_COLUMNAS_EN_LA_AYUDA).toBe(TOPE_DE_COLUMNAS)
+  })
+})
+
+describe('TOPE_DE_FILAS', () => {
+  it('es lo que el inspector lee para elegir las filas que esconde el Live (el núcleo no importa el área)', () => {
+    expect(MAXIMO_DE_FILAS_PARA_EL_LIVE).toBe(TOPE_DE_FILAS)
   })
 })

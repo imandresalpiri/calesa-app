@@ -10,7 +10,7 @@ describe('hojaDesde: lo que la cabecera trae por defecto y los enlaces de la ayu
       ver_total_bs_por_defecto: true,
       modos_visibles: ['b'],
     })
-    const hoja = hojaDesde(cruda) as HojaLista
+    const hoja = hojaDesde(cruda, { live: false }) as HojaLista
     expect(hoja.cabecera).toMatchObject({
       ajustes: true,
       modoPorDefecto: 'b',
@@ -35,7 +35,7 @@ describe('hojaDesde: lo que la cabecera trae por defecto y los enlaces de la ayu
             }
           : i,
       )
-      return hojaDesde({ ...cruda, secciones: [{ ...seccion, items }] })
+      return hojaDesde({ ...cruda, secciones: [{ ...seccion, items }] }, { live: false })
     }
     const leida = conAyuda('https://www.copart.com/') as HojaLista
     const fees = leida.secciones[0]?.items.find((i) => i.nodo === 'fees')

@@ -14,6 +14,7 @@ import {
   type ImagenDelPdf,
 } from '@/modules/artes'
 import { armarLaImagen } from '@/modules/cotizaciones'
+import { getLive } from '@/modules/equipo'
 import { bajarLaFoto } from '../../artes/_medios'
 import { contextoDeQuienMira } from '../../cotizaciones/contexto-de-quien-mira'
 import type { QuienNombraAlCliente } from '../../cotizaciones/datos-de-la-tarjeta'
@@ -72,6 +73,7 @@ async function deLaTarjeta(imagen: Extract<ImagenDelPdf, { tipo: 'tarjeta' }>, d
     contextoDe: (hoja) => contextoDeQuienMira(de.quien, hoja.cotizacion),
     ancho: null,
     sinMoneda: imagen.sinMoneda,
+    live: (await getLive()).encendido,
   })
   return armada.ok ? armada.data.bytes : null
 }

@@ -26,7 +26,7 @@ export const getHojaDeUnaGuardada: LectorDeUnaGuardada = async (id, opciones) =>
   if (leida.error) {
     return { ok: false, error: errorDePostgrest(leida.error) }
   }
-  const hoja = hojaDeUnaGuardadaDesde(leida.data)
+  const hoja = hojaDeUnaGuardadaDesde(leida.data, { live: opciones.live })
   if (!hoja) {
     return fallo('inesperado', 'No pudimos leer la cotización. Recarga para volver a intentar.')
   }
@@ -50,7 +50,7 @@ export const getHojaDeUnaGuardada: LectorDeUnaGuardada = async (id, opciones) =>
   const candidato = vehiculoParaCalcular(
     hoja.cotizacion,
     hoja.puedeGuardar,
-    opciones?.vehiculo ?? null,
+    opciones.vehiculo ?? null,
   )
   const recalculo = await evaluar(candidato)
   const rechazado =

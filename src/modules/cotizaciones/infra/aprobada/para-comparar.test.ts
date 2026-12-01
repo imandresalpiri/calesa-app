@@ -61,7 +61,7 @@ describe('getParaComparar: la hoja guardada de cada una y sus marcas, en paralel
     for (const id of [A, B, C]) {
       rpcs[id] = { data: { valida: id }, error: null }
     }
-    const leido = await getParaComparar([A, B, C])
+    const leido = await getParaComparar([A, B, C], { live: false })
     expect(leido.ok).toBe(true)
     const pedidas = llamadas.filter(([q]) => q === 'rpc')
     expect(pedidas).toEqual([
@@ -82,22 +82,22 @@ describe('getParaComparar: la hoja guardada de cada una y sus marcas, en paralel
     rpcs[A] = { data: { valida: A }, error: null }
     rpcs[B] = { data: null, error: { code: '42501', message: 'no' } }
     rpcs[C] = { data: { otra: 'forma' }, error: null }
-    const leido = await getParaComparar([A, B, C])
+    const leido = await getParaComparar([A, B, C], { live: false })
     expect(leido.ok && leido.data.columnas).toEqual([
       { id: A, hoja: { leida: { valida: A } } },
       { id: B, error: 'sin_permiso' },
       { id: C, error: 'fallo' },
     ])
     rpcs[B] = { data: null, error: { code: 'XX000', message: 'boom' } }
-    const otra = await getParaComparar([A, B])
+    const otra = await getParaComparar([A, B], { live: false })
     expect(otra.ok && otra.data.columnas[1]).toEqual({ id: B, error: 'fallo' })
   })
 
   it('si fallan las marcas, o no cumplen, falla todo', async () => {
     marcas = { data: null, error: { code: 'XX000', message: 'boom' } }
-    expect((await getParaComparar([A, B])).ok).toBe(false)
+    expect((await getParaComparar([A, B], { live: false })).ok).toBe(false)
     marcas = { data: [{ id: 'x' }], error: null }
-    expect(await getParaComparar([A, B])).toMatchObject({
+    expect(await getParaComparar([A, B], { live: false })).toMatchObject({
       ok: false,
       error: { codigo: 'inesperado' },
     })

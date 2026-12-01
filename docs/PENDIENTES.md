@@ -263,6 +263,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** Diagrama del flujo: una caja tapa la etiqueta de una flecha; minimapa sin tokens; con 7 fases corta.
 - **[—]** «Subir» y «Bajar» de las fases a la vista y no en el «⋯» — decidir.
 - **[—]** «Editado a mano» de una guardada entra tarde y empuja (`pisadas/`).
+- **[—]** Ayuda en el celular: la tabla con edición parte el año.
 - **[—]** Drawer «Navieras» con dos columnas «Estado» (`columnaDeUso="Estado"`).
 - **[—]** Planilla de la fórmula a 1280 px con la tarjeta: C y Ejemplo quedan fuera.
 - **[—]** Barra de fórmula en el celular al 200 % tapa la cuadrícula.

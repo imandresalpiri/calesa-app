@@ -37,7 +37,7 @@ const seccion = (id: string, presentacion: string, titulo: string | null, items:
 
 // Principal, avanzada, principal, avanzada: las dos avanzadas van juntas, donde estaba la primera.
 function hojaCon(secciones: unknown[]): HojaLista {
-  const hoja = hojaDesde({ ...crudaDeLaHoja(), secciones })
+  const hoja = hojaDesde({ ...crudaDeLaHoja(), secciones }, { live: false })
   if (hoja?.estado !== 'lista') {
     throw new Error('La hoja de prueba no se leyó.')
   }

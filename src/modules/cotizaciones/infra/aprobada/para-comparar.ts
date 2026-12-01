@@ -3,6 +3,7 @@ import { errorDePostgrest, fallo, ok, type Resultado } from '@/shared/lib/errore
 import { createClient } from '@/shared/lib/supabase/server'
 import type { ColumnaLeida, LecturaParaComparar } from '../../entities/aprobada/comparar'
 import { COLUMNAS_PARA_COMPARAR, marcasParaCompararDesde } from '../../entities/aprobada/lectura'
+import type { LecturaDeLaHoja } from '../../entities/hoja'
 import { hojaDeUnaGuardadaDesde } from '../../entities/hoja-de-una-guardada-lectura'
 
 // Lo que lee «Comparar cotizaciones» (`/cotizaciones/comparar`), todo en paralelo y con el cliente de quien mira: por cada id UNA `cotizacion_hoja_guardada(p_id)` (la
@@ -15,22 +16,24 @@ const NO_SE_LEYO = 'No pudimos leer las cotizaciones que se comparan.'
 async function leerUna(
   supabase: Awaited<ReturnType<typeof createClient>>,
   id: string,
+  lectura: LecturaDeLaHoja,
 ): Promise<ColumnaLeida> {
   const { data, error } = await supabase.rpc('cotizacion_hoja_guardada', { p_id: id })
   if (error) {
     return { id, error: errorDePostgrest(error).codigo === 'sin_permiso' ? 'sin_permiso' : 'fallo' }
   }
-  const hoja = hojaDeUnaGuardadaDesde(data)
+  const hoja = hojaDeUnaGuardadaDesde(data, lectura)
   return hoja === null ? { id, error: 'fallo' } : { id, hoja }
 }
 
 // Una columna que falla no tumba las demás (su error va en su columna); si fallan las marcas, la página no sabe si se comparan y lo dice entera (`error.tsx`).
 export async function getParaComparar(
   ids: readonly string[],
+  lectura: LecturaDeLaHoja,
 ): Promise<Resultado<LecturaParaComparar>> {
   const supabase = await createClient()
   const [columnas, marcas] = await Promise.all([
-    Promise.all(ids.map((id) => leerUna(supabase, id))),
+    Promise.all(ids.map((id) => leerUna(supabase, id, lectura))),
     supabase
       .from('cotizaciones')
       .select(COLUMNAS_PARA_COMPARAR)

@@ -35,28 +35,31 @@ const celda = (nodo: string, mas: Record<string, unknown> = {}) => ({
 
 // Principal, avanzada, principal, avanzada: «Avanzado» va donde estaba la primera, con las dos adentro.
 function hojaDeAvanzado(): HojaLista {
-  const hoja = hojaDesde({
-    ...crudaDeLaHoja(),
-    secciones: [
-      { id: 'a', titulo: 'Subasta', presentacion: 'principal', items: [celda('a1')] },
-      {
-        id: 'x',
-        titulo: 'Componentes CIF',
-        presentacion: 'avanzado',
-        items: [celda('x1', { ayuda: [{ tipo: 'texto', texto: 'Cómo se usa x1' }] })],
-      },
-      {
-        id: 'b',
-        titulo: 'Aduana',
-        presentacion: 'principal',
-        items: [
-          celda('b1', { ayuda: [{ tipo: 'texto', texto: 'Cómo se usa b1' }] }),
-          celda('b2', { ayuda: [{ tipo: 'tabla', tabla: 'aduana' }] }),
-        ],
-      },
-      { id: 'y', titulo: 'Póliza', presentacion: 'avanzado', items: [celda('y1')] },
-    ],
-  })
+  const hoja = hojaDesde(
+    {
+      ...crudaDeLaHoja(),
+      secciones: [
+        { id: 'a', titulo: 'Subasta', presentacion: 'principal', items: [celda('a1')] },
+        {
+          id: 'x',
+          titulo: 'Componentes CIF',
+          presentacion: 'avanzado',
+          items: [celda('x1', { ayuda: [{ tipo: 'texto', texto: 'Cómo se usa x1' }] })],
+        },
+        {
+          id: 'b',
+          titulo: 'Aduana',
+          presentacion: 'principal',
+          items: [
+            celda('b1', { ayuda: [{ tipo: 'texto', texto: 'Cómo se usa b1' }] }),
+            celda('b2', { ayuda: [{ tipo: 'tabla', tabla: 'aduana' }] }),
+          ],
+        },
+        { id: 'y', titulo: 'Póliza', presentacion: 'avanzado', items: [celda('y1')] },
+      ],
+    },
+    { live: false },
+  )
   if (hoja?.estado !== 'lista') {
     throw new Error('La hoja de prueba no se leyó.')
   }

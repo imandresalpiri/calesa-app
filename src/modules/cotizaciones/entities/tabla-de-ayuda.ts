@@ -9,6 +9,9 @@ export type PedidoDeTabla = {
   tabla: string
   // De dónde lee la hoja (la misma del recálculo): con la hoja abierta que firmó la base la tabla es la de la versión que se dibujó, no la publicada hoy; con una cotización, la de SU versión.
   de: DeDondeCalcula
+  // Con el Live encendido, la celda dueña de la ayuda y el lugar del bloque en ella (docs/GLOSARIO.md › «Ayuda en el Live»): la base quita las columnas y filas que el bloque
+  // esconde y pone su título del Live. Sin él, la tabla entera (según el nivel de quien mira).
+  enElLive?: { nodo: string; indice: number }
 }
 
 export type ColumnaDeTabla = { clave: string; etiqueta: string; tipo: string }
@@ -22,11 +25,17 @@ export type TablaDeAyuda = {
   hayMas: boolean
 }
 
-// Nunca las dos a la vez (`p_abierta` con `p_cotizacion` es una llamada inválida): la hoja nueva manda su origen y su hoja abierta; una guardada, su cotización.
-export const argumentosDeTabla = (p: PedidoDeTabla) =>
-  p.de.tipo === 'guardada'
-    ? { p_tabla: p.tabla, p_cotizacion: p.de.cotizacionId }
-    : { p_tabla: p.tabla, p_origen: p.de.origenId, p_abierta: p.de.abierta }
+// Nunca las dos a la vez (`p_abierta` con `p_cotizacion` es una llamada inválida): la hoja nueva manda su origen y su hoja abierta; una guardada, su cotización. En el Live,
+// también la celda y el bloque (siempre juntos: uno solo es una llamada inválida).
+export const argumentosDeTabla = (p: PedidoDeTabla) => {
+  const deDonde =
+    p.de.tipo === 'guardada'
+      ? { p_tabla: p.tabla, p_cotizacion: p.de.cotizacionId }
+      : { p_tabla: p.tabla, p_origen: p.de.origenId, p_abierta: p.de.abierta }
+  return p.enElLive === undefined
+    ? deDonde
+    : { ...deDonde, p_nodo: p.enElLive.nodo, p_bloque: p.enElLive.indice }
+}
 
 const esquemaDeTabla = z.object({
   clave: z.string(),

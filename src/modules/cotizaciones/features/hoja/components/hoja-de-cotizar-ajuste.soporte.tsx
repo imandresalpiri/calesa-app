@@ -46,25 +46,28 @@ const PAR = {
 
 // Principal, avanzada, principal, avanzada: «Avanzado» va donde estaba la primera, con las dos adentro.
 export function hojaConAjustes(): HojaLista {
-  const hoja = hojaDesde({
-    ...crudaDeLaHoja(),
-    secciones: [
-      { id: 'a', titulo: 'Subasta', presentacion: 'principal', items: [celda('a1')] },
-      {
-        id: 'x',
-        titulo: 'Componentes CIF',
-        presentacion: 'avanzado',
-        items: [celda('x1', { ajustes: true }), celda('x2')],
-      },
-      {
-        id: 'b',
-        titulo: 'Aduana',
-        presentacion: 'principal',
-        items: [celda('b1', { ajustes: true }), celda('b2', { secundario: PAR }), celda('b3')],
-      },
-      { id: 'y', titulo: 'Póliza', presentacion: 'avanzado', items: [celda('y1')] },
-    ],
-  })
+  const hoja = hojaDesde(
+    {
+      ...crudaDeLaHoja(),
+      secciones: [
+        { id: 'a', titulo: 'Subasta', presentacion: 'principal', items: [celda('a1')] },
+        {
+          id: 'x',
+          titulo: 'Componentes CIF',
+          presentacion: 'avanzado',
+          items: [celda('x1', { ajustes: true }), celda('x2')],
+        },
+        {
+          id: 'b',
+          titulo: 'Aduana',
+          presentacion: 'principal',
+          items: [celda('b1', { ajustes: true }), celda('b2', { secundario: PAR }), celda('b3')],
+        },
+        { id: 'y', titulo: 'Póliza', presentacion: 'avanzado', items: [celda('y1')] },
+      ],
+    },
+    { live: false },
+  )
   if (hoja?.estado !== 'lista') {
     throw new Error('La hoja de prueba no se leyó.')
   }
