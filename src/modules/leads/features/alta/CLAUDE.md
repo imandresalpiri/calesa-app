@@ -25,8 +25,8 @@ abre activo**, guarda con un solo botón («Crear lead») y sigue con **«Lead c
   `CampoDeFormulario`). El lienzo del editor del acomodo dibuja con la misma `<RejillaDelAlta>`.
 - `hooks/use-envio-del-alta.ts` — `crear(despues)`: `'modal'` (el botón y Enter), `'otro'` (`Ctrl/Cmd+S`) o `'seguimiento'` (`Ctrl/Cmd+Enter`);
   `hooks/use-al-guardar-del-alta.ts` decide qué sigue.
-- `components/modal-de-lead-creado.tsx` (diferido) — «Anotar el primer seguimiento» (principal, con `leads.editar` y el lead en la cartera),
-  «Ver la ficha» y «Crear otro lead»; lo recién guardado sale de `hooks/lead-creado-en-memoria.ts` (uno tomado del limbo, de la base).
+- `components/modal-de-lead-creado.tsx` (diferido, sobre `<ModalDeCreado>` de `shared/ui`) — «Anotar el primer seguimiento» (principal, con
+  `leads.editar` y el lead en la cartera), «Ver la ficha» y «Crear otro lead»; lo recién guardado sale de `hooks/lead-creado-en-memoria.ts` (uno tomado del limbo, de la base).
 
 ## No se rompe
 

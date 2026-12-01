@@ -29,9 +29,9 @@ export const MODALES: Record<string, RegistroDeModal> = {
       'src/modules/leads/features/alta/components/pie-del-alta.tsx',
     ],
   },
-  'src/modules/leads/features/alta/components/modal-de-lead-creado.tsx': {
+  'src/shared/ui/modal-de-creado.tsx': {
     sinFormulario:
-      'lo que sigue a crear un lead: tres salidas (anotar el primer seguimiento, ver la ficha, crear otro); nada tipeado',
+      'lo que sigue a crear algo desde un alta (un lead, un vehículo): sus salidas y «Crear otro…»; nada tipeado',
   },
   'src/modules/leads/features/etiquetas/components/dialogo-de-etiquetas.tsx': { propio: true },
   'src/modules/leads/features/portal/components/dialogo-de-otorgar.tsx': { propio: true },
