@@ -63,10 +63,8 @@ export function Opciones<Valor extends string>({
         {etiqueta}
       </legend>
       <div className={piel.lista}>
-        {/* El radio, invisible, cubre su etiqueta: el clic y el foco caen en él, y el navegador lo trae a la vista dentro de un cuerpo que se
-            desplaza. Un `sr-only` absoluto se ubica en un ancestro fuera de ese cuerpo, o queda tapado por la píldora. */}
         {opciones.map((opcion) => (
-          <label key={opcion.valor} className="relative cursor-pointer">
+          <label key={opcion.valor} className="cursor-pointer">
             <input
               type="radio"
               name={grupo}
@@ -75,7 +73,7 @@ export function Opciones<Valor extends string>({
               checked={valor === opcion.valor}
               aria-invalid={error && opcion.valor === conId ? true : undefined}
               aria-describedby={idDelError}
-              className="peer absolute inset-0 m-0 size-full cursor-pointer appearance-none opacity-0"
+              className="peer sr-only"
               onChange={() => {
                 alCambiar(opcion.valor)
               }}

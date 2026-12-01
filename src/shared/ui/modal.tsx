@@ -77,10 +77,11 @@ function CuerpoDelModal({
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       {/* La descripción se desplaza con el cuerpo: con el texto al 200 % en el celular ocupaba hasta seis líneas fijas arriba y el cuerpo quedaba en
-          una cuarta parte de la pantalla (cierre 5b, defecto 4.4). */}
+          una cuarta parte de la pantalla (cierre 5b, defecto 4.4). `relative`: lo absoluto de adentro (un radio `sr-only`) se desplaza con el
+          cuerpo y el navegador lo trae a la vista al enfocarlo. */}
       <div
         ref={cuerpo}
-        className="grid min-h-0 min-w-0 flex-1 content-start gap-4 overflow-y-auto px-4 pt-0.5 pb-4"
+        className="relative grid min-h-0 min-w-0 flex-1 content-start gap-4 overflow-y-auto px-4 pt-0.5 pb-4"
       >
         {descripcion ? <DialogDescription>{descripcion}</DialogDescription> : null}
         {children}
