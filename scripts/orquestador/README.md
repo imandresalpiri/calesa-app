@@ -139,7 +139,8 @@ Las de lo que entra solo a la cola no son de estado, y el espejo no las toca:
   tarea ya integrada, o con un `depende` que no es `T<n>` ni `<repo>:<rama>` («depende: «TBASE» no es T<n> ni <repo>:<rama>»), queda con
   su motivo en `<tema>.md.error`. Una tarea ya en la cola (o de un issue editado) con ese `depende` queda `trabada` con el motivo, y el
   log y el aviso lo dicen una vez; `plan` lo sigue diciendo como espera. `entrada/respuesta-T<n>.md` se publica como comentario en el issue
-  `<n>`. La publica un proceso por vez (`estado/.entrada.lock`): el comando `entrada` y la vuelta del bucle no la duplican.
+  `<n>` (vacía, no se publica); si la tarea está `trabada`, además se aplica en el acto (como la respuesta de un comentario, que el bot no
+  podría darle: sus comentarios no cuentan). La publica un proceso por vez (`estado/.entrada.lock`): el comando `entrada` y la vuelta del bucle no la duplican.
 - Issues abiertos con `cola` → archivo nuevo o actualizado. Si cambió el archivo y no el issue, el archivo sube al issue; si
   cambiaron los dos, manda el issue (la copia del archivo queda en `estado/<ID>/`). Un issue editado mientras su tarea corre no
   toca la sesión en curso: se toma en la siguiente retoma y se avisa con un comentario.
