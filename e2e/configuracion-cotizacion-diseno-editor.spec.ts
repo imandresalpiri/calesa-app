@@ -77,7 +77,8 @@ async function abrirElEditor(page: Page) {
 
 async function guardarElBorrador(page: Page) {
   await guardarDesdeLaBarraDeAbajo(page)
-  await expect(estado(page)).toHaveText('Se guardó el borrador.')
+  // En CI el guardado de un borrador con una pieza movida llegó a tardar 5,8 s en el servidor («Guardando…» en la traza): más que el tope de 5 s.
+  await expect(estado(page)).toHaveText('Se guardó el borrador.', { timeout: 20_000 })
 }
 
 const piezasDe = (page: Page, id: string) =>
