@@ -224,6 +224,9 @@ export type Database = {
       }
       ajustes_leads: {
         Row: {
+          alta_actualizado_en: string
+          alta_actualizado_por: string | null
+          alta_campo_activo: string
           datos_principales: string[]
           datos_principales_actualizado_en: string
           datos_principales_actualizado_por: string | null
@@ -238,6 +241,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          alta_actualizado_en?: string
+          alta_actualizado_por?: string | null
+          alta_campo_activo?: string
           datos_principales?: string[]
           datos_principales_actualizado_en?: string
           datos_principales_actualizado_por?: string | null
@@ -251,6 +257,9 @@ export type Database = {
           telefonos_extra_maximo?: number
         }
         Update: {
+          alta_actualizado_en?: string
+          alta_actualizado_por?: string | null
+          alta_campo_activo?: string
           datos_principales?: string[]
           datos_principales_actualizado_en?: string
           datos_principales_actualizado_por?: string | null
@@ -11420,6 +11429,10 @@ export type Database = {
         Returns: Database['public']['Enums']['alcance_permiso']
       }
       alertas_demora: { Args: Record<PropertyKey, never>; Returns: number }
+      alta_de_lead_guardar: {
+        Args: { p_actualizado_en_esperado: string; p_campo: string }
+        Returns: string
+      }
       apibara_consulta_guardar: {
         Args: { p_origen: string; p_raw: Json; p_usuario: string }
         Returns: string

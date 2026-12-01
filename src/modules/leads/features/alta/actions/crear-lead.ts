@@ -10,8 +10,8 @@ import type { ResultadoDeAlta } from '../../../entities/repositorios'
 import type { ResultadoDelAlta } from '../resultado'
 import { esquemaCrearLead } from '../schemas/alta'
 
-// Da de alta un lead con su primer seguimiento y su recordatorio, en una sola transacción. El
-// permiso se comprueba acá y de nuevo en `crear_lead()`. Un duplicado vuelve como valor
+// Da de alta un lead con sus teléfonos extra, en una sola transacción. El permiso se comprueba acá
+// y de nuevo en `crear_lead()`. Un duplicado vuelve como valor
 // (`existe`, `de_otro`, `limbo`), no como error: la pantalla lo dice junto al teléfono.
 export const crearLead = actionClient
   .inputSchema(esquemaCrearLead)

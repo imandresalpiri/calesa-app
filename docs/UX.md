@@ -16,8 +16,9 @@ Roles libres (los crea el dueño); la interfaz se arma por **permisos**, nunca p
 
 Cada meta la hace cumplir su e2e, en escritorio y celular.
 
-- **1. Registrar lead y anotar un seguimiento** (asesor, ~30/día): ≤ 25 s desde `N` hasta guardado (seguimiento opcional); duplicado
-  detectado al terminar de tipear el teléfono. `e2e/leads-alta.spec.ts`. Nunca: un lead con teléfono ajeno; perder lo tipeado.
+- **1. Registrar lead y anotar un seguimiento** (asesor, ~30/día): ≤ 25 s desde `N` hasta el lead y su primer seguimiento guardados, sólo
+  con el teclado; duplicado detectado al terminar de tipear el teléfono. `e2e/leads-alta.spec.ts`. Nunca: un lead con teléfono ajeno;
+  perder lo tipeado.
 - **2. Cotizar un vehículo para un lead** (asesor, ~15/día): ≤ 90 s con link de subasta o vehículo del inventario; toda celda editable
   con teclado; PDF en 1 clic. `e2e/cotizar-tarea-de-oro.spec.ts` (la hoja), `…-enlace` (subasta), `…-cliente` (elegido o creado con «+»),
   `…-recorrido` (del listado al PDF, dos cuentas). Nunca: guardar con una constante vencida sin saberlo; un total que no cuadre.
@@ -30,19 +31,18 @@ Cada meta la hace cumplir su e2e, en escritorio y celular.
 
 ### Flujo 1 — Registrar lead y seguimiento
 
-1. `N` (si la pantalla no tiene «nuevo» propio), o «Nuevo» / `Shift+N` → «Lead» → drawer `?panel=nuevo-lead`, al instante (lee del
-   navegador); **un solo panel**, los estados cambian dentro (`e2e/leads-alta-un-drawer.spec.ts`). Foco en **Teléfono principal**.
+1. `N` (si la pantalla no tiene «nuevo» propio), o «Nuevo» / `Shift+N` → «Lead» → modal ancho `?panel=nuevo-lead`, al instante (lee del
+   navegador); **un solo modal**, los estados cambian dentro (`e2e/leads-alta-un-modal.spec.ts`). Foco en el **campo que abre activo**.
 2. Teléfono completo (400 ms) → `verificar_telefono`: mío, de otro (sólo quién) o sin dueño («Tomar lead»: se adopta al guardar). Existente
    o ajeno no deja seguir. Debajo, cómo se guardará y el país, sin servidor; «País» se llena solo si está vacío.
-3. Nombre, origen (el último de la persona), tipo (el primero activo de prospecto) y los **requeridos** del layout; el resto en «Más
-   datos». Cada requerido suma un paso: Configuración avisa desde el cuarto.
-4. `Ctrl/Cmd+Enter` pasa a «Primer seguimiento (opcional)» sin guardar; `Ctrl/Cmd+S` o «Guardar lead» guardan desde cualquier paso; `Esc`
-   vuelve. El seguimiento se crea sólo si hay algo escrito.
-5. El pie dice lo que pasará, sin diálogo. Guardar crea lead, seguimiento y próximo contacto en una transacción → toast con «Abrir ficha»;
-   el drawer queda listo para otro. Desde el «+» del cliente de cotizar: cierra y la hoja elige al creado (sin «Abrir ficha»).
+3. Tarjetas en dos columnas desde 64 rem: Contacto, Notas, una por grupo de campos y Clasificación (tipo en segmentos, origen en chips: el
+   último de la persona). Cada requerido suma un paso: Configuración avisa desde el cuarto.
+4. «Crear lead» (o Enter) guarda lead y teléfonos extra en una transacción y abre **«Lead creado · <nombre>»** (`?panel=lead-creado&para=<id>`):
+   «Anotar el primer seguimiento», «Ver la ficha» y «Crear otro lead». `Ctrl/Cmd+S` guarda y deja el alta vacía (aviso con «Abrir ficha»);
+   `Ctrl/Cmd+Enter`, directo al primer seguimiento. Desde el «+» del cliente de cotizar: cierra y la hoja elige al creado.
 
-Estados propios: sin permiso, ni botón ni atajo ni URL; sin red, guarda al volver (el intento lleva id: no duplica); recargar con datos,
-borrador con «Descartar»; sin orígenes activos, campo apagado.
+Estados propios: sin permiso, ni botón ni atajo ni URL; sin red, guarda al volver (el intento lleva id: no duplica); cerrar con algo escrito
+pregunta en el pie; recargar con datos, borrador con «Descartar»; sin orígenes activos, lo dice.
 
 ### Flujo 2 — Cotizar
 
@@ -327,7 +327,8 @@ esa acción.
   `?evento|tarea|recordatorio=`): maestro-detalle; menciones `#`, `/tarea`, `/evento`; widget flotante fuera de `/chat`.
 - **Notificaciones** — `/notificaciones` (todos): la campana trae las que piden acción; enlace a `/perfil#notificaciones`.
 - **Perfil** — `/perfil` (todos): tarjetas de ajustes; entra sin desplazar a 1440×900.
-  - **Tú** (`?panel=tu`): el correo no se cambia aquí. **Preferencias** (`?panel=preferencias`, también «Compartir abre en»): guardan al elegir.
+  - **Tú** (`?panel=tu`): el correo no se cambia aquí. **Preferencias** (`?panel=preferencias`, también «Compartir abre en» y, con
+    `leads.crear`, «Nuevo lead abre en»): guardan al elegir.
   - **Acción rápida** (`?panel=accion-rapida`): el botón del menú; sólo si puede hacer alguna acción de «Nuevo».
   - **Turnos de la web:** «Disponible para recibir turnos», interruptor sin «⋯» (apagado, la ruleta no le reparte; el pegajoso sí);
     deshabilitado si su rol no recibe turnos. **Tu ficha en la web** (`?panel=ficha`): la usa lo que comparte.
@@ -348,7 +349,7 @@ esa acción.
     sub-sección que no se abre va apagada con su motivo y su URL abre la primera que sí. Orígenes: un sub-ítem por origen (hasta 20).
   - **El inicio:** por sección, **lo que falta** donde se resuelve (orígenes activos, lo que la persona puede hacer; hasta 3).
 - **Leads (config)** — `/configuracion/leads` (`leads.configurar`; «Campos», su sub-sección, con `leads.campos.gestionar`): tarjetas con
-  modal `?panel=tipos|origenes|seguimientos|embudo|portal|telefonos|datos-principales` (`restablecer-embudo`, `restablecer-portal`,
+  modal `?panel=tipos|origenes|seguimientos|embudo|portal|telefonos|datos-principales|alta-de-lead` (`restablecer-embudo`, `restablecer-portal`,
   `numeros-repetidos` —sólo con la regla encendida—…). Sin `leads.configurar`, sólo «Campos»; sin ninguno, ni en el menú.
 - **Empresa** — `/configuracion/empresa` (`empresa.*`): «Datos de la empresa», «Monedas y tipos de
   cambio» (`/monedas`: `?panel=moneda-base|monedas|leyenda`, `?tc=`, `?moneda=`, `?par=`; «En la barra», hasta 3), «Integraciones» y

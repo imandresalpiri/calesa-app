@@ -34,10 +34,10 @@ anota aquí con una línea). Tope = lo que se dibuja o se lee de una vez; presup
 A menos del 5 % de su tope en la última medición (medido / tope):
 
 - JS en frío (KB gz): `/leads/[id]` 602,9 / 610 · `/vehiculos/[id]` 546,2 / 550 · `/cotizaciones/nuevo` 486,0 / 490 ·
-  `/cotizaciones/[id]` 496,3 / 500 · `/cotizaciones` 404,2 / 410 · `/cotizaciones/papelera` 445,2 / 450 · `/logistica/vehiculo/[id]`
-  481,1 / 490 · `/logistica` 378,0 / 390 · `/vehiculos` 523,8 / 530 · del origen `/fases` 460,2 / 470, `/planilla` 508,4 / 510, `/hoja`
-  424,5 / 430, `/tarjeta` 429,5 / 430, `/campos` 418,9 / 420, `/categorias` 418,3 / 420, `puesta-en-marcha/formula` 462,5 / 470.
-- Documento: `/perfil` 125,0 / 131 KB; la ficha del vehículo sobre `/perfil` 69,3 / 73 KB; `/cotizaciones/papelera` 488,5 / 490 KB.
+  `/cotizaciones/[id]` 496,3 / 500 · `/cotizaciones` 404,2 / 410 · `/cotizaciones/papelera` 445,6 / 450 · `/logistica/vehiculo/[id]`
+  481,1 / 490 · `/logistica` 378,0 / 390 · `/vehiculos` 523,8 / 530 · del origen `/fases` 460,2 / 470, `/planilla` 511 / 520, `/hoja`
+  424,5 / 430, `/tarjeta` 432 / 440, `/campos` 418,9 / 420, `/categorias` 420,8 / 430, `puesta-en-marcha/formula` 462,5 / 470.
+- Documento: `/perfil` 133,2 / 139 KB; la ficha del vehículo sobre `/perfil` 69,3 / 73 KB; `/cotizaciones/papelera` 488,5 / 490 KB.
 - Nodos y bytes: inventario con 100 filas 6.150 / 6.300 nodos; listado de leads con 100, 3.435 / 3.610; «De este vehículo» 5.327 /
   5.600 B; vista previa de la tarjeta 17.929 / 18.700 B; pestaña «Tarjeta» con volumen 267.903 / 280.700 B; el ⚙ en la subasta 565 /
   585 nodos.
@@ -161,7 +161,8 @@ Mide `medir-escala.sql` salvo que se diga otro.
 - Papelera: `LOTES_POR_PAGINA`, `PRIMEROS_DEL_LOTE` y «Mostrar los N» (≤ 200), `lotes_papelera_tipo_idx`, 400 ms. «Quién lo tiene» y
   candidatos de cartera (`limit 500`) 50 ms; `leads_catalogos()` 30; etiquetas 50 por persona, «En N leads» hasta 1.001, 300 ms.
 - Alta: `lead_alta_contexto` y `leads_campos` desde el navegador al abrir, catálogos al tope de 100 (`_origenes_lead_tope()`,
-  `_tipos_lead_tope()`, `_tipos_seguimiento_tope()`); ningún documento los lleva. «¿Algún lead lo usa?», un `exists` por rango.
+  `_tipos_lead_tope()`, `_tipos_seguimiento_tope()`); ningún documento los lleva. «¿Algún lead lo usa?», un `exists` por rango. «Lead
+  creado» no lee nada; tras recargar o al tomar del limbo, una fila de `leads_vista` por `leads_pkey`.
 - Exportar: lotes de 500, hasta 5.000, 5 por hora. Importar: vista previa `FILAS_DE_VISTA_PREVIA`, lotes `FILAS_POR_LOTE`, 500 por
   archivo; `medir-importacion-volumen.sql` (el tiempo por fila no crece con `actividad`) y `medir-importacion.sql` (`db:medir`, base
   recién reseteada). `_lead_crear` busca la adopción sólo con `adoptar` (`actividad_intento_adopcion_idx`).

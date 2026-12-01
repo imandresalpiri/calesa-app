@@ -6,6 +6,11 @@ import { RUTAS } from '@/shared/lib/rutas'
 
 export type AccionSobreUnLead = 'anotar-seguimiento' | 'agendar-recordatorio'
 
+// La ficha abierta en «Seguimientos», sin modal: el «Abrir ficha» del aviso de un lead recién creado, que todavía no tiene ninguno.
+export function rutaDeLosSeguimientosDeUnLead(leadId: string): string {
+  return `${RUTAS.leads}/${encodeURIComponent(leadId)}?seccion=seguimientos`
+}
+
 export function rutaDeAccionSobreUnLead(accion: AccionSobreUnLead, leadId: string): string {
-  return `${RUTAS.leads}/${encodeURIComponent(leadId)}?seccion=seguimientos&panel=${accion}`
+  return `${rutaDeLosSeguimientosDeUnLead(leadId)}&panel=${accion}`
 }

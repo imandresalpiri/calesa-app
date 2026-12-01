@@ -10,8 +10,8 @@ import { ConfiguracionDeLeads } from '@/modules/leads/pantallas/configuracion'
 import { leerDireccionPublica } from '@/modules/web'
 import { datosO } from '@/shared/lib/errores'
 
-// Las siete tarjetas de Configuración › Leads: los tres catálogos completos (también los desactivados, con si algo los usa: a lo sumo 100 cada
-// uno, sin paginar), las plantillas, los teléfonos extra y los datos principales de la ficha (con los campos del layout, para nombrarlos). La compone `src/app` (`leads` no importa `empresa` ni `web`): el nombre de la empresa
+// Las ocho tarjetas de Configuración › Leads: los tres catálogos completos (también los desactivados, con si algo los usa: a lo sumo 100 cada
+// uno, sin paginar), las plantillas, los teléfonos extra, los datos principales de la ficha y el alta de lead (con los campos del layout, para nombrarlos). La compone `src/app` (`leads` no importa `empresa` ni `web`): el nombre de la empresa
 // y la dirección de la web van al editor del mensaje del portal. Si algo no se puede leer, el `error.tsx` con «Reintentar» (nunca valores de
 // fábrica en su lugar: se guardarían encima).
 export async function SeccionDeLeads() {

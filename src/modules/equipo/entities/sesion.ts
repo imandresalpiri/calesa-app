@@ -139,6 +139,7 @@ export function sesionSinPerfil(usuarioId: string, email: string): Sesion {
       accionRapida: null,
       ultimoOrigenDeLogistica: null,
       vistaDeCompartir: null,
+      campoActivoDelAlta: null,
     },
     live: LIVE_APAGADO,
   }

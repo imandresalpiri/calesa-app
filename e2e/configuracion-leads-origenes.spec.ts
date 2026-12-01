@@ -209,9 +209,9 @@ test('desactivar: el alta no lo ofrece, la ficha lo conserva y se puede editar; 
   // El alta no lo ofrece; los demás activos, sí (con la lista cerrada: encima no se abre otra cosa).
   await cerrarOrigenes(page)
   await abrirConN(page)
-  const opciones = dialogo(page).getByLabel('Origen del lead').locator('option')
-  await expect(opciones.first()).toBeAttached()
-  expect(await opciones.allTextContents()).not.toContain(uno)
+  const opciones = dialogo(page).getByRole('group', { name: 'Origen del lead' })
+  await expect(opciones.getByRole('radio').first()).toBeAttached()
+  await expect(opciones.getByRole('radio', { name: uno, exact: true })).toHaveCount(0)
   await page.keyboard.press('Escape')
 
   // La ficha del lead que lo tiene lo nombra «(inactivo)» y se edita sin obligar a cambiarlo.

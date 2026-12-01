@@ -156,10 +156,10 @@ test('el lead que crea el alta aparece en la lista', async ({ page }) => {
   const panel = dialogo(page)
   await panel.getByLabel('Teléfono principal').fill(nacional)
   await panel.getByLabel('Nombre').fill(nombre(corto))
-  await teclado.pulsar('Control+Enter')
-  await panel.getByLabel('Resumen').fill('Primer contacto')
-  await teclado.pulsar('Control+Enter')
+  // `Ctrl+S` guarda y deja el alta vacía para otro: se cierra y el lead ya está en la lista.
+  await teclado.pulsar('Control+s')
   await expect(page.getByText(/Lead creado/)).toBeVisible()
+  await expect(panel.getByLabel('Teléfono principal')).toHaveValue('')
   await page.keyboard.press('Escape')
   await expect(dialogo(page)).toBeHidden()
   await expect(fila(page, corto)).toBeVisible()

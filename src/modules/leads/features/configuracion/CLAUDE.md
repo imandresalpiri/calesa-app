@@ -1,11 +1,11 @@
 # leads/features/configuracion
 
-Lo común de las tarjetas de Configuración › Leads (`/configuracion/leads`): la composición de las siete tarjetas y lo que comparten sus modales. Cada tarjeta
+Lo común de las tarjetas de Configuración › Leads (`/configuracion/leads`): la composición de las ocho tarjetas y lo que comparten sus modales. Cada tarjeta
 vive en su `features/` (`origenes`, `tipos`, `tipos-de-seguimiento`, `plantillas`).
 
 ## Entra y sale
 
-- Sale por `pantallas/configuracion`: `ConfiguracionDeLeads` (`components/configuracion-de-leads.tsx`, sin `'use client'`: el `<TarjetasDeAjustes>` con las siete
+- Sale por `pantallas/configuracion`: `ConfiguracionDeLeads` (`components/configuracion-de-leads.tsx`, sin `'use client'`: el `<TarjetasDeAjustes>` con las ocho
   tarjetas; los datos los lee y pasa `src/app`).
 - Lo usan las otras `features/` del módulo: `useFamiliaDelPanel()` (`hooks/`), `PieDeLaLista` y `accionDeNuevo()` (`components/`).
 

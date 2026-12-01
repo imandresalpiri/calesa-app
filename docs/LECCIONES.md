@@ -189,6 +189,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - `autocomplete="off"` en un `type="password"`: sólo a mano (Chrome lo ignora y Playwright no lo reproduce).
 - Escala al ancho del contenedor (`useEscalaDeLaTarjeta`): mide un nodo `contain: inline-size` redondeando hacia abajo y con `scrollbar-gutter: stable`, o entra en ciclo.
 - Columna que se desplaza por dentro: ajusta el `scrollLeft` de la barra, nunca `scrollIntoView`; la columna va `relative` por sus `sr-only`.
+- Un `sr-only` se ubica en su ancestro posicionado: si queda fuera del cuerpo que se desplaza, no se mueve con él ni se trae a la vista al enfocarlo (el cuerpo del `<Modal>` es `relative`).
 - Posición recuperada de una columna (`usePosicionDeLasColumnas()`): insiste unos segundos.
 - Cabecera `sticky` dentro de una caja que se desplaza: un solo desplazamiento entre las dos (la tabla, `overflow-visible`); con dos, la cabecera se pega al de adentro y se va.
 - Alto que llena la pantalla y vuelve a la página si no cabe: cadena de `min-h` y `flex-1`, lo que se desplaza `absolute inset-0`, y ningún `min-h-0` (corta el mínimo de abajo).
@@ -265,7 +266,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Cajas en un diálogo: al terminar la animación (`quieto()`); tras una transición, el valor final (`getComputedStyle(e).scale`).
 - Centra el botón antes del clic (tras `scrollIntoViewIfNeeded` queda bajo la burbuja del chat).
 - `input type=date` no suelta el foco con `blur()`: reintenta y descarta.
-- React Flow: arrastra con la vista quieta (no tras `fitView` animado) y `page.mouse.move` a un punto fijo.
+- React Flow: arrastra con la vista quieta (el `transform` de `.react-flow__viewport` igual varios cuadros; el zoom anima con d3 y `quieto()` no lo ve: un `hover` reintentado hace `scrollIntoView` y corre su `overflow: hidden`) y `page.mouse.move` a un punto fijo.
 - Tras guardar en el panel de una fase, recarga antes de otra escritura del mismo flujo (PT409).
 - Fechas: como timestamp (`Date.parse`), nunca como texto ISO.
 - `@sin-celular`: nada que mida; `toHaveCSS` y arrastre con `hover` en pasos; el «sin saltos» sin celular, en Vitest; el que cambia de ancho, en otro spec.

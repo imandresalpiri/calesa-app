@@ -1,5 +1,14 @@
 import { expect, test, type Page } from './soporte/prueba'
-import { CONTRASENA, abrirConN, dialogo, entrar } from './soporte/alta'
+import {
+  CONTRASENA,
+  abrirConN,
+  crearElLead,
+  dialogo,
+  dialogoDeLeadCreado,
+  elegirOpcion,
+  elegirOrigen,
+  entrar,
+} from './soporte/alta'
 import {
   admin,
   borrarPersonasDePrueba,
@@ -36,6 +45,10 @@ import {
 // escritorio y celular: con 0, 12 y 100 orígenes (A a C), el alta con el origen que se apagó y la
 // importación sin orígenes activos (D, E). Lo que se juzga mirando, en `E2E_CAPTURAS=e2e-capturas/9f-1`.
 test.describe.configure({ mode: 'serial' })
+
+// Los chips de «Origen del lead» que ofrece el alta.
+const origenesDelAlta = (page: Page) =>
+  dialogo(page).getByRole('group', { name: 'Origen del lead' }).getByRole('radio')
 
 let duena = ''
 let asesora = ''
@@ -138,10 +151,9 @@ test('A · con 0 orígenes: la pantalla lo dice, y el alta de la dueña y de la 
   await expect(lista).toBeVisible()
   await cerrarOrigenes(page)
 
-  // El alta: el campo sale apagado y dice qué pasa.
+  // El alta: no hay chips y dice qué pasa.
   await abrirConN(page)
-  const origen = dialogo(page).getByLabel('Origen del lead')
-  await expect(origen).toBeDisabled()
+  await expect(dialogo(page).getByRole('group', { name: 'Origen del lead' })).toHaveCount(0)
   await expect(
     dialogo(page).getByText('No hay un origen de lead activo: se guarda sin origen.'),
   ).toBeVisible()
@@ -154,7 +166,9 @@ test('A · con 0 orígenes: la pantalla lo dice, y el alta de la dueña y de la 
   await expect(page.getByText('No tienes permiso para ver esto')).toBeVisible()
   await capturar(page, info, 'asesora-sin-permiso')
   await abrirConN(page)
-  await expect(dialogo(page).getByLabel('Origen del lead')).toBeDisabled()
+  await expect(
+    dialogo(page).getByText('No hay un origen de lead activo: se guarda sin origen.'),
+  ).toBeVisible()
   await capturar(page, info, 'asesora-cero-alta')
   await page.keyboard.press('Escape')
   await reponer()
@@ -204,8 +218,7 @@ test('B · con 12 orígenes, uno desactivado y uno con leads: la lista, el alta 
 
   // El alta ofrece los 11 activos, no el apagado.
   await abrirConN(page)
-  const opciones = dialogo(page).getByLabel('Origen del lead').locator('option')
-  await expect(opciones).toHaveCount(11)
+  await expect(origenesDelAlta(page)).toHaveCount(11)
   await capturar(page, info, 'duena-doce-alta')
   await page.keyboard.press('Escape')
 
@@ -220,7 +233,7 @@ test('B · con 12 orígenes, uno desactivado y uno con leads: la lista, el alta 
   // La asesora ve lo mismo en el alta, sin la pantalla.
   await cambiarA(page, asesora)
   await abrirConN(page)
-  await expect(dialogo(page).getByLabel('Origen del lead').locator('option')).toHaveCount(11)
+  await expect(origenesDelAlta(page)).toHaveCount(11)
   await capturar(page, info, 'asesora-doce-alta')
 })
 
@@ -253,7 +266,7 @@ test('C · con el máximo (100): lo dice, «Nuevo origen» se apaga y la lista s
   expect(nombres).toBeDefined()
 })
 
-test('D · el alta con el origen que se apagó mientras se escribía: el campo pide elegir otro y lo escrito queda', async ({
+test('D · el alta con el origen que se apagó mientras se escribía: no queda ninguno elegido y lo escrito queda', async ({
   page,
 }, info) => {
   await reponer()
@@ -262,24 +275,24 @@ test('D · el alta con el origen que se apagó mientras se escribía: el campo p
   await entrar(page, duena, { fresco: true })
   await abrirConN(page)
   const panel = dialogo(page)
-  await panel.getByLabel('Origen del lead').selectOption(apagable.id)
+  await elegirOrigen(page, apagable.nombre)
   await panel.getByLabel('Nombre').fill(nombre)
   await panel.getByLabel('Teléfono').first().fill(telefonoAlAzar())
   await capturar(page, info, 'duena-apagable-antes')
 
   await admin().from('origenes_lead').update({ activo: false }).eq('id', apagable.id)
-  await panel.getByRole('button', { name: 'Guardar lead' }).click()
+  await crearElLead(page)
   await expect(panel.getByText(/desactivado|se desactivó/).first()).toBeVisible()
-  const select = panel.getByLabel('Origen del lead')
-  await expect(select).toHaveValue('')
-  await expect(select.locator('option').first()).toHaveText('Elige un origen')
+  const origenes = panel.getByRole('group', { name: 'Origen del lead' })
+  await expect(origenes.getByRole('radio', { name: apagable.nombre, exact: true })).toHaveCount(0)
+  await expect(origenes.getByRole('radio', { checked: true })).toHaveCount(0)
   await expect(panel.getByLabel('Nombre')).toHaveValue(nombre)
   await expect(panel.getByText('Verificando el teléfono')).toBeHidden()
   await sinScrollHorizontal(page)
   await capturar(page, info, 'duena-apagable-despues')
-  await select.selectOption({ index: 1 })
-  await panel.getByRole('button', { name: 'Guardar lead' }).click()
-  await expect(page.getByText(/Lead creado sin seguimiento/)).toBeVisible()
+  await elegirOpcion(origenes.getByRole('radio').first())
+  await crearElLead(page)
+  await expect(dialogoDeLeadCreado(page)).toBeVisible()
 })
 
 test('E · importar sin orígenes activos: el archivo lo dice y los leads entran sin origen', async ({

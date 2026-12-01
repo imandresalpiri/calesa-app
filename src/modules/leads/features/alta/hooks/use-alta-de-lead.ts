@@ -10,29 +10,25 @@ import {
   type ContextoDeAlta,
 } from '../../../entities/alta'
 import type { CampoDeLead } from '../../../entities/campo'
-import { hayAlgoEscrito, valoresDeSeguimientoNuevo } from '../../../entities/seguimiento-nuevo'
 import { accionesDelEstado, limpio, nuevoId } from './estado-del-alta'
 import { useBorradorDelAlta } from './use-borrador-del-alta'
 import { useVerificacionDelAlta, vistaDelTelefono } from './use-verificacion-del-alta'
-import { useEnvioDelAlta, type Guardado } from './use-envio-del-alta'
+import { useEnvioDelAlta, type Despues, type Guardado } from './use-envio-del-alta'
 import { usePaisDelAlta } from './use-pais-del-alta'
 
-export type { Guardado } from './use-envio-del-alta'
-export type { Paso } from './estado-del-alta'
+export type { Despues, Guardado } from './use-envio-del-alta'
 
 type Args = {
   contexto: ContextoDeAlta
   layout: readonly CampoDeLead[]
   zona: string
-  // El drawer está abierto: sólo entonces se verifica el teléfono y se repone un borrador.
+  // El modal está abierto: sólo entonces se verifica el teléfono y se repone un borrador.
   abierto: boolean
-  alGuardar: (guardado: Guardado) => void
+  alGuardar: (guardado: Guardado, despues: Despues) => void
 }
 
-// El estado de «Nuevo lead»: dos pasos en el mismo drawer (los datos y, opcional, el primer
-// seguimiento con su próximo contacto), el teléfono verificado al tipear, lo escrito en un borrador
-// (los datos y el seguimiento, uno solo) y, si se cae la conexión, todo conservado y el guardado
-// reintentado al volver. Vive en el componente que no se desmonta: cerrar el drawer no pierde lo
+// El estado de «Nuevo lead»: los datos, los teléfonos extra, el teléfono verificado al tipear, lo escrito en un borrador y, si se cae la
+// conexión, todo conservado y el guardado reintentado al volver. Vive en el componente que no se desmonta: cerrar el modal no pierde lo
 // escrito.
 export function useAltaDeLead({ contexto, layout, zona, abierto, alGuardar }: Args) {
   const { locale } = useRegional()
@@ -41,65 +37,49 @@ export function useAltaDeLead({ contexto, layout, zona, abierto, alGuardar }: Ar
     () => valoresIniciales({ ...contexto, ultimoOrigenId: ultimoOrigen }, layout, zona, locale),
     [contexto, layout, zona, locale, ultimoOrigen],
   )
-  const seguimientoInicial = useMemo(
-    () => valoresDeSeguimientoNuevo(contexto.tiposDeSeguimiento),
-    [contexto.tiposDeSeguimiento],
-  )
-  const [estado, setEstado] = useState(() => limpio(nuevoId(), iniciales, seguimientoInicial))
+  const [estado, setEstado] = useState(() => limpio(nuevoId(), iniciales))
   const yaAbierto = useAbiertoAlgunaVez(abierto)
   const pais = usePaisDelAlta({ contexto, layout, iniciales, estado, setEstado, activo: yaAbierto })
-  const borrador = useBorradorDelAlta({
-    estado,
-    setEstado,
-    iniciales,
-    seguimientoInicial,
-    tiposActivos: contexto.tiposDeSeguimiento.map((t) => t.id),
-    activo: yaAbierto,
-  })
+  const borrador = useBorradorDelAlta({ estado, setEstado, iniciales, activo: yaAbierto })
 
   const { verificacion, adoptar } = useVerificacionDelAlta({ contexto, estado, abierto })
 
-  const { enviar, guardar, enCurso } = useEnvioDelAlta({
+  const { crear, enCurso } = useEnvioDelAlta({
     estado,
     setEstado,
     layout,
     contexto,
     zona,
     telefono: { ...verificacion, adoptar: estado.adoptar },
-    alGuardado: (guardado, origenId) => {
+    alGuardado: (guardado, origenId, despues) => {
       borrador.limpiar()
       const origen = origenId ?? ultimoOrigen
       setUltimoOrigen(origen)
       // Listo para el siguiente: otro intento, otro formulario, el mismo origen.
-      setEstado(
-        limpio(
-          nuevoId(),
-          valoresIniciales({ ...contexto, ultimoOrigenId: origen }, layout, zona, locale),
-          seguimientoInicial,
-        ),
+      const siguientes = valoresIniciales(
+        { ...contexto, ultimoOrigenId: origen },
+        layout,
+        zona,
+        locale,
       )
-      alGuardar(guardado)
+      setEstado(limpio(nuevoId(), siguientes))
+      alGuardar(guardado, despues)
     },
   })
-  // Al volver la conexión sale solo lo que quedó esperando: el intento lleva su id y guardar lo ya
-  // guardado devuelve lo mismo.
-  const enLinea = useReintentoAlVolver(estado.pendiente ? true : null, () => guardar())
+  // Al volver la conexión sale solo lo que quedó esperando, con lo que se había pedido después: el intento lleva su id y guardar lo
+  // ya guardado devuelve lo mismo.
+  const enLinea = useReintentoAlVolver(estado.pendiente ? true : null, () => crear())
 
   return {
-    paso: estado.paso,
     valores: estado.valores,
     errores: estado.errores,
-    seguimiento: estado.seguimiento,
-    erroresDelSeguimiento: estado.erroresDelSeguimiento,
-    // Hay un primer seguimiento que ofrecer: con tipos activos. El paso 2 es opcional.
-    conPasoDeSeguimiento: contexto.tiposDeSeguimiento.length > 0,
-    hayAlgoEscrito: hayAlgoEscrito(estado.seguimiento),
-    // Algo que se perdería al irse a otra pantalla: la pregunta de una salida desde un aviso («Abrir ficha»).
-    hayCambios: hayAlgoEscritoEnElAlta(estado.valores, estado.seguimiento),
+    extras: estado.extras,
+    // Algo que se perdería al cerrar o al irse a otra pantalla: lo pregunta el pie del modal.
+    hayCambios: hayAlgoEscritoEnElAlta(estado.valores, estado.extras),
     // Tira lo escrito y deja el formulario listo para otro lead.
     descartar: () => {
       borrador.limpiar()
-      setEstado(limpio(nuevoId(), iniciales, seguimientoInicial))
+      setEstado(limpio(nuevoId(), iniciales))
     },
     aviso: estado.aviso,
     enCurso,
@@ -111,8 +91,7 @@ export function useAltaDeLead({ contexto, layout, zona, abierto, alGuardar }: Ar
     anuncioDelPais: pais.anuncio,
     cambiar: pais.cambiar,
     ...accionesDelEstado(setEstado, contexto.telefonoCc),
-    enviar,
-    guardar,
+    crear,
   }
 }
 

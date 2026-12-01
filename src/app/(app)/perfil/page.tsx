@@ -3,8 +3,12 @@ import { Suspense } from 'react'
 import { leerVistaDeCompartir } from '@/modules/empresa'
 import { requerirSesion } from '@/modules/equipo'
 import { TarjetasDelPerfil } from '@/modules/equipo/pantallas/perfil'
+import { leerCampoActivoDelPerfil, textoDelCampoActivoDelPerfil } from '@/modules/leads'
+import { CampoActivoDelPerfil } from '@/modules/leads/pantallas/perfil'
 import { TurnosDelPerfil } from '@/modules/web/pantallas/perfil'
 import { urlPublicaONull } from '@/shared/lib/almacen'
+import { datosO } from '@/shared/lib/errores'
+import { puede } from '@/shared/lib/permisos'
 import { EsqueletoDeUnaTarjeta } from '@/shared/ui/esqueletos'
 import { TarjetasDeAjustes } from '@/shared/ui/tarjetas-de-ajustes'
 import { AyudaSeccion } from './ayuda-seccion'
@@ -16,13 +20,17 @@ import { opcionesDeNuevo } from '../_shell/nuevo/opciones'
 export const metadata: Metadata = { title: 'Mi perfil' }
 
 // El perfil propio: cualquiera con sesión lo edita, no pide ningún permiso. Siete tarjetas con lo guardado a la vista (Tú, Preferencias, Acción rápida, Turnos de la web,
-// Tu ficha en la web, Notificaciones y Ayuda); lo que se edita se abre en un modal (`?panel=`).
+// Tu ficha en la web, Notificaciones y Ayuda); lo que se edita se abre en un modal (`?panel=`). Con `leads.crear`, Preferencias suma el campo que
+// abre activo en «Nuevo lead»: lo compone esta página (`equipo` no conoce `leads`).
 export default async function PaginaPerfil() {
   const oculto = await ocultoEnElLive('siempre-oculto')
   if (oculto) {
     return oculto
   }
   const [sesion, vistaDeLaEmpresa] = await Promise.all([requerirSesion(), leerVistaDeCompartir()])
+  const campoActivo = puede(sesion.permisos, 'leads.crear')
+    ? datosO(await leerCampoActivoDelPerfil(sesion.preferencias.campoActivoDelAlta))
+    : null
   return (
     <div className="grid gap-4">
       <h1 className="text-(length:--text-xl) font-semibold text-(--color-ink)">Mi perfil</h1>
@@ -43,6 +51,14 @@ export default async function PaginaPerfil() {
             elegida: sesion.preferencias.vistaDeCompartir,
             deLaEmpresa: vistaDeLaEmpresa,
           }}
+          campoActivo={
+            campoActivo
+              ? {
+                  resumen: textoDelCampoActivoDelPerfil(campoActivo),
+                  control: <CampoActivoDelPerfil perfil={campoActivo} />,
+                }
+              : undefined
+          }
         />
         <Suspense
           fallback={

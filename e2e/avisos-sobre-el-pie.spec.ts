@@ -11,9 +11,9 @@ import {
   type TerrenoDelRecorrido,
 } from './soporte/recorrido'
 
-// El aviso no tapa el pie de un panel (cierre 3, hallazgo 3): en el alta de lead, el aviso con «Abrir ficha» se dibujaba encima de
-// «Cancelar» y «Guardar lead». Los avisos suben sobre el pie mientras haya un panel abierto (`useAvisosSobreElPie()`), con el pie en la
-// ranura del `<Drawer>` (el alta) y con el pie dentro del cuerpo (editar el lead), con el texto normal y al 200 %, en claro y en oscuro.
+// El aviso no tapa el pie de un panel (cierre 3, hallazgo 3): en el alta de lead, el aviso con «Abrir ficha» no se dibuja encima de
+// «Cancelar» y «Crear lead». Los avisos suben sobre el pie mientras haya un panel abierto (`useAvisosSobreElPie()`), con el pie del
+// `<Modal>` (el alta) y con el pie dentro del cuerpo (editar el lead), con el texto normal y al 200 %, en claro y en oscuro.
 test.describe.configure({ mode: 'serial' })
 
 let r: TerrenoDelRecorrido
@@ -44,10 +44,10 @@ async function altaConAviso(page: Page, corto: string) {
   return { alta, aviso }
 }
 
-const pieDelAlta = (alta: Locator) => alta.locator('[data-slot="sheet-footer"]')
+const pieDelAlta = (alta: Locator) => alta.locator('[data-slot="dialog-footer"]')
 
 for (const texto of ['normal', 'al 200 %'] as const) {
-  test(`el alta de lead: el aviso queda sobre «Cancelar» y «Guardar lead», con el texto ${texto}`, async ({
+  test(`el alta de lead: el aviso queda sobre «Cancelar» y «Crear lead», con el texto ${texto}`, async ({
     page,
   }, info) => {
     await entrar(page, r.ana.email)

@@ -1,6 +1,7 @@
 import {
   CONTRASENA,
   dialogo as dialogoDelAlta,
+  dialogoDeLeadCreado,
   entrar,
   limpiarAlta,
   prepararAlta,
@@ -205,14 +206,15 @@ test('«Externo» con «Nuevo lead»: Esc vuelve con lo escrito; guardar el lead
   await capturar(page, info, 'alta-sobre-el-formulario')
   await alta.getByLabel('Teléfono principal').fill(telefonoAlAzar())
   await alta.getByLabel('Nombre').fill(nombre)
-  await alta.getByRole('button', { name: 'Guardar lead' }).click()
+  await alta.getByRole('button', { name: 'Crear lead' }).click()
   await expect
     .poll(() => sql(`select id from public.leads where nombre = ${literal(nombre)}`))
     .not.toBe('')
   const creado = sql(`select id from public.leads where nombre = ${literal(nombre)}`)
 
-  // Vuelve el formulario con lo escrito y el lead creado elegido; la URL ya no lleva el lead ni el alta.
+  // Vuelve el formulario con lo escrito y el lead creado elegido, sin «Lead creado»; la URL ya no lleva el lead ni el alta.
   await expect(alta).toBeHidden()
+  await expect(dialogoDeLeadCreado(page)).toHaveCount(0)
   await expect(formulario(page)).toBeVisible()
   await expect(formulario(page).getByLabel('Vehículo', { exact: true })).toHaveValue(etiqueta)
   await expect(formulario(page).locator('[data-elegido]')).toContainText(

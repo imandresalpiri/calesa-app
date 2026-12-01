@@ -103,7 +103,7 @@ test('«Ya existe: … · Abrir» del alta lleva a la ficha del lead', async ({ 
   await panel.getByRole('link', { name: 'Abrir' }).click()
   await expect(page).toHaveURL(new RegExp(`/leads/${id}$`))
   await expect(tituloDeLaFicha(page, nombre(PROPIO_BERTA))).toBeVisible()
-  // El drawer del alta no quedó abierto sobre la ficha.
+  // El alta no quedó abierta sobre la ficha.
   await expect(dialogo(page)).toHaveCount(0)
 })
 
@@ -116,13 +116,13 @@ test('el toast «Abrir ficha» del alta lleva al lead recién creado', async ({ 
   const panel = dialogo(page)
   await panel.getByLabel('Teléfono principal').fill(telefonoAlAzar())
   await panel.getByLabel('Nombre').fill(nombre(corto))
-  await page.keyboard.press('Control+Enter')
-  await panel.getByLabel('Resumen').fill('Primer contacto')
-  await page.keyboard.press('Control+Enter')
+  // `Ctrl+S` guarda y deja el alta lista para otro: el aviso ofrece «Abrir ficha».
+  await page.keyboard.press('Control+s')
   await expect(page.getByText(/Lead creado/)).toBeVisible()
   await page.getByRole('button', { name: 'Abrir ficha' }).click()
   await expect(tituloDeLaFicha(page, nombre(corto))).toBeVisible()
-  await expect(page).toHaveURL(/\/leads\/[0-9a-f-]{36}$/)
+  // Todavía no tiene seguimientos: la ficha abre en esa sección.
+  await expect(page).toHaveURL(/\/leads\/[0-9a-f-]{36}\?seccion=seguimientos$/)
 })
 
 // @sin-celular: igual en pasos y elementos en escritorio y celular, y su JS del celular lo ejecuta otra prueba que se queda (scripts/comparar-anchos.mjs, 5a-fix-3)

@@ -9,7 +9,7 @@ const ORIGEN = '11111111-1111-4111-8111-111111111111'
 
 const CONTEXTO: ContextoDeAlta = {
   telefonoCc: '+591',
-  origenes: [{ id: ORIGEN, nombre: 'Web' }],
+  origenes: [{ id: ORIGEN, nombre: 'Web', icono: null }],
   tipos: [
     { id: TIPO_PRO, nombre: 'Prospecto', clase: 'prospecto' },
     { id: TIPO_CLI, nombre: 'Cliente', clase: 'cliente' },
@@ -20,6 +20,8 @@ const CONTEXTO: ContextoDeAlta = {
   origenPorDefectoId: null,
   topes: { origenes: 100, tipos: 100, tiposDeSeguimiento: 100 },
   empresa: { ciudad: null, pais: null },
+  campoActivo: { empresa: 'telefono_principal', propio: null },
+  telefonosExtra: { maximo: 6, puede: true },
 }
 
 const entrada = (tipo: string, contexto = CONTEXTO) => ({

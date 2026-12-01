@@ -30,8 +30,8 @@ type Props = {
   children?: ReactNode
   // «amplio» para lo que no entra en 384 px (un texto para copiar, una fila de atajos); «grande» para un dibujo que se escala a su ancho como una
   // imagen (la tarjeta de la cotización): hasta 56 rem desde `sm`, y en el celular a lo ancho como todos; «completa» ocupa toda la pantalla, en
-  // cualquier ancho (la vista previa de una guía).
-  ancho?: 'normal' | 'amplio' | 'grande' | 'completa'
+  // cualquier ancho (la vista previa de una guía); «extenso», hasta 72 rem, para un formulario en dos columnas de tarjetas («Nuevo lead»).
+  ancho?: Ancho
   // Mientras guarda: no se cierra con Esc, la ✕ ni el clic afuera (el pedido en vuelo podría volver
   // con el modal cerrado).
   bloqueado?: boolean
@@ -48,17 +48,17 @@ type Props = {
   completoEnCelular?: boolean
 }
 
+type Ancho = 'normal' | 'amplio' | 'grande' | 'extenso' | 'completa'
+
 // El tamaño del diálogo: el ancho elegido y, si se pide, toda la pantalla en el celular.
-function clasesDelModal(
-  ancho: 'normal' | 'amplio' | 'grande' | 'completa',
-  completoEnCelular: boolean,
-): string {
+function clasesDelModal(ancho: Ancho, completoEnCelular: boolean): string {
   return cn(
     'flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0 max-sm:top-4 max-sm:translate-y-0',
     completoEnCelular &&
       'max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:translate-x-0 max-sm:rounded-none',
     ancho === 'amplio' && 'sm:max-w-lg',
     ancho === 'grande' && 'sm:max-w-4xl',
+    ancho === 'extenso' && 'sm:max-w-6xl',
     ancho === 'completa' &&
       'top-0 left-0 h-dvh max-h-none max-w-none translate-x-0 translate-y-0 rounded-none sm:top-0 sm:left-0 sm:max-w-none sm:translate-x-0 sm:translate-y-0 sm:rounded-none',
   )
@@ -77,10 +77,11 @@ function CuerpoDelModal({
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       {/* La descripción se desplaza con el cuerpo: con el texto al 200 % en el celular ocupaba hasta seis líneas fijas arriba y el cuerpo quedaba en
-          una cuarta parte de la pantalla (cierre 5b, defecto 4.4). */}
+          una cuarta parte de la pantalla (cierre 5b, defecto 4.4). `relative`: lo absoluto de adentro (un radio `sr-only`) se desplaza con el
+          cuerpo y el navegador lo trae a la vista al enfocarlo. */}
       <div
         ref={cuerpo}
-        className="grid min-h-0 min-w-0 flex-1 content-start gap-4 overflow-y-auto px-4 pt-0.5 pb-4"
+        className="relative grid min-h-0 min-w-0 flex-1 content-start gap-4 overflow-y-auto px-4 pt-0.5 pb-4"
       >
         {descripcion ? <DialogDescription>{descripcion}</DialogDescription> : null}
         {children}

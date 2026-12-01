@@ -19,6 +19,7 @@ const SIN_ELEGIR = {
   accionRapida: null,
   ultimoOrigenDeLogistica: null,
   vistaDeCompartir: null,
+  campoActivoDelAlta: null,
 }
 
 describe('preferenciasDesde', () => {
@@ -268,6 +269,27 @@ describe('«compartir.vista»', () => {
     expect(esquemaPreferencia.safeParse({ clave, valor: null }).success).toBe(true)
     expect(esquemaPreferencia.safeParse({ clave, valor: 'video' }).success).toBe(false)
     expect(esquemaPreferencia.safeParse({ clave, valor: 'PDF' }).success).toBe(false)
+  })
+})
+
+describe('«leads.alta.campo_activo»', () => {
+  const clave = 'leads.alta.campo_activo'
+
+  it('se lee la clave de un campo; otra cosa es lo de la empresa (null)', () => {
+    expect(preferenciasDesde({ [clave]: 'notas' }).campoActivoDelAlta).toBe('notas')
+    expect(preferenciasDesde({ [clave]: 'telefono_principal' }).campoActivoDelAlta).toBe(
+      'telefono_principal',
+    )
+    expect(preferenciasDesde({ [clave]: 'X Y' }).campoActivoDelAlta).toBeNull()
+    expect(preferenciasDesde({ [clave]: 7 }).campoActivoDelAlta).toBeNull()
+    expect(preferenciasDesde({}).campoActivoDelAlta).toBeNull()
+  })
+
+  it('se guarda la clave de un campo, o null para volver a lo de la empresa', () => {
+    expect(esquemaPreferencia.safeParse({ clave, valor: 'notas' }).success).toBe(true)
+    expect(esquemaPreferencia.safeParse({ clave, valor: null }).success).toBe(true)
+    expect(esquemaPreferencia.safeParse({ clave, valor: 'Notas' }).success).toBe(false)
+    expect(esquemaPreferencia.safeParse({ clave, valor: { clave: 'notas' } }).success).toBe(false)
   })
 })
 

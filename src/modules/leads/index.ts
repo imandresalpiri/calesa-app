@@ -20,6 +20,12 @@ export {
 // shell (`shell.ts`) sólo con `leads.crear`. Trae lo que necesita (orígenes y tipos de seguimiento activos, el
 // último origen de la persona, el código de país y la ciudad de la empresa) de `leerContextoDeAlta()`.
 export type { ContextoDeAlta } from './entities/alta'
+// El campo que abre activo en `/perfil` › Preferencias: lo propio y lo de la empresa, nombrados (el selector sale por `pantallas/perfil`).
+export { leerCampoActivoDelPerfil } from './features/alta/lecturas'
+export {
+  textoDelCampoActivoDelPerfil,
+  type CampoActivoDelPerfil,
+} from './entities/campo-activo-del-perfil'
 
 // Configuración › Leads › Orígenes (parte 9f-1): de dónde llegan los leads. `leerOrigenesDeLeadConUso()` trae
 // los orígenes con si algún lead los usa; `<OrigenesDeLead>` los crea, ordena, renombra y desactiva.

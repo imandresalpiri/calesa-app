@@ -1,6 +1,12 @@
 import type { TestInfo } from '@playwright/test'
 import { expect, test, type Locator, type Page } from './soporte/prueba'
-import { entrar, limpiarAlta, prepararAlta } from './soporte/alta'
+import {
+  abrirConN,
+  dialogo as dialogoDelAlta,
+  entrar,
+  limpiarAlta,
+  prepararAlta,
+} from './soporte/alta'
 import { esMovil } from './soporte/inventario'
 import { irAlEmbudo } from './soporte/leads-oportunidades'
 import { capturar } from './soporte/recorrido'
@@ -115,6 +121,14 @@ const MODALES = [
       await irAlEmbudo(page)
       await elegirEnVistaYOpciones(page, 'Nuevo embudo…')
       return { dialogo: page.getByRole('dialog', { name: 'Nuevo embudo' }), campo: 'Nombre' }
+    },
+  },
+  {
+    nombre: 'nuevo lead',
+    persona: 'duena',
+    abrir: async (page: Page) => {
+      await abrirConN(page)
+      return { dialogo: dialogoDelAlta(page), campo: 'Nombre' }
     },
   },
 ] as const

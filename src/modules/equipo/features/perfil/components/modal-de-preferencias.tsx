@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { Button } from '@/shared/ui/button'
 import { Modal } from '@/shared/ui/modal'
 import { ControlesDeVistos } from '../../vistos/components/vistos-del-perfil'
@@ -16,10 +17,21 @@ type Props = {
   // La zona horaria elegida (`null` = la de la empresa).
   zonaElegida: string | null
   vistaDeCompartir: VistaDeCompartirDelPerfil
+  campoActivo?: CampoActivoEnElPerfil | undefined
 }
 
+// El campo que abre activo en «Nuevo lead»: lo pone `src/app` con `leads.crear` (equipo no conoce el alta). `resumen` es la fila «Nuevo lead
+// abre en» de la tarjeta; `control`, su selector en este modal.
+export type CampoActivoEnElPerfil = { resumen: string; control: ReactNode }
+
 // «Preferencias» (`?panel=preferencias`): cada cambio se aplica y se guarda al elegirlo, así que no hay «Guardar»: sólo «Listo».
-export function ModalDePreferencias({ abierto, alCerrar, zonaElegida, vistaDeCompartir }: Props) {
+export function ModalDePreferencias({
+  abierto,
+  alCerrar,
+  zonaElegida,
+  vistaDeCompartir,
+  campoActivo,
+}: Props) {
   return (
     <Modal
       abierto={abierto}
@@ -31,6 +43,7 @@ export function ModalDePreferencias({ abierto, alCerrar, zonaElegida, vistaDeCom
       <ControlesDePreferencias />
       <CampoDeZonaHoraria elegida={zonaElegida} />
       <CampoDeVistaDeCompartir {...vistaDeCompartir} />
+      {campoActivo?.control}
       <ControlesDeVistos />
     </Modal>
   )

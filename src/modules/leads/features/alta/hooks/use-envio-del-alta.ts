@@ -7,27 +7,28 @@ import { olvidarDatosDelAlta } from '../../../composicion.client'
 import { validarAlta, type ContextoDeAlta, type DatosDeAlta } from '../../../entities/alta'
 import type { CampoDeLead } from '../../../entities/campo'
 import type { ResultadoDeAlta } from '../../../entities/repositorios'
-import type * as ElPrimerSeguimiento from '../../../entities/primer-seguimiento'
-import { hayAlgoEscrito } from '../../../entities/seguimiento-nuevo'
 import type { Verificacion } from '../../../entities/verificacion'
 import {
   conTelefonoFrenado,
   frenadoPorElTelefono,
   trasDuplicado,
   trasRechazo,
-  trasSeguimientoInvalido,
   sinLoQueSeDesactivo,
   trasValidacion,
   type Estado,
 } from './estado-del-alta'
 import { useCrearLead } from './use-crear-lead'
 
+// Qué sigue a guardar: «Crear lead» (y Enter) abre «Lead creado»; `Ctrl/Cmd+S` deja el alta vacía para el siguiente; `Ctrl/Cmd+Enter`
+// va directo a anotar el primer seguimiento en la ficha.
+export type Despues = 'modal' | 'otro' | 'seguimiento'
+
 export type Guardado = {
   id: string
+  // Lo escrito: el título de «Lead creado». Uno tomado del limbo conserva el suyo: «Lead tomado» lo lee de la base.
+  nombre: string
   numeros: NumerosDeLead
   adoptado: boolean
-  // Entró con su primer seguimiento: el aviso y la ficha a la que lleva dependen de eso.
-  conSeguimiento: boolean
 }
 
 type Args = {
@@ -43,23 +44,24 @@ type Args = {
     adoptar: boolean
     fijar: (numero: string, verificacion: Verificacion) => void
   }
-  // Lo guardado: limpia el borrador y deja el formulario listo para el siguiente.
-  alGuardado: (guardado: Guardado, origenId: string | null) => void
+  // Lo guardado: limpia el borrador, deja el formulario listo para el siguiente y decide qué sigue.
+  alGuardado: (guardado: Guardado, origenId: string | null, despues: Despues) => void
 }
 
-type Preparado =
-  | { ok: true; datos: DatosDeAlta }
-  // La validación ya dejó dicho en el estado qué no pasó, o por qué se espera.
-  | { ok: false }
+type Contexto = Pick<Args, 'estado' | 'setEstado' | 'contexto' | 'zona' | 'layout' | 'telefono'>
 
-type Contexto = Pick<Args, 'estado' | 'setEstado' | 'contexto' | 'zona'>
-
-// Los datos del lead y el teléfono: lo que no pasa queda dicho en el estado y no se sigue.
-function validarLosDatos(
-  args: Contexto & Pick<Args, 'layout' | 'telefono'> & { locale: string },
-): DatosDeAlta | null {
+// Los datos del lead, sus teléfonos extra y el teléfono: lo que no pasa queda dicho en el estado y no se sigue.
+function validarLosDatos(args: Contexto & { locale: string }): DatosDeAlta | null {
   const { estado, setEstado, layout, contexto, zona, locale, telefono } = args
-  const validacion = validarAlta({ valores: estado.valores, layout, contexto, zona, locale })
+  const maximo = contexto.telefonosExtra.puede ? contexto.telefonosExtra.maximo : 0
+  const validacion = validarAlta({
+    valores: estado.valores,
+    layout,
+    contexto,
+    zona,
+    locale,
+    extras: { lista: estado.extras, maximo },
+  })
   if (!validacion.ok) {
     setEstado((antes) => trasValidacion(antes, validacion.porCampo))
     return null
@@ -72,60 +74,24 @@ function validarLosDatos(
   return validacion.datos
 }
 
-// El primer seguimiento: lo escrito, o nada. La validación (el documento, las fechas) se pide recién
-// ahora y sólo si hay algo escrito, para que no viaje con el resto del alta.
-async function preparaElSeguimiento(args: Contexto, datos: DatosDeAlta): Promise<Preparado> {
-  const { estado, setEstado, contexto, zona } = args
-  if (contexto.tiposDeSeguimiento.length === 0 || !hayAlgoEscrito(estado.seguimiento)) {
-    return { ok: true, datos }
-  }
-  let modulo: typeof ElPrimerSeguimiento
-  try {
-    modulo = await import('../../../entities/primer-seguimiento')
-  } catch {
-    // El código de la validación no llegó (sin red): se espera como cualquier envío.
-    setEstado((antes) => ({ ...antes, pendiente: true, aviso: null }))
-    return { ok: false }
-  }
-  const resultado = modulo.primerSeguimiento(estado.seguimiento, {
-    ahora: new Date().toISOString(),
-    zona,
-    tiposActivos: contexto.tiposDeSeguimiento.map((t) => t.id),
-  })
-  if (resultado.tipo === 'invalido') {
-    setEstado((antes) => trasSeguimientoInvalido(antes, resultado.errores))
-    return { ok: false }
-  }
-  if (resultado.tipo === 'sin') {
-    return { ok: true, datos }
-  }
-  return {
-    ok: true,
-    datos: { ...datos, seguimiento: resultado.seguimiento, recordatorio: resultado.recordatorio },
-  }
-}
-
-// Avanzar del paso de los datos al del seguimiento, y guardar: el lead y, si se escribió algo, su primer
-// seguimiento y el próximo contacto entran juntos en una transacción. El segundo paso es opcional: sin
-// nada escrito se crea el lead solo. Un duplicado no es un error: se dice junto al teléfono. Sin red,
-// el intento queda esperando (con su id) y sale solo al volver.
+// Guardar: el lead y sus teléfonos extra entran juntos en una transacción. Un duplicado no es un error: se dice junto al teléfono. Sin
+// red, el intento queda esperando (con su id) y sale solo al volver.
 export function useEnvioDelAlta(args: Args) {
-  const { estado, setEstado, layout, contexto, zona, telefono, alGuardado } = args
+  const { estado, setEstado, telefono, alGuardado } = args
   const { locale } = useRegional()
   const envio = useCrearLead()
-  const preparando = useRef(false)
-  const hayTipos = contexto.tiposDeSeguimiento.length > 0
+  // Una sola a la vez: `envio.enCurso` se prende recién al enviar, y un segundo atajo o un clic en esa ventana saldría dos veces.
+  const enviando = useRef(false)
+  // Lo que pidió el último intento: el reintento al volver la conexión sigue con lo mismo.
+  const ultimo = useRef<Despues>('modal')
 
-  function resolver(dato: ResultadoDeAlta, datos: DatosDeAlta): boolean {
+  function resolver(dato: ResultadoDeAlta, datos: DatosDeAlta, despues: Despues): boolean {
     if (!('verificacion' in dato)) {
+      const adoptado = dato.resultado === 'adoptado'
       alGuardado(
-        {
-          id: dato.id,
-          numeros: dato.numeros,
-          adoptado: dato.resultado === 'adoptado',
-          conSeguimiento: datos.seguimiento !== null,
-        },
+        { id: dato.id, nombre: datos.nombre, numeros: dato.numeros, adoptado },
         datos.origenId,
+        despues,
       )
       return true
     }
@@ -136,10 +102,10 @@ export function useEnvioDelAlta(args: Args) {
     return false
   }
 
-  async function enviarDatos(datos: DatosDeAlta): Promise<boolean> {
+  async function enviarDatos(datos: DatosDeAlta, despues: Despues): Promise<boolean> {
     const hecho = await envio.crear({ id: estado.id, datos, adoptar: telefono.adoptar })
     if (hecho.ok) {
-      return resolver(hecho.data, datos)
+      return resolver(hecho.data, datos, despues)
     }
     if ('sinRed' in hecho) {
       setEstado((antes) => ({ ...antes, pendiente: true, aviso: null }))
@@ -155,51 +121,22 @@ export function useEnvioDelAlta(args: Args) {
     return false
   }
 
-  // Los datos del lead y del teléfono, antes de pasar a nada más.
-  function validarElLead(): DatosDeAlta | null {
-    return validarLosDatos({ estado, setEstado, layout, contexto, zona, locale, telefono })
-  }
-
-  async function conElSeguimiento(datos: DatosDeAlta): Promise<Preparado> {
-    return preparaElSeguimiento({ estado, setEstado, contexto, zona }, datos)
-  }
-
-  // Guarda el lead tal como está: con el primer seguimiento si se escribió, y solo si no. Es «Guardar
-  // lead» de cualquiera de los dos pasos y `Ctrl/Cmd+S`.
-  async function guardar(): Promise<boolean> {
-    // Una sola a la vez: `envio.enCurso` recién se prende al enviar, después de pedir la validación del
-    // seguimiento, y un segundo `Ctrl/Cmd+S` o un clic en esa ventana saldría dos veces.
-    if (envio.enCurso || preparando.current) {
+  async function crear(despues: Despues = ultimo.current): Promise<boolean> {
+    if (envio.enCurso || enviando.current) {
       return false
     }
-    const datos = validarElLead()
+    ultimo.current = despues
+    const datos = validarLosDatos({ ...args, locale })
     if (!datos) {
       return false
     }
-    preparando.current = true
+    enviando.current = true
     try {
-      const completo = await conElSeguimiento(datos)
-      if (!completo.ok) {
-        return false
-      }
-      return await enviarDatos(completo.datos)
+      return await enviarDatos(datos, despues)
     } finally {
-      preparando.current = false
+      enviando.current = false
     }
   }
 
-  // `Ctrl/Cmd+Enter`: en los datos avanza al seguimiento (valida lo del lead antes); en el seguimiento
-  // guarda. Sin tipos de seguimiento activos no hay a dónde avanzar: guarda.
-  async function enviar(): Promise<boolean> {
-    if (estado.paso === 'seguimiento' || !hayTipos) {
-      return guardar()
-    }
-    if (envio.enCurso || !validarElLead()) {
-      return false
-    }
-    setEstado((antes) => ({ ...antes, paso: 'seguimiento', errores: {}, aviso: null }))
-    return true
-  }
-
-  return { enviar, guardar, enCurso: envio.enCurso }
+  return { crear, enCurso: envio.enCurso }
 }

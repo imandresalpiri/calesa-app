@@ -1,5 +1,5 @@
 // Lo que repiten los e2e del alta rápida («Nuevo lead»): las personas con sus permisos, cómo se abre
-// el drawer y un teclado que cuenta lo que se pulsa.
+// el modal y un teclado que cuenta lo que se pulsa.
 import { expect, type Locator, type Page } from '@playwright/test'
 import {
   PREFIJO_ROL_E2E,
@@ -42,7 +42,7 @@ const ASESORA = [
 ]
 
 // Crea la dueña, dos asesoras y dos personas más, y deja los orígenes y tipos de seguimiento que el
-// drawer ofrece. Devuelve cómo restaurar los catálogos.
+// modal ofrece. Devuelve cómo restaurar los catálogos.
 export async function prepararAlta(proyecto: string) {
   await borrarCamposDeLeadDePrueba()
   await borrarPersonasDePrueba()
@@ -114,6 +114,51 @@ export async function entrar(
 
 export const dialogo = (page: Page): Locator => page.getByRole('dialog', { name: 'Nuevo lead' })
 
+// «Lead creado · <nombre>» (o «Lead tomado · …»): el modal de qué sigue tras «Crear lead».
+export const dialogoDeLeadCreado = (page: Page): Locator =>
+  page.getByRole('dialog', { name: /^Lead (creado|tomado) · / })
+
+// «Crear lead», el único botón del pie del alta.
+export async function crearElLead(page: Page): Promise<void> {
+  await dialogo(page).getByRole('button', { name: 'Crear lead' }).click()
+}
+
+// Crea el lead y cierra «Lead creado»: la persona queda donde estaba.
+export async function crearYCerrar(page: Page): Promise<void> {
+  await crearElLead(page)
+  await cerrarLeadCreado(page)
+}
+
+export async function cerrarLeadCreado(page: Page): Promise<void> {
+  const creado = dialogoDeLeadCreado(page)
+  await expect(creado).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(creado).toBeHidden()
+}
+
+// El origen del lead, en chips (radios del grupo «Origen del lead»).
+export const origenDelAlta = (page: Page, nombre: string): Locator =>
+  dialogo(page)
+    .getByRole('group', { name: 'Origen del lead' })
+    .getByRole('radio', { name: nombre, exact: true })
+
+// Elige una opción de `<Opciones>` (chips o segmentos): el radio es `sr-only` y el clic va a su etiqueta, como el de una persona
+// (`check()` choca con la etiqueta, que lo tapa).
+export async function elegirOpcion(radio: Locator): Promise<void> {
+  await radio.locator('..').click()
+  await expect(radio).toBeChecked()
+}
+
+export async function elegirOrigen(page: Page, nombre: string): Promise<void> {
+  await elegirOpcion(origenDelAlta(page, nombre))
+}
+
+// El tipo de lead, en segmentos (radios del grupo «Tipo»).
+export const tipoDelAlta = (page: Page, nombre: string): Locator =>
+  dialogo(page)
+    .getByRole('group', { name: 'Tipo', exact: true })
+    .getByRole('radio', { name: nombre, exact: true })
+
 // «Nuevo» de la barra superior (el botón y su modal) y la opción que se elige ahí.
 export const botonNuevoDeLaBarra = (page: Page): Locator =>
   page.locator('header').getByRole('button', { name: 'Nuevo', exact: true })
@@ -136,14 +181,18 @@ export async function elegirEnNuevo(page: Page, opcion: string): Promise<void> {
     .click()
 }
 
-// «Nuevo» › «Lead»: el mismo drawer que la tecla N.
+// «Nuevo» › «Lead»: el mismo modal que la tecla N.
 export const abrirNuevoLeadDeLaBarra = (page: Page): Promise<void> => elegirEnNuevo(page, 'Lead')
 
 // La tecla N abre «Nuevo lead» recién cuando la página terminó de hidratar: se insiste hasta que
 // abre. Con el panel ya pedido (la URL lo dice) no se vuelve a pulsar: la segunda «n» caería en el
-// teléfono, que toma el foco. Con `teclado`, cuenta sólo la pulsación que abrió y devuelve el
-// instante en que se hizo.
-export async function abrirConN(page: Page, teclado?: Teclado): Promise<{ inicio: number }> {
+// campo que abre activo, que toma el foco. Con `teclado`, cuenta sólo la pulsación que abrió y devuelve el
+// instante en que se hizo. `campo`: el campo que abre activo que se espera (de fábrica, «Teléfono principal»).
+export async function abrirConN(
+  page: Page,
+  teclado?: Teclado,
+  { campo = 'Teléfono principal' }: { campo?: string } = {},
+): Promise<{ inicio: number }> {
   let inicio = 0
   await expect(async () => {
     if (!page.url().includes('panel=nuevo-lead')) {
@@ -153,9 +202,11 @@ export async function abrirConN(page: Page, teclado?: Teclado): Promise<{ inicio
     }
     await expect(dialogo(page)).toBeVisible({ timeout: 1000 })
   }).toPass()
-  // El drawer se abre al instante con su esqueleto mientras lee lo que necesita; las teclas siguientes son para el formulario. «Teléfono
-  // principal» con el foco es lo que promete `docs/UX.md` («Foco en Teléfono principal»).
-  await expect(dialogo(page).getByLabel('Teléfono principal')).toBeFocused({ timeout: 10_000 })
+  // El modal se abre al instante con su esqueleto mientras lee lo que necesita; las teclas siguientes son para el formulario. El campo
+  // que abre activo con el foco es lo que promete `docs/UX.md` (de fábrica, «Teléfono principal»).
+  await expect(dialogo(page).getByRole('textbox', { name: campo, exact: true })).toBeFocused({
+    timeout: 10_000,
+  })
   return { inicio }
 }
 

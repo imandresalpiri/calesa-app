@@ -8,15 +8,15 @@ import {
   prepararAlta,
   type PersonasDelAlta,
 } from './soporte/alta'
-import { contarElDrawer, leerCuenta, type Cuenta } from './soporte/contar-drawer'
+import { contarElModal, leerCuenta, type Cuenta } from './soporte/contar-modal'
 import { esMovil } from './soporte/inventario'
 import { capturar } from './soporte/recorrido'
 import { expect, test, type Locator, type Page, type Route, type TestInfo } from './soporte/prueba'
 
-// 5b-6: «Nuevo lead» es UN solo drawer, aunque lo que lee tarde. Se abre al instante con su esqueleto y, cuando llega el formulario (o el error),
-// cambia de cuerpo: no se vuelve a montar ni a deslizar. Se cuenta, no se mira el DOM final: cada vez que entra al documento una hoja del
-// drawer «Nuevo lead» (montajes) y cada vez que una hoja distinta se anima al entrar (`transitionrun` de su desplazamiento o su opacidad;
-// el muestreo cuadro a cuadro de su caja queda como dato, no se aserta: en el celular se le escapa alguna).
+// 5b-6: «Nuevo lead» es UN solo modal, aunque lo que lee tarde. Se abre al instante con su esqueleto y, cuando llega el formulario (o el error),
+// cambia de cuerpo: no se vuelve a montar ni a animar. Se cuenta, no se mira el DOM final: cada vez que entra al documento un popup del
+// modal «Nuevo lead» (montajes) y cada vez que un popup distinto se anima al entrar (`animationstart`; el muestreo cuadro a cuadro de su caja
+// queda como dato, no se aserta: en el celular se le escapa alguno).
 // Con el celular (un toque, sin hover) y con el escritorio (un clic sin hover previo), con la lectura de lo que necesita retrasada.
 const CONTEXTO = '**/rest/v1/rpc/lead_alta_contexto'
 const CAMPOS = '**/rest/v1/leads_campos*'
@@ -25,7 +25,7 @@ let personas: PersonasDelAlta
 let restaurar = async () => {}
 
 test.beforeAll(async ({}, info) => {
-  const terreno = await prepararAlta(`${info.project.name}-un-drawer`)
+  const terreno = await prepararAlta(`${info.project.name}-un-modal`)
   personas = terreno.personas
   restaurar = terreno.restaurarCatalogos
 })
@@ -57,7 +57,7 @@ function contarPedidos(page: Page) {
 
 async function aLeads(page: Page) {
   await entrar(page, personas.duena)
-  await contarElDrawer(page)
+  await contarElModal(page)
   await page.goto('/leads')
   await expect(botonNuevoDeLaBarra(page)).toBeVisible()
 }
@@ -70,13 +70,13 @@ async function anotar(page: Page, info: TestInfo, caso: string): Promise<Cuenta>
   await page.waitForTimeout(600)
   const cuenta = await leerCuenta(page)
   const linea = `${caso}: ${String(cuenta.montajes)} montajes, ${String(cuenta.animados)} transiciones de entrada, ${String(cuenta.movidos)} vistas moverse por muestreo (${String(cuenta.conEstadoInicial)} con estado inicial)`
-  console.warn(`[un drawer] ${info.project.name} ${linea}`)
-  info.annotations.push({ type: 'drawer del alta', description: linea })
+  console.warn(`[un modal] ${info.project.name} ${linea}`)
+  info.annotations.push({ type: 'modal del alta', description: linea })
   return cuenta
 }
 
 for (const ms of [150, 400, 1500]) {
-  test(`con la lectura en ${String(ms)} ms el drawer se monta y se anima una sola vez`, async ({
+  test(`con la lectura en ${String(ms)} ms el modal se monta y se anima una sola vez`, async ({
     page,
   }, info) => {
     await aLeads(page)
@@ -87,14 +87,14 @@ for (const ms of [150, 400, 1500]) {
     await expect(telefono(page)).toBeFocused({ timeout: 10_000 })
     const cuenta = await anotar(page, info, `lectura ${String(ms)} ms`)
     if (ms >= 400) expect(cuenta.vioEsqueleto, 'pasó por el esqueleto').toBe(true)
-    expect(cuenta.montajes, 'montajes del drawer').toBe(1)
+    expect(cuenta.montajes, 'montajes del modal').toBe(1)
     expect(cuenta.animados, 'animaciones de entrada').toBe(1)
     expect(pedidos).toEqual({ contexto: 1, campos: 1 })
     if (ms === 1500) await capturar(page, info, 'alta-formulario')
   })
 }
 
-test('con un 500 el error llega al mismo drawer y reintentar lo deja con el formulario, sin otro montaje', async ({
+test('con un 500 el error llega al mismo modal y reintentar lo deja con el formulario, sin otro montaje', async ({
   page,
 }, info) => {
   await aLeads(page)
@@ -112,13 +112,11 @@ test('con un 500 el error llega al mismo drawer y reintentar lo deja con el form
   await expect(telefono(page)).toBeVisible()
   const cuenta = await anotar(page, info, 'error 500 y reintento')
   expect(cuenta.vioError).toBe(true)
-  expect(cuenta.montajes, 'montajes del drawer').toBe(1)
+  expect(cuenta.montajes, 'montajes del modal').toBe(1)
   expect(cuenta.animados, 'animaciones de entrada').toBe(1)
 })
 
-test('con la red caída el error llega al mismo drawer, sin otro montaje', async ({
-  page,
-}, info) => {
+test('con la red caída el error llega al mismo modal, sin otro montaje', async ({ page }, info) => {
   await aLeads(page)
   await page.route(CONTEXTO, (ruta) => ruta.abort('failed'))
   await page.route(CAMPOS, (ruta) => ruta.abort('failed'))
@@ -126,11 +124,11 @@ test('con la red caída el error llega al mismo drawer, sin otro montaje', async
   await expect(dialogo(page).getByText('No se pudo cargar el formulario.')).toBeVisible()
   await capturar(page, info, 'alta-error-sin-red')
   const cuenta = await anotar(page, info, 'red caída')
-  expect(cuenta.montajes, 'montajes del drawer').toBe(1)
+  expect(cuenta.montajes, 'montajes del modal').toBe(1)
   expect(cuenta.animados, 'animaciones de entrada').toBe(1)
 })
 
-test('cerrar y reabrir mientras lee: una hoja por apertura, y una sola lectura', async ({
+test('cerrar y reabrir mientras lee: un popup por apertura, y una sola lectura', async ({
   page,
 }, info) => {
   await aLeads(page)
@@ -138,14 +136,14 @@ test('cerrar y reabrir mientras lee: una hoja por apertura, y una sola lectura',
   const pedidos = contarPedidos(page)
   await abrir(page)
   await expect(dialogo(page).getByLabel('Cargando el formulario')).toBeVisible()
-  // Cerrar con la entrada ya en marcha: la primera hoja se vio animarse antes de irse.
+  // Cerrar con la entrada ya en marcha: el primer popup se vio animarse antes de irse.
   await expect.poll(async () => (await leerCuenta(page)).animados).toBe(1)
   await page.keyboard.press('Escape')
   await expect(dialogo(page)).toBeHidden()
   await abrir(page)
   await expect(telefono(page)).toBeFocused({ timeout: 10_000 })
   const cuenta = await anotar(page, info, 'cerrar y reabrir mientras lee')
-  expect(cuenta.montajes, 'una hoja por apertura (2 aperturas)').toBe(2)
+  expect(cuenta.montajes, 'un popup por apertura (2 aperturas)').toBe(2)
   expect(cuenta.animados, 'una animación de entrada por apertura').toBe(2)
   expect(pedidos).toEqual({ contexto: 1, campos: 1 })
 })
@@ -160,13 +158,13 @@ async function doblarToque(page: Page, boton: Locator) {
   await page.touchscreen.tap(x, y)
 }
 
-test('un doble toque o un doble clic abre un solo drawer, lo anima una vez y lee una vez', async ({
+test('un doble toque o un doble clic abre un solo modal, lo anima una vez y lee una vez', async ({
   page,
 }, info) => {
   await aLeads(page)
   await demorar(page, 1000)
   const pedidos = contarPedidos(page)
-  // Un doble toque o clic en «Nuevo» deja el modal abierto (el segundo no lo cierra) y otro en «Lead» abre un solo drawer.
+  // Un doble toque o clic en «Nuevo» deja el modal abierto (el segundo no lo cierra) y otro en «Lead» abre un solo modal.
   if (esMovil(page)) {
     await doblarToque(page, botonNuevoDeLaBarra(page))
     await expect(modalDeNuevo(page)).toBeVisible()
@@ -179,7 +177,7 @@ test('un doble toque o un doble clic abre un solo drawer, lo anima una vez y lee
   await expect(dialogo(page)).toHaveCount(1)
   await expect(telefono(page)).toBeVisible({ timeout: 10_000 })
   const cuenta = await anotar(page, info, 'doble toque')
-  expect(cuenta.montajes, 'montajes del drawer').toBe(1)
+  expect(cuenta.montajes, 'montajes del modal').toBe(1)
   expect(cuenta.animados, 'animaciones de entrada').toBe(1)
   expect(pedidos).toEqual({ contexto: 1, campos: 1 })
 })

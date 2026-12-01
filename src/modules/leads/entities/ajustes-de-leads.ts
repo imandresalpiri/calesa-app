@@ -1,7 +1,11 @@
 // Los ajustes de leads de la empresa (`ajustes_leads`, una sola fila): la plantilla del embudo, con la que nace el embudo de cada
-// persona, el mensaje del portal (el texto para WhatsApp al dar acceso), los teléfonos extra y los datos principales de la ficha. Cada uno
-// con su versión. Se leen con `ajustes_leads_leer()` (toda cuenta activa) y se escriben por RPC con `leads.configurar`.
+// persona, el mensaje del portal (el texto para WhatsApp al dar acceso), los teléfonos extra, los datos principales de la ficha y el campo
+// que abre activo en «Nuevo lead». Cada uno con su versión. Se leen con `ajustes_leads_leer()` (toda cuenta activa) y se escriben por RPC con `leads.configurar`.
 import { z } from 'zod'
+import {
+  CAMPO_ACTIVO_DE_FABRICA,
+  FORMA_DE_CLAVE_DE_CAMPO,
+} from '@/shared/lib/campo-activo-del-alta'
 import type { ErrorApp, Resultado } from '@/shared/lib/errores'
 import { TOPE_DE_DATOS_PRINCIPALES } from './datos-principales'
 import type { Etapa } from './embudo'
@@ -34,6 +38,11 @@ export type AjustesDeLeads = {
   // Los datos principales de la ficha, en su orden, como están guardados (con lo que ya no está: lo filtra `principalesVigentes()`).
   datosPrincipales: {
     claves: string[]
+    actualizadoEn: string
+  }
+  // El campo que abre activo en «Nuevo lead» para toda la empresa, como está guardado (uno que ya no está lo salta `campoQueAbreActivo()`).
+  alta: {
+    campoActivo: string
     actualizadoEn: string
   }
 }
@@ -71,6 +80,11 @@ const esquemaAjustes = z.object({
     claves: z.array(z.string()).max(TOPE_DE_DATOS_PRINCIPALES),
     actualizado_en: z.string().min(1),
   }),
+  // La forma la exige la base; una que no la tiene se lee como la de fábrica, sin tumbar los demás ajustes.
+  alta: z.object({
+    campo_activo: z.string().regex(FORMA_DE_CLAVE_DE_CAMPO).catch(CAMPO_ACTIVO_DE_FABRICA),
+    actualizado_en: z.string().min(1),
+  }),
 })
 
 // La respuesta de `ajustes_leads_leer()`; `null` si no tiene esa forma.
@@ -79,7 +93,7 @@ export function ajustesDeLeadsDesde(crudo: unknown): AjustesDeLeads | null {
   if (!leido.success) {
     return null
   }
-  const { embudo, portal, telefonos, datos_principales: datosPrincipales } = leido.data
+  const { embudo, portal, telefonos, datos_principales: datosPrincipales, alta } = leido.data
   return {
     embudo: {
       etapas: embudo.etapas.map((etapa) => ({
@@ -103,6 +117,7 @@ export function ajustesDeLeadsDesde(crudo: unknown): AjustesDeLeads | null {
       claves: datosPrincipales.claves,
       actualizadoEn: datosPrincipales.actualizado_en,
     },
+    alta: { campoActivo: alta.campo_activo, actualizadoEn: alta.actualizado_en },
   }
 }
 
@@ -125,7 +140,7 @@ export function validarMaximoDeExtras(
 
 export type LectorDeAjustesDeLeads = () => Promise<Resultado<AjustesDeLeads>>
 
-// Un rechazo con el campo que lo causó (`etapas`, `texto`), si lo hay.
+// Un rechazo con el campo que lo causó (`etapas`, `texto`, `campoActivo`), si lo hay.
 type FalloDeAjustes = { ok: false; error: ErrorApp; campo?: string }
 type Version = Promise<{ ok: true; data: { actualizadoEn: string } } | FalloDeAjustes>
 
@@ -150,6 +165,8 @@ export type EscritorDeAjustesDeLeads = {
     claves: readonly string[]
     actualizadoEnEsperado: string
   }) => Version
+  // `telefono_principal`, `nombre` o la clave de un campo activo (lo demás, 22023 con el campo `campoActivo`).
+  guardarAltaDeLead: (pedido: { campoActivo: string; actualizadoEnEsperado: string }) => Version
 }
 
 // --- Los choques de teléfonos --------------------------------------------------------------------------

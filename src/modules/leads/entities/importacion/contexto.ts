@@ -1,9 +1,9 @@
 // Lo que la importación necesita de los catálogos: el contexto del alta más la CLAVE de cada origen y tipo activo, porque una celda
-// del archivo los nombra por nombre o por clave. El alta no las trae (dibuja `<select>`: ver `lead_alta_contexto()`); salen de
+// del archivo los nombra por nombre o por clave. El alta no las trae (no las usa: ver `lead_alta_contexto()`); salen de
 // `leads_catalogos()`, que ya las entrega junto con los apagados. Sin I/O.
 import type { ClaseDeTipoDeLead } from '../tipo-de-lead'
 import type { CatalogosDeLead } from '../catalogos'
-import type { ContextoDeAlta } from '../alta'
+import type { ContextoDeAlta, ContextoParaValidar } from '../alta'
 
 export type OrigenDeImportacion = { id: string; clave: string; nombre: string }
 export type TipoDeImportacion = {
@@ -13,7 +13,9 @@ export type TipoDeImportacion = {
   clase: ClaseDeTipoDeLead
 }
 
-export type ContextoDeImportacion = Omit<ContextoDeAlta, 'origenes' | 'tipos'> & {
+// Del alta toma lo que valida (los catálogos, el código de país y la empresa); el campo que abre activo y los teléfonos extra son
+// del modal.
+export type ContextoDeImportacion = Omit<ContextoParaValidar, 'origenes' | 'tipos'> & {
   origenes: OrigenDeImportacion[]
   tipos: TipoDeImportacion[]
 }
@@ -34,5 +36,6 @@ export function contextoDeImportacionDesde(
     const fila = catalogos.tipos.find((c) => c.id === tipo.id)
     if (fila) tipos.push({ id: tipo.id, clave: fila.clave, nombre: tipo.nombre, clase: tipo.clase })
   }
-  return { ...contexto, origenes, tipos }
+  const { campoActivo: _campo, telefonosExtra: _telefonos, ...resto } = contexto
+  return { ...resto, origenes, tipos }
 }

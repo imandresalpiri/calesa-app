@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { FORMA_DE_CLAVE_DE_CAMPO } from '@/shared/lib/campo-activo-del-alta'
 import { TOPE_DE_DATOS_PRINCIPALES } from '../../../entities/datos-principales'
 import { LARGO_MAXIMO_DE_ETAPA, MAXIMO_DE_ETAPAS, MINIMO_DE_ETAPAS } from '../../../entities/embudo'
 import { CLAVES_DE_COLOR } from '../../../entities/etiqueta'
@@ -49,4 +50,10 @@ export const esquemaGuardarDatosPrincipales = z.object({
     .refine((claves) => new Set(claves).size === claves.length, {
       error: 'Cada dato va una sola vez.',
     }),
+})
+
+export const esquemaGuardarAltaDeLead = z.object({
+  actualizadoEnEsperado: version,
+  // Si sigue en el alta (un fijo o un campo activo) lo dice la base («Ese campo ya no está en el alta…»); esto pone la forma de una clave.
+  campoActivo: z.string().regex(FORMA_DE_CLAVE_DE_CAMPO),
 })

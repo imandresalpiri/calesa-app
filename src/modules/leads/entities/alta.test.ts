@@ -2,10 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { CampoDeLead } from './campo'
 import {
   CLAVE_DEL_ALTA,
-  avisoDelPieDelAlta,
-  camposDelAlta,
   campoDelAlta,
-  primerCampoConError,
   textoDeLeadGuardado,
   valoresIniciales,
   validarAlta,
@@ -24,8 +21,8 @@ const TIPO_CLI = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 const CONTEXTO: ContextoDeAlta = {
   telefonoCc: '+591',
   origenes: [
-    { id: ORIGEN_FB, nombre: 'Facebook' },
-    { id: ORIGEN_WEB, nombre: 'Web' },
+    { id: ORIGEN_FB, nombre: 'Facebook', icono: null },
+    { id: ORIGEN_WEB, nombre: 'Web', icono: null },
   ],
   tipos: [
     { id: TIPO_PRO, nombre: 'Prospecto', clase: 'prospecto' },
@@ -40,6 +37,8 @@ const CONTEXTO: ContextoDeAlta = {
   origenPorDefectoId: null,
   topes: { origenes: 100, tipos: 100, tiposDeSeguimiento: 100 },
   empresa: { ciudad: 'Santa Cruz', pais: 'Bolivia' },
+  campoActivo: { empresa: 'telefono_principal', propio: null },
+  telefonosExtra: { maximo: 6, puede: true },
 }
 
 function campo(cambios: Partial<CampoDeLead> & Pick<CampoDeLead, 'clave'>): CampoDeLead {
@@ -92,19 +91,6 @@ const LAYOUT: CampoDeLead[] = [
   }),
   campo({ clave: 'viejo', etiqueta: 'Viejo', activo: false, requerido: true, orden: 6 }),
 ]
-
-describe('camposDelAlta', () => {
-  it('pide arriba los requeridos activos, también los propios, y pliega el resto', () => {
-    const { principales, masDatos } = camposDelAlta(LAYOUT)
-    expect(principales.map((c) => c.clave)).toEqual(['signo'])
-    expect(masDatos.map((c) => c.clave)).toEqual(['ciudad', 'pais', 'edad', 'documento'])
-  })
-
-  it('un campo desactivado no se pide aunque sea requerido', () => {
-    const { principales, masDatos } = camposDelAlta(LAYOUT)
-    expect([...principales, ...masDatos].some((c) => c.clave === 'viejo')).toBe(false)
-  })
-})
 
 describe('campoDelAlta', () => {
   it('un privado lo dice en su etiqueta, y la clave es la del hint de la base', () => {
@@ -169,10 +155,29 @@ describe('validarAlta: lo que pasa', () => {
         origenId: ORIGEN_FB,
         tipoLeadId: TIPO_PRO,
         atributos: { ciudad: 'Santa Cruz', pais: 'Bolivia', signo: 'leo' },
-        seguimiento: null,
-        recordatorio: null,
+        telefonosExtra: [],
       },
     })
+  })
+
+  it('los teléfonos extra viajan con su id; uno igual al principal o pasado el tope lo dice en su fila', () => {
+    const extra = (n: number, telefono: string) => ({
+      id: `00000000-0000-4000-8000-00000000000${String(n)}`,
+      telefono,
+    })
+    const bien = validarAlta({
+      ...entrada(base()),
+      extras: { lista: [extra(1, ' 700 11 003 ')], maximo: 2 },
+    })
+    expect(bien.ok && bien.datos.telefonosExtra).toEqual([extra(1, '700 11 003')])
+    const mal = validarAlta({
+      ...entrada(base()),
+      extras: {
+        lista: [extra(1, '70011002'), extra(2, '70011004'), extra(3, '70011005')],
+        maximo: 2,
+      },
+    })
+    expect(!mal.ok && Object.keys(mal.porCampo)).toEqual(['telefonos_extra.0', 'telefonos_extra.2'])
   })
 })
 
@@ -206,11 +211,6 @@ describe('validarAlta: lo que no pasa', () => {
     }
   })
 
-  it('el primer seguimiento no es de esta validación: viaja vacío', () => {
-    const r = validarAlta(entrada(base()))
-    expect(r).toMatchObject({ ok: true, datos: { seguimiento: null, recordatorio: null } })
-  })
-
   it('sin origen activo se guarda sin origen; sin código de país el teléfono pide «+»', () => {
     const sinOrigen = validarAlta({
       ...entrada(base()),
@@ -238,48 +238,14 @@ describe('validarAlta: lo que no pasa', () => {
   })
 })
 
-describe('primerCampoConError', () => {
-  it('el primero en el orden del formulario: fijos, requeridos propios y el resto', () => {
-    const errores = { 'atributos.edad': 'x', 'atributos.signo': 'x' }
-    expect(primerCampoConError(errores, LAYOUT)).toBe('atributos.signo')
-    expect(primerCampoConError({ 'atributos.edad': 'x', nombre: 'x' }, LAYOUT)).toBe('nombre')
-    expect(primerCampoConError({}, LAYOUT)).toBeNull()
-  })
-})
-
-describe('el pie del drawer y el aviso de un lead guardado', () => {
-  it('sin nada escrito dice que se crea sin seguimiento y que se anota después desde la ficha', () => {
-    expect(avisoDelPieDelAlta({ hayTipos: true, hayAlgoEscrito: false })).toBe(
-      'Se creará sin primer seguimiento. Podrás anotarlo después desde la ficha.',
-    )
-  })
-
-  it('con algo escrito dice que se guarda con él', () => {
-    expect(avisoDelPieDelAlta({ hayTipos: true, hayAlgoEscrito: true })).toBe(
-      'Se guardará con el primer seguimiento que escribiste.',
-    )
-  })
-
-  it('sin tipos activos lo dice y no bloquea', () => {
-    expect(avisoDelPieDelAlta({ hayTipos: false, hayAlgoEscrito: false })).toBe(
-      'No hay tipos de seguimiento activos: se creará sin primer seguimiento. Podrás anotarlo después desde la ficha.',
-    )
-  })
-
-  it('el lead guardado dice si entró sin seguimiento y si se tomó', () => {
+describe('el aviso de un lead guardado', () => {
+  it('dice si se creó o se tomó, con el número que se ve', () => {
     const base = {
       numeros: { numero: 124, numeroPropio: 12, creadorDelPropio: null },
       adoptado: false,
-      conSeguimiento: true,
     }
     expect(textoDeLeadGuardado(base)).toBe('Lead creado · N.º 124')
     expect(textoDeLeadGuardado({ ...base, adoptado: true })).toBe('Lead tomado · N.º 124')
-    expect(textoDeLeadGuardado({ ...base, conSeguimiento: false })).toBe(
-      'Lead creado sin seguimiento · N.º 124',
-    )
-    expect(textoDeLeadGuardado({ ...base, adoptado: true, conSeguimiento: false })).toBe(
-      'Lead tomado sin seguimiento · N.º 124',
-    )
   })
 })
 

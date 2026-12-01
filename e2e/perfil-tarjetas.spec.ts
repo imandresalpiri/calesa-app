@@ -35,9 +35,11 @@ test('las tarjetas muestran lo guardado y no hay plegables', async ({ page }) =>
   const tu = page.getByRole('region', { name: 'Tú', exact: true })
   await expect(tu).toContainText(NOMBRE)
   await expect(tu).toContainText(duena)
-  await expect(page.getByRole('region', { name: 'Preferencias', exact: true })).toContainText(
-    'Ítems por página',
-  )
+  const preferencias = page.getByRole('region', { name: 'Preferencias', exact: true })
+  await expect(preferencias).toContainText('Ítems por página')
+  // Con «leads.crear», dónde abre «Nuevo lead»: sin elegir, lo de la empresa (de fábrica, el teléfono principal).
+  await expect(preferencias).toContainText('Nuevo lead abre en')
+  await expect(preferencias).toContainText('Lo de la empresa (Teléfono principal)')
   await expect(page.locator('main details')).toHaveCount(0)
 })
 

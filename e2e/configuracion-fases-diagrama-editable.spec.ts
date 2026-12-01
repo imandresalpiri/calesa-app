@@ -86,14 +86,35 @@ async function abrirElDiagrama(page: Page) {
   await expect(caja(page, A)).toBeVisible()
 }
 
+// La vista quieta: el `transform` del lienzo igual durante seis cuadros seguidos (el zoom de los controles anima 200 ms con d3, que `getAnimations()` no ve).
+async function vistaQuieta(page: Page) {
+  await diagrama(page)
+    .locator('.react-flow__viewport')
+    .evaluate(async (vista: HTMLElement) => {
+      const cuadro = () => new Promise<void>((seguir) => requestAnimationFrame(() => seguir()))
+      const limite = performance.now() + 3000
+      let antes = vista.style.transform
+      let iguales = 0
+      while (iguales < 6 && performance.now() < limite) {
+        await cuadro()
+        const ahora = vista.style.transform
+        iguales = ahora === antes ? iguales + 1 : 0
+        antes = ahora
+      }
+    })
+}
+
 // Un arrastre con el mouse, en dos movimientos: de una cosa a otra (o a un punto del fondo), sin medir nada (`force`: con una conexión en curso el destino de la caja la
-// cubre).
+// cubre). Antes, la vista quieta: con el zoom todavía en curso el `hover` se reintenta, y el cuarto intento de Playwright hace `scrollIntoView({ block: 'start' })`,
+// que desplaza el contenedor de React Flow (`overflow: hidden`) si una flecha baja más allá del borde; React Flow lo devuelve a 0 y el `mouse.down()` cae donde
+// estaba el asa, sobre su caja: se arrastra la fase en vez de la salida.
 async function arrastrar(
   page: Page,
   desde: Locator,
   hasta: Locator,
   en?: { x: number; y: number },
 ) {
+  await vistaQuieta(page)
   await desde.hover()
   await page.mouse.down()
   // Un primer movimiento corto arranca el arrastre (React Flow no mueve con el primero); el segundo lo lleva al destino.

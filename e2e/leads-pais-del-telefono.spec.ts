@@ -1,6 +1,7 @@
 import { expect, test } from './soporte/prueba'
 import {
   abrirConN,
+  crearYCerrar,
   dialogo,
   entrar,
   limpiarAlta,
@@ -133,10 +134,7 @@ test('lo guardado lleva el país, y la ficha lo muestra en cada teléfono, tambi
   await panel.getByLabel('Teléfono principal').fill(`+54 9 ${cola}`)
   await expect(panel.getByText(`+54 9${cola} · Argentina`)).toBeVisible()
   await panel.getByLabel('Nombre', { exact: true }).fill(`E2E País ${info.project.name}`)
-  await page.keyboard.press('Control+Enter')
-  await panel.getByLabel('Resumen').fill('Escribió desde Argentina')
-  await page.keyboard.press('Control+Enter')
-  await expect(page.getByText(/Lead creado/)).toBeVisible()
+  await crearYCerrar(page)
 
   const [lead] = await leadsConTelefono(normalizado)
   expect(lead?.atributos).toMatchObject({ pais: 'Argentina' })

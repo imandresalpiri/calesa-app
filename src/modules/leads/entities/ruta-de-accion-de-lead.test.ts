@@ -3,7 +3,7 @@ import { PANEL_ANOTAR_SEGUIMIENTO } from './edicion-de-seguimiento'
 import { anclaDeLaSeccion } from './bloques-de-la-ficha'
 import { CLAVE_DE_SECCION } from './ficha'
 import { PANEL_AGENDAR_RECORDATORIO } from './recordatorios'
-import { rutaDeAccionSobreUnLead } from './ruta-de-accion-de-lead'
+import { rutaDeAccionSobreUnLead, rutaDeLosSeguimientosDeUnLead } from './ruta-de-accion-de-lead'
 
 describe('rutaDeAccionSobreUnLead', () => {
   it('lleva a la sección Seguimientos de la ficha con el modal pedido', () => {
@@ -13,6 +13,10 @@ describe('rutaDeAccionSobreUnLead', () => {
     expect(rutaDeAccionSobreUnLead('agendar-recordatorio', 'abc')).toBe(
       '/leads/abc?seccion=seguimientos&panel=agendar-recordatorio',
     )
+  })
+
+  it('sin acción, lleva a la sección Seguimientos sin modal', () => {
+    expect(rutaDeLosSeguimientosDeUnLead('abc')).toBe('/leads/abc?seccion=seguimientos')
   })
 
   it('usa las mismas claves que la ficha', () => {

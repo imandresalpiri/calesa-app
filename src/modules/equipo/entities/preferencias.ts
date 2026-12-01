@@ -1,6 +1,10 @@
 // Preferencias de interfaz de la persona (`preferencias_usuario`: una fila por clave, valor jsonb).
 // Privadas: sólo las lee y las escribe su dueña.
 import { z } from 'zod'
+import {
+  CLAVE_DEL_CAMPO_ACTIVO_DEL_ALTA,
+  FORMA_DE_CLAVE_DE_CAMPO,
+} from '@/shared/lib/campo-activo-del-alta'
 import { CLAVES_DE_NUEVO, type ClaveDeNuevo } from '@/shared/lib/claves-de-nuevo'
 import {
   CLAVE_DE_PREFERENCIA_POR_PAGINA,
@@ -69,6 +73,9 @@ export type Preferencias = {
   ultimoOrigenDeLogistica: string | null
   // En qué vista abre «Compartir la cotización» (`compartir.vista`, docs/GLOSARIO.md › «Vista por defecto de compartir»). null = la de la empresa.
   vistaDeCompartir: VistaDeCompartir | null
+  // El campo que abre activo en «Nuevo lead» (`leads.alta.campo_activo`, docs/GLOSARIO.md › «Campo que abre activo»): la clave de un control del alta.
+  // null = lo de la empresa. Que siga en el alta lo decide `leads` al abrirlo (uno que ya no está se salta, sin borrarlo).
+  campoActivoDelAlta: string | null
 }
 
 export const CLAVE_DE_VISTA_DE_VEHICULOS = 'vehiculos.vista'
@@ -102,6 +109,7 @@ const esquemaVistaDeLista = z.enum(VISTAS_DE_LISTA)
 const esquemaVistaDeCompartir = z.enum(VISTAS_DE_COMPARTIR)
 const esquemaTema = z.enum(TEMAS)
 const esquemaAccionRapida = z.enum(CLAVES_DE_NUEVO)
+const esquemaCampoActivoDelAlta = z.string().regex(FORMA_DE_CLAVE_DE_CAMPO)
 // Un número de la lista del selector: ni «50» como texto, ni 7, ni 1000.
 const esquemaPorPagina = z.custom<TamanoDePagina>(esTamanoDePagina)
 
@@ -133,6 +141,10 @@ export function preferenciasDesde(crudo: unknown): Preferencias {
     accionRapida: elegido(esquemaAccionRapida, valores[CLAVE_DE_LA_ACCION_RAPIDA]),
     ultimoOrigenDeLogistica: elegido(z.guid(), valores[CLAVE_DEL_ULTIMO_ORIGEN_DE_LOGISTICA]),
     vistaDeCompartir: elegido(esquemaVistaDeCompartir, valores[CLAVE_DE_VISTA_DE_COMPARTIR]),
+    campoActivoDelAlta: elegido(
+      esquemaCampoActivoDelAlta,
+      valores[CLAVE_DEL_CAMPO_ACTIVO_DEL_ALTA],
+    ),
   }
 }
 
@@ -174,6 +186,10 @@ export const esquemaPreferencia = z.discriminatedUnion('clave', [
   z.object({
     clave: z.literal(CLAVE_DE_VISTA_DE_COMPARTIR),
     valor: esquemaVistaDeCompartir.nullable(),
+  }),
+  z.object({
+    clave: z.literal(CLAVE_DEL_CAMPO_ACTIVO_DEL_ALTA),
+    valor: esquemaCampoActivoDelAlta.nullable(),
   }),
 ])
 

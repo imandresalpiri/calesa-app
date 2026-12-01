@@ -80,13 +80,16 @@ export const PRESUPUESTO_DE_JS_EN_KB: Readonly<Record<string, number>> = {
   // (`docs/RENDIMIENTO.md`). La barra de la fórmula y la cabecera con las migas viajan en las seis.
   // Con la acción rápida en el menú lateral (T683) y la caja de la lista (T696), Fases mide 460,2 KB: 470.
   '/configuracion/origenes/[id]/fases': 470,
-  '/configuracion/origenes/[id]/planilla': 510,
+  // Planilla, con «Nuevo lead» en un modal (T701: el marco del alta en toda pantalla y las opciones en chips), 511 KB: 520 (regla del 5 %).
+  '/configuracion/origenes/[id]/planilla': 520,
   // Hoja, con Artes en el menú (T592: su entrada y su icono en el marco), 420,3 KB en 31 chunks: 430 (regla del 5 %).
   '/configuracion/origenes/[id]/hoja': 430,
-  '/configuracion/origenes/[id]/tarjeta': 430,
+  // Tarjeta, con «Nuevo lead» en un modal (T701), 432 KB: 440 (regla del 5 %).
+  '/configuracion/origenes/[id]/tarjeta': 440,
   '/configuracion/origenes/[id]/campos': 420,
-  // Con el grupo de campos como catálogo (T576: el layout del origen trae el grupo y su orden), 410,8 KB en 30 chunks: 420 (regla del 5 %).
-  '/configuracion/origenes/[id]/categorias': 420,
+  // Con el grupo de campos como catálogo (T576: el layout del origen trae el grupo y su orden), 410,8 KB en 30 chunks: 420 (regla del 5 %). Con
+  // «Nuevo lead» en un modal (T701), 420,8 KB: 430 (regla del 5 %).
+  '/configuracion/origenes/[id]/categorias': 430,
 }
 
 // Lo que aporta la ficha del lead **entera** al documento sobre `/perfil`, en KB (T33: con todo a la vista, `?seccion=` sólo dice a qué bloque
@@ -113,5 +116,6 @@ export const PRESUPUESTO_DE_LA_FICHA_DEL_VEHICULO_EN_KB = 73
 // los dos (77,4 KB, tolerancia ±1 KB). Con las entradas del marco que se fueron encendiendo (Logística, 6.01) pesa 82,8 KB (84.810 B en
 // escritorio) y con la campana en la barra (7.02-2: su botón, las rutas con pantalla y el usuario por props) 86,6 KB (86.627 B). Con el bloque
 // «Notificaciones» del perfil (7.04: su <Bloque>, el esqueleto de su <Suspense> y las props del bloque diferido) 91,2 KB (93.382 B): sobre lo medido más un 5 %. Con las acciones de la paleta (7.13-3: las de crear, ir a y Configuración que la dueña puede, como props del hueco del buscador) 98,1 KB (100.444 B): lo medido más un 5 %. Con «Turnos de la web» y «Tu ficha en la web» en el perfil (8.05-2: el interruptor de disponibilidad, el bloque plegado de la ficha y el interruptor de su formulario, que se monta recién al abrirla) 107,0 KB (109.522 B): lo medido más un 5 %. Con el bloque «Vistos» del perfil (A3a: tres opciones y la preferencia en el proveedor) 113,3 KB (116.028 B): 119 (regla del 5 %). Con «Compartir abre en» en Preferencias (la vista de la persona y la de la empresa, y la
-// opción en el modal) 125,0 KB en el celular (128.033 B): 131 (regla del 5 %).
-export const PRESUPUESTO_DEL_DOCUMENTO_DE_PERFIL_EN_KB = 131
+// opción en el modal) 125,0 KB en el celular (128.033 B): 131 (regla del 5 %). Con «Nuevo lead abre en» en Preferencias (T701: los dos textos y
+// el selector diferido) 133,2 KB en el celular (136.409 B): 139 (regla del 5 %).
+export const PRESUPUESTO_DEL_DOCUMENTO_DE_PERFIL_EN_KB = 139

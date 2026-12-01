@@ -174,8 +174,11 @@ test('el alta propone el último origen de la persona, si no el por defecto de l
   await admin().from('origenes_lead').update({ por_defecto: true }).eq('id', elDeLaEmpresa.id)
   const seleccionado = async () => {
     await abrirConN(page)
-    const campo = dialogo(page).getByLabel('Origen del lead')
-    const id = await campo.inputValue()
+    // El chip elegido: su valor es el id del origen.
+    const id = await dialogo(page)
+      .getByRole('group', { name: 'Origen del lead' })
+      .getByRole('radio', { checked: true })
+      .inputValue()
     await page.keyboard.press('Escape')
     await expect(dialogo(page)).toBeHidden()
     return id

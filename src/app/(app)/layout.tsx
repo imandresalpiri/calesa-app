@@ -38,10 +38,15 @@ import { NuevoDeLaBarraSuperior } from './_shell/nuevo/nuevo-de-la-barra-superio
 import { opcionesDeNuevo } from './_shell/nuevo/opciones'
 import { RUTAS_CON_PANTALLA } from './_shell/rutas-con-pantalla'
 
-// Sin `leads.crear` no se monta el drawer ni la `N`, ni hay una URL que lo abra. El drawer lee lo que necesita al abrirse: el documento de la pantalla no lleva los
-// catálogos del alta.
+// Sin `leads.crear` no se monta el modal ni la `N`, ni hay una URL que lo abra. El modal lee lo que necesita al abrirse: el documento de la pantalla no lleva los
+// catálogos del alta. Lo que ofrece después de guardar («Anotar el primer seguimiento», «Gestionar orígenes») depende de dos booleanos de acá.
 function altaDeLead(permisos: Permisos): ReactNode {
-  return puede(permisos, 'leads.crear') ? <AltaDeLead /> : undefined
+  return puede(permisos, 'leads.crear') ? (
+    <AltaDeLead
+      puedeEditar={puede(permisos, 'leads.editar')}
+      puedeConfigurar={puede(permisos, 'leads.configurar')}
+    />
+  ) : undefined
 }
 
 // «Nuevo»: sólo las claves de lo que quien mira puede crear (no `permisos.ts`: lo que el layout pasa viaja en todas las pantallas); sin nada que crear, no hay botón.

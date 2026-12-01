@@ -1,6 +1,6 @@
-// Cuenta, en el navegador, lo que le pasa al drawer «Nuevo lead»: cuántas hojas suyas entran al documento (montajes), cuántas se ven moverse
-// al entrar (la caja o la opacidad cambian mientras está abierta), cuántas transiciones de entrada corren y si pasó por el esqueleto o el
-// error. Cuenta hechos, no mira el DOM final: un drawer que se vuelve a montar cuenta otra vez aunque se vea igual (5b-6).
+// Cuenta, en el navegador, lo que le pasa al modal «Nuevo lead»: cuántos popups suyos entran al documento (montajes), cuántos se ven cambiar
+// al entrar (la caja o la opacidad cambian mientras está abierto), cuántas animaciones de entrada corren y si pasó por el esqueleto o el
+// error. Cuenta hechos, no mira el DOM final: un modal que se vuelve a montar cuenta otra vez aunque se vea igual (5b-6).
 import type { Page } from '@playwright/test'
 
 export type Cuenta = {
@@ -13,13 +13,14 @@ export type Cuenta = {
 }
 
 // Antes de que cargue la página: se instala con `addInitScript` y vive en `window.__alta`.
-export async function contarElDrawer(page: Page): Promise<void> {
+export async function contarElModal(page: Page): Promise<void> {
   await instalarElObservador(page)
-  await instalarLasTransiciones(page)
+  await instalarLasAnimaciones(page)
 }
 
 async function instalarElObservador(page: Page): Promise<void> {
   await page.addInitScript(() => {
+    const POPUP = '[data-slot="dialog-content"]'
     const cuenta = {
       montajes: 0,
       animados: 0,
@@ -32,7 +33,8 @@ async function instalarElObservador(page: Page): Promise<void> {
     const montadas = new WeakSet<Element>()
     const conInicial = new WeakSet<Element>()
     const esDelAlta = (e: Element) =>
-      e.matches('[data-slot="sheet-content"]') && e.textContent.includes('Nuevo lead')
+      e.matches(POPUP) &&
+      e.querySelector('[data-slot="dialog-title"]')?.textContent === 'Nuevo lead'
     // ¿Se ve entrar? Se muestrea su caja y su opacidad cuadro a cuadro: si cambian mientras está abierta, se animó.
     const vigilarLaEntrada = (hoja: Element) => {
       const antes = hoja.getBoundingClientRect()
@@ -40,13 +42,13 @@ async function instalarElObservador(page: Page): Promise<void> {
       const desde = performance.now()
       let movida = false
       const muestrear = () => {
-        if (!hoja.isConnected || hoja.hasAttribute('data-ending-style')) return
+        if (!hoja.isConnected || hoja.hasAttribute('data-closed')) return
         if (performance.now() - desde > 700) return
         const ahora = hoja.getBoundingClientRect()
         const opacidad = Number(getComputedStyle(hoja).opacity)
         if (
           !movida &&
-          (Math.abs(ahora.left - antes.left) > 1 || Math.abs(opacidad - opacidadAntes) > 0.01)
+          (Math.abs(ahora.width - antes.width) > 1 || Math.abs(opacidad - opacidadAntes) > 0.01)
         ) {
           movida = true
           cuenta.movidos += 1
@@ -57,7 +59,7 @@ async function instalarElObservador(page: Page): Promise<void> {
     }
     const mirar = (nodo: Node) => {
       if (!(nodo instanceof Element)) return
-      for (const hoja of [nodo, ...nodo.querySelectorAll('[data-slot="sheet-content"]')]) {
+      for (const hoja of [nodo, ...nodo.querySelectorAll(POPUP)]) {
         if (esDelAlta(hoja) && !montadas.has(hoja)) {
           montadas.add(hoja)
           cuenta.montajes += 1
@@ -86,23 +88,22 @@ async function instalarElObservador(page: Page): Promise<void> {
   })
 }
 
-// Las transiciones de entrada (no las de salida) de una hoja del alta, una vez por hoja.
-async function instalarLasTransiciones(page: Page): Promise<void> {
+// Las animaciones de entrada (no las de salida: `data-closed`) de un popup del alta, una vez por popup.
+async function instalarLasAnimaciones(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    const animadas = new WeakSet<Element>()
+    const animados = new WeakSet<Element>()
     document.addEventListener(
-      'transitionrun',
+      'animationstart',
       (e) => {
         const blanco = e.target
         if (
           blanco instanceof Element &&
-          blanco.matches('[data-slot="sheet-content"]') &&
-          blanco.textContent.includes('Nuevo lead') &&
-          !blanco.hasAttribute('data-ending-style') &&
-          ['translate', 'transform', 'opacity'].includes(e.propertyName) &&
-          !animadas.has(blanco)
+          blanco.matches('[data-slot="dialog-content"]') &&
+          blanco.querySelector('[data-slot="dialog-title"]')?.textContent === 'Nuevo lead' &&
+          !blanco.hasAttribute('data-closed') &&
+          !animados.has(blanco)
         ) {
-          animadas.add(blanco)
+          animados.add(blanco)
           ;(window as unknown as { __alta: { animados: number } }).__alta.animados += 1
         }
       },
