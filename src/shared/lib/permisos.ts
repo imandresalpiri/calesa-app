@@ -60,6 +60,7 @@ export const CLAVES_PERMISO = [
   'logistica.pagos.editar',
   'logistica.pagos.confirmar',
   'logistica.margen.ver',
+  'logistica.cliente_telefonos.ver',
   'logistica.catalogos.gestionar',
   'repuestos.ver',
   'repuestos.editar',

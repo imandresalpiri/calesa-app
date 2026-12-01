@@ -7,7 +7,7 @@ La tarea de oro la prueba `e2e/logistica-tarea-de-oro.spec.ts`. Lo abierto, en `
 ## Entra y sale
 
 - Entra: acciones en `/logistica/*`, subidas, pagos por confirmar, cron de alertas.
-- Sale: la unidad (`leerUnidad`: nula si no existe, está en la papelera o no se ve), `rutaDeLaUnidad(id, clave?)` (`?hueco=<tarjeta>`; `pagos` → `dinero`), `CLAVE_DE_ORIGEN_DE_LOGISTICA` (la única clave de URL del origen) y la lectura de cada área (API y pantallas en `docs/MAPA.md`), para `tablero`, `vehiculos`, `web` y `repuestos`.
+- Sale: la unidad (`leerUnidad`: nula si no existe, está en la papelera o no se ve), `rutaDeLaUnidad(id, clave?)` (`?hueco=<tarjeta>`; `pagos` → `dinero`), `CLAVE_DE_ORIGEN_DE_LOGISTICA` (la única clave de URL del origen), `leerTelefonosDelCliente` (decide la RPC; `estaEnLogistica` es la pista para pedirla) y la lectura de cada área (API y pantallas en `docs/MAPA.md`), para `tablero`, `vehiculos`, `web` y `repuestos`.
 - Depende de `vehiculos`, `origenes`, `empresa`, `equipo`, `flujos` y `agenda` («Pedirlo»: `leerQuienesPuedenRecibir` y `darTareaVinculada`, funciones de servidor; ningún componente de `agenda` entra al JS).
 - No importa `repuestos` ni `vehiculos/relacionados`: `src/app/(app)/` compone «Relacionados» (`relacionados?: ReactNode`), el hueco «Repuestos» (`logistica/huecos-de-la-unidad.tsx`) y el panel de un ítem (`repuestos/item-abierto.tsx`, con `pantallas/unidad-item.ts`).
 
@@ -29,6 +29,7 @@ La tarea de oro la prueba `e2e/logistica-tarea-de-oro.spec.ts`. Lo abierto, en `
 ## No se rompe
 
 - El panel exige `logistica.ver` en el origen **y** que la RLS de `vehiculos` deje leer la fila.
+- Los teléfonos del cliente sólo por `logistica_cliente_telefonos()`, nunca leyendo `leads` ni `leads_telefonos`.
 - Un vehículo se abre siempre en su página (`/logistica/vehiculo/[id]`), nunca en un drawer.
 - Una subasta no ganada no cuenta (cadena, demoradas, «Por aprobar», `alertas_demora`): `vehiculos_cadena_idx` es parcial y toda consulta que lo usa lleva el literal `situacion <> 'no_ganada'` (`supabase/tests/areas/situacion/cuenta.sql`).
 - «Qué falta»: las acciones de cada requisito (`docs/GLOSARIO.md` › «Acción del requisito») se resuelven en el servidor (`resolverAccionesDeQueFalta`): ni permisos ni reglas viajan al navegador; `accionesADibujar` filtra sólo lo que sabe el DOM.

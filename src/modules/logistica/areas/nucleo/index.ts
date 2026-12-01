@@ -1,5 +1,10 @@
 // La API de servidor del núcleo de `logistica` (6.01): la unidad y los huecos de su panel. Sale por el `index.ts` de la raíz.
-export { leerUnidad } from './composicion'
+export { leerTelefonosDelCliente, leerUnidad } from './composicion'
+export { estaEnLogistica } from '../../entities/nucleo/en-logistica'
+export type {
+  TelefonoDelCliente,
+  TelefonosDelCliente,
+} from '../../entities/nucleo/telefonos-del-cliente'
 export { refDeUnidad } from '../../entities/nucleo/unidad'
 export type { RefDeUnidad, Unidad, UnidadAbierta } from '../../entities/nucleo/unidad'
 export { huecosVisibles, ORDEN_DE_HUECOS } from '../../entities/nucleo/hueco'
