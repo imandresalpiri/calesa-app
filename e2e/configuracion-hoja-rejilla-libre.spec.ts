@@ -13,9 +13,11 @@ import { borrarOrigenesDeCotizar, crearOrigenDeCotizar } from './soporte/cotizar
 import {
   leerElBorradorDelDiseno,
   publicarElBorradorDelDiseno,
+  publicarFormulaDeTresSumandos,
   guardarDesdeLaBarraDeAbajo,
 } from './soporte/diseno-editor'
 import {
+  disenoDeTresEnFila,
   disenoEnLaRejilla,
   PRECIO_A_LA_IZQUIERDA,
   PRECIO_CON_EL_HUECO,
@@ -264,4 +266,69 @@ test('R6: con la fila llena el motivo lo dice (teclado, inspector) y la vista qu
   await ancho.selectOption('3')
   await expect(ancho).toHaveValue('3')
   await expect(lugar(page, 'tc_oficial')).toHaveClass(/col-span-3/)
+})
+
+// Tailwind escribe `content-end` como `flex-end` y Chromium lo devuelve como `flow-end`: cualquiera de los finales.
+const AL_FINAL = /(^|[\s-])end$/
+
+// La alineación de la sección (docs/GLOSARIO.md › «Alineación (de la sección)»): «Extras», junto a «Base» (más alta) en la misma fila, puesta en «Abajo»
+// desde el inspector pega sus filas al borde de abajo en el lienzo y, publicada, en la hoja; «Resumen» sigue arriba. Arrastrar «Aduana» desde donde se ve
+// la deja en su fila: el lienzo suma lo que sobra arriba. Sin medir cajas (el archivo no corre en el celular): lo que se ve, a 1.920 y a 412 px, lo mide R8
+// de cotizar-hoja-rejilla-libre.
+test('R7: «Piezas: Abajo» en «Extras» pega «Aduana» abajo en el lienzo, se arrastra en su fila y sale así en la hoja; «Resumen» sigue arriba', async ({
+  page,
+}, info) => {
+  const origen = await crearOrigenDeCotizar(info.project.name, 'dabajo', false)
+  publicarFormulaDeTresSumandos(origen.id, disenoDeTresEnFila())
+  await entrar(page, duena, { fresco: true })
+  await abrirLaFormula(page, origen.id, 'hoja', 'vista=1920&pieza=seccion-extras')
+  await enLaPestana(page, 'Hoja')
+  await expect(inspector(page)).toHaveAttribute('data-pieza', 'seccion-extras')
+  const piezas = inspector(page).getByRole('group', { name: 'Piezas' })
+  await expect(piezas.getByRole('radio', { name: 'Arriba', exact: true })).toBeChecked()
+  await piezas.getByText('Abajo', { exact: true }).click()
+  await expect(piezas.getByRole('radio', { name: 'Abajo', exact: true })).toBeChecked()
+  const celdasDelLienzo = (id: string) =>
+    lienzo(page).locator(`[data-seccion="${id}"] [data-rejilla-de-celdas]`)
+  await expect(celdasDelLienzo('extras')).toHaveCSS('align-content', AL_FINAL)
+  await expect(celdasDelLienzo('resumen')).not.toHaveCSS('align-content', AL_FINAL)
+  await capturar(page, info, 'lienzo-abajo')
+  await elegir(page, 'aduana')
+  await arrastrarHastaElLugar(page, 'aduana', 'Columna 7, fila 1', () =>
+    capturar(page, info, 'marca-abajo'),
+  )
+  await expect(anuncio(page)).toHaveText('Moviste «Aduana» a la columna 7, fila 1.')
+  await guardarElBorrador(page)
+  const secciones = leerElBorradorDelDiseno(origen.id)?.diseno.secciones.map((s) => [
+    s.id,
+    s.alineacion,
+    s.items.map((i) => [i.nodo, i.posicion]),
+  ])
+  expect(secciones).toEqual([
+    [
+      'base',
+      undefined,
+      [
+        ['precio', { columna: 1, fila: 1 }],
+        ['flete', { columna: 1, fila: 3 }],
+      ],
+    ],
+    ['extras', 'abajo', [['aduana', { columna: 7, fila: 1 }]]],
+    ['resumen', undefined, [['total', { columna: 1, fila: 1 }]]],
+  ])
+  publicarElBorradorDelDiseno(origen.id)
+  expect(
+    sql(
+      `select version from public.formulas where origen_id = ${literal(origen.id)}::uuid and estado = 'publicada'`,
+    ),
+  ).toBe('2')
+
+  await page.goto(`/cotizaciones/nuevo?origen=${origen.id}`)
+  // La rejilla de celdas de una sección de la hoja: el `div` que sigue a su título.
+  const celdasDeLaHoja = (id: string) =>
+    page.locator(`[data-secciones] [data-seccion="${id}"] > div`)
+  await expect(celdasDeLaHoja('extras').locator('[data-nodo="aduana"]')).toBeVisible()
+  await expect(celdasDeLaHoja('extras')).toHaveCSS('align-content', AL_FINAL)
+  await expect(celdasDeLaHoja('resumen')).not.toHaveCSS('align-content', AL_FINAL)
+  await capturar(page, info, 'hoja-abajo')
 })

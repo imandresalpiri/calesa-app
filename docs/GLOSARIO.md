@@ -490,6 +490,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Bloque del avanzado** — `avanzado: { fila }`: la fila con el total suelto y «Avanzado».
 - **Relleno** — `relleno` (`chico` | `medio` | `grande`): espacio interior.
 - **Separación** — `separacion` (`chica` | `media` | `grande`): espacio entre celdas.
+- **Alineación (de la sección)** — `alineacion` (`arriba` | `abajo`): dónde se pegan sus piezas si es más alta que ellas.
 - **Densidad (de una sección)** — `densidad`: relleno de sus celdas. No es la **Densidad** de la persona.
 - **Letra** — `letra` (`chica` | `normal` | `grande`): tamaño del texto de una pieza.
 - **Énfasis** — `enfasis` (`normal` | `fuerte`): peso de valores y chips.

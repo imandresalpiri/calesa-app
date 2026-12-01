@@ -1,7 +1,14 @@
 // El aspecto de cada pieza de la hoja (docs/GLOSARIO.md › «Aspecto») tal como lo manda `_cotizacion_hoja()` o lo arma la vista previa: sólo las
 // claves que el diseño trae. Una ausente no se escribe como `undefined`: la pieza sin aspecto es idéntica a la de siempre (y las pruebas comparan
 // con `toStrictEqual`). Las claves son de una palabra: valen igual en la respuesta de la base y en la pantalla.
-import type { DensidadDeSeccion, Enfasis, Letra, Relleno, Separacion } from './diseno'
+import type {
+  AlineacionDeSeccion,
+  DensidadDeSeccion,
+  Enfasis,
+  Letra,
+  Relleno,
+  Separacion,
+} from './diseno'
 import type { Posicion } from './rejilla-de-la-hoja'
 
 // Lo que lleva todo ítem; la celda tiene además su `ancho` obligatorio (con nombre o en columnas). La posición es su lugar en la rejilla de su sección
@@ -19,6 +26,7 @@ export type AspectoDeSeccion = {
   letra?: Letra
   enfasis?: Enfasis
   tono?: string
+  alineacion?: AlineacionDeSeccion
 }
 export type AspectoDeCabecera = {
   tono?: string
@@ -39,6 +47,7 @@ const CLAVES_DE_LA_SECCION = [
   'letra',
   'enfasis',
   'tono',
+  'alineacion',
 ] as const
 const CLAVES_DE_LA_CABECERA = ['tono', 'relleno', 'letra', 'enfasis'] as const
 
@@ -58,3 +67,8 @@ export const aspectoDeSeccion = (origen: AspectoDeSeccion): AspectoDeSeccion =>
   copiar(origen, CLAVES_DE_LA_SECCION)
 export const aspectoDeCabecera = (origen: AspectoDeCabecera): AspectoDeCabecera =>
   copiar(origen, CLAVES_DE_LA_CABECERA)
+
+// Dónde se pegan las piezas de una sección (docs/GLOSARIO.md › «Alineación (de la sección)»): sin la clave, arriba, como siempre.
+export const alineacionDeLaSeccion = (
+  seccion: Pick<AspectoDeSeccion, 'alineacion'>,
+): AlineacionDeSeccion => seccion.alineacion ?? 'arriba'

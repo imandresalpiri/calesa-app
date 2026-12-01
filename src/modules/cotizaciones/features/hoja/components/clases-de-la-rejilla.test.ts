@@ -29,7 +29,16 @@ const ANTES = {
   cabecera: 'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1',
 } as const
 
-const CLAVES_DEL_ASPECTO = ['alto', 'letra', 'enfasis', 'relleno', 'separacion', 'densidad', 'tono']
+const CLAVES_DEL_ASPECTO = [
+  'alto',
+  'letra',
+  'enfasis',
+  'relleno',
+  'separacion',
+  'densidad',
+  'tono',
+  'alineacion',
+]
 const conAspecto = (d: unknown) =>
   JSON.stringify(d).match(new RegExp(`"(${CLAVES_DEL_ASPECTO.join('|')})":`)) !== null ||
   (d as Diseno).secciones.some(
@@ -152,5 +161,35 @@ describe('el aspecto en clases', () => {
     expect(claseDeLaCabecera({ relleno: 'chico', enfasis: 'fuerte' })).toBe(
       'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) px-2 py-0.5 font-semibold',
     )
+  })
+})
+
+describe('la alineación de la sección', () => {
+  it('las piezas abajo: la sección llena su fila, el marco reparte lo que sobra y las celdas se pegan abajo', () => {
+    const abajo = { ancho: 4, alineacion: 'abajo' } as const
+    expect(claseDeLaSeccionEnLaRejilla(abajo)).toBe(
+      'col-span-12 @3xl/secciones:col-span-4 self-stretch',
+    )
+    expect(claseDelMarcoDeLaSeccion(abajo)).toBe(
+      ANTES.seccion.replace('content-start', 'content-stretch'),
+    )
+    expect(claseDeLaRejillaDeCeldas(abajo)).toBe(`${ANTES.celdas} content-end`)
+    // Con más de una fila ya estiraba: no repite la clase.
+    expect(claseDeLaSeccionEnLaRejilla({ ...abajo, alto: 2 })).toBe(
+      'col-span-12 @3xl/secciones:col-span-4 @3xl/secciones:row-span-2 self-stretch',
+    )
+    // Sin marco (una avanzada, que nunca es más alta que lo suyo), el marco de siempre.
+    expect(claseDelMarcoDeLaSeccion(abajo, { sinMarco: true })).toBe(
+      claseDelMarcoDeLaSeccion({}, { sinMarco: true }),
+    )
+  })
+
+  it('arriba escrito se ve igual que sin la clave', () => {
+    for (const s of [{}, { ancho: 4 }, { ancho: 6, alto: 2 }] as const) {
+      const arriba = { ...s, alineacion: 'arriba' } as const
+      expect(claseDeLaSeccionEnLaRejilla(arriba)).toBe(claseDeLaSeccionEnLaRejilla(s))
+      expect(claseDelMarcoDeLaSeccion(arriba)).toBe(claseDelMarcoDeLaSeccion(s))
+      expect(claseDeLaRejillaDeCeldas(arriba)).toBe(claseDeLaRejillaDeCeldas(s))
+    }
   })
 })

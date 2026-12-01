@@ -9,7 +9,12 @@ import {
 import { celdaDeLaHoja } from './soporte/cotizar-guardar'
 import { borrarOrigenesDeCotizar, crearOrigenDeCotizar } from './soporte/cotizar-formula'
 import { publicarLaHojaConTiposDeCambio } from './soporte/hoja-con-tipos-de-cambio'
-import { PRECIO_CON_EL_HUECO, publicarLaHojaEnLaRejilla } from './soporte/hoja-en-rejilla'
+import { publicarFormulaDeTresSumandos } from './soporte/diseno-editor'
+import {
+  disenoDeTresEnFila,
+  PRECIO_CON_EL_HUECO,
+  publicarLaHojaEnLaRejilla,
+} from './soporte/hoja-en-rejilla'
 import { capturar, sinScrollHorizontal, textoGrandeAlCargar } from './soporte/recorrido'
 import { sql } from './soporte/sql'
 
@@ -194,4 +199,51 @@ test('R7: la celda de tipo de cambio ensanchada en el editor sale más ancha que
   expect(oficial.ancho / rejilla.ancho).toBeLessThan(0.5)
   expect(oficial.ancho).toBeGreaterThan(paralelo.ancho * 1.3)
   await capturar(page, info, 'tipo-de-cambio-ensanchado')
+})
+
+// La alineación de la sección (docs/GLOSARIO.md › «Alineación (de la sección)»): «Extras» con las piezas abajo, junto a «Base» (más alta), pega «Aduana» a su
+// borde de abajo a 1.920 px; a 412 px las secciones se apilan y no hay hueco: «Aduana» queda donde quedaría arriba, como «Total» en «Resumen».
+test('R8: «Extras» con las piezas abajo: a 1.920 px «Aduana» abajo y «Resumen» arriba; a 412 px, igual que arriba', async ({
+  page,
+}, info) => {
+  const origen = await crearOrigenDeCotizar(info.project.name, 'habajo', false)
+  publicarFormulaDeTresSumandos(origen.id, disenoDeTresEnFila('extras'))
+  await page.setViewportSize(ESCRITORIO)
+  await abrir(page, origen.id)
+  const caja = (id: string) =>
+    cajaDe(secciones(page).locator(`[data-seccion="${id}"], [data-nodo="${id}"]`))
+  const [base, extras, resumen, precio, flete, aduana, total] = await Promise.all([
+    caja('base'),
+    caja('extras'),
+    caja('resumen'),
+    caja('precio'),
+    caja('flete'),
+    caja('aduana'),
+    caja('total'),
+  ])
+  const abajo = (c: Caja) => c.y + c.alto
+  expect(Math.abs(abajo(aduana) - abajo(flete))).toBeLessThanOrEqual(UN_PIXEL)
+  expect(Math.abs(extras.alto - base.alto)).toBeLessThanOrEqual(UN_PIXEL)
+  expect(Math.abs(total.y - precio.y)).toBeLessThanOrEqual(UN_PIXEL)
+  expect(resumen.alto).toBeLessThan(base.alto - UN_PIXEL)
+  await capturar(page, info, 'abajo-1920')
+
+  await page.setViewportSize(CELULAR)
+  await expect.poll(async () => apiladas(await cajasDe(lugaresDeLaHoja(page)))).toBe(true)
+  const [extrasApilada, resumenApilada, aduanaApilada, totalApilada] = await Promise.all([
+    caja('extras'),
+    caja('resumen'),
+    caja('aduana'),
+    caja('total'),
+  ])
+  // Lo mismo desde el borde de arriba de su sección y hasta el de abajo: sin hueco que repartir.
+  expect(
+    Math.abs(aduanaApilada.y - extrasApilada.y - (totalApilada.y - resumenApilada.y)),
+  ).toBeLessThanOrEqual(UN_PIXEL)
+  expect(
+    Math.abs(
+      abajo(extrasApilada) - abajo(aduanaApilada) - (abajo(resumenApilada) - abajo(totalApilada)),
+    ),
+  ).toBeLessThanOrEqual(UN_PIXEL)
+  await capturar(page, info, 'abajo-412')
 })

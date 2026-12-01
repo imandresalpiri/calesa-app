@@ -1,3 +1,4 @@
+export { CampoDeLaAlineacion } from './campo-de-la-alineacion'
 export { CamposDelAspectoDeLaCabecera } from './campos-del-aspecto-de-la-cabecera'
 export { CamposDelAspectoDeLaSeccion } from './campos-del-aspecto-de-la-seccion'
 export { CamposDelAspectoDelItem } from './campos-del-aspecto-del-item'

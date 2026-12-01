@@ -23,6 +23,8 @@ export const SEPARACIONES = ['chica', 'media', 'grande'] as const
 export const DENSIDADES_DE_SECCION = ['compacta', 'comoda'] as const
 export const LETRAS = ['chica', 'normal', 'grande'] as const
 export const ENFASIS = ['normal', 'fuerte'] as const
+// Dónde se pegan las piezas de una sección más alta que ellas (docs/GLOSARIO.md › «Alineación (de la sección)»).
+export const ALINEACIONES_DE_SECCION = ['arriba', 'abajo'] as const
 // Lo que dibuja una pieza sin esa clave: el editor no la escribe, la quita.
 export const ASPECTO_POR_DEFECTO = {
   relleno: 'medio',
@@ -30,6 +32,7 @@ export const ASPECTO_POR_DEFECTO = {
   densidad: 'comoda',
   letra: 'normal',
   enfasis: 'normal',
+  alineacion: 'arriba',
 } as const
 export const PRESENTACIONES = ['principal', 'avanzado'] as const
 export const SECUNDARIOS = ['porcentaje', 'monto'] as const
@@ -229,6 +232,7 @@ const esquemaSeccion = z.strictObject({
   letra: z.enum(LETRAS).optional(),
   enfasis: z.enum(ENFASIS).optional(),
   tono: esquemaId.optional(),
+  alineacion: z.enum(ALINEACIONES_DE_SECCION).optional(),
   items: z.array(esquemaItem).min(1),
 })
 
@@ -271,6 +275,7 @@ export type Separacion = (typeof SEPARACIONES)[number]
 export type DensidadDeSeccion = (typeof DENSIDADES_DE_SECCION)[number]
 export type Letra = (typeof LETRAS)[number]
 export type Enfasis = (typeof ENFASIS)[number]
+export type AlineacionDeSeccion = (typeof ALINEACIONES_DE_SECCION)[number]
 
 // El nodo que dibuja un ítem, o nada si es la tarjeta del total (su nodo es el de `tarjeta_total`).
 export function nodoDelItem(item: ItemDeDiseno): string | null {

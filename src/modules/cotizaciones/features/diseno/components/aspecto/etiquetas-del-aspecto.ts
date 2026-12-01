@@ -1,5 +1,6 @@
 // Los textos de los selects del aspecto (docs/UX.md › «Cotización: hoja (estados propios)»).
 import {
+  ALINEACIONES_DE_SECCION,
   DENSIDADES_DE_SECCION,
   ENFASIS,
   LETRAS,
@@ -7,8 +8,6 @@ import {
   SEPARACIONES,
 } from '../../../../entities/diseno'
 import type { OpcionDelLugar } from '../../../../entities/diseno/tamano-en-la-rejilla'
-
-type Opcion = { valor: string; etiqueta: string }
 
 // El valor del select que quita la clave («Automático»).
 export const AUTOMATICO = ''
@@ -40,9 +39,13 @@ const ETIQUETAS = {
   comoda: 'Cómoda',
   normal: 'Normal',
   fuerte: 'Fuerte',
+  arriba: 'Arriba',
+  abajo: 'Abajo',
 } as const
 
-const opciones = (valores: readonly (keyof typeof ETIQUETAS)[]): readonly Opcion[] =>
+const opciones = <Valor extends keyof typeof ETIQUETAS>(
+  valores: readonly Valor[],
+): readonly { valor: Valor; etiqueta: string }[] =>
   valores.map((valor) => ({ valor, etiqueta: ETIQUETAS[valor] }))
 
 export const OPCIONES_DE_RELLENO = opciones(RELLENOS)
@@ -50,6 +53,9 @@ export const OPCIONES_DE_SEPARACION = opciones(SEPARACIONES)
 export const OPCIONES_DE_DENSIDAD = opciones(DENSIDADES_DE_SECCION)
 export const OPCIONES_DE_LETRA = opciones(LETRAS)
 export const OPCIONES_DE_ENFASIS = opciones(ENFASIS)
+// La alineación de una sección (`campo-de-la-alineacion.tsx`): el título del control y sus dos opciones.
+export const PIEZAS = 'Piezas'
+export const OPCIONES_DE_ALINEACION = opciones(ALINEACIONES_DE_SECCION)
 
 // El error de una clave, si el rechazo de forma es de ella.
 export type ErrorDelAspecto = { clave: string; mensaje: string } | null

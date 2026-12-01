@@ -1105,7 +1105,7 @@ cada pieza (sección, celda, ítem, cabecera, tarjeta del total) y se edita en e
 - **Sumar:** el «+» de cada sección ofrece lo que cabe y va al primer lugar libre; tope 40 piezas. **Quitar:** en el acto, con «Deshacer».
 - **Inspector:** un drawer al costado, no modal: elegir una pieza lo abre; cerrarlo (✕, Esc) la suelta y
   borra `?pieza=`; con el rótulo a medio escribir, pregunta en el mismo drawer. Bajo 40 rem va a todo el ancho; tapa la barra de
-  la fórmula (queda el «Guardar» de abajo). Contiene: sección (título, Principal | Avanzado, quién ve y edita), celda (rótulo y formato editan la fila de la fórmula; niveles;
+  la fórmula (queda el «Guardar» de abajo). Contiene: sección (título, Principal | Avanzado y, en una principal, «Piezas: Arriba | Abajo»; quién ve y edita), celda (rótulo y formato editan la fila de la fórmula; niveles;
   **«Ayuda»**: hasta 8 bloques Título, Texto, Enlaces o Tabla, 3 tablas), atajos, interruptor, cabecera (modos de tipo de cambio y «Ver
   total en moneda local») y tarjeta del total (qué nodos y qué «aparte»; una vez, en una sección principal sin nivel). Variante y subtotal
   no se editan.

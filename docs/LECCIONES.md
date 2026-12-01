@@ -301,6 +301,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 
 - `import()` en `page.evaluate` se vuelve `require`: carga el módulo con `<script type="module">` (`e2e/soporte/rasterizar-el-pdf.ts`).
 - Una prueba que pasa con y sin el arreglo no se conserva; «con `reduce` no ocurre X» lleva su control sin `reduce`.
+- Una geometría corrida (arrastre, marca) se prueba con un corrimiento mayor que una fila: con menos, el puntero cae igual en la suya.
 - «No se envió»: estado final o centinela, nunca `waitForTimeout`.
 - Inestable: reprodúcela (CDP `Emulation.setCPUThrottlingRate`, latencia en `page.route`) antes de darla por arreglada.
 - Spec `serial`: tras la primera caída las demás «did not run»; córrelas por separado.
@@ -374,6 +375,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 
 ### cotizaciones
 
+- Un `align-content` calculado se lee con `alineacionDeLasFilas()`: Chromium devuelve `flex-end` (el `content-end` de Tailwind) como `flow-end`.
 - «Difiere de lo guardado»: compara valores y totales.
 - Cálculo aparte en la misma pasada (`calcularAparte()`): repone `faltantes`, la fuente y el estado del nodo, en TS y en SQL.
 - e2e que compara diseños: lee la sembrada como la app (`_diseno_en_rejilla(diseno)`).

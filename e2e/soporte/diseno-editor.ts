@@ -132,6 +132,7 @@ export type DisenoEnLaBase = {
       ancho?: number
       densidad?: string
       tono?: string
+      alineacion?: string
       items: {
         tipo?: string
         nodo: string
