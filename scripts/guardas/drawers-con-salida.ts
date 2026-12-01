@@ -31,12 +31,6 @@ export const DRAWERS_DEL_NUCLEO: Record<string, RegistroDeDrawer> = {
     sinFormulario: 'sólo muestra quién hizo qué y cuándo y lo que cambió, leído al abrirse',
   },
   // --- leads
-  // El único `<Drawer>` de «Nuevo lead»: monta el marco (siempre cerrado hasta que se abre) y el formulario, que tiene su estado afuera
-  // para no perderlo al cerrar, dibuja adentro; la pregunta de descartar la hace él mismo (`useCierreConCambios`).
-  'src/modules/leads/features/alta/components/marco-del-alta.tsx': {
-    formulario: 'src/modules/leads/features/alta/components/alta-cargada.tsx',
-    mecanismo: 'propio',
-  },
   'src/modules/leads/features/ficha/components/panel-de-edicion.tsx': {
     formulario: 'src/modules/leads/features/ficha/components/contenido-de-la-edicion.tsx',
     mecanismo: 'contexto',

@@ -1,8 +1,10 @@
-import { act, renderHook, waitFor } from '@testing-library/react'
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { NuqsTestingAdapter, type UrlUpdateEvent } from 'nuqs/adapters/testing'
 import type { ReactNode } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { senasDe } from '@/shared/ui/vuelta-del-foco'
 import { probarLaVuelta } from '@/shared/ui/vuelta-del-foco.soporte'
+import { PANEL_LEAD_CREADO } from '../../../entities/lead-creado'
 import { adelantarElAlta } from '../components/diferidos'
 import { PANEL_NUEVO_LEAD, useAbrirAltaParaElegir, usePanelDeAlta } from './use-panel-de-alta'
 
@@ -123,5 +125,82 @@ describe('useAbrirAltaParaElegir', () => {
     await act(() => new Promise((listo) => setTimeout(listo, 30)))
     expect(cambios).toHaveLength(0)
     expect(adelantarElAlta).not.toHaveBeenCalled()
+  })
+})
+
+// «Lead creado» (`?panel=lead-creado&para=<id>`): lo que sigue a «Crear lead», en la misma entrada del historial que el alta.
+describe('usePanelDeAlta: «Lead creado»', () => {
+  const ID = '00000000-0000-4000-8000-000000000009'
+
+  function montar(url: string) {
+    const cambios: UrlUpdateEvent[] = []
+    const montado = renderHook(() => usePanelDeAlta(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <NuqsTestingAdapter searchParams={url} onUrlUpdate={(c) => cambios.push(c)} hasMemory>
+          {children}
+        </NuqsTestingAdapter>
+      ),
+    })
+    return { montado, cambios }
+  }
+
+  afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+    document.body.replaceChildren()
+    history.replaceState(null, '')
+  })
+
+  it('`creado` es el id sólo con su panel y un `para` con forma de id', () => {
+    expect(montar(`?panel=${PANEL_LEAD_CREADO}&para=${ID}`).montado.result.current.creado).toBe(ID)
+    expect(montar(`?panel=${PANEL_NUEVO_LEAD}&para=${ID}`).montado.result.current.creado).toBeNull()
+    expect(montar(`?panel=${PANEL_LEAD_CREADO}&para=x`).montado.result.current.creado).toBeNull()
+    expect(montar(`?panel=${PANEL_LEAD_CREADO}`).montado.result.current.creado).toBeNull()
+  })
+
+  it('mostrarCreado pasa del alta a «Lead creado» reemplazando la entrada y sin `elegir`', async () => {
+    const { montado, cambios } = montar(`?origen=o&panel=${PANEL_NUEVO_LEAD}`)
+    act(() => {
+      montado.result.current.mostrarCreado(ID)
+    })
+    await waitFor(() => expect(cambios).toHaveLength(1))
+    expect(cambios[0]?.queryString).toBe(`?origen=o&panel=${PANEL_LEAD_CREADO}&para=${ID}`)
+    expect(cambios[0]?.options.history).toBe('replace')
+    expect(montado.result.current.abierto).toBe(false)
+  })
+
+  it('cerrarCreado quita `panel` y `para`; abrirOtro vuelve al alta; los dos reemplazan la entrada', async () => {
+    const cerrado = montar(`?origen=o&panel=${PANEL_LEAD_CREADO}&para=${ID}`)
+    act(() => {
+      cerrado.montado.result.current.cerrarCreado()
+    })
+    await waitFor(() => expect(cerrado.cambios).toHaveLength(1))
+    expect(cerrado.cambios[0]?.queryString).toBe('?origen=o')
+    expect(cerrado.cambios[0]?.options.history).toBe('replace')
+
+    const otro = montar(`?origen=o&panel=${PANEL_LEAD_CREADO}&para=${ID}`)
+    act(() => {
+      otro.montado.result.current.abrirOtro()
+    })
+    await waitFor(() => expect(otro.cambios).toHaveLength(1))
+    expect(otro.cambios[0]?.queryString).toBe(`?origen=o&panel=${PANEL_NUEVO_LEAD}`)
+    expect(otro.cambios[0]?.options.history).toBe('replace')
+    await waitFor(() => expect(otro.montado.result.current.abierto).toBe(true))
+  })
+
+  it('montado con «Lead creado» tras recargar, un «atrás» a la entrada marcada devuelve el foco a quien abrió el alta', () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'Date'] })
+    const boton = document.createElement('button')
+    boton.textContent = 'Quien abre'
+    document.body.append(boton)
+    boton.focus()
+    const senas = senasDe(boton)
+    history.replaceState({ vueltaDesde: { panel: 'f-recargada' } }, '')
+    montar(`?panel=${PANEL_LEAD_CREADO}&para=${ID}`)
+    boton.blur()
+    history.replaceState({ vueltaDelFoco: { panel: { ficha: 'f-recargada', senas } } }, '')
+    window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }))
+    vi.advanceTimersToNextFrame()
+    expect(document.activeElement).toBe(boton)
   })
 })

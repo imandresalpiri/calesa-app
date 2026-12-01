@@ -49,7 +49,7 @@ describe('los modales (Modal) con algo escrito preguntan antes de descartar', ()
       if (!('propio' in registro)) {
         continue
       }
-      const texto = leer(archivo)
+      const texto = [archivo, ...(registro.tambien ?? [])].map(leer).join('\n')
       expect(texto, `${archivo}: falta useCierreConCambios()`).toContain('useCierreConCambios(')
       expect(texto, `${archivo}: falta <ConfirmarDescarte> en el pie`).toMatch(
         /<ConfirmarDescarte[\s>]/,

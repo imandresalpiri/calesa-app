@@ -7,8 +7,8 @@ import type { PedidoDeAlta, RepositorioDeAlta, ResultadoDeAlta } from '../entiti
 import { CAMPOS_DE_NUMEROS, numerosDesde } from '@/shared/lib/numeros-de-lead'
 import { verificacionDesde } from '../entities/verificacion'
 
-// El alta se escribe sólo por `crear_lead()`: el lead, sus teléfonos extra, su primer seguimiento y el recordatorio entran en una
-// transacción o no entra nada.
+// El alta se escribe sólo por `crear_lead()`: el lead y sus teléfonos extra entran en una transacción o no entra nada. El primer
+// seguimiento se anota después, en la ficha («Lead creado»): el alta no manda `p_seguimiento` ni `p_recordatorio`.
 
 const respuesta = z.discriminatedUnion('resultado', [
   z.object({
@@ -36,11 +36,7 @@ function resultadoDesde(crudo: unknown): ResultadoDeAlta {
   }
 }
 
-function comoJson({ datos, adoptar }: PedidoDeAlta): {
-  lead: Json
-  seguimiento: Json | undefined
-  recordatorio: Json | undefined
-} {
+function comoJson({ datos, adoptar }: PedidoDeAlta): Json {
   const lead: Record<string, Json> = {
     nombre: datos.nombre,
     telefono_principal: datos.telefono,
@@ -57,28 +53,14 @@ function comoJson({ datos, adoptar }: PedidoDeAlta): {
   if (adoptar) {
     lead['adoptar'] = true
   }
-  return {
-    lead,
-    seguimiento: datos.seguimiento
-      ? {
-          tipo_id: datos.seguimiento.tipoId,
-          titulo: datos.seguimiento.titulo,
-          detalle: datos.seguimiento.detalle as Json,
-          ocurrido_en: datos.seguimiento.ocurridoEn,
-        }
-      : undefined,
-    recordatorio: datos.recordatorio ? { recordar_en: datos.recordatorio.recordarEn } : undefined,
-  }
+  return lead
 }
 
 const crear: RepositorioDeAlta['crear'] = async (pedido) => {
   const supabase = await createClient()
-  const { lead, seguimiento, recordatorio } = comoJson(pedido)
   const { data, error } = await supabase.rpc('crear_lead', {
     p_id: pedido.id,
-    p_lead: lead,
-    ...(seguimiento === undefined ? {} : { p_seguimiento: seguimiento }),
-    ...(recordatorio === undefined ? {} : { p_recordatorio: recordatorio }),
+    p_lead: comoJson(pedido),
   })
   if (error) {
     return {

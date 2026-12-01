@@ -8,7 +8,7 @@ Leads (prospectos y clientes) con teléfono principal único y enmascarado salvo
   por props o promesas (rutas del «⋯» a otros módulos: `MARCADOR_DE_LEAD` en `leads/rutas-del-menu.ts` de la app).
 - `leerLeadParaEnlazar(id)` nunca trae el teléfono; `ok(null)` si no existe, está en la papelera o el limbo, o no se ve.
   `leerClienteElegido`: `ok(null)` sólo si no se ve.
-- Elegir un lead recién creado: `?panel=nuevo-lead&elegir=<clave>` (`claveParaElegir()`); vuelve en `?lead=<id>`.
+- El alta del shell («Nuevo lead», «Lead creado», elegir al creado): `features/alta/CLAUDE.md`.
 
 ## Archivos clave
 
@@ -17,7 +17,7 @@ Leads (prospectos y clientes) con teléfono principal único y enmascarado salvo
 - `entities/acciones-de-lead.ts`: la lista única del «⋯»; `entities/avisos-de-lead.ts`: la causa del bloqueo, como acciones del aviso.
 - `entities/tarjeta-de-lead.ts`: lo que dice la tarjeta de `/leads`; sus oportunidades y su dueño llegan por `leads_de_la_pagina(ids)`, una llamada por
   página (`infra/queries/tarjetas.ts`), nunca una por tarjeta.
-- `useTrasElEnvio()` / `useSoltarTrasElEnvio()`: el aviso de guardado tras el envío. `entities/paises/` sólo con `import()`.
+- `useTrasElEnvio()`: lo que sigue a guardar sale tras el envío. `entities/paises/` sólo con `import()`.
 
 ## Tablas
 
@@ -78,4 +78,3 @@ RPC invocadoras. `leads_catalogos()`: una llamada para listado, ficha y exportac
   plan). `_leads_vista_crear()` define `leads_vista` y `leads_cartera_vista`: nada de `drop view` a mano. `atributos_lead()` lleva `COST 20000`.
 - «Escribirle por chat»: el enlace sólo con `chat.participar` y `dueno_id`; decide `chat_directa`.
 - Los e2e que insertan leads con el cliente de servicio llenan los requeridos (`soporte/leads.ts`).
-- Las carreras: `pnpm db:carreras`, no `db:probar`.

@@ -158,10 +158,11 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Cartera corta** — `leads_cartera_corta()`: cartera de ≤ 5.000 filas.
 - **Limbo** — `lead_en_limbo()`: lead sin asesores; invisible hasta que alguien lo toma.
 - **Adoptar** — `crear_lead()` con `adoptar`: tomar un lead del limbo al registrar su teléfono.
-- **Alta rápida** — `crear_lead()` / `<AltaDeLead>`: alta con primer seguimiento, en una transacción.
+- **Alta rápida** — `crear_lead()` / `<AltaDeLead>`: «Nuevo lead», un modal en tarjetas; el lead y sus teléfonos extra en una transacción.
+- **Lead creado** — `<ModalDeLeadCreado>`, `?panel=lead-creado&para=<id>`: lo que sigue a «Crear lead» (anotar el primer seguimiento, ver la
+  ficha o crear otro).
 - **Widget** — `WIDGETS_TABLERO`: tarjeta de `/tablero`. En Inicio se llama «bloque».
-- **Más datos** — `camposDelAlta()`: los campos no requeridos del alta, precargados.
-- **Primer seguimiento** — `p_seguimiento` de `crear_lead()`: el que se anota al dar de alta.
+- **Primer seguimiento** — el primero de un lead: tras crearlo, desde «Lead creado» o `Ctrl/Cmd+Enter`, en el panel de la ficha.
 - **En cartera** — `leads_vista.en_cartera`: el lead es de quien mira; da teléfono completo y privados.
 - **Lectura por la cartera** — `leads_cartera_vista`: «míos» de quien tiene «propios».
 - **Reciente (de un lead)** — `leads_asesores.lead_reciente_en`: último seguimiento o alta; ordena «míos». No: «actividad».

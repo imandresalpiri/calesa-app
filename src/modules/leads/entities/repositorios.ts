@@ -74,7 +74,7 @@ export type { LectorDeGruposDeCampos, RepositorioDeGruposDeCampos } from './repo
 // --- El alta rápida ---------------------------------------------------------------------------------
 
 export type PedidoDeAlta = {
-  // El del intento: lo genera el navegador al abrir el drawer y lo conserva en cada reintento.
+  // El del intento: lo genera el navegador al abrir el alta y lo conserva en cada reintento.
   id: string
   datos: DatosDeAlta
   // «Tomar lead»: la persona aceptó adoptar el lead sin dueño de ese teléfono.
@@ -97,7 +97,7 @@ export type RepositorioDeAlta = {
   verificar: (telefono: string) => Promise<Resultado<Verificacion>>
 }
 
-// Lo que el drawer necesita de la base, en un viaje.
+// Lo que el alta necesita de la base, en un viaje.
 export type LectorDeContextoDeAlta = () => Promise<Resultado<ContextoDeAlta>>
 
 // --- El listado -------------------------------------------------------------------------------------

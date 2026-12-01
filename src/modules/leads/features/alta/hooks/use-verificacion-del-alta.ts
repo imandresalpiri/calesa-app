@@ -10,14 +10,14 @@ import type { Estado } from './estado-del-alta'
 
 type Args = { contexto: ContextoDeAlta; estado: Estado; abierto: boolean }
 
-// El teléfono del alta, verificado al tipear (sólo con el drawer abierto y en el paso de los datos), y
+// El teléfono del alta, verificado al tipear (sólo con el modal abierto), y
 // si «Tomar lead» sigue valiendo: sólo mientras el teléfono siga sin dueño.
 export function useVerificacionDelAlta({ contexto, estado, abierto }: Args) {
   const { executeAsync: preguntar } = useAction(verificarTelefono)
   const verificacion = useVerificarTelefono({
     telefono: String(estado.valores[CLAVE_DEL_ALTA.telefono] ?? ''),
     codigoDePais: contexto.telefonoCc,
-    activo: abierto && estado.paso === 'datos',
+    activo: abierto,
     consultar: async (telefono) => {
       const respuesta = await preguntar({ telefono })
       return respuesta.data?.ok ? respuesta.data.data : null

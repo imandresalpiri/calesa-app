@@ -5,11 +5,13 @@
 // guarda nada tipeado se registra con su motivo. `scripts/guardas/modales-con-salida.test.ts` falla si aparece un `<Modal>` que no
 // está acá, si uno registrado ya no lo es, si un `propio` no hace las tres cosas, o si uno `sinFormulario` dibuja un `<form>`.
 //
-// `propio`: el modal pregunta por su cuenta.
+// `propio`: el modal pregunta por su cuenta; `tambien` lista los archivos donde vive lo que pregunta si el modal es un marco y el formulario
+// dibuja adentro (las tres cosas se buscan en la unión).
 // `sinFormulario`: por qué ese modal no guarda nada tipeado; `tambien` lista los componentes locales que dibuja (un `<form>` ahí
 // también cuenta).
 export type RegistroDeModal =
-  { propio: true } | { sinFormulario: string; tambien?: readonly string[] }
+  | { propio: true; tambien?: readonly string[] }
+  | { sinFormulario: string; tambien?: readonly string[] }
 
 export const MODALES: Record<string, RegistroDeModal> = {
   // --- web
@@ -18,6 +20,19 @@ export const MODALES: Record<string, RegistroDeModal> = {
       'sólo muestra cómo quedaría la guía (título, resumen y texto); lo escrito vive en la página de la guía, que guarda su borrador y pregunta al salir',
   },
   // --- leads
+  // El único `<Modal>` de «Nuevo lead»: el marco (siempre montado y cerrado hasta que se abre) y el formulario, que tiene su estado afuera
+  // para no perderlo al cerrar, dibuja adentro; la pregunta de descartar la hacen el formulario y su pie.
+  'src/modules/leads/features/alta/components/marco-del-alta.tsx': {
+    propio: true,
+    tambien: [
+      'src/modules/leads/features/alta/components/alta-cargada.tsx',
+      'src/modules/leads/features/alta/components/pie-del-alta.tsx',
+    ],
+  },
+  'src/modules/leads/features/alta/components/modal-de-lead-creado.tsx': {
+    sinFormulario:
+      'lo que sigue a crear un lead: tres salidas (anotar el primer seguimiento, ver la ficha, crear otro); nada tipeado',
+  },
   'src/modules/leads/features/etiquetas/components/dialogo-de-etiquetas.tsx': { propio: true },
   'src/modules/leads/features/portal/components/dialogo-de-otorgar.tsx': { propio: true },
   'src/modules/leads/features/origenes/components/editor-de-origenes.tsx': {

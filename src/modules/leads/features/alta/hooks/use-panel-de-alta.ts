@@ -5,32 +5,45 @@ import { useMemo } from 'react'
 import { CLAVE_DE_PANEL } from '@/shared/lib/filtros'
 import { abrirConVuelta, useVueltaDelFoco } from '@/shared/ui/vuelta-del-foco'
 import { CLAVE_DE_ELEGIR, claveParaElegir } from '../../../entities/elegir-al-crear'
+import {
+  CLAVE_DEL_LEAD_CREADO,
+  PANEL_LEAD_CREADO,
+  creadoDeLaUrl,
+} from '../../../entities/lead-creado'
 import { adelantarElAlta } from '../components/diferidos'
 
 // El valor de `?panel=` que abre «Nuevo lead». Distinto de `nuevo` (el de un vehículo) y de
 // `filtros`: cada pantalla tiene su `?panel=` y éste puede abrirse desde cualquiera.
 export const PANEL_NUEVO_LEAD = 'nuevo-lead'
 
-const PARSERS = { [CLAVE_DE_PANEL]: parseAsString, [CLAVE_DE_ELEGIR]: parseAsString }
+const PARSERS = {
+  [CLAVE_DE_PANEL]: parseAsString,
+  [CLAVE_DE_ELEGIR]: parseAsString,
+  [CLAVE_DEL_LEAD_CREADO]: parseAsString,
+}
 
 // Si «Nuevo lead» está abierto, en la URL. Abrir suma al historial («atrás» lo cierra; tras recargar, devuelve el foco a quien lo abrió:
 // `vuelta-del-foco.ts`). Sin `shallow: false`: abrirlo no necesita al servidor.
 // `paraElegir`: con `?elegir=<clave>` (lo escribe el «+» del panel del cliente de la hoja de cotizar), la clave de la URL donde la pantalla lleva su lead; sólo cuenta con el
 // panel abierto. Cerrar quita las dos en una escritura que reemplaza la entrada; `elegirElCreado(id)` es lo mismo, pero deja el lead creado en esa clave y va al servidor.
+// `creado`: el id de `?panel=lead-creado&para=<id>`. «Lead creado» se escribe sobre la entrada del alta (reemplaza): «atrás» vuelve a donde se estaba. Una sola
+// vuelta del foco para las dos (una por panel y clave).
 export function usePanelDeAlta() {
   const [url, escribir] = useQueryStates(PARSERS)
   const abierto = url[CLAVE_DE_PANEL] === PANEL_NUEVO_LEAD
   const paraElegir = abierto ? claveParaElegir(url[CLAVE_DE_ELEGIR]) : null
+  const creado = creadoDeLaUrl(url[CLAVE_DE_PANEL], url[CLAVE_DEL_LEAD_CREADO])
   // Para escribir el lead creado en la clave de la pantalla, que sólo se sabe leyendo la URL.
   const parsersDelCreado = useMemo<UseQueryStatesKeysMap>(
     () => (paraElegir === null ? PARSERS : { ...PARSERS, [paraElegir]: parseAsString }),
     [paraElegir],
   )
   const [, escribirElCreado] = useQueryStates(parsersDelCreado)
-  useVueltaDelFoco(CLAVE_DE_PANEL, abierto)
+  useVueltaDelFoco(CLAVE_DE_PANEL, abierto || creado !== null)
   return {
     abierto,
     paraElegir,
+    creado,
     abrir: () => {
       abrirConVuelta(
         CLAVE_DE_PANEL,
@@ -48,6 +61,30 @@ export function usePanelDeAlta() {
       void escribirElCreado(
         { [CLAVE_DE_PANEL]: null, [CLAVE_DE_ELEGIR]: null, [paraElegir]: id },
         { history: 'replace', shallow: false },
+      )
+    },
+    // Del alta recién guardada a «Lead creado», en la misma entrada.
+    mostrarCreado: (id: string) => {
+      void escribir(
+        {
+          [CLAVE_DE_PANEL]: PANEL_LEAD_CREADO,
+          [CLAVE_DE_ELEGIR]: null,
+          [CLAVE_DEL_LEAD_CREADO]: id,
+        },
+        { history: 'replace' },
+      )
+    },
+    cerrarCreado: () => {
+      void escribir(
+        { [CLAVE_DE_PANEL]: null, [CLAVE_DEL_LEAD_CREADO]: null },
+        { history: 'replace' },
+      )
+    },
+    // «Crear otro lead»: el alta otra vez, en la misma entrada (quedó vacía al guardar).
+    abrirOtro: () => {
+      void escribir(
+        { [CLAVE_DE_PANEL]: PANEL_NUEVO_LEAD, [CLAVE_DEL_LEAD_CREADO]: null },
+        { history: 'replace' },
       )
     },
   }
