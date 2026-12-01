@@ -42,6 +42,26 @@ const columna = (page: Page, nombre: string): Locator =>
 const tarjeta = (page: Page, titulo: string): Locator =>
   aLaVista(bloque(page).getByRole('article', { name: titulo }))
 
+const anuncio = (page: Page): Locator => page.locator('[role="status"][aria-live="assertive"]')
+
+// Con el teclado: Espacio toma la tarjeta y una flecha a la derecha la lleva de `desde` a la columna de al lado, `hasta`. La primera flecha se puede
+// perder: dnd-kit escucha las flechas recién en un `setTimeout` después de tomarla (`KeyboardSensor.attach`), y el robot pulsa a los milisegundos
+// del anuncio, cuando el tablero puede seguir montándose. Se insiste mientras siga en `desde`.
+async function tomarYLlevarAlLado(page: Page, titulo: string, desde: string, hasta: string) {
+  await tarjeta(page, titulo).focus()
+  await page.keyboard.press('Space')
+  const enSuColumna = anuncio(page).filter({
+    hasText: new RegExp(`Tomaste «${titulo}»|«${titulo}» está sobre «${desde}»`),
+  })
+  await expect(enSuColumna).toBeAttached()
+  await expect(async () => {
+    if ((await enSuColumna.count()) > 0) await page.keyboard.press('ArrowRight')
+    await expect(anuncio(page).filter({ hasText: `está sobre «${hasta}»` })).toBeAttached({
+      timeout: 1_000,
+    })
+  }).toPass()
+}
+
 // Con el mouse: tomar la tarjeta y pasar por encima de la columna de destino (`hover` la trae a la vista si la fila hay que desplazarla; el segundo paso
 // da al arrastre el movimiento que necesita para ver sobre qué columna está), y soltar.
 async function arrastrarA(page: Page, titulo: string, destino: string) {
@@ -106,26 +126,18 @@ test('con el teclado: Espacio toma la tarjeta, la flecha la lleva a la etapa de 
 }, info) => {
   const titulo = `Teclado ${info.project.name}`
   const { op } = await irAlEmbudoDelLead(page, `Arr Teclado ${info.project.name}`, titulo)
-  await tarjeta(page, titulo).focus()
-  await page.keyboard.press('Space')
-  // Se anuncia en español para el lector de pantalla.
-  await expect(
-    page.locator('[role="status"][aria-live="assertive"]').filter({ hasText: `«${titulo}»` }),
-  ).toBeAttached()
-  const anuncio = page.locator('[role="status"][aria-live="assertive"]')
+  // Se anuncia en español para el lector de pantalla («Tomaste …», «… está sobre …»).
+  await tomarYLlevarAlLado(page, titulo, 'Nuevo', 'Contactado')
   await capturar(page, info, 'tomada-con-el-teclado')
   await page.keyboard.press('ArrowRight')
-  await page.keyboard.press('ArrowRight')
   // Se suelta cuando ya se anunció la columna: con la persona, el dibujo siempre llega antes que la tecla.
-  await expect(anuncio.filter({ hasText: 'está sobre «Cotizado»' })).toBeAttached()
+  await expect(anuncio(page).filter({ hasText: 'está sobre «Cotizado»' })).toBeAttached()
   await page.keyboard.press('Space')
   await expect(columna(page, 'Cotizado').getByRole('article', { name: titulo })).toBeVisible()
   const embudo = await embudoPorDefecto(t.personas.berta)
   await expect.poll(async () => (await enLaBase(op.id))?.etapa_id).toBe(etapa(embudo, 'Cotizado'))
   // Esc cancela: queda donde estaba.
-  await tarjeta(page, titulo).focus()
-  await page.keyboard.press('Space')
-  await page.keyboard.press('ArrowRight')
+  await tomarYLlevarAlLado(page, titulo, 'Cotizado', 'Negociación')
   await page.keyboard.press('Escape')
   await expect(columna(page, 'Cotizado').getByRole('article', { name: titulo })).toBeVisible()
 })
