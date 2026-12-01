@@ -20,3 +20,7 @@ konva
 react-konva
 # T594: rasterizar el PDF de un arte en el e2e para compararlo con el lienzo (sólo desarrollo): leer y dibujar un PDF a mano es escribir un visor.
 pdfjs-dist
+# T742: parche de seguridad de Next 16.4.6, ya era dependencia
+next
+# T742: parche de seguridad de Next 16.4.6, ya era dependencia
+eslint-config-next

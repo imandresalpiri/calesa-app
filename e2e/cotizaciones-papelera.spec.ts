@@ -33,8 +33,8 @@ const NODOS_DE_LA_PAPELERA_DE_COTIZACIONES = 3_000
 // Con la acción rápida en el menú lateral (T683: el botón y el «⋯» viajan en toda pantalla), 488,1–488,5 KB: sigue en 490.000.
 const BYTES_DE_LA_PAPELERA_DE_COTIZACIONES = 490_000
 // Medido 417,9 KB en 23 chunks (el marco de `(app)` pone casi todo: `/perfil` mide 417,2), más un 5 % hacia arriba a la decena. Con el Modo Live
-// configurable en el marco (T587: su proveedor y el silencio del push), 441,3 KB en 28 chunks: 445 (regla del 5 %).
-const PRESUPUESTO_DE_JS_DE_LA_PAPELERA_EN_KB = 445
+// configurable en el marco (T587: su proveedor y el silencio del push), 441,3 KB en 28 chunks: 445 (regla del 5 %). Con Next 16.4.6, 445,2 KB en 27 chunks: 450.
+const PRESUPUESTO_DE_JS_DE_LA_PAPELERA_EN_KB = 450
 
 let t: TerrenoDeLaPapelera
 
