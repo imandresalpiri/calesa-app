@@ -210,6 +210,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Información del lead** — `?panel=informacion-del-lead`, `<ModalDeInformacionDelLead>`: el modal del ⓘ de «Datos»: dueño, N.º global, creado y
   creado por.
 - **Ver más (ficha del lead)** — `?ver=datos`, `<ModalDeDatosDelLead>`: todos los datos del lead; no pisa `?panel=`.
+- **Vehículo creado** — `ModalDeVehiculoCreado`, `?panel=vehiculo-creado&para=<id>`: lo que sigue a «Crear vehículo» (cotizarlo, ver la
+  ficha o crear otro).
 - **Ficha del vehículo** — `/vehiculos/[id]`, `BLOQUES_DE_LA_FICHA`: en dos columnas; a la derecha lo de ventas. No: «detalle del vehículo».
 - **Teléfono extra** — `leads_telefonos`: número alterno del lead con etiqueta opcional.
 - **Máximo de teléfonos extra** — `ajustes_leads.telefonos_extra_maximo`: extras por lead (0 a 20; 6).
