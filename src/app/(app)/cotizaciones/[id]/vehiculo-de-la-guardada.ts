@@ -5,6 +5,7 @@ import {
   altaDelPanelDe,
   elegidoDeLaUrl,
   type Quien,
+  type QuienDaDeAlta,
   type VehiculoDeLaUrl,
 } from '../vehiculo-de-la-hoja'
 
@@ -31,7 +32,7 @@ const SIN_ELEGIR = { nuevo: null, origen: null, alta: null, rechazado: false } a
 // Lo del vehículo de una guardada (T315), en paralelo con lo demás de la página. Sólo quien puede cambiarlo (una preventa que guarda) paga estas lecturas: el origen (una por
 // pedido, `cache()`), el alta del panel y, con un vehículo nuevo, ese vehículo. El aviso de subasta cerrada lo lee la cabecera, sólo para el nuevo (no para el guardado).
 export async function leerLoDelVehiculo(
-  sesion: Quien,
+  sesion: Quien & QuienDaDeAlta,
   hoja: Guardada,
   de: { vehiculoNuevo: string | null; vehiculoSoltado: boolean; hermanaSola?: boolean },
 ): Promise<LoDelVehiculo> {
@@ -50,6 +51,6 @@ export async function leerLoDelVehiculo(
   const origen = origenes.ok
     ? (origenes.data.find((uno) => uno.id === hoja.cotizacion.origenId) ?? null)
     : null
-  const alta = origen === null ? null : await altaDelPanelDe(sesion.permisos, origen)
+  const alta = origen === null ? null : await altaDelPanelDe(sesion, origen)
   return { cambio, nuevo, origen, alta, rechazado: de.vehiculoSoltado }
 }

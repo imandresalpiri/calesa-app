@@ -7,4 +7,6 @@ import type { DisponibilidadDeApibara } from '../../entities/apibara'
 export type AltaDelPanel = {
   origen: OrigenResumen
   apibara: DisponibilidadDeApibara
+  // El campo que eligió quien crea para abrir activo en este origen (`/perfil`); null = el del origen.
+  campoActivoPropio: string | null
 }

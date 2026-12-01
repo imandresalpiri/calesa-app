@@ -18,6 +18,12 @@ import { unParametro } from '@/shared/lib/rutas'
 
 export type Quien = { permisos: Permisos; usuarioId: string }
 
+// Quien da de alta desde el panel: sus permisos y el campo que eligió en `/perfil` para abrir activo el alta de cada origen.
+export type QuienDaDeAlta = {
+  permisos: Permisos
+  preferencias: { campoActivoDeVehiculos: Readonly<Record<string, string>> }
+}
+
 const esId = z.guid()
 // Lo que la URL trae como id (`?vehiculo=`, `?lead=`) y no lo es se ignora.
 export const idDeUrl = (valor: string | string[] | undefined): string | null => {
@@ -44,7 +50,7 @@ export type VehiculoDeLaUrl = Awaited<ReturnType<typeof elegidoDeLaUrl>>
 // Lo que el panel del vehículo necesita para dar de alta desde él: sólo si quien mira ve los vehículos del origen y puede crearlos en él (un origen inactivo no da de alta: el
 // de la hoja nueva lo está siempre; el de una guardada, puede que no). Se lee a la vez que la hoja. El layout del origen no viaja: el alta lo lee desde el navegador al abrirse (P2 del 4.14-2c).
 export async function altaDelPanelDe(
-  permisos: Permisos,
+  { permisos, preferencias }: QuienDaDeAlta,
   origen: OrigenResumen,
 ): Promise<AltaDelPanel | null> {
   if (
@@ -57,6 +63,7 @@ export async function altaDelPanelDe(
   return {
     origen,
     apibara: { activa, puedeConfigurar: puede(permisos, 'empresa.ajustes.gestionar') },
+    campoActivoPropio: preferencias.campoActivoDeVehiculos[origen.id] ?? null,
   }
 }
 

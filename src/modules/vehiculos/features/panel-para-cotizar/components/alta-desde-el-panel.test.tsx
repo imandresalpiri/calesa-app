@@ -3,6 +3,8 @@ import { NuqsTestingAdapter } from 'nuqs/adapters/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ProveedorAtajos } from '@/shared/ui/atajos'
 import type { OrigenResumen } from '@/modules/origenes/client'
+import type { Resultado } from '@/shared/lib/errores'
+import type { AltaParaCrear } from '../../../entities/alta-por-origen'
 import type { AltaDelPanel } from '../alta-del-panel'
 import { AltaDesdeElPanel } from './alta-desde-el-panel'
 
@@ -23,7 +25,19 @@ const ORIGEN: OrigenResumen = {
   genero: 'm',
   tipo: 'manual',
 }
-const ALTA: AltaDelPanel = { origen: ORIGEN, apibara: { activa: false, puedeConfigurar: false } }
+const ALTA: AltaDelPanel = {
+  origen: ORIGEN,
+  apibara: { activa: false, puedeConfigurar: false },
+  campoActivoPropio: null,
+}
+// El acomodo y el campo activo del origen los lee `leerAltaDelOrigen()` al abrirse (su prueba es la de la lectura): aquí se dice qué devuelve.
+const DE_FABRICA: AltaParaCrear = { acomodo: { estado: 'fabrica' }, campoActivo: null }
+let altaLeida: Promise<Resultado<AltaParaCrear>> = Promise.resolve({ ok: true, data: DE_FABRICA })
+vi.mock('../../../composicion.client', async () => ({
+  ...(await vi.importActual<Record<string, unknown>>('../../../composicion.client')),
+  leerAltaDelOrigen: () => altaLeida,
+  altaDelOrigenEnMemoria: () => null,
+}))
 // El layout lo lee `useLayoutActivo()` de `origenes` (su prueba es la de ese hook): aquí se le dice en qué estado está.
 const LISTO = { estado: 'listo', layout: { campos: [], categorias: [] } } as const
 let layoutLeido: { estado: string; [clave: string]: unknown } = LISTO
@@ -40,6 +54,7 @@ const NUEVO = '00000000-0000-4000-8000-000000000012'
 
 beforeEach(() => {
   layoutLeido = LISTO
+  altaLeida = Promise.resolve({ ok: true, data: DE_FABRICA })
   crear.mockResolvedValue({ ok: true, data: { id: NUEVO, numero: 12 } })
 })
 afterEach(() => {
@@ -49,13 +64,13 @@ afterEach(() => {
   sessionStorage.clear()
 })
 
-function dibujar() {
+function dibujar(alta: AltaDelPanel = ALTA) {
   const acciones = { alVolver: vi.fn(), alElegir: vi.fn() }
   render(
     <NuqsTestingAdapter>
       <ProveedorAtajos>
         <AltaDesdeElPanel
-          alta={ALTA}
+          alta={alta}
           vista="mano"
           textoInicial=""
           consultarAlMontar={false}
@@ -67,8 +82,8 @@ function dibujar() {
   return acciones
 }
 
-async function montar() {
-  const acciones = dibujar()
+async function montar(alta: AltaDelPanel = ALTA) {
+  const acciones = dibujar(alta)
   await screen.findByRole('button', { name: 'Crear y elegir' })
   return acciones
 }
@@ -125,6 +140,31 @@ describe('AltaDesdeElPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Volver a la lista' }))
     expect(alVolver).toHaveBeenCalledOnce()
     expect(pedidoDelLayout).toHaveBeenCalledWith(ORIGEN.id)
+  })
+
+  it('abre con el foco en el campo activo: el del origen, o el de la persona si eligió uno', async () => {
+    altaLeida = Promise.resolve({ ok: true, data: { ...DE_FABRICA, campoActivo: 'marca' } })
+    await montar()
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/^Marca/)))
+    cleanup()
+    await montar({ ...ALTA, campoActivoPropio: 'vin' })
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/^VIN/)))
+  })
+
+  it('sin campo activo elegido abre en el título; si el acomodo no se pudo leer, con el de fábrica', async () => {
+    altaLeida = Promise.resolve({
+      ok: false,
+      error: { codigo: 'inesperado', mensaje: 'No se pudo.' },
+    })
+    await montar()
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/^Título/)))
+  })
+
+  it('mientras lee el acomodo del origen dice que carga', () => {
+    altaLeida = new Promise(() => undefined)
+    dibujar()
+    expect(screen.getByLabelText('Cargando el formulario')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Crear y elegir' })).toBeNull()
   })
 
   it('si el layout no llega ofrece reintentar, y volver', () => {

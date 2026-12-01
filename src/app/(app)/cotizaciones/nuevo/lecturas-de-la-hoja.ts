@@ -19,7 +19,12 @@ import { PANEL_DEL_VEHICULO, type ParaElegir } from '@/modules/vehiculos/pantall
 import { datosO } from '@/shared/lib/errores'
 import { SIN_NUMEROS } from '@/shared/lib/numeros-de-lead'
 import { puede, type Permisos } from '@/shared/lib/permisos'
-import { altaDelPanelDe, elegidoDeLaUrl, type Quien } from '../vehiculo-de-la-hoja'
+import {
+  altaDelPanelDe,
+  elegidoDeLaUrl,
+  type Quien,
+  type QuienDaDeAlta,
+} from '../vehiculo-de-la-hoja'
 
 // Las lecturas de la hoja de cotizar (servidor): lo que la página junta en paralelo antes de dibujar. Un archivo aparte de `page.tsx` (una responsabilidad: la composición).
 
@@ -103,7 +108,7 @@ export const camposQueSeEligen = (paraElegir: ParaElegir | null): string[] =>
 // Lo que la página junta en paralelo antes de dibujar. El vehículo de la barra y su «Cotizado (n)» se leen a la vez que la hoja; si la hoja lo suelta, la barra queda sin él. Con un
 // vehículo, el layout del origen (qué datos del vehículo se eligen en el panel) también va en paralelo.
 export async function leerLoDeLaHoja(
-  sesion: Quien & { live: EstadoDelLive },
+  sesion: Quien & QuienDaDeAlta & { live: EstadoDelLive },
   origen: OrigenResumen,
   de: { lead: string | null; vehiculo: string | null },
 ) {
@@ -111,7 +116,7 @@ export async function leerLoDeLaHoja(
     abrirLaHoja(origen.id, de.vehiculo),
     elegidoDeLaUrl(sesion, de.vehiculo),
     de.vehiculo === null ? null : contarCotizacionesDelVehiculo(de.vehiculo),
-    altaDelPanelDe(sesion.permisos, origen),
+    altaDelPanelDe(sesion, origen),
     layoutSiHayVehiculo(origen.id, de.vehiculo),
     clienteDeLaUrl(sesion, de.lead),
   ])

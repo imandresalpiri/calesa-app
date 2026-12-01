@@ -23,7 +23,7 @@ import { ProveedorDeLaEdicionDeLaTabla } from '@/modules/cotizaciones/pantallas/
 import { requerirSesion, type EstadoDelLive } from '@/modules/equipo'
 import { getOrigenes, type OrigenResumen } from '@/modules/origenes'
 import { datosO } from '@/shared/lib/errores'
-import { puede, type Permisos } from '@/shared/lib/permisos'
+import { puede } from '@/shared/lib/permisos'
 import { unParametro } from '@/shared/lib/rutas'
 import { EstadoSinPermiso } from '@/shared/ui/estados'
 import { ConProveedorDeLaHoja } from '../con-proveedor-de-la-hoja'
@@ -32,6 +32,7 @@ import {
   idDeUrl,
   valoresDelVehiculoDe,
   type Quien,
+  type QuienDaDeAlta,
   type VehiculoDeLaUrl,
 } from '../vehiculo-de-la-hoja'
 import { BarrasDeLaHoja } from './barras-de-la-hoja'
@@ -195,7 +196,7 @@ async function HojaDelOrigen({
   origenes,
   origen,
 }: {
-  sesion: Quien & { permisos: Permisos; live: EstadoDelLive }
+  sesion: Quien & QuienDaDeAlta & { live: EstadoDelLive }
   // El asesor de la tarjeta: quien cotiza (su nombre, su WhatsApp, su cargo y su foto), ya pedido.
   asesor: Promise<AsesorDeLaTarjeta | null>
   url: Awaited<PageProps<'/cotizaciones/nuevo'>['searchParams']>
