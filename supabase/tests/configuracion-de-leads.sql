@@ -310,7 +310,7 @@ begin
 end $$;
 select set_config('request.jwt.claim.sub', '', false);
 
--- @test alta acotada (5b-5): cada catálogo se pide hasta su tope, la respuesta lo dice y no manda clave ni icono
+-- @test alta acotada (5b-5): cada catálogo se pide hasta su tope, la respuesta lo dice y no manda la clave; el icono, sólo el de los orígenes
 do $$
 declare
   r jsonb; v_o int := (select count(*) from public.origenes_lead); v_t int := (select count(*) from public.tipos_lead); v_s int := (select count(*) from public.tipos_seguimiento);
@@ -330,11 +330,12 @@ begin
   if exists (select 1 from jsonb_array_elements(r -> 'origenes') x where x ->> 'nombre' = 'Cfg origen 101')
      or exists (select 1 from jsonb_array_elements(r -> 'tipos_seguimiento') x where x ->> 'nombre' = 'Cfg seguimiento 101') then
     raise exception 'quedó afuera uno de los primeros, no el último'; end if;
-  -- Sin la clave ni el icono: el alta dibuja `<select>`.
-  if exists (select 1 from jsonb_array_elements(r -> 'origenes') x where x ? 'clave' or x ? 'icono')
+  -- Sin la clave: el alta no la usa. El icono, sólo el de los orígenes (los chips de «Clasificación»); el tipo es un control segmentado y
+  -- el tipo de seguimiento, un `<select>`.
+  if exists (select 1 from jsonb_array_elements(r -> 'origenes') x where x ? 'clave' or not x ? 'icono')
      or exists (select 1 from jsonb_array_elements(r -> 'tipos') x where x ? 'clave' or x ? 'icono')
      or exists (select 1 from jsonb_array_elements(r -> 'tipos_seguimiento') x where x ? 'clave' or x ? 'icono') then
-    raise exception 'el alta sigue mandando la clave o el icono'; end if;
+    raise exception 'el alta manda la clave, un icono de más o le falta el del origen'; end if;
   if not r ? 'origen_por_defecto_id' or not r ? 'ultimo_origen_id' or not r ? 'tipo_por_defecto_id' then raise exception 'faltan el por defecto o el último origen'; end if;
   delete from public.origenes_lead where clave like 'cfg\_o\_%';
   delete from public.tipos_lead where clave like 'cfg\_t\_%';

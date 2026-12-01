@@ -18,13 +18,14 @@ import type { Documento } from './documento'
 import { hayAlgoEscrito } from './seguimiento-nuevo'
 import type { ValoresDelSeguimiento } from './seguimiento'
 import { normalizarTelefono } from './telefono'
-import { origenInicial, type ContextoDeAlta } from './contexto-de-alta'
+import { origenInicial, type ContextoParaValidar } from './contexto-de-alta'
 
 // El contexto vive en su archivo; sale también de acá porque es lo que el alta nombra.
 export {
   contextoDeAltaDesde,
   origenInicial,
   type ContextoDeAlta,
+  type ContextoParaValidar,
   type OrigenDeLead,
   type OrigenDelAlta,
   type TipoDeLeadEnAlta,
@@ -80,7 +81,7 @@ export function campoDelAlta(campo: CampoDeLead): CampoDeFormulario {
 // activo de la clase prospecto) y el valor por defecto de cada campo activo (la ciudad de la empresa incluida). El primer seguimiento
 // tiene sus propios valores (`valoresDeSeguimientoNuevo`).
 export function valoresIniciales(
-  contexto: ContextoDeAlta,
+  contexto: ContextoParaValidar,
   layout: readonly CampoDeLead[],
   zona: string,
   locale: string,
@@ -140,7 +141,7 @@ type Entrada = {
   valores: ValoresDeFormulario
   // Todo el layout: acá sólo cuentan los activos.
   layout: readonly CampoDeLead[]
-  contexto: ContextoDeAlta
+  contexto: ContextoParaValidar
   zona: string
   // El de la empresa: con él se leen los números tipeados (4-25). Obligatorio.
   locale: string

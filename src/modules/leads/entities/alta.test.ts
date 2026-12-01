@@ -24,8 +24,8 @@ const TIPO_CLI = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 const CONTEXTO: ContextoDeAlta = {
   telefonoCc: '+591',
   origenes: [
-    { id: ORIGEN_FB, nombre: 'Facebook' },
-    { id: ORIGEN_WEB, nombre: 'Web' },
+    { id: ORIGEN_FB, nombre: 'Facebook', icono: null },
+    { id: ORIGEN_WEB, nombre: 'Web', icono: null },
   ],
   tipos: [
     { id: TIPO_PRO, nombre: 'Prospecto', clase: 'prospecto' },
@@ -40,6 +40,8 @@ const CONTEXTO: ContextoDeAlta = {
   origenPorDefectoId: null,
   topes: { origenes: 100, tipos: 100, tiposDeSeguimiento: 100 },
   empresa: { ciudad: 'Santa Cruz', pais: 'Bolivia' },
+  campoActivo: { empresa: 'telefono_principal', propio: null },
+  telefonosExtra: { maximo: 6, puede: true },
 }
 
 function campo(cambios: Partial<CampoDeLead> & Pick<CampoDeLead, 'clave'>): CampoDeLead {

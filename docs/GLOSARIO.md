@@ -199,6 +199,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Datos clave del lead** — `<DatosClaveDelLead>`: el bloque «Datos» de la ficha: las notas, los datos principales de la ficha y «Ver más».
 - **Datos principales de la ficha** — `ajustes_leads.datos_principales`, `DatoPrincipal`: hasta 4 datos, en orden, debajo de las notas; se eligen en
   Configuración › Leads (`?panel=datos-principales`).
+- **Campo que abre activo** — `ajustes_leads.alta_campo_activo`, preferencia `leads.alta.campo_activo`, `campoQueAbreActivo()`: el control de
+  «Nuevo lead» que recibe el foco al abrir; el de la persona → el de la empresa → el teléfono principal.
 - **Información del lead** — `?panel=informacion-del-lead`, `<ModalDeInformacionDelLead>`: el modal del ⓘ de «Datos»: dueño, N.º global, creado y
   creado por.
 - **Ver más (ficha del lead)** — `?ver=datos`, `<ModalDeDatosDelLead>`: todos los datos del lead; no pisa `?panel=`.

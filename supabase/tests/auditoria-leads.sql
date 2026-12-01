@@ -161,6 +161,9 @@ declare
     -- Los datos principales de la ficha (`leads.configurar`): una lista de claves del layout en `ajustes_leads`, no un lead
     -- (`areas/plantillas/datos-principales.sql`).
     ('datos_principales_guardar(text[],timestamp with time zone)', 'X'),
+    -- El campo que abre activo en «Nuevo lead» (`leads.configurar`): la clave de un control del layout en `ajustes_leads`, no un lead
+    -- (`areas/plantillas/alta-de-lead.sql`).
+    ('alta_de_lead_guardar(text,timestamp with time zone)', 'X'),
     ('origen_lead_eliminar(uuid,timestamp with time zone)', 'X'),
     ('tipo_lead_eliminar(uuid,timestamp with time zone)', 'X'),
     ('tipo_seguimiento_eliminar(uuid,timestamp with time zone)', 'X'),

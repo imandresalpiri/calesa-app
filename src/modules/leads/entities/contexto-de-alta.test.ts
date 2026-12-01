@@ -7,8 +7,8 @@ const ORIGEN_APAGADO = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
 const TIPO_PRO = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb0'
 const TIPO_WA = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
 const ORIGENES = [
-  { id: ORIGEN_FB, nombre: 'Facebook' },
-  { id: ORIGEN_WEB, nombre: 'Web' },
+  { id: ORIGEN_FB, nombre: 'Facebook', icono: 'facebook' },
+  { id: ORIGEN_WEB, nombre: 'Web', icono: null },
 ]
 
 describe('origenInicial', () => {
@@ -40,20 +40,27 @@ describe('origenInicial', () => {
   })
 })
 
+const CRUDO = {
+  telefono_cc: '+591',
+  origenes: [{ id: ORIGEN_WEB, nombre: 'Web', icono: 'globo' }],
+  tipos: [{ id: TIPO_PRO, nombre: 'Prospecto', clase: 'prospecto' }],
+  tipo_por_defecto_id: TIPO_PRO,
+  tipos_seguimiento: [{ id: TIPO_WA, nombre: 'WhatsApp' }],
+  ultimo_origen_id: ORIGEN_WEB,
+  origen_por_defecto_id: null,
+  topes: { origenes: 100, tipos: 100, tipos_seguimiento: 100 },
+  empresa: { ciudad: null, pais: 'Bolivia' },
+  campo_activo: { empresa: 'nombre', propio: null },
+  telefonos_extra: { maximo: 6, puede: true },
+}
+
 describe('contextoDeAltaDesde', () => {
   it('lee lo que devuelve lead_alta_contexto()', () => {
-    const contexto = contextoDeAltaDesde({
-      telefono_cc: '+591',
-      origenes: [{ id: ORIGEN_WEB, nombre: 'Web' }],
-      tipos: [{ id: TIPO_PRO, nombre: 'Prospecto', clase: 'prospecto' }],
-      tipo_por_defecto_id: TIPO_PRO,
-      tipos_seguimiento: [{ id: TIPO_WA, nombre: 'WhatsApp' }],
-      ultimo_origen_id: ORIGEN_WEB,
-      origen_por_defecto_id: null,
-      topes: { origenes: 100, tipos: 100, tipos_seguimiento: 100 },
-      empresa: { ciudad: null, pais: 'Bolivia' },
-    })
+    const contexto = contextoDeAltaDesde(CRUDO)
     expect(contexto).toMatchObject({
+      origenes: [{ id: ORIGEN_WEB, nombre: 'Web', icono: 'globo' }],
+      campoActivo: { empresa: 'nombre', propio: null },
+      telefonosExtra: { maximo: 6, puede: true },
       telefonoCc: '+591',
       ultimoOrigenId: ORIGEN_WEB,
       origenPorDefectoId: null,
@@ -67,5 +74,19 @@ describe('contextoDeAltaDesde', () => {
 
   it('lo que no calza es un error', () => {
     expect(() => contextoDeAltaDesde({})).toThrow()
+    expect(() =>
+      contextoDeAltaDesde({ ...CRUDO, telefonos_extra: { maximo: -1, puede: true } }),
+    ).toThrow()
+  })
+
+  it('el campo propio llega tal cual; una clave sin la forma se lee como sin elegir y la empresa cae al teléfono', () => {
+    expect(
+      contextoDeAltaDesde({ ...CRUDO, campo_activo: { empresa: 'nombre', propio: 'c_edad' } })
+        .campoActivo,
+    ).toEqual({ empresa: 'nombre', propio: 'c_edad' })
+    expect(
+      contextoDeAltaDesde({ ...CRUDO, campo_activo: { empresa: 'X Y', propio: 'Nombre' } })
+        .campoActivo,
+    ).toEqual({ empresa: 'telefono_principal', propio: null })
   })
 })

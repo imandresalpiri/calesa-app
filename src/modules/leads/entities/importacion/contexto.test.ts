@@ -10,8 +10,8 @@ const T1 = '33333333-3333-4333-8333-333333333333'
 const CONTEXTO: ContextoDeAlta = {
   telefonoCc: '591',
   origenes: [
-    { id: O1, nombre: 'Facebook' },
-    { id: O2, nombre: 'Web' },
+    { id: O1, nombre: 'Facebook', icono: null },
+    { id: O2, nombre: 'Web', icono: null },
   ],
   tipos: [{ id: T1, nombre: 'Prospecto', clase: 'prospecto' }],
   tipoPorDefectoId: T1,
@@ -20,6 +20,8 @@ const CONTEXTO: ContextoDeAlta = {
   origenPorDefectoId: null,
   topes: { origenes: 100, tipos: 100, tiposDeSeguimiento: 100 },
   empresa: { ciudad: null, pais: null },
+  campoActivo: { empresa: 'telefono_principal', propio: null },
+  telefonosExtra: { maximo: 6, puede: true },
 }
 
 const CATALOGOS: CatalogosDeLead = {
