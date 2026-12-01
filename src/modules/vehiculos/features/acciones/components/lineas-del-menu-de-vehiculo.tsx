@@ -16,6 +16,8 @@ export type Lineas = {
   publicado: boolean
   papelera: PermisoDePapelera
   enviando: boolean
+  // `/vehiculos/<id>`: «Ver ficha» es un enlace. Sin ruta (la ficha misma) la línea no existe: la oferta ya la oculta.
+  paraFicha: string | null
   cotizar: () => void
   compartir: () => void
   editar: () => void
@@ -82,6 +84,17 @@ function lineasDeSalida(papelera: PermisoDePapelera, ir: (ruta: string) => void)
 }
 
 const LINEAS: Readonly<Record<ClaveDeAccionDeVehiculo, Constructor>> = {
+  verFicha: (p) =>
+    p.paraFicha === null
+      ? []
+      : [
+          {
+            tipo: 'enlace',
+            clave: 'verFicha',
+            etiqueta: etiquetaDeAccionDeVehiculo('verFicha', { publicado: p.publicado }),
+            href: p.paraFicha,
+          },
+        ],
   cotizar: (p) =>
     lineaDe('cotizar', p, p.cotizar, {
       icono: <CalculatorIcon aria-hidden />,

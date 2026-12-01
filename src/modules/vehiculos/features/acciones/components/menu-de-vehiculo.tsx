@@ -29,6 +29,8 @@ type Props = {
   ofertas: OfertasConMotivo
   // La papelera de este vehículo: sus salidas cuando está apagada.
   papelera: PermisoDePapelera
+  // «Ver ficha»: `/vehiculos/<id>`, sólo donde el menú lo ofrece (la lista); en la ficha, null.
+  paraFicha?: string | null
   // «Cotizar vehículo»: la hoja con este vehículo (`rutaParaCotizar()`); al elegirla se le suma `returnTo` = donde se estaba.
   paraCotizar: string | null
   // «Ver actividad»: `/actividad` de este vehículo.
@@ -68,6 +70,7 @@ export function MenuDeVehiculo(props: Props) {
     publicado: vehiculo.publicadoWeb,
     papelera,
     enviando: envio.enCurso,
+    paraFicha: props.paraFicha ?? null,
     // La ruta de vuelta se calcula al elegir: la lista con su consulta de ese momento, o la ficha.
     cotizar: () => {
       if (paraCotizar !== null) {

@@ -18,6 +18,8 @@ export type AccionDeMenu =
       // decide la lista del módulo); una por menú.
       principal?: boolean
     }
+  // Una línea que lleva a otra página: un `<a href>` de verdad (con Ctrl, Cmd o el botón del medio abre otra pestaña; «Copiar enlace» funciona).
+  | { tipo: 'enlace'; clave: string; etiqueta: string; href: string; icono?: ReactNode }
   | {
       tipo: 'casilla'
       clave: string

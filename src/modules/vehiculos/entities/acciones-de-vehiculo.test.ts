@@ -11,6 +11,7 @@ import {
 } from './acciones-de-vehiculo'
 
 const todas = (oferta: OfertaDeAccion): OfertasDelMenuDeVehiculo => ({
+  verFicha: oferta,
   cotizar: oferta,
   compartir: oferta,
   editar: oferta,
@@ -23,8 +24,9 @@ const todas = (oferta: OfertaDeAccion): OfertasDelMenuDeVehiculo => ({
 })
 
 describe('accionesDeVehiculo', () => {
-  it('con todo, el orden es: cotizar; compartir, editar, imágenes, fechas, web y subasta; actividad; y la papelera', () => {
+  it('con todo, el orden es: ver ficha; cotizar; compartir, editar, imágenes, fechas, web y subasta; actividad; y la papelera', () => {
     expect(accionesDeVehiculo(todas('habilitada'))).toEqual([
+      ['verFicha'],
       ['cotizar'],
       ['compartir', 'editar', 'imagenes', 'fechas', 'publicar', 'actualizar'],
       ['actividad'],
@@ -34,7 +36,7 @@ describe('accionesDeVehiculo', () => {
 
   it('la principal es «Cotizar vehículo», sola en su bloque', () => {
     expect(ACCION_PRINCIPAL_DEL_VEHICULO).toBe('cotizar')
-    expect(BLOQUES_DEL_MENU_DE_VEHICULO[0]).toEqual(['cotizar'])
+    expect(BLOQUES_DEL_MENU_DE_VEHICULO[1]).toEqual(['cotizar'])
     expect(ETIQUETA_DE_ACCION_DE_VEHICULO.cotizar).toBe('Cotizar vehículo')
   })
 

@@ -88,18 +88,9 @@ export function paraElMenuDe(
   }
 }
 
-// ¿Alguna fila de la página tiene algo en su «⋯»? Si no, la columna de acciones no se dibuja.
-export function hayMenuEnLaPagina(filas: readonly Vehiculo[], para: ParaElMenuDeLaLista): boolean {
-  const paraTodas =
-    para.cotizar !== null ||
-    para.compartir !== null ||
-    para.editaEnElOrigen ||
-    para.paraActividad !== null
-  return (
-    para.publicar.estado === 'habilitado' ||
-    (paraTodas && filas.length > 0) ||
-    filas.some((fila) => para.editables.has(fila.id) || para.eliminables.has(fila.id))
-  )
+// ¿Hay «⋯» en la página? Toda fila lo tiene (con «Ver ficha», en todos los orígenes y para quien sea): la columna de acciones se dibuja con que haya una fila.
+export function hayMenuEnLaPagina(filas: readonly Vehiculo[]): boolean {
+  return filas.length > 0
 }
 
 // La fase de un vehículo entre las de su origen; null = sin fase (o una que ya no existe).

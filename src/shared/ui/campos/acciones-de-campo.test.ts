@@ -24,6 +24,7 @@ function lineas(acciones: readonly AccionDeMenu[]): string[] {
       case 'separador':
         return '—'
       case 'casilla':
+      case 'enlace':
         return linea.etiqueta
     }
   })
