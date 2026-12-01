@@ -33,7 +33,7 @@ export const TABLA_OCULTA_EN_EL_LIVE =
   'En el Live esta tabla no se ve: todas sus columnas están ocultas.'
 export const SIN_TABLA_DEL_CATALOGO =
   'Elige una tabla del catálogo para elegir sus columnas y filas.'
-const leyenda = 'text-(length:--text-sm) font-medium text-(--color-ink)'
+const leyenda = 'mb-1 text-(length:--text-sm) font-medium text-(--color-ink)'
 
 // Las columnas que muestra el bloque, cada una con «se ve» (todas apagadas: el aviso, porque en el Live la tabla no se dibuja).
 function ColumnasEnElLive({
