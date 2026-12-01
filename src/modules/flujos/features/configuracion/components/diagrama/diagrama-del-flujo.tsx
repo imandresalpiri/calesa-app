@@ -140,8 +140,8 @@ function LienzoDelFlujo(props: Props) {
         >
           <Background variant={BackgroundVariant.Dots} gap={2 * rem} size={1} />
           <BarraDelLienzo
-            nuevaFase={herramientas.nuevaFase}
-            ordenarSolo={herramientas.ordenarSolo}
+            nuevaFase={d.fases ? herramientas.nuevaFase : null}
+            ordenarSolo={d.fases ? herramientas.ordenarSolo : null}
             estado={herramientas.estado}
             sinAnimar={sinAnimar}
           />
