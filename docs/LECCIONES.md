@@ -32,6 +32,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Ningún ayudante recibe como único argumento una fila de tabla: PostgREST lo expone como columna calculada.
 - Privilegios por columna: `update (columnas)`, nunca `update` de tabla; revoke de columna si el grant es por columna (el de tabla se lleva los demás).
 - Índice completo de una FK aunque haya uno parcial (`where eliminado_en is null` no sirve a la cascada); toda columna de `storage_refcount()` lleva índice.
+- Un bucket sin rama en `storage_gc_encolar_huerfanos()` no se barre: lo subido sin fila queda para siempre (ningún comentario lo da por barrido).
 - Un motivo de rechazo guardado nunca copia el valor de la celda.
 
 ## Migraciones
@@ -326,6 +327,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Pila en un job: `./.github/acciones/pila`, nunca `supabase start`; «address already in use» no es del código.
 - `pnpm lint` con `NODE_OPTIONS=--max-old-space-size=8192` (el lint con tipos roza 4 GB; código 134).
 - Carpetas ignoradas que el orquestador enlaza: fuera del typecheck, del lint y de `scripts/enlaces-internos.mjs`.
+- Una cita `docs/X.md` › «Sección» va entera en una línea: partida, `scripts/enlaces-internos.mjs` no la revisa.
 - «Type '/x' is not assignable to RouteImpl» en `next build`: `pnpm typecheck` (`next typegen`).
 - `SecurityFatalError` de `next build`: el reintento vence 5 min después de que empezó el build caído; repite `scripts/compilar-e2e.sh` antes.
 - Comentarios: `Confirmar` sin `<…>` (`confirmar-con-url.test.ts` lee el texto crudo).

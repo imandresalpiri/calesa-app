@@ -109,6 +109,9 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Hash** — `hashDe()`: SHA-256 de un contenido; el nombre del objeto en Storage.
 - **Refcount** — `storage_refcount(bucket, ruta)`: filas que usan un objeto; sólo se borra con 0.
 - **Cola de limpieza** — `cola_gc_storage`: objetos de Storage quizá sin uso.
+- **Bucket (de Storage)** — `storage.buckets`: dónde se guardan los archivos, diez. No es el **Bucket** del dinero.
+- **Huérfano** — un objeto de Storage que ninguna fila usa (`storage_refcount()` = 0).
+- **Barrido de huérfanos** — `storage_gc_encolar_huerfanos()`: encola los huérfanos de más de 24 h de un bucket.
 - **Bandeja de subida** — `<BandejaDeSubida>`: lo elegido para subir; nada toca Storage hasta confirmar.
 - **Interesado** — `vehiculos_interesados` / `vehiculo_interesado_marcar()`: lead interesado en un vehículo (N:M); un tipo de **Relacionados**.
 - **Relacionados** — `vehiculo_relacionados()`, `lead_relacionados()`, `<Relacionados>`: el bloque de cada detalle con **Vinculado**,
@@ -165,6 +168,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Candidatos de la búsqueda** — `leads_candidatos()`, `leads_busqueda_idx`: primeros leads que coinciden con un nombre.
 - **Buscador** — `buscador_leads()`, `buscador_vehiculos()`, `buscador_cotizaciones()`: búsqueda global, tope 5 por sección.
 - **Nuevo (barra superior)** — `<NuevoDeLaBarraSuperior>`, `?panel=crear`: el modal con lo que quien mira puede crear. No es «Nuevo lead».
+- **Acción rápida** — `menu.accion_rapida`, `<BotonDeAccionRapida>`, `?panel=accion-rapida`: el botón de arriba del menú lateral, que hace una de las acciones de «Nuevo» (la que cada persona elige; sin elegir, la primera que puede). No es «Nuevo».
 - **Buscador de Configuración** — `<BuscadorDeConfiguracion>`: filtra las secciones de Configuración (`/`).
 - **Paleta** — `<Paleta>` (`src/modules/buscador`): `Ctrl/Cmd+K`, busca y ejecuta acciones; sin URL.
 - **Visto** — `vistos` / `visto_registrar()`: lo que la persona abrió en un módulo; lo **no visto** va en negrita.
@@ -360,6 +364,9 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **PDF de la cotización** — `/cotizaciones/<id>/pdf`: lo guardado en A4 o la **Plantilla por defecto**. No es el **Compartir** de un lead.
 - **Compartir la cotización** — `PanelDeCompartir`, `?panel=compartir`: mandarle la cotización a un cliente (imagen, texto o PDF). No es el
   **Compartir** de un lead ni **Compartir los tipos de cambio**.
+- **Compartir el vehículo** — `?panel=compartir-vehiculo&para=<vehículo>`: el mismo `PanelDeCompartir` abierto desde el «⋯» de un vehículo; con una
+  cotización visible abre con la aprobada o la más reciente (`cotizacionConQueAbre()`), sin ella en las fotos y sin las líneas de la cotización.
+  No es **Compartir la cotización** (`?panel=compartir&para=<cotización>`: el `para` es de otra cosa).
 - **Vista por defecto de compartir** — `VistaDeCompartir`, `vistaAlAbrir()`: en qué vista (imagen, texto o PDF) abre **Compartir la
   cotización**: la de la persona (`compartir.vista`, la tuerca o `/perfil`), si no la de la empresa (`ajustes_empresa.compartir_vista`,
   Configuración › Empresa › «Compartir»), si no la imagen.
@@ -466,7 +473,10 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Serie de comprobantes** — `comprobantes_ajustes.serie`, `comprobantes_contadores`: numeración sin huecos.
 - **Diseño de la hoja** — `formulas.diseno`, `validar_diseno()`: cómo se ve la hoja de un origen.
 - **Hoja (pestaña)** — `/configuracion/origenes/<id>/hoja`: donde se edita el diseño de la hoja.
-- **Inspector de la hoja** — `InspectorDeLaHoja`, `?pieza=`: la pieza elegida. No es el **Inspector de fase**.
+- **Inspector de la hoja** — `InspectorDeLaHoja`, `?pieza=`: la pieza elegida, en un drawer al costado. No es el **Inspector de fase**.
+- **Barra de la hoja** — `BarraDeLaHoja`: sobre el lienzo, «Vista», «Sin lugar en la hoja (N)» y los avisos. No es la **Barra de la fórmula**.
+- **Sin lugar en la hoja** — `filasSinLugar()`, `?panel=sin-lugar`: las filas de la fórmula que la hoja dibuja y aún no tienen pieza.
+- **Avisos del diseño** — `ModalDeAvisosDelDiseno`, `?panel=avisos-del-diseno`: el rechazo de la base en espejo y lo que se deduce restando.
 - **Pieza (de la hoja)** — `PiezaDeLaHoja`, `ClaveDePieza`: lo que se elige en el lienzo de la hoja.
 - **Barra de la fórmula** — `BarraDeLaFormulaDelOrigen`: la de Planilla, Hoja y Tarjeta. No: «toolbar».
 - **Estado de la edición** — `EstadoDeLaEdicion`: «Cambios sin guardar», «Borrador» o «Publicada vN».
@@ -729,7 +739,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Tarjeta de ajustes** — `<TarjetaDeAjustes>`, `<TarjetaEditable>`, `<TarjetaTocable>`, `?panel=<tarjeta>`: bloque de ajustes con sus valores y su
   «⋯»; nunca un botón suelto. No es la «tarjeta de la lista» ni la «tarjeta de la cotización».
 - **Para todos los orígenes** — `paneles-para-todos.ts`: el bloque de Configuración › Orígenes con **Colores** y **Vigencia**. No es «Tablas compartidas».
-- **Editor de texto con variables** — `<EditorConVariables>`: textarea con un **botón de variable** por cada una que el texto acepta. No es la «Ficha».
+- **Editor de texto con variables** — `<EditorConVariables>`: textarea con un **botón de variable** por cada una que el texto acepta (`enPanel`: un **buscador de datos** y sólo los atajos como botones). No es la «Ficha».
+- **Buscador de datos** — `<BuscadorDeDatos>`, `buscarDatos()`: combobox con búsqueda y grupos para elegir una variable entre muchas (Editor de artes: «Agregar › Texto con datos» y «Textos»). No es el «Botón de variable» ni el «Texto con datos» del cotizador.
 - **Variable de un texto** — `{clave}`, `partesDelTexto()`: toda `{…}` cuenta. No es el «Dato de la tarjeta» ni el «Texto con datos».
 - **Estado de un documento legal** — `estadoDeLegal()`: `publicada` o `sin-publicar`; guardar publica. No: «versión», «borrador».
 - **Estado de la integración** — `estadoDeIntegracion()`: `activa` · `apagada` · `falta_la_clave`.

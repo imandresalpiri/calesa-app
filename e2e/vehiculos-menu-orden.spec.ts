@@ -3,7 +3,10 @@ import { expect, test } from './soporte/prueba'
 import { entrar, menuDeVehiculo } from './soporte/inventario'
 import { crearLead, vincular } from './soporte/leads'
 import { capturar } from './soporte/recorrido'
-import { vehiculoPorTitulo } from './soporte/vehiculos'
+import { admin } from './soporte/base'
+import { PREFIJO_CLAVE_E2E, crearOrigenDePrueba } from './soporte/origenes'
+import { borrarVehiculosDe, vehiculoPorTitulo } from './soporte/vehiculos'
+import { borrarFasesDe } from './soporte/vitrina'
 import {
   OTRO,
   TITULO,
@@ -14,10 +17,12 @@ import {
   type TerrenoDeLaLista,
 } from './soporte/vehiculos-lista'
 
-// El «⋯» de un vehículo, el mismo en la fila, la tarjeta y la ficha (9i, T336): «Cotizar vehículo» sola arriba; «Editar», «Editar imágenes» y
+// El «⋯» de un vehículo, el mismo en la fila, la tarjeta y la ficha (9i, T336): «Ver ficha» sola y primera en la lista (T703: no en la ficha); «Cotizar vehículo» sola; «Editar», «Editar imágenes» y
 // «Publicar en la web…»; «Ver actividad»; y, separada, «Enviar a la papelera». En la ficha no hay «Editar» suelto: va en el «⋯»; lo que una persona no puede
 // hacer no aparece (y la papelera, si ya se sabe que no va, se ve apagada con el motivo). Capturas: `E2E_CAPTURAS=e2e-capturas/9i`.
 test.describe.configure({ mode: 'serial' })
+
+const CLAVE_DE_SUBASTA = 'subasta_ver_ficha'
 
 let t: TerrenoDeLaLista
 
@@ -66,14 +71,15 @@ test('con todo, el orden es el mismo en la fila y la ficha, y la papelera va sep
   // La dueña tiene `actividad.ver`: «Ver actividad» también en la fila.
   const TODAS = [
     'Cotizar vehículo',
+    'Compartir…',
     'Editar',
     'Editar imágenes',
     'Publicar en la web…',
     'Ver actividad',
     'Enviar a la papelera',
   ]
-  expect(await opciones(deLaFila)).toEqual(TODAS)
-  await expect(deLaFila.getByRole('separator')).toHaveCount(3)
+  expect(await opciones(deLaFila)).toEqual(['Ver ficha', ...TODAS])
+  await expect(deLaFila.getByRole('separator')).toHaveCount(4)
   await capturar(page, info, 'menu-del-vehiculo-fila')
   await cerrar(page, deLaFila)
 
@@ -84,26 +90,68 @@ test('con todo, el orden es el mismo en la fila y la ficha, y la papelera va sep
     page.getByRole('button', { name: `Más acciones de ${TITULO}` }),
     page,
   )
+  // En la ficha misma no se suma «Ver ficha».
   expect(await opciones(deLaFicha)).toEqual(TODAS)
+  await expect(deLaFicha.getByRole('separator')).toHaveCount(3)
   await capturar(page, info, 'menu-del-vehiculo-ficha')
   await cerrar(page, deLaFicha)
 })
 
-test('lo que no se puede no aparece: con sólo «editar» el «⋯» tiene «Editar» y «Editar imágenes»', async ({
+test('lo que no se puede no aparece: con sólo «editar» el «⋯» tiene «Compartir…», «Editar» y «Editar imágenes»', async ({
   page,
 }) => {
   await entrar(page, t.terreno.soloCorea)
   await alInventario(page, t.terreno.corea.id)
   const menu = await abrir(menuDeVehiculo(page, TITULO), page)
-  expect(await opciones(menu)).toEqual(['Editar', 'Editar imágenes'])
-  await expect(menu.getByRole('separator')).toHaveCount(0)
+  expect(await opciones(menu)).toEqual(['Ver ficha', 'Compartir…', 'Editar', 'Editar imágenes'])
+  await expect(menu.getByRole('separator')).toHaveCount(1)
 })
 
-test('sin nada que ofrecer no hay «⋯»', async ({ page }) => {
+test('quien sólo ve el vehículo tiene «⋯» con «Ver ficha» y «Compartir…» y nada más', async ({
+  page,
+}) => {
   await entrar(page, t.lectorSinLeads)
   await alInventario(page, t.terreno.corea.id)
   await expect(enlaceDe(page, TITULO)).toBeAttached()
-  await expect(menuDeVehiculo(page, TITULO)).toHaveCount(0)
+  const menu = await abrir(menuDeVehiculo(page, TITULO), page)
+  expect(await opciones(menu)).toEqual(['Ver ficha', 'Compartir…'])
+})
+
+// «Ver ficha» es un enlace de verdad a `/vehiculos/<id>`: un clic navega y con Ctrl (o el botón del medio) abre otra pestaña; vale en cualquier origen.
+test('«Ver ficha» es la primera del «⋯» en un origen manual y en uno de subasta, y lleva a la ficha', async ({
+  page,
+}) => {
+  await entrar(page, t.terreno.duena)
+  // Un origen de subasta con un vehículo, que el test quita al terminar (el origen lo borra `limpiarLista`).
+  const subasta = await crearOrigenDePrueba('Subasta ver ficha', CLAVE_DE_SUBASTA, {
+    tipo: 'subasta',
+    plataformas: [],
+  })
+  try {
+    const { error } = await admin()
+      .from('vehiculos')
+      .insert({ origen_id: subasta.id, titulo: 'Ver ficha de subasta', estado_subasta: 'abierta' })
+    expect(error).toBeNull()
+    for (const [origen, titulo] of [
+      [t.terreno.corea, TITULO],
+      [subasta, 'Ver ficha de subasta'],
+    ] as const) {
+      await alInventario(page, origen.id)
+      const menu = await abrir(menuDeVehiculo(page, titulo), page)
+      expect((await opciones(menu))[0]).toBe('Ver ficha')
+      await cerrar(page, menu)
+    }
+  } finally {
+    await borrarVehiculosDe([`${PREFIJO_CLAVE_E2E}${CLAVE_DE_SUBASTA}`])
+    await borrarFasesDe([`${PREFIJO_CLAVE_E2E}${CLAVE_DE_SUBASTA}`])
+  }
+  await alInventario(page, t.terreno.corea.id)
+  const menu = await abrir(menuDeVehiculo(page, TITULO), page)
+  const ver = menu.getByRole('menuitem', { name: 'Ver ficha' })
+  await expect(ver).toHaveAttribute('href', `/vehiculos/${t.id}`)
+  await ver.click()
+  await expect(page).toHaveURL(new RegExp(`/vehiculos/${t.id}$`))
+  await expect(page.getByRole('heading', { name: TITULO, level: 1 })).toBeVisible()
 })
 
 test('«Publicar en la web…» abre el panel de la vitrina sin salir de la lista', async ({

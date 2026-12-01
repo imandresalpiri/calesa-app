@@ -162,6 +162,13 @@ llevan su `title`). «Plegar menú» / `Ctrl/Cmd+B` (no mientras se escribe) lo 
 recuerda por persona (`menu.plegado`; por defecto, desplegado) y llega dibujado del servidor; sin red, se guarda al volver. Plegado, el
 contador de Chat es un punto (el número sigue para el lector). El ancho no se anima.
 
+**Acción rápida** (glosario): sobre «Inicio», un botón con el ícono y el verbo de una de las acciones de «Nuevo» («Nuevo lead»), con lo mismo
+que esa opción; plegado, sólo el ícono con `title`. Por defecto, la primera que la persona puede hacer, en el orden de «Nuevo»; sin ninguna,
+no hay botón ni tarjeta. Sus nombres accesibles («Acción rápida: Nuevo lead», «Opciones de la acción rápida») no cuentan como un «Nuevo …», un «Cambiar …» ni un «Más acciones de …» de la pantalla. Su «⋯» («Cambiar la acción rápida…») y la tarjeta «Acción rápida» de `/perfil` abren `?panel=accion-rapida`, una lista
+de opciones (radio) que guarda al elegir (`menu.accion_rapida`; llega dibujada del servidor; sin red, se guarda al volver y avisa). Una
+elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apagada con su motivo. Con Live, no se dibuja si Live esconde
+esa acción.
+
 - **Acceso** — `/ingreso`, `/registro`, `/recuperar` (sin sesión): `?returnTo=`, `?aviso=`; `/registro` sólo con registro abierto o sin
   equipo; `/auth/nueva-contrasena` tras el enlace del correo.
 - **Inicio** — `/` (todos): bloques por permiso; cada contador lleva a la lista filtrada; «Ver todos» sólo en el tope (5) y si puede abrir
@@ -186,10 +193,15 @@ contador de Chat es un punto (el número sigue para el lector). El ancho no se a
   (con sólo el alta de cotizar, «Cotizar un vehículo nuevo»); `?editar=`, `?vitrina=si|no`, `?limpieza=si|no`; el «⋯» de la ficha, con sus
   paneles sobre la lista (`?panel=imagenes|vitrina|actualizar-datos&para=<id>`); «Sacar de la web» de un toque con «Deshacer». «Tabla |
   Tarjetas» en escritorio (`vehiculos.vista`); `/vehiculos/papelera`.
-  - **Tarjetas de la lista:** del mismo alto; foto con carrusel y, en subasta, «Lote N»; **filas de datos fijas** («—» si falta).
+  - **Tarjetas de la lista:** del mismo alto; foto con carrusel y, en subasta, «Lote N»; **filas de datos fijas** («—» si falta). En subasta,
+    la jerarquía es **nombre, cuenta regresiva del cierre** (glosario; justo bajo el nombre, en un tamaño entre el del nombre y el de las filas,
+    con texto además del color) **y «Costo estimado»** (primera fila de datos, destacada); sin cuenta (cerrada o sin subasta) las filas suben y la
+    tarjeta mide lo mismo.
   - **Columnas:** Nombre, Fase, Año, «Lote», «Precio» o «Puja actual», **«Compra directa»** (`pricing.buy_now_usd`), **«Costo estimado»**
-    (`cotizaciones.ver`; sin ella ni se consulta; abre `?panel=compartir&para=<id>`) y los campos «en tarjeta». En subasta, la **cuenta
-    regresiva del cierre** (glosario).
+    (`cotizaciones.ver`; sin ella ni se consulta; abre `?panel=compartir&para=<id>`) y los campos «en tarjeta». En subasta, pegadas al nombre:
+    **«Cierre»** (la cuenta regresiva; «—» sin ella) y el «Costo estimado», destacado.
+  - **«⋯» de la fila y la tarjeta:** **«Ver ficha»** primera y sola, en todos los orígenes y para todo rol (un enlace a `/vehiculos/<id>`: Ctrl o
+    el botón del medio, otra pestaña); en la ficha misma no va.
 - **Vehículo** — `/vehiculos/[id]` (según origen): **ficha en dos columnas** (como la del lead). **Izquierda**, lo clave: la foto con su
   tira (abre el visor), la vitrina y el «⋯» encima; título, situación (la única vez), «Ver en logística» (`logistica.ver`), «Repuestos ·
   Proyecto #N» (`repuestos.ver`); la cuenta regresiva y las filas de la tarjeta (con **«Costo estimado»**, o «Cotizar» sin aprobada); «Datos
@@ -269,6 +281,13 @@ contador de Chat es un punto (el número sigue para el lector). El ancho no se a
     Ctrl+D, Supr, Ctrl+A, Ctrl+G, Ctrl+Shift+G, flechas (Shift: de a 10), Ctrl+] y Ctrl+[, Ctrl+0 ajustar, Ctrl+1 al 100 %, Ctrl+S, Esc,
     F2 renombra la capa; Ctrl+rueda acerca, espacio y arrastrar es la mano; en Carta y A4, RePág y AvPág.
   - En Carta y A4 el texto sólo en Geist, sin sombra ni borde: lo que el PDF no dibuja igual no se ofrece.
+  - **«Agregar» › Texto:** «Texto» y un solo «Texto con datos», que abre el **buscador de datos** (combobox: busca sin mayúsculas ni
+    tildes, agrupa por Vehículo, ficha del origen, Cotización, Cliente, Quien comparte y Empresa, de a 50 con «Ver más», flechas y Enter); elegir un
+    dato agrega un texto con su `{clave}`. A la vista, sólo seis atajos (Vehículo, Año, Total, Cliente, Asesor, WhatsApp): la sección mide lo mismo
+    con 10 datos que con 500. «De la cotización»: la tarjeta y las **fotos 1 a 5** del vehículo (portada primero).
+  - **«Textos»** (panel derecho): arriba el selector «Texto base de <origen> | Mensaje del portal» (control segmentado) y debajo, del elegido,
+    la vista previa (alto fijo) y el editor (alto fijo) con el mismo buscador de datos y, a la vista, sólo los atajos (en el mensaje, las dos
+    obligatorias); «Guardar» y su línea. Cada caja se desplaza por dentro y la pestaña no: a 1440 × 900 entra sin desplazar.
 - **Logística** — `/logistica` (`logistica.ver` en algún origen): siempre en un origen con la logística encendida (`?origen=` en toda
   página; sin «Todos»; sin él, el último usado), con su barra («Logística: estados propios»).
   - `/logistica`: la **Cadena** y «dónde está» (`q`, `en=todos`, `?panel=lote` con `contenedor` o `embarque`).
@@ -304,6 +323,7 @@ contador de Chat es un punto (el número sigue para el lector). El ancho no se a
 - **Notificaciones** — `/notificaciones` (todos): la campana trae las que piden acción; enlace a `/perfil#notificaciones`.
 - **Perfil** — `/perfil` (todos): tarjetas de ajustes; entra sin desplazar a 1440×900.
   - **Tú** (`?panel=tu`): el correo no se cambia aquí. **Preferencias** (`?panel=preferencias`, también «Compartir abre en»): guardan al elegir.
+  - **Acción rápida** (`?panel=accion-rapida`): el botón del menú; sólo si puede hacer alguna acción de «Nuevo».
   - **Turnos de la web:** «Disponible para recibir turnos», interruptor sin «⋯» (apagado, la ruleta no le reparte; el pegajoso sí);
     deshabilitado si su rol no recibe turnos. **Tu ficha en la web** (`?panel=ficha`): la usa lo que comparte.
   - **Notificaciones** (`?panel=notificaciones`; `#notificaciones` lo abre): el push de este navegador y uno por tipo (apaga el push, no la
@@ -521,8 +541,8 @@ Detalle de paneles y archivos: `src/modules/vehiculos/CLAUDE.md`.
 - **Fotos:** sólo en «Editar imágenes» (`?panel=imagenes`): lo que no entra (no es foto, > 25 MB, repetida, pasa de 24) se dice antes de
   subir; reordenar con `Alt+←/→`; eliminar con «Deshacer».
 - **«⋯» del vehículo** (igual en fila, tarjeta y ficha; `accionesDeVehiculo()`): **«Cotizar vehículo»** (principal, sin lead, `returnTo` =
-  de donde salió) · «Editar» · «Editar imágenes» · «Publicar en la web…» · «Actualizar los datos» · «Ver actividad» · aparte, «Enviar a la
-  papelera». Con el permiso y un vehículo que no edita, apagadas con motivo; sin el permiso, no están. «Actualizar los datos» sólo en
+  de donde salió) · «Compartir…» (`?panel=compartir-vehiculo&para=<id>`: el modal de «Cotizar»; ver «Cotización: compartir (estados propios)») ·
+  «Editar» · «Editar imágenes» · «Publicar en la web…» · «Actualizar los datos» · «Ver actividad» · aparte, «Enviar a la papelera». Con el permiso y un vehículo que no edita, apagadas con motivo; sin el permiso, no están. «Actualizar los datos» sólo en
   subasta con apibara encendida.
 - **Actualizar los datos:** avisa que gasta cuota; sin clave o cuota, «Ir a Integraciones» a quien configura y a quién pedírselo al resto.
   Conserva lo editado a mano.
@@ -997,6 +1017,15 @@ el resumen y la ficha del vehículo. Lo abre quien ve la cotización; nada de lo
 - **Avisos, de a uno** y en este orden: inválida o con reportes, subasta pasada, vencida, faltan datos a la plantilla. Todos con «Compartir
   igual»: nunca apagan el botón.
 - **Sin acceso** (no existe, papelera, no se ve): «No tienes acceso a esta cotización.» con «Cerrar».
+- **Desde el vehículo** («Compartir…» del «⋯» de la fila, la tarjeta y la ficha: `?panel=compartir-vehiculo&para=<vehículo>`, quien ve el vehículo): el
+  mismo modal. Con una cotización que la persona ve, abre con la aprobada o, si no hay, la más reciente, en «Ver la imagen» con la plantilla por
+  defecto (título «Compartir cotización»). Sin ninguna, abre en **«Fotos del vehículo»** («Compartir vehículo»): el texto es el base del origen
+  sin las líneas de la cotización, el selector no ofrece la tarjeta ni plantillas que la piden y el PDF queda apagado con «Sin cotización».
+  Sin fotos ni cotización: «Este vehículo no tiene fotos» y «Agregar fotos» (con permiso). Papelera o sin acceso: «No tienes acceso a este
+  vehículo.» con «Cerrar».
+- **Fotos del vehículo:** la foto en grande con su carrusel (← →, «3 de 12») y la tira de casillas, dentro de la misma caja de alto fijo.
+  «Elegir esta foto» marca la que se ve: una sola marcada se comparte sola; con dos o más, el collage. Una foto que no carga queda marcada y no entra al
+  collage. «Fotos (N)» de la línea del vehículo lleva a esta vista (no abre el visor: un modal no abre otro).
 - **Modo Live:** imagen y texto sin moneda y el texto no se edita; lo que sale va completo. **Sin red:** PDF, asistente y «Actualizar»
   apagados; lo que está en memoria se copia o comparte.
 
@@ -1054,12 +1083,13 @@ Configuración › Orígenes › «Para todos los orígenes» › Vigencia (`?pa
 ### Cotización: hoja (estados propios)
 
 Configuración › Orígenes › un origen › Hoja (`/configuracion/origenes/<id>/hoja?formula=<fórmula>`): la hoja en un lienzo donde se elige
-cada pieza (sección, celda, ítem, cabecera, tarjeta del total) y se edita en el inspector. Las filas sin lugar se suman desde «Sin lugar en
-la hoja».
+cada pieza (sección, celda, ítem, cabecera, tarjeta del total) y se edita en el inspector, un drawer. Las filas sin lugar se suman desde
+«Sin lugar en la hoja», otro.
 
 - **Quién entra:** como «Fórmula». Abre el borrador o la publicada; sin diseño lo dice (aquí no se crea).
 - **El lienzo:** cifras de prueba y el diseño en edición, visto por quien lo ve todo. Lo dibujado va `inert`; cada pieza tiene «Elegir «X»».
-  Vistas «Celular», «Laptop», «Grande», «Texto al 200 %» en `?vista=` (sin él, la de la ventana); la hoja se achica (`zoom`).
+  Ocupa todo el ancho; con un drawer abierto se reajusta al ancho que éste deja (`zoom`). **La barra**, sobre él (`flex-wrap`): el select «Vista: Laptop ▾» (Celular, Laptop, Grande, Texto al 200 %, en `?vista=`; sin él, la de la ventana), «Sin lugar en la
+  hoja (N)» (con filas sin pieza) y los avisos. Debajo, «+ Sección principal» y «+ Sección avanzada», iguales.
 - **Elegir:** `?pieza=` (nodo, `seccion-<id>`, `atajos-<nodo>`, `cabecera-de-la-hoja`, `tarjeta-del-total`). La elegida lleva su «⋯» («Mover
   a la sección anterior/siguiente», «Quitar») y bordes de ancho y alto; el bloque «Avanzado» es una pieza sin «⋯».
 - **Mover:** arrastrar a un lugar libre de su sección o de otra; nada se corre y la marca dice qué pasaría; soltar donde no entra no mueve a
@@ -1069,7 +1099,9 @@ la hoja».
 - **Lugar:** 12 columnas, alto hasta 4 filas; crecer o elegir en el inspector nunca empuja ni achica a otra pieza (la opción que no entra,
   apagada con su motivo). En la vista que apila no se mueve ni se arrastra un borde (el anuncio lo dice). «Avanzado» sólo tiene «Fila»; una sección avanzada va a todo el ancho.
 - **Sumar:** el «+» de cada sección ofrece lo que cabe y va al primer lugar libre; tope 40 piezas. **Quitar:** en el acto, con «Deshacer».
-- **Inspector:** sección (título, Principal | Avanzado, quién ve y edita), celda (rótulo y formato editan la fila de la fórmula; niveles;
+- **Inspector:** un drawer al costado, no modal: elegir una pieza lo abre; cerrarlo (✕, Esc) la suelta y
+  borra `?pieza=`; con el rótulo a medio escribir, pregunta en el mismo drawer. Bajo 40 rem va a todo el ancho; tapa la barra de
+  la fórmula (queda el «Guardar» de abajo). Contiene: sección (título, Principal | Avanzado, quién ve y edita), celda (rótulo y formato editan la fila de la fórmula; niveles;
   **«Ayuda»**: hasta 8 bloques Título, Texto, Enlaces o Tabla, 3 tablas), atajos, interruptor, cabecera (modos de tipo de cambio y «Ver
   total en moneda local») y tarjeta del total (qué nodos y qué «aparte»; una vez, en una sección principal sin nivel). Variante y subtotal
   no se editan.
@@ -1078,8 +1110,10 @@ la hoja».
   `nodo_inexistente` («Quitar la pieza») marcan la pieza.
 - **Aspecto:** escalas y color del catálogo («+ Nuevo color», `?color=nuevo`); el valor por defecto no se escribe. Un color fuera del
   catálogo publicar lo rechaza; sin catálogo, sin colores.
-- **Avisos** (`role="status"`, no frenan guardar): lo deducible restando sin un nivel y «Revisa el diseño: <regla de la base>» con «Ir a la
-  pieza».
+- **Sin lugar en la hoja (N):** el botón de la barra abre su drawer (`?panel=sin-lugar`); «Agregar» suma la fila y elige la pieza (nunca dos a la vez).
+- **Avisos** (no frenan guardar): sin avisos no hay botón; con ellos, un botón con alerta y su número («3 avisos») abre el modal
+  (`?panel=avisos-del-diseno`) con lo deducible restando sin un nivel y «Revisa el diseño: <regla de la base>», que lleva «Ir a la pieza» si
+  apunta a una pieza (cierra el modal y la elige).
 - **Guardar el borrador:** `PT409` pierde lo no guardado; lo demás lo conserva y vuelve al volver a la pestaña. **Publicar…**
   (`?panel=publicar-formula`) apagado con cambios sin guardar.
 - **Celular (< 1.024 px):** sin editor; la hoja a 412 px en sólo lectura.
@@ -1117,8 +1151,9 @@ nombran los grupos de una fórmula y el diseño. **Guarda al instante** (fuera d
   exportar dice cuántas faltaron. Un texto que no entra crece hacia abajo, en el lienzo y el PDF: nunca se achica ni se corta.
 - **Vehículo de ejemplo:** sin `vehiculos.ver` en el origen, los datos de ejemplo. Con uno elegido, encima del lienzo, lo que le falta
   (hasta 5) con «Cerrar» hasta que cambie. Con el Modo Live y los clientes apagados, el lead oculto.
-- **Textos:** el texto base lo cambia `cotizaciones.configurar` en el origen; el mensaje, quien configura Leads. Una variable desconocida
-  apaga «Guardar».
+- **Textos:** el texto base lo cambia `cotizaciones.configurar` en el origen; el mensaje, quien configura Leads; sin permiso, el editor
+  en sólo lectura con su motivo y la vista previa se ve. Una variable desconocida apaga «Guardar». Búsqueda sin coincidencias: «Sin datos que
+  coincidan». Un vehículo con menos de 5 fotos: la que falta se esconde y el aviso la nombra («la foto 5»).
 
 ### Leads: listado (estados propios)
 

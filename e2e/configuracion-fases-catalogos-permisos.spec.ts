@@ -83,6 +83,7 @@ test('E2E con sólo los catálogos de logística en A: Fases de A en lectura, cr
     page.getByText('Las fases las cambia quien tiene el permiso «Configurar el flujo».'),
   ).toBeVisible()
   await expect(page.getByText('Toca una fase para verla.')).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Diagrama del flujo' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Nueva fase' })).toHaveCount(0)
 
   await page

@@ -1,10 +1,10 @@
 'use client'
 
-import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
+import { CarFrontIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import Image from 'next/image'
-import { useRef, type ReactNode } from 'react'
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { cn } from 'cn'
-import { contador } from './tipos'
+import { contador, vecina, type ImagenDelVisor } from './tipos'
 import { useCarrusel, type PedidoDelCarrusel } from './use-carrusel'
 import { VisorDeImagenes } from './visor-de-imagenes'
 
@@ -175,5 +175,84 @@ export function CarruselEnElLugar({
       />
       {c.montarVisor ? <VisorDeImagenes titulo={pedido.titulo} {...c.visor} /> : null}
     </>
+  )
+}
+
+// La foto elegida en grande dentro de la caja que le da quien la usa (sin abrir el visor: dentro de un modal, el visor sería un modal sobre otro). Controlada: quien la
+// usa guarda cuál es (`actual`). ← → (con el foco en la foto, o con sus flechas) pasan a la vecina dando la vuelta, y el «3 de 12» dice dónde está. Una foto que no
+// carga deja el hueco con el auto y lo dice. `sobre` va encima de la foto (el botón de elegirla), posicionado por quien lo pasa.
+export function FotoEnGrande({
+  fotos,
+  actual,
+  alIr,
+  titulo,
+  sobre,
+  className,
+}: {
+  fotos: readonly ImagenDelVisor[]
+  actual: number
+  alIr: (indice: number) => void
+  titulo: string
+  sobre?: ReactNode
+  className?: string
+}) {
+  const total = fotos.length
+  const foto = fotos[Math.min(actual, total - 1)]
+  const indice = Math.min(actual, total - 1)
+  const [falla, setFalla] = useState<ReadonlySet<string>>(new Set())
+  if (foto === undefined) return null
+  const mover = (paso: 1 | -1) => {
+    alIr(vecina(indice, total, paso))
+  }
+  const alTeclear = (evento: KeyboardEvent<HTMLDivElement>) => {
+    if (total < 2 || (evento.key !== 'ArrowRight' && evento.key !== 'ArrowLeft')) return
+    evento.preventDefault()
+    mover(evento.key === 'ArrowRight' ? 1 : -1)
+  }
+  return (
+    <div
+      role="group"
+      aria-roledescription="carrusel"
+      aria-label={`Fotos de ${titulo}`}
+      tabIndex={0}
+      onKeyDown={alTeclear}
+      className={cn(
+        'group relative block min-h-0 min-w-0 overflow-hidden outline-none focus-visible:shadow-(--shadow-focus)',
+        className,
+      )}
+    >
+      {falla.has(foto.id) ? (
+        <span className="absolute inset-0 grid content-center justify-items-center gap-1 text-(length:--text-sm) text-(--color-ink-soft)">
+          <CarFrontIcon aria-hidden className="size-8 text-(--color-ink-faint)" />
+          No se pudo cargar esta foto.
+        </span>
+      ) : (
+        <Image
+          key={foto.id}
+          src={foto.grande}
+          alt={`Foto ${String(indice + 1)} de ${titulo}`}
+          fill
+          unoptimized
+          sizes="(min-width: 768px) 640px, 100vw"
+          className="object-contain"
+          onError={() => {
+            setFalla((antes) => new Set(antes).add(foto.id))
+          }}
+        />
+      )}
+      {total > 1 ? (
+        <>
+          <Flecha paso={-1} alMover={mover} />
+          <Flecha paso={1} alMover={mover} />
+        </>
+      ) : null}
+      <span
+        data-contador-de-fotos=""
+        className="absolute bottom-1.5 left-2 rounded-full bg-black/55 px-2 py-0.5 text-(length:--text-xs) font-medium text-white tabular-nums"
+      >
+        {contador(indice, total)}
+      </span>
+      {sobre}
+    </div>
   )
 }

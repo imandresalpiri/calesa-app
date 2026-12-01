@@ -3,6 +3,7 @@
 import { FileTextIcon, ImageIcon, TextIcon, type LucideIcon } from 'lucide-react'
 import { useRef } from 'react'
 import { cn } from 'cn'
+import { MOTIVO_SIN_COTIZACION } from '../../../../entities/tarjeta/compartir/motivos-del-boton'
 import {
   NOMBRE_DE_LA_VISTA,
   VISTAS,
@@ -24,17 +25,23 @@ type Props = {
   // Nula mientras no se sabe en cuál abre: ninguna marcada y la primera lleva el Tab.
   vista: VistaDeCompartir | null
   alElegir: (vista: VistaDeCompartir) => void
+  // Un vehículo sin cotización no tiene PDF: su botón queda apagado, con el motivo.
+  sinPdf?: boolean
 }
 
 // El interruptor de las tres vistas de «Compartir la cotización» (imagen, texto y PDF): un grupo de botones-icono con `aria-pressed` y su
 // nombre («Ver la imagen»…); un solo lugar de Tab (el de la vista a la vista) y las flechas, Inicio y Fin mueven y eligen.
-export function InterruptorDeVista({ vista, alElegir }: Props) {
+export function InterruptorDeVista({ vista, alElegir, sinPdf = false }: Props) {
   const botones = useRef(new Map<VistaDeCompartir, HTMLButtonElement>())
   return (
     <div role="group" aria-label="Vista" className="flex shrink-0 gap-1">
       {VISTAS.map((v) => {
         const Icono = ICONO[v]
         const elegida = v === vista
+        const apagado = sinPdf && v === 'pdf'
+        const nombre = apagado
+          ? `${NOMBRE_DE_LA_VISTA[v]}: ${MOTIVO_SIN_COTIZACION}`
+          : NOMBRE_DE_LA_VISTA[v]
         return (
           <button
             key={v}
@@ -44,22 +51,24 @@ export function InterruptorDeVista({ vista, alElegir }: Props) {
             }}
             type="button"
             aria-pressed={elegida}
-            aria-label={NOMBRE_DE_LA_VISTA[v]}
-            title={NOMBRE_DE_LA_VISTA[v]}
+            aria-label={nombre}
+            title={nombre}
+            aria-disabled={apagado ? true : undefined}
             tabIndex={elegida || (vista === null && v === VISTAS[0]) ? 0 : -1}
             data-vista-de-compartir={v}
             onClick={() => {
-              alElegir(v)
+              if (!apagado) alElegir(v)
             }}
             onKeyDown={(evento) => {
               const vecina = vistaVecina(v, evento.key)
-              if (vecina === null) return
+              if (vecina === null || (sinPdf && vecina === 'pdf')) return
               evento.preventDefault()
               alElegir(vecina)
               botones.current.get(vecina)?.focus()
             }}
             className={cn(
               BOTON,
+              apagado && 'cursor-not-allowed opacity-50 hover:bg-transparent',
               elegida &&
                 'border-(--color-primario) bg-(--color-surface-3) text-(--color-ink) hover:bg-(--color-surface-3)',
             )}

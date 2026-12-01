@@ -60,11 +60,14 @@ describe('los datos de ejemplo', () => {
     expect(valoresDelArte(datos, { sinMoneda: true, catalogo }).get('total')).not.toMatch(/USD/)
   })
 
-  it('las fotos dan la vuelta después de la tercera', () => {
+  it('hay cinco fotos de ejemplo, distintas, y dan la vuelta después de la quinta', () => {
+    expect(FOTOS_DE_EJEMPLO).toHaveLength(5)
+    expect(new Set(FOTOS_DE_EJEMPLO.map((f) => f.src)).size).toBe(5)
     expect(fotoDeEjemplo(0)).toBe(FOTOS_DE_EJEMPLO[0])
-    expect(fotoDeEjemplo(3)).toBe(FOTOS_DE_EJEMPLO[0])
-    expect(fotoDeEjemplo(4)).toBe(FOTOS_DE_EJEMPLO[1])
-    expect(fotoDeEjemplo(-1)).toBe(FOTOS_DE_EJEMPLO[2])
+    expect(fotoDeEjemplo(3)).toBe(FOTOS_DE_EJEMPLO[3])
+    expect(fotoDeEjemplo(4)).toBe(FOTOS_DE_EJEMPLO[4])
+    expect(fotoDeEjemplo(5)).toBe(FOTOS_DE_EJEMPLO[0])
+    expect(fotoDeEjemplo(-1)).toBe(FOTOS_DE_EJEMPLO[4])
   })
 
   it('todas las imágenes son del mismo origen', () => {

@@ -16,7 +16,10 @@ export type Lineas = {
   publicado: boolean
   papelera: PermisoDePapelera
   enviando: boolean
+  // `/vehiculos/<id>`: «Ver ficha» es un enlace. Sin ruta (la ficha misma) la línea no existe: la oferta ya la oculta.
+  paraFicha: string | null
   cotizar: () => void
+  compartir: () => void
   editar: () => void
   imagenes: () => void
   fechas: () => void
@@ -81,12 +84,24 @@ function lineasDeSalida(papelera: PermisoDePapelera, ir: (ruta: string) => void)
 }
 
 const LINEAS: Readonly<Record<ClaveDeAccionDeVehiculo, Constructor>> = {
+  verFicha: (p) =>
+    p.paraFicha === null
+      ? []
+      : [
+          {
+            tipo: 'enlace',
+            clave: 'verFicha',
+            etiqueta: etiquetaDeAccionDeVehiculo('verFicha', { publicado: p.publicado }),
+            href: p.paraFicha,
+          },
+        ],
   cotizar: (p) =>
     lineaDe('cotizar', p, p.cotizar, {
       icono: <CalculatorIcon aria-hidden />,
       principal: ACCION_PRINCIPAL_DEL_VEHICULO === 'cotizar',
     }),
   // Las que abren un panel esperan a que el menú se cierre (el foco vuelve al «⋯» antes de abrir).
+  compartir: (p) => lineaDe('compartir', p, p.compartir, { despuesDeCerrar: true }),
   editar: (p) => lineaDe('editar', p, p.editar, { despuesDeCerrar: true }),
   imagenes: (p) => lineaDe('imagenes', p, p.imagenes, { despuesDeCerrar: true }),
   fechas: (p) => lineaDe('fechas', p, p.fechas, { despuesDeCerrar: true }),

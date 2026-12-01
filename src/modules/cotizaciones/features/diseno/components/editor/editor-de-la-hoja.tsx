@@ -1,5 +1,6 @@
 'use client'
 
+import { useRef } from 'react'
 import type { Tono } from '@/shared/ui/xcell'
 import { BarraDeCambiosSinGuardar } from '@/shared/ui/barra-de-cambios-sin-guardar'
 import type { TablaDelCatalogoDelOrigen } from '../../../../entities/catalogo-de-tablas'
@@ -8,17 +9,19 @@ import type {
   DisenoParaEditar,
   NivelDelDiseno,
 } from '../../../../entities/diseno/edicion-del-diseno'
+import { cantidadDeAvisosDelDiseno } from '../../../../entities/diseno/paneles-de-la-hoja'
 import { useEditorDeLaHoja } from '../../hooks/use-editor-de-la-hoja'
+import { useReservaParaElDrawer } from '../../hooks/use-reserva-para-el-drawer'
 import { useVistaDelEditor } from '../../hooks/use-vista-del-editor'
 import type { TonoDelCatalogo } from '../aspecto'
-import { AvisosDelDiseno } from '../avisos-del-diseno'
 import { BarraDeGuardado } from '../barra-de-guardado'
 import { EstadoDeLaHojaEnLaBarra } from '../estado-de-la-hoja-en-la-barra'
 import type { ApoyoDelInspector } from '../inspector/apoyo-del-inspector'
-import { InspectorDeLaHoja } from '../inspector/inspector-de-la-hoja'
 import { useFilasSinLugar } from '../inspector/sin-lugar-en-la-hoja'
-import { ControlesDeLaVista } from './controles-de-la-vista'
+import { BarraDeLaHoja } from './barra-de-la-hoja'
 import { LienzoDeLaHoja } from './lienzo-de-la-hoja'
+import { PanelesDeLaHoja } from './paneles-de-la-hoja'
+import { SumarSeccion } from './sumar-seccion'
 
 type Props = {
   origen: { id: string; nombre: string }
@@ -39,22 +42,28 @@ type Props = {
 }
 
 const FORMULARIO = 'guardar-la-hoja'
-const CON_EL_INSPECTOR = 'grid min-w-0 items-start gap-4 grid-cols-[minmax(0,1fr)_minmax(0,24rem)]'
-const INSPECTOR_FIJO =
-  'sticky top-[calc(var(--alto-de-la-barra)+1rem)] max-h-[calc(100dvh-var(--alto-de-la-barra)-2rem)] min-w-0 overflow-y-auto'
 
-// El editor de la hoja (desde 1.024 px): la hoja real a la vista elegida, editable tocándola (el lienzo), y a su derecha el inspector de la pieza elegida (o
-// «Sin lugar en la hoja (N)» si hay filas sin pieza; si no, el lienzo ocupa todo el ancho). Arriba, «Guardar el borrador», los avisos y las vistas; abajo, la
-// barra de los cambios sin guardar (salir con cambios pregunta). Cada cambio se aplica en el acto y `validarDiseno()` lo revisa; mientras guarda, todo espera.
+// El editor de la hoja (desde 1.024 px): la hoja real a la vista elegida, editable tocándola (el lienzo), con todo el ancho. Arriba, «Guardar el borrador» (en la barra de la
+// fórmula), la barra («Vista», «Sin lugar en la hoja (N)» y los avisos) y los dos botones de sumar una sección. Lo demás se abre cuando hace falta, al costado y sin tapar
+// la pieza: el inspector de la pieza elegida (`?pieza=`) y «Sin lugar en la hoja» (`?panel=sin-lugar`) en un drawer, y los avisos del diseño en un modal
+// (`?panel=avisos-del-diseno`). Abajo, la barra de los cambios sin guardar (salir con cambios pregunta). Cada cambio se aplica en el acto y `validarDiseno()` lo revisa;
+// mientras guarda, todo espera.
 export function EditorDeLaHoja({ origen, recargando, alRecargar, ...lo }: Props) {
   const hoja = useEditorDeLaHoja({ origen, ...lo })
-  const { editor, elegida } = hoja
+  const { editor, elegida, panel } = hoja
   const { guardado } = editor
   const vista = useVistaDelEditor()
   const sinLugar = useFilasSinLugar(editor)
-  const conInspector = elegida !== null || sinLugar.length > 0
+  const caja = useRef<HTMLDivElement>(null)
+  const reserva = useReservaParaElDrawer(caja, elegida !== null || panel.sinLugar)
+  const avisos = cantidadDeAvisosDelDiseno(editor.rechazo !== null, editor.avisos.length)
   return (
-    <div className="grid min-w-0 gap-3" data-editor-de-la-hoja="">
+    <div
+      ref={caja}
+      className="grid min-w-0 gap-3"
+      data-editor-de-la-hoja=""
+      style={reserva > 0 ? { paddingRight: reserva } : undefined}
+    >
       <EstadoDeLaHojaEnLaBarra guardado={guardado} />
       <BarraDeGuardado
         nombreDelOrigen={origen.nombre}
@@ -65,33 +74,32 @@ export function EditorDeLaHoja({ origen, recargando, alRecargar, ...lo }: Props)
         alGuardar={() => void guardado.guardar()}
         alRecargar={alRecargar}
       />
-      <AvisosDelDiseno rechazo={editor.rechazo} avisos={editor.avisos} />
-      <ControlesDeLaVista vista={vista.vista} alElegir={vista.elegir} />
-      <div className={conInspector ? CON_EL_INSPECTOR : 'grid min-w-0'}>
-        <LienzoDeLaHoja
-          origen={origen}
-          editor={editor}
-          params={lo.leida.params}
-          tonos={lo.tonos}
-          vista={vista.vista}
-          elegida={elegida}
-          elegir={hoja.elegir}
-          alAnunciar={hoja.anunciar}
-        />
-        {conInspector ? (
-          <div className={INSPECTOR_FIJO}>
-            <InspectorDeLaHoja
-              elegida={elegida}
-              apoyo={hoja.apoyo}
-              sinLugar={sinLugar}
-              elegir={hoja.elegir}
-              alQuitar={hoja.quitar}
-              alUbicarElTotal={hoja.ubicarElTotal}
-              alAgregar={hoja.agregar}
-            />
-          </div>
-        ) : null}
-      </div>
+      <BarraDeLaHoja
+        vista={vista.vista}
+        alElegirLaVista={vista.elegir}
+        sinLugar={sinLugar.length}
+        sinLugarAbierto={panel.sinLugar}
+        alAbrirSinLugar={hoja.abrirSinLugar}
+        avisos={avisos}
+        alAbrirLosAvisos={panel.abrirAvisos}
+      />
+      <SumarSeccion
+        ocupado={editor.ocupado}
+        alSumar={(presentacion) => {
+          hoja.elegir({ pieza: 'seccion', seccion: editor.sumarSeccion(presentacion) })
+        }}
+      />
+      <LienzoDeLaHoja
+        origen={origen}
+        editor={editor}
+        params={lo.leida.params}
+        tonos={lo.tonos}
+        vista={vista.vista}
+        elegida={elegida}
+        elegir={hoja.elegir}
+        alAnunciar={hoja.anunciar}
+      />
+      <PanelesDeLaHoja hoja={hoja} sinLugar={sinLugar} />
       <p aria-live="polite" className="sr-only" data-anuncio-de-la-hoja="">
         {hoja.anuncio}
       </p>

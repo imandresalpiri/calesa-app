@@ -60,6 +60,7 @@ registro: si una decisión cambia, se edita o se quita su viñeta (la historia e
 - **PWA.** `id: '/'` igual que `start_url` (cambiarlo reinstala la app); sin aviso de instalar; los atajos del manifest no se filtran por permiso.
 - **El menú lateral se pliega a sólo íconos, por persona y sin animar** (reacomodaría la página en cada cuadro); tooltip `title` nativo. Descartados: plegar al pasar el puntero, ancho arrastrable y plegar el del celular.
 - **El menú lateral desplegado mide 180 px, en px** (no en rem: con el texto al 200 % no crece y los nombres se cortan con elipsis, con su `title`). Los avisos (`<Toaster>`) salen sobre él con un carril propio de 13,5 rem: 180 px no alcanza para un aviso legible.
+- **La acción rápida es una de las de «Nuevo», no un atajo libre.** Reutiliza su catálogo y su `puede()` (sin permiso nuevo ni destino propio) y se guarda como preferencia con `check` por clave: una elegida que se pierde se ignora sin borrarla, porque el permiso puede volver. Descartados: elegir cualquier ruta y un botón fijo por rol.
 - **Atrás y adelante de la barra usan el historial del navegador**; «Adelante» sólo se apaga si la Navigation API lo permite saber (no hay forma fiable en Safari/Firefox): ahí queda encendido y sin efecto.
 - **Las páginas de ajustes son tarjetas resumen que se editan en un modal** (ficha de `shared/ui/tarjetas-de-ajustes`). **Una escritura por modal**: dos encadenadas sobre la misma versión chocan; la versión nunca va en la `key`. Descartados: bloques plegables, edición en el lugar, drawer al costado y mampostería con JS.
 - **Una ruta que se muda no redirige** (`.claude/rules/rutas.md`); lo guardado sin destino se olvida.
@@ -134,6 +135,8 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`; aquí, el porqué.
 - **Fotos hechas en el navegador**, sin optimizador; Storage se borra por cola con ≥ 24 h. Las de subasta, sin job en segundo plano (se reabre sólo con reportes de fotos perdidas).
 - **Vitrina: una sola definición de lo público** (`interno.vitrina_vehiculos`); despublicar apaga el destacado. Desde la lista se abre el panel completo de la ficha, no uno que pida sólo el precio.
 - **Un solo «⋯» del vehículo, con «Cotizar vehículo» primero.** Sin poder editar ese vehículo, sus acciones apagadas con el motivo; sin la clave en el origen, ocultas (un lector no ve un «⋯» lleno de apagadas).
+- **«Ver ficha» abre el «⋯» de la lista, sola y antes de «Cotizar vehículo»,** en todo origen y para todo rol (por eso toda fila tiene «⋯»); en la ficha no va. Es un enlace real (Ctrl o el botón del medio, otra pestaña), no una acción con `router.push`.
+- **En una subasta la lista dice nombre, cuenta regresiva y «Costo estimado»,** la cuenta en un tamaño entre el del nombre y el de las filas (derivado de dos tokens: no hay uno intermedio). En la tabla, «Cierre» y el costo van pegados al nombre; el costo de un origen manual queda donde estaba.
 - **Los paneles del «⋯» de la lista se leen en el servidor al abrirse**: el bruto de la subasta no cruza, la galería se redibuja sola y ninguna fila suma hooks ni nodos.
 - **«Actualizar los datos» es «Refrescar» con confirmación y las fotos que faltan**; su `<Modal>` es propio porque `<Confirmar>` fija «Cancelar».
 - **Los avisos llevan rutas resueltas por `src/app`** (`vehiculos` no conoce `logistica` ni `repuestos`); «Ver el proyecto de repuestos» sólo en la ficha, sin una lectura más por página.
@@ -268,6 +271,7 @@ Sólo el porqué; el cómo, en `docs/COTIZADOR.md` y las fichas de `cotizaciones
 - **El catálogo de tablas se revisa sólo al publicar a mano:** si no, una ayuda que nombra una columna quitada trabaría publicar la tabla. Una tabla que sólo nombra una ayuda se lee viva.
 - **Editar la tabla desde la ayuda es publicarla entera, sobre la viva**, sólo en la hoja nueva; si cambió desde que se abrió la hoja, sólo se abre. Descartados guardar cada fila (una N+1 por fila) y editar la copia congelada (no es lo que se cotiza).
 - **El aviso de subasta cerrada de una guardada es sólo del vehículo recién elegido:** la guardada no paga esas lecturas al abrir.
+- **El editor de la hoja da el ancho al lienzo; lo demás se abre cuando hace falta.** El inspector y «Sin lugar en la hoja» son drawers al costado (no modales, como el panel de la pestaña Tarjeta; `ancho="estrecho"`: 28 rem, completo bajo 40 rem), los avisos un botón con su modal y «Vista» un select. Mientras un drawer está abierto el lienzo se reajusta al ancho que deja (en vez de desplazarse): ninguna pieza queda debajo y un clic en otra pieza sigue valiendo. El drawer tapa la barra de la fórmula; «Guardar» de la barra de abajo queda a la vista. Nunca dos drawers a la vez: elegir una pieza cierra «Sin lugar» y abrir «Sin lugar» suelta la pieza.
 
 ### Diseño, plantilla y tarjeta
 
@@ -330,6 +334,7 @@ El qué: `docs/COTIZADOR.md` › «La cotización aprobada» y la ficha del áre
 - **Una sola regla de reposición:** dos darían otro resultado según el orden de los eventos.
 - **`cotizaciones.aprobar` se concede a quien ya cierra finales**, en su origen.
 - **«De este vehículo» tiene su propia lectura:** cambiar el retorno de `cotizaciones_listado()` es `drop` + `create` y rompe infra, `datos`, pruebas y medición.
+- **«Compartir…» del vehículo es otro panel (`compartir-vehiculo`), no el `compartir` con otro `para`.** Con el mismo nombre, `para=<id>` sería una cotización o un vehículo según quien lo lea. Abre el mismo modal: con una cotización visible, la aprobada o la más reciente (`cotizacionConQueAbre()`); sin ninguna, en las fotos, con el texto base sin las líneas de la cotización (el texto ya quita la línea con una variable vacía) y el PDF apagado. Las lecturas salen de `/vehiculos/<id>/compartir…` (la fuente), no de las de una cotización inexistente.
 - **El modo del «Costo estimado» va por una RPC invocadora:** PostgREST no llama `_nombre_del_modo()` en un `select`.
 - **Comparar vive en el área `aprobada`** (necesita «Aprobar esta») y alinea por sección del diseño: la etiqueta de un grupo de la fórmula no viaja a quien no configura. Columnas en el orden de «De este vehículo»: la aprobada es la referencia de lo distinto. Su `returnTo` va sin filtros (pedirían `useSearchParams()` fuera de `<Suspense>`).
 
@@ -389,6 +394,8 @@ Lo demás, en las fichas de `artes` y de su editor.
 - **El PDF de la cotización usa la plantilla de PDF por defecto**; sin una válida, la tarjeta de siempre. **La hermana no va** (el arte nombra una cotización). Un arte que falla da 500, nunca la tarjeta en silencio.
 - **La tira de páginas va abajo en el panel izquierdo, alto fijo, sólo en Carta y A4.** Descartadas: bajo el lienzo (el marco en frío no sabe el formato) y una pestaña (escondería las páginas al trabajar en «Capas»).
 - **Una página de un PDF lleva hasta 500 líneas de texto**: un documento válido puede pedir cientos de miles de `<Text>`; una página legible no llega. La que pasa da 422; el lienzo no tiene tope.
+- **Los datos de un texto se eligen en un buscador, no en una lista de botones:** con cientos de campos de ficha una lista a la vista es un desplazamiento enorme. `BuscadorDeDatos` (`Popover` + `Command` con el filtro de cmdk apagado, que no dibujaría 500 nodos) filtra con `buscarDatos()`, puro, y dibuja de a 50 con «Ver más»; a la vista, seis atajos fijos (lo que «más usa la empresa» no se mide). «Texto con datos» agrega la capa al elegir el dato —no antes—, así cancelar no deja un texto vacío; dentro del texto de una capa (que se escribe en el lienzo) no hay buscador: es texto plano.
+- **«Textos» es un selector y dos secciones montadas.** Alto fijo para la vista previa y el editor, que se desplazan por dentro; el texto que no se ve se esconde con `hidden` en vez de desmontarse, porque desmontarlo perdería su versión y su borrador (`PT409` contra uno mismo).
 
 ## Flujos
 

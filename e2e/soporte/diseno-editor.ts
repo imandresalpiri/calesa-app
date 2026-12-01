@@ -1,6 +1,7 @@
 // Lo que preparan y leen los e2e de la pestaña «Diseño» (4.22-2): una fórmula de tres sumandos (precio, flete y aduana suman el total) con un diseño de tres secciones,
 // publicada por el camino de verdad (`_preparar_publicacion()`), y el borrador como quedó en la base. Los orígenes son los de `crearOrigenDeCotizar()`: los borra
 // `borrarOrigenesDeCotizar()` con sus fórmulas.
+import { expect, type Page } from '@playwright/test'
 import { literal, sql } from './sql'
 
 const json = (valor: unknown) => `$e2e$${JSON.stringify(valor)}$e2e$::jsonb`
@@ -246,4 +247,19 @@ export function crearTonoDePrueba(clave: string): void {
 }
 export function borrarTonoDePrueba(clave: string): void {
   sql(`delete from public.tonos where clave = ${literal(clave)}`)
+}
+
+// Guarda el borrador con el «Guardar» de la barra de cambios sin guardar, abajo: el inspector de la pieza elegida es un drawer al costado y tapa el «Guardar el borrador» de
+// la barra de la fórmula. Con la hoja con cambios (si no, la barra no existe).
+export async function guardarDesdeLaBarraDeAbajo(page: Page): Promise<void> {
+  const barra = page.getByRole('region', { name: 'Cambios sin guardar' })
+  await expect(barra).toBeVisible()
+  await barra.getByRole('button', { name: 'Guardar', exact: true }).click()
+}
+
+// Cierra el inspector (el drawer de la pieza elegida, con su ✕) para llegar a lo que tapa de la barra de la fórmula («Publicar…»): la pieza deja de estar elegida.
+export async function cerrarElInspector(page: Page): Promise<void> {
+  const drawer = page.locator('[data-slot="sheet-content"]')
+  await drawer.getByRole('button', { name: 'Cerrar', exact: true }).click()
+  await expect(drawer).toHaveCount(0)
 }

@@ -35,6 +35,7 @@ const CLAVE_DE_SUBASTA = 'subasta_menu'
 const DE_SUBASTA = 'Ford Bronco del menú'
 const TODAS = [
   'Cotizar vehículo',
+  'Compartir…',
   'Editar',
   'Editar imágenes',
   'Publicar en la web…',
@@ -116,38 +117,39 @@ async function cerrar(page: Page, menu: Locator) {
   await expect(menu).toBeHidden()
 }
 
-async function esElMenuUnico(menu: Locator) {
-  expect(await opciones(menu)).toEqual(TODAS)
+// La lista suma «Ver ficha», sola y primera; la ficha, que ya está en ella, no.
+async function esElMenuUnico(menu: Locator, enLaLista: boolean) {
+  expect(await opciones(menu)).toEqual(enLaLista ? ['Ver ficha', ...TODAS] : TODAS)
   const cotizar = menu.getByRole('menuitem', { name: 'Cotizar vehículo' })
   await expect(cotizar).toHaveAttribute('data-principal', '')
   await expect(menu.locator('[data-principal]')).toHaveCount(1)
-  // Cotizar; editar, imágenes y la web; actividad; la papelera.
-  await expect(menu.getByRole('separator')).toHaveCount(3)
+  // (Ver ficha;) cotizar; compartir, editar, imágenes y la web; actividad; la papelera.
+  await expect(menu.getByRole('separator')).toHaveCount(enLaLista ? 4 : 3)
 }
 
 const menuDeLaFicha = (page: Page) =>
   page.getByRole('button', { name: `Más acciones de ${TITULO}` })
 
-test('la fila, la tarjeta y la ficha tienen el mismo «⋯», con «Cotizar vehículo» primero', async ({
+test('la fila, la tarjeta y la ficha tienen el mismo «⋯»: «Ver ficha» primero en la lista y «Cotizar vehículo» sola', async ({
   page,
 }, info) => {
   await entrar(page, t.terreno.duena)
   await alInventario(page, t.terreno.corea.id)
   const deLaFila = await abrir(menuDeVehiculo(page, TITULO), page)
-  await esElMenuUnico(deLaFila)
+  await esElMenuUnico(deLaFila, true)
   await capturar(page, info, 'menu-del-vehiculo-fila')
   await cerrar(page, deLaFila)
 
   await alInventario(page, t.terreno.corea.id, '&vista=tarjetas')
   const deLaTarjeta = await abrir(menuDeVehiculo(page, TITULO), page)
-  await esElMenuUnico(deLaTarjeta)
+  await esElMenuUnico(deLaTarjeta, true)
   await capturar(page, info, 'menu-del-vehiculo-tarjeta')
   await cerrar(page, deLaTarjeta)
 
   await page.goto(`/vehiculos/${t.id}`)
   await expect(page.getByRole('heading', { name: TITULO, level: 1 })).toBeVisible()
   const deLaFicha = await abrir(menuDeLaFicha(page), page)
-  await esElMenuUnico(deLaFicha)
+  await esElMenuUnico(deLaFicha, false)
   await capturar(page, info, 'menu-del-vehiculo-ficha')
   await cerrar(page, deLaFicha)
 })

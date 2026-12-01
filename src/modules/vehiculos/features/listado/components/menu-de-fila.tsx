@@ -1,5 +1,6 @@
 'use client'
 
+import { rutaDeLaFichaDelVehiculo } from '../../../entities/acciones-de-relacionados'
 import { vehiculoDelAviso } from '../../../entities/avisos-de-vehiculo'
 import { ofertasDelMenuDeVehiculo } from '../../../entities/ofertas-del-menu-de-vehiculo'
 import { papeleraDelVehiculo } from '../../../entities/papelera-permiso'
@@ -28,7 +29,9 @@ export function MenuDeFila({ vehiculo, fases, para }: Props) {
     alcance: para.alcance,
   })
   const ofertas = ofertasDelMenuDeVehiculo({
+    verFicha: true,
     cotizar: para.cotizar !== null,
+    compartir: para.compartir !== null,
     edicion: editable ? 'editable' : para.editaEnElOrigen ? 'propios' : 'sin_permiso',
     publicar: para.publicar.estado === 'habilitado' ? para.publicar : null,
     subasta:
@@ -43,10 +46,14 @@ export function MenuDeFila({ vehiculo, fases, para }: Props) {
       vehiculo={vehiculo}
       ofertas={ofertas}
       papelera={papelera}
+      paraFicha={rutaDeLaFichaDelVehiculo(vehiculo.id)}
       paraCotizar={para.cotizar === null ? null : rutaParaCotizar(para.cotizar, vehiculo.id)}
       paraActividad={
         para.paraActividad === null ? null : rutaDelVehiculo(para.paraActividad, vehiculo.id)
       }
+      alCompartir={() => {
+        para.compartir?.(vehiculo.id)
+      }}
       alEditarImagenes={() => {
         para.abrirImagenes(vehiculo.id)
       }}

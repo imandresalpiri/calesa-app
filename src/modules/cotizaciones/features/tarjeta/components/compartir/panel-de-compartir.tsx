@@ -5,10 +5,15 @@ import { ActualizarDatosEnElLugar } from '@/modules/vehiculos/client'
 import { Button } from '@/shared/ui/button'
 import { Modal } from '@/shared/ui/modal'
 import { tituloDeActualizarElVehiculo } from '../../../../entities/tarjeta/compartir/actualizacion-del-vehiculo'
-import { PDF_DE_HOY, TARJETA } from '../../../../entities/tarjeta/compartir/lo-que-se-muestra'
+import {
+  FOTOS,
+  PDF_DE_HOY,
+  TARJETA,
+} from '../../../../entities/tarjeta/compartir/lo-que-se-muestra'
 import { MOTIVO_SIN_RED } from '../../../../entities/tarjeta/compartir/motivos-del-boton'
-import { esIdDeCotizacion } from '../../../../entities/tarjeta/compartir/url'
-import { useCompartirLaCotizacion } from '../../hooks/use-compartir-la-cotizacion'
+import type { useCompartirLaCotizacion } from '../../hooks/use-compartir-la-cotizacion'
+import { useCompartirDelPanel, type DeQueEsElPanel } from '../../hooks/use-compartir-del-panel'
+import type { useLaFuenteDelVehiculo } from '../../hooks/use-la-fuente-del-vehiculo'
 import { AreaDeCompartir } from './area-de-compartir'
 import { AvisoDeCompartir } from './aviso-de-compartir'
 import { BarraDeCompartir } from './barra-de-compartir'
@@ -18,15 +23,20 @@ import { DibujanteDelArte } from './dibujante-del-arte'
 import { ErrorConReintentar } from './error-con-reintentar'
 import { LineaDelVehiculo } from './linea-del-vehiculo'
 
-export type PropsDelPanelDeCompartir = {
+type Comunes = {
   abierto: boolean
   alCerrar: () => void
-  cotizacionId: string
   focoAlCerrar?: ComponentProps<typeof Modal>['focoAlCerrar']
 }
 
+// De una cotización (`cotizacionId`) o de un vehículo (`vehiculoId`): éste abre con la cotización que lee (la aprobada o la más reciente que quien mira ve) y, sin
+// ninguna, en las fotos del vehículo.
+export type PropsDelPanelDeCompartir = Comunes & DeQueEsElPanel
+
 const TITULO = 'Compartir cotización'
+const TITULO_DEL_VEHICULO = 'Compartir vehículo'
 const SIN_ACCESO = 'No tienes acceso a esta cotización.'
+const SIN_ACCESO_AL_VEHICULO = 'No tienes acceso a este vehículo.'
 
 type Estado = ReturnType<typeof useCompartirLaCotizacion>
 
@@ -35,13 +45,14 @@ function PanelConAviso({
   abierto,
   alCerrar,
   focoAlCerrar,
+  titulo,
   aviso,
-}: PropsDelPanelDeCompartir & { aviso: string }) {
+}: Comunes & { titulo: string; aviso: string }) {
   return (
     <Modal
       abierto={abierto}
       alCerrar={alCerrar}
-      titulo={TITULO}
+      titulo={titulo}
       focoAlCerrar={focoAlCerrar}
       pie={
         <Button type="button" variant="outline" onClick={alCerrar}>
@@ -106,14 +117,31 @@ function PieDeCompartir({ c }: { c: Estado }) {
   )
 }
 
-function ElArea({ c }: { c: Estado }) {
+type DelVehiculo = ReturnType<typeof useLaFuenteDelVehiculo>
+
+function ElArea({ c, deVehiculo }: { c: Estado; deVehiculo: DelVehiculo | null }) {
   const { parte, reintentar } = c.datos
+  // Un vehículo cuya cotización no se pudo leer: no se sabe con qué abrir.
+  if (deVehiculo?.parte.estado === 'error') {
+    return (
+      <AreaDeCompartir>
+        <ErrorConReintentar
+          enElArea
+          titulo="No se pudo leer el vehículo."
+          mensaje={deVehiculo.parte.error.mensaje}
+          alReintentar={deVehiculo.reintentar}
+        />
+      </AreaDeCompartir>
+    )
+  }
   if (parte.estado === 'error') {
     return (
       <AreaDeCompartir>
         <ErrorConReintentar
           enElArea
-          titulo="No se pudo leer la cotización."
+          titulo={
+            c.sinCotizacion ? 'No se pudo leer el vehículo.' : 'No se pudo leer la cotización.'
+          }
           mensaje={parte.error.mensaje}
           alReintentar={reintentar}
         />
@@ -121,6 +149,19 @@ function ElArea({ c }: { c: Estado }) {
     )
   }
   return <ContenidoDelArea c={c} />
+}
+
+// «Fotos (N)» de la línea del vehículo: no se ofrece sin fotos ni mientras ya se están viendo; sin las fotos leídas todavía, sin el número.
+function fotosDeLaLinea(c: Estado) {
+  const enLasFotos = c.vista === 'imagen' && c.muestra.imagen.eleccion?.tipo === 'fotos'
+  if (c.leidos?.vehiculo?.hayFotos !== true || !c.vistaLista || enLasFotos) return null
+  return {
+    cuantas: c.fotos.parte.estado === 'listo' ? c.fotos.parte.dato.length : null,
+    alVer: () => {
+      c.elegirVista('imagen')
+      c.muestra.imagen.elegir(FOTOS)
+    },
+  }
 }
 
 // El aviso que toca va sobre el borde de arriba de la caja de la vista (sin lugar propio: sin avisos no hay hueco); debajo del área, la línea del
@@ -147,6 +188,7 @@ function AvisoYLinea({ c, children }: { c: Estado; children: ReactNode }) {
         key={c.lectura}
         actualizacion={situacion?.actualizacion ?? null}
         zona={c.leidos?.zonaDeLaEmpresa ?? 'UTC'}
+        fotos={fotosDeLaLinea(c)}
       />
     </>
   )
@@ -157,27 +199,35 @@ function AvisoYLinea({ c, children }: { c: Estado; children: ReactNode }) {
 // cotización) y un solo botón abajo. Lo abre su URL (`?panel=compartir`, y `&para=<id>` fuera del detalle); la vista no va a la URL. Se pide con
 // `diferido()` y cada apertura empieza de cero (`key`). Con el Modo Live se ve sin moneda y lo que se copia, descarga o comparte va completo.
 export function PanelDeCompartir(props: PropsDelPanelDeCompartir) {
-  const valido = esIdDeCotizacion(props.cotizacionId)
-  const c = useCompartirLaCotizacion(props.cotizacionId, valido)
-  if (
-    !valido ||
-    (c.datos.parte.estado === 'error' && c.datos.parte.error.codigo === 'no_encontrado')
-  ) {
-    return <PanelConAviso {...props} aviso={SIN_ACCESO} />
+  const { abierto, alCerrar, focoAlCerrar } = props
+  const { c, deVehiculo, sinAcceso } = useCompartirDelPanel(props)
+  if (sinAcceso !== null) {
+    return (
+      <PanelConAviso
+        abierto={abierto}
+        alCerrar={alCerrar}
+        focoAlCerrar={focoAlCerrar}
+        titulo={sinAcceso === 'vehiculo' ? TITULO_DEL_VEHICULO : TITULO}
+        aviso={sinAcceso === 'vehiculo' ? SIN_ACCESO_AL_VEHICULO : SIN_ACCESO}
+      />
+    )
   }
   return (
     <Modal
-      abierto={props.abierto}
-      alCerrar={props.alCerrar}
-      titulo={TITULO}
+      abierto={abierto}
+      alCerrar={alCerrar}
+      titulo={c.sinCotizacion ? TITULO_DEL_VEHICULO : TITULO}
       ancho="grande"
-      focoAlCerrar={props.focoAlCerrar}
+      focoAlCerrar={focoAlCerrar}
       pie={<PieDeCompartir c={c} />}
     >
       <div className="grid min-w-0 gap-3">
-        <BarraDeCompartir c={c} cotizacionId={props.cotizacionId} />
+        <BarraDeCompartir
+          c={c}
+          cotizacionId={c.fuente?.tipo === 'cotizacion' ? c.fuente.id : null}
+        />
         <AvisoYLinea c={c}>
-          <ElArea c={c} />
+          <ElArea c={c} deVehiculo={deVehiculo} />
         </AvisoYLinea>
       </div>
       <DibujanteDelArte pedidos={c.muestra.pedidos} alDibujar={c.dibujos.guardar} />

@@ -79,11 +79,13 @@ describe('la foto del vehículo', () => {
     ).toBeNull()
   })
 
-  it('con los datos de ejemplo, las de ejemplo, que dan la vuelta', () => {
+  it('con los datos de ejemplo, las de ejemplo (la 4 y la 5 también), que dan la vuelta', () => {
     const tercera = FOTOS_DE_EJEMPLO[2]
     const primera = FOTOS_DE_EJEMPLO[0]
     expect(fuenteDeLaCapa(capaDeFoto('f', 2), deEjemplo)?.src).toBe(tercera?.src)
-    expect(fuenteDeLaCapa(capaDeFoto('f', 3), deEjemplo)).toEqual({
+    expect(fuenteDeLaCapa(capaDeFoto('f', 3), deEjemplo)?.src).toBe('/artes/ejemplo/foto-4.svg')
+    expect(fuenteDeLaCapa(capaDeFoto('f', 4), deEjemplo)?.src).toBe('/artes/ejemplo/foto-5.svg')
+    expect(fuenteDeLaCapa(capaDeFoto('f', 5), deEjemplo)).toEqual({
       src: primera?.src,
       medidas: { ancho: primera?.ancho, alto: primera?.alto },
     })

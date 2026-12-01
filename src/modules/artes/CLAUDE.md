@@ -27,7 +27,7 @@ Plantillas de arte (un formato de redes o de PDF de 1 a 20 páginas, por origen,
   y `_artes_tipo_del_formato()` (`scripts/guardas/formatos-de-arte.test.ts`).
 - `entities/documento.ts` — versión 3 (`migrarDocumento()`), espejo de `_artes_documento_valido()`; `capas-del-documento.ts`, las capas.
 - `entities/texto/disposicion-del-texto.ts` — **la regla de texto común** del lienzo y el PDF, con `medir` inyectado (`measureText` o fontkit).
-- `entities/datos/` — variables por tipo de origen, sus valores, `resolverTexto()`, `capasConDatos()`, el texto base (`texto-base.ts` ↔
+- `entities/datos/` — variables por tipo de origen, sus valores, `resolverTexto()`, `capasConDatos()`, los datos del buscador (`datos-del-buscador.ts`: `gruposParaAgregar()` en una lista, con los atajos), el texto base (`texto-base.ts` ↔
   `artes_texto_base_guardar()`, `texto-base-inicial.ts` ↔ `_artes_texto_base_inicial()`) y `ejemplo-elegido.ts`.
 - `entities/pdf/` (puro: geometría, imágenes, `PESO_MAXIMO_DEL_PEDIDO`, `MAXIMO_DE_LINEAS_POR_PAGINA`: la que pasa no se dibuja) e `infra/pdf/`
   (`server-only`: react-pdf, fontkit y `sharp` por `import()`, sólo pinta). Fuentes: los TTF de `public/fuentes/geist/`, los de la tarjeta.

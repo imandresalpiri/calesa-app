@@ -9,7 +9,9 @@ import {
 } from './ofertas-del-menu-de-vehiculo'
 
 const TODO: EntradaDelMenuDeVehiculo = {
+  verFicha: true,
   cotizar: true,
+  compartir: true,
   edicion: 'editable',
   publicar: { estado: 'habilitado' },
   subasta: { consultable: true },
@@ -19,7 +21,9 @@ const TODO: EntradaDelMenuDeVehiculo = {
 }
 
 const NADA: EntradaDelMenuDeVehiculo = {
+  verFicha: false,
   cotizar: false,
+  compartir: false,
   edicion: 'sin_permiso',
   publicar: null,
   subasta: null,
@@ -33,8 +37,9 @@ describe('ofertasDelMenuDeVehiculo', () => {
     const ofertas = ofertasDelMenuDeVehiculo(TODO)
     expect(Object.values(ofertas).every((una) => una.oferta === 'habilitada')).toBe(true)
     expect(accionesDeVehiculo(soloLasOfertas(ofertas))).toEqual([
+      ['verFicha'],
       ['cotizar'],
-      ['editar', 'imagenes', 'fechas', 'publicar', 'actualizar'],
+      ['compartir', 'editar', 'imagenes', 'fechas', 'publicar', 'actualizar'],
       ['actividad'],
       ['papelera'],
     ])
@@ -48,7 +53,10 @@ describe('ofertasDelMenuDeVehiculo', () => {
     const bloques = accionesDeVehiculo(
       soloLasOfertas(ofertasDelMenuDeVehiculo({ ...TODO, cotizar: false })),
     )
-    expect(bloques[0]).toEqual(['editar', 'imagenes', 'fechas', 'publicar', 'actualizar'])
+    expect(bloques.slice(0, 2)).toEqual([
+      ['verFicha'],
+      ['compartir', 'editar', 'imagenes', 'fechas', 'publicar', 'actualizar'],
+    ])
   })
 
   it('con editar en el origen y un vehículo ajeno («propios»): editar, imágenes y actualizar apagadas con el motivo', () => {
@@ -122,5 +130,24 @@ describe('«Editar fechas de subasta»', () => {
     )
     // No depende de apibara: se escribe a mano.
     expect(ofertasDelMenuDeVehiculo({ ...TODO, subasta: null }).fechas.oferta).toBe('habilitada')
+  })
+})
+
+describe('«Compartir…»', () => {
+  it('«Compartir…» va primero del bloque de edición y es de quien ve el vehículo, edite o no', () => {
+    const sinEditar = { ...TODO, edicion: 'sin_permiso' as const, publicar: null, subasta: null }
+    const [, , bloque] = accionesDeVehiculo(soloLasOfertas(ofertasDelMenuDeVehiculo(sinEditar)))
+    expect(bloque?.[0]).toBe('compartir')
+    const sinCompartir = { ...NADA, compartir: false, actividad: true }
+    expect(accionesDeVehiculo(soloLasOfertas(ofertasDelMenuDeVehiculo(sinCompartir)))).toEqual([
+      ['actividad'],
+    ])
+  })
+})
+
+describe('«Ver ficha»', () => {
+  it('sólo la ofrece la lista: la ficha no se la suma', () => {
+    expect(ofertasDelMenuDeVehiculo({ ...TODO, verFicha: true }).verFicha.oferta).toBe('habilitada')
+    expect(ofertasDelMenuDeVehiculo({ ...TODO, verFicha: false }).verFicha.oferta).toBe('oculta')
   })
 })

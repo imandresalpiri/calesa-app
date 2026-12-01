@@ -29,11 +29,15 @@ type Props = {
   ofertas: OfertasConMotivo
   // La papelera de este vehículo: sus salidas cuando está apagada.
   papelera: PermisoDePapelera
+  // «Ver ficha»: `/vehiculos/<id>`, sólo donde el menú lo ofrece (la lista); en la ficha, null.
+  paraFicha?: string | null
   // «Cotizar vehículo»: la hoja con este vehículo (`rutaParaCotizar()`); al elegirla se le suma `returnTo` = donde se estaba.
   paraCotizar: string | null
   // «Ver actividad»: `/actividad` de este vehículo.
   paraActividad: string | null
   // Lo que abre cada panel donde se dibuja el menú (el inventario con `para=<id>`, la ficha sin él).
+  // «Compartir…»: lo da `src/app` (el modal es de `cotizaciones`); sin él, la línea no se ofrece.
+  alCompartir?: () => void
   alEditarImagenes?: () => void
   alEditarFechas?: () => void
   alPublicar?: () => void
@@ -66,6 +70,7 @@ export function MenuDeVehiculo(props: Props) {
     publicado: vehiculo.publicadoWeb,
     papelera,
     enviando: envio.enCurso,
+    paraFicha: props.paraFicha ?? null,
     // La ruta de vuelta se calcula al elegir: la lista con su consulta de ese momento, o la ficha.
     cotizar: () => {
       if (paraCotizar !== null) {
@@ -75,6 +80,7 @@ export function MenuDeVehiculo(props: Props) {
     editar: () => {
       panel.editar(vehiculo.id)
     },
+    compartir: props.alCompartir ?? sinAccion,
     imagenes: props.alEditarImagenes ?? sinAccion,
     fechas: props.alEditarFechas ?? sinAccion,
     publicar: props.alPublicar ?? sinAccion,

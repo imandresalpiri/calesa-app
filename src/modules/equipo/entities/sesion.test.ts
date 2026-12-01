@@ -62,6 +62,7 @@ describe('sesionDesde', () => {
         agruparCotizaciones: null,
         embudoDeLaFicha: null,
         menuPlegado: null,
+        accionRapida: null,
         ultimoOrigenDeLogistica: null,
         vistaDeCompartir: null,
       },

@@ -16,7 +16,7 @@ export function EsqueletoShell() {
           <Skeleton className="h-6 w-36 group-data-plegado/lateral:w-7" />
         </div>
         <div className="grid gap-1.5 p-2">
-          {Array.from({ length: 5 }, (_, entrada) => (
+          {Array.from({ length: 6 }, (_, entrada) => (
             <Skeleton key={entrada} className="h-(--fila) w-full" />
           ))}
         </div>

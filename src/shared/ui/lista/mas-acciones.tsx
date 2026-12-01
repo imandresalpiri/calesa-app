@@ -1,11 +1,14 @@
 'use client'
 
+import type { Route } from 'next'
+import Link from 'next/link'
 import { useState, type ReactNode, type Ref } from 'react'
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLinkItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '../dropdown-menu'
@@ -18,6 +21,9 @@ const RENGLON = 'min-h-11 md:min-h-8'
 type Props = {
   // De qué: «Más acciones de Ana Rojas». Es el nombre accesible del botón, igual en toda la app.
   nombre: string
+  // El nombre accesible entero, sólo para un «⋯» que no es de una fila ni de una ficha (el del menú lateral): lo que cuenta «⋯ de la lista» por su
+  // nombre («Más acciones de …») no lo toma por uno de la pantalla.
+  rotulo?: string
   // Las líneas, ya filtradas por lo que la persona puede hacer y en su orden (la lista es del módulo, en `entities/`).
   acciones: readonly AccionDeMenu[]
   // Identifica este botón en el DOM (`data-mas-acciones`): un modal que se abre desde el menú le devuelve el foco al que se ve.
@@ -42,6 +48,18 @@ function Linea({ accion, alElegir }: { accion: AccionDeMenu; alElegir: (clave: s
         <p className="px-1.5 py-1.5 text-(length:--text-xs) text-(--color-ink-faint)">
           {accion.texto}
         </p>
+      )
+    case 'enlace':
+      // Un `<a href>` de Next: un clic navega sin recargar y cierra el menú; Ctrl, Cmd o el botón del medio abren otra pestaña, como cualquier enlace.
+      return (
+        <DropdownMenuLinkItem
+          className={RENGLON}
+          closeOnClick
+          render={<Link href={accion.href as Route} />}
+        >
+          {accion.icono}
+          {accion.etiqueta}
+        </DropdownMenuLinkItem>
       )
     case 'casilla':
       return (
@@ -81,6 +99,7 @@ function Linea({ accion, alElegir }: { accion: AccionDeMenu; alElegir: (clave: s
 // foco que vuelve al botón lo cierra.
 export function MasAcciones({
   nombre,
+  rotulo,
   acciones,
   id,
   botonRef,
@@ -123,7 +142,7 @@ export function MasAcciones({
       >
         <DropdownMenuTrigger
           ref={botonRef}
-          aria-label={`Más acciones de ${nombre}`}
+          aria-label={rotulo ?? `Más acciones de ${nombre}`}
           data-mas-acciones={id}
           className={`flex size-[44px] items-center justify-center rounded-(--radius-md) outline-none hover:bg-(--color-surface-3) focus-visible:shadow-(--shadow-focus) ${conBorde ? 'border border-(--color-line) md:size-9' : 'ml-auto md:size-[var(--tamano-del-mas,2rem)]'}`}
         >

@@ -9,6 +9,8 @@ Inventario de vehículos por origen con atributos dinámicos: listado, ficha, al
 - No importa `cotizaciones`, `leads`, `logistica` ni `actividad`: lo suyo lo arma `src/app` (`href` de «La ganamos», `aprobadas` del «Costo estimado»,
   el título de la barra, los campos de `valoresParaCasar`, la ruta de actividad con `MARCADOR_DE_VEHICULO`). `leads` tampoco importa `vehiculos`:
   vínculo, interesados y «Relacionados» viven acá aunque se vean en la ficha del lead.
+- «Compartir…» del «⋯» (`acciones-de-vehiculo.ts`, `hooks/compartir-el-vehiculo.tsx`) sólo abre `?panel=compartir-vehiculo&para=<id>`: el modal, las lecturas
+  (`/vehiculos/[id]/compartir…`) y la cotización con que abre son de `cotizaciones`, unidos en `src/app`.
 - `<BadgeDeSituacion>` sale por `client.ts` y lo importa `logistica`: nada pesado cuelga de ahí. `<ActualizarDatosEnElLugar>` (el ícono junto al
   botón de compartir una cotización, con su toque en un popover) va por `diferido()`: su consulta trae supabase-js. Quien lo monta vuelve a leer tras
   toda consulta que escribe, también sin datos nuevos (la base mueve la versión), y hasta que llega lo releído el ícono espera la versión que dejó la
@@ -18,7 +20,7 @@ Inventario de vehículos por origen con atributos dinámicos: listado, ficha, al
 
 - `entities/filtros.ts` (`Condicion[]` neutras que `infra/` traduce), `comunes.ts` (único lugar con etiquetas fijas), `esquema.ts`
   (`validarVehiculo()`: formulario, action e importación de `datos`).
-- `entities/acciones-de-vehiculo.ts` y `ofertas-del-menu-de-vehiculo.ts`: el «⋯», el mismo en la fila, la tarjeta y la ficha.
+- `entities/acciones-de-vehiculo.ts` y `ofertas-del-menu-de-vehiculo.ts`: el «⋯», el mismo en la fila, la tarjeta y la ficha; «Ver ficha» (un enlace, `tipo: 'enlace'`) va primera sólo en la lista, nunca en la ficha.
 - `src/app/(app)/vehiculos/[id]/bloques.ts`: los bloques de la ficha por permiso. `CLAVE_DE_EDICION` vive en `features/alta/claves.ts`,
   fuera de un `'use client'`.
 - `features/subasta/hooks/use-cuenta-del-cierre.ts`: un solo temporizador por página; `DatosDelOrigen.ahora` (ISO del servidor) es el primer instante.
@@ -63,6 +65,7 @@ y `limpieza_corridas` (sólo `service_role`), `cola_gc_*` (cola de Storage de to
 - «Compra directa» es el campo con `claveApibara` = `pricing.buy_now_usd`, nunca su clave.
 - **El alta dice su contexto** (`p_contexto`, `PERMISO_DE_ALTA`): `suelto` (`vehiculos.crear`) o `cotizar` (`vehiculos.crear.desde_cotizar`); queda en
   `creado_desde`.
+- Subasta en la lista: nombre, cuenta regresiva y «Costo estimado», en ese orden (`jerarquia-de-la-subasta.ts`; tabla: «Cierre» y el costo pegados al nombre).
 - Tarjeta de la lista: nada crece sin tope (cada `dd` se corta) y `dt`/`dd` van directo en la grilla (tope de nodos).
 
 ## Ojo

@@ -59,4 +59,14 @@ export const DRAWERS_DE_LA_FORMULA: Record<string, RegistroDeDrawer> = {
   'src/modules/cotizaciones/features/formula/components/planilla/paneles/panel-de-la-tarjeta.tsx': {
     sinFormulario: 'la tarjeta en vivo: sólo se lee; elegir el modo no escribe nada',
   },
+  // El editor de la hoja (`/configuracion/origenes/<id>/hoja`): el inspector de la pieza elegida (`?pieza=`, al costado y no modal). Lo entero se aplica al instante; el rótulo
+  // a medio escribir no tiene borrador, así que el campo (`CamposDelNodo`) pide `preguntaAlCerrar`.
+  'src/modules/cotizaciones/features/diseno/components/editor/drawer-del-inspector.tsx': {
+    formulario: 'src/modules/cotizaciones/features/diseno/components/inspector/campos-del-nodo.tsx',
+    mecanismo: 'contexto',
+  },
+  // «Sin lugar en la hoja (N)» del editor de la hoja (`?panel=sin-lugar`): cada «Agregar» actúa en el acto.
+  'src/modules/cotizaciones/features/diseno/components/editor/drawer-sin-lugar.tsx': {
+    sinFormulario: 'la lista de las filas sin pieza: cada «Agregar» actúa en el acto; nada tipeado',
+  },
 }

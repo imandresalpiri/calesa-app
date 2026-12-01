@@ -35,6 +35,8 @@ type Props = {
   subasta: { consultable: boolean } | null
   // «Editar fechas de subasta»: la ficha de un vehículo de un origen de subasta (monta su modal).
   fechas: boolean
+  // «Compartir…»: lo que lo abre (lo da `src/app`: el modal es de `cotizaciones`); null = no se ofrece.
+  compartir: (() => void) | null
   // Qué ofrecer si la base rechaza el envío; `paraActividad` se suma por dentro.
   avisos: Omit<AvisosDelMenu, 'paraActividad'>
 }
@@ -50,7 +52,10 @@ export function MenuDeVehiculoDeLaFicha(props: Props) {
   const actualizar = usePanelConVehiculo(PANEL_ACTUALIZAR_LOS_DATOS, { shallow: true })
   const fechas = usePanelPorUrl(PANEL_DE_FECHAS_DE_SUBASTA)
   const ofertas = ofertasDelMenuDeVehiculo({
+    // Ya está en la ficha.
+    verFicha: false,
     cotizar: props.paraCotizar !== null,
+    compartir: props.compartir !== null,
     edicion: props.editable ? 'editable' : props.editaEnElOrigen ? 'propios' : 'sin_permiso',
     publicar,
     subasta: props.subasta,
@@ -66,6 +71,7 @@ export function MenuDeVehiculoDeLaFicha(props: Props) {
       paraCotizar={props.paraCotizar}
       paraActividad={paraActividad}
       avisos={{ ...avisos, paraActividad }}
+      alCompartir={props.compartir ?? undefined}
       alPublicar={vitrina.abrir}
       alEditarImagenes={() => {
         imagenes.abrir()
