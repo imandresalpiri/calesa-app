@@ -76,8 +76,9 @@ export const DRAWERS_DEL_NUCLEO: Record<string, RegistroDeDrawer> = {
       'cada cambio se aplica en el acto al acomodo de la página; lo no guardado lo cuida su BarraDeCambiosSinGuardar',
   },
   // --- vehiculos
-  'src/modules/vehiculos/features/alta/components/panel-de-vehiculo.tsx': {
-    formulario: 'src/modules/vehiculos/features/alta/components/panel-de-vehiculo.tsx',
+  // La edición de un vehículo (`?editar=<id>`); el alta es un modal (`modales-con-salida.ts`).
+  'src/modules/vehiculos/features/alta/components/edicion-de-vehiculo.tsx': {
+    formulario: 'src/modules/vehiculos/features/alta/components/edicion-de-vehiculo.tsx',
     mecanismo: 'propio',
   },
   'src/modules/vehiculos/features/vitrina/components/panel-de-vitrina.tsx': {

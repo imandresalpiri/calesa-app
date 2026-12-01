@@ -91,8 +91,8 @@ async function deLaPagina(
   return { editables, eliminables, leadsVisibles, aprobadas }
 }
 
-// Los paneles que nombra la URL, leídos sólo si la nombra: la edición (`?editar=`) y los del «⋯» (`?panel=imagenes|vitrina&para=`); y si se publica en
-// este origen (sin eso la vitrina no se lee ni se abre).
+// Los paneles que nombra la URL, leídos sólo si la nombra: la edición (`?editar=`), los del «⋯» (`?panel=imagenes|vitrina&para=`) y «Vehículo creado»
+// (`?panel=vehiculo-creado&para=`); y si se publica en este origen (sin eso la vitrina no se lee ni se abre).
 async function panelesDeLaPagina(
   parametros: Record<string, string | string[] | undefined>,
   sesion: Awaited<ReturnType<typeof requerirSesion>>,
@@ -259,6 +259,7 @@ async function Inventario({ searchParams }: PageProps<'/vehiculos'>) {
       {...delMenu(sesion.permisos, origen.id, deSubasta && apibaraActiva ? pagina.filas : null)}
       {...paneles}
       vistaPreferida={sesion.preferencias.vistaDeVehiculos}
+      campoActivoPropio={sesion.preferencias.campoActivoDeVehiculos[origen.id] ?? null}
       sinResolver={sinResolver}
       apibara={{
         activa: apibaraActiva,

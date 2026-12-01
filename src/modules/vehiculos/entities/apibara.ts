@@ -191,5 +191,3 @@ export function tipoDeImagen(bytes: Uint8Array): 'image/jpeg' | 'image/png' | 'i
 // Lo que la pantalla sabe de apibara en un origen de subasta: si está encendida (con su clave) y si
 // quien mira puede ir a configurarla (para ofrecerle el enlace cuando algo la frena).
 export type DisponibilidadDeApibara = { activa: boolean; puedeConfigurar: boolean }
-
-export const SIN_APIBARA: DisponibilidadDeApibara = { activa: false, puedeConfigurar: false }

@@ -19,7 +19,8 @@ import type { Vehiculo } from '../../../entities/vehiculo'
 import type { PermisoDeVitrina } from '../../../entities/vitrina'
 import { BotonNuevoVehiculo, ID_DEL_MOTIVO_DE_ALTA } from '../../alta/components/botones'
 import type { DisponibilidadDeApibara } from '../../../entities/apibara'
-import { PanelDeVehiculo } from '../../alta/components/panel-de-vehiculo'
+import { PanelesDeVehiculo } from '../../alta/components/paneles-de-vehiculo'
+import type { VehiculoCreado } from '../../../entities/vehiculo-creado'
 import {
   ProveedorDeCompartirLaAprobada,
   type CompartirLaAprobada,
@@ -86,6 +87,10 @@ type Props = DatosDelOrigen & {
   // Lo que el servidor leyó para el panel que nombra la URL (`?panel=imagenes|vitrina&para=<id>`); null si no lo nombra.
   panelDeImagenes: DatosDelPanelDeImagenes | null
   panelDeVitrina: DatosDelPanelDeVitrina | null
+  // «Vehículo creado» tras recargar (`?panel=vehiculo-creado&para=<id>`): el que leyó el servidor; null si la URL no lo nombra o no está.
+  vehiculoCreado: VehiculoCreado | null
+  // El campo que abre activo en el alta de este origen, elegido por la persona en `/perfil`; null = el del origen.
+  campoActivoPropio: string | null
   // Tabla o tarjetas en escritorio, lo que eligió la última vez (`vehiculos.vista`); null = nunca eligió.
   vistaPreferida: VistaDeLista | null
   // Cuántas subastas esperan resolverse en este origen (hasta el tope), para el atajo «Sin resolver»; null = el origen no tiene subasta o no se pudo leer.
@@ -177,7 +182,8 @@ function rutaDeAltaEnLaHoja(para: ParaCotizar): string {
 export function ListadoDeVehiculos(props: Props) {
   const { origenes, esquema, vistas: _v, puedeConfigurarCampos, permisoDeAlta, ...demas } = props
   const { verPapelera: _p, enEdicion, apibara, paraCotizar, porPagina, ...otros } = demas
-  const { vistaPreferida, compartirAprobada, compartirElVehiculo, ...resto } = otros
+  const { vistaPreferida, compartirAprobada, compartirElVehiculo, ...conAlta } = otros
+  const { vehiculoCreado, campoActivoPropio, ...resto } = conAlta
   const vista = useVistaDelInventario(vistaPreferida)
   const opciones = useOpcionesDelListado({ ...props, origenId: props.origen.id, vista })
   const { origen, campos, categorias } = resto
@@ -218,13 +224,18 @@ export function ListadoDeVehiculos(props: Props) {
               accionDeVacio={permisoDeAlta.estado === 'habilitado' ? nuevo : undefined}
             />
           </FilterShell>
-          <PanelDeVehiculo
+          <PanelesDeVehiculo
             origen={origen}
             campos={campos}
             categorias={categorias}
-            puedeCrear={permisoDeAlta.estado === 'habilitado'}
             enEdicion={enEdicion}
-            apibara={apibara}
+            alta={{
+              puedeCrear: permisoDeAlta.estado === 'habilitado',
+              apibara,
+              campoActivoPropio,
+              paraCotizar,
+              creado: vehiculoCreado,
+            }}
           />
         </div>
       </ProveedorDeCompartirElVehiculo>
