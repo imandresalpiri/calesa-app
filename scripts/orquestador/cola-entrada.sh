@@ -58,7 +58,14 @@ publicar_entrada() { # archivo [etiquetas extra…] — deja en PUBLICADA el id 
     log "entrada/$(basename "$f"): no se publica: $(cat "$f.error") (arréglala: el motivo queda en $(basename "$f").error)"
     return 0
   fi
-  rm -f "$err" "$f.error"
+  rm -f "$err"
+  # Un `depende` con una palabra que no es T<n> ni <repo>:<rama> (un marcador sin reemplazar) dejaría la tarea esperando para siempre.
+  if err=$(motivo_depende_mal_escrito "$(campo "$f" depende)") && [ -n "$err" ]; then
+    printf '%s\n' "$err" >"$f.error"
+    log "entrada/$(basename "$f"): no se publica: $err (arréglala: el motivo queda en $(basename "$f").error)"
+    return 0
+  fi
+  rm -f "$f.error"
   rama=$(jq -r .rama <<<"$j")
   otra=$(tarea_con_rama "$rama" "" "") || otra=""
   { [ "$(jq -r .borrador <<<"$j")" = true ] || [ -n "$otra" ]; } && etiquetas+=(cola:borrador)

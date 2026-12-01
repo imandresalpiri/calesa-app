@@ -197,6 +197,22 @@ deps_listas() { # la spec no es un borrador y sus dependencias están listas (de
   [ -z "$DEPS_FALTAN" ]
 }
 
+# Una tarea pendiente cuyo `depende` nombra algo que no es T<n> ni <repo>:<rama> (un marcador sin reemplazar) esperaría para siempre sin
+# que nadie se entere: queda trabada con el motivo (se ve en `estado` y en el issue) y se avisa una vez, al trabarla.
+trabar_depende_mal_escrito() {
+  local id f motivo
+  for id in $(ids); do
+    [ "$(estado_de "$id")" = pendiente ] || continue
+    f=$(spec_de "$id")
+    borrador "$f" && continue # todavía se escribe
+    motivo=$(motivo_depende_mal_escrito "$(campo "$f" depende)")
+    [ -n "$motivo" ] || continue
+    log "$id: $motivo: no se lanza"
+    trabar "$id" "$motivo. Corrígelo en la spec del issue y responde para que siga."
+  done
+  return 0
+}
+
 retiene_llaves() {
   case "$1" in
     corriendo | por_arreglar | por_retomar) return 0 ;;
@@ -259,6 +275,7 @@ bucle() {
     espejo
     con_issues || { al_integrar_pendientes; avisos_kit_pendientes; } # sin espejo: lo que un corte dejó pendiente
     probar_fin_de_pausa
+    trabar_depende_mal_escrito
     if ! pausado; then
       lanzar
       lanzar_redaccion
