@@ -6,6 +6,7 @@ import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import type { DatosParaCompartir } from '../../../entities/tarjeta/compartir/datos-para-compartir'
 import {
   imagenALaVista,
+  FOTOS,
   PDF_DE_HOY,
   pdfALaVista,
   plantillaElegida,
@@ -13,6 +14,7 @@ import {
   type EleccionDeImagen,
   type EleccionDePdf,
 } from '../../../entities/tarjeta/compartir/lo-que-se-muestra'
+import type { FuenteDeCompartir } from '../../../entities/tarjeta/compartir/fuente'
 import type { EstadoDeLaParte } from '../../../entities/tarjeta/compartir/motivos-del-boton'
 import type { VistaDeCompartir } from '../../../entities/tarjeta/compartir/vistas'
 import { LEYENDO, useArteElegido, type ArteElegido, type Lamina } from './use-arte-elegido'
@@ -22,7 +24,8 @@ import { useImagenDeLaTarjeta } from './use-imagen-de-la-tarjeta'
 import type { ParteDeCompartir } from './use-parte-de-compartir'
 
 type Entrada = {
-  cotizacionId: string
+  // De dónde sale: con una cotización, su tarjeta; sin ella, sólo el vehículo (no hay tarjeta ni PDF de la cotización).
+  fuente: FuenteDeCompartir
   vista: VistaDeCompartir
   arte: ArteParaCompartir | null
   // La lectura de artes falló: sin plantillas, la tarjeta y el PDF de la cotización.
@@ -60,7 +63,7 @@ const plantillaDe = (
 ) => (eleccion === null || plantillas === undefined ? null : plantillaElegida(eleccion, plantillas))
 
 // Lo elegido (estado local de esta apertura: nada va a la URL) y lo que se vería con eso, antes de saber si la plantilla de arte todavía se ve.
-function useElecciones({ arte, sinArte, conFotos }: Entrada) {
+function useElecciones({ arte, sinArte, conFotos, fuente }: Entrada) {
   const [imagenElegida, elegirImagen] = useState<EleccionDeImagen | null>(null)
   const [pdfElegido, elegirPdf] = useState<EleccionDePdf | null>(null)
   const plantillas = arte?.plantillas
@@ -70,7 +73,11 @@ function useElecciones({ arte, sinArte, conFotos }: Entrada) {
     elegirImagen,
     elegirPdf,
     imagen: sabido
-      ? imagenALaVista(imagenElegida, { plantillas: plantillas?.imagen ?? null, conFotos })
+      ? imagenALaVista(imagenElegida, {
+          plantillas: plantillas?.imagen ?? null,
+          conFotos,
+          sinCotizacion: fuente.tipo === 'vehiculo',
+        })
       : null,
     pdf: sabido ? pdfALaVista(pdfElegido, plantillas?.pdf ?? null) : null,
   }
@@ -123,7 +130,7 @@ function faltanALaVista(
 export function useLoQueSeMuestra(e: Entrada) {
   const elecciones = useElecciones(e)
   const apertura = {
-    cotizacionId: e.cotizacionId,
+    fuente: e.fuente,
     arte: e.arte,
     dibujo: e.dibujo,
     dibujos: e.dibujos,
@@ -141,10 +148,12 @@ export function useLoQueSeMuestra(e: Entrada) {
     tipo: 'pdf',
     conCopia: false,
   })
-  const imagen = deLaImagen.noEncontrado ? TARJETA : elecciones.imagen
+  const sinCotizacion = e.fuente.tipo === 'vehiculo'
+  const imagen = deLaImagen.noEncontrado ? (sinCotizacion ? FOTOS : TARJETA) : elecciones.imagen
   const pdf = delPdf.noEncontrado ? PDF_DE_HOY : elecciones.pdf
-  const conLaTarjeta = imagen?.tipo === 'tarjeta' || (e.vista === 'pdf' && pdf?.tipo === 'de_hoy')
-  const tarjeta = useImagenDeLaTarjeta(e.cotizacionId, {
+  const conLaTarjeta =
+    !sinCotizacion && (imagen?.tipo === 'tarjeta' || (e.vista === 'pdf' && pdf?.tipo === 'de_hoy'))
+  const tarjeta = useImagenDeLaTarjeta(e.fuente.id, {
     ...comun,
     pedir: useAbiertoAlgunaVez(conLaTarjeta),
     versiones: e.versiones,

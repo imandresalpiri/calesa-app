@@ -9,6 +9,8 @@ Inventario de vehículos por origen con atributos dinámicos: listado, ficha, al
 - No importa `cotizaciones`, `leads`, `logistica` ni `actividad`: lo suyo lo arma `src/app` (`href` de «La ganamos», `aprobadas` del «Costo estimado»,
   el título de la barra, los campos de `valoresParaCasar`, la ruta de actividad con `MARCADOR_DE_VEHICULO`). `leads` tampoco importa `vehiculos`:
   vínculo, interesados y «Relacionados» viven acá aunque se vean en la ficha del lead.
+- «Compartir…» del «⋯» (`acciones-de-vehiculo.ts`, `hooks/compartir-el-vehiculo.tsx`) sólo abre `?panel=compartir-vehiculo&para=<id>`: el modal, las lecturas
+  (`/vehiculos/[id]/compartir…`) y la cotización con que abre son de `cotizaciones`, unidos en `src/app`.
 - `<BadgeDeSituacion>` sale por `client.ts` y lo importa `logistica`: nada pesado cuelga de ahí. `<ActualizarDatosEnElLugar>` (el ícono junto al
   botón de compartir una cotización, con su toque en un popover) va por `diferido()`: su consulta trae supabase-js. Quien lo monta vuelve a leer tras
   toda consulta que escribe, también sin datos nuevos (la base mueve la versión), y hasta que llega lo releído el ícono espera la versión que dejó la

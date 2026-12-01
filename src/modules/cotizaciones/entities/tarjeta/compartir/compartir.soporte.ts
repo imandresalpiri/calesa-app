@@ -7,6 +7,7 @@ export const DATOS_DE_PRUEBA = {
   autor: 'Ana Pérez',
   asesor: { nombre: 'Luis Rojas', cargo: 'Asesor comercial', telefono: '+59170000002' },
   vehiculo: {
+    id: '00000000-0000-4000-8000-0000000000a1',
     titulo: 'Toyota Hilux 2022',
     lote: '4455',
     anio: 2022,
@@ -17,6 +18,7 @@ export const DATOS_DE_PRUEBA = {
     cierre: '2026-11-20T04:00:00.000Z',
     zonaDelPatio: 'America/Chicago',
     hayFotos: true,
+    puedeAgregarFotos: false,
   },
   conceptos: [
     {

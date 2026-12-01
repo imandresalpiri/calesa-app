@@ -89,9 +89,10 @@ test('E2E con «ver vehículos» y sin «crear cotizaciones», el «⋯» no ofr
   page,
 }) => {
   await alInventario(page, lectora)
-  // Sin nada que ofrecer, la fila no tiene «⋯».
-  await expect(filaDe(page).getByRole('button', { name: `Más acciones de ${TITULO}` })).toHaveCount(
-    0,
-  )
+  // Quien sólo ve el vehículo conserva el «⋯» (con «Compartir…»), pero sin «Cotizar vehículo».
+  await filaDe(page)
+    .getByRole('button', { name: `Más acciones de ${TITULO}` })
+    .click()
+  await expect(page.getByRole('menu').getByRole('menuitem', { name: 'Compartir…' })).toBeVisible()
   await expect(page.getByRole('menuitem', { name: 'Cotizar vehículo' })).toHaveCount(0)
 })

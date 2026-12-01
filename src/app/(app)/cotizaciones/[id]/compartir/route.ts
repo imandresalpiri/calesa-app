@@ -86,6 +86,7 @@ export async function GET(
     situacionParaCompartir({
       sesion,
       cotizacion: hoja.cotizacion,
+      origenId: hoja.cotizacion.origenId,
       vencida: hoja.vencida,
       venceEl: hoja.venceEl,
       vehiculo,

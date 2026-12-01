@@ -29,6 +29,7 @@ export function MenuDeFila({ vehiculo, fases, para }: Props) {
   })
   const ofertas = ofertasDelMenuDeVehiculo({
     cotizar: para.cotizar !== null,
+    compartir: para.compartir !== null,
     edicion: editable ? 'editable' : para.editaEnElOrigen ? 'propios' : 'sin_permiso',
     publicar: para.publicar.estado === 'habilitado' ? para.publicar : null,
     subasta:
@@ -47,6 +48,9 @@ export function MenuDeFila({ vehiculo, fases, para }: Props) {
       paraActividad={
         para.paraActividad === null ? null : rutaDelVehiculo(para.paraActividad, vehiculo.id)
       }
+      alCompartir={() => {
+        para.compartir?.(vehiculo.id)
+      }}
       alEditarImagenes={() => {
         para.abrirImagenes(vehiculo.id)
       }}

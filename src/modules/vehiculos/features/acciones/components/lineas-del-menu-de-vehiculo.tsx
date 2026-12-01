@@ -17,6 +17,7 @@ export type Lineas = {
   papelera: PermisoDePapelera
   enviando: boolean
   cotizar: () => void
+  compartir: () => void
   editar: () => void
   imagenes: () => void
   fechas: () => void
@@ -87,6 +88,7 @@ const LINEAS: Readonly<Record<ClaveDeAccionDeVehiculo, Constructor>> = {
       principal: ACCION_PRINCIPAL_DEL_VEHICULO === 'cotizar',
     }),
   // Las que abren un panel esperan a que el menú se cierre (el foco vuelve al «⋯» antes de abrir).
+  compartir: (p) => lineaDe('compartir', p, p.compartir, { despuesDeCerrar: true }),
   editar: (p) => lineaDe('editar', p, p.editar, { despuesDeCerrar: true }),
   imagenes: (p) => lineaDe('imagenes', p, p.imagenes, { despuesDeCerrar: true }),
   fechas: (p) => lineaDe('fechas', p, p.fechas, { despuesDeCerrar: true }),

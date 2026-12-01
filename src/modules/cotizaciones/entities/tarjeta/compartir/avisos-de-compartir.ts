@@ -22,6 +22,8 @@ export const AVISO_SIGUE_CERRADA = 'Consultada: la subasta sigue cerrada.'
 
 const COMPARTIR_IGUAL: AccionDeCompartir = { tipo: 'compartir_igual', etiqueta: 'Compartir igual' }
 const USAR_LA_TARJETA: AccionDeCompartir = { tipo: 'usar_la_tarjeta', etiqueta: 'Usar la tarjeta' }
+// Sin cotización no hay tarjeta: lo que se ofrece en su lugar son las fotos del vehículo.
+const VER_LAS_FOTOS: AccionDeCompartir = { tipo: 'usar_la_tarjeta', etiqueta: 'Ver las fotos' }
 
 // Los primeros 5 de lo que falta y «y N más», como el aviso del editor (`textoDeLoQueFalta()` de artes).
 const TOPE_DE_LO_QUE_FALTA = 5
@@ -48,6 +50,8 @@ export type EntradaDeLosAvisos = {
   zona: string
   // Ya se actualizaron los datos en el panel (el ícono junto al botón) y la subasta sigue cerrada: el aviso lo dice.
   consultada: boolean
+  // Un vehículo sin cotización: ni vigencia ni tarjeta a la que volver.
+  sinCotizacion?: boolean
 }
 
 function avisoDeLaSubasta({ situacion, zonaDelCierre, consultada }: EntradaDeLosAvisos) {
@@ -73,7 +77,7 @@ export function avisosDeCompartir(entrada: EntradaDeLosAvisos): AvisoDeCompartir
       ? { clave: 'reportada', texto: AVISO_REPORTADA, acciones: [COMPARTIR_IGUAL] }
       : null,
     avisoDeLaSubasta(entrada),
-    situacion.vencida
+    situacion.vencida && situacion.venceEl !== null
       ? {
           clave: 'vencida',
           texto: `Esta cotización venció el ${formatearFecha(situacion.venceEl, { zona })}.`,
@@ -85,7 +89,10 @@ export function avisosDeCompartir(entrada: EntradaDeLosAvisos): AvisoDeCompartir
       : {
           clave: 'faltan',
           texto: avisoDeLoQueFalta(faltan),
-          acciones: [USAR_LA_TARJETA, COMPARTIR_IGUAL],
+          acciones: [
+            entrada.sinCotizacion === true ? VER_LAS_FOTOS : USAR_LA_TARJETA,
+            COMPARTIR_IGUAL,
+          ],
         },
   ]
   return avisos.filter((a) => a !== null)

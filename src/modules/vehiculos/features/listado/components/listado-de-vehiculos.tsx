@@ -24,6 +24,10 @@ import {
   ProveedorDeCompartirLaAprobada,
   type CompartirLaAprobada,
 } from '../hooks/compartir-de-la-aprobada'
+import {
+  ProveedorDeCompartirElVehiculo,
+  type CompartirElVehiculo,
+} from '../hooks/compartir-el-vehiculo'
 import { useVistaDelInventario } from '../hooks/use-vista-del-inventario'
 import { AtajoSinResolver } from './atajo-sin-resolver'
 import { PestanasDeOrigen } from './pestanas-de-origen'
@@ -88,6 +92,8 @@ type Props = DatosDelOrigen & {
   sinResolver: ConteoAcotado | null
   // Qué hace el botón del «Costo estimado»: abrir «Compartir la cotización» de la aprobada sin salir de la lista (lo da `src/app`: el diálogo es de `cotizaciones`). Sin él, el costo es texto.
   compartirAprobada?: CompartirLaAprobada
+  // Qué hace «Compartir…» del «⋯» de cada fila y tarjeta: abrir «Compartir» de ese vehículo (lo da `src/app`). Sin él, la línea no se ofrece.
+  compartirElVehiculo?: CompartirElVehiculo
 }
 
 // Por qué «Nuevo» está apagado (el origen está desactivado), arriba de la lista.
@@ -171,55 +177,57 @@ function rutaDeAltaEnLaHoja(para: ParaCotizar): string {
 export function ListadoDeVehiculos(props: Props) {
   const { origenes, esquema, vistas: _v, puedeConfigurarCampos, permisoDeAlta, ...demas } = props
   const { verPapelera: _p, enEdicion, apibara, paraCotizar, porPagina, ...otros } = demas
-  const { vistaPreferida, compartirAprobada, ...resto } = otros
+  const { vistaPreferida, compartirAprobada, compartirElVehiculo, ...resto } = otros
   const vista = useVistaDelInventario(vistaPreferida)
   const opciones = useOpcionesDelListado({ ...props, origenId: props.origen.id, vista })
   const { origen, campos, categorias } = resto
   const nuevo = <BotonNuevoVehiculo origen={origen} permiso={permisoDeAlta} />
   return (
     <ProveedorDeCompartirLaAprobada compartir={compartirAprobada ?? null}>
-      <div className="grid gap-4">
-        {/* El título de la página para quien lee en voz alta: la barra de filtros ocupa la cabecera (como en `/leads`). */}
-        <h1 className="sr-only">Vehículos</h1>
-        {/* Los filtros salen del layout de cada origen: al cambiar de pestaña se arma otro. Las pestañas y el motivo van dentro del listado: la
+      <ProveedorDeCompartirElVehiculo compartir={compartirElVehiculo ?? null}>
+        <div className="grid gap-4">
+          {/* El título de la página para quien lee en voz alta: la barra de filtros ocupa la cabecera (como en `/leads`). */}
+          <h1 className="sr-only">Vehículos</h1>
+          {/* Los filtros salen del layout de cada origen: al cambiar de pestaña se arma otro. Las pestañas y el motivo van dentro del listado: la
             caja de la lista descuenta su alto. */}
-        <FilterShell
-          key={origen.id}
-          encabezado={
-            <>
-              <PestanasDeOrigen origenes={origenes} actual={origen.id} />
-              <MotivoDeAlta permiso={permisoDeAlta} paraCotizar={paraCotizar} />
-            </>
-          }
-          esquema={esquema}
-          porPagina={porPagina}
-          opciones={opciones}
-          acciones={nuevo}
-          pieDelPanel={
-            <PieDeFiltros
-              origen={origen}
-              filtrables={camposFiltrables(campos).length}
-              puedeConfigurar={puedeConfigurarCampos}
-            />
-          }
-        >
-          <CuerpoDelListado
-            {...resto}
+          <FilterShell
+            key={origen.id}
+            encabezado={
+              <>
+                <PestanasDeOrigen origenes={origenes} actual={origen.id} />
+                <MotivoDeAlta permiso={permisoDeAlta} paraCotizar={paraCotizar} />
+              </>
+            }
             esquema={esquema}
-            vista={vista.vista}
-            paraCotizar={paraCotizar}
-            accionDeVacio={permisoDeAlta.estado === 'habilitado' ? nuevo : undefined}
+            porPagina={porPagina}
+            opciones={opciones}
+            acciones={nuevo}
+            pieDelPanel={
+              <PieDeFiltros
+                origen={origen}
+                filtrables={camposFiltrables(campos).length}
+                puedeConfigurar={puedeConfigurarCampos}
+              />
+            }
+          >
+            <CuerpoDelListado
+              {...resto}
+              esquema={esquema}
+              vista={vista.vista}
+              paraCotizar={paraCotizar}
+              accionDeVacio={permisoDeAlta.estado === 'habilitado' ? nuevo : undefined}
+            />
+          </FilterShell>
+          <PanelDeVehiculo
+            origen={origen}
+            campos={campos}
+            categorias={categorias}
+            puedeCrear={permisoDeAlta.estado === 'habilitado'}
+            enEdicion={enEdicion}
+            apibara={apibara}
           />
-        </FilterShell>
-        <PanelDeVehiculo
-          origen={origen}
-          campos={campos}
-          categorias={categorias}
-          puedeCrear={permisoDeAlta.estado === 'habilitado'}
-          enEdicion={enEdicion}
-          apibara={apibara}
-        />
-      </div>
+        </div>
+      </ProveedorDeCompartirElVehiculo>
     </ProveedorDeCompartirLaAprobada>
   )
 }

@@ -4,6 +4,7 @@ import {
   type AsesorDeLaTarjeta,
   type DatosParaCompartir,
   type SituacionParaCompartir,
+  type VehiculoParaCompartir,
 } from '@/modules/cotizaciones'
 import { zonaDelPatioDe, type Vehiculo } from '@/modules/vehiculos'
 
@@ -14,6 +15,45 @@ function isoONulo(texto: string | null): string | null {
   if (texto === null) return null
   const ms = Date.parse(texto)
   return Number.isNaN(ms) ? null : new Date(ms).toISOString()
+}
+
+// El título que se muestra: el de la cotización o, sin cotización, el del vehículo; sin ninguno, «Cotización n.º N».
+function tituloParaCompartir(
+  cotizacion: { numero: number; titulo: string | null } | null,
+  vehiculo: Vehiculo | null,
+): DatosParaCompartir['titulo'] {
+  if (cotizacion === null) {
+    return vehiculo === null
+      ? { texto: 'Cotización n.º 0', fuente: 'numero' }
+      : { texto: vehiculo.titulo, fuente: 'vehiculo' }
+  }
+  return (
+    tituloDeLaCotizacion({
+      titulo: cotizacion.titulo,
+      vehiculo: vehiculo?.titulo ?? null,
+      numero: cotizacion.numero,
+    }) ?? { texto: `Cotización n.º ${String(cotizacion.numero)}`, fuente: 'numero' }
+  )
+}
+
+function vehiculoParaCompartir(
+  vehiculo: Vehiculo,
+  subasta: Subasta | null,
+  puedeAgregarFotos: boolean,
+): VehiculoParaCompartir {
+  return {
+    id: vehiculo.id,
+    titulo: vehiculo.titulo,
+    lote: vehiculo.lote,
+    anio: vehiculo.anio,
+    kilometraje: vehiculo.kilometraje,
+    vin: vehiculo.vin,
+    enlace: enlaceParaCompartir(vehiculo.urlOrigen),
+    cierre: isoONulo(subasta?.subastaFinEn ?? subasta?.subastaEn ?? null),
+    zonaDelPatio: zonaDelPatioDe(vehiculo),
+    hayFotos: vehiculo.portadaRuta !== null,
+    puedeAgregarFotos,
+  }
 }
 
 // Lo que el panel «Compartir» recibe, armado con lo que la ruta leyó (puro): el título que se muestra, el autor, el asesor (quien comparte, sin su foto), el vehículo (si quien pide lo ve, con la zona de su
@@ -28,8 +68,10 @@ export function datosParaCompartir({
   ajustes,
   situacion,
   vistaPorDefecto,
+  puedeAgregarFotos = false,
 }: {
-  cotizacion: { numero: number; titulo: string | null }
+  // Nula en «Compartir» de un vehículo sin cotización: el título es el del vehículo y el número, 0.
+  cotizacion: { numero: number; titulo: string | null } | null
   vehiculo: Vehiculo | null
   subasta: Subasta | null
   autor: string | null
@@ -38,34 +80,19 @@ export function datosParaCompartir({
   ajustes: { zonaHoraria: string; locale: string }
   situacion: SituacionParaCompartir
   vistaPorDefecto: DatosParaCompartir['vistaPorDefecto']
+  // Sólo lo calcula «Compartir» de un vehículo (el panel de una cotización no ofrece «Agregar fotos»).
+  puedeAgregarFotos?: boolean
 }): DatosParaCompartir {
-  const titulo = tituloDeLaCotizacion({
-    titulo: cotizacion.titulo,
-    vehiculo: vehiculo?.titulo ?? null,
-    numero: cotizacion.numero,
-  }) ?? { texto: `Cotización n.º ${String(cotizacion.numero)}`, fuente: 'numero' as const }
   return {
-    numero: cotizacion.numero,
-    titulo,
+    numero: cotizacion?.numero ?? 0,
+    titulo: tituloParaCompartir(cotizacion, vehiculo),
     autor,
     asesor:
       asesor === null
         ? null
         : { nombre: asesor.nombre, cargo: asesor.cargo, telefono: asesor.telefono },
     vehiculo:
-      vehiculo === null
-        ? null
-        : {
-            titulo: vehiculo.titulo,
-            lote: vehiculo.lote,
-            anio: vehiculo.anio,
-            kilometraje: vehiculo.kilometraje,
-            vin: vehiculo.vin,
-            enlace: enlaceParaCompartir(vehiculo.urlOrigen),
-            cierre: isoONulo(subasta?.subastaFinEn ?? subasta?.subastaEn ?? null),
-            zonaDelPatio: zonaDelPatioDe(vehiculo),
-            hayFotos: vehiculo.portadaRuta !== null,
-          },
+      vehiculo === null ? null : vehiculoParaCompartir(vehiculo, subasta, puedeAgregarFotos),
     ...cifras,
     zonaDeLaEmpresa: ajustes.zonaHoraria,
     locale: ajustes.locale,

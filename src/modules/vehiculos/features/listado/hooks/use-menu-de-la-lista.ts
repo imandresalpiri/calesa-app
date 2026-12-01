@@ -2,6 +2,7 @@
 
 import { PANEL_ACTUALIZAR_LOS_DATOS, PANEL_DE_IMAGENES } from '../../acciones/claves'
 import { usePanelConVehiculo } from '../../acciones/hooks/use-panel-con-vehiculo'
+import { useCompartirElVehiculo } from './compartir-el-vehiculo'
 import { PANEL_DE_VITRINA } from '../../vitrina/claves'
 import { paraElMenuDe, type DatosDelMenuDeLaLista } from '../components/tipos'
 
@@ -11,7 +12,9 @@ export function useMenuDeLaLista(datos: DatosDelMenuDeLaLista) {
   const imagenes = usePanelConVehiculo(PANEL_DE_IMAGENES, { shallow: false })
   const vitrina = usePanelConVehiculo(PANEL_DE_VITRINA, { shallow: false })
   const actualizar = usePanelConVehiculo(PANEL_ACTUALIZAR_LOS_DATOS, { shallow: true })
+  const compartir = useCompartirElVehiculo()
   const menu = paraElMenuDe(datos, {
+    compartir,
     abrirImagenes: imagenes.abrir,
     abrirVitrina: vitrina.abrir,
     abrirActualizar: actualizar.abrir,

@@ -330,6 +330,7 @@ El qué: `docs/COTIZADOR.md` › «La cotización aprobada» y la ficha del áre
 - **Una sola regla de reposición:** dos darían otro resultado según el orden de los eventos.
 - **`cotizaciones.aprobar` se concede a quien ya cierra finales**, en su origen.
 - **«De este vehículo» tiene su propia lectura:** cambiar el retorno de `cotizaciones_listado()` es `drop` + `create` y rompe infra, `datos`, pruebas y medición.
+- **«Compartir…» del vehículo es otro panel (`compartir-vehiculo`), no el `compartir` con otro `para`.** Con el mismo nombre, `para=<id>` sería una cotización o un vehículo según quien lo lea. Abre el mismo modal: con una cotización visible, la aprobada o la más reciente (`cotizacionConQueAbre()`); sin ninguna, en las fotos, con el texto base sin las líneas de la cotización (el texto ya quita la línea con una variable vacía) y el PDF apagado. Las lecturas salen de `/vehiculos/<id>/compartir…` (la fuente), no de las de una cotización inexistente.
 - **El modo del «Costo estimado» va por una RPC invocadora:** PostgREST no llama `_nombre_del_modo()` en un `select`.
 - **Comparar vive en el área `aprobada`** (necesita «Aprobar esta») y alinea por sección del diseño: la etiqueta de un grupo de la fórmula no viaja a quien no configura. Columnas en el orden de «De este vehículo»: la aprobada es la referencia de lo distinto. Su `returnTo` va sin filtros (pedirían `useSearchParams()` fuera de `<Suspense>`).
 

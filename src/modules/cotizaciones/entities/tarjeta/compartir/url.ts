@@ -6,3 +6,7 @@ export const PANEL_DE_COMPARTIR = 'compartir'
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export const esIdDeCotizacion = (texto: string | null): texto is string =>
   texto !== null && GUID.test(texto)
+
+// «Compartir» de un vehículo (el «⋯» de la lista y de la ficha): `?panel=compartir-vehiculo&para=<id del vehículo>`. Es el mismo modal, con otro nombre de panel porque `?para=`
+// de `compartir` es el id de una cotización y un guid no dice de cuál de las dos cosas es. Con cotización, abre con la suya; sin ninguna, en las fotos.
+export const PANEL_DE_COMPARTIR_DEL_VEHICULO = 'compartir-vehiculo'

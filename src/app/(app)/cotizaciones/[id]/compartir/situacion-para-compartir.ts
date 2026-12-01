@@ -21,9 +21,11 @@ type Sesion = Awaited<ReturnType<typeof requerirSesion>>
 
 type Pedido = {
   sesion: Sesion
-  cotizacion: { id: string; clase: 'preventa' | 'final'; origenId: string }
+  // Nula en «Compartir» de un vehículo sin cotización: no hay insignia, vigencia ni vencimiento que avisar (el origen sale del vehículo).
+  cotizacion: { id: string; clase: 'preventa' | 'final'; origenId: string } | null
+  origenId: string
   vencida: boolean
-  venceEl: string
+  venceEl: string | null
   vehiculo: Vehiculo | null
   // Cuándo se consultó a apibara por última vez (`apibara_sync_en`); nulo si nunca.
   sincronizadoEn: string | null
@@ -110,6 +112,7 @@ function paraActualizar(
 export async function situacionParaCompartir({
   sesion,
   cotizacion,
+  origenId,
   vencida,
   venceEl,
   vehiculo,
@@ -117,13 +120,12 @@ export async function situacionParaCompartir({
 }: Pedido): Promise<SituacionParaCompartir> {
   // Una lectura de la subasta que falla no avisa nada (`oNulo`).
   const [insignia, asistente, leida] = await Promise.all([
-    leerInsigniaDeLaCotizacion(cotizacion, sesion.permisos),
+    cotizacion === null ? null : leerInsigniaDeLaCotizacion(cotizacion, sesion.permisos),
     atajosDelAsistente(),
-    vehiculo === null ? null : oNulo(subastaYRefresco(sesion, vehiculo, cotizacion.origenId)),
+    vehiculo === null ? null : oNulo(subastaYRefresco(sesion, vehiculo, origenId)),
   ])
   const puedeConfigurar = puede(sesion.permisos, 'empresa.ajustes.gestionar')
   const deLaSubasta = leida ?? SIN_SUBASTA
-  const { origenId } = cotizacion
   return {
     origenId,
     insignia: insignia?.texto ?? null,

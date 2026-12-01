@@ -12,6 +12,7 @@ import {
 
 const todas = (oferta: OfertaDeAccion): OfertasDelMenuDeVehiculo => ({
   cotizar: oferta,
+  compartir: oferta,
   editar: oferta,
   imagenes: oferta,
   fechas: oferta,
@@ -22,10 +23,10 @@ const todas = (oferta: OfertaDeAccion): OfertasDelMenuDeVehiculo => ({
 })
 
 describe('accionesDeVehiculo', () => {
-  it('T336 · con todo, el orden es: cotizar; editar, imágenes, fechas, web y subasta; actividad; y la papelera', () => {
+  it('con todo, el orden es: cotizar; compartir, editar, imágenes, fechas, web y subasta; actividad; y la papelera', () => {
     expect(accionesDeVehiculo(todas('habilitada'))).toEqual([
       ['cotizar'],
-      ['editar', 'imagenes', 'fechas', 'publicar', 'actualizar'],
+      ['compartir', 'editar', 'imagenes', 'fechas', 'publicar', 'actualizar'],
       ['actividad'],
       ['papelera'],
     ])
