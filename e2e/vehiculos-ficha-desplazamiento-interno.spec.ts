@@ -104,7 +104,8 @@ test('en escritorio la ventana no se desplaza y cada columna lo hace por dentro;
   await expect(tituloDe(page, 'Actividad reciente')).toBeFocused()
   await expect(tituloDe(page, 'Actividad reciente')).toBeInViewport()
   await expect(enlace).toHaveAttribute('aria-current', 'location')
-  expect((await medidaDe(columnaPrincipal(page))).arriba).toBeGreaterThan(0)
+  // «Ir al bloque» desplaza en suave: con el título ya a la vista, medir de inmediato lee la columna antes de que empiece a moverse.
+  await expect.poll(async () => (await medidaDe(columnaPrincipal(page))).arriba).toBeGreaterThan(0)
   expect(await desplazamientoDeLaVentana(page)).toBeLessThanOrEqual(1)
   await expect(indice(page)).toBeInViewport()
   await capturar(page, info, 'columna-derecha-desplazada')
