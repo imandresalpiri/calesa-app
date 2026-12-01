@@ -46,11 +46,10 @@ async function unidadConCliente(
   const [principal, ...resto] = telefonos
   const nombre = `Cliente ${String(n)} ${proyecto}`
   const leadId = await crearLead({ nombre, telefono: principal?.numero ?? '', deQuien: duena })
-  if (resto.length > 0) {
-    await ponerExtras(
-      leadId,
-      resto.map((t, i) => ({ telefono: t.numero, etiqueta: extras[i] ?? null })),
-    )
+  // Uno por vez, como los agrega la ficha: la base los ordena por (creado_en, id), y en un mismo insert comparten `creado_en` y el orden
+  // quedaría al azar del uuid.
+  for (const [i, t] of resto.entries()) {
+    await ponerExtras(leadId, [{ telefono: t.numero, etiqueta: extras[i] ?? null }])
   }
   const titulo = `E2E Prado con cliente ${String(n)} ${proyecto}`
   const { data, error } = await admin()
