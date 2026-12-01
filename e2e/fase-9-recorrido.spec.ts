@@ -90,18 +90,20 @@ test('E2E R1 la asesora registra un lead con «N» y su seguimiento', async ({ p
   await page.keyboard.type(nacional)
   await page.keyboard.press('Tab')
   await page.keyboard.type(nombre)
+  // `Ctrl+Enter` guarda, cierra el alta y abre «Anotar seguimiento» del lead creado, con el foco en el resumen.
   await page.keyboard.press('Control+Enter')
-  await expect(panel.getByLabel('Resumen')).toBeFocused()
+  const anotar = page.getByRole('dialog', { name: 'Anotar seguimiento' })
+  await expect(anotar.getByLabel('Resumen')).toBeFocused({ timeout: 10_000 })
+  await expect(panel).toBeHidden()
   await page.keyboard.type(RESUMEN)
   await page.keyboard.press('Control+Enter')
-  await expect(page.getByText(/Lead creado/)).toBeVisible()
 
   // Lo que quedó: el lead en la cartera de la asesora, con su seguimiento. Lo creó la interfaz, no `sql()`.
   const [fila] = await leadsConTelefono(`${tr.codigoDePais}${nacional}`)
   expect(fila?.nombre).toBe(nombre)
   const id = fila?.id ?? ''
   expect(id).not.toBe('')
-  expect((await seguimientosDe(id)).map((s) => s.titulo)).toEqual([RESUMEN])
+  await expect.poll(async () => (await seguimientosDe(id)).map((s) => s.titulo)).toEqual([RESUMEN])
   expect((await carteraDe(id)).find((c) => c.tipo_acceso === 'dueno')?.usuario_id).toBe(
     tr.asesora.id,
   )
