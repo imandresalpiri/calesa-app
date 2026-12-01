@@ -10884,6 +10884,7 @@ export type Database = {
         Returns: Database['public']['Enums']['visibilidad_seguimiento']
       }
       _sin_tildes: { Args: { p_texto: string }; Returns: string }
+      _storage_gc_barrer: { Args: { p_gracia: string }; Returns: number }
       _subasta_conflicto: { Args: { p_vehiculo: string }; Returns: undefined }
       _subasta_puede_resolver: { Args: { p_vehiculo: string }; Returns: string }
       _tabla_referencia_clave: { Args: { p_nombre: string }; Returns: string }
@@ -11365,6 +11366,7 @@ export type Database = {
         Returns: string[]
       }
       _version_publicada_por: { Args: { p_formula: string }; Returns: string }
+      _vida_del_detalle_de_importacion: { Args: Record<PropertyKey, never>; Returns: string }
       _web_ajustes_objeto: {
         Args: { p_actual: Json; p_clave: string; p_valor: Json }
         Returns: Json

@@ -75,7 +75,8 @@ y `limpieza_corridas` (sólo `service_role`), `cola_gc_*` (cola de Storage de to
 - El VIN es único entre todos los vivos (puede chocar con uno que no ves); el lote, por origen y plataforma. El `id` del alta lo genera el navegador.
 - En plpgsql nunca `if not (lead_id in (select mis_leads()))` (con nulo no levanta): `puede_vehiculo()`.
 - `cotizacion_marcar_final` toma vehículo y luego lead, al revés que vincular: cuidar el orden de locks.
-- Una foto < 480 px tiene `ruta = ruta_miniatura` (refcount 2 con una foto).
+- Una foto < 480 px tiene `ruta = ruta_miniatura` (refcount 2 con una foto). Si no, la miniatura cuenta sólo si su foto existe en Storage:
+  una **miniatura sin foto** la barre `storage-gc`.
 - El listado dibuja una sola vista elegida en el servidor; los e2e buscan filas con `tbody tr, li article`.
 - La barra de la hoja recibe `cotizado` como texto, sin `<Badge>` (arrastra Base UI a la carga en frío).
 - `leerLeadVinculado()` nunca lanza y no distingue «sin vínculo» de «no se ve».

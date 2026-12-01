@@ -1,5 +1,5 @@
--- El bucket `artes`: `storage_refcount('artes', …)` cuenta las tres columnas con ruta (la miniatura de un SVG es su ruta y cuenta una vez), el barrido
--- tiene su rama y pasa por él cada hora, el rescate saca de la cola una ruta que vuelve a usarse, y las policies de `storage.objects` dejan subir a
+-- El bucket `artes`: `storage_refcount('artes', …)` cuenta las tres columnas con ruta (la miniatura de un SVG es su ruta y cuenta una vez; la de una
+-- foto, sólo si la foto existe), el barrido tiene su rama, el rescate saca de la cola una ruta que vuelve a usarse, y las policies de `storage.objects` dejan subir a
 -- quien ve Artes y leer lo que nombra una fila que se ve (o lo que uno subió). Corre en PGlite (`pnpm db:probar`, después de la lista fija; su
 -- `storage.objects` es un remedo con `owner`); cada bloque arma su terreno y revierte.
 
@@ -112,6 +112,9 @@ begin
     (pg_temp.arts_id('d', 2), 'Logo', svg, svg, 'svg', 10, 10, 'personal', a);
   insert into public.artes_plantillas (id, nombre, formato, ancho, alto, origen_id, autor_id, documento, miniatura_ruta) values
     (pg_temp.arts_id('c', 1), 'Uno', 'cuadrado', 1080, 1080, o1, a, '{"version": 1, "paginas": [{"capas": []}]}', m2);
+  -- La miniatura de una foto cuenta sólo si la foto está en Storage.
+  if public.storage_refcount('artes', m1) <> 0 then raise exception 'la miniatura de una foto que no está contó %', public.storage_refcount('artes', m1); end if;
+  insert into storage.objects (bucket_id, name, owner) values ('artes', r1, a);
 
   if public.storage_refcount('artes', r1) <> 1 then raise exception 'la ruta de una imagen contó %', public.storage_refcount('artes', r1); end if;
   if public.storage_refcount('artes', m1) <> 1 then raise exception 'la miniatura de una imagen contó %', public.storage_refcount('artes', m1); end if;
@@ -128,16 +131,6 @@ begin
   if public.storage_refcount('artes', r1) <> 2 or public.storage_refcount('artes', m1) <> 2 or public.storage_refcount('artes', m2) <> 2 then
     raise exception 'dos filas con la misma ruta no contaron 2 (%, %, %)',
       public.storage_refcount('artes', r1), public.storage_refcount('artes', m1), public.storage_refcount('artes', m2);
-  end if;
-end $$;
-rollback;
-
--- @test artes: el barrido de cada hora pasa por el bucket artes
-begin;
-do $$
-begin
-  if pg_get_functiondef('public.storage_gc_reclamar(integer)'::regprocedure) not like '%storage_gc_encolar_huerfanos(''artes''%' then
-    raise exception 'storage_gc_reclamar no barre el bucket artes';
   end if;
 end $$;
 rollback;

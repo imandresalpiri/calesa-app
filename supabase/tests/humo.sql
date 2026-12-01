@@ -6604,6 +6604,9 @@ begin
   m := yo || '/' || repeat('b', 64) || '.webp';
   delete from public.cola_gc_storage where bucket = 'avatares';
   update public.perfiles set avatar_ruta = a, avatar_miniatura_ruta = m where id = yo;
+  -- La miniatura cuenta sólo si su avatar está en Storage.
+  if public.storage_refcount('avatares', m) <> 0 then raise exception 'storage_refcount contó la miniatura de un avatar que no está'; end if;
+  insert into storage.objects (bucket_id, name) values ('avatares', a);
   if public.storage_refcount('avatares', m) <> 1 then raise exception 'storage_refcount no cuenta la miniatura'; end if;
   -- Otro avatar sin miniatura nueva: la del anterior se va (nula) y a la cola.
   update public.perfiles set avatar_ruta = yo || '/' || repeat('c', 64) || '.webp' where id = yo;
@@ -6644,6 +6647,7 @@ begin
   if not exists (select 1 from public.avatares_miniaturas_pendientes(100) p where p.usuario_id = yo) then raise exception 'un avatar nuevo no volvió a pendientes'; end if;
   update public.perfiles set avatar_ruta = null where id = yo;
   delete from public.cola_gc_storage where bucket = 'avatares';
+  delete from storage.objects where bucket_id = 'avatares' and name = a;
   -- Nadie de la app llama al relleno ni lo dispara.
   if has_function_privilege('authenticated', 'public.avatares_miniaturas_pendientes(int)', 'execute')
      or has_function_privilege('authenticated', 'public.avatar_miniatura_guardar(uuid, text, text)', 'execute')

@@ -23,7 +23,7 @@ export async function subirFotoDeTestimonio(archivo: File): Promise<Resultado<{ 
 }
 
 // La foto anterior de un testimonio, o una recién subida cuyo testimonio no se llegó a guardar: se borra sólo si ninguna fila la usa
-// (`storage_refcount`; `web_testimonios` no tiene trigger de limpieza).
+// (`storage_refcount`; `web_testimonios` no tiene trigger de limpieza), y si no, el barrido de huérfanos a las 24 h.
 export async function descartarFotoDeTestimonio(ruta: string): Promise<void> {
   await quitarSiHuerfano('web', ruta)
 }

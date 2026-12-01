@@ -27,6 +27,7 @@ Nunca toca el árbol de trabajo de la principal: crea sus worktrees en `.orquest
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `scripts/orquestador/orquestador.sh`             | El bucle y los comandos (abajo)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `scripts/orquestador/al-dia.sh`                  | Ponerse al día solo: la principal en main, sin cambios y detrás de `origin/main` avanza con `--ff-only`                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `scripts/orquestador/reparar-git.sh`             | Repara git tras un corte (objetos vacíos, la punta de una rama que no llegó al disco, commit-graph, reflogs e índice de un worktree rotos): lo llama el arranque del bucle                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `scripts/orquestador/github.sh`                  | Lo que le pide a GitHub: etiquetas, comentarios, editar y cerrar issues, dependencias por rama, y quién es de confianza                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `scripts/orquestador/token-app.sh`               | El token de instalación de la app del orquestador: firma el JWT, lo pide y lo guarda en caché; también es el helper de credenciales de git                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `scripts/orquestador/app.sh`                     | GitHub como la app (`token_gh`): su entorno para el bucle y las sesiones, el respaldo con la sesión de la persona, el permiso que le falta y su sección de `verificar`                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -206,19 +207,30 @@ caídos (`caidos.txt` de los artefactos; si no hay, los jobs caídos), y la cuen
 segunda noche seguida** reescribe el cuerpo como spec (dejar verdes esos specs) y le pone `cola` y `cola:urgente`: el orquestador la
 toma primero. En verde, cierra el que todavía no está en la cola. Con dos `noche-roja` abiertos manda el más viejo.
 
-### Un e2e roto en main
+### Un rojo ajeno en main
 
-La sesión de arreglo de un PR en rojo que ve que lo caído es un e2e que la rama no toca y que también cae en `main` (la noche, otro
-PR o el spec corrido sobre `origin/main`) no lo arregla ni se traba: termina con
-`RESULTADO: AJENO — <spec>:<línea> [<proyecto>] — <evidencia>` (`prompts/arreglar.md`; `ajeno-de-main.sh`). El orquestador:
+La sesión de arreglo de un PR en rojo que ve que lo caído es un e2e, o un test del Nivel 1 (guardas, Vitest: `scripts/**`, `src/**`),
+que la rama no toca y que también cae en `main` (la noche, otro PR o lo mismo corrido sobre `origin/main`) no lo arregla ni se traba:
+termina con `RESULTADO: AJENO — <spec>:<línea> [<proyecto>] — <evidencia>` o, para un test,
+`RESULTADO: AJENO — <archivo>.test.ts[:<línea>] — <evidencia>` (`prompts/arreglar.md`; `ajeno-de-main.sh`). Lint y tipos siguen siendo
+`TRABADA` (no se reproducen «igual en main» sin la rama), y un `.test.ts` que no existe en `origin/main` o no es de `scripts/` ni `src/`
+se trata como trabada. El orquestador:
 
 - **Crea la urgente, una por `<spec>:<línea>`:** si ninguna tarea viva de la cola la arregla ya (una de la rama `fix/e2e-main-<slug>`, o una
   urgente que nombra ese `<spec>:<línea>`: la de la noche, la de main en rojo), crea desde `plantillas/e2e-roto-en-main.md` el issue
   `cola` y `cola:urgente` (rama `fix/e2e-main-<slug>`, `cierre: verificar`: no cuenta como tarea de la tanda) con la evidencia de la sesión.
   Dos tareas que encuentran el mismo spec esperan a la misma.
+- **Un test (`.test.ts`) mira antes el CI de main:** si la punta de `origin/main` ya está en verde, el arreglo se integró mientras tanto: la
+  rama se pone al día sin sesión y vuelve a esperar al CI (sin worktree limpio, o si la rama ya tenía todo main —cae por ella—, va el
+  arreglo de siempre); si el CI de esa punta sigue corriendo, espera a la vuelta siguiente (otra urgente duplicaría la que acaba de
+  integrarse). Si sigue en rojo, espera a la tarea viva que ya lo arregla (una urgente que nombra el archivo, o la de main en rojo de
+  `main-en-tanda.sh` / el cierre, de la rama `fix/main-rojo-<sha>` / `fix/main-en-rojo-<sha>`) y, si no hay, crea la urgente desde
+  `plantillas/main-en-rojo-en-tanda.md` con el archivo y la evidencia, y marca el sha como encolado (`main-en-tanda.sh` no abre otra).
+- **Una trabada vieja se reintenta sola:** una tarea trabada cuyo motivo dice que cae igual en main y nombra un PR (`#730`) vuelve a
+  `por_arreglar` (una vez por tarea) cuando ese PR se integra (`ajeno_reintentar_trabadas`, desde `integrada`).
 - **Deja esperando a la que lo encontró:** suma ese `T<m>` a su `depende` (el espejo lo sube a su issue), la mantiene `esperando_ci` y no
   retiene sus llaves de área (la urgente podría necesitarlas). Mientras la urgente no se integre, el rojo de su PR no abre sesión; `plan` y
-  `estado` dicen «espera a T<m> (e2e roto en main: <spec>:<línea>; T<m> está <estado>)». Avisa «T<n> espera a T<m> (e2e roto en main: <spec>)».
+  `estado` dicen «espera a T<m> (e2e roto en main|test roto en main: <archivo>[:<línea>]; T<m> está <estado>)». Avisa «T<n> espera a T<m> (e2e roto en main: <spec>)».
   Una urgente trabada no la suelta: sigue esperando.
 - **La retoma sin sesión:** integrada (u omitida) la urgente, pone la rama al día con main (`poner_al_dia_sin_sesion`, el merge en su
   worktree limpio; un choque en `docs/*.md` se une con `--union` sólo si en cada bloque en choque la base está vacía, o sea los dos lados
@@ -397,6 +409,17 @@ Si el servicio no encuentra `claude`, `pnpm` o `node`, agrega sus rutas a `PATH_
   `scripts/orquestador/` que la que cargó al arrancar (alguien la trajo a mano), se relanza con `exec` antes de lanzar nada (mismo PID
   y mismo candado: las sesiones en curso siguen). En otra rama, con cambios o con commits que `origin/main` no tiene, no la
   toca: lo dice una vez en el log y `plan` lo muestra en una línea. Sin red, lo reintenta en la vuelta siguiente.
+- **Repara git tras un corte**: un reinicio o un corte de luz puede dejar objetos a medias y `git fetch` falla para todas. Una vez al
+  arrancar el bucle (no al relanzarse con `exec`), antes de retomar nada, corre `reparar-git.sh`: si alguna tarea quedó «su proceso ya no
+  está» hace las comprobaciones siempre; si no, sólo cuando `git fsck --connectivity-only` o `git commit-graph verify` dan error. En
+  este orden, cada reparación con su línea en el log (`reparar git: …`): borra los objetos sueltos vacíos; lleva una rama local cuya
+  punta no existe a la entrada más reciente de su reflog con el commit completo y, si no hay, a `origin/<rama>`, y si tampoco, **traba su
+  tarea** con el motivo (las demás ramas siguen); aparta un commit-graph con errores a `estado/.commit-graph-roto-<fecha>/` y lo
+  reescribe con `--reachable`; quita del reflog sólo las entradas que apuntan a commits que no están; y en el worktree cuyo índice apunta a
+  objetos perdidos hace `git read-tree HEAD` y vuelve a stage (`git add -A`) lo que difería en el árbol de trabajo, sin perder nada de
+  lo que hay en disco. Nunca toca el remoto, ni hace `gc` o `prune`, ni borra ramas o worktrees; un worktree que ya no existe se salta.
+  Tope `REPARAR_GIT_TOPE` (300 s): pasado, avisa y sigue. El aviso de ntfy dice qué reparó; con el repo sano no hay aviso ni línea. A
+  mano: `bash scripts/orquestador/reparar-git.sh <repo> <carpeta de estado> [--forzar]`.
 - **Publica** con `publicar.sh --sin-esperar`: el PR queda siempre con auto-merge (en verde entra a la cola de integración) y el carril se
   suelta mientras corre el CI.
 - **Vigila** el PR cada minuto: integrado → borra worktree y rama. CI rojo o choque con main → una sesión de arreglo con el final del
@@ -417,9 +440,9 @@ Si el servicio no encuentra `claude`, `pnpm` o `node`, agrega sus rutas a `PATH_
     punta); si el PR choca con main sólo en docs Markdown, hace el merge con la unión de las dos partes en esos docs; si main
     integró una migración más nueva que las de la rama (el CI rojo por el orden, o la cola que lo sacó), hace el merge y renombra las
     de la rama, en su orden, con la hora de ahora (`chore(db): llevar las migraciones…`). Commitea y empuja: el CI vuelve a correr.
-  - **Un e2e roto en main** (`ajeno-de-main.sh`): si la sesión de arreglo termina en `RESULTADO: AJENO — <spec>:<línea> [<proyecto>] — <evidencia>`,
-    el orquestador encola la urgente que arregla ese spec, deja esperando a la tarea (`plan` dice a quién) y, integrada la urgente, la
-    pone al día con main y vuelve a esperar al CI, sin otra sesión (abajo, «Un e2e roto en main»).
+  - **Un rojo ajeno en main** (`ajeno-de-main.sh`): si la sesión de arreglo termina en `RESULTADO: AJENO — <spec>:<línea> [<proyecto>] — <evidencia>`
+    (o `<archivo>.test.ts[:<línea>]` para un test del Nivel 1), el orquestador encola la urgente que arregla ese rojo, deja esperando a la tarea (`plan` dice a quién) y, integrada la urgente, la
+    pone al día con main y vuelve a esperar al CI, sin otra sesión (abajo, «Un rojo ajeno en main»).
 - **Límite del plan** de Claude: es de la cuenta, así que la pausa es de la máquina. El orquestador que lo detecta escribe la hora de
   fin en `~/.local/state/orquestador/pausa-hasta`, y ninguno de la máquina lanza hasta entonces (el hijo la vuelve a mirar al tomar su
   turno). Esa hora es la de renovación del límite más 2 min: el `resetsAt` del último `rate_limit_event` con `status: rejected` de la
@@ -442,7 +465,7 @@ Si el servicio no encuentra `claude`, `pnpm` o `node`, agrega sus rutas a `PATH_
   pendiente ni error de la API, va directo a la retoma. La sesión seguida es `sesion-<n>-seguir` (su salida y su prompt, en
   `estado/<ID>/`), cuenta aparte de `retomar` en el resumen de la tanda y sigue las mismas reglas de tiempo (`TIEMPO_MAX_SESION`) y de
   límite del plan.
-- **Trabada**: tras `MAX_RETOMAS` sesiones sin publicar, `MAX_ARREGLOS` arreglos de un CI rojo, `MAX_CHOQUES` de choques o `MAX_AJENOS` esperas a un e2e roto en main, o cuando la sesión dice que no puede (falta
+- **Trabada**: tras `MAX_RETOMAS` sesiones sin publicar, `MAX_ARREGLOS` arreglos de un CI rojo, `MAX_CHOQUES` de choques o `MAX_AJENOS` esperas a un rojo ajeno en main, o cuando la sesión dice que no puede (falta
   una decisión tuya, una dependencia fuera de la lista que ni como último recurso se justifica, un fallo que no es de la tarea ni un e2e que cae también en main). Comenta el motivo en
   el issue y avisa, suelta el carril, deja el worktree para que mires y sigue con lo que no depende de ella. Tu comentario en el issue
   la retoma.

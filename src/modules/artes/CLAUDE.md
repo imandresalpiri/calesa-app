@@ -60,8 +60,8 @@ Plantillas de arte (un formato de redes o de PDF de 1 a 20 páginas, por origen,
 - Sin nada elegido, todo es de ejemplo; con un vehículo, todo real, sin mezclar: lo que falta se esconde (la línea entera de un texto).
 - Una variable desconocida no se dibuja y no deja guardar (sí el borrador); `{lote}` y las de subasta en un origen manual quitan su línea sin trabar.
 - Los grupos de capas son planos y contiguos.
-- `storage_refcount('artes', …)` cuenta `ruta` y `miniatura_ruta` de `artes_imagenes` y `miniatura_ruta` de `artes_plantillas`; quien borra una
-  fila encola sus rutas (`_encolar_para_limpiar`).
+- `storage_refcount('artes', …)` cuenta `ruta` y `miniatura_ruta` de `artes_imagenes` (la miniatura, sólo si su foto existe en Storage o es la
+  foto misma, un SVG) y `miniatura_ruta` de `artes_plantillas`; quien borra una fila encola sus rutas (`_encolar_para_limpiar`).
 
 ## Ojo
 

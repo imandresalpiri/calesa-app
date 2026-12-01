@@ -233,10 +233,9 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 
 ### Storage (`docs/RENDIMIENTO.md` › «Storage»)
 
-- **[—]** Barrer `documentos` y `comprobantes`: ≤ 25 y 10 MB por subida sin fila (sus `*.client.ts` ya lo dan por hecho).
-- **[—]** Barrer `repuestos`, `web` y `avatares` (≤ 5, 5 y 2 MB por imagen); antes, índice en sus columnas del refcount.
-- **[—]** `comprobantes`: encolar el anterior al reemplazar o quitar (≤ 10 MB cada vez).
-- **[—]** `importaciones`: borrar el CSV de la fallida y el sin fila (≤ 10 MB; índice en `archivo_ruta`); un error repetido reintenta 24 h.
+- **[—]** `importaciones`: un error repetido reintenta 24 h.
+- **[—]** Subir de nuevo un archivo idéntico a un huérfano que el barrido va a borrar reusa el objeto (`subirPorHash` tolera «ya existe»): si
+  la fila se guarda después del borrado, nombra un archivo que no está. Más probable en una guía (se guarda mucho después de subir).
 - **[—]** Decide la persona: purgar tras un plazo los comprobantes eliminados y lo de ítems de repuestos eliminados.
 - **[—]** Bajar topes: `vehiculos`, `repuestos` a 2 MB; `cotizaciones`, `importaciones` a 10 (guarda contra originales).
 
