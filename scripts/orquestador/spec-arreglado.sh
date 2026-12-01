@@ -70,7 +70,7 @@ al_dia_por_spec_arreglado() {
     [ -n "$hechos" ] || continue
     # La lista vale para la punta en que cayó: una más nueva (la sesión de arreglo empujó) ya es otro CI.
     sha=$(est_get "$otra" specs_ajenos_sha)
-    [ -n "$sha" ] && [ "$(git -C "$WTS/$otra" rev-parse HEAD 2>/dev/null)" = "$sha" ] || { specs_ajenos_olvidar "$otra"; continue; }
+    { [ -n "$sha" ] && [ "$(git -C "$WTS/$otra" rev-parse HEAD 2>/dev/null)" = "$sha" ]; } || { specs_ajenos_olvidar "$otra"; continue; }
     specs_ajenos_olvidar "$otra" # una sola puesta al día por tarea, aunque el PR siguiente toque lo mismo
     rc=0
     ajeno_al_dia "$otra" "$(est_get "$otra" pr)" "$sha" || rc=$?
