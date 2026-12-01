@@ -13,7 +13,7 @@
 #   4. suelta el carril y vigila el PR: integrado → borra el worktree y sigue la cola; CI rojo, choque o sacado de la cola de
 #      integración → sesión de arreglo.
 # Cada sesión arranca desde cero (nada de contexto heredado). Si se corta (límite del plan, reinicio, tiempo), se retoma desde lo
-# commiteado en la rama. El estado vive en .orquestador/estado/<ID>/ como archivos de texto: sobrevive a reinicios. Lo que la spec
+# commiteado en la rama; y tras un reinicio, antes de retomar, repara lo que el corte dejó roto en git (reparar-git.sh). El estado vive en .orquestador/estado/<ID>/ como archivos de texto: sobrevive a reinicios. Lo que la spec
 # pide hacer al integrarse (`al_integrar: etiquetar <nombre>`) lo hace al integrar y, si GitHub falla, lo reintenta el espejo (al-integrar.sh).
 # Un PR integrado que toca flujo abre su tarea en el kit, y una vez por semana entra la de traer el flujo del kit (kit.sh). Al quedar
 # quieta la cola tras una tanda, verifica main y encola el cierre de la tanda (cierre-tanda.sh).
@@ -243,6 +243,7 @@ bucle() {
   pasar_pausa_vieja
   token_gh
   leer_turnos
+  reparar_git_al_arrancar
   log "orquestador arriba · paralelo $PARALELO · turnos de la máquina $TURNOS · niveles rapido=$NIVEL_RAPIDO normal=$NIVEL_NORMAL capaz=$NIVEL_CAPAZ · $(ids | wc -w) tareas en la cola"
   ORQ_CARGADA=$(version_del_orquestador)
   while :; do
@@ -262,6 +263,52 @@ bucle() {
     fi
     sleep "${INTERVALO:-60}"
   done
+}
+
+# Tras un reinicio o un corte de luz git puede quedar con objetos a medias (un commit que no llegó al disco, objetos vacíos, un
+# commit-graph o un índice rotos) y `git fetch` falla para todas las tareas. Una vez al arrancar, antes de retomar nada, reparar-git.sh
+# lo revisa: con alguna tarea «su proceso ya no está» hace las comprobaciones siempre; sin ella, sólo si `git fsck` da error. Tope de
+# tiempo REPARAR_GIT_TOPE (300 s): pasado, avisa y sigue. Una rama que no se puede recuperar traba su tarea. Sin nada roto, no avisa.
+reparar_git_al_arrancar() {
+  local id pid huerfanas=0 forzar=() salida="$EST/.reparar-git.salida" rc linea hecho="" rama motivo
+  [ "${ORQ_RELANZADO:-0}" = 1 ] && return 0 # el relanzado por una versión nueva no es un arranque tras un corte
+  for id in $(ids); do
+    if [ "$(estado_de "$id")" = corriendo ] && ! vivo "$id"; then huerfanas=$((huerfanas + 1)); fi
+  done
+  [ "$huerfanas" -gt 0 ] && forzar=(--forzar)
+  # El hijo no hereda el candado del bucle (fd 8): un git que quede vivo no lo retendría. Va en su propia sesión (setsid) para cortar,
+  # pasado el tope, también el git que `timeout` no alcanza (timeout sólo manda la señal al guion, y un fsck colgado seguiría vivo).
+  setsid timeout "${REPARAR_GIT_TOPE:-300}" bash "$ORQ/reparar-git.sh" "$REPO" "$EST" "${forzar[@]}" >"$salida" 2>>"$EST/orquestador.log" 8>&- &
+  pid=$!
+  wait "$pid"
+  rc=$?
+  pkill -KILL -s "$pid" 2>/dev/null || true
+  while IFS= read -r linea; do
+    [ -n "$linea" ] || continue
+    log "reparar git: $linea"
+    case "$linea" in
+      reparado:*) hecho="$hecho${hecho:+ · }${linea#reparado: }" ;;
+      trabada:*)
+        rama=${linea#trabada: }
+        motivo=${rama#*: }
+        rama=${rama%%: *}
+        hecho="$hecho${hecho:+ · }$rama sin recuperar"
+        for id in $(ids); do
+          [ "$(campo "$(spec_de "$id")" rama)" = "$rama" ] || continue
+          case "$(estado_de "$id")" in
+            integrado | omitida | trabada) ;;
+            *) trabar "$id" "tras un corte, la punta de su rama $rama no existe y no se pudo recuperar: $motivo. Rehaz la rama a mano y responde para retomarla." ;;
+          esac
+        done
+        ;;
+    esac
+  done <"$salida"
+  rm -f "$salida"
+  if [ "$rc" -eq 124 ]; then
+    avisar "Reparar git" "reparar-git.sh pasó de ${REPARAR_GIT_TOPE:-300} s y lo corté; sigo sin esperarlo${hecho:+. Alcanzó a hacer: $hecho}" default warning
+  elif [ -n "$hecho" ]; then
+    avisar "Git reparado tras un corte" "$hecho" default wrench
+  fi
 }
 
 # Una tarea «corriendo» cuyo proceso ya no existe (reinicio de la máquina, kill): se retoma.
