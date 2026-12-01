@@ -103,6 +103,9 @@ source "$ORQ/sin-sesion.sh"
 # Un e2e que cae también en main no es de la rama que lo encuentra: su tarea urgente y la espera de quien lo encontró.
 # shellcheck source=ajeno-de-main.sh
 source "$ORQ/ajeno-de-main.sh"
+# Un PR que cae en un spec que no toca, mientras otro PR de la cola lo arregla: al integrarse ese, se pone al día sin sesión.
+# shellcheck source=spec-arreglado.sh
+source "$ORQ/spec-arreglado.sh"
 # Las mejoras del flujo entre el kit y este proyecto: la tarea semanal y lo que sube al kit al integrar.
 # shellcheck source=kit.sh
 source "$ORQ/kit.sh"
@@ -444,13 +447,13 @@ vigilar_prs() {
       poner_al_dia_sin_sesion "$id" "$pr" ||
         a_arreglar "$id" "El PR #$pr choca con main (conflicto de merge). Lo integrado mientras tanto en main tocó lo mismo." choque
     elif [ "$listo" = FAILURE ] || [ "$listo" = CANCELLED ]; then
-      migraciones_tras_main "$id" "$pr" || reintentar_ci_ajeno "$id" "$pr" "$j" || a_arreglar "$id" "$(motivo_ci "$pr" "$j")"
+      migraciones_tras_main "$id" "$pr" || reintentar_ci_ajeno "$id" "$pr" "$j" || a_ci_rojo "$id" "$pr" "$j"
     elif [ "$listo" = SUCCESS ]; then
       # En verde: la cola de integración lo prueba combinado con main y lo integra (integracion.sh).
       atender_la_cola_de_integracion "$id" "$pr" "$j"
     elif [ -z "$listo" ] && cayo_lo_del_pr "$id" "$j"; then
       # El CI sigue en los e2e, pero ya cayó lo que es del PR: la sesión empieza ahora (su push cancela la corrida vieja).
-      migraciones_tras_main "$id" "$pr" || a_arreglar "$id" "$(motivo_ci "$pr" "$j")"
+      migraciones_tras_main "$id" "$pr" || a_ci_rojo "$id" "$pr" "$j"
     fi
   done
 }
@@ -513,6 +516,7 @@ integrada() {
   hacer_al_integrar "$id"
   avisar_al_kit "$id"
   ajeno_reintentar_trabadas "$id" "$pr" || true # las trabadas porque esto rompía main
+  al_dia_por_spec_arreglado "$id" "$pr" || true # las que caían en un spec que este PR arregló
   cierre_al_integrar "$id"
 }
 
