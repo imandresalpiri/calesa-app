@@ -2,10 +2,12 @@
 
 import type { Route } from 'next'
 import { useRouter } from 'next/navigation'
-import { RUTAS } from '@/shared/lib/rutas'
 import { avisarExito } from '@/shared/ui/toasts'
 import { textoDeLeadGuardado } from '../../../entities/alta'
-import { rutaDeAccionSobreUnLead } from '../../../entities/ruta-de-accion-de-lead'
+import {
+  rutaDeAccionSobreUnLead,
+  rutaDeLosSeguimientosDeUnLead,
+} from '../../../entities/ruta-de-accion-de-lead'
 import { recordarLeadCreado, recordarLeadTomado } from './lead-creado-en-memoria'
 import type { Despues, Guardado } from './use-alta-de-lead'
 import type { TrasElEnvio } from './use-tras-el-envio'
@@ -24,8 +26,9 @@ type Args = {
 
 // Lo que pasa al guardar «Nuevo lead». Con `?elegir=` (el «+» del cliente de la hoja de cotizar, repuestos, un turno) el aviso va sin «Abrir ficha»
 // —salir dejaría lo de la pantalla a medias— y la pantalla elige al creado, cerrando el alta. Sin él, según cómo se guardó: «Crear lead» abre
-// «Lead creado»; `Ctrl/Cmd+S` avisa con «Abrir ficha» y deja el alta vacía para el siguiente; `Ctrl/Cmd+Enter` va a anotar el primer
-// seguimiento en la ficha (sin `leads.editar`, o sin conexión, abre «Lead creado»). Todo sale cuando el envío terminó (`despues`, 9-7).
+// «Lead creado»; `Ctrl/Cmd+S` avisa con «Abrir ficha» (a sus seguimientos: todavía no tiene ninguno) y deja el alta vacía para el siguiente;
+// `Ctrl/Cmd+Enter` va a anotar el primer seguimiento en la ficha (sin `leads.editar`, o sin conexión, abre «Lead creado»). Todo sale cuando el
+// envío terminó (`despues`, 9-7).
 export function useAlGuardarDelAlta({
   panel,
   puedeEditar,
@@ -62,7 +65,7 @@ export function useAlGuardarDelAlta({
           etiqueta: 'Abrir ficha',
           sale: true,
           alHacer: () => {
-            router.push(`${RUTAS.leads}/${id}` as Route)
+            router.push(rutaDeLosSeguimientosDeUnLead(id) as Route)
           },
         })
       })
