@@ -5,7 +5,7 @@ const ID = '11111111-1111-4111-8111-111111111111'
 
 describe('esLaPaginaDelOrigen', () => {
   it('cada pestaña de un origen, y su entrada', () => {
-    for (const parte of ['fases', 'planilla', 'hoja', 'tarjeta', 'campos', 'categorias']) {
+    for (const parte of ['fases', 'planilla', 'hoja', 'tarjeta', 'campos', 'alta', 'categorias']) {
       expect(esLaPaginaDelOrigen(`/configuracion/origenes/${ID}/${parte}`)).toBe(true)
     }
     expect(esLaPaginaDelOrigen(`/configuracion/origenes/${ID}`)).toBe(true)

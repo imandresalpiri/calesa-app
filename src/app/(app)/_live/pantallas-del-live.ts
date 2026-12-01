@@ -68,6 +68,7 @@ export const PANTALLAS_DEL_LIVE: Readonly<Record<string, AreaDelLive | 'siempre-
   'configuracion/origenes/[id]/(pestanas)/hoja/page.tsx': 'origenes.lectura',
   'configuracion/origenes/[id]/(pestanas)/tarjeta/page.tsx': 'origenes.lectura',
   'configuracion/origenes/[id]/(pestanas)/campos/page.tsx': 'siempre-oculto',
+  'configuracion/origenes/[id]/(pestanas)/alta/page.tsx': 'siempre-oculto',
   'configuracion/origenes/[id]/(pestanas)/categorias/page.tsx': 'siempre-oculto',
   'configuracion/origenes/[id]/(pestanas)/fases/page.tsx': 'siempre-oculto',
   'configuracion/origenes/[id]/puesta-en-marcha/route.ts': 'siempre-oculto',

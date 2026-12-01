@@ -57,7 +57,15 @@ describe('un origen en el menú', () => {
   const subrutas = [marcaDe(origen), `/configuracion/origenes/${otro}`]
 
   it('se marca en todas sus pestañas', () => {
-    for (const pestana of ['fases', 'planilla', 'hoja', 'tarjeta', 'campos', 'categorias']) {
+    for (const pestana of [
+      'fases',
+      'planilla',
+      'hoja',
+      'tarjeta',
+      'campos',
+      'alta',
+      'categorias',
+    ]) {
       const actual = `/configuracion/origenes/${id}/${pestana}`
       expect(marcaDelEnlace(actual, marcaDe(origen)), pestana).toBe('page')
       expect(marcaDelEnlace(actual, '/configuracion/origenes', subrutas), pestana).toBe('true')

@@ -39,13 +39,14 @@ describe('puedeAbrirElOrigen', () => {
 })
 
 describe('pestanasDelOrigen', () => {
-  it('son las seis, en su orden y con su ruta', () => {
+  it('son las siete, en su orden y con su ruta', () => {
     expect(pestanasDelOrigen(con('origenes.gestionar'), A).map((p) => [p.clave, p.ruta])).toEqual([
       ['fases', `/configuracion/origenes/${A}/fases`],
       ['planilla', `/configuracion/origenes/${A}/planilla`],
       ['hoja', `/configuracion/origenes/${A}/hoja`],
       ['tarjeta', `/configuracion/origenes/${A}/tarjeta`],
       ['campos', `/configuracion/origenes/${A}/campos`],
+      ['alta', `/configuracion/origenes/${A}/alta`],
       ['categorias', `/configuracion/origenes/${A}/categorias`],
     ])
   })
@@ -61,6 +62,7 @@ describe('pestanasDelOrigen', () => {
       hoja: undefined,
       tarjeta: undefined,
       campos: undefined,
+      alta: 'Lo configura quien tiene el permiso «Gestionar orígenes».',
       categorias: undefined,
     })
     const enOtro = pestanasDelOrigen(con('cotizaciones.configurar', B), A)

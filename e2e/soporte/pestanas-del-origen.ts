@@ -1,7 +1,7 @@
 import { expect, type Page, type Request } from '@playwright/test'
 
 export type PestanaDelOrigenEnE2e =
-  'Fases' | 'Planilla' | 'Hoja' | 'Tarjeta' | 'Campos' | 'Categorías'
+  'Fases' | 'Planilla' | 'Hoja' | 'Tarjeta' | 'Campos' | 'Alta' | 'Categorías'
 
 // El nombre accesible de una pestaña del origen: su título y, si tiene algo pendiente (el ⚠), «. <lo que falta>» detrás («Planilla. Sin fórmula activa: no se
 // puede cotizar»). Buscarla por nombre exacto cae cuando tiene aviso: va con esto.

@@ -112,6 +112,7 @@ export const PARTES_DEL_ORIGEN = [
   'hoja',
   'tarjeta',
   'campos',
+  'alta',
   'categorias',
 ] as const
 

@@ -139,6 +139,8 @@ export {
 // Alta y edición: la clave de su URL (el panel y el botón son de `pantallas/ficha`)
 export { CLAVE_DE_EDICION } from './features/alta/claves'
 export type { DisponibilidadDeApibara } from './entities/apibara'
+// La pestaña «Alta» de un origen (Configuración › Orígenes): lo que lee el servidor (sus componentes salen por `pantallas/origen-alta`).
+export { leerLaPestanaAlta, type PestanaAlta } from './features/acomodo-del-alta/lecturas'
 
 // El vínculo a un lead y los interesados: la sección «Vehículos» de la ficha del lead (gestionar: vive acá y la compone `app/`: `leads` no importa `vehiculos`; sus componentes salen
 // por `pantallas/vehiculos-del-lead`) y el bloque «Relacionados» de cada detalle (lo que lee el servidor: `pantallas/relacionados` lo dibuja)

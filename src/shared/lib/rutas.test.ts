@@ -260,6 +260,7 @@ describe('rutaDeParteDelOrigen y rutaDelOrigen', () => {
       `/configuracion/origenes/${O}/hoja`,
       `/configuracion/origenes/${O}/tarjeta`,
       `/configuracion/origenes/${O}/campos`,
+      `/configuracion/origenes/${O}/alta`,
       `/configuracion/origenes/${O}/categorias`,
     ])
     expect(rutaDeParteDelOrigen(O, 'fases', { fase: 'f', vista: 'lista' })).toBe(

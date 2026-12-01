@@ -22,6 +22,8 @@ export const MOTIVO_SIN_LAS_FASES =
   'Lo configura quien tiene el permiso «Configurar el flujo» o «Catálogos de logística».'
 export const MOTIVO_SIN_CONFIGURAR_EL_COTIZADOR =
   'Lo configura quien tiene el permiso «Configurar el cotizador».'
+export const MOTIVO_SIN_GESTIONAR_ORIGENES =
+  'Lo configura quien tiene el permiso «Gestionar orígenes».'
 
 const DE_CADA_PESTANA: Record<ParteDelOrigen, Omit<PestanaDelOrigen, 'clave'>> = {
   fases: {
@@ -84,6 +86,22 @@ const DE_CADA_PESTANA: Record<ParteDelOrigen, Omit<PestanaDelOrigen, 'clave'>> =
     palabras: ['datos del vehículo', 'ficha', 'atributos'],
     permisos: null,
     motivo: null,
+  },
+  // La pide `origenes.gestionar`: sin él no hay nada que ver (el alta se ve al crear un vehículo).
+  alta: {
+    titulo: 'Alta',
+    descripcion:
+      'Cómo se acomoda el formulario de un vehículo nuevo y en qué campo queda el cursor al abrirlo.',
+    palabras: [
+      'acomodo',
+      'formulario',
+      'nuevo vehículo',
+      'crear vehículo',
+      'campo activo',
+      'tarjetas',
+    ],
+    permisos: ['origenes.gestionar'],
+    motivo: MOTIVO_SIN_GESTIONAR_ORIGENES,
   },
   categorias: {
     titulo: 'Categorías',

@@ -12,6 +12,9 @@ export const OBLIGATORIOS_DEL_ALTA_DE_VEHICULO: ObligatoriosDelAcomodo = {
   motivo: 'El título tiene que estar en el formulario.',
 }
 
+// Por qué la pestaña «Alta» de un origen no se guarda (la action lo repite antes de llamar a la base).
+export const MOTIVO_SIN_GESTIONAR_EL_ALTA = 'Necesitas gestionar orígenes para acomodar el alta.'
+
 // Lo que el alta necesita para dibujarse: el acomodo (uno ilegible se dibuja con el de fábrica) y el campo que abre activo del origen.
 export type AltaParaCrear = {
   acomodo: LecturaDelAcomodo
