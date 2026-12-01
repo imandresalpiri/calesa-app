@@ -10,11 +10,7 @@ import { useReintentoAlVolver } from '@/shared/ui/use-reintento-al-volver'
 import { useUnEnvioALaVez } from '@/shared/ui/use-un-envio-a-la-vez'
 import { subirMiniatura } from '../../../composicion.client'
 import { validarDocumento } from '../../../entities/documento'
-import {
-  estadoDelGuardado,
-  type EstadoDelGuardado,
-  type FalloDelGuardado,
-} from '../../../entities/editor/guardado'
+import { estadoDelGuardado, type FalloDelGuardado } from '../../../entities/editor/guardado'
 import { mismoDocumento } from '../../../entities/editor/mismo-documento'
 import { guardarPlantillaDeArte } from '../../plantillas/actions/guardar-plantilla-de-arte'
 import { MENSAJE_DE_VALIDACION_DE_LA_PLANTILLA } from '../../plantillas/hooks/mensajes'
@@ -139,10 +135,14 @@ export function useGuardado(args: Args) {
   useReintentoAlVolver(fallo?.tipo === 'sin-conexion' ? fallo : null, guardar)
   useAtajo('guardar', () => void guardar(), !soloLectura)
 
-  const estado: EstadoDelGuardado = estadoDelGuardado({
-    enCurso,
-    fallo: fallo?.tipo ?? null,
+  const estado = estadoDelGuardado({ enCurso, fallo: fallo?.tipo ?? null, hayCambios })
+  return {
+    estado,
     hayCambios,
-  })
-  return { estado, hayCambios, version, guardado, guardar: () => void guardar() }
+    version,
+    guardado,
+    guardar: () => void guardar(),
+    // Para quien sigue sólo si quedó guardado («Guardar y seguir»).
+    guardarYEsperar: guardar,
+  }
 }

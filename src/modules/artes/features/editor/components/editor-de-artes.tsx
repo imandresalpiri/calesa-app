@@ -33,7 +33,7 @@ export function EditorDeArtes(props: PropsDelEditorDeArtes) {
   const { editor, nombre, cambiarNombre, guardado, borrador } = documento
   const trabajo = useTrabajoEnElLienzo({ editor, soloLectura, lienzo })
   const { h, alContenedor, tamano, camara, agregar, fuentes } = trabajo
-  const menu = useMenuDelEditor(lienzo, nombre, editor)
+  const menu = useMenuDelEditor(lienzo, plantilla.id, documento)
 
   return (
     <div className={REJILLA_DEL_EDITOR}>
@@ -44,6 +44,7 @@ export function EditorDeArtes(props: PropsDelEditorDeArtes) {
         motivoDeSoloLectura={motivoDeSoloLectura}
         guardado={guardado}
         hacer={menu.hacer}
+        quien={props.quien}
         ejemplo={{ ejemplo, origen: props.origen, motivo: props.motivoDelEjemplo, sinClientes }}
         pdf={{ lienzo, editor }}
       />
@@ -97,11 +98,7 @@ export function EditorDeArtes(props: PropsDelEditorDeArtes) {
           formato={plantilla.formato}
         />
       </div>
-      <AbiertoDesdeElMenu
-        menu={menu}
-        fuente={{ id: plantilla.id, nombre, formato: plantilla.formato }}
-        documento={() => editor.estado.documento}
-      />
+      <AbiertoDesdeElMenu menu={menu} datos={props} documento={documento} />
     </div>
   )
 }

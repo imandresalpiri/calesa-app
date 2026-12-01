@@ -35,11 +35,16 @@ const CAMPO_DEL_HINT: Record<string, string> = {
   ancho: CAMPO_DEL_ANCHO,
 }
 
-// Al crear: el aviso y, sin una cotización de ejemplo en ese origen, cerrar; con ella, dejarla elegida y abrir el editor.
-function useTrasCrear({ ejemplo, personaId, alCerrar }: Omit<Args, 'origenInicial'>) {
+// Al crear: el aviso y, sin una cotización de ejemplo en ese origen, cerrar; con ella, dejarla elegida y abrir el editor. Quien lo monta
+// desde el editor (`alCrear`) decide qué sigue: abrir la nueva, y si reemplaza a la actual, eliminarla.
+function useTrasCrear({ ejemplo, personaId, alCerrar, alCrear }: Omit<Args, 'origenInicial'>) {
   const router = useRouter()
   return (id: string, origenId: string) => {
     avisarExito('Plantilla de arte creada.')
+    if (alCrear) {
+      alCrear(id)
+      return
+    }
     const eleccion = eleccionAlCrear(ejemplo, origenId)
     if (eleccion === null) {
       alCerrar()
@@ -55,15 +60,17 @@ type Args = {
   ejemplo: EjemploDeNuevaPlantilla | null
   personaId: string
   alCerrar: () => void
+  // Desde el editor: lo que sigue a crearla (abrirla; con «Reemplazar por una nueva…», antes eliminar la actual). Sin él, lo de la lista.
+  alCrear?: (id: string) => void
 }
 
 // El estado de «Nueva plantilla»: origen, formato (con ancho y alto si es Personalizado) y el nombre, «Nueva plantilla» precargado. El id del
 // intento vive mientras el modal está abierto (un reintento, también el que sale solo al volver la red, no crea dos). Lo que la base rechaza
 // por un campo se dice junto a él; lo demás, arriba. Al crear se cierra y la tarjeta aparece primera (la action revalida `/artes`); con una
 // cotización de ejemplo en ese origen, la deja elegida (`recordarElEjemplo`) y abre el editor.
-export function useNuevaPlantilla({ origenInicial, ejemplo, personaId, alCerrar }: Args) {
+export function useNuevaPlantilla({ origenInicial, ejemplo, personaId, alCerrar, alCrear }: Args) {
   const { locale } = useRegional()
-  const trasCrear = useTrasCrear({ ejemplo, personaId, alCerrar })
+  const trasCrear = useTrasCrear({ ejemplo, personaId, alCerrar, alCrear })
   const [intento] = useState(() => crypto.randomUUID())
   const [origenId, setOrigenId] = useState(origenInicial)
   const [formato, setFormato] = useState<ClaveDeFormato>(FORMATO_INICIAL)
