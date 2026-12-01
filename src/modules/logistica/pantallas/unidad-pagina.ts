@@ -9,3 +9,8 @@ export {
   TarjetaDeLaUnidad,
   type UrlDeLaTarjeta,
 } from '../features/nucleo/components/tarjeta-de-la-unidad'
+export {
+  EsqueletoDeTelefonosDelCliente,
+  TelefonosDelCliente,
+  type EstadoDeTelefonosDelCliente,
+} from '../features/nucleo/components/telefonos-del-cliente'

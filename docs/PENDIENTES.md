@@ -247,6 +247,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** Con el banner de «Ver como» el listado en su caja deja desplazar la página unos píxeles (el alto no lo resta).
 - **[—]** El esqueleto de Aduana, Embarques y Gastos no dibuja la línea de introducción del encabezado: al llegar, la caja baja una línea.
 - **[—]** La pista de la cadena de repuestos (tablero) usa el color del papel sobre la superficie de la caja.
+- **[—]** La primera vez en el embudo, «Vista y opciones» abierto sobre el esqueleto se cierra solo al llegar el tablero (otro panel).
 
 - **[—]** Acordeón exceptuado en `sin-acordeones.test.ts` (`archivadas.tsx`) — a drawer o modal.
 - **[—]** La guarda de acordeones no ve una sección dentro de otra — lo cubre `/revisar`.

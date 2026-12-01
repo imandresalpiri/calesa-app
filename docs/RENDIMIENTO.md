@@ -35,7 +35,7 @@ A menos del 5 % de su tope en la última medición (medido / tope):
 
 - JS en frío (KB gz): `/leads/[id]` 602,9 / 610 · `/vehiculos/[id]` 546,2 / 550 · `/cotizaciones/nuevo` 486,0 / 490 ·
   `/cotizaciones/[id]` 496,3 / 500 · `/cotizaciones` 404,2 / 410 · `/cotizaciones/papelera` 445,6 / 450 · `/logistica/vehiculo/[id]`
-  481,1 / 490 · `/logistica` 378,0 / 390 · `/vehiculos` 523,8 / 530 · del origen `/fases` 460,2 / 470, `/planilla` 511 / 520, `/hoja`
+  483,3 / 490 · `/logistica` 378,0 / 390 · `/vehiculos` 523,8 / 530 · del origen `/fases` 460,2 / 470, `/planilla` 511 / 520, `/hoja`
   424,5 / 430, `/tarjeta` 432 / 440, `/campos` 418,9 / 420, `/categorias` 420,8 / 430, `puesta-en-marcha/formula` 462,5 / 470.
 - Documento: `/perfil` 133,2 / 139 KB; la ficha del vehículo sobre `/perfil` 69,3 / 73 KB; `/cotizaciones/papelera` 488,5 / 490 KB.
 - Nodos y bytes: inventario con 100 filas 6.150 / 6.300 nodos; listado de leads con 100, 3.435 / 3.610; «De este vehículo» 5.327 /
@@ -338,8 +338,10 @@ abrirse).
 - Mide `medir-logistica.sql` (300.000 vivos, pesimista sin VACUUM).
 - **Página de la unidad** (`/logistica/vehiculo/[id]`), en el servidor y en paralelo: la unidad, `leerVehiculo`, las pasadas
   (`TOPE_DE_PASADAS` + 1 por `historial_fases_vehiculo_idx`) y un resumen acotado por tarjeta tras su `Suspense` (50 + 1; la última nota
-  por `notas_vehiculo_vivas_idx`). **Ninguna tarjeta lee en el navegador** (`e2e/logistica-unidad-cadena-y-tarjetas.spec.ts`): sólo «Qué
-  falta» y los drawers, por cursor hasta `TOPE_DE_LO_CARGADO`. Cada parte desplaza dentro de su marco.
+  por `notas_vehiculo_vivas_idx`), y los teléfonos del cliente tras su `Suspense` (`logistica_cliente_telefonos()`: el vehículo y el lead
+  por su PK, los extras, ≤ 20, por `leads_telefonos_unico`). **Ninguna tarjeta lee en el navegador**
+  (`e2e/logistica-unidad-cadena-y-tarjetas.spec.ts`): sólo «Qué falta» y los drawers, por cursor hasta `TOPE_DE_LO_CARGADO`. Cada parte
+  desplaza dentro de su marco.
 - Miniatura de un documento sólo si pesa ≤ **1,5 MB** (`TOPE_DE_PESO_DE_LA_MINIATURA`); URLs en una `createSignedUrls` por lista.
 - Filtros del historial: `historial_fases_vehiculo_fase_idx` y `…_quien_idx` (parciales; `medir-historial-de-fases.sql`).
 

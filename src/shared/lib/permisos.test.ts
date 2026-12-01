@@ -272,6 +272,17 @@ describe('puede', () => {
   it('no confunde una clave con otra', () => {
     expect(puede(asesora, 'leads.editar')).toBe(false)
   })
+
+  it('los teléfonos del cliente en logística son por origen', () => {
+    const deLogistica: Permisos = [
+      { clave: 'logistica.ver', origenId: null, alcance: 'todos' },
+      { clave: 'logistica.cliente_telefonos.ver', origenId: USA, alcance: 'todos' },
+    ]
+    expect(moduloDe('logistica.cliente_telefonos.ver')).toBe('logistica')
+    expect(puede(deLogistica, 'logistica.cliente_telefonos.ver', USA)).toBe(true)
+    expect(puede(deLogistica, 'logistica.cliente_telefonos.ver', COREA)).toBe(false)
+    expect(puede(deLogistica, 'logistica.cliente_telefonos.ver')).toBe(true)
+  })
 })
 
 describe('alcanceDe', () => {

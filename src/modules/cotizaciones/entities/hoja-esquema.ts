@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import {
+  ALINEACIONES_DE_SECCION,
   ANCHOS,
   DENSIDADES_DE_SECCION,
   EFECTOS_DE_INTERRUPTOR,
@@ -220,6 +221,7 @@ const esquemaSeccion = z.object({
   separacion: z.enum(SEPARACIONES).optional(),
   densidad: z.enum(DENSIDADES_DE_SECCION).optional(),
   ...aspectoComun,
+  alineacion: z.enum(ALINEACIONES_DE_SECCION).optional(),
   items: z.array(esquemaItem).min(1),
 })
 

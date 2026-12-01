@@ -274,7 +274,11 @@ esa acción.
 - **Editor de artes** — `/artes/[id]` (quien ve la plantilla), a pantalla completa fuera del marco, sólo desde 1024 px.
   - En Carta y A4, «Descargar PDF» (lo que se ve, sin guardar) y la **tira de páginas**
     (se reordena arrastrando o con Espacio, ← →, Espacio; Esc cancela). El «⋯»: «Exportar PNG», «Duplicar en otro formato»
-    (`?panel=otro-formato`), «Atajos de teclado».
+    (`?panel=otro-formato`); separadas, **«Nueva plantilla…»** (`?panel=nueva`: la actual queda; con lo no guardado, antes
+    `?panel=guardar-antes` con «Cancelar», «Descartar» y «Guardar y seguir»), **«Reemplazar por una nueva…»** (`?panel=reemplazar`
+    confirma nombrándola y abre `?panel=nueva&reemplaza=<id>`: al crear la nueva elimina la actual), **«Vaciar la plantilla»** (una
+    página en blanco, con «Deshacer» o Ctrl+Z; queda sin guardar) y **«Eliminar la plantilla…»** (`?panel=eliminar`, vuelve a la lista);
+    al final, «Atajos de teclado». Las dos de eliminar dicen si es tu por defecto o de la empresa.
   - **Vehículo de ejemplo:** de los del origen que quien mira ve, con su «Cotización» y su «Lead»; se recuerda en el navegador por
     plantilla, no en ella. Lo que falta se esconde; en un texto, se quita la línea cuya variable queda vacía.
   - Atajos (ninguno mientras se escribe; lista en «?»): V, H, T, R, E, L, P; Ctrl+Z, Ctrl+Shift+Z o Ctrl+Y, Ctrl+C, Ctrl+V,
@@ -410,7 +414,8 @@ esa acción.
 
 - **Asesor:** crear lead y ver los suyos; cotizar; crear y ver vehículos (por origen); chat y tareas; importar leads (`leads.crear`) y
   deshacer su importación (24 h).
-- **Logística:** crear y ver vehículos; mover de fase y aprobar documentos (por origen); chat y tareas.
+- **Logística:** crear y ver vehículos; mover de fase y aprobar documentos (por origen); chat y tareas. Los teléfonos del cliente en la
+  unidad, sólo si se le da `logistica.cliente_telefonos.ver` (ningún rol de ejemplo la trae).
 - **Repuestos:** proyectos, costos y cotizador de repuestos; chat y tareas.
 - **Dueño:** todo lo anterior, más leads de otros (teléfono enmascarado), fórmulas, costos y margen, vitrina web y guías,
   equipo/roles/bloqueo/registro, exportar e importar todo, exportar su cartera (`leads.exportar`).
@@ -700,6 +705,9 @@ cada tarjeta abre la suya en `?seccion=<tarjeta>`. El atajo de una falta abre la
   ya no está disponible», nunca «sin permiso» (confirmaría que existe).
 - **Cabecera** (alto fijo): portada, título (el primer `h2`), VIN y lote, origen, situación (fase, «Sin fase», «En subasta», «Sin
   resolver»), días en la fase con «Demorada» (demora de la fase o de la empresa) y «Relacionados» **en una línea** (`leads.ver`).
+  Con `logistica.cliente_telefonos.ver` en el origen y la unidad en logística, el bloque «Cliente» (glosario: «Teléfonos del cliente»):
+  el principal con copiar, WhatsApp y llamar, y «+N» abre todos; si no, «Sin cliente vinculado», «El cliente no está disponible» o «No se
+  pudieron leer los teléfonos» con «Reintentar», del mismo tamaño. En el Live, no.
   **Tocarla abre la ficha completa** (`?ver=ficha`, con «Abrir en Vehículos» si lo ves); un relacionado se toca aparte.
 - **Cadena** (alto fijo): las pasadas (la última a la derecha; «Cambios anteriores» si el tope cortó), la actual centrada y las que faltan
   por el camino principal, punteadas; sin fase, las iniciales. Un solo Tab, ← → Inicio Fin; Enter **elige** (`?fase_vista=`, `replace`, sin
@@ -1098,7 +1106,7 @@ cada pieza (sección, celda, ítem, cabecera, tarjeta del total) y se edita en e
 - **Sumar:** el «+» de cada sección ofrece lo que cabe y va al primer lugar libre; tope 40 piezas. **Quitar:** en el acto, con «Deshacer».
 - **Inspector:** un drawer al costado, no modal: elegir una pieza lo abre; cerrarlo (✕, Esc) la suelta y
   borra `?pieza=`; con el rótulo a medio escribir, pregunta en el mismo drawer. Bajo 40 rem va a todo el ancho; tapa la barra de
-  la fórmula (queda el «Guardar» de abajo). Contiene: sección (título, Principal | Avanzado, quién ve y edita), celda (rótulo y formato editan la fila de la fórmula; niveles;
+  la fórmula (queda el «Guardar» de abajo). Contiene: sección (título, Principal | Avanzado y, en una principal, «Piezas: Arriba | Abajo»; quién ve y edita), celda (rótulo y formato editan la fila de la fórmula; niveles;
   **«Ayuda»**: hasta 8 bloques Título, Texto, Enlaces o Tabla, 3 tablas), atajos, interruptor, cabecera (modos de tipo de cambio y «Ver
   total en moneda local») y tarjeta del total (qué nodos y qué «aparte»; una vez, en una sección principal sin nivel). Variante y subtotal
   no se editan.
@@ -1139,7 +1147,8 @@ nombran los grupos de una fórmula y el diseño. **Guarda al instante** (fuera d
   hasta las 500 más recientes.
 - **Editor de artes:** bajo 1024 px no abre (ni pide su código); en el Modo Live, «Oculto en Modo Live». **Sólo lectura** (de otra persona,
   o de la empresa sin la clave): capas e inspector a la vista y apagados, sin borrador, con «Duplicar para editar» (copia propia y privada);
-  PDF y PNG sí.
+  PDF y PNG sí; en su «⋯», «Nueva plantilla…» sí y «Vaciar», «Reemplazar» y «Eliminar» apagadas con su motivo (como eliminar en la lista).
+  Sin conexión, «Reemplazar» y «Eliminar» se apagan («Vaciar» es local); eliminar con `PT409` o una que ya no está avisa y vuelve a `/artes`.
 - **Guardado y borrador:** el estado en su renglón; sin red sale al volver; `PT409` encima del lienzo y lo propio queda en el borrador. Un
   borrador sobre otra versión ofrece «Recuperarlos» o «Descartar».
 - **Topes:** 300 elementos por página, 20 páginas (al menos 1), 512 KB por plantilla, 500 líneas de texto por página del PDF, un PDF a la

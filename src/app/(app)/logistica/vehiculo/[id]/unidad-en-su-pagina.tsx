@@ -6,7 +6,10 @@ import {
   CadenaDeLaUnidadEnLaPagina,
   ProveedorDeLaCadena,
 } from '@/modules/logistica/pantallas/mover-cadena'
-import { PaginaDeLaUnidad } from '@/modules/logistica/pantallas/unidad-pagina'
+import {
+  EsqueletoDeTelefonosDelCliente,
+  PaginaDeLaUnidad,
+} from '@/modules/logistica/pantallas/unidad-pagina'
 import { EsqueletoDeLaFoto } from '@/modules/logistica/pantallas/unidad-esqueletos'
 import { EsqueletoDeRelacionados } from '@/modules/vehiculos/pantallas/relacionados'
 import type { Permisos } from '@/shared/lib/permisos'
@@ -18,6 +21,7 @@ import { TarjetasDeLaUnidad } from '../../tarjetas-de-la-unidad'
 import { UnidadNoDisponible } from '../../unidad-abierta'
 import { prepararUnidad, type CadenaPreparada } from '../../unidad-preparada'
 import { FichaDeLaCabecera, IdentidadDeLaUnidad } from './cabecera-de-la-pagina'
+import { TelefonosDelClienteDeLaUnidad } from './telefonos-del-cliente'
 
 // La unidad de logística en su propia página: la cabecera baja (portada, «VIN · Lote», la fase con su demora y «Relacionados»; tocarla abre la ficha completa), la cadena de
 // fases y las tarjetas con «Qué falta» al costado. Registra el «visto» del contexto logística (el drawer de gastos no: ahí lo registra la lista). Lo que lee aparte (la portada, la
@@ -33,7 +37,7 @@ export async function UnidadEnSuPagina({ id, permisos }: { id: string; permisos:
       </>
     )
   }
-  const { unidad, origen, fase, huecos, aviso, cadena } = preparada
+  const { unidad, origen, fase, huecos, aviso, cadena, enLogistica } = preparada
   const pasadas = pasadasLeidas(cadena)
   const pagina = (
     <>
@@ -65,6 +69,13 @@ export async function UnidadEnSuPagina({ id, permisos }: { id: string; permisos:
               <FichaDeLaCabecera id={unidad.id} permisos={permisos} />
             </Suspense>
           ),
+          // Los teléfonos del cliente: con la clave en el origen (los permisos ya recortados por el Live y «ver como») y la unidad en logística.
+          cliente:
+            enLogistica && puede(permisos, 'logistica.cliente_telefonos.ver', unidad.origenId) ? (
+              <Suspense fallback={<EsqueletoDeTelefonosDelCliente />}>
+                <TelefonosDelClienteDeLaUnidad id={unidad.id} />
+              </Suspense>
+            ) : null,
           relacionados: puede(permisos, 'leads.ver') ? (
             <Suspense fallback={<EsqueletoDeRelacionados presentacion="linea" />}>
               <RelacionadosDelVehiculoServidor

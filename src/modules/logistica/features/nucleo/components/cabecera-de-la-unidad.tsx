@@ -22,6 +22,8 @@ type Props = {
     foto?: ReactNode
     identidad?: ReactNode
     ficha?: ReactNode
+    // Los teléfonos del cliente (`<TelefonosDelCliente>` tras su `Suspense`): entre el título y «Relacionados», de ancho fijo.
+    cliente?: ReactNode
     relacionados?: ReactNode
     // La unidad lleva en su fase más días de los que la fase tolera (`demoraDeLaUnidad`).
     demora?: { dias: number } | null
@@ -87,7 +89,13 @@ function CabeceraEnLaPagina({
   aviso,
   enLaPagina,
 }: Omit<Props, 'enLaPagina'> & { enLaPagina: DeLaPagina }) {
-  const { foto = null, identidad = null, ficha = null, relacionados = null } = enLaPagina
+  const {
+    foto = null,
+    identidad = null,
+    ficha = null,
+    cliente = null,
+    relacionados = null,
+  } = enLaPagina
   return (
     <header
       data-slot="cabecera-de-la-unidad"
@@ -112,6 +120,13 @@ function CabeceraEnLaPagina({
           </p>
         ) : null}
       </div>
+      {cliente ? (
+        <div
+          className={`min-w-0 basis-full @min-[56rem]/unidad:shrink-0 @min-[56rem]/unidad:basis-auto ${SOBRE_EL_TOQUE}`}
+        >
+          {cliente}
+        </div>
+      ) : null}
       {relacionados ? (
         <div
           className={`min-w-0 basis-full truncate @min-[56rem]/unidad:max-w-[45%] @min-[56rem]/unidad:basis-auto ${SOBRE_EL_TOQUE}`}

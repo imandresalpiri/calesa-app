@@ -4,6 +4,7 @@ import {
   aspectoDeItem,
   aspectoDeItemConAncho,
   aspectoDeSeccion,
+  alineacionDeLaSeccion,
 } from './aspecto-de-la-hoja'
 
 describe('el aspecto de la hoja', () => {
@@ -32,11 +33,20 @@ describe('el aspecto de la hoja', () => {
       letra: 'chica',
       enfasis: 'fuerte',
       tono: 'compra',
+      alineacion: 'abajo',
     } as const
     const { id: _id, ...aspecto } = seccion
     expect(aspectoDeSeccion(seccion)).toStrictEqual(aspecto)
     expect(
       aspectoDeCabecera({ tono: 'aduana', relleno: 'grande', letra: 'normal', enfasis: 'normal' }),
     ).toStrictEqual({ tono: 'aduana', relleno: 'grande', letra: 'normal', enfasis: 'normal' })
+  })
+
+  it('la alineación de la sección: sin la clave, arriba, y no se escribe', () => {
+    expect(alineacionDeLaSeccion({})).toBe('arriba')
+    expect(alineacionDeLaSeccion({ alineacion: 'abajo' })).toBe('abajo')
+    expect(aspectoDeSeccion({ alineacion: undefined, tono: 'compra' })).toStrictEqual({
+      tono: 'compra',
+    })
   })
 })

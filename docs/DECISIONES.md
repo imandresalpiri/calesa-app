@@ -391,6 +391,7 @@ Lo demás, en las fichas de `artes` y de su editor.
 - **La cotización no tiene «Ninguna»; el lead sí («Ninguno»).** Entra la aprobada o la primera de «De este vehículo». Selects nativos: un menú en el popover sería un segundo nivel.
 - **«Vehículo de ejemplo» es un disparador en la barra con su popover**, de medidas fijas por ancho de pantalla, no por contenido: a 1024 px entran «Guardar» y el «⋯». Descartado: tres controles en la barra.
 - **Una subasta pasada igual llena su valor**: avisar es de compartir.
+- **Dejar la plantilla desde el «⋯» no apila diálogos.** «Reemplazar» confirma primero (nombra la que se elimina) y recién después abre «Nueva plantilla»; la vieja se elimina al crear la nueva, así cancelar no borra nada. Si esa eliminación falla (conflicto), la nueva ya existe: se avisa y se abre igual. «Descartar» olvida lo no guardado al abrir la nueva, no antes. «Deshacer» de «Vaciar» sólo deshace si lo último fue vaciar. Lo que «Eliminar» dice de la por defecto es sólo la de quien mira (`artes_por_defecto` la lee su dueño).
 
 ### Las plantillas de arte en PDF
 
@@ -453,6 +454,7 @@ Qué se ve: `docs/UX.md` › «Logística: estados propios»; piezas y RPC: fich
 - **Mover sin actualización optimista;** `cambiar_fase` toma la unidad `for no key update`.
 - **Acciones de «Qué falta» resueltas en la action de la lectura.** Descartados: `mis_permisos` en el navegador (JS y permisos expuestos) y un contexto desde la página.
 - **«Revisar» antes que «Subir»:** `por_revisar` cuenta lo subido que cumpliría al aprobarse; sin eso, quien sube vería «Subir» otra vez.
+- **Los teléfonos del cliente, por una RPC y no por la RLS de `leads`:** logística llama al cliente sin ver leads. `logistica_cliente_telefonos()` es la única salida del teléfono completo fuera de la cartera: la clave en el origen, la unidad visible y el vehículo en logística («Sin fase» no cuenta); si no, `null`, sin decir por qué. El nombre es texto (la ficha la abre «Relacionados») y en el Live no se dibuja; `estaEnLogistica` sólo evita pedirla.
 - **«Pedirlo»:** una tarea, sin tipo de aviso nuevo. La base acota las claves que se buscan (`agenda_quienes_reciben`, `CLAVES_QUE_SE_PIDEN`): si no, se averiguaría quién tiene cualquier permiso. Al responsable se le exige recibir tareas, no la clave.
 
 ### Documentos

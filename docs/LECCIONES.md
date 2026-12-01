@@ -260,7 +260,8 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - nuqs escribe la URL después de dibujar: espera la clave antes de `reload()` o «atrás».
 - Tras una action que revalida, una señal de la página nueva antes de abrir un panel por URL; un modal diferido se abre según la URL.
 - Cerrar un panel con `shallow: false`: espera que la URL ya no lo nombre antes de decidir por `page.url()`.
-- Popover u hoja: con la pantalla en su forma final (`abrirVistaYOpciones()` reabre).
+- Popover u hoja: con la pantalla en su forma final (`abrirVistaYOpciones()` reabre; `elegirEnVistaYOpciones()` insiste hasta ver la opción:
+  un esqueleto con su propio panel lo desmonta al llegar lo real).
 - Cajas en un diálogo: al terminar la animación (`quieto()`); tras una transición, el valor final (`getComputedStyle(e).scale`).
 - Centra el botón antes del clic (tras `scrollIntoViewIfNeeded` queda bajo la burbuja del chat).
 - `input type=date` no suelta el foco con `blur()`: reintenta y descarta.
@@ -287,6 +288,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Tiptap: tras mover el cursor con una tecla, `esperarDosCuadros` antes de la siguiente.
 - Server Actions propias en un vigilante por URL: con un marcador (`intento`).
 - Fotos sembradas por SQL que se editan: siembra también `vehiculos_imagenes_version`.
+- Filas cuyo orden `(creado_en, id)` afirma la prueba: de a una; en un mismo insert empatan en `creado_en` y decide el uuid.
 - El total de la tarjeta de la hoja es `totales.usd`, no el nodo `total`: afirma en un `[data-nodo]`.
 
 ### El marco y las cuentas de pedidos
@@ -300,6 +302,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 
 - `import()` en `page.evaluate` se vuelve `require`: carga el módulo con `<script type="module">` (`e2e/soporte/rasterizar-el-pdf.ts`).
 - Una prueba que pasa con y sin el arreglo no se conserva; «con `reduce` no ocurre X» lleva su control sin `reduce`.
+- Una geometría corrida (arrastre, marca) se prueba con un corrimiento mayor que una fila: con menos, el puntero cae igual en la suya.
 - «No se envió»: estado final o centinela, nunca `waitForTimeout`.
 - Inestable: reprodúcela (CDP `Emulation.setCPUThrottlingRate`, latencia en `page.route`) antes de darla por arreglada.
 - Spec `serial`: tras la primera caída las demás «did not run»; córrelas por separado.
@@ -373,6 +376,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 
 ### cotizaciones
 
+- Un `align-content` calculado se lee con `alineacionDeLasFilas()`: Chromium devuelve `flex-end` (el `content-end` de Tailwind) como `flow-end`.
 - «Difiere de lo guardado»: compara valores y totales.
 - Cálculo aparte en la misma pasada (`calcularAparte()`): repone `faltantes`, la fuente y el estado del nodo, en TS y en SQL.
 - e2e que compara diseños: lee la sembrada como la app (`_diseno_en_rejilla(diseno)`).

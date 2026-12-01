@@ -2,6 +2,7 @@
 // (las escalas de `entities/diseno.ts` y, de color, un tono del contexto), y uno que nombra un tono que el catálogo no tiene desde la cabecera o
 // una sección (`tono_inexistente`, tras los grupos).
 import {
+  ALINEACIONES_DE_SECCION,
   ASPECTO_POR_DEFECTO,
   DENSIDADES_DE_SECCION,
   ENFASIS,
@@ -36,6 +37,7 @@ function aspectoDeSeccion(o: Objeto, e: Entrada, azar: Azar): string {
   o['enfasis'] = uno(azar, ENFASIS)
   const tono = elegir(azar, e.contexto.tonos)
   if (tono !== undefined) o['tono'] = tono
+  o['alineacion'] = uno(azar, ALINEACIONES_DE_SECCION)
   return 'seccion'
 }
 

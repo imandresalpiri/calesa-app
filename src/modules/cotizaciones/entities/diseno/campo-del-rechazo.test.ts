@@ -20,6 +20,11 @@ describe('campoDelRechazo', () => {
       item: { tipo: 'subtotal', nodo: 'neto' },
       clave: 'alto',
     })
+    expect(campoDelRechazo('diseno.secciones.1.alineacion', d)).toStrictEqual({
+      pieza: 'seccion',
+      seccionId: 't',
+      clave: 'alineacion',
+    })
     expect(campoDelRechazo('diseno.cabecera.tono', d)).toStrictEqual({
       pieza: 'cabecera',
       clave: 'tono',

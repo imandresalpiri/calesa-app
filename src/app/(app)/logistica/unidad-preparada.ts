@@ -9,6 +9,7 @@ import {
 import {
   cadenaDeLaUnidad,
   demoraDeLaUnidad,
+  estaEnLogistica,
   leerPasadasDeLaUnidad,
   leerUnidad,
   type CadenaDeLaUnidad,
@@ -19,7 +20,7 @@ import {
   type UnidadAbierta,
 } from '@/modules/logistica'
 import { getOrigenes } from '@/modules/origenes'
-import { datosO } from '@/shared/lib/errores'
+import { datosO, type Resultado } from '@/shared/lib/errores'
 import type { Permisos } from '@/shared/lib/permisos'
 import { HUECOS_DE_LA_UNIDAD, huecosDeLaUnidad } from './huecos-de-la-unidad'
 
@@ -43,6 +44,8 @@ export type UnidadPreparada =
       huecos: HuecoDeLaUnidad[]
       aviso: string | null
       cadena: CadenaPreparada | null
+      // La unidad está en logística (`estaEnLogistica`, con el flujo ya leído): la pista para pedir los teléfonos del cliente. La base decide.
+      enLogistica: boolean
     }
 
 // Las fases del flujo con lo que el camino necesita: las de `leerFasesDeOrigen` (nombre, orden, inicial, final, activa) con las salidas de `leerFlujoDeOrigen`. Nulas si
@@ -122,6 +125,9 @@ async function leerParaLaCadena(
   return { leidas: pasadas.ok ? pasadas.data : null, demoraPorDefecto }
 }
 
+// El flujo del origen, o nulo si no se pudo leer (la cadena se queda sin «lo que falta» y la unidad no cuenta como en logística).
+const flujoSiSeLeyo = (flujo: Resultado<FlujoDeOrigen | null>) => (flujo.ok ? flujo.data : null)
+
 // Todo lo que pide dibujar la unidad con ese id, para quien mira: la unidad bajo la RLS de `vehiculos`, `logistica.ver` en su origen, el origen, la fase y los huecos que se dibujan (permisos y reglas del flujo).
 // La comparten la página de la unidad y el drawer de gastos. Un error de lectura sube al `error.tsx` de `(app)`, que ofrece «Reintentar»; el del flujo del origen no tumba nada: deja apagados los huecos que
 // piden una regla y lo dice (`aviso`). Con `conCadena` (la página), lee además
@@ -143,6 +149,7 @@ export async function prepararUnidad(
   const origen = datosO(origenes).find((uno) => uno.id === unidad.origenId)
   const listaDeFases = fases.ok ? fases.data : null
   const { huecos, aviso } = huecosDeLaUnidad(HUECOS_DE_LA_UNIDAD, { unidad, permisos, flujo })
+  const flujoLeido = flujoSiSeLeyo(flujo)
   return {
     tipo: 'lista',
     unidad,
@@ -156,7 +163,8 @@ export async function prepararUnidad(
         ...paraLaCadena,
         unidad,
         fases: listaDeFases,
-        flujo: flujo.ok ? flujo.data : null,
+        flujo: flujoLeido,
       }),
+    enLogistica: estaEnLogistica(unidad, flujoLeido && flujoLeido.fases),
   }
 }

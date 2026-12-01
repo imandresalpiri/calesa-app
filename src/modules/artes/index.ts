@@ -49,7 +49,7 @@ export {
   puedeEditarLaPlantilla,
   type QuienMira,
 } from './entities/permisos-de-artes'
-export type { QueSeComparte } from './entities/por-defecto'
+export { esLaPorDefecto, type QueSeComparte } from './entities/por-defecto'
 export type {
   ImagenDeArte,
   LogoDelEditor,

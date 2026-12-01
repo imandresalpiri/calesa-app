@@ -3,8 +3,11 @@
 import { Campo } from '@/shared/ui/campo'
 import { CampoSeleccion } from '@/shared/ui/campo-seleccion'
 import { NIVEL_TODOS, PRESENTACIONES, type SeccionDeDiseno } from '../../../entities/diseno'
+import { alineacionDeLaSeccion } from '../../../entities/aspecto-de-la-hoja'
+import type { CambioDeAspectoDeSeccion } from '../../../entities/diseno/edicion-del-aspecto'
 import { MAXIMO_DEL_TITULO, type NivelDelDiseno } from '../../../entities/diseno/edicion-del-diseno'
 import type { CambioDeNiveles } from '../../../entities/diseno/niveles'
+import { CampoDeLaAlineacion } from './aspecto'
 import { SelectorDeNivel } from './selector-de-nivel'
 
 const DONDE: Record<(typeof PRESENTACIONES)[number], string> = {
@@ -25,9 +28,13 @@ type Props = {
     presentacion?: SeccionDeDiseno['presentacion']
   }) => void
   alPonerNiveles: (cambios: CambioDeNiveles) => void
+  alPonerAspecto: (cambios: CambioDeAspectoDeSeccion) => void
+  // El rechazo de forma de la alineación, si lo hay.
+  errorDeAlineacion?: string | undefined
 }
 
-// Los campos de una sección: su título, dónde va, quién la ve y quién la edita.
+// Los campos de una sección: su título, dónde va, en una principal dónde se pegan sus piezas (una avanzada va a lo ancho y no tiene hueco), quién la ve y
+// quién la edita.
 export function CamposDeLaSeccion({
   seccion,
   niveles,
@@ -35,6 +42,8 @@ export function CamposDeLaSeccion({
   ocupado,
   alPonerSeccion,
   alPonerNiveles,
+  alPonerAspecto,
+  errorDeAlineacion,
 }: Props) {
   return (
     <div className="grid min-w-0 gap-2 @md:grid-cols-2">
@@ -58,6 +67,16 @@ export function CamposDeLaSeccion({
           alPonerSeccion({ presentacion: evento.target.value as SeccionDeDiseno['presentacion'] })
         }}
       />
+      {seccion.presentacion === 'principal' ? (
+        <CampoDeLaAlineacion
+          valor={alineacionDeLaSeccion(seccion)}
+          ocupado={ocupado}
+          error={errorDeAlineacion}
+          alElegir={(alineacion) => {
+            alPonerAspecto({ alineacion })
+          }}
+        />
+      ) : null}
       <SelectorDeNivel
         nombre={`${seccion.id}-ver`}
         etiqueta="Quién la ve"

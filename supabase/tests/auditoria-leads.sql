@@ -316,6 +316,10 @@ declare
     -- El margen del mes (9.11-1): no recibe lead; lee pagos (sin su `lead_id`) y el total de la final, pide `logistica.margen.ver` y sólo sus
     -- orígenes, y devuelve sumas en moneda base que el panel de la unidad ya muestra (`areas/tablero/margen-y-cola.sql`).
     ('tablero_margen(date,date)', 'X'),
+    -- Los teléfonos del cliente en logística: no recibe lead sino el vehículo. Con `logistica.cliente_telefonos.ver` en su origen, el vehículo en
+    -- logística y la unidad visible (`puede_vehiculo` con logistica.ver y vehiculos.ver), devuelve sólo el nombre y los teléfonos del lead
+    -- vinculado; nada si está en la papelera o en limbo (`areas/telefonos/en-logistica.sql`).
+    ('logistica_cliente_telefonos(uuid)', 'X'),
     -- Eliminar una fórmula del origen: de `cotizaciones` sólo pregunta si alguna se hizo con una versión de esa fórmula, sin leer el lead ni
     -- devolver nada de ella; pide `cotizaciones.configurar` del origen (`areas/formula/fdo-renombrar-archivar-eliminar.sql`).
     ('formula_del_origen_eliminar(uuid,timestamp with time zone)', 'X'),

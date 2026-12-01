@@ -47,6 +47,7 @@ export const PRESUPUESTO_DE_JS_EN_KB: Readonly<Record<string, number>> = {
   '/logistica/embarques/[id]': 410,
   '/logistica/aduana': 410,
   // El detalle de un vehículo en logística (T20), con el vehículo medido de la subasta de la semilla: medido 438,9 KB en 28 chunks antes de las zonas y 442,3 KB en 27 después, más un 5 % hacia arriba a la decena. Con la acción rápida en el menú lateral (T683) y la caja de la lista (T696), 481,1 KB en 32 chunks: 490.
+  // Con los teléfonos del cliente en la cabecera (T709: la dueña los ve en el vehículo medido), 483,3 KB en 32 chunks: cabe en 490.
   '/logistica/vehiculo/[id]': 490,
   // La ficha de un vehículo (T34), con el vehículo medido de la subasta de la semilla: medido 504,3 KB en 33 chunks con las pestañas, más un 5 % hacia
   // arriba a la decena. La ficha en dos columnas tiene que caber en lo mismo. Con la cotización privada (T413: la insignia de las tarjetas y la pregunta de «Aprobar
