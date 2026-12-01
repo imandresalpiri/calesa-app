@@ -36,7 +36,7 @@ describe('getHojaDeUnaGuardada: la lectura que abre una cotización guardada', (
 
   it('lee la hoja con UNA llamada y calcula con otra, por la cotización y sin hoja abierta', async () => {
     responder({ data: crudaDeUnaGuardada(), error: null }, { data: evaluada(), error: null })
-    const r = await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION)
+    const r = await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION, { live: false })
     expect(rpc).toHaveBeenCalledTimes(2)
     expect(rpc.mock.calls[0]).toEqual(['cotizacion_hoja_guardada', { p_id: ID_DE_LA_COTIZACION }])
     expect(rpc.mock.calls[1]?.[0]).toBe('cotizacion_evaluar')
@@ -65,7 +65,7 @@ describe('getHojaDeUnaGuardada: la lectura que abre una cotización guardada', (
       },
       { data: evaluada(), error: null },
     )
-    await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION)
+    await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION, { live: false })
     expect(pedidoDeEvaluar()).toEqual({
       p_entradas: {
         inputs: { remate: 1000 },
@@ -80,7 +80,7 @@ describe('getHojaDeUnaGuardada: la lectura que abre una cotización guardada', (
 
   it('sin modo guardado no manda p_modo_tc', async () => {
     responder({ data: crudaDeUnaGuardada(), error: null }, { data: evaluada(), error: null })
-    await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION)
+    await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION, { live: false })
     expect(pedidoDeEvaluar()).not.toHaveProperty('p_modo_tc')
   })
 })
@@ -95,7 +95,7 @@ describe('getHojaDeUnaGuardada: lo que sale mal', () => {
       { data: null, error: { code: '42501', message: 'No tienes acceso a esta cotización.' } },
       { data: evaluada(), error: null },
     )
-    const r = await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION)
+    const r = await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION, { live: false })
     expect(rpc).toHaveBeenCalledTimes(1)
     expect(!r.ok && r.error.codigo).toBe('sin_permiso')
   })
@@ -105,7 +105,7 @@ describe('getHojaDeUnaGuardada: lo que sale mal', () => {
       { data: null, error: { code: 'XX000', message: 'boom' } },
       { data: null, error: null },
     )
-    const r = await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION)
+    const r = await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION, { live: false })
     expect(r.ok).toBe(false)
     expect(!r.ok && r.error.codigo).not.toBe('sin_permiso')
     expect(rpc).toHaveBeenCalledTimes(1)
@@ -113,7 +113,7 @@ describe('getHojaDeUnaGuardada: lo que sale mal', () => {
 
   it('una respuesta que no es lo que promete la base es un error inesperado', async () => {
     responder({ data: { estado: 'lista' }, error: null }, { data: evaluada(), error: null })
-    const r = await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION)
+    const r = await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION, { live: false })
     expect(!r.ok && r.error.codigo).toBe('inesperado')
     expect(rpc).toHaveBeenCalledTimes(1)
   })
@@ -123,7 +123,7 @@ describe('getHojaDeUnaGuardada: lo que sale mal', () => {
       { data: crudaDeUnaGuardada(), error: null },
       { data: null, error: { code: '42501', message: 'No tienes acceso a este vehículo.' } },
     )
-    const r = await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION)
+    const r = await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION, { live: false })
     expect(r.ok).toBe(true)
     if (r.ok) {
       expect(r.data.inicial.respuesta).toBeNull()
@@ -132,7 +132,7 @@ describe('getHojaDeUnaGuardada: lo que sale mal', () => {
   })
 
   it('un id que no es un uuid no llega a la base', async () => {
-    const r = await getHojaDeUnaGuardada('cotizacion-41')
+    const r = await getHojaDeUnaGuardada('cotizacion-41', { live: false })
     expect(rpc).not.toHaveBeenCalled()
     expect(!r.ok && r.error.codigo).toBe('validacion')
   })
@@ -156,7 +156,7 @@ describe('getHojaDeUnaGuardada › con un vehículo para cambiarlo (T315)', () =
 
   it('una preventa que se puede guardar calcula con el vehículo pedido, en la misma llamada', async () => {
     responder({ data: conVehiculo(), error: null }, { data: evaluada(), error: null })
-    const r = await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION, { vehiculo: NUEVO })
+    const r = await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION, { live: false, vehiculo: NUEVO })
     expect(rpc).toHaveBeenCalledTimes(2)
     expect(evaluaciones()[0]).toMatchObject({
       p_cotizacion: ID_DE_LA_COTIZACION,
@@ -173,7 +173,7 @@ describe('getHojaDeUnaGuardada › con un vehículo para cambiarlo (T315)', () =
     ] as const) {
       rpc.mockReset()
       responder({ data: cruda, error: null }, { data: evaluada(), error: null })
-      const r = await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION, { vehiculo: pedido })
+      const r = await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION, { live: false, vehiculo: pedido })
       expect(evaluaciones()).toHaveLength(1)
       expect(evaluaciones()[0]).not.toHaveProperty('p_vehiculo')
       expect(r.ok && r.data).toMatchObject({ vehiculoNuevo: null, vehiculoSoltado: false })
@@ -190,7 +190,7 @@ describe('getHojaDeUnaGuardada › con un vehículo para cambiarlo (T315)', () =
             : { data: evaluada(1800), error: null },
       ),
     )
-    const r = await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION, { vehiculo: NUEVO })
+    const r = await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION, { live: false, vehiculo: NUEVO })
     expect(evaluaciones()).toHaveLength(2)
     expect(evaluaciones()[1]).not.toHaveProperty('p_vehiculo')
     expect(r.ok && r.data).toMatchObject({ vehiculoNuevo: null, vehiculoSoltado: true })
@@ -202,7 +202,7 @@ describe('getHojaDeUnaGuardada › con un vehículo para cambiarlo (T315)', () =
       { data: conVehiculo(), error: null },
       { data: null, error: { code: '42501', message: 'No tienes acceso a esta cotización.' } },
     )
-    const r = await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION, { vehiculo: NUEVO })
+    const r = await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION, { live: false, vehiculo: NUEVO })
     expect(evaluaciones()).toHaveLength(2)
     expect(r.ok && r.data).toMatchObject({ vehiculoNuevo: NUEVO, vehiculoSoltado: false })
     expect(r.ok && r.data.inicial.respuesta).toBeNull()
@@ -213,7 +213,7 @@ describe('getHojaDeUnaGuardada › con un vehículo para cambiarlo (T315)', () =
       { data: conVehiculo(), error: null },
       { data: null, error: { code: 'XX000', message: 'boom' } },
     )
-    const r = await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION, { vehiculo: NUEVO })
+    const r = await getHojaDeUnaGuardada(ID_DE_LA_COTIZACION, { live: false, vehiculo: NUEVO })
     expect(evaluaciones()).toHaveLength(1)
     expect(r.ok && r.data).toMatchObject({ vehiculoNuevo: NUEVO, vehiculoSoltado: false })
     expect(r.ok && r.data.inicial.respuesta).toBeNull()

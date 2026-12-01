@@ -53,7 +53,7 @@ describe('el candado por lado del par', () => {
     const seguro = items.find((i) => 'nodo' in i && i.nodo === 'seguro') as Record<string, unknown>
     seguro['editable'] = false
     seguro['motivo'] = { codigo: 'se_calcula' }
-    const hojaDos = hojaDesde(cruda) as HojaLista
+    const hojaDos = hojaDesde(cruda, { live: false }) as HojaLista
     const cDos: ContextoDeHoja = {
       indice: indiceDeHoja(hojaDos.secciones),
       entradas: ENTRADAS_VACIAS,

@@ -9,7 +9,7 @@ import type { LectorDeHoja } from '../../entities/repositorios-de-hoja'
 // publicada. No lee cotizaciones ni el snapshot, y la respuesta pesa unos pocos KB (`docs/RENDIMIENTO.md`): ni lista ni cursor.
 const esquemaOrigen = z.guid()
 
-export const getHojaParaCotizar: LectorDeHoja = async (origenId) => {
+export const getHojaParaCotizar: LectorDeHoja = async (origenId, lectura) => {
   const origen = esquemaOrigen.safeParse(origenId)
   if (!origen.success) {
     return fallo('validacion', 'Ese origen no es válido.')
@@ -19,7 +19,7 @@ export const getHojaParaCotizar: LectorDeHoja = async (origenId) => {
   if (error) {
     return { ok: false, error: errorDePostgrest(error) }
   }
-  const hoja = hojaDesde(data)
+  const hoja = hojaDesde(data, lectura)
   return hoja
     ? ok(hoja)
     : fallo('inesperado', 'No pudimos leer la hoja de cotizar. Recarga para volver a intentar.')

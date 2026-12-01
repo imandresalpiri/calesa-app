@@ -1,3 +1,4 @@
+import { getLive } from '@/modules/equipo'
 // Los bytes de cada imagen de un arte para su PDF, leídos con la sesión de quien pide y su lector, nunca pidiéndose la app a sí misma por HTTP ni
 // con una URL del documento: cada `src` (el que pone `fuenteDeLaCapa()` con los datos que la ruta volvió a leer) dice qué es
 // (`deDondeSaleLaImagen()`). La biblioteca y el logo, por su lector de `artes`; una foto, sólo del vehículo elegido y por su ruta en la galería;
@@ -72,6 +73,7 @@ async function deLaTarjeta(imagen: Extract<ImagenDelPdf, { tipo: 'tarjeta' }>, d
     contextoDe: (hoja) => contextoDeQuienMira(de.quien, hoja.cotizacion),
     ancho: null,
     sinMoneda: imagen.sinMoneda,
+    live: (await getLive()).encendido,
   })
   return armada.ok ? armada.data.bytes : null
 }

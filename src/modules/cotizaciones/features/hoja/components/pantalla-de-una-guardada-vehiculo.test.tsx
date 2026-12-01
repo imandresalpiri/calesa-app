@@ -46,7 +46,7 @@ function montar({
   inicial = alDia(2350),
   url = `?vehiculo=${NUEVO}`,
 }: { vehiculoNuevo?: string | null; inicial?: RecalculoInicial; url?: string } = {}) {
-  const hoja = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada())
+  const hoja = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada(), { live: false })
   if (!hoja) {
     throw new Error('La hoja de prueba no se leyó.')
   }

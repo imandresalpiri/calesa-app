@@ -42,28 +42,31 @@ const celda = (nodo: string, ayuda: unknown[]) => ({
 // c1: texto, título, texto con negrita, la tabla de fletes con columnas (con el id de la viva: quien mira configura), otro título y la de seguros. c2: la de fletes sin
 // el id (quien mira no configura). c3: más filas que una página.
 function hojaDeBloques(abierta: string): HojaLista {
-  const hoja = hojaDesde({
-    ...crudaDeLaHoja(),
-    secciones: [
-      {
-        id: 'a',
-        titulo: 'Flete',
-        presentacion: 'principal',
-        items: [
-          celda('c1', [
-            { tipo: 'texto', texto: 'Antes del título' },
-            { tipo: 'titulo', texto: 'Cómo se calcula el flete' },
-            { tipo: 'texto', texto: 'Usa la **zona** del puerto' },
-            { tipo: 'tabla', tabla: 'fletes', columnas: COLUMNAS_DE_FLETES, id: ID_DE_FLETES },
-            { tipo: 'titulo', texto: 'Otra parte' },
-            { tipo: 'tabla', tabla: 'seguros' },
-          ]),
-          celda('c2', [{ tipo: 'tabla', tabla: 'fletes', columnas: COLUMNAS_DE_FLETES }]),
-          celda('c3', [{ tipo: 'tabla', tabla: 'larga' }]),
-        ],
-      },
-    ],
-  })
+  const hoja = hojaDesde(
+    {
+      ...crudaDeLaHoja(),
+      secciones: [
+        {
+          id: 'a',
+          titulo: 'Flete',
+          presentacion: 'principal',
+          items: [
+            celda('c1', [
+              { tipo: 'texto', texto: 'Antes del título' },
+              { tipo: 'titulo', texto: 'Cómo se calcula el flete' },
+              { tipo: 'texto', texto: 'Usa la **zona** del puerto' },
+              { tipo: 'tabla', tabla: 'fletes', columnas: COLUMNAS_DE_FLETES, id: ID_DE_FLETES },
+              { tipo: 'titulo', texto: 'Otra parte' },
+              { tipo: 'tabla', tabla: 'seguros' },
+            ]),
+            celda('c2', [{ tipo: 'tabla', tabla: 'fletes', columnas: COLUMNAS_DE_FLETES }]),
+            celda('c3', [{ tipo: 'tabla', tabla: 'larga' }]),
+          ],
+        },
+      ],
+    },
+    { live: false },
+  )
   if (hoja?.estado !== 'lista') {
     throw new Error('La hoja de prueba no se leyó.')
   }

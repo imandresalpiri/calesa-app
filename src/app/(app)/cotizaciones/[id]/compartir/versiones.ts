@@ -1,3 +1,4 @@
+import { getLive } from '@/modules/equipo'
 import {
   contextoDeLaPagina,
   ladoDeLaOpcion,
@@ -46,7 +47,9 @@ export async function versionesParaCompartir(
   if (!hoja.hermana?.disponible) return null
   const par = hoja.diseno.par
   if (!par) return null
-  const otra = await leerHojaDeUnaGuardada(hoja.hermana.id)
+  const otra = await leerHojaDeUnaGuardada(hoja.hermana.id, {
+    live: (await getLive()).encendido,
+  })
   if (!otra.ok) return null
   const cifras = await paraCompartirDeUnaGuardada({
     lectura: otra.data,

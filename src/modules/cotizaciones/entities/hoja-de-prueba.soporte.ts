@@ -151,7 +151,7 @@ export const crudaDeLaHoja = (cabecera: Partial<CabeceraCruda> = {}) => ({
 })
 
 export const hojaDePrueba = (cabecera: Partial<CabeceraCruda> = {}): HojaLista => {
-  const hoja = hojaDesde(crudaDeLaHoja(cabecera))
+  const hoja = hojaDesde(crudaDeLaHoja(cabecera), { live: false })
   if (hoja?.estado !== 'lista') {
     throw new Error('La hoja de prueba no se leyó.')
   }

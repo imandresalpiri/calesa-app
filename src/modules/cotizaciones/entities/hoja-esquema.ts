@@ -93,18 +93,24 @@ const esquemaCasa = z.union([
   z.object({ columna: esquemaId, nodo: esquemaId }),
   z.object({ columna: esquemaId, campo: esquemaCampo }),
 ])
+// Lo que el bloque esconde en el Modo Live (docs/GLOSARIO.md › «Ayuda en el Live»): `ayudaDeLaHoja()` lo quita con el Live y nunca lo copia a la hoja. Las filas
+// ocultas y el título del Live no vienen: los aplica `cotizacion_tabla()` con el bloque (`indice`, su lugar en la lista del diseño).
+const ocultoEnLive = z.literal(true).optional()
 const esquemaBloqueDeLaHoja = z.discriminatedUnion('tipo', [
-  z.object({ tipo: z.literal('titulo'), texto: z.string().min(1) }),
-  z.object({ tipo: z.literal('texto'), texto: z.string().min(1) }),
+  z.object({ tipo: z.literal('titulo'), texto: z.string().min(1), oculto_en_live: ocultoEnLive }),
+  z.object({ tipo: z.literal('texto'), texto: z.string().min(1), oculto_en_live: ocultoEnLive }),
   z.object({
     tipo: z.literal('enlaces'),
     enlaces: z
       .array(z.object({ titulo: z.string().min(1), url: z.string().regex(URL_DE_ENLACE) }))
       .min(1),
+    oculto_en_live: ocultoEnLive,
   }),
   z.object({
     tipo: z.literal('tabla'),
     tabla: esquemaId,
+    indice: z.int().min(0).optional(),
+    columnas_ocultas_en_live: z.array(esquemaId).optional(),
     columnas: z
       .array(z.object({ columna: esquemaId, llena: esquemaId.optional() }))
       .min(1)

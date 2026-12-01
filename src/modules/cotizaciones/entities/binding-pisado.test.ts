@@ -40,7 +40,7 @@ const indiceConElPorcentajeCalculado = () => {
   const items = cruda.secciones[0]?.items ?? []
   const fees = items.find((i) => 'nodo' in i && i.nodo === 'fees') as Record<string, unknown>
   ;(fees['secundario'] as Record<string, unknown>)['tipo_nodo'] = 'calculo'
-  return indiceDeHoja((hojaDesde(cruda) as HojaLista).secciones)
+  return indiceDeHoja((hojaDesde(cruda, { live: false }) as HojaLista).secciones)
 }
 
 describe('qué es un cálculo pisado', () => {

@@ -40,7 +40,7 @@ const OTRA_VERSION = {
 }
 
 function montar(cruda: Record<string, unknown> = OTRA_VERSION) {
-  const hoja = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada(cruda))
+  const hoja = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada(cruda), { live: false })
   if (!hoja) {
     throw new Error('La hoja de prueba no se leyó.')
   }

@@ -27,11 +27,14 @@ describe('aperturaDe: qué se ve al abrir la hoja', () => {
   })
 
   it('un origen sin fórmula publicada es su propio estado, con si se puede configurar', () => {
-    const sin = hojaDesde({
-      estado: 'sin_publicar',
-      origen: { id: '00000000-0000-0000-0000-000000000001', nombre: 'Oficina' },
-      puede_configurar: true,
-    })
+    const sin = hojaDesde(
+      {
+        estado: 'sin_publicar',
+        origen: { id: '00000000-0000-0000-0000-000000000001', nombre: 'Oficina' },
+        puede_configurar: true,
+      },
+      { live: false },
+    )
     const a = aperturaDe(ok(sin!), null)
     expect(a.tipo === 'sin_publicar' && a.hoja.puedeConfigurar).toBe(true)
   })
@@ -50,7 +53,7 @@ describe('aperturaDe: qué se ve al abrir la hoja', () => {
     const cruda = crudaDeLaHoja()
     const variante = cruda.secciones[0]?.items[0] as Record<string, unknown>
     delete variante['por_defecto']
-    const a = aperturaDe(ok(hojaDesde(cruda)!), SIN_CALCULAR)
+    const a = aperturaDe(ok(hojaDesde(cruda, { live: false })!), SIN_CALCULAR)
     expect(a.tipo === 'lista' && a.inicial.estado).toEqual({ tipo: 'sin_variante' })
   })
 })

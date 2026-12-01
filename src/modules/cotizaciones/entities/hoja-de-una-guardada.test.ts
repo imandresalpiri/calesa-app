@@ -11,7 +11,7 @@ import { respuestaDePrueba } from './hoja-de-prueba.soporte'
 
 describe('hojaSinAbierta: el diseño de una guardada como la hoja que dibuja HojaDeCotizar', () => {
   it('es una hoja lista sin hoja abierta ni hora, y el vehículo no es obligatorio', () => {
-    const h = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada())
+    const h = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada(), { live: false })
     if (!h) {
       throw new Error('No se leyó.')
     }

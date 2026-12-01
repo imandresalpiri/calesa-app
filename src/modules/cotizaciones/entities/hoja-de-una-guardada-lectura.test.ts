@@ -7,9 +7,12 @@ import {
   ID_DE_LA_COTIZACION,
 } from './hoja-de-una-guardada.soporte'
 
+// Fuera del Live: lo que esconde la ayuda lo prueba `ayuda-de-la-hoja.test.ts`.
+const desde = (crudo: unknown) => hojaDeUnaGuardadaDesde(crudo, { live: false })
+
 describe('hojaDeUnaGuardadaDesde: lo que lee la página de una cotización guardada', () => {
   it('lee la respuesta de la base, que no trae la hoja abierta', () => {
-    const h = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada())
+    const h = desde(crudaDeUnaGuardada())
     expect(h).not.toBeNull()
     expect(h?.cotizacion).toMatchObject({
       id: ID_DE_LA_COTIZACION,
@@ -36,58 +39,54 @@ describe('hojaDeUnaGuardadaDesde: lo que lee la página de una cotización guard
   })
 
   it('totales.bs llega a guardado.totalBs; sin totales, nulo', () => {
-    const con = hojaDeUnaGuardadaDesde(
-      crudaDeUnaGuardada({ totales: { usd: 2350, bs: 16356, suma_usd: null } }),
-    )
+    const con = desde(crudaDeUnaGuardada({ totales: { usd: 2350, bs: 16356, suma_usd: null } }))
     expect(con?.guardado.totalUsd).toBe(2350)
     expect(con?.guardado.totalBs).toBe(16356)
-    const sin = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada({ totales: undefined }))
+    const sin = desde(crudaDeUnaGuardada({ totales: undefined }))
     expect(sin?.guardado.totalBs).toBeNull()
-    const sinBs = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada({ totales: { usd: 5, bs: null } }))
+    const sinBs = desde(crudaDeUnaGuardada({ totales: { usd: 5, bs: null } }))
     expect(sinBs?.guardado.totalBs).toBeNull()
   })
 
   it('actualizadoEn sale idéntico al texto de la base, con sus microsegundos', () => {
-    const h = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada())
+    const h = desde(crudaDeUnaGuardada())
     expect(h?.cotizacion.actualizadoEn).toBe(ACTUALIZADO_EN)
     expect(h?.cotizacion.actualizadoEn).toContain('.123456')
   })
 
   it('lo guardado: los valores y las fuentes en Map y el total en dólares (nulo si no hay)', () => {
-    const h = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada())
+    const h = desde(crudaDeUnaGuardada())
     expect(h?.guardado.valores.get('remate')).toBe(1000)
     expect(h?.guardado.fuentes.get('remate')).toBe('input')
     expect(h?.guardado.totalUsd).toBe(2350)
-    const sinTotal = hojaDeUnaGuardadaDesde(
-      crudaDeUnaGuardada({ totales: { usd: null, bs: null, suma_usd: null } }),
-    )
+    const sinTotal = desde(crudaDeUnaGuardada({ totales: { usd: null, bs: null, suma_usd: null } }))
     expect(sinTotal?.guardado.totalUsd).toBeNull()
-    const sinTotales = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada({ totales: {} }))
+    const sinTotales = desde(crudaDeUnaGuardada({ totales: {} }))
     expect(sinTotales?.guardado.totalUsd).toBeNull()
   })
 
   it('un nodo con un id como «constructor» no se confunde con el prototipo', () => {
-    const h = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada({ valores: { constructor: 4 } }))
+    const h = desde(crudaDeUnaGuardada({ valores: { constructor: 4 } }))
     expect(h?.guardado.valores.get('constructor')).toBe(4)
     expect(h?.guardado.valores.get('toString')).toBeUndefined()
   })
 
   it('quien sólo ve: puede_guardar falso y vencida verdadera pasan tal cual', () => {
-    const h = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada({ puede_guardar: false, vencida: true }))
+    const h = desde(crudaDeUnaGuardada({ puede_guardar: false, vencida: true }))
     expect(h?.puedeGuardar).toBe(false)
     expect(h?.vencida).toBe(true)
   })
 
   it('hojaDesde() no la lee: la de cotizar exige la hoja abierta (V2)', () => {
-    expect(hojaDesde(crudaDeUnaGuardada())).toBeNull()
+    expect(hojaDesde(crudaDeUnaGuardada(), { live: false })).toBeNull()
   })
 
   it('una respuesta que no es lo que promete la base es nula', () => {
-    expect(hojaDeUnaGuardadaDesde(null)).toBeNull()
-    expect(hojaDeUnaGuardadaDesde({})).toBeNull()
+    expect(desde(null)).toBeNull()
+    expect(desde({})).toBeNull()
     const { valores: _v, ...sinValores } = crudaDeUnaGuardada()
-    expect(hojaDeUnaGuardadaDesde(sinValores)).toBeNull()
-    expect(hojaDeUnaGuardadaDesde(crudaDeUnaGuardada({ cotizacion: { id: 'x' } }))).toBeNull()
+    expect(desde(sinValores)).toBeNull()
+    expect(desde(crudaDeUnaGuardada({ cotizacion: { id: 'x' } }))).toBeNull()
   })
 })
 
@@ -95,7 +94,7 @@ describe('hojaDeUnaGuardadaDesde: la cadena y la publicada (4.15-3b)', () => {
   it('lee la cadena y la publicada de hoy', () => {
     const ANTERIOR = '00000000-0000-4000-8000-0000000000bb'
     const NUEVA = '00000000-0000-4000-8000-0000000000cc'
-    const h = hojaDeUnaGuardadaDesde(
+    const h = desde(
       crudaDeUnaGuardada({
         anterior: { id: ANTERIOR, numero: 40, version: 1 },
         encima: { id: NUEVA, numero: 42, version: 3 },
@@ -108,15 +107,15 @@ describe('hojaDeUnaGuardadaDesde: la cadena y la publicada (4.15-3b)', () => {
       puedeCotizarEncima: true,
     })
     expect(h?.publicada).toEqual({ id: '00000000-0000-0000-0000-000000000001', version: 3 })
-    const oculta = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada({ encima: { oculta: true } }))
+    const oculta = desde(crudaDeUnaGuardada({ encima: { oculta: true } }))
     expect(oculta?.cadena.encima).toEqual({ oculta: true })
-    expect(hojaDeUnaGuardadaDesde(crudaDeUnaGuardada({ publicada: null }))?.publicada).toBeNull()
+    expect(desde(crudaDeUnaGuardada({ publicada: null }))?.publicada).toBeNull()
   })
 
   it('una respuesta sin puede_cotizar_encima no es lo que la base promete', () => {
     const { puede_cotizar_encima: _quitada, ...sin } = crudaDeUnaGuardada()
-    expect(hojaDeUnaGuardadaDesde(sin)).toBeNull()
-    expect(hojaDeUnaGuardadaDesde(crudaDeUnaGuardada({ encima: { raro: 1 } }))).toBeNull()
+    expect(desde(sin)).toBeNull()
+    expect(desde(crudaDeUnaGuardada({ encima: { raro: 1 } }))).toBeNull()
   })
 })
 
@@ -124,20 +123,18 @@ describe('hojaDeUnaGuardadaDesde: los retoques de la tarjeta', () => {
   it('los retoques de la tarjeta: los que trae la base; nulos o sin la columna, nulos', () => {
     const base = crudaDeUnaGuardada()
     const retoques = { celdas: { constructor: 'Para Juan' }, filas_ocultas: ['f_flete'] }
-    const con = hojaDeUnaGuardadaDesde({
+    const con = desde({
       ...base,
       cotizacion: { ...base.cotizacion, tarjeta_retoques: retoques },
     })
     expect(con?.cotizacion.tarjetaRetoques).toEqual(retoques)
-    expect(hojaDeUnaGuardadaDesde(base)?.cotizacion.tarjetaRetoques).toBeNull()
+    expect(desde(base)?.cotizacion.tarjetaRetoques).toBeNull()
     const { tarjeta_retoques: _fuera, ...sinLaColumna } = base.cotizacion
     void _fuera
-    expect(
-      hojaDeUnaGuardadaDesde({ ...base, cotizacion: sinLaColumna })?.cotizacion.tarjetaRetoques,
-    ).toBeNull()
+    expect(desde({ ...base, cotizacion: sinLaColumna })?.cotizacion.tarjetaRetoques).toBeNull()
     // Un texto que no es texto no es lo que la base promete.
     expect(
-      hojaDeUnaGuardadaDesde({
+      desde({
         ...base,
         cotizacion: { ...base.cotizacion, tarjeta_retoques: { celdas: { a: 1 } } },
       }),

@@ -28,7 +28,7 @@ const seccion = (id: string, items: unknown[], mas: Record<string, unknown> = {}
 })
 
 function hojaCon(secciones: unknown[]): HojaLista {
-  const hoja = hojaDesde({ ...crudaDeLaHoja(), secciones })
+  const hoja = hojaDesde({ ...crudaDeLaHoja(), secciones }, { live: false })
   if (hoja?.estado !== 'lista') throw new Error('La hoja de prueba no se leyó.')
   return hoja
 }

@@ -144,6 +144,19 @@ function reservaDeLaCabecera(hoja: HojaDeUnaGuardada) {
   )
 }
 
+// La guardada que dibuja la pantalla, con el Modo Live de quien mira (su ayuda sin lo que esconde) y el vehículo que nombra la URL. Nula sin permiso; otro fallo sube al
+// `error.tsx` de la pantalla, que ofrece «Reintentar».
+async function leerLaGuardada(id: string, live: boolean, vehiculo: string | null) {
+  const lectura = await leerHojaDeUnaGuardada(id, { live, vehiculo })
+  if (lectura.ok) {
+    return lectura.data
+  }
+  if (lectura.error.codigo === 'sin_permiso') {
+    return null
+  }
+  throw new Error(lectura.error.mensaje)
+}
+
 async function Cotizacion({
   params,
   searchParams,
@@ -153,22 +166,19 @@ async function Cotizacion({
   if (!z.guid().safeParse(id).success) {
     return <NoDisponible />
   }
-  const lectura = await leerHojaDeUnaGuardada(id, { vehiculo: idDeUrl(url[CLAVE_DE_VEHICULO]) })
-  if (!lectura.ok) {
-    if (lectura.error.codigo === 'sin_permiso') {
-      return <NoDisponible />
-    }
-    // Sube al `error.tsx` de la pantalla, que ofrece «Reintentar».
-    throw new Error(lectura.error.mensaje)
+  const vehiculoDeLaUrl = idDeUrl(url[CLAVE_DE_VEHICULO])
+  const lectura = await leerLaGuardada(id, sesion.live.encendido, vehiculoDeLaUrl)
+  if (lectura === null) {
+    return <NoDisponible />
   }
-  const { hoja } = lectura.data
+  const { hoja } = lectura
   // Con el Modo Live y un origen que no muestra: la pantalla oculta, antes de leer lo de alrededor y sin registrar la visita.
   if (!origenVisibleEnElLive(sesion.live, hoja.cotizacion.origenId)) {
     return <EstadoOcultoEnLive />
   }
   const [{ cliente, vehiculo, asesor, delVehiculo, deLaHoja }, delPar] = await Promise.all([
-    leerAlrededor(sesion, lectura.data, esHermanaSola(hoja)),
-    leerElParDeLaGuardada(lectura.data, idDeUrl(url[CLAVE_DE_VEHICULO])),
+    leerAlrededor(sesion, lectura, esHermanaSola(hoja)),
+    leerElParDeLaGuardada(lectura, vehiculoDeLaUrl),
   ])
   const props = propsDeLosHuecos(hoja, sesion.permisos, vehiculo)
   return (
@@ -212,7 +222,7 @@ async function Cotizacion({
               <LaHermana hoja={hoja} delPar={delPar} />
               {dibujarHuecos(HUECOS_DE_LA_GUARDADA, 'BajoLaCabecera', props)}
               <HojaDeLaGuardada
-                lectura={lectura.data}
+                lectura={lectura}
                 delPar={delPar}
                 personaId={sesion.usuarioId}
                 cambio={delVehiculo.cambio}

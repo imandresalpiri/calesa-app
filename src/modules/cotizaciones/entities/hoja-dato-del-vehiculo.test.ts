@@ -17,7 +17,7 @@ const conDato = (dato: unknown) => {
   }
 }
 const celda = (h: unknown) => {
-  const item = (hojaDesde(h) as HojaLista).secciones[0]?.items[2]
+  const item = (hojaDesde(h, { live: false }) as HojaLista).secciones[0]?.items[2]
   return item?.tipo === 'celda' ? item : null
 }
 
@@ -45,7 +45,7 @@ describe('hojaDesde: el dato del vehículo de una celda de tabla', () => {
       'una columna vacía': { tabla: 'transporte', columnas: [{ columna: '', campo: 'tipo' }] },
     }
     for (const [caso, dato] of Object.entries(casos)) {
-      expect(hojaDesde(conDato(dato)), caso).toBeNull()
+      expect(hojaDesde(conDato(dato), { live: false }), caso).toBeNull()
     }
   })
 })

@@ -34,7 +34,7 @@ const alDia = (usd: number | null, valores: Record<string, number | string | nul
 const FALLO: RecalculoInicial = { respuesta: null, estado: { tipo: 'fallo', recargar: true } }
 
 function montar(cruda: Record<string, unknown> = {}, inicial: RecalculoInicial = alDia(2350)) {
-  const hoja = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada(cruda))
+  const hoja = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada(cruda), { live: false })
   if (!hoja) {
     throw new Error('La hoja de prueba no se leyó.')
   }
