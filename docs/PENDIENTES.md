@@ -5,7 +5,6 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 
 ## Para desplegar (sólo la persona)
 
-- **[—]** Next `16.4.3`: `next build` avisa una vulnerabilidad (`SecurityFatalError`) — subirlo con e2e completo.
 - **[—]** Producción: variables, secretos, el primer `db push` y la lista de `docs/DESPLIEGUE.md`.
 - **[9-6]** Dos corridas más de `db:carreras` por `workflow_dispatch` (van 3 de 5) para pasarlas al job `base`.
 - **[9-11]** Un dispatch con un spec que cae debe dejar en `e2e-fallos/` los cinco archivos de `scripts/ci/volcar-base.sh`.
