@@ -172,7 +172,8 @@ contador de Chat es un punto (el número sigue para el lector). El ancho no se a
 - **Leads** — `/leads` (`leads.ver`): «Míos» por defecto (`?alcance=`); filtros del layout (`a.<campo>`), `?sin_seguimiento=`, tipo,
   origen, `?q=`, `?cursor=`, vistas guardadas; marcas `?tachados=`, `?favoritos=`, `?etiqueta=`. «Lista | Embudo»:
   `?vista=embudo&embudo=<id>` es el kanban de las oportunidades (`?etapa=` en el celular; `?panel=etapas`, `?panel=nuevo-embudo`);
-  `&lead=<id>` lo filtra a ese lead (chip «De <nombre>»); un `lead=` inválido o ajeno se quita de la URL.
+  `&lead=<id>` lo filtra a ese lead (chip «De <nombre>»); un `lead=` inválido o ajeno se quita de la URL. La lista es **tabla o tarjetas**
+  (`?vista=tabla|tarjetas`; sin ella, lo que eligió la última vez en «Vista y opciones» › «Tabla o tarjetas», `leads.vista`; en el celular, tarjetas).
 - **Lead** — `/leads/[id]` (`leads.ver` y acceso): **dos columnas a la vista, sin pestañas** (desde 56 rem; si no, una: cabecera y «Datos»
   primero, después los bloques); cada columna se desplaza por dentro. **Izquierda, la ancha (3/5):** «Índice de la ficha» (en el celular,
   pegajoso) y los bloques por permiso: «Seguimiento» (`?panel=anotar-seguimiento|editar-seguimiento|agendar-recordatorio|editar-recordatorio`;
@@ -1122,6 +1123,13 @@ nombran los grupos de una fórmula y el diseño. **Guarda al instante** (fuera d
 - **Columnas:** nombre y número («N.º» con `leads.numero_global.ver`; si no, «Tu n.º»), teléfono, tipo, origen, «Último seguimiento»
   (privado ajeno, sólo cuándo), «Recordatorio» (el próximo de quien mira) y los campos «en la tabla». Son texto que abre, nunca botón: crear
   es del «⋯»; guardar desde el «⋯» relee la página con filtros, cursor y foco; lo relativo se refresca cada minuto.
+- **Tarjetas** (`/leads`, `?vista=tarjetas`; escritorio por elección, celular siempre): una por renglón, mismo alto, en dos partes (apiladas bajo 42 rem
+  y al 200 %). **Izquierda:** punto azul si no se abrió, nombre (enlace a la ficha), tipo, chip del dueño («Yo»), N.º, «Último visto»/«Visto», etiquetas,
+  teléfono con su código, y bajo una línea punteada «ÚLTIMO SEGUIMIENTO · HACE 21 DÍAS» con su tipo y título (privado ajeno: sólo cuándo); al pie «Cambiar
+  tipo» (guarda al elegir, con «Deshacer»; cartera y `leads.editar`), tachar y favorito. **Derecha**, de fondo según la urgencia (14 días o más, o nunca;
+  7 a 13; menos): los días sin contacto («Nunca contactado» sin número), las oportunidades abiertas (hasta «9+») y **«+ Nuevo seguimiento»** («+ Primer
+  contacto» sin seguimientos; `?panel=anotar-seguimiento&para=<id>`; cartera y `leads.editar`, si no, sin botón). Los campos «en la tabla» y el
+  recordatorio se ven sólo en la tabla. Un cambio de tipo con `PT409` o sin red vuelve al anterior y avisa («Recargar»).
 - **Búsqueda:** nombre o número (`#124`), nunca teléfono; sobre un campo «solo la cartera», quien ve «todos» busca sólo en sus leads. Una
   vista guardada con un campo o etiqueta que ya no existe se aplica sin él y avisa.
 - **Tus marcas (privadas):** «Tachados» (ocultar · mostrar · sólo tachados), «Favoritos», «Etiquetas»; no reordenan; una línea cuenta los

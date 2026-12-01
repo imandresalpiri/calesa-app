@@ -12654,6 +12654,14 @@ export type Database = {
       leads_candidatos: { Args: { p_filtros: Json }; Returns: Json }
       leads_cartera_corta: { Args: Record<PropertyKey, never>; Returns: boolean }
       leads_catalogos: { Args: Record<PropertyKey, never>; Returns: Json }
+      leads_de_la_pagina: {
+        Args: { p_leads: string[] }
+        Returns: {
+          dueno_nombre: string
+          lead_id: string
+          oportunidades_abiertas: number
+        }[]
+      }
       leads_exportacion_registrar: {
         Args: { p_filas: number; p_filtros?: string[] }
         Returns: Json

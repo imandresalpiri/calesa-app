@@ -5,6 +5,7 @@ import { CAMPOS_DE_NUMEROS, numerosDesde, type NumerosDeLead } from '@/shared/li
 import { z } from 'zod'
 import type { CampoDeLead } from './campo'
 import { marcasDesde, type MarcasDeLead } from './marcas'
+import type { DatosDeTarjeta } from './tarjeta-de-lead'
 import {
   SIN_ULTIMO_CONTACTO,
   recordatorioDeFilaDesde,
@@ -45,6 +46,8 @@ export type FilaDeLead = {
   tipoLeadId: string
   origenId: string | null
   creadoEn: string
+  // La versión del lead (`leads.actualizado_en`): con ella se cambia el tipo desde la tarjeta (`lead_guardar`, `PT409`).
+  actualizadoEn: string
   // De la tabla: sólo los campos `en_tabla`. En el drawer, todos los que le llegan.
   atributos: Record<string, unknown>
   // Las de quien mira: favorito, tachado y sus etiquetas (nunca las de otra persona).
@@ -55,6 +58,8 @@ export type FilaDeLead = {
   ultimoSeguimiento: SeguimientoDeFila | null
   // El próximo recordatorio pendiente de quien mira sobre este lead (son personales); nulo si no tiene.
   proximoRecordatorio: RecordatorioDeFila | null
+  // Lo de la tarjeta que `leads_vista` no trae (oportunidades abiertas y nombre del dueño), por una llamada con los ids de la página; nulo donde no se leyó.
+  tarjeta: DatosDeTarjeta | null
 }
 
 const COLUMNAS_FIJAS = [
@@ -69,6 +74,7 @@ const COLUMNAS_FIJAS = [
   'tipo_lead_id',
   'origen_lead_id',
   'creado_en',
+  'actualizado_en',
   'es_favorito',
   'esta_tachado',
   'etiquetas',
@@ -80,22 +86,6 @@ const COLUMNAS_FIJAS = [
 // Las columnas del listado: `en_tabla` y activas, en el orden del layout.
 export function camposDeTabla<Campo extends CampoDeLead>(campos: readonly Campo[]): Campo[] {
   return campos.filter((campo) => campo.activo && campo.enTabla)
-}
-
-// Los datos de la tarjeta del celular: hasta `maximo` de los de la tabla, saltando los que este lead
-// no tiene (un guion no dice nada en una pantalla angosta). Un privado que no le llega a quien
-// mira sí cuenta: se dice que es de la cartera.
-export function camposDeLaTarjeta<Campo extends CampoDeLead>(
-  campos: readonly Campo[],
-  fila: FilaDeLead,
-  maximo = 2,
-): Campo[] {
-  return camposDeTabla(campos)
-    .filter(
-      (campo) =>
-        fila.atributos[campo.clave] !== undefined || (campo.soloCartera && !fila.enCartera),
-    )
-    .slice(0, maximo)
 }
 
 // Sólo las claves que la base admite: la clave de un atributo llega a una consulta.
@@ -126,6 +116,7 @@ const esquemaFila = z
     tipo_lead_id: z.guid(),
     origen_lead_id: z.guid().nullable(),
     creado_en: z.string(),
+    actualizado_en: z.string(),
     es_favorito: z.boolean().nullable().optional(),
     esta_tachado: z.boolean().nullable().optional(),
     etiquetas: z.array(z.guid()).nullable().optional(),
@@ -165,6 +156,7 @@ export function filasDeLeadDesde(data: unknown, claves: readonly string[]): Fila
         tipoLeadId: f.tipo_lead_id,
         origenId: f.origen_lead_id,
         creadoEn: f.creado_en,
+        actualizadoEn: f.actualizado_en,
         atributos,
         marcas: marcasDesde(f),
         ...ultimoContactoDesde(f),
@@ -179,6 +171,7 @@ function ultimoContactoDesde(f: z.infer<typeof esquemaFila>) {
     ultimoSeguimientoEn: f.ultimo_seguimiento_en ?? null,
     ultimoSeguimiento: seguimientoDeFilaDesde(f.ultimo_seguimiento_visible),
     proximoRecordatorio: recordatorioDeFilaDesde(f.proximo_recordatorio),
+    tarjeta: null,
   }
 }
 
@@ -206,6 +199,7 @@ export function leadCompletoDesde(data: unknown): FilaDeLead | null {
     tipoLeadId: f.tipo_lead_id,
     origenId: f.origen_lead_id,
     creadoEn: f.creado_en,
+    actualizadoEn: f.actualizado_en,
     atributos: f.atributos ?? {},
     marcas: marcasDesde(f),
     ...ultimoContactoDesde(f),

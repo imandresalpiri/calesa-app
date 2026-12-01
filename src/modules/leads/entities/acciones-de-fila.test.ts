@@ -16,6 +16,8 @@ const fila = (cambios: Partial<FilaDeLead> = {}): FilaDeLead => ({
   tipoLeadId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   origenId: null,
   creadoEn: '2026-10-15T14:00:00+00:00',
+  actualizadoEn: '2026-10-15T14:00:00+00:00',
+  tarjeta: null,
   atributos: {},
   marcas: SIN_MARCAS,
   ...SIN_ULTIMO_CONTACTO,

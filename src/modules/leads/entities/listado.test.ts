@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CampoDeLead } from './campo'
 import {
-  camposDeLaTarjeta,
   camposDeTabla,
   clavesDeTabla,
   columnasDeLaConsulta,
@@ -21,6 +20,7 @@ const FILA = {
   tipo_lead_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   origen_lead_id: '0a747082-37b1-4e4b-b884-1456b9664aec',
   creado_en: '2026-10-14T23:03:49.221199+00:00',
+  actualizado_en: '2026-10-15T10:00:00.000000+00:00',
 }
 
 describe('columnas del listado', () => {
@@ -38,39 +38,8 @@ describe('columnas del listado', () => {
     const campos = [campo('ciudad'), campo('Mala clave'), campo('x);drop'), campo('ok_2')]
     expect(clavesDeTabla(campos)).toEqual(['ciudad', 'ok_2'])
     expect(columnasDeLaConsulta(['ciudad', 'x,y', 'edad'])).toBe(
-      'id,numero,numero_propio,numero_propio_creador,nombre,telefono_principal,en_cartera,dueno_id,tipo_lead_id,origen_lead_id,creado_en,es_favorito,esta_tachado,etiquetas,ultimo_seguimiento_en,ultimo_seguimiento_visible,proximo_recordatorio,a_ciudad:atributos->ciudad,a_edad:atributos->edad',
+      'id,numero,numero_propio,numero_propio_creador,nombre,telefono_principal,en_cartera,dueno_id,tipo_lead_id,origen_lead_id,creado_en,actualizado_en,es_favorito,esta_tachado,etiquetas,ultimo_seguimiento_en,ultimo_seguimiento_visible,proximo_recordatorio,a_ciudad:atributos->ciudad,a_edad:atributos->edad',
     )
-  })
-})
-
-describe('camposDeLaTarjeta', () => {
-  const fila = (atributos: Record<string, unknown>, enCartera = true) =>
-    ({ atributos, enCartera }) as unknown as Parameters<typeof camposDeLaTarjeta>[1]
-  const campos = [
-    campo('ciudad'),
-    campo('ci', { soloCartera: true }),
-    campo('color'),
-    campo('edad'),
-  ]
-
-  it('salta los datos que el lead no tiene y se queda con los dos primeros', () => {
-    expect(
-      camposDeLaTarjeta(campos, fila({ color: 'rojo', edad: 30 })).map((c) => c.clave),
-    ).toEqual(['color', 'edad'])
-    expect(camposDeLaTarjeta(campos, fila({ ciudad: 'La Paz', color: 'x', edad: 3 }))).toHaveLength(
-      2,
-    )
-  })
-
-  it('un privado que no le llega a quien mira cuenta: se dice que es de la cartera', () => {
-    expect(camposDeLaTarjeta(campos, fila({ color: 'azul' }, false)).map((c) => c.clave)).toEqual([
-      'ci',
-      'color',
-    ])
-    // De su cartera y vacío: no hay nada que decir.
-    expect(camposDeLaTarjeta(campos, fila({ color: 'azul' }, true)).map((c) => c.clave)).toEqual([
-      'color',
-    ])
   })
 })
 
@@ -90,11 +59,13 @@ describe('filasDeLeadDesde', () => {
       tipoLeadId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       origenId: FILA.origen_lead_id,
       creadoEn: FILA.creado_en,
+      actualizadoEn: FILA.actualizado_en,
       atributos: { ciudad: 'Santa Cruz' },
       marcas: { esFavorito: false, estaTachado: false, etiquetas: [] },
       ultimoSeguimientoEn: null,
       ultimoSeguimiento: null,
       proximoRecordatorio: null,
+      tarjeta: null,
     })
   })
 
