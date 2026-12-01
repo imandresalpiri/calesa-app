@@ -8,7 +8,8 @@ import type { ContextoDeAlta } from '../../../entities/alta'
 import type { LecturaDelAcomodo } from '../../../entities/acomodo-del-alta'
 import type { CampoDeLead } from '../../../entities/campo'
 import { campoQueAbreActivo } from '../../../entities/campo-activo-del-alta'
-import { elementoDelCampo, useFocoAlLlegarAbierto, useFocoDelAlta } from '../hooks/foco-del-alta'
+import { useFocoAlLlegarAbierto } from '@/shared/ui/acomodo/foco-del-alta'
+import { elementoDelCampo, useFocoDelAlta } from '../hooks/foco-del-alta'
 import { useAlGuardarDelAlta } from '../hooks/use-al-guardar-del-alta'
 import { useSoltarTrasElEnvio, useTrasElEnvio } from '../hooks/use-tras-el-envio'
 import { useAltaDeLead, type AltaDeLead, type Despues } from '../hooks/use-alta-de-lead'
@@ -93,7 +94,7 @@ export function AltaCargada({ contexto, campos, acomodo, puedeEditar, puedeConfi
     abierto: panel.abierto,
   })
   useAtajosDelAlta(alta, panel.abierto, salida.confirmando)
-  useFocoAlLlegarAbierto(panel.abierto, campoActivo)
+  useFocoAlLlegarAbierto(panel.abierto, campoActivo, elementoDelCampo)
   useFocoDelAlta({
     abierto: panel.abierto,
     enCurso: alta.enCurso,
