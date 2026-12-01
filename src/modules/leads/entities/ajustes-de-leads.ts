@@ -1,16 +1,18 @@
 // Los ajustes de leads de la empresa (`ajustes_leads`, una sola fila): la plantilla del embudo, con la que nace el embudo de cada
 // persona, el mensaje del portal (el texto para WhatsApp al dar acceso), los teléfonos extra, los datos principales de la ficha y el campo
-// que abre activo en «Nuevo lead». Cada uno con su versión. Se leen con `ajustes_leads_leer()` (toda cuenta activa) y se escriben por RPC con `leads.configurar`.
+// que abre activo y el acomodo de «Nuevo lead». Cada uno con su versión. Se leen con `ajustes_leads_leer()` (toda cuenta activa) y se escriben por RPC con `leads.configurar`.
 import { z } from 'zod'
 import {
   CAMPO_ACTIVO_DE_FABRICA,
   FORMA_DE_CLAVE_DE_CAMPO,
 } from '@/shared/lib/campo-activo-del-alta'
 import type { ErrorApp, Resultado } from '@/shared/lib/errores'
+import type { AcomodoDelAlta, LecturaDelAcomodo } from './acomodo-del-alta'
 import { TOPE_DE_DATOS_PRINCIPALES } from './datos-principales'
 import type { Etapa } from './embudo'
 import { CLAVES_DE_COLOR } from './etiqueta'
 import { LIMITES_DEL_MAXIMO } from './telefonos'
+import { acomodoDesde } from './validar-el-acomodo'
 
 // «Restablecer» cada plantilla pide confirmar, en la URL de su pestaña (`?panel=…`).
 export const PANEL_RESTABLECER_EMBUDO = 'restablecer-embudo'
@@ -43,6 +45,11 @@ export type AjustesDeLeads = {
   // El campo que abre activo en «Nuevo lead» para toda la empresa, como está guardado (uno que ya no está lo salta `campoQueAbreActivo()`).
   alta: {
     campoActivo: string
+    actualizadoEn: string
+  }
+  // El acomodo de «Nuevo lead» (fábrica, propio o ilegible), con su versión propia.
+  acomodo: {
+    lectura: LecturaDelAcomodo
     actualizadoEn: string
   }
 }
@@ -85,6 +92,11 @@ const esquemaAjustes = z.object({
     campo_activo: z.string().regex(FORMA_DE_CLAVE_DE_CAMPO).catch(CAMPO_ACTIVO_DE_FABRICA),
     actualizado_en: z.string().min(1),
   }),
+  // Lo lee `acomodoDesde()`: uno que no se puede leer no tumba los demás ajustes.
+  acomodo: z.object({
+    valor: z.unknown(),
+    actualizado_en: z.string().min(1),
+  }),
 })
 
 // La respuesta de `ajustes_leads_leer()`; `null` si no tiene esa forma.
@@ -93,7 +105,14 @@ export function ajustesDeLeadsDesde(crudo: unknown): AjustesDeLeads | null {
   if (!leido.success) {
     return null
   }
-  const { embudo, portal, telefonos, datos_principales: datosPrincipales, alta } = leido.data
+  const {
+    embudo,
+    portal,
+    telefonos,
+    datos_principales: datosPrincipales,
+    alta,
+    acomodo,
+  } = leido.data
   return {
     embudo: {
       etapas: embudo.etapas.map((etapa) => ({
@@ -118,6 +137,7 @@ export function ajustesDeLeadsDesde(crudo: unknown): AjustesDeLeads | null {
       actualizadoEn: datosPrincipales.actualizado_en,
     },
     alta: { campoActivo: alta.campo_activo, actualizadoEn: alta.actualizado_en },
+    acomodo: { lectura: acomodoDesde(acomodo.valor), actualizadoEn: acomodo.actualizado_en },
   }
 }
 
@@ -167,6 +187,11 @@ export type EscritorDeAjustesDeLeads = {
   }) => Version
   // `telefono_principal`, `nombre` o la clave de un campo activo (lo demás, 22023 con el campo `campoActivo`).
   guardarAltaDeLead: (pedido: { campoActivo: string; actualizadoEnEsperado: string }) => Version
+  // `acomodo` nulo: vuelve el de fábrica. Uno que no sirve: 22023 con el campo `acomodo`.
+  guardarAcomodoDelAlta: (pedido: {
+    acomodo: AcomodoDelAlta | null
+    actualizadoEnEsperado: string
+  }) => Version
 }
 
 // --- Los choques de teléfonos --------------------------------------------------------------------------

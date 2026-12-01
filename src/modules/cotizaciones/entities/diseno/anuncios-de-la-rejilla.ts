@@ -1,7 +1,8 @@
 // Los textos de mover en la rejilla libre del editor de la hoja (docs/UX.md › «Cotización: hoja (estados propios)»): cómo se nombra cada pieza, lo que
 // dice la marca de lo que se arrastra, lo que se anuncia al mover y por qué no se movió. Puras.
-import { COLUMNAS_DE_LA_REJILLA, FILAS_DE_LA_REJILLA, type Diseno, type Posicion } from '../diseno'
-import { lugarDe, ocupantes, type LugarDeLaPieza, type Tamano } from './lugar-en-la-rejilla'
+import { LA_ULTIMA_FILA, noEntra } from '@/shared/lib/rejilla/anuncios'
+import type { Diseno, Posicion } from '../diseno'
+import { lugarDe, ocupantes, type LugarDeLaPieza } from './lugar-en-la-rejilla'
 import type { Direccion, MotivoDeNoMover } from './mover-en-la-rejilla'
 import { mismaPieza, type PiezaDeLaHoja } from './pieza-de-la-hoja'
 
@@ -9,11 +10,15 @@ import { mismaPieza, type PiezaDeLaHoja } from './pieza-de-la-hoja'
 export type Nombrar = (p: PiezaDeLaHoja) => string
 
 export const SECCION_SIN_TITULO = 'Sección sin título'
-export const EN_LA_VISTA_APILADA =
-  'En esta vista las piezas se apilan: elige una vista más ancha para acomodarlas.'
-export const EN_LA_VISTA_APILADA_NO_CAMBIA =
-  'En esta vista las piezas se apilan: elige una vista más ancha para cambiar su tamaño.'
-export const LA_ULTIMA_FILA = `Fila ${String(FILAS_DE_LA_REJILLA)} es la última.`
+// Los textos que la hoja comparte con toda rejilla libre (`shared/lib/rejilla/anuncios.ts`).
+export {
+  ahiEsta,
+  EN_LA_VISTA_APILADA,
+  EN_LA_VISTA_APILADA_NO_CAMBIA,
+  LA_ULTIMA_FILA,
+  noEntra,
+} from '@/shared/lib/rejilla/anuncios'
+
 const AVANZADO = '«Avanzado»'
 
 export function nombrarEnLaHoja(d: Diseno, etiquetas: ReadonlyMap<string, string>): Nombrar {
@@ -43,16 +48,6 @@ export const textoDelLugar = (p: PiezaDeLaHoja, posicion: Posicion): string =>
   p.pieza === 'bloque-avanzado'
     ? `Fila ${String(posicion.fila)}`
     : `Columna ${String(posicion.columna)}, fila ${String(posicion.fila)}`
-
-export const ahiEsta = (nombre: string) => `Ahí está ${nombre}.`
-
-// Una pieza que no entra en `destino`: por el ancho («No entra: «Precio» mide 6 columnas y desde la 9 quedan 4.») o por la última fila.
-export function noEntra(nombre: string, destino: Posicion, tamano: Tamano): string {
-  if (destino.columna + tamano.ancho - 1 <= COLUMNAS_DE_LA_REJILLA) return LA_ULTIMA_FILA
-  const quedan = Math.max(0, COLUMNAS_DE_LA_REJILLA - destino.columna + 1)
-  const resto = quedan === 1 ? 'queda 1' : `quedan ${String(quedan)}`
-  return `No entra: ${nombre} mide ${String(tamano.ancho)} columnas y desde la ${String(destino.columna)} ${resto}.`
-}
 
 // Alt+flechas contra el borde: la primera columna o fila, el extremo de la lista de «Avanzado», o una dirección en la que no se mueve.
 function enElExtremo(p: PiezaDeLaHoja, actual: LugarDeLaPieza, direccion: Direccion): string {

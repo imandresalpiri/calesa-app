@@ -1,8 +1,7 @@
 'use client'
 
 import type { CSSProperties } from 'react'
-import type { EstadoDeLaMarca } from '../../../../entities/diseno/soltar-en-la-rejilla'
-import type { MarcaDibujada } from '../../hooks/caida-bajo-el-punto'
+import type { EstadoDeLaMarca, MarcaDibujada } from '@/shared/lib/rejilla/geometria'
 import { A_TAMANO_REAL } from './marco-escalado'
 
 const COLOR: Readonly<Record<EstadoDeLaMarca, { caja: string; texto: string }>> = {

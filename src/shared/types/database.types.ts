@@ -224,6 +224,9 @@ export type Database = {
       }
       ajustes_leads: {
         Row: {
+          alta_acomodo: Json | null
+          alta_acomodo_actualizado_en: string
+          alta_acomodo_actualizado_por: string | null
           alta_actualizado_en: string
           alta_actualizado_por: string | null
           alta_campo_activo: string
@@ -241,6 +244,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          alta_acomodo?: Json | null
+          alta_acomodo_actualizado_en?: string
+          alta_acomodo_actualizado_por?: string | null
           alta_actualizado_en?: string
           alta_actualizado_por?: string | null
           alta_campo_activo?: string
@@ -257,6 +263,9 @@ export type Database = {
           telefonos_extra_maximo?: number
         }
         Update: {
+          alta_acomodo?: Json | null
+          alta_acomodo_actualizado_en?: string
+          alta_acomodo_actualizado_por?: string | null
           alta_actualizado_en?: string
           alta_actualizado_por?: string | null
           alta_campo_activo?: string
@@ -8595,6 +8604,7 @@ export type Database = {
           usuario_id: string
         }[]
       }
+      _alta_acomodo_motivo: { Args: { p: Json }; Returns: string }
       _apibara_catalogo: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -11429,6 +11439,10 @@ export type Database = {
         Returns: Database['public']['Enums']['alcance_permiso']
       }
       alertas_demora: { Args: Record<PropertyKey, never>; Returns: number }
+      alta_acomodo_guardar: {
+        Args: { p_acomodo: Json; p_actualizado_en_esperado: string }
+        Returns: string
+      }
       alta_de_lead_guardar: {
         Args: { p_actualizado_en_esperado: string; p_campo: string }
         Returns: string

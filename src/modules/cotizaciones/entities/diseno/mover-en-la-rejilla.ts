@@ -2,6 +2,7 @@
 // vecina con el «⋯». Un lugar que pisa a otra pieza o se sale no se ocupa y nada se empuja (docs/DECISIONES.md › «La hoja en una rejilla libre»); la
 // única excepción son las avanzadas, que son una lista: soltar una sobre otra las intercambia. La tarjeta del total no entra a una sección que no la admite.
 // Pasar a otra sección puede cambiar quién ve la pieza (`cambioDeNivel()` lo avisa). Puras.
+import type { Direccion } from '@/shared/lib/rejilla/rejilla'
 import { FILAS_DE_LA_REJILLA, type Diseno, type Posicion, type SeccionDeDiseno } from '../diseno'
 import { altoEfectivo, anchoEfectivoDelItem } from '../diseno-en-rejilla'
 import { enOrdenDeLectura } from '../rejilla-de-la-hoja'
@@ -122,7 +123,7 @@ export function intercambiarAvanzadas(d: Diseno, a: string, b: string): Movida {
   return { ok: true, diseno: apilarAvanzadas(d, nuevo) }
 }
 
-export type Direccion = 'izquierda' | 'derecha' | 'arriba' | 'abajo'
+export type { Direccion }
 const PASO: Record<Direccion, { columna: number; fila: number }> = {
   izquierda: { columna: -1, fila: 0 },
   derecha: { columna: 1, fila: 0 },

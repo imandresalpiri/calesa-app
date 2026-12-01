@@ -5,7 +5,10 @@ import { useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { EstiloDeTonos, SimbolosDeXCell, type Tono } from '@/shared/ui/xcell'
 import type { ContextoDeHoja } from '../../../../entities/binding'
-import type { AnchoDeLaVistaPrevia } from '../../../../entities/diseno/anchos-de-la-vista-previa'
+import {
+  MEDIDAS_DE_LAS_VISTAS,
+  type AnchoDeLaVistaPrevia,
+} from '../../../../entities/diseno/anchos-de-la-vista-previa'
 import { cifrasDelDiseno } from '../../../../entities/diseno/cifras-del-diseno'
 import {
   hojaDeLaVistaPrevia,
@@ -20,7 +23,7 @@ import { idsDelLienzo } from '../../hooks/ids-del-lienzo'
 import { useApoyoDelLienzo } from '../../hooks/use-apoyo-del-lienzo'
 import { useArrastreDeLaHoja } from '../../hooks/use-arrastre-de-la-hoja'
 import type { EditorDelDiseno } from '../../hooks/use-editor-del-diseno'
-import { MarcoEscalado } from './marco-escalado'
+import { MarcoEscalado } from '@/shared/ui/rejilla/marco-escalado'
 import { CabeceraDelLienzo, TotalSueltoDelLienzo } from './piezas-fijas-del-lienzo'
 import { SeccionesDelLienzo } from './secciones-del-lienzo'
 
@@ -112,7 +115,12 @@ export function LienzoDeLaHoja({
     alAnunciar,
   })
   return (
-    <MarcoEscalado vista={vista} etiqueta={ETIQUETA_DEL_LIENZO}>
+    <MarcoEscalado
+      {...MEDIDAS_DE_LAS_VISTAS[vista]}
+      vista={vista}
+      marca="lienzo-de-la-hoja"
+      etiqueta={ETIQUETA_DEL_LIENZO}
+    >
       <div data-hoja-del-lienzo="" className="@container/hoja grid min-w-0 gap-4 p-4">
         <SimbolosDeXCell />
         <EstiloDeTonos tonos={hoja.tonos} />

@@ -5,7 +5,7 @@ import { CAMPO_ACTIVO_DE_FABRICA } from '@/shared/lib/campo-activo-del-alta'
 import { CLAVE_DEL_ALTA, claveDeAtributoDeAlta } from './alta'
 import type { CampoActivoDelPerfil } from './campo-activo-del-perfil'
 import type { CampoDeLead } from './campo'
-import { camposEnOrdenDeTarjetas } from './tarjetas-del-alta'
+import { camposEnOrdenDeTarjetas } from './aplicar-el-acomodo'
 
 // Los dos fijos, en su orden en «Contacto». Espejo de `v_fijos` en `alta_de_lead_guardar()`.
 export const CAMPOS_FIJOS_DEL_ALTA = [

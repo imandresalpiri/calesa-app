@@ -54,7 +54,14 @@ export function AltaConDatos(permisos: PermisosDelAlta) {
   const datos =
     renovado ?? (lectura.estado === 'leido' ? lectura.dato : null) ?? datosDelAltaEnMemoria()
   if (datos) {
-    return <AltaCargada contexto={datos.contexto} campos={datos.campos} {...permisos} />
+    return (
+      <AltaCargada
+        contexto={datos.contexto}
+        campos={datos.campos}
+        acomodo={datos.acomodo}
+        {...permisos}
+      />
+    )
   }
   return <EsperaDelAlta fallo={lectura.estado === 'fallo'} alReintentar={reintentar} />
 }

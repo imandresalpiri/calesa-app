@@ -3,20 +3,35 @@
 // dibuja las posiciones desde el corte de su pieza más exigente (`corteDeLaRejilla()`) y, debajo, apila en orden de lectura (fila y luego columna). Como
 // los cortes van en rem, al 200 % la rejilla colapsa sola. Puro y sin Zod (la hoja lo lleva al navegador sin el esquema del diseño): las clases que lo
 // dibujan son las de `features/hoja/components/clases-de-la-rejilla.ts`.
+import {
+  areaDe,
+  celdasDe,
+  COLUMNAS_DE_LA_REJILLA,
+  type Area,
+  type Posicion,
+} from '@/shared/lib/rejilla/rejilla'
 import type { AnchoDeCelda } from './diseno'
 
-// Las columnas de cada rejilla y las filas que puede ocupar una pieza (sin `alto`, las que pida su contenido). `diseno.ts` las valida.
-export const COLUMNAS_DE_LA_REJILLA = 12
-export const MAXIMO_DE_FILAS = 4
-// La última fila que puede ocupar una pieza: 40 piezas de 4 filas que no caben lado a lado ocupan 160.
-export const FILAS_DE_LA_REJILLA = 200
-// Lo que mide una fila sin ninguna pieza (un lugar libre que se dejó a propósito): si colapsara, el lienzo y la hoja no coincidirían.
-export const ALTO_DE_UNA_FILA_VACIA = '2.5rem'
+// Lo genérico de toda rejilla libre (las 12 columnas, las 200 filas, pisarse, el orden de lectura, las pistas) vive en `shared/lib/rejilla`: la hoja lo
+// toma de ahí y suma lo suyo (los cortes, los anchos con nombre, el tope de 4 filas, el flujo).
+export {
+  ALTO_DE_UNA_FILA_VACIA,
+  areaDe,
+  celdasDe,
+  COLUMNAS_DE_LA_REJILLA,
+  enOrdenDeLectura,
+  FILAS_DE_LA_REJILLA,
+  pistasDeLasFilas,
+  sePisan,
+  ultimaFila,
+  type Area,
+  type PiezaEnLaRejilla,
+  type Posicion,
+} from '@/shared/lib/rejilla/rejilla'
 
-// Dónde empieza una pieza en su rejilla (las dos de 1 en adelante).
-export type Posicion = { columna: number; fila: number }
-// Una pieza ya medida: su posición, sus columnas y sus filas.
-export type PiezaEnLaRejilla = { posicion: Posicion; ancho: number; alto: number }
+// Las filas que puede ocupar una pieza de la hoja (sin `alto`, las que pida su contenido). `diseno.ts` lo valida. 40 piezas de 4 filas que no caben lado a
+// lado ocupan 160 de las 200.
+export const MAXIMO_DE_FILAS = 4
 
 // Los anchos con nombre de los diseños guardados, en columnas.
 export const COLUMNAS_DE_CADA_ANCHO = { completo: 12, mitad: 6, tercio: 4 } as const
@@ -67,42 +82,6 @@ export function corteDeLaRejilla(cortes: Iterable<Corte | 'siempre'>): Corte | '
   return ORDEN_CON_SIEMPRE[indice] ?? 'siempre'
 }
 
-// Las filas que ocupa una pieza en su rejilla, como un área cerrada.
-export type Area = { columna: number; fila: number; hastaColumna: number; hastaFila: number }
-
-export const areaDe = (p: PiezaEnLaRejilla): Area => ({
-  columna: p.posicion.columna,
-  fila: p.posicion.fila,
-  hastaColumna: p.posicion.columna + p.ancho - 1,
-  hastaFila: p.posicion.fila + p.alto - 1,
-})
-
-export const sePisan = (a: PiezaEnLaRejilla, b: PiezaEnLaRejilla): boolean => {
-  const x = areaDe(a)
-  const y = areaDe(b)
-  return (
-    x.columna <= y.hastaColumna &&
-    y.columna <= x.hastaColumna &&
-    x.fila <= y.hastaFila &&
-    y.fila <= x.hastaFila
-  )
-}
-
-// Cada celda de un área, como un número (`(fila - 1) * 12 + columna - 1`): lo que la validación y el editor marcan como ocupado.
-export function* celdasDe(area: Area): Generator<number> {
-  for (let f = area.fila; f <= area.hastaFila; f++) {
-    for (let c = area.columna; c <= area.hastaColumna; c++)
-      yield (f - 1) * COLUMNAS_DE_LA_REJILLA + c - 1
-  }
-}
-
-// La última fila que ocupa alguna pieza (0 sin piezas).
-export const ultimaFila = (piezas: Iterable<PiezaEnLaRejilla>): number => {
-  let ultima = 0
-  for (const p of piezas) ultima = Math.max(ultima, p.posicion.fila + p.alto - 1)
-  return ultima
-}
-
 // Cómo CSS acomoda solas unas piezas en orden, sin `dense` y con cada una en su ancho (la regla del «mismo dibujo»): el cursor empieza en la fila 1,
 // columna 1; cada pieza avanza la columna hasta caber sin pisar nada y, si no hay lugar en esa fila, pasa a la siguiente desde la columna 1. Tras
 // ponerla, el cursor queda donde termina. Por eso los inicios crecen en orden de lectura: la lista y la lectura coinciden.
@@ -140,41 +119,4 @@ function siguienteLugar(
     fila += 1
     columna = 1
   }
-}
-
-// Una lista en orden de lectura: por fila y luego por columna, estable. Si a alguna le falta la posición (un diseño de fixture), la lista como vino.
-export function enOrdenDeLectura<T>(
-  lista: readonly T[],
-  posicionDe: (x: T) => Posicion | undefined,
-): T[] {
-  const conPosicion = lista.map((x, i) => ({ x, i, p: posicionDe(x) }))
-  if (conPosicion.some((e) => e.p === undefined)) return [...lista]
-  return conPosicion
-    .sort((a, b) => {
-      const pa = a.p as Posicion
-      const pb = b.p as Posicion
-      return pa.fila - pb.fila || pa.columna - pb.columna || a.i - b.i
-    })
-    .map((e) => e.x)
-}
-
-// Las pistas de las filas de una rejilla que dibuja posiciones (`grid-template-rows`): `auto` la que ocupa alguna pieza y `ALTO_DE_UNA_FILA_VACIA` la que
-// no; `filasExtra` suma filas vacías al final (la del «+» del lienzo). Las corridas de 3 o más van con `repeat()`, para que el estilo no crezca.
-export function pistasDeLasFilas(piezas: readonly PiezaEnLaRejilla[], filasExtra = 0): string {
-  const ultima = ultimaFila(piezas)
-  const ocupada = new Array<boolean>(ultima + filasExtra).fill(false)
-  for (const p of piezas) {
-    for (let f = p.posicion.fila; f < p.posicion.fila + p.alto; f++) ocupada[f - 1] = true
-  }
-  const pistas: string[] = []
-  let i = 0
-  while (i < ocupada.length) {
-    let j = i
-    while (j < ocupada.length && ocupada[j] === ocupada[i]) j++
-    const pista = ocupada[i] === true ? 'auto' : ALTO_DE_UNA_FILA_VACIA
-    const n = j - i
-    pistas.push(n >= 3 ? `repeat(${String(n)},${pista})` : Array<string>(n).fill(pista).join(' '))
-    i = j
-  }
-  return pistas.join(' ')
 }

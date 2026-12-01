@@ -2,13 +2,16 @@
 
 import { useMemo } from 'react'
 import type { Tono } from '@/shared/ui/xcell'
-import { SOLO_EN_PANTALLA_ANCHA } from '../../../../entities/diseno/anchos-de-la-vista-previa'
+import {
+  MEDIDAS_DE_LAS_VISTAS,
+  SOLO_EN_PANTALLA_ANCHA,
+} from '../../../../entities/diseno/anchos-de-la-vista-previa'
 import { cifrasDelDiseno } from '../../../../entities/diseno/cifras-del-diseno'
 import type { Diseno } from '../../../../entities/diseno'
 import type { DisenoParaEditar } from '../../../../entities/diseno/edicion-del-diseno'
 import { hojaDeLaVistaPrevia } from '../../../../entities/diseno/hoja-del-diseno'
 import { HojaDePrueba } from '../hoja-de-prueba'
-import { MarcoEscalado } from './marco-escalado'
+import { MarcoEscalado } from '@/shared/ui/rejilla/marco-escalado'
 
 type Props = {
   origen: { id: string; nombre: string }
@@ -41,7 +44,12 @@ export function HojaSoloLectura({
       <p role="status" className="text-(length:--text-sm) text-(--color-ink-soft)">
         {aviso}
       </p>
-      <MarcoEscalado vista="412" etiqueta="Hoja de la cotización">
+      <MarcoEscalado
+        {...MEDIDAS_DE_LAS_VISTAS['412']}
+        vista="412"
+        marca="lienzo-de-la-hoja"
+        etiqueta="Hoja de la cotización"
+      >
         <div inert>
           <HojaDePrueba hoja={hoja} respuesta={respuesta} />
         </div>

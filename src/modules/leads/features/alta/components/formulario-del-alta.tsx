@@ -2,27 +2,19 @@
 
 import { useMemo } from 'react'
 import { Aviso } from '@/shared/ui/aviso'
-import { Bloque } from '@/shared/ui/bloque'
 import { Button } from '@/shared/ui/button'
-import { CampoDeFormulario } from '@/shared/ui/campos'
-import { campoDelAlta, type ContextoDeAlta } from '../../../entities/alta'
+import type { LecturaDelAcomodo } from '../../../entities/acomodo-del-alta'
+import { aplicarElAcomodo } from '../../../entities/aplicar-el-acomodo'
 import type { CampoDeLead } from '../../../entities/campo'
-import { tarjetasDelAlta, type TarjetaDelAlta } from '../../../entities/tarjetas-del-alta'
 import type { AltaDeLead } from '../hooks/use-alta-de-lead'
-import { ClasificacionDelAlta } from './clasificacion-del-alta'
-import { ContactoDelAlta } from './contacto-del-alta'
+import { ControlDelAlta, type PropsDeLosControles } from './controles'
+import { RejillaDelAlta } from './rejilla-del-alta'
 
-type Props = {
+type Props = PropsDeLosControles & {
   id: string
-  alta: AltaDeLead
-  contexto: ContextoDeAlta
   campos: readonly CampoDeLead[]
-  campoActivo: string
-  puedeConfigurar: boolean
-  // El alta se cierra porque se va a otra pantalla («Gestionar orígenes»).
-  alSalir: () => void
-  // Sólo abierto desde la hoja: elegir el lead que ya tiene el teléfono (`elegirElCreado`).
-  alElegir?: ((leadId: string) => void) | undefined
+  // El acomodo guardado (o el de fábrica): qué tarjetas, dónde y con qué controles.
+  acomodo: LecturaDelAcomodo
 }
 
 // Lo que pasa con el guardado, dicho arriba del formulario: sin conexión, esperando para reintentar, o un rechazo que no es de ningún campo.
@@ -56,63 +48,16 @@ function Avisos({ alta }: { alta: AltaDeLead }) {
   )
 }
 
-// Los campos del layout de una tarjeta (Notas o un grupo), con sus controles de siempre.
-function CamposDeLaTarjeta({ alta, campos }: { alta: AltaDeLead; campos: readonly CampoDeLead[] }) {
-  return campos.map((campo) => {
-    const control = campoDelAlta(campo)
-    return (
-      <CampoDeFormulario
-        key={control.clave}
-        campo={control}
-        valor={alta.valores[control.clave]}
-        error={alta.errores[control.clave]}
-        alCambiar={(valor) => {
-          alta.cambiar(control.clave, valor)
-        }}
-        deshabilitado={alta.enCurso}
-      />
-    )
-  })
-}
-
-function Tarjeta({
-  tarjeta,
-  ...props
-}: Omit<Props, 'id' | 'campos'> & { tarjeta: TarjetaDelAlta }) {
+// El formulario de «Nuevo lead»: las tarjetas del acomodo (`aplicarElAcomodo()`), cada una en su lugar de la rejilla de 12 desde 64 rem de ancho del
+// formulario, y debajo en una columna (también al 200 %). El orden del DOM es el de lectura: el foco al primer error lo sigue. Enter en un campo es
+// «Crear lead».
+export function FormularioDelAlta({ id, campos, acomodo, ...props }: Props) {
   const { alta, contexto } = props
-  return (
-    <Bloque titulo={tarjeta.titulo} {...(tarjeta.nota ? { descripcion: tarjeta.nota } : {})}>
-      {tarjeta.tipo === 'contacto' ? (
-        <ContactoDelAlta
-          alta={alta}
-          contexto={contexto}
-          campoActivo={props.campoActivo}
-          alElegir={props.alElegir}
-        />
-      ) : null}
-      {tarjeta.tipo === 'clasificacion' ? (
-        <ClasificacionDelAlta
-          alta={alta}
-          contexto={contexto}
-          puedeConfigurar={props.puedeConfigurar}
-          alSalir={props.alSalir}
-        />
-      ) : null}
-      <CamposDeLaTarjeta alta={alta} campos={tarjeta.campos} />
-    </Bloque>
-  )
-}
-
-const COLUMNA = 'grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4'
-
-// El formulario de «Nuevo lead»: las tarjetas (`tarjetasDelAlta`) en dos columnas desde 64 rem de ancho del formulario —a la izquierda
-// Contacto y Notas; a la derecha los grupos y Clasificación— y debajo en una, en ese mismo orden (también al 200 %). El orden del DOM es el
-// de las tarjetas: el foco al primer error lo sigue. Enter en un campo es «Crear lead».
-export function FormularioDelAlta({ id, campos, ...props }: Props) {
-  const tarjetas = useMemo(() => tarjetasDelAlta(campos), [campos])
-  const { alta } = props
-  const dibujar = (tarjeta: TarjetaDelAlta) => (
-    <Tarjeta key={tarjeta.clave} tarjeta={tarjeta} {...props} />
+  const { puede, maximo } = contexto.telefonosExtra
+  const telefonosExtra = puede && maximo > 0
+  const tarjetas = useMemo(
+    () => aplicarElAcomodo(acomodo, campos, { telefonosExtra }),
+    [acomodo, campos, telefonosExtra],
   )
   return (
     <form
@@ -125,14 +70,10 @@ export function FormularioDelAlta({ id, campos, ...props }: Props) {
       }}
     >
       <Avisos alta={alta} />
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @min-[64rem]/alta:grid-cols-2">
-        <div className={COLUMNA}>
-          {tarjetas.filter((t) => t.columna === 'izquierda').map(dibujar)}
-        </div>
-        <div className={COLUMNA}>
-          {tarjetas.filter((t) => t.columna === 'derecha').map(dibujar)}
-        </div>
-      </div>
+      <RejillaDelAlta
+        tarjetas={tarjetas}
+        dibujarControl={(control) => <ControlDelAlta control={control} {...props} />}
+      />
     </form>
   )
 }

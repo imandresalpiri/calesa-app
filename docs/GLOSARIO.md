@@ -204,6 +204,9 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
   Configuración › Leads (`?panel=datos-principales`).
 - **Campo que abre activo** — `ajustes_leads.alta_campo_activo`, preferencia `leads.alta.campo_activo`, `campoQueAbreActivo()`: el control de
   «Nuevo lead» que recibe el foco al abrir; el de la persona → el de la empresa → el teléfono principal.
+- **Acomodo del alta** — `ajustes_leads.alta_acomodo`, `AcomodoDelAlta`, `aplicarElAcomodo()`: las tarjetas de «Nuevo lead» en una **rejilla libre**
+  (lugar y tamaño de cada una, hasta 20) y sus controles en orden, cada uno de un tercio, la mitad o entero; nulo es el de fábrica. Se acomoda en
+  Configuración › Leads › Formulario de alta (`/configuracion/leads/alta`). No: «diseño del alta», «layout del formulario».
 - **Información del lead** — `?panel=informacion-del-lead`, `<ModalDeInformacionDelLead>`: el modal del ⓘ de «Datos»: dueño, N.º global, creado y
   creado por.
 - **Ver más (ficha del lead)** — `?ver=datos`, `<ModalDeDatosDelLead>`: todos los datos del lead; no pisa `?panel=`.
@@ -488,6 +491,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Aspecto** — `entities/aspecto-de-la-hoja.ts`: cómo se ve una pieza, en escalas cerradas (nunca px ni hex).
 - **Rejilla de la hoja** — `entities/rejilla-de-la-hoja.ts`: 12 columnas con cada pieza en su **posición**; bajo el
   **corte de la rejilla** apila en **orden de lectura**.
+- **Rejilla libre** — `shared/lib/rejilla/`: 12 columnas y hasta 200 filas, cada pieza en su **posición**; nada se corre solo. La comparten
+  la **rejilla de la hoja** y el acomodo de «Nuevo lead».
 - **Alto (filas)** — `alto` (1 a 4): filas de la rejilla que ocupa.
 - **Posición (en la rejilla)** — `posicion: { columna, fila }`, `disenoEnRejilla()`: dónde empieza la pieza. No: «coordenadas».
 - **Lugar libre (de la rejilla)** — `lugarLibre()`: donde una pieza entra sin pisar otra.

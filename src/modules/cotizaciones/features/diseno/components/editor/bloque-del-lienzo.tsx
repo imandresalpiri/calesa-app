@@ -12,7 +12,7 @@ import { estiloDelBloque } from '../../../hoja/components/clases-de-la-posicion'
 import { claseDelBloque } from '../../../hoja/components/clases-de-la-rejilla'
 import { ID_DEL_BLOQUE, type DatosDeLoQueSeArrastra } from '../../hooks/ids-del-lienzo'
 import type { ApoyoDelLienzo } from '../../hooks/use-apoyo-del-lienzo'
-import { useTeclasDeLaPieza } from '../../hooks/use-teclas-de-la-pieza'
+import { useTeclasDeLaPieza } from '@/shared/ui/rejilla/use-teclas-de-la-pieza'
 
 export const DETRAS_DEL_AVANZADO = 'Detrás del botón «Avanzado» de la hoja:'
 

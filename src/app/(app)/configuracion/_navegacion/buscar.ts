@@ -102,6 +102,11 @@ function puntaje(candidata: Candidata, escritas: readonly string[]): number | nu
 const largoDelTitulo = ({ candidata, nota }: { candidata: Candidata; nota: number }) =>
   nota <= 1 ? candidata.propio.length : 0
 
+// Cuántas de las palabras escritas son una palabra entera suya (en el título o en sus palabras): «fórmula» entera dice más que el comienzo de
+// «Formulario». Pesa antes que el puntaje; mientras se escribe a medias, ninguna lo es y manda el puntaje.
+const enteras = (candidata: Candidata, escritas: readonly string[]) =>
+  escritas.filter((p) => candidata.titulos.includes(p) || candidata.palabras.includes(p)).length
+
 export function buscarEnConfiguracion(
   grupos: readonly GrupoDelNavegador[],
   texto: string,
@@ -115,7 +120,9 @@ export function buscarEnConfiguracion(
   const aciertos = [...candidatas(grupos), ...candidatasFuera(fuera)].flatMap(
     (candidata, orden) => {
       const nota = puntaje(candidata, palabras)
-      return nota === null ? [] : [{ candidata, nota, orden }]
+      return nota === null
+        ? []
+        : [{ candidata, nota, orden, enteras: enteras(candidata, palabras) }]
     },
   )
   // Dos que abren la misma pantalla (la sección y su sub-sección índice): se queda la sub-sección, que dice más, con el mejor puntaje de las dos
@@ -130,11 +137,18 @@ export function buscarEnConfiguracion(
         candidata: acierto.candidata.esSub ? acierto.candidata : previo.candidata,
         nota: Math.min(acierto.nota, previo.nota),
         orden: previo.orden,
+        enteras: Math.max(acierto.enteras, previo.enteras),
       })
     }
   }
   return [...porRuta.values()]
-    .sort((a, b) => a.nota - b.nota || largoDelTitulo(a) - largoDelTitulo(b) || a.orden - b.orden)
+    .sort(
+      (a, b) =>
+        b.enteras - a.enteras ||
+        a.nota - b.nota ||
+        largoDelTitulo(a) - largoDelTitulo(b) ||
+        a.orden - b.orden,
+    )
     .slice(0, TOPE_DE_RESULTADOS)
     .map(({ candidata }) => ({
       clave: candidata.clave,

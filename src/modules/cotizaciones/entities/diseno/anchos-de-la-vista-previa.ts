@@ -1,5 +1,7 @@
 // Las vistas del editor de la hoja (es el valor de `?vista=`): el celular (412 px), la laptop (1280), la pantalla grande (1920) y el celular con el texto al
 // doble (`200`: 206 px con `zoom: 2`). Se edita en cualquiera. Sin `?vista=`, la que corresponde al ancho de la ventana (`vistaParaLaPantalla()`).
+import { escalaParaEntrar } from '@/shared/lib/rejilla/geometria'
+
 export const ANCHOS_DE_LA_VISTA_PREVIA = ['412', '1280', '1920', '200'] as const
 export type AnchoDeLaVistaPrevia = (typeof ANCHOS_DE_LA_VISTA_PREVIA)[number]
 
@@ -32,6 +34,5 @@ export function vistaParaLaPantalla(anchoDeLaVentana: number): AnchoDeLaVistaPre
 // Cuánto se achica el lienzo para entrar en lo disponible (nunca agranda). Sin medida todavía, sin achicar.
 export function escalaDelLienzo(vista: AnchoDeLaVistaPrevia, disponible: number): number {
   const { ancho, zoom } = MEDIDAS_DE_LAS_VISTAS[vista]
-  const mide = ancho * zoom
-  return disponible > 0 && mide > disponible ? disponible / mide : 1
+  return escalaParaEntrar(ancho * zoom, disponible)
 }

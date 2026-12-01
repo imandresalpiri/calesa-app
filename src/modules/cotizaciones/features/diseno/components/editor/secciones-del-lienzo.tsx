@@ -17,7 +17,7 @@ import {
 } from '../../hooks/ids-del-lienzo'
 import type { ApoyoDelLienzo } from '../../hooks/use-apoyo-del-lienzo'
 import { BloqueDelLienzo } from './bloque-del-lienzo'
-import { MarcaEnLaRejilla } from './marca-en-la-rejilla'
+import { MarcaEnLaRejilla } from '@/shared/ui/rejilla/marca-en-la-rejilla'
 import { SeccionEnElLienzo } from './seccion-en-el-lienzo'
 
 export type PropsDeLasSecciones = {

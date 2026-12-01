@@ -1,19 +1,17 @@
 'use client'
 
 import { useRef, useState, type PointerEvent as EventoDelPuntero } from 'react'
-import { columnasPorBorde } from '../../../entities/diseno/ancho-de-la-pieza'
-import { filasPorBorde } from '../../../entities/diseno/geometria-de-la-rejilla'
-import type { Tamano } from '../../../entities/diseno/lugar-en-la-rejilla'
-import type { PiezaEnLaRejilla } from '../../../entities/rejilla-de-la-hoja'
+import { columnasPorBorde, filasPorBorde } from '@/shared/lib/rejilla/geometria'
+import type { PiezaEnLaRejilla, Tamano } from '@/shared/lib/rejilla/rejilla'
 import { medirLaRejilla, type RejillaMedida } from './medir-la-rejilla'
 
 // El borde derecho cambia el ancho (en columnas); el inferior, el alto (en filas).
 export type LadoDelBorde = 'derecho' | 'inferior'
 
-// La rejilla donde está la pieza: la de su sección o, para una sección, la de las secciones (la primera hacia afuera que se deja medir).
+// La rejilla donde está la pieza: la primera hacia afuera que se deja medir (`data-rejilla`).
 const DONDE_ESTA = '[data-rejilla]'
 
-type Medida = { rejilla: RejillaMedida; inicio: number }
+type Medida = { rejilla: RejillaMedida; inicio: number; altoMaximo: number }
 
 type Acciones = {
   // Lo que entraría de lo pedido (sin empujar a nadie); nulo si la pieza ya no está.
@@ -21,6 +19,8 @@ type Acciones = {
   alCambiar: (pedido: Partial<Tamano>) => void
   // La vista apila las piezas: el borde no empieza y lo dice.
   alApilar: () => void
+  // Las filas que puede ocupar una pieza de quien lo usa (la hoja, 4).
+  altoMaximo: number
 }
 
 // Las columnas de la rejilla con sus huecos, en sus px.
@@ -37,7 +37,7 @@ function pedidoDelBorde(
   const punto = m.rejilla.alPunto(e.clientX, e.clientY)
   return lado === 'derecho'
     ? { ancho: columnasPorBorde(punto.x - m.inicio, anchoDeLasColumnas(m.rejilla), lugar.ancho) }
-    : { alto: filasPorBorde(punto.y, m.rejilla.geometria, lugar.posicion.fila) }
+    : { alto: filasPorBorde(punto.y, m.rejilla.geometria, lugar.posicion.fila, m.altoMaximo) }
 }
 
 // Un borde de la pieza elegida: arrastrarlo cambia su ancho o su alto en la rejilla, hasta donde entra (mientras se arrastra, lo que quedaría a la vista). Un solo
@@ -46,7 +46,7 @@ function pedidoDelBorde(
 export function useTamanoConBorde(
   lado: LadoDelBorde,
   lugar: PiezaEnLaRejilla,
-  { topar, alCambiar, alApilar }: Acciones,
+  { topar, alCambiar, alApilar, altoMaximo }: Acciones,
 ) {
   const [tamano, setTamano] = useState<Tamano | null>(null)
   const medida = useRef<Medida | null>(null)
@@ -74,7 +74,7 @@ export function useTamanoConBorde(
       e.stopPropagation()
       e.currentTarget.setPointerCapture(e.pointerId)
       const caja = pieza.getBoundingClientRect()
-      medida.current = { rejilla, inicio: rejilla.alPunto(caja.left, caja.top).x }
+      medida.current = { rejilla, inicio: rejilla.alPunto(caja.left, caja.top).x, altoMaximo }
       setTamano(antes)
     },
     alMover: (e: EventoDelPuntero<HTMLElement>) => {

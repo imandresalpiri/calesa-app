@@ -5,7 +5,7 @@ import type { EscritorDeAjustesDeLeads } from '../entities/ajustes-de-leads'
 import { etapasParaGuardar } from '../entities/embudo'
 
 // Los ajustes de leads se escriben sólo por estas RPC (`embudo_plantilla_guardar`, `portal_mensaje_guardar`, `telefonos_extra_ajustes_guardar`,
-// `datos_principales_guardar`, `alta_de_lead_guardar`), con `leads.configurar` y la versión de cada uno (`PT409` legible si otra persona lo cambió). Devuelven la versión nueva.
+// `datos_principales_guardar`, `alta_de_lead_guardar`, `alta_acomodo_guardar`), con `leads.configurar` y la versión de cada uno (`PT409` legible si otra persona lo cambió). Devuelven la versión nueva.
 
 const CAMPO_DEL_HINT: Record<string, string> = {
   etapas: 'etapas',
@@ -14,6 +14,7 @@ const CAMPO_DEL_HINT: Record<string, string> = {
   como_principal: 'comoPrincipal',
   claves: 'claves',
   campo: 'campoActivo',
+  acomodo: 'acomodo',
 }
 
 function fallo(error: { code?: string | null; message: string; hint?: string | null }) {
@@ -61,6 +62,15 @@ export const ajustesDeLeadsSupabase: EscritorDeAjustesDeLeads = {
     const supabase = await createClient()
     const { data, error } = await supabase.rpc('alta_de_lead_guardar', {
       p_campo: campoActivo,
+      p_actualizado_en_esperado: actualizadoEnEsperado,
+    })
+    return error ? fallo(error) : { ok: true as const, data: { actualizadoEn: data } }
+  },
+  guardarAcomodoDelAlta: async ({ acomodo, actualizadoEnEsperado }) => {
+    const supabase = await createClient()
+    const { data, error } = await supabase.rpc('alta_acomodo_guardar', {
+      // Nulo: vuelve el de fábrica.
+      p_acomodo: acomodo,
       p_actualizado_en_esperado: actualizadoEnEsperado,
     })
     return error ? fallo(error) : { ok: true as const, data: { actualizadoEn: data } }

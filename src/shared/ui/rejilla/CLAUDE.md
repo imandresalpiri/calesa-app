@@ -1,0 +1,38 @@
+# shared/ui/rejilla
+
+El lienzo de un editor sobre una rejilla libre de 12 columnas (docs/GLOSARIO.md › «Rejilla libre»): el marco que achica el lienzo, la medida de la rejilla en
+el navegador, la marca de soltar, el borde que cambia el tamaño, Alt+flechas y el lugar para el drawer del inspector. Lo puro está en `@/shared/lib/rejilla`.
+Lo usan el editor de la hoja de cotizar (`cotizaciones`, pestaña «Hoja») y el acomodo de «Nuevo lead» (`leads`, Configuración › Leads › Formulario de alta).
+
+## Entra y sale
+
+- `@/shared/lib/rejilla/` (puro, con test):
+  - `rejilla.ts`: `COLUMNAS_DE_LA_REJILLA` (12), `FILAS_DE_LA_REJILLA` (200), `Posicion`, `PiezaEnLaRejilla`, `Tamano`, `Direccion`, `sePisan()`, `ultimaFila()`,
+    `enOrdenDeLectura()` y `pistasDeLasFilas()`.
+  - `geometria.ts`: la rejilla medida en sus px (`GeometriaDeLaRejilla`), `celdaBajo()`, `rectanguloDeLaMarca()`, `filasPorBorde(…, altoMaximo)`,
+    `columnasPorBorde()`, `escalaParaEntrar()` y `MarcaDibujada` (`EstadoDeLaMarca`: `libre`, `pisa`, `se_sale`, `no_admite`, `apilada`).
+  - `lugar.ts`: sobre ocupantes `{ id, lugar }`, `lugarLibre()`, `primerLugarLibre()`, `tamanoQueEntra(…, altoMaximo)`, `pasoDeTeclado()` y
+    `opcionesDelLugar()` (cada valor del inspector, apagado con su motivo «se pisa con «X»»).
+  - `anuncios.ts`: los textos de mover y de cambiar el tamaño («Moviste «X» a la columna 7, fila 1.», «No se movió: ahí está «X».», ««X» mide 6 columnas
+    y 2 filas.», «No crece: «X» está al lado.»), los mismos de la hoja (su `anuncios-de-la-rejilla.ts` los reexporta).
+- `@/shared/ui/rejilla/` (`'use client'`):
+  - `<MarcoEscalado ancho zoom? vista marca etiqueta>`: el lienzo a un ancho propio en px, achicado con CSS `zoom` para entrar (nunca agranda); pone
+    `data-<marca>` y `data-vista` (las pruebas lo buscan por ahí). `A_TAMANO_REAL` deshace el `zoom` de un control.
+  - `medirLaRejilla()`: la geometría de una rejilla en el navegador y cómo pasar un punto de la pantalla a sus px (bajo `zoom`).
+  - `<MarcaEnLaRejilla>`: la marca de soltar (`data-marca-de-soltar="<estado>"`), con su texto.
+  - `useTamanoConBorde(lado, lugar, { altoMaximo, topar, alCambiar, alApilar })`: el borde derecho (columnas) o inferior (filas) que se arrastra.
+  - `useTeclasDeLaPieza()`: Alt+flechas mueve y Alt+Shift+flechas cambia el tamaño de la pieza elegida.
+  - `useReservaParaElDrawer()`: el lugar que deja el lienzo para el drawer del inspector al costado.
+- El arrastre (dnd-kit) y lo atado a cada modelo (la hoja con sus espacios y su bloque «Avanzado»; el acomodo con sus tarjetas y campos) quedan en cada
+  módulo: no hay un `useArrastre` compartido.
+
+## No se rompe
+
+- Nada se corre solo: mover o crecer sobre otra pieza no la empuja; se topa y se dice por qué.
+- El alto máximo es de quien lo usa (la hoja, 4 filas; el acomodo, 6): entra por parámetro, nunca se escribe aquí.
+- Los textos son los de la hoja: cambiar uno cambia los dos editores (y sus e2e).
+- Lo de `lib/rejilla` no importa nada de `ui/` ni de un módulo (`shared` sólo importa `shared`).
+
+## Ojo
+
+- El `useDroppable` de la rejilla va en un hijo del `<DndContext>`: llamado en el componente que lo dibuja no se registra y nada cae (sin marca).

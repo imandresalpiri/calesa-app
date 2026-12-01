@@ -146,8 +146,8 @@ test('E2E con sólo configurar los leads se ve sólo «Ventas › Leads»', asyn
   // Un solo grupo: las demás listas del menú son las sub-secciones de Leads, sin nombre.
   await expect(menu(page).getByRole('list', { name: /./ })).toHaveCount(1)
   await expect(menu(page).getByRole('list', { name: 'Ventas' })).toBeVisible()
-  // «Campos» pide otro permiso: va apagada, sin enlace.
-  await expect(menu(page).getByRole('link')).toHaveText(['Leads'])
+  // «Campos» pide otro permiso: va apagada, sin enlace; «Formulario de alta» pide el mismo.
+  await expect(menu(page).getByRole('link')).toHaveText(['Leads', 'Formulario de alta'])
 
   await volver(page).click()
   await expect(tituloDelInicio(page)).toBeVisible()

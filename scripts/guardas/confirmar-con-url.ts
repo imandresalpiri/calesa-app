@@ -58,6 +58,10 @@ export const CONFIRMAR_CON_URL_DEL_NUCLEO: Record<string, ConfirmarConUrl> = {
     abre: 'src/modules/leads/features/plantillas/hooks/use-restablecer-mensaje-del-portal.ts',
     senal: 'PANEL_RESTABLECER_PORTAL',
   },
+  'src/modules/leads/features/acomodo-del-alta/components/restablecer-el-acomodo.tsx': {
+    abre: 'src/modules/leads/features/acomodo-del-alta/hooks/use-restablecer-el-acomodo.ts',
+    senal: 'PANEL_RESTABLECER_ACOMODO',
+  },
   'src/modules/cotizaciones/features/plantilla/components/descartar-la-plantilla.tsx': {
     abre: 'src/modules/cotizaciones/features/plantilla/hooks/use-panel-de-la-tarjeta.ts',
     senal: 'PANEL_DESCARTAR_PLANTILLA',

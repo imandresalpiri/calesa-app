@@ -1,5 +1,5 @@
 // Lo que «Nuevo lead» necesita y el documento de cada pantalla ya no manda: el contexto del alta (orígenes y tipos de lead activos, tipos de
-// seguimiento, el último origen de quien lo abre, el código de país y la ciudad y el país de la empresa: `lead_alta_contexto()`) y el layout
+// seguimiento, el último origen de quien lo abre, el código de país, la ciudad y el país de la empresa y el acomodo: `lead_alta_contexto()`) y el layout
 // de campos (`leads_campos`). Dos pedidos en paralelo, desde el navegador, la primera vez que se pide el drawer (o antes, cuando el puntero
 // llega al botón); antes los leía el layout `(app)` en el servidor en cada pantalla y viajaban en su documento (~26 KB con 100 orígenes y
 // 100 tipos, `docs/RENDIMIENTO.md`). Su tope es el de escribir: 100 orígenes y 100 tipos (los tipos de seguimiento todavía
@@ -7,10 +7,17 @@
 import { errorDePostgrest, type Resultado, ok } from '@/shared/lib/errores'
 import { memoriaDeLectura } from '@/shared/lib/memoria-de-lectura'
 import { createClient } from '@/shared/lib/supabase/browser'
+import type { LecturaDelAcomodo } from '../entities/acomodo-del-alta'
 import { contextoDeAltaDesde, type ContextoDeAlta } from '../entities/alta'
 import { COLUMNAS_DE_CAMPO_DE_LEAD, camposDeLeadDesde, type CampoDeLead } from '../entities/campo'
+import { acomodoDelContexto } from '../entities/validar-el-acomodo'
 
-export type DatosDelAlta = { contexto: ContextoDeAlta; campos: CampoDeLead[] }
+// `acomodo`: el de «Nuevo lead», que llega en el mismo viaje que el contexto (`lead_alta_contexto()`).
+export type DatosDelAlta = {
+  contexto: ContextoDeAlta
+  campos: CampoDeLead[]
+  acomodo: LecturaDelAcomodo
+}
 
 export const VIDA_DEL_CONTEXTO_DE_ALTA_MS = 60_000
 
@@ -33,6 +40,7 @@ async function leer(): Promise<Resultado<DatosDelAlta>> {
   return ok({
     contexto: contextoDeAltaDesde(contexto.data),
     campos: camposDeLeadDesde(campos.data),
+    acomodo: acomodoDelContexto(contexto.data),
   })
 }
 
@@ -51,7 +59,8 @@ export function alOlvidarDatosDelAlta(oyente: () => void): () => void {
   }
 }
 
-// Quien crea, renombra, ordena, activa, desactiva o elimina un origen o un tipo de lead lo llama al terminar: el alta lee de nuevo.
+// Quien crea, renombra, ordena, activa, desactiva o elimina un origen o un tipo de lead, o guarda el acomodo del alta, lo llama al terminar: el alta
+// lee de nuevo.
 export function olvidarDatosDelAlta() {
   memoria.olvidar()
   oyentes.forEach((oyente) => {

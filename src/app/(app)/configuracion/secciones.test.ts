@@ -151,12 +151,15 @@ describe('grupos visibles de configuración', () => {
     expect(gruposVisibles([])).toEqual([])
   })
 
-  it('con sólo leads.configurar, al navegador va «Campos», la única sub-ruta, con su motivo', () => {
+  it('con sólo leads.configurar, al navegador va «Campos» con su motivo y «Formulario de alta» abierta', () => {
     const leads: Permisos = [{ clave: 'leads.configurar', origenId: null, alcance: 'todos' }]
     const [ventas] = paraElNavegador(gruposVisibles(leads))
     expect(
       ventas?.secciones[0]?.subsecciones.map((sub) => [sub.clave, sub.motivo !== undefined]),
-    ).toEqual([['campos', true]])
+    ).toEqual([
+      ['campos', true],
+      ['alta', false],
+    ])
   })
 })
 

@@ -6,18 +6,7 @@ import { anchoEfectivoDelItem } from '../diseno-en-rejilla'
 // Una celda siempre lleva su ancho (con nombre o en columnas); las demás piezas, sin ancho, ocupan la fila entera.
 export const columnasDe = anchoEfectivoDelItem
 
-export const acotarColumnas = (n: number): number =>
-  Math.max(1, Math.min(COLUMNAS_DE_LA_REJILLA, Math.round(n)))
-
-// Las columnas que deja el borde arrastrado: lo que mide la pieza desde su inicio hasta el puntero, en columnas de su rejilla (redondeado, de 1 a 12).
-// `anchoDeLaRejilla` es el de la rejilla de su sección; un ancho que no se pudo medir deja las de antes.
-export function columnasPorBorde(
-  desdeElInicio: number,
-  anchoDeLaRejilla: number,
-  antes: number,
-): number {
-  if (!(anchoDeLaRejilla > 0) || !Number.isFinite(desdeElInicio)) return antes
-  return acotarColumnas((desdeElInicio / anchoDeLaRejilla) * COLUMNAS_DE_LA_REJILLA)
-}
+// Cuántas columnas deja el borde y el acotado de 1 a 12: los de toda rejilla libre (`shared/lib/rejilla/geometria.ts`).
+export { acotarColumnas, columnasPorBorde } from '@/shared/lib/rejilla/geometria'
 
 export const textoDeLasColumnas = (n: number) => `${String(n)}/${String(COLUMNAS_DE_LA_REJILLA)}`

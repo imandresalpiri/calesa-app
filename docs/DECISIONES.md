@@ -170,6 +170,14 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`; aquí, el porqué.
   lectura.
 - **Los teléfonos extra del alta entran por `lead_telefono_guardar`** dentro de `crear_lead`: una sola puerta de validación y nada a medias.
 - **«Lead creado» comparte `?panel=` con el alta** y reemplaza su entrada: no conviven y «atrás» vuelve a donde se estaba.
+- **El acomodo del alta es una rejilla libre por tarjeta, con los controles en flujo dentro**: mover un campo no recalcula lugares y la
+  rejilla es la de la hoja (`shared/lib/rejilla`, sin lo atado a `Diseno`). Nulo es el de fábrica calculado con el layout de hoy, nunca
+  congelado; un título o una descripción nulos son los automáticos. La base valida la forma, no que las claves existan: lo borrado se salta.
+- **En el editor del acomodo no se quita ningún campo** (se apaga en «Campos»); un campo apagado sale del acomodo al guardar y, encendido,
+  vuelve con su grupo. El inspector aplica en el acto (sin formulario propio): lo no guardado lo cuida la barra de la página.
+- **El lienzo del acomodo dibuja siempre los teléfonos extra** (aunque el alta sólo los muestre a quien los carga) y sus controles con ids
+  `muestra-*`: el alta abierta a la vez no pierde el foco del campo que abre activo.
+- **En la vista «Celular» del editor sólo se mueven los controles**: las tarjetas apiladas no tienen lugar que elegir.
 
 - **«Tabla | Tarjetas» en `/leads`, igual que en `/vehiculos`** (`leads.vista`, `?vista=` manda; `?vista=embudo` no es de esta lista y sigue siendo el kanban). La tarjeta del celular se reemplaza por la ancha de dos partes: lo que perdió (origen, campos «en la tabla», recordatorio) queda en la tabla. Las vistas guardadas recuerdan `?vista=` sólo si la persona lo eligió, para no apagar las que ya tenían.
 - **Las oportunidades de la tarjeta y el nombre del dueño vienen de `leads_de_la_pagina(ids)`, una llamada por página**, no de columnas nuevas en `leads_vista` (rehacerla mueve `leads_cartera_vista` y la medición del último contacto). El conteo tiene tope (`limit 10`, «9+») y sólo cuenta las abiertas de quien mira.
