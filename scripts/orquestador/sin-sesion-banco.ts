@@ -20,7 +20,7 @@ export function nuevaRaiz() {
 }
 
 // Corre `cuerpo` con las funciones del orquestador que usa sin-sesion.sh. `ghr` responde: `api --paginate` (los archivos del PR) con
-// gh/files, `run view` con gh/log-<run> y `run rerun` anota en gh/rerun.
+// gh/files (o gh/files-<n> para el PR n), `run view` con gh/log-<run> y `run rerun` anota en gh/rerun.
 export function correr(raiz: string, cuerpo: string) {
   const preludio = `
 set -uo pipefail
@@ -29,11 +29,16 @@ G=${JSON.stringify(join(raiz, 'gh'))}
 log() { printf '%s\\n' "$*" >>"$EST/log"; }
 est_get() { cat "$EST/$1/$2" 2>/dev/null || true; }
 est_set() { mkdir -p "$EST/$1"; printf '%s\\n' "$3" >"$EST/$1/$2"; }
+num() { local v; v=$(est_get "$1" "$2"); echo "$(printf %s "$v" | grep . || echo 0)"; }
+est_del() { rm -f "$EST/$1/$2"; }
+estado_de() { est_get "$1" estado; }
+ids() { ls "$EST" | grep -E '^T[0-9]+$' || true; }
+comentar() { printf '%s: %s\\n' "$1" "$2" >>"$EST/comentarios"; }
 campo() { sed -n "s/^$2: *//p" "$1" | head -n 1; }
 spec_de() { echo "$COLA/$1.md"; }
 ghr() {
   case "$1 $2" in
-    "api --paginate") cat "$G/files" ;;
+    "api --paginate") f="$G/files-$(sed -nE 's#.*pulls/([0-9]+)/files.*#\\1#p' <<<"$3")"; if [ -f "$f" ]; then cat "$f"; else cat "$G/files"; fi ;;
     "run view") if [ "$3" = --job ]; then cat "$G/log-job-$4" 2>/dev/null; else cat "$G/log-$3" 2>/dev/null; fi ;;
     "run rerun") echo "$3" >>"$G/rerun" ;;
   esac
