@@ -73,6 +73,7 @@ haría falta una dependencia que no está en la lista aprobada y ni como último
 fallo que no es de esta tarea), **no inventes ni rodees la regla**:
 commitea lo hecho en la rama (sin publicar) y termina con la línea `RESULTADO: TRABADA — <motivo en una línea>`.
 
+{{SIN_CAMBIOS}}
 ## No hagas
 
 Preguntar · empujar `main` o forzar un push · tocar variables, secretos, funciones o Vercel de producción (la base remota sí: `docs/DESPLIEGUE.md` › «La base remota»; b_ip

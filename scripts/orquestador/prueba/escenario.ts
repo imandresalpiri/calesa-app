@@ -72,6 +72,7 @@ type Issue = {
   body: string
   labels: string[]
   state: string
+  state_reason?: string
   autor?: string
   login?: string
   tipo?: string

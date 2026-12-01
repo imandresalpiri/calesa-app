@@ -1,6 +1,7 @@
 ---
 # Dejar verde un e2e que cae también en main: lo crea solo el orquestador (ajeno-de-main.sh) cuando una sesión de arreglo termina con
-# `RESULTADO: AJENO — <spec>:<línea> [<proyecto>] — <evidencia>`, una vez por `<spec>:<línea>` (la tarea que lo encontró espera a ésta).
+# `RESULTADO: AJENO — <spec>:<línea> [<proyecto>] — <evidencia>`, una vez por `<spec>` (la tarea que lo encontró espera a ésta; otra línea
+# del mismo spec se suma con un comentario en el issue).
 # Reemplaza las llaves SLUG (el spec y la línea, en kebab, con -2, -3 si la rama ya fue de otra), SPEC, LINEA, PROYECTO, TAREA, PR y
 # EVIDENCIA (en una línea): en estos comentarios van sin llaves. Va urgente (cola:urgente).
 # `cierre: verificar`: no cuenta como tarea de la tanda.
@@ -28,6 +29,9 @@ Dejar verde `{{SPEC}}:{{LINEA}}` en `main`, con el proyecto `{{PROYECTO}}` (y el
 - Lo que vio la sesión que lo encontró: {{EVIDENCIA}}
 - La causa se busca con evidencia: reproducir el spec sobre `origin/main` y leer su traza en `e2e-fallos/<fecha>/`. Ni reintentar hasta que
   pase, ni `.skip` ni `.fixme`.
+- Otras líneas del mismo spec que caigan en `main` llegan como comentarios de este issue: son la misma falla; arréglalas aquí también.
+- Si al empezar el spec ya pasa en `origin/main` (otro PR lo arregló), no hay nada que publicar: termina con
+  `RESULTADO: SIN_CAMBIOS — <el comando corrido sobre origin/main y lo que dio>` y esta tarea queda omitida.
 - Si el mismo spec ya está en otra tarea de la cola (un issue `noche-roja`, la de main en rojo), es la misma falla: dilo en el PR y arréglala
   aquí; no la dupliques.
 - Si la causa es ajena al repo (el runner, un servicio de afuera), `RESULTADO: TRABADA —` con la evidencia.

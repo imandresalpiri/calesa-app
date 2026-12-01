@@ -484,8 +484,9 @@ a_arreglar() {
   avisar "$id: CI rojo" "Va el arreglo $(num "$id" "$cuenta") ($cuenta). $(head -n 1 <<<"$motivo")" low wrench "$(enlace_issue "$id")"
 }
 
-integrada() {
-  local id=$1 pr=$2 wt rama
+# id → quita el carril, el worktree, la rama local y la carpeta temporal de una tarea que terminó (integrada u omitida sin cambios).
+quitar_worktree() {
+  local id=$1 wt rama
   wt="$WTS/$id"
   rama=$(campo "$(spec_de "$id")" rama)
   if [ -d "$wt" ]; then
@@ -495,6 +496,11 @@ integrada() {
   git -C "$REPO" worktree prune >/dev/null 2>&1
   git -C "$REPO" branch -D "$rama" >/dev/null 2>&1 || true
   rm -rf "${TMP_TAREAS:?}/$id"
+}
+
+integrada() {
+  local id=$1 pr=$2
+  quitar_worktree "$id"
   marcar_al_integrar "$id"
   marcar_aviso_kit "$id"
   est_set "$id" estado integrado
@@ -668,6 +674,10 @@ reemplazar() { # plantilla → prompt (las llaves {{X}} se reemplazan)
     permite=$(<"$PROMPTS/permite-dependencias.md")$'\n\n'
   fi
   t=${t//$'{{PERMITE}}\n'/$permite}
+  # Una urgente de main (`cierre: verificar`) puede terminar sin cambio si el spec ya pasa en main (prompts/sin-cambios.md).
+  local sin_cambios=""
+  [ "$(campo "$SPEC" cierre)" = verificar ] && sin_cambios=$(<"$PROMPTS/sin-cambios.md")$'\n'
+  t=${t//$'{{SIN_CAMBIOS}}\n'/$sin_cambios}
   t=${t//'{{ID}}'/$ID}
   t=${t//'{{TITULO}}'/$TITULO}
   t=${t//'{{RAMA}}'/$RAMA}
@@ -925,7 +935,7 @@ sesion() { # tarea | retomar | arreglar
 
 despues_de_la_sesion() {
   local linea pr local_head remoto
-  linea=$(grep -oE 'RESULTADO: (PUBLICADO #[0-9]+|TRABADA.*|AJENO.*)' <<<"$RESULTADO_TEXTO" | tail -n 1)
+  linea=$(grep -oE 'RESULTADO: (PUBLICADO #[0-9]+|TRABADA.*|AJENO.*|SIN_CAMBIOS.*)' <<<"$RESULTADO_TEXTO" | tail -n 1)
   # Sin RESULTADO y con algo pendiente o un error de la API: se sigue la misma sesión, con el carril todavía puesto.
   if [ -z "$linea" ] && seguir_la_sesion; then return; fi
   soltar_carril
@@ -933,6 +943,12 @@ despues_de_la_sesion() {
   # Un e2e que cae también en main: la tarea espera a su urgente (ajeno-de-main.sh); si el AJENO no vale, es una trabada.
   if [[ "$linea" == "RESULTADO: AJENO"* ]]; then
     ajeno_de_la_sesion "$ID" "$linea" || trabar "$ID" "$AJENO_MOTIVO"
+    return
+  fi
+
+  # Una urgente de main que llega cuando el spec ya pasa: omitida sola, con la evidencia (ajeno-de-main.sh).
+  if [[ "$linea" == "RESULTADO: SIN_CAMBIOS"* ]]; then
+    sin_cambios_de_la_sesion "$ID" "$linea" || trabar "$ID" "$SIN_CAMBIOS_MOTIVO"
     return
   fi
 
