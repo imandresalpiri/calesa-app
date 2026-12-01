@@ -1,55 +1,12 @@
 import { expect, it } from 'vitest'
-import { cuerpo, escenario, TIEMPO } from './prueba/escenario'
+import { conDosEnRojo, terminar, urgentes } from './prueba/ajeno'
+import { TIEMPO } from './prueba/escenario'
 
-// Un e2e que cae también en main (ajeno-de-main.sh, README.md › «Un e2e roto en main»), con el gh falso (prueba/escenario.ts): una
+// Un e2e que cae también en main (ajeno-de-main.sh, README.md › «Un rojo ajeno en main»), con el gh falso (prueba/escenario.ts): una
 // sesión de arreglo que termina en AJENO crea una sola tarea urgente, la tarea queda esperando y, al integrarse la urgente, se pone al
 // día con main sin abrir otra sesión si tiene su worktree limpio; si no, va la sesión de arreglo (nunca `update-branch`).
 const SPEC = 'e2e/menu-de-la-fila.spec.ts'
 const AJENO = `RESULTADO: AJENO — ${SPEC}:281 [movil] — cae igual sobre origin/main; la rama no lo toca`
-const LISTO_ROJO = {
-  __typename: 'CheckRun',
-  name: 'Listo · todo en verde',
-  conclusion: 'FAILURE',
-  detailsUrl: '',
-}
-
-type T = ReturnType<typeof escenario>
-
-/** Dos tareas con su PR en rojo: T7 y T8 (el espejo las trae de sus issues). */
-function conDosEnRojo(): T {
-  const t = escenario()
-  t.issue(7, cuerpo('feat/siete'))
-  t.issue(8, cuerpo('feat/ocho'))
-  t.orq('espejo')
-  t.cambiarGh((g) => {
-    g.prs['Cuenta/tienda-app'] = [
-      { number: 70, rama: 'feat/siete', estado: 'OPEN', sha: 'aaa', checks: [LISTO_ROJO] },
-      { number: 80, rama: 'feat/ocho', estado: 'OPEN', sha: 'bbb', checks: [LISTO_ROJO] },
-    ]
-  })
-  for (const [id, pr] of [
-    ['T7', '70'],
-    ['T8', '80'],
-  ] as const) {
-    t.ponerEst(id, 'estado', 'corriendo')
-    t.ponerEst(id, 'previo', 'por_arreglar')
-    t.ponerEst(id, 'pr', pr)
-    t.ponerEst(id, 'arreglos', '1')
-  }
-  return t
-}
-
-/** Lo que pasa al terminar una sesión de arreglo de `id` con esa última línea. */
-const terminar = (t: T, id: string, linea: string) =>
-  t.funciones(
-    `ID=${id}; PREVIO=por_arreglar; RAMA=x; WT=/no-existe; RESULTADO_TEXTO=$(printf 'listo\\n%s\\n' "$LINEA"); token_gh; despues_de_la_sesion`.replace(
-      '"$LINEA"',
-      JSON.stringify(linea),
-    ),
-  )
-
-const urgentes = (t: T) =>
-  Object.values(t.gh().issues).filter((i) => i.labels.includes('cola:urgente'))
 
 it(
   'ajeno › una sesión que termina en AJENO crea una sola urgente para dos tareas con el mismo spec, y ellas esperan',
@@ -188,6 +145,116 @@ it(
     terminar(t, 'T7', AJENO)
     expect(t.est('T7', 'estado')).toBe('trabada')
     expect(urgentes(t)).toHaveLength(0)
+  },
+  TIEMPO,
+)
+
+// Una urgente por spec, no por línea (T700 y T696, 2026-11-30: el mismo spec en las líneas 111 y 124 abrió dos urgentes y la segunda se
+// trabó sin nada que arreglar).
+it(
+  'ajeno › el mismo spec en otra línea espera a la misma urgente y le suma la línea en un comentario',
+  () => {
+    const t = conDosEnRojo()
+    terminar(t, 'T7', AJENO.replace(':281', ':124'))
+    const [u] = urgentes(t)
+    const m = `T${String(u?.number)}`
+    expect(u?.body).toContain('rama: fix/e2e-main-menu-de-la-fila-124')
+
+    terminar(t, 'T8', AJENO.replace(':281', ':111').replace('[movil]', '[escritorio]'))
+    expect(urgentes(t)).toHaveLength(1)
+    expect(t.est('T8', 'espera_a')).toBe(m)
+    expect(t.est('T8', 'estado')).toBe('esperando_ci')
+    expect(t.log()).toContain(`T8 espera a ${m} (e2e roto en main: ${SPEC}`)
+    // La línea nueva queda en la evidencia de la urgente viva, para que la arregle también.
+    const comentarios = t.gh().issues[Number(m.slice(1))]?.comentarios.map((c) => c.body) ?? []
+    expect(comentarios.filter((c) => c.includes(`${SPEC}:111`))).toHaveLength(1)
+    expect(comentarios.join('\n')).toContain('cae igual sobre origin/main; la rama no lo toca')
+
+    // Una tercera tarea con la misma línea no repite el comentario, y la línea del cuerpo no pide otro.
+    t.ponerEst('T7', 'ajenos', '0')
+    terminar(t, 'T7', AJENO.replace(':281', ':111'))
+    expect(urgentes(t)).toHaveLength(1)
+    const despues = t.gh().issues[Number(m.slice(1))]?.comentarios.map((c) => c.body) ?? []
+    expect(despues.filter((c) => c.includes(`${SPEC}:111`))).toHaveLength(1)
+  },
+  TIEMPO,
+)
+
+it(
+  'ajeno › otro spec no cuenta como el mismo, y una urgente ya integrada con la línea nueva en rojo crea otra',
+  () => {
+    const t = conDosEnRojo()
+    terminar(t, 'T7', AJENO.replace(':281', ':124'))
+    const m = `T${String(urgentes(t)[0]?.number)}`
+
+    // Un spec que sólo comparte el comienzo del nombre no es el mismo.
+    terminar(t, 'T8', AJENO.replace('menu-de-la-fila', 'menu-de-la-fila-extra'))
+    expect(urgentes(t)).toHaveLength(2)
+    expect(t.est('T8', 'espera_a')).not.toBe(m)
+
+    // La urgente se integró y la línea nueva sigue cayendo en main: va otra (la rama lleva la línea nueva).
+    t.ponerEst(m, 'estado', 'integrado')
+    t.ponerEst('T8', 'ajenos', '0')
+    t.ponerEst('T8', 'estado', 'corriendo')
+    t.ponerEst('T8', 'previo', 'por_arreglar')
+    t.ponerEst('T8', 'espera_a', '')
+    terminar(t, 'T8', AJENO.replace(':281', ':300'))
+    const nueva = urgentes(t).find((i) => i.body.includes('rama: fix/e2e-main-menu-de-la-fila-300'))
+    expect(nueva).toBeDefined()
+    expect(t.est('T8', 'espera_a')).toBe(`T${String(nueva?.number)}`)
+  },
+  TIEMPO,
+)
+
+// Una urgente de main que llega cuando ya no hay nada que arreglar: `RESULTADO: SIN_CAMBIOS` la omite sola.
+const SIN_CAMBIOS = (u: string, linea: string) =>
+  `ID=${u}; PREVIO=por_correr; RAMA=fix/e2e-main-menu-de-la-fila-281; WT=/no-existe; RESULTADO_TEXTO=$(printf 'listo\\n%s\\n' ${JSON.stringify(linea)}); token_gh; despues_de_la_sesion`
+const EVIDENCIA = `pnpm test:e2e ${SPEC} --project=movil sobre origin/main (a1b2c3d): 3 passed`
+
+it(
+  'ajeno › una urgente que termina en SIN_CAMBIOS queda omitida, cierra su issue con la evidencia y quien la esperaba se pone al día',
+  () => {
+    const t = conDosEnRojo()
+    terminar(t, 'T7', AJENO)
+    const n = Number(urgentes(t)[0]?.number)
+    const m = `T${String(n)}`
+    t.orq('espejo')
+    t.ponerEst(m, 'estado', 'corriendo')
+
+    expect(t.funciones(SIN_CAMBIOS(m, `RESULTADO: SIN_CAMBIOS — ${EVIDENCIA}`)).estado).toBe(0)
+    expect(t.est(m, 'estado')).toBe('omitida')
+    expect(t.est(m, 'trabada.md')).toBe('')
+    const issue = t.gh().issues[n]
+    expect(issue?.state).toBe('closed')
+    expect(issue?.state_reason).toBe('not_planned')
+    expect(issue?.comentarios.map((c) => c.body).join('\n')).toContain(EVIDENCIA)
+
+    // Quien la esperaba la ve omitida: se pone al día con main (sin worktree limpio, la sesión de arreglo trae main; nunca update-branch).
+    t.orq('vigilar')
+    expect(t.est('T7', 'espera_a')).toBe('')
+    expect(t.log()).toContain(`T7: ${m} integrada pero no pude poner al día el PR #70 sin sesión`)
+    expect(t.llamadas().some((l) => l.args.some((a) => a.includes('update-branch')))).toBe(false)
+  },
+  TIEMPO,
+)
+
+it(
+  'ajeno › SIN_CAMBIOS sin evidencia, o en una tarea que no es de verificar, se trata como trabada',
+  () => {
+    const t = conDosEnRojo()
+    terminar(t, 'T7', AJENO)
+    const m = `T${String(urgentes(t)[0]?.number)}`
+    t.orq('espejo')
+    t.ponerEst(m, 'estado', 'corriendo')
+
+    t.funciones(SIN_CAMBIOS(m, 'RESULTADO: SIN_CAMBIOS'))
+    expect(t.est(m, 'estado')).toBe('trabada')
+    expect(t.est(m, 'trabada.md')).toContain('sin evidencia')
+
+    // T8 es una tarea común (sin `cierre: verificar`): no hay urgente de main que omitir.
+    t.funciones(SIN_CAMBIOS('T8', `RESULTADO: SIN_CAMBIOS — ${EVIDENCIA}`))
+    expect(t.est('T8', 'estado')).toBe('trabada')
+    expect(t.est('T8', 'trabada.md')).toContain('no es de verificar')
   },
   TIEMPO,
 )

@@ -44,7 +44,7 @@ const GUARDADA = {
 }
 
 function montar(cruda: Record<string, unknown> = {}, inicial: RecalculoInicial = alDia(2350)) {
-  const hoja = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada(cruda))
+  const hoja = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada(cruda), { live: false })
   if (!hoja) {
     throw new Error('La hoja de prueba no se leyó.')
   }
@@ -275,6 +275,7 @@ describe('«Recargar» tras un conflicto', () => {
           actualizado_en: '2026-11-04T09:00:00.000001+00:00',
         },
       }),
+      { live: false },
     )
     if (!otra) {
       throw new Error('La hoja de prueba no se leyó.')

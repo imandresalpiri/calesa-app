@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  alineacionDeLasFilas,
   celdaBajo,
   filasPorBorde,
+  inicioDeLasFilas,
   rectanguloDeLaMarca,
   type GeometriaDeLaRejilla,
 } from './geometria-de-la-rejilla'
@@ -59,5 +61,45 @@ describe('la marca y el borde', () => {
     expect(filasPorBorde(140, G, 2)).toBe(2)
     expect(filasPorBorde(-100, G, 2)).toBe(1)
     expect(filasPorBorde(5000, G, 2)).toBe(4)
+  })
+})
+
+describe('dónde empieza la primera fila', () => {
+  const filas = [50, 40, 60]
+
+  it('al inicio, o sin lo que sobre, en 0', () => {
+    expect(inicioDeLasFilas({ alto: 400, filas, hueco: 20, alineadas: 'inicio' })).toBe(0)
+    // Las filas y sus dos huecos miden 190: con 190 o menos no sobra nada.
+    expect(inicioDeLasFilas({ alto: 190, filas, hueco: 20, alineadas: 'fin' })).toBe(0)
+    expect(inicioDeLasFilas({ alto: 150, filas, hueco: 20, alineadas: 'fin' })).toBe(0)
+    expect(inicioDeLasFilas({ alto: 400, filas: [], hueco: 20, alineadas: 'fin' })).toBe(0)
+  })
+
+  it('al final, después de lo que sobra (las filas con sus huecos)', () => {
+    expect(inicioDeLasFilas({ alto: 400, filas, hueco: 20, alineadas: 'fin' })).toBe(210)
+    expect(inicioDeLasFilas({ alto: 100, filas: [60], hueco: 20, alineadas: 'fin' })).toBe(40)
+  })
+
+  it('al final con cualquier forma de `end` que devuelva el navegador; con lo demás, al inicio', () => {
+    for (const valor of ['end', 'flex-end', 'flow-end', 'safe end', 'unsafe flex-end', ' end '])
+      expect(alineacionDeLasFilas(valor), valor).toBe('fin')
+    for (const valor of [
+      'normal',
+      'start',
+      'flex-start',
+      'flow-start',
+      'stretch',
+      'center',
+      'space-between',
+      '',
+    ])
+      expect(alineacionDeLasFilas(valor), valor).toBe('inicio')
+  })
+
+  it('sumado al relleno, la celda bajo un punto y la marca caen en la fila que se ve', () => {
+    const g: GeometriaDeLaRejilla = { ...G, arriba: G.arriba + 210 }
+    // La fila 2 empieza en 8 + 210 + 70 = 288.
+    expect(celdaBajo({ x: 8, y: 290 }, g, 4)).toEqual({ columna: 1, fila: 2 })
+    expect(rectanguloDeLaMarca({ columna: 1, fila: 2 }, { ancho: 1, alto: 1 }, g).arriba).toBe(288)
   })
 })

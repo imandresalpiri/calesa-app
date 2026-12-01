@@ -62,7 +62,9 @@ export async function abrirParaCompartir(
   if (!z.guid().safeParse(id).success) {
     return noDisponible
   }
-  const lectura = await conTiempo(anotar, 'hoja', () => leerHojaDeUnaGuardada(id))
+  const lectura = await conTiempo(anotar, 'hoja', () =>
+    leerHojaDeUnaGuardada(id, { live: sesion.live.encendido }),
+  )
   if (!lectura.ok) {
     return lectura.error.codigo === 'sin_permiso'
       ? noDisponible

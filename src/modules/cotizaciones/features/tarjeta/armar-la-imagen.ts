@@ -29,22 +29,24 @@ export type ContextoLeido = { contexto: ContextoDeQuienMira; completo: boolean }
 // primer recálculo (`leerHojaDeUnaGuardada`), los ajustes de la empresa (`leerAjustes()`, que falla en vez de dar lo de fábrica: la zona, el formato y el logo) y
 // el contexto de quien mira (el cliente si lo ve, el vehículo y él como asesor, que lo arma `src/app`), en el ancho pedido. Va en `features/` porque cruza con
 // `empresa`. Con `sinMoneda`, los montos sin su moneda (la variante que se ve con el Modo Live). Lo que no existe, está en la papelera o no se ve, `sin_permiso`; lo
-// demás que falle al armar, `inesperado`. `anotar` recibe cuánto tardó cada paso (`hoja`, `contexto` y los de `webpDeUnaGuardada()`), para el `Server-Timing`.
+// demás que falle al armar, `inesperado`. `live` es el Modo Live de quien la pide (la hoja se lee como la vería). `anotar` recibe cuánto tardó cada paso (`hoja`, `contexto` y los de `webpDeUnaGuardada()`), para el `Server-Timing`.
 export async function armarLaImagen(
   id: string,
   {
     contextoDe,
     ancho,
     sinMoneda = false,
+    live,
     anotar,
   }: {
     contextoDe: (hoja: HojaDeUnaGuardada) => Promise<ContextoLeido>
     ancho: AnchoDeLaImagen | null
     sinMoneda?: boolean
+    live: boolean
     anotar?: AnotarPaso
   },
 ): Promise<Resultado<ImagenArmada>> {
-  const lectura = await conTiempo(anotar, 'hoja', () => leerHojaDeUnaGuardada(id))
+  const lectura = await conTiempo(anotar, 'hoja', () => leerHojaDeUnaGuardada(id, { live }))
   if (!lectura.ok) {
     return { ok: false, error: lectura.error }
   }

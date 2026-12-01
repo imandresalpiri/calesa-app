@@ -111,7 +111,9 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Cola de limpieza** — `cola_gc_storage`: objetos de Storage quizá sin uso.
 - **Bucket (de Storage)** — `storage.buckets`: dónde se guardan los archivos, diez. No es el **Bucket** del dinero.
 - **Huérfano** — un objeto de Storage que ninguna fila usa (`storage_refcount()` = 0).
-- **Barrido de huérfanos** — `storage_gc_encolar_huerfanos()`: encola los huérfanos de más de 24 h de un bucket.
+- **Barrido de huérfanos** — `storage_gc_encolar_huerfanos()`: encola los huérfanos de más de 24 h de cada bucket (los diez), una ventana
+  por bucket en cada `storage_gc_reclamar()` (`_storage_gc_barrer()`).
+- **Miniatura sin foto** — miniatura cuya foto ya no está en Storage; cuenta como huérfana (`storage_refcount()`, barrido).
 - **Bandeja de subida** — `<BandejaDeSubida>`: lo elegido para subir; nada toca Storage hasta confirmar.
 - **Interesado** — `vehiculos_interesados` / `vehiculo_interesado_marcar()`: lead interesado en un vehículo (N:M); un tipo de **Relacionados**.
 - **Relacionados** — `vehiculo_relacionados()`, `lead_relacionados()`, `<Relacionados>`: el bloque de cada detalle con **Vinculado**,
@@ -490,6 +492,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Bloque del avanzado** — `avanzado: { fila }`: la fila con el total suelto y «Avanzado».
 - **Relleno** — `relleno` (`chico` | `medio` | `grande`): espacio interior.
 - **Separación** — `separacion` (`chica` | `media` | `grande`): espacio entre celdas.
+- **Alineación (de la sección)** — `alineacion` (`arriba` | `abajo`): dónde se pegan sus piezas si es más alta que ellas.
 - **Densidad (de una sección)** — `densidad`: relleno de sus celdas. No es la **Densidad** de la persona.
 - **Letra** — `letra` (`chica` | `normal` | `grande`): tamaño del texto de una pieza.
 - **Énfasis** — `enfasis` (`normal` | `fuerte`): peso de valores y chips.
@@ -514,6 +517,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Celda (de la hoja)** — ítem `celda`: la `XCell` de un nodo.
 - **Ayuda (de una celda)** — `ayuda` de una `celda`, `?ayuda=bloques&nodo=<id>`: de 1 a 8 **bloques de la ayuda**.
 - **Bloque de la ayuda** — `BloqueDeAyuda`: `titulo`, `texto`, `enlaces` o `tabla`. Toda cifra de una `tabla` llena la celda dueña de la ayuda; `llena` de una columna elige otra.
+- **Ayuda en el Live** — `oculto_en_live` de un bloque; `columnas_ocultas_en_live`, `filas_ocultas_en_live` (por sus valores) y `titulo_en_live` de una `tabla`: lo que el Modo Live no muestra, y nunca llega al navegador.
 - **Secundario (de una celda)** — `secundario`: el % junto al valor.
 - **Subtotal (de la hoja)** — ítem `subtotal`: un cálculo como franja.
 - **Tarjeta del total** — `diseno.tarjeta_total`, `TotalDeHoja`: el total de la hoja; una sola.
@@ -723,6 +727,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Unidad** — `Unidad`, `refDeUnidad`: el vehículo o repuesto de logística (`vehiculo_id` o `repuesto_id`, uno y sólo uno).
 - **Panel de la unidad** — `/logistica/vehiculo/<id>` (`<PaginaDeLaUnidad>`), `<PanelDeLaUnidad>`, `?hueco=<tarjeta>`: cabecera, «Qué falta» y las
   **tarjetas de la unidad**; un vehículo se abre siempre en su página.
+- **Teléfonos del cliente** — `logistica.cliente_telefonos.ver`, `logistica_cliente_telefonos()`, `<TelefonosDelCliente>`: nombre y teléfonos sin
+  enmascarar del lead vinculado, en la cabecera de la unidad mientras el vehículo está en logística. No: «contacto», «datos del cliente».
 - **Panel del ítem** — `?item=<id>`: el ítem **en dos columnas**: **grupos** a la izquierda, **tarjetas** a la derecha. No: «hoja del ítem».
 - **Grupo (del ítem)** — `GRUPOS_DEL_ITEM`, `?editar=<grupo>`: sección izquierda del panel del ítem, editada en su **modal**. No: «sección», «tarjeta».
 - **Tarjeta (del ítem)** — `TARJETAS_DEL_ITEM`: sección derecha del panel del ítem; abre su modal o drawer. No: «bloque».

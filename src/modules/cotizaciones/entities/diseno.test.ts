@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { disenoSintetico } from './diseno-sintetico'
+import { alineacionDeLaSeccion } from './aspecto-de-la-hoja'
 import {
+  ALINEACIONES_DE_SECCION,
   ANCHOS,
   EFECTOS_DE_INTERRUPTOR,
   esquemaDiseno,
@@ -96,6 +98,23 @@ describe('esquemaDiseno', () => {
     expect(MAXIMO_DE_ATAJOS).toBe(12)
     expect(NIVEL_TODOS).toBe('todos')
     expect(TIPOS_DE_BLOQUE).toEqual(['titulo', 'texto', 'enlaces', 'tabla'])
+    expect(ALINEACIONES_DE_SECCION).toEqual(['arriba', 'abajo'])
+  })
+
+  it('la alineación de una sección: sin la clave se lee arriba; arriba y abajo se conservan; otro valor no pasa', () => {
+    const sinClave = esquemaDiseno.parse(base())
+    expect(sinClave.secciones[0]).not.toHaveProperty('alineacion')
+    expect(alineacionDeLaSeccion(sinClave.secciones[0] ?? {})).toBe('arriba')
+    for (const alineacion of ALINEACIONES_DE_SECCION) {
+      const leido = esquemaDiseno.parse(poner(base(), ['secciones', 0, 'alineacion'], alineacion))
+      expect(leido.secciones[0]?.alineacion).toBe(alineacion)
+      expect(alineacionDeLaSeccion(leido.secciones[0] ?? {})).toBe(alineacion)
+    }
+    for (const mala of ['centro', 'Abajo', true, null]) {
+      expect(
+        esquemaDiseno.safeParse(poner(base(), ['secciones', 0, 'alineacion'], mala)).success,
+      ).toBe(false)
+    }
   })
 
   it('ningún objeto del diseño es un registro: la clave de cada colección va adentro', () => {

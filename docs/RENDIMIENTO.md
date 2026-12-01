@@ -226,11 +226,14 @@ Mide `medir-jobs.sql`; los presupuestos son 10 a 30 veces lo típico.
 ## Storage
 
 Se borra sólo por la cola: `_encolar_para_limpiar()` encola si `storage_refcount()` da 0 y `storage-gc` (cada hora) borra lo encolado hace
-≥ 24 h (`_gracia_de_storage()`; 100 por ronda, 5 rondas). El **barrido de huérfanos** (`storage_gc_encolar_huerfanos()`, 10.000 objetos
-por ronda, cursor en `cola_gc_barrido`) sólo recorre `vehiculos`, `cotizaciones` y `artes`: en los otros siete, lo subido que ninguna fila
-usó queda para siempre, salvo que el navegador lo quite (`quitarSiHuerfano()`). Los diez se usan. Ningún sembrado sube archivos: en local,
-sin medir; lo que crece sale del tope y lo real, de la consulta de abajo. «Imágenes» = jpeg, png y webp.
-Arreglos: `docs/PENDIENTES.md` › «Storage».
+≥ 24 h (`_gracia_de_storage()`; 100 por ronda, 5 rondas). El **barrido de huérfanos** (`storage_gc_encolar_huerfanos()`: una ventana de
+10.000 nombres por bucket, cursor en `cola_gc_barrido`) recorre los diez buckets en cada llamada a `storage_gc_reclamar()`
+(`_storage_gc_barrer()`), empezando por el que lleva más tiempo sin barrer; antes de cada bucket que no es el primero, corta si ya pasaron
+2 s, y lo que no entró va primero en la llamada siguiente. Un bucket tomado por otra pasada se salta (`skip locked`). Cada bucket tiene su
+rama (un `not exists` por índice); uno sin rama (creado a mano en la nube) no se barre y deja un `warning` en el log. Una **miniatura sin
+foto** cuenta como huérfana, en la rama y en `storage_refcount()`. El navegador sigue quitando lo suyo al momento (`quitarSiHuerfano()`).
+Ningún sembrado sube archivos: en local, sin medir; lo que crece sale del tope y lo real, de la consulta de abajo. «Imágenes» = jpeg, png y
+webp. Arreglos: `docs/PENDIENTES.md` › «Storage».
 
 - `vehiculos` (pública, 5 MB, imágenes): fotos WebP ≤ 1600 px y miniatura de 480 (`vehiculos_imagenes.ruta`, `ruta_miniatura`), ≤ 24 por
   vehículo. Borrar una foto encola las dos; purgar el vehículo, todo; lo no guardado, el barrido. Opciones: dejarlo · tope a 2 MB.
@@ -239,24 +242,31 @@ Arreglos: `docs/PENDIENTES.md` › «Storage».
 - `artes` (privada, 5 MB, imágenes y svg): imágenes y miniatura de 480 (`artes_imagenes.ruta`, `miniatura_ruta`; con transparencia, PNG;
   un SVG es su miniatura) y miniaturas de plantillas (`artes_plantillas.miniatura_ruta`). Cola o barrido. Opciones: dejarlo.
 - `repuestos` (pública, 5 MB, imágenes): WebP ≤ 1600 sin miniatura (`repuestos_items_imagenes.ruta`), ≤ 8 por ítem. Borrar la fila
-  encola; queda lo de un `agregarImagenes` fallido y lo de un ítem eliminado (suave, sin restaurar). Opciones: barrerlo · purgar lo
-  eliminado.
-- `documentos` (privada, 25 MB, pdf, imágenes, mp4, doc, docx): de logística, sin comprimir (`documentos.ruta`, filas vivas), un objeto
-  para ≤ 100 filas. Eliminar (suave) encola el archivo: se va a las 24 h y la fila queda. Queda lo de un `documento_registrar` fallido y
-  lo de un ítem de repuestos eliminado. Opciones: barrerlo · bajar el tope (un mp4 es el peor caso).
+  encola; lo de un `agregarImagenes` fallido, el barrido. La imagen de un ítem eliminado (suave, sin restaurar) tiene fila: queda.
+  Opciones: purgar lo eliminado.
+- `documentos` (privada, 25 MB, pdf, imágenes, mp4, doc, docx): de logística, sin comprimir (`documentos.ruta`; el refcount cuenta las
+  filas vivas), un objeto para ≤ 100 filas. Eliminar (suave) encola el archivo: se va a las 24 h y la fila queda. Lo de un
+  `documento_registrar` fallido, el barrido. El barrido no toca un archivo con fila, aunque esté eliminada. Opciones: bajar el tope (un mp4
+  es el peor caso).
 - `comprobantes` (privada, 10 MB, pdf e imágenes): de `gastos`, `pagos` y `repuestos_compras` (`comprobante_ruta`; el refcount cuenta las
-  eliminadas), sin comprimir, subidos al elegirlos. Nada encola: cancelar, reemplazar o eliminar (suave) lo deja para siempre. Opciones:
-  barrerlo · encolar al reemplazar · purgar lo eliminado tras un plazo · fotos a WebP.
+  eliminadas), sin comprimir, subidos al elegirlos. Nada encola: lo cancelado o reemplazado (sin fila que lo nombre), el barrido; lo de una
+  fila eliminada (suave) queda. Opciones: purgar lo eliminado tras un plazo · fotos a WebP.
 - `avatares` (pública, 2 MB, imágenes): 512 px y miniatura de 96 (`perfiles.avatar_ruta`, `avatar_miniatura_ruta`). El viejo lo quita el
-  navegador y su miniatura, el trigger; queda lo de una red caída y la miniatura de `avatares-miniaturas` de un avatar que cambió.
-  Opciones: barrerlo · tope a 1 MB.
+  navegador y su miniatura, el trigger; lo de una red caída y la miniatura sin foto, el barrido. Opciones: tope a 1 MB.
 - `marca` (pública, 2 MB, imágenes y svg): logos (`ajustes_empresa.logo_ruta`, `logo_oscuro_ruta`, `logos_empresa.ruta`) e iconos
-  (`ajustes_empresa.iconos`), ≤ 1024 px en su formato (más grande, a PNG). El navegador quita lo viejo. Opciones: dejarlo.
+  (`ajustes_empresa.iconos`), ≤ 1024 px en su formato (más grande, a PNG). El navegador quita lo viejo; lo que no alcanzó, el barrido.
+  Opciones: dejarlo.
 - `web` (pública, 5 MB, imágenes): guías (`web_guias.portada_ruta`, `cuerpo_doc`) y testimonios (`web_testimonios.foto_ruta`), WebP
-  ≤ 1600 px. Una guía nunca guardada deja sus imágenes. Opciones: barrerlo.
-- `importaciones` (privada, 50 MB, csv): el CSV convertido (`importaciones.archivo_ruta`, fuera del refcount). `importar-csv` lo borra al
-  terminar o fallar; queda si el job la da por fallida o si crearla falla sin error claro, y la purga de 30 días no lo toca. Opciones:
-  borrarlo al vencer · tope a 10 MB (el de la app).
+  ≤ 1600 px. Las imágenes de una guía nunca guardada, el barrido. Opciones: dejarlo.
+- `importaciones` (privada, 50 MB, csv): el CSV convertido (`importaciones.archivo_ruta`). `importar-csv` lo borra al terminar o fallar; lo
+  que quede cuenta (refcount y barrido) hasta que vence el detalle de su importación (`_vida_del_detalle_de_importacion()`, 30 días, la
+  misma de `importaciones_filas_purgar()`) y después lo barre. Opciones: tope a 10 MB (el de la app).
+
+Presupuestos (`supabase/tests/medir-jobs.sql`): la pasada de `vehiculos` que encola 5.000 miniaturas sin foto, ≤ 4.000 ms, y la misma
+ventana ya encolada ≤ 1.000 (por `vehiculos_imagenes_miniatura_idx` y el índice `(bucket_id, name)` de `storage.objects`, sin recorrer
+`vehiculos_imagenes`); la de `web` con 200 guías que encola 9.000, ≤ 4.000, y ya encolada ≤ 1.000; `reclamar(100)` con 8 buckets
+atrasados (10.001 huérfanos cada uno), ≤ 4.000 (en local entran los diez); con la cola lenta (0,7 s por inserción) corta antes de los 8,
+≤ 4.000, y la llamada siguiente empieza por los que la primera no alcanzó.
 
 Bytes, huérfanos de más de 24 h y miniaturas sin foto por bucket, de sólo lectura (editor SQL del proyecto; muchos huérfanos de más de
 25 h = `storage-gc` no corre):
@@ -264,9 +274,7 @@ Bytes, huérfanos de más de 24 h y miniaturas sin foto por bucket, de sólo lec
 ```sql
 with o as (
   select b.id as bucket, x.name, (x.metadata->>'size')::bigint as bytes,
-         x.created_at < now() - interval '24 hours' and case b.id
-           when 'importaciones' then not exists (select 1 from public.importaciones i where i.archivo_ruta = x.name)
-           else public.storage_refcount(b.id, x.name) = 0 end as huerfano
+         x.created_at < now() - interval '24 hours' and public.storage_refcount(b.id, x.name) = 0 as huerfano
   from storage.buckets b left join storage.objects x on x.bucket_id = b.id
 ), sin_foto as (
   select f.bucket, count(*) as n from (
@@ -337,8 +345,10 @@ abrirse).
 - Mide `medir-logistica.sql` (300.000 vivos, pesimista sin VACUUM).
 - **Página de la unidad** (`/logistica/vehiculo/[id]`), en el servidor y en paralelo: la unidad, `leerVehiculo`, las pasadas
   (`TOPE_DE_PASADAS` + 1 por `historial_fases_vehiculo_idx`) y un resumen acotado por tarjeta tras su `Suspense` (50 + 1; la última nota
-  por `notas_vehiculo_vivas_idx`). **Ninguna tarjeta lee en el navegador** (`e2e/logistica-unidad-cadena-y-tarjetas.spec.ts`): sólo «Qué
-  falta» y los drawers, por cursor hasta `TOPE_DE_LO_CARGADO`. Cada parte desplaza dentro de su marco.
+  por `notas_vehiculo_vivas_idx`), y los teléfonos del cliente tras su `Suspense` (`logistica_cliente_telefonos()`: el vehículo y el lead
+  por su PK, los extras, ≤ 20, por `leads_telefonos_unico`). **Ninguna tarjeta lee en el navegador**
+  (`e2e/logistica-unidad-cadena-y-tarjetas.spec.ts`): sólo «Qué falta» y los drawers, por cursor hasta `TOPE_DE_LO_CARGADO`. Cada parte
+  desplaza dentro de su marco.
 - Miniatura de un documento sólo si pesa ≤ **1,5 MB** (`TOPE_DE_PESO_DE_LA_MINIATURA`); URLs en una `createSignedUrls` por lista.
 - Filtros del historial: `historial_fases_vehiculo_fase_idx` y `…_quien_idx` (parciales; `medir-historial-de-fases.sql`).
 
@@ -416,7 +426,9 @@ medido + 20 %, y la razón entre tamaños la fija el pedido.
 - `cotizacion_hoja()` (`medir-cotizacion-hoja.sql`): ≤ 16 KB y 10 ms con aspecto y ayuda en bloques; 0 bloques de `cotizaciones`; un
   diseño publicable tiene ≤ 40 ítems (`demasiados_items`). Una sola función SQL por nodo: cada llamada de más con `set search_path`
   cuesta ~50 µs por ítem. `cotizacion_tabla()`: 1.000 filas (`tablas_referencia_filas_tabla_orden_idx`, `limit 1001`); quien configura
-  recibe las filas sin recortar.
+  recibe las filas sin recortar. Con el Live, las filas ocultas del bloque (≤ 500, `MAXIMO_DE_FILAS_OCULTAS_EN_EL_LIVE`) salen por un
+  anti-join de igualdad de jsonb antes del tope; la hoja nunca las lleva. El inspector lee hasta 2.001 filas por cursor (`(orden, id)`, ≤ 3
+  pedidos) al montar el bloque y dibuja 50 por página.
 - `cotizacion_hoja_guardada()`, `cotizacion_evaluar()` (`medir-evaluar.sql`: guarda de ARMAR ≤ `1,2 × (páginas + 4 × (hojas + 3) + costo
 fijo)` buffers), `cotizacion_crear()`, `cotizacion_guardar()`, `cotizacion_encima()` y la lectura (`medir-cotizaciones-lectura.sql`):
   0 recorridos (`pg_stat_xact_user_tables.seq_scan`), no crecen con N, 0 llamadas por fila a `en_cartera`, `alcance_de` y `mis_leads()`. En par cuestan dos altas.

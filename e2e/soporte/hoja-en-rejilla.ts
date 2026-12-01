@@ -51,3 +51,31 @@ export function disenoEnLaRejilla(precio: Posicion) {
 export function publicarLaHojaEnLaRejilla(origenId: string, precio: Posicion): void {
   publicarFormulaDeTresSumandos(origenId, disenoEnLaRejilla(precio))
 }
+
+// Tres secciones de 4 columnas en la misma fila (docs/GLOSARIO.md › «Alineación (de la sección)»): «Base», la más alta, con «Precio» en la fila 1 y «Flete»
+// en la 3 (en el lienzo, lo que sobra en «Extras» pasa de una fila: el arrastre sin el corrimiento caería en otra); «Extras» con «Aduana» en media sección
+// (se puede llevar a la columna 7) y «Resumen» con «Total». `abajo` nombra la sección que va con las piezas abajo (ninguna, si no se dice). Lo usan el e2e del editor
+// (que la pone abajo desde el inspector) y el de la hoja (que la recibe así).
+export function disenoDeTresEnFila(abajo?: 'base' | 'extras' | 'resumen') {
+  const seccion = (id: string, titulo: string, columna: number, items: unknown[]) => ({
+    id,
+    titulo,
+    presentacion: 'principal',
+    posicion: { columna, fila: 1 },
+    ancho: 4,
+    ...(id === abajo ? { alineacion: 'abajo' } : {}),
+    items,
+  })
+  return {
+    cabecera: { modos: [], ver_total_bs: false },
+    secciones: [
+      seccion('base', 'Base', 1, [
+        celda('precio', 12, { columna: 1, fila: 1 }),
+        celda('flete', 12, { columna: 1, fila: 3 }),
+      ]),
+      seccion('extras', 'Extras', 5, [celda('aduana', 6, { columna: 1, fila: 1 })]),
+      seccion('resumen', 'Resumen', 9, [celda('total', 12, { columna: 1, fila: 1 })]),
+    ],
+    tarjeta_total: { nodo: 'total', secundarios: [] },
+  }
+}

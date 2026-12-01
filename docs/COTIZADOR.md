@@ -260,7 +260,8 @@ ver_total_bs_por_defecto?, modos_visibles?}, secciones[], tarjeta_total: {nodo, 
   buckets de la fórmula; sin `total_en` no hay modos. `modo_por_defecto` (sin él, el primero), `ver_total_bs_por_defecto` y `modos_visibles`
   son de la cotización nueva y del encabezado: una guardada abre con lo suyo y su modo se dibuja aunque no sea visible.
 - **`secciones[]`:** `presentacion` (`principal`/`avanzado`, juntas en «Avanzado»), `posicion`, `nivel_ver?`/`nivel_editar?` (los heredan
-  sus ítems), `items[]`.
+  sus ítems), `alineacion?` (`arriba`/`abajo`: en una sección más alta que sus piezas, abajo las pega al borde inferior; sin ella, arriba),
+  `items[]`.
 - **La rejilla** (`docs/GLOSARIO.md` › «Rejilla de la hoja»): `posicion: {columna 1–12, fila 1–200}`; **los huecos se respetan y nada se
   corre solo**. Bajo el corte (`corteDeLaRejilla()`) apila en orden de lectura, el del DOM.
 - Un diseño sin `posicion` es de flujo y se lee en la rejilla con el mismo dibujo (`disenoEnRejilla()`, espejo `_diseno_en_rejilla()`);
@@ -302,11 +303,27 @@ la definición llega ya validada.
   `_publicar_formula()`; el ⚙ y revertir → `_publicar_version()`): borrador `for update`, tonos `for key share` (`_tonos_de_grupos()`,
   `_tonos_del_diseno()`), validación entera (`_preparar_publicacion()`) y compila `visibilidad`. `validar_diseno()` lee las secciones una
   vez a una variable (un jsonb TOAST se relee en cada `->`).
+- **Una clave nueva del aspecto de la sección** va en el Zod (`entities/diseno.ts`), en `_diseno_forma()` con su marca y su mutador del corpus,
+  en la copia de `_cotizacion_hoja()`, en `hoja-esquema.ts`, en `CLAVES_DE_LA_SECCION` y en `campo-del-rechazo.ts`: si falta una, la hoja no la recibe.
 - **`visibilidad`** = `{nodo: {ver, editar}}` con claves de nivel (`_compilar_visibilidad()`); total y `aparte` con `ver: todos`; lo no
   dibujado, `{ver: todos, editar: null}`.
 - **Colores** (tabla `tonos`, hasta 48): sólo por `tono_crear`/`_guardar`/`_eliminar`; la paleta se deriva del hex en la base
   (`_color_derivar`, espejo `derivarColores()`) con AA garantizado; uno en uso no se elimina (23503, `_tono_en_uso()`).
 - La fórmula sólo la lee `cotizaciones.configurar`; `formula_auditar()` no copia `definicion`, `params`, `diseno` ni `visibilidad`.
+
+### La ayuda en el Live
+
+Cada bloque de la ayuda dice qué no se ve con el Modo Live encendido (`docs/GLOSARIO.md` › «Ayuda en el Live»); sin esas claves todo se ve.
+Va en el diseño, versionado con él (marcas D111–D114 de `_diseno_forma_item()`).
+
+- **La hoja:** `_cotizacion_hoja()` manda en cada tabla su `indice` (el lugar del bloque en el diseño) y `columnas_ocultas_en_live`; nunca
+  las filas ni el título del Live. Con la cookie del Live, el servidor de Next arma la ayuda sin lo oculto (`ayudaDeLaHoja(crudo, live)`): sin
+  los bloques ocultos ni las columnas ocultas de una lista, sin `id` (no se edita desde la ayuda) y sin la celda si no queda ningún bloque.
+- **La tabla:** con el Live, el navegador la pide con `p_nodo` y `p_bloque`; `cotizacion_tabla()` lee ese bloque en el diseño de la versión que
+  resuelve y quita las filas ocultas (igualdad de jsonb de `valores`, antes del tope de 1.000) y las columnas ocultas, y nombra la tabla con
+  `titulo_en_live`. Un bloque que no es de esa tabla o una celda que no se ve es 42501; uno solo de los dos parámetros, 22023.
+- **Una fila se reconoce por sus valores:** editar una fila oculta la vuelve otra, que se ve; el inspector avisa las que faltan.
+- El PDF y la imagen de la tarjeta no dibujan la ayuda.
 
 ### Fórmulas del origen
 

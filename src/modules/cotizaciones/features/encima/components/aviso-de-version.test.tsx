@@ -32,6 +32,7 @@ const hoja = (mas: Record<string, unknown> = {}) => {
       puede_cotizar_encima: true,
       ...mas,
     }),
+    { live: false },
   )
   if (!leida) {
     throw new Error('La hoja de prueba no se leyó.')

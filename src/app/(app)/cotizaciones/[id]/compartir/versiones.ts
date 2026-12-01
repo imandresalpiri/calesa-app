@@ -8,6 +8,7 @@ import {
   type DatosParaCompartir,
   type HojaDeUnaGuardada,
 } from '@/modules/cotizaciones'
+import { getLive } from '@/modules/equipo'
 
 type Lectura = Parameters<typeof paraCompartirDeUnaGuardada>[0]['lectura']
 type Cifras = Pick<DatosParaCompartir, 'conceptos' | 'total'>
@@ -46,7 +47,9 @@ export async function versionesParaCompartir(
   if (!hoja.hermana?.disponible) return null
   const par = hoja.diseno.par
   if (!par) return null
-  const otra = await leerHojaDeUnaGuardada(hoja.hermana.id)
+  const otra = await leerHojaDeUnaGuardada(hoja.hermana.id, {
+    live: (await getLive()).encendido,
+  })
   if (!otra.ok) return null
   const cifras = await paraCompartirDeUnaGuardada({
     lectura: otra.data,

@@ -10,7 +10,7 @@ import {
   recalcularAlAbrir,
   recalcularAlAbrirEnPar,
 } from '@/modules/cotizaciones'
-import { barraDelClienteEnElLive, type EstadoDelLive } from '@/modules/equipo'
+import { barraDelClienteEnElLive, type EstadoDelLive, getLive } from '@/modules/equipo'
 import { leerClienteElegido, leerNombresDeLeads, type ClienteElegido } from '@/modules/leads'
 import { PANEL_DEL_CLIENTE } from '@/modules/leads/pantallas/cotizar'
 import { leerLayout, type OrigenResumen } from '@/modules/origenes'
@@ -26,7 +26,7 @@ import { altaDelPanelDe, elegidoDeLaUrl, type Quien } from '../vehiculo-de-la-ho
 // La hoja y, con la hoja abierta que ella entrega, el primer cálculo (4-28: el total es el de la versión y las tarifas que se dibujan): llega dibujada con sus valores y el
 // navegador no pide nada al abrir. Un pedido más en serie, que se ahorra cuando no hay hoja que calcular (sin permiso, sin publicar).
 export async function abrirLaHoja(origenId: string, vehiculoId: string | null) {
-  const hoja = await leerHojaParaCotizar(origenId)
+  const hoja = await leerHojaParaCotizar(origenId, { live: (await getLive()).encendido })
   // Con la variante en par (glosario: «Variante en par»), un primer cálculo por opción: la hoja abre con las dos columnas calculadas.
   if (hoja.ok && hoja.data.estado === 'lista' && hoja.data.par) {
     const { par } = hoja.data

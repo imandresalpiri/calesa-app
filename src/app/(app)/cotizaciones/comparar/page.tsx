@@ -53,7 +53,7 @@ async function Comparar({
   if (ids === null) {
     return <NoSeComparan volverA={volverA} />
   }
-  const lectura = await leerParaComparar(ids)
+  const lectura = await leerParaComparar(ids, { live: sesion.live.encendido })
   if (!lectura.ok) {
     // Sube al `error.tsx` de `(app)`, que ofrece «Reintentar».
     throw new Error(lectura.error.mensaje)

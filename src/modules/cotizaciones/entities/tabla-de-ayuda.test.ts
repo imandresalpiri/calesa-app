@@ -52,6 +52,24 @@ describe('argumentosDeTabla', () => {
       }),
     ).toStrictEqual({ p_tabla: 't', p_cotizacion: 'c' })
   })
+
+  it('en el Live suma la celda y el bloque, juntos, a la hoja nueva y a la guardada', () => {
+    const enElLive = { nodo: 'flete', indice: 2 }
+    expect(
+      argumentosDeTabla({
+        tabla: 't',
+        de: { tipo: 'abierta', origenId: 'o', abierta: 'ab', vehiculoId: null },
+        enElLive,
+      }),
+    ).toStrictEqual({ p_tabla: 't', p_origen: 'o', p_abierta: 'ab', p_nodo: 'flete', p_bloque: 2 })
+    expect(
+      argumentosDeTabla({
+        tabla: 't',
+        de: { tipo: 'guardada', cotizacionId: 'c', vehiculoId: null },
+        enElLive: { nodo: 'flete', indice: 0 },
+      }),
+    ).toStrictEqual({ p_tabla: 't', p_cotizacion: 'c', p_nodo: 'flete', p_bloque: 0 })
+  })
 })
 
 describe('tablaDesde', () => {

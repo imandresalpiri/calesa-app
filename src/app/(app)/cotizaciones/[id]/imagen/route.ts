@@ -125,6 +125,7 @@ export async function GET(
     },
     ancho,
     sinMoneda,
+    live: sesion.live.encendido,
     anotar,
   })
   if (!armada.ok) {

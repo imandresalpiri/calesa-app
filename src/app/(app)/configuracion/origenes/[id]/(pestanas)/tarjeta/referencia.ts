@@ -10,6 +10,7 @@ import {
   type ReferenciaDeLaTarjeta,
 } from '@/modules/cotizaciones'
 import { leerAjustes } from '@/modules/empresa'
+import { getLive } from '@/modules/equipo'
 import { urlPublicaONull } from '@/shared/lib/almacen'
 import {
   asesorQueMira,
@@ -30,7 +31,7 @@ async function leer(origenId: string, quien: QuienNombraAlCliente): Promise<Refe
   if (!pagina.ok) return NO_SE_LEYO
   const [fila] = pagina.data.filas
   if (fila === undefined) return { estado: 'sin_cotizacion' }
-  const lectura = await leerHojaDeUnaGuardada(fila.id)
+  const lectura = await leerHojaDeUnaGuardada(fila.id, { live: (await getLive()).encendido })
   if (!lectura.ok) return NO_SE_LEYO
   const { hoja, inicial } = lectura.data
   // Como el PDF de esa guardada: el cliente sólo con `leads.ver` y si quien mira lo ve, el vehículo si lo ve, el asesor (quien mira) y los ajustes (la zona y el logo).

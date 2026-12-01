@@ -12,6 +12,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - plpgsql: un nulo apaga una rama en silencio; permisos con `puede_*()`, nunca `if … in (select …)`, y `coalesce(…, false)` en lo que puede faltar (`jsonb_typeof`).
 - plpgsql: el «no existe» va en su propio `if … raise` antes de usar el record; un `or` no corta (`d.id is null or s.x = 0` da 55000).
 - Bucle plpgsql: pasa `v_arr[i]` a una variable antes de la consulta y arma el jsonb con `jsonb_object_agg`, nunca concatenando.
+- jsonb `@>` entre objetos es contención parcial (`{"a":1,"b":2} @> {"a":1}`): para reconocer una fila entera por sus valores, `=`.
 - `for i in 1 .. n`: no declares `i` (el `for` crea la suya y `plpgsql_check` suma una sombra a `supabase/tests/advisors-con-motivo.json`).
 - `db:lint` sin avisos: STABLE (no IMMUTABLE) si usa `jsonb_build_object`; un `uuid[]` vacío es `array[]::uuid[]`, no `'{}'`.
 - Columna de salida nueva con `return query execute` (`cotizaciones_buscar`, `vehiculos_inventario`): sube su cuenta en `advisors-con-motivo.json`.
@@ -32,7 +33,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Ningún ayudante recibe como único argumento una fila de tabla: PostgREST lo expone como columna calculada.
 - Privilegios por columna: `update (columnas)`, nunca `update` de tabla; revoke de columna si el grant es por columna (el de tabla se lleva los demás).
 - Índice completo de una FK aunque haya uno parcial (`where eliminado_en is null` no sirve a la cascada); toda columna de `storage_refcount()` lleva índice.
-- Un bucket sin rama en `storage_gc_encolar_huerfanos()` no se barre: lo subido sin fila queda para siempre (ningún comentario lo da por barrido).
+- Un bucket sin rama no se barre (`storage_gc_encolar_huerfanos()` avisa y devuelve 0); `areas/storage/barandilla.sql` falla si una columna de ruta queda fuera de la rama, del refcount, sin índice o sin rescate. Una ruta dentro de jsonb no la detecta: va al registro a mano.
 - Un motivo de rechazo guardado nunca copia el valor de la celda.
 
 ## Migraciones
@@ -259,7 +260,8 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - nuqs escribe la URL después de dibujar: espera la clave antes de `reload()` o «atrás».
 - Tras una action que revalida, una señal de la página nueva antes de abrir un panel por URL; un modal diferido se abre según la URL.
 - Cerrar un panel con `shallow: false`: espera que la URL ya no lo nombre antes de decidir por `page.url()`.
-- Popover u hoja: con la pantalla en su forma final (`abrirVistaYOpciones()` reabre).
+- Popover u hoja: con la pantalla en su forma final (`abrirVistaYOpciones()` reabre; `elegirEnVistaYOpciones()` insiste hasta ver la opción:
+  un esqueleto con su propio panel lo desmonta al llegar lo real).
 - Cajas en un diálogo: al terminar la animación (`quieto()`); tras una transición, el valor final (`getComputedStyle(e).scale`).
 - Centra el botón antes del clic (tras `scrollIntoViewIfNeeded` queda bajo la burbuja del chat).
 - `input type=date` no suelta el foco con `blur()`: reintenta y descarta.
@@ -286,6 +288,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Tiptap: tras mover el cursor con una tecla, `esperarDosCuadros` antes de la siguiente.
 - Server Actions propias en un vigilante por URL: con un marcador (`intento`).
 - Fotos sembradas por SQL que se editan: siembra también `vehiculos_imagenes_version`.
+- Filas cuyo orden `(creado_en, id)` afirma la prueba: de a una; en un mismo insert empatan en `creado_en` y decide el uuid.
 - El total de la tarjeta de la hoja es `totales.usd`, no el nodo `total`: afirma en un `[data-nodo]`.
 
 ### El marco y las cuentas de pedidos
@@ -299,6 +302,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 
 - `import()` en `page.evaluate` se vuelve `require`: carga el módulo con `<script type="module">` (`e2e/soporte/rasterizar-el-pdf.ts`).
 - Una prueba que pasa con y sin el arreglo no se conserva; «con `reduce` no ocurre X» lleva su control sin `reduce`.
+- Una geometría corrida (arrastre, marca) se prueba con un corrimiento mayor que una fila: con menos, el puntero cae igual en la suya.
 - «No se envió»: estado final o centinela, nunca `waitForTimeout`.
 - Inestable: reprodúcela (CDP `Emulation.setCPUThrottlingRate`, latencia en `page.route`) antes de darla por arreglada.
 - Spec `serial`: tras la primera caída las demás «did not run»; córrelas por separado.
@@ -367,12 +371,15 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Antes de subir un tope por la regla del 5 %, trae `main`: otra rama suele haber subido el mismo y chocan en `e2e/soporte/presupuestos.ts` y `docs/RENDIMIENTO.md`. (kit)
 - Cambio del orquestador: nunca `systemctl --user restart` (corta las sesiones); al integrarse se relanza solo con `exec`; para frenar, `orquestador.sh pausar`. (kit)
 - `.orquestador/estado/` es de una máquina: antes de lanzar una tarea pendiente sin rastro local, pregunta a GitHub por su rama; sin respuesta no se lanza. (kit)
+- Un reinicio con sesiones en curso puede dejar git con objetos a medias (punta de rama inexistente, objetos vacíos, commit-graph o índice rotos) y `git fetch` falla para todas: el orquestador lo repara al arrancar (`reparar-git.sh`), nunca con `gc` ni `prune`. (kit)
 
 ## Por módulo
 
 ### cotizaciones
 
+- Un `align-content` calculado se lee con `alineacionDeLasFilas()`: Chromium devuelve `flex-end` (el `content-end` de Tailwind) como `flow-end`.
 - «Difiere de lo guardado»: compara valores y totales.
+- Una memoria de lecturas del navegador cuyo resultado cambia con el Live lleva el Live (y el bloque) en la clave (`claveDeLaTabla()`): si no, al encender sirve lo de antes.
 - Cálculo aparte en la misma pasada (`calcularAparte()`): repone `faltantes`, la fuente y el estado del nodo, en TS y en SQL.
 - e2e que compara diseños: lee la sembrada como la app (`_diseno_en_rejilla(diseno)`).
 - `jsonb` leído contra lo editado: `mismoJson()` (la base ordena las claves por largo).

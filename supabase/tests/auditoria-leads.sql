@@ -199,7 +199,7 @@ declare
     ('cotizacion_revisiones(uuid,bigint,integer,timestamp with time zone)', 'L'),
     -- La hoja de una guardada (4.15-2): lee la cotización como cotizacion_leer y mira el lead sólo para decir si se cotiza encima (puede_lead).
     ('cotizacion_hoja_guardada(uuid)', 'L'),
-    ('cotizacion_tabla(text,uuid,uuid,text)', 'L'),
+    ('cotizacion_tabla(text,uuid,uuid,text,text,integer)', 'L'),
     -- El listado de cotizaciones (4.16-1): invocadora, la RLS de cotizaciones decide; devuelve el id del lead de cada fila (la cartera la saca de mis_leads()) y recibe un lead
     -- (`p_lead`, 4.17-4a) sólo como filtro de sus filas.
     ('cotizaciones_listado(integer,uuid,clase_cotizacion,boolean,uuid,timestamp with time zone,uuid,boolean,uuid)', 'L'),
@@ -313,6 +313,10 @@ declare
     -- El margen del mes (9.11-1): no recibe lead; lee pagos (sin su `lead_id`) y el total de la final, pide `logistica.margen.ver` y sólo sus
     -- orígenes, y devuelve sumas en moneda base que el panel de la unidad ya muestra (`areas/tablero/margen-y-cola.sql`).
     ('tablero_margen(date,date)', 'X'),
+    -- Los teléfonos del cliente en logística: no recibe lead sino el vehículo. Con `logistica.cliente_telefonos.ver` en su origen, el vehículo en
+    -- logística y la unidad visible (`puede_vehiculo` con logistica.ver y vehiculos.ver), devuelve sólo el nombre y los teléfonos del lead
+    -- vinculado; nada si está en la papelera o en limbo (`areas/telefonos/en-logistica.sql`).
+    ('logistica_cliente_telefonos(uuid)', 'X'),
     -- Eliminar una fórmula del origen: de `cotizaciones` sólo pregunta si alguna se hizo con una versión de esa fórmula, sin leer el lead ni
     -- devolver nada de ella; pide `cotizaciones.configurar` del origen (`areas/formula/fdo-renombrar-archivar-eliminar.sql`).
     ('formula_del_origen_eliminar(uuid,timestamp with time zone)', 'X'),

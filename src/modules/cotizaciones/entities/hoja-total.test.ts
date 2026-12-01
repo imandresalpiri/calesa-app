@@ -15,10 +15,13 @@ describe('hojaDesde: la tarjeta del total como pieza', () => {
       ancho: 6,
       alto: 2,
     }
-    const leida = hojaDesde({
-      ...cruda,
-      secciones: [{ ...seccion, items: [...seccion.items, total] }],
-    })
+    const leida = hojaDesde(
+      {
+        ...cruda,
+        secciones: [{ ...seccion, items: [...seccion.items, total] }],
+      },
+      { live: false },
+    )
     if (leida?.estado !== 'lista') throw new Error('no se leyó')
     expect(leida.secciones[0]?.items.at(-1)).toEqual({
       tipo: 'total',
@@ -29,7 +32,7 @@ describe('hojaDesde: la tarjeta del total como pieza', () => {
       alto: 2,
     })
     expect(hayTotalEnLaHoja(leida)).toBe(true)
-    const vieja = hojaDesde(crudaDeLaHoja())
+    const vieja = hojaDesde(crudaDeLaHoja(), { live: false })
     if (vieja?.estado !== 'lista') throw new Error('no se leyó')
     expect(hayTotalEnLaHoja(vieja)).toBe(false)
   })

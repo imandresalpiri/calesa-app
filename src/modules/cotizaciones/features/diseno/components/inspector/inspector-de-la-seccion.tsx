@@ -2,14 +2,14 @@
 
 import type { SeccionDeDiseno } from '../../../../entities/diseno'
 import { seccionAdmiteNivel } from '../../../../entities/diseno/admite-nivel'
-import { CamposDelAspectoDeLaSeccion } from '../aspecto'
+import { CamposDelAspectoDeLaSeccion, errorDe } from '../aspecto'
 import { CamposDeLaSeccion } from '../campos-de-la-seccion'
 import { NuevoColorDeLaSeccion } from '../nuevo-color/nuevo-color-de-la-seccion'
 import { errorDelAspecto, lugarEnElInspector, type ApoyoDelInspector } from './apoyo-del-inspector'
 
 type Props = { seccion: SeccionDeDiseno; apoyo: ApoyoDelInspector }
 
-// La sección elegida: su título, dónde va (principal o detrás de «Avanzado»), quién la ve y quién la edita, y su aspecto (su lugar en la rejilla, color, relleno…). Sus
+// La sección elegida: su título, dónde va (principal o detrás de «Avanzado»), en una principal dónde se pegan sus piezas, quién la ve y quién la edita, y su aspecto (su lugar en la rejilla, color, relleno…). Sus
 // piezas se eligen en el lienzo. Con permiso, «+ Nuevo nivel» y, bajo el color, «+ Nuevo color»: lo creado queda elegido.
 export function InspectorDeLaSeccion({ seccion, apoyo }: Props) {
   const { editor, ediciones } = apoyo
@@ -29,6 +29,10 @@ export function InspectorDeLaSeccion({ seccion, apoyo }: Props) {
         alPonerNiveles={(cambios) => {
           ediciones.ponerNiveles(seccion.id, undefined, cambios)
         }}
+        alPonerAspecto={(cambios) => {
+          ediciones.ponerAspectoDeSeccion(seccion.id, cambios)
+        }}
+        errorDeAlineacion={errorDe(error, 'alineacion')}
       />
       {apoyo.nuevoNivel?.((nivel) => {
         ediciones.ponerNiveles(seccion.id, undefined, admite ? { ver: nivel } : { editar: nivel })

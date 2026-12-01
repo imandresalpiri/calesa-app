@@ -1,5 +1,11 @@
 import { avisarConDeshacer } from '@/shared/ui/toasts'
-import type { BloqueDeAyuda, Diseno, EnlaceDeAyuda, TipoDeBloque } from '../../../entities/diseno'
+import type {
+  BloqueDeAyuda,
+  Diseno,
+  EnlaceDeAyuda,
+  FilaOculta,
+  TipoDeBloque,
+} from '../../../entities/diseno'
 import {
   devolverBloque,
   moverBloque,
@@ -14,6 +20,14 @@ import {
   type DondeDelBloque,
   type DondeDelEnlace,
 } from '../../../entities/diseno/edicion-de-la-ayuda'
+import {
+  ponerColumnaEnElLive,
+  ponerFilasEnElLive,
+  ponerTituloEnElLive,
+  ponerVisibleEnElLive,
+  quitarFilasQueFaltan,
+} from '../../../entities/diseno/edicion-de-la-ayuda-en-el-live'
+import type { FilaDeLaTabla } from '../../../entities/diseno/filas-en-el-live'
 import {
   mostrarColumna,
   ponerLlena,
@@ -65,6 +79,22 @@ export function edicionesDeLaAyuda(aplicar: (cambio: (d: Diseno) => Diseno) => v
     },
     ponerResaltar: (donde: DondeDelBloque, resaltar: boolean) => {
       aplicar((d) => ponerResaltar(d, donde, resaltar))
+    },
+    // Lo que el bloque esconde en el Modo Live (`edicion-de-la-ayuda-en-el-live.ts`).
+    visibleEnElLive: (donde: DondeDelBloque, visible: boolean) => {
+      aplicar((d) => ponerVisibleEnElLive(d, donde, visible))
+    },
+    columnaEnElLive: (donde: DondeDeLaColumna, visible: boolean) => {
+      aplicar((d) => ponerColumnaEnElLive(d, donde, visible))
+    },
+    filasEnElLive: (donde: DondeDelBloque, filas: readonly FilaOculta[], visibles: boolean) => {
+      aplicar((d) => ponerFilasEnElLive(d, donde, filas, visibles))
+    },
+    quitarFilasQueFaltan: (donde: DondeDelBloque, presentes: readonly FilaDeLaTabla[]) => {
+      aplicar((d) => quitarFilasQueFaltan(d, donde, presentes))
+    },
+    tituloEnElLive: (donde: DondeDelBloque, titulo: string) => {
+      aplicar((d) => ponerTituloEnElLive(d, donde, titulo))
     },
   }
 }

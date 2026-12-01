@@ -76,4 +76,4 @@ UTM ni lead; `web.portal_*` y `web_expirar_solicitudes`, sólo `service_role`.
 - La ficha de la web comparte `perfiles.actualizado_en` con «Tus datos»; `handle` en minúsculas, 3 a 30 de `a-z0-9._-` (23505 → «Ese identificador
   ya está en uso.»). Con «Ver como» la ficha y la disponibilidad son de sólo lectura.
 - `key={guia.actualizadoEn}` reinicia el editor de la guía tras guardar: deshacer no cruza un guardado.
-- «Guardar» espera las subidas pendientes; una subida nunca guardada queda huérfana (deuda aceptada).
+- «Guardar» espera las subidas pendientes; una subida nunca guardada la barre el barrido de huérfanos a las 24 h.

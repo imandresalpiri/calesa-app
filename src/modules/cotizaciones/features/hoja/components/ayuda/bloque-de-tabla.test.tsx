@@ -30,13 +30,14 @@ const CONTEXTO: ContextoDeHoja = {
   respuesta: null,
   origenId: ORIGEN,
 }
-const bloque = (id: string | null): BloqueDeTablaEnLaHoja => ({
+const bloque = (id: string | null, indiceEnElLive: number | null): BloqueDeTablaEnLaHoja => ({
   tipo: 'tabla',
   tabla: 'impuestos',
   columnas: null,
   resaltar: false,
   casa: null,
   id,
+  indiceEnElLive,
 })
 
 // El hueco de prueba: dice qué recibió y publica con las fórmulas que se le piden.
@@ -67,7 +68,10 @@ function EdicionDePrueba({ tabla, rotulo, alPublicada }: PropsDeLaEdicionDeLaTab
 }
 
 let vuelta = 0
-const montar = (id: string | null, { conHueco }: { conHueco: boolean }) => {
+const montar = (
+  id: string | null,
+  { conHueco, indiceEnElLive = null }: { conHueco: boolean; indiceEnElLive?: number | null },
+) => {
   const lectura = {
     tipo: 'abierta' as const,
     origenId: ORIGEN,
@@ -76,7 +80,8 @@ const montar = (id: string | null, { conHueco }: { conHueco: boolean }) => {
   }
   const contenido = (
     <BloqueDeTabla
-      bloque={bloque(id)}
+      bloque={bloque(id, indiceEnElLive)}
+      nodo="iva"
       lectura={lectura}
       dinero={null}
       contexto={CONTEXTO}
@@ -148,5 +153,38 @@ describe('BloqueDeTabla: la edición desde la ayuda', () => {
     ).toBeInTheDocument()
     expect(screen.queryByText(/Editando/)).toBeNull()
     expect(screen.queryByRole('link')).toBeNull()
+  })
+})
+
+// Con el Live encendido el servidor manda el lugar del bloque y nunca el id (docs/GLOSARIO.md › «Ayuda en el Live»).
+describe('BloqueDeTabla en el Live', () => {
+  it('pide la tabla con la celda y el lugar del bloque, y la titula con el nombre que devuelve la base (el título del Live)', async () => {
+    leerTablaDeAyuda.mockResolvedValue({ ok: true, data: { ...TABLA, nombre: 'Impuestos' } })
+    montar(null, { conHueco: true, indiceEnElLive: 2 })
+    expect(await screen.findByRole('region', { name: 'Tabla Impuestos' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Impuestos' })).toBeInTheDocument()
+    expect(leerTablaDeAyuda).toHaveBeenCalledWith(
+      expect.objectContaining({ tabla: 'impuestos', enElLive: { nodo: 'iva', indice: 2 } }),
+    )
+  })
+
+  it('si la base no deja ninguna columna, el bloque no dibuja nada: ni el título', async () => {
+    leerTablaDeAyuda.mockResolvedValue({ ok: true, data: { ...TABLA, columnas: [], filas: [] } })
+    montar(null, { conHueco: true, indiceEnElLive: 0 })
+    expect(screen.getByLabelText('Cargando la tabla')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.queryByLabelText('Cargando la tabla')).toBeNull()
+    })
+    expect(screen.queryByRole('heading')).toBeNull()
+    expect(screen.queryByText('Esta tabla no tiene filas.')).toBeNull()
+  })
+
+  it('fuera del Live, la misma tabla sin columnas se titula y dice que no tiene filas', async () => {
+    leerTablaDeAyuda.mockResolvedValue({ ok: true, data: { ...TABLA, columnas: [], filas: [] } })
+    montar(null, { conHueco: true })
+    expect(await screen.findByText('Esta tabla no tiene filas.')).toBeInTheDocument()
+    expect(leerTablaDeAyuda).toHaveBeenCalledWith(
+      expect.not.objectContaining({ enElLive: expect.anything() as unknown }),
+    )
   })
 })

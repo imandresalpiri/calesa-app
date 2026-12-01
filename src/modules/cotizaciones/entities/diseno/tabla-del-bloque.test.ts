@@ -124,6 +124,35 @@ describe('la tabla del bloque', () => {
   })
 })
 
+// Lo que el bloque esconde en el Modo Live (docs/GLOSARIO.md › «Ayuda en el Live»).
+describe('la tabla del bloque y lo que esconde en el Live', () => {
+  const ESCONDE: BloqueDeAyuda = {
+    tipo: 'tabla',
+    tabla: 'depreciacion',
+    columnas_ocultas_en_live: ['nota', 'factor'],
+    filas_ocultas_en_live: [{ anio: 2018 }],
+    titulo_en_live: 'Años',
+  }
+
+  it('otra tabla no esconde nada ni lleva título del Live; la misma, igual', () => {
+    const d = con(ESCONDE)
+    expect(elBloque(ponerTablaDelBloque(d, EN, 'transporte_usa_bolivia'))).toEqual({
+      tipo: 'tabla',
+      tabla: 'transporte_usa_bolivia',
+    })
+    expect(ponerTablaDelBloque(d, EN, 'depreciacion')).toEqual(d)
+  })
+
+  it('dejar de mostrar una columna deja de esconderla; la última que se esconde se lleva la clave', () => {
+    const sinNota = mostrarColumna(con(ESCONDE), { ...EN, columna: 'nota' }, TODAS, false)
+    expect(elBloque(sinNota)).toMatchObject({ columnas_ocultas_en_live: ['factor'] })
+    expect(valida(sinNota)).toBe(true)
+    const sinFactor = mostrarColumna(sinNota, { ...EN, columna: 'factor' }, TODAS, false)
+    expect(elBloque(sinFactor)).not.toHaveProperty('columnas_ocultas_en_live')
+    expect(elBloque(sinFactor)).toMatchObject({ titulo_en_live: 'Años' })
+  })
+})
+
 describe('lo que ofrece el inspector', () => {
   it('celdasQueAceptanValor: las celdas que se tipean (y el porcentaje de un par), en orden y sin repetir', () => {
     const celdas = celdasQueAceptanValor(capturas, definicion)

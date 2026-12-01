@@ -13,6 +13,7 @@ const DE_LA_SECCION = [
   'letra',
   'enfasis',
   'tono',
+  'alineacion',
 ]
 const DE_LA_CABECERA = ['tono', 'relleno', 'letra', 'enfasis']
 

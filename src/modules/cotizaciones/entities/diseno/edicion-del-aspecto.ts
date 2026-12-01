@@ -2,6 +2,7 @@
 // quita la clave en vez de escribirla, así un diseño que no se tocó queda igual al guardado; lo que no está en su escala se ignora (los selects no lo
 // ofrecen; si llegara, no se escribe). Nada muta lo que recibe.
 import {
+  ALINEACIONES_DE_SECCION,
   ANCHOS,
   ASPECTO_POR_DEFECTO,
   COLUMNAS_DE_LA_REJILLA,
@@ -11,6 +12,7 @@ import {
   MAXIMO_DE_FILAS,
   RELLENOS,
   SEPARACIONES,
+  type AlineacionDeSeccion,
   type AnchoDeCelda,
   type CabeceraDeDiseno,
   type DensidadDeSeccion,
@@ -34,6 +36,7 @@ export type CambioDeAspectoDeSeccion = {
   letra?: Letra
   enfasis?: Enfasis
   tono?: string | null
+  alineacion?: AlineacionDeSeccion
 }
 export type CambioDeAspectoDeItem = {
   letra?: Letra
@@ -100,6 +103,7 @@ export function ponerAspectoDeSeccion(
       densidad: enEscala(c.densidad, DENSIDADES_DE_SECCION, ASPECTO_POR_DEFECTO.densidad),
       ...deTexto(c),
       tono: tonoDe(c.tono),
+      alineacion: enEscala(c.alineacion, ALINEACIONES_DE_SECCION, ASPECTO_POR_DEFECTO.alineacion),
     }),
   )
 }

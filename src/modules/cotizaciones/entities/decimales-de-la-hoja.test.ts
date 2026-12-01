@@ -35,7 +35,7 @@ const crudaConDecimales = (): Cruda => {
 }
 
 const leida = (cruda: unknown): HojaLista => {
-  const hoja = hojaDesde(cruda)
+  const hoja = hojaDesde(cruda, { live: false })
   if (hoja?.estado !== 'lista') {
     throw new Error('La hoja de prueba no se leyó.')
   }
@@ -67,7 +67,7 @@ describe('hojaDesde: los «Decimales» de cada celda', () => {
       formato: 'usd',
       decimales: 1,
     } as never)
-    const total = (hojaDesde(conTotal) as HojaLista).secciones[0]?.items.at(-1)
+    const total = (hojaDesde(conTotal, { live: false }) as HojaLista).secciones[0]?.items.at(-1)
     expect(total).toMatchObject({ tipo: 'total', decimales: 1 })
   })
 
@@ -75,10 +75,10 @@ describe('hojaDesde: los «Decimales» de cada celda', () => {
     for (const decimales of [5, -1, 2.5, '2']) {
       const cruda = crudaDeLaHoja()
       itemDe(cruda, 'fees')['decimales'] = decimales
-      expect(hojaDesde(cruda), `celda con ${String(decimales)}`).toBeNull()
+      expect(hojaDesde(cruda, { live: false }), `celda con ${String(decimales)}`).toBeNull()
       const otra = crudaDeLaHoja()
       ;(otra.tarjeta_total as Objeto)['decimales'] = decimales
-      expect(hojaDesde(otra), `tarjeta con ${String(decimales)}`).toBeNull()
+      expect(hojaDesde(otra, { live: false }), `tarjeta con ${String(decimales)}`).toBeNull()
     }
   })
 })

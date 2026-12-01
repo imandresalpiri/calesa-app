@@ -6,6 +6,7 @@ import {
   type ModoDeLaHermana,
   type ParDeHoja,
 } from '@/modules/cotizaciones'
+import { getLive } from '@/modules/equipo'
 
 type Lectura = Extract<Awaited<ReturnType<typeof leerHojaDeUnaGuardada>>, { ok: true }>['data']
 type DeDos<T> = readonly [T, T]
@@ -35,7 +36,10 @@ export async function leerElParDeLaGuardada(
   const etiquetaDeLaOtra = par.opciones[otra].etiqueta
   const modo = modoDeLaHermana(hoja.hermana, hoja.puedeGuardar, etiquetaDeLaOtra)
   if (modo.modo !== 'par') return { modo, etiquetaDeLaOtra }
-  const hermana = await leerHojaDeUnaGuardada(hoja.hermana.id, { vehiculo })
+  const hermana = await leerHojaDeUnaGuardada(hoja.hermana.id, {
+    live: (await getLive()).encendido,
+    vehiculo,
+  })
   if (!hermana.ok) {
     return {
       modo: { modo: 'sola', aviso: `La de ${etiquetaDeLaOtra} no está disponible.` },

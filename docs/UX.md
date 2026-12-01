@@ -84,7 +84,8 @@ La hoja es **configurable por origen** (`docs/COTIZADOR.md` › «El diseño de 
    - **El ⚙** (`?ajuste=celda&nodo=`): el valor por defecto de las nuevas (publica la versión siguiente; la hoja sigue en la suya);
      «Aplicar también a esta cotización». El de una celda de tipo de cambio lo cambia para toda la empresa (las guardadas conservan el
      suyo; la hoja se reabre con lo tipeado); en una guardada, sólo dice dónde se cambia.
-   - **La ayuda** (`?ayuda=bloques&nodo=`): sus bloques (título, texto, enlaces, tablas de hasta 1.000 filas; con Live, sin moneda).
+   - **La ayuda** (`?ayuda=bloques&nodo=`): sus bloques (título, texto, enlaces, tablas de hasta 1.000 filas; con Live, sin moneda, sin lo que el
+     bloque esconde y con su título del Live, sin editar la tabla).
      **Llenar una celda:** toda cifra de una tabla (columna numérica) es un botón que la escribe en la celda dueña de la ayuda como tipear
      («Usar 2.400 en «Transporte Chile»»: cursor de mano, `Tab` y `Enter`/`Espacio`) y avisa con «Deshacer»; una columna que el bloque
      configura para llenar otra celda visible y editable manda su configuración. Al abrir la ayuda otra vez, la fila usada lleva «Usada»
@@ -413,7 +414,8 @@ esa acción.
 
 - **Asesor:** crear lead y ver los suyos; cotizar; crear y ver vehículos (por origen); chat y tareas; importar leads (`leads.crear`) y
   deshacer su importación (24 h).
-- **Logística:** crear y ver vehículos; mover de fase y aprobar documentos (por origen); chat y tareas.
+- **Logística:** crear y ver vehículos; mover de fase y aprobar documentos (por origen); chat y tareas. Los teléfonos del cliente en la
+  unidad, sólo si se le da `logistica.cliente_telefonos.ver` (ningún rol de ejemplo la trae).
 - **Repuestos:** proyectos, costos y cotizador de repuestos; chat y tareas.
 - **Dueño:** todo lo anterior, más leads de otros (teléfono enmascarado), fórmulas, costos y margen, vitrina web y guías,
   equipo/roles/bloqueo/registro, exportar e importar todo, exportar su cartera (`leads.exportar`).
@@ -703,6 +705,9 @@ cada tarjeta abre la suya en `?seccion=<tarjeta>`. El atajo de una falta abre la
   ya no está disponible», nunca «sin permiso» (confirmaría que existe).
 - **Cabecera** (alto fijo): portada, título (el primer `h2`), VIN y lote, origen, situación (fase, «Sin fase», «En subasta», «Sin
   resolver»), días en la fase con «Demorada» (demora de la fase o de la empresa) y «Relacionados» **en una línea** (`leads.ver`).
+  Con `logistica.cliente_telefonos.ver` en el origen y la unidad en logística, el bloque «Cliente» (glosario: «Teléfonos del cliente»):
+  el principal con copiar, WhatsApp y llamar, y «+N» abre todos; si no, «Sin cliente vinculado», «El cliente no está disponible» o «No se
+  pudieron leer los teléfonos» con «Reintentar», del mismo tamaño. En el Live, no.
   **Tocarla abre la ficha completa** (`?ver=ficha`, con «Abrir en Vehículos» si lo ves); un relacionado se toca aparte.
 - **Cadena** (alto fijo): las pasadas (la última a la derecha; «Cambios anteriores» si el tope cortó), la actual centrada y las que faltan
   por el camino principal, punteadas; sin fase, las iniciales. Un solo Tab, ← → Inicio Fin; Enter **elige** (`?fase_vista=`, `replace`, sin
@@ -1101,10 +1106,15 @@ cada pieza (sección, celda, ítem, cabecera, tarjeta del total) y se edita en e
 - **Sumar:** el «+» de cada sección ofrece lo que cabe y va al primer lugar libre; tope 40 piezas. **Quitar:** en el acto, con «Deshacer».
 - **Inspector:** un drawer al costado, no modal: elegir una pieza lo abre; cerrarlo (✕, Esc) la suelta y
   borra `?pieza=`; con el rótulo a medio escribir, pregunta en el mismo drawer. Bajo 40 rem va a todo el ancho; tapa la barra de
-  la fórmula (queda el «Guardar» de abajo). Contiene: sección (título, Principal | Avanzado, quién ve y edita), celda (rótulo y formato editan la fila de la fórmula; niveles;
-  **«Ayuda»**: hasta 8 bloques Título, Texto, Enlaces o Tabla, 3 tablas), atajos, interruptor, cabecera (modos de tipo de cambio y «Ver
+  la fórmula (queda el «Guardar» de abajo). Contiene: sección (título, Principal | Avanzado y, en una principal, «Piezas: Arriba | Abajo»; quién ve y edita), celda (rótulo y formato editan la fila de la fórmula; niveles;
+  **«Ayuda»**: hasta 8 bloques Título, Texto, Enlaces o Tabla, 3 tablas, cada uno con «En el Modo Live»), atajos, interruptor, cabecera (modos de tipo de cambio y «Ver
   total en moneda local») y tarjeta del total (qué nodos y qué «aparte»; una vez, en una sección principal sin nivel). Variante y subtotal
   no se editan.
+- **En el Modo Live (un bloque de la ayuda):** «Se ve en el Live» en un título, un texto o unos enlaces; en una tabla, «Columnas que se ven»
+  (todas apagadas: el aviso de que en el Live no se dibuja), «Título en el Live» (vacío, el mismo) y «Filas que se ven», leídas al montar el
+  bloque en un área de alto fijo (esqueleto del mismo alto; error con «Reintentar»; sin filas; sin tabla del catálogo, no se eligen). Con más
+  de 50, búsqueda y páginas con «Ocultar/Mostrar las de esta página»; tope de 500 ocultas; con más de 2.000 no se eligen («Volver a mostrar
+  todas»); las ocultas que ya no están, «Quitarlas de la lista».
 - **Niveles:** elegir quién ve alinea quién edita; lo que no admite nivel (el total, lo aparte) lo apaga con motivo; un retirado en uso,
   «(retirado)». Con `equipo.roles.gestionar`, «+ Nuevo nivel» (`?panel=nuevo-nivel`). `editar_sin_ver`, `nivel_no_admitido` y
   `nodo_inexistente` («Quitar la pieza») marcan la pieza.
@@ -1307,7 +1317,7 @@ Forma: «Repuestos» en «Pantallas»; el porqué, `docs/DECISIONES.md`.
 - **El ítem «Modo Live» del menú del usuario:** quien no puede encenderlo no lo ve; si su rol deja de poder, se apaga solo y lo dice. Cambiado en otra pestaña,
   «Recargar».
 - **Oculto en Modo Live:** lo oculto abierto por URL dice «Oculto en Modo Live» con «Salir del Modo Live» (apaga y recarga); nada se leyó.
-- **Qué oculta:** Inicio, el trabajo del día; el tablero, todo menos los widgets de cotizaciones; con los clientes apagados, «Cliente» en lo
+- **Qué oculta:** Inicio, el trabajo del día; en la ayuda de una celda, lo que su bloque esconde (nunca llega al navegador); el tablero, todo menos los widgets de cotizaciones; con los clientes apagados, «Cliente» en lo
   que se comparte; Logística «Sólo la cadena» y Repuestos «Sólo estadísticas», sin enlaces; Orígenes «Sólo lectura»; «Sólo estos» orígenes:
   lo de otro por URL, oculto (imágenes y PDF dan 404).
 - **El marco:** borde con brillo y «EN VIVO» en la barra, sin recibir clics (fijo con movimiento reducido); en el celular, lo único.
