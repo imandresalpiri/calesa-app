@@ -1,4 +1,5 @@
 import {
+  alineacionDeLasFilas,
   inicioDeLasFilas,
   type GeometriaDeLaRejilla,
   type Punto,
@@ -30,9 +31,6 @@ const pistas = (valor: string) =>
 
 const ALTO_DE_UNA_FILA_VACIA_EN_REM = 2.5
 
-// Las filas pegadas al final (`content-end`: una sección con las piezas abajo); cualquier otro valor las deja al inicio.
-const AL_FINAL = new Set(['end', 'flex-end'])
-
 // Dónde empieza la primera fila, desde el borde de relleno: con las filas al final, después de lo que sobra. El alto de `getComputedStyle` es el de la caja
 // entera (todo va con `box-sizing: border-box`): sin rellenos ni bordes queda el del contenido.
 function desplazamientoDeLasFilas(estilo: CSSStyleDeclaration, filas: readonly number[]): number {
@@ -45,7 +43,7 @@ function desplazamientoDeLasFilas(estilo: CSSStyleDeclaration, filas: readonly n
       px(estilo.borderBottomWidth),
     filas,
     hueco: px(estilo.rowGap),
-    alineadas: AL_FINAL.has(estilo.alignContent) ? 'fin' : 'inicio',
+    alineadas: alineacionDeLasFilas(estilo.alignContent),
   })
 }
 

@@ -112,3 +112,8 @@ export function inicioDeLasFilas({
   const ocupado = filas.reduce((suma, fila) => suma + fila, 0) + hueco * (filas.length - 1)
   return Math.max(0, alto - ocupado)
 }
+
+// Cómo van las filas según el `align-content` resuelto de la rejilla. Al final con cualquiera de sus formas: `content-end` de Tailwind escribe `flex-end`, y
+// Chromium lo devuelve como `flow-end`; también `end`, `safe end` o `unsafe end`. Todo lo demás (`normal`, `start`, `stretch`…), al inicio.
+export const alineacionDeLasFilas = (alignContent: string): 'inicio' | 'fin' =>
+  /(^|[\s-])end$/.test(alignContent.trim()) ? 'fin' : 'inicio'

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  alineacionDeLasFilas,
   celdaBajo,
   filasPorBorde,
   inicioDeLasFilas,
@@ -77,6 +78,22 @@ describe('dónde empieza la primera fila', () => {
   it('al final, después de lo que sobra (las filas con sus huecos)', () => {
     expect(inicioDeLasFilas({ alto: 400, filas, hueco: 20, alineadas: 'fin' })).toBe(210)
     expect(inicioDeLasFilas({ alto: 100, filas: [60], hueco: 20, alineadas: 'fin' })).toBe(40)
+  })
+
+  it('al final con cualquier forma de `end` que devuelva el navegador; con lo demás, al inicio', () => {
+    for (const valor of ['end', 'flex-end', 'flow-end', 'safe end', 'unsafe flex-end', ' end '])
+      expect(alineacionDeLasFilas(valor), valor).toBe('fin')
+    for (const valor of [
+      'normal',
+      'start',
+      'flex-start',
+      'flow-start',
+      'stretch',
+      'center',
+      'space-between',
+      '',
+    ])
+      expect(alineacionDeLasFilas(valor), valor).toBe('inicio')
   })
 
   it('sumado al relleno, la celda bajo un punto y la marca caen en la fila que se ve', () => {
