@@ -23,8 +23,8 @@ Leads (prospectos y clientes) con teléfono principal único y enmascarado salvo
 
 `leads`, `leads_campos`, `leads_campos_grupos`, `leads_telefonos`, `leads_asesores`, `leads_favoritos`, `leads_tachados`, `etiquetas`,
 `leads_etiquetas`, `tipos_seguimiento`, `seguimientos`, `recordatorios`, `embudos`, `embudos_etapas`, `oportunidades`, `accesos_portal`,
-`origenes_lead`, `tipos_lead`, `importaciones`, `ajustes_leads` (fila única con cuatro versiones independientes: `embudo_actualizado_en`,
-`portal_actualizado_en`, `telefonos_actualizado_en`, `datos_principales_actualizado_en`); `lotes_papelera` es compartida. **Todas sólo se
+`origenes_lead`, `tipos_lead`, `importaciones`, `ajustes_leads` (fila única con una versión por tarjeta: `embudo_`, `portal_`, `telefonos_`,
+`datos_principales_` y `alta_actualizado_en`); `lotes_papelera` es compartida. **Todas sólo se
 leen; se escriben por RPC** (`crear_lead`, `lead_*`, `seguimiento_*`, `oportunidad_*`…); se leen por `leads_vista`, `leads_cartera_vista` y
 RPC invocadoras. `leads_catalogos()`: una llamada para listado, ficha y exportación.
 
