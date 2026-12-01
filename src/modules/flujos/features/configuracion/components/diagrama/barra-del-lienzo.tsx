@@ -2,15 +2,16 @@
 
 import { Panel } from '@xyflow/react'
 import { LayoutGridIcon, PlusIcon } from 'lucide-react'
-import { useId } from 'react'
+import { useId, type ComponentType } from 'react'
 import { Button } from '@/shared/ui/button'
 import { ControlesDelZoom } from './controles-del-zoom'
 
 type Accion = { alPulsar: () => void; motivo: string | null }
 
 type Props = {
-  nuevaFase: Accion
-  ordenarSolo: Accion
+  // Nulos en lectura (sin el área `fases`): quien sólo mira no ve ni «Nueva fase» ni «Ordenar solo», ni apagados.
+  nuevaFase: Accion | null
+  ordenarSolo: Accion | null
   // La línea de estado (sin conexión, celular, la lista cortada), o nada: su alto está reservado.
   estado: string | null
   sinAnimar: () => boolean
@@ -18,7 +19,7 @@ type Props = {
 
 // Lo que se ve primero, flotando arriba a la izquierda del lienzo: «Nueva fase» (nace en el centro de la vista), «Ordenar solo» (todas al acomodo automático,
 // con «Deshacer»), los controles del zoom propios y en español («Acercar», «Alejar», «Ver todo el flujo») y, debajo, una línea de estado de alto reservado.
-// Un botón apagado dice su motivo en su descripción.
+// Un botón apagado dice su motivo en su descripción; en lectura los dos no se dibujan y quedan sólo los controles del zoom.
 export function BarraDelLienzo({ nuevaFase, ordenarSolo, estado, sinAnimar }: Props) {
   const idNueva = useId()
   const idOrdenar = useId()
@@ -29,30 +30,24 @@ export function BarraDelLienzo({ nuevaFase, ordenarSolo, estado, sinAnimar }: Pr
         aria-label="Herramientas del diagrama"
         className="flex flex-wrap items-center gap-1 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) p-1 shadow-(--shadow-sm)"
       >
-        <Button
-          size="sm"
-          className="h-11 md:h-8"
-          disabled={nuevaFase.motivo !== null}
-          aria-describedby={nuevaFase.motivo === null ? undefined : idNueva}
-          title={nuevaFase.motivo ?? undefined}
-          onClick={nuevaFase.alPulsar}
-        >
-          <PlusIcon aria-hidden />
-          Nueva fase
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-11 md:h-8"
-          disabled={ordenarSolo.motivo !== null}
-          aria-describedby={ordenarSolo.motivo === null ? undefined : idOrdenar}
-          title={ordenarSolo.motivo ?? undefined}
-          onClick={ordenarSolo.alPulsar}
-        >
-          <LayoutGridIcon aria-hidden />
-          Ordenar solo
-        </Button>
-        <span aria-hidden className="mx-0.5 h-6 w-px bg-(--color-line)" />
+        {nuevaFase && ordenarSolo ? (
+          <>
+            <BotonDeLaBarra
+              id={idNueva}
+              accion={nuevaFase}
+              Icono={PlusIcon}
+              texto="Nueva fase"
+              principal
+            />
+            <BotonDeLaBarra
+              id={idOrdenar}
+              accion={ordenarSolo}
+              Icono={LayoutGridIcon}
+              texto="Ordenar solo"
+            />
+            <span aria-hidden className="mx-0.5 h-6 w-px bg-(--color-line)" />
+          </>
+        ) : null}
         <ControlesDelZoom sinAnimar={sinAnimar} />
       </div>
       <p
@@ -61,16 +56,43 @@ export function BarraDelLienzo({ nuevaFase, ordenarSolo, estado, sinAnimar }: Pr
       >
         {estado ?? ''}
       </p>
-      {nuevaFase.motivo === null ? null : (
-        <span id={idNueva} className="sr-only">
-          {nuevaFase.motivo}
-        </span>
-      )}
-      {ordenarSolo.motivo === null ? null : (
-        <span id={idOrdenar} className="sr-only">
-          {ordenarSolo.motivo}
-        </span>
-      )}
     </Panel>
+  )
+}
+
+// Un botón de la barra con su motivo (apagado) en su descripción, que se lee y no se ve.
+function BotonDeLaBarra({
+  id,
+  accion,
+  Icono,
+  texto,
+  principal = false,
+}: {
+  id: string
+  accion: Accion
+  Icono: ComponentType<{ 'aria-hidden'?: boolean }>
+  texto: string
+  principal?: boolean
+}) {
+  return (
+    <>
+      <Button
+        size="sm"
+        {...(principal ? {} : { variant: 'outline' as const })}
+        className="h-11 md:h-8"
+        disabled={accion.motivo !== null}
+        aria-describedby={accion.motivo === null ? undefined : id}
+        title={accion.motivo ?? undefined}
+        onClick={accion.alPulsar}
+      >
+        <Icono aria-hidden />
+        {texto}
+      </Button>
+      {accion.motivo === null ? null : (
+        <span id={id} className="sr-only">
+          {accion.motivo}
+        </span>
+      )}
+    </>
   )
 }
