@@ -60,7 +60,7 @@ Los tres `<Confirmar>` están registrados en `scripts/guardas/areas-c/confirmar-
 ## No se rompe
 
 - El bucket se nombra sólo con `BUCKET_DE_ADJUNTOS`: un `.from('cotizaciones')` literal lo marca la guarda de escala. El objeto se sube antes que la fila y,
-  si el registro falla, queda en el bucket (sin barrer, como en vehículos).
+  si el registro falla, queda en el bucket hasta que el barrido lo recoge a las 24 h, como en vehículos.
 - Los borradores de editar y responder viven en la sección por clave, aparte de la lista: «Recargar» los conserva (la versión nueva sale de la lista).
 - Los cursores son los de la última fila que vino de la base; lo recién escrito no los mueve. «Ir a una fecha» usa `(inicio del día siguiente, uuid nulo)`.
 - El JS en frío de la guardada está cerca de su tope (`e2e/soporte/presupuestos.ts`): lo que se sume a `<SeccionDeComentarios>` lo paga la página; lo demás va en `comentarios.tsx`.
