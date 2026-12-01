@@ -13,6 +13,7 @@ import { borrarOrigenesDeCotizar, crearOrigenDeCotizar } from './soporte/cotizar
 import {
   leerElBorradorDelDiseno,
   publicarElBorradorDelDiseno,
+  publicarFormulaDeTresSumandos,
   guardarDesdeLaBarraDeAbajo,
 } from './soporte/diseno-editor'
 import {
@@ -23,7 +24,6 @@ import {
   publicarLaHojaEnLaRejilla,
 } from './soporte/hoja-en-rejilla'
 import { publicarLaHojaConTiposDeCambio } from './soporte/hoja-con-tipos-de-cambio'
-import { publicarFormulaDeTresSumandos } from './soporte/diseno-editor'
 import { capturar } from './soporte/recorrido'
 import { literal, sql } from './soporte/sql'
 import { abrirLaFormula } from './soporte/rutas-de-la-formula'
@@ -269,7 +269,8 @@ test('R6: con la fila llena el motivo lo dice (teclado, inspector) y la vista qu
 })
 
 // La alineación de la sección (docs/GLOSARIO.md › «Alineación (de la sección)»): «Extras», junto a «Base» (más alta) en la misma fila, puesta en «Abajo»
-// desde el inspector pega «Aduana» al borde de abajo en el lienzo y, publicada, en la hoja; «Resumen» sigue arriba. Mide cajas: es lo que cambia.
+// desde el inspector pega sus filas al borde de abajo en el lienzo y, publicada, en la hoja; «Resumen» sigue arriba. Sin medir cajas (el archivo no corre en
+// el celular): lo que se ve, a 1.920 y a 412 px, lo mide R8 de cotizar-hoja-rejilla-libre.
 test('R7: «Piezas: Abajo» en «Extras» pega «Aduana» abajo en el lienzo y en la hoja; «Resumen» sigue arriba', async ({
   page,
 }, info) => {
@@ -283,13 +284,10 @@ test('R7: «Piezas: Abajo» en «Extras» pega «Aduana» abajo en el lienzo y e
   await expect(piezas.getByRole('radio', { name: 'Arriba', exact: true })).toBeChecked()
   await piezas.getByText('Abajo', { exact: true }).click()
   await expect(piezas.getByRole('radio', { name: 'Abajo', exact: true })).toBeChecked()
-  const abajoDe = async (nodo: string) => {
-    const caja = await lienzo(page).locator(`[data-pieza="${nodo}"]`).boundingBox()
-    return (caja?.y ?? Number.NaN) + (caja?.height ?? Number.NaN)
-  }
-  await expect
-    .poll(async () => Math.abs((await abajoDe('aduana')) - (await abajoDe('flete'))))
-    .toBeLessThanOrEqual(1)
+  const celdasDelLienzo = (id: string) =>
+    lienzo(page).locator(`[data-seccion="${id}"] [data-rejilla-de-celdas]`)
+  await expect(celdasDelLienzo('extras')).toHaveCSS('align-content', 'end')
+  await expect(celdasDelLienzo('resumen')).not.toHaveCSS('align-content', 'end')
   await capturar(page, info, 'lienzo-abajo')
   await guardarElBorrador(page)
   const alineaciones = leerElBorradorDelDiseno(origen.id)?.diseno.secciones.map((s) => [
@@ -309,23 +307,11 @@ test('R7: «Piezas: Abajo» en «Extras» pega «Aduana» abajo en el lienzo y e
   ).toBe('2')
 
   await page.goto(`/cotizaciones/nuevo?origen=${origen.id}`)
-  const hoja = page.locator('[data-secciones]')
-  const caja = async (selector: string) => {
-    const c = await hoja.locator(selector).boundingBox()
-    if (c === null) throw new Error(`no está ${selector}`)
-    return c
-  }
-  await expect(hoja.locator('[data-nodo="aduana"]')).toBeVisible()
-  const [aduana, flete, total, precio, extras, base] = await Promise.all([
-    caja('[data-nodo="aduana"]'),
-    caja('[data-nodo="flete"]'),
-    caja('[data-nodo="total"]'),
-    caja('[data-nodo="precio"]'),
-    caja('[data-seccion="extras"]'),
-    caja('[data-seccion="base"]'),
-  ])
-  expect(Math.abs(aduana.y + aduana.height - (flete.y + flete.height))).toBeLessThanOrEqual(1)
-  expect(Math.abs(total.y - precio.y)).toBeLessThanOrEqual(1)
-  expect(Math.abs(extras.height - base.height)).toBeLessThanOrEqual(1)
+  // La rejilla de celdas de una sección de la hoja: el `div` que sigue a su título.
+  const celdasDeLaHoja = (id: string) =>
+    page.locator(`[data-secciones] [data-seccion="${id}"] > div`)
+  await expect(celdasDeLaHoja('extras').locator('[data-nodo="aduana"]')).toBeVisible()
+  await expect(celdasDeLaHoja('extras')).toHaveCSS('align-content', 'end')
+  await expect(celdasDeLaHoja('resumen')).not.toHaveCSS('align-content', 'end')
   await capturar(page, info, 'hoja-abajo')
 })
