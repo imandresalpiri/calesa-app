@@ -41,7 +41,14 @@ function pausar(r: Repo) {
   writeFileSync(join(r.datos, 'estado/.pausa-manual'), '')
 }
 
-const arriba = (r: Repo) => esperar(() => logDe(r).includes('orquestador arriba'))
+/** El bucle arrancó (la reparación va antes de esa línea) y, con una tarea cortada, ya dio su primera vuelta. */
+async function arriba(r: Repo, tambien = '') {
+  const listo = await esperar(
+    () => logDe(r).includes('orquestador arriba') && logDe(r).includes(tambien),
+    60_000,
+  )
+  expect(listo, logDe(r)).toBe(true)
+}
 
 it(
   'tras un reinicio, repara el objeto vacío y avisa qué hizo; la tarea queda para retomar',
@@ -52,7 +59,7 @@ it(
     mkdirSync(join(r.ruta, '.git/objects/ab'), { recursive: true })
     writeFileSync(join(r.ruta, '.git/objects/ab/cdef0123456789abcdef0123456789abcdef01'), '')
     lanzarGuion(r, {})
-    expect(await arriba(r)).toBe(true)
+    await arriba(r, 'su proceso ya no está')
     const log = logDe(r)
     expect(log).toContain('reparar git: reparado: borré 1 objeto(s) suelto(s) vacío(s)')
     expect(log).toContain('AVISO · Git reparado tras un corte')
@@ -73,7 +80,7 @@ it(
     mkdirSync(join(r.ruta, '.git/refs/heads/feat'), { recursive: true })
     writeFileSync(join(r.ruta, '.git/refs/heads/feat/uno-t1'), `${FALSO}\n`)
     lanzarGuion(r, {})
-    expect(await arriba(r)).toBe(true)
+    await arriba(r)
     expect(logDe(r)).toContain('reparar git: trabada: feat/uno-t1:')
     expect(estado(r, 'T1')).toBe('trabada')
     expect(leer(join(r.datos, 'estado/T1/trabada.md'))).toContain('su rama feat/uno-t1')
@@ -88,7 +95,7 @@ it(
     const r = repo(m, 'uno')
     pausar(r)
     lanzarGuion(r, {})
-    expect(await arriba(r)).toBe(true)
+    await arriba(r)
     expect(logDe(r)).not.toMatch(/reparar git|Git reparado|Reparar git/)
   },
   TIEMPO,
@@ -102,7 +109,7 @@ it(
     pausar(r)
     writeFileSync(join(r.ruta, '.git/refs/heads/feat-suelta'), `${FALSO}\n`)
     lanzarGuion(r, {})
-    expect(await arriba(r)).toBe(true)
+    await arriba(r)
     expect(logDe(r)).toContain('reparar git: trabada: feat-suelta:')
     expect(logDe(r)).toContain('AVISO · Git reparado tras un corte · feat-suelta sin recuperar')
   },
@@ -113,14 +120,15 @@ it(
   'si la reparación pasa del tope, avisa y sigue',
   async () => {
     m = maquina()
-    const r = repo(m, 'uno')
+    // config.local.env pisa a config.env (una variable de entorno no).
+    const r = repo(m, 'uno', 'REPARAR_GIT_TOPE=1\n')
     corte(r, 'T1')
     writeFileSync(
       join(r.ruta, 'scripts/orquestador/reparar-git.sh'),
       'echo "reparado: algo"\nsleep 60\n',
     )
-    lanzarGuion(r, { REPARAR_GIT_TOPE: '1' })
-    expect(await arriba(r)).toBe(true)
+    lanzarGuion(r, {})
+    await arriba(r)
     const log = logDe(r)
     expect(log).toContain('AVISO · Reparar git · reparar-git.sh pasó de 1 s')
     expect(log).toContain('Alcanzó a hacer: algo')
