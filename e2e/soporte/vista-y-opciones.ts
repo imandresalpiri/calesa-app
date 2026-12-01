@@ -48,11 +48,17 @@ export async function cerrarVistaYOpciones(page: Page): Promise<void> {
 }
 
 // Abre el panel y pulsa una opción por su nombre exacto («Etapas…», «Nuevo embudo…», «Exportar…», «Papelera», «Embudo»…): un botón o un enlace.
+// La pantalla puede cambiar de rama con el panel ya abierto: el embudo, la primera vez, abre el de su esqueleto (sin el grupo «Embudo») y lo
+// desmonta al llegar su tablero. Mientras la opción no está, se vuelve a abrir el panel; vista la opción, la pantalla ya está en su rama.
 export async function elegirEnVistaYOpciones(page: Page, nombre: string): Promise<void> {
-  const panel = await abrirVistaYOpciones(page)
+  const panel = panelDeVistaYOpciones(page)
   const opcion = panel
     .getByRole('button', { name: nombre, exact: true })
     .or(panel.getByRole('link', { name: nombre, exact: true }))
+  await expect(async () => {
+    await abrirVistaYOpciones(page)
+    await expect(opcion).toBeVisible({ timeout: 2_000 })
+  }).toPass({ timeout: 20_000 })
   await opcion.click()
 }
 
