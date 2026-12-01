@@ -499,6 +499,8 @@ Lo de cada módulo, en su ficha (`src/modules/<módulo>/CLAUDE.md`); aquí, el p
 
 - **`chat_leer` recibe hasta dónde se leyó**: con `clock_timestamp()` marcaría leído un mensaje ajeno de otra transacción con hora anterior.
 - **El widget guarda su estado en local, no en la URL**: abrirlo no cambia la pantalla de atrás. En el celular la burbuja es un enlace a `/chat`.
+- **«Ya no existe» sólo a quien lo vería vivo** (`chat_menciones_eliminadas`): a los demás, «no puedes ver»; si no, la mención filtraría que algo ajeno existió.
+- **Una mención de la agenda abre su panel en `/chat`** (`?evento|tarea|recordatorio=`), no un drawer propio: un solo panel con sus permisos y su `PT409`.
 - **Recargar y copiar el enlace, sin librería.** Recargar es `location.reload()` (el `beforeunload` ya pregunta); si copiar falla, un modal con el enlace seleccionado, no un error.
 
 ## Notificaciones

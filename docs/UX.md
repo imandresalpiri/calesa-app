@@ -298,8 +298,8 @@ contador de Chat es un punto (el número sigue para el lector). El ancho no se a
     (`/repuestos/[id]/cotizaciones/[cotizacion]`): total en vivo en la borrador; con el proyecto cerrado o no borrador, sólo lectura.
 - **Agenda** — `/agenda` (todos): sin `?vista=`, la **hoja del día** (08:00 a 19:00 siempre; antes y después, sólo con algo) y los
   **pendientes** de quien mira. «Nuevo» (`N`, `?panel=nuevo-en-la-agenda`). «Qué agenda ver», con `agenda.ver_todo`.
-- **Chat** — `/chat` (`chat.participar`; `?c=`, `?panel=nueva|grupo|salir|borrar-mensaje&mensaje=<id>`): maestro-detalle; menciones `#`,
-  `/tarea`, `/evento`; widget flotante fuera de `/chat`.
+- **Chat** — `/chat` (`chat.participar`; `?c=`, `?panel=nueva|grupo|salir|borrar-mensaje&mensaje=<id>`, `?mencion=`,
+  `?evento|tarea|recordatorio=`): maestro-detalle; menciones `#`, `/tarea`, `/evento`; widget flotante fuera de `/chat`.
 - **Notificaciones** — `/notificaciones` (todos): la campana trae las que piden acción; enlace a `/perfil#notificaciones`.
 - **Perfil** — `/perfil` (todos): tarjetas de ajustes; entra sin desplazar a 1440×900.
   - **Tú** (`?panel=tu`): el correo no se cambia aquí. **Preferencias** (`?panel=preferencias`, también «Compartir abre en»): guardan al elegir.
@@ -1271,7 +1271,8 @@ Forma: «Repuestos» en «Pantallas»; el porqué, `docs/DECISIONES.md`.
 
 - Mover de fase en la página de la unidad, con «Qué falta» a la vista; nunca drag & drop (oculta el porqué del rechazo). Los documentos se
   suben al confirmar.
-- Chat: una mención `#` abre el drawer de la entidad sin salir; referenciar no otorga acceso.
+- Chat: una mención `#` abre el drawer de la entidad o el panel de la agenda sin salir; un proyecto de repuestos lleva a su página; lo que
+  no se ve se dice sin datos. Referenciar no otorga acceso.
 - Los roles de una persona, un interruptor por rol (permisos = unión); la matriz guarda cada celda sola.
 - Empresa son cuatro sub-rutas: con uno de sus dos permisos, la parte del otro se ve apagada con motivo. El tipo de cambio se cambia en un
   panel con su historial.
