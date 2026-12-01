@@ -161,7 +161,8 @@ Mide `medir-escala.sql` salvo que se diga otro.
 - Papelera: `LOTES_POR_PAGINA`, `PRIMEROS_DEL_LOTE` y «Mostrar los N» (≤ 200), `lotes_papelera_tipo_idx`, 400 ms. «Quién lo tiene» y
   candidatos de cartera (`limit 500`) 50 ms; `leads_catalogos()` 30; etiquetas 50 por persona, «En N leads» hasta 1.001, 300 ms.
 - Alta: `lead_alta_contexto` y `leads_campos` desde el navegador al abrir, catálogos al tope de 100 (`_origenes_lead_tope()`,
-  `_tipos_lead_tope()`, `_tipos_seguimiento_tope()`); ningún documento los lleva. «¿Algún lead lo usa?», un `exists` por rango.
+  `_tipos_lead_tope()`, `_tipos_seguimiento_tope()`); ningún documento los lleva. «¿Algún lead lo usa?», un `exists` por rango. «Lead
+  creado» no lee nada; tras recargar o al tomar del limbo, una fila de `leads_vista` por `leads_pkey`.
 - Exportar: lotes de 500, hasta 5.000, 5 por hora. Importar: vista previa `FILAS_DE_VISTA_PREVIA`, lotes `FILAS_POR_LOTE`, 500 por
   archivo; `medir-importacion-volumen.sql` (el tiempo por fila no crece con `actividad`) y `medir-importacion.sql` (`db:medir`, base
   recién reseteada). `_lead_crear` busca la adopción sólo con `adoptar` (`actividad_intento_adopcion_idx`).

@@ -188,6 +188,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - `autocomplete="off"` en un `type="password"`: sólo a mano (Chrome lo ignora y Playwright no lo reproduce).
 - Escala al ancho del contenedor (`useEscalaDeLaTarjeta`): mide un nodo `contain: inline-size` redondeando hacia abajo y con `scrollbar-gutter: stable`, o entra en ciclo.
 - Columna que se desplaza por dentro: ajusta el `scrollLeft` de la barra, nunca `scrollIntoView`; la columna va `relative` por sus `sr-only`.
+- Un radio con otra piel no es `sr-only`: en un cuerpo que se desplaza queda fuera de la vista o tapado. Va invisible sobre su etiqueta (`absolute inset-0 opacity-0`, `<Opciones>`).
 - Posición recuperada de una columna (`usePosicionDeLasColumnas()`): insiste unos segundos.
 - Cabecera `sticky` dentro de una caja que se desplaza: un solo desplazamiento entre las dos (la tabla, `overflow-visible`); con dos, la cabecera se pega al de adentro y se va.
 - Alto que llena la pantalla y vuelve a la página si no cabe: cadena de `min-h` y `flex-1`, lo que se desplaza `absolute inset-0`, y ningún `min-h-0` (corta el mínimo de abajo).

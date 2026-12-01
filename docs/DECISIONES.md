@@ -163,7 +163,13 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`; aquí, el porqué.
 - **Teléfono enmascarado también al dueño** fuera de su cartera; el código de país es de la empresa y no se adivina un «+». El número propio nunca se reutiliza.
 - **«Extras como el principal» con candado, no índice único**: un índice no abarca dos tablas y los duplicados previos quedan. Apagada, un repetido sólo avisa y un limbo no se nombra; restaurar la mira sólo para el principal.
 - **Los choques enmascaran el número**; nombre y enlace sólo de un lead que quien configura ve.
-- **Alta rápida**: un `<Drawer>` montado que cambia de cuerpo; Ctrl/Cmd+Enter avanza, Ctrl/Cmd+S guarda; `N` abre lo propio de la pantalla o «Nuevo lead».
+- **Alta rápida**: un `<Modal>` ancho montado que cambia de cuerpo, tarjetas en dos columnas (un drawer no las da) y un solo «Crear lead»;
+  `Ctrl/Cmd+S` guarda y deja el alta para otro; `N` abre lo propio de la pantalla o «Nuevo lead».
+- **El primer seguimiento se anota en el panel de la ficha**, no en el alta: un solo redactor. Sin `leads.editar` no se anota al crear.
+- **El campo que abre activo se resuelve en el navegador** (la persona → la empresa → el teléfono) con lo de `lead_alta_contexto()`, sin otra
+  lectura.
+- **Los teléfonos extra del alta entran por `lead_telefono_guardar`** dentro de `crear_lead`: una sola puerta de validación y nada a medias.
+- **«Lead creado» comparte `?panel=` con el alta** y reemplaza su entrada: no conviven y «atrás» vuelve a donde se estaba.
 
 - **«Tabla | Tarjetas» en `/leads`, igual que en `/vehiculos`** (`leads.vista`, `?vista=` manda; `?vista=embudo` no es de esta lista y sigue siendo el kanban). La tarjeta del celular se reemplaza por la ancha de dos partes: lo que perdió (origen, campos «en la tabla», recordatorio) queda en la tabla. Las vistas guardadas recuerdan `?vista=` sólo si la persona lo eligió, para no apagar las que ya tenían.
 - **Las oportunidades de la tarjeta y el nombre del dueño vienen de `leads_de_la_pagina(ids)`, una llamada por página**, no de columnas nuevas en `leads_vista` (rehacerla mueve `leads_cartera_vista` y la medición del último contacto). El conteo tiene tope (`limit 10`, «9+») y sólo cuenta las abiertas de quien mira.

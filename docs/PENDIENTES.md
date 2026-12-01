@@ -45,6 +45,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** Con `web.cola.participar` sin `leads.crear` ni `web.cola.gestionar` recibe turnos que Inicio no muestra — dejarlo.
 - **[—]** Ordenar leads por último seguimiento o próximo recordatorio — cursor, ruta, índice y medición.
 - **[—]** Vincular una solicitud web ya contactada (`web_confirmar_contacto` sólo en `asignada`/`vencida`) — RPC.
+- **[—]** Acomodar el formulario de «Nuevo lead» como la hoja, y el alta de vehículos en modal por origen — tareas que siguen.
 
 ### Modo Live
 
@@ -119,6 +120,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** La cabecera del proyecto de repuestos no se actualiza tras pasar a stock.
 - **[—]** «Actividad reciente» del vehículo escribe el lead por id.
 - **[—]** La tabla de la ayuda con muchas columnas deja texto de una letra — ancho mínimo (`tabla-de-la-ayuda.tsx`).
+- **[—]** «Nuevo lead»: perdida la respuesta, una verificación tardía da «Ya existe… es tuyo» con el propio id y frena «Reintentar».
 - **[—]** Intermitentes: `agenda:208`, `modales-con-salida:194`, `maquina.test.ts`, `edicion-de-la-tabla-en-la-ayuda`, `leads-ficha-*`, `chat-menciones:87`, `leads-alta`, `cotizaciones-*`.
 
 ## Deuda técnica
@@ -172,6 +174,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** En la vista previa de las hermanas «Copiar texto» copia una sola.
 - **[—]** `medir-cotizacion-crear.sql` y `-guardar.sql` sin caso en par.
 - **[—]** `cotizaciones.moneda_mostrar` y `.plantilla_id` sin uso — quitarlas.
+- **[—]** `crear_lead(p_seguimiento, p_recordatorio)` y `tiposDeSeguimiento` del contexto del alta sin uso — quitarlos.
 - **[—]** `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` en `esquemaDelServidor`: son de `esquemaDeLasFunciones`.
 - **[—]** Copias a `shared`: `FILAS_POR_PEDIDO`, `MARCAS_DE_GESTORES`, `valorTipeado`, `diasParaLaPurga`, la subida por hash…
 - **[—]** Dos claves de catálogo: `_catalogo_clave()`/`claveDeCatalogo` y `_nombre_de_catalogo()`/`claveDeNombre`.
