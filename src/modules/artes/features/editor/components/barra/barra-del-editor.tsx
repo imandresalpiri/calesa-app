@@ -6,6 +6,7 @@ import { Button } from '@/shared/ui/button'
 import type { EstadoDelGuardado } from '../../../../entities/editor/guardado'
 import type { ClaveDelMenuDelEditor } from '../../../../entities/editor/menu-del-editor'
 import { textoDelFormato, tipoDelFormato } from '../../../../entities/formatos'
+import type { QuienMira } from '../../../../entities/permisos-de-artes'
 import type { PlantillaDelEditor } from '../../../../entities/tipos'
 import { useVolverAArtes } from '../../hooks/use-volver-a-artes'
 import { CELDAS_DEL_EDITOR } from '../rejilla'
@@ -25,6 +26,7 @@ type Props = {
   // `motivo`: por qué no se guarda («Corrige {x} para guardar.»); nulo si se puede.
   guardado: { estado: EstadoDelGuardado; guardar: () => void; motivo: string | null }
   hacer: Readonly<Record<ClaveDelMenuDelEditor, () => void>>
+  quien: QuienMira
   ejemplo: ComponentProps<typeof VehiculoDeEjemplo>
   // Lo que «Descargar PDF» lee al pedirlo (sólo se dibuja en una plantilla de PDF): el texto abierto y el documento que se ve.
   pdf: PdfDeLaBarra
@@ -42,6 +44,7 @@ export function BarraDelEditor({
   motivoDeSoloLectura,
   guardado,
   hacer,
+  quien,
   ejemplo,
   pdf,
 }: Props) {
@@ -106,7 +109,7 @@ export function BarraDelEditor({
             ejemplo={ejemplo.ejemplo}
           />
         ) : null}
-        <MenuDelEditor nombre={nombre} formato={plantilla.formato} hacer={hacer} />
+        <MenuDelEditor nombre={nombre} plantilla={plantilla} quien={quien} hacer={hacer} />
       </div>
     </header>
   )

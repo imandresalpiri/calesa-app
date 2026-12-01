@@ -4,6 +4,8 @@ import { connection } from 'next/server'
 import { Suspense } from 'react'
 import { z } from 'zod'
 import {
+  esLaPorDefecto,
+  leerMisPorDefecto,
   leerPlantillaParaEditar,
   MOTIVO_SIN_ARTES,
   origenesDeArtes,
@@ -112,7 +114,11 @@ async function EditorDeLaPlantilla({ params }: { params: PageProps<'/artes/[id]'
     gestiona: puede(sesion.permisos, 'artes.empresa.gestionar'),
   }
   const permiso = puedeEditarLaPlantilla(quien, resto)
-  const datos = await leerDatosDelEditor(origen, sesion.permisos)
+  const [datos, misPorDefecto] = await Promise.all([
+    leerDatosDelEditor(origen, sesion.permisos),
+    leerMisPorDefecto(),
+  ])
+  const porDefecto = esLaPorDefecto(datosO(misPorDefecto), resto)
   return (
     // Otra versión guardada (al recargar tras un conflicto), otro editor: empieza de cero con lo nuevo.
     <PantallaDelEditor
@@ -121,6 +127,11 @@ async function EditorDeLaPlantilla({ params }: { params: PageProps<'/artes/[id]'
       logos={logos}
       motivoDeSoloLectura={permiso.ok ? null : permiso.motivo}
       personaId={sesion.usuarioId}
+      quien={quien}
+      origenes={origenesDeArtes(sesion.permisos, datosO(todos))}
+      porDefecto={
+        porDefecto === null ? null : { origenNombre: origen.nombre, tipo: porDefecto.tipo }
+      }
       {...datos}
     />
   )

@@ -23,6 +23,10 @@ type Props = {
   ejemplo: EjemploDeNuevaPlantilla | null
   personaId: string
   alCerrar: () => void
+  // Desde el editor (`useNuevaPlantilla`): lo que sigue a crearla.
+  alCrear?: (id: string) => void
+  // «Reemplazar por una nueva…»: el nombre de la que se elimina al crearla (lo dice la descripción).
+  reemplaza?: string | null
 }
 
 const GRUPOS = (['imagen', 'pdf'] as const).map((tipo) => ({
@@ -46,15 +50,21 @@ export function ModalNuevaPlantilla({
   ejemplo,
   personaId,
   alCerrar,
+  alCrear,
+  reemplaza = null,
 }: Props) {
-  const formulario = useNuevaPlantilla({ origenInicial, ejemplo, personaId, alCerrar })
+  const formulario = useNuevaPlantilla({ origenInicial, ejemplo, personaId, alCerrar, alCrear })
   return (
     <ModalDeFormulario
       id="nueva-plantilla-de-arte"
       abierto
       alCerrar={alCerrar}
       titulo="Nueva plantilla"
-      descripcion="Elige dónde se usa y su medida. El diseño se arma después, en el editor."
+      descripcion={
+        reemplaza === null
+          ? 'Elige dónde se usa y su medida. El diseño se arma después, en el editor.'
+          : `Elige dónde se usa y su medida. Al crearla se elimina «${reemplaza}».`
+      }
       focoInicial={() => document.getElementById(CAMPO_DEL_NOMBRE)}
       formulario={formulario}
       guardar={{ etiqueta: 'Crear plantilla', enCurso: 'Creando…' }}

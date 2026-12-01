@@ -385,6 +385,7 @@ Lo demás, en las fichas de `artes` y de su editor.
 - **La cotización no tiene «Ninguna»; el lead sí («Ninguno»).** Entra la aprobada o la primera de «De este vehículo». Selects nativos: un menú en el popover sería un segundo nivel.
 - **«Vehículo de ejemplo» es un disparador en la barra con su popover**, de medidas fijas por ancho de pantalla, no por contenido: a 1024 px entran «Guardar» y el «⋯». Descartado: tres controles en la barra.
 - **Una subasta pasada igual llena su valor**: avisar es de compartir.
+- **Dejar la plantilla desde el «⋯» no apila diálogos.** «Reemplazar» confirma primero (nombra la que se elimina) y recién después abre «Nueva plantilla»; la vieja se elimina al crear la nueva, así cancelar no borra nada. Si esa eliminación falla (conflicto), la nueva ya existe: se avisa y se abre igual. «Descartar» olvida lo no guardado al abrir la nueva, no antes. «Deshacer» de «Vaciar» sólo deshace si lo último fue vaciar. Lo que «Eliminar» dice de la por defecto es sólo la de quien mira (`artes_por_defecto` la lee su dueño).
 
 ### Las plantillas de arte en PDF
 

@@ -13,7 +13,9 @@ import type { QueSeAgrega } from '../../entities/editor/capas-nuevas'
 import type { AccionDelEstado, EstadoDelEditor } from '../../entities/editor/estado'
 import type { PestanaIzquierda } from '../../entities/editor/paneles'
 import type { ClaveDeFormato, Medidas, TipoDeArte } from '../../entities/formatos'
-import type { LogoDelEditor, PlantillaDelEditor } from '../../entities/tipos'
+import type { PorDefectoDeLaPlantilla } from '../../entities/editor/dejar-la-plantilla'
+import type { QuienMira } from '../../entities/permisos-de-artes'
+import type { LogoDelEditor, OrigenDeArtes, PlantillaDelEditor } from '../../entities/tipos'
 import type { FuentesDelLienzo } from './hooks/use-fuentes-listas'
 
 // El origen de la plantilla: su tipo decide qué datos aplican y sus campos (los del layout, activos o no) dan los `{ficha.<clave>}`.
@@ -47,6 +49,11 @@ export type PropsDelEditorDeArtes = {
   // Sin `vehiculos.ver` en el origen: «No ves los vehículos de <origen>: el arte usa los datos de ejemplo.».
   motivoDelEjemplo: string | null
   liveDelCliente: LiveDelCliente
+  // Quien mira y lo que decide el «⋯» al dejar la plantilla: los orígenes donde puede crear una nueva (`origenesDeArtes()`) y si esta es su
+  // por defecto (lo dicen los diálogos de eliminar y reemplazar).
+  quien: QuienMira
+  origenes: readonly OrigenDeArtes[]
+  porDefecto: PorDefectoDeLaPlantilla | null
 }
 
 // Los datos con que se ve la plantilla (`use-datos-del-editor.ts`): qué `{clave}` conoce el arte en este origen, los datos del vehículo de
