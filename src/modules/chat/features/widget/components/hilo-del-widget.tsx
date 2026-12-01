@@ -1,6 +1,8 @@
 'use client'
 
+import type { Route } from 'next'
 import { useRouter } from 'next/navigation'
+import { rutaDeMencionEnElChat } from '../../../entities/destinos-de-mencion'
 import type { Referencia } from '../../../entities/menciones'
 import type { Conversacion } from '../../../entities/conversaciones'
 import { useFichasDelHilo } from '../../fichas/hooks/use-fichas-del-hilo'
@@ -57,8 +59,12 @@ export function HiloDelWidget({ conversacion, usuarioId, zona, puedeModerar }: P
     menciones: {
       estadoDe: referencias.estadoDe,
       reintentar: referencias.reintentar,
+      // A `/chat` con la conversación y lo mencionado abierto (su drawer o el panel de la agenda); el proyecto, que es un enlace, no pasa por aquí.
       abrir: (referencia: Referencia) => {
-        router.push(`/chat?c=${conversacion.id}&mencion=${referencia.clase}:${referencia.id}`)
+        const ruta = rutaDeMencionEnElChat(conversacion.id, referencia)
+        if (ruta !== null) {
+          router.push(ruta as Route)
+        }
       },
     },
     fichas,
