@@ -115,7 +115,7 @@ begin
   return (select string_agg(c ->> 'clave', ',' order by o) from jsonb_array_elements(r -> 'columnas') with ordinality x (c, o));
 end $f$;
 
--- @test ayuda en la hoja: los bloques llegan en orden; lo que llena un nodo que quien mira no ve no llena nada, el id de la viva va sólo a quien configura y una tabla sin lista que ningún nodo que se ve lee, sólo a quien configura
+-- @test ayuda en la hoja: los bloques llegan en orden, cada tabla con su lugar en la lista del diseño (también si otra antes no viaja); lo que llena un nodo que quien mira no ve no llena nada, el id de la viva va sólo a quien configura y una tabla sin lista que ningún nodo que se ve lee, sólo a quien configura
 begin;
 do $$
 declare
@@ -136,16 +136,16 @@ begin
   -- Quien configura (y ve «costos»): todo, con el id de cada viva; ninguna casa (ningún nodo lee esas tablas).
   v := pg_temp.aeh_ayuda(q, o, 'remate');
   if v is distinct from jsonb_build_array(v_titulo, v_texto,
-       jsonb_build_object('tipo', 'tabla', 'tabla', 'aeh_tarifas', 'columnas', '[{"columna": "a", "llena": "remate"}, {"columna": "b", "llena": "seguro_pct"}]'::jsonb,
+       jsonb_build_object('tipo', 'tabla', 'tabla', 'aeh_tarifas', 'indice', 2, 'columnas', '[{"columna": "a", "llena": "remate"}, {"columna": "b", "llena": "seguro_pct"}]'::jsonb,
                           'resaltar', true, 'id', t -> 't1'),
-       jsonb_build_object('tipo', 'tabla', 'tabla', 'aeh_solo_cfg', 'id', t -> 't2')) then
+       jsonb_build_object('tipo', 'tabla', 'tabla', 'aeh_solo_cfg', 'indice', 3, 'id', t -> 't2')) then
     raise exception 'la ayuda de quien configura: %', v;
   end if;
 
   -- La asesora no ve «costos» (ni `seguro_pct`): la columna b va sin llenar; ni ids ni la tabla que sólo lee quien configura.
   v := pg_temp.aeh_ayuda(a, o, 'remate');
   if v is distinct from jsonb_build_array(v_titulo, v_texto,
-       '{"tipo": "tabla", "tabla": "aeh_tarifas", "columnas": [{"columna": "a", "llena": "remate"}, {"columna": "b"}], "resaltar": true}'::jsonb) then
+       '{"tipo": "tabla", "tabla": "aeh_tarifas", "indice": 2, "columnas": [{"columna": "a", "llena": "remate"}, {"columna": "b"}], "resaltar": true}'::jsonb) then
     raise exception 'la ayuda de la asesora: %', v;
   end if;
   -- La guardada: la misma ayuda (`_cotizacion_hoja()` sin editar).
@@ -157,14 +157,14 @@ begin
   -- Quien ve «costos» sin configurar: b llena `seguro_pct`; sin ids ni la tabla que sólo lee quien configura.
   v := pg_temp.aeh_ayuda(c, o, 'remate');
   if v is distinct from jsonb_build_array(v_titulo, v_texto,
-       '{"tipo": "tabla", "tabla": "aeh_tarifas", "columnas": [{"columna": "a", "llena": "remate"}, {"columna": "b", "llena": "seguro_pct"}], "resaltar": true}'::jsonb) then
+       '{"tipo": "tabla", "tabla": "aeh_tarifas", "indice": 2, "columnas": [{"columna": "a", "llena": "remate"}, {"columna": "b", "llena": "seguro_pct"}], "resaltar": true}'::jsonb) then
     raise exception 'la ayuda de quien ve costos: %', v;
   end if;
 
   -- Una tabla que ya no existe (ni viva ni congelada) no viaja: queda el resto de la ayuda.
   update public.tablas_referencia set activa = false where id = (t ->> 't1')::uuid;
   v := pg_temp.aeh_ayuda(q, o, 'remate');
-  if v is distinct from jsonb_build_array(v_titulo, v_texto, jsonb_build_object('tipo', 'tabla', 'tabla', 'aeh_solo_cfg', 'id', t -> 't2')) then
+  if v is distinct from jsonb_build_array(v_titulo, v_texto, jsonb_build_object('tipo', 'tabla', 'tabla', 'aeh_solo_cfg', 'indice', 3, 'id', t -> 't2')) then
     raise exception 'la ayuda sin la tabla: %', v;
   end if;
 end $$;
@@ -193,7 +193,7 @@ begin
     raise exception 'la casa de la depreciación: %', v;
   end if;
   v := pg_temp.aeh_ayuda(a, o, 'grua');
-  if v is distinct from '[{"tipo": "tabla", "tabla": "depreciacion", "columnas": [{"columna": "factor"}]}]'::jsonb then raise exception 'la ayuda de la grúa: %', v; end if;
+  if v is distinct from '[{"tipo": "tabla", "tabla": "depreciacion", "indice": 0, "columnas": [{"columna": "factor"}]}]'::jsonb then raise exception 'la ayuda de la grúa: %', v; end if;
 
   -- El transporte casa por `tipo_vehiculo`: sin ese dato en el origen, no casa (se resalta nada).
   v := pg_temp.aeh_ayuda(q, o, 'transporte_bolivia');

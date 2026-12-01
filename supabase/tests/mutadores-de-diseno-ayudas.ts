@@ -1,4 +1,4 @@
-// Los mutadores del corpus de `validar_diseno()` para la ayuda en bloques de una celda: los de forma, uno por marca (D86–D99 de
+// Los mutadores del corpus de `validar_diseno()` para la ayuda en bloques de una celda: los de forma, uno por marca (D86–D99 y D111–D114 de
 // `_diseno_forma_item()`), y los cruzados, uno por regla de `_diseno_ayudas()` (§7) que pide el catálogo o una columna que llena, más uno que deja la
 // ayuda en bloques válida para que las mezclas la combinen con otros.
 import {
@@ -101,6 +101,43 @@ export const MUTADORES_DE_FORMA_DE_LAS_AYUDAS: readonly MutadorDeDiseno[] = [
   ]),
   enBloques('D98', [tabla('fletes', { resaltar: 'si' }), tabla('fletes', { resaltar: 1 })]),
   laAyuda('D99', [[tabla('a'), tabla('b'), tabla('c'), tabla('d')]]),
+  // Lo que la ayuda esconde en el Modo Live: sólo `true` en un título, un texto o unos enlaces, nunca en una tabla.
+  enBloques('D111', [
+    { ...(titulo('x') as Objeto), oculto_en_live: false },
+    { ...(bloqueDeTexto('x') as Objeto), oculto_en_live: 'si' },
+    { ...(enlaces([bueno]) as Objeto), oculto_en_live: null },
+    tabla('fletes', { oculto_en_live: true }),
+  ]),
+  enBloques('D112', [
+    tabla('fletes', { columnas_ocultas_en_live: [] }),
+    tabla('fletes', { columnas_ocultas_en_live: 'oficina' }),
+    tabla('fletes', { columnas_ocultas_en_live: ['Oficina'] }),
+    tabla('fletes', { columnas_ocultas_en_live: [7] }),
+    tabla('fletes', { columnas_ocultas_en_live: ['oficina', 'monto', 'oficina'] }),
+    tabla('fletes', { columnas_ocultas_en_live: columnas(21).map((_, i) => `c${String(i)}`) }),
+  ]),
+  enBloques('D113', [
+    tabla('fletes', { filas_ocultas_en_live: [] }),
+    tabla('fletes', { filas_ocultas_en_live: { destino: 'lpz' } }),
+    tabla('fletes', { filas_ocultas_en_live: ['lpz'] }),
+    tabla('fletes', { filas_ocultas_en_live: [{ Destino: 'lpz' }] }),
+    tabla('fletes', { filas_ocultas_en_live: [{ destino: null }] }),
+    tabla('fletes', { filas_ocultas_en_live: [{ destino: ['lpz'] }] }),
+    tabla('fletes', { filas_ocultas_en_live: [{ destino: 'x'.repeat(201) }] }),
+    tabla('fletes', {
+      filas_ocultas_en_live: [
+        Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`c${String(i)}`, i])),
+      ],
+    }),
+    tabla('fletes', {
+      filas_ocultas_en_live: Array.from({ length: 501 }, (_, i) => ({ monto: i })),
+    }),
+  ]),
+  enBloques('D114', [
+    tabla('fletes', { titulo_en_live: '' }),
+    tabla('fletes', { titulo_en_live: 't'.repeat(81) }),
+    tabla('fletes', { titulo_en_live: 5 }),
+  ]),
 ]
 
 // Las tablas que nombran las ayudas del diseño (también las de antes, salvo con `soloBloques`), cada una con las columnas que sus bloques muestran.
@@ -206,13 +243,26 @@ export const MUTADORES_DE_LAS_AYUDAS: readonly MutadorDeDiseno[] = [
       const c = unaCelda(e, azar)
       const llena = elegir(azar, nodosQueAceptan(e))
       if (!c || llena === undefined) return null
+      // A veces con lo que esconde en el Modo Live (que no se cruza con el catálogo).
+      const live: Objeto =
+        azar.entero(2) === 0
+          ? {
+              columnas_ocultas_en_live: ['tipo'],
+              filas_ocultas_en_live: [{ tipo: 'auto', iva: 13, vigente: true }],
+              titulo_en_live: 'Impuestos',
+            }
+          : {}
       c['ayuda'] = [
         titulo('Referencia'),
-        bloqueDeTexto('El **IVA** según el tipo.'),
+        {
+          ...(bloqueDeTexto('El **IVA** según el tipo.') as Objeto),
+          ...(live['titulo_en_live'] ? { oculto_en_live: true } : {}),
+        },
         enlaces([bueno]),
         tabla('impuestos', {
           columnas: [columna('tipo'), columna('iva', llena)],
           resaltar: azar.entero(2) === 0,
+          ...live,
         }),
       ]
       if (azar.entero(2) === 0) conCatalogo(e)
