@@ -11,7 +11,7 @@ import {
   darRolDePrueba,
 } from './soporte/base'
 import { borrarOrigenes, crearOrigenDePrueba } from './soporte/origenes'
-import { capturar } from './soporte/recorrido'
+import { capturar, recibeElClic } from './soporte/recorrido'
 import { literal, sql } from './soporte/sql'
 
 // Editar el flujo sobre su diagrama (`docs/UX.md` › «Flujos: configuración (estados propios)»): arrastrar una fase la deja donde se soltó sin cambiar el
@@ -87,13 +87,16 @@ async function abrirElDiagrama(page: Page) {
 }
 
 // Un arrastre con el mouse, en dos movimientos: de una cosa a otra (o a un punto del fondo), sin medir nada (`force`: con una conexión en curso el destino de la caja la
-// cubre).
+// cubre). Antes, lo que se agarra quieto y recibiendo el clic: con la vista todavía en zoom el `hover` se reintenta, y el cuarto intento de Playwright hace
+// `scrollIntoView({ block: 'start' })`, que desplaza el contenedor de React Flow (`overflow: hidden`) si una flecha baja más allá del borde; React Flow lo
+// devuelve a 0 y el `mouse.down()` cae donde estaba el asa, sobre su caja: se arrastra la fase en vez de la salida.
 async function arrastrar(
   page: Page,
   desde: Locator,
   hasta: Locator,
   en?: { x: number; y: number },
 ) {
+  await recibeElClic(desde)
   await desde.hover()
   await page.mouse.down()
   // Un primer movimiento corto arranca el arrastre (React Flow no mueve con el primero); el segundo lo lleva al destino.
