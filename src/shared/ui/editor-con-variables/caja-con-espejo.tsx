@@ -7,7 +7,7 @@ import { TextoConVariables } from './texto-con-variables'
 // La caja de la `<textarea>` y la de su espejo, **una sola constante**: si difieren en letra, interlineado, relleno, borde, ajuste o barra de
 // desplazamiento, las pastillas se corren del texto. `text-base` en el celular (menos de 16 px hace que iOS acerque la página al enfocar).
 const CAJA =
-  'block h-52 w-full min-w-0 rounded-lg border px-2.5 py-2 font-sans text-base leading-6 break-words whitespace-pre-wrap md:text-sm [scrollbar-gutter:stable]'
+  'block h-full w-full min-w-0 rounded-lg border px-2.5 py-2 font-sans text-base leading-6 break-words whitespace-pre-wrap md:text-sm [scrollbar-gutter:stable]'
 
 type Props = {
   id: string
@@ -16,6 +16,8 @@ type Props = {
   deshabilitado: boolean
   largoMaximo: number
   conAviso: boolean
+  // El alto de la caja (una clase de Tailwind): fijo, el texto largo se desplaza adentro.
+  alto: string
   describedBy: string
   areaRef: Ref<HTMLTextAreaElement>
   alEscribir: (texto: string) => void
@@ -31,6 +33,7 @@ export function CajaConEspejo({
   deshabilitado,
   largoMaximo,
   conAviso,
+  alto,
   describedBy,
   areaRef,
   alEscribir,
@@ -43,7 +46,12 @@ export function CajaConEspejo({
     }
   }
   return (
-    <div className="focus-within:ring-ring relative h-52 rounded-lg bg-(--color-surface) focus-within:ring-3">
+    <div
+      className={cn(
+        'focus-within:ring-ring relative rounded-lg bg-(--color-surface) focus-within:ring-3',
+        alto,
+      )}
+    >
       <div
         ref={espejoRef}
         aria-hidden

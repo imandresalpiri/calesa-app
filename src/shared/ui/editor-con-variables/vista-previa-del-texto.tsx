@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import { TextoConVariables } from './texto-con-variables'
 
 type Props = {
@@ -5,17 +6,23 @@ type Props = {
   texto: string
   claves: readonly string[]
   valores: Readonly<Record<string, string>>
+  // Un alto fijo (una clase de Tailwind): lo largo se desplaza adentro y escribir no agranda la caja.
+  alto?: string
 }
 
 // Cómo le llega el texto a quien lo recibe, con datos de ejemplo. Se dibuja como texto, nunca como HTML.
-export function VistaPreviaDelTexto({ etiqueta, texto, claves, valores }: Props) {
+export function VistaPreviaDelTexto({ etiqueta, texto, claves, valores, alto }: Props) {
   return (
     <div className="grid gap-1.5">
       <span className="text-(length:--text-sm) font-medium text-(--color-ink)">{etiqueta}</span>
       <div
         role="group"
         aria-label={etiqueta}
-        className="rounded-(--radius-md) bg-(--color-surface-2) p-3 text-(length:--text-sm) break-words whitespace-pre-wrap text-(--color-ink)"
+        tabIndex={alto ? 0 : undefined}
+        className={cn(
+          'rounded-(--radius-md) bg-(--color-surface-2) p-3 text-(length:--text-sm) break-words whitespace-pre-wrap text-(--color-ink)',
+          alto && ['overflow-y-auto', alto],
+        )}
       >
         <TextoConVariables texto={texto} claves={claves} valores={valores} resaltar={false} />
       </div>

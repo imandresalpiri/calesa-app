@@ -28,6 +28,7 @@ El editor de artes a pantalla completa (`/artes/<id>`): riel, «Agregar» y «Ca
   guardado con su motivo y borrador) y los datos de la página (`useDatosDelEditor`).
 - `hooks/use-vehiculo-de-ejemplo.ts` — la elección recordada (`ejemplo-recordado.ts`); en `use-lectura-del-ejemplo.ts` una lectura nueva anula
   la anterior (`turno`).
+- `components/agregar/seccion-texto.tsx` — «Texto» y un solo «Texto con datos» (el `BuscadorDeDatos` de `shared`, que agrega la capa con su `{clave}`) con seis atajos; las fotos de «De la cotización» son las de `FOTOS_DE_EJEMPLO` (1 a 5, `public/artes/ejemplo/`).
 - `components/aviso-de-datos-que-faltan.tsx` — sólo con un vehículo real; cerrado hasta que cambie la elección o lo que falta.
 - `hooks/use-atajos-del-editor.ts` y `acciones-del-teclado.ts` — los atajos en `window` (`accionDeLaTecla()`); Esc, Ctrl+S y «?» por `useAtajo`.
 - `components/lienzo/` — el `Stage`, los nodos en `memo` y la capa `name="interfaz"` (Transformer, guías, asas), oculta al exportar.

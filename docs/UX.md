@@ -276,6 +276,13 @@ esa acción.
     Ctrl+D, Supr, Ctrl+A, Ctrl+G, Ctrl+Shift+G, flechas (Shift: de a 10), Ctrl+] y Ctrl+[, Ctrl+0 ajustar, Ctrl+1 al 100 %, Ctrl+S, Esc,
     F2 renombra la capa; Ctrl+rueda acerca, espacio y arrastrar es la mano; en Carta y A4, RePág y AvPág.
   - En Carta y A4 el texto sólo en Geist, sin sombra ni borde: lo que el PDF no dibuja igual no se ofrece.
+  - **«Agregar» › Texto:** «Texto» y un solo «Texto con datos», que abre el **buscador de datos** (combobox: busca sin mayúsculas ni
+    tildes, agrupa por Vehículo, ficha del origen, Cotización, Cliente, Quien comparte y Empresa, de a 50 con «Ver más», flechas y Enter); elegir un
+    dato agrega un texto con su `{clave}`. A la vista, sólo seis atajos (Vehículo, Año, Total, Cliente, Asesor, WhatsApp): la sección mide lo mismo
+    con 10 datos que con 500. «De la cotización»: la tarjeta y las **fotos 1 a 5** del vehículo (portada primero).
+  - **«Textos»** (panel derecho): arriba el selector «Texto base de <origen> | Mensaje del portal» (control segmentado) y debajo, del elegido,
+    la vista previa (alto fijo) y el editor (alto fijo) con el mismo buscador de datos y, a la vista, sólo los atajos (en el mensaje, las dos
+    obligatorias); «Guardar» y su línea. Cada caja se desplaza por dentro y la pestaña no: a 1440 × 900 entra sin desplazar.
 - **Logística** — `/logistica` (`logistica.ver` en algún origen): siempre en un origen con la logística encendida (`?origen=` en toda
   página; sin «Todos»; sin él, el último usado), con su barra («Logística: estados propios»).
   - `/logistica`: la **Cadena** y «dónde está» (`q`, `en=todos`, `?panel=lote` con `contenedor` o `embarque`).
@@ -1135,8 +1142,9 @@ nombran los grupos de una fórmula y el diseño. **Guarda al instante** (fuera d
   exportar dice cuántas faltaron. Un texto que no entra crece hacia abajo, en el lienzo y el PDF: nunca se achica ni se corta.
 - **Vehículo de ejemplo:** sin `vehiculos.ver` en el origen, los datos de ejemplo. Con uno elegido, encima del lienzo, lo que le falta
   (hasta 5) con «Cerrar» hasta que cambie. Con el Modo Live y los clientes apagados, el lead oculto.
-- **Textos:** el texto base lo cambia `cotizaciones.configurar` en el origen; el mensaje, quien configura Leads. Una variable desconocida
-  apaga «Guardar».
+- **Textos:** el texto base lo cambia `cotizaciones.configurar` en el origen; el mensaje, quien configura Leads; sin permiso, el editor
+  en sólo lectura con su motivo y la vista previa se ve. Una variable desconocida apaga «Guardar». Búsqueda sin coincidencias: «Sin datos que
+  coincidan». Un vehículo con menos de 5 fotos: la que falta se esconde y el aviso la nombra («la foto 5»).
 
 ### Leads: listado (estados propios)
 

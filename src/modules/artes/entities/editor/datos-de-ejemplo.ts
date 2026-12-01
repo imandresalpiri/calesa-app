@@ -68,6 +68,8 @@ export const FOTOS_DE_EJEMPLO: readonly ImagenDeEjemplo[] = [
   { src: '/artes/ejemplo/foto-1.svg', ancho: 1600, alto: 1067 },
   { src: '/artes/ejemplo/foto-2.svg', ancho: 1600, alto: 1067 },
   { src: '/artes/ejemplo/foto-3.svg', ancho: 1600, alto: 1067 },
+  { src: '/artes/ejemplo/foto-4.svg', ancho: 1600, alto: 1067 },
+  { src: '/artes/ejemplo/foto-5.svg', ancho: 1600, alto: 1067 },
 ]
 
 export const TARJETA_DE_EJEMPLO: ImagenDeEjemplo = {
@@ -76,7 +78,7 @@ export const TARJETA_DE_EJEMPLO: ImagenDeEjemplo = {
   alto: 1080,
 }
 
-// La foto de ejemplo de un índice: después de la tercera vuelve a empezar (la «Foto 4» se ve como la 1).
+// La foto de ejemplo de un índice: después de la quinta vuelve a empezar (la «Foto 6» se ve como la 1).
 export function fotoDeEjemplo(indice: number): ImagenDeEjemplo {
   const cuantas = FOTOS_DE_EJEMPLO.length
   const vuelta = ((Math.trunc(indice) % cuantas) + cuantas) % cuantas

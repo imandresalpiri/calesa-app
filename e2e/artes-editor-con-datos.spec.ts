@@ -157,6 +157,12 @@ async function elegirVehiculo(page: Page, vehiculo: { id: string; titulo: string
   return popover
 }
 
+// El selector «Texto base de <origen> | Mensaje del portal» de la pestaña «Textos»: un control segmentado, el otro texto queda escondido.
+async function elegirElTexto(page: Page, nombre: string) {
+  await page.locator('label', { hasText: nombre }).click()
+  await expect(page.getByRole('radio', { name: nombre })).toBeChecked()
+}
+
 async function cerrar(page: Page, popover: Locator) {
   await page.keyboard.press('Escape')
   await expect(popover).toBeHidden()
@@ -237,6 +243,7 @@ test('E2E el mensaje del portal se cambia en «Textos» y es el mismo de Configu
   await entrar(page, duena)
   await abrirElEditorDeArtes(page, plantilla)
   await page.getByRole('tab', { name: 'Textos', exact: true }).click()
+  await elegirElTexto(page, 'Mensaje del portal')
   const seccion = page.getByRole('region', { name: 'Mensaje del portal', exact: true })
   await seccion.getByLabel('Texto para WhatsApp').fill(MENSAJE)
   await seccion.getByRole('button', { name: 'Guardar', exact: true }).click()
@@ -264,6 +271,7 @@ test('E2E sin cotizaciones.configurar el texto base es de sólo lectura y sin ve
   await expect(seccion).toContainText(
     `Sólo quien configura cotizaciones en ${origen.nombre} cambia este texto.`,
   )
+  await elegirElTexto(page, 'Mensaje del portal')
   await expect(page.getByRole('region', { name: 'Mensaje del portal', exact: true })).toContainText(
     'Sólo quien configura Leads cambia este mensaje.',
   )
