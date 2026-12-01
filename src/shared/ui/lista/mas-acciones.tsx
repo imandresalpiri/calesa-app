@@ -1,11 +1,14 @@
 'use client'
 
+import type { Route } from 'next'
+import Link from 'next/link'
 import { useState, type ReactNode, type Ref } from 'react'
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLinkItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '../dropdown-menu'
@@ -45,6 +48,18 @@ function Linea({ accion, alElegir }: { accion: AccionDeMenu; alElegir: (clave: s
         <p className="px-1.5 py-1.5 text-(length:--text-xs) text-(--color-ink-faint)">
           {accion.texto}
         </p>
+      )
+    case 'enlace':
+      // Un `<a href>` de Next: un clic navega sin recargar y cierra el menú; Ctrl, Cmd o el botón del medio abren otra pestaña, como cualquier enlace.
+      return (
+        <DropdownMenuLinkItem
+          className={RENGLON}
+          closeOnClick
+          render={<Link href={accion.href as Route} />}
+        >
+          {accion.icono}
+          {accion.etiqueta}
+        </DropdownMenuLinkItem>
       )
     case 'casilla':
       return (

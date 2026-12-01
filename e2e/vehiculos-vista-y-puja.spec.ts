@@ -77,6 +77,12 @@ test('la columna de la puja en la tabla, y el conmutador que recuerda las tarjet
   await expect(fila(T.sinPuja)).not.toContainText(/9[.,]000/)
   await capturar(page, info, 'tabla-con-la-puja')
 
+  // «Cierre» es la columna pegada al nombre (la cuenta regresiva del cierre); un vehículo sin cuenta dice «—», no deja el lugar vacío.
+  const encabezados = page.getByRole('columnheader')
+  await expect(encabezados.nth(1)).toHaveText('Cierre')
+  await expect(fila(T.vendida).getByRole('cell').nth(1)).toHaveText('—')
+  await expect(fila(T.viva).getByRole('cell').nth(1)).not.toHaveText('')
+
   // «Tabla | Tarjetas» va en «Vista y opciones»; cambiar no cierra el panel y el botón dice la vista de ahora.
   await expect(botonDeVistaYOpciones(page)).toContainText('Tabla')
   const grupo = (await abrirVistaYOpciones(page)).getByRole('group', { name: 'Cómo ver la lista' })

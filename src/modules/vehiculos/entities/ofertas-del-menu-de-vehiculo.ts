@@ -12,6 +12,8 @@ export const SIN_ENTRADA_PARA_CONSULTAR = 'No tiene enlace, lote ni VIN para con
 export type EdicionDelMenu = 'editable' | 'propios' | 'sin_permiso'
 
 export type EntradaDelMenuDeVehiculo = {
+  // La superficie es la lista (la fila o la tarjeta): ofrece «Ver ficha». La ficha, false: ya está en ella.
+  verFicha: boolean
   // Cotiza en el origen (`origenesParaCotizar()`).
   cotizar: boolean
   // La superficie sabe abrir «Compartir» de un vehículo (la monta `src/app`: `vehiculos` no conoce `cotizaciones`); lo ve quien ve el vehículo.
@@ -69,6 +71,7 @@ function porPermiso(permiso: PermisoDeVitrina | PermisoDePapelera | null): Ofert
 export function ofertasDelMenuDeVehiculo(entrada: EntradaDelMenuDeVehiculo): OfertasConMotivo {
   const edicion = porEdicion(entrada.edicion)
   return {
+    verFicha: si(entrada.verFicha),
     cotizar: si(entrada.cotizar),
     compartir: si(entrada.compartir),
     editar: edicion,

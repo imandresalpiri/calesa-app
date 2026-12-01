@@ -52,6 +52,8 @@ export function MenuDeVehiculoDeLaFicha(props: Props) {
   const actualizar = usePanelConVehiculo(PANEL_ACTUALIZAR_LOS_DATOS, { shallow: true })
   const fechas = usePanelPorUrl(PANEL_DE_FECHAS_DE_SUBASTA)
   const ofertas = ofertasDelMenuDeVehiculo({
+    // Ya está en la ficha.
+    verFicha: false,
     cotizar: props.paraCotizar !== null,
     compartir: props.compartir !== null,
     edicion: props.editable ? 'editable' : props.editaEnElOrigen ? 'propios' : 'sin_permiso',

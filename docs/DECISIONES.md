@@ -135,6 +135,8 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`; aquí, el porqué.
 - **Fotos hechas en el navegador**, sin optimizador; Storage se borra por cola con ≥ 24 h. Las de subasta, sin job en segundo plano (se reabre sólo con reportes de fotos perdidas).
 - **Vitrina: una sola definición de lo público** (`interno.vitrina_vehiculos`); despublicar apaga el destacado. Desde la lista se abre el panel completo de la ficha, no uno que pida sólo el precio.
 - **Un solo «⋯» del vehículo, con «Cotizar vehículo» primero.** Sin poder editar ese vehículo, sus acciones apagadas con el motivo; sin la clave en el origen, ocultas (un lector no ve un «⋯» lleno de apagadas).
+- **«Ver ficha» abre el «⋯» de la lista, sola y antes de «Cotizar vehículo»,** en todo origen y para todo rol (por eso toda fila tiene «⋯»); en la ficha no va. Es un enlace real (Ctrl o el botón del medio, otra pestaña), no una acción con `router.push`.
+- **En una subasta la lista dice nombre, cuenta regresiva y «Costo estimado»,** la cuenta en un tamaño entre el del nombre y el de las filas (derivado de dos tokens: no hay uno intermedio). En la tabla, «Cierre» y el costo van pegados al nombre; el costo de un origen manual queda donde estaba.
 - **Los paneles del «⋯» de la lista se leen en el servidor al abrirse**: el bruto de la subasta no cruza, la galería se redibuja sola y ninguna fila suma hooks ni nodos.
 - **«Actualizar los datos» es «Refrescar» con confirmación y las fotos que faltan**; su `<Modal>` es propio porque `<Confirmar>` fija «Cancelar».
 - **Los avisos llevan rutas resueltas por `src/app`** (`vehiculos` no conoce `logistica` ni `repuestos`); «Ver el proyecto de repuestos» sólo en la ficha, sin una lectura más por página.
