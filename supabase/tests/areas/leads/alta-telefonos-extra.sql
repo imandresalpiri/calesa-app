@@ -184,6 +184,36 @@ begin
 end $$;
 rollback;
 
+-- @test alta con teléfonos extra: al tomar del limbo, uno que el lead ya tiene se dice en su fila, no toma nada y el reintento sin él toma
+begin;
+select pg_temp.ate_duena();
+do $$
+declare ana uuid := pg_temp.ate_asesora(); beto uuid := pg_temp.ate_asesora(); la uuid := gen_random_uuid(); v uuid := gen_random_uuid();
+        r jsonb; v_tomar text;
+begin
+  r := pg_temp.ate_crear(ana, la, '71370001', pg_temp.ate_extras(array['71370002']));
+  if r ->> 'resultado' is distinct from 'creado' then raise exception 'el de Ana: %', r; end if;
+  update public.leads_asesores set revocado_en = now() where lead_id = la;
+  v_tomar := 'select public.crear_lead(%L, %L::jsonb)';
+  r := pg_temp.ate_corre(beto, format(v_tomar, v, jsonb_build_object('nombre', 'ATE toma', 'telefono_principal', '71370001', 'adoptar', true,
+         'origen_lead_id', (select id from public.origenes_lead where clave = 'web'),
+         'telefonos_extra', pg_temp.ate_extras(array['71370002', '71370003']))));
+  if r ->> 'error' is distinct from '22023' or r ->> 'hint' is distinct from 'telefonos_extra.0'
+     or r ->> 'mensaje' <> 'Ese número ya está en este lead.' then
+    raise exception 'el repetido al tomar: %', r;
+  end if;
+  if exists (select 1 from public.leads_asesores where lead_id = la and revocado_en is null) or pg_temp.ate_n_extras(la) <> 1 then
+    raise exception 'tomó algo a medias';
+  end if;
+  r := pg_temp.ate_corre(beto, format(v_tomar, v, jsonb_build_object('nombre', 'ATE toma', 'telefono_principal', '71370001', 'adoptar', true,
+         'origen_lead_id', (select id from public.origenes_lead where clave = 'web'),
+         'telefonos_extra', pg_temp.ate_extras(array['71370003']))));
+  if r ->> 'resultado' is distinct from 'adoptado' or r ->> 'id' is distinct from la::text or pg_temp.ate_n_extras(la) <> 2 then
+    raise exception 'el reintento sin el repetido: % (%)', r, pg_temp.ate_n_extras(la);
+  end if;
+end $$;
+rollback;
+
 -- @test alta con teléfonos extra: la importación no los acepta (sus claves son otras)
 do $$
 begin
