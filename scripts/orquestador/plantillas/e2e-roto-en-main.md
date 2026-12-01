@@ -17,7 +17,7 @@ urgente: si
 
 «Lo ajeno va en su tarea urgente: la tarea que lo encuentra no lo toca y espera.» Al arreglar el PR #{{PR}} de {{TAREA}}, el e2e
 `{{SPEC}}:{{LINEA}}` ({{PROYECTO}}) cae y también cae en `main`: no es de esa rama. Esta tarea la abrió solo el orquestador
-(`scripts/orquestador/README.md` › «Un e2e roto en main»); {{TAREA}} espera a que se integre.
+(`scripts/orquestador/README.md` › «Un rojo ajeno en main»); {{TAREA}} espera a que se integre.
 
 ## Objetivo
 

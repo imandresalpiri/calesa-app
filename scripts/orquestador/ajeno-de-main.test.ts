@@ -1,55 +1,12 @@
 import { expect, it } from 'vitest'
-import { cuerpo, escenario, TIEMPO } from './prueba/escenario'
+import { conDosEnRojo, terminar, urgentes } from './prueba/ajeno'
+import { TIEMPO } from './prueba/escenario'
 
-// Un e2e que cae también en main (ajeno-de-main.sh, README.md › «Un e2e roto en main»), con el gh falso (prueba/escenario.ts): una
+// Un e2e que cae también en main (ajeno-de-main.sh, README.md › «Un rojo ajeno en main»), con el gh falso (prueba/escenario.ts): una
 // sesión de arreglo que termina en AJENO crea una sola tarea urgente, la tarea queda esperando y, al integrarse la urgente, se pone al
 // día con main sin abrir otra sesión si tiene su worktree limpio; si no, va la sesión de arreglo (nunca `update-branch`).
 const SPEC = 'e2e/menu-de-la-fila.spec.ts'
 const AJENO = `RESULTADO: AJENO — ${SPEC}:281 [movil] — cae igual sobre origin/main; la rama no lo toca`
-const LISTO_ROJO = {
-  __typename: 'CheckRun',
-  name: 'Listo · todo en verde',
-  conclusion: 'FAILURE',
-  detailsUrl: '',
-}
-
-type T = ReturnType<typeof escenario>
-
-/** Dos tareas con su PR en rojo: T7 y T8 (el espejo las trae de sus issues). */
-function conDosEnRojo(): T {
-  const t = escenario()
-  t.issue(7, cuerpo('feat/siete'))
-  t.issue(8, cuerpo('feat/ocho'))
-  t.orq('espejo')
-  t.cambiarGh((g) => {
-    g.prs['Cuenta/tienda-app'] = [
-      { number: 70, rama: 'feat/siete', estado: 'OPEN', sha: 'aaa', checks: [LISTO_ROJO] },
-      { number: 80, rama: 'feat/ocho', estado: 'OPEN', sha: 'bbb', checks: [LISTO_ROJO] },
-    ]
-  })
-  for (const [id, pr] of [
-    ['T7', '70'],
-    ['T8', '80'],
-  ] as const) {
-    t.ponerEst(id, 'estado', 'corriendo')
-    t.ponerEst(id, 'previo', 'por_arreglar')
-    t.ponerEst(id, 'pr', pr)
-    t.ponerEst(id, 'arreglos', '1')
-  }
-  return t
-}
-
-/** Lo que pasa al terminar una sesión de arreglo de `id` con esa última línea. */
-const terminar = (t: T, id: string, linea: string) =>
-  t.funciones(
-    `ID=${id}; PREVIO=por_arreglar; RAMA=x; WT=/no-existe; RESULTADO_TEXTO=$(printf 'listo\\n%s\\n' "$LINEA"); token_gh; despues_de_la_sesion`.replace(
-      '"$LINEA"',
-      JSON.stringify(linea),
-    ),
-  )
-
-const urgentes = (t: T) =>
-  Object.values(t.gh().issues).filter((i) => i.labels.includes('cola:urgente'))
 
 it(
   'ajeno › una sesión que termina en AJENO crea una sola urgente para dos tareas con el mismo spec, y ellas esperan',
