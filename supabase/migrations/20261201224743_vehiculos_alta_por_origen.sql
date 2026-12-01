@@ -223,7 +223,6 @@ declare
   a public.vehiculos_alta_por_origen;
   v_acomodo jsonb := case when jsonb_typeof(p_acomodo) = 'null' then null else p_acomodo end;
   v_motivo text;
-  v_origen text;
   v_nombre text;
   v_mensaje text;
 begin
@@ -237,15 +236,14 @@ begin
     raise exception 'Ese origen ya no existe.' using errcode = 'PT409';
   end if;
   if p_actualizado_en_esperado is not null and a.acomodo_actualizado_en is distinct from p_actualizado_en_esperado then
-    select o.nombre into v_origen from public.origenes o where o.id = p_origen;
     if a.acomodo_actualizado_por is not null and a.acomodo_actualizado_por = (select auth.uid()) then
-      v_mensaje := format('Cambiaste el acomodo del alta de %s %s desde otra ventana. Recarga para seguir desde ahí.',
-        v_origen, public._hace(a.acomodo_actualizado_en));
+      v_mensaje := format('Cambiaste el acomodo del alta %s desde otra ventana. Recarga para seguir desde ahí.',
+        public._hace(a.acomodo_actualizado_en));
     else
       if a.acomodo_actualizado_por is not null then
         select nullif(btrim(p.nombre), '') into v_nombre from public.perfiles p where p.id = a.acomodo_actualizado_por;
       end if;
-      v_mensaje := format('%s cambió el acomodo del alta de %s %s.', coalesce(v_nombre, 'Otra persona'), v_origen,
+      v_mensaje := format('%s cambió el acomodo del alta %s.', coalesce(v_nombre, 'Otra persona'),
         public._hace(a.acomodo_actualizado_en));
     end if;
   end if;
@@ -285,13 +283,12 @@ declare
   v_campo text := nullif(p_campo, '');
   a public.vehiculos_alta_por_origen;
   v_tipo public.tipo_origen;
-  v_origen text;
   v_existe boolean;
   v_nombre text;
   v_mensaje text;
 begin
   perform public.assert_permiso('origenes.gestionar', p_origen);
-  select o.tipo, o.nombre into v_tipo, v_origen from public.origenes o where o.id = p_origen;
+  select o.tipo into v_tipo from public.origenes o where o.id = p_origen;
   -- Por la única de (origen_id, clave) de `origenes_campos`.
   v_existe := v_campo is null
     or v_campo = any (v_comunes)
@@ -306,13 +303,13 @@ begin
   end if;
   if p_actualizado_en_esperado is not null and a.campo_activo_actualizado_en is distinct from p_actualizado_en_esperado then
     if a.campo_activo_actualizado_por is not null and a.campo_activo_actualizado_por = (select auth.uid()) then
-      v_mensaje := format('Cambiaste el campo que abre activo en el alta de %s %s desde otra ventana. Recarga para seguir desde ahí.',
-        v_origen, public._hace(a.campo_activo_actualizado_en));
+      v_mensaje := format('Cambiaste el campo que abre activo %s desde otra ventana. Recarga para seguir desde ahí.',
+        public._hace(a.campo_activo_actualizado_en));
     else
       if a.campo_activo_actualizado_por is not null then
         select nullif(btrim(p.nombre), '') into v_nombre from public.perfiles p where p.id = a.campo_activo_actualizado_por;
       end if;
-      v_mensaje := format('%s cambió el campo que abre activo en el alta de %s %s.', coalesce(v_nombre, 'Otra persona'), v_origen,
+      v_mensaje := format('%s cambió el campo que abre activo %s.', coalesce(v_nombre, 'Otra persona'),
         public._hace(a.campo_activo_actualizado_en));
     end if;
   end if;

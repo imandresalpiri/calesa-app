@@ -148,17 +148,17 @@ begin
   r := pg_temp.ao_acomodo(ana, o, pg_temp.ao_bueno(), v0);
   if r like '%|%' then raise exception 'AO3: Ana no guardó: %', r; end if;
   r := pg_temp.ao_acomodo(beto, o, null, v0);
-  if split_part(r, '|', 1) <> 'PT409' or split_part(r, '|', 3) not like 'Ana cambió el acomodo del alta de AO origen %' then
+  if split_part(r, '|', 1) <> 'PT409' or split_part(r, '|', 3) not like 'Ana cambió el acomodo del alta hace %' then
     raise exception 'AO3: Beto con la versión vieja: %', r;
   end if;
   r := pg_temp.ao_acomodo(ana, o, null, v0);
-  if split_part(r, '|', 1) <> 'PT409' or split_part(r, '|', 3) not like 'Cambiaste el acomodo del alta de AO origen % desde otra ventana.%' then
+  if split_part(r, '|', 1) <> 'PT409' or split_part(r, '|', 3) not like 'Cambiaste el acomodo del alta hace % desde otra ventana.%' then
     raise exception 'AO3: Ana con la versión vieja: %', r;
   end if;
   r := pg_temp.ao_campo(beto, o, 'marca', pg_temp.ao_version_del_campo(o));
   if r like '%|%' then raise exception 'AO3: guardar el acomodo trabó el campo activo: %', r; end if;
   r := pg_temp.ao_campo(ana, o, 'vin', pg_temp.ao_version_del_campo(o) - interval '1 second');
-  if split_part(r, '|', 1) <> 'PT409' or split_part(r, '|', 3) not like 'Beto cambió el campo que abre activo en el alta de AO origen %' then
+  if split_part(r, '|', 1) <> 'PT409' or split_part(r, '|', 3) not like 'Beto cambió el campo que abre activo hace %' then
     raise exception 'AO3: el campo activo con la versión vieja: %', r;
   end if;
 end $$;
