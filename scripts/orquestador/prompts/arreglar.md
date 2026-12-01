@@ -17,14 +17,19 @@ Primero entiende el estado: `git log --oneline origin/main..HEAD`, `git status -
   y arregla **la causa**. Cambiar una prueba sólo si la prueba está mal, y se justifica en el PR. Un e2e que falla a veces y otras no
   no se reintenta hasta que pase: diagnostica con sus artefactos (`e2e-fallos/`, la traza) y arregla el producto o la prueba con
   evidencia.
-- **Un e2e ajeno que también cae en `main`:** si lo que cae es un spec que la rama no toca (`gh pr diff {{PR}} --name-only`) y también
-  cae en `main` (la noche, otro PR, o el mismo spec corrido sobre `origin/main`: la evidencia es obligatoria), no lo arregles aquí ni te
-  traba: tu última línea es `RESULTADO: AJENO — <spec>:<línea> [<proyecto>] — <evidencia>` (por ejemplo
-  `RESULTADO: AJENO — e2e/menu-de-la-fila.spec.ts:281 [movil] — cae igual sobre origin/main, y esta rama no lo toca`). El orquestador abre
-  la tarea urgente que lo arregla, deja esta tarea esperándola y la pone al día con main cuando se integre, sin abrir otra sesión.
-  Si cae más de un spec ajeno, nombra el primero y los demás en la evidencia. Sólo vale con un spec y una línea reales y con el PR sin
-  nada propio en rojo: si además cae algo de esta rama, arréglalo y publica (el ajeno lo verá la próxima vuelta). Lo que no es un
-  e2e (lint, tipos, un servicio de afuera) sigue siendo `RESULTADO: TRABADA —` con el job y la evidencia.
+- **Un rojo ajeno que también cae en `main`:** si lo que cae es un spec de e2e, o un test del Nivel 1 (`pnpm test`: guardas, Vitest), que la
+  rama no toca (`gh pr diff {{PR}} --name-only`) y que también cae en `main` (la noche, otro PR, o lo mismo corrido sobre `origin/main`: la
+  evidencia es obligatoria, con el comando que corriste), no lo arregles aquí ni te traba: tu última línea es
+  `RESULTADO: AJENO — <spec>:<línea> [<proyecto>] — <evidencia>` (por ejemplo
+  `RESULTADO: AJENO — e2e/menu-de-la-fila.spec.ts:281 [movil] — cae igual sobre origin/main, y esta rama no lo toca`) o, para un test,
+  `RESULTADO: AJENO — <archivo>.test.ts[:<línea>] — <evidencia>` (por ejemplo
+  `RESULTADO: AJENO — scripts/guardas/flotantes-sin-tapar.test.ts:40 — pnpm exec vitest run <archivo> cae igual sobre origin/main`; el
+  archivo es real, de `scripts/` o `src/`, y existe en `origin/main`). El orquestador abre la tarea urgente que lo arregla (o espera a la de
+  main en rojo que ya lo hace), deja esta tarea esperándola y la pone al día con main cuando se integre, sin abrir otra sesión; si
+  mientras tanto el CI de main ya está en verde, la pone al día de una vez. Si cae más de uno, nombra el primero y los demás en la
+  evidencia. Sólo vale con un archivo (y una línea, en un spec) reales y con el PR sin nada propio en rojo: si además cae algo de esta
+  rama, arréglalo y publica (el ajeno lo verá la próxima vuelta); si el test cae también por esta rama, no es ajeno. Lint, tipos y un
+  servicio de afuera no se reproducen «igual en main» sin la rama: siguen siendo `RESULTADO: TRABADA —` con el job y la evidencia.
 - **Un archivo versionado que `.gitignore` ignora** (`git ls-files -ci --exclude-standard` lo lista; `pnpm test` cae en `scripts/guardas/ignorados.test.ts`): no lo restaures a mano ni lo rodees; sácalo con `git rm --cached <archivo>` en un commit `chore` aparte.
 - **Una dependencia** que el arreglo necesite sigue la misma regla que la tarea: entra si está en
   `scripts/orquestador/dependencias-aprobadas.txt`; si no, como último recurso, se suma a esa lista en el mismo PR con la sección
@@ -45,8 +50,8 @@ No hagas: preguntar · empujar `main` o forzar · desactivar una regla de lint o
 `docs/DESPLIEGUE.md` › «La base remota»; b_ip nunca).
 
 {{PERMITE}}
-Tu última línea, siempre: `RESULTADO: PUBLICADO #{{PR}}`, `RESULTADO: TRABADA — <motivo>` o, sólo para un e2e ajeno que también cae en `main`,
-`RESULTADO: AJENO — <spec>:<línea> [<proyecto>] — <evidencia>`.
+Tu última línea, siempre: `RESULTADO: PUBLICADO #{{PR}}`, `RESULTADO: TRABADA — <motivo>` o, sólo para un e2e o un test del Nivel 1 ajeno que
+también cae en `main`, `RESULTADO: AJENO — <archivo>[:<línea>] [<proyecto>] — <evidencia>`.
 
 ---
 

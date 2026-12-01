@@ -459,6 +459,7 @@ integrada() {
   fi
   hacer_al_integrar "$id"
   avisar_al_kit "$id"
+  ajeno_reintentar_trabadas "$id" "$pr" || true # las trabadas porque esto rompía main
   cierre_al_integrar "$id"
 }
 
