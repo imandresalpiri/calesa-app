@@ -50,9 +50,28 @@ export function useFocoDelAlta({
 const INTERVALO_MS = 25
 const INTENTOS = 40
 
+// Un campo del modal, distinto del campo activo, ya tiene el foco: lo llevó la persona, o llegó al activo (con `autoFocus`, antes de que
+// corra el efecto) y siguió a otro sin tecla ni toque.
+function escribeEnOtroCampo(campo: HTMLElement | null): boolean {
+  const activo = document.activeElement
+  if (
+    !(activo instanceof HTMLElement) ||
+    campo?.contains(activo) ||
+    !activo.closest('[role="dialog"]')
+  ) {
+    return false
+  }
+  return (
+    activo.isContentEditable ||
+    activo instanceof HTMLInputElement ||
+    activo instanceof HTMLTextAreaElement ||
+    activo instanceof HTMLSelectElement
+  )
+}
+
 // Si el formulario llega cuando el modal ya estaba abierto (esperó la lectura de lo que necesita, o el código), el foco quedó en la espera
 // o en la ✕: se lleva al campo que abre activo. Insiste un rato (hasta que el campo esté dibujado) y para apenas la persona toca o tipea
-// algo: nunca le saca el foco de donde ya está escribiendo.
+// algo, o el foco ya está en otro campo del modal: nunca le saca el foco de donde ya está escribiendo.
 export function useFocoAlLlegarAbierto(abierto: boolean, campoActivo: string) {
   useEffect(() => {
     if (!abierto) {
@@ -73,7 +92,7 @@ export function useFocoAlLlegarAbierto(abierto: boolean, campoActivo: string) {
     const insistir = window.setInterval(() => {
       const campo = elementoDelCampo(campoActivo)
       intentos += 1
-      if (tocado || (campo && document.activeElement === campo)) {
+      if (tocado || (campo && document.activeElement === campo) || escribeEnOtroCampo(campo)) {
         terminar()
       } else if (campo) {
         campo.focus()
