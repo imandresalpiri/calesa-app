@@ -5,6 +5,7 @@ import {
   TAMANO_DE_PAGINA_POR_DEFECTO,
   TAMANO_DE_VER_MAS,
 } from '../../../src/shared/lib/paginacion'
+import { POR_CLASE_DE_MENCION } from '../../../src/modules/chat/entities/busqueda-de-menciones'
 import { TOPE_DE_FUERA_DE_REGLA } from '../../../src/modules/flujos/entities/requisitos/fuera-de-regla'
 import { TOPE_DE_IMPACTO } from '../../../src/modules/flujos/entities/requisitos/impacto'
 import { TOPE_DE_ESPERAS } from '../../../src/modules/repuestos/entities/flujo/esperas'
@@ -93,6 +94,14 @@ export const REGISTRO: readonly RpcPaginada[] = [
     parametro: 'p_tamano',
     pideElCodigo: TAMANO_DE_VER_MAS,
     lista: 'mis conversaciones del chat',
+  },
+  // El selector «#» del chat para recordatorios, eventos, tareas y proyectos de repuestos: `POR_CLASE_DE_MENCION` por clase (la base acota con
+  // `_acotar_pagina(p_tamano, 5, 20)` y cada ruta recorre a lo sumo 2.000 filas visibles).
+  {
+    rpc: 'chat_menciones_buscar',
+    parametro: 'p_tamano',
+    pideElCodigo: POR_CLASE_DE_MENCION,
+    lista: 'chat, selector de menciones (agenda y repuestos)',
   },
   // La bandeja de logística en Inicio (6.12-2): demoradas, trabados y por aprobar, `TOPE_DE_BLOQUE` cada una (la base pide uno de más).
   {

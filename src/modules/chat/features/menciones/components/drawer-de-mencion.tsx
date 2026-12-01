@@ -9,10 +9,14 @@ import { Drawer } from '@/shared/ui/drawer'
 import { NumeroDeLead } from '@/shared/ui/numero-de-lead'
 import { PieConSalida } from '@/shared/ui/pie-con-salida'
 import { Skeleton } from '@/shared/ui/skeleton'
-import type { Referencia } from '../../../entities/menciones'
-import type { DatosDeReferencia, EstadoDeReferencia } from '../../../entities/referencias'
+import { textoNoVisible } from '../../../entities/destinos-de-mencion'
+import { esClaseDelDrawer, type ClaseDelDrawer, type Referencia } from '../../../entities/menciones'
+import {
+  esDatoDeAgenda,
+  type DatosDeReferencia,
+  type EstadoDeReferencia,
+} from '../../../entities/referencias'
 import type { ContextoDeMenciones } from '../contexto-de-menciones'
-import { textoSinAcceso } from './chip-de-mencion'
 
 type Props = {
   abierta: Referencia | null
@@ -21,10 +25,7 @@ type Props = {
 }
 
 // A dónde lleva «Abrir en…»: la pantalla de cada módulo, donde se aplican sus permisos (aquí no se decide nada). Un lead o un vehículo, a su ficha.
-const SALIDA: Record<
-  'lead' | 'vehiculo' | 'cotizacion',
-  { ruta: (id: string) => string; texto: string }
-> = {
+const SALIDA: Record<ClaseDelDrawer, { ruta: (id: string) => string; texto: string }> = {
   lead: { ruta: (id) => `${RUTAS.leads}/${encodeURIComponent(id)}`, texto: 'Abrir en Leads' },
   vehiculo: {
     ruta: (id) => `${RUTAS.vehiculos}/${encodeURIComponent(id)}`,
@@ -46,6 +47,13 @@ function tituloDe(datos: DatosDeReferencia): string {
       return datos.titulo ?? `Cotización ${String(datos.numero)}`
     case 'usuario':
       return datos.nombre ?? 'Persona'
+    // Lo de la agenda abre su panel y el proyecto su página: el drawer no los abre.
+    case 'recordatorio':
+    case 'evento':
+    case 'tarea':
+      return datos.titulo
+    case 'proyecto_repuestos':
+      return `Proyecto #${String(datos.numero)}`
   }
 }
 
@@ -60,6 +68,10 @@ function Dato({ nombre, children }: { nombre: string; children: React.ReactNode 
 
 // Sólo lo que el hilo ya leyó bajo la sesión de quien mira: nunca teléfono, campos privados ni montos.
 function DatosDeLaMencion({ datos }: { datos: DatosDeReferencia }) {
+  // Lo de la agenda abre su panel y el proyecto su página: el drawer no los abre.
+  if (esDatoDeAgenda(datos)) {
+    return null
+  }
   switch (datos.clase) {
     case 'lead':
       return (
@@ -141,14 +153,14 @@ function vistaDe(
   }
   if (estado.situacion === 'sin_acceso') {
     return {
-      titulo: textoSinAcceso(abierta.clase),
+      titulo: textoNoVisible(abierta.clase, 'sin_acceso'),
       cuerpo: <p>Pídele a quien lo tiene que te lo comparta.</p>,
       salida: null,
       textoSalida: '',
     }
   }
   const clase = estado.datos.clase
-  const salida = clase === 'usuario' ? null : SALIDA[clase]
+  const salida = esClaseDelDrawer(clase) ? SALIDA[clase] : null
   return {
     titulo: tituloDe(estado.datos),
     cuerpo: <DatosDeLaMencion datos={estado.datos} />,

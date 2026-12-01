@@ -67,7 +67,7 @@ RPC invocadoras. `leads_catalogos()`: una llamada para listado, ficha y exportac
   «Información del lead». Nadie pregunta por el permiso del global: la base lo manda o no.
 - **Datos principales:** se leen con `principalesVigentes()`, que salta un campo borrado o apagado sin rellenar (la base no limpia la lista).
 - **Recordatorios:** el job `recordatorios-notificar` avisa una vez por hora fijada. La `ruta` nombra el lead sólo si su dueño aún lo tiene vivo en
-  la cartera; si no, `/agenda?recordatorio=<id>`. Cambiar la hora reemplaza el aviso abierto.
+  la cartera; si no, `/agenda?recordatorio=<id>`. Cambiar la hora reemplaza el aviso abierto. Leer: copiada en `_chat_mencion_visible`.
 - **La cartera avisa** (`lead_compartido`, `lead_transferido`; `sin_cambios` no avisa): ningún aviso lleva teléfono, número ni nombre del lead
   (`areas/notificaciones/avisos-de-cartera.sql`).
 
