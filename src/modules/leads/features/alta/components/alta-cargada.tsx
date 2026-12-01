@@ -5,6 +5,7 @@ import { useAtajo } from '@/shared/ui/atajos'
 import { useRegional } from '@/shared/ui/regional'
 import { useCierreConCambios } from '@/shared/ui/use-cierre-con-cambios'
 import type { ContextoDeAlta } from '../../../entities/alta'
+import type { LecturaDelAcomodo } from '../../../entities/acomodo-del-alta'
 import type { CampoDeLead } from '../../../entities/campo'
 import { campoQueAbreActivo } from '../../../entities/campo-activo-del-alta'
 import { elementoDelCampo, useFocoAlLlegarAbierto, useFocoDelAlta } from '../hooks/foco-del-alta'
@@ -27,6 +28,8 @@ type Props = PermisosDelAlta & {
   contexto: ContextoDeAlta
   // Todo el layout de los leads: acá sólo cuentan los activos.
   campos: readonly CampoDeLead[]
+  // El acomodo de las tarjetas (o el de fábrica).
+  acomodo: LecturaDelAcomodo
 }
 
 // Los atajos de guardar, con el modal abierto: `Ctrl/Cmd+S` deja el alta vacía para el siguiente y `Ctrl/Cmd+Enter` va a anotar el primer
@@ -46,7 +49,7 @@ function useAtajosDelAlta(alta: AltaDeLead, abierto: boolean, preguntando: boole
 // `import()` la primera vez que se abre (`diferidos.tsx`): el shell sólo trae el botón y la tecla `N`, y esto no viaja en el JS de ninguna
 // otra pantalla. El estado vive acá y no en el modal: una vez montado, cerrarlo no pierde lo escrito. El modal es uno solo y no es de este
 // componente (`marco-del-alta.tsx`): acá se dibuja el cuerpo y el pie en sus dos ranuras, y se le dice qué cierra Esc.
-export function AltaCargada({ contexto, campos, puedeEditar, puedeConfigurar }: Props) {
+export function AltaCargada({ contexto, campos, acomodo, puedeEditar, puedeConfigurar }: Props) {
   const idFormulario = useId()
   const panel = usePanelDeAlta()
   const { zonaHoraria } = useRegional()
@@ -113,6 +116,7 @@ export function AltaCargada({ contexto, campos, puedeEditar, puedeConfigurar }: 
           alta={alta}
           contexto={contexto}
           campos={campos}
+          acomodo={acomodo}
           campoActivo={campoActivo}
           puedeConfigurar={puedeConfigurar}
           alSalir={pasarAOtroPanel}

@@ -13,6 +13,7 @@ const DATOS_PRINCIPALES = {
   actualizado_en: VERSION,
 }
 const ALTA = { campo_activo: 'telefono_principal', actualizado_en: VERSION }
+const ACOMODO = { valor: null, actualizado_en: VERSION }
 
 describe('ajustesDeLeadsDesde, el contrato de ajustes_leads_leer()', () => {
   it('las de fábrica llegan sin marcas: valen false, sin id', () => {
@@ -30,6 +31,7 @@ describe('ajustesDeLeadsDesde, el contrato de ajustes_leads_leer()', () => {
       telefonos: TELEFONOS,
       datos_principales: DATOS_PRINCIPALES,
       alta: ALTA,
+      acomodo: ACOMODO,
     })
     expect(leidos?.embudo.deFabrica).toBe(true)
     expect(leidos?.embudo.etapas[1]).toEqual({
@@ -47,6 +49,7 @@ describe('ajustesDeLeadsDesde, el contrato de ajustes_leads_leer()', () => {
       actualizadoEn: VERSION,
     })
     expect(leidos?.alta).toEqual({ campoActivo: 'telefono_principal', actualizadoEn: VERSION })
+    expect(leidos?.acomodo).toEqual({ lectura: { estado: 'fabrica' }, actualizadoEn: VERSION })
   })
 
   it('una plantilla completa sale igual, y el mensaje propio también', () => {
@@ -68,6 +71,7 @@ describe('ajustesDeLeadsDesde, el contrato de ajustes_leads_leer()', () => {
       telefonos: { ...TELEFONOS, maximo: 20, como_principal: true },
       datos_principales: { claves: [], actualizado_en: VERSION },
       alta: { campo_activo: 'c_edad', actualizado_en: VERSION },
+      acomodo: ACOMODO,
     })
     expect(leidos?.embudo.etapas[0]?.esPerdida).toBe(true)
     expect(leidos?.embudo.deFabrica).toBe(false)
@@ -86,7 +90,13 @@ describe('ajustesDeLeadsDesde, lo que no es de la base', () => {
 
   const embudo = { etapas: [], de_fabrica: true, actualizado_en: VERSION }
   const portal = { mensaje: null, actualizado_en: VERSION }
-  const resto = { embudo, portal, datos_principales: DATOS_PRINCIPALES, alta: ALTA }
+  const resto = {
+    embudo,
+    portal,
+    datos_principales: DATOS_PRINCIPALES,
+    alta: ALTA,
+    acomodo: ACOMODO,
+  }
 
   it('un máximo fuera de 0 a 20 no es de la base: null', () => {
     expect(ajustesDeLeadsDesde({ ...resto, telefonos: TELEFONOS })).not.toBeNull()
@@ -102,7 +112,9 @@ describe('ajustesDeLeadsDesde, lo que no es de la base', () => {
     expect(
       ajustesDeLeadsDesde({ ...resto, telefonos: TELEFONOS, datos_principales: cinco }),
     ).toBeNull()
-    expect(ajustesDeLeadsDesde({ embudo, portal, telefonos: TELEFONOS, alta: ALTA })).toBeNull()
+    expect(
+      ajustesDeLeadsDesde({ embudo, portal, telefonos: TELEFONOS, alta: ALTA, acomodo: ACOMODO }),
+    ).toBeNull()
   })
 
   it('sin el alta no es de la base; un campo activo sin la forma se lee como el teléfono', () => {
@@ -115,6 +127,18 @@ describe('ajustesDeLeadsDesde, lo que no es de la base', () => {
         alta: { campo_activo: 'X Y', actualizado_en: VERSION },
       })?.alta,
     ).toEqual({ campoActivo: 'telefono_principal', actualizadoEn: VERSION })
+  })
+
+  it('sin el acomodo no es de la base; uno que no se puede leer no tumba los demás ajustes', () => {
+    const { acomodo: _acomodo, ...sinAcomodo } = resto
+    expect(ajustesDeLeadsDesde({ ...sinAcomodo, telefonos: TELEFONOS })).toBeNull()
+    const leidos = ajustesDeLeadsDesde({
+      ...resto,
+      telefonos: TELEFONOS,
+      acomodo: { valor: { version: 9 }, actualizado_en: VERSION },
+    })
+    expect(leidos?.acomodo).toEqual({ lectura: { estado: 'ilegible' }, actualizadoEn: VERSION })
+    expect(leidos?.telefonos.maximo).toBe(6)
   })
 })
 

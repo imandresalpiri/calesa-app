@@ -1,5 +1,5 @@
-// El alta rápida de un lead (docs/UX.md › Flujo 1): con qué arranca cada dato y cómo se valida lo escrito (qué va en cada tarjeta lo
-// dice `tarjetas-del-alta.ts`). Es lo mismo en el navegador (para avisar antes de enviar) y lo que la base vuelve a comprobar
+// El alta rápida de un lead (docs/UX.md › Flujo 1): con qué arranca cada dato y cómo se valida lo escrito (qué va en cada tarjeta y dónde lo
+// dice `aplicar-el-acomodo.ts`). Es lo mismo en el navegador (para avisar antes de enviar) y lo que la base vuelve a comprobar
 // (`crear_lead()`): los mismos motivos con el campo en el mismo lugar. Nada de esto sabe de React ni de Supabase.
 import { numeroEnFrase, type NumerosDeLead } from '@/shared/lib/numeros-de-lead'
 import {

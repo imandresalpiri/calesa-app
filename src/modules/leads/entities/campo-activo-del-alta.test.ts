@@ -97,12 +97,12 @@ describe('campoQueAbreActivo', () => {
 })
 
 describe('opcionesDelCampoActivo', () => {
-  it('los fijos y los activos en el orden de las tarjetas: las notas antes que los grupos', () => {
+  it('los fijos y los activos en el orden de lectura del acomodo de fábrica: el primer grupo, las notas y el resto', () => {
     expect(opcionesDelCampoActivo(LAYOUT)).toEqual([
       { valor: 'telefono_principal', etiqueta: 'Teléfono principal' },
       { valor: 'nombre', etiqueta: 'Nombre' },
-      { valor: 'notas', etiqueta: 'Notas' },
       { valor: 'edad', etiqueta: 'Edad' },
+      { valor: 'notas', etiqueta: 'Notas' },
       { valor: 'ciudad', etiqueta: 'Ciudad' },
     ])
   })
