@@ -8,6 +8,8 @@ vive en su `features/` (`origenes`, `tipos`, `tipos-de-seguimiento`, `plantillas
 - Sale por `pantallas/configuracion`: `ConfiguracionDeLeads` (`components/configuracion-de-leads.tsx`, sin `'use client'`: el `<TarjetasDeAjustes>` con las ocho
   tarjetas; los datos los lee y pasa `src/app`).
 - Lo usan las otras `features/` del módulo: `useFamiliaDelPanel()` (`hooks/`), `PieDeLaLista` y `accionDeNuevo()` (`components/`).
+- La tarjeta «Alta de lead» dice de dónde sale el acomodo (`ajustes.acomodo.lectura.estado`) y su «⋯» lleva «Acomodar el formulario» a
+  `/configuracion/leads/alta` (`features/acomodo-del-alta`).
 
 ## No se rompe
 

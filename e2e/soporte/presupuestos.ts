@@ -86,7 +86,8 @@ export const PRESUPUESTO_DE_JS_EN_KB: Readonly<Record<string, number>> = {
   '/configuracion/origenes/[id]/hoja': 430,
   // Tarjeta, con «Nuevo lead» en un modal (T701), 432 KB: 440 (regla del 5 %).
   '/configuracion/origenes/[id]/tarjeta': 440,
-  '/configuracion/origenes/[id]/campos': 420,
+  // Campos, con el acomodo del alta (T712: «Formulario de alta» en el menú y el alta con su rejilla), 420,1 KB en 30 chunks: 430 (regla del 5 %).
+  '/configuracion/origenes/[id]/campos': 430,
   // Con el grupo de campos como catálogo (T576: el layout del origen trae el grupo y su orden), 410,8 KB en 30 chunks: 420 (regla del 5 %). Con
   // «Nuevo lead» en un modal (T701), 420,8 KB: 430 (regla del 5 %).
   '/configuracion/origenes/[id]/categorias': 430,

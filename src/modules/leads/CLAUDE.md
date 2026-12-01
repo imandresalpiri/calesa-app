@@ -8,7 +8,7 @@ Leads (prospectos y clientes) con teléfono principal único y enmascarado salvo
   por props o promesas (rutas del «⋯» a otros módulos: `MARCADOR_DE_LEAD` en `leads/rutas-del-menu.ts` de la app).
 - `leerLeadParaEnlazar(id)` nunca trae el teléfono; `ok(null)` si no existe, está en la papelera o el limbo, o no se ve.
   `leerClienteElegido`: `ok(null)` sólo si no se ve.
-- El alta del shell («Nuevo lead», «Lead creado», elegir al creado): `features/alta/CLAUDE.md`.
+- El alta del shell («Nuevo lead», «Lead creado», elegir al creado): `features/alta/CLAUDE.md`; su acomodo: `features/acomodo-del-alta/`.
 
 ## Archivos clave
 

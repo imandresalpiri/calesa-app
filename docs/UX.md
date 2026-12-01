@@ -35,8 +35,8 @@ Cada meta la hace cumplir su e2e, en escritorio y celular.
    navegador); **un solo modal**, los estados cambian dentro (`e2e/leads-alta-un-modal.spec.ts`). Foco en el **campo que abre activo**.
 2. Teléfono completo (400 ms) → `verificar_telefono`: mío, de otro (sólo quién) o sin dueño («Tomar lead»: se adopta al guardar). Existente
    o ajeno no deja seguir. Debajo, cómo se guardará y el país, sin servidor; «País» se llena solo si está vacío.
-3. Tarjetas en dos columnas desde 64 rem: Contacto, Notas, una por grupo de campos y Clasificación (tipo en segmentos, origen en chips: el
-   último de la persona). Cada requerido suma un paso: Configuración avisa desde el cuarto.
+3. Tarjetas según el **acomodo del alta** (el de fábrica: dos columnas desde 64 rem con Contacto, Notas, una por grupo de campos y
+   Clasificación; tipo en segmentos, origen en chips: el último de la persona). Cada requerido suma un paso: Configuración avisa desde el cuarto.
 4. «Crear lead» (o Enter) guarda lead y teléfonos extra en una transacción y abre **«Lead creado · <nombre>»** (`?panel=lead-creado&para=<id>`):
    «Anotar el primer seguimiento», «Ver la ficha» y «Crear otro lead». `Ctrl/Cmd+S` guarda y deja el alta vacía (aviso con «Abrir ficha»);
    `Ctrl/Cmd+Enter`, directo al primer seguimiento. Desde el «+» del cliente de cotizar: cierra y la hoja elige al creado.
@@ -350,7 +350,8 @@ esa acción.
   - **El inicio:** por sección, **lo que falta** donde se resuelve (orígenes activos, lo que la persona puede hacer; hasta 3).
 - **Leads (config)** — `/configuracion/leads` (`leads.configurar`; «Campos», su sub-sección, con `leads.campos.gestionar`): tarjetas con
   modal `?panel=tipos|origenes|seguimientos|embudo|portal|telefonos|datos-principales|alta-de-lead` (`restablecer-embudo`, `restablecer-portal`,
-  `numeros-repetidos` —sólo con la regla encendida—…). Sin `leads.configurar`, sólo «Campos»; sin ninguno, ni en el menú.
+  `numeros-repetidos` —sólo con la regla encendida—…). Sin `leads.configurar`, sólo «Campos»; sin ninguno, ni en el menú. **Formulario de
+  alta** (`/alta`, `leads.configurar`; sin él no está ni en el menú): el editor del acomodo (`?pieza=`, `?vista=`, `?panel=restablecer-acomodo`).
 - **Empresa** — `/configuracion/empresa` (`empresa.*`): «Datos de la empresa», «Monedas y tipos de
   cambio» (`/monedas`: `?panel=moneda-base|monedas|leyenda`, `?tc=`, `?moneda=`, `?par=`; «En la barra», hasta 3), «Integraciones» y
   «Comprobantes» (`empresa.ajustes.gestionar`).
@@ -591,6 +592,30 @@ sin nada no se dibuja** y sus acciones van al «⋯» del bloque.
 - **Origen por defecto:** a lo sumo uno, activo. **Tipo de lead:** su clase («Prospecto»/«Cliente») no cambia y el último activo de una
   clase no se desactiva. **Tipo de seguimiento:** cualquiera se apaga.
 - El alta ofrece los activos; la ficha muestra uno apagado «(inactivo)»; el CSV acepta nombre o clave de un activo y nunca crea.
+
+### Leads: formulario de alta (estados propios)
+
+Configuración › Leads › Formulario de alta (`/configuracion/leads/alta`; también «Acomodar el formulario» en el «⋯» de la tarjeta «Alta de
+lead», que dice si el acomodo es de fábrica, propio o no se pudo leer): «Nuevo lead» en un lienzo, como la hoja de cotizar.
+
+- **El lienzo:** el alta con datos de prueba (también los teléfonos extra), `inert`; cada tarjeta y cada control tiene «Elegir «X»». **La
+  barra** (`flex-wrap`): «Vista» (Escritorio, el ancho del modal; Celular, 412 px apilado; `?vista=`), «Agregar tarjeta» (apagado con «Hasta
+  20 tarjetas.»), «Restablecer» (apagado si ya es el de fábrica) y «Guardar» con su línea de estado. Una tarjeta vacía dice «Sin campos».
+- **Elegir:** `?pieza=tarjeta-<id>|campo-<clave>`; una que no está no elige nada. La tarjeta elegida lleva bordes de ancho y alto y su «⋯»
+  («Quitar», sólo vacía: en el acto, con «Deshacer»).
+- **Mover:** la tarjeta, arrastrándola a un lugar libre (nada se corre; la marca dice si entra) o con Alt+flechas; Alt+Shift+flechas, su
+  ancho y alto (hasta 6 filas). El control, a otro lugar de su tarjeta o a otra; Alt+flechas lo corre un lugar y Alt+Shift+←/→ cambia su
+  ancho (un tercio, la mitad, entero). Cada movida se anuncia y la que no se hace dice por qué. En «Celular» las tarjetas no se mueven (el
+  anuncio lo dice); los controles, sí.
+- **Inspector:** un drawer al costado, no modal; cada cambio se aplica en el acto. Tarjeta: «Título» y «Descripción corta» (vacíos o «Usar el
+  automático»), columna, fila, ancho y alto (lo que pisa, apagado con su motivo) y el ancho de cada control. Control: su tarjeta, su ancho y,
+  en teléfono y nombre, «Obligatorio: se mueve, no se quita.». Ningún campo se quita aquí: se apaga en «Campos».
+- **Guardar:** con la versión; `PT409` dice quién lo cambió y que recargar pierde lo no guardado; la validación, su motivo. Lo no guardado
+  avisa con la barra de cambios sin guardar y vuelve al volver a la pestaña.
+- **Restablecer** (`?panel=restablecer-acomodo`): vuelve el de fábrica para todos; un conflicto se dice dentro del diálogo.
+- **Ilegible:** «El acomodo guardado no se puede leer: el alta usa el de fábrica.» con «Restablecer el acomodo»; el lienzo arranca del de fábrica.
+- **Celular (< 1.024 px):** sin editor; el formulario a 412 px en sólo lectura, con «El acomodo se edita en una pantalla de al menos 1.024 px.».
+- **En el alta:** uno ilegible dibuja el de fábrica sin aviso; un campo nuevo cae al final de la última tarjeta con otro de su grupo.
 
 ### Flujos: configuración (estados propios)
 

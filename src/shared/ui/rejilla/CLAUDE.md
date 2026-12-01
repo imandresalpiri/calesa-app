@@ -32,3 +32,7 @@ Lo usan el editor de la hoja de cotizar (`cotizaciones`, pestaña «Hoja») y el
 - El alto máximo es de quien lo usa (la hoja, 4 filas; el acomodo, 6): entra por parámetro, nunca se escribe aquí.
 - Los textos son los de la hoja: cambiar uno cambia los dos editores (y sus e2e).
 - Lo de `lib/rejilla` no importa nada de `ui/` ni de un módulo (`shared` sólo importa `shared`).
+
+## Ojo
+
+- El `useDroppable` de la rejilla va en un hijo del `<DndContext>`: llamado en el componente que lo dibuja no se registra y nada cae (sin marca).

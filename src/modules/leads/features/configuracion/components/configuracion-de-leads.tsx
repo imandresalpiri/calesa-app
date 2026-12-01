@@ -52,7 +52,11 @@ export function ConfiguracionDeLeads({
         datosPrincipales={ajustes.datosPrincipales}
         opciones={opcionesDePrincipales(campos)}
       />
-      <TarjetaDelAltaDeLead alta={ajustes.alta} opciones={opcionesDelCampoActivo(campos)} />
+      <TarjetaDelAltaDeLead
+        alta={ajustes.alta}
+        opciones={opcionesDelCampoActivo(campos)}
+        acomodo={ajustes.acomodo.lectura.estado}
+      />
     </TarjetasDeAjustes>
   )
 }

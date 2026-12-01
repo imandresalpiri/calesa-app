@@ -16,6 +16,9 @@ type Props = {
   pistas?: string
   // El editor: lo que dice una tarjeta sin controles (el alta no la dibuja).
   sinControles?: string
+  // El editor: la rejilla se deja medir y recibe lo que se suelta (`data-rejilla`, `ref`), cada tarjeta es una pieza (`data-pieza`) y encima va la marca
+  // de soltar.
+  lienzo?: { rejilla: string; ref: (nodo: HTMLElement | null) => void; marca: ReactNode }
 }
 
 // Lo que ocupa cada control en la sub-rejilla de 6 de su tarjeta; en una tarjeta de menos de 28 rem, todos a lo ancho.
@@ -46,10 +49,16 @@ export function RejillaDelAlta({
   dibujarTarjeta,
   pistas,
   sinControles,
+  lienzo,
 }: Props) {
   return (
     <div
-      className="grid grid-cols-[minmax(0,1fr)] gap-4 @min-[64rem]/alta:grid-cols-12 @min-[64rem]/alta:[grid-template-rows:var(--filas)]"
+      ref={lienzo?.ref}
+      data-rejilla={lienzo?.rejilla}
+      className={cn(
+        'grid grid-cols-[minmax(0,1fr)] gap-4 @min-[64rem]/alta:grid-cols-12 @min-[64rem]/alta:[grid-template-rows:var(--filas)]',
+        lienzo && 'relative',
+      )}
       style={pistas ? ({ '--filas': pistas } as CSSProperties) : undefined}
     >
       {tarjetas.map((tarjeta) => {
@@ -83,6 +92,7 @@ export function RejillaDelAlta({
           <div
             key={tarjeta.id}
             data-tarjeta-del-alta={tarjeta.id}
+            data-pieza={lienzo ? '' : undefined}
             className={LUGAR}
             style={variablesDelLugar(tarjeta)}
           >
@@ -90,6 +100,7 @@ export function RejillaDelAlta({
           </div>
         )
       })}
+      {lienzo?.marca}
     </div>
   )
 }

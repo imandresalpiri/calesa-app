@@ -68,14 +68,17 @@ describe('buscarEnConfiguracion', () => {
     const soloLeads = paraElNavegador(
       gruposVisibles([{ clave: 'leads.configurar', origenId: null, alcance: 'todos' }]),
     )
-    expect(caminos('campos', soloLeads)).toEqual([])
+    // «Campos» está apagada: no figura; «Formulario de alta» sí (por «orden de los campos»).
+    expect(caminos('campos', soloLeads)).toEqual(['Leads › Formulario de alta'])
     expect(caminos('empresa', soloLeads)).toEqual([])
     expect(caminos('portal', soloLeads)).toContain('Leads')
     expect(caminos('portal', [])).toEqual([])
   })
 
   it('lo de un origen se busca en Orígenes, con los colores y la vigencia de todas las cotizaciones; los niveles, en Roles; lo de repuestos ya no es de Configuración', () => {
+    // «fórmula» entera es una palabra de Orígenes; en «Formulario de alta» sólo es un comienzo.
     expect(caminos('fórmula')[0]).toBe('Orígenes')
+    expect(caminos('formulario')[0]).toBe('Leads › Formulario de alta')
     expect(caminos('flujo')).toContain('Orígenes')
     expect(caminos('colores')[0]).toBe('Orígenes › Colores')
     expect(caminos('niveles')[0]).toBe('Roles y permisos › Niveles de acceso')

@@ -19,6 +19,8 @@ type Props = {
   // Con `leads.configurar`, «Gestionar orígenes» lleva a la lista de Configuración › Leads; al irse, el alta se cierra (el foco no vuelve a quien
   // la abrió). Nulo: sin el enlace.
   alGestionar: (() => void) | null
+  // La muestra del acomodo lleva el suyo: el del alta (`lead-origen`) es el que enfoca el campo que abre activo.
+  id?: string
 }
 
 export const SIN_ORIGENES = 'No hay un origen de lead activo: se guarda sin origen.'
@@ -35,6 +37,7 @@ export function OrigenDelAlta({
   error,
   deshabilitado,
   alGestionar,
+  id = `lead-${CLAVE_DEL_ALTA.origen}`,
 }: Props) {
   return (
     <div className="grid min-w-0 gap-4">
@@ -47,7 +50,7 @@ export function OrigenDelAlta({
         <Opciones
           etiqueta="Origen del lead"
           forma="chips"
-          id={`lead-${CLAVE_DEL_ALTA.origen}`}
+          id={id}
           opciones={origenes.map((o) => ({
             valor: o.id,
             etiqueta: o.nombre,

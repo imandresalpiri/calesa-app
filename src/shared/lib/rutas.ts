@@ -32,6 +32,7 @@ export const RUTAS = {
   nuevoOrigen: '/configuracion/origenes/nuevo',
   configuracionDeLeads: '/configuracion/leads',
   camposDeLeads: '/configuracion/leads/campos',
+  altaDeLeads: '/configuracion/leads/alta',
   // Los colores y la vigencia de las cotizaciones son de toda la empresa y se configuran en Orígenes, en las tarjetas de «Para todos los orígenes»: cada
   // una abre su modal por `?panel=` (no son rutas: no se revalidan, se enlazan).
   coloresDeCotizacion: '/configuracion/origenes?panel=colores',

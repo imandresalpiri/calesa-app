@@ -15,11 +15,11 @@ const comoLasVe = (permisos: Permisos) =>
   ])
 
 describe('las sub-secciones de Leads', () => {
-  it('sólo «Campos» es una sub-ruta: lo demás son las tarjetas de la raíz', () => {
-    expect(SUBSECCIONES_DE_LEADS.map((sub) => sub.clave)).toEqual(['campos'])
+  it('«Campos» y «Formulario de alta» son sub-rutas: lo demás son las tarjetas de la raíz', () => {
+    expect(SUBSECCIONES_DE_LEADS.map((sub) => sub.clave)).toEqual(['campos', 'alta'])
   })
 
-  it('«Campos» vive debajo de la sección', () => {
+  it('las sub-rutas viven debajo de la sección', () => {
     for (const sub of SUBSECCIONES_DE_LEADS) {
       expect(sub.ruta.startsWith(`${SECCION_DE_LEADS.ruta}/`), sub.ruta).toBe(true)
     }
@@ -38,19 +38,25 @@ describe('las sub-secciones de Leads', () => {
 })
 
 describe('qué abre cada combinación de permisos', () => {
-  it('con los dos, «Campos» abierta', () => {
+  it('con los dos, las dos abiertas', () => {
     const permisos = con('leads.configurar', 'leads.campos.gestionar')
-    expect(comoLasVe(permisos)).toEqual([['campos', undefined]])
+    expect(comoLasVe(permisos)).toEqual([
+      ['campos', undefined],
+      ['alta', undefined],
+    ])
     expect(primeraSubseccionAbierta(SECCION_DE_LEADS, permisos)).toBe('/configuracion/leads/campos')
   })
 
-  it('con sólo leads.configurar, «Campos» apagada con su motivo', () => {
+  it('con sólo leads.configurar, «Campos» apagada con su motivo y «Formulario de alta» abierta', () => {
     const permisos = con('leads.configurar')
-    expect(comoLasVe(permisos)).toEqual([['campos', MOTIVO_CAMPOS]])
-    expect(primeraSubseccionAbierta(SECCION_DE_LEADS, permisos)).toBeNull()
+    expect(comoLasVe(permisos)).toEqual([
+      ['campos', MOTIVO_CAMPOS],
+      ['alta', undefined],
+    ])
+    expect(primeraSubseccionAbierta(SECCION_DE_LEADS, permisos)).toBe('/configuracion/leads/alta')
   })
 
-  it('con sólo leads.campos.gestionar, «Campos» abierta', () => {
+  it('con sólo leads.campos.gestionar, «Campos» abierta y «Formulario de alta» ni aparece', () => {
     const permisos = con('leads.campos.gestionar')
     expect(comoLasVe(permisos)).toEqual([['campos', undefined]])
     expect(primeraSubseccionAbierta(SECCION_DE_LEADS, permisos)).toBe('/configuracion/leads/campos')

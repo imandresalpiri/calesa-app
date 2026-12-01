@@ -170,6 +170,8 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** `seccion-del-texto-base.tsx` cita «Texto base»; el término es «Texto base del origen».
 - **[—]** `e2e/soporte/presupuestos.ts`: comentarios con historia.
 - **[—]** El lienzo de la hoja no dibuja la variante en par (`hojaDeLaVistaPrevia()`).
+- **[—]** La hoja conserva su lugar, movida, tamaño, caída y anuncios (`entities/diseno/*-en-la-rejilla.ts`, `anuncios-*`, `use-arrastre-de-la-hoja.ts`):
+  unirlos con `shared/lib/rejilla` y el arrastre del acomodo del alta.
 - **[—]** En la vista previa de las hermanas «Copiar texto» copia una sola.
 - **[—]** `medir-cotizacion-crear.sql` y `-guardar.sql` sin caso en par.
 - **[—]** `cotizaciones.moneda_mostrar` y `.plantilla_id` sin uso — quitarlas.
