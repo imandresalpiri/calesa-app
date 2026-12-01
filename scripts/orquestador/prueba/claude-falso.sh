@@ -23,6 +23,10 @@
 #   error-api-err          sólo el evento init y, sin result, «API Error: No response from API» por stderr y sale con 1
 #   sin-resultado          un result sin línea RESULTADO y sin nada pendiente
 #   no-hay-conversacion    «No conversation found» por stderr y sale con 1 (un --resume que falla)
+# Un error de la API (no duermen; salen con 1):
+#   sin-red                el result con error de un corte de DNS (EAI_AGAIN, o $CLAUDE_FALSO_TEXTO); si existe el archivo
+#                          $CLAUDE_FALSO_API, la API «volvió» y responde como «trabada»
+#   error-5xx              un 500 de la API (no es de red)
 # Con `--resume <id>` la llamada usa el modo de $CLAUDE_FALSO_SEGUIDA si está definido (y anota «resume <id>» en $CLAUDE_FALSO_LOG);
 # sin él, el de siempre.
 set -uo pipefail
@@ -79,6 +83,22 @@ case "$modo" in
     ;;
   sin-resultado)
     resultado "Terminé el trabajo."
+    ;;
+  sin-red)
+    if [ -n "${CLAUDE_FALSO_API:-}" ] && [ -e "$CLAUDE_FALSO_API" ]; then
+      echo '{"type":"result","result":"RESULTADO: TRABADA prueba del claude falso","is_error":false}'
+      anotar "fin $(date +%s%N) $$"
+      exit 0
+    fi
+    texto_red=${CLAUDE_FALSO_TEXTO:-"API Error: Can't reach the API server — check your internet or DNS (EAI_AGAIN)"}
+    resultado "$texto_red" true
+    anotar "fin $(date +%s%N) $$"
+    exit 1
+    ;;
+  error-5xx)
+    resultado "API Error: 500 Internal server error" true
+    anotar "fin $(date +%s%N) $$"
+    exit 1
     ;;
   no-hay-conversacion)
     echo "No conversation found with session ID: $resume" >&2

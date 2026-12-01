@@ -177,8 +177,9 @@ dueno_del_repo() { # la cuenta del manifiesto; sin manifiesto, la del remoto
 }
 ghr() { (cd "$REPO" && gh "$@"); }
 
-pausado() { # la pausa manual de este proyecto, o la de la máquina por el límite del plan (maquina.sh)
+pausado() { # la pausa manual de este proyecto, el corte de red (sin_red) o la de la máquina por el límite del plan (maquina.sh)
   [ -f "$EST/.pausa-manual" ] && return 0
+  [ -s "$EST/.sin-red" ] && return 0
   pausa_compartida_hasta >/dev/null
 }
 
@@ -275,6 +276,7 @@ bucle() {
     espejo
     con_issues || { al_integrar_pendientes; avisos_kit_pendientes; } # sin espejo: lo que un corte dejó pendiente
     probar_fin_de_pausa
+    probar_red
     trabar_depende_mal_escrito
     if ! pausado; then
       lanzar
@@ -578,6 +580,7 @@ correr() {
   tomar_turno || { volver "sin turno en la máquina"; exit 0; }
   # Otro orquestador pudo llegar al límite del plan entre que el bucle miró y ahora.
   local hasta
+  if [ -s "$EST/.sin-red" ]; then volver "sin red desde las $(date -d "@$(cat "$EST/.sin-red")" '+%H:%M')"; exit 0; fi
   if hasta=$(pausa_compartida_hasta); then volver "pausa compartida por el límite del plan hasta las $(date -d "@$hasta" '+%H:%M')"; exit 0; fi
   # Lo mismo con el uso semanal: otra sesión pudo subirlo entre que el bucle miró y ahora (antes de preparar el carril, que cuesta ≈ 75 s).
   if frena_por_uso_semanal "$ID" "$PREVIO"; then volver "uso semanal al límite: espera a que se renueve"; exit 0; fi
@@ -752,6 +755,12 @@ claude_en_el_worktree() { # nombre modelo effort modo prompt_archivo [args extra
     return 1
   fi
   anotar_uso_semanal "$salida"
+  if es_corte_de_red "$salida" "$rc"; then
+    soltar_carril
+    volver "la sesión $nombre no llegó a la API (sin red)"
+    marcar_sin_red "$ID"
+    return 1
+  fi
   if { [ "$rc" != 0 ] || [ "$es_error" = true ] || [ -z "$RESULTADO_JSON" ]; } && es_limite_del_plan "$salida"; then
     soltar_carril
     est_set "$ID" motivo_retomar "La sesión anterior ($nombre) se cortó por el límite del plan de Claude."
@@ -767,6 +776,54 @@ claude_en_el_worktree() { # nombre modelo effort modo prompt_archivo [args extra
     return 1
   fi
   return 0
+}
+
+# Un error de conexión a la API (DNS, conexión): la red de la máquina no estaba, no la tarea. Sólo cuenta si la sesión terminó mal (salida
+# distinta de 0, `result` con error o sin `result`): un `result` bueno que nombre EAI_AGAIN (una tarea que habla de esto) no es un corte.
+ES_CORTE_DE_RED="EAI_AGAIN|ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|Can.t reach the API server"
+es_corte_de_red() { # salida.jsonl código_de_salida — usa RESULTADO_JSON y RESULTADO_TEXTO de claude_en_el_worktree
+  local salida=$1 rc=$2
+  if [ -n "${RESULTADO_JSON:-}" ]; then
+    [ "$(jq -r '.is_error // false' <<<"$RESULTADO_JSON" 2>/dev/null)" = true ] && grep -qE "$ES_CORTE_DE_RED" <<<"$RESULTADO_TEXTO"
+  else
+    [ "$rc" != 0 ] || return 1
+    tail -n 5 "$salida.err" 2>/dev/null | grep -qE "$ES_CORTE_DE_RED"
+  fi
+}
+
+# Corte de red (INTERVALO, `probar_red`): la tarea volvió a su estado sin gastar retomas ni arreglos y nada se lanza hasta que la prueba
+# pase. `.sin-red` guarda el epoch de cuando empezó; se anota una vez por corte (varias tareas cortadas por el mismo corte no repiten).
+marcar_sin_red() { # id
+  [ -s "$EST/.sin-red" ] && return 0
+  date +%s >"$EST/.sin-red"
+  log "sin red desde $(date '+%H:%M'): no lanzo ($1 no llegó a la API)"
+}
+
+# La prueba de red: resuelve api.anthropic.com y api.github.com y abre una conexión HTTPS a la de Claude (cualquier respuesta HTTP vale:
+# con el DNS de vuelta pero sin salida a la API sigue esperando). PRUEBA_DE_RED (config.local.env) la reemplaza por un comando: las pruebas.
+hay_red() {
+  if [ -n "${PRUEBA_DE_RED:-}" ]; then bash -c "$PRUEBA_DE_RED" >/dev/null 2>&1; return; fi
+  getent hosts api.anthropic.com >/dev/null 2>&1 && getent hosts api.github.com >/dev/null 2>&1 &&
+    curl -sS -m 10 -o /dev/null https://api.anthropic.com >/dev/null 2>&1
+}
+
+linea_sin_red() { [ -s "$EST/.sin-red" ] && echo "📡 Sin red desde las $(date -d "@$(cat "$EST/.sin-red")" '+%H:%M'): no lanza hasta que vuelva (la prueba corre en cada vuelta del bucle)."; return 0; }
+
+# En cada vuelta del bucle con un corte en curso, prueba la red; al volver lo dice y quita la marca (el aviso, si el corte duró más de
+# SIN_RED_AVISAR_MIN minutos: un parpadeo no molesta).
+probar_red() {
+  local desde ahora dur
+  [ -s "$EST/.sin-red" ] || return 0
+  hay_red || return 0
+  desde=$(cat "$EST/.sin-red")
+  rm -f "$EST/.sin-red"
+  ahora=$(date +%s)
+  [[ "$desde" =~ ^[0-9]+$ ]] || desde=$ahora
+  dur=$((ahora - desde))
+  log "volvió la red a las $(date '+%H:%M') (sin red $((dur / 60)) min)"
+  if [ "$dur" -gt $((${SIN_RED_AVISAR_MIN:-10} * 60)) ]; then
+    avisar "Volvió la red" "Volvió la red a las $(date '+%H:%M') tras $((dur / 60)) min: sigo lanzando las tareas." low arrow_forward
+  fi
 }
 
 # La salida de una sesión (el stream-json y su .err) dice que llegó al límite del plan de Claude. La usan esta sesión y la redacción
@@ -1043,6 +1100,7 @@ cmd_estado() {
   echo "Turnos de la máquina: $(turnos_libres) de $TURNOS libres${TURNOS_AVISO:+ ($TURNOS_AVISO)}."
   if [ -f "$EST/.pausa-manual" ]; then echo "⏸  En pausa manual (bash scripts/orquestador/orquestador.sh reanudar)."; fi
   linea_de_pausa
+  linea_sin_red
   if lleno=$(sin_lugar); then echo "⛔ Máquina sin lugar, no lanza tareas: $lleno."; fi
   echo "INT = retomas/arreglos. Trabadas: el motivo está en .orquestador/estado/<ID>/trabada.md"
 }
@@ -1069,6 +1127,7 @@ cmd_plan() {
   echo "$PROYECTO · turnos de la máquina: $libres de $TURNOS libres · paralelo $PARALELO"
   [ -n "$TURNOS_AVISO" ] && echo "⚠ $TURNOS_AVISO"
   linea_de_pausa
+  linea_sin_red
   [ -f "$EST/.pausa-manual" ] && echo "⏸  en pausa manual: no lanza nuevas (bash scripts/orquestador/orquestador.sh reanudar)"
   motivo=$(motivo_para_no_tocar_la_principal) && echo "· $motivo"
   if lleno=$(sin_lugar); then echo "⛔ Máquina sin lugar, no lanza tareas: $lleno."; fi
@@ -1379,7 +1438,7 @@ principal() {
     parar) cmd_parar "$2" ;;
     pausar) touch "$EST/.pausa-manual" && echo "En pausa: no lanza nuevas; las que corren terminan." ;;
     reanudar)
-      rm -f "$EST/.pausa-manual" "$EST/.pausa-hasta" && quitar_pausa_compartida
+      rm -f "$EST/.pausa-manual" "$EST/.pausa-hasta" "$EST/.sin-red" && quitar_pausa_compartida
       echo "Reanudado (y sin la pausa compartida por el límite del plan, que es de todos los orquestadores de la máquina)."
       ;;
     verificar) cmd_verificar ;;
