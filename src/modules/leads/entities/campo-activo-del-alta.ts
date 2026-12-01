@@ -3,6 +3,7 @@
 // extra no se ofrecen: ya tienen un valor, no son algo que se empieza a tipear. Nada de React.
 import { CAMPO_ACTIVO_DE_FABRICA } from '@/shared/lib/campo-activo-del-alta'
 import { CLAVE_DEL_ALTA, claveDeAtributoDeAlta } from './alta'
+import type { CampoActivoDelPerfil } from './campo-activo-del-perfil'
 import type { CampoDeLead } from './campo'
 import { camposEnOrdenDeTarjetas } from './tarjetas-del-alta'
 
@@ -54,6 +55,22 @@ export function campoQueAbreActivo(entrada: {
     return entrada.deLaEmpresa
   }
   return CAMPO_ACTIVO_DE_FABRICA
+}
+
+// Lo que dice el perfil (/perfil › Preferencias): lo propio con su etiqueta y lo de la empresa, para «Lo de la empresa (X)». Una clave que ya
+// no está en el alta se dice como lo que pasa al abrir.
+export function campoActivoDelPerfil(entrada: {
+  propio: string | null
+  deLaEmpresa: string | null
+  layout: Layout
+}): CampoActivoDelPerfil {
+  const opciones = opcionesDelCampoActivo(entrada.layout)
+  const nombrar = (clave: string | null) =>
+    opciones.find((opcion) => opcion.valor === clave) ?? null
+  return {
+    elegido: nombrar(entrada.propio),
+    deLaEmpresa: nombrar(entrada.deLaEmpresa) ?? CAMPOS_FIJOS_DEL_ALTA[0],
+  }
 }
 
 // El id del control en el DOM, el mismo que pone el formulario: `lead-<clave>` para los fijos y el nombre del campo del layout

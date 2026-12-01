@@ -15,7 +15,8 @@ Autenticación, perfiles, roles y permisos (RBAC puro), invitaciones, bloqueo, b
   (`supabase/tests/areas/equipo/preferencia*.sql`). En `ProveedorPreferencias` viajan sólo `vistos`, `menu.plegado` (copia en la
   cookie `menu-plegado` para la cáscara) y `menu.accion_rapida` (`ClaveDeNuevo`; la vigente la calcula `accionRapidaEfectiva()` de `shared`;
   ambas se guardan con `useGuardarElUltimo`: una en vuelo, la última gana, reintento al volver la red); las demás (`*.vista`, entre ellas `leads.vista`, `logistica.ultimo_origen`, `origenes.ultima_pestana`) las lee su página
-  en el servidor (`compartir.vista`, la ruta de los datos de «Compartir la cotización» y `/perfil`).
+  en el servidor (`compartir.vista`, la ruta de los datos de «Compartir la cotización» y `/perfil`; `leads.alta.campo_activo`, `/perfil`, que
+  compone el selector de `leads` en la ranura `campoActivo` de Preferencias).
 - `entities/matriz.ts` — `partesDelGrupo()`: los niveles de acceso (sólo `MODULO_DE_LOS_NIVELES`) van juntos donde está el primero.
 - `entities/dominancia.ts` — espejo de `concesion_dominada()` y `rol_dominado()`. `puede()`: `@/shared/lib/permisos`.
 - `entities/cuadro-de-cotizaciones.ts` — «Quién crea y quién ve» (glosario): `celdaDelCuadro()` (en un origen suma lo de «Todos los

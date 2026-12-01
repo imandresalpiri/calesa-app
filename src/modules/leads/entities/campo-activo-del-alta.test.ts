@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CampoDeLead } from './campo'
 import {
+  campoActivoDelPerfil,
   campoQueAbreActivo,
   estaEnElAlta,
   etiquetaDelCampoActivo,
@@ -118,5 +119,32 @@ describe('idDelControl', () => {
     expect(idDelControl('telefono_principal')).toBe('lead-telefono_principal')
     expect(idDelControl('nombre')).toBe('lead-nombre')
     expect(idDelControl('notas')).toBe('atributos.notas')
+  })
+})
+
+describe('campoActivoDelPerfil', () => {
+  it('lo propio y lo de la empresa, con sus etiquetas', () => {
+    expect(campoActivoDelPerfil({ propio: 'notas', deLaEmpresa: 'edad', layout: LAYOUT })).toEqual({
+      elegido: { valor: 'notas', etiqueta: 'Notas' },
+      deLaEmpresa: { valor: 'edad', etiqueta: 'Edad' },
+    })
+  })
+
+  it('sin elección propia, o con una que ya no está, manda lo de la empresa', () => {
+    expect(
+      campoActivoDelPerfil({ propio: null, deLaEmpresa: 'nombre', layout: LAYOUT }).elegido,
+    ).toBeNull()
+    expect(
+      campoActivoDelPerfil({ propio: 'rubro', deLaEmpresa: 'nombre', layout: LAYOUT }).elegido,
+    ).toBeNull()
+  })
+
+  it('lo de la empresa que ya no está se dice como abre: en el teléfono principal', () => {
+    expect(
+      campoActivoDelPerfil({ propio: null, deLaEmpresa: 'rubro', layout: LAYOUT }).deLaEmpresa,
+    ).toEqual({
+      valor: 'telefono_principal',
+      etiqueta: 'Teléfono principal',
+    })
   })
 })

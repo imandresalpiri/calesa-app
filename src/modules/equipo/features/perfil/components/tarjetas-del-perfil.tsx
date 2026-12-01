@@ -26,6 +26,7 @@ import { usePreferenciaDeVistos } from '../../vistos/components/proveedor-de-vis
 import { useAccionRapida } from '../hooks/use-accion-rapida'
 import { usePanelesDelPerfil } from '../hooks/use-paneles-del-perfil'
 import { ModalDePreferenciasDiferido, ModalDeTuDiferido } from './diferidos'
+import type { CampoActivoEnElPerfil } from './modal-de-preferencias'
 import type { PropsDeModalDeTu } from './modal-de-tu'
 import type { VistaDeCompartirDelPerfil } from './vista-de-compartir-del-perfil'
 
@@ -36,6 +37,8 @@ type Props = Pick<
   // La zona horaria elegida (`null` = la de la empresa).
   zonaElegida: string | null
   vistaDeCompartir: VistaDeCompartirDelPerfil
+  // Sólo con `leads.crear`: la fila «Nuevo lead abre en» y su selector.
+  campoActivo?: CampoActivoEnElPerfil | undefined
   // Lo que puede hacer el botón de arriba del menú (las opciones de «Nuevo» de quien mira, con lo que dice cada una), en el orden de «Nuevo». Vacío: no hay tarjeta.
   accionesRapidas: readonly AccionRapidaDelPerfil[]
 }
@@ -55,9 +58,11 @@ function useTemaElegido() {
   return montado ? (TEMAS.find((opcion) => opcion === theme) ?? null) : null
 }
 
-type PropsDePreferencias = Pick<Props, 'zonaElegida' | 'vistaDeCompartir'> & { abrir: () => void }
+type PropsDePreferencias = Pick<Props, 'zonaElegida' | 'vistaDeCompartir' | 'campoActivo'> & {
+  abrir: () => void
+}
 
-function Preferencias({ zonaElegida, vistaDeCompartir, abrir }: PropsDePreferencias) {
+function Preferencias({ zonaElegida, vistaDeCompartir, campoActivo, abrir }: PropsDePreferencias) {
   const tema = textoDelTema(useTemaElegido())
   const { preferencia: densidad } = useDensidad()
   const porPagina = usePorPagina()
@@ -79,6 +84,7 @@ function Preferencias({ zonaElegida, vistaDeCompartir, abrir }: PropsDePreferenc
               vistaDeCompartir.deLaEmpresa,
             ),
           },
+          ...(campoActivo ? [{ etiqueta: 'Nuevo lead abre en', valor: campoActivo.resumen }] : []),
         ]}
       />
     </TarjetaEditable>
@@ -107,6 +113,7 @@ function TarjetaDeLaAccionRapida({ acciones }: { acciones: readonly AccionRapida
 export function TarjetasDelPerfil({
   zonaElegida,
   vistaDeCompartir,
+  campoActivo,
   accionesRapidas,
   ...tu
 }: Props) {
@@ -129,6 +136,7 @@ export function TarjetasDelPerfil({
       <Preferencias
         zonaElegida={zonaElegida}
         vistaDeCompartir={vistaDeCompartir}
+        campoActivo={campoActivo}
         abrir={paneles.preferencias.abrir}
       />
       {accionesRapidas.length > 0 ? <TarjetaDeLaAccionRapida acciones={accionesRapidas} /> : null}
@@ -139,6 +147,7 @@ export function TarjetasDelPerfil({
         <ModalDePreferenciasDiferido
           zonaElegida={zonaElegida}
           vistaDeCompartir={vistaDeCompartir}
+          campoActivo={campoActivo}
           abierto={paneles.preferencias.abierto}
           alCerrar={paneles.cerrar}
         />

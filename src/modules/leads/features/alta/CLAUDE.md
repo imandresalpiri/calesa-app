@@ -10,6 +10,9 @@ abre activo**, guarda con un solo botón («Crear lead») y sigue con **«Lead c
   shell; `useAbrirAltaParaElegir(clave)` para otra pantalla.
 - Con `?elegir=<clave>` (cotizar, repuestos, vincular turno) guardar elige al creado (`elegirElCreado`, en `?<clave>=<id>`) y no abre «Lead creado».
 - Lee en el navegador al abrirse (`leerDatosDelAlta`: contexto y layout, un minuto en memoria); tras recargar «Lead creado», `leerLeadCreado(id)`.
+  Quien cambia el campo que abre activo (Configuración, el perfil) llama `olvidarDatosDelAlta()`.
+- `/perfil` › Preferencias: `leerCampoActivoDelPerfil(propio)` (dos textos al documento) y `CampoActivoDelPerfil` por `pantallas/perfil` (diferido:
+  lee las opciones al abrir el modal y guarda la preferencia con `guardarPreferencia`).
 
 ## Archivos clave
 
