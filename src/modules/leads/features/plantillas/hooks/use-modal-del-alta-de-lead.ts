@@ -7,6 +7,7 @@ import { avisarExito } from '@/shared/ui/toasts'
 import { useEnvioConVersion } from '@/shared/ui/use-envio-con-version'
 import type { AjustesDeLeads } from '../../../entities/ajustes-de-leads'
 import type { OpcionDelCampoActivo } from '../../../entities/campo-activo-del-alta'
+import { olvidarDatosDelAlta } from '../../../composicion.client'
 import { MENSAJE_DE_VALIDACION } from '../../ficha/resultado'
 import { guardarAltaDeLead } from '../actions/guardar-alta-de-lead'
 
@@ -21,6 +22,7 @@ export const CAMPO_DEL_CAMPO_ACTIVO = 'campoActivo'
 
 // El alta de lead en su modal: el campo que abre activo parte de lo guardado si sigue en el alta (si no, del teléfono principal, que es
 // por donde abre hoy). Guardar manda la clave con la versión; un conflicto ofrece «Recargar» y lo elegido queda. Sin cambios, guardar cierra.
+// Las otras pestañas lo toman cuando vence lo que el alta recuerda (un minuto).
 export function useModalDelAltaDeLead({ alta, opciones, abierto, alCerrar }: Opciones) {
   const [guardado] = useState(() =>
     opciones.some((opcion) => opcion.valor === alta.campoActivo)
@@ -45,6 +47,8 @@ export function useModalDelAltaDeLead({ alta, opciones, abierto, alCerrar }: Opc
       )
     },
     alGuardar: () => {
+      // El alta lee el campo al abrirse y lo recuerda un minuto: en esta pestaña ya abre en el nuevo.
+      olvidarDatosDelAlta()
       avisarExito('Alta de lead guardada.')
       alCerrar()
     },
