@@ -56,6 +56,8 @@ declare
     ('telefonos_extra_choques(uuid,integer)', 'X'),
     ('lead_cartera(uuid)', 'L'),
     ('lead_cartera_candidatos(uuid)', 'L'),
+    -- La tarjeta de /leads: las oportunidades abiertas de quien mira y el nombre del dueño, sólo de los ids de la página que `puede_lead` deja ver.
+    ('leads_de_la_pagina(uuid[])', 'L'),
     ('en_cartera(uuid)', 'L'),
     ('lead_en_limbo(uuid)', 'L'),
     ('mis_leads()', 'L'),
@@ -272,6 +274,9 @@ declare
     -- El chat (7.08-3): lecturas de lo propio; no reciben ni devuelven un lead; cuentan mensajes sin leer el cuerpo (`areas/chat/lista.sql`).
     ('chat_conversaciones(integer,timestamp with time zone,uuid)', 'X'),
     ('chat_no_leidos()', 'X'),
+    -- Las menciones de la agenda y de repuestos (T708): no reciben un lead (sólo recordatorio, evento, tarea o proyecto) y devuelven tipo e id de lo
+    -- eliminado que quien pregunta vería vivo (`_chat_mencion_visible`), sin un dato de ello (`areas/chat/menciones-de-agenda.sql` M5).
+    ('chat_menciones_eliminadas(jsonb)', 'X'),
     -- El ciclo de vida de un proyecto de repuestos (8.08-1): el lead lo exige `trg_lead_visible`; responden ids y versión, sin el lead
     -- (`areas/repuestos/proyectos.sql`).
     ('repuesto_proyecto_crear(uuid,jsonb)', 'X'),

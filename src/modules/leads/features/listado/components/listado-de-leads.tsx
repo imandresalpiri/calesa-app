@@ -9,6 +9,7 @@ import { CLAVE_DE_PANEL, camposFiltrables, type EsquemaDeFiltros } from '@/share
 import type { Pagina } from '@/shared/lib/paginacion'
 import { Button } from '@/shared/ui/button'
 import { FilterShell, useFiltrosDelListado } from '@/shared/ui/filtros'
+import type { VistaDeLista } from '@/shared/lib/vista-de-lista'
 import { HASTA_LA_CAJA } from '@/shared/ui/lista'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import type { ModoDelListado } from '../../../entities/alcance'
@@ -28,13 +29,14 @@ import { EdicionDesdeLaLista } from '../../ficha/components/edicion-desde-la-lis
 import { RefrescarAlVolver } from '../../ficha/components/refrescar-al-volver'
 import { useEdicionDesdeLaLista } from '../../ficha/hooks/use-edicion-desde-la-lista'
 import { useAccionDeFila } from '../hooks/use-accion-de-fila'
+import { useVistaDeLeads } from '../hooks/use-vista-de-leads'
 import { AccionesDeFila } from './acciones-de-fila'
 import { AvisoDeFiltrosDescartados } from './aviso-de-filtros-descartados'
 import { AvisoDePrivados } from './aviso-de-privados'
 import { AvisoDeTachadosOcultos } from './aviso-de-tachados-ocultos'
 import { PieDeFiltros } from './pie-de-filtros'
 import { ResultadoDelListado } from './resultado-del-listado'
-import { opcionesDelListado } from './opciones-del-listado'
+import { useOpcionesDelListado } from './opciones-del-listado'
 import type { DatosDeLaLista, ParaMarcar } from './tipos'
 import type { DatosDeUltimoContacto } from './ultimo-contacto'
 import { ProveedorDeMarcasDeVisto } from '@/modules/equipo/client'
@@ -62,6 +64,10 @@ type Props = DatosDeLaLista & {
   // Los tipos de seguimiento y el instante de la página: dicen el último seguimiento y el recordatorio de cada fila.
   tiposDeSeguimiento: DatosDeUltimoContacto['tipos']
   ahora: string
+  // Tabla o tarjetas en escritorio, lo que eligió la última vez (`leads.vista`); nulo = nunca eligió.
+  vistaPreferida: VistaDeLista | null
+  // Quien mira: «Yo» en el chip del dueño de las tarjetas.
+  usuarioId: string
 }
 
 // Lo que va arriba de la lista: lo que la URL traía y ya no vale, y la aclaración de un filtro
@@ -197,6 +203,8 @@ export function ListadoDeLeads(props: Props) {
     rutas: _rutas,
     tiposDeSeguimiento,
     ahora,
+    vistaPreferida,
+    usuarioId,
     ...delServidor
   } = props
   const [panel] = useQueryState(CLAVE_DE_PANEL, parseAsString)
@@ -210,13 +218,15 @@ export function ListadoDeLeads(props: Props) {
   const datos = { ...delServidor, etiquetas: etiquetas.lista }
   const { marcar, edicion } = useMenuDeLasFilas(props, etiquetas, gestionar.abrir)
   const ultimoContacto = { tipos: tiposDeSeguimiento, ahora }
+  const vista = useVistaDeLeads(vistaPreferida)
+  const opciones = useOpcionesDelListado({ ...props, alExportar: exportar.abrir, vista })
   return (
     <div className="grid gap-4">
       <h1 className="sr-only">Leads</h1>
       <FilterShell
         esquema={esquema}
         porPagina={porPagina}
-        opciones={opcionesDelListado({ ...props, alExportar: exportar.abrir })}
+        opciones={opciones}
         accionesDeSeccion={{ [SECCION_MARCAS]: <GestionarEtiquetas alAbrir={gestionar.abrir} /> }}
         pieDelPanel={<PieDelPanel campos={datos.campos} puedeConfigurar={puedeConfigurarCampos} />}
       >
@@ -238,6 +248,8 @@ export function ListadoDeLeads(props: Props) {
             ocultos={ocultos}
             recorrido={recorrido}
             ultimoContacto={ultimoContacto}
+            vista={vista.vista}
+            usuarioId={usuarioId}
           />
         </div>
       </FilterShell>

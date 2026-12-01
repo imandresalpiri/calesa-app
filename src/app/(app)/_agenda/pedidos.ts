@@ -86,3 +86,5 @@ export async function leerPedidosDeLaUrl(parametros: Parametros, yo: string, per
       : null,
   }
 }
+
+export type PedidosDeLaUrl = Awaited<ReturnType<typeof leerPedidosDeLaUrl>>

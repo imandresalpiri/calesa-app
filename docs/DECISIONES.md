@@ -162,6 +162,10 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`; aquí, el porqué.
 - **Los choques enmascaran el número**; nombre y enlace sólo de un lead que quien configura ve.
 - **Alta rápida**: un `<Drawer>` montado que cambia de cuerpo; Ctrl/Cmd+Enter avanza, Ctrl/Cmd+S guarda; `N` abre lo propio de la pantalla o «Nuevo lead».
 
+- **«Tabla | Tarjetas» en `/leads`, igual que en `/vehiculos`** (`leads.vista`, `?vista=` manda; `?vista=embudo` no es de esta lista y sigue siendo el kanban). La tarjeta del celular se reemplaza por la ancha de dos partes: lo que perdió (origen, campos «en la tabla», recordatorio) queda en la tabla. Las vistas guardadas recuerdan `?vista=` sólo si la persona lo eligió, para no apagar las que ya tenían.
+- **Las oportunidades de la tarjeta y el nombre del dueño vienen de `leads_de_la_pagina(ids)`, una llamada por página**, no de columnas nuevas en `leads_vista` (rehacerla mueve `leads_cartera_vista` y la medición del último contacto). El conteo tiene tope (`limit 10`, «9+») y sólo cuenta las abiertas de quien mira.
+- **La tarjeta no dice el país por nombre**: la tabla de países se pide con `import()` y 100 tarjetas no la pagan; el código del país va en el número («+591 …»).
+
 ### Campos y visibilidad
 
 - **Edad, ciudad, país, dirección, género y notas son atributos, no columnas**; los tipos `correo` y `documento` nacen «solo la cartera».
@@ -501,6 +505,8 @@ Lo de cada módulo, en su ficha (`src/modules/<módulo>/CLAUDE.md`); aquí, el p
 
 - **`chat_leer` recibe hasta dónde se leyó**: con `clock_timestamp()` marcaría leído un mensaje ajeno de otra transacción con hora anterior.
 - **El widget guarda su estado en local, no en la URL**: abrirlo no cambia la pantalla de atrás. En el celular la burbuja es un enlace a `/chat`.
+- **«Ya no existe» sólo a quien lo vería vivo** (`chat_menciones_eliminadas`): a los demás, «no puedes ver»; si no, la mención filtraría que algo ajeno existió.
+- **Una mención de la agenda abre su panel en `/chat`** (`?evento|tarea|recordatorio=`), no un drawer propio: un solo panel con sus permisos y su `PT409`.
 - **Recargar y copiar el enlace, sin librería.** Recargar es `location.reload()` (el `beforeunload` ya pregunta); si copiar falla, un modal con el enlace seleccionado, no un error.
 
 ## Notificaciones

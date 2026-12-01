@@ -1,7 +1,24 @@
 // Las menciones de un mensaje: un token `#[<tipo>:<uuid>]` en el cuerpo, el mismo que valida `mensaje_enviar` en la base. Se lee (7.10-1: partir el
 // cuerpo en texto y menciones, sacar las referencias únicas) y se arma (7.10-2: de lo que se escribe en el redactor, `#Nombre`, al token). Puro, sin I/O.
-export const CLASES_DE_MENCION = ['usuario', 'vehiculo', 'lead', 'cotizacion'] as const
+export const CLASES_DE_MENCION = [
+  'usuario',
+  'vehiculo',
+  'lead',
+  'cotizacion',
+  'recordatorio',
+  'evento',
+  'tarea',
+  'proyecto_repuestos',
+] as const
 export type ClaseDeMencion = (typeof CLASES_DE_MENCION)[number]
+
+// Las que abren el drawer de la mención (`?mencion=`); las de la agenda abren su panel y el proyecto de repuestos, su página.
+export const CLASES_DEL_DRAWER = ['lead', 'vehiculo', 'cotizacion'] as const
+export type ClaseDelDrawer = (typeof CLASES_DEL_DRAWER)[number]
+
+export function esClaseDelDrawer(clase: ClaseDeMencion): clase is ClaseDelDrawer {
+  return (CLASES_DEL_DRAWER as readonly ClaseDeMencion[]).includes(clase)
+}
 
 // La base rechaza más de 20 menciones por mensaje; al leer se ignora el resto.
 export const MAXIMO_DE_MENCIONES = 20

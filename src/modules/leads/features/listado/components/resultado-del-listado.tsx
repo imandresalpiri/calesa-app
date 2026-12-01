@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation'
 import type { ConteoAcotado } from '@/shared/lib/conteo'
 import { CLAVE_DE_CURSOR } from '@/shared/lib/filtros'
 import { ubicacionDeLaPagina, type Pagina } from '@/shared/lib/paginacion'
+import type { VistaDeLista } from '@/shared/lib/vista-de-lista'
 import { Button } from '@/shared/ui/button'
 import { EstadoPaginaSinFilas, EstadoSinResultados, EstadoVacio } from '@/shared/ui/estados'
 import { useFiltrosDelListado } from '@/shared/ui/filtros'
@@ -31,6 +32,10 @@ type Props = DatosDeLaLista & {
   puedeCrear: boolean
   marcar: ParaMarcar
   ultimoContacto: DatosDeUltimoContacto
+  // Tabla o tarjetas en escritorio (`useVistaDeLeads`); por debajo de 768 px siempre van las tarjetas.
+  vista: VistaDeLista
+  // Quien mira: «Yo» en el chip del dueño de las tarjetas.
+  usuarioId: string
   // Los que cumplen los filtros y quedaron afuera por tachados (hasta el tope del aviso).
   ocultos: ConteoAcotado
   // La búsqueda por un campo público se quedó en el tope del recorrido: hasta dónde llegó (4.03, 5a-9).
@@ -124,7 +129,7 @@ function SinFilas({
 }
 
 // La lista de leads o el estado que corresponda: sin leads, sin resultados por filtro o una página
-// que se quedó sin filas, centrado en la caja de la lista. Se dibuja una sola vista (`<UnaSolaVista>`): la tabla desde `md`, las tarjetas por
+// que se quedó sin filas, centrado en la caja de la lista. Se dibuja una sola vista (`<UnaSolaVista>`): la tabla desde `md` (si la persona no eligió «Tarjetas»), las tarjetas por
 // debajo; la paginación, al pie de la caja.
 export function ResultadoDelListado(props: Props) {
   const {
@@ -136,6 +141,8 @@ export function ResultadoDelListado(props: Props) {
     ocultos,
     recorrido,
     ultimoContacto,
+    vista,
+    usuarioId,
     ...datos
   } = props
   const hayCursor = useSearchParams().has(CLAVE_DE_CURSOR)
@@ -169,6 +176,7 @@ export function ResultadoDelListado(props: Props) {
         claves={iconosEnUso(pagina.filas, datos.origenes, datos.tipos, ultimoContacto.tipos)}
       />
       <UnaSolaVista
+        preferida={vista}
         tabla={() => (
           <TablaDeLeads
             {...datos}
@@ -183,6 +191,7 @@ export function ResultadoDelListado(props: Props) {
             leads={pagina.filas}
             marcar={marcar}
             ultimoContacto={ultimoContacto}
+            usuarioId={usuarioId}
           />
         )}
       />

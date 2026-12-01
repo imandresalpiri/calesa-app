@@ -11,8 +11,9 @@ import {
   puedeDarTareaAOtro,
   rangoDe,
 } from '@/modules/agenda'
-import { CalendarioDeAgenda, PanelesDeAgenda } from '@/modules/agenda/pantallas/agenda'
+import { CalendarioDeAgenda } from '@/modules/agenda/pantallas/agenda'
 import { EsqueletoDePendientes } from '@/modules/agenda/pantallas/agenda-esqueletos'
+import { PanelesDeAgenda } from '@/modules/agenda/pantallas/paneles-de-agenda'
 import { leerAjustes } from '@/modules/empresa'
 import { requerirSesion } from '@/modules/equipo'
 import { MarcasDeVistoDeLaPagina } from '@/modules/equipo/pantallas/marcas-de-visto'
@@ -21,8 +22,8 @@ import { diaEnZona, ZONA_POR_DEFECTO } from '@/shared/lib/fechas'
 import { puede } from '@/shared/lib/permisos'
 import { unParametro } from '@/shared/lib/rutas'
 import { NuevoDeLaAgenda } from './nuevo-de-la-agenda'
-import { leerPedidosDeLaUrl } from './pedidos'
 import { PendientesDeLaPagina } from './pendientes'
+import { leerPedidosDeLaUrl } from '../_agenda/pedidos'
 import { ocultoEnElLive } from '../_live/guarda'
 
 export const metadata: Metadata = { title: 'Agenda' }

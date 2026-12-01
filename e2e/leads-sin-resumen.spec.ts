@@ -99,6 +99,7 @@ test('E2E Ctrl+clic en la fila abre la ficha en otra pestaña y la lista se qued
   await expect(page).toHaveURL(/\/leads$/)
 })
 
+// @sin-celular: el recordatorio y las columnas son de la tabla; la tarjeta del celular cuenta otra cosa (leads-tarjetas.spec.ts)
 test('E2E el «⋯» y «Recordatorio» de la fila hacen lo suyo, no llevan a la ficha', async ({
   page,
 }) => {

@@ -75,6 +75,8 @@ export default async function PaginaLeads({ searchParams }: PageProps<'/leads'>)
       puedeConfigurarCampos={puede(sesion.permisos, 'leads.campos.gestionar')}
       codigoDePais={ajustes?.telefonoCc ?? null}
       rutas={rutas}
+      vistaPreferida={sesion.preferencias.vistaDeLeads}
+      usuarioId={sesion.usuarioId}
     />
   )
 }

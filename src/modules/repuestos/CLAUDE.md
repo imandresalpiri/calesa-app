@@ -76,3 +76,4 @@ Abierto: **8-13a** a **8-13c** y la revisión de seguridad del stock y de los pa
 - Las esperas vehículo↔repuestos (`fases_requisitos.espera_fase_id`) viven en `_repuesto_ante_espera`, que `evaluar_requisitos` (`flujos`) usa en su rama `hijos`: si la recrea, conserva esa rama. Lo que terminó sin llegar no frena.
 - Las esperas en la unidad no escuchan `logistica:unidad-cambio`; su tipo es estructural (el cast va en `src/app/(app)/logistica/huecos-de-la-unidad.tsx`).
 - Por encima del último tramo no hay sugerencia: «Sin total · Falta la logística», nunca 0.
+- La policy de leer proyectos está copiada en `_chat_mencion_visible` (`chat`): si cambia, cambia allí.

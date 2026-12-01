@@ -5,8 +5,9 @@ Leads (prospectos y clientes) con teléfono principal único y enmascarado salvo
 ## Entra y sale
 
 - Depende de `equipo`. **No** importa `origenes`, `empresa`, `cotizaciones`, `chat`, `vehiculos` ni `web`: lo que cruza módulos lo compone `src/app`
-  por props o promesas (rutas del «⋯» a otros módulos: `MARCADOR_DE_LEAD` en `src/app/(app)/leads/rutas-del-menu.ts`).
-- `leerLeadParaEnlazar(id)` nunca trae el teléfono; `ok(null)` si no existe, está en la papelera o el limbo, o no se ve (no se distinguen). `leerClienteElegido`: `ok(null)` sólo si no se ve; un error es un error.
+  por props o promesas (rutas del «⋯» a otros módulos: `MARCADOR_DE_LEAD` en `leads/rutas-del-menu.ts` de la app).
+- `leerLeadParaEnlazar(id)` nunca trae el teléfono; `ok(null)` si no existe, está en la papelera o el limbo, o no se ve.
+  `leerClienteElegido`: `ok(null)` sólo si no se ve.
 - Elegir un lead recién creado: `?panel=nuevo-lead&elegir=<clave>` (`claveParaElegir()`); vuelve en `?lead=<id>`.
 
 ## Archivos clave
@@ -14,7 +15,9 @@ Leads (prospectos y clientes) con teléfono principal único y enmascarado salvo
 - Espejos de la SQL, probados en PGlite: `entities/campo.ts` (`CLAVES_RESERVADAS_DE_LEAD` ↔ `_lead_clave_reservada()`), `entities/telefono.ts`,
   `entities/documento.ts` (lista blanca ↔ `_seguimiento_detalle()`), `validarMensajeDelPortal()` ↔ `_portal_mensaje_normalizar`.
 - `entities/acciones-de-lead.ts`: la lista única del «⋯»; `entities/avisos-de-lead.ts`: la causa del bloqueo, como acciones del aviso.
-- `useTrasElEnvio()` / `useSoltarTrasElEnvio()`: el aviso de guardado, cuando el envío terminó. `entities/paises/` sólo con `import()`.
+- `entities/tarjeta-de-lead.ts`: lo que dice la tarjeta de `/leads`; sus oportunidades y su dueño llegan por `leads_de_la_pagina(ids)`, una llamada por
+  página (`infra/queries/tarjetas.ts`), nunca una por tarjeta.
+- `useTrasElEnvio()` / `useSoltarTrasElEnvio()`: el aviso de guardado tras el envío. `entities/paises/` sólo con `import()`.
 
 ## Tablas
 
@@ -33,7 +36,7 @@ RPC invocadoras. `leads_catalogos()`: una llamada para listado, ficha y exportac
 - **Clase 1** (editar, teléfonos, seguimientos, recordatorios, portal, vehículos, oportunidades): cartera **y** permiso, vía `puede_actuar_lead()` o
   `_lead_mio()`, nunca `puede_lead(…, 'leads.editar')`; limbo, papelera, ajeno e inexistente dan el mismo `42501`. **Clase 2** (compartir,
   transferir, quitar, salir): el dueño o, con «todos», quien lo ve; nadie se da acceso a sí mismo (salvo `crear_lead` con `adoptar`). **Clase 3**
-  (papelera): el permiso con su alcance; purgar pide `leads.papelera.purgar`. Toda RPC que recibe un lead figura en `supabase/tests/auditoria-leads.sql`.
+  (papelera): el permiso con su alcance; purgar pide `leads.papelera.purgar`. Toda RPC que recibe un lead va en `tests/auditoria-leads.sql`.
 - **`lead_guardar` es la única puerta de edición** y exige `actualizado_en` (`PT409`). La versión la mueven sólo nombre, tipo, origen, atributos,
   teléfono o papelera (`lead_version()`): una columna derivada se suma fuera. `atributos` es un parche y nunca guarda un nulo.
 - **`crear_lead(p_id, …)`:** idempotente por `p_id`, con la oportunidad base (`_lead_oportunidad_base`, también al importar); un duplicado es un
@@ -49,8 +52,7 @@ RPC invocadoras. `leads_catalogos()`: una llamada para listado, ficha y exportac
   por la clase, nunca por nombre o clave**. Un campo con datos no cambia de tipo ni se elimina.
 - **Seguimientos:** privado = sólo su autor; el detalle es un documento validado contra la lista blanca, nunca HTML ni `innerHTML`.
 - **Último contacto** (`ultimo_seguimiento_visible`, `proximo_recordatorio` de `leads_vista`): subconsultas `limit 1` por índice, invocadoras; un
-  último privado ajeno deja la fecha y nada más (`supabase/tests/areas/leads/ultimo-contacto.sql`). Una columna más a `leads_vista` pasa por
-  `medir-leads-ultimo-contacto.sql`.
+  último privado ajeno deja la fecha y nada más (`areas/leads/ultimo-contacto.sql`). Una columna más a `leads_vista` pasa por `medir-leads-ultimo-contacto`.
 - **Papelera con causa:** `_lead_bloqueo()` da `{causa, motivo}`; el 23514 de `leads_papelera_enviar` lleva la causa en `hint` (`errorConCausa()`).
 - **CSV:** exportar sólo la cartera (`en_cartera = true`), tope 5.000, 5 por hora, apóstrofo ante `= + - @`. Importar pasa cada fila por
   `validarAlta()` y no adopta del limbo. `FILAS_POR_LOTE` (50) lo vigila `scripts/guardas/lote-de-importacion.test.ts`.
@@ -65,15 +67,15 @@ RPC invocadoras. `leads_catalogos()`: una llamada para listado, ficha y exportac
   «Información del lead». Nadie pregunta por el permiso del global: la base lo manda o no.
 - **Datos principales:** se leen con `principalesVigentes()`, que salta un campo borrado o apagado sin rellenar (la base no limpia la lista).
 - **Recordatorios:** el job `recordatorios-notificar` avisa una vez por hora fijada. La `ruta` nombra el lead sólo si su dueño aún lo tiene vivo en
-  la cartera; si no, `/agenda?recordatorio=<id>`. Cambiar la hora reemplaza el aviso abierto.
+  la cartera; si no, `/agenda?recordatorio=<id>`. Cambiar la hora reemplaza el aviso abierto. Leer: copiada en `_chat_mencion_visible`.
 - **La cartera avisa** (`lead_compartido`, `lead_transferido`; `sin_cambios` no avisa): ningún aviso lleva teléfono, número ni nombre del lead
-  (`supabase/tests/areas/notificaciones/avisos-de-cartera.sql`).
+  (`areas/notificaciones/avisos-de-cartera.sql`).
 
 ## Ojo
 
 - Un resultado de RPC se pone sólo dentro de lo cargado (`ponerEnLaVentana()`).
 - Búsqueda y campos van por `leads_candidatos()` (`security definer`): `condicionesDeLaPagina()` **quita** lo que ya cumplen (repetirlo cambia el
   plan). `_leads_vista_crear()` define `leads_vista` y `leads_cartera_vista`: nada de `drop view` a mano. `atributos_lead()` lleva `COST 20000`.
-- «Escribirle por chat»: el enlace sólo si el layout dijo `chat.participar` y la base mandó `dueno_id`; decide `chat_directa`.
-- Los e2e que insertan leads con el cliente de servicio completan los requeridos (`e2e/soporte/leads.ts`).
-- Las carreras se prueban en `pnpm db:carreras`, no en `db:probar`.
+- «Escribirle por chat»: el enlace sólo con `chat.participar` y `dueno_id`; decide `chat_directa`.
+- Los e2e que insertan leads con el cliente de servicio llenan los requeridos (`soporte/leads.ts`).
+- Las carreras: `pnpm db:carreras`, no `db:probar`.

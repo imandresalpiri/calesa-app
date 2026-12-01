@@ -107,6 +107,11 @@ A menos del 5 % de su tope en la última medición (medido / tope):
 - Hilo, en el navegador: 21 por `mensajes_hilo_idx (conversacion_id, creado_en desc, id desc)`, tope 500 con `<IrAUnaFecha>`; ≤ 500
   burbujas. La cita de un respondido se lee **aparte** por `mensajes_pkey` (≤ 21 ids): PostgREST no embebe una relación a sí misma.
 - Límite sin assert: editar uno más viejo que los 20 más nuevos no se refresca en la otra sesión.
+- Selector `#`: `chat_menciones_buscar`, 5 por clase (máx. 20), tope de recorrido de 2.000 por `recordatorios_usuario_vivos_idx`,
+  `eventos_inicio_idx`, `tareas_creado_idx` y `repuestos_proyectos_numero_key`; más allá no se encuentra (más texto, o `/agenda` y `/repuestos`).
+  Son 2.000 **visibles**: sin `agenda.ver_todo`, quien ve pocos eventos o tareas recorre los ajenos con su policy hasta juntarlas (la agenda no
+  es una tabla que crece, `.claude/rules/escala.md`; si crece, acotar por fecha).
+  Chips de esas clases: por PK, una lectura por clase y tanda de 100, más una `chat_menciones_eliminadas` por tanda si falta alguno.
 
 ## Inicio: la bandeja
 
@@ -130,6 +135,10 @@ Mide `medir-escala.sql` salvo que se diga otro.
 - La cartera corta («la chica», o «todos» con `leads_cartera_corta()` ≤ 5.000) va por `leads_cartera_vista` e
   `leads_asesores_listado_idx (usuario_id, lead_creado_en desc, lead_id desc) include (tipo_acceso, revocado_en) where revocado_en is null`
   (`fuenteDelListado()`): ≤ 3.000 descartes con 62.000 y 212.000.
+- Tarjetas de `/leads`: `leads_de_la_pagina(ids)`, una llamada por página (hasta `MAXIMO_DE_PAGINA_DE_LEADS` ids), las oportunidades abiertas por
+  `oportunidades_lead_abiertas_idx` con `limit 10` por lead y el dueño por `leads_asesores`; ninguna consulta por tarjeta. Sólo se dibuja la vista
+  elegida (`<UnaSolaVista>`): el documento de la tabla no cambia. La tarjeta del celular pesa ~55 nodos (era ~28): 3.056 con 50 por página y 5.557 con 100
+  (`e2e/leads-escala.spec.ts`).
 - Último seguimiento y próximo recordatorio (`medir-leads-ultimo-contacto.sql`): subconsultas `limit 1` por `seguimientos_lead_fecha_idx`
   y `recordatorios_lead_pendientes_idx`; el costo por fila no cambia con 40 seguimientos por lead.
 - «Míos» por lo más reciente (`leerMios`, `medir-cartera-reciente.sql`): `leads_asesores_reciente_idx`, sin `Sort`. **Límite aceptado:**

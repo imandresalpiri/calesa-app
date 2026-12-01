@@ -8856,6 +8856,10 @@ export type Database = {
       _categoria_gasto_tapan: { Args: { p_nombre: string }; Returns: string[] }
       _categoria_gasto_uso: { Args: { p_id: string }; Returns: number }
       _chat_cuerpo: { Args: { p_cuerpo: string; p_obligatorio: boolean }; Returns: string }
+      _chat_mencion_visible: {
+        Args: { p_aun_eliminada: boolean; p_id: string; p_tipo: string }
+        Returns: boolean
+      }
       _chat_menciones_guardar: {
         Args: { p_conversacion: string; p_cuerpo: string; p_menciones: Json; p_mensaje: string }
         Returns: undefined
@@ -11610,6 +11614,25 @@ export type Database = {
         Returns: Json
       }
       chat_leer: { Args: { p_conversacion: string; p_hasta: string }; Returns: Json }
+      chat_menciones_buscar: {
+        Args: { p_tamano: number; p_texto: string }
+        Returns: {
+          clase: string
+          detalle: string
+          estado: string
+          fecha: string
+          id: string
+          numero: number
+          titulo: string
+        }[]
+      }
+      chat_menciones_eliminadas: {
+        Args: { p_referencias: Json }
+        Returns: {
+          referencia_id: string
+          tipo: string
+        }[]
+      }
       chat_no_leidos: { Args: Record<PropertyKey, never>; Returns: number }
       chat_salir: { Args: { p_conversacion: string }; Returns: Json }
       chat_silenciar: { Args: { p_conversacion: string; p_silenciada: boolean }; Returns: Json }
@@ -12631,6 +12654,14 @@ export type Database = {
       leads_candidatos: { Args: { p_filtros: Json }; Returns: Json }
       leads_cartera_corta: { Args: Record<PropertyKey, never>; Returns: boolean }
       leads_catalogos: { Args: Record<PropertyKey, never>; Returns: Json }
+      leads_de_la_pagina: {
+        Args: { p_leads: string[] }
+        Returns: {
+          dueno_nombre: string
+          lead_id: string
+          oportunidades_abiertas: number
+        }[]
+      }
       leads_exportacion_registrar: {
         Args: { p_filas: number; p_filtros?: string[] }
         Returns: Json

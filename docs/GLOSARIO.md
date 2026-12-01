@@ -218,6 +218,10 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Seguimiento** — `seguimientos`: contacto con el lead; nace privado; sólo su autor lo edita.
 - **Bloque «Seguimiento»** — `ResumenDeSeguimientos`, `?todos=`: el primer bloque de la ficha del lead.
 - **Último contacto (de una fila)** — `ultimo_seguimiento_en`, `proximo_recordatorio`: lo que la fila dice. No: «actividad».
+- **Días sin contacto** — `diasSinContacto()`: días completos desde el último seguimiento que la fila ve (público, o privado propio, o sólo la
+  fecha si es privado ajeno); sin seguimientos, «Nunca contactado». Decide la **urgencia de contacto** de la **tarjeta de lead**. No es «inactividad».
+- **Tarjeta de lead** — `<TarjetaDeLead>`: la tarjeta de `/leads` en dos partes (quién es / días sin contacto y botón). Es una **tarjeta de la
+  lista**; no es la **tarjeta del kanban** ni la **fila de tarjetas** de la ficha.
 - **Recordatorio** — `recordatorios`: aviso personal con fecha y hora; sólo su dueño lo ve.
 - **Próximo contacto** — `p_recordatorio`: el recordatorio que nace con un seguimiento.
 - **Visible para el cliente** — `seguimientos.visibilidad = 'publico'`: lo ven el lead y el portal. La UI no dice «portal».
@@ -585,7 +589,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Tareas sin fecha** — `agenda_tareas_sin_fecha()`: pendientes sin vencimiento.
 - **Conversación / Mensaje** — `conversaciones`, `mensajes`: directa, grupo o canal.
 - **Cita (de un mensaje)** — `mensajes.responde_a_id`: el mensaje al que responde.
-- **Mención** — `mensajes_menciones`: `#` a una entidad; no otorga acceso.
+- **Mención** — `mensajes_menciones`: `#` a un vehículo, lead, cotización, persona, recordatorio propio, evento, tarea o proyecto de
+  repuestos; no otorga acceso.
 - **No leídos** — `chat_no_leidos()`: ajenos tras tu última lectura («99+»).
 - **Notificación** — `notificaciones`: aviso en la campana.
 - **Campana** — `<Campana>`: las no leídas y las que piden acción.

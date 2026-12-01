@@ -3,6 +3,7 @@ import type { Resultado } from '@/shared/lib/errores'
 import type { Cursor } from '@/shared/lib/paginacion'
 import type { PaginaDeLeads } from './candidatos'
 import type { CondicionDeLead } from './filtros'
+import type { DatosDeTarjeta } from './tarjeta-de-lead'
 
 // Lo que el listado de leads le pide a la base (parte de `repositorios.ts`, que llegaba al máximo de líneas por archivo).
 
@@ -25,3 +26,8 @@ export type ContadorDeLeads = (
   condiciones: readonly CondicionDeLead[],
   tope: number,
 ) => Promise<Resultado<ConteoAcotado>>
+
+// Lo de la tarjeta que la vista no trae (oportunidades abiertas y dueño) de los leads de una página, por id: una sola llamada con todos los ids.
+export type LectorDeTarjetas = (
+  ids: readonly string[],
+) => Promise<Resultado<Map<string, DatosDeTarjeta>>>

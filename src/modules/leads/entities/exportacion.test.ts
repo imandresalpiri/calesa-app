@@ -67,7 +67,7 @@ function fila(extra: Partial<FilaDeLead> = {}): FilaDeLead {
     creadoEn: '2026-10-14T20:00:00+00:00',
     atributos: {},
     marcas: { esFavorito: false, estaTachado: false, etiquetas: [] },
-    ...{ ...SIN_ULTIMO_CONTACTO, ...extra },
+    ...{ ...SIN_ULTIMO_CONTACTO, tarjeta: null, actualizadoEn: '2026-10-14T20:00:00Z', ...extra },
   }
 }
 
