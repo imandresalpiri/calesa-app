@@ -16,12 +16,14 @@ import {
   guardarDesdeLaBarraDeAbajo,
 } from './soporte/diseno-editor'
 import {
+  disenoDeTresEnFila,
   disenoEnLaRejilla,
   PRECIO_A_LA_IZQUIERDA,
   PRECIO_CON_EL_HUECO,
   publicarLaHojaEnLaRejilla,
 } from './soporte/hoja-en-rejilla'
 import { publicarLaHojaConTiposDeCambio } from './soporte/hoja-con-tipos-de-cambio'
+import { publicarFormulaDeTresSumandos } from './soporte/diseno-editor'
 import { capturar } from './soporte/recorrido'
 import { literal, sql } from './soporte/sql'
 import { abrirLaFormula } from './soporte/rutas-de-la-formula'
@@ -264,4 +266,66 @@ test('R6: con la fila llena el motivo lo dice (teclado, inspector) y la vista qu
   await ancho.selectOption('3')
   await expect(ancho).toHaveValue('3')
   await expect(lugar(page, 'tc_oficial')).toHaveClass(/col-span-3/)
+})
+
+// La alineación de la sección (docs/GLOSARIO.md › «Alineación (de la sección)»): «Extras», junto a «Base» (más alta) en la misma fila, puesta en «Abajo»
+// desde el inspector pega «Aduana» al borde de abajo en el lienzo y, publicada, en la hoja; «Resumen» sigue arriba. Mide cajas: es lo que cambia.
+test('R7: «Piezas: Abajo» en «Extras» pega «Aduana» abajo en el lienzo y en la hoja; «Resumen» sigue arriba', async ({
+  page,
+}, info) => {
+  const origen = await crearOrigenDeCotizar(info.project.name, 'dabajo', false)
+  publicarFormulaDeTresSumandos(origen.id, disenoDeTresEnFila())
+  await entrar(page, duena, { fresco: true })
+  await abrirLaFormula(page, origen.id, 'hoja', 'vista=1920&pieza=seccion-extras')
+  await enLaPestana(page, 'Hoja')
+  await expect(inspector(page)).toHaveAttribute('data-pieza', 'seccion-extras')
+  const piezas = inspector(page).getByRole('group', { name: 'Piezas' })
+  await expect(piezas.getByRole('radio', { name: 'Arriba', exact: true })).toBeChecked()
+  await piezas.getByText('Abajo', { exact: true }).click()
+  await expect(piezas.getByRole('radio', { name: 'Abajo', exact: true })).toBeChecked()
+  const abajoDe = async (nodo: string) => {
+    const caja = await lienzo(page).locator(`[data-pieza="${nodo}"]`).boundingBox()
+    return (caja?.y ?? Number.NaN) + (caja?.height ?? Number.NaN)
+  }
+  await expect
+    .poll(async () => Math.abs((await abajoDe('aduana')) - (await abajoDe('flete'))))
+    .toBeLessThanOrEqual(1)
+  await capturar(page, info, 'lienzo-abajo')
+  await guardarElBorrador(page)
+  const alineaciones = leerElBorradorDelDiseno(origen.id)?.diseno.secciones.map((s) => [
+    s.id,
+    s.alineacion,
+  ])
+  expect(alineaciones).toEqual([
+    ['base', undefined],
+    ['extras', 'abajo'],
+    ['resumen', undefined],
+  ])
+  publicarElBorradorDelDiseno(origen.id)
+  expect(
+    sql(
+      `select version from public.formulas where origen_id = ${literal(origen.id)}::uuid and estado = 'publicada'`,
+    ),
+  ).toBe('2')
+
+  await page.goto(`/cotizaciones/nuevo?origen=${origen.id}`)
+  const hoja = page.locator('[data-secciones]')
+  const caja = async (selector: string) => {
+    const c = await hoja.locator(selector).boundingBox()
+    if (c === null) throw new Error(`no está ${selector}`)
+    return c
+  }
+  await expect(hoja.locator('[data-nodo="aduana"]')).toBeVisible()
+  const [aduana, flete, total, precio, extras, base] = await Promise.all([
+    caja('[data-nodo="aduana"]'),
+    caja('[data-nodo="flete"]'),
+    caja('[data-nodo="total"]'),
+    caja('[data-nodo="precio"]'),
+    caja('[data-seccion="extras"]'),
+    caja('[data-seccion="base"]'),
+  ])
+  expect(Math.abs(aduana.y + aduana.height - (flete.y + flete.height))).toBeLessThanOrEqual(1)
+  expect(Math.abs(total.y - precio.y)).toBeLessThanOrEqual(1)
+  expect(Math.abs(extras.height - base.height)).toBeLessThanOrEqual(1)
+  await capturar(page, info, 'hoja-abajo')
 })
