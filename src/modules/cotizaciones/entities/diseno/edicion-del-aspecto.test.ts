@@ -62,6 +62,17 @@ describe('ponerAspectoDeSeccion', () => {
     // El ancho y el alto los escribe `ponerTamano()`, que revisa que entre: aunque lleguen acá, no se escriben.
     expect(ponerAspectoDeSeccion(base, 's', { ancho: 12, alto: 3 } as never)).toStrictEqual(base)
   })
+
+  it('la alineación: abajo se escribe, arriba (la de siempre) quita la clave y otra no toca nada', () => {
+    const abajo = ponerAspectoDeSeccion(base, 's', { alineacion: 'abajo' })
+    expect(abajo.secciones[0]).toMatchObject({ alineacion: 'abajo' })
+    expect(abajo.secciones[1]).not.toHaveProperty('alineacion')
+    expect(esquemaDiseno.safeParse(abajo).success).toBe(true)
+    expect(ponerAspectoDeSeccion(abajo, 's', { alineacion: 'arriba' })).toStrictEqual(base)
+    expect(ponerAspectoDeSeccion(abajo, 's', { alineacion: 'centro' as never })).toStrictEqual(
+      abajo,
+    )
+  })
 })
 
 describe('escribirTamanoDeSeccion', () => {
