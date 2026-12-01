@@ -263,6 +263,27 @@ dep_lista() {
   esac
 }
 
+# Las palabras de un `depende` que no son `T<n>` ni `<repo>:<rama>` (una por línea; nada si todas valen). Un marcador sin reemplazar
+# («TBASE») nunca se resolvería: la tarea esperaría para siempre. Lo usan la entrada (no publica) y el bucle (traba la tarea).
+dependencias_mal_escritas() { # palabras de un depende…
+  local d
+  for d in "$@"; do
+    [[ "$d" =~ ^T[0-9]+$ ]] || [[ "$d" =~ ^[^:[:space:]]+:[^:[:space:]]+$ ]] || printf '%s\n' "$d"
+  done
+  return 0
+}
+
+# El motivo de un `depende` mal escrito, o nada si vale: «depende: «TBASE» no es T<n> ni <repo>:<rama>».
+motivo_depende_mal_escrito() { # texto del depende
+  local malos nombres
+  # shellcheck disable=SC2086
+  malos=$(dependencias_mal_escritas $1)
+  [ -n "$malos" ] || return 0
+  nombres=$(sed 's/.*/«&»/' <<<"$malos" | paste -sd, - | sed 's/,/, /g')
+  if [ "$(wc -l <<<"$malos")" = 1 ]; then echo "depende: $nombres no es T<n> ni <repo>:<rama>"
+  else echo "depende: $nombres no son T<n> ni <repo>:<rama>"; fi
+}
+
 dep_tarea() {
   local id=$1 j
   if spec_de "$id" >/dev/null; then
