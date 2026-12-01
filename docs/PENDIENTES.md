@@ -120,6 +120,8 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** «Actividad reciente» del vehículo escribe el lead por id.
 - **[—]** La tabla de la ayuda con muchas columnas deja texto de una letra — ancho mínimo (`tabla-de-la-ayuda.tsx`).
 - **[—]** «Nuevo lead»: perdida la respuesta, una verificación tardía da «Ya existe… es tuyo» con el propio id y frena «Reintentar».
+- **[—]** e2e del celular que piden a la tarjeta de `/leads` lo que ya no dibuja (icono del origen, campo «en la tabla», «Abrir enlace», marca):
+  `leads-iconos-pantallas:46`, `leads-listado-patron:69`, `leads-listado:81`, `leads-marcas:130` — caen en `main` desde #739; el CI del PR no corre celular.
 - **[—]** Intermitentes: `agenda:208`, `modales-con-salida:194`, `maquina.test.ts`, `edicion-de-la-tabla-en-la-ayuda`, `leads-ficha-*`, `chat-menciones:87`, `leads-alta`, `cotizaciones-*`.
 
 ## Deuda técnica
