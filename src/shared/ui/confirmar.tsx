@@ -26,6 +26,13 @@ type Props = {
   deshabilitado?: boolean
   // A dónde vuelve el foco al cerrar (el botón que lo abrió, si la URL abre el diálogo y el botón se redibujó).
   focoAlCerrar?: ComponentProps<typeof Modal>['focoAlCerrar']
+  // Una tercera salida que no destruye («Guardar y seguir», junto a «Descartar»): el botón principal, a la derecha de la confirmación. Mismas
+  // reglas que ella: no responde dos veces ni sin conexión.
+  alternativa?: {
+    etiqueta: string
+    alElegir: () => Promise<unknown> | void
+    deshabilitada?: boolean
+  }
   // Lo que pasó con el intento (sin conexión, otra persona lo cambió): un `<Aviso>` dentro del
   // diálogo, que no se cierra hasta que la persona decide.
   children?: ReactNode
@@ -33,6 +40,57 @@ type Props = {
 
 // Los botones del pie miden 44 px en el celular (`ui.md`) y vuelven a 36 desde `md` (4-102).
 const TACTIL = 'min-h-11 md:min-h-9'
+
+type PropsDelPie = {
+  alCancelar: () => void
+  alConfirmar: () => Promise<unknown> | void
+  // Corre lo elegido de a una vez y sólo con conexión.
+  hacer: (que: () => Promise<unknown> | void) => void
+  etiquetaConfirmar: string
+  enCurso: boolean
+  // Ahora no se puede confirmar: sin conexión, `deshabilitado` o falta la palabra.
+  sinConfirmar: boolean
+  alternativa: Props['alternativa']
+}
+
+function PieDeConfirmar({
+  alCancelar,
+  alConfirmar,
+  hacer,
+  etiquetaConfirmar,
+  enCurso,
+  sinConfirmar,
+  alternativa,
+}: PropsDelPie) {
+  return (
+    <>
+      <Button variant="outline" className={TACTIL} onClick={alCancelar} disabled={enCurso}>
+        Cancelar
+      </Button>
+      <Button
+        variant="destructive"
+        className={TACTIL}
+        onClick={() => {
+          hacer(alConfirmar)
+        }}
+        disabled={enCurso || sinConfirmar}
+      >
+        {etiquetaConfirmar}
+      </Button>
+      {alternativa ? (
+        <Button
+          className={TACTIL}
+          onClick={() => {
+            hacer(alternativa.alElegir)
+          }}
+          disabled={enCurso || sinConfirmar || alternativa.deshabilitada === true}
+        >
+          {alternativa.etiqueta}
+        </Button>
+      ) : null}
+    </>
+  )
+}
 
 // Confirmación de lo irreversible. Lo reversible no pasa por acá: se hace y se ofrece «Deshacer»
 // (`avisarConDeshacer`). Nunca `window.confirm`. Tiene su URL (`?panel=`, `usePanelPorUrl()`): quien lo usa
@@ -51,6 +109,7 @@ export function Confirmar({
   palabraClave,
   deshabilitado = false,
   focoAlCerrar,
+  alternativa,
   children,
 }: Props) {
   const idCampo = useId()
@@ -59,12 +118,12 @@ export function Confirmar({
   const enVuelo = useRef(false)
   const falta = palabraClave !== undefined && tipeado.trim() !== palabraClave
 
-  function confirmar() {
+  function hacer(que: () => Promise<unknown> | void) {
     if (enVuelo.current || !enLinea) {
       return
     }
     enVuelo.current = true
-    void Promise.resolve(alConfirmar()).finally(() => {
+    void Promise.resolve(que()).finally(() => {
       enVuelo.current = false
     })
   }
@@ -83,19 +142,15 @@ export function Confirmar({
       bloqueado={enCurso}
       focoAlCerrar={focoAlCerrar}
       pie={
-        <>
-          <Button variant="outline" className={TACTIL} onClick={cerrar} disabled={enCurso}>
-            Cancelar
-          </Button>
-          <Button
-            variant="destructive"
-            className={TACTIL}
-            onClick={confirmar}
-            disabled={enCurso || falta || deshabilitado || !enLinea}
-          >
-            {etiquetaConfirmar}
-          </Button>
-        </>
+        <PieDeConfirmar
+          alCancelar={cerrar}
+          alConfirmar={alConfirmar}
+          hacer={hacer}
+          etiquetaConfirmar={etiquetaConfirmar}
+          enCurso={enCurso}
+          sinConfirmar={falta || deshabilitado || !enLinea}
+          alternativa={alternativa}
+        />
       }
     >
       {enLinea ? null : (
