@@ -275,12 +275,13 @@ dependencias_mal_escritas() { # palabras de un depende…
 
 # El motivo de un `depende` mal escrito, o nada si vale: «depende: «TBASE» no es T<n> ni <repo>:<rama>».
 motivo_depende_mal_escrito() { # texto del depende
-  local malos nombres
-  # shellcheck disable=SC2086
-  malos=$(dependencias_mal_escritas $1)
-  [ -n "$malos" ] || return 0
-  nombres=$(sed 's/.*/«&»/' <<<"$malos" | paste -sd, - | sed 's/,/, /g')
-  if [ "$(wc -l <<<"$malos")" = 1 ]; then echo "depende: $nombres no es T<n> ni <repo>:<rama>"
+  local palabras malos=() nombres="" m
+  read -ra palabras <<<"$1"
+  [ "${#palabras[@]}" -gt 0 ] || return 0
+  mapfile -t malos < <(dependencias_mal_escritas "${palabras[@]}")
+  [ "${#malos[@]}" -gt 0 ] || return 0
+  for m in "${malos[@]}"; do nombres="${nombres:+$nombres, }«$m»"; done
+  if [ "${#malos[@]}" = 1 ]; then echo "depende: $nombres no es T<n> ni <repo>:<rama>"
   else echo "depende: $nombres no son T<n> ni <repo>:<rama>"; fi
 }
 
