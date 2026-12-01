@@ -270,15 +270,19 @@ bucle() {
 # lo revisa: con alguna tarea «su proceso ya no está» hace las comprobaciones siempre; sin ella, sólo si `git fsck` da error. Tope de
 # tiempo REPARAR_GIT_TOPE (300 s): pasado, avisa y sigue. Una rama que no se puede recuperar traba su tarea. Sin nada roto, no avisa.
 reparar_git_al_arrancar() {
-  local id huerfanas=0 forzar=() salida="$EST/.reparar-git.salida" rc linea hecho="" rama motivo
+  local id pid huerfanas=0 forzar=() salida="$EST/.reparar-git.salida" rc linea hecho="" rama motivo
   [ "${ORQ_RELANZADO:-0}" = 1 ] && return 0 # el relanzado por una versión nueva no es un arranque tras un corte
   for id in $(ids); do
     if [ "$(estado_de "$id")" = corriendo ] && ! vivo "$id"; then huerfanas=$((huerfanas + 1)); fi
   done
   [ "$huerfanas" -gt 0 ] && forzar=(--forzar)
-  # El hijo no hereda el candado del bucle (fd 8): un git que quede vivo no lo retendría.
-  timeout "${REPARAR_GIT_TOPE:-300}" bash "$ORQ/reparar-git.sh" "$REPO" "$EST" "${forzar[@]}" >"$salida" 2>>"$EST/orquestador.log" 8>&-
+  # El hijo no hereda el candado del bucle (fd 8): un git que quede vivo no lo retendría. Va en su propia sesión (setsid) para cortar,
+  # pasado el tope, también el git que `timeout` no alcanza (timeout sólo manda la señal al guion, y un fsck colgado seguiría vivo).
+  setsid timeout "${REPARAR_GIT_TOPE:-300}" bash "$ORQ/reparar-git.sh" "$REPO" "$EST" "${forzar[@]}" >"$salida" 2>>"$EST/orquestador.log" 8>&- &
+  pid=$!
+  wait "$pid"
   rc=$?
+  pkill -KILL -s "$pid" 2>/dev/null || true
   while IFS= read -r linea; do
     [ -n "$linea" ] || continue
     log "reparar git: $linea"

@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
@@ -125,13 +126,17 @@ it(
     corte(r, 'T1')
     writeFileSync(
       join(r.ruta, 'scripts/orquestador/reparar-git.sh'),
-      'echo "reparado: algo"\nsleep 60\n',
+      'echo "reparado: algo"\nsleep 3571\n',
     )
     lanzarGuion(r, {})
     await arriba(r)
     const log = logDe(r)
     expect(log).toContain('AVISO · Reparar git · reparar-git.sh pasó de 1 s')
     expect(log).toContain('Alcanzó a hacer: algo')
+    // Lo que el guion dejó vivo (un git colgado) se corta con él.
+    const vivo = spawnSync('pgrep', ['-f', 'sleep 3571']).status === 0
+    if (vivo) spawnSync('pkill', ['-KILL', '-f', 'sleep 3571'])
+    expect(vivo).toBe(false)
   },
   TIEMPO,
 )
