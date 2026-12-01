@@ -229,8 +229,8 @@ Se borra sólo por la cola: `_encolar_para_limpiar()` encola si `storage_refcoun
 ≥ 24 h (`_gracia_de_storage()`; 100 por ronda, 5 rondas). El **barrido de huérfanos** (`storage_gc_encolar_huerfanos()`, 10.000 objetos
 por ronda, cursor en `cola_gc_barrido`) sólo recorre `vehiculos`, `cotizaciones` y `artes`: en los otros siete, lo subido que ninguna fila
 usó queda para siempre, salvo que el navegador lo quite (`quitarSiHuerfano()`). Los diez se usan. Ningún sembrado sube archivos: en local,
-sin medir; lo que crece sale del tope y lo real, de la consulta de abajo. «Imágenes» = jpeg, png y webp. Arreglos: `docs/PENDIENTES.md` ›
-«Storage».
+sin medir; lo que crece sale del tope y lo real, de la consulta de abajo. «Imágenes» = jpeg, png y webp.
+Arreglos: `docs/PENDIENTES.md` › «Storage».
 
 - `vehiculos` (pública, 5 MB, imágenes): fotos WebP ≤ 1600 px y miniatura de 480 (`vehiculos_imagenes.ruta`, `ruta_miniatura`), ≤ 24 por
   vehículo. Borrar una foto encola las dos; purgar el vehículo, todo; lo no guardado, el barrido. Opciones: dejarlo · tope a 2 MB.
