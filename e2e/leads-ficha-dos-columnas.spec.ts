@@ -11,7 +11,7 @@ import { capturar } from './soporte/recorrido'
 
 // La ficha del lead en dos columnas (T33): todo a la vista sin un clic (sin pestañas ni acordeones), el índice que salta a cada bloque y
 // marca el actual, los enlaces de siempre (`?seccion=`, `?panel=`) que llevan a su bloque o abren lo suyo, la forma en escritorio (dos
-// columnas) y en el celular (una, en el orden del índice), «Ver todos» y el documento de la ficha entera: igual con 10 que con 1.000.
+// columnas, los bloques a la izquierda y más anchos) y en el celular (una, en el orden del índice), «Ver todos» y el documento de la ficha entera: igual con 10 que con 1.000.
 test.describe.configure({ mode: 'serial' })
 
 let t: TerrenoDelListado
@@ -108,7 +108,7 @@ test('los enlaces de siempre: `?seccion=` lleva a su bloque y `?panel=` abre lo 
   await expect(page.getByRole('dialog', { name: 'Anotar seguimiento' })).toBeVisible()
 })
 
-test('la forma: en escritorio, «Datos» a la izquierda de los bloques; en el celular, una columna en el orden del índice', async ({
+test('la forma: en escritorio, los bloques a la izquierda (más anchos) y «Datos» a la derecha; en el celular, una columna en el orden del índice', async ({
   page,
 }, info) => {
   await entrar(page, t.personas.duena)
@@ -141,8 +141,14 @@ test('la forma: en escritorio, «Datos» a la izquierda de los bloques; en el ce
     expect(alturas).toEqual([...alturas].sort((a, b) => a - b))
     await capturar(page, info, 'ficha-celular')
   } else {
-    expect(datos.x + datos.width).toBeLessThanOrEqual(seguimientos.x)
+    // «Seguimiento» a la izquierda de «Datos», en la misma franja de arriba.
+    expect(seguimientos.x + seguimientos.width).toBeLessThanOrEqual(datos.x)
     expect(Math.abs(datos.y - seguimientos.y)).toBeLessThan(400)
+    // Y la columna de los bloques, más ancha que la de los datos (3/5 y 2/5).
+    const bloques = await caja(page.locator('[data-columna-de-ficha="principal"]'))
+    const lateral = await caja(page.locator('[data-columna-de-ficha="lateral"]'))
+    expect(bloques.x + bloques.width).toBeLessThanOrEqual(lateral.x)
+    expect(bloques.width).toBeGreaterThan(lateral.width * 1.2)
   }
   // Ninguna de las dos formas ensancha la página.
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(

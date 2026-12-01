@@ -31,7 +31,7 @@ type Props = {
   portal: ReactNode
 }
 
-// La columna de la izquierda de la ficha, una tarjeta en orden: quién es (nombre con su «⋯», su número propio y marcas), los datos
+// La columna de los datos de la ficha (a la derecha en escritorio), una tarjeta en orden: quién es (nombre con su «⋯», su número propio y marcas), los datos
 // clave con el ⓘ y «Ver más», «Quién lo tiene» y, para quien lo gestiona, «Acceso al portal» (a la vista en escritorio; en el celular, antes que
 // los bloques).
 export function LateralDeLaFicha({

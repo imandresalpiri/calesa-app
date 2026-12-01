@@ -18,6 +18,7 @@ import { useDatosParaCompartir } from './use-datos-para-compartir'
 import { useDescargaDelPdf } from './use-descarga-del-pdf'
 import { useDibujosDelArte } from './use-dibujos-del-arte'
 import { useFotosMarcadas } from './use-fotos-marcadas'
+import { useImagenAdelantada } from './use-imagen-de-la-tarjeta'
 import { useLoQueSeMuestra } from './use-lo-que-se-muestra'
 import { useParteDeCompartir, type ParteDeCompartir } from './use-parte-de-compartir'
 import { useAsistenteDelTexto } from './use-asistente-del-texto'
@@ -93,6 +94,7 @@ export function useCompartirLaCotizacion(cotizacionId: string, activo: boolean) 
   const enLinea = useEnLinea()
   const { live } = useLive()
   const lecturas = useDatosParaCompartir(cotizacionId, activo)
+  useImagenAdelantada(cotizacionId, { activo, live })
   const deLaVista = useVistaDeCompartir({ datos: lecturas.datos.parte, enLinea })
   const { vista } = deLaVista
   const leidos = datoDe(lecturas.datos.parte)

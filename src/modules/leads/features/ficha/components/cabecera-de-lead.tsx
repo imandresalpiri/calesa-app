@@ -11,7 +11,7 @@ type Props = {
   marcas?: ReactNode
 }
 
-// Lo que identifica al lead arriba de la columna de la izquierda: su nombre con el «⋯» a la derecha (el lugar fijo del «⋯» de una
+// Lo que identifica al lead arriba de la columna de los datos: su nombre con el «⋯» a la derecha (el lugar fijo del «⋯» de una
 // tarjeta sin imagen: arriba a la derecha y siempre a la vista), su número propio («N.º 12», o «N.º 12 · Berta» si es de otra persona;
 // sin propio, ninguno) y las marcas de quien mira. El dueño, el número global y el alta van en «Información del lead» (el ⓘ de «Datos»);
 // la cartera entera, en «Quién lo tiene».

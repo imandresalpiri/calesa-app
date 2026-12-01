@@ -18,7 +18,7 @@ const EN_LA_CAJA = {
 // La tabla ancha de una lista: tan ancha como lo pidan sus columnas (el nombre nunca se achica para que quepan las demás), se
 // desplaza de costado dentro de su tarjeta —nunca la página— y deja a la vista el nombre, pegado a la izquierda, y el «⋯», pegado a la
 // derecha: una acción por fila nunca queda fuera de la vista. Las celdas pegadas son opacas, para que lo que pasa por debajo no se
-// transparente, y toman el color de la fila al pasar el puntero, al estar abierta en el resumen o al tener el foco su botón. La columna
+// transparente, y siguen la cebra de la fila (`--color-fila-alterna` en las pares) y toman el color de la fila al pasar el puntero, al estar abierta en el resumen o al tener el foco su botón. La columna
 // del «⋯» lleva sombra sólo cuando queda contenido detrás (falta desplazar hacia la derecha): el que se desplaza es un contenedor
 // `scroll-state` y la celda lo consulta por CSS (`sombra-de-la-columna-pegada`, `globals.css`: un `::before` con degradado), sin JS ni estado por fila. La consulta
 // mira al contenedor `scroll-state` más cercano: otro envoltorio que se desplace no le cambia nada.
@@ -55,12 +55,13 @@ type Lado = 'nombre' | 'acciones'
 
 const PEGADA: Record<Lado, string> = {
   nombre:
-    'sticky left-0 z-10 min-w-64 bg-(--color-surface) shadow-[inset_-1px_0_0_var(--color-line)]',
-  acciones: 'sticky right-0 z-10 bg-(--color-surface) sombra-de-la-columna-pegada',
+    'sticky left-0 z-10 min-w-64 bg-(--color-surface) group-even:bg-(--color-fila-alterna) shadow-[inset_-1px_0_0_var(--color-line)]',
+  acciones:
+    'sticky right-0 z-10 bg-(--color-surface) group-even:bg-(--color-fila-alterna) sombra-de-la-columna-pegada',
 }
 
 const COLOR_DE_LA_FILA =
-  'group-hover:bg-[color-mix(in_oklab,var(--color-surface-2)_50%,var(--color-surface))] group-data-[state=selected]:bg-(--color-surface-2) group-has-[[data-abre-resumen]:focus-visible]:bg-(--color-surface-2)'
+  'group-hover:bg-(--color-surface-3) group-data-[state=selected]:bg-(--color-surface-3) group-has-[[data-abre-resumen]:focus-visible]:bg-(--color-surface-3)'
 
 // En la cabecera pegada de la caja, la esquina queda encima de las demás celdas de la cabecera y lleva su línea lateral y la de abajo.
 const ESQUINA_EN_LA_CAJA: Record<Lado, string> = {
