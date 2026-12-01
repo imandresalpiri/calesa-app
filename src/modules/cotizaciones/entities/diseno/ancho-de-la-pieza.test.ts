@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { celda } from './diseno-de-prueba.soporte'
-import {
-  acotarColumnas,
-  columnasDe,
-  columnasPorBorde,
-  textoDeLasColumnas,
-} from './ancho-de-la-pieza'
+import { acotarColumnas, columnasDe, textoDeLasColumnas } from './ancho-de-la-pieza'
 
 describe('el ancho de una pieza', () => {
   it('una celda lleva el suyo; lo demás sin ancho ocupa la fila', () => {
@@ -18,13 +13,5 @@ describe('el ancho de una pieza', () => {
   it('acota de 1 a 12 y redondea', () => {
     expect([0, 1, 6.4, 6.5, 13, -2].map(acotarColumnas)).toEqual([1, 1, 6, 7, 12, 1])
     expect(textoDeLasColumnas(6)).toBe('6/12')
-  })
-
-  it('el borde arrastrado da lo que mide desde el inicio de la pieza, en columnas de su rejilla', () => {
-    expect(columnasPorBorde(300, 1200, 6)).toBe(3)
-    expect(columnasPorBorde(1250, 1200, 6)).toBe(12)
-    expect(columnasPorBorde(-40, 1200, 6)).toBe(1)
-    expect(columnasPorBorde(300, 0, 6)).toBe(6)
-    expect(columnasPorBorde(Number.NaN, 1200, 6)).toBe(6)
   })
 })

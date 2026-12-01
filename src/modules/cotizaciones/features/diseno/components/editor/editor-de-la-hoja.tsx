@@ -11,7 +11,7 @@ import type {
 } from '../../../../entities/diseno/edicion-del-diseno'
 import { cantidadDeAvisosDelDiseno } from '../../../../entities/diseno/paneles-de-la-hoja'
 import { useEditorDeLaHoja } from '../../hooks/use-editor-de-la-hoja'
-import { useReservaParaElDrawer } from '../../hooks/use-reserva-para-el-drawer'
+import { useReservaParaElDrawer } from '@/shared/ui/rejilla/use-reserva-para-el-drawer'
 import { useVistaDelEditor } from '../../hooks/use-vista-del-editor'
 import type { TonoDelCatalogo } from '../aspecto'
 import { BarraDeGuardado } from '../barra-de-guardado'

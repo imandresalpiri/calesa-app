@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
+  acotarColumnas,
   alineacionDeLasFilas,
   celdaBajo,
+  columnasPorBorde,
+  escalaParaEntrar,
   filasPorBorde,
   inicioDeLasFilas,
   rectanguloDeLaMarca,
   type GeometriaDeLaRejilla,
-} from './geometria-de-la-rejilla'
+} from './geometria'
 
 // 12 columnas de 90 px con huecos de 10 (1.190 px), tres filas de 50, 40 y 60 con huecos de 20, y un relleno de 8 px.
 const G: GeometriaDeLaRejilla = {
@@ -57,10 +60,10 @@ describe('la marca y el borde', () => {
 
   it('el borde inferior pide las filas hasta donde se lleva, de 1 a 4', () => {
     // Una pieza en la fila 2 (empieza en 78, mide 40): hasta 108 sigue en una; en la 3 (desde 138), dos.
-    expect(filasPorBorde(100, G, 2)).toBe(1)
-    expect(filasPorBorde(140, G, 2)).toBe(2)
-    expect(filasPorBorde(-100, G, 2)).toBe(1)
-    expect(filasPorBorde(5000, G, 2)).toBe(4)
+    expect(filasPorBorde(100, G, 2, 4)).toBe(1)
+    expect(filasPorBorde(140, G, 2, 4)).toBe(2)
+    expect(filasPorBorde(-100, G, 2, 4)).toBe(1)
+    expect(filasPorBorde(5000, G, 2, 4)).toBe(4)
   })
 })
 
@@ -101,5 +104,29 @@ describe('dónde empieza la primera fila', () => {
     // La fila 2 empieza en 8 + 210 + 70 = 288.
     expect(celdaBajo({ x: 8, y: 290 }, g, 4)).toEqual({ columna: 1, fila: 2 })
     expect(rectanguloDeLaMarca({ columna: 1, fila: 2 }, { ancho: 1, alto: 1 }, g).arriba).toBe(288)
+  })
+})
+
+describe('el ancho por el borde y la escala del lienzo', () => {
+  it('acota de 1 a 12 y redondea', () => {
+    expect([0, 1, 6.4, 6.5, 13, -2].map(acotarColumnas)).toEqual([1, 1, 6, 7, 12, 1])
+  })
+
+  it('el borde arrastrado da lo que mide desde el inicio de la pieza, en columnas de su rejilla', () => {
+    expect(columnasPorBorde(300, 1200, 6)).toBe(3)
+    expect(columnasPorBorde(1250, 1200, 6)).toBe(12)
+    expect(columnasPorBorde(-40, 1200, 6)).toBe(1)
+    expect(columnasPorBorde(300, 0, 6)).toBe(6)
+    expect(columnasPorBorde(Number.NaN, 1200, 6)).toBe(6)
+  })
+
+  it('el alto por el borde topa en el máximo de quien lo usa', () => {
+    expect(filasPorBorde(5000, G, 2, 6)).toBe(6)
+  })
+
+  it('el lienzo se achica para entrar y nunca agranda', () => {
+    expect(escalaParaEntrar(1280, 640)).toBe(0.5)
+    expect(escalaParaEntrar(412, 1000)).toBe(1)
+    expect(escalaParaEntrar(412, 0)).toBe(1)
   })
 })

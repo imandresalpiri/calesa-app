@@ -22,10 +22,10 @@ import {
   type DatosDeDondeCae,
 } from '../../hooks/ids-del-lienzo'
 import type { ApoyoDelLienzo } from '../../hooks/use-apoyo-del-lienzo'
-import { useTeclasDeLaPieza } from '../../hooks/use-teclas-de-la-pieza'
+import { useTeclasDeLaPieza } from '@/shared/ui/rejilla/use-teclas-de-la-pieza'
 import { BordesDelTamano } from './borde-del-tamano'
-import { MarcaEnLaRejilla } from './marca-en-la-rejilla'
-import { A_TAMANO_REAL } from './marco-escalado'
+import { MarcaEnLaRejilla } from '@/shared/ui/rejilla/marca-en-la-rejilla'
+import { A_TAMANO_REAL } from '@/shared/ui/rejilla/marco-escalado'
 import { MenuDeLaPieza } from './menu-de-la-pieza'
 import { RejillaDeLaSeccionEnElLienzo } from './rejilla-de-la-seccion-en-el-lienzo'
 

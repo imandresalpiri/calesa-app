@@ -8,7 +8,7 @@ import type { OfertaParaSumar, TipoParaSumar } from '../../../../entities/diseno
 import type { Corte } from '../../../../entities/rejilla-de-la-hoja'
 import { estiloDelItem } from '../../../hoja/components/clases-de-la-posicion'
 import { claseDelItem } from '../../../hoja/components/clases-de-la-rejilla'
-import { A_TAMANO_REAL } from './marco-escalado'
+import { A_TAMANO_REAL } from '@/shared/ui/rejilla/marco-escalado'
 
 const RENGLON = 'min-h-11 w-full justify-start text-left whitespace-normal md:min-h-8'
 

@@ -6,9 +6,9 @@ import { EN_LA_VISTA_APILADA_NO_CAMBIA } from '../../../../entities/diseno/anunc
 import { enFilas } from '../../../../entities/diseno/anuncios-del-tamano'
 import type { Tamano } from '../../../../entities/diseno/lugar-en-la-rejilla'
 import type { PiezaDeLaHoja } from '../../../../entities/diseno/pieza-de-la-hoja'
-import type { PiezaEnLaRejilla } from '../../../../entities/rejilla-de-la-hoja'
+import { MAXIMO_DE_FILAS, type PiezaEnLaRejilla } from '../../../../entities/rejilla-de-la-hoja'
 import type { ApoyoDelLienzo } from '../../hooks/use-apoyo-del-lienzo'
-import { useTamanoConBorde, type LadoDelBorde } from '../../hooks/use-tamano-con-borde'
+import { useTamanoConBorde, type LadoDelBorde } from '@/shared/ui/rejilla/use-tamano-con-borde'
 
 type Props = {
   nombre: string
@@ -45,7 +45,12 @@ const CLASES: Readonly<Record<LadoDelBorde, { boton: string; tirador: string; me
 // Un borde de la pieza elegida (el derecho, el ancho en columnas; el inferior, el alto en filas): se arrastra y, mientras, se ve lo que quedaría («6/12»,
 // «2 filas»).
 function BordeDelTamano({ nombre, lado, lugar, ocupado, topar, alCambiar, alApilar }: Props) {
-  const borde = useTamanoConBorde(lado, lugar, { topar, alCambiar, alApilar })
+  const borde = useTamanoConBorde(lado, lugar, {
+    altoMaximo: MAXIMO_DE_FILAS,
+    topar,
+    alCambiar,
+    alApilar,
+  })
   const clases = CLASES[lado]
   return (
     <button

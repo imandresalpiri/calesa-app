@@ -6,7 +6,7 @@ import { claseDeLaRejillaDeCeldas } from '../../../hoja/components/clases-de-la-
 import { idDeLaRejilla } from '../../hooks/ids-del-lienzo'
 import type { ApoyoDelLienzo } from '../../hooks/use-apoyo-del-lienzo'
 import { HuecoParaSumar } from './hueco-para-sumar'
-import { MarcaEnLaRejilla } from './marca-en-la-rejilla'
+import { MarcaEnLaRejilla } from '@/shared/ui/rejilla/marca-en-la-rejilla'
 import { PiezaEnElLienzo } from './pieza-en-el-lienzo'
 
 type Props = {

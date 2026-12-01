@@ -2,6 +2,7 @@
 // ocupa cada espacio, si un lugar está libre, el primero libre donde entra una pieza y el orden de lectura en que se guarda la lista. Hay tres espacios:
 // la rejilla de las principales (con el bloque «Avanzado» como una fila entera), la lista de las avanzadas y la rejilla de cada sección. Nada se corre
 // solo: un lugar que pisa a otra pieza o se sale no se ocupa. Puras.
+import type { Tamano } from '@/shared/lib/rejilla/rejilla'
 import {
   COLUMNAS_DE_LA_REJILLA,
   FILAS_DE_LA_REJILLA,
@@ -21,7 +22,7 @@ import {
 export type EspacioDeLaRejilla =
   { tipo: 'principales' } | { tipo: 'avanzadas' } | { tipo: 'seccion'; seccion: string }
 
-export type Tamano = { ancho: number; alto: number }
+export type { Tamano }
 export type LugarDeLaPieza = { espacio: EspacioDeLaRejilla; pieza: PiezaEnLaRejilla }
 export type Ocupante = { pieza: PiezaDeLaHoja; lugar: PiezaEnLaRejilla }
 

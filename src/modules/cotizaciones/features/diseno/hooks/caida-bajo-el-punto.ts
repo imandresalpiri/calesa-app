@@ -1,31 +1,20 @@
 import {
+  celdaBajo,
+  rectanguloDeLaMarca,
+  type MarcaDibujada,
+  type Punto,
+} from '@/shared/lib/rejilla/geometria'
+import { medirLaRejilla } from '@/shared/ui/rejilla/medir-la-rejilla'
+import {
   EN_LA_VISTA_APILADA,
   type HojaDelTexto,
 } from '../../../entities/diseno/anuncios-de-la-rejilla'
-import {
-  celdaBajo,
-  rectanguloDeLaMarca,
-  type Punto,
-  type Rectangulo,
-} from '../../../entities/diseno/geometria-de-la-rejilla'
 import { filaSiguiente } from '../../../entities/diseno/lugar-en-la-rejilla'
 import type { PiezaDeLaHoja } from '../../../entities/diseno/pieza-de-la-hoja'
-import {
-  marcaDeLaCaida,
-  type Caida,
-  type EstadoDeLaMarca,
-} from '../../../entities/diseno/soltar-en-la-rejilla'
+import { marcaDeLaCaida, type Caida } from '../../../entities/diseno/soltar-en-la-rejilla'
 import { espacioDelId } from './ids-del-lienzo'
-import { medirLaRejilla } from './medir-la-rejilla'
 
-// La marca que dibuja el lienzo mientras se arrastra: en qué lugar del arrastre (`en`, el id de su rejilla o de la avanzada), con qué estado y texto, y el
-// recuadro que ocuparía la pieza en px de esa rejilla (nulo: toda la avanzada o toda la rejilla que apila).
-export type MarcaDibujada = {
-  en: string
-  estado: EstadoDeLaMarca
-  texto: string
-  recuadro: Rectangulo | null
-}
+export type { MarcaDibujada }
 
 export type CaidaBajoElPunto = { caida: Caida | 'apilada'; marca: MarcaDibujada }
 

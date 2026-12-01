@@ -1,9 +1,8 @@
-// La geometría de una rejilla del lienzo del editor de la hoja, para saber sobre qué celda cae lo que se arrastra y dónde dibujar la marca
-// (docs/DECISIONES.md › «La hoja en una rejilla libre»). Se mide del navegador (`use-geometria-de-la-rejilla.ts`: las pistas de
-// `grid-template-columns/rows`, los huecos y el relleno) y llega en los px de la propia rejilla: el punto de la pantalla ya viene dividido por la escala
-// del lienzo (`zoom`), así la marca se dibuja con esas mismas medidas. Puras.
-import { MAXIMO_DE_FILAS, type Posicion } from '../rejilla-de-la-hoja'
-import type { Tamano } from './lugar-en-la-rejilla'
+// La geometría de una rejilla libre del lienzo de un editor (la hoja de cotizar, el acomodo de «Nuevo lead»), para saber sobre qué celda cae lo que se
+// arrastra, dónde dibujar la marca y cuánto pide un borde (docs/DECISIONES.md › «La hoja en una rejilla libre»). Se mide del navegador
+// (`shared/ui/rejilla/medir-la-rejilla.ts`: las pistas de `grid-template-columns/rows`, los huecos y el relleno) y llega en los px de la propia rejilla: el
+// punto de la pantalla ya viene dividido por la escala del lienzo (`zoom`), así la marca se dibuja con esas mismas medidas. Puras.
+import { COLUMNAS_DE_LA_REJILLA, type Posicion, type Tamano } from './rejilla'
 
 export type GeometriaDeLaRejilla = {
   // Dónde empieza la primera pista, desde el borde de relleno de la rejilla.
@@ -20,6 +19,18 @@ export type GeometriaDeLaRejilla = {
 
 export type Punto = { x: number; y: number }
 export type Rectangulo = { izquierda: number; arriba: number; ancho: number; alto: number }
+
+// Lo que pasaría al soltar donde está la marca: libre; pisa a otra pieza, se sale, ahí no va; o la vista apila (no se acomoda nada).
+export type EstadoDeLaMarca = 'libre' | 'pisa' | 'se_sale' | 'no_admite' | 'apilada'
+
+// La marca que dibuja un lienzo mientras se arrastra: en qué lugar del arrastre (`en`, el id de su rejilla o de su lista), con qué estado y texto, y el
+// recuadro que ocuparía la pieza en px de esa rejilla (nulo: todo el lugar).
+export type MarcaDibujada = {
+  en: string
+  estado: EstadoDeLaMarca
+  texto: string
+  recuadro: Rectangulo | null
+}
 
 // Un eje de la rejilla: sus pistas medidas, su hueco y lo que mide una pista que no se midió.
 type Eje = { pistas: readonly number[]; hueco: number; nueva: number }
@@ -85,13 +96,32 @@ export function rectanguloDeLaMarca(
   }
 }
 
-// Cuántas filas pide el borde inferior llevado a `y` (en px de la rejilla) por una pieza que empieza en `filaDeInicio`: de 1 a 4 (`MAXIMO_DE_FILAS`;
-// lo que de verdad entra lo decide `tamanoQueEntra()`).
-export function filasPorBorde(y: number, g: GeometriaDeLaRejilla, filaDeInicio: number): number {
+// Cuántas filas pide el borde inferior llevado a `y` (en px de la rejilla) por una pieza que empieza en `filaDeInicio`: de 1 a `altoMaximo` (el tope de
+// filas de quien la usa; lo que de verdad entra lo decide su `tamanoQueEntra()`).
+export function filasPorBorde(
+  y: number,
+  g: GeometriaDeLaRejilla,
+  filaDeInicio: number,
+  altoMaximo: number,
+): number {
   const filas = filasDe(g)
   const desde = g.arriba + inicioDe(filas, filaDeInicio)
   const desdeSuFila = { ...filas, pistas: filas.pistas.slice(filaDeInicio - 1) }
-  return Math.max(1, Math.min(MAXIMO_DE_FILAS, pistaEn(y - desde, desdeSuFila, MAXIMO_DE_FILAS)))
+  return Math.max(1, Math.min(altoMaximo, pistaEn(y - desde, desdeSuFila, altoMaximo)))
+}
+
+export const acotarColumnas = (n: number): number =>
+  Math.max(1, Math.min(COLUMNAS_DE_LA_REJILLA, Math.round(n)))
+
+// Las columnas que deja el borde derecho arrastrado: lo que mide la pieza desde su inicio hasta el puntero, en columnas de su rejilla (redondeado, de 1 a
+// 12). `anchoDeLaRejilla` es el de sus columnas con los huecos; un ancho que no se pudo medir deja las de antes.
+export function columnasPorBorde(
+  desdeElInicio: number,
+  anchoDeLaRejilla: number,
+  antes: number,
+): number {
+  if (!(anchoDeLaRejilla > 0) || !Number.isFinite(desdeElInicio)) return antes
+  return acotarColumnas((desdeElInicio / anchoDeLaRejilla) * COLUMNAS_DE_LA_REJILLA)
 }
 
 // Dónde empieza la primera fila, desde el borde de relleno, en una rejilla más alta que sus filas (`alto`: su caja sin rellenos ni bordes). Con las filas
@@ -117,3 +147,7 @@ export function inicioDeLasFilas({
 // Chromium lo devuelve como `flow-end`; también `end`, `safe end` o `unsafe end`. Todo lo demás (`normal`, `start`, `stretch`…), al inicio.
 export const alineacionDeLasFilas = (alignContent: string): 'inicio' | 'fin' =>
   /(^|[\s-])end$/.test(alignContent.trim()) ? 'fin' : 'inicio'
+
+// Cuánto se achica un lienzo de `mide` px para entrar en `disponible` (nunca agranda). Sin medida todavía, sin achicar.
+export const escalaParaEntrar = (mide: number, disponible: number): number =>
+  disponible > 0 && mide > disponible ? disponible / mide : 1

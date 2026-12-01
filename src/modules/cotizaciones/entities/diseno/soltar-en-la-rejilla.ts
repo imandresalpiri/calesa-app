@@ -1,6 +1,7 @@
 // Soltar lo que se arrastra en el lienzo del editor de la hoja: dónde cae (una celda de la rejilla de una sección, una de la rejilla de las principales o
 // una avanzada de la lista), qué dice la marca mientras se arrastra y qué cambia al soltar. La marca y lo que se aplica salen del mismo cálculo: lo que la
 // marca dice libre es lo que se mueve. Puras.
+import type { EstadoDeLaMarca } from '@/shared/lib/rejilla/geometria'
 import { altoEfectivo, anchoEfectivoDeLaSeccion, anchoEfectivoDelItem } from '../diseno-en-rejilla'
 import { COLUMNAS_DE_LA_REJILLA, type Diseno, type Posicion } from '../diseno'
 import {
@@ -66,7 +67,7 @@ function tamanoDe(d: Diseno, p: PiezaDeLaHoja): Tamano | null {
 
 // Lo que dice la marca: `libre` (se mueve al soltar), `pisa` (ahí hay otra), `se_sale` (no entra) o `no_admite` (la tarjeta del total en una sección que no
 // la acepta). `apilada` la pone el lienzo, que es quien sabe si la vista apila (`EN_LA_VISTA_APILADA`).
-export type EstadoDeLaMarca = 'libre' | 'pisa' | 'se_sale' | 'no_admite' | 'apilada'
+export type { EstadoDeLaMarca }
 
 // La marca: su estado, su texto y, en una rejilla, el lugar y el tamaño que ocuparía la pieza (para dibujar su recuadro).
 export type MarcaDeLaCaida = {

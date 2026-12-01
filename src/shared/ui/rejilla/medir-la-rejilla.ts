@@ -3,10 +3,10 @@ import {
   inicioDeLasFilas,
   type GeometriaDeLaRejilla,
   type Punto,
-} from '../../../entities/diseno/geometria-de-la-rejilla'
+} from '@/shared/lib/rejilla/geometria'
 
 // Una rejilla del lienzo medida en el navegador cada vez que se mueve lo que se arrastra sobre ella (la página puede desplazarse mientras): su geometría en
-// sus propios px (`geometria-de-la-rejilla.ts`), cómo pasar un punto de la pantalla a esos px (el lienzo va con `zoom`: lo que mide la pantalla dividido por
+// sus propios px (`shared/lib/rejilla/geometria.ts`), cómo pasar un punto de la pantalla a esos px (el lienzo va con `zoom`: lo que mide la pantalla dividido por
 // lo que mide en CSS) y si en esta vista sus piezas se apilan (debajo del corte de su rejilla van en orden de lectura, sin fila: ahí no se acomoda nada).
 export type RejillaMedida = {
   geometria: GeometriaDeLaRejilla

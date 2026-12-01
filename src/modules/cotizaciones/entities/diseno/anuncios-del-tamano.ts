@@ -1,5 +1,6 @@
 // Cambiar el tamaño de una pieza con Alt+Shift+flechas o con su borde en el editor de la hoja (docs/UX.md › «Cotización: hoja (estados propios)»): crece lo
 // que entra sin empujar a nadie (`tamanoQueEntra()`) y se anuncia lo que mide o por qué no cambió. Puras.
+import { enColumnas, enFilas } from '@/shared/lib/rejilla/anuncios'
 import { COLUMNAS_DE_LA_REJILLA, type Diseno } from '../diseno'
 import { MAXIMO_DE_FILAS } from '../rejilla-de-la-hoja'
 import { LA_ULTIMA_FILA, type Nombrar } from './anuncios-de-la-rejilla'
@@ -10,8 +11,7 @@ import { ponerTamano, tamanoQueEntra, type Tope } from './tamano-en-la-rejilla'
 export const EL_BLOQUE_OCUPA_LA_FILA = '«Avanzado» ocupa la fila entera.'
 export const LAS_AVANZADAS_VAN_A_LO_ANCHO = 'Las secciones de «Avanzado» van a todo el ancho.'
 
-export const enColumnas = (n: number) => (n === 1 ? '1 columna' : `${String(n)} columnas`)
-export const enFilas = (n: number) => (n === 1 ? '1 fila' : `${String(n)} filas`)
+export { enColumnas, enFilas } from '@/shared/lib/rejilla/anuncios'
 
 const conMayuscula = (t: string) => `${t.charAt(0).toUpperCase()}${t.slice(1)}`
 

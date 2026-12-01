@@ -38,6 +38,8 @@ Infraestructura transversal sin reglas de negocio: clientes de Supabase, permiso
   por URL en `use-posicion-de-la-caja.ts`).
 - Modo Live: `lib/modo-live.ts` (cookie `modo-live`), `ui/live.ts` (`useLive()`), `ui/proveedor-del-live.tsx` (`useConmutarElLive()`).
   Qué oculta lo decide `equipo`; `shared` sólo sabe si está encendido.
+- `lib/rejilla/` y `ui/rejilla/`: la rejilla libre de 12 columnas de un editor (lugar, geometría, marca de soltar, borde, Alt+flechas, textos), que
+  comparten la hoja de cotizar y el acomodo de «Nuevo lead» (`ui/rejilla/CLAUDE.md`).
 - `ui/monto.tsx` (`<Monto>`), `ui/monto-en-texto.ts` (`useMontoEnTexto()`), `<MontoConDecimales>` (redondea antes como la base).
 - `ui/use-salida-con-cambios.ts`: `useSalidaConCambios()` frena los enlaces y `beforeunload`; el «atrás» no se frena.
 - `types/database.types.ts`: lo genera `pnpm db:types`; no se edita.
