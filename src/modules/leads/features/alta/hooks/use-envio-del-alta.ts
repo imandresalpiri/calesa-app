@@ -25,7 +25,7 @@ export type Despues = 'modal' | 'otro' | 'seguimiento'
 
 export type Guardado = {
   id: string
-  // Lo escrito: el título de «Lead creado» (el lead recién creado lleva ese nombre; uno tomado del limbo, también).
+  // Lo escrito: el título de «Lead creado». Uno tomado del limbo conserva el suyo: «Lead tomado» lo lee de la base.
   nombre: string
   numeros: NumerosDeLead
   adoptado: boolean

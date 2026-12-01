@@ -6,7 +6,7 @@ import { RUTAS } from '@/shared/lib/rutas'
 import { avisarExito } from '@/shared/ui/toasts'
 import { textoDeLeadGuardado } from '../../../entities/alta'
 import { rutaDeAccionSobreUnLead } from '../../../entities/ruta-de-accion-de-lead'
-import { recordarLeadCreado } from './lead-creado-en-memoria'
+import { recordarLeadCreado, recordarLeadTomado } from './lead-creado-en-memoria'
 import type { Despues, Guardado } from './use-alta-de-lead'
 import type { TrasElEnvio } from './use-tras-el-envio'
 import type { usePanelDeAlta } from './use-panel-de-alta'
@@ -36,7 +36,12 @@ export function useAlGuardarDelAlta({
   const router = useRouter()
 
   function mostrarCreado({ id, nombre, numeros, adoptado }: Guardado) {
-    recordarLeadCreado({ id, nombre, numeros, adoptado, enCartera: true })
+    // Uno tomado del limbo conserva su nombre, no el escrito: «Lead tomado» lo lee de la base.
+    if (adoptado) {
+      recordarLeadTomado(id)
+    } else {
+      recordarLeadCreado({ id, nombre, numeros, adoptado, enCartera: true })
+    }
     pasarAOtroPanel()
     panel.mostrarCreado(id)
   }
