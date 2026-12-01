@@ -7490,6 +7490,45 @@ export type Database = {
           },
         ]
       }
+      vehiculos_alta_por_origen: {
+        Row: {
+          acomodo: Json | null
+          acomodo_actualizado_en: string
+          acomodo_actualizado_por: string | null
+          campo_activo: string | null
+          campo_activo_actualizado_en: string
+          campo_activo_actualizado_por: string | null
+          origen_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acomodo?: Json | null
+          acomodo_actualizado_en?: string
+          acomodo_actualizado_por?: string | null
+          campo_activo?: string | null
+          campo_activo_actualizado_en?: string
+          campo_activo_actualizado_por?: string | null
+          origen_id: string
+        }
+        Update: {
+          acomodo?: Json | null
+          acomodo_actualizado_en?: string
+          acomodo_actualizado_por?: string | null
+          campo_activo?: string | null
+          campo_activo_actualizado_en?: string
+          campo_activo_actualizado_por?: string | null
+          origen_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'vehiculos_alta_por_origen_origen_id_fkey'
+            columns: ['origen_id']
+            isOneToOne: true
+            referencedRelation: 'origenes'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       vehiculos_conservados: {
         Row: {
           conservado_en: string
@@ -8420,6 +8459,10 @@ export type Database = {
       }
     }
     Functions: {
+      _acomodo_del_alta_motivo: {
+        Args: { p: Json; p_falta: string; p_obligatorios: string[] }
+        Returns: string
+      }
       _acotar_pagina: {
         Args: { p_defecto: number; p_maximo: number; p_pedido: number }
         Returns: number
@@ -11192,6 +11235,7 @@ export type Database = {
         Args: { p_esperado: string; p_lote: string; p_vehiculo: string }
         Returns: Json
       }
+      _vehiculo_alta_acomodo_motivo: { Args: { p: Json }; Returns: string }
       _vehiculo_apibara_valido: { Args: { p_raw: Json }; Returns: undefined }
       _vehiculo_aplicar: {
         Args: {
@@ -13741,6 +13785,14 @@ export type Database = {
         Returns: undefined
       }
       validar_retoques: { Args: { p_plantilla: Json; p_retoques: Json }; Returns: undefined }
+      vehiculo_alta_acomodo_guardar: {
+        Args: { p_acomodo: Json; p_actualizado_en_esperado: string; p_origen: string }
+        Returns: string
+      }
+      vehiculo_alta_campo_activo_guardar: {
+        Args: { p_actualizado_en_esperado: string; p_campo: string; p_origen: string }
+        Returns: string
+      }
       vehiculo_conservar: { Args: { p_conservar: boolean; p_vehiculo: string }; Returns: Json }
       vehiculo_crear: {
         Args: {
