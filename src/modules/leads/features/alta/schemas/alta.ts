@@ -15,6 +15,10 @@ export const esquemaCrearLead = z.object({
   tipoLeadId: z.guid(),
   adoptar: z.boolean(),
   atributos: z.record(z.string(), valorDeAtributo),
+  // Los teléfonos extra, con el id que puso el navegador a cada fila (reintentar no duplica). El tope de la empresa lo aplica la base.
+  telefonosExtra: z
+    .array(z.object({ id: z.guid(), telefono: z.string().trim().min(1).max(60) }))
+    .max(20),
   seguimiento: z
     .object({
       tipoId: z.guid(),

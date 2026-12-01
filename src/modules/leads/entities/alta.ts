@@ -19,6 +19,7 @@ import { hayAlgoEscrito } from './seguimiento-nuevo'
 import type { ValoresDelSeguimiento } from './seguimiento'
 import { normalizarTelefono } from './telefono'
 import { origenInicial, type ContextoParaValidar } from './contexto-de-alta'
+import { validarTelefonosExtra, type TelefonoExtraDelAlta } from './telefonos-extra-del-alta'
 
 // El contexto vive en su archivo; sale también de acá porque es lo que el alta nombra.
 export {
@@ -116,6 +117,8 @@ export type DatosDeAlta = {
   tipoLeadId: string
   // Sólo lo que tiene valor, ya convertido a lo que guarda la base.
   atributos: Record<string, Exclude<Dato, null>>
+  // Lo escrito en cada fila, en su orden (la base dice un rechazo por su índice).
+  telefonosExtra: TelefonoExtraDelAlta[]
   // Lo arma `primerSeguimiento()` (otra pieza, que se carga al guardar): la validación de los datos
   // del lead no lo mira y lo deja en nulo.
   seguimiento: PrimerSeguimientoDeAlta | null
@@ -145,6 +148,8 @@ type Entrada = {
   zona: string
   // El de la empresa: con él se leen los números tipeados (4-25). Obligatorio.
   locale: string
+  // Los teléfonos extra escritos y cuántos admite la empresa; la importación no los manda.
+  extras?: { lista: readonly TelefonoExtraDelAlta[]; maximo: number }
 }
 
 type Motivos = Record<string, string>
@@ -158,7 +163,14 @@ const texto = (valor: ValoresDeFormulario[string] | undefined) =>
 function validarFijos(
   { valores, contexto }: Pick<Entrada, 'valores' | 'contexto'>,
   motivos: Motivos,
-): { telefono: string; nombre: string; origenId: string | null; tipoLeadId: string | null } {
+): {
+  telefono: string
+  // El principal normalizado, si se pudo: los extras no lo repiten.
+  numero: string | null
+  nombre: string
+  origenId: string | null
+  tipoLeadId: string | null
+} {
   const telefono = texto(valores[CLAVE_DEL_ALTA.telefono])
   const normalizado = normalizarTelefono(contexto.telefonoCc, telefono)
   if (!normalizado.ok) {
@@ -182,7 +194,13 @@ function validarFijos(
   if (!tipoLeadId) {
     motivos[CLAVE_DEL_ALTA.tipo] = 'Elige el tipo de lead.'
   }
-  return { telefono, nombre, origenId: hayOrigenes && origenValido ? origen : null, tipoLeadId }
+  return {
+    telefono,
+    numero: normalizado.ok ? normalizado.numero : null,
+    nombre,
+    origenId: hayOrigenes && origenValido ? origen : null,
+    tipoLeadId,
+  }
 }
 
 function validarAtributos(
@@ -212,6 +230,15 @@ export function validarAlta(entrada: Entrada): ValidacionDeAlta {
   const porCampo: Motivos = {}
   const fijos = validarFijos(entrada, porCampo)
   const atributos = validarAtributos(entrada, porCampo)
+  const telefonosExtra = validarTelefonosExtra(
+    {
+      lista: entrada.extras?.lista ?? [],
+      maximo: entrada.extras?.maximo ?? 0,
+      telefonoCc: entrada.contexto.telefonoCc,
+      principal: fijos.numero,
+    },
+    porCampo,
+  )
   if (Object.keys(porCampo).length > 0 || !fijos.tipoLeadId) {
     return { ok: false, porCampo }
   }
@@ -224,6 +251,7 @@ export function validarAlta(entrada: Entrada): ValidacionDeAlta {
       origenId,
       tipoLeadId,
       atributos,
+      telefonosExtra,
       seguimiento: null,
       recordatorio: null,
     },

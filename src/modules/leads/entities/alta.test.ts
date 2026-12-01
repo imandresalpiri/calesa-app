@@ -171,10 +171,31 @@ describe('validarAlta: lo que pasa', () => {
         origenId: ORIGEN_FB,
         tipoLeadId: TIPO_PRO,
         atributos: { ciudad: 'Santa Cruz', pais: 'Bolivia', signo: 'leo' },
+        telefonosExtra: [],
         seguimiento: null,
         recordatorio: null,
       },
     })
+  })
+
+  it('los teléfonos extra viajan con su id; uno igual al principal o pasado el tope lo dice en su fila', () => {
+    const extra = (n: number, telefono: string) => ({
+      id: `00000000-0000-4000-8000-00000000000${String(n)}`,
+      telefono,
+    })
+    const bien = validarAlta({
+      ...entrada(base()),
+      extras: { lista: [extra(1, ' 700 11 003 ')], maximo: 2 },
+    })
+    expect(bien.ok && bien.datos.telefonosExtra).toEqual([extra(1, '700 11 003')])
+    const mal = validarAlta({
+      ...entrada(base()),
+      extras: {
+        lista: [extra(1, '70011002'), extra(2, '70011004'), extra(3, '70011005')],
+        maximo: 2,
+      },
+    })
+    expect(!mal.ok && Object.keys(mal.porCampo)).toEqual(['telefonos_extra.0', 'telefonos_extra.2'])
   })
 })
 

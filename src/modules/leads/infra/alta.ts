@@ -7,8 +7,8 @@ import type { PedidoDeAlta, RepositorioDeAlta, ResultadoDeAlta } from '../entiti
 import { CAMPOS_DE_NUMEROS, numerosDesde } from '@/shared/lib/numeros-de-lead'
 import { verificacionDesde } from '../entities/verificacion'
 
-// El alta se escribe sólo por `crear_lead()`: el lead, su primer
-// seguimiento y el recordatorio entran en una transacción o no entra nada.
+// El alta se escribe sólo por `crear_lead()`: el lead, sus teléfonos extra, su primer seguimiento y el recordatorio entran en una
+// transacción o no entra nada.
 
 const respuesta = z.discriminatedUnion('resultado', [
   z.object({
@@ -49,6 +49,10 @@ function comoJson({ datos, adoptar }: PedidoDeAlta): {
   }
   if (datos.origenId) {
     lead['origen_lead_id'] = datos.origenId
+  }
+  // Sin extras no se nombra la clave: crear sin ellos no pide `leads.telefonos_extra.editar`.
+  if (datos.telefonosExtra.length > 0) {
+    lead['telefonos_extra'] = datos.telefonosExtra.map(({ id, telefono }) => ({ id, telefono }))
   }
   if (adoptar) {
     lead['adoptar'] = true
