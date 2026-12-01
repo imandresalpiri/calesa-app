@@ -12,6 +12,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - plpgsql: un nulo apaga una rama en silencio; permisos con `puede_*()`, nunca `if … in (select …)`, y `coalesce(…, false)` en lo que puede faltar (`jsonb_typeof`).
 - plpgsql: el «no existe» va en su propio `if … raise` antes de usar el record; un `or` no corta (`d.id is null or s.x = 0` da 55000).
 - Bucle plpgsql: pasa `v_arr[i]` a una variable antes de la consulta y arma el jsonb con `jsonb_object_agg`, nunca concatenando.
+- jsonb `@>` entre objetos es contención parcial (`{"a":1,"b":2} @> {"a":1}`): para reconocer una fila entera por sus valores, `=`.
 - `for i in 1 .. n`: no declares `i` (el `for` crea la suya y `plpgsql_check` suma una sombra a `supabase/tests/advisors-con-motivo.json`).
 - `db:lint` sin avisos: STABLE (no IMMUTABLE) si usa `jsonb_build_object`; un `uuid[]` vacío es `array[]::uuid[]`, no `'{}'`.
 - Columna de salida nueva con `return query execute` (`cotizaciones_buscar`, `vehiculos_inventario`): sube su cuenta en `advisors-con-motivo.json`.
@@ -378,6 +379,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 
 - Un `align-content` calculado se lee con `alineacionDeLasFilas()`: Chromium devuelve `flex-end` (el `content-end` de Tailwind) como `flow-end`.
 - «Difiere de lo guardado»: compara valores y totales.
+- Una memoria de lecturas del navegador cuyo resultado cambia con el Live lleva el Live (y el bloque) en la clave (`claveDeLaTabla()`): si no, al encender sirve lo de antes.
 - Cálculo aparte en la misma pasada (`calcularAparte()`): repone `faltantes`, la fuente y el estado del nodo, en TS y en SQL.
 - e2e que compara diseños: lee la sembrada como la app (`_diseno_en_rejilla(diseno)`).
 - `jsonb` leído contra lo editado: `mismoJson()` (la base ordena las claves por largo).
