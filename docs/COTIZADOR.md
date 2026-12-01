@@ -260,7 +260,8 @@ ver_total_bs_por_defecto?, modos_visibles?}, secciones[], tarjeta_total: {nodo, 
   buckets de la fórmula; sin `total_en` no hay modos. `modo_por_defecto` (sin él, el primero), `ver_total_bs_por_defecto` y `modos_visibles`
   son de la cotización nueva y del encabezado: una guardada abre con lo suyo y su modo se dibuja aunque no sea visible.
 - **`secciones[]`:** `presentacion` (`principal`/`avanzado`, juntas en «Avanzado»), `posicion`, `nivel_ver?`/`nivel_editar?` (los heredan
-  sus ítems), `items[]`.
+  sus ítems), `alineacion?` (`arriba`/`abajo`: en una sección más alta que sus piezas, abajo las pega al borde inferior; sin ella, arriba),
+  `items[]`.
 - **La rejilla** (`docs/GLOSARIO.md` › «Rejilla de la hoja»): `posicion: {columna 1–12, fila 1–200}`; **los huecos se respetan y nada se
   corre solo**. Bajo el corte (`corteDeLaRejilla()`) apila en orden de lectura, el del DOM.
 - Un diseño sin `posicion` es de flujo y se lee en la rejilla con el mismo dibujo (`disenoEnRejilla()`, espejo `_diseno_en_rejilla()`);
@@ -302,6 +303,8 @@ la definición llega ya validada.
   `_publicar_formula()`; el ⚙ y revertir → `_publicar_version()`): borrador `for update`, tonos `for key share` (`_tonos_de_grupos()`,
   `_tonos_del_diseno()`), validación entera (`_preparar_publicacion()`) y compila `visibilidad`. `validar_diseno()` lee las secciones una
   vez a una variable (un jsonb TOAST se relee en cada `->`).
+- **Una clave nueva del aspecto de la sección** va en el Zod (`entities/diseno.ts`), en `_diseno_forma()` con su marca y su mutador del corpus,
+  en la copia de `_cotizacion_hoja()`, en `hoja-esquema.ts`, en `CLAVES_DE_LA_SECCION` y en `campo-del-rechazo.ts`: si falta una, la hoja no la recibe.
 - **`visibilidad`** = `{nodo: {ver, editar}}` con claves de nivel (`_compilar_visibilidad()`); total y `aparte` con `ver: todos`; lo no
   dibujado, `{ver: todos, editar: null}`.
 - **Colores** (tabla `tonos`, hasta 48): sólo por `tono_crear`/`_guardar`/`_eliminar`; la paleta se deriva del hex en la base
