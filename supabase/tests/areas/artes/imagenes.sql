@@ -254,7 +254,8 @@ begin
   reset role;
   if (select count(*) from public.cola_gc_storage where bucket = 'artes' and ruta = svg) <> 1 then raise exception 'el SVG no quedó una vez en la cola'; end if;
 
-  -- El objeto que otra fila todavía nombra no va a la cola.
+  -- El objeto que otra fila todavía nombra no va a la cola (la foto está en Storage: si no, su miniatura no contaría).
+  insert into storage.objects (bucket_id, name) values ('artes', pg_temp.arti_ruta('imagenes', 7));
   perform pg_temp.arti_como(b);
   perform public.artes_imagen_quitar(ib7, vb7);
   reset role;
