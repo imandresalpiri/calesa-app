@@ -106,7 +106,8 @@ test('en escritorio la ventana no se desplaza y cada columna lo hace por dentro;
   await expect(tituloDe(page, 'Actividad reciente')).toBeFocused()
   await expect(tituloDe(page, 'Actividad reciente')).toBeInViewport()
   await expect(enlace).toHaveAttribute('aria-current', 'location')
-  expect((await medidaDe(columnaPrincipal(page))).arriba).toBeGreaterThan(0)
+  // El salto es suave y el título ya estaba a la vista: nada espera al desplazamiento, así que se espera a que la columna se mueva.
+  await expect.poll(async () => (await medidaDe(columnaPrincipal(page))).arriba).toBeGreaterThan(0)
   expect(await desplazamientoDeLaVentana(page)).toBeLessThanOrEqual(1)
   await expect(indice(page)).toBeInViewport()
   await capturar(page, info, 'columna-derecha-desplazada')
@@ -130,8 +131,8 @@ test('`?seccion=` desplaza la columna derecha y, al volver a la ficha, cada colu
   await expect(tituloDe(page, 'Actividad reciente')).toBeInViewport()
   expect(await desplazamientoDeLaVentana(page)).toBeLessThanOrEqual(1)
   await bloquesLlegaron(page)
+  await expect.poll(async () => (await medidaDe(columnaPrincipal(page))).arriba).toBeGreaterThan(0)
   const principal = (await medidaDe(columnaPrincipal(page))).arriba
-  expect(principal).toBeGreaterThan(0)
   await columnaLateral(page).evaluate((e) => {
     e.scrollTop = e.scrollHeight
   })
