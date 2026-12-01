@@ -5,7 +5,11 @@ import 'server-only'
 import type { LectorDeLeadsSinSeguimiento, LectorDeRecordatoriosDeHoy } from './entities/bandeja'
 import type { LectorDeClienteElegido } from './entities/panel-para-cotizar'
 import type { LectorDeLeadParaEnlazar } from './entities/lead-para-enlazar'
-import type { BuscadorDeLeads, ContadorDeLeads } from './entities/repositorios-del-listado'
+import type {
+  BuscadorDeLeads,
+  ContadorDeLeads,
+  LectorDeTarjetas,
+} from './entities/repositorios-del-listado'
 import type {
   LectorDeCartera,
   LectorDeContextoDeAlta,
@@ -83,6 +87,7 @@ import {
   buscarLeads as buscarLeadsEnBase,
   contarLeadsHasta as contarEnBase,
 } from './infra/queries/listado'
+import { getTarjetasDeLaPagina } from './infra/queries/tarjetas'
 import type { LectorDeCarteraCorta } from './entities/fuente-del-listado'
 import type { LectorDeIdsDelNumero } from './entities/numero'
 import { getLeadsSinSeguimiento, getRecordatoriosDeHoy } from './infra/queries/bandeja'
@@ -120,6 +125,8 @@ export const leerContextoDeAlta: LectorDeContextoDeAlta = getContextoDeAlta
 export const buscarLeads: BuscadorDeLeads = buscarLeadsEnBase
 
 export const contarLeadsHasta: ContadorDeLeads = contarEnBase
+
+export const leerTarjetasDeLaPagina: LectorDeTarjetas = getTarjetasDeLaPagina
 
 export const leerIdsDelNumero: LectorDeIdsDelNumero = getIdsDelNumero
 

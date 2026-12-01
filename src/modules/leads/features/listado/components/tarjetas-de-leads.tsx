@@ -1,111 +1,36 @@
 'use client'
 
-import { EnlaceDeLaFila, TarjetaDeLista } from '@/shared/ui/lista'
-import { tipoDelCatalogo } from '../../../entities/catalogos'
-import { camposDeLaTarjeta, type FilaDeLead } from '../../../entities/listado'
-import { BadgeDeTipo } from './badge-de-tipo'
-import { CeldaDeCampo } from './celda-de-campo'
-import { MenuDeLaFila } from './menu-de-la-fila'
-import { NombreDeFila } from './nombre-de-fila'
-import { telefonoDeLista } from './telefono-de-lista'
-import { OrigenDeLaTarjeta } from './origen-del-lead'
-import { type DatosDeLaLista, origenDelCatalogo, type ParaMarcar, rutaDeLaFicha } from './tipos'
-import {
-  UltimoContactoDeTarjeta,
-  useContextoDeUltimoContacto,
-  type DatosDeUltimoContacto,
-} from './ultimo-contacto'
+import type { FilaDeLead } from '../../../entities/listado'
+import { TarjetaDeLead } from './tarjeta-de-lead'
+import type { DatosDeLaLista, ParaMarcar } from './tipos'
+import { useContextoDeUltimoContacto, type DatosDeUltimoContacto } from './ultimo-contacto'
 
 type Props = DatosDeLaLista & {
   leads: readonly FilaDeLead[]
   marcar: ParaMarcar
   ultimoContacto: DatosDeUltimoContacto
+  // Quien mira: «Yo» en el chip del dueño de cada tarjeta.
+  usuarioId: string
 }
 
-// Los datos «en la tabla» que este lead tiene (hasta dos), en dos columnas.
-function DatosDeLaTarjeta({
-  datos,
-  lead,
-}: {
-  datos: ReturnType<typeof camposDeLaTarjeta>
-  lead: FilaDeLead
-}) {
-  if (datos.length === 0) {
-    return null
-  }
-  return (
-    <dl className="grid grid-cols-2 gap-x-3 gap-y-1 border-t border-(--color-line) pt-2">
-      {datos.map((campo) => (
-        <div key={campo.clave} className="grid min-w-0">
-          <dt className="truncate text-(length:--text-xs) text-(--color-ink-soft)">
-            {campo.etiqueta}
-          </dt>
-          <dd className="truncate text-(length:--text-sm) text-(--color-ink)">
-            <CeldaDeCampo campo={campo} fila={lead} />
-          </dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
-
-// Los leads en el celular, con el patrón de lista (`@/shared/ui/lista`): una tarjeta por lead con lo mismo que la fila de la tabla y
-// hasta dos datos «en la tabla» que ese lead tenga. Un clic en cualquier parte de la tarjeta lleva a la ficha, salvo el del «⋯» y el
-// de un enlace; el nombre es el enlace que alcanza el teclado. La columna de la lista y cada tarjeta miden lo que la pantalla
-// (`minmax(0, 1fr)` y `min-w-0`): sin eso la columna `auto` toma el ancho mínimo de la tarjeta y, con el texto al 200 %, un nombre que
-// no se parte ensancha la página y deja el «⋯» fuera de la vista; el «⋯» no se achica (`shrink-0`).
-export function TarjetasDeLeads(props: Props) {
-  const {
-    leads,
-    campos,
-    origenes,
-    tipos,
-    codigoDePais,
-    etiquetas,
-    marcar,
-    numeroBuscado,
-    ultimoContacto,
-  } = props
+// Los leads en tarjetas (el celular, o escritorio si se eligió «Tarjetas»), con el patrón de lista (`@/shared/ui/lista`): una tarjeta ancha por lead
+// (`<TarjetaDeLead>`), una por renglón y todas del mismo alto. La columna y cada tarjeta miden lo que la pantalla (`minmax(0, 1fr)` y `min-w-0`): sin eso
+// la columna `auto` toma el ancho mínimo de la tarjeta y, con el texto al 200 %, un nombre que no se parte ensancha la página y deja el «⋯» fuera de la
+// vista. Los datos «en la tabla» y el próximo recordatorio se quedan en la tabla: la tarjeta cuenta otra cosa.
+export function TarjetasDeLeads({ leads, marcar, ultimoContacto, usuarioId, ...datos }: Props) {
   const contexto = useContextoDeUltimoContacto(ultimoContacto)
   return (
     <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
-      {leads.map((lead) => {
-        const origen = origenDelCatalogo(origenes, lead.origenId)
-        const datos = camposDeLaTarjeta(campos, lead)
-        return (
-          <TarjetaDeLista
-            key={lead.id}
-            idDeVisto={lead.id}
-            href={rutaDeLaFicha(lead.id)}
-            acciones={<MenuDeLaFila lead={lead} marcar={marcar} />}
-          >
-            {/* Con el texto al 200 % la tarjeta mide menos de 16 rem: el tipo pasa debajo y el nombre se parte en líneas, no se corta. */}
-            <div className="flex items-start justify-between gap-2 @max-[16rem]:flex-col">
-              <NombreDeFila
-                lead={lead}
-                etiquetas={etiquetas}
-                numeroBuscado={numeroBuscado}
-                nombre={(clases) => (
-                  <EnlaceDeLaFila
-                    href={rutaDeLaFicha(lead.id)}
-                    nombre={lead.nombre}
-                    className={`text-(length:--text-base) ${clases} @max-[16rem]:[overflow-wrap:anywhere] @max-[16rem]:whitespace-normal`}
-                  >
-                    {lead.nombre}
-                  </EnlaceDeLaFila>
-                )}
-              />
-              <BadgeDeTipo tipo={tipoDelCatalogo(tipos, lead.tipoLeadId)} enLista />
-            </div>
-            <span className="text-(length:--text-sm) text-(--color-ink) tabular-nums">
-              {telefonoDeLista(lead.telefono, codigoDePais)}
-            </span>
-            <OrigenDeLaTarjeta origen={origen} />
-            <UltimoContactoDeTarjeta lead={lead} contexto={contexto} />
-            <DatosDeLaTarjeta datos={datos} lead={lead} />
-          </TarjetaDeLista>
-        )
-      })}
+      {leads.map((lead) => (
+        <TarjetaDeLead
+          key={lead.id}
+          {...datos}
+          lead={lead}
+          marcar={marcar}
+          contexto={contexto}
+          usuarioId={usuarioId}
+        />
+      ))}
     </ul>
   )
 }

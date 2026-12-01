@@ -1,0 +1,125 @@
+-- Lo que la tarjeta de /leads pide además de la fila: `leads_de_la_pagina()` (oportunidades abiertas de quien mira y el nombre del dueño) y la
+-- preferencia `leads.vista`. No depende de otro archivo (`SOLO=areas/leads/tarjetas-de-la-pagina.sql`).
+--
+-- Qué asegura:
+--   TP1. `leads.vista` acepta «tabla» y «tarjetas»; rechaza otra palabra, otra mayúscula, un número o un objeto (23514).
+--   TP2. Un lead recién creado trae su oportunidad base abierta (1); al cerrarla, 0; las de otra persona sobre el mismo lead no cuentan.
+--   TP3. El nombre es el del dueño vigente; un id que quien mira no ve no devuelve fila.
+
+create or replace function pg_temp.tjl_persona(p_nombre text, p_claves text[], p_alcance text default 'propios') returns uuid language plpgsql as $f$
+declare v_id uuid := gen_random_uuid(); v_rol uuid; c text;
+begin
+  insert into auth.users (id, email, raw_app_meta_data) values (v_id, v_id || '@ejemplo.com', '{"invitado": true}');
+  update public.perfiles set nombre = p_nombre where id = v_id;
+  insert into public.roles (clave, nombre) values ('tp_' || substr(v_id::text, 1, 8), 'TP ' || substr(v_id::text, 1, 8)) returning id into v_rol;
+  insert into public.usuarios_roles (usuario_id, rol_id, es_principal) values (v_id, v_rol, true);
+  foreach c in array p_claves loop
+    insert into public.roles_permisos (rol_id, permiso_clave, alcance) values (v_rol, c, p_alcance::public.alcance_permiso);
+  end loop;
+  return v_id;
+end $f$;
+
+create or replace function pg_temp.tjl_como(p_id uuid) returns void language plpgsql as $f$
+begin
+  perform set_config('request.jwt.claim.sub', p_id::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+end $f$;
+
+-- Guarda la preferencia como su dueña: 'ok' o el código del error.
+create or replace function pg_temp.tjl_guardar(p_quien uuid, p_valor text) returns text language plpgsql as $f$
+declare v_e text;
+begin
+  perform pg_temp.tjl_como(p_quien);
+  set local role authenticated;
+  begin
+    insert into public.preferencias_usuario (usuario_id, clave, valor) values (p_quien, 'leads.vista', p_valor::jsonb)
+      on conflict (usuario_id, clave) do update set valor = excluded.valor;
+  exception when others then
+    get stacked diagnostics v_e = returned_sqlstate;
+    reset role;
+    return v_e;
+  end;
+  reset role;
+  return 'ok';
+end $f$;
+
+-- Las oportunidades abiertas que quien mira ve en la página de un lead, y el dueño.
+create or replace function pg_temp.tjl_pagina(p_quien uuid, p_lead uuid) returns jsonb language plpgsql as $f$
+declare r record;
+begin
+  perform pg_temp.tjl_como(p_quien);
+  set local role authenticated;
+  select * into r from public.leads_de_la_pagina(array[p_lead]);
+  reset role;
+  return to_jsonb(r);
+end $f$;
+
+-- @test preferencia de la vista de leads: sólo tabla o tarjetas (TP1)
+begin;
+do $$
+declare p uuid := pg_temp.tjl_persona('TP Uno', array['leads.ver']); c record; v text;
+begin
+  for c in select * from (values ('"tabla"'), ('"tarjetas"')) t (valor) loop
+    v := pg_temp.tjl_guardar(p, c.valor);
+    if v <> 'ok' then raise exception 'TP1: la vista % debía aceptarse: %', c.valor, v; end if;
+  end loop;
+  for c in select * from (values ('"lista"'), ('"Tabla"'), ('1'), ('null'), ('{}'), ('true')) t (valor) loop
+    v := pg_temp.tjl_guardar(p, c.valor);
+    if v <> '23514' then raise exception 'TP1: la vista % debía rechazarse por el check: %', c.valor, v; end if;
+  end loop;
+end $$;
+rollback;
+
+-- @test leads_de_la_pagina: oportunidades abiertas de quien mira y el dueño por su nombre (TP2, TP3)
+begin;
+do $$
+declare
+  dueno uuid; otra uuid; ajena uuid;
+  l1 uuid := gen_random_uuid(); l_ajeno uuid := gen_random_uuid();
+  r jsonb;
+begin
+  perform pg_temp.tjl_persona('TP Primera', array['leads.ver']);   -- con `SOLO=`, la primera cuenta nace dueña
+  dueno := pg_temp.tjl_persona('Ana Dueña', array['leads.ver', 'leads.crear', 'leads.editar']);
+  otra := pg_temp.tjl_persona('Berta Otra', array['leads.ver']);
+  ajena := pg_temp.tjl_persona('Carla Ajena', array['leads.ver', 'leads.crear']);
+  perform pg_temp.tjl_como(dueno);
+  set local role authenticated;
+  perform public.crear_lead(l1, jsonb_build_object('nombre', 'TP Uno', 'telefono_principal', '72850001', 'origen_lead_id', (select id from public.origenes_lead where clave = 'web')));
+  reset role;
+  perform pg_temp.tjl_como(ajena);
+  set local role authenticated;
+  perform public.crear_lead(l_ajeno, jsonb_build_object('nombre', 'TP Ajeno', 'telefono_principal', '72850004', 'origen_lead_id', (select id from public.origenes_lead where clave = 'web')));
+  reset role;
+
+  -- TP2: la oportunidad base está abierta
+  r := pg_temp.tjl_pagina(dueno, l1);
+  if (r ->> 'oportunidades_abiertas') is distinct from '1' then raise exception 'TP2: el lead nuevo debía tener 1 abierta: %', r; end if;
+  -- TP3: el dueño, por su nombre
+  if (r ->> 'dueno_nombre') is distinct from 'Ana Dueña' then raise exception 'TP3: el dueño debía ser Ana Dueña: %', r; end if;
+
+  -- Otra persona que ve todo ve el lead, nombra al mismo dueño y no cuenta las oportunidades ajenas.
+  update public.roles_permisos set alcance = 'todos'
+   where permiso_clave = 'leads.ver' and rol_id = (select rol_id from public.usuarios_roles where usuario_id = otra);
+  r := pg_temp.tjl_pagina(otra, l1);
+  if (r ->> 'lead_id') is null then raise exception 'TP3: quien ve todos debía ver el lead'; end if;
+  if (r ->> 'oportunidades_abiertas') <> '0' then raise exception 'TP2: las oportunidades de otra persona no cuentan: %', r; end if;
+  if (r ->> 'dueno_nombre') is distinct from 'Ana Dueña' then raise exception 'TP3: el dueño visto por otra persona: %', r; end if;
+
+  -- TP3: un lead que no se ve no devuelve fila
+  r := pg_temp.tjl_pagina(dueno, l_ajeno);
+  if (r ->> 'lead_id') is not null then raise exception 'TP3: un lead ajeno no devuelve fila: %', r; end if;
+
+  -- TP2: cerrada, no cuenta
+  update public.oportunidades set estado = 'perdida', motivo_perdida = 'TP' where lead_id = l1 and usuario_id = dueno;
+  r := pg_temp.tjl_pagina(dueno, l1);
+  if (r ->> 'oportunidades_abiertas') is distinct from '0' then raise exception 'TP2: una perdida no cuenta: %', r; end if;
+
+  -- TP3: sin dueño vigente (acceso revocado) el lead está en el limbo: ni quien ve todos recibe fila ni se dice un nombre; y la función no es de `anon`.
+  update public.leads_asesores set revocado_en = now() where lead_id = l1 and usuario_id = dueno;
+  r := pg_temp.tjl_pagina(otra, l1);
+  if (r ->> 'lead_id') is not null or (r ->> 'dueno_nombre') is not null then raise exception 'TP3: un lead sin dueño no devuelve nada: %', r; end if;
+  if has_function_privilege('anon', 'public.leads_de_la_pagina(uuid[])', 'execute') then
+    raise exception 'TP3: anon no ejecuta leads_de_la_pagina';
+  end if;
+end $$;
+rollback;

@@ -70,6 +70,7 @@ async function verLaFila(page: Page, quien: string, lead: { nombre: string }, ma
   return fila
 }
 
+// @sin-celular: el recordatorio y las columnas son de la tabla; la tarjeta del celular cuenta otra cosa (leads-tarjetas.spec.ts)
 test('E2E la fila dice el último seguimiento con su tipo y «hace 3 días», y el recordatorio «en 2 días»', async ({
   page,
 }, info) => {
@@ -106,6 +107,7 @@ test('E2E la fila dice el último seguimiento con su tipo y «hace 3 días», y 
   await expect(page.getByRole('dialog', { name: 'Editar recordatorio' })).toBeVisible()
 })
 
+// @sin-celular: el recordatorio y las columnas son de la tabla; la tarjeta del celular cuenta otra cosa (leads-tarjetas.spec.ts)
 test('E2E un recordatorio vencido se resalta y lo dice con texto', async ({ page }, info) => {
   const lead = await leadDe(t.personas.berta, `Contacto Vencido ${info.project.name}`)
   await meterRecordatorio({
@@ -120,6 +122,7 @@ test('E2E un recordatorio vencido se resalta y lo dice con texto', async ({ page
   await expect(recordatorio).toHaveAttribute('data-vencido', 'true')
 })
 
+// @sin-celular: el recordatorio y las columnas son de la tabla; la tarjeta del celular cuenta otra cosa (leads-tarjetas.spec.ts)
 test('E2E sin seguimientos ni recordatorio: «Sin seguimientos» y «—», sin botones para crear', async ({
   page,
 }, info) => {
@@ -131,6 +134,7 @@ test('E2E sin seguimientos ni recordatorio: «Sin seguimientos» y «—», sin 
   await expect(fila.getByRole('button', { name: 'Anotar seguimiento' })).toHaveCount(0)
 })
 
+// @sin-celular: el recordatorio y las columnas son de la tabla; la tarjeta del celular cuenta otra cosa (leads-tarjetas.spec.ts)
 test('E2E un último seguimiento privado de otra persona sólo da la fecha; la celda nunca ofrece crear', async ({
   page,
 }, info) => {
