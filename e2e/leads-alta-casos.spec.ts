@@ -1,20 +1,23 @@
 import { expect, test, type Page } from './soporte/prueba'
 import {
   abrirConN,
+  crearElLead,
+  crearYCerrar,
   dialogo,
+  dialogoDeLeadCreado,
   entrar,
   limpiarAlta,
   prepararAlta,
   CONTRASENA,
   type PersonasDelAlta,
 } from './soporte/alta'
+import { esperarDosCuadros } from './soporte/barra-de-filtros'
 import { borrarCamposDeLeadDePrueba } from './soporte/leads'
 import {
   codigoDePaisDeLaEmpresa,
   crearCampoDePrueba,
   dejarActivosLosOrigenes,
   leadsConTelefono,
-  seguimientosDe,
   sesionDe,
   telefonoAlAzar,
 } from './soporte/leads-alta'
@@ -42,17 +45,15 @@ const nuevoNumero = () => {
   return { nacional, normalizado: `${codigo}${nacional}` }
 }
 
-// Llena el paso de los datos y pasa al seguimiento con Ctrl+Enter.
-async function llenarYSeguir(page: Page, telefono: string, nombre: string) {
+// Llena el teléfono y el nombre del alta.
+async function llenarDatos(page: Page, telefono: string, nombre: string) {
   const panel = dialogo(page)
   await panel.getByLabel('Teléfono principal').fill(telefono)
   await panel.getByLabel('Nombre', { exact: true }).fill(nombre)
-  await page.keyboard.press('Control+Enter')
-  await expect(panel.getByLabel('Resumen')).toBeVisible()
 }
 
 // @sin-celular: igual en pasos y elementos en escritorio y celular, y su JS del celular lo ejecuta otra prueba que se queda (scripts/comparar-anchos.mjs, 5a-fix-3)
-test('se cae la conexión al guardar: el drawer lo conserva todo y guarda una sola vez al volver', async ({
+test('se cae la conexión al guardar: el modal lo conserva todo y guarda una sola vez al volver', async ({
   page,
   context,
 }, info) => {
@@ -61,17 +62,17 @@ test('se cae la conexión al guardar: el drawer lo conserva todo y guarda una so
   await entrar(page, personas.duena)
   await abrirConN(page)
   const panel = dialogo(page)
-  await llenarYSeguir(page, nacional, nombre)
-  await panel.getByLabel('Resumen').fill('Llamó por la camioneta')
+  await llenarDatos(page, nacional, nombre)
 
   await context.setOffline(true)
-  await page.keyboard.press('Control+Enter')
+  await crearElLead(page)
   await expect(panel.getByText(/No hay conexión\. Lo que escribiste sigue acá/)).toBeVisible()
-  await expect(panel.getByLabel('Resumen')).toHaveValue('Llamó por la camioneta')
+  await expect(panel).toBeVisible()
+  await expect(panel.getByLabel('Nombre', { exact: true })).toHaveValue(nombre)
   expect(await leadsConTelefono(normalizado)).toHaveLength(0)
 
   await context.setOffline(false)
-  await expect(page.getByText(/Lead creado/)).toBeVisible()
+  await expect(dialogoDeLeadCreado(page)).toHaveAccessibleName(`Lead creado · ${nombre}`)
   expect(await leadsConTelefono(normalizado)).toHaveLength(1)
 })
 
@@ -80,12 +81,18 @@ test('la respuesta se perdió pero el lead entró: reintentar no duplica', async
   await entrar(page, personas.duena)
   await abrirConN(page)
   const panel = dialogo(page)
-  await llenarYSeguir(page, nacional, `E2E Respuesta perdida ${info.project.name}`)
-  await panel.getByLabel('Resumen').fill('Pidió una cotización')
+  const nombre = `E2E Respuesta perdida ${info.project.name}`
+  // La verificación del teléfono (una action, 400 ms después de tipear) termina antes del alta: si saliera después de que el alta
+  // perdida entró, encontraría ese lead y frenaría el reintento (`docs/PENDIENTES.md`).
+  const verificado = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && (r.request().postData() ?? '').includes(nacional),
+  )
+  await llenarDatos(page, nacional, nombre)
+  await verificado
 
   // El servidor recibe y guarda; el navegador nunca ve la respuesta (una vez). Sólo el alta: la
   // verificación del teléfono (con su espera de 400 ms) también es una action y puede salir después
-  // de instalar la ruta; el alta es la que lleva el resumen.
+  // de instalar la ruta; el alta es la que lleva el nombre.
   let perdida = false
   await page.route('**/*', async (ruta) => {
     const pedido = ruta.request()
@@ -93,7 +100,7 @@ test('la respuesta se perdió pero el lead entró: reintentar no duplica', async
       !perdida &&
       pedido.method() === 'POST' &&
       pedido.headers()['next-action'] &&
-      (pedido.postData() ?? '').includes('Pidió una cotización')
+      (pedido.postData() ?? '').includes(nombre)
     ) {
       perdida = true
       await ruta.fetch()
@@ -102,20 +109,20 @@ test('la respuesta se perdió pero el lead entró: reintentar no duplica', async
     }
     await ruta.continue()
   })
-  await page.keyboard.press('Control+Enter')
+  await crearElLead(page)
   await expect(panel.getByText(/No pudimos llegar al servidor/)).toBeVisible()
   expect(await leadsConTelefono(normalizado)).toHaveLength(1)
-  await expect(panel.getByLabel('Resumen')).toHaveValue('Pidió una cotización')
+  await expect(panel.getByLabel('Nombre', { exact: true })).toHaveValue(nombre)
 
   await panel.getByRole('button', { name: 'Reintentar' }).click()
-  await expect(page.getByText(/Lead creado/)).toBeVisible()
-  const leads = await leadsConTelefono(normalizado)
-  expect(leads).toHaveLength(1)
-  expect(await seguimientosDe(leads[0]?.id ?? '')).toHaveLength(1)
+  await expect(dialogoDeLeadCreado(page)).toHaveAccessibleName(`Lead creado · ${nombre}`)
+  expect(await leadsConTelefono(normalizado)).toHaveLength(1)
 })
 
 // @sin-celular: igual en pasos y elementos en escritorio y celular, y su JS del celular lo ejecuta otra prueba que se queda (scripts/comparar-anchos.mjs, 5a-fix-3)
-test('cerrar el drawer o recargar no pierde lo tipeado', async ({ page }, info) => {
+test('cerrar con algo escrito pregunta, y recargar no pierde lo tipeado', async ({
+  page,
+}, info) => {
   const { nacional } = nuevoNumero()
   const nombre = `E2E Borrador ${info.project.name}`
   await entrar(page, personas.duena)
@@ -124,11 +131,12 @@ test('cerrar el drawer o recargar no pierde lo tipeado', async ({ page }, info) 
   await panel.getByLabel('Teléfono principal').fill(nacional)
   await panel.getByLabel('Nombre', { exact: true }).fill(nombre)
 
-  // Cerrar y volver a abrir: está todo.
+  // Esc pregunta en el pie del mismo modal; «Seguir editando» vuelve con todo.
+  await esperarDosCuadros(page)
   await page.keyboard.press('Escape')
-  await expect(panel).toBeHidden()
-  await expect(page).not.toHaveURL(/panel=nuevo-lead/)
-  await abrirConN(page)
+  await expect(panel.getByText('Tienes cambios sin guardar.')).toBeVisible()
+  await panel.getByRole('button', { name: 'Seguir editando' }).click()
+  await expect(panel.getByRole('button', { name: 'Crear lead' })).toBeVisible()
   await expect(panel.getByLabel('Teléfono principal')).toHaveValue(nacional)
   await expect(panel.getByLabel('Nombre', { exact: true })).toHaveValue(nombre)
 
@@ -158,21 +166,19 @@ test('un campo requerido propio vacío se dice junto al campo y lleva el foco', 
     await entrar(page, personas.duena)
     await abrirConN(page)
     const panel = dialogo(page)
-    // Está arriba, con los fijos, aunque sea propio.
-    const signo = panel.getByLabel('E2E Signo (obligatorio)')
+    // Sin grupo, va en su tarjeta, «Otros datos», a la vista.
+    const signo = panel
+      .getByRole('region', { name: 'Otros datos' })
+      .getByLabel('E2E Signo (obligatorio)')
     await expect(signo).toBeVisible()
-    await panel.getByLabel('Teléfono principal').fill(nacional)
-    await panel.getByLabel('Nombre', { exact: true }).fill(`E2E Requerido ${info.project.name}`)
-    await page.keyboard.press('Control+Enter')
+    await llenarDatos(page, nacional, `E2E Requerido ${info.project.name}`)
+    await crearElLead(page)
     await expect(panel.getByText('Este dato es obligatorio.')).toBeVisible()
     await expect(signo).toBeFocused()
-    await expect(panel.getByLabel('Resumen')).toBeHidden()
+    await expect(dialogoDeLeadCreado(page)).toHaveCount(0)
 
     await signo.selectOption('leo')
-    await page.keyboard.press('Control+Enter')
-    await panel.getByLabel('Resumen').fill('Ya tiene signo')
-    await page.keyboard.press('Control+Enter')
-    await expect(page.getByText(/Lead creado/)).toBeVisible()
+    await crearYCerrar(page)
   } finally {
     await borrarCamposDeLeadDePrueba()
   }
@@ -198,7 +204,7 @@ test('sin leads.crear no hay botón, ni atajo, ni URL, y la base lo rechaza', as
 })
 
 // @sin-celular: igual en pasos y elementos en escritorio y celular, y su JS del celular lo ejecuta otra prueba que se queda (scripts/comparar-anchos.mjs, 5a-fix-3)
-test('con orígenes de lead apagados el drawer no ofrece el apagado, y sin ninguno se guarda sin origen', async ({
+test('con orígenes de lead apagados el modal no ofrece el apagado, y sin ninguno se guarda sin origen', async ({
   page,
 }, info) => {
   const { nacional, normalizado } = nuevoNumero()
@@ -207,47 +213,24 @@ test('con orígenes de lead apagados el drawer no ofrece el apagado, y sin ningu
     await entrar(page, personas.duena)
     await abrirConN(page)
     const panel = dialogo(page)
-    const origen = panel.getByLabel('Origen del lead')
-    await expect(origen.locator('option')).toHaveText(['Web'])
+    const origenes = panel.getByRole('group', { name: 'Origen del lead' }).getByRole('radio')
+    await expect(origenes).toHaveCount(1)
+    await expect(origenes).toHaveAccessibleName('Web')
 
     await page.keyboard.press('Escape')
     await dejarActivosLosOrigenes([])
     await page.reload()
     await abrirConN(page)
-    await expect(origen).toBeDisabled()
+    await expect(panel.getByRole('group', { name: 'Origen del lead' })).toHaveCount(0)
     await expect(
       panel.getByText('No hay un origen de lead activo: se guarda sin origen.'),
     ).toBeVisible()
-    await llenarYSeguir(page, nacional, `E2E Sin origen ${info.project.name}`)
-    await panel.getByLabel('Resumen').fill('Sin origen todavía')
-    await page.keyboard.press('Control+Enter')
-    await expect(page.getByText(/Lead creado/)).toBeVisible()
+    await llenarDatos(page, nacional, `E2E Sin origen ${info.project.name}`)
+    await crearYCerrar(page)
     expect((await leadsConTelefono(normalizado))[0]?.origen_lead_id).toBeNull()
   } finally {
     await dejarActivosLosOrigenes(['facebook', 'web'])
   }
-})
-
-// @sin-celular: igual en pasos y elementos en escritorio y celular, y su JS del celular lo ejecuta otra prueba que se queda (scripts/comparar-anchos.mjs, 5a-fix-3)
-test('un recordatorio con fecha pasada se rechaza junto al campo y no guarda nada', async ({
-  page,
-}, info) => {
-  const { nacional, normalizado } = nuevoNumero()
-  await entrar(page, personas.duena)
-  await abrirConN(page)
-  const panel = dialogo(page)
-  await llenarYSeguir(page, nacional, `E2E Pasado ${info.project.name}`)
-  await panel.getByLabel('Resumen').fill('Recordar ayer')
-  await panel.getByRole('button', { name: 'Programar próximo contacto' }).click()
-  await panel.getByLabel('Fecha y hora').fill('2020-01-01T09:00')
-  await page.keyboard.press('Control+Enter')
-  await expect(panel.getByText('El recordatorio tiene que ser en el futuro.')).toBeVisible()
-  await expect(panel.getByLabel('Fecha y hora')).toBeFocused()
-  expect(await leadsConTelefono(normalizado)).toHaveLength(0)
-
-  await panel.getByRole('button', { name: 'Quitar' }).click()
-  await page.keyboard.press('Control+Enter')
-  await expect(page.getByText(/Lead creado/)).toBeVisible()
 })
 
 // @sin-celular: igual en pasos y elementos en escritorio y celular, y su JS del celular lo ejecuta otra prueba que se queda (scripts/comparar-anchos.mjs, 5a-fix-3)
@@ -266,14 +249,10 @@ test('un privado lo llena y lo ve quien queda en la cartera, y no quien sólo ve
     await entrar(page, personas.duena)
     await abrirConN(page)
     const panel = dialogo(page)
-    await panel.getByLabel('Teléfono principal').fill(nacional)
-    await panel.getByLabel('Nombre', { exact: true }).fill(nombre)
-    // En «Más datos», a la vista: quien crea queda en la cartera y lo puede llenar.
+    await llenarDatos(page, nacional, nombre)
+    // En su tarjeta, a la vista: quien crea queda en la cartera y lo puede llenar.
     await panel.getByLabel('E2E Reservado (solo la cartera)').fill('CI 4455 LP')
-    await page.keyboard.press('Control+Enter')
-    await panel.getByLabel('Resumen').fill('Dejó su documento')
-    await page.keyboard.press('Control+Enter')
-    await expect(page.getByText(/Lead creado/)).toBeVisible()
+    await crearYCerrar(page)
 
     const [lead] = await leadsConTelefono(normalizado)
     const delDueno = await sesionDe(personas.duena, CONTRASENA)
@@ -315,18 +294,13 @@ test('dos personas guardan el mismo teléfono a la vez: una lo crea y la otra ve
     await entrar(paginaOtra, personas.veTodos)
     await abrirConN(page)
     await abrirConN(paginaOtra)
-    // Las dos llegan al seguimiento con el teléfono libre.
-    await llenarYSeguir(page, nacional, `E2E Carrera A ${info.project.name}`)
-    await llenarYSeguir(paginaOtra, nacional, `E2E Carrera B ${info.project.name}`)
-    await dialogo(page).getByLabel('Resumen').fill('Primera')
-    await dialogo(paginaOtra).getByLabel('Resumen').fill('Segunda')
+    // Las dos llenan el alta con el teléfono libre.
+    await llenarDatos(page, nacional, `E2E Carrera A ${info.project.name}`)
+    await llenarDatos(paginaOtra, nacional, `E2E Carrera B ${info.project.name}`)
 
-    await Promise.all([
-      page.keyboard.press('Control+Enter'),
-      paginaOtra.keyboard.press('Control+Enter'),
-    ])
+    await Promise.all([crearElLead(page), crearElLead(paginaOtra)])
 
-    // Una creó; la otra volvió a los datos diciendo que ya existe, con todo lo suyo intacto.
+    // Una creó; la otra sigue en el alta diciendo que ya existe, con todo lo suyo intacto.
     await expect.poll(async () => (await leadsConTelefono(normalizado)).length).toBe(1)
     // La fila entra antes de que la ganadora muestre su aviso: se espera a que alguna de las dos
     // diga «ya existe» en vez de deducirlo de un aviso que puede no haber llegado todavía.

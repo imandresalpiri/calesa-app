@@ -1,10 +1,17 @@
 import { expect, test, type Locator, type Page } from './soporte/prueba'
-import { CONTRASENA, entrar, limpiarAlta, prepararAlta } from './soporte/alta'
+import {
+  CONTRASENA,
+  abrirConN,
+  dialogo as dialogoDelAlta,
+  entrar,
+  limpiarAlta,
+  prepararAlta,
+} from './soporte/alta'
 import { PREFIJO_ROL_E2E, correoDePrueba, crearPersona, darRolDePrueba } from './soporte/base'
 import { irAlEmbudo } from './soporte/leads-oportunidades'
 import { elegirEnVistaYOpciones } from './soporte/vista-y-opciones'
 
-// Los modales con formulario que no eran `ModalDeFormulario` (nuevo rol, invitar, nuevo embudo) y el de las etiquetas:
+// Los modales con formulario que no eran `ModalDeFormulario` (nuevo rol, invitar, nuevo embudo, nuevo lead) y el de las etiquetas:
 // con algo escrito, Esc o «Cancelar» preguntan en el mismo modal; sin nada, cierran; cada apertura empieza vacía;
 // sin conexión lo escrito queda y se guarda al volver; y sin permiso la URL no abre nada. La guarda de código es
 // `scripts/guardas/modales-con-salida.test.ts`.
@@ -243,6 +250,24 @@ test('nuevo embudo sin conexión: lo escrito queda, se dice, y se crea solo al v
   await page.context().setOffline(false)
   await expect(page.getByRole('button', { name: `Embudo: ${nombre}` })).toBeVisible()
   await expect(dialogo).toBeHidden()
+})
+
+test('nuevo lead: con algo escrito pregunta; «Descartar» tira el borrador y la apertura siguiente empieza vacía', async ({
+  page,
+}) => {
+  await entrar(page, terreno.personas.duena)
+  await abrirConN(page)
+  const dialogo = dialogoDelAlta(page)
+  const nombre = dialogo.getByLabel('Nombre', { exact: true })
+  await preguntaAlDescartar(page, dialogo, nombre, { texto: 'E2E Lead a medias' })
+
+  // Lo descartado no vuelve: ni al abrir otra vez ni tras recargar.
+  await abrirConN(page)
+  await expect(nombre).toHaveValue('')
+  await page.reload()
+  await abrirConN(page)
+  await expect(nombre).toHaveValue('')
+  await expect(page.getByText('Recuperamos lo que habías escrito y no guardaste.')).toHaveCount(0)
 })
 
 // @sin-celular: igual en pasos y elementos en escritorio y celular, y su JS del celular lo ejecuta otra prueba que se queda (scripts/comparar-anchos.mjs, 5a-fix-3)

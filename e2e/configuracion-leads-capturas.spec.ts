@@ -80,9 +80,11 @@ test('el alta, el listado, la ficha y el rápido', async ({ page }, info) => {
   sql(`delete from public.preferencias_usuario where clave = 'leads.ultimo_origen_lead';`)
   await abrirConN(page)
   await expect(dialogo(page)).toBeVisible()
-  await expect(dialogo(page).getByLabel('Origen del lead')).toHaveValue(
-    sql(`select id from public.origenes_lead where clave = 'web'`).trim(),
-  )
+  await expect(
+    dialogo(page)
+      .getByRole('group', { name: 'Origen del lead' })
+      .getByRole('radio', { checked: true }),
+  ).toHaveValue(sql(`select id from public.origenes_lead where clave = 'web'`).trim())
   await capturar(page, info, 'alta-con-el-origen-por-defecto')
   await page.keyboard.press('Escape')
   await expect(dialogo(page)).toBeHidden()

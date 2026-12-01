@@ -1,5 +1,12 @@
 import { expect, test } from './soporte/prueba'
-import { abrirConN, dialogo, entrar } from './soporte/alta'
+import {
+  abrirConN,
+  crearElLead,
+  dialogo,
+  dialogoDeLeadCreado,
+  entrar,
+  tipoDelAlta,
+} from './soporte/alta'
 import { admin } from './soporte/base'
 import { borrarLeadsDePrueba, exigir } from './soporte/leads'
 import { leadsConTelefono, telefonoAlAzar } from './soporte/leads-alta'
@@ -56,19 +63,17 @@ test('el alta ofrece los tipos activos, propone el de la clase prospecto y guard
   await irALeads(page)
   await abrirConN(page)
   const panel = dialogo(page)
-  const tipo = panel.getByLabel('Tipo')
 
   const prospecto = await tipoDeFabrica('prospecto')
-  await expect(tipo).toHaveValue(prospecto.id)
-  const opciones = await tipo.locator('option').allTextContents()
-  expect(opciones).toContain(mayorista.nombre)
-  expect(opciones).not.toContain(apagado.nombre)
+  await expect(tipoDelAlta(page, prospecto.nombre)).toBeChecked()
+  await expect(tipoDelAlta(page, mayorista.nombre)).toHaveCount(1)
+  await expect(tipoDelAlta(page, apagado.nombre)).toHaveCount(0)
 
   await panel.getByLabel('Teléfono principal').fill(numero)
   await panel.getByLabel('Nombre').fill(`E2E Tipo alta ${info.project.name}`)
-  await tipo.selectOption({ label: mayorista.nombre })
-  await panel.getByRole('button', { name: 'Guardar lead' }).click()
-  await expect(page.getByText(/Lead creado/)).toBeVisible()
+  await tipoDelAlta(page, mayorista.nombre).check()
+  await crearElLead(page)
+  await expect(dialogoDeLeadCreado(page)).toBeVisible()
 
   const [lead] = await leadsConTelefono(`${t.codigo}${numero}`)
   expect(lead?.tipo_lead_id).toBe(mayorista.id)
@@ -89,22 +94,20 @@ test('un tipo que se apaga mientras se escribe no se guarda: lo dice y deja lo d
   const panel = dialogo(page)
   await panel.getByLabel('Teléfono principal').fill(numero)
   await panel.getByLabel('Nombre').fill(nombre)
-  await panel.getByLabel('Tipo').selectOption({ label: efimero.nombre })
+  await tipoDelAlta(page, efimero.nombre).check()
 
   await encender(efimero.id, false)
-  await panel.getByRole('button', { name: 'Guardar lead' }).click()
+  await crearElLead(page)
 
   await expect(panel.getByText('Ese tipo de lead se desactivó: elige otro.')).toBeVisible()
   await expect(panel.getByLabel('Nombre')).toHaveValue(nombre)
   await expect(panel.getByLabel('Teléfono principal')).toHaveValue(numero)
   expect(await leadsConTelefono(`${t.codigo}${numero}`)).toEqual([])
   // Ya no se ofrece; se vuelve a elegir y entra.
-  await expect(panel.getByLabel('Tipo').locator('option', { hasText: efimero.nombre })).toHaveCount(
-    0,
-  )
-  await panel.getByLabel('Tipo').selectOption({ label: mayorista.nombre })
-  await panel.getByRole('button', { name: 'Guardar lead' }).click()
-  await expect(page.getByText(/Lead creado/)).toBeVisible()
+  await expect(tipoDelAlta(page, efimero.nombre)).toHaveCount(0)
+  await tipoDelAlta(page, mayorista.nombre).check()
+  await crearElLead(page)
+  await expect(dialogoDeLeadCreado(page)).toBeVisible()
   const [lead] = await leadsConTelefono(`${t.codigo}${numero}`)
   expect(lead?.tipo_lead_id).toBe(mayorista.id)
 })

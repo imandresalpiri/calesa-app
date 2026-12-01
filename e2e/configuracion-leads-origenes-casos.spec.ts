@@ -1,6 +1,6 @@
 // @sin-celular-archivo: Configuración se usa en escritorio; la persona pidió no probarla en celular (2026-11-08)
 import { expect, test } from './soporte/prueba'
-import { CONTRASENA, abrirConN, dialogo, entrar } from './soporte/alta'
+import { CONTRASENA, abrirConN, crearElLead, dialogo, elegirOrigen, entrar } from './soporte/alta'
 import {
   admin,
   borrarPersonasDePrueba,
@@ -64,7 +64,7 @@ test('un alta con el origen que se apagó mientras tanto falla con un mensaje le
   await entrar(page, duena)
   await abrirConN(page)
   const panel = dialogo(page)
-  await panel.getByLabel('Origen del lead').selectOption(origen?.id ?? '')
+  await elegirOrigen(page, tres)
   await panel.getByLabel('Nombre').fill(`E2E Alta apagada ${proyecto}`)
   await panel.getByLabel('Teléfono').first().fill(telefonoAlAzar())
   // Otra persona lo desactiva antes de que se guarde.
@@ -72,7 +72,7 @@ test('un alta con el origen que se apagó mientras tanto falla con un mensaje le
     .from('origenes_lead')
     .update({ activo: false })
     .eq('id', origen?.id ?? '')
-  await panel.getByRole('button', { name: 'Guardar lead' }).click()
+  await crearElLead(page)
   await expect(panel.getByText(/desactivado|se desactivó/).first()).toBeVisible()
   // No se guardó con el origen apagado y lo escrito sigue ahí.
   const { data } = await admin()
@@ -81,11 +81,10 @@ test('un alta con el origen que se apagó mientras tanto falla con un mensaje le
     .eq('nombre', `E2E Alta apagada ${proyecto}`)
   expect(data ?? []).toHaveLength(0)
   await expect(panel.getByLabel('Nombre')).toHaveValue(`E2E Alta apagada ${proyecto}`)
-  // El alta vuelve a leer lo que ofrece: el apagado ya no está y el campo pide elegir otro.
-  const select = panel.getByLabel('Origen del lead')
-  await expect(select).toHaveValue('')
-  await expect.poll(async () => select.locator('option').allTextContents()).not.toContain(tres)
-  await expect(select.locator('option').first()).toHaveText('Elige un origen')
+  // El alta vuelve a leer lo que ofrece: el apagado ya no está y no queda ninguno elegido.
+  const origenes = panel.getByRole('group', { name: 'Origen del lead' })
+  await expect(origenes.getByRole('radio', { name: tres, exact: true })).toHaveCount(0)
+  await expect(origenes.getByRole('radio', { checked: true })).toHaveCount(0)
   await admin()
     .from('origenes_lead')
     .update({ activo: true })

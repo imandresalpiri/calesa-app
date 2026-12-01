@@ -3,8 +3,13 @@ import { formatearNumero } from '../src/shared/lib/formato'
 import {
   Teclado,
   abrirConN,
+  cerrarLeadCreado,
+  crearElLead,
   dialogo,
+  dialogoDeLeadCreado,
+  elegirOrigen,
   entrar,
+  origenDelAlta,
   limpiarAlta,
   prepararAlta,
   variantesDe,
@@ -25,8 +30,8 @@ import {
   telefonoAlAzar,
 } from './soporte/leads-alta'
 
-// El alta rápida de un lead (tarea de oro 1) contra la app compilada y el Supabase local: el
-// recorrido medido, el teléfono pegado de distintas maneras y los tres duplicados.
+// «Nuevo lead» (tarea de oro 1) contra la app compilada y el Supabase local: el recorrido medido (crear y anotar el primer seguimiento en la
+// ficha), el teléfono pegado de distintas maneras y los tres duplicados.
 test.describe.configure({ mode: 'serial' })
 
 let personas: PersonasDelAlta
@@ -50,7 +55,7 @@ const nuevoNumero = () => {
   return { nacional, normalizado: `${codigo}${nacional}` }
 }
 
-test('tarea de oro 1: de N al lead guardado con seguimiento, sólo con el teclado', async ({
+test('tarea de oro 1: de N al lead guardado con su primer seguimiento, sólo con el teclado', async ({
   page,
 }, info) => {
   const { nacional, normalizado } = nuevoNumero()
@@ -64,44 +69,49 @@ test('tarea de oro 1: de N al lead guardado con seguimiento, sólo con el teclad
   await expect(panel.getByLabel('Teléfono principal')).toBeFocused()
   const abierto = performance.now()
 
-  // Teléfono, nombre (el origen y el tipo traen su valor), y a los datos del seguimiento.
+  // Teléfono y nombre (el origen y el tipo traen su valor); Enter es «Crear lead».
   await teclado.escribir(nacional)
   await teclado.pulsar('Tab')
   await teclado.escribir(nombre)
-  await teclado.pulsar('Control+Enter')
-  await expect(panel.getByLabel('Resumen')).toBeFocused()
+  await teclado.pulsar('Enter')
+  // «Lead creado» con el foco en lo que sigue: anotar el primer seguimiento, en la ficha.
+  const creado = dialogoDeLeadCreado(page)
+  const anotar = creado.getByRole('link', { name: 'Anotar el primer seguimiento' })
+  await expect(anotar).toBeFocused({ timeout: 10_000 })
+  await teclado.pulsar('Enter')
+  const seguimiento = page.getByRole('dialog', { name: 'Anotar seguimiento' })
+  await expect(seguimiento.getByLabel('Resumen')).toBeFocused({ timeout: 10_000 })
   await teclado.escribir(resumen)
-  // El próximo contacto está plegado: anotar un seguimiento no lo pide.
-  await expect(panel.getByLabel('Fecha y hora')).toHaveCount(0)
   await teclado.pulsar('Control+Enter')
-  await expect(page.getByText(/Lead creado/)).toBeVisible()
-  const fin = performance.now()
 
-  // Lo que quedó: el lead y su seguimiento (sin recordatorio), y la persona es la dueña.
+  // Se espera el estado (el seguimiento en la base y el modal cerrado), no el aviso.
   const [lead] = await leadsConTelefono(normalizado)
-  // Sin tocar el tipo, el alta propone el de la clase prospecto (el primero activo por orden).
+  await expect
+    .poll(async () => (await seguimientosDe(lead?.id ?? '')).map((s) => s.titulo))
+    .toEqual([resumen])
+  await expect(seguimiento).toBeHidden()
+  const fin = performance.now()
+  await expect(page).toHaveURL(new RegExp(`/leads/${lead?.id ?? ''}`))
+
+  // Lo que quedó: el lead (sin tocar el tipo, el de la clase prospecto: el primero activo por orden), sin recordatorio, y la persona es la
+  // dueña.
   expect(lead).toMatchObject({
     nombre,
     tipo_lead_id: (await tipoDeFabrica('prospecto')).id,
     telefono_cc: `+${codigo}`,
   })
   expect(lead?.origen_lead_id).not.toBeNull()
-  expect((await seguimientosDe(lead?.id ?? '')).map((s) => s.titulo)).toEqual([resumen])
   expect(await recordatoriosDe(lead?.id ?? '')).toEqual([])
   expect((await carteraDe(lead?.id ?? '')).find((c) => c.tipo_acceso === 'dueno')?.usuario_id).toBe(
     await idDePersona(personas.duena),
   )
 
-  // El drawer queda listo para el siguiente: teléfono vacío y con el foco.
-  await expect(panel.getByLabel('Teléfono principal')).toHaveValue('')
-  await expect(panel.getByLabel('Teléfono principal')).toBeFocused()
-
   // La medida. Lo pulsado (sin contar lo que se tipea) y cero clics son lo que no cambia de una
   // máquina a otra; el reloj del robot es un tope generoso, no la hora de una persona. La hora de
-  // una persona se estima con KLM: 0,28 s por tecla, 1,35 s por cada decisión (teléfono, nombre y
-  // resumen).
+  // una persona se estima con KLM: 0,28 s por tecla, 1,35 s por cada decisión (teléfono, nombre,
+  // anotar y resumen).
   const controles = teclado.pulsaciones
-  const klm = (teclado.caracteres + controles) * 0.28 + 3 * 1.35
+  const klm = (teclado.caracteres + controles) * 0.28 + 4 * 1.35
   const robot = (fin - inicio) / 1000
   const seg = (valor: number) => `${formatearNumero(valor, { decimales: 1 })} s`
   const resumenDeLaMedida =
@@ -116,6 +126,26 @@ test('tarea de oro 1: de N al lead guardado con seguimiento, sólo con el teclad
   expect(controles).toBeLessThanOrEqual(8)
   expect(robot).toBeLessThan(15)
   expect(klm).toBeLessThanOrEqual(25)
+})
+
+test('Ctrl+Enter guarda y va directo a anotar el primer seguimiento, sin «Lead creado»', async ({
+  page,
+}, info) => {
+  const { nacional, normalizado } = nuevoNumero()
+  await entrar(page, personas.duena)
+  await abrirConN(page)
+  const panel = dialogo(page)
+  await panel.getByLabel('Teléfono principal').fill(nacional)
+  await panel.getByLabel('Nombre', { exact: true }).fill(`E2E Directo ${info.project.name}`)
+  await page.keyboard.press('Control+Enter')
+  const seguimiento = page.getByRole('dialog', { name: 'Anotar seguimiento' })
+  await expect(seguimiento.getByLabel('Resumen')).toBeFocused({ timeout: 10_000 })
+  const [lead] = await leadsConTelefono(normalizado)
+  await expect(page).toHaveURL(
+    new RegExp(`/leads/${lead?.id ?? ''}\\?seccion=seguimientos&panel=anotar-seguimiento`),
+  )
+  await expect(dialogoDeLeadCreado(page)).toHaveCount(0)
+  await expect(panel).toBeHidden()
 })
 
 test('el teléfono pegado con espacios, guiones, paréntesis, «+» y «00» llega al mismo número', async ({
@@ -187,9 +217,9 @@ test('un teléfono que ya es mío: se dice al terminar de tipear y no deja crear
 
   // No se puede seguir: el motivo queda junto al teléfono y todo lo escrito sigue.
   await panel.getByLabel('Nombre', { exact: true }).fill(nombre)
-  await page.keyboard.press('Control+Enter')
+  await crearElLead(page)
   await expect(panel.getByText('No se puede crear otro lead con este teléfono.')).toBeVisible()
-  await expect(panel.getByLabel('Resumen')).toBeHidden()
+  await expect(dialogoDeLeadCreado(page)).toHaveCount(0)
   await expect(panel.getByLabel('Nombre', { exact: true })).toHaveValue(nombre)
   expect(await leadsConTelefono(normalizado)).toHaveLength(1)
 })
@@ -216,7 +246,7 @@ test('el de otra persona dice de quién es y nada más del lead', async ({ page 
   await expect(panel.getByRole('link', { name: 'Escribirle por chat' })).toHaveCount(0)
 
   await panel.getByLabel('Nombre', { exact: true }).fill(`E2E Intruso ${info.project.name}`)
-  await page.keyboard.press('Control+Enter')
+  await crearElLead(page)
   await expect(panel.getByText('No se puede crear otro lead con este teléfono.')).toBeVisible()
   expect(await leadsConTelefono(normalizado)).toHaveLength(1)
 })
@@ -241,17 +271,22 @@ test('un lead sin dueño se toma al guardar, no pisa lo que tiene y deja constan
   await expect(panel.getByText('Sin dueño.')).toBeVisible()
   // Sin tomarlo no se avanza.
   await panel.getByLabel('Nombre', { exact: true }).fill('Otro Nombre Que No Pisa')
-  await page.keyboard.press('Control+Enter')
+  await crearElLead(page)
   await expect(
     panel.getByText('Este teléfono está sin dueño: toma el lead para seguir.'),
   ).toBeVisible()
 
   await panel.getByRole('button', { name: 'Tomar lead' }).click()
   await expect(panel.getByText(/Se conserva lo que ya tiene/)).toBeVisible()
+  await crearElLead(page)
+  // «Lead tomado»: de ahí, el primer seguimiento en la ficha.
+  await dialogoDeLeadCreado(page)
+    .getByRole('link', { name: 'Anotar el primer seguimiento' })
+    .click()
+  const seguimiento = page.getByRole('dialog', { name: 'Anotar seguimiento' })
+  await seguimiento.getByLabel('Resumen').fill('Retomé el contacto')
   await page.keyboard.press('Control+Enter')
-  await panel.getByLabel('Resumen').fill('Retomé el contacto')
-  await page.keyboard.press('Control+Enter')
-  await expect(page.getByText(/Lead tomado/)).toBeVisible()
+  await expect(seguimiento).toBeHidden()
 
   const [lead] = await leadsConTelefono(normalizado)
   expect(lead?.id).toBe(leadId)
@@ -274,17 +309,15 @@ test('el último origen que la persona usó queda elegido para el siguiente lead
   await entrar(page, personas.duena)
   await abrirConN(page)
   const panel = dialogo(page)
-  await panel.getByLabel('Origen del lead').selectOption(facebook.id)
+  await elegirOrigen(page, facebook.nombre)
   await panel.getByLabel('Teléfono principal').fill(nacional)
   await panel.getByLabel('Nombre', { exact: true }).fill(`E2E Último origen ${info.project.name}`)
-  await page.keyboard.press('Control+Enter')
-  await panel.getByLabel('Resumen').fill('Vino de Facebook')
-  await page.keyboard.press('Control+Enter')
-  await expect(page.getByText(/Lead creado/)).toBeVisible()
+  await crearElLead(page)
+  await cerrarLeadCreado(page)
   expect((await leadsConTelefono(normalizado))[0]?.origen_lead_id).toBe(facebook.id)
 
   // Otra carga de la pantalla: el origen que la persona usó por última vez.
   await page.reload()
   await abrirConN(page)
-  await expect(dialogo(page).getByLabel('Origen del lead')).toHaveValue(facebook.id)
+  await expect(origenDelAlta(page, facebook.nombre)).toBeChecked()
 })

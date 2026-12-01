@@ -23,7 +23,7 @@ import { expect, test, type Page, type Response, type Route } from './soporte/pr
 import { sql } from './soporte/sql'
 
 // 5b-3: «Nuevo lead» lee lo que necesita (los orígenes, los tipos de lead y de seguimiento, el último origen de quien lo abre y el layout
-// de campos) cuando se pide, no con el documento de cada pantalla. El drawer se abre al instante con su esqueleto; la lectura se adelanta
+// de campos) cuando se pide, no con el documento de cada pantalla. El modal se abre al instante con su esqueleto; la lectura se adelanta
 // cuando el puntero llega al botón o éste toma el foco; si falla, lo dice con «Reintentar» sin cerrarse; y cerrarlo a medias no deja nada
 // colgado. Son dos pedidos al navegador (la función `lead_alta_contexto` y la tabla `leads_campos`); la función pide cada catálogo acotado a su
 // tope (100 orígenes, 100 tipos de lead y 100 de seguimiento: el de escribir, que pone la base) y lo dice (`topes`; cierra 5b-5).
@@ -94,7 +94,7 @@ async function aLeads(page: Page) {
   await expect(page).toHaveURL(/\/leads/)
 }
 
-test('el primer clic con la lectura lenta abre el drawer al instante, con esqueleto, y después el formulario con el foco en el teléfono', async ({
+test('el primer clic con la lectura lenta abre el modal al instante, con esqueleto, y después el formulario con el foco en el teléfono', async ({
   page,
 }, info) => {
   await aLeads(page)
@@ -103,7 +103,7 @@ test('el primer clic con la lectura lenta abre el drawer al instante, con esquel
   const inicio = Date.now()
   await abrirNuevoLeadDeLaBarra(page)
   await expect(dialogo(page)).toBeVisible({ timeout: 1500 })
-  expect(Date.now() - inicio, 'el drawer no esperó a la lectura').toBeLessThan(2500)
+  expect(Date.now() - inicio, 'el modal no esperó a la lectura').toBeLessThan(2500)
   await expect(dialogo(page).getByLabel('Cargando el formulario')).toBeVisible()
   await capturar(page, info, 'alta-cargando')
   await expect(telefono(page)).toBeFocused({ timeout: 10_000 })
@@ -111,7 +111,7 @@ test('el primer clic con la lectura lenta abre el drawer al instante, con esquel
   expect(pedidos).toEqual({ contexto: 1, campos: 1 })
 })
 
-test('con un 500 el drawer sigue abierto, lo dice con «Reintentar», y reintentar lo abre', async ({
+test('con un 500 el modal sigue abierto, lo dice con «Reintentar», y reintentar lo abre', async ({
   page,
 }, info) => {
   await aLeads(page)
@@ -145,7 +145,7 @@ test('con la red caída pasa lo mismo, y un fallo no se guarda: al volver la red
   await expect(telefono(page)).toBeVisible()
 })
 
-test('cerrar antes de que termine no deja nada colgado: ni drawer, ni aviso, ni error, y al reabrir no hay un pedido más', async ({
+test('cerrar antes de que termine no deja nada colgado: ni modal, ni aviso, ni error, y al reabrir no hay un pedido más', async ({
   page,
 }) => {
   const errores: string[] = []
@@ -161,7 +161,7 @@ test('cerrar antes de que termine no deja nada colgado: ni drawer, ni aviso, ni 
   await page.keyboard.press('Escape')
   await expect(dialogo(page)).toBeHidden()
   await expect(page).not.toHaveURL(/panel=nuevo-lead/)
-  // La lectura termina con el drawer ya cerrado: no abre nada ni avisa.
+  // La lectura termina con el modal ya cerrado: no abre nada ni avisa.
   await page.waitForTimeout(3500)
   await expect(dialogo(page)).toBeHidden()
   await expect(page.getByText('No se pudo cargar el formulario.')).toHaveCount(0)
@@ -173,7 +173,7 @@ test('cerrar antes de que termine no deja nada colgado: ni drawer, ni aviso, ni 
   expect(pedidos).toEqual({ contexto: 1, campos: 1 })
 })
 
-test('un doble clic en «Nuevo» deja el modal abierto y uno en «Lead» abre un solo drawer y lee una vez', async ({
+test('un doble clic en «Nuevo» deja el modal abierto y uno en «Lead» abre un solo modal y lee una vez', async ({
   page,
 }) => {
   await aLeads(page)
@@ -241,8 +241,11 @@ test('un origen creado en Configuración aparece en el alta sin recargar la pág
   await cerrarOrigenes(page)
   await abrirNuevoLeadDeLaBarra(page)
   await expect(telefono(page)).toBeVisible()
+  // Un chip más entre los orígenes, sin recargar.
   await expect(
-    dialogo(page).getByLabel('Origen del lead').locator('option', { hasText: nuevo }),
+    dialogo(page)
+      .getByRole('group', { name: 'Origen del lead' })
+      .getByRole('radio', { name: nuevo, exact: true }),
   ).toHaveCount(1)
   expect(pedidos.contexto, 'se volvió a leer tras crear el origen').toBe(2)
 })

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from './soporte/prueba'
 import { escribirElTitulo } from './soporte/cotizar-titulo'
-import { dialogo, entrar } from './soporte/alta'
+import { dialogo, dialogoDeLeadCreado, entrar } from './soporte/alta'
 import {
   guardarConElAtajo,
   limpiarGuardado,
@@ -92,7 +92,7 @@ test('E2E guardar el lead elige al creado, conserva lo tipeado, deja el foco en 
   const nombre = `E2E Desde la hoja ${info.project.name}`
   await alta.getByLabel('Teléfono principal').fill(telefonoAlAzar())
   await alta.getByLabel('Nombre').fill(nombre)
-  await alta.getByRole('button', { name: 'Guardar lead' }).click()
+  await alta.getByRole('button', { name: 'Crear lead' }).click()
   const creado = await expect
     .poll(() => sql(`select id from public.leads where nombre = ${literal(nombre)}`))
     .not.toBe('')
@@ -102,6 +102,8 @@ test('E2E guardar el lead elige al creado, conserva lo tipeado, deja el foco en 
   expect(url.searchParams.get('panel')).toBeNull()
   expect(url.searchParams.get('elegir')).toBeNull()
   await expect(alta).toBeHidden()
+  // Con `?elegir=` no se abre «Lead creado»: la hoja elige al creado.
+  await expect(dialogoDeLeadCreado(page)).toHaveCount(0)
   await expect(barra(page)).toContainText(nombre.replace(/^E2E /, ''))
   await expect(barra(page)).toBeFocused()
   // El aviso dice «Lead creado» y no ofrece salir: la cotización quedaría a medias.

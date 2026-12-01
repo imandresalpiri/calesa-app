@@ -33,13 +33,13 @@ test('el aviso sobre el pie se mide con el pie quieto, no mientras guarda', asyn
       // El pie vuelve a la vida 700 ms después de que todo lo demás ya está dibujado.
       setTimeout(() => {
         for (const b of document.querySelectorAll('#pie button')) b.disabled = false
-        document.querySelector('#guardar').textContent = 'Guardar lead'
+        document.querySelector('#guardar').textContent = 'Crear lead'
       }, 700)
     </script>`)
   await avisoNoTapaElPie(page.locator('#aviso'), page.locator('#pie'))
   // Si midió, midió con el pie ya quieto.
   await expect(page.locator('#guardar')).toBeEnabled({ timeout: 0 })
-  await expect(page.locator('#guardar')).toHaveText('Guardar lead', { timeout: 0 })
+  await expect(page.locator('#guardar')).toHaveText('Crear lead', { timeout: 0 })
 })
 
 test('recibeElClic mide con la caja del botón quieta, no a mitad de una transición', async ({

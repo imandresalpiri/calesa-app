@@ -1,5 +1,13 @@
 import { expect, test } from './soporte/prueba'
-import { CONTRASENA, abrirConN, dialogo, entrar } from './soporte/alta'
+import {
+  CONTRASENA,
+  abrirConN,
+  crearElLead,
+  dialogo,
+  dialogoDeLeadCreado,
+  entrar,
+  tipoDelAlta,
+} from './soporte/alta'
 import {
   borrarPersonasDePrueba,
   borrarRolesDePrueba,
@@ -91,10 +99,10 @@ test('A · la dueña crea un tipo de la clase cliente, lo usa en un alta y lo de
   const panel = dialogo(page)
   await panel.getByLabel('Teléfono principal').fill(numero)
   await panel.getByLabel('Nombre').fill(`E2E Tipo recorrido ${proyecto}`)
-  await panel.getByLabel('Tipo').selectOption({ label: mayorista() })
+  await tipoDelAlta(page, mayorista()).check()
   await capturar(page, info, 'duena-alta-con-el-tipo')
-  await panel.getByRole('button', { name: 'Guardar lead' }).click()
-  await expect(page.getByText(/Lead creado/)).toBeVisible()
+  await crearElLead(page)
+  await expect(dialogoDeLeadCreado(page)).toBeVisible()
   const [lead] = await leadsConTelefono(`${codigo}${numero}`)
   expect(lead?.tipo_lead_id).toBe((await tipoEnLaBase(mayorista()))?.id)
   await page.keyboard.press('Escape')
@@ -186,10 +194,12 @@ test('C · la asesora no ve la pantalla, y su alta ofrece los tipos activos', as
   await capturar(page, info, 'asesora-sin-permiso')
 
   await abrirConN(page)
-  const tipo = dialogo(page).getByLabel('Tipo')
-  const opciones = await tipo.locator('option').allTextContents()
+  const opciones = await dialogo(page)
+    .getByRole('group', { name: 'Tipo', exact: true })
+    .locator('label')
+    .allInnerTexts()
   expect(opciones).toEqual(expect.arrayContaining(['Prospecto', 'Cliente']))
   expect(opciones).not.toContain(mayorista())
-  await expect(tipo.locator('option:checked')).toHaveText('Prospecto')
+  await expect(tipoDelAlta(page, 'Prospecto')).toBeChecked()
   await capturar(page, info, 'asesora-alta')
 })
