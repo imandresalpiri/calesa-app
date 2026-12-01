@@ -123,6 +123,9 @@ export async function etapasEnLaBase(embudoId: string): Promise<string[]> {
 export async function irAlEmbudo(page: Page, consulta = ''): Promise<void> {
   await page.goto(`/leads?vista=embudo${consulta}`)
   await expect(page.getByRole('heading', { name: 'Embudo', level: 1 })).toBeAttached()
+  // Mientras el tablero llega se ve su esqueleto, con la barra de la lista debajo: un «Vista y opciones» abierto en ese instante se cierra
+  // solo cuando la barra del embudo lo reemplaza y no ofrece «Etapas…».
+  await expect(page.getByLabel('Cargando el embudo')).toBeHidden()
 }
 
 // Una tarjeta del kanban por su título (sólo la que se ve: en el celular hay una columna por vez).
