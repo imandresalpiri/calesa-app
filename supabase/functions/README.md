@@ -77,16 +77,18 @@ alcanza en `http://127.0.0.1:54621/functions/v1/apibara`. No hay nada que desple
 El protocolo vive en SQL y está probado en humo (`storage_gc_reclamar`,
 `storage_gc_confirmar`, `storage_gc_rescatar` y los demás `storage_gc_*` de la base); la función sólo borra y confirma.
 
-- **Reclamar** (`storage_gc_reclamar`): encola los huérfanos del bucket `vehiculos` (objetos sin
-  fila, con más de 24 h) —de a una ventana de 10.000 objetos por nombre, siguiendo el cursor de `cola_gc_barrido`: cada
+- **Reclamar** (`storage_gc_reclamar`): encola los huérfanos de los diez buckets (objetos sin
+  fila, con más de 24 h; una miniatura sin foto cuenta como huérfana) —de a una ventana de 10.000 objetos por nombre y bucket, siguiendo el cursor de `cola_gc_barrido`: cada
   pasada sigue donde quedó la anterior y al llegar al final empieza otra vuelta, así un bucket de cientos de miles no se
-  recorre entero cada vez; un objeto de menos de 24 h que la ventana pasa lo encuentra la vuelta siguiente (cierre 1)— y, de lo que ya cumplió su espera en la cola, recuenta con
+  recorre entero cada vez; un objeto de menos de 24 h que la ventana pasa lo encuentra la vuelta siguiente (cierre 1). Barre
+  primero el bucket más atrasado y, pasados 2 s, deja los demás para la llamada siguiente; salta el que otra pasada tiene tomado
+  (`_storage_gc_barrer`)— y, de lo que ya cumplió su espera en la cola, recuenta con
   `storage_refcount` teniendo tomado el candado del objeto. Con referencias, lo saca de la cola;
   sin ellas, lo marca `reclamado_en` y lo devuelve. Un reclamo sin confirmar se vuelve a ofrecer
   pasada una hora.
 - **Confirmar** (`storage_gc_confirmar`): saca de la cola lo reclamado que ya se borró.
-- **Rescatar** (`storage_gc_rescatar`): lo llama el trigger de toda fila que nace referenciando
-  un objeto. Toma el mismo candado: si el objeto está reclamado, la fila no nace.
+- **Rescatar** (`storage_gc_rescatar`): lo llama el trigger de toda fila que nace o cambia nombrando
+  un objeto, en todas las columnas de ruta. Toma el mismo candado: si el objeto está reclamado, la fila no nace.
 - **La espera:** 24 h para una foto eliminada (cubre el «Deshacer» y las subidas en curso); ninguna
   para lo de un vehículo purgado.
 

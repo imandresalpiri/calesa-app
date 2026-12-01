@@ -9,10 +9,14 @@
 --   limpieza-automatica             100.000 vehículos importados de una subasta terminada, sin comprador
 --   storage-gc                      100.000 objetos en el bucket `vehiculos` sin fila, y 100.000 en la cola
 --   storage-gc (cotizaciones)       100.000 objetos en el bucket `cotizaciones` sin fila, y 50 adjuntos en uso
+--   storage-gc (miniaturas)         10.000 fotos de vehículos: 5.000 con su objeto y 5.000 sin él, con el objeto de su miniatura
+--   storage-gc (web)                200 guías con 5 imágenes cada una y 9.000 objetos de `web` sin fila
+--   storage-gc (rotación)           10.001 objetos sin fila en cada uno de los otros 8 buckets; para el corte, la cola lenta (0,7 s por inserción)
 --   situacion-al-cerrar             2.000 vehículos en subasta (1.000 con el cierre vencido) entre los 100.000 de la limpieza
 -- Cada job tiene su presupuesto de tiempo por corrida (el último argumento): si lo pasa, la medición falla.
 -- Un job con tope por corrida deja lo que no entra para la siguiente: papelera-purgar purga a lo sumo 50 lotes
--- por corrida (10.000 leads), la limpieza mueve 200 y revisa 1.000 más, storage-gc encola 2.000 por pasada.
+-- por corrida (10.000 leads), la limpieza mueve 200 y revisa 1.000 más, storage-gc examina una ventana de 10.000 nombres por bucket y
+-- reclamar barre buckets hasta pasar 2 s, empezando por el que lleva más tiempo sin barrer.
 \set ON_ERROR_STOP 1
 begin;
 
@@ -113,6 +117,61 @@ update public.cola_gc_barrido
    set ultimo_nombre = (select o.name from storage.objects o where o.bucket_id = 'vehiculos' order by o.name desc limit 1 offset 15000)
  where bucket = 'vehiculos';
 select pg_temp.cronometro('job: storage-gc, una pasada cerca del final del bucket (10.000 examinados)', $q$select public.storage_gc_encolar_huerfanos('vehiculos', interval '1 day')::text$q$, 1000);
+
+-- storage-gc, las miniaturas: 5.000 fotos de vehículos con su objeto y el de su miniatura, y 5.000 filas cuya foto ya no está en Storage y su
+-- miniatura sí. Sus nombres van antes que los `job-` del bucket: la primera ventana son las 5.000 miniaturas sin foto y las primeras 5.000 en uso.
+-- Una pasada encola exactamente las 5.000 sin foto; la misma ventana ya encolada sólo examina. La rama va por vehiculos_imagenes_miniatura_idx y
+-- busca la foto por el índice (bucket_id, name) de storage.objects, sin recorrer vehiculos_imagenes.
+set local session_replication_role = replica;
+insert into public.vehiculos_imagenes (vehiculo_id, hash, ruta, ruta_miniatura, ancho, alto, bytes)
+select f.id, lpad(to_hex(f.k), 64, '0'),
+       case when f.k <= 5000 then 'a-m1/1-' || f.k || '.webp' else 'a-m1/0-' || f.k || '-foto.webp' end,
+       case when f.k <= 5000 then 'a-m1/1-' || f.k || '-m.webp' else 'a-m1/0-' || f.k || '-m.webp' end,
+       100, 100, 100
+  from (select v.id, row_number() over (order by v.id) as k from public.vehiculos v where v.titulo like 'Job %' order by v.id limit 10000) f;
+insert into storage.objects (bucket_id, name, owner, created_at, updated_at, metadata)
+select 'vehiculos', r, null, now() - interval '10 days', now() - interval '10 days', '{}'::jsonb
+  from (select i.ruta as r from public.vehiculos_imagenes i where i.ruta like 'a-m1/1-%'
+        union all
+        select i.ruta_miniatura from public.vehiculos_imagenes i where i.ruta_miniatura like 'a-m1/%') x;
+set local session_replication_role = origin;
+analyze public.vehiculos_imagenes;
+analyze storage.objects;
+do $$
+declare v_plan jsonb; v_seq text;
+begin
+  set local plan_cache_mode = force_generic_plan;
+  execute $q$prepare jobs_miniaturas(text, text, interval) as
+    select o.bucket_id, o.name, o.created_at
+    from storage.objects o
+    where o.bucket_id = 'vehiculos' and o.name > $1 and o.name <= $2
+      and o.created_at < now() - $3
+      and not exists (select 1 from public.vehiculos_imagenes x where x.ruta = o.name)
+      and not exists (select 1 from public.vehiculos_imagenes x where x.ruta_miniatura = o.name
+                        and (x.ruta = x.ruta_miniatura or exists (select 1 from storage.objects f where f.bucket_id = 'vehiculos' and f.name collate "C" = x.ruta)))
+      and not exists (select 1 from public.cola_gc_storage c where c.bucket = 'vehiculos' and c.ruta = o.name)$q$;
+  execute $q$explain (format json) execute jobs_miniaturas('', 'a-m1/1-2500.webp', interval '1 day')$q$ into v_plan;
+  raise notice 'plan|job: storage-gc, la rama de vehiculos con miniaturas|%', v_plan;
+  if not jsonb_path_exists(v_plan, 'lax $.** ? (@."Index Name" == "vehiculos_imagenes_miniatura_idx")') then
+    raise exception 'la rama de vehiculos no busca la miniatura por vehiculos_imagenes_miniatura_idx: %', v_plan; end if;
+  if not jsonb_path_exists(v_plan, 'lax $.** ? (@."Alias" == "f" && exists (@."Index Name"))') then
+    raise exception 'la rama de vehiculos no busca la foto de la miniatura por un índice de storage.objects: %', v_plan; end if;
+  select string_agg(distinct x #>> '{}', ', ') into v_seq from jsonb_path_query(v_plan, 'lax $.** ? (@."Node Type" == "Seq Scan")."Relation Name"') x;
+  if v_seq like '%vehiculos_imagenes%' then raise exception 'la rama de vehiculos recorre vehiculos_imagenes: %', v_plan; end if;
+  execute 'deallocate jobs_miniaturas';
+  reset plan_cache_mode;
+end $$;
+update public.cola_gc_barrido set ultimo_nombre = '' where bucket = 'vehiculos';
+select pg_temp.cronometro('job: storage-gc, una pasada que encola 5.000 miniaturas sin foto (10.000 examinados)', $q$select public.storage_gc_encolar_huerfanos('vehiculos', interval '1 day')::text$q$, 4000);
+do $$
+begin
+  if (select count(*) from public.cola_gc_storage where bucket = 'vehiculos' and ruta like 'a-m1/%') <> 5000
+     or exists (select 1 from public.cola_gc_storage where bucket = 'vehiculos' and ruta like 'a-m1/1-%') then
+    raise exception 'la pasada no encoló exactamente las 5.000 miniaturas sin foto: %',
+      (select count(*) from public.cola_gc_storage where bucket = 'vehiculos' and ruta like 'a-m1/%'); end if;
+end $$;
+update public.cola_gc_barrido set ultimo_nombre = '' where bucket = 'vehiculos';
+select pg_temp.cronometro('job: storage-gc, la ventana de las miniaturas ya encolada (10.000 examinados)', $q$select public.storage_gc_encolar_huerfanos('vehiculos', interval '1 day')::text$q$, 1000);
 
 -- papelera-purgar con cotizaciones (4.24-1b): 500 lotes de 200 cotizaciones, cada una con una revisión y un adjunto de ruta propia, más viejos que los
 -- 450 lotes de leads que quedan vencidos. 50 cotizaciones vivas con un adjunto cada una, y en cada uno de los 50 lotes más viejos (los que purga la corrida)
@@ -237,6 +296,109 @@ update public.cola_gc_barrido
    set ultimo_nombre = (select o.name from storage.objects o where o.bucket_id = 'cotizaciones' order by o.name desc limit 1 offset 15000)
  where bucket = 'cotizaciones';
 select pg_temp.cronometro('job: storage-gc (cotizaciones), una pasada cerca del final que encola 10.000', $q$select public.storage_gc_encolar_huerfanos('cotizaciones', interval '1 day')::text$q$, 4000);
+
+-- storage-gc del bucket `web`: 200 guías con portada, una imagen y tres de galería en el cuerpo (1.000 objetos en uso) y 9.000 objetos sin fila. Las
+-- rutas del cuerpo se juntan una vez (jsonpath) y se cruzan con la ventana: una pasada encola exactamente los 9.000 y la misma ventana ya encolada
+-- sólo examina.
+set local session_replication_role = replica;
+insert into public.web_guias (slug, titulo, portada_ruta, cuerpo_doc)
+select 'job-guia-' || g, 'Guía ' || g, 'job-guias/' || g || '-portada.webp',
+       jsonb_build_object('type', 'doc', 'content', jsonb_build_array(
+         jsonb_build_object('type', 'paragraph'),
+         jsonb_build_object('type', 'image', 'attrs', jsonb_build_object('ruta', 'job-guias/' || g || '-imagen.webp')),
+         jsonb_build_object('type', 'gallery', 'attrs', jsonb_build_object('imagenes', jsonb_build_array(
+           jsonb_build_object('ruta', 'job-guias/' || g || '-galeria-1.webp'),
+           jsonb_build_object('ruta', 'job-guias/' || g || '-galeria-2.webp'),
+           jsonb_build_object('ruta', 'job-guias/' || g || '-galeria-3.webp'))))))
+  from generate_series(1, 200) g;
+insert into storage.objects (bucket_id, name, owner, created_at, updated_at, metadata)
+select 'web', 'job-guias/' || g || s, null::uuid, now() - interval '10 days', now() - interval '10 days', '{}'::jsonb
+  from generate_series(1, 200) g, unnest(array['-portada.webp', '-imagen.webp', '-galeria-1.webp', '-galeria-2.webp', '-galeria-3.webp']) s
+union all
+select 'web', 'job-web/' || g || '.webp', null, now() - interval '10 days', now() - interval '10 days', '{}'::jsonb
+  from generate_series(1, 9000) g;
+set local session_replication_role = origin;
+analyze public.web_guias;
+analyze storage.objects;
+update public.cola_gc_barrido set ultimo_nombre = '' where bucket = 'web';
+select pg_temp.cronometro('job: storage-gc (web), una pasada con 200 guías que encola 9.000', $q$select public.storage_gc_encolar_huerfanos('web', interval '1 day')::text$q$, 4000);
+do $$
+begin
+  if (select count(*) from public.cola_gc_storage where bucket = 'web' and ruta like 'job-web/%') <> 9000
+     or exists (select 1 from public.cola_gc_storage where bucket = 'web' and ruta like 'job-guias/%') then
+    raise exception 'la pasada de web no encoló exactamente sus 9.000 huérfanos (o encoló una imagen de una guía)'; end if;
+end $$;
+update public.cola_gc_barrido set ultimo_nombre = '' where bucket = 'web';
+select pg_temp.cronometro('job: storage-gc (web), la misma ventana ya encolada (10.000 examinados)', $q$select public.storage_gc_encolar_huerfanos('web', interval '1 day')::text$q$, 1000);
+
+-- storage-gc, la rotación: 10.001 huérfanos viejos en cada uno de los otros 8 buckets (además de los 100.000 de `vehiculos` y `cotizaciones`), con sus
+-- nombres antes que lo de arriba y los cursores al principio. Una llamada a reclamar barre buckets, el más atrasado primero, hasta pasar sus 2 s
+-- (cada ventana encola 10.000) y entra en su presupuesto. En una transacción `now()` no se mueve: lo que barrió una llamada lleva `now()`.
+set local session_replication_role = replica;
+insert into storage.objects (bucket_id, name, owner, created_at, updated_at, metadata)
+select b, 'a-rot/' || g || '.bin', null, now() - interval '10 days', now() - interval '10 days', '{}'::jsonb
+  from unnest(array['artes', 'avatares', 'comprobantes', 'documentos', 'importaciones', 'marca', 'repuestos', 'web']) b, generate_series(1, 10001) g;
+set local session_replication_role = origin;
+analyze storage.objects;
+create temporary table jobs_rotacion on commit drop as
+  select b.id as bucket, b.id not in ('vehiculos', 'cotizaciones') as atrasado from storage.buckets b;
+-- Se llama sin triggers (`session_replication_role = replica`): trg_actualizado_en pondría now() en vez de la hora atrasada.
+create function pg_temp.jobs_atrasar() returns void language sql as $$
+  update public.cola_gc_barrido g
+     set ultimo_nombre = '',
+         actualizado_en = case when r.atrasado then now() - interval '2 hours' else now() - interval '1 minute' end
+    from pg_temp.jobs_rotacion r where r.bucket = g.bucket;
+$$;
+-- Lo barrido va en orden: un bucket al día sólo si ya pasaron todos los atrasados.
+create function pg_temp.jobs_barridos_en_orden() returns void language plpgsql as $$
+begin
+  if not exists (select 1 from public.cola_gc_barrido g where g.actualizado_en = now()) then
+    raise exception 'la llamada no barrió ningún bucket'; end if;
+  if exists (select 1 from public.cola_gc_barrido g join pg_temp.jobs_rotacion r using (bucket) where g.actualizado_en = now() and not r.atrasado)
+     and exists (select 1 from public.cola_gc_barrido g join pg_temp.jobs_rotacion r using (bucket) where g.actualizado_en <> now() and r.atrasado) then
+    raise exception 'la llamada barrió un bucket al día antes que uno atrasado: %',
+      (select string_agg(g.bucket || '=' || g.actualizado_en, ', ') from public.cola_gc_barrido g); end if;
+end $$;
+set local session_replication_role = replica;
+select pg_temp.jobs_atrasar();
+set local session_replication_role = origin;
+select pg_temp.cronometro('job: storage-gc, reclamar 100 con 8 buckets atrasados (10.001 huérfanos cada uno)', 'select count(*)::text from public.storage_gc_reclamar(100)', 4000);
+select pg_temp.jobs_barridos_en_orden();
+do $$ begin
+  raise notice 'plan|job: storage-gc, la rotación|barrió %', (select string_agg(bucket, ', ' order by bucket) from public.cola_gc_barrido where actualizado_en = now());
+end $$;
+
+-- El corte y la llamada siguiente, con la base lenta: en local las 10 ventanas entran en 2 s, así que cada inserción en la cola espera 0,7 s más
+-- (como una base con atraso y disco lento). La llamada corta antes de barrir los 8 atrasados y la siguiente empieza por los que faltaban (lo que
+-- barrió la primera se lleva un segundo atrás, como si hubiera sido otra transacción).
+create function pg_temp.jobs_lento() returns trigger language plpgsql as $$ begin perform pg_sleep(0.7); return null; end $$;
+create trigger jobs_lento after insert on public.cola_gc_storage for each statement execute function pg_temp.jobs_lento();
+set local session_replication_role = replica;
+select pg_temp.jobs_atrasar();
+set local session_replication_role = origin;
+select pg_temp.cronometro('job: storage-gc, reclamar 100 con la base lenta (el corte de 2 s)', 'select count(*)::text from public.storage_gc_reclamar(100)', 4000);
+select pg_temp.jobs_barridos_en_orden();
+create temporary table jobs_primera on commit drop as select g.bucket from public.cola_gc_barrido g where g.actualizado_en = now();
+do $$ begin
+  raise notice 'plan|job: storage-gc, el corte|la primera llamada barrió %', (select string_agg(bucket, ', ' order by bucket) from jobs_primera);
+  if (select count(*) from jobs_primera) >= 8 then
+    raise exception 'con la base lenta la llamada debía cortar a los 2 s antes de barrir los 8 atrasados: barrió %', (select string_agg(bucket, ', ') from jobs_primera); end if;
+end $$;
+set local session_replication_role = replica;
+update public.cola_gc_barrido g set actualizado_en = now() - interval '1 second' from jobs_primera p where p.bucket = g.bucket;
+set local session_replication_role = origin;
+select pg_temp.cronometro('job: storage-gc, la llamada siguiente con la base lenta', 'select count(*)::text from public.storage_gc_reclamar(100)', 4000);
+do $$
+declare v_segunda text[]; v_faltaban text[];
+begin
+  select array_agg(g.bucket order by g.bucket) into v_segunda from public.cola_gc_barrido g where g.actualizado_en = now();
+  select array_agg(r.bucket order by r.bucket) into v_faltaban from jobs_rotacion r where r.atrasado and r.bucket not in (select bucket from jobs_primera);
+  raise notice 'plan|job: storage-gc, el corte|la segunda llamada barrió %', array_to_string(v_segunda, ', ');
+  -- Empieza por lo que la primera no alcanzó: o barre sólo de ésos, o todos ésos y después otros.
+  if v_segunda is null or not (v_segunda <@ v_faltaban or v_faltaban <@ v_segunda) then
+    raise exception 'la segunda llamada no empezó por los buckets que faltaban (%): barrió %', v_faltaban, v_segunda; end if;
+end $$;
+drop trigger jobs_lento on public.cola_gc_storage;
 
 -- situacion-al-cerrar: 2.000 vehículos en_subasta en un origen de subasta (1.000 con el cierre vencido) entre los 100.000 de arriba. La selección va por
 -- vehiculos_situacion_idx con (origen_id, situacion) fijos, sin recorrer vehiculos; una corrida recalcula su tope de 500.

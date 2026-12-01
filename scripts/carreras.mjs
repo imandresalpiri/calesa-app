@@ -69,6 +69,7 @@ import {
 import { carrerasDeLaBarra } from '../supabase/tests/areas/empresa/carreras.mjs'
 import { carrerasDelAsistente } from '../supabase/tests/areas/empresa/carreras-asistente-ia.mjs'
 import { carrerasDeArtes } from '../supabase/tests/areas/artes/carreras.mjs'
+import { carrerasDelBarrido } from '../supabase/tests/areas/storage/carreras.mjs'
 import {
   carrerasDeTransporte,
   limpiarTransporte,
@@ -420,6 +421,7 @@ try {
   await carrerasDeLaBarra({ orquesta, carrera, espero })
   await carrerasDelAsistente({ orquesta, carrera, espero })
   await carrerasDeArtes({ orquesta, carrera, espero })
+  await carrerasDelBarrido({ orquesta, espero, conectar, esperarBloqueo })
   await carrerasDeTransporte({ orquesta, espero, conectar, esperarBloqueo })
   await carrerasDeCatalogosDeLogistica({ orquesta, carrera, espero })
   await carrerasDeAduana({ orquesta, espero, conectar, esperarBloqueo })

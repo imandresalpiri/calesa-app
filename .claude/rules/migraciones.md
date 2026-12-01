@@ -68,7 +68,8 @@ paths:
   `greatest(clock_timestamp(), anterior + 1 µs)`; la de una cotización la sella `cotizacion_version()`.
 - Un `if` de plpgsql termina en el primer `then`, también el de un `case`: esa condición va a una variable antes.
 - Clave nueva de requisito de fase = caso en `_requisito_dato_cumplido()` y en `claves_dato_requisito()`.
-- Columna nueva con una ruta de storage = sumarla a `storage_refcount()`; si sus objetos se borran por la cola, un trigger
-  `before insert` llama `storage_gc_rescatar()` y quien borra la fila encola la ruta. Nunca `delete` sobre `storage.objects`, y a
-  esa tabla sólo se le crean policies (nunca `alter table`).
+- Columna nueva con una ruta de storage = sumarla a `storage_refcount()` **y** a la rama de su bucket en
+  `storage_gc_encolar_huerfanos()`, con índice y un trigger `before insert or update` que llame `storage_gc_rescatar()` (lo exige
+  `areas/storage/barandilla.sql`); quien borra la fila encola la ruta. Nunca `delete` sobre `storage.objects`, y a esa tabla sólo se
+  le crean policies (nunca `alter table`).
 - Una prueba de la base compara claves exactas y hojas (`jsonb_path_query`), nunca texto suelto en una respuesta con uuids o fechas.
