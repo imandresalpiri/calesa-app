@@ -168,6 +168,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Candidatos de la búsqueda** — `leads_candidatos()`, `leads_busqueda_idx`: primeros leads que coinciden con un nombre.
 - **Buscador** — `buscador_leads()`, `buscador_vehiculos()`, `buscador_cotizaciones()`: búsqueda global, tope 5 por sección.
 - **Nuevo (barra superior)** — `<NuevoDeLaBarraSuperior>`, `?panel=crear`: el modal con lo que quien mira puede crear. No es «Nuevo lead».
+- **Acción rápida** — `menu.accion_rapida`, `<BotonDeAccionRapida>`, `?panel=accion-rapida`: el botón de arriba del menú lateral, que hace una de las acciones de «Nuevo» (la que cada persona elige; sin elegir, la primera que puede). No es «Nuevo».
 - **Buscador de Configuración** — `<BuscadorDeConfiguracion>`: filtra las secciones de Configuración (`/`).
 - **Paleta** — `<Paleta>` (`src/modules/buscador`): `Ctrl/Cmd+K`, busca y ejecuta acciones; sin URL.
 - **Visto** — `vistos` / `visto_registrar()`: lo que la persona abrió en un módulo; lo **no visto** va en negrita.

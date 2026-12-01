@@ -162,6 +162,13 @@ llevan su `title`). «Plegar menú» / `Ctrl/Cmd+B` (no mientras se escribe) lo 
 recuerda por persona (`menu.plegado`; por defecto, desplegado) y llega dibujado del servidor; sin red, se guarda al volver. Plegado, el
 contador de Chat es un punto (el número sigue para el lector). El ancho no se anima.
 
+**Acción rápida** (glosario): sobre «Inicio», un botón con el ícono y el verbo de una de las acciones de «Nuevo» («Nuevo lead»), con lo mismo
+que esa opción; plegado, sólo el ícono con `title`. Por defecto, la primera que la persona puede hacer, en el orden de «Nuevo»; sin ninguna,
+no hay botón ni tarjeta. Sus nombres accesibles («Acción rápida: Nuevo lead», «Opciones de la acción rápida») no cuentan como un «Nuevo …», un «Cambiar …» ni un «Más acciones de …» de la pantalla. Su «⋯» («Cambiar la acción rápida…») y la tarjeta «Acción rápida» de `/perfil` abren `?panel=accion-rapida`, una lista
+de opciones (radio) que guarda al elegir (`menu.accion_rapida`; llega dibujada del servidor; sin red, se guarda al volver y avisa). Una
+elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apagada con su motivo. Con Live, no se dibuja si Live esconde
+esa acción.
+
 - **Acceso** — `/ingreso`, `/registro`, `/recuperar` (sin sesión): `?returnTo=`, `?aviso=`; `/registro` sólo con registro abierto o sin
   equipo; `/auth/nueva-contrasena` tras el enlace del correo.
 - **Inicio** — `/` (todos): bloques por permiso; cada contador lleva a la lista filtrada; «Ver todos» sólo en el tope (5) y si puede abrir
@@ -304,6 +311,7 @@ contador de Chat es un punto (el número sigue para el lector). El ancho no se a
 - **Notificaciones** — `/notificaciones` (todos): la campana trae las que piden acción; enlace a `/perfil#notificaciones`.
 - **Perfil** — `/perfil` (todos): tarjetas de ajustes; entra sin desplazar a 1440×900.
   - **Tú** (`?panel=tu`): el correo no se cambia aquí. **Preferencias** (`?panel=preferencias`, también «Compartir abre en»): guardan al elegir.
+  - **Acción rápida** (`?panel=accion-rapida`): el botón del menú; sólo si puede hacer alguna acción de «Nuevo».
   - **Turnos de la web:** «Disponible para recibir turnos», interruptor sin «⋯» (apagado, la ruleta no le reparte; el pegajoso sí);
     deshabilitado si su rol no recibe turnos. **Tu ficha en la web** (`?panel=ficha`): la usa lo que comparte.
   - **Notificaciones** (`?panel=notificaciones`; `#notificaciones` lo abre): el push de este navegador y uno por tipo (apaga el push, no la

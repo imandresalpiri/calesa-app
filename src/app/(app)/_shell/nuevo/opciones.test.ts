@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ClavePermiso, Concesion, Permisos } from '@/shared/lib/permisos'
-import { CLAVES_DE_NUEVO, CATALOGO_DE_NUEVO, delGrupo, panelEnLaMismaPantalla } from './catalogo'
+import { accionRapidaEfectiva, CLAVES_DE_NUEVO } from '@/shared/lib/claves-de-nuevo'
+import { CATALOGO_DE_NUEVO, delGrupo, panelEnLaMismaPantalla } from './catalogo'
 import { opcionesDeNuevo } from './opciones'
 
 const con = (...claves: ClavePermiso[]): Permisos =>
@@ -89,5 +90,36 @@ describe('panelEnLaMismaPantalla', () => {
       panelEnLaMismaPantalla(CATALOGO_DE_NUEVO.cotizacion.destino, '/cotizaciones/nuevo'),
     ).toBeNull()
     expect(panelEnLaMismaPantalla(CATALOGO_DE_NUEVO.lead.destino, '/agenda')).toBeNull()
+  })
+})
+
+describe('accionRapidaEfectiva con lo que ofrece «Nuevo»', () => {
+  const comercial = opcionesDeNuevo(con('leads.crear', 'cotizaciones.crear', 'leads.editar'))
+
+  it('sin haber elegido, la primera que puede, en el orden de «Nuevo»', () => {
+    expect(accionRapidaEfectiva(comercial, null)).toBe('lead')
+    expect(accionRapidaEfectiva(opcionesDeNuevo(con('cotizaciones.crear')), null)).toBe(
+      'cotizacion',
+    )
+  })
+
+  it('la guardada, si todavía la puede', () => {
+    expect(accionRapidaEfectiva(comercial, 'cotizacion')).toBe('cotizacion')
+    expect(accionRapidaEfectiva(comercial, 'recordatorio')).toBe('recordatorio')
+  })
+
+  it('una guardada que ya no puede cae a la primera que puede', () => {
+    const sinLeads = opcionesDeNuevo(con('cotizaciones.crear'))
+    expect(accionRapidaEfectiva(sinLeads, 'lead')).toBe('cotizacion')
+    expect(accionRapidaEfectiva(sinLeads, 'proyecto')).toBe('cotizacion')
+  })
+
+  it('sin ninguna opción, no hay acción (no hay botón)', () => {
+    expect(accionRapidaEfectiva([], null)).toBeNull()
+    expect(accionRapidaEfectiva([], 'lead')).toBeNull()
+  })
+
+  it('«Evento» y «Tarea» van siempre: quien no puede nada más tiene botón', () => {
+    expect(accionRapidaEfectiva(opcionesDeNuevo(con()), null)).toBe('evento')
   })
 })
