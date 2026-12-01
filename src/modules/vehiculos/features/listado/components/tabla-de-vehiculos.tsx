@@ -45,9 +45,9 @@ import {
   type FilaDeVehiculo,
   type ParaElMenuDeLaLista,
 } from './tipos'
-import { CuentaRegresivaDelCierre } from '../../subasta/components/cuenta-regresiva-del-cierre'
 import { CeldaDeCompraDirecta } from './compra-directa'
-import { CeldaDeCostoEstimado } from './costo-estimado'
+import { CeldaDelCosto, CeldasDelCierreYDelCosto } from './celdas-de-subasta'
+import { ROTULO_DEL_CIERRE } from './jerarquia-de-la-subasta'
 import { CeldaDePrecio, EncabezadoDePrecio } from './precio-de-la-fila'
 import { ValorDeCampo } from './valor-de-campo'
 import { FotosEnElLugar } from '../../fotos/components/fotos-en-el-lugar'
@@ -109,7 +109,7 @@ function CasillaDeLaFila({
   )
 }
 
-// La situación (o la fase), si está en la vitrina, «Publicar» y la fecha de la limpieza; debajo, en un vehículo en subasta, la cuenta regresiva de su cierre.
+// La situación (o la fase), si está en la vitrina, «Publicar» y la fecha de la limpieza.
 function CeldaDeFase({
   vehiculo,
   fase,
@@ -117,8 +117,7 @@ function CeldaDeFase({
   vitrina,
   limpiezaHoy,
   menu,
-  ahora,
-}: Pick<PropsDeFila, 'vehiculo' | 'origen' | 'vitrina' | 'limpiezaHoy' | 'menu' | 'ahora'> & {
+}: Pick<PropsDeFila, 'vehiculo' | 'origen' | 'vitrina' | 'limpiezaHoy' | 'menu'> & {
   fase: ReturnType<typeof faseDe>
 }) {
   return (
@@ -136,13 +135,6 @@ function CeldaDeFase({
         ) : null}
         <InsigniaDeLimpieza fecha={vehiculo.limpiezaEl} hoy={limpiezaHoy} />
       </div>
-      {origen.tipo === 'subasta' && vehiculo.situacion === 'en_subasta' ? (
-        <CuentaRegresivaDelCierre
-          cierre={vehiculo.cierreSubastaEn}
-          ahora={ahora}
-          className="mt-1"
-        />
-      ) : null}
     </TableCell>
   )
 }
@@ -189,6 +181,9 @@ function FilaDeTabla({
           </div>
         </div>
       </CeldaPegada>
+      {origen.tipo === 'subasta' ? (
+        <CeldasDelCierreYDelCosto vehiculo={vehiculo} ahora={ahora} aprobadas={aprobadas} />
+      ) : null}
       <CeldaDeFase
         vehiculo={vehiculo}
         fase={fase}
@@ -196,7 +191,6 @@ function FilaDeTabla({
         vitrina={vitrina}
         limpiezaHoy={limpiezaHoy}
         menu={menu}
-        ahora={ahora}
       />
       <TableCell className="text-right tabular-nums">{vehiculo.anio ?? VACIO}</TableCell>
       {columnaCompra.tipo === 'no_aplica' ? null : (
@@ -210,10 +204,8 @@ function FilaDeTabla({
           <CeldaDeCompraDirecta valor={compraDirectaDeLaFila(vehiculo.atributos, columnaCompra)} />
         </TableCell>
       )}
-      {aprobadas === null ? null : (
-        <TableCell className="text-right">
-          <CeldaDeCostoEstimado aprobada={aprobadaDeLaFila(aprobadas, vehiculo.id)} />
-        </TableCell>
+      {aprobadas === null || origen.tipo === 'subasta' ? null : (
+        <CeldaDelCosto aprobada={aprobadaDeLaFila(aprobadas, vehiculo.id)} destacado={false} />
       )}
       {columnas.map((campo) => (
         <TableCell key={campo.clave} className="max-w-48 truncate">
@@ -230,11 +222,11 @@ function FilaDeTabla({
 }
 
 // El inventario de un origen en escritorio, con el patrón de lista (`@/shared/ui/lista`): lo común adelante (en subasta, con «Lote» y «Compra directa»;
-// con `cotizaciones.ver`, «Costo estimado») y, después, una columna por cada campo «en tarjeta» del layout (sin el de la compra directa). Un clic en cualquier parte de la fila abre la ficha del vehículo, salvo el de la casilla, la
+// con `cotizaciones.ver`, «Costo estimado»; en un origen de subasta, «Cierre» y «Costo estimado» van pegados al nombre) y, después, una columna por cada campo «en tarjeta» del layout (sin el de la compra directa). Un clic en cualquier parte de la fila abre la ficha del vehículo, salvo el de la casilla, la
 // miniatura, «Publicar» y el «⋯». La tabla es tan ancha como lo pidan sus columnas y se desplaza dentro de su tarjeta, con el nombre a la vista.
 export function TablaDeVehiculos({ vehiculos, campos, encabezado, ...resto }: Props) {
-  const { menu, seleccion, vehiculos: filas } = { ...resto, vehiculos }
-  const conMenu = hayMenuEnLaPagina(filas, menu)
+  const { seleccion, vehiculos: filas } = { ...resto, vehiculos }
+  const conMenu = hayMenuEnLaPagina(filas)
   const esSubasta = resto.origen.tipo === 'subasta'
   const columnaCompra = columnaDeCompraDirecta(esSubasta, campos)
   const columnas = camposSinLaCompraDirecta(camposDeTarjeta(campos), columnaCompra)
@@ -256,6 +248,10 @@ export function TablaDeVehiculos({ vehiculos, campos, encabezado, ...resto }: Pr
               {encabezado}
             </div>
           </CabeceraPegada>
+          {esSubasta ? <TableHead>{ROTULO_DEL_CIERRE}</TableHead> : null}
+          {esSubasta && resto.aprobadas !== null ? (
+            <TableHead className="text-right">{ROTULO_DEL_COSTO_ESTIMADO}</TableHead>
+          ) : null}
           <TableHead>Fase</TableHead>
           <TableHead className="text-right">Año</TableHead>
           {columnaCompra.tipo === 'no_aplica' ? null : (
@@ -267,7 +263,7 @@ export function TablaDeVehiculos({ vehiculos, campos, encabezado, ...resto }: Pr
           {columnaCompra.tipo === 'no_aplica' ? null : (
             <TableHead className="text-right">{ROTULO_DE_LA_COMPRA_DIRECTA}</TableHead>
           )}
-          {resto.aprobadas === null ? null : (
+          {resto.aprobadas === null || esSubasta ? null : (
             <TableHead className="text-right">{ROTULO_DEL_COSTO_ESTIMADO}</TableHead>
           )}
           {columnas.map((campo) => (

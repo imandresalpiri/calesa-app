@@ -186,10 +186,15 @@ contador de Chat es un punto (el número sigue para el lector). El ancho no se a
   (con sólo el alta de cotizar, «Cotizar un vehículo nuevo»); `?editar=`, `?vitrina=si|no`, `?limpieza=si|no`; el «⋯» de la ficha, con sus
   paneles sobre la lista (`?panel=imagenes|vitrina|actualizar-datos&para=<id>`); «Sacar de la web» de un toque con «Deshacer». «Tabla |
   Tarjetas» en escritorio (`vehiculos.vista`); `/vehiculos/papelera`.
-  - **Tarjetas de la lista:** del mismo alto; foto con carrusel y, en subasta, «Lote N»; **filas de datos fijas** («—» si falta).
+  - **Tarjetas de la lista:** del mismo alto; foto con carrusel y, en subasta, «Lote N»; **filas de datos fijas** («—» si falta). En subasta,
+    la jerarquía es **nombre, cuenta regresiva del cierre** (glosario; justo bajo el nombre, en un tamaño entre el del nombre y el de las filas,
+    con texto además del color) **y «Costo estimado»** (primera fila de datos, destacada); sin cuenta (cerrada o sin subasta) las filas suben y la
+    tarjeta mide lo mismo.
   - **Columnas:** Nombre, Fase, Año, «Lote», «Precio» o «Puja actual», **«Compra directa»** (`pricing.buy_now_usd`), **«Costo estimado»**
-    (`cotizaciones.ver`; sin ella ni se consulta; abre `?panel=compartir&para=<id>`) y los campos «en tarjeta». En subasta, la **cuenta
-    regresiva del cierre** (glosario).
+    (`cotizaciones.ver`; sin ella ni se consulta; abre `?panel=compartir&para=<id>`) y los campos «en tarjeta». En subasta, pegadas al nombre:
+    **«Cierre»** (la cuenta regresiva; «—» sin ella) y el «Costo estimado», destacado.
+  - **«⋯» de la fila y la tarjeta:** **«Ver ficha»** primera y sola, en todos los orígenes y para todo rol (un enlace a `/vehiculos/<id>`: Ctrl o
+    el botón del medio, otra pestaña); en la ficha misma no va.
 - **Vehículo** — `/vehiculos/[id]` (según origen): **ficha en dos columnas** (como la del lead). **Izquierda**, lo clave: la foto con su
   tira (abre el visor), la vitrina y el «⋯» encima; título, situación (la única vez), «Ver en logística» (`logistica.ver`), «Repuestos ·
   Proyecto #N» (`repuestos.ver`); la cuenta regresiva y las filas de la tarjeta (con **«Costo estimado»**, o «Cotizar» sin aprobada); «Datos

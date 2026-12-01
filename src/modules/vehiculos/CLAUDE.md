@@ -20,7 +20,7 @@ Inventario de vehículos por origen con atributos dinámicos: listado, ficha, al
 
 - `entities/filtros.ts` (`Condicion[]` neutras que `infra/` traduce), `comunes.ts` (único lugar con etiquetas fijas), `esquema.ts`
   (`validarVehiculo()`: formulario, action e importación de `datos`).
-- `entities/acciones-de-vehiculo.ts` y `ofertas-del-menu-de-vehiculo.ts`: el «⋯», el mismo en la fila, la tarjeta y la ficha.
+- `entities/acciones-de-vehiculo.ts` y `ofertas-del-menu-de-vehiculo.ts`: el «⋯», el mismo en la fila, la tarjeta y la ficha; «Ver ficha» (un enlace, `tipo: 'enlace'`) va primera sólo en la lista, nunca en la ficha.
 - `src/app/(app)/vehiculos/[id]/bloques.ts`: los bloques de la ficha por permiso. `CLAVE_DE_EDICION` vive en `features/alta/claves.ts`,
   fuera de un `'use client'`.
 - `features/subasta/hooks/use-cuenta-del-cierre.ts`: un solo temporizador por página; `DatosDelOrigen.ahora` (ISO del servidor) es el primer instante.
@@ -65,6 +65,7 @@ y `limpieza_corridas` (sólo `service_role`), `cola_gc_*` (cola de Storage de to
 - «Compra directa» es el campo con `claveApibara` = `pricing.buy_now_usd`, nunca su clave.
 - **El alta dice su contexto** (`p_contexto`, `PERMISO_DE_ALTA`): `suelto` (`vehiculos.crear`) o `cotizar` (`vehiculos.crear.desde_cotizar`); queda en
   `creado_desde`.
+- Subasta en la lista: nombre, cuenta regresiva y «Costo estimado», en ese orden (`jerarquia-de-la-subasta.ts`; tabla: «Cierre» y el costo pegados al nombre).
 - Tarjeta de la lista: nada crece sin tope (cada `dd` se corta) y `dt`/`dd` van directo en la grilla (tope de nodos).
 
 ## Ojo

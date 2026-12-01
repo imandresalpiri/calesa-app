@@ -5,10 +5,12 @@ import { SufijoDeVisto, EnlaceDeLaFila, TarjetaDeLista } from '@/shared/ui/lista
 import type { CampoDeVehiculo } from '../../../entities/campo'
 import type { CotizacionAprobadaDeLaFila } from '../../../entities/cotizacion-aprobada-de-la-fila'
 import type { Vehiculo } from '../../../entities/vehiculo'
+import { CuentaRegresivaDelCierre } from '../../subasta/components/cuenta-regresiva-del-cierre'
 import { useIdentidad } from '../hooks/use-identidad'
 import { BadgeDeSituacion } from './badge-de-situacion'
 import { DatosDeLaTarjeta, type FilasDeLaTarjeta } from './datos-de-la-tarjeta'
 import { FotoDeLaTarjeta } from './foto-de-la-tarjeta'
+import { CLASES_DE_LA_CUENTA } from './jerarquia-de-la-subasta'
 
 type Props = {
   vehiculo: Vehiculo
@@ -31,10 +33,13 @@ type Props = {
 
 // Un vehículo en una tarjeta de la lista (`@/shared/ui/lista`), la misma en escritorio y en el celular. Todas miden lo mismo: se estiran a su fila de la grilla
 // (`auto-rows-fr`), el título ocupa siempre dos líneas (cortado con «…»; entero en el `title` y el nombre accesible del enlace), la línea de datos una (con
-// «…») y las filas de datos van pegadas abajo, fijas y con «—» (`DatosDeLaTarjeta`). Sin medir nada con JS.
+// «…»), la cuenta regresiva del cierre bajo el nombre y las filas de datos van pegadas abajo, fijas y con «—» (`DatosDeLaTarjeta`). Sin medir nada con JS.
 export function TarjetaVehiculo(props: Props) {
   const { vehiculo, campos, filas, fase, ficha, acciones, insignias, seleccion, aprobada } = props
   const identidad = useIdentidad(campos)(vehiculo)
+  // La cuenta regresiva del cierre, justo bajo el nombre: sólo en un origen de subasta y en un vehículo en subasta. Sin ella, lo de abajo sube y la tarjeta mide lo mismo
+  // (se estira a su fila de la grilla).
+  const cuenta = vehiculo.situacion === 'en_subasta' ? filas.cuentaRegresiva : null
   return (
     <TarjetaDeLista href={ficha} idDeVisto={vehiculo.id} estirada>
       <div className="flex min-w-0 flex-col gap-2">
@@ -44,6 +49,13 @@ export function TarjetaVehiculo(props: Props) {
             {identidad.nombre}
           </EnlaceDeLaFila>
         </h3>
+        {cuenta === null ? null : (
+          <CuentaRegresivaDelCierre
+            cierre={vehiculo.cierreSubastaEn}
+            ahora={cuenta.ahora}
+            className={CLASES_DE_LA_CUENTA}
+          />
+        )}
         <p className="truncate text-(length:--text-xs) text-(--color-ink-soft) tabular-nums">
           {identidad.titulo === null ? '' : `${identidad.titulo} · `}#{vehiculo.numero}
           {vehiculo.anio ? ` · ${String(vehiculo.anio)}` : ''}

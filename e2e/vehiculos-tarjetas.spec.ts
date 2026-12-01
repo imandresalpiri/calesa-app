@@ -280,3 +280,63 @@ test('E2E la cuenta regresiva del cierre avanza cada segundo en la tarjeta y en 
     await page.clock.resume()
   }
 })
+
+// La jerarquía de la tarjeta de subasta (T703): nombre, cuenta regresiva y costo estimado, por posición vertical; la cuenta, de tamaño entre el nombre y las filas.
+test('E2E en subasta, la cuenta regresiva va entre el nombre y el costo estimado, y las tarjetas con y sin cuenta miden lo mismo', async ({
+  page,
+}) => {
+  const SIN_CUENTA = 'Tarjeta Sin Cuenta'
+  sql(
+    `update public.vehiculos set subasta_fin_en = now() + interval '2 days' where origen_id = ${literal(subasta.id)}::uuid and titulo = ${literal(T.corta)}`,
+  )
+  // Una subasta terminada («sin resolver»): no hay cuenta regresiva.
+  const { error } = await admin().from('vehiculos').insert({
+    origen_id: subasta.id,
+    titulo: SIN_CUENTA,
+    estado_subasta: 'terminada',
+    atributos: {},
+  })
+  expect(error).toBeNull()
+  try {
+    await entrar(page, duena)
+    await alOrigen(page, subasta.id, 'tarjetas')
+    const corta = tarjeta(page, T.corta)
+    const sin = tarjeta(page, SIN_CUENTA)
+    await expect(sin).toBeVisible()
+    await expect(sin.locator('[data-cuenta-regresiva]')).toHaveCount(0)
+    const nombre = corta.locator('h3')
+    const cuenta = corta.locator('[data-cuenta-regresiva]')
+    const costo = dato(corta, 'Costo estimado')
+    const [cajaNombre, cajaCuenta, cajaCosto] = await Promise.all([
+      nombre.boundingBox(),
+      cuenta.boundingBox(),
+      costo.boundingBox(),
+    ])
+    expect(cajaNombre && cajaCuenta && cajaCosto).toBeTruthy()
+    if (cajaNombre && cajaCuenta && cajaCosto) {
+      expect(cajaCuenta.y).toBeGreaterThanOrEqual(cajaNombre.y + cajaNombre.height - 1)
+      expect(cajaCosto.y).toBeGreaterThanOrEqual(cajaCuenta.y + cajaCuenta.height - 1)
+    }
+    // El tamaño: el nombre manda, la cuenta le sigue y las demás filas van debajo.
+    const tamano = (lugar: Locator): Promise<number> =>
+      lugar.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+    const [deNombre, deCuenta, deLaFila] = await Promise.all([
+      tamano(nombre),
+      tamano(cuenta),
+      tamano(dato(corta, 'Compra directa')),
+    ])
+    expect(deCuenta).toBeLessThan(deNombre)
+    expect(deCuenta).toBeGreaterThan(deLaFila)
+    // Todas miden lo mismo, con y sin cuenta.
+    const altos = await tarjetas(page).evaluateAll((todas) =>
+      todas.map((una) => una.getBoundingClientRect().height),
+    )
+    expect(altos.length).toBeGreaterThan(5)
+    expect(
+      Math.max(...altos) - Math.min(...altos),
+      `altos: ${altos.join(', ')}`,
+    ).toBeLessThanOrEqual(1)
+  } finally {
+    await admin().from('vehiculos').delete().eq('origen_id', subasta.id).eq('titulo', SIN_CUENTA)
+  }
+})
