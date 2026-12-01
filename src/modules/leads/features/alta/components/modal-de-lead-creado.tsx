@@ -98,11 +98,27 @@ export function ModalDeLeadCreado({ id, abierto, puedeEditar, alCerrar, alCrearO
   }, [abierto])
   const lead = lectura.estado === 'leido' ? lectura.dato : null
   const leido = lectura.estado === 'leido'
-  // Leído después de abrir (tras recargar, o uno tomado del limbo): la principal aparece tarde y toma el foco si sigue en el modal.
+  // Leído después de abrir (tras recargar, o uno tomado del limbo): la principal aparece tarde y toma el foco si sigue en el modal. Si el
+  // foco todavía no entró (el modal lo pone un instante después de abrir, en lo que había entonces: «Crear otro lead»), lo toma al entrar.
   useEffect(() => {
     const boton = principal.current
-    if (abierto && leido && boton?.closest('[role="dialog"]')?.contains(document.activeElement)) {
+    const modal = boton?.closest('[role="dialog"]')
+    if (!abierto || !leido || !boton || !modal) {
+      return
+    }
+    if (modal.contains(document.activeElement)) {
       boton.focus()
+      return
+    }
+    const alEntrar = (evento: FocusEvent) => {
+      if (evento.target instanceof Node && modal.contains(evento.target)) {
+        document.removeEventListener('focusin', alEntrar, true)
+        boton.focus()
+      }
+    }
+    document.addEventListener('focusin', alEntrar, true)
+    return () => {
+      document.removeEventListener('focusin', alEntrar, true)
     }
   }, [abierto, leido])
   const salir = () => {
