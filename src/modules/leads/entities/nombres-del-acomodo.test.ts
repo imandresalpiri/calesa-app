@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { acomodoDeFabrica } from './acomodo-de-fabrica'
 import { DE_FABRICA } from './acomodo.soporte'
-import { cambiarTexto } from './edicion-del-acomodo'
+import { cambiarTexto } from '@/shared/lib/acomodo/edicion'
 import { nombreDelControl, nombresDelAcomodo } from './nombres-del-acomodo'
 
 describe('cómo se nombra cada pieza del acomodo', () => {

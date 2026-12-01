@@ -3,7 +3,7 @@
 import { Confirmar } from '@/shared/ui/confirmar'
 import type { AjustesDeLeads } from '../../../entities/ajustes-de-leads'
 import { useRestablecerMensajeDelPortal } from '../hooks/use-restablecer-mensaje-del-portal'
-import { RechazoAlRestablecer } from './rechazo-al-restablecer'
+import { RechazoAlRestablecer } from '@/shared/ui/rechazo-al-restablecer'
 
 // La confirmación de «Restablecer» el mensaje del portal (`?panel=restablecer-portal`): vuelve el texto de fábrica.
 export function RestablecerDelPortal({ portal }: { portal: AjustesDeLeads['portal'] }) {

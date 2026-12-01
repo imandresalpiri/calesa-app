@@ -7,7 +7,7 @@ import {
   cambiarAnchoDeCampoUnPaso,
   moverCampo,
   moverCampoConTeclas,
-} from './edicion-de-los-campos'
+} from '@/shared/lib/acomodo/edicion-de-los-campos'
 import {
   HASTA_20_TARJETAS,
   MUEVE_SUS_CAMPOS,
@@ -20,7 +20,7 @@ import {
   ocupantesDelAcomodo,
   quitarTarjeta,
   tamanoQueEntraLaTarjeta,
-} from './edicion-del-acomodo'
+} from '@/shared/lib/acomodo/edicion'
 import { nombresDelAcomodo } from './nombres-del-acomodo'
 
 // De fábrica: Contacto (1,1,6×1), Notas (1,2,6×2); a la derecha «Datos personales» (7,1), «Ubicación» (7,2) y Clasificación (7,3).
