@@ -266,7 +266,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Cajas en un diálogo: al terminar la animación (`quieto()`); tras una transición, el valor final (`getComputedStyle(e).scale`).
 - Centra el botón antes del clic (tras `scrollIntoViewIfNeeded` queda bajo la burbuja del chat).
 - `input type=date` no suelta el foco con `blur()`: reintenta y descarta.
-- React Flow: arrastra con lo agarrado quieto (`recibeElClic()`: un `hover` reintentado hace `scrollIntoView` y corre su `overflow: hidden`) y `page.mouse.move` a un punto fijo.
+- React Flow: arrastra con la vista quieta (el `transform` de `.react-flow__viewport` igual varios cuadros; el zoom anima con d3 y `quieto()` no lo ve: un `hover` reintentado hace `scrollIntoView` y corre su `overflow: hidden`) y `page.mouse.move` a un punto fijo.
 - Tras guardar en el panel de una fase, recarga antes de otra escritura del mismo flujo (PT409).
 - Fechas: como timestamp (`Date.parse`), nunca como texto ISO.
 - `@sin-celular`: nada que mida; `toHaveCSS` y arrastre con `hover` en pasos; el «sin saltos» sin celular, en Vitest; el que cambia de ancho, en otro spec.
