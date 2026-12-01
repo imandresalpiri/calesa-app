@@ -120,7 +120,7 @@ const SIN_ELEGIR: readonly string[] = []
 const SIN_MONEDA = '?sin-moneda=1'
 
 // El texto y la imagen de los tipos elegidos, cada uno por su lado: si la imagen falla, el texto sigue disponible (y al revés). Los pide al servidor, que
-// los arma con lo mismo (la empresa, el momento en su zona, los tipos, la leyenda). Con el Modo Live (`live`) pide además la vista sin moneda
+// los arma con lo mismo (el momento en su zona, los tipos, la leyenda). Con el Modo Live (`live`) pide además la vista sin moneda
 // (`?sin-moneda=1`): `textoALaVista` e `imagenALaVista` son lo que se muestra; `texto` e `imagen`, lo que se copia y se comparte, siempre con su moneda.
 export function useParaCompartir(ids: readonly string[], live: boolean) {
   const texto = useParte(ids, 'text/plain', '/tipos-de-cambio/texto', leerTexto)

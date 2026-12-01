@@ -43,19 +43,19 @@ describe('valorParaCompartir', () => {
 })
 
 describe('armarTextoParaCompartir', () => {
-  it('trae la empresa, el momento en su zona, un tipo por línea y la leyenda', () => {
+  it('trae el momento en su zona, un tipo por línea y la leyenda, sin nombrar a la empresa', () => {
     // Espacios finos del locale a espacios comunes, sin tocar los saltos de línea.
     const lineas = armarTextoParaCompartir(datos)
       .replace(/[^\S\n]/g, ' ')
       .split('\n')
-    expect(lineas[0]).toBe('*Importadora Andina*')
-    expect(lineas[1]).toMatch(/^Tipos de cambio · 17 nov 2026, 14:30 /)
-    expect(lineas[2]).toBe('')
-    expect(lineas[3]).toBe('Oficial: 1 USD = Bs 6,96')
-    expect(lineas[4]).toMatch(/^Paralelo: 1 USD = Bs 12,405$/)
-    expect(lineas[5]).toBe('')
-    expect(lineas[6]).toBe('Valores referenciales')
-    expect(lineas).toHaveLength(7)
+    expect(lineas[0]).toMatch(/^Tipos de cambio · 17 nov 2026, 14:30 /)
+    expect(lineas[1]).toBe('')
+    expect(lineas[2]).toBe('Oficial: 1 USD = Bs 6,96')
+    expect(lineas[3]).toMatch(/^Paralelo: 1 USD = Bs 12,405$/)
+    expect(lineas[4]).toBe('')
+    expect(lineas[5]).toBe('Valores referenciales')
+    expect(lineas).toHaveLength(6)
+    expect(lineas.join('\n')).not.toContain('Importadora Andina')
   })
 
   it('con `sinMoneda` (la vista del Modo Live) los mismos valores sin su moneda', () => {
@@ -68,18 +68,6 @@ describe('armarTextoParaCompartir', () => {
     const texto = armarTextoParaCompartir({ ...datos, leyenda: '   ' })
     expect(texto.endsWith('\n')).toBe(false)
     expect(texto).not.toContain('Valores')
-  })
-
-  it('un asterisco en el nombre no rompe la negrita', () => {
-    expect(armarTextoParaCompartir({ ...datos, empresa: 'Auto*Sur' }).split('\n')[0]).toBe(
-      '*AutoSur*',
-    )
-  })
-
-  it('un nombre que se queda vacío no deja asteriscos sueltos', () => {
-    const lineas = armarTextoParaCompartir({ ...datos, empresa: '**' }).split('\n')
-    expect(lineas[0]).toBe('Tipos de cambio')
-    expect(lineas[1]).toMatch(/^17 nov 2026/)
   })
 })
 

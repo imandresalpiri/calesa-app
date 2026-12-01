@@ -94,19 +94,30 @@ export function altoDeLaImagen(tipos: number, leyenda: string | null): number {
   )
 }
 
+// Con logo, sólo el logo, centrado y de alto fijo; sin logo (o uno que no cargó), el nombre: la imagen nunca sale sin marca.
 function Cabecera({ empresa, logo }: { empresa: string; logo: string | null }) {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', height: ALTO_DE_LA_CABECERA }}>
-      {logo === null ? null : (
-        // eslint-disable-next-line @next/next/no-img-element -- ImageResponse dibuja con satori: no hay next/image.
+  if (logo !== null) {
+    return (
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          height: ALTO_DE_LA_CABECERA,
+        }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse dibuja con satori: no hay next/image. */}
         <img
           src={logo}
           alt=""
-          width={240}
           height={96}
-          style={{ objectFit: 'contain', marginRight: 32 }}
+          style={{ height: 96, maxWidth: '100%', objectFit: 'contain' }}
         />
-      )}
+      </div>
+    )
+  }
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', height: ALTO_DE_LA_CABECERA }}>
       {/* Hasta dos líneas: un nombre largo achica la letra en vez de cortarse a media palabra. */}
       <div
         style={{
@@ -119,7 +130,7 @@ function Cabecera({ empresa, logo }: { empresa: string; logo: string | null }) {
           lineHeight: 1.15,
         }}
       >
-        {recortar(empresa, logo === null ? 40 : 44)}
+        {recortar(empresa, 40)}
       </div>
     </div>
   )

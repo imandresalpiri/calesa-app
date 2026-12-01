@@ -117,12 +117,11 @@ test('el panel trae lo de la barra y quitar o sumar una casilla cambia el texto'
   const popover = await abrirCompartir(page)
   const texto = popover.getByLabel('Texto', { exact: true })
 
-  // Por defecto, los de la barra (la semilla deja el oficial): el texto trae la empresa, el momento, el tipo y la leyenda.
+  // Por defecto, los de la barra (la semilla deja el oficial): el texto trae el momento, el tipo y la leyenda, sin el nombre de la empresa.
   await expect(popover.getByRole('checkbox', { name: /Oficial/ })).toBeChecked()
   await expect(popover.getByRole('checkbox', { name: /Paralelo/ })).not.toBeChecked()
-  await expect(texto).toHaveValue(
-    /^\*Mi importadora\*\nTipos de cambio · \d{1,2} \w+ \d{4}, \d{2}:\d{2} /,
-  )
+  await expect(texto).toHaveValue(/^Tipos de cambio · \d{1,2} \w+ \d{4}, \d{2}:\d{2} /)
+  await expect(texto).not.toHaveValue(/Mi importadora/)
   await expect(texto).toHaveValue(/Oficial: 1 USD = Bs\s11,68/)
   await expect(texto).toHaveValue(new RegExp(`${LEYENDA}$`))
   await expect(texto).not.toHaveValue(/Paralelo/)
