@@ -7,7 +7,7 @@ import {
   pdfDeUnaGuardada,
 } from '@/modules/cotizaciones'
 import { PESO_MAXIMO_LOGO, leerAjustes } from '@/modules/empresa'
-import { requerirSesion } from '@/modules/equipo'
+import { requerirSesion, getLive } from '@/modules/equipo'
 import { urlPublicaONull } from '@/shared/lib/almacen'
 import {
   asesorQueMira,
@@ -56,7 +56,7 @@ async function laGuardadaQueSeVe(
   if (!z.guid().safeParse(id).success) {
     return { respuesta: texto(NO_DISPONIBLE, 404) }
   }
-  const lectura = await leerHojaDeUnaGuardada(id)
+  const lectura = await leerHojaDeUnaGuardada(id, { live: (await getLive()).encendido })
   if (!lectura.ok) {
     return {
       respuesta:

@@ -311,6 +311,20 @@ la definición llega ya validada.
   (`_color_derivar`, espejo `derivarColores()`) con AA garantizado; uno en uso no se elimina (23503, `_tono_en_uso()`).
 - La fórmula sólo la lee `cotizaciones.configurar`; `formula_auditar()` no copia `definicion`, `params`, `diseno` ni `visibilidad`.
 
+### La ayuda en el Live
+
+Cada bloque de la ayuda dice qué no se ve con el Modo Live encendido (`docs/GLOSARIO.md` › «Ayuda en el Live»); sin esas claves todo se ve.
+Va en el diseño, versionado con él (marcas D111–D114 de `_diseno_forma_item()`).
+
+- **La hoja:** `_cotizacion_hoja()` manda en cada tabla su `indice` (el lugar del bloque en el diseño) y `columnas_ocultas_en_live`; nunca
+  las filas ni el título del Live. Con la cookie del Live, el servidor de Next arma la ayuda sin lo oculto (`ayudaDeLaHoja(crudo, live)`): sin
+  los bloques ocultos ni las columnas ocultas de una lista, sin `id` (no se edita desde la ayuda) y sin la celda si no queda ningún bloque.
+- **La tabla:** con el Live, el navegador la pide con `p_nodo` y `p_bloque`; `cotizacion_tabla()` lee ese bloque en el diseño de la versión que
+  resuelve y quita las filas ocultas (igualdad de jsonb de `valores`, antes del tope de 1.000) y las columnas ocultas, y nombra la tabla con
+  `titulo_en_live`. Un bloque que no es de esa tabla o una celda que no se ve es 42501; uno solo de los dos parámetros, 22023.
+- **Una fila se reconoce por sus valores:** editar una fila oculta la vuelve otra, que se ve; el inspector avisa las que faltan.
+- El PDF y la imagen de la tarjeta no dibujan la ayuda.
+
 ### Fórmulas del origen
 
 - **Un origen tiene una o más fórmulas con nombre** (`formulas_del_origen`, nombre único sin distinguir mayúsculas, también entre archivadas),

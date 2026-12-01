@@ -1,7 +1,7 @@
 import type { Resultado } from '@/shared/lib/errores'
 import type { ResultadoDeCrear } from './guardado'
 import type { RecalculoInicial } from './apertura'
-import type { HojaParaCotizar } from './hoja'
+import type { HojaParaCotizar, LecturaDeLaHoja } from './hoja'
 import type { HojaDeUnaGuardada } from './hoja-de-una-guardada'
 import type { ResultadoDeEncima } from './resultado-de-encima'
 import type { PedidoDeEdicion } from './pedido-de-edicion'
@@ -13,7 +13,11 @@ import type { PedidoDeTabla, TablaDeAyuda } from './tabla-de-ayuda'
 
 // La hoja de cotizar de un origen (`cotizacion_hoja()`, paso 4.13): una sola lectura al abrirla, con el diseño recortado al nivel de quien mira, la versión de la fórmula y la
 // hora de la base, la hoja abierta que las firma (para `cotizacion_evaluar` y `cotizacion_crear`, D2) o «sin publicar». Pide `cotizaciones.crear` y `cotizaciones.ver` del origen.
-export type LectorDeHoja = (origenId: string) => Promise<Resultado<HojaParaCotizar>>
+// Con el Modo Live encendido (`lectura.live`), la ayuda llega sin lo que el diseño esconde en el Live.
+export type LectorDeHoja = (
+  origenId: string,
+  lectura: LecturaDeLaHoja,
+) => Promise<Resultado<HojaParaCotizar>>
 
 // El recálculo de la hoja desde el navegador (`cotizacion_evaluar()`, con la sesión y la RLS de quien cotiza).
 export type Recalculador = (pedido: PedidoDeRecalculo) => Promise<Resultado<RespuestaDeRecalculo>>
@@ -78,7 +82,7 @@ export type CotizadorEncima = (pedido: {
 // el que usó; si la base lo rechaza (no se ve, está en la papelera, es de otro origen o la cotización pasó a final), calcula con el suyo y `vehiculoSoltado` lo dice.
 export type LectorDeUnaGuardada = (
   id: string,
-  opciones?: { vehiculo: string | null },
+  opciones: LecturaDeLaHoja & { vehiculo?: string | null },
 ) => Promise<
   Resultado<{
     hoja: HojaDeUnaGuardada

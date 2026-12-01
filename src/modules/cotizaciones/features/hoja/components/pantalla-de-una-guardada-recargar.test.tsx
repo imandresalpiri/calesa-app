@@ -35,7 +35,7 @@ const alDia = (usd: number): RecalculoInicial => ({
   estado: { tipo: 'al_dia' },
 })
 const lectura = () => {
-  const hoja = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada())
+  const hoja = hojaDeUnaGuardadaDesde(crudaDeUnaGuardada(), { live: false })
   if (!hoja) {
     throw new Error('La hoja de prueba no se leyó.')
   }

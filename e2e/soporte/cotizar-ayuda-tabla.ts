@@ -105,15 +105,17 @@ export const AYUDA_EN_BLOQUES = [
   },
 ]
 
-// Publica en el origen la fórmula de prueba con la ayuda de `con_ayuda` en bloques y `ch_tabla` congelada con `filasDePrueba(base)`, y su copia viva con las mismas
-// filas (lo que quien configura edita desde la ayuda).
-export function publicarConAyudaEnBloques(origenId: string, base: number): void {
+// Publica en el origen la fórmula de prueba con la ayuda de `con_ayuda` en bloques (por omisión, `AYUDA_EN_BLOQUES`) y `ch_tabla` congelada con `filasDePrueba(base)`, y
+// su copia viva con las mismas filas (lo que quien configura edita desde la ayuda).
+export function publicarConAyudaEnBloques(
+  origenId: string,
+  base: number,
+  ayuda: readonly unknown[] = AYUDA_EN_BLOQUES,
+): void {
   const { definicion, params, diseno } = formulaDePrueba()
   const secciones = diseno.secciones.map((s) => ({
     ...s,
-    items: s.items.map((it) =>
-      'nodo' in it && it.nodo === 'con_ayuda' ? { ...it, ayuda: AYUDA_EN_BLOQUES } : it,
-    ),
+    items: s.items.map((it) => ('nodo' in it && it.nodo === 'con_ayuda' ? { ...it, ayuda } : it)),
   }))
   const filas = filasDePrueba(base)
   const enSql = filas.map((f, i) => `(v_tabla, ${json(f)}, ${String(i)})`).join(',\n             ')

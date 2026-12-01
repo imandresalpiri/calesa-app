@@ -69,33 +69,36 @@ const AYUDA = [
 const AYUDA_LIBRE = [{ tipo: 'tabla', tabla: 'impuestos' }]
 
 function hojaConAyuda(abierta: string): HojaLista {
-  const hoja = hojaDesde({
-    ...crudaDeLaHoja(),
-    secciones: [
-      {
-        id: 'a',
-        titulo: 'Impuestos',
-        presentacion: 'principal',
-        items: [
-          celda('ayudada', { ayuda: AYUDA }),
-          celda('libre', { ayuda: AYUDA_LIBRE }),
-          celda('candada', {
-            ayuda: AYUDA_LIBRE,
-            tipo_nodo: 'calculo',
-            editable: false,
-            motivo: { codigo: 'se_calcula' },
-          }),
-          celda('iva'),
-          celda('flete', { formato: 'usd' }),
-          celda('bloqueada', {
-            tipo_nodo: 'calculo',
-            editable: false,
-            motivo: { codigo: 'se_calcula' },
-          }),
-        ],
-      },
-    ],
-  })
+  const hoja = hojaDesde(
+    {
+      ...crudaDeLaHoja(),
+      secciones: [
+        {
+          id: 'a',
+          titulo: 'Impuestos',
+          presentacion: 'principal',
+          items: [
+            celda('ayudada', { ayuda: AYUDA }),
+            celda('libre', { ayuda: AYUDA_LIBRE }),
+            celda('candada', {
+              ayuda: AYUDA_LIBRE,
+              tipo_nodo: 'calculo',
+              editable: false,
+              motivo: { codigo: 'se_calcula' },
+            }),
+            celda('iva'),
+            celda('flete', { formato: 'usd' }),
+            celda('bloqueada', {
+              tipo_nodo: 'calculo',
+              editable: false,
+              motivo: { codigo: 'se_calcula' },
+            }),
+          ],
+        },
+      ],
+    },
+    { live: false },
+  )
   if (hoja?.estado !== 'lista') {
     throw new Error('La hoja de prueba no se leyó.')
   }

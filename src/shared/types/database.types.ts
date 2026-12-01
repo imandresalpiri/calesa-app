@@ -11853,7 +11853,14 @@ export type Database = {
         Returns: Json
       }
       cotizacion_tabla: {
-        Args: { p_abierta?: string; p_cotizacion?: string; p_origen?: string; p_tabla: string }
+        Args: {
+          p_abierta?: string
+          p_bloque?: number
+          p_cotizacion?: string
+          p_nodo?: string
+          p_origen?: string
+          p_tabla: string
+        }
         Returns: Json
       }
       cotizacion_tarjeta: { Args: { p_formula: string }; Returns: Json }

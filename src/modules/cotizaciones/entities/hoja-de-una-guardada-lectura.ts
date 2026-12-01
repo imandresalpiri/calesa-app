@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { disenoDe } from './hoja'
+import { disenoDe, type LecturaDeLaHoja } from './hoja'
 import { esquemaDeDiseno } from './hoja-esquema'
 import type { HermanaDeLaGuardada, HojaDeUnaGuardada } from './hoja-de-una-guardada'
 
@@ -101,14 +101,17 @@ const cotizacionDe = (c: CotizacionCruda): HojaDeUnaGuardada['cotizacion'] => {
 }
 
 // La respuesta de la base ya en la forma que usa la página, o nulo si no es lo que la base promete.
-export function hojaDeUnaGuardadaDesde(crudo: unknown): HojaDeUnaGuardada | null {
+export function hojaDeUnaGuardadaDesde(
+  crudo: unknown,
+  lectura: LecturaDeLaHoja,
+): HojaDeUnaGuardada | null {
   const leida = esquemaDeUnaGuardada.safeParse(crudo)
   if (!leida.success) {
     return null
   }
   const h = leida.data
   return {
-    diseno: disenoDe(h),
+    diseno: disenoDe(h, lectura),
     cotizacion: cotizacionDe(h.cotizacion),
     guardado: {
       valores: new Map(Object.entries(h.valores)),

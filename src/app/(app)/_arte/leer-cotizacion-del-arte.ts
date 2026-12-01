@@ -52,7 +52,7 @@ export async function leerCotizacionDelArte(
   sesion: Sesion,
   id: string,
 ): Promise<Resultado<CotizacionDelArte | null>> {
-  const lectura = await leerHojaDeUnaGuardada(id)
+  const lectura = await leerHojaDeUnaGuardada(id, { live: sesion.live.encendido })
   if (!lectura.ok) {
     return noEstaOFallo(lectura.error)
   }

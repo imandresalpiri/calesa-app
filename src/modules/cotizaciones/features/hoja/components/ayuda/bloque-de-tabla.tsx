@@ -24,6 +24,8 @@ export type BloqueDeTablaEnLaHoja = Extract<BloqueEnLaHoja, { tipo: 'tabla' }>
 
 type Props = {
   bloque: BloqueDeTablaEnLaHoja
+  // La celda dueña de la ayuda: en el Live, con el lugar del bloque, la tabla se pide sin lo que esconde.
+  nodo: string
   lectura: DeDondeCalcula
   dinero: PropsDeLaTablaDeLaAyuda['dinero']
   contexto: ContextoDeHoja
@@ -90,7 +92,7 @@ function EdicionDelHueco({
   return <Edicion {...props} />
 }
 
-type PropsDeLaTablaLeida = Omit<Props, 'lectura'> & {
+type PropsDeLaTablaLeida = Omit<Props, 'lectura' | 'nodo'> & {
   tabla: TablaDeAyuda
   alPublicada: PropsDeLaEdicionDeLaTabla['alPublicada']
 }
@@ -149,6 +151,10 @@ function TablaLeida({
     tabla,
     bloque.columnas === null ? null : bloque.columnas.map((c) => c.columna),
   )
+  // En el Live, una tabla de la que no queda ninguna columna (las demás las esconde el diseño o el nivel de quien mira) no se dibuja: ni su título.
+  if (bloque.indiceEnElLive !== null && columnas.length === 0) {
+    return null
+  }
   const base = propsDeLaTabla({ bloque, tabla, columnas, dinero, contexto }, llena)
   const seEdita = Edicion !== null && bloque.id !== null
   const quieta =
@@ -190,9 +196,13 @@ function TablaLeida({
 }
 
 // Un bloque de tabla: lee la suya al montarse (de donde calcula la hoja) y resuelve sus estados sin tocar los demás bloques. Sin permiso (la tabla se desactivó o dejó de
-// verse), «Esta tabla ya no está disponible.», sin cifras.
-export function BloqueDeTabla({ bloque, lectura, ...resto }: Props) {
-  const leer = useTablaDeLaAyuda(bloque.tabla, lectura)
+// verse), «Esta tabla ya no está disponible.», sin cifras. En el Live, la del bloque: con su título del Live y sin las columnas y filas que esconde.
+export function BloqueDeTabla({ bloque, nodo, lectura, ...resto }: Props) {
+  const leer = useTablaDeLaAyuda(
+    bloque.tabla,
+    lectura,
+    bloque.indiceEnElLive === null ? undefined : { nodo, indice: bloque.indiceEnElLive },
+  )
   const router = useRouter()
   // Publicada desde aquí: si este origen pasó a la versión siguiente de su fórmula, la página se vuelve a pedir (llega otra hoja abierta, la hoja se vuelve a montar y lo
   // tipeado vuelve del borrador); si no (ninguna fórmula de este origen la usa), la tabla se lee de nuevo.

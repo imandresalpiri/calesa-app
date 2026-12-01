@@ -1,8 +1,13 @@
+import { hojaDesde } from './hoja'
+
 // Lo que entrega `cotizacion_hoja()`, para las pruebas de `hoja.ts`: un ítem de cada tipo, el par porcentaje-monto, un candado por nivel y otro porque se calcula.
 export const ID = '00000000-0000-0000-0000-000000000001'
 // La hoja abierta que firma la base: para la pantalla es un texto opaco.
 export const ABIERTA = `${ID}.1792850400123456.${'a'.repeat(64)}`
 export const COLORES = { fondo: '#fff7d6', borde: '#e9d27a', tinta: '#1b2130' }
+
+// La hoja fuera del Live: lo que la ayuda esconde en el Live lo prueba `ayuda-de-la-hoja.test.ts`.
+export const desde = (crudo: unknown) => hojaDesde(crudo, { live: false })
 
 export const itemsDeLista = () => [
   {

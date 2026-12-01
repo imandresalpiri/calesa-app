@@ -1,6 +1,7 @@
 'use client'
 
 import { diferido } from '@/shared/ui/diferido'
+import { EsqueletoDeLasFilas } from './inspector/ayuda/esqueleto-de-las-filas'
 
 // La pestaña «Hoja» trae el validador del diseño, el editor de la hoja (con la hoja de cotizar y dnd-kit): la página del origen no los carga para mostrar sus
 // otras pestañas.
@@ -24,4 +25,11 @@ export const ModalDeColorDiferido = diferido(() =>
 // La confirmación de eliminar un color se pide al abrirse (`useAbiertoAlgunaVez()`).
 export const EliminarColorDiferido = diferido(() =>
   import('./eliminar-color').then((modulo) => modulo.EliminarColor),
+)
+
+// Las filas de un bloque de tabla para elegir las que esconde en el Live (con su búsqueda y sus páginas): se piden al montar el bloque en el inspector,
+// no con la pestaña.
+export const FilasEnElLiveDiferido = diferido(
+  () => import('./inspector/ayuda/filas-en-el-live').then((modulo) => modulo.FilasEnElLive),
+  { aviso: 'aqui', esqueleto: <EsqueletoDeLasFilas /> },
 )

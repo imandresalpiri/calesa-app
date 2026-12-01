@@ -517,6 +517,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Celda (de la hoja)** — ítem `celda`: la `XCell` de un nodo.
 - **Ayuda (de una celda)** — `ayuda` de una `celda`, `?ayuda=bloques&nodo=<id>`: de 1 a 8 **bloques de la ayuda**.
 - **Bloque de la ayuda** — `BloqueDeAyuda`: `titulo`, `texto`, `enlaces` o `tabla`. Toda cifra de una `tabla` llena la celda dueña de la ayuda; `llena` de una columna elige otra.
+- **Ayuda en el Live** — `oculto_en_live` de un bloque; `columnas_ocultas_en_live`, `filas_ocultas_en_live` (por sus valores) y `titulo_en_live` de una `tabla`: lo que el Modo Live no muestra, y nunca llega al navegador.
 - **Secundario (de una celda)** — `secundario`: el % junto al valor.
 - **Subtotal (de la hoja)** — ítem `subtotal`: un cálculo como franja.
 - **Tarjeta del total** — `diseno.tarjeta_total`, `TotalDeHoja`: el total de la hoja; una sola.

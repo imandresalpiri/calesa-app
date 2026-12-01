@@ -11,6 +11,7 @@ import {
 import { ayudaEnBloques } from '../ayuda-en-bloques'
 import type { AyudaDeDiseno, Diseno, ItemDeDiseno } from '../diseno'
 import type { Definicion } from '../formula'
+import type { BloqueEnLaHoja } from '../ayuda-de-la-hoja'
 import type { AyudaDeCelda, DisenoDeHoja, ItemDeHoja, NodoDeTarjeta, SeccionDeHoja } from '../hoja'
 import { condicionDe, soloEnDe, type Nodo } from '../nodos'
 
@@ -72,14 +73,20 @@ function celdaDe(
   }
 }
 
-// La ayuda como la recibe la hoja (la de antes también, como bloques), sin recortes: la vista previa no tiene niveles ni tablas vivas (sin `casa` ni `id`).
+// La ayuda como la recibe la hoja (la de antes también, como bloques), sin recortes: la vista previa no tiene niveles ni tablas vivas (sin `casa` ni `id`) y
+// la dibuja entera, como fuera del Modo Live (lo que esconde en el Live se elige en el inspector).
 function ayudaDeLaVistaPrevia(ayuda: AyudaDeDiseno | undefined): AyudaDeCelda | null {
   const bloques = ayudaEnBloques(ayuda)
   if (bloques.length === 0) return null
-  return bloques.map((b) =>
-    b.tipo !== 'tabla'
-      ? b
-      : {
+  return bloques.map((b): BloqueEnLaHoja => {
+    switch (b.tipo) {
+      case 'titulo':
+      case 'texto':
+        return { tipo: b.tipo, texto: b.texto }
+      case 'enlaces':
+        return { tipo: 'enlaces', enlaces: b.enlaces }
+      case 'tabla':
+        return {
           tipo: 'tabla',
           tabla: b.tabla,
           columnas:
@@ -87,8 +94,10 @@ function ayudaDeLaVistaPrevia(ayuda: AyudaDeDiseno | undefined): AyudaDeCelda | 
           resaltar: b.resaltar === true,
           casa: null,
           id: null,
-        },
-  )
+          indiceEnElLive: null,
+        }
+    }
+  })
 }
 
 function varianteDe(item: Extract<ItemDeDiseno, { tipo: 'variante' }>, n: Nodo): ItemDeHoja | null {

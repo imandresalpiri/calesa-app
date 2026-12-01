@@ -28,6 +28,7 @@ function guardada(mas: Record<string, unknown> = {}) {
       totales: { usd: 205, bs: 1426.8, suma_usd: null },
       ...mas,
     }),
+    { live: false },
   )
   if (hoja === null) {
     throw new Error('la guardada de prueba no se lee')

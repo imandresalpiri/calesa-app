@@ -5,6 +5,7 @@ import {
   type AsesorDeLaTarjeta,
   type HojaDeUnaGuardada,
 } from '@/modules/cotizaciones'
+import { getLive } from '@/modules/equipo'
 import { tituloDeLaTarjeta, vehiculoDeLaTarjeta } from '../../datos-de-la-tarjeta'
 
 type Comun = {
@@ -22,7 +23,9 @@ export async function hermanaDelPdf(hoja: HojaDeUnaGuardada, comun: Comun) {
   if (!hoja.hermana?.disponible) return undefined
   const par = hoja.diseno.par
   if (!par) return undefined
-  const lectura = await leerHojaDeUnaGuardada(hoja.hermana.id)
+  const lectura = await leerHojaDeUnaGuardada(hoja.hermana.id, {
+    live: (await getLive()).encendido,
+  })
   if (!lectura.ok) return undefined
   const otra = lectura.data.hoja
   const contexto = contextoDeLaPagina(
