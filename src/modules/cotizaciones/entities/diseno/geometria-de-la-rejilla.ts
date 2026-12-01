@@ -93,3 +93,22 @@ export function filasPorBorde(y: number, g: GeometriaDeLaRejilla, filaDeInicio: 
   const desdeSuFila = { ...filas, pistas: filas.pistas.slice(filaDeInicio - 1) }
   return Math.max(1, Math.min(MAXIMO_DE_FILAS, pistaEn(y - desde, desdeSuFila, MAXIMO_DE_FILAS)))
 }
+
+// Dónde empieza la primera fila, desde el borde de relleno, en una rejilla más alta que sus filas (`alto`: su caja sin rellenos ni bordes). Con las filas
+// pegadas al final (`align-content: end`, la rejilla de las celdas de una sección con las piezas abajo: docs/GLOSARIO.md › «Alineación (de la sección)»),
+// lo que sobra; al inicio, 0.
+export function inicioDeLasFilas({
+  alto,
+  filas,
+  hueco,
+  alineadas,
+}: {
+  alto: number
+  filas: readonly number[]
+  hueco: number
+  alineadas: 'inicio' | 'fin'
+}): number {
+  if (alineadas === 'inicio' || filas.length === 0) return 0
+  const ocupado = filas.reduce((suma, fila) => suma + fila, 0) + hueco * (filas.length - 1)
+  return Math.max(0, alto - ocupado)
+}

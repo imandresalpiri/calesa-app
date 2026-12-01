@@ -4,7 +4,11 @@
 //
 // Los ítems se miden contra su sección (el contenedor sin nombre más cercano) y las secciones contra `@container/secciones`. Bajo el primer corte todo
 // ocupa las 12 pistas y no hay hueco de columna: al 200 % los 11 huecos no caben (docs/LECCIONES.md › «Interfaz»).
-import type { AspectoDeCabecera, AspectoDeSeccion } from '../../../entities/aspecto-de-la-hoja'
+import {
+  alineacionDeLaSeccion,
+  type AspectoDeCabecera,
+  type AspectoDeSeccion,
+} from '../../../entities/aspecto-de-la-hoja'
 import type { AnchoDeCelda, Enfasis, Letra } from '../../../entities/diseno'
 import {
   altoSirve,
@@ -134,6 +138,10 @@ const unir = (...partes: (string | false | undefined)[]) =>
 const deTexto = (a: { letra?: keyof typeof LETRA; enfasis?: keyof typeof ENFASIS }) =>
   unir(LETRA[a.letra ?? 'normal'], ENFASIS[a.enfasis ?? 'normal'])
 
+// Las piezas abajo (docs/GLOSARIO.md › «Alineación (de la sección)»): la sección llena el alto de su fila, su marco reparte lo que sobra entre sus filas
+// (el título sigue arriba) y la rejilla de sus celdas pega sus filas abajo. Sin sobrante (la vista que apila) se ve igual; el orden del DOM no cambia.
+const conLasPiezasAbajo = (s: AspectoDeSeccion) => alineacionDeLaSeccion(s) === 'abajo'
+
 function filas(
   tabla: Readonly<Record<CorteUsado, Filas>>,
   columnas: number,
@@ -196,7 +204,7 @@ export function claseDeLaSeccionEnLaRejilla(
     base,
     conFilas,
     lugar.clase,
-    (conFilas !== undefined || lugar.estira) && 'self-stretch',
+    (conFilas !== undefined || lugar.estira || conLasPiezasAbajo(seccion)) && 'self-stretch',
   )
 }
 
@@ -214,7 +222,8 @@ export const claseDelBloque = (corte?: CorteDeSuRejilla): string =>
     : `col-span-12 grid min-w-0 grid-cols-12 gap-y-4 ${POSICION_DE_LA_SECCION[corteConPosicion(corte)]}`
 
 // El marco de la sección: su relleno, su densidad, su letra y su énfasis; con tono, el borde del tono (sin él, el de siempre). El fondo queda en el token.
-// Sin marco (las secciones del modal «Avanzado», como en V1): sin borde, fondo ni relleno; conserva el contenedor, la densidad, la letra y el énfasis.
+// Sin marco (las secciones del modal «Avanzado», como en V1): sin borde, fondo ni relleno; conserva el contenedor, la densidad, la letra y el énfasis (no
+// la alineación: una avanzada nunca es más alta que lo suyo).
 export function claseDelMarcoDeLaSeccion(
   seccion: AspectoDeSeccion,
   { sinMarco = false }: { sinMarco?: boolean } = {},
@@ -230,8 +239,9 @@ export function claseDelMarcoDeLaSeccion(
     seccion.tono === undefined
       ? 'border-(--color-line)'
       : 'border-[color:var(--tono-borde,var(--color-line))]'
+  const filas = conLasPiezasAbajo(seccion) ? 'content-stretch' : 'content-start'
   return unir(
-    `@container grid min-w-0 content-start gap-3 rounded-(--radius-card) border ${borde} bg-(--color-surface)`,
+    `@container grid min-w-0 ${filas} gap-3 rounded-(--radius-card) border ${borde} bg-(--color-surface)`,
     RELLENO[seccion.relleno ?? 'medio'],
     DENSIDAD[seccion.densidad ?? 'comoda'],
     deTexto(seccion),
@@ -246,6 +256,7 @@ export const claseDeLaRejillaDeCeldas = (
   unir(
     `grid grid-cols-12 gap-x-0 ${SEPARACION[seccion.separacion ?? 'media']}`,
     corte !== undefined && FILAS_DE_LA_REJILLA_DE_CELDAS[corteConPosicion(corte)],
+    conLasPiezasAbajo(seccion) && 'content-end',
   )
 
 export const claseDelTitulo = (seccion: AspectoDeSeccion): string =>
