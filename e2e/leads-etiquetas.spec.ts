@@ -61,7 +61,7 @@ test('crear con Enter desde el selector la pone en el lead; Enter sobre una que 
     .toMatchObject({
       etiquetas: ['Llamar el lunes'],
     })
-  const cabecera = page.locator('header').filter({ has: page.getByRole('heading', { level: 1 }) })
+  const cabecera = page.locator('[data-columna-de-ficha="lateral"]')
   await expect(cabecera.getByText('Llamar el lunes', { exact: true })).toBeVisible()
   // En el selector, la opción dice que está puesta.
   await expect(selector.getByRole('option', { name: 'Llamar el lunes' })).toHaveAttribute(
@@ -138,7 +138,7 @@ test('renombrar y recolorear en «Gestionar»; con una versión vieja, el confli
 
   // La ficha la muestra con su nombre nuevo.
   await page.keyboard.press('Escape')
-  const cabecera = page.locator('header').filter({ has: page.getByRole('heading', { level: 1 }) })
+  const cabecera = page.locator('[data-columna-de-ficha="lateral"]')
   await expect(cabecera.getByText(`Nueva ${info.project.name}`, { exact: true })).toBeVisible()
 })
 
@@ -204,7 +204,7 @@ test('las insignias se leen en modo oscuro', async ({ page }, info) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await entrar(page, t.personas.berta)
   await irAFicha(page, lead.id)
-  const cabecera = page.locator('header').filter({ has: page.getByRole('heading', { level: 1 }) })
+  const cabecera = page.locator('[data-columna-de-ficha="lateral"]')
   const pastilla = cabecera.getByText(nombreDeLaEtiqueta, { exact: true }).locator('..')
   await expect(pastilla).toBeVisible()
   await expect(page.locator('html')).toHaveClass(/dark/)
