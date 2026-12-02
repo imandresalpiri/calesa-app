@@ -21,6 +21,7 @@ import { AvisoDeLoFiltrado } from './aviso-de-lo-filtrado'
 import type { VehiculosVisibles } from '../../../entities/listado/ruta-del-vehiculo'
 import { ResumenDeCotizacionDiferido, VistasDeCotizacionesDiferido } from './diferidos'
 import { NuevaCotizacion } from './nueva-cotizacion'
+import { PestanasDeOrigenDelListado } from './pestanas-de-origen-del-listado'
 import { useOpcionesDelListado } from './opciones-del-listado'
 import { ResultadoDelListado } from './resultado-del-listado'
 import type {
@@ -64,6 +65,9 @@ type Props = {
   // «Ítems por página»: lo que dibuja esta página y hasta cuánto ofrece el selector.
   porPagina: { valor: number; opciones: readonly number[] }
   origenes: readonly OrigenDelListado[]
+  // La pestaña de origen elegida (null = «Todos») y si «Todos» no se ofrece (el Modo Live deja ver sólo algunos orígenes).
+  origenActual: string | null
+  sinTodos: boolean
   // La ruta de «Nueva cotización», o null si quien mira no cotiza en ningún origen (sin el botón).
   rutaDeNueva: string | null
   // Con `?vehiculo=`: el título del vehículo (null si quien mira no lo ve). Sin él, `undefined`.
@@ -105,6 +109,7 @@ export function ListadoDeCotizaciones(props: Props) {
         vistas={vistas}
         vista={vista.vista}
         agrupar={agrupar.agrupar}
+        origen={props.origenActual}
       />
     ),
     ...(junto === undefined ? {} : { junto }),
@@ -114,13 +119,20 @@ export function ListadoDeCotizaciones(props: Props) {
     <div className="grid gap-4">
       {/* El título de la página para quien lee en voz alta: la barra de filtros ocupa la cabecera (como en `/leads`). */}
       <h1 className="sr-only">Cotizaciones</h1>
-      <FilterShell esquema={esquema} porPagina={porPagina} acciones={nueva} opciones={opciones}>
+      <FilterShell
+        esquema={esquema}
+        porPagina={porPagina}
+        acciones={nueva}
+        opciones={opciones}
+        encabezado={<PestanasDeOrigenDelListado {...props} />}
+      >
         <div className={`grid grid-cols-[minmax(0,1fr)] gap-3 ${HASTA_LA_CAJA}`}>
           {aviso === null ? null : <AvisoDeLoFiltrado texto={aviso} />}
           <ResultadoDelListado
             pagina={pagina}
             vista={vista.vista}
             origenes={origenes}
+            origenActual={props.origenActual}
             accionDeVacio={nueva}
             vacioDeLoFiltrado={textoDelVacio({
               lead: lead !== undefined,

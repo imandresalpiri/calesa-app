@@ -5,8 +5,10 @@
 #     Docker, la red, el runner, GitHub) → se vuelven a correr los jobs caídos, hasta REINTENTOS_CI_POR_PUNTA veces por punta del PR
 #     (con un bloque de e2e entre lo caído, una sola vez por tarea).
 #   - `poner_al_dia_sin_sesion`: el PR choca con main sólo en docs Markdown (las listas que suman todas las tareas: PENDIENTES,
-#     DECISIONES, LECCIONES…) → merge de main con la unión de las dos partes en esos docs, sólo si en cada bloque en choque los dos lados agregan
-#     (la base vacía: si uno reescribió o borró líneas, la unión dejaría las dos versiones). Si choca algo más, va la sesión. Es el
+#     DECISIONES, LECCIONES…), fichas `src/**/CLAUDE.md` o reglas `.claude/rules/*.md` → merge de main con la unión de las dos partes, sólo si
+#     en cada bloque en choque los dos lados agregan (la base vacía: si uno reescribió o borró líneas, la unión dejaría las dos versiones).
+#     `docs/RENDIMIENTO.md` y `e2e/soporte/presupuestos.ts` unen además sus topes (`unir-topes.mjs`): si en el bloque sólo difieren números,
+#     la línea de main con el mayor tope; un tope que baja o cualquier otra diferencia, a la sesión. Si choca algo más, va la sesión. Es el
 #     arreglo de un choque (o de un e2e roto en main), no una puesta al día de rutina: la cola de integración prueba el PR combinado.
 #   - `migraciones_tras_main`: otra tarea integró una migración más nueva que las de la rama (el CI exige que las del PR vayan después,
 #     scripts/guardas/orden-de-migraciones.test.ts; en la cola de integración, contra lo de delante) → merge de main y las de la rama
@@ -184,44 +186,61 @@ solo_agregan() {
   awk '/^\|\|\|\|\|\|\|( |$)/ { b = 1; next } b && /^=======$/ { b = 0; next } b { malo = 1 } END { exit malo }' <<<"$salida"
 }
 
-# id pr → merge de main en la rama (un choque sólo en docs, donde los dos lados sólo agregan, se une; otro choque deja todo como estaba), las migraciones de la rama
+# Lo que un choque con main puede unir sin sesión: los docs, las fichas de módulo, las reglas y los topes de los presupuestos.
+ES_UNIBLE='^(docs/[^/]+\.md|src/(.+/)?CLAUDE\.md|\.claude/rules/[^/]+\.md|e2e/soporte/presupuestos\.ts)$'
+# De esos, los que además unen sus topes (unir-topes.mjs): si en el bloque en choque sólo difieren números, la línea de main con el mayor tope.
+ES_DE_TOPES='^(docs/RENDIMIENTO\.md|e2e/soporte/presupuestos\.ts)$'
+UNIR_TOPES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/unir-topes.mjs"
+
+# archivo base nuestro suyo destino → 0 si lo une y deja el resultado en destino: la unión si los dos lados sólo agregan (menos el .ts de
+# topes), o la de topes. 1 si no, con el porqué en MOTIVO_DE_NO_UNIR.
+unir_un_choque() {
+  MOTIVO_DE_NO_UNIR="un lado reescribió líneas"
+  if [ "$1" != e2e/soporte/presupuestos.ts ] && solo_agregan "$2" "$3" "$4"; then
+    cp "$3" "$5"
+    git merge-file --union "$5" "$2" "$4"
+    return 0
+  fi
+  grep -qE "$ES_DE_TOPES" <<<"$1" || return 1
+  MOTIVO_DE_NO_UNIR=$(node "$UNIR_TOPES" "$1" "$2" "$3" "$4" 2>&1 >"$5") && return 0
+  MOTIVO_DE_NO_UNIR="un lado reescribió líneas y los topes no se unen: ${MOTIVO_DE_NO_UNIR:-sin motivo}"
+  return 1
+}
+
+# id pr → merge de main en la rama (un choque sólo en docs, fichas, reglas o topes, donde los dos lados sólo agregan o sólo difieren en
+# números, se une; otro choque deja todo como estaba), las migraciones de la rama
 # después de las de main, y push (el arreglo de un choque, de una salida de la cola o de un e2e roto en main). 0 si empujó (o ya no había nada que hacer); 1 si va la sesión.
 poner_al_dia_sin_sesion() {
-  local id=$1 pr=$2 wt="$WTS/$1" rama chocan="" f base nuestro suyo renombradas hecho=""
+  local id=$1 pr=$2 wt="$WTS/$1" rama chocan="" f base nuestro suyo unido renombradas hecho=""
   rama=$(worktree_listo "$id") || return 1
   git -C "$wt" fetch -q origin main 2>/dev/null || return 1
   git -C "$wt" pull -q --ff-only origin "$rama" 2>/dev/null || true
   if ! git -C "$wt" merge -q --no-edit origin/main >/dev/null 2>&1; then
     chocan=$(git -C "$wt" diff --name-only --diff-filter=U)
-    if [ -z "$chocan" ] || grep -qvE '^docs/[^/]+\.md$' <<<"$chocan"; then
+    if [ -z "$chocan" ] || grep -qvE "$ES_UNIBLE" <<<"$chocan"; then
       git -C "$wt" merge --abort >/dev/null 2>&1
       return 1
     fi
-    # Se une sólo si en todos los docs los dos lados únicamente agregan (la base de cada bloque en choque, vacía). Si uno reescribió o
-    # borró líneas, `--union` dejaría las dos versiones: se aborta todo (ninguno se une) y va la sesión.
-    base=$(mktemp) nuestro=$(mktemp) suyo=$(mktemp)
+    # Se une sólo si todos los archivos se unen (`unir_un_choque`). Si uno no, se aborta todo (ninguno se une) y va la sesión.
+    base=$(mktemp) nuestro=$(mktemp) suyo=$(mktemp) unido=$(mktemp -d)
     for f in $chocan; do
       git -C "$wt" show ":1:$f" >"$base" 2>/dev/null || : >"$base"
       git -C "$wt" show ":2:$f" >"$nuestro" 2>/dev/null || : >"$nuestro"
       git -C "$wt" show ":3:$f" >"$suyo" 2>/dev/null || : >"$suyo"
-      if ! solo_agregan "$base" "$nuestro" "$suyo"; then
-        log "$id: el PR #$pr no se unió sin sesión ($f: un lado reescribió líneas)"
-        rm -f "$base" "$nuestro" "$suyo"
+      if ! unir_un_choque "$f" "$base" "$nuestro" "$suyo" "$unido/$(printf %s "$f" | tr / _)"; then
+        log "$id: el PR #$pr no se unió sin sesión ($f: $MOTIVO_DE_NO_UNIR)"
+        rm -rf "$base" "$nuestro" "$suyo" "$unido"
         git -C "$wt" merge --abort >/dev/null 2>&1
         return 1
       fi
     done
     for f in $chocan; do
-      git -C "$wt" show ":1:$f" >"$base" 2>/dev/null || : >"$base"
-      git -C "$wt" show ":2:$f" >"$nuestro" 2>/dev/null || : >"$nuestro"
-      git -C "$wt" show ":3:$f" >"$suyo" 2>/dev/null || : >"$suyo"
-      git merge-file --union "$nuestro" "$base" "$suyo"
-      cp "$nuestro" "$wt/$f"
+      cp "$unido/$(printf %s "$f" | tr / _)" "$wt/$f"
       git -C "$wt" add -- "$f"
     done
-    rm -f "$base" "$nuestro" "$suyo"
+    rm -rf "$base" "$nuestro" "$suyo" "$unido"
     git -C "$wt" commit -q --no-edit >/dev/null 2>&1 || { git -C "$wt" merge --abort >/dev/null 2>&1; return 1; }
-    hecho="los docs que chocaban (${chocan//$'\n'/, }) unidos"
+    hecho="los archivos que chocaban (${chocan//$'\n'/, }) unidos"
   fi
   renombradas=$(renumerar_migraciones "$wt") || { git -C "$wt" reset -q --hard "origin/$rama" 2>/dev/null; return 1; }
   if [ -n "$renombradas" ]; then

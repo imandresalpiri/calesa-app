@@ -62,6 +62,8 @@ const base = {
   filtrosDelGrupo: {},
   porPagina: { valor: 25, opciones: [25, 50] },
   origenes: [],
+  origenActual: null as string | null,
+  sinTodos: false,
   rutaDeNueva: '/cotizaciones/nuevo?origen=o1' as string | null,
   delServidor: null,
   acotada: false,
@@ -289,5 +291,40 @@ describe('ListadoDeCotizaciones: los diálogos y el resumen (T320)', () => {
     render(<ListadoDeCotizaciones {...base} dialogos={dialogos} />, `?cotizacion=${ID}`)
     expect(screen.getAllByTestId('dialogos')).toHaveLength(1)
     expect(screen.getByTestId('resumen').contains(screen.getByTestId('dialogos'))).toBe(true)
+  })
+})
+
+describe('ListadoDeCotizaciones: pestañas de origen (T778)', () => {
+  const origenes = [
+    { id: 'o1', nombre: 'Subasta', color: '#112233' },
+    { id: 'o2', nombre: 'Concesionario', color: null },
+  ]
+
+  it('«Todos» primero y una pestaña por origen; la elegida lleva aria-current', () => {
+    render(<ListadoDeCotizaciones {...base} origenes={origenes} origenActual="o2" />)
+    const barra = screen.getByRole('navigation', { name: 'Orígenes' })
+    const enlaces = within(barra).getAllByRole('link')
+    expect(enlaces.map((enlace) => enlace.textContent)).toEqual([
+      'Todos',
+      'Subasta',
+      'Concesionario',
+    ])
+    expect(enlaces[2]?.getAttribute('aria-current')).toBe('page')
+    expect(enlaces[1]?.getAttribute('href')).toBe('/cotizaciones?origen=o1')
+  })
+
+  it('sin «Todos» (Modo Live en algunos orígenes) sólo van los orígenes', () => {
+    render(<ListadoDeCotizaciones {...base} origenes={origenes} origenActual="o1" sinTodos />)
+    expect(
+      within(screen.getByRole('navigation', { name: 'Orígenes' })).queryByText('Todos'),
+    ).toBeNull()
+  })
+
+  it('un origen sin cotizaciones ofrece «Ver todos los orígenes»', () => {
+    render(<ListadoDeCotizaciones {...base} origenes={origenes} origenActual="o1" />)
+    expect(screen.getByText('Sin cotizaciones en Subasta que puedas ver.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Ver todos los orígenes' }).getAttribute('href')).toBe(
+      '/cotizaciones',
+    )
   })
 })
