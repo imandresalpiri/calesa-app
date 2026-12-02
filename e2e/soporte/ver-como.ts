@@ -14,5 +14,5 @@ export async function verComoDesdeElMenu(
   await expect(opcion).toBeChecked()
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('menu')).toBeHidden()
+  await expect(page.getByRole('menuitem', { name: 'Ver como', exact: true })).toBeHidden()
 }
