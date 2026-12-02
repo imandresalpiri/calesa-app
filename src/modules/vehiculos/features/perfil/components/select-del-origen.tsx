@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useLayoutActivo, type CampoDeLayout } from '@/modules/origenes/client'
 import { nombreDelControl } from '@/shared/lib/acomodo/modelo'
 import { Button } from '@/shared/ui/button'
@@ -28,6 +28,8 @@ type Props = {
   alElegir: (valor: string) => void
   error: string | undefined
   deshabilitado: boolean
+  // El primero del modal: se enfoca al quedar listo.
+  primero: boolean
 }
 
 type Opcion = { valor: string; etiqueta: string }
@@ -59,10 +61,27 @@ function opcionesLeidas(
 
 // El select de un origen en «Nuevo vehículo abre en»: su layout y su alta se leen al montarse (el alta, un minuto en memoria, la misma que lee el
 // alta). Mientras, apagado con lo que ya sabe la página; si el layout no se lee, el motivo y «Reintentar».
-export function SelectDelOrigen({ origen, apibara, valor, alElegir, error, deshabilitado }: Props) {
+export function SelectDelOrigen({
+  origen,
+  apibara,
+  valor,
+  alElegir,
+  error,
+  deshabilitado,
+  primero,
+}: Props) {
   const { leido, reintentar } = useLayoutActivo(origen.id)
   const lectura = useLecturaDelAlta(origen.id)
   const listo = leido.estado === 'listo' && !lectura.leyendo
+  // Al abrir, el select estaba apagado (leía) y el foco inicial del modal cayó en el pie: el primero lo toma al quedar listo, una vez y sólo si
+  // la persona no pasó a otro select.
+  const enfocado = useRef(false)
+  useEffect(() => {
+    if (!primero || !listo || enfocado.current) return
+    enfocado.current = true
+    if (document.activeElement instanceof HTMLSelectElement) return
+    document.getElementById(idDelSelect(origen.id))?.focus()
+  }, [primero, listo, origen.id])
   const campos = leido.estado === 'listo' ? leido.layout.campos : null
   const opciones = useMemo(
     () =>

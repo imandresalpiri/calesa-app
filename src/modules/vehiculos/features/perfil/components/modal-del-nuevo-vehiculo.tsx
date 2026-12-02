@@ -72,9 +72,10 @@ function FormularioDelNuevoVehiculo({ abierto, alCerrar, elegidos, cuantos }: Pr
         />
       ) : null}
       {lectura.estado === 'listo'
-        ? origenes.map((origen) => (
+        ? origenes.map((origen, i) => (
             <SelectDelOrigen
               key={origen.id}
+              primero={i === 0}
               origen={origen}
               apibara={lectura.apibara}
               valor={modal.valorDe(origen.id)}
