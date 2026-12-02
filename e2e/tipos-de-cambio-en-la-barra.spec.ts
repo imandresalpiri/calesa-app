@@ -103,6 +103,28 @@ async function ponerEnLaBarra(page: Page, nombre: string, enLaBarra: boolean) {
   await expect(interruptor).toBeEnabled()
 }
 
+test('los tipos de cambio van a la izquierda de la barra, pegados a la derecha de «Recargar la página» (en el celular, del menú)', async ({
+  page,
+  isMobile,
+}) => {
+  await entrar(page, duena)
+  const encabezado = page.locator('header').first()
+  const tipos = await barra(page).boundingBox()
+  // Lo último de lo que va a su izquierda: «Recargar la página» desde 28 rem de barra y, si no entra, el botón del menú.
+  const vecino = await encabezado
+    .getByRole('button', { name: isMobile ? 'Abrir el menú' : 'Recargar la página' })
+    .boundingBox()
+  const buscar = await encabezado.getByRole('button', { name: 'Buscar', exact: true }).boundingBox()
+  expect(tipos, 'sin caja de los tipos de cambio').not.toBeNull()
+  expect(vecino, 'sin caja del vecino').not.toBeNull()
+  expect(buscar, 'sin caja de «Buscar»').not.toBeNull()
+  // A su derecha, y sin nada en medio más ancho que el aire de la barra.
+  expect(tipos!.x).toBeGreaterThanOrEqual(vecino!.x + vecino!.width - 1)
+  expect(tipos!.x - (vecino!.x + vecino!.width)).toBeLessThanOrEqual(16)
+  // Y todo a la izquierda de lo de la derecha.
+  expect(tipos!.x + tipos!.width).toBeLessThanOrEqual(buscar!.x + 1)
+})
+
 test('la empresa marca oficial y paralelo y la barra muestra los dos', async ({
   page,
   isMobile,

@@ -321,3 +321,24 @@ test('el último origen que la persona usó queda elegido para el siguiente lead
   await abrirConN(page)
   await expect(origenDelAlta(page, facebook.nombre)).toBeChecked()
 })
+
+test('el botón «Nuevo lead» de la barra de /leads abre el alta, y sin leads.crear no está', async ({
+  page,
+}) => {
+  await entrar(page, personas.duena)
+  await page.goto('/leads')
+  const boton = page.getByRole('button', { name: 'Nuevo lead', exact: true }).first()
+  await expect(async () => {
+    await boton.click()
+    await expect(dialogo(page)).toBeVisible({ timeout: 1000 })
+  }).toPass()
+  await expect(page).toHaveURL(/panel=nuevo-lead/)
+  await expect(dialogo(page).getByLabel('Teléfono principal')).toBeFocused({ timeout: 10_000 })
+  await page.keyboard.press('Escape')
+  await expect(dialogo(page)).toBeHidden()
+
+  await page.context().clearCookies()
+  await entrar(page, personas.sinCrear, { fresco: true })
+  await page.goto('/leads')
+  await expect(page.getByRole('button', { name: 'Nuevo lead', exact: true })).toHaveCount(0)
+})
