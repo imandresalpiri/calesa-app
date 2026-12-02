@@ -25,14 +25,14 @@ export const PRESUPUESTO_DE_JS_EN_KB: Readonly<Record<string, number>> = {
   // Con el Modo Live configurable (T587: su proveedor y el silencio del push en el marco, la barra del cliente según sus ajustes), 480,4 KB en 31 chunks: 485
   // (regla del 5 %). Con la acción rápida en el menú lateral (T683: su botón, el «⋯» y el modal de elegirla) y la caja de la lista (T696), 486 KB en 31
   // chunks: 490 (regla del 5 %). Con las piezas en dos grupos de filas (T781: el reparto, el orden y la fila dibujada), 490,1 KB en 31 chunks: 500
-  // (regla del 5 %); el menú del usuario en rejilla (T775: accesos con ícono, controles segmentados y el submenú de «Ver como») entra en ese tope.
+  // (regla del 5 %). Con el menú del usuario en rejilla encima (T775: accesos con ícono, controles segmentados y el submenú de «Ver como»), 490,8 KB: entra.
   '/cotizaciones/nuevo': 500,
   // La página de una cotización guardada (4.15-3), con una cotización sembrada en la subasta de la semilla: el mismo marco y la misma hoja, sin las barras del vehículo y del cliente: medido 438,6 KB en 27 chunks, más un 2 % hacia arriba. Con la burbuja del chat en el marco (7.11-1: el botón, el contador y su store; el panel y Realtime van con `diferido()`) pasó de 447,3 a 449,2 KB en 28 chunks: 452. Con las acciones de los avisos (`avisarError` con `<AccionesDelAviso>`, que importa `toasts.ts`) llegó a 452,2: 460 (regla del 5 %). Con el título de la cotización (T307: su proveedor sobre la cabecera y la hoja, y la cáscara de la barra del vehículo, que va con `diferido()`) llegó a 463,7 KB en 30 chunks: 470 (regla del 5 %). Con la cabecera compacta (T321: el «⋯» con su menú de Base UI y las líneas que suman las áreas, en vez de
   // ocho botones) llegó a 472,0 KB en 29 chunks: 480 (regla del 5 %). Con la hoja en par (T317, la guardada de una hermana va con `diferido()`), 475,0 KB en 30 chunks. Con la
   // cotización privada (T413: «Hacer privada» del «⋯» y la insignia) y los botones «Recargar la página» y «Copiar el enlace de esta página» del marco, 480,1 KB en 30 chunks: 490
   // (regla del 5 %). Con el grupo de campos como catálogo (T576: `grupoId` y `ordenDelGrupo` en el layout del origen y el orden de los bloques por
   // grupo de `shared/lib/campos`), 490,5 KB en 33 chunks: 500 (regla del 5 %). Con las piezas en dos grupos de filas (T781) llegó a 500,5 KB en
-  // 32 chunks: 510 (regla del 5 %); el menú del usuario en rejilla (T775) entra en ese tope.
+  // 32 chunks: 510 (regla del 5 %). Con el menú del usuario en rejilla encima (T775), 501,1 KB: entra.
   '/cotizaciones/[id]': 510,
   // «Comparar cotizaciones» (T311), con dos cotizaciones de un vehículo de la subasta de la semilla: el marco, la tabla, `<Monto>` y la action de aprobar, sin la hoja.
   // Medido 358,7 KB en 25 chunks, más un 5 % hacia arriba a la decena.
