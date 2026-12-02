@@ -9,6 +9,8 @@ Lo usan el editor de la hoja de cotizar (`cotizaciones`, pestaña «Hoja») y el
 - `@/shared/lib/rejilla/` (puro, con test):
   - `rejilla.ts`: `COLUMNAS_DE_LA_REJILLA` (12), `FILAS_DE_LA_REJILLA` (200), `Posicion`, `PiezaEnLaRejilla`, `Tamano`, `Direccion`, `sePisan()`, `ultimaFila()`,
     `enOrdenDeLectura()` y `pistasDeLasFilas()`.
+  - `grupos.ts`: las piezas «arriba» y «abajo» de una misma rejilla (`PiezaAlineada`, `Alineacion`): `gruposDeLasFilas()` (nulo si van todas del mismo lado; si
+    no, sus pistas con la del medio, `filaDibujada()`, `filaDelDiseno()` y `ultimaDibujada`) y `enOrdenDeLosGrupos()` (el del DOM: las de arriba primero).
   - `geometria.ts`: la rejilla medida en sus px (`GeometriaDeLaRejilla`), `celdaBajo()`, `rectanguloDeLaMarca()`, `filasPorBorde(…, altoMaximo)`,
     `columnasPorBorde()`, `escalaParaEntrar()` y `MarcaDibujada` (`EstadoDeLaMarca`: `libre`, `pisa`, `se_sale`, `no_admite`, `apilada`).
   - `lugar.ts`: sobre ocupantes `{ id, lugar }`, `lugarLibre()`, `primerLugarLibre()`, `tamanoQueEntra(…, altoMaximo)`, `pasoDeTeclado()` y
@@ -31,6 +33,8 @@ Lo usan el editor de la hoja de cotizar (`cotizaciones`, pestaña «Hoja») y el
 - Nada se corre solo: mover o crecer sobre otra pieza no la empuja; se topa y se dice por qué.
 - El alto máximo es de quien lo usa (la hoja, 4 filas; el acomodo, 6): entra por parámetro, nunca se escribe aquí.
 - Los textos son los de la hoja: cambiar uno cambia los dos editores (y sus e2e).
+- Con dos grupos, la fila del diseño y la dibujada son dos números: lo que se guarda, se anuncia y se elige usa la primera; `grid-row`, la marca y los bordes,
+  la segunda.
 - Lo de `lib/rejilla` no importa nada de `ui/` ni de un módulo (`shared` sólo importa `shared`).
 
 ## Ojo

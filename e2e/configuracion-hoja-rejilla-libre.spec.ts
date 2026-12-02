@@ -275,7 +275,7 @@ const AL_FINAL = /(^|[\s-])end$/
 // desde el inspector pega sus filas al borde de abajo en el lienzo y, publicada, en la hoja; «Resumen» sigue arriba. Arrastrar «Aduana» desde donde se ve
 // la deja en su fila: el lienzo suma lo que sobra arriba. Sin medir cajas (el archivo no corre en el celular): lo que se ve, a 1.920 y a 412 px, lo mide R8
 // de cotizar-hoja-rejilla-libre.
-test('R7: «Piezas: Abajo» en «Extras» pega «Aduana» abajo en el lienzo, se arrastra en su fila y sale así en la hoja; «Resumen» sigue arriba', async ({
+test('R7: «Piezas, por defecto: Abajo» en «Extras» pega «Aduana» abajo en el lienzo, se arrastra en su fila y sale así en la hoja; «Resumen» sigue arriba', async ({
   page,
 }, info) => {
   const origen = await crearOrigenDeCotizar(info.project.name, 'dabajo', false)
@@ -284,7 +284,7 @@ test('R7: «Piezas: Abajo» en «Extras» pega «Aduana» abajo en el lienzo, se
   await abrirLaFormula(page, origen.id, 'hoja', 'vista=1920&pieza=seccion-extras')
   await enLaPestana(page, 'Hoja')
   await expect(inspector(page)).toHaveAttribute('data-pieza', 'seccion-extras')
-  const piezas = inspector(page).getByRole('group', { name: 'Piezas' })
+  const piezas = inspector(page).getByRole('group', { name: 'Piezas, por defecto' })
   await expect(piezas.getByRole('radio', { name: 'Arriba', exact: true })).toBeChecked()
   await piezas.getByText('Abajo', { exact: true }).click()
   await expect(piezas.getByRole('radio', { name: 'Abajo', exact: true })).toBeChecked()

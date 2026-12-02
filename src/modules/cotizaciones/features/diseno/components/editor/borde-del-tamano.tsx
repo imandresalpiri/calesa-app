@@ -81,21 +81,24 @@ function BordeDelTamano({ nombre, lado, lugar, ocupado, topar, alCambiar, alApil
 }
 
 // Los dos bordes de la pieza elegida sobre su lugar de la rejilla: el que cambia su ancho y el que cambia su alto, hasta donde entra (lo dice el anuncio). Fuera
-// del orden del Tab: con el teclado, Alt+Shift+flechas sobre la pieza.
+// del orden del Tab: con el teclado, Alt+Shift+flechas sobre la pieza. `fila` es la dibujada, si su sección tiene dos grupos de filas: el borde inferior se
+// mide desde ella.
 export function BordesDelTamano({
   pieza,
   nombre,
   apoyo,
+  fila,
 }: {
   pieza: PiezaDeLaHoja
   nombre: string
   apoyo: ApoyoDelLienzo
+  fila?: number | undefined
 }) {
   const lugar = apoyo.lugarDe(pieza)
   if (lugar === null) return null
   const comun = {
     nombre,
-    lugar,
+    lugar: fila === undefined ? lugar : { ...lugar, posicion: { ...lugar.posicion, fila } },
     ocupado: apoyo.ocupado,
     topar: (pedido: Partial<Tamano>) => apoyo.tamanoQueEntra(pieza, pedido),
     alCambiar: (pedido: Partial<Tamano>) => {

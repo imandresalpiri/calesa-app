@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       proyectos:
-        description: 'Proyectos del e2e: escritorio (como el Nivel 2) o ambos (el Nivel 3, antes de desplegar)'
+        description: 'Proyectos del e2e: escritorio (como el Nivel 2) o ambos (el Nivel 3, antes de desplegar; y el main de un cierre de tanda)'
         type: choice
         options: [escritorio, ambos]
         default: escritorio
@@ -181,7 +181,8 @@ jobs:
             # ajeno llegaba a main sin que nadie lo viera. En 8 bloques, para tardar lo que tardaban 4 con sólo escritorio.
             printf '%s\n' e2e_modo=completo e2e_specs= 'e2e_bloques=[1,2,3,4,5,6,7,8]' e2e_de=8 e2e_proyectos=ambos >> "$GITHUB_OUTPUT"
           else
-            # A mano, fuera de un PR: el completo de escritorio, en 8 bloques como el de un PR.
+            # A mano, fuera de un PR: el completo en 8 bloques como el de un PR, en escritorio salvo que `inputs.proyectos` pida ambos
+            # (manda en el job «e2e»; así verifica main el orquestador antes de cerrar una tanda: scripts/orquestador/cierre-main.sh).
             printf '%s\n' e2e_modo=completo e2e_specs= 'e2e_bloques=[1,2,3,4,5,6,7,8]' e2e_de=8 e2e_proyectos=escritorio >> "$GITHUB_OUTPUT"
           fi
 

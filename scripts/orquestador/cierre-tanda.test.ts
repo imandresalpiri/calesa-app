@@ -61,7 +61,7 @@ it(
       '-f',
       'e2e=true',
       '-f',
-      'proyectos=escritorio',
+      'proyectos=ambos',
     ])
     expect(t.est('.', '.cierre-run')).toMatch(new RegExp(`^${MAIN} 9000 \\d+$`))
     expect(t.log()).toContain('AVISO · Verifico main antes de cerrar la tanda')

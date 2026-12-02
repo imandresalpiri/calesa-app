@@ -53,9 +53,16 @@ export const OPCIONES_DE_SEPARACION = opciones(SEPARACIONES)
 export const OPCIONES_DE_DENSIDAD = opciones(DENSIDADES_DE_SECCION)
 export const OPCIONES_DE_LETRA = opciones(LETRAS)
 export const OPCIONES_DE_ENFASIS = opciones(ENFASIS)
-// La alineación de una sección (`campo-de-la-alineacion.tsx`): el título del control y sus dos opciones.
-export const PIEZAS = 'Piezas'
+// La alineación de una sección (`campo-de-la-alineacion.tsx`): la de las piezas que no dicen la suya.
+export const PIEZAS = 'Piezas, por defecto'
 export const OPCIONES_DE_ALINEACION = opciones(ALINEACIONES_DE_SECCION)
+// La de una pieza (`campo-va.tsx`): `COMO_LA_SECCION` quita la clave.
+export const VA = 'Va'
+export const COMO_LA_SECCION = 'como_la_seccion'
+export const OPCIONES_DE_VA = [
+  { valor: COMO_LA_SECCION, etiqueta: 'Como la sección' },
+  ...OPCIONES_DE_ALINEACION,
+] as const
 
 // El error de una clave, si el rechazo de forma es de ella.
 export type ErrorDelAspecto = { clave: string; mensaje: string } | null

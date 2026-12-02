@@ -80,8 +80,15 @@ function variables(
   } as CSSProperties
 }
 
-export const estiloDelItem = (item: ConPosicion, corte?: Corte | 'siempre') =>
-  variables(['--pieza-columna', '--pieza-fila', '--pieza-alto'], item, corte)
+// `fila` es la dibujada, si su sección tiene dos grupos de filas (`filaDibujada()`); sin ella, la de su posición.
+export const estiloDelItem = (item: ConPosicion, corte?: Corte | 'siempre', fila?: number) =>
+  variables(
+    ['--pieza-columna', '--pieza-fila', '--pieza-alto'],
+    fila === undefined || item.posicion === undefined
+      ? item
+      : { ...item, posicion: { ...item.posicion, fila } },
+    corte,
+  )
 
 export const estiloDeLaSeccion = (seccion: ConPosicion, corte?: Corte | 'siempre') =>
   variables(['--seccion-columna', '--seccion-fila', '--seccion-alto'], seccion, corte)

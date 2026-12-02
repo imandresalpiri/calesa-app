@@ -4,7 +4,12 @@ import type { ClaveDePieza, ItemDeDiseno } from '../../../../entities/diseno'
 import type { Nodo } from '../../../../entities/nodos'
 import { piezaDelItemDeLaHoja } from '../../../../entities/diseno/pieza-de-la-hoja'
 import { CamposDelAspectoDelItem } from '../aspecto'
-import { errorDelAspecto, lugarEnElInspector, type ApoyoDelInspector } from './apoyo-del-inspector'
+import {
+  errorDelAspecto,
+  lugarEnElInspector,
+  vaEnElInspector,
+  type ApoyoDelInspector,
+} from './apoyo-del-inspector'
 import { CamposDelNodo } from './campos-del-nodo'
 
 const MAXIMO_DE_OPCIONES_A_LA_VISTA = 4
@@ -56,6 +61,7 @@ export function InspectorDeLaVariante({ seccion, item, apoyo }: Props) {
         base={base}
         item={item}
         lugar={lugarEnElInspector(apoyo, piezaDelItemDeLaHoja(item), base, error)}
+        va={vaEnElInspector(apoyo, clave, item, error)}
         ocupado={editor.ocupado}
         alPoner={(cambios) => {
           ediciones.ponerAspectoDeItem(clave, cambios)

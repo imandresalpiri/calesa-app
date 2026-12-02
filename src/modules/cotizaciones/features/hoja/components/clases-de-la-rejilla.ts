@@ -8,6 +8,7 @@ import {
   alineacionDeLaSeccion,
   type AspectoDeCabecera,
   type AspectoDeSeccion,
+  type RepartoDeLaSeccion,
 } from '../../../entities/aspecto-de-la-hoja'
 import type { AnchoDeCelda, Enfasis, Letra } from '../../../entities/diseno'
 import {
@@ -138,9 +139,19 @@ const unir = (...partes: (string | false | undefined)[]) =>
 const deTexto = (a: { letra?: keyof typeof LETRA; enfasis?: keyof typeof ENFASIS }) =>
   unir(LETRA[a.letra ?? 'normal'], ENFASIS[a.enfasis ?? 'normal'])
 
-// Las piezas abajo (docs/GLOSARIO.md › «Alineación (de la sección)»): la sección llena el alto de su fila, su marco reparte lo que sobra entre sus filas
-// (el título sigue arriba) y la rejilla de sus celdas pega sus filas abajo. Sin sobrante (la vista que apila) se ve igual; el orden del DOM no cambia.
-const conLasPiezasAbajo = (s: AspectoDeSeccion) => alineacionDeLaSeccion(s) === 'abajo'
+// El reparto de las piezas (docs/GLOSARIO.md › «Alineación (de la sección)»). Abajo: la sección llena el alto de su fila, su marco reparte lo que sobra entre
+// sus filas (el título sigue arriba) y la rejilla de sus celdas pega sus filas abajo. Dos grupos: la rejilla de sus celdas se queda con todo lo que sobra y lo
+// deja en la pista del medio (`gruposDeLasFilas()`). Sin sobrante (la vista que apila) se ve igual.
+const MARCO: Readonly<Record<RepartoDeLaSeccion, string>> = {
+  arriba: '@container grid min-w-0 content-start gap-3',
+  abajo: '@container grid min-w-0 content-stretch gap-3',
+  dos_grupos: '@container flex min-w-0 flex-col gap-3',
+}
+const CELDAS: Readonly<Record<RepartoDeLaSeccion, string>> = {
+  arriba: '',
+  abajo: 'content-end',
+  dos_grupos: 'grow content-start',
+}
 
 function filas(
   tabla: Readonly<Record<CorteUsado, Filas>>,
@@ -185,10 +196,11 @@ export function claseDelItem(item: LugarDelItem, corte?: CorteDeSuRejilla): stri
 }
 
 // Una sección en la rejilla de las secciones (sólo la de la hoja: en el modal «Avanzado» un `col-span-12` crearía pistas de más). Con el corte de la
-// rejilla, además su posición desde ese corte (`estiloDeLaSeccion()`).
+// rejilla, además su posición desde ese corte (`estiloDeLaSeccion()`). Con piezas abajo, llena el alto de su fila.
 export function claseDeLaSeccionEnLaRejilla(
   seccion: AspectoDeSeccion,
   corte?: CorteDeSuRejilla,
+  reparto: RepartoDeLaSeccion = alineacionDeLaSeccion(seccion),
 ): string {
   const columnas = seccion.ancho ?? SECCION_AUTOMATICA.columnas
   const base =
@@ -204,7 +216,7 @@ export function claseDeLaSeccionEnLaRejilla(
     base,
     conFilas,
     lugar.clase,
-    (conFilas !== undefined || lugar.estira || conLasPiezasAbajo(seccion)) && 'self-stretch',
+    (conFilas !== undefined || lugar.estira || reparto !== 'arriba') && 'self-stretch',
   )
 }
 
@@ -226,22 +238,20 @@ export const claseDelBloque = (corte?: CorteDeSuRejilla): string =>
 // la alineación: una avanzada nunca es más alta que lo suyo).
 export function claseDelMarcoDeLaSeccion(
   seccion: AspectoDeSeccion,
-  { sinMarco = false }: { sinMarco?: boolean } = {},
+  {
+    sinMarco = false,
+    reparto = alineacionDeLaSeccion(seccion),
+  }: { sinMarco?: boolean; reparto?: RepartoDeLaSeccion } = {},
 ): string {
   if (sinMarco) {
-    return unir(
-      '@container grid min-w-0 content-start gap-3',
-      DENSIDAD[seccion.densidad ?? 'comoda'],
-      deTexto(seccion),
-    )
+    return unir(MARCO.arriba, DENSIDAD[seccion.densidad ?? 'comoda'], deTexto(seccion))
   }
   const borde =
     seccion.tono === undefined
       ? 'border-(--color-line)'
       : 'border-[color:var(--tono-borde,var(--color-line))]'
-  const filas = conLasPiezasAbajo(seccion) ? 'content-stretch' : 'content-start'
   return unir(
-    `@container grid min-w-0 ${filas} gap-3 rounded-(--radius-card) border ${borde} bg-(--color-surface)`,
+    `${MARCO[reparto]} rounded-(--radius-card) border ${borde} bg-(--color-surface)`,
     RELLENO[seccion.relleno ?? 'medio'],
     DENSIDAD[seccion.densidad ?? 'comoda'],
     deTexto(seccion),
@@ -252,11 +262,12 @@ export function claseDelMarcoDeLaSeccion(
 export const claseDeLaRejillaDeCeldas = (
   seccion: AspectoDeSeccion,
   corte?: CorteDeSuRejilla,
+  reparto: RepartoDeLaSeccion = alineacionDeLaSeccion(seccion),
 ): string =>
   unir(
     `grid grid-cols-12 gap-x-0 ${SEPARACION[seccion.separacion ?? 'media']}`,
     corte !== undefined && FILAS_DE_LA_REJILLA_DE_CELDAS[corteConPosicion(corte)],
-    conLasPiezasAbajo(seccion) && 'content-end',
+    CELDAS[reparto],
   )
 
 export const claseDelTitulo = (seccion: AspectoDeSeccion): string =>

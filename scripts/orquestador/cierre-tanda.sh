@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # El cierre de la tanda (README.md › «El cierre de la tanda»): cuando la cola se queda quieta después de una tanda de actualizaciones,
-# el orquestador verifica `main` de punta a punta (el e2e de escritorio por workflow_dispatch) y encola la tarea que aplasta los docs,
+# el orquestador verifica `main` de punta a punta (el e2e en los dos proyectos por workflow_dispatch) y encola la tarea que aplasta los docs,
 # saca lo que sobra y hace la retro con datos (plantillas/cerrar-tanda.md, con el resumen de resumen-tanda.mjs). Si main está en rojo,
 # encola antes la tarea urgente de dejarlo verde (plantillas/main-en-rojo.md). Al integrarse el cierre, la tanda siguiente cuenta desde
 # ahí y se podan los transcriptos de las sesiones de la tanda cerrada.

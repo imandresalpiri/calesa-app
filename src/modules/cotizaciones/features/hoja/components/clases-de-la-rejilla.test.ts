@@ -184,6 +184,27 @@ describe('la alineación de la sección', () => {
     )
   })
 
+  it('unas arriba y otras abajo: la sección llena su fila y las celdas se quedan con todo lo que sobra', () => {
+    expect(claseDeLaSeccionEnLaRejilla({ ancho: 4 }, undefined, 'dos_grupos')).toBe(
+      'col-span-12 @3xl/secciones:col-span-4 self-stretch',
+    )
+    expect(claseDelMarcoDeLaSeccion({}, { reparto: 'dos_grupos' })).toBe(
+      ANTES.seccion.replace('grid min-w-0 content-start', 'flex min-w-0 flex-col'),
+    )
+    expect(claseDeLaRejillaDeCeldas({}, undefined, 'dos_grupos')).toBe(
+      `${ANTES.celdas} grow content-start`,
+    )
+  })
+
+  it('el reparto manda sobre la clave de la sección: todas sus piezas arriba, la de siempre', () => {
+    const abajo = { ancho: 4, alineacion: 'abajo' } as const
+    expect(claseDeLaSeccionEnLaRejilla(abajo, undefined, 'arriba')).toBe(
+      claseDeLaSeccionEnLaRejilla({ ancho: 4 }),
+    )
+    expect(claseDelMarcoDeLaSeccion(abajo, { reparto: 'arriba' })).toBe(ANTES.seccion)
+    expect(claseDeLaRejillaDeCeldas(abajo, undefined, 'arriba')).toBe(ANTES.celdas)
+  })
+
   it('arriba escrito se ve igual que sin la clave', () => {
     for (const s of [{}, { ancho: 4 }, { ancho: 6, alto: 2 }] as const) {
       const arriba = { ...s, alineacion: 'arriba' } as const

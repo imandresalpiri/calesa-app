@@ -1,6 +1,7 @@
 'use client'
 
 import { useDraggable, useDroppable } from '@dnd-kit/core'
+import type { RepartoDeLaSeccion } from '../../../../entities/aspecto-de-la-hoja'
 import { SECCION_SIN_TITULO } from '../../../../entities/diseno/anuncios-de-la-rejilla'
 import type { SeccionDelLienzo } from '../../../../entities/diseno/lienzo-de-la-hoja'
 import {
@@ -8,6 +9,7 @@ import {
   textoDeLaPieza,
   type PiezaDeLaHoja,
 } from '../../../../entities/diseno/pieza-de-la-hoja'
+import { repartoDibujado } from '../../../../entities/posiciones-de-la-hoja'
 import type { Corte } from '../../../../entities/rejilla-de-la-hoja'
 import { estiloDeLaSeccion } from '../../../hoja/components/clases-de-la-posicion'
 import {
@@ -47,17 +49,24 @@ function marcoDe(elegida: boolean, rechazada: boolean) {
   return 'hover:outline hover:outline-offset-2 hover:outline-(--color-line-strong)'
 }
 
-type Estado = { elegida: boolean; rechazada: boolean; arrastrada: boolean }
+type Estado = {
+  reparto: RepartoDeLaSeccion
+  elegida: boolean
+  rechazada: boolean
+  arrastrada: boolean
+}
 
 // En la rejilla de las secciones (una principal) lleva su ancho y su lugar; una avanzada va a lo ancho de su bloque.
 function claseDeLaSeccion(
   seccion: SeccionDelLienzo,
   corte: Props['corte'],
-  { elegida, rechazada, arrastrada }: Estado,
+  { reparto, elegida, rechazada, arrastrada }: Estado,
 ) {
   return [
-    seccion.presentacion === 'principal' ? claseDeLaSeccionEnLaRejilla(seccion, corte) : '',
-    claseDelMarcoDeLaSeccion(seccion, { sinMarco: false }),
+    seccion.presentacion === 'principal'
+      ? claseDeLaSeccionEnLaRejilla(seccion, corte, reparto)
+      : '',
+    claseDelMarcoDeLaSeccion(seccion, { reparto }),
     'relative',
     marcoDe(elegida, rechazada),
     arrastrada ? 'opacity-50' : '',
@@ -162,6 +171,7 @@ export function SeccionEnElLienzo({ seccion, ids, corte, apoyo }: Props) {
   const texto = textoDeLaPieza(pieza)
   const elegida = mismaPieza(apoyo.elegida, pieza)
   const rechazo = apoyo.rechazo?.texto === texto ? apoyo.rechazo.mensaje : null
+  const reparto = repartoDibujado(seccion, seccion.diseno.items, seccion.rejilla?.grupos ?? null)
   const teclas = useTeclasDeLaPieza({
     alMover: (direccion) => {
       apoyo.moverConTeclas(pieza, direccion)
@@ -185,6 +195,7 @@ export function SeccionEnElLienzo({ seccion, ids, corte, apoyo }: Props) {
       aria-label={seccion.titulo ?? SECCION_SIN_TITULO}
       style={seccion.presentacion === 'principal' ? estiloDeLaSeccion(seccion, corte) : undefined}
       className={claseDeLaSeccion(seccion, corte, {
+        reparto,
         elegida,
         rechazada: rechazo !== null,
         arrastrada: isDragging,
@@ -208,6 +219,7 @@ export function SeccionEnElLienzo({ seccion, ids, corte, apoyo }: Props) {
       <Cabeza seccion={seccion} texto={texto} rechazo={rechazo} />
       <RejillaDeLaSeccionEnElLienzo
         seccion={seccion}
+        reparto={reparto}
         ids={ids}
         apoyo={apoyo}
         setNodeRef={setRejillaRef}

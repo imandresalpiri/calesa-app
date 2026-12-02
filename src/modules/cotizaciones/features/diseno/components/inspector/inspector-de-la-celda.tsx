@@ -10,7 +10,12 @@ import { celdaAdmiteNivel } from '../../../../entities/diseno/admite-nivel'
 import { piezaDelItemDeLaHoja } from '../../../../entities/diseno/pieza-de-la-hoja'
 import { CamposDelAspectoDelItem, CamposDelLugar } from '../aspecto'
 import { SelectorDeNivel } from '../selector-de-nivel'
-import { errorDelAspecto, lugarEnElInspector, type ApoyoDelInspector } from './apoyo-del-inspector'
+import {
+  errorDelAspecto,
+  lugarEnElInspector,
+  vaEnElInspector,
+  type ApoyoDelInspector,
+} from './apoyo-del-inspector'
 import { AyudaDeLaCelda } from './ayuda'
 import { CamposDelNodo } from './campos-del-nodo'
 
@@ -88,6 +93,7 @@ export function InspectorDeLaCelda({ seccion, celda, apoyo }: Props) {
         base={base}
         item={celda}
         lugar={null}
+        va={vaEnElInspector(apoyo, clave, celda, error)}
         ocupado={editor.ocupado}
         alPoner={(cambios) => {
           ediciones.ponerAspectoDeItem(clave, cambios)

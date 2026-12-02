@@ -32,6 +32,21 @@ describe('las secciones del lienzo', () => {
     ])
     const [s] = seccionesDelLienzo(d, formulaDePrueba)
     expect(s?.filaDelHueco).toBe(4)
-    expect(s?.rejilla).toEqual({ corte: 'lg', filas: 'auto 2.5rem auto auto' })
+    expect(s?.rejilla).toEqual({ corte: 'lg', filas: 'auto 2.5rem auto auto', grupos: null })
+  })
+
+  it('con piezas arriba y abajo, la fila del «+» cierra el grupo de abajo', () => {
+    const d = disenoDe([
+      seccion(
+        's',
+        [celda('a', en(1, 1)), celda('b', { alineacion: 'abajo', ...en(1, 2) })],
+        en(1, 1),
+      ),
+    ])
+    const [s] = seccionesDelLienzo(d, formulaDePrueba)
+    expect(s?.filaDelHueco).toBe(3)
+    expect(s?.rejilla?.filas).toBe('auto minmax(0,1fr) auto auto')
+    expect(s?.rejilla?.grupos?.filaDibujada(2, 'abajo')).toBe(3)
+    expect(s?.rejilla?.grupos?.filaDibujada(3, 'abajo')).toBe(4)
   })
 })

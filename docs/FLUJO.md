@@ -92,7 +92,7 @@ microdecisiones sola (`.claude/rules/ui.md`).
   `aviso-noche` (el único con un permiso de escritura, `issues: write`) lleva la cuenta en el issue `noche-roja` y a la segunda lo vuelve
   una tarea de la cola (`scripts/flujo/noche.mjs`).
 - Disparar un workflow a mano (`gh workflow run`, el Nivel 3, las carreras) es de la persona. La única excepción es del orquestador: el
-  e2e de escritorio sobre `main` antes de cerrar una tanda, que sale de la app.
+  e2e en los dos proyectos sobre `main` antes de cerrar una tanda, que sale de la app.
 
 ## En paralelo
 
@@ -107,7 +107,7 @@ una tarea por issue con la etiqueta `cola` (en espejo con `.orquestador/cola/`),
 PR, que cierra su issue. Una tarea nombra un nivel de modelo (`rapido`, `normal` o `capaz`), nunca un modelo. Desde el celular se
 cargan tareas, se responde a una trabada comentando y se escribe un pedido en texto libre (un issue con la etiqueta `pedido`), que una
 sesión redacta como spec con tus respuestas. Una vez al mes entra sola la actualización de dependencias; el e2e que cae dos noches
-seguidas, o el roto en `main` que una sesión de arreglo encuentra sin haberlo tocado, entra como tarea urgente. Al vaciarse la cola de una tanda, el orquestador verifica `main` con el e2e de escritorio y encola
+seguidas, o el roto en `main` que una sesión de arreglo encuentra sin haberlo tocado, entra como tarea urgente. Al vaciarse la cola de una tanda, el orquestador verifica `main` con el e2e en los dos proyectos y encola
 el cierre de la tanda: docs aplastados, lo que sobra fuera y la retro, que abre las mejoras del flujo (`scripts/orquestador/README.md`
 › «El cierre de la tanda»); al integrarse el cierre, `scripts/flujo/limpiar-tanda.sh` deja la máquina limpia (worktrees y ramas integrados,
 artefactos de e2e, respaldos viejos, store de pnpm, la demo alineada) y la persona no limpia a mano. El de otro proyecto corre a la vez sin
