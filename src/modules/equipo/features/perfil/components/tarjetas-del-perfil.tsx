@@ -39,11 +39,16 @@ type Props = Pick<
   vistaDeCompartir: VistaDeCompartirDelPerfil
   // Sólo con `leads.crear`: la fila «Nuevo lead abre en» y su selector.
   campoActivo?: CampoActivoEnElPerfil | undefined
+  // Sólo si da de alta vehículos en algún origen: la fila «Nuevo vehículo abre en» y el panel de su modal (lo monta la página: `equipo` no conoce
+  // `vehiculos`).
+  nuevoVehiculo?: NuevoVehiculoEnElPerfil | undefined
   // Lo que puede hacer el botón de arriba del menú (las opciones de «Nuevo» de quien mira, con lo que dice cada una), en el orden de «Nuevo». Vacío: no hay tarjeta.
   accionesRapidas: readonly AccionRapidaDelPerfil[]
 }
 
 export type AccionRapidaDelPerfil = { clave: ClaveDeNuevo; rotulo: string }
+
+export type NuevoVehiculoEnElPerfil = { resumen: string; panel: string }
 
 const sinSuscripcion = () => () => undefined
 
@@ -60,16 +65,41 @@ function useTemaElegido() {
 
 type PropsDePreferencias = Pick<Props, 'zonaElegida' | 'vistaDeCompartir' | 'campoActivo'> & {
   abrir: () => void
+  // La fila «Nuevo vehículo abre en» y lo que abre su línea del «⋯».
+  nuevoVehiculo?: { resumen: string; abrir: () => void } | undefined
 }
 
-function Preferencias({ zonaElegida, vistaDeCompartir, campoActivo, abrir }: PropsDePreferencias) {
+function Preferencias({
+  zonaElegida,
+  vistaDeCompartir,
+  campoActivo,
+  abrir,
+  nuevoVehiculo,
+}: PropsDePreferencias) {
   const tema = textoDelTema(useTemaElegido())
   const { preferencia: densidad } = useDensidad()
   const porPagina = usePorPagina()
   const { zonaHoraria } = useRegional()
   const vistos = usePreferenciaDeVistos()
   return (
-    <TarjetaEditable titulo="Preferencias" motivo={null} abrir={abrir}>
+    <TarjetaEditable
+      titulo="Preferencias"
+      motivo={null}
+      abrir={abrir}
+      extra={
+        nuevoVehiculo
+          ? [
+              {
+                tipo: 'accion',
+                clave: 'nuevo-vehiculo-abre-en',
+                etiqueta: 'Elegir dónde abre un vehículo nuevo…',
+                despuesDeCerrar: true,
+                alElegir: nuevoVehiculo.abrir,
+              },
+            ]
+          : undefined
+      }
+    >
       <ValoresDeLaTarjeta
         filas={[
           { etiqueta: 'Tema', valor: tema ?? '…' },
@@ -85,10 +115,22 @@ function Preferencias({ zonaElegida, vistaDeCompartir, campoActivo, abrir }: Pro
             ),
           },
           ...(campoActivo ? [{ etiqueta: 'Nuevo lead abre en', valor: campoActivo.resumen }] : []),
+          ...(nuevoVehiculo
+            ? [{ etiqueta: 'Nuevo vehículo abre en', valor: nuevoVehiculo.resumen }]
+            : []),
         ]}
       />
     </TarjetaEditable>
   )
+}
+
+// Preferencias con la fila «Nuevo vehículo abre en»: su «⋯» abre el panel que nombra la página (el modal es de `vehiculos`).
+function PreferenciasConNuevoVehiculo({
+  nuevoVehiculo,
+  ...props
+}: Omit<PropsDePreferencias, 'nuevoVehiculo'> & { nuevoVehiculo: NuevoVehiculoEnElPerfil }) {
+  const { abrir } = usePanelPorUrl(nuevoVehiculo.panel)
+  return <Preferencias {...props} nuevoVehiculo={{ resumen: nuevoVehiculo.resumen, abrir }} />
 }
 
 // «Acción rápida» (docs/GLOSARIO.md): lo que hace el botón de arriba del menú. Sólo su «⋯»; el modal (`?panel=accion-rapida`) lo monta el marco, y esta tarjeta sigue
@@ -114,10 +156,17 @@ export function TarjetasDelPerfil({
   zonaElegida,
   vistaDeCompartir,
   campoActivo,
+  nuevoVehiculo,
   accionesRapidas,
   ...tu
 }: Props) {
   const paneles = usePanelesDelPerfil()
+  const preferencias = {
+    zonaElegida,
+    vistaDeCompartir,
+    campoActivo,
+    abrir: paneles.preferencias.abrir,
+  }
   return (
     <>
       <TarjetaEditable titulo="Tú" motivo={null} abrir={paneles.tu.abrir}>
@@ -133,12 +182,11 @@ export function TarjetasDelPerfil({
           </div>
         </div>
       </TarjetaEditable>
-      <Preferencias
-        zonaElegida={zonaElegida}
-        vistaDeCompartir={vistaDeCompartir}
-        campoActivo={campoActivo}
-        abrir={paneles.preferencias.abrir}
-      />
+      {nuevoVehiculo ? (
+        <PreferenciasConNuevoVehiculo {...preferencias} nuevoVehiculo={nuevoVehiculo} />
+      ) : (
+        <Preferencias {...preferencias} />
+      )}
       {accionesRapidas.length > 0 ? <TarjetaDeLaAccionRapida acciones={accionesRapidas} /> : null}
       {paneles.tu.montar ? (
         <ModalDeTuDiferido {...tu} abierto={paneles.tu.abierto} alCerrar={paneles.cerrar} />

@@ -59,10 +59,18 @@ export { datosParaElegirDe, valoresParaCasar, type ParaElegir } from './entities
 // Qué ve y qué puede hacer la persona
 export {
   origenElegido,
+  origenesDondeDaDeAlta,
   origenesVisibles,
   permisoDeAlta,
   type PermisoDeAlta,
 } from './entities/permisos'
+// «Nuevo vehículo abre en» de `/perfil`: lo elegido en cada origen donde la persona da de alta, la fila de Preferencias y el panel de su modal
+export { PANEL_NUEVO_VEHICULO_ABRE_EN } from './entities/campo-activo-del-perfil'
+export {
+  leerNuevoVehiculoDelPerfil,
+  type NuevoVehiculoEnElPerfil,
+  type OrigenParaElPerfil,
+} from './features/perfil/lecturas'
 // De estos vehículos, cuáles puede editar: lo propio se sabe acá; lo vinculado a un lead de su
 // cartera, se le pregunta a la base
 export { editablesDe, eliminablesDe, leadsVisiblesDe } from './features/permisos/editables'

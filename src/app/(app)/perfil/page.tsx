@@ -5,6 +5,8 @@ import { requerirSesion } from '@/modules/equipo'
 import { TarjetasDelPerfil } from '@/modules/equipo/pantallas/perfil'
 import { leerCampoActivoDelPerfil, textoDelCampoActivoDelPerfil } from '@/modules/leads'
 import { CampoActivoDelPerfil } from '@/modules/leads/pantallas/perfil'
+import { PANEL_NUEVO_VEHICULO_ABRE_EN } from '@/modules/vehiculos'
+import { NuevoVehiculoAbreEn } from '@/modules/vehiculos/pantallas/perfil'
 import { TurnosDelPerfil } from '@/modules/web/pantallas/perfil'
 import { urlPublicaONull } from '@/shared/lib/almacen'
 import { datosO } from '@/shared/lib/errores'
@@ -13,6 +15,7 @@ import { EsqueletoDeUnaTarjeta } from '@/shared/ui/esqueletos'
 import { TarjetasDeAjustes } from '@/shared/ui/tarjetas-de-ajustes'
 import { AyudaSeccion } from './ayuda-seccion'
 import { NotificacionesSeccion } from './notificaciones-seccion'
+import { leerNuevoVehiculo } from './nuevo-vehiculo'
 import { ocultoEnElLive } from '../_live/guarda'
 import { rotuloDeLaAccionRapida } from '../_shell/nuevo/accion-rapida'
 import { opcionesDeNuevo } from '../_shell/nuevo/opciones'
@@ -21,16 +24,20 @@ export const metadata: Metadata = { title: 'Mi perfil' }
 
 // El perfil propio: cualquiera con sesión lo edita, no pide ningún permiso. Siete tarjetas con lo guardado a la vista (Tú, Preferencias, Acción rápida, Turnos de la web,
 // Tu ficha en la web, Notificaciones y Ayuda); lo que se edita se abre en un modal (`?panel=`). Con `leads.crear`, Preferencias suma el campo que
-// abre activo en «Nuevo lead»: lo compone esta página (`equipo` no conoce `leads`).
+// abre activo en «Nuevo lead», y quien da de alta vehículos, «Nuevo vehículo abre en»: lo compone esta página (`equipo` no conoce `leads` ni
+// `vehiculos`).
 export default async function PaginaPerfil() {
   const oculto = await ocultoEnElLive('siempre-oculto')
   if (oculto) {
     return oculto
   }
   const [sesion, vistaDeLaEmpresa] = await Promise.all([requerirSesion(), leerVistaDeCompartir()])
-  const campoActivo = puede(sesion.permisos, 'leads.crear')
-    ? datosO(await leerCampoActivoDelPerfil(sesion.preferencias.campoActivoDelAlta))
-    : null
+  const [campoActivo, nuevoVehiculo] = await Promise.all([
+    puede(sesion.permisos, 'leads.crear')
+      ? leerCampoActivoDelPerfil(sesion.preferencias.campoActivoDelAlta).then(datosO)
+      : null,
+    leerNuevoVehiculo(sesion),
+  ])
   return (
     <div className="grid gap-4">
       <h1 className="text-(length:--text-xl) font-semibold text-(--color-ink)">Mi perfil</h1>
@@ -59,6 +66,11 @@ export default async function PaginaPerfil() {
                 }
               : undefined
           }
+          nuevoVehiculo={
+            nuevoVehiculo
+              ? { resumen: nuevoVehiculo.resumen, panel: PANEL_NUEVO_VEHICULO_ABRE_EN }
+              : undefined
+          }
         />
         <Suspense
           fallback={
@@ -80,6 +92,9 @@ export default async function PaginaPerfil() {
           <AyudaSeccion />
         </Suspense>
       </TarjetasDeAjustes>
+      {nuevoVehiculo ? (
+        <NuevoVehiculoAbreEn origenes={nuevoVehiculo.origenes} apibara={nuevoVehiculo.apibara} />
+      ) : null}
     </div>
   )
 }

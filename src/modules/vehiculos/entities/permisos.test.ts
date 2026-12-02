@@ -3,6 +3,7 @@ import type { Permisos } from '@/shared/lib/permisos'
 import {
   candidatosPorCartera,
   origenElegido,
+  origenesDondeDaDeAlta,
   origenesVisibles,
   MOTIVO_SOLO_DESDE_COTIZAR,
   permisoDeAlta,
@@ -144,5 +145,19 @@ describe('puedeSobre', () => {
     expect(puedeSobre({ ...pedido, permisos: en('vehiculos.editar', 'corea') }, vehiculo)).toBe(
       false,
     )
+  })
+})
+
+describe('origenesDondeDaDeAlta', () => {
+  it('los activos donde da de alta, suelta o desde la hoja de cotizar', () => {
+    expect(origenesDondeDaDeAlta(en('vehiculos.crear', null), ORIGENES)).toEqual([COREA, OFICINA])
+    expect(origenesDondeDaDeAlta(en('vehiculos.crear.desde_cotizar', 'corea'), ORIGENES)).toEqual([
+      COREA,
+    ])
+  })
+
+  it('sin alta en ningún origen, o en uno desactivado, ninguno', () => {
+    expect(origenesDondeDaDeAlta(en('vehiculos.ver', null), ORIGENES)).toEqual([])
+    expect(origenesDondeDaDeAlta(en('vehiculos.crear', 'viejo'), ORIGENES)).toEqual([])
   })
 })
