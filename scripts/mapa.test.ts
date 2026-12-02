@@ -1,15 +1,21 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 
 // `scripts/mapa.sh` lista la API de un módulo aunque su entrada sólo reexporte con `export *` (4.15-4: las entradas de `cotizaciones`
 // reexportan cada área, `areas/<área>/index.ts`). Sin seguir el `export *`, el MAPA, lo primero que lee cada sesión, diría
 // `* ./areas/nucleo/index` en vez de los nombres. Cuáles son los 10 primeros depende del orden de las áreas: aquí se mira que no quede
-// ningún `* ./` y cuántos son (los nombres, uno por uno, los comparó la sonda S1 del 4.15-4). Efecto lateral: escribe `docs/MAPA.md`,
-// que no se versiona y sale igual en cada corrida (el script no escribe fechas).
+// ningún `* ./` y cuántos son (los nombres, uno por uno, los comparó la sonda S1 del 4.15-4). Corre en un repo reducido (una copia de
+// `mapa.sh` y un enlace al módulo real): el mapa del repo entero tarda segundos, y con la máquina cargada pasaba el tope de la prueba.
 
 const RAIZ = process.cwd()
+
+const base = mkdtempSync(join(tmpdir(), 'mapa-'))
+afterAll(() => {
+  rmSync(base, { recursive: true, force: true })
+})
 
 function seccionDe(mapa: string, modulo: string): string {
   const desde = mapa.indexOf(`### \`${modulo}\``)
@@ -19,8 +25,12 @@ function seccionDe(mapa: string, modulo: string): string {
 
 describe('mapa.sh › la API de un módulo que reexporta por área', () => {
   it('T13 la de cotizaciones lista sus nombres (al menos 87) y los de cliente, sin `* ./`', () => {
-    execFileSync('bash', ['scripts/mapa.sh'], { cwd: RAIZ, stdio: 'pipe' })
-    const seccion = seccionDe(readFileSync(join(RAIZ, 'docs/MAPA.md'), 'utf8'), 'cotizaciones')
+    mkdirSync(join(base, 'scripts'))
+    mkdirSync(join(base, 'src/modules'), { recursive: true })
+    copyFileSync(join(RAIZ, 'scripts/mapa.sh'), join(base, 'scripts/mapa.sh'))
+    symlinkSync(join(RAIZ, 'src/modules/cotizaciones'), join(base, 'src/modules/cotizaciones'))
+    execFileSync('bash', ['scripts/mapa.sh'], { cwd: base, stdio: 'pipe' })
+    const seccion = seccionDe(readFileSync(join(base, 'docs/MAPA.md'), 'utf8'), 'cotizaciones')
     const api = seccion.split('\n').find((l) => l.startsWith('- API: '))
     const cliente = seccion.split('\n').find((l) => l.startsWith('- API de cliente'))
     expect(api).toBeDefined()
@@ -31,6 +41,5 @@ describe('mapa.sh › la API de un módulo que reexporta por área', () => {
     expect(resto).toBeGreaterThanOrEqual(77)
     expect(cliente).toContain('`useLectorDeOpciones`')
     expect(cliente).not.toContain('* ./')
-    // `mapa.sh` entero tarda 2,3 s en reposo y 5,1 con la máquina cargada (4-96: 5.088 ms de los 5.000 de Vitest): el tope es de esta prueba, no de la suite.
-  }, 30_000)
+  })
 })
