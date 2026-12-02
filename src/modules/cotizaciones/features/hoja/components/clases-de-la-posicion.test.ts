@@ -107,6 +107,8 @@ describe('los estilos: las variables en texto, sólo con el corte y la posición
   it('ítem, sección y bloque', () => {
     expect(estiloDelItem({ posicion })).toBeUndefined()
     expect(estiloDelItem({}, 'lg')).toBeUndefined()
+    expect(estiloDelItem({ posicion }, 'lg', 9)).toMatchObject({ '--pieza-fila': '9' })
+    expect(estiloDelItem({ posicion }, undefined, 9)).toBeUndefined()
     expect(estiloDelItem({ posicion, alto: 2 }, 'lg')).toEqual({
       '--pieza-columna': '7',
       '--pieza-fila': '2',

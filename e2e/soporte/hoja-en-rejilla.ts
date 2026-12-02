@@ -9,11 +9,12 @@ export const PRECIO_A_LA_IZQUIERDA: Posicion = { columna: 1, fila: 1 }
 // Donde lo deja el editor: la mitad derecha de su fila, con la izquierda libre.
 export const PRECIO_CON_EL_HUECO: Posicion = { columna: 7, fila: 1 }
 
-const celda = (nodo: string, ancho: number, posicion: Posicion) => ({
+const celda = (nodo: string, ancho: number, posicion: Posicion, alineacion?: 'abajo') => ({
   tipo: 'celda',
   nodo,
   ancho,
   posicion,
+  ...(alineacion === undefined ? {} : { alineacion }),
 })
 
 export function disenoEnLaRejilla(precio: Posicion) {
@@ -75,6 +76,34 @@ export function disenoDeTresEnFila(abajo?: 'base' | 'extras' | 'resumen') {
       ]),
       seccion('extras', 'Extras', 5, [celda('aduana', 6, { columna: 1, fila: 1 })]),
       seccion('resumen', 'Resumen', 9, [celda('total', 12, { columna: 1, fila: 1 })]),
+    ],
+    tarjeta_total: { nodo: 'total', secundarios: [] },
+  }
+}
+
+// Dos secciones de 6 columnas en la misma fila: «Base», la más alta («Precio» en la fila 1 y «Total» en la 5), y «Extras» con «Flete» en la
+// fila 1 y «Aduana» en la 2 (de 6 columnas: en el celular apilan en el flujo). `flete` la pone abajo: con «Aduana», que sigue a la sección, una de cada lado.
+// Lo usan el e2e del editor (que la pone abajo desde el inspector) y el de la hoja (que la recibe así).
+export function disenoDeDosGrupos(flete?: 'abajo') {
+  const seccion = (id: string, titulo: string, columna: number, items: unknown[]) => ({
+    id,
+    titulo,
+    presentacion: 'principal',
+    posicion: { columna, fila: 1 },
+    ancho: 6,
+    items,
+  })
+  return {
+    cabecera: { modos: [], ver_total_bs: false },
+    secciones: [
+      seccion('base', 'Base', 1, [
+        celda('precio', 12, { columna: 1, fila: 1 }),
+        celda('total', 12, { columna: 1, fila: 5 }),
+      ]),
+      seccion('extras', 'Extras', 7, [
+        celda('flete', 6, { columna: 1, fila: 1 }, flete),
+        celda('aduana', 6, { columna: 1, fila: 2 }),
+      ]),
     ],
     tarjeta_total: { nodo: 'total', secundarios: [] },
   }
