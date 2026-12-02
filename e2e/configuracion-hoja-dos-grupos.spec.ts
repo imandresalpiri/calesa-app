@@ -61,6 +61,10 @@ test('«Va: Abajo» en «Flete» la marca y la dibuja después de «Aduana»; se
   expect(await enOrden()).toEqual(['flete', 'aduana'])
   const va = inspector(page).getByRole('group', { name: 'Va', exact: true })
   await expect(va.getByRole('radio', { name: 'Como la sección' })).toBeChecked()
+  // «Arriba» en una sección que va arriba no la mueve, pero ya no la sigue: lleva su marca.
+  await va.getByText('Arriba', { exact: true }).click()
+  await expect(boton(page, 'flete')).toHaveAccessibleDescription('Va arriba')
+  expect(await enOrden()).toEqual(['flete', 'aduana'])
   await va.getByText('Abajo', { exact: true }).click()
   await expect(va.getByRole('radio', { name: 'Abajo', exact: true })).toBeChecked()
 

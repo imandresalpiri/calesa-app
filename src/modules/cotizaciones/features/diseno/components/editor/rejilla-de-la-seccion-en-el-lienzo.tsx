@@ -26,17 +26,18 @@ type Props = {
 
 const suItem = ({ pieza }: { pieza: PiezaDelLienzo }) => pieza.item
 
-// La rejilla de las piezas de una sección del lienzo, con las filas y el orden que dibuja la hoja: cada pieza en su lugar, la marca de lo que se arrastra encima y el «+»
-// («Sumar una pieza aquí») en la fila siguiente a la última. Deja pasar el clic al fondo de la sección salvo en cada pieza y en el «+».
+// La rejilla de las piezas de una sección del lienzo, con las filas que dibuja la hoja (y con dos grupos, en su orden): cada pieza en su lugar,
+// la marca de lo que se arrastra encima y el «+» («Sumar una pieza aquí») en la fila siguiente a la última. Deja pasar el clic al fondo de la sección salvo en cada pieza y en el «+».
 export function RejillaDeLaSeccionEnElLienzo({ seccion, reparto, ids, apoyo, setNodeRef }: Props) {
   const id = idDeLaRejilla(seccion.id)
   const corte = seccion.rejilla?.corte
   const grupos = seccion.rejilla?.grupos ?? null
-  // El id es el de su lugar en el diseño: se une antes de ordenar.
-  const piezas = seccion.piezas.map((pieza, indice) => ({
+  // El id es el de su lugar en el diseño: se une antes de ordenar (sólo con dos grupos: sin ellos, el orden del diseño).
+  const enElDiseno = seccion.piezas.map((pieza, indice) => ({
     pieza,
     id: ids[indice] ?? `${seccion.id}:${String(indice)}`,
   }))
+  const piezas = grupos === null ? enElDiseno : piezasEnSuOrden(enElDiseno, seccion, grupos, suItem)
   return (
     <div
       ref={setNodeRef}
@@ -45,7 +46,7 @@ export function RejillaDeLaSeccionEnElLienzo({ seccion, reparto, ids, apoyo, set
       style={estiloDeLaRejillaDeCeldas(seccion.rejilla?.filas)}
       className={`${claseDeLaRejillaDeCeldas(seccion, corte, reparto)} pointer-events-none relative [&>*]:pointer-events-auto`}
     >
-      {piezasEnSuOrden(piezas, seccion, grupos, suItem).map(({ pieza, id: idDeLaPieza }) => (
+      {piezas.map(({ pieza, id: idDeLaPieza }) => (
         <PiezaEnElLienzo
           key={idDeLaPieza}
           id={idDeLaPieza}

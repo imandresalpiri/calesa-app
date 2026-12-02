@@ -1,7 +1,6 @@
 'use client'
 
 import { useDraggable } from '@dnd-kit/core'
-import { alineacionDeLaPieza, alineacionDeLaSeccion } from '../../../../entities/aspecto-de-la-hoja'
 import type { ContextoDeHoja } from '../../../../entities/binding'
 import {
   piezaDelItem,
@@ -112,12 +111,12 @@ function marcoDe(elegida: boolean, rechazada: boolean) {
   return 'hover:outline hover:outline-offset-2 hover:outline-(--color-line-strong)'
 }
 
-// La fila donde se dibuja la pieza, si su sección tiene dos grupos de filas, y de qué lado va, si no sigue a su sección (nulo).
+// La fila donde se dibuja la pieza, si su sección tiene dos grupos de filas, y su «Va» (nulo si sigue a su sección; en una avanzada
+// no cuenta).
 function ladoEnElLienzo({ item }: PiezaDelLienzo, seccion: SeccionDelLienzo) {
-  const va = alineacionDeLaPieza(item, seccion)
   return {
     fila: filaDibujada(item, seccion, seccion.rejilla?.grupos ?? null),
-    va: va === alineacionDeLaSeccion(seccion) ? null : va,
+    va: seccion.presentacion === 'principal' ? (item.alineacion ?? null) : null,
   }
 }
 
