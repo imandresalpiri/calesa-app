@@ -44,7 +44,6 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** Con `web.cola.participar` sin `leads.crear` ni `web.cola.gestionar` recibe turnos que Inicio no muestra — dejarlo.
 - **[—]** Ordenar leads por último seguimiento o próximo recordatorio — cursor, ruta, índice y medición.
 - **[—]** Vincular una solicitud web ya contactada (`web_confirmar_contacto` sólo en `asignada`/`vencida`) — RPC.
-- **[—]** Acomodar el formulario de «Nuevo lead» como la hoja, y el alta de vehículos en modal por origen — tareas que siguen.
 
 ### Modo Live
 
