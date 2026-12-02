@@ -4,7 +4,8 @@ Inventario de vehículos por origen con atributos dinámicos: listado, ficha, al
 
 ## Entra y sale
 
-- Entra: `/vehiculos`, `/vehiculos/papelera`, `/vehiculos/[id]`; sale por sus entradas (`docs/MAPA.md`). Layout, categorías y orígenes (`origenes`), fases (`flujos`) y
+- Entra: `/vehiculos`, `/vehiculos/papelera`, `/vehiculos/[id]`, la pestaña «Alta» de un origen (`features/acomodo-del-alta/`) y la fila
+  «Nuevo vehículo abre en» de `/perfil` (`features/perfil/`); sale por sus entradas (`docs/MAPA.md`). El alta: `features/alta/CLAUDE.md`. Layout, categorías y orígenes (`origenes`), fases (`flujos`) y
   vistas guardadas (`equipo`) los lee la página y los pasa por props.
 - No importa `cotizaciones`, `leads`, `logistica` ni `actividad`: lo suyo lo arma `src/app` (`href` de «La ganamos», `aprobadas` del «Costo estimado»,
   el título de la barra, los campos de `valoresParaCasar`, la ruta de actividad con `MARCADOR_DE_VEHICULO`). `leads` tampoco importa `vehiculos`:
@@ -27,7 +28,8 @@ Inventario de vehículos por origen con atributos dinámicos: listado, ficha, al
 
 ## Tablas
 
-`vehiculos`, `vehiculos_imagenes`, `vehiculos_imagenes_version`, `vehiculos_interesados`, `vehiculos_vinculos`, `vehiculos_conservados`, `apibara_consultas`
+`vehiculos`, `vehiculos_imagenes`, `vehiculos_imagenes_version`, `vehiculos_interesados`, `vehiculos_vinculos`, `vehiculos_conservados`,
+`vehiculos_alta_por_origen` (acomodo y campo activo del alta, una fila por origen; sólo por sus RPC, cada uno con su versión), `apibara_consultas`
 y `limpieza_corridas` (sólo `service_role`), `cola_gc_*` (cola de Storage de todos los buckets), `lotes_papelera` (compartida). `vehiculos`,
 `vehiculos_imagenes` y `vehiculos_interesados` son de sólo lectura para la app. Lectura `vehiculos_inventario()`. Job `situacion-al-cerrar` (`vehiculos_situacion_al_cerrar()`, 500 por corrida).
 

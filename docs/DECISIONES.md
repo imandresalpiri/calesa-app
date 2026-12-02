@@ -71,7 +71,8 @@ registro: si una decisión cambia, se edita o se quita su viñeta (la historia e
 
 ### La página del origen en pestañas planas
 
-- **Seis pestañas planas: Fases · Planilla · Hoja · Tarjeta · Campos · Categorías**, cada una su sub-ruta. Descartadas: una pestaña «Fórmulas» con su lista (dos niveles) y la edición a pantalla completa.
+- **Siete pestañas planas: Fases · Planilla · Hoja · Tarjeta · Campos · Alta · Categorías**, cada una su sub-ruta; «Alta» va tras Campos (lo que
+  se acomoda son esos campos) y sin `origenes.gestionar` no hay nada que ver en ella. Descartadas: una pestaña «Fórmulas» con su lista (dos niveles) y la edición a pantalla completa.
 - **La página va a todo el ancho**, sin el menú de Configuración: las migas hacen de vuelta. Descartado: `cmdk` en el selector de origen.
 - **Los datos del origen van en un drawer** (`?panel=datos`): se cambian poco.
 - **«Para cotizar y mover» se ve en las pestañas, no en una tira** (⚠ en la que falta algo); no mira apibara, que se arregla en Integraciones.
@@ -132,6 +133,10 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`; aquí, el porqué.
 - **Las ventanas del cierre empiezan ahora y sólo traen vivas**: una que cerró no «cierra hoy» aunque el job vaya atrasado. La semana, de lunes a domingo en la zona de la empresa.
 - **«Cierre más próximo» va por tramos, en la base**: PostgREST no ordena por tramos, así que ese orden va siempre por `vehiculos_inventario()` y un filtro rechazado es un error con «Recarga».
 - **El alta exige el permiso de su contexto** (suelta o desde cotizar): límite de flujo, no de seguridad dura. Descartado crear el vehículo al guardar la cotización: la hoja lo necesita elegido antes.
+- **El alta de vehículo es un modal en tarjetas, con su acomodo y su campo activo por origen**, como «Nuevo lead»: cada origen tiene otros campos.
+  Van en una tabla propia (`vehiculos_alta_por_origen`, una fila por origen, dos versiones) y no en `origenes`: ni el acomodo ni el campo activo
+  chocan con los datos del origen, y lo que otorga cada RPC queda en `vehiculos`. La edición sigue en drawer (abre sobre la lista o la ficha) y el
+  alta de la hoja sigue en su panel, con el mismo orden y campo activo: un modal sobre la hoja la taparía.
 - **Fotos hechas en el navegador**, sin optimizador; Storage se borra por cola con ≥ 24 h. Las de subasta, sin job en segundo plano (se reabre sólo con reportes de fotos perdidas).
 - **Vitrina: una sola definición de lo público** (`interno.vitrina_vehiculos`); despublicar apaga el destacado. Desde la lista se abre el panel completo de la ficha, no uno que pida sólo el precio.
 - **Un solo «⋯» del vehículo, con «Cotizar vehículo» primero.** Sin poder editar ese vehículo, sus acciones apagadas con el motivo; sin la clave en el origen, ocultas (un lector no ve un «⋯» lleno de apagadas).

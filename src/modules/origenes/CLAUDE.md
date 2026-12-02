@@ -6,8 +6,8 @@ Orígenes de vehículos configurables (subasta/apibara o manual), su layout de c
 
 - `/configuracion/origenes`: sólo los orígenes que quien mira abre (tope 100 con aviso); cada tarjeta es un enlace «Abrir <origen>» con su «⋯»
   hermano (`accionesDeLaTarjeta()`, eliminar en `?panel=eliminar-origen&origen=<id>`). En el Modo Live, `ListaDeOrigenes soloLectura`.
-- La página del origen (`[id]/(pestanas)/fases|planilla|hoja|tarjeta|campos|categorias`): `src/app` arma migas, selector, cabecera y pestañas con
-  su ⚠ (`faltaDeCadaPestana()`); Fases, Planilla, Hoja y Tarjeta son de `flujos` y `cotizaciones`, que este módulo no conoce. `/[id]`
+- La página del origen (`[id]/(pestanas)/fases|planilla|hoja|tarjeta|campos|alta|categorias`): `src/app` arma migas, selector, cabecera y pestañas con
+  su ⚠ (`faltaDeCadaPestana()`); Fases, Planilla, Hoja y Tarjeta son de `flujos` y `cotizaciones`, y Alta de `vehiculos`, que este módulo no conoce. `/[id]`
   sin pestaña va a la última abierta (`equipo`: «Última pestaña del origen»). Los datos del origen, en el drawer `?panel=datos`
   (`PANEL_DATOS_DEL_ORIGEN`).
 - **La puesta en marcha** (glosario): `src/app` arma cada paso con el editor de su pestaña (`puesta-en-marcha/abrir.ts`, una vez por pedido).

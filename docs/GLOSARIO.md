@@ -86,6 +86,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Uso de un origen** — `origenes_resumen()` / `UsoDeOrigen`: cuánto tiene de cada cosa.
 - **Para cotizar y mover** — `pasosParaCotizarYMover()`, `faltasPorSeccion()`: lo que le falta a un origen. No: «checklist».
 - **Página del origen** — `/configuracion/origenes/<id>/<pestaña>`, `PESTANAS_DEL_ORIGEN`: todo lo de un origen.
+- **Alta (pestaña del origen)** — `/configuracion/origenes/<id>/alta`: el acomodo del alta de vehículo de ese origen y su campo que abre activo.
 - **Selector de origen** — `SelectorDeOrigen`: el último paso de las migas del origen. No: «switcher».
 - **Puesta en marcha** — `/configuracion/origenes/<id>/puesta-en-marcha/<paso>`, `rutaDeLaPuestaEnMarcha()`: el paso a paso de un
   origen nuevo. No: «asistente», «wizard».
@@ -202,11 +203,13 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Datos clave del lead** — `<DatosClaveDelLead>`: el bloque «Datos» de la ficha: las notas, los datos principales de la ficha y «Ver más».
 - **Datos principales de la ficha** — `ajustes_leads.datos_principales`, `DatoPrincipal`: hasta 4 datos, en orden, debajo de las notas; se eligen en
   Configuración › Leads (`?panel=datos-principales`).
-- **Campo que abre activo** — `ajustes_leads.alta_campo_activo`, preferencia `leads.alta.campo_activo`, `campoQueAbreActivo()`: el control de
-  «Nuevo lead» que recibe el foco al abrir; el de la persona → el de la empresa → el teléfono principal.
-- **Acomodo del alta** — `ajustes_leads.alta_acomodo`, `AcomodoDelAlta`, `aplicarElAcomodo()`: las tarjetas de «Nuevo lead» en una **rejilla libre**
-  (lugar y tamaño de cada una, hasta 20) y sus controles en orden, cada uno de un tercio, la mitad o entero; nulo es el de fábrica. Se acomoda en
-  Configuración › Leads › Formulario de alta (`/configuracion/leads/alta`). No: «diseño del alta», «layout del formulario».
+- **Campo que abre activo** — `campoQueAbreActivo()`: el control de un alta que recibe el foco al abrir; el de la persona → el de la empresa (o
+  del origen) → el de fábrica. «Nuevo lead»: `ajustes_leads.alta_campo_activo`, preferencia `leads.alta.campo_activo`. Alta de vehículo:
+  `vehiculos_alta_por_origen.campo_activo`, preferencia `vehiculos.alta.campo_activo.<origen>`; de fábrica, «Traer de la subasta», el lote o el título.
+- **Acomodo del alta** — `AcomodoDelAlta`, `ModeloDelAcomodo`, `aplicarElAcomodo()`: las tarjetas de un alta en una **rejilla libre** (lugar y
+  tamaño de cada una, hasta 20) y sus controles en orden, cada uno de un tercio, la mitad o entero; nulo es el de fábrica. «Nuevo lead»:
+  `ajustes_leads.alta_acomodo`, en `/configuracion/leads/alta`; el alta de vehículo, `vehiculos_alta_por_origen.acomodo`, uno por origen, en
+  su pestaña «Alta». No: «diseño del alta», «layout del formulario».
 - **Información del lead** — `?panel=informacion-del-lead`, `<ModalDeInformacionDelLead>`: el modal del ⓘ de «Datos»: dueño, N.º global, creado y
   creado por.
 - **Ver más (ficha del lead)** — `?ver=datos`, `<ModalDeDatosDelLead>`: todos los datos del lead; no pisa `?panel=`.

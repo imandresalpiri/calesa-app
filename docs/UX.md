@@ -191,7 +191,7 @@ esa acción.
   bloque sin permiso no está, tampoco en el índice. **Derecha, la angosta (2/5):** cabecera con su «⋯» («Cotizar lead», «Editar lead»; sin botones sueltos), «Datos» (`?ver=datos`), «Quién lo tiene» («Compartir», «Transferir») y «Acceso al portal».
 - **Vehículos** — `/vehiculos` (`vehiculos.*`): pestaña por origen (`?origen=`); filtros en URL (`q`, `subasta`, `orden`, `fase`,
   `categoria`, `anio.min`, `a.<campo>`…), `?cursor=`, vistas guardadas; fila y tarjeta enlazan a `/vehiculos/<id>`. Alta `?panel=nuevo`
-  (con sólo el alta de cotizar, «Cotizar un vehículo nuevo»); `?editar=`, `?vitrina=si|no`, `?limpieza=si|no`; el «⋯» de la ficha, con sus
+  (un modal en tarjetas; con sólo el alta de cotizar, «Cotizar un vehículo nuevo») y «Vehículo creado» (`?panel=vehiculo-creado&para=<id>`); `?editar=` (drawer), `?vitrina=si|no`, `?limpieza=si|no`; el «⋯» de la ficha, con sus
   paneles sobre la lista (`?panel=imagenes|vitrina|actualizar-datos&para=<id>`); «Sacar de la web» de un toque con «Deshacer». «Tabla |
   Tarjetas» en escritorio (`vehiculos.vista`); `/vehiculos/papelera`.
   - **Tarjetas de la lista:** del mismo alto; foto con carrusel y, en subasta, «Lote N»; **filas de datos fijas** («—» si falta). En subasta,
@@ -328,7 +328,8 @@ esa acción.
 - **Notificaciones** — `/notificaciones` (todos): la campana trae las que piden acción; enlace a `/perfil#notificaciones`.
 - **Perfil** — `/perfil` (todos): tarjetas de ajustes; entra sin desplazar a 1440×900.
   - **Tú** (`?panel=tu`): el correo no se cambia aquí. **Preferencias** (`?panel=preferencias`, también «Compartir abre en» y, con
-    `leads.crear`, «Nuevo lead abre en»): guardan al elegir.
+    `leads.crear`, «Nuevo lead abre en»): guardan al elegir. «Nuevo vehículo abre en» (quien da de alta vehículos): su «⋯» abre
+    `?panel=nuevo-vehiculo-abre-en`, un select por origen («Lo que pone el origen (<campo>)» o un campo) con «Guardar».
   - **Acción rápida** (`?panel=accion-rapida`): el botón del menú; sólo si puede hacer alguna acción de «Nuevo».
   - **Turnos de la web:** «Disponible para recibir turnos», interruptor sin «⋯» (apagado, la ruleta no le reparte; el pegajoso sí);
     deshabilitado si su rol no recibe turnos. **Tu ficha en la web** (`?panel=ficha`): la usa lo que comparte.
@@ -366,7 +367,7 @@ esa acción.
 - **La página del origen** — `/configuracion/origenes/<id>/<pestaña>`, sin el menú de Configuración.
   - El **selector de origen** (migas) lleva a la misma pestaña o a la primera que se abre. «Seguir la puesta en marcha» mientras no
     termina; **«Datos»** (`?panel=datos`; sin `origenes.gestionar`, en lectura); `?panel=eliminar-origen`.
-  - **Pestañas** Fases · Planilla · Hoja · Tarjeta · Campos · Categorías: la que no se abre, apagada con su motivo; la que falta para
+  - **Pestañas** Fases · Planilla · Hoja · Tarjeta · Campos · Alta · Categorías: la que no se abre, apagada con su motivo; la que falta para
     cotizar, con ⚠ y su frase.
   - **Fases** (`flujos.configurar` o `logistica.catalogos.gestionar`; sólo con este, en lectura): el editor del flujo y los catálogos
     («Catálogos de logística (drawer)»); `?vista=diagrama|lista` (diagrama desde 768 px), `?fase=<id>`, `?seccion=reglas`. Ver «Flujos:
@@ -379,6 +380,8 @@ esa acción.
   - **Campos** (`shared/ui/campos`): `?q=` (sin asas mientras filtra), `?campo=nuevo|<id>` (`&eliminar=1`), `?panel=grupos`,
     `?panel=datos-nuevos-de-apibara` (origen de subasta). «Datos clave», hasta 4 (sin ninguno, los de fábrica). Guarda al instante. Sin
     `origenes.gestionar`, Campos y **Categorías** (`?categoria=`) en lectura.
+  - **Alta** (`origenes.gestionar`; el Live la esconde): «Campo que abre activo» (`?panel=campo-activo`) y el acomodo del alta de vehículo de
+    ese origen. Ver «Vehículos: alta por origen (estados propios)».
   - `/<id>` sola: 308 por persona a la última pestaña abierta ahí (si la abre) o a la primera. Pestaña que no abre: su motivo e «Ir a
     <la primera>»; origen ajeno, «No puedes abrir este origen» sin decir si existe (a quien podría abrirlo, 404).
 - **Nuevo origen** — `/configuracion/origenes/nuevo` (`origenes.gestionar`): creado, a `/<id>/puesta-en-marcha/campos`.
@@ -545,6 +548,11 @@ Detalle de paneles y archivos: `src/modules/vehiculos/CLAUDE.md`.
     la empresa), «Todas las vivas», «Sin resolver», «No ganadas»; sin elegir, no trae las no ganadas. Atajo «Sin resolver N».
   - **Orden** (`?orden=`, sólo subasta): «Más recientes» o «Cierre más próximo» (el de siempre con «Subasta» elegida).
   - **Fase** (`?fase=`, varias, y «Sin fase»).
+- **Alta** (`?panel=nuevo`, «Nuevo» o `N`): un modal con las tarjetas del acomodo de su origen; mientras lo lee, el esqueleto del mismo
+  tamaño. Foco en el campo que abre activo (persona → origen → fábrica). «Crear vehículo» (o Enter) abre **«Vehículo creado · <título>»**:
+  «Ver la ficha», «Cotizar este vehículo» (`cotizaciones.crear`) y «Crear otro vehículo». `Ctrl/Cmd+S` crea y cierra («… #N creado» con
+  «Abrir ficha»); `Ctrl/Cmd+Enter` y un pegado de varias líneas lo dejan abierto. Cerrar con algo escrito pregunta dentro del modal; el
+  borrador y las verificaciones, como siempre. La edición sigue en drawer; desde la hoja de cotizar, el alta va en su panel.
 - **Fotos:** sólo en «Editar imágenes» (`?panel=imagenes`): lo que no entra (no es foto, > 25 MB, repetida, pasa de 24) se dice antes de
   subir; reordenar con `Alt+←/→`; eliminar con «Deshacer».
 - **«⋯» del vehículo** (igual en fila, tarjeta y ficha; `accionesDeVehiculo()`): **«Cotizar vehículo»** (principal, sin lead, `returnTo` =
@@ -616,6 +624,16 @@ lead», que dice si el acomodo es de fábrica, propio o no se pudo leer): «Nuev
 - **Ilegible:** «No se pudo leer el acomodo guardado. Se usa el de fábrica.» con «Restablecer el acomodo»; el lienzo arranca del de fábrica.
 - **Celular (< 1.024 px):** sin editor; el formulario a 412 px en sólo lectura, con «El acomodo se edita desde una pantalla de 1.024 px o más.».
 - **En el alta:** uno ilegible dibuja el de fábrica sin aviso; un campo nuevo cae al final de la última tarjeta con otro de su grupo.
+
+### Vehículos: alta por origen (estados propios)
+
+La pestaña «Alta» de un origen (`/configuracion/origenes/<id>/alta`, `origenes.gestionar`): el editor de «Leads: formulario de alta» con el
+alta de vehículo de ese origen (datos de muestra; «Traer de la subasta» apagado o su aviso) y la tarjeta «Campo que abre activo».
+
+- **Campo que abre activo** (`?panel=campo-activo`, en todo ancho): «De fábrica (<campo>)» o un control del alta. `PT409`: «Ana cambió el
+  campo que abre activo hace 3 min.» con «Recargar».
+- **Acomodo:** `PT409`: «Ana cambió el acomodo del alta hace 3 min.», «Recargar» y «Si recargas, se pierde lo que no guardaste.». Ilegible y
+  celular, como en leads. Guardado, el próximo alta de esa pestaña del navegador lo lee.
 
 ### Flujos: configuración (estados propios)
 
