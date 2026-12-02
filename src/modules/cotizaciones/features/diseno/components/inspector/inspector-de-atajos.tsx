@@ -6,7 +6,12 @@ import { MAXIMO_DE_ATAJOS, type ClaveDePieza, type ItemDeDiseno } from '../../..
 import { columnasParaAtajos } from '../../../../entities/diseno/edicion-de-items'
 import { piezaDelItemDeLaHoja } from '../../../../entities/diseno/pieza-de-la-hoja'
 import { CamposDelAspectoDelItem } from '../aspecto'
-import { errorDelAspecto, lugarEnElInspector, type ApoyoDelInspector } from './apoyo-del-inspector'
+import {
+  errorDelAspecto,
+  lugarEnElInspector,
+  vaEnElInspector,
+  type ApoyoDelInspector,
+} from './apoyo-del-inspector'
 
 type Props = {
   seccion: string
@@ -56,6 +61,7 @@ export function InspectorDeAtajos({ seccion, item, apoyo }: Props) {
         base={base}
         item={item}
         lugar={lugarEnElInspector(apoyo, piezaDelItemDeLaHoja(item), base, error)}
+        va={vaEnElInspector(apoyo, clave, item, error)}
         ocupado={editor.ocupado}
         alPoner={(cambios) => {
           ediciones.ponerAspectoDeItem(clave, cambios)

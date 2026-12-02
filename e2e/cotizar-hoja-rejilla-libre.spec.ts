@@ -11,6 +11,7 @@ import { borrarOrigenesDeCotizar, crearOrigenDeCotizar } from './soporte/cotizar
 import { publicarLaHojaConTiposDeCambio } from './soporte/hoja-con-tipos-de-cambio'
 import { publicarFormulaDeTresSumandos } from './soporte/diseno-editor'
 import {
+  disenoDeDosGrupos,
   disenoDeTresEnFila,
   PRECIO_CON_EL_HUECO,
   publicarLaHojaEnLaRejilla,
@@ -246,4 +247,46 @@ test('R8: «Extras» con las piezas abajo: a 1.920 px «Aduana» abajo y «Resum
     ),
   ).toBeLessThanOrEqual(UN_PIXEL)
   await capturar(page, info, 'abajo-412')
+})
+
+// La alineación de la pieza: «Extras» con «Aduana» arriba y «Flete» abajo, junto a «Base» (más alta): a 1.920 px, una en cada borde con el hueco en medio, y el
+// DOM y el Tab van primero por la de arriba aunque «Flete» sea la fila 1; a 412 px, apiladas en ese orden y sin hueco.
+test('R9: «Extras» con «Aduana» arriba y «Flete» abajo: a 1.920 px el hueco queda en medio y el Tab va en ese orden; a 412 px, apiladas sin hueco', async ({
+  page,
+}, info) => {
+  const origen = await crearOrigenDeCotizar(info.project.name, 'hgrupos', false)
+  publicarFormulaDeTresSumandos(origen.id, disenoDeDosGrupos('abajo'))
+  await page.setViewportSize(ESCRITORIO)
+  await abrir(page, origen.id)
+  const extras = seccion(page, 'extras')
+  const celdas = async () => {
+    const [aduana, flete] = await cajasDe(piezasDe(extras))
+    if (aduana === undefined || flete === undefined) throw new Error('faltan las de «Extras»')
+    return { aduana, flete, hueco: flete.y - (aduana.y + aduana.alto) }
+  }
+  const { aduana, flete, hueco } = await celdas()
+  expect([aduana.nombre, flete.nombre]).toEqual(['aduana', 'flete'])
+  const precio = await cajaDe(celdaDeLaHoja(page, 'precio'))
+  const total = await cajaDe(celdaDeLaHoja(page, 'total'))
+  expect(Math.abs(aduana.y - precio.y)).toBeLessThanOrEqual(UN_PIXEL)
+  expect(Math.abs(flete.y + flete.alto - (total.y + total.alto))).toBeLessThanOrEqual(UN_PIXEL)
+  expect(hueco).toBeGreaterThan(aduana.alto)
+  await capturar(page, info, 'dos-grupos-1920')
+
+  // Del monto de «Aduana», el primer Tab que sale de su celda llega a «Flete».
+  await celdaDeLaHoja(page, 'aduana').locator('[data-parada="0"]').focus()
+  const enfocada = () =>
+    page.evaluate(() => document.activeElement?.closest('[data-nodo]')?.getAttribute('data-nodo'))
+  await expect.poll(enfocada).toBe('aduana')
+  for (let i = 0; i < 4 && (await enfocada()) === 'aduana'; i++) await page.keyboard.press('Tab')
+  expect(await enfocada()).toBe('flete')
+
+  await page.setViewportSize(CELULAR)
+  await expect.poll(async () => apiladas(await cajasDe(lugaresDeLaHoja(page)))).toBe(true)
+  // La separación de siempre entre dos celdas (0,75 rem), y nada más.
+  await expect.poll(async () => (await celdas()).hueco).toBeLessThanOrEqual(12 + UN_PIXEL)
+  const apiladasEnOrden = await cajasDe(piezasDe(extras))
+  expect(apiladasEnOrden.map((c) => c.nombre)).toEqual(['aduana', 'flete'])
+  expect(apiladas(apiladasEnOrden)).toBe(true)
+  await capturar(page, info, 'dos-grupos-412')
 })

@@ -461,8 +461,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Imagen del ítem** — `repuestos_items_imagenes`: imagen de un repuesto. No: «foto».
 - **Ítems (de un proyecto)** — `HojaDeItems`: la pestaña Ítems. No: «hoja de ítems».
 - **Fila del ítem** — `FilaDelItem`: el ítem como fila de hoja de cálculo.
-- **Cebra** — `--color-fila-alterna` (`design/tokens.css`): el fondo apenas más oscuro de las filas pares de una tabla; no es una señal (`.claude/rules/ui.md` › Listas).
-- **Tanda (de ítems)** — `textoDeLaTanda()`, `nombresDeLaTanda()`: los ítems que se agregan seguidos con «Agregar y seguir» en una apertura de «Agregar ítem». No: «lote», «sesión».
+- **Cebra** — `--color-fila-alterna` (`design/tokens.css`): el fondo de las filas pares de una tabla; no es una señal (`.claude/rules/ui.md` › Listas).
+- **Tanda (de ítems)** — `textoDeLaTanda()`, `nombresDeLaTanda()`: los ítems que se agregan seguidos con «Agregar y seguir». No: «lote», «sesión».
 - **Filtros de los ítems** — `FiltroDeItems`: en el navegador y en la URL.
 - **Cliente (de un proyecto)** — `repuestos_proyectos.lead_id`: el lead al que se venden. No: «comprador».
 - **Hoja de una guardada** — `cotizacion_hoja_guardada()`: abre una guardada con SU versión, vigencia y cadena.
@@ -488,24 +488,26 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Hoja (pestaña)** — `/configuracion/origenes/<id>/hoja`: donde se edita el diseño de la hoja.
 - **Inspector de la hoja** — `InspectorDeLaHoja`, `?pieza=`: la pieza elegida, en un drawer al costado. No es el **Inspector de fase**.
 - **Barra de la hoja** — `BarraDeLaHoja`: sobre el lienzo, «Vista», «Sin lugar en la hoja (N)» y los avisos. No es la **Barra de la fórmula**.
-- **Sin lugar en la hoja** — `filasSinLugar()`, `?panel=sin-lugar`: las filas de la fórmula que la hoja dibuja y aún no tienen pieza.
-- **Avisos del diseño** — `ModalDeAvisosDelDiseno`, `?panel=avisos-del-diseno`: el rechazo de la base en espejo y lo que se deduce restando.
+- **Sin lugar en la hoja** — `filasSinLugar()`, `?panel=sin-lugar`: las filas que la hoja dibuja y aún no tienen pieza.
+- **Avisos del diseño** — `ModalDeAvisosDelDiseno`, `?panel=avisos-del-diseno`: el rechazo de la base y lo que se deduce.
 - **Pieza (de la hoja)** — `PiezaDeLaHoja`, `ClaveDePieza`: lo que se elige en el lienzo de la hoja.
 - **Barra de la fórmula** — `BarraDeLaFormulaDelOrigen`: la de Planilla, Hoja y Tarjeta. No: «toolbar».
 - **Estado de la edición** — `EstadoDeLaEdicion`: «Cambios sin guardar», «Borrador» o «Publicada vN».
 - **Aspecto** — `entities/aspecto-de-la-hoja.ts`: cómo se ve una pieza, en escalas cerradas (nunca px ni hex).
-- **Rejilla de la hoja** — `entities/rejilla-de-la-hoja.ts`: 12 columnas con cada pieza en su **posición**; bajo el
-  **corte de la rejilla** apila en **orden de lectura**.
-- **Rejilla libre** — `shared/lib/rejilla/`: 12 columnas y hasta 200 filas, cada pieza en su **posición**; nada se corre solo. La comparten
-  la **rejilla de la hoja** y el acomodo de «Nuevo lead».
+- **Rejilla de la hoja** — `entities/rejilla-de-la-hoja.ts`: la **rejilla libre** de la hoja; bajo el **corte de la
+  rejilla** apila en **orden de lectura**.
+- **Rejilla libre** — `shared/lib/rejilla/`: 12 columnas y hasta 200 filas, cada pieza en su **posición**; nada se corre solo. La usan la
+  hoja y el acomodo de «Nuevo lead».
 - **Alto (filas)** — `alto` (1 a 4): filas de la rejilla que ocupa.
 - **Posición (en la rejilla)** — `posicion: { columna, fila }`, `disenoEnRejilla()`: dónde empieza la pieza. No: «coordenadas».
 - **Lugar libre (de la rejilla)** — `lugarLibre()`: donde una pieza entra sin pisar otra.
-- **Orden de lectura** — `enOrdenDeLectura()`: por fila y columna; el del DOM. No: «orden declarado».
+- **Orden de lectura** — `enOrdenDeLectura()`: por fila y columna, el del DOM; con **grupos de filas**, primero el de arriba. No: «orden declarado».
 - **Bloque del avanzado** — `avanzado: { fila }`: la fila con el total suelto y «Avanzado».
 - **Relleno** — `relleno` (`chico` | `medio` | `grande`): espacio interior.
 - **Separación** — `separacion` (`chica` | `media` | `grande`): espacio entre celdas.
-- **Alineación (de la sección)** — `alineacion` (`arriba` | `abajo`): dónde se pegan sus piezas si es más alta que ellas.
+- **Alineación (de la sección)** — `alineacion` (`arriba` | `abajo`): dónde se pegan sus piezas si es más alta que ellas; una
+  pieza puede llevar la suya («Va»).
+- **Grupos de filas** — `gruposDeLasFilas()`: las piezas de arriba y las de abajo, con lo que sobra en medio.
 - **Densidad (de una sección)** — `densidad`: relleno de sus celdas. No es la **Densidad** de la persona.
 - **Letra** — `letra` (`chica` | `normal` | `grande`): tamaño del texto de una pieza.
 - **Énfasis** — `enfasis` (`normal` | `fuerte`): peso de valores y chips.
@@ -529,7 +531,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Sección (de la hoja)** — `diseno.secciones[]`: bloque de ítems con título y nivel.
 - **Celda (de la hoja)** — ítem `celda`: la `XCell` de un nodo.
 - **Ayuda (de una celda)** — `ayuda` de una `celda`, `?ayuda=bloques&nodo=<id>`: de 1 a 8 **bloques de la ayuda**.
-- **Bloque de la ayuda** — `BloqueDeAyuda`: `titulo`, `texto`, `enlaces` o `tabla`. Toda cifra de una `tabla` llena la celda dueña de la ayuda; `llena` de una columna elige otra.
+- **Bloque de la ayuda** — `BloqueDeAyuda`: `titulo`, `texto`, `enlaces` o `tabla` (`llena` de una columna elige qué celda llena).
 - **Ayuda en el Live** — `oculto_en_live` de un bloque; `columnas_ocultas_en_live`, `filas_ocultas_en_live` (por sus valores) y `titulo_en_live` de una `tabla`: lo que el Modo Live no muestra, y nunca llega al navegador.
 - **Secundario (de una celda)** — `secundario`: el % junto al valor.
 - **Subtotal (de la hoja)** — ítem `subtotal`: un cálculo como franja.

@@ -50,6 +50,7 @@ function aspectoDeItem(o: Objeto, azar: Azar): string {
   o['alto'] = entre(azar, 1, 4)
   o['letra'] = uno(azar, LETRAS)
   o['enfasis'] = uno(azar, ENFASIS)
+  o['alineacion'] = uno(azar, ALINEACIONES_DE_SECCION)
   return String(o['tipo'])
 }
 

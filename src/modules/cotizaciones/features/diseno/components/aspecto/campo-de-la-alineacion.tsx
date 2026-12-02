@@ -12,8 +12,8 @@ type Props = {
   alElegir: (valor: AlineacionDeSeccion) => void
 }
 
-// Dónde se pegan las piezas de una sección principal más alta que ellas (docs/GLOSARIO.md › «Alineación (de la sección)»): «Piezas: Arriba | Abajo», con
-// el rechazo de forma debajo si lo hay.
+// De qué lado van las piezas de una sección principal más alta que ellas, si no dicen el suyo (docs/GLOSARIO.md › «Alineación (de la sección)»): «Piezas, por
+// defecto: Arriba | Abajo», con el rechazo de forma debajo si lo hay.
 export function CampoDeLaAlineacion({ valor, ocupado, error, alElegir }: Props) {
   return (
     <div className="grid min-w-0 gap-1">

@@ -260,8 +260,11 @@ ver_total_bs_por_defecto?, modos_visibles?}, secciones[], tarjeta_total: {nodo, 
   buckets de la fórmula; sin `total_en` no hay modos. `modo_por_defecto` (sin él, el primero), `ver_total_bs_por_defecto` y `modos_visibles`
   son de la cotización nueva y del encabezado: una guardada abre con lo suyo y su modo se dibuja aunque no sea visible.
 - **`secciones[]`:** `presentacion` (`principal`/`avanzado`, juntas en «Avanzado»), `posicion`, `nivel_ver?`/`nivel_editar?` (los heredan
-  sus ítems), `alineacion?` (`arriba`/`abajo`: en una sección más alta que sus piezas, abajo las pega al borde inferior; sin ella, arriba),
-  `items[]`.
+  sus ítems), `alineacion?` (`arriba`/`abajo`, el valor por defecto de sus piezas: en una sección más alta que ellas, abajo las pega al
+  borde inferior; sin ella, arriba), `items[]`.
+- **Cada ítem de una sección principal** lleva su `alineacion?` (sin ella, la de su sección; en una avanzada no cuenta). Con piezas de los
+  dos lados, dos grupos de filas (`gruposDeLasFilas()`): las de arriba, lo que sobra y las de abajo; el DOM y el Tab, en ese orden. La
+  `posicion` guardada no cambia: la fila dibujada sale de `filaDibujada()`. Donde apila, o en par, no hay grupos.
 - **La rejilla** (`docs/GLOSARIO.md` › «Rejilla de la hoja»): `posicion: {columna 1–12, fila 1–200}`; **los huecos se respetan y nada se
   corre solo**. Bajo el corte (`corteDeLaRejilla()`) apila en orden de lectura, el del DOM.
 - Un diseño sin `posicion` es de flujo y se lee en la rejilla con el mismo dibujo (`disenoEnRejilla()`, espejo `_diseno_en_rejilla()`);
