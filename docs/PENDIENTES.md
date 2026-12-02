@@ -119,15 +119,14 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** «Actividad reciente» del vehículo escribe el lead por id.
 - **[—]** La tabla de la ayuda con muchas columnas deja texto de una letra — ancho mínimo (`tabla-de-la-ayuda.tsx`).
 - **[—]** «Nuevo lead»: perdida la respuesta, una verificación tardía da «Ya existe… es tuyo» con el propio id y frena «Reintentar».
-- **[—]** e2e del celular que piden a la tarjeta de `/leads` lo que ya no dibuja (icono del origen, campo «en la tabla», «Abrir enlace», marca):
-  `leads-iconos-pantallas:46`, `leads-listado-patron:69`, `leads-listado:81`, `leads-marcas:130` — caen en `main` desde #739; el CI del PR no corre celular.
-- **[—]** Intermitentes: `agenda:208`, `modales-con-salida:194`, `maquina.test.ts`, `edicion-de-la-tabla-en-la-ayuda`, `leads-ficha-*`, `chat-menciones:87`, `leads-alta`, `cotizaciones-*`.
+- **[—]** Intermitentes bajo carga: `agenda:208`, `modales-con-salida:194`, `maquina.test.ts`, `edicion-de-la-tabla-en-la-ayuda`, `leads-ficha-*`,
+  `chat-menciones:87`, `cotizaciones-listado` (E2, E7, E8: hidratación), `presupuesto-js` de `/perfil` en `movil`, `cotizar-panel-del-cliente:251`.
 
 ## Deuda técnica
 
 ### Rendimiento y escala
 
-- **[—]** `leads_de_la_pagina()` (tarjetas de `/leads`) sin `EXPLAIN` en `db:medir:volumen`: medir con 100 ids el plan (sin `Seq Scan`, índices de oportunidades y dueño) y el `COST` de `puede_lead`.
+- **[—]** `leads_de_la_pagina()` (tarjetas de `/leads`) sin `EXPLAIN` en `db:medir:volumen` — medir con 100 ids.
 - **[—]** El listado de cotizaciones con 100 filas: 50.003 B sobre 49.500 — medir la imagen o la regla del 5 %.
 - **[—]** Retirar `vehiculo_interesados()` y `lead_telefonos_leer()` (sin uso) y sus sondas.
 - **[—]** `origenes_resumen()` cuenta con `count(*)` — `conteoCorto()` o quitar el número.
@@ -160,14 +159,14 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** `vehiculos/entities/vitrina.ts` (358) y `leads/entities/oportunidad.ts` (307).
 - **[—]** `e2e/leads-ficha-edicion.spec.ts` (329) y `e2e/soporte/cotizar-formula.ts` (332).
 - **[—]** `supabase/tests/`: `cotizaciones-visibilidad` 1.968, `cotizacion-hoja` 809 y otros siete.
-- **[—]** `scripts/carreras.mjs` 455 y `eslint.config.mjs` 400.
+- **[—]** `scripts/carreras.mjs` 457 y `eslint.config.mjs` 400.
 - **[—]** Funciones SQL de más de 80 líneas (`cotizacion_guardar`, `_cotizacion_hoja`…) — al tocarlas.
 
 ### Limpieza y código
 
 - **[—]** Artes: `unidadesQueSeMueven()` repite `unidadesDe()`; la variante `'principal'` del logo en tres archivos.
 - **[—]** `use-guardar-leyenda.ts` (empresa) sin importadores: quitarlo.
-- **[—]** Textos de plegar un modal: «con las demás desplegables» y «resumen plegable».
+- **[—]** Textos: «con las demás desplegables» y «resumen plegable».
 - **[—]** `seccion-del-texto-base.tsx` cita «Texto base»; el término es «Texto base del origen».
 - **[—]** `e2e/soporte/presupuestos.ts`: comentarios con historia.
 - **[—]** El lienzo de la hoja no dibuja la variante en par (`hojaDeLaVistaPrevia()`).
@@ -178,7 +177,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** `cotizaciones.moneda_mostrar` y `.plantilla_id` sin uso — quitarlas.
 - **[—]** `crear_lead(p_seguimiento, p_recordatorio)` y `tiposDeSeguimiento` del contexto del alta sin uso — quitarlos.
 - **[—]** `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` en `esquemaDelServidor`: son de `esquemaDeLasFunciones`.
-- **[—]** Copias a `shared`: `FILAS_POR_PEDIDO`, `MARCAS_DE_GESTORES`, `valorTipeado`, `diasParaLaPurga`, la subida por hash…
+- **[—]** Copias a `shared`: `FILAS_POR_PEDIDO`, `valorTipeado`, `diasParaLaPurga`, la subida por hash…
 - **[—]** Dos claves de catálogo: `_catalogo_clave()`/`claveDeCatalogo` y `_nombre_de_catalogo()`/`claveDeNombre`.
 - **[—]** Dos arrastres dnd-kit (`use-asa-de-fila.ts`, `shared/ui/campos/arrastre/`) — `shared/ui/orden`.
 - **[—]** `configuracion-200-capturas.spec.ts` captura sin esperar su `diferido()`.
@@ -197,15 +196,13 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** `fase_mover` con `orden` repetido deja la movida detrás.
 - **[—]** `scripts/demo/sembrar.mjs` sin repuestos, eventos, tareas ni otras fases.
 - **[—]** `bloquear-peligrosos.sh` no ve un agregar escondido — guarda de CI con `dependencias-aprobadas.txt`.
-- **[—]** La ficha de `empresa` y el comentario de `contenido-de-tipos-cambio.tsx` dicen que el Live conserva el lápiz del popover; el e2e y `docs/DECISIONES.md` › «Lo que el Live muestra», que no — alinearlos.
+- **[—]** El comentario de `contenido-de-tipos-cambio.tsx` dice que el Live conserva el lápiz del popover; `docs/UX.md` y el e2e, que no.
 
 ### Flujo
 
-- **[—]** `sin-sesion.sh` une sólo `docs/*.md`: sumar fichas y `.claude/rules/*.md`; en `presupuestos.ts`, el tope mayor.
 - **[—]** Los arreglos esperan a que termine una tarea (2–4 h) — ¿un carril reservado?
 - **[—]** Un término o título repetido en `docs/GLOSARIO.md` — que `mapa.sh --check` falle.
 - **[—]** El «Final del log» puede llegar vacío — `actions/jobs/<job>/logs`; `ES_INFRA` sin «address already in use».
-- **[—]** Vitest corta a 5 s en local y 15 s en CI — 15 s en local o reintentar los caídos.
 - **[—]** `por_arreglar` no se limpia si el PR se integra antes.
 - **[—]** `bloquear-esperas.sh` no ve otras esperas (`tasks/<id>.output`, `echo esperando`) y rechaza de más.
 - **[—]** Las sesiones editan con heredoc o `sed -i` — que `prompts/tarea.md` pida Edit.
@@ -219,8 +216,10 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** Un e2e que pasa al reintentar no avisa — urgente si suma 2 en 24 h.
 - **[—]** Una migración que redefine lo que `main` redefinió pasa (`docs/LECCIONES.md` › «Migraciones») — `db:revisar`.
 - **[—]** Una migración cambiada tras `db:types` cae en «Base» — `db:types` en el `Stop` hook.
-- **[—]** `docs-pesos.test.ts` › «avisa sin fallar…» corre tres veces `mapa.sh --check` (38 s; en `pnpm test` pasa sus 60 s) — un `mapa.sh` reducido.
-- **[—]** Las sesiones escriben en `/tmp` contra el prompt (`/tmp/glos2/` en una tarea de docs) — que `bloquear-peligrosos.sh` lo rechace.
+- **[—]** Las sesiones escriben en `/tmp` contra el prompt — que `bloquear-peligrosos.sh` lo rechace.
+- **[—]** `limpiar-ramas.mjs` ignora una opción desconocida (`--help` borra de verdad) — que falle con el uso.
+- **[—]** Los docs pasan su tope durante la tanda (`mapa.sh --check` sólo avisa) y la poda cae entera en el cierre — `modo siempre` para el doc que la rama toca y ya pasa su tope.
+- **[—]** Una tarea con modal, editor y configuración cuesta US$45–85 — que `plantilla-tarea.md` pida partirla en dos.
 
 ### Límites aceptados
 
@@ -236,20 +235,19 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 ### Storage (`docs/RENDIMIENTO.md` › «Storage»)
 
 - **[—]** `importaciones`: un error repetido reintenta 24 h.
-- **[—]** Subir de nuevo un archivo idéntico a un huérfano que el barrido va a borrar reusa el objeto (`subirPorHash` tolera «ya existe»): si
-  la fila se guarda después del borrado, nombra un archivo que no está. Más probable en una guía (se guarda mucho después de subir).
+- **[—]** Subir de nuevo un archivo idéntico a un huérfano por borrar reusa el objeto (`subirPorHash` tolera «ya existe»): la fila puede nombrar
+  un archivo que ya no está.
 - **[—]** Decide la persona: purgar tras un plazo los comprobantes eliminados y lo de ítems de repuestos eliminados.
-- **[—]** Bajar topes: `vehiculos`, `repuestos` a 2 MB; `cotizaciones`, `importaciones` a 10 (guarda contra originales).
+- **[—]** Bajar topes: `vehiculos`, `repuestos` a 2 MB; `cotizaciones`, `importaciones` a 10; `avatares` a 1 (guarda contra originales). Fotos de
+  `comprobantes` a WebP.
 
 ## Pulido de interfaz
 
-- **[—]** La caja de la lista (`<CajaDeLaLista>`) sólo en los listados con `<FilterShell>`: el kanban de leads, las papeleras, `/actividad`
-  y el stock de repuestos siguen desplazando la página (el esqueleto de `/repuestos` ya tiene la forma de la caja también para el stock).
+- **[—]** `<CajaDeLaLista>` sólo en los listados con `<FilterShell>`: kanban de leads, papeleras, `/actividad` y stock de repuestos desplazan la página.
 - **[—]** Con el banner de «Ver como» el listado en su caja deja desplazar la página unos píxeles (el alto no lo resta).
 - **[—]** El esqueleto de Aduana, Embarques y Gastos no dibuja la línea de introducción del encabezado: al llegar, la caja baja una línea.
 - **[—]** La pista de la cadena de repuestos (tablero) usa el color del papel sobre la superficie de la caja.
-- **[—]** La primera vez en el embudo, «Vista y opciones» abierto sobre el esqueleto se cierra solo al llegar el tablero (otro panel).
-
+- **[—]** En el embudo, «Vista y opciones» abierto sobre el esqueleto se cierra solo al llegar el tablero (otro panel).
 - **[—]** Acordeón exceptuado en `sin-acordeones.test.ts` (`archivadas.tsx`) — a drawer o modal.
 - **[—]** La guarda de acordeones no ve una sección dentro de otra — lo cubre `/revisar`.
 - **[—]** «Textos» de artes: los botones de variables empujan el campo y «Guardar».
@@ -311,17 +309,17 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 
 Versiones mayores que la tarea mensual de dependencias no instala (`scripts/orquestador/README.md`).
 
-- @electric-sql/pglite 0.5.17 → 0.6.1 (decisión de la persona)
-- @testing-library/jest-dom 7.0.1 → 8.0.0 (decisión de la persona)
-- @types/node 20.19.43 → 26.6.11 (decisión de la persona)
-- @vitejs/plugin-react 5.2.0 → 6.3.0 (decisión de la persona)
-- @xyflow/react 12.12.1 → 13.0.3 (decisión de la persona)
-- cn 0.4.0 → 0.5.2 (decisión de la persona)
-- jsdom 30.1.3 → 31.0.1 (decisión de la persona)
-- supabase 2.122.1 → 3.4.0 (decisión de la persona)
-- typescript 6.0.3 → 7.0.2 (decisión de la persona)
-- vitest 4.1.12 → 5.1.2 (decisión de la persona)
-- web-push 3.6.7 → 4.0.0 (decisión de la persona)
+- @electric-sql/pglite 0.5.17 → 0.6.1
+- @testing-library/jest-dom 7.0.1 → 8.0.0
+- @types/node 20.19.43 → 26.6.11
+- @vitejs/plugin-react 5.2.0 → 6.3.0
+- @xyflow/react 12.12.1 → 13.0.3
+- cn 0.4.0 → 0.5.2
+- jsdom 30.1.3 → 31.0.1
+- supabase 2.122.1 → 3.4.0
+- typescript 6.0.3 → 7.0.2
+- vitest 4.1.12 → 5.1.2
+- web-push 3.6.7 → 4.0.0
 
 ## Fuera de alcance
 

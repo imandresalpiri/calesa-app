@@ -15,7 +15,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - jsonb `@>` entre objetos es contención parcial (`{"a":1,"b":2} @> {"a":1}`): para reconocer una fila entera por sus valores, `=`.
 - `for i in 1 .. n`: no declares `i` (el `for` crea la suya y `plpgsql_check` suma una sombra a `supabase/tests/advisors-con-motivo.json`).
 - `db:lint` sin avisos: STABLE (no IMMUTABLE) si usa `jsonb_build_object`; un `uuid[]` vacío es `array[]::uuid[]`, no `'{}'`.
-- Columna de salida nueva con `return query execute` (`cotizaciones_buscar`, `vehiculos_inventario`): sube su cuenta en `advisors-con-motivo.json`.
+- Columna de salida nueva con `return query execute`: sube su cuenta en `advisors-con-motivo.json`.
 - RPC de dinero: rechaza `NaN` junto a `monto > 0` (`'NaN' > 0` es verdadero); lo derivado (`monto_base`, tipo de cambio) se calcula en la RPC, nunca llega del navegador.
 - Un trigger `before insert` corre antes del `with check` de la policy (da 23514, no 42501): ordena las defensas sabiéndolo.
 - Triggers BEFORE: corren en orden alfabético; el que depende de otros va último (`trg_lead_z_cliente_desde`).
@@ -26,15 +26,13 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - `tiene_permiso(clave)` sin origen vale con la clave en cualquier origen: lo que es por origen usa la variante con origen.
 - Orden o salto por fecha: `(creado_en, id)`; `now()` es la hora de la transacción.
 - Un `check` que exige una FK `on delete set null` admite el nulo (si no, la purga da 23514).
-- Comprueba con un `insert` que la tabla admite filas antes de construir encima.
 - FK `on delete restrict` da 23001, no 23503: atrapa los dos.
 - RPC de lote: atrapa sólo los códigos esperados (`PT409`, `23514`, `42501`, `22023`) y devuelve el resultado por elemento, nunca `when others`.
 - RPC que se llama siempre: nunca `insert … on conflict` (dispara los triggers por sentencia); la fila única nace en la migración.
 - Ningún ayudante recibe como único argumento una fila de tabla: PostgREST lo expone como columna calculada.
 - Privilegios por columna: `update (columnas)`, nunca `update` de tabla; revoke de columna si el grant es por columna (el de tabla se lleva los demás).
 - Índice completo de una FK aunque haya uno parcial (`where eliminado_en is null` no sirve a la cascada); toda columna de `storage_refcount()` lleva índice.
-- Un bucket sin rama no se barre (`storage_gc_encolar_huerfanos()` avisa y devuelve 0); `areas/storage/barandilla.sql` falla si una columna de ruta queda fuera de la rama, del refcount, sin índice o sin rescate. Una ruta dentro de jsonb no la detecta: va al registro a mano.
-- Un motivo de rechazo guardado nunca copia el valor de la celda.
+- Un bucket sin rama no se barre (`storage_gc_encolar_huerfanos()` avisa y devuelve 0); `areas/storage/barandilla.sql` vigila las columnas de ruta, no una ruta dentro de jsonb: va al registro a mano.
 
 ## Migraciones
 
@@ -51,7 +49,6 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - SQL regenerado del catálogo (`pg_policies.qual`, `pg_get_triggerdef`): con `search_path` vacío (si no, `uid()` sin esquema).
 - SQL generado: `format('%s', booleano)` da `t`/`f`; usa `case when … then 'true' else 'false' end`.
 - Tabla temporal de quien llama: recíbela como `regclass` y léela con SQL dinámico (`format('… %s …', p_fuente)`), o `db:lint` cae.
-- Volcados de `pg_dump` 17: quita `\restrict`/`\unrestrict` antes de comparar (clave al azar).
 - Migración sólo para que coincida la huella del aplastado: en su propio PR **antes** del aplastado (si nace y se aplasta junta, la demo no la conoce). (kit)
 
 ## Candados y concurrencia
@@ -117,7 +114,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 
 - `router.refresh()` inevitable: controles apagados hasta que se redibuje (un cambio de URL en medio pierde el refresco).
 - Aviso de guardado o cierre de panel al terminar el envío (`useTrasElEnvio`); lo que sale al desmontarse, en cola.
-- Redirección estructural (308): `redirects()` o un route handler, nunca una página (sale 200 con meta refresh); por persona, `redireccionPermanente(…, { porPersona: true })`.
+- Redirección estructural: `redirects()` o un route handler, nunca una página (200 con meta refresh; ningún `page.tsx` que sólo redirige en un segmento con hijos); por persona, `redireccionPermanente(…, { porPersona: true })`.
 - ¿Existe la ruta en `src/app`?: atraviesa los grupos (`existeLaRuta()` de `src/app/(app)/configuracion/origenes/existe-la-ruta.ts`).
 - Server Action: 1 MB por pedido; mide el peor caso (2.000 nodos ≈ 400 KB).
 - Route handler: `await connection()` antes de cualquier rama (si no, `next build` lo prerenderiza).
@@ -140,7 +137,6 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Antes de importar `<Badge>` u otra utilidad de `shared` en frío, mide con `presupuesto-js` (`<Badge>` trae Base UI, +8,5 KB).
 - Componente de otra área: por su `pantallas/<área>-<pantalla>.ts`, nunca de un barril con Client Components de otra pantalla.
 - `loading.tsx`: sólo el archivo del esqueleto, nunca la pantalla ni un barril; el de un segmento con hijos viaja en todas sus páginas.
-- Ningún `page.tsx` que sólo redirige en un segmento con hijos: va a `redirects()`.
 - Al navegador, sólo lo que dibuja (`contextoParaElNavegador()`) y las acciones ya calculadas, nunca `permisos.ts` ni las reglas.
 - Composición que cruza módulos: en un archivo de `features/`, nunca en una entrada (`boundaries`).
 - Archivo de `pantallas/` con el prefijo de su área (sin prefijo es núcleo y no importa áreas).
@@ -151,7 +147,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 
 - Dos escrituras seguidas de un lienzo: en cola, cada una con la versión que devolvió la anterior (si no, PT409 contra uno mismo).
 - Texto al 200 %: los media queries siguen en px; columna lateral `minmax(0, 24rem)` y, en 12 pistas que colapsan, `gap-x-0 @lg:gap-x-3`.
-- `<Flotantes>` en el celular ocupan 80–124 px abajo y 16–112 px a la derecha: toda barra o pie pegado abajo en la página lleva `deja-libre-lo-flotante` (`-por-dentro` si sale del relleno con `-mx-4`) y lo pegajoso de arriba `top-(--alto-de-la-barra)`, nunca una cifra a mano (`scripts/guardas/flotantes-sin-tapar.test.ts`); el `sticky` se pega por su borde, no por su margen: para subirlo se cambia su `bottom`.
+- Barra o pie pegado abajo: `deja-libre-lo-flotante` (`-por-dentro` si sale del relleno con `-mx-4`); lo pegajoso de arriba, `top-(--alto-de-la-barra)`, nunca una cifra (`scripts/guardas/flotantes-sin-tapar.test.ts`). Un `sticky` se sube con su `bottom`, no con su margen.
 - `TableCell`/`TableHead` son `whitespace-nowrap`: texto que se parte, `whitespace-normal`.
 - Contenedores con nombre (`@container/hoja`); una consulta nunca mira al propio contenedor (va en un envoltorio aparte).
 - Portal: hasta hidratar, el lugar muestra una copia quieta (`inert`) escondida por CSS (`peer-empty`) en el mismo cuadro.
@@ -159,8 +155,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Lo que se desplaza de costado no ensancha la página: `min-w-0` en la raíz y `relative` en el `overflow-x-auto` con un `sr-only`.
 - nuqs: para que el servidor relea, `shallow: false`, nunca `router.refresh()` (`usePedidoAlServidor`); la URL que lee un panel con nuqs se escribe con nuqs.
 - `history.state` se respalda en `sessionStorage` (Next lo pisa con `shallow: false`).
-- Un panel, modal o visor abierto vive sólo en la URL: nada lo abre desde un efecto que depende de un contador o de un estado propio. `<Activity>` conserva la pantalla al irse y vuelve a correr sus efectos al volver: un `useEffect(…, [pedidos])` reabre lo que se cerró (el visor de la imagen de la tarjeta). El efecto atiende cada pedido una sola vez (un ref con los atendidos).
-- Primera pestaña: `parseAsStringLiteral(claves).withDefault(primera)`.
+- Panel, modal o visor abierto: sólo en la URL, nunca desde un efecto que depende de un contador o estado propio (`<Activity>` vuelve a correr los efectos al volver y reabre lo cerrado); si hace falta, cada pedido se atiende una vez (un ref con los atendidos).
 - Lo que convive lleva su propia clave de URL (un `?panel=` compartido cierra el otro).
 - Diálogos por URL: monta uno a la vez (un `Confirmar` cerrado y montado traba el siguiente).
 - Paso de un panel a otro: el que cierra va con `focoAlCerrar` false.
@@ -174,7 +169,6 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - `navigator.onLine` tras cada `await` antes de navegar (sin red Next recarga en blanco); lo elegido queda pendiente.
 - `method="post"` en todo `<form>` con credenciales (antes de hidratar sale por GET).
 - Falla leer un permiso o una regla: botón apagado con motivo (`dominada: null` → apagado).
-- Rutas por prefijo: `/` sólo coincide consigo misma.
 - Motivo de lo apagado en texto visible (`aria-describedby`), no sólo `title`.
 - Token de color: `design/tokens.test.ts`, su espejo del PDF (`estilos-del-documento.ts`) y `e2e/xcell-geometria.spec.ts`.
 - Página nueva: `loading.tsx`, `h1` fuera del `Suspense`, `<title>` único; con `[param]`, su entrada en `DINAMICAS` de `e2e/soporte/accesibilidad-rutas.ts`; si sólo redirige, `SOLO_REDIRIGEN`.
@@ -189,10 +183,9 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - `autocomplete="off"` en un `type="password"`: sólo a mano (Chrome lo ignora y Playwright no lo reproduce).
 - Escala al ancho del contenedor (`useEscalaDeLaTarjeta`): mide un nodo `contain: inline-size` redondeando hacia abajo y con `scrollbar-gutter: stable`, o entra en ciclo.
 - Columna que se desplaza por dentro: ajusta el `scrollLeft` de la barra, nunca `scrollIntoView`; la columna va `relative` por sus `sr-only`.
-- Un `sr-only` se ubica en su ancestro posicionado: si queda fuera del cuerpo que se desplaza, no se mueve con él ni se trae a la vista al enfocarlo (el cuerpo del `<Modal>` es `relative`).
-- Posición recuperada de una columna (`usePosicionDeLasColumnas()`): insiste unos segundos.
+- Un `sr-only` pide un ancestro `relative` dentro del cuerpo que se desplaza, o no se trae a la vista al enfocarlo.
 - Cabecera `sticky` dentro de una caja que se desplaza: un solo desplazamiento entre las dos (la tabla, `overflow-visible`); con dos, la cabecera se pega al de adentro y se va.
-- Alto que llena la pantalla y vuelve a la página si no cabe: cadena de `min-h` y `flex-1`, lo que se desplaza `absolute inset-0`, y ningún `min-h-0` (corta el mínimo de abajo).
+- Alto que llena la pantalla: cadena de `min-h` y `flex-1`, lo que se desplaza `absolute inset-0`, y ningún `min-h-0`.
 - Modal cerrado sigue montado: un secreto se borra al cerrar (`useModalDeSecreto`).
 - Modal con formulario abierto desde otro: su `submit` sube por React; el `onSubmit` de afuera sale si `evento.target !== evento.currentTarget`.
 - Lo que aparece bajo una barra al elegir algo tiene alto fijo aunque esté vacío (si crece, el doble clic cae en otra fila).
@@ -201,9 +194,9 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Alto reservado (`.claude/rules/ui.md`) sólo para lo que cambia: lo que llega con la página y no cambia no reserva su tope.
 - Alto fijo con texto: sale de la letra (`max(44px, letra × 1,5 + relleno)`), nunca un px literal.
 - `container-type` crea contexto de apilamiento (`relative focus-within:z-10 hover:z-10`) y en una caja medida por su contenido (`w-max`) colapsa a 0 (`XCELL_COMPACTA`).
-- Clase larga en un componente repetido se paga por instancia: lo común va a `@layer components` con `:where()`.
+- Clase larga repetida se paga por instancia: lo común, a `@layer components` con `:where()`.
 - Bajo CSS `zoom`: divide por `caja.width / estilo.width` antes de buscar la celda (`medir-la-rejilla.ts`).
-- Un hueco de avisos de alto reservado arriba de un área (`min-h-*` en un contenedor que casi siempre está vacío) se ve como un bloque fantasma: el alto se reserva dentro del área que ya tiene alto fijo (el aviso va encima de su borde) o no se reserva (`empty:hidden`) cuando lo que cambia de alto no es una caja de alto fijo. Un texto que aparece con el primer cambio (el motivo de un botón apagado) no va arriba del lienzo: va debajo, o lo empuja al editar.
+- Avisos arriba de un área: nunca un `min-h-*` casi siempre vacío (bloque fantasma); van dentro del área de alto fijo o con `empty:hidden`. Un texto que aparece con el primer cambio va debajo del lienzo, no arriba (lo empuja).
 
 ## Realtime y notificaciones
 
@@ -241,7 +234,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Con un diálogo o `<Drawer>` abierto lo de afuera sale del árbol accesible (`toHaveCount(0)` pasa en falso): ciérralo y espera `toBeHidden()`.
 - Cientos de filas: por texto, no `*ByRole`; en el celular una fila de tabla es una tarjeta.
 - `exact: true` (o `level`) si un nombre contiene a otro («Guardar»; «Tipos de cambio» en «Monedas y tipos de cambio»).
-- Desplazamiento en una ficha con columnas: mide con los bloques ya llegados (`bloquesLlegaron()`).
+- Desplazamiento en una ficha con columnas: mide con los bloques ya llegados (`bloquesLlegaron()`) y con `expect.poll` (el salto es suave).
 - `useALaVista()` en una columna que se desplaza usa la columna como raíz; `useIrAlLlegar()` observa todos sus bloques.
 - `leerAlMontar` (`useDeEsteVehiculo`): la lectura vieja al desmontarse no cuenta como en camino (`<Activity>` remonta).
 - Busca dentro de `main` o `#contenido`, nunca por `.fixed` ni clase genérica (el marco repite textos).
@@ -250,8 +243,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Hora de Postgres: compara la ida y vuelta, no el largo.
 - Antes de un atajo o un Tab, el estado final (valor, resultados, hidratación, foco): antes de hidratar la `N` abre «Nuevo lead».
 - Clic antes de hidratar: reintenta con tope corto hasta que la URL pida el panel (cada clic de más suma historial).
-- Línea de un «⋯» cerca del borde de abajo: el menú se abre volteado y se acomoda, y en el celular el clic apenas se queda quieto se pierde.
-  Reintenta con tope corto hasta que el menú se cierre (`accionDeLaFila()` de `e2e/soporte/leads-vehiculos.ts`).
+- «⋯» cerca del borde de abajo (el menú se voltea): reintenta con tope corto hasta que se cierre (`accionDeLaFila()` de `e2e/soporte/leads-vehiculos.ts`).
 - `diferido({ enFrio })` se ve antes de su código: espera lo que sólo trae el código (`abrirElMenu()` de `e2e/soporte/editor-de-campos.ts`).
 - Lo del servidor no dice que hidrató: en Roles, `esperarLaMatrizHidratada()` de `e2e/soporte/niveles.ts`.
 - Clic que abre un visor o modal: afírmalo y ciérralo (`toBeHidden()`) antes del siguiente.
@@ -266,7 +258,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Cajas en un diálogo: al terminar la animación (`quieto()`); tras una transición, el valor final (`getComputedStyle(e).scale`).
 - Centra el botón antes del clic (tras `scrollIntoViewIfNeeded` queda bajo la burbuja del chat).
 - `input type=date` no suelta el foco con `blur()`: reintenta y descarta.
-- React Flow: arrastra con la vista quieta (el `transform` de `.react-flow__viewport` igual varios cuadros; el zoom anima con d3 y `quieto()` no lo ve: un `hover` reintentado hace `scrollIntoView` y corre su `overflow: hidden`) y `page.mouse.move` a un punto fijo.
+- React Flow: arrastra con la vista quieta (el `transform` de `.react-flow__viewport` igual varios cuadros; `quieto()` no ve el zoom de d3) y `page.mouse.move` a un punto fijo.
 - Tras guardar en el panel de una fase, recarga antes de otra escritura del mismo flujo (PT409).
 - Fechas: como timestamp (`Date.parse`), nunca como texto ISO.
 - `@sin-celular`: nada que mida; `toHaveCSS` y arrastre con `hover` en pasos; el «sin saltos» sin celular, en Vitest; el que cambia de ancho, en otro spec.
@@ -294,7 +286,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 
 ### El marco y las cuentas de pedidos
 
-- Lo que suma el marco o el menú mueve paradas de Tab, pestañas contadas, topes de JS y lo que tapa un `fixed`: grepea `e2e/`.
+- Lo que suma el marco o el menú mueve paradas de Tab, pestañas contadas, topes de JS y lo que tapa un `fixed`, y su nombre accesible choca con los selectores de toda la página («Más acciones de…», «Nuevo…», `/^Cambiar/`): grepea `e2e/` antes de nombrarlo. (kit)
 - Pedido nuevo del marco: `esDelMarco`.
 - Un 304 Playwright lo ve como 200: pruébalo con `page.request.get(url, { headers: { 'if-none-match': etag } })`.
 - Tarea de oro y recorridos del marco: teclas, toques y KLM con tope, nunca reloj ni la cuenta exacta de Tab.
@@ -307,10 +299,9 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - «No se envió»: estado final o centinela, nunca `waitForTimeout`.
 - Inestable: reprodúcela (CDP `Emulation.setCPUThrottlingRate`, latencia en `page.route`) antes de darla por arreglada.
 - Spec `serial`: tras la primera caída las demás «did not run»; córrelas por separado.
-- Spec caído en `/ingreso` bajo carga: es el inestable conocido; repítelo solo antes de culpar al cambio.
 - Lo que depende de la hora: texto exacto en su propio elemento y `page.clock` fijo.
 - Spec que cae en la corrida y pasa solo, con la pantalla tocada por la rama: no es «inestable»; córrelo con `--repeat-each=3 --retries=0` (una intermitente que entra a `main` vuelve como urgente). (kit)
-- Un e2e de tiempo: mediana de 5 en frío (un contexto por muestra) tras una de calentamiento; dos versiones, en la misma sesión e intercaladas (la carga de la máquina dobla el dibujo del servidor).
+- Un e2e de tiempo: mediana de 5 en frío (un contexto por muestra) tras una de calentamiento; dos versiones, intercaladas en la misma sesión.
 
 ## Vitest
 
@@ -332,9 +323,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Carpetas ignoradas que el orquestador enlaza: fuera del typecheck, del lint y de `scripts/enlaces-internos.mjs`.
 - Una cita `docs/X.md` › «Sección» va entera en una línea: partida, `scripts/enlaces-internos.mjs` no la revisa.
 - «Type '/x' is not assignable to RouteImpl» en `next build`: `pnpm typecheck` (`next typegen`).
-- `SecurityFatalError` de `next build`: el reintento vence 5 min después de que empezó el build caído; repite `scripts/compilar-e2e.sh` antes.
 - Comentarios: `Confirmar` sin `<…>` (`confirmar-con-url.test.ts` lee el texto crudo).
-- Arneses con `set -o pipefail`.
 - e2e caídos: antes mira que la base del carril tenga las migraciones; dos worktrees con la misma letra en `.env.carril` comparten pila (`scripts/worktree/preparar.sh`).
 - El hook de Bash lee el comando entero (heredocs, comillas): lo que nombre un push, saltar hooks o un comando bloqueado va en un archivo (`git commit -F`).
 - Issue abierto por una GitHub App: llega con `author_association` CONTRIBUTOR y `performed_via_github_app` nulo; se la reconoce por `user.type` Bot y el login `<slug>[bot]`. (kit)
@@ -356,23 +345,26 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - En el CI git no tiene autor: `-c user.name=… -c user.email=…` en cada `git commit` de una prueba.
 - Lo que el hook deja pasar con `ORQ_PERMITE` no va en el `deny` de `.claude/settings.json` (le gana al hook).
 - Issue de un workflow con `GITHUB_TOKEN`: `github-actions[bot]`, `author_association: NONE`; el espejo lo acepta sólo con `noche-roja` y un comentario de bot nunca es respuesta.
-- `.prettierignore`: ancla con `/` una carpeta de la raíz (`/contratos/`).
 - Pila de un carril: `<proyecto>-<rol>-<carril>`, con el repo.
 - Repo nuevo: sin `provee`/`consume` antes de publicar o fijar el contrato (caen `contrato` y `contrato-uso`).
 - Protege main de un repo nuevo antes de encender su orquestador (`publicar-proyecto.mjs proteger`): sin protección `gh pr merge --auto` integra al instante.
 - Repo recién creado sin remoto (`z_<proyecto>/<rol>`): búscalo también por su `rol`.
 - `claude -p` con la ventana de 1M casi no compacta y cada turno paga todo el contexto: el tope va explícito al lanzarla (`--autocompact <tokens>`). (kit)
-- e2e que la rama no toca y que también cae en `main`: va en su tarea urgente; la rama espera, se pone al día y vuelve a correr el CI. (kit)
+- e2e ajeno que también cae en `main`: va en su tarea urgente; la rama espera y se pone al día. (kit)
 - Repo de una organización: `gh auth token --user <org>` falla; el token es el de la máquina (`GH_TOKEN` o `gh auth token`). (kit)
 - `merge_group` no tiene `pull_request.base.sha`: lo del PR es `HEAD^1...HEAD` y la base es `HEAD^1`, con `fetch-depth: 2` (sin el padre, `git ls-tree` falla y la guarda no compara). (kit)
 - Título de commit: minúscula y ≤ 72 caracteres (`commitlint.config.*`); el hook `bloquear-mensaje.sh` lo rechaza antes del pre-commit. (kit)
 - Commits por partes: el typecheck del pre-commit mira todo el árbol, salvo un archivo preparado a medias (lefthook esconde su parte sin `git add`): tras un `git mv` y una edición, preparar el archivo entero. (kit)
-- Un choque en un doc no se resuelve uniendo los dos lados: si uno reescribió las líneas, quedan las dos versiones; gana la reescrita y del otro se suma sólo lo que agregó. (kit)
-- Partir un trabajo hecho sobre una lista (los docs sobre su tope, las rutas de un cambio) en varias tareas: cada elemento queda nombrado en una, o ninguna lo hace. (kit)
-- Antes de subir un tope por la regla del 5 %, trae `main`: otra rama suele haber subido el mismo y chocan en `e2e/soporte/presupuestos.ts` y `docs/RENDIMIENTO.md`. (kit)
+- Choque en un doc: si un lado reescribió las líneas, gana la reescrita y del otro se suma sólo lo que agregó, nunca la unión. (kit)
+- Un trabajo sobre una lista, partido en tareas: cada elemento queda nombrado en una, o ninguna lo hace. (kit)
+- Antes de subir un tope por la regla del 5 %, trae `main`: otra rama suele haber subido el mismo y chocan. (kit)
 - Cambio del orquestador: nunca `systemctl --user restart` (corta las sesiones); al integrarse se relanza solo con `exec`; para frenar, `orquestador.sh pausar`. (kit)
 - `.orquestador/estado/` es de una máquina: antes de lanzar una tarea pendiente sin rastro local, pregunta a GitHub por su rama; sin respuesta no se lanza. (kit)
-- Un reinicio con sesiones en curso puede dejar git con objetos a medias (punta de rama inexistente, objetos vacíos, commit-graph o índice rotos) y `git fetch` falla para todas: el orquestador lo repara al arrancar (`reparar-git.sh`), nunca con `gc` ni `prune`. (kit)
+- Git con objetos a medias tras un reinicio (`git fetch` falla para todas): lo repara el orquestador al arrancar (`reparar-git.sh`), nunca `gc` ni `prune`. (kit)
+- Rojo de la noche: se arregla y se verifica en el proyecto que cayó (`(movil)` en el issue), nunca sólo en `escritorio`. (kit)
+- Cambiar cómo se ve una lista en el celular: corre en `movil` todos los specs de esa lista, también los que la rama no toca (el CI del PR corre escritorio). (kit)
+- Prueba con un tope de reloj (`menos de un segundo`, 5 s de Vitest): cae con la máquina cargada; mide trabajo o lleva un tope con margen y su motivo. (kit)
+- Guion que borra o empuja: una opción desconocida (`--help`) falla con el uso, nunca corre de verdad. (kit)
 
 ## Por módulo
 
@@ -380,7 +372,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 
 - Un `align-content` calculado se lee con `alineacionDeLasFilas()`: Chromium devuelve `flex-end` (el `content-end` de Tailwind) como `flow-end`.
 - «Difiere de lo guardado»: compara valores y totales.
-- Una memoria de lecturas del navegador cuyo resultado cambia con el Live lleva el Live (y el bloque) en la clave (`claveDeLaTabla()`): si no, al encender sirve lo de antes.
+- Memoria de lecturas del navegador que cambia con el Live: el Live (y el bloque) va en la clave (`claveDeLaTabla()`).
 - Cálculo aparte en la misma pasada (`calcularAparte()`): repone `faltantes`, la fuente y el estado del nodo, en TS y en SQL.
 - e2e que compara diseños: lee la sembrada como la app (`_diseno_en_rejilla(diseno)`).
 - `jsonb` leído contra lo editado: `mismoJson()` (la base ordena las claves por largo).
@@ -391,7 +383,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Fuente de react-pdf leída del disco: cada ruta la suma a `outputFileTracingIncludes`.
 - Plantilla de la tarjeta: valídala contra la visibilidad compilada (`_compilar_visibilidad()`), nunca «todo del nivel todos».
 - Una guarda que sigue los imports de un `'use client'` corta en un `'use server'`.
-- «No puedo cambiar el ancho» de una celda (también la de tipo de cambio: la rejilla no distingue tipos): la semilla llena la fila con tres «tercio» (crecer topa con la vecina) y una vista que apila no deja arrastrar el borde; todo gesto que no se hace dice por qué, nunca calla (`e2e/soporte/hoja-con-tipos-de-cambio.ts`).
+- Ancho de una celda de la hoja: crecer topa con la vecina y una vista que apila no deja arrastrar el borde; todo gesto que no se hace dice por qué (`e2e/soporte/hoja-con-tipos-de-cambio.ts`).
 
 ### vehiculos
 

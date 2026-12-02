@@ -1,6 +1,6 @@
 # shared
 
-Infraestructura transversal sin reglas de negocio: clientes de Supabase, permisos, errores como valores, formato de números y fechas, configuración y los componentes de interfaz que usan todos los módulos.
+Infraestructura sin reglas de negocio: clientes de Supabase, permisos, errores como valores, formato, configuración y los componentes que usan todos los módulos.
 
 ## Entra y sale
 
@@ -29,21 +29,18 @@ Infraestructura transversal sin reglas de negocio: clientes de Supabase, permiso
 - `ui/diferido.tsx`: `diferido()`, con el código pedido en un efecto y puesto con un `setState` (un `lazy` revela a ≥ 300 ms); con `aviso: 'aqui'`, `respaldo(props)` se dibuja bajo «Sin conexión» si el código no llega.
 - Diálogos por URL: `ui/modal.tsx`, `ui/confirmar.tsx`, `ui/drawer.tsx` (`desplazamiento="propio"`, `alto="ajustable"`, `alCostado`: no
   modal, tocar afuera no cierra). `useEnvioConVersion()`: envío con versión y conflicto («Recargar»).
-- `ui/modal-de-creado.tsx`: `<ModalDeCreado>`, lo que sigue a crear desde un alta («Lead creado», «Vehículo creado»): salidas de menor a mayor
-  (la última, principal, con el foco) y «Crear otro…».
+- `ui/modal-de-creado.tsx`: `<ModalDeCreado>` («Lead creado», «Vehículo creado»): salidas de menor a mayor (la última, con el foco) y
+  «Crear otro…».
 - `ui/vuelta-del-foco.ts`: `abrirConVuelta()` y `useVueltaDelFoco()`: «atrás» devuelve el foco a quien abrió el panel (marca en
   `history.state` y en `sessionStorage`, porque `shallow: false` la borra); la usa `usePanelPorUrl()`.
-- `ui/bloque.tsx`: `<Bloque>` es siempre una `<section>` a la vista con su `h3`, nunca plegable; el anidado (`h4`) sólo lo usa el panel
-  de una fase en Configuración.
+- `ui/bloque.tsx`: `<Bloque>`, una `<section>` a la vista con su `h3`, nunca plegable; el anidado (`h4`), sólo el panel de una fase.
 - `ui/lista/`: el patrón de toda lista (`UnaSolaVista`, `TablaDeLista`, `TarjetaDeLista`, `ConmutadorDeVista`) y `CajaDeLaLista` (la lista de
-  un `<FilterShell>` que se desplaza por dentro; sus clases en `caja-de-la-lista.estilos.ts`, que comparte `<EsqueletoListado>`; su posición
-  por URL en `use-posicion-de-la-caja.ts`).
+  un `<FilterShell>` que se desplaza por dentro; sus clases, en `caja-de-la-lista.estilos.ts`).
 - Modo Live: `lib/modo-live.ts` (cookie `modo-live`), `ui/live.ts` (`useLive()`), `ui/proveedor-del-live.tsx` (`useConmutarElLive()`).
   Qué oculta lo decide `equipo`; `shared` sólo sabe si está encendido.
-- `lib/rejilla/` y `ui/rejilla/`: la rejilla libre de 12 columnas de los editores de la hoja de cotizar y del acomodo del alta
-  (`ui/rejilla/CLAUDE.md`).
-- `lib/acomodo/` y `ui/acomodo/`: el acomodo de un alta («Nuevo lead», el alta de vehículo de cada origen): su forma, su validación (espejo de
-  `_acomodo_del_alta_motivo()`), el `ModeloDelAcomodo` que pone cada alta y el editor (`ui/acomodo/CLAUDE.md`).
+- `lib/rejilla/` y `ui/rejilla/`: la rejilla libre de 12 columnas de la hoja y del acomodo del alta (`ui/rejilla/CLAUDE.md`).
+- `lib/acomodo/` y `ui/acomodo/`: el acomodo de un alta, su validación (espejo de `_acomodo_del_alta_motivo()`) y su editor
+  (`ui/acomodo/CLAUDE.md`).
 - `ui/monto.tsx` (`<Monto>`), `ui/monto-en-texto.ts` (`useMontoEnTexto()`), `<MontoConDecimales>` (redondea antes como la base).
 - `ui/use-salida-con-cambios.ts`: `useSalidaConCambios()` frena los enlaces y `beforeunload`; el «atrás» no se frena.
 - `types/database.types.ts`: lo genera `pnpm db:types`; no se edita.
@@ -62,7 +59,7 @@ Infraestructura transversal sin reglas de negocio: clientes de Supabase, permiso
 - Cada `history: 'push'` de `src/` usa `abrirConVuelta()` y `useVueltaDelFoco()` (`scripts/guardas/paneles-con-vuelta.test.ts`).
 - Sin `transition-all`: nada anima `font-size` ni el alto (`scripts/guardas/sin-transition-all.test.ts`).
 - `lib/iconos.ts` es un catálogo cerrado: se guarda la clave, nunca un nombre libre ni un SVG.
-- `ui/ir-a-una-fecha.tsx` y `ui/desde-una-fecha.tsx` entregan un día `YYYY-MM-DD`: el instante lo arma quien lee.
+- `ui/ir-a-una-fecha.tsx` y `ui/desde-una-fecha.tsx` entregan un día `YYYY-MM-DD`.
 
 ## Ojo
 
@@ -83,7 +80,7 @@ Infraestructura transversal sin reglas de negocio: clientes de Supabase, permiso
 - El `<Toaster>` no recibe el puntero: sólo los `<Button>` (`<AccionesDelAviso>`); otro control necesita `pointer-events-auto`.
 - `<EsqueletoDeFichaEnDosColumnas>`: el `loading.tsx` lo importa por su ruta, no por el barril.
 - Safari devuelve PNG si le pides WebP: `comprimirImagen()` reintenta en JPEG; la extensión sale de `extensionDe(blob.type)`.
-- `entornoPublico()` valida al primer uso; las `NEXT_PUBLIC_*` se leen con el nombre literal.
+- Las `NEXT_PUBLIC_*` se leen con el nombre literal.
 - shadcn usa variables (`bg-primary`) que `globals.css` apunta a los tokens. Los `MENSAJE_*` de `errores.ts` también hablan de tú.
 - `vitest` no limpia entre pruebas: un test que monta diálogos usa `afterEach(cleanup)`.
 - La vuelta del foco se prueba con `probarLaVuelta()` (`ui/vuelta-del-foco.soporte.tsx`): cuatro por función que abre.
