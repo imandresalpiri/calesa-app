@@ -10,8 +10,11 @@ import {
 // lateral, el índice y dos bloques; con el lateral del mismo lado y los mismos anchos que la ficha (sin saltos al cargar).
 export function EsqueletoDeFichaEnDosColumnas({
   ladoDelLateral = 'izquierda',
+  conCabecera = false,
 }: {
   ladoDelLateral?: LadoDelLateral
+  // Con la franja de arriba (la ficha del lead): el nombre y su número a todo el ancho; el lateral ya no los repite.
+  conCabecera?: boolean
 }) {
   const lado = COLUMNAS_SEGUN_EL_LADO[ladoDelLateral]
   return (
@@ -24,15 +27,27 @@ export function EsqueletoDeFichaEnDosColumnas({
       <div
         className={`grid gap-4 ${ALTO_DE_LA_FICHA} @[56rem]/ficha:grid-rows-[auto_minmax(0,1fr)]`}
       >
-        <Skeleton className="h-5 w-16" />
+        <div className="grid gap-4">
+          <Skeleton className="h-5 w-16" />
+          {conCabecera ? (
+            <div className="grid gap-2">
+              <Skeleton className="h-9 w-56 max-w-full" />
+              <Skeleton className="h-4 w-16" />
+            </div>
+          ) : null}
+        </div>
         <div
           className={`grid grid-cols-[minmax(0,1fr)] gap-4 @[56rem]/ficha:min-h-0 @[56rem]/ficha:grid-rows-[minmax(0,1fr)] @[56rem]/ficha:gap-6 ${lado.grilla}`}
         >
           <div
             className={`grid content-start gap-4 self-start rounded-(--radius-card) border border-(--color-line) p-4 ${lado.lateral}`}
           >
-            <Skeleton className="h-7 w-56 max-w-full" />
-            <Skeleton className="h-4 w-32" />
+            {conCabecera ? null : (
+              <>
+                <Skeleton className="h-7 w-56 max-w-full" />
+                <Skeleton className="h-4 w-32" />
+              </>
+            )}
             <div className="grid grid-cols-2 gap-3">
               {Array.from({ length: 6 }, (_, n) => (
                 <Skeleton key={n} className="h-9" />

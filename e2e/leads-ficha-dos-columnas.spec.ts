@@ -156,6 +156,37 @@ test('la forma: en escritorio, los bloques a la izquierda (más anchos) y «Dato
   )
 })
 
+test('la franja de arriba, a todo el ancho: el nombre, su número y el «⋯» quedan arriba de las dos columnas; el «⋯» abre «Editar lead»', async ({
+  page,
+}) => {
+  await entrar(page, t.personas.duena)
+  await irAFicha(page, completo.id)
+  await esperarFichaHidratada(page)
+  const caja = async (localizador: Locator) => {
+    const medida = await localizador.boundingBox()
+    if (!medida) {
+      throw new Error('sin caja')
+    }
+    return medida
+  }
+  const nombre = await caja(tituloDeLaFicha(page, completo.nombre))
+  const menuDelLead = page.getByRole('button', { name: `Más acciones de ${completo.nombre}` })
+  const menu = await caja(menuDelLead)
+  const bloques = await caja(page.locator('[data-columna-de-ficha="principal"]'))
+  const lateral = await caja(page.locator('[data-columna-de-ficha="lateral"]'))
+  // Arriba de las dos columnas, en cualquier forma.
+  expect(nombre.y + nombre.height).toBeLessThanOrEqual(Math.min(bloques.y, lateral.y) + 1)
+  expect(menu.y).toBeLessThan(Math.min(bloques.y, lateral.y))
+  if (!esMovil(page)) {
+    // El «⋯» en el borde derecho de la franja, sobre la columna de la derecha; las columnas no lo tapan.
+    expect(menu.x).toBeGreaterThan(lateral.x)
+    expect(menu.x + menu.width).toBeLessThanOrEqual(lateral.x + lateral.width + 16)
+  }
+  await menuDelLead.click()
+  await page.getByRole('menuitem', { name: 'Editar lead' }).click()
+  await expect(page.getByRole('dialog', { name: /^Editar / })).toBeVisible()
+})
+
 test('«Ver todos» abre la línea completa en su drawer (`?todos=`) y Esc lo cierra', async ({
   page,
 }) => {

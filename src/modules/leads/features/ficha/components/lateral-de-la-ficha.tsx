@@ -10,7 +10,6 @@ import { ANCLA_DEL_PORTAL } from '../../../entities/bloques-de-la-ficha'
 import type { LeadDeFicha } from '../../../entities/ficha'
 import { BloqueDeCartera } from '../../cartera/components/bloque-de-cartera'
 import { useCartera } from '../../cartera/hooks/use-cartera'
-import { CabeceraDeLead } from './cabecera-de-lead'
 import { DatosClaveDelLead } from './datos-clave-del-lead'
 
 type Props = {
@@ -18,8 +17,7 @@ type Props = {
   campos: readonly CampoDeLead[]
   origen: { nombre: string; activo: boolean; icono: string | null } | null
   tipo: TipoDeLeadEnCatalogo | null
-  // El «⋯» del lead y las marcas de quien mira: los arma la ficha.
-  menu: ReactNode
+  // Las marcas de quien mira: las arma la ficha.
   marcas: ReactNode
   // Con la cartera: `leads.editar` («Editar» en «Ver más») y `leads.telefonos_extra.editar` (sin el otro, «Editar teléfonos»).
   puedeEditar: boolean
@@ -31,7 +29,7 @@ type Props = {
   portal: ReactNode
 }
 
-// La columna de los datos de la ficha (a la derecha en escritorio), una tarjeta en orden: quién es (nombre con su «⋯», su número propio y marcas), los datos
+// La columna de los datos de la ficha (a la derecha en escritorio), una tarjeta en orden: las marcas de quien mira, los datos
 // clave con el ⓘ y «Ver más», «Quién lo tiene» y, para quien lo gestiona, «Acceso al portal» (a la vista en escritorio; en el celular, antes que
 // los bloques).
 export function LateralDeLaFicha({
@@ -39,7 +37,6 @@ export function LateralDeLaFicha({
   campos,
   origen,
   tipo,
-  menu,
   marcas,
   puedeEditar,
   puedeEditarExtras,
@@ -50,7 +47,7 @@ export function LateralDeLaFicha({
   const cartera = useCartera(ficha.id, carteraInicial)
   return (
     <>
-      <CabeceraDeLead ficha={ficha} menu={menu} marcas={marcas} />
+      {marcas}
       <DatosClaveDelLead
         {...{ ficha, campos, origen, tipo }}
         edicion={edicionDelMenu({ editar: puedeEditar, telefonos: puedeEditarExtras })}

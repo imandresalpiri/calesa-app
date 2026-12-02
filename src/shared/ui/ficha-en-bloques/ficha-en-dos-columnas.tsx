@@ -14,6 +14,8 @@ import {
 import { usePosicionDeLasColumnas } from './use-posicion-de-las-columnas'
 
 type Props = {
+  // La franja de arriba, a todo el ancho y sin desplazarse (quién es y su menú); las dos columnas van debajo.
+  cabecera?: ReactNode
   // Lo que va arriba de las dos columnas, a lo ancho (volver, avisos).
   antes?: ReactNode
   // La columna lateral: la tarjeta con lo que identifica a quien se mira. En escritorio se desplaza sola si no cabe.
@@ -132,6 +134,7 @@ function Principal({
 // lateral); del otro, el índice fijo arriba y todos los bloques a la vista, sin pestañas ni acordeones. En el celular, una columna en el
 // mismo orden (el lateral, el índice y los bloques) con el desplazamiento de la página.
 export function FichaEnDosColumnas({
+  cabecera,
   antes,
   lateral,
   ladoDelLateral = 'izquierda',
@@ -150,9 +153,14 @@ export function FichaEnDosColumnas({
       className={`@container/ficha ${ALTO_DEL_INDICE}`}
     >
       <div
-        className={`grid gap-4 ${ALTO_DE_LA_FICHA} ${antes ? '@[56rem]/ficha:grid-rows-[auto_minmax(0,1fr)]' : '@[56rem]/ficha:grid-rows-[minmax(0,1fr)]'}`}
+        className={`grid gap-4 ${ALTO_DE_LA_FICHA} ${antes || cabecera ? '@[56rem]/ficha:grid-rows-[auto_minmax(0,1fr)]' : '@[56rem]/ficha:grid-rows-[minmax(0,1fr)]'}`}
       >
-        {antes ? <div className="grid gap-4">{antes}</div> : null}
+        {antes || cabecera ? (
+          <div className="grid gap-4">
+            {antes}
+            {cabecera}
+          </div>
+        ) : null}
         <div className={`${COLUMNAS} ${lado.grilla}`}>
           <Lateral etiqueta={etiquetaDelLateral} colocacion={lado.lateral}>
             {lateral}
