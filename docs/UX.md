@@ -1013,7 +1013,7 @@ cada pieza (sección, celda, ítem, cabecera, tarjeta del total) y se edita en e
   Texto al 200 %, en `?vista=`; sin él, la de la ventana), «Sin lugar en la hoja (N)» y los avisos. Debajo, «+ Sección principal» y «+
   Sección avanzada».
 - **Elegir:** `?pieza=`. La elegida lleva su «⋯» («Mover a la sección anterior/siguiente», «Quitar») y bordes de ancho y alto; el bloque
-  «Avanzado» es una pieza sin «⋯».
+  «Avanzado» es una pieza sin «⋯». La que no sigue a su sección lleva en la esquina una flecha con su `title` («Va arriba», «Va abajo»).
 - **Mover:** arrastrar a un lugar libre de su sección o de otra; nada se corre, la marca dice qué pasaría y donde no entra no se mueve nada.
   Una sección avanzada se intercambia con otra de su lista. Teclado: Alt+flechas (mover), Alt+Shift+flechas (ancho y alto). Cada movida se
   anuncia y la que no se hace dice por qué. **El total** no va a una sección avanzada ni con nivel.
@@ -1022,10 +1022,11 @@ cada pieza (sección, celda, ítem, cabecera, tarjeta del total) y se edita en e
   «Fila»; una sección avanzada va a todo el ancho.
 - **Sumar:** el «+» de cada sección ofrece lo que cabe y va al primer lugar libre; tope 40 piezas. **Quitar:** en el acto, con «Deshacer».
 - **Inspector:** un drawer al costado, no modal (bajo 40 rem, a todo el ancho): elegir una pieza lo abre; cerrarlo (✕, Esc) la suelta; con
-  el rótulo a medio escribir, pregunta. Contiene: sección (título, Principal | Avanzado y, en una principal, «Piezas: Arriba | Abajo»; quién
-  ve y edita), celda (rótulo y formato editan la fila de la fórmula; niveles; **«Ayuda»**: hasta 8 bloques Título, Texto, Enlaces o Tabla, 3
-  tablas, cada uno con «En el Modo Live»), atajos, interruptor, cabecera (modos de tipo de cambio y «Ver total en moneda local») y tarjeta
-  del total (qué nodos y qué «aparte»; una vez, en una sección principal sin nivel). Variante y subtotal no se editan.
+  el rótulo a medio escribir, pregunta. Contiene: sección (título, Principal | Avanzado y, en una principal, «Piezas, por defecto: Arriba |
+  Abajo»; quién ve y edita), celda (rótulo y formato editan la fila de la fórmula; niveles; **«Ayuda»**: hasta 8 bloques Título, Texto,
+  Enlaces o Tabla, 3 tablas, cada uno con «En el Modo Live»), atajos, interruptor, cabecera (modos de tipo de cambio y «Ver total en moneda
+  local») y tarjeta del total (qué nodos y qué «aparte»; una vez, en una sección principal sin nivel). Variante y subtotal no
+  cambian de fila. En «Aspecto», toda pieza de una sección principal lleva «Va: Como la sección | Arriba | Abajo».
 - **En el Modo Live (un bloque de la ayuda):** «Se ve en el Live» en un título, un texto o unos enlaces; en una tabla, «Columnas que se ven»
   (con todas apagadas no se dibuja), «Título en el Live» (vacío, el mismo) y «Filas que se ven», en un área de alto fijo. Con más de 50,
   búsqueda y páginas con «Ocultar/Mostrar las de esta página»; tope de 500 ocultas; con más de 2.000 no se eligen («Volver a mostrar
