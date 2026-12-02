@@ -63,6 +63,9 @@ test('E2E el «⋯» de una tarjeta ofrece lo del listado sin «Compartir» y ap
   await expect(menu.getByRole('menuitem', { name: 'Compartir cotización…' })).toHaveCount(0)
   await menu.getByRole('menuitem', { name: 'Reportar…' }).click()
   await expect(page).toHaveURL(/panel=[a-z-]+&para=[0-9a-f-]{36}/)
+  // La URL cambia antes de que llegue el código del diálogo: un `Escape` antes de tenerlo abierto se pierde.
+  const reporte = page.getByRole('dialog', { name: `Reportar la cotización n.º ${numero}` })
+  await expect(reporte.getByRole('textbox')).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(page).not.toHaveURL(/panel=/)
   await mas.click()
