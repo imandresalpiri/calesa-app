@@ -37,6 +37,8 @@ export default defineConfig({
     // 5,3–5,6 s), y cada rojo de main contagia a los PR que salen de él. En local pasa igual con tres carriles a la vez (carga ≈ 25):
     // un tope, el mismo en los dos lados.
     testTimeout: 15_000,
+    // Los `beforeAll` que levantan un PGlite con funciones de la base pasaban los 10 s de fábrica con la máquina cargada.
+    hookTimeout: 30_000,
     reporters: [
       isAgent ? 'agent' : 'default',
       ['json', { outputFile: `${CARPETA_DE_SALIDAS}/${corrida}/resultado.json` }],
