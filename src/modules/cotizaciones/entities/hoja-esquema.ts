@@ -76,6 +76,7 @@ const aspectoDeItem = {
   alto: esquemaFilas.optional(),
   letra: z.enum(LETRAS).optional(),
   enfasis: z.enum(ENFASIS).optional(),
+  alineacion: z.enum(ALINEACIONES_DE_SECCION).optional(),
   // Su lugar en la rejilla de su sección: la base siempre lo manda (el diseño se convierte al leerse); opcional para las hojas de prueba.
   posicion: esquemaPosicion.optional(),
 }

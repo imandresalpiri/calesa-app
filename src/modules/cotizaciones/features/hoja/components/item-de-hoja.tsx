@@ -54,15 +54,17 @@ function PiezaDelTotal({
   contexto,
   enPar,
   corte,
+  fila,
 }: {
   item: Extract<Item, { tipo: 'total' }>
   contexto: ContextoDeHoja
   enPar: boolean
   corte: CorteDeSuRejilla
+  fila: number | undefined
 }) {
   if (enPar) return null
   return (
-    <div className={claseDelItem(item, corte)} style={estiloDelItem(item, corte)}>
+    <div className={claseDelItem(item, corte)} style={estiloDelItem(item, corte, fila)}>
       <TotalDeHoja item={item} contexto={contexto} />
     </div>
   )
@@ -70,20 +72,22 @@ function PiezaDelTotal({
 
 // Un ítem de una sección, con su `data-nodo` (lo que miran los e2e: el orden del DOM es el de lectura). Su lugar en la rejilla de 12 pistas de su sección (columnas,
 // filas, letra y énfasis) sale de su aspecto (`claseDelItem()`): sin él, la celda con su ancho con nombre y lo demás a lo ancho, como siempre. Con el corte de su
-// rejilla, además su posición desde ese corte (`estiloDelItem()`: las variables en el estilo del mismo nodo).
+// rejilla, además su posición desde ese corte (`estiloDelItem()`: las variables en el estilo del mismo nodo); `fila`, si su
+// sección tiene dos grupos de filas.
 export function ItemDeHoja({
   item,
   contexto,
   acciones,
   corte,
-}: Props & { corte?: CorteDeSuRejilla }) {
+  fila,
+}: Props & { corte?: CorteDeSuRejilla; fila?: number | undefined }) {
   const enPar = useContext(ContextoDelPar) !== null
   const enDos = enParDe(item, enPar)
   if (enDos !== null) {
     return <ItemEnPar item={enDos} acciones={acciones} />
   }
   const clase = claseDelItem(item, corte)
-  const estilo = estiloDelItem(item, corte)
+  const estilo = estiloDelItem(item, corte, fila)
   switch (item.tipo) {
     case 'celda':
       return (
@@ -125,7 +129,9 @@ export function ItemDeHoja({
         </div>
       )
     case 'total':
-      return <PiezaDelTotal item={item} contexto={contexto} enPar={enPar} corte={corte} />
+      return (
+        <PiezaDelTotal item={item} contexto={contexto} enPar={enPar} corte={corte} fila={fila} />
+      )
     default: {
       const _: never = item
       return _

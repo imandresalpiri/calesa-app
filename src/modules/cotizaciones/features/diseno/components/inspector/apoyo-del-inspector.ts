@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Tono } from '@/shared/ui/xcell'
 import type { TablaDelCatalogoDelOrigen } from '../../../../entities/catalogo-de-tablas'
-import type { ClaveDePieza } from '../../../../entities/diseno'
+import type { ClaveDePieza, ItemDeDiseno } from '../../../../entities/diseno'
 import { nombrarEnLaHoja } from '../../../../entities/diseno/anuncios-de-la-rejilla'
 import type { LugarDelRechazo } from '../../../../entities/diseno/campo-del-rechazo'
 import type { NivelDelDiseno } from '../../../../entities/diseno/edicion-del-diseno'
@@ -9,7 +9,13 @@ import type { PiezaDeLaHoja } from '../../../../entities/diseno/pieza-de-la-hoja
 import type { ColorCreado } from '../../../../entities/nuevo-color'
 import type { EdicionesDelDiseno } from '../../hooks/use-ediciones-del-diseno'
 import type { EditorDelDiseno } from '../../hooks/use-editor-del-diseno'
-import type { ErrorDelAspecto, PropsDelLugar, TonoDelCatalogo } from '../aspecto'
+import {
+  errorDe,
+  type ErrorDelAspecto,
+  type PropsDelLugar,
+  type PropsDeVa,
+  type TonoDelCatalogo,
+} from '../aspecto'
 
 // Lo que cada inspector de pieza recibe: el editor y sus ediciones, los niveles y los colores para elegir, y «+ Nuevo nivel» y «+ Nuevo color» (nulos sin permiso).
 export type ApoyoDelInspector = {
@@ -87,6 +93,25 @@ export function lugarEnElInspector(
     },
     alCambiarTamano: (pedido) => {
       ediciones.ponerTamano(pieza, pedido)
+    },
+  }
+}
+
+// Lo que pide «Va» de una pieza (`CampoVa`); nulo si su sección no es principal.
+export function vaEnElInspector(
+  { editor, ediciones }: ApoyoDelInspector,
+  clave: ClaveDePieza,
+  item: ItemDeDiseno,
+  error: ErrorDelAspecto,
+): PropsDeVa | null {
+  const seccion = editor.trabajo.secciones.find((s) => s.id === clave.seccion)
+  if (seccion?.presentacion !== 'principal') return null
+  return {
+    valor: item.alineacion,
+    ocupado: editor.ocupado,
+    error: errorDe(error, 'alineacion'),
+    alElegir: (alineacion) => {
+      ediciones.ponerAspectoDeItem(clave, { alineacion })
     },
   }
 }

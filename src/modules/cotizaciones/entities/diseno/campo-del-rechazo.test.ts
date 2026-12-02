@@ -25,6 +25,12 @@ describe('campoDelRechazo', () => {
       seccionId: 't',
       clave: 'alineacion',
     })
+    expect(campoDelRechazo('diseno.secciones.0.items.0.alineacion', d)).toStrictEqual({
+      pieza: 'item',
+      seccionId: 's',
+      item: { tipo: 'celda', nodo: 'a' },
+      clave: 'alineacion',
+    })
     expect(campoDelRechazo('diseno.cabecera.tono', d)).toStrictEqual({
       pieza: 'cabecera',
       clave: 'tono',

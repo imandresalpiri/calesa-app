@@ -8,7 +8,12 @@ import {
 } from '../../../../entities/diseno'
 import { piezaDelItemDeLaHoja } from '../../../../entities/diseno/pieza-de-la-hoja'
 import { CamposDelAspectoDelItem } from '../aspecto'
-import { errorDelAspecto, lugarEnElInspector, type ApoyoDelInspector } from './apoyo-del-inspector'
+import {
+  errorDelAspecto,
+  lugarEnElInspector,
+  vaEnElInspector,
+  type ApoyoDelInspector,
+} from './apoyo-del-inspector'
 
 type Efecto = (typeof EFECTOS_DE_INTERRUPTOR)[number]
 
@@ -49,6 +54,7 @@ export function InspectorDelInterruptor({ seccion, item, apoyo }: Props) {
         base={base}
         item={item}
         lugar={lugarEnElInspector(apoyo, piezaDelItemDeLaHoja(item), base, error)}
+        va={vaEnElInspector(apoyo, clave, item, error)}
         ocupado={editor.ocupado}
         alPoner={(cambios) => {
           ediciones.ponerAspectoDeItem(clave, cambios)

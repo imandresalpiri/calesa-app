@@ -176,3 +176,35 @@ test('E2E una cotización que quien mira no ve no abre pestañas', async ({ page
   await expect(resumen(page).getByRole('status')).toContainText('ya no está disponible')
   await expect(resumen(page).getByRole('tablist')).toHaveCount(0)
 })
+
+// El origen de la lista se elige con las pestañas de arriba, como en `/vehiculos` (T778).
+test('E2E las pestañas de origen: «Todos» primero, elegir filtra y conserva ?q=, recargar y un origen ajeno', async ({
+  page,
+}) => {
+  await entrar(page, t.duena, { fresco: true })
+  const barra = page.getByRole('navigation', { name: 'Orígenes' })
+  const deOrigen = barra.getByRole('link', { name: t.origen.nombre })
+  await page.goto('/cotizaciones?q=Hilux&vista=tabla&agrupar=no')
+  await expect(barra.getByRole('link').first()).toHaveText('Todos')
+  await expect(barra.getByRole('link', { name: 'Todos' })).toHaveAttribute('aria-current', 'page')
+
+  await deOrigen.click()
+  await expect(page).toHaveURL(new RegExp(`origen=${t.origen.id}`))
+  await expect(page).toHaveURL(/q=Hilux/)
+  await expect(deOrigen).toHaveAttribute('aria-current', 'page')
+  // El origen ya no es un filtro del panel.
+  await expect(page.getByText('Origen:', { exact: false })).toHaveCount(0)
+
+  await page.reload()
+  await expect(deOrigen).toHaveAttribute('aria-current', 'page')
+
+  await barra.getByRole('link', { name: 'Todos' }).click()
+  await expect(page).not.toHaveURL(/origen=/)
+  await expect(page).toHaveURL(/q=Hilux/)
+
+  // Un origen que no existe: «Todos» y el parámetro se quita, sin redirigir.
+  await page.goto('/cotizaciones?origen=2d9c4b20-3e4f-4071-8cbd-2e3f4a5b6c7d&q=Hilux')
+  await expect(barra.getByRole('link', { name: 'Todos' })).toHaveAttribute('aria-current', 'page')
+  await expect(page).not.toHaveURL(/origen=/)
+  await expect(page).toHaveURL(/q=Hilux/)
+})

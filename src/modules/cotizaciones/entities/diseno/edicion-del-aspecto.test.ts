@@ -94,6 +94,21 @@ describe('escribirTamanoDeSeccion', () => {
 })
 
 describe('ponerAspectoDeItem', () => {
+  it('el lado: arriba y abajo se escriben siempre, nulo quita la clave y otro no toca nada', () => {
+    const a = { tipo: 'celda', nodo: 'a' } as const
+    const abajo = ponerAspectoDeItem(base, 's', a, { alineacion: 'abajo' })
+    expect(abajo.secciones[0]?.items[0]).toMatchObject({ alineacion: 'abajo' })
+    expect(esquemaDiseno.safeParse(abajo).success).toBe(true)
+    // «Arriba» es el de la sección: se escribe igual, para que no se mueva si la sección cambia.
+    const arriba = ponerAspectoDeItem(abajo, 's', a, { alineacion: 'arriba' })
+    expect(arriba.secciones[0]?.items[0]).toMatchObject({ alineacion: 'arriba' })
+    expect(ponerAspectoDeItem(arriba, 's', a, { alineacion: null })).toStrictEqual(base)
+    expect(ponerAspectoDeItem(abajo, 's', a, { letra: 'normal' })).toStrictEqual(abajo)
+    expect(ponerAspectoDeItem(abajo, 's', a, { alineacion: 'centro' as never })).toStrictEqual(
+      abajo,
+    )
+  })
+
   it('escribe la letra y el énfasis, y el tamaño no es del aspecto', () => {
     const d = ponerAspectoDeItem(
       base,

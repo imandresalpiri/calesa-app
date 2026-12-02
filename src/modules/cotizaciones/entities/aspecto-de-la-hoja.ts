@@ -7,13 +7,20 @@ import type {
   Enfasis,
   Letra,
   Relleno,
+  SeccionDeDiseno,
   Separacion,
 } from './diseno'
 import type { Posicion } from './rejilla-de-la-hoja'
 
 // Lo que lleva todo ítem; la celda tiene además su `ancho` obligatorio (con nombre o en columnas). La posición es su lugar en la rejilla de su sección
 // (docs/GLOSARIO.md › «Posición (en la rejilla)»): la base siempre la manda; sin ella (un diseño de prueba), el flujo de siempre.
-export type AspectoDeItem = { alto?: number; letra?: Letra; enfasis?: Enfasis; posicion?: Posicion }
+export type AspectoDeItem = {
+  alto?: number
+  letra?: Letra
+  enfasis?: Enfasis
+  alineacion?: AlineacionDeSeccion
+  posicion?: Posicion
+}
 // Los demás ítems (atajos, variante, interruptor, subtotal): su ancho en columnas, opcional (sin él, la fila entera).
 export type AspectoDeItemConAncho = AspectoDeItem & { ancho?: number }
 export type AspectoDeSeccion = {
@@ -35,7 +42,7 @@ export type AspectoDeCabecera = {
   enfasis?: Enfasis
 }
 
-const CLAVES_DEL_ITEM = ['alto', 'letra', 'enfasis', 'posicion'] as const
+const CLAVES_DEL_ITEM = ['alto', 'letra', 'enfasis', 'alineacion', 'posicion'] as const
 const CLAVES_DEL_ITEM_CON_ANCHO = ['ancho', ...CLAVES_DEL_ITEM] as const
 const CLAVES_DE_LA_SECCION = [
   'ancho',
@@ -68,7 +75,31 @@ export const aspectoDeSeccion = (origen: AspectoDeSeccion): AspectoDeSeccion =>
 export const aspectoDeCabecera = (origen: AspectoDeCabecera): AspectoDeCabecera =>
   copiar(origen, CLAVES_DE_LA_CABECERA)
 
-// Dónde se pegan las piezas de una sección (docs/GLOSARIO.md › «Alineación (de la sección)»): sin la clave, arriba, como siempre.
+// De qué lado van las piezas de una sección que no dicen el suyo (docs/GLOSARIO.md › «Alineación (de la sección)»): sin la clave, arriba, como siempre.
 export const alineacionDeLaSeccion = (
   seccion: Pick<AspectoDeSeccion, 'alineacion'>,
 ): AlineacionDeSeccion => seccion.alineacion ?? 'arriba'
+
+// Lo que la alineación de una pieza lee de su sección: la de «Más opciones» nunca es más alta que lo suyo, ahí ninguna pieza se separa de las demás.
+type AlineacionDeSuSeccion = Pick<AspectoDeSeccion, 'alineacion'> & {
+  presentacion: SeccionDeDiseno['presentacion']
+}
+
+// De qué lado de su sección va una pieza: el suyo o, sin la clave, el de la sección.
+export const alineacionDeLaPieza = (
+  item: Pick<AspectoDeItem, 'alineacion'>,
+  seccion: AlineacionDeSuSeccion,
+): AlineacionDeSeccion =>
+  (seccion.presentacion === 'principal' ? item.alineacion : undefined) ??
+  alineacionDeLaSeccion(seccion)
+
+// Cómo se reparten las piezas de una sección en su alto: todas arriba, todas abajo o unas y otras (dos grupos, con el hueco en medio). Sin piezas, del lado
+// que dice la sección.
+export type RepartoDeLaSeccion = AlineacionDeSeccion | 'dos_grupos'
+export function repartoDeLaSeccion(
+  seccion: AlineacionDeSuSeccion,
+  items: readonly Pick<AspectoDeItem, 'alineacion'>[],
+): RepartoDeLaSeccion {
+  const lados = new Set(items.map((it) => alineacionDeLaPieza(it, seccion)))
+  return lados.size > 1 ? 'dos_grupos' : ([...lados][0] ?? alineacionDeLaSeccion(seccion))
+}

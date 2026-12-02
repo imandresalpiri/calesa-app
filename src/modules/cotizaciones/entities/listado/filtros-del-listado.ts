@@ -13,14 +13,12 @@ import type { Permisos } from '@/shared/lib/permisos'
 import type { ClaseDeCotizacion, PedidoDelListado } from './listado'
 import { ETIQUETA_DE_CLASE } from '../historial-del-vehiculo'
 import { origenesParaCotizar } from '../origenes-para-cotizar'
-import { CLAVE_DE_ORIGEN } from '../ruta-de-la-hoja'
 
 export const CLAVE_DE_BUSQUEDA = 'q'
 export const CLAVE_DE_CLASE = 'clase'
 export const CLAVE_DE_CUALES = 'cuales'
 
 // El valor que no filtra de cada elección: no se escribe en la URL ni es un chip.
-const TODOS = 'todos'
 const TODAS = 'todas'
 const MIAS = 'mias'
 
@@ -32,10 +30,17 @@ export const MINIMO_DE_BUSQUEDA_DE_COTIZACIONES: MinimoDeBusqueda = {
   aviso: 'Escribe al menos 3 letras o un número',
 }
 
-type OrigenParaFiltrar = { id: string; nombre: string }
+// El origen no es un filtro del esquema: se elige con las pestañas de arriba (como en `/vehiculos`), no entra al panel ni es un chip, y «Limpiar» no lo quita. Sigue siendo
+// `?origen=`; las vistas guardadas lo suman aparte.
+export function origenDelListado(
+  texto: string | undefined,
+  visibles: readonly { id: string }[],
+): string | undefined {
+  return visibles.find((origen) => origen.id === texto)?.id
+}
 
-// «Origen» sólo si hay dos o más donde elegir; «Clase» y «Cuáles» siempre. «Cuáles» es una elección y no un booleano porque la base no tiene «las que no creé yo».
-export function esquemaDelListado(origenes: readonly OrigenParaFiltrar[]): EsquemaDeFiltros {
+// «Clase» y «Cuáles» siempre.
+export function esquemaDelListado(): EsquemaDeFiltros {
   const clases: OpcionDeFiltro[] = [
     { valor: TODAS, etiqueta: 'Todas' },
     { valor: 'preventa', etiqueta: ETIQUETA_DE_CLASE.preventa },
@@ -49,20 +54,6 @@ export function esquemaDelListado(origenes: readonly OrigenParaFiltrar[]): Esque
       minimo: MINIMO_DE_BUSQUEDA_DE_COTIZACIONES,
     },
     filtros: [
-      ...(origenes.length >= 2
-        ? [
-            {
-              tipo: 'eleccion',
-              clave: CLAVE_DE_ORIGEN,
-              etiqueta: 'Origen',
-              porDefecto: TODOS,
-              opciones: [
-                { valor: TODOS, etiqueta: 'Todos' },
-                ...origenes.map((origen) => ({ valor: origen.id, etiqueta: origen.nombre })),
-              ],
-            } as const,
-          ]
-        : []),
       {
         tipo: 'eleccion',
         clave: CLAVE_DE_CLASE,
@@ -90,18 +81,20 @@ function eleccion(valores: ValoresDeFiltros, clave: string): string | null {
   return valor?.tipo === 'eleccion' ? valor.valor : null
 }
 
-// Lo que pide la URL, ya leída con el esquema: el texto (sólo si alcanza el mínimo), el origen sólo uno de los que se ofrecen, la clase una de las dos y «Mías» la única que no es el valor por defecto.
+// Lo que pide la URL, ya leída con el esquema: el texto (sólo si alcanza el mínimo), el origen el que ya se validó, la clase una de las dos y «Mías» la única que no es el valor por defecto.
 export function pedidoDelListado(
   valores: ValoresDeFiltros,
   // `vehiculo` y `lead` son el texto de `?vehiculo=` y `?lead=` tal como llegó: sólo vale un guid. No son filtros del esquema (ni chip, ni los borra «Limpiar»).
   resto: {
     cursor: Cursor | null
     tamano: number
+    // Ya validado con `origenDelListado()`.
+    origen?: string | undefined
     vehiculo?: string | undefined
     lead?: string | undefined
   },
 ): PedidoDelListado {
-  const origenId = eleccion(valores, CLAVE_DE_ORIGEN)
+  const origenId = resto.origen ?? null
   const clase = eleccion(valores, CLAVE_DE_CLASE)
   const vehiculo = z.guid().safeParse(resto.vehiculo)
   const lead = z.guid().safeParse(resto.lead)

@@ -139,6 +139,7 @@ export type DisenoEnLaBase = {
         posicion?: { columna: number; fila: number }
         ancho?: string | number
         alto?: number
+        alineacion?: string
         efecto?: string
         ayuda?: { texto?: string; tabla?: string } | Record<string, unknown>[]
         nivel_ver?: string

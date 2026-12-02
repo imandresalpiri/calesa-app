@@ -41,6 +41,8 @@ export type CambioDeAspectoDeSeccion = {
 export type CambioDeAspectoDeItem = {
   letra?: Letra
   enfasis?: Enfasis
+  // Nulo: «Como la sección».
+  alineacion?: AlineacionDeSeccion | null
 }
 export type CambioDeAspectoDeLaCabecera = {
   tono?: string | null
@@ -122,6 +124,11 @@ function anchoDe(item: ItemDeDiseno, ancho: AnchoDeCelda | null | undefined): De
   return entero(ancho, COLUMNAS_DE_LA_REJILLA) ? ancho : undefined
 }
 
+// De qué lado va la pieza: nulo quita la clave (sigue a su sección); arriba y abajo se escriben siempre, también si hoy coinciden con la sección: así no se
+// mueve cuando la sección cambia.
+const ladoDe = (alineacion: AlineacionDeSeccion | null | undefined): Decision =>
+  alineacion === null ? null : enEscala(alineacion, ALINEACIONES_DE_SECCION)
+
 // La primera pieza así en la sección (`esLaPieza`).
 export function ponerAspectoDeItem(
   d: Diseno,
@@ -136,7 +143,7 @@ export function ponerAspectoDeItem(
       items: s.items.map((it) => {
         if (hecho || !esLaPieza(it, item)) return it
         hecho = true
-        return aplicar(it, deTexto(c))
+        return aplicar(it, { ...deTexto(c), alineacion: ladoDe(c.alineacion) })
       }),
     }
   })

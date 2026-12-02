@@ -63,7 +63,7 @@ create or replace function pg_temp.asp_semilla() returns public.formulas languag
 $f$;
 
 -- El diseño de `subasta_usa` con todo el aspecto: la cabecera, «compra» (principal, con las piezas abajo) y «cif» (avanzado, de «costos») con su tono,
--- y un ítem de cada tipo con ancho, alto, letra y énfasis.
+-- y un ítem de cada tipo con ancho, alto, letra, énfasis y alineación (la celda `fees`, abajo; los demás, arriba).
 create or replace function pg_temp.asp_con_aspecto(p_diseno jsonb, p_tono_compra text, p_tono_cif text, p_tono_cabecera text) returns jsonb language plpgsql as $f$
 declare d jsonb := p_diseno; i int; k int; s jsonb; it jsonb;
 begin
@@ -79,9 +79,9 @@ begin
     for k in 0 .. jsonb_array_length(s -> 'items') - 1 loop
       it := s -> 'items' -> k;
       if it ->> 'tipo' = 'celda' and it ->> 'nodo' = 'fees' then
-        it := it || '{"ancho": 8, "alto": 3, "letra": "grande", "enfasis": "fuerte"}';
+        it := it || '{"ancho": 8, "alto": 3, "letra": "grande", "enfasis": "fuerte", "alineacion": "abajo"}';
       elsif it ->> 'tipo' in ('atajos', 'variante', 'interruptor', 'subtotal') then
-        it := it || '{"ancho": 6, "alto": 2, "letra": "chica", "enfasis": "normal"}';
+        it := it || '{"ancho": 6, "alto": 2, "letra": "chica", "enfasis": "normal", "alineacion": "arriba"}';
       end if;
       s := jsonb_set(s, array['items', k::text], it);
     end loop;
@@ -118,6 +118,7 @@ begin
       ('alto 2,5 en un ítem', jsonb_set(d, '{secciones,0,items,0,alto}', '2.5'), 'hoja'),
       ('tono en mayúsculas', jsonb_set(d, '{secciones,2,tono}', '"Verde"'), 'compra'),
       ('alineación «centro»', jsonb_set(d, '{secciones,2,alineacion}', '"centro"'), 'compra'),
+      ('alineación «centro» en un ítem', jsonb_set(d, '{secciones,2,items,0,alineacion}', '"centro"'), 'compra'),
       ('ancho en la cabecera', jsonb_set(d, '{cabecera,ancho}', '6'), null)
     ) as m(nombre, diseno, donde)
   loop
@@ -167,29 +168,33 @@ begin
 end $$;
 rollback;
 
--- @test aspecto: publicar un borrador escrito a mano con una alineación fuera de su escala da 22023 forma con la sección en hint, y no publica
+-- @test aspecto: publicar un borrador escrito a mano con una alineación fuera de su escala (en la sección o en un ítem) da 22023 forma con la sección en hint
 begin;
 do $$
 declare
   q constant uuid := '00000000-0000-4000-8000-00000000a508';
   o uuid := pg_temp.asp_origen('asp_alineacion');
   s public.formulas := pg_temp.asp_semilla();
-  r jsonb;
+  r jsonb; v_ruta text[]; v_antes jsonb;
 begin
   perform pg_temp.asp_persona(q, o, array['cotizaciones.configurar']);
   r := pg_temp.asp_corre(q, format('select public.formula_guardar_borrador(p_origen => %L, p_def => %L, p_params => %L, p_diseno => %L, p_actualizado_en_esperado => null)',
                                    o, s.definicion, s.params, pg_temp.asp_con_aspecto(s.diseno, 'verde', 'naranja', 'amarillo')));
   if r ? 'error' then raise exception 'guardar con las piezas abajo: %', r; end if;
-  -- Guardar ya no deja un valor raro: se escribe a mano, como una versión futura o un diseño tocado en la base.
-  update public.formulas set diseno = jsonb_set(diseno, '{secciones,2,alineacion}', '"centro"') where origen_id = o and estado = 'borrador';
-  if (select f.diseno #>> '{secciones,2,alineacion}' from public.formulas f where f.origen_id = o and f.estado = 'borrador') is distinct from 'centro' then
-    raise exception 'el borrador no quedó con la alineación escrita a mano';
-  end if;
-  r := pg_temp.asp_corre(q, format('select to_jsonb(public.formula_publicar(p_origen => %L, p_nota => %L))', o, 'Alineación a mano'));
-  if r ->> 'error' is distinct from '22023' or r ->> 'detail' is distinct from 'forma' or r ->> 'hint' is distinct from 'compra' then
-    raise exception 'publicar una alineación «centro»: esperaba 22023 forma@compra, dio %', r;
-  end if;
-  if exists (select 1 from public.formulas where origen_id = o and estado = 'publicada') then raise exception 'se publicó una alineación «centro»'; end if;
+  select f.diseno into v_antes from public.formulas f where f.origen_id = o and f.estado = 'borrador';
+  foreach v_ruta slice 1 in array array[array['secciones', '2', 'alineacion', null, null], array['secciones', '2', 'items', '0', 'alineacion']] loop
+    v_ruta := array_remove(v_ruta, null);
+    -- Guardar ya no deja un valor raro: se escribe a mano, como una versión futura o un diseño tocado en la base.
+    update public.formulas set diseno = jsonb_set(v_antes, v_ruta, '"centro"') where origen_id = o and estado = 'borrador';
+    if (select f.diseno #>> v_ruta from public.formulas f where f.origen_id = o and f.estado = 'borrador') is distinct from 'centro' then
+      raise exception '%: el borrador no quedó con la alineación escrita a mano', v_ruta;
+    end if;
+    r := pg_temp.asp_corre(q, format('select to_jsonb(public.formula_publicar(p_origen => %L, p_nota => %L))', o, 'Alineación a mano'));
+    if r ->> 'error' is distinct from '22023' or r ->> 'detail' is distinct from 'forma' or r ->> 'hint' is distinct from 'compra' then
+      raise exception '%: publicar una alineación «centro»: esperaba 22023 forma@compra, dio %', v_ruta, r;
+    end if;
+    if exists (select 1 from public.formulas where origen_id = o and estado = 'publicada') then raise exception '%: se publicó una alineación «centro»', v_ruta; end if;
+  end loop;
 end $$;
 rollback;
 
@@ -259,12 +264,13 @@ begin
   end if;
   v_it := jsonb_path_query_first(r, 'strict $.secciones[*].items[*] ? (@.tipo == "celda" && @.nodo == "fees")');
   if jsonb_typeof(v_it -> 'ancho') is distinct from 'number' or v_it -> 'ancho' is distinct from '8'::jsonb or v_it -> 'alto' is distinct from '3'::jsonb
-     or v_it ->> 'letra' is distinct from 'grande' or v_it ->> 'enfasis' is distinct from 'fuerte' then
+     or v_it ->> 'letra' is distinct from 'grande' or v_it ->> 'enfasis' is distinct from 'fuerte' or v_it ->> 'alineacion' is distinct from 'abajo' then
     raise exception 'el aspecto de una celda: %', v_it;
   end if;
   -- Los otros tipos lo llevan igual (los atajos y el subtotal están en «cif», de «costos»).
   if (select count(*) from jsonb_path_query(r, 'strict $.secciones[*].items[*] ? (@.tipo != "celda")') i
-       where i -> 'ancho' = '6'::jsonb and i -> 'alto' = '2'::jsonb and i ->> 'letra' = 'chica' and i ->> 'enfasis' = 'normal')
+       where i -> 'ancho' = '6'::jsonb and i -> 'alto' = '2'::jsonb and i ->> 'letra' = 'chica' and i ->> 'enfasis' = 'normal'
+             and i ->> 'alineacion' = 'arriba')
      <> (select count(*) from jsonb_path_query(r, 'strict $.secciones[*].items[*] ? (@.tipo != "celda")')) then
     raise exception 'un ítem que no es celda sin su aspecto';
   end if;
@@ -334,7 +340,7 @@ begin
               where (select array_agg(k order by k) from jsonb_object_keys(x) k) not in (array['id', 'items', 'posicion', 'presentacion', 'titulo'], array['id', 'items', 'posicion', 'presentacion'])) then
     raise exception 'una sección de la semilla trae otras claves';
   end if;
-  if exists (select 1 from jsonb_path_query(r, 'strict $.secciones[*].items[*]') i where i ? 'alto' or i ? 'letra' or i ? 'enfasis' or (i ->> 'tipo' <> 'celda' and i ? 'ancho')) then
+  if exists (select 1 from jsonb_path_query(r, 'strict $.secciones[*].items[*]') i where i ? 'alto' or i ? 'letra' or i ? 'enfasis' or i ? 'alineacion' or (i ->> 'tipo' <> 'celda' and i ? 'ancho')) then
     raise exception 'un ítem de la semilla trae aspecto';
   end if;
   if exists (select 1 from jsonb_path_query(r, 'strict $.secciones[*].items[*] ? (@.tipo == "celda")') i where jsonb_typeof(i -> 'ancho') <> 'string') then

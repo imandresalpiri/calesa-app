@@ -262,7 +262,6 @@ test('E8 ?lead= muestra sólo las del lead con su aviso; conserva Clase, se comb
   await expect(
     page.getByText(`Cotizaciones de ${t.nombreDelLeadDeAna} sobre ${TITULO_UNO}.`),
   ).toBeVisible()
-  // (Sin `?origen=`: un filtro del esquema haría de esto «Nada coincide».)
   await page.goto(`/cotizaciones?lead=${t.leads.ana}&vehiculo=${t.vehiculos.dos}&${SIN_AGRUPAR}`)
   await expect(
     page.getByText('Sin cotizaciones de este cliente sobre este vehículo que puedas ver.'),

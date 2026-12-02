@@ -6,13 +6,15 @@ import { CLAVE_DE_CURSOR, cumpleElMinimo } from '@/shared/lib/filtros'
 import { EstadoPaginaSinFilas, EstadoSinResultados, EstadoVacio } from '@/shared/ui/estados'
 import { useFiltrosDelListado } from '@/shared/ui/filtros'
 import { MINIMO_DE_BUSQUEDA_DE_COTIZACIONES } from '../../../entities/listado/filtros-del-listado'
-import { EnlaceVerTodas } from './aviso-de-lo-filtrado'
+import { EnlaceVerTodas, EnlaceVerTodosLosOrigenes } from './aviso-de-lo-filtrado'
 
 type Props = {
   // «Nueva cotización», si la persona puede cotizar en algún origen: llena el vacío de primera vez.
   accionDeVacio?: ReactNode
   // Con `?vehiculo=` o `?lead=`: el vacío sin otros filtros habla de ese vehículo o cliente (`textoDelVacio()`); sin ellos, null.
   vacioDeLoFiltrado: string | null
+  // El nombre del origen elegido en las pestañas (null = «Todos»).
+  origen: string | null
 }
 
 // Nada coincide. Con una búsqueda puesta (que alcanza el mínimo), «Limpiar búsqueda» la quita y deja los filtros (los chips los quitan); sin ella, «Limpiar filtros».
@@ -35,7 +37,7 @@ function SinResultados() {
 
 // La lista sin nada que dibujar, en tabla, tarjetas o agrupada: vacío por filtro (con «Limpiar»), una página que se quedó sin filas, el de un vehículo o un cliente,
 // o el de primera vez.
-export function SinFilas({ accionDeVacio, vacioDeLoFiltrado }: Props) {
+export function SinFilas({ accionDeVacio, vacioDeLoFiltrado, origen }: Props) {
   const filtros = useFiltrosDelListado()
   const hayCursor = useSearchParams().has(CLAVE_DE_CURSOR)
   if (filtros.hayFiltros) {
@@ -46,6 +48,14 @@ export function SinFilas({ accionDeVacio, vacioDeLoFiltrado }: Props) {
   }
   if (vacioDeLoFiltrado !== null) {
     return <EstadoVacio titulo={vacioDeLoFiltrado} accion={<EnlaceVerTodas />} />
+  }
+  if (origen !== null) {
+    return (
+      <EstadoVacio
+        titulo={`Sin cotizaciones en ${origen} que puedas ver.`}
+        accion={<EnlaceVerTodosLosOrigenes />}
+      />
+    )
   }
   return (
     <EstadoVacio

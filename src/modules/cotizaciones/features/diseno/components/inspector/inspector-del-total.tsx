@@ -8,7 +8,12 @@ import type { ClaveDePieza } from '../../../../entities/diseno'
 import { apartesPosibles, totalesPosibles } from '../../../../entities/diseno/edicion-de-la-tarjeta'
 import { admiteElTotal, dondeVaElTotal } from '../../../../entities/diseno/total-de-la-hoja'
 import { CamposDelAspectoDelItem } from '../aspecto'
-import { errorDelAspecto, lugarEnElInspector, type ApoyoDelInspector } from './apoyo-del-inspector'
+import {
+  errorDelAspecto,
+  lugarEnElInspector,
+  vaEnElInspector,
+  type ApoyoDelInspector,
+} from './apoyo-del-inspector'
 
 export const TEXTO_DE_LA_TARJETA =
   'Lo que muestra la tarjeta del resumen y el PDF. Repite lo que la hoja ya dibuja.'
@@ -103,6 +108,7 @@ export function InspectorDelTotal({
   const item = seccion?.items[donde?.indice ?? -1]
   const clave: ClaveDePieza | null =
     seccion === undefined ? null : { tipo: 'total', seccion: seccion.id }
+  const error = clave === null ? null : errorDelAspecto(editor, { pieza: 'item', clave })
   return (
     <div className="grid min-w-0 gap-3" data-tarjeta-del-diseno="">
       <p className="text-(length:--text-sm) text-(--color-ink-faint)">{TEXTO_DE_LA_TARJETA}</p>
@@ -113,12 +119,8 @@ export function InspectorDelTotal({
         <CamposDelAspectoDelItem
           base={`${clave.seccion}__total`}
           item={item}
-          lugar={lugarEnElInspector(
-            apoyo,
-            { pieza: 'total' },
-            `${clave.seccion}__total`,
-            errorDelAspecto(editor, { pieza: 'item', clave }),
-          )}
+          lugar={lugarEnElInspector(apoyo, { pieza: 'total' }, `${clave.seccion}__total`, error)}
+          va={vaEnElInspector(apoyo, clave, item, error)}
           ocupado={editor.ocupado}
           alPoner={(cambios) => {
             ediciones.ponerAspectoDeItem(clave, cambios)
