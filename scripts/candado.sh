@@ -63,13 +63,15 @@ if [ "${ocupado:-0}" = 1 ]; then
   exit 75
 fi
 
+# Entero o nada (se escribe aparte y se mueve): quien lo lee a la vez nunca ve la mitad.
 {
   echo "nombre: $NOMBRE"
   echo "pid $$"
   echo "carpeta: $PWD"
   echo "comando: $*"
   echo "desde $(date '+%Y-%m-%d %H:%M:%S')"
-} >"$INFO"
+} >"$INFO.$$"
+mv -f "$INFO.$$" "$INFO"
 trap 'rm -f "$INFO"' EXIT
 
 export CANDADO_TOMADO="$CANDADO"
