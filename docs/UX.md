@@ -229,7 +229,7 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
     `vehiculos.ver`. Pestañas `?pestana=`: «Todo», «Adjuntos», «Revisiones», «Comentarios» y, con un vehículo que se ve, «De este vehículo»
     (`?pestana=vehiculo`); cada una se lee al elegirla y falla sola.
   - **Búsqueda** `?q=`: número («#12»), título, cliente, vehículo (título, VIN, lote) y autor; quien no ve un lead o un vehículo no
-    encuentra por él. Filtros: mías, clase, origen. `?vehiculo=` y `?lead=`, fuera del esquema: sin chip y «Limpiar» no los borra.
+    encuentra por él. Filtros: mías, clase. **Origen en pestañas** arriba, como en `/vehiculos`: «Todos» (por defecto) y una por origen con `cotizaciones.ver` (`?origen=`; uno ajeno o inexistente = «Todos» y se quita de la URL; cambiar de pestaña conserva `?q=` y los filtros; una vista guardada lo recuerda; sin cotizaciones en el origen, el vacío ofrece «Ver todos los orígenes»). `?vehiculo=` y `?lead=`, fuera del esquema: sin chip y «Limpiar» no los borra.
   - **«⋯»** (`accionesDeCotizacion()`): «Compartir cotización…» (`?panel=compartir&para=<id>`), «Aprobar» (`cotizaciones.aprobar`;
     apagada sin vehículo o inválida), «Marcar final…» (`cotizaciones.final.gestionar`, preventa; apagada sin vehículo o cliente),
     «Favorita», «Reportar…», moderar (`cotizaciones.moderar`) y, separada, «Enviar a la papelera». Diálogos en `?panel=…&para=<id>`.

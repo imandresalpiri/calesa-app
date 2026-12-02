@@ -7,12 +7,14 @@ import {
   PANEL_DE_COTIZACIONES_DEL_VEHICULO,
   agruparDelListado,
   esquemaDelListado,
+  origenDelListado,
   idDelResumen,
   origenParaNueva,
   pedidoDelListado,
   rutaDeLaHoja,
   CLAVE_DE_LEAD,
   CLAVE_DE_RESUMEN_DE_COTIZACION,
+  CLAVE_DE_ORIGEN,
   CLAVE_DE_VEHICULO,
   type PedidoDelGrupo,
   type PedidoDelListado,
@@ -78,6 +80,16 @@ function juntoDelListado(permisos: Permisos): ReactNode {
 
 type Parametros = Awaited<PageProps<'/cotizaciones'>['searchParams']>
 
+// Con el Modo Live en algunos orígenes «Todos» no existe: la lista ya va de uno.
+function sinTodos(live: EstadoDelLive): boolean {
+  return live.encendido && live.ajustes.origenes !== 'todos'
+}
+
+// Lo que dibujan las pestañas de origen: la elegida (null = «Todos») y si «Todos» se ofrece.
+function deLasPestanas(pedido: PedidoDelListado, live: EstadoDelLive) {
+  return { origenActual: pedido.origenId ?? null, sinTodos: sinTodos(live) }
+}
+
 // Con el Modo Live en algunos orígenes la lista no pide «todos» (las lecturas usan la RLS, con los permisos reales): sin un origen que el Live muestre,
 // se pide el primero de los visibles (`visibles` ya sale de los permisos recortados).
 function conOrigenDelLive(
@@ -85,7 +97,7 @@ function conOrigenDelLive(
   live: EstadoDelLive,
   visibles: readonly { id: string }[],
 ): PedidoDelListado {
-  if (!live.encendido || live.ajustes.origenes === 'todos') {
+  if (!sinTodos(live)) {
     return pedido
   }
   if (pedido.origenId !== undefined && visibles.some((origen) => origen.id === pedido.origenId)) {
@@ -100,6 +112,7 @@ function conOrigenDelLive(
 function pedidoDeLaPagina(
   esquema: ReturnType<typeof esquemaDelListado>,
   parametros: Parametros,
+  visibles: readonly { id: string }[],
   preferencias: { porPagina: number | null; agruparCotizaciones: boolean | null },
 ) {
   const tamano = tamanoDePagina({
@@ -110,6 +123,7 @@ function pedidoDeLaPagina(
   const pedido = pedidoDelListado(leerFiltros(esquema, parametros), {
     cursor: leerCursor(unParametro(parametros[CLAVE_DE_CURSOR])),
     tamano,
+    origen: origenDelListado(unParametro(parametros[CLAVE_DE_ORIGEN]), visibles),
     // Con el modal de las cotizaciones de un vehículo abierto, `?vehiculo=` es del modal y no el filtro: la lista de atrás sigue agrupada.
     vehiculo:
       unParametro(parametros[CLAVE_DE_PANEL]) === PANEL_DE_COTIZACIONES_DEL_VEHICULO
@@ -140,8 +154,8 @@ async function Listado({
       <EstadoSinPermiso descripcion="No tienes permiso para ver cotizaciones en ningún origen. Pídeselo a quien administra los roles." />
     )
   }
-  const esquema = esquemaDelListado(visibles)
-  const deLaUrl = pedidoDeLaPagina(esquema, parametros, sesion.preferencias)
+  const esquema = esquemaDelListado()
+  const deLaUrl = pedidoDeLaPagina(esquema, parametros, visibles, sesion.preferencias)
   const { tamano, agruparPedido } = deLaUrl
   const pedido = conOrigenDelLive(deLaUrl.pedido, sesion.live, visibles)
   const agrupada = agruparPedido && pedido.vehiculoId === undefined
@@ -194,6 +208,7 @@ async function Listado({
         vehiculosVisibles={origenesCon(sesion.permisos, 'vehiculos.ver')}
         delServidor={delServidor}
         porPagina={{ valor: tamano, opciones: tamanosHasta(MAXIMO_DE_PAGINA_DE_COTIZACIONES) }}
+        {...deLasPestanas(pedido, sesion.live)}
         origenes={visibles.map((origen) => ({
           id: origen.id,
           nombre: origen.nombre,

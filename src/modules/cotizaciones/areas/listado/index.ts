@@ -37,6 +37,7 @@ export {
 export type { CotizacionDelListado } from '../../entities/listado/filas-del-listado'
 export {
   esquemaDelListado,
+  origenDelListado,
   origenParaNueva,
   pedidoDelListado,
 } from '../../entities/listado/filtros-del-listado'
