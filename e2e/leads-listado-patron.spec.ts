@@ -5,6 +5,7 @@ import { crearCampoDePrueba } from './soporte/leads-alta'
 import { crearLead } from './soporte/leads'
 import {
   delLead,
+  esFilaDeTabla,
   irALeads,
   limpiarListado,
   nombre,
@@ -69,18 +70,20 @@ test('en la tabla, una celda cualquiera (el teléfono, el tipo) también lleva a
 test('el «⋯» y el enlace de la fila no llevan a la ficha', async ({ page }) => {
   await entrar(page, t.personas.berta)
   await irALeads(page)
-  // El enlace se abre en otra pestaña y la fila no navega.
-  const enlace = aLaVista(delLead(page, CORTO).getByRole('link', { name: 'Abrir enlace' }))
-  // En la tabla el enlace está en una columna que se desplaza: se lleva a la vista, sin la columna pegada encima.
-  await enlace.evaluate((a) => {
-    const contenedor = a.closest('[data-slot="table-container"]')
-    if (contenedor) {
-      contenedor.scrollLeft = contenedor.scrollWidth
-    }
-  })
-  const [otra] = await Promise.all([page.context().waitForEvent('page'), enlace.click()])
-  await otra.close()
-  await expect(page).toHaveURL(/\/leads$/)
+  // El enlace (un campo «en la tabla») es de la tabla: la tarjeta no lo dibuja. Se abre en otra pestaña y la fila no navega.
+  if (await esFilaDeTabla(delLead(page, CORTO))) {
+    const enlace = aLaVista(delLead(page, CORTO).getByRole('link', { name: 'Abrir enlace' }))
+    // La columna se desplaza: se lleva a la vista, sin la columna pegada encima.
+    await enlace.evaluate((a) => {
+      const contenedor = a.closest('[data-slot="table-container"]')
+      if (contenedor) {
+        contenedor.scrollLeft = contenedor.scrollWidth
+      }
+    })
+    const [otra] = await Promise.all([page.context().waitForEvent('page'), enlace.click()])
+    await otra.close()
+    await expect(page).toHaveURL(/\/leads$/)
+  }
   // El «⋯» abre su menú y no navega.
   await menuDeFila(page, CORTO).click()
   await expect(page.getByRole('menu')).toBeVisible()
