@@ -1,26 +1,56 @@
 'use client'
 
+import { useMemo } from 'react'
+import { EstadoError } from '@/shared/ui/estados'
 import { ModalDeFormulario } from '@/shared/ui/modal-de-formulario'
+import { Skeleton } from '@/shared/ui/skeleton'
 import { useApertura } from '@/shared/ui/use-apertura'
-import { LO_DEL_ORIGEN, type OrigenEnElPerfil } from '../../../entities/campo-activo-del-perfil'
+import type { OpcionDelCampoActivo } from '../../../entities/campo-activo-del-alta'
+import type { OrigenEnElPerfil } from '../../../entities/campo-activo-del-perfil'
 import { useModalDelNuevoVehiculo } from '../hooks/use-modal-del-nuevo-vehiculo'
+import { useOrigenesDelPerfil } from '../hooks/use-origenes-del-perfil'
 import { idDelSelect, SelectDelOrigen } from './select-del-origen'
 
 type Props = {
   abierto: boolean
   alCerrar: () => void
-  // Los orígenes donde la persona da de alta, con lo que eligió si sigue en el alta.
-  origenes: readonly OrigenEnElPerfil[]
-  apibara: boolean
+  // Lo elegido que sigue en el alta, por origen (lo leyó la página).
+  elegidos: Readonly<Record<string, OpcionDelCampoActivo>>
+  // Cuántos orígenes tendrá: el esqueleto mide eso mientras se leen.
+  cuantos: number
 }
 
-// «Nuevo vehículo abre en» (`?panel=nuevo-vehiculo-abre-en`): un select por origen donde la persona da de alta. Cada apertura empieza de lo guardado.
+const SIN_ORIGENES: readonly OrigenEnElPerfil[] = []
+
+// «Nuevo vehículo abre en» (`?panel=nuevo-vehiculo-abre-en`): un select por origen donde la persona da de alta. Cada apertura lee los orígenes
+// y empieza de lo guardado.
 export function ModalDelNuevoVehiculo(props: Props) {
   const apertura = useApertura(props.abierto)
   return <FormularioDelNuevoVehiculo key={apertura} {...props} />
 }
 
-function FormularioDelNuevoVehiculo({ abierto, alCerrar, origenes, apibara }: Props) {
+function EsqueletoDeLosSelects({ cuantos }: { cuantos: number }) {
+  return (
+    <div role="status" aria-busy="true" aria-label="Cargando tus orígenes" className="grid gap-4">
+      {Array.from({ length: Math.max(cuantos, 1) }, (_, i) => (
+        <div key={i} className="grid gap-1.5">
+          <Skeleton className="h-3.5 w-24" />
+          <Skeleton className="h-11 w-full md:h-9" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function FormularioDelNuevoVehiculo({ abierto, alCerrar, elegidos, cuantos }: Props) {
+  const { lectura, reintentar } = useOrigenesDelPerfil()
+  const origenes = useMemo(
+    () =>
+      lectura.estado === 'listo'
+        ? lectura.origenes.map((origen) => ({ ...origen, elegido: elegidos[origen.id] ?? null }))
+        : SIN_ORIGENES,
+    [lectura, elegidos],
+  )
   const modal = useModalDelNuevoVehiculo({ origenes, abierto, alCerrar })
   const [primero] = origenes
   return (
@@ -31,21 +61,31 @@ function FormularioDelNuevoVehiculo({ abierto, alCerrar, origenes, apibara }: Pr
       titulo="Nuevo vehículo abre en"
       descripcion="Dónde queda el cursor al abrir el alta de un vehículo en cada origen. Lo que pone el origen lo elige quien lo configura."
       focoInicial={() => (primero ? document.getElementById(idDelSelect(primero.id)) : null)}
-      formulario={modal.formulario}
+      formulario={{ ...modal.formulario, sinPoderEnviar: lectura.estado !== 'listo' }}
     >
-      {origenes.map((origen) => (
-        <SelectDelOrigen
-          key={origen.id}
-          origen={origen}
-          apibara={apibara}
-          valor={modal.elegidos[origen.id] ?? LO_DEL_ORIGEN}
-          alElegir={(valor) => {
-            modal.elegir(origen.id, valor)
-          }}
-          error={modal.formulario.errores[origen.id]}
-          deshabilitado={modal.formulario.enCurso}
+      {lectura.estado === 'cargando' ? <EsqueletoDeLosSelects cuantos={cuantos} /> : null}
+      {lectura.estado === 'error' ? (
+        <EstadoError
+          compacto
+          titulo="No se pudieron leer tus orígenes."
+          alReintentar={reintentar}
         />
-      ))}
+      ) : null}
+      {lectura.estado === 'listo'
+        ? origenes.map((origen) => (
+            <SelectDelOrigen
+              key={origen.id}
+              origen={origen}
+              apibara={lectura.apibara}
+              valor={modal.valorDe(origen.id)}
+              alElegir={(valor) => {
+                modal.elegir(origen.id, valor)
+              }}
+              error={modal.formulario.errores[origen.id]}
+              deshabilitado={modal.formulario.enCurso}
+            />
+          ))
+        : null}
     </ModalDeFormulario>
   )
 }

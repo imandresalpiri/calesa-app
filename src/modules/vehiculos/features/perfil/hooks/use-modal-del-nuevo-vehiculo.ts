@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { guardarPreferencia } from '@/modules/equipo/client'
 import { claveDelCampoActivoDeVehiculos } from '@/shared/lib/campo-activo-del-alta'
 import { enviarAccion, type Envio } from '@/shared/lib/enviar-accion'
@@ -13,6 +13,7 @@ import { LO_DEL_ORIGEN, type OrigenEnElPerfil } from '../../../entities/campo-ac
 const NO_SE_GUARDO = 'No se pudo guardar tu preferencia.'
 
 type Opciones = {
+  // Vacío mientras se leen.
   origenes: readonly OrigenEnElPerfil[]
   abierto: boolean
   alCerrar: () => void
@@ -23,17 +24,20 @@ type Opciones = {
 // orígenes olvida lo leído (abre ya en el nuevo) y la página se vuelve a dibujar (la fila de la tarjeta).
 export function useModalDelNuevoVehiculo({ origenes, abierto, alCerrar }: Opciones) {
   const router = useRouter()
-  const [inicial] = useState<Readonly<Record<string, string>>>(() =>
-    Object.fromEntries(
-      origenes.map((origen) => [origen.id, origen.elegido?.clave ?? LO_DEL_ORIGEN]),
-    ),
+  const inicial = useMemo<Readonly<Record<string, string>>>(
+    () =>
+      Object.fromEntries(
+        origenes.map((origen) => [origen.id, origen.elegido?.clave ?? LO_DEL_ORIGEN]),
+      ),
+    [origenes],
   )
-  const [elegidos, setElegidos] = useState(inicial)
-  const cambiados = origenes.filter((origen) => elegidos[origen.id] !== inicial[origen.id])
+  const [cambios, setCambios] = useState<Readonly<Record<string, string>>>({})
+  const valorDe = (origenId: string) => cambios[origenId] ?? inicial[origenId] ?? LO_DEL_ORIGEN
+  const cambiados = origenes.filter((origen) => valorDe(origen.id) !== inicial[origen.id])
 
   async function guardar(): Promise<Envio<null>> {
     for (const origen of cambiados) {
-      const valor = elegidos[origen.id] ?? LO_DEL_ORIGEN
+      const valor = valorDe(origen.id)
       const envio = await enviarAccion(
         guardarPreferencia({
           clave: claveDelCampoActivoDeVehiculos(origen.id),
@@ -63,9 +67,9 @@ export function useModalDelNuevoVehiculo({ origenes, abierto, alCerrar }: Opcion
     },
   })
   return {
-    elegidos,
+    valorDe,
     elegir: (origenId: string, valor: string) => {
-      setElegidos((antes) => ({ ...antes, [origenId]: valor }))
+      setCambios((antes) => ({ ...antes, [origenId]: valor }))
       formulario.quitarMotivo(origenId)
     },
     formulario,

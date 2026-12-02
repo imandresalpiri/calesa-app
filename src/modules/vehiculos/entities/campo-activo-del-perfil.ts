@@ -11,12 +11,22 @@ export const LO_QUE_PONE_EL_ORIGEN = 'Lo que pone el origen'
 // El valor de la opción que borra la elección propia (la preferencia se borra: manda el origen).
 export const LO_DEL_ORIGEN = ''
 
-export type OrigenEnElPerfil = {
-  id: string
-  nombre: string
-  tipo: TipoDeOrigenDelAlta
+export type OrigenDelPerfil = { id: string; nombre: string; tipo: TipoDeOrigenDelAlta }
+
+export type OrigenEnElPerfil = OrigenDelPerfil & {
   // Lo que eligió la persona para este origen, si sigue en el alta; nulo = manda el origen.
   elegido: OpcionDelCampoActivo | null
+}
+
+// Lo que lee el modal al abrirse: los orígenes donde la persona da de alta y si la consulta de subastas está encendida.
+export type OrigenesDelPerfil = { origenes: OrigenDelPerfil[]; apibara: boolean }
+
+// Lo que viaja en el documento de `/perfil`: la fila, lo elegido que sigue en el alta (por origen; unos pocos) y cuántos orígenes tendrá el
+// modal (su esqueleto mide eso).
+export type NuevoVehiculoEnElPerfil = {
+  resumen: string
+  elegidos: Readonly<Record<string, OpcionDelCampoActivo>>
+  cuantos: number
 }
 
 // Lo elegido, si sigue entre lo que puede abrir activo; si no (un campo borrado o apagado, un control que se quitó), nulo: se salta sin borrarlo.

@@ -9,8 +9,9 @@ import {
 } from '@/modules/vehiculos'
 import { datosO } from '@/shared/lib/errores'
 
-// «Nuevo vehículo abre en» de Preferencias: los orígenes activos donde la persona da de alta (nulo si ninguno: no hay fila). El layout se lee sólo
-// de los orígenes con algo elegido (para saber si sigue en el alta y cómo se llama); la consulta de subastas, sólo si alguno es de subasta.
+// «Nuevo vehículo abre en» de Preferencias: la fila, si la persona da de alta en algún origen activo (si no, nulo: no hay fila). El layout se
+// lee sólo de los orígenes con algo elegido (para saber si sigue en el alta y cómo se llama); la consulta de subastas, sólo si alguno es de
+// subasta. La lista de orígenes no viaja: la lee el modal al abrirse.
 export async function leerNuevoVehiculo(sesion: Sesion): Promise<NuevoVehiculoEnElPerfil | null> {
   const origenes = origenesDondeDaDeAlta(sesion.permisos, datosO(await getOrigenes()))
   if (origenes.length === 0) {

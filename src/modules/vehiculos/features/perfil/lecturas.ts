@@ -6,6 +6,7 @@ import { opcionesDelCampoActivo } from '../../entities/campo-activo-del-alta'
 import {
   elegidoVigente,
   textoDelNuevoVehiculoAbreEn,
+  type NuevoVehiculoEnElPerfil,
   type OrigenEnElPerfil,
 } from '../../entities/campo-activo-del-perfil'
 import {
@@ -22,14 +23,6 @@ export type OrigenParaElPerfil = {
   propio: string | null
   // El layout del origen, que la página lee sólo si la persona eligió algo (para saber si sigue en el alta y cómo se llama); si no, nulo.
   campos: readonly CampoDelAlta[] | null
-}
-
-export type NuevoVehiculoEnElPerfil = {
-  origenes: OrigenEnElPerfil[]
-  // La fila «Nuevo vehículo abre en».
-  resumen: string
-  // Si la consulta de subastas está encendida: con ella, «Traer de la subasta» puede abrir activo.
-  apibara: boolean
 }
 
 async function enElPerfil(
@@ -51,9 +44,9 @@ async function enElPerfil(
   return ok({ id, nombre, tipo, elegido: elegidoVigente(origen.propio, opciones) })
 }
 
-// Lo que `/perfil` dice del campo que abre el alta de vehículo en cada origen donde la persona da de alta: lo elegido si sigue en el alta, con su
-// nombre, y la fila de la tarjeta. Al documento viajan nombres; las opciones de cada origen se leen en el navegador al abrir el modal. Lee la fila
-// del alta sólo de los orígenes con algo elegido (unos pocos: son orígenes).
+// Lo que `/perfil` dice del campo que abre el alta de vehículo en cada origen donde la persona da de alta: la fila de la tarjeta y lo elegido si
+// sigue en el alta, con su nombre. La lista de orígenes y las opciones de cada uno se leen al abrir el modal. Lee la fila del alta sólo de los
+// orígenes con algo elegido (unos pocos: son orígenes). `apibara`: con la consulta encendida, «Traer de la subasta» puede abrir activo.
 export async function leerNuevoVehiculoDelPerfil(
   origenes: readonly OrigenParaElPerfil[],
   apibara: boolean,
@@ -66,5 +59,11 @@ export async function leerNuevoVehiculoDelPerfil(
     }
     listos.push(leido.data)
   }
-  return ok({ origenes: listos, resumen: textoDelNuevoVehiculoAbreEn(listos), apibara })
+  return ok({
+    resumen: textoDelNuevoVehiculoAbreEn(listos),
+    elegidos: Object.fromEntries(
+      listos.flatMap((origen) => (origen.elegido === null ? [] : [[origen.id, origen.elegido]])),
+    ),
+    cuantos: listos.length,
+  })
 }

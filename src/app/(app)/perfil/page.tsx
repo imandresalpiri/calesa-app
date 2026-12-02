@@ -93,7 +93,7 @@ export default async function PaginaPerfil() {
         </Suspense>
       </TarjetasDeAjustes>
       {nuevoVehiculo ? (
-        <NuevoVehiculoAbreEn origenes={nuevoVehiculo.origenes} apibara={nuevoVehiculo.apibara} />
+        <NuevoVehiculoAbreEn elegidos={nuevoVehiculo.elegidos} cuantos={nuevoVehiculo.cuantos} />
       ) : null}
     </div>
   )
