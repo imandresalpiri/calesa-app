@@ -1,5 +1,6 @@
 // Los textos del issue `noche-roja` (scripts/flujo/noche.mjs): el aviso de una noche en rojo, la spec en que se vuelve a la segunda
 // noche seguida y los comentarios de cada noche. Todo puro. Se prueba en noche.test.ts.
+import { comandoDeCaidos } from '../orquestador/caidos.mjs'
 
 export const PREFIJO = '🌙 noche:'
 export const TOPE_CAIDOS = 20
@@ -45,21 +46,12 @@ export function cuerpoDeAviso({ noches, caidos, lineas }) {
   ].join('\n')
 }
 
-/** Los specs de una lista de caídos (`e2e/x.spec.ts:12 › …` → `e2e/x.spec.ts`), sin repetir. Puro. @param {string[]} caidos */
-export const specsDe = (caidos) => [
-  ...new Set(caidos.flatMap((c) => /^(\S+\.spec\.ts):\d+ › /.exec(c)?.[1] ?? [])),
-]
-
 /**
  * El cuerpo del issue cuando pasa a la cola: la spec (el bloque yaml primero: `archivoDeIssue` lo exige) con las noches al final.
  * Puro.
  * @param {{ n: number, noches: number, caidos: string[], lineas: string[], corrida: string }} a
  */
 export function cuerpoDeSpec({ n, noches, caidos, lineas, corrida }) {
-  const specs = specsDe(caidos)
-  const correr = specs.length
-    ? `\`pnpm test:e2e ${specs.join(' ')} --project=escritorio\``
-    : '`pnpm test:e2e <specs> --project=escritorio` con los specs de `caidos.txt` (en los artefactos de la corrida)'
   return [
     '```yaml',
     'titulo: dejar verdes los e2e que cayeron dos noches seguidas',
@@ -95,7 +87,7 @@ export function cuerpoDeSpec({ n, noches, caidos, lineas, corrida }) {
     '',
     '## Verificación',
     '',
-    `${correr} en verde.`,
+    `${comandoDeCaidos(caidos)} en verde.`,
     '',
     cola(lineas, noches),
   ].join('\n')
