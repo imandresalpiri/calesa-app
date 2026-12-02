@@ -26,6 +26,7 @@ import { usePanelDeEtiquetas } from '../../etiquetas/hooks/use-panel-de-etiqueta
 import { InsigniasDeMarcas } from '../../marcas/components/insignias-de-marcas'
 import { useMarcas, type Marcas } from '../../marcas/hooks/use-marcas'
 import { AccionesDeLaFicha } from './acciones-de-la-ficha'
+import { CabeceraDeLead } from './cabecera-de-lead'
 import { AvisoDeVencidos } from './aviso-de-vencidos'
 import { LateralDeLaFicha } from './lateral-de-la-ficha'
 import { PanelesDeLaFicha } from './paneles-de-la-ficha'
@@ -101,31 +102,39 @@ type PropsDelLateral = Pick<
 > & {
   marcas: Marcas
   etiquetas: Etiquetas
-  alGestionar: () => void
 }
 
-// La columna de los datos con el «⋯» de la cabecera y las insignias de quien mira.
-function LateralConAcciones({ marcas, etiquetas, alGestionar, ...props }: PropsDelLateral) {
-  const {
-    ficha,
-    puedeEditar,
-    puedeEditarExtras,
-    puedeEnviarAPapelera,
-    paraCotizar,
-    paraActividad,
-  } = props
+// La columna de los datos con las insignias de quien mira.
+function LateralConAcciones({ marcas, etiquetas, ...props }: PropsDelLateral) {
   return (
     <LateralDeLaFicha
       {...props}
-      menu={
-        <AccionesDeLaFicha
-          {...{ ficha, marcas, etiquetas, alGestionar, puedeEditar, puedeEditarExtras }}
-          {...{ puedeEnviarAPapelera, paraCotizar, paraActividad }}
-        />
-      }
       marcas={
         <InsigniasDeMarcas marcas={marcas.marcas} etiquetas={etiquetas.lista} conFavorito={false} />
       }
+    />
+  )
+}
+
+// La franja de arriba: el nombre, su número y el «⋯» con lo que quien mira puede hacer.
+function CabeceraConAcciones({
+  marcas,
+  etiquetas,
+  alGestionar,
+  ...props
+}: Pick<
+  PropsDelLateral,
+  | 'ficha'
+  | 'puedeEditar'
+  | 'puedeEditarExtras'
+  | 'puedeEnviarAPapelera'
+  | 'paraCotizar'
+  | 'paraActividad'
+> & { marcas: Marcas; etiquetas: Etiquetas; alGestionar: () => void }) {
+  return (
+    <CabeceraDeLead
+      ficha={props.ficha}
+      menu={<AccionesDeLaFicha {...props} {...{ marcas, etiquetas, alGestionar }} />}
     />
   )
 }
@@ -174,13 +183,20 @@ export function FichaDeLead({
             <AvisoDeVencidos vencidos={ficha.recordatoriosVencidos} />
           </>
         }
+        cabecera={
+          <CabeceraConAcciones
+            {...{ ficha, marcas, etiquetas, puedeEditar, puedeEnviarAPapelera, paraCotizar }}
+            {...{ paraActividad }}
+            alGestionar={gestionar.abrir}
+            puedeEditarExtras={telefonos.puedeEditarExtras}
+          />
+        }
         ladoDelLateral="derecha"
         etiquetaDelLateral={`Datos de ${ficha.nombre}`}
         lateral={
           <LateralConAcciones
             {...{ ficha, campos, origen, tipo, puedeEditar, puedeEnviarAPapelera, paraCotizar }}
             {...{ paraActividad, cartera, accionesDeCartera, marcas, etiquetas }}
-            alGestionar={gestionar.abrir}
             puedeEditarExtras={telefonos.puedeEditarExtras}
             portal={ve.portal ? portal : null}
           />

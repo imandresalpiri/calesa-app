@@ -2,7 +2,16 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { correr, leer, nuevaRaiz } from './sin-sesion-banco'
+import {
+  correr,
+  empujado,
+  escenario,
+  git,
+  leer,
+  noSeUne,
+  nuevaRaiz,
+  type Doc,
+} from './sin-sesion-banco'
 
 describe('motivo de un job: log_del_job', () => {
   it('lee el log del job caído, no el de toda la corrida', () => {
@@ -14,62 +23,10 @@ describe('motivo de un job: log_del_job', () => {
   })
 })
 
-type Doc = { base: string; rama: string; main: string }
 const PENDIENTES: Doc = {
   base: '# Pendientes\n\n- uno\n',
   rama: '# Pendientes\n\n- uno\n- de la tarea\n',
   main: '# Pendientes\n\n- uno\n- de main\n',
-}
-const git = (cwd: string, ...args: string[]) =>
-  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@ejemplo.test', ...args], {
-    cwd,
-    encoding: 'utf8',
-  })
-
-// Un origin desnudo con main, la rama de la tarea en su worktree ($WTS/T1) y main que avanzó después tocando lo mismo.
-function escenario(raiz: string, docs: Record<string, Doc>, tambienCodigo = false) {
-  const origin = join(raiz, 'origin.git')
-  const otro = join(raiz, 'otro')
-  const wt = join(raiz, 'wts', 'T1')
-  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', origin])
-  execFileSync('git', ['clone', '-q', origin, otro])
-  mkdirSync(join(otro, 'docs'))
-  mkdirSync(join(otro, 'src'))
-  for (const [ruta, d] of Object.entries(docs)) if (d.base) writeFileSync(join(otro, ruta), d.base)
-  writeFileSync(join(otro, 'src/a.ts'), 'export const a = 1\n')
-  git(otro, 'add', '.')
-  git(otro, 'commit', '-q', '-m', 'inicio')
-  git(otro, 'push', '-q', 'origin', 'main')
-  execFileSync('git', ['clone', '-q', origin, wt])
-  // poner_al_dia_sin_sesion commitea con la identidad del repo, como en la máquina del orquestador (en CI no hay una global).
-  git(wt, 'config', 'user.name', 't')
-  git(wt, 'config', 'user.email', 't@ejemplo.test')
-  git(wt, 'switch', '-q', '-c', 'feat/x')
-  mkdirSync(join(wt, 'docs'), { recursive: true })
-  for (const [ruta, d] of Object.entries(docs)) writeFileSync(join(wt, ruta), d.rama)
-  if (tambienCodigo) writeFileSync(join(wt, 'src/a.ts'), 'export const a = 2\n')
-  git(wt, 'add', '.')
-  git(wt, 'commit', '-q', '-m', 'tarea')
-  git(wt, 'push', '-q', '-u', 'origin', 'feat/x')
-  mkdirSync(join(otro, 'docs'), { recursive: true })
-  for (const [ruta, d] of Object.entries(docs)) writeFileSync(join(otro, ruta), d.main)
-  if (tambienCodigo) writeFileSync(join(otro, 'src/a.ts'), 'export const a = 3\n')
-  git(otro, 'add', '.')
-  git(otro, 'commit', '-q', '-m', 'main avanza')
-  git(otro, 'push', '-q', 'origin', 'main')
-  writeFileSync(join(raiz, 'cola/T1.md'), '---\nid: T1\nrama: feat/x\n---\n')
-  return { origin, wt }
-}
-const empujado = (origin: string, ruta: string) => git(origin, 'show', `feat/x:${ruta}`)
-
-// La rama no se mueve, el worktree queda limpio y el log dice por qué no se unió.
-function noSeUne(raiz: string, origin: string, wt: string, motivo: string) {
-  const antes = git(origin, 'rev-parse', 'feat/x')
-  const r = correr(raiz, `poner_al_dia_sin_sesion T1 9; echo "rc=$?"`)
-  expect(r.stdout).toContain('rc=1')
-  expect(git(origin, 'rev-parse', 'feat/x')).toBe(antes)
-  expect(git(wt, 'status', '--porcelain')).toBe('')
-  expect(leer(join(raiz, 'est/log'))).toContain(motivo)
 }
 
 describe('poner_al_dia_sin_sesion', () => {
@@ -84,7 +41,7 @@ describe('poner_al_dia_sin_sesion', () => {
     expect(doc).not.toContain('<<<<<<<')
     expect(git(wt, 'status', '--porcelain')).toBe('')
     expect(leer(join(raiz, 'est/log'))).toContain(
-      'los docs que chocaban (docs/PENDIENTES.md) unidos',
+      'los archivos que chocaban (docs/PENDIENTES.md) unidos',
     )
   })
 
