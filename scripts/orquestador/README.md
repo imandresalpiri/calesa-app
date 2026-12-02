@@ -478,7 +478,7 @@ Si el servicio no encuentra `claude`, `pnpm` o `node`, agrega sus rutas a `PATH_
   ignora y se borra; `reanudar` la quita para todos. Mientras dura, cada `PROBAR_PAUSA_MIN` minutos pregunta lo mínimo al modelo capaz
   desde fuera del repo: si responde (el límite pasó o la cuenta cambió de plan), la quita.
   - **Uso semanal al borde:** cada sesión deja en `~/.local/state/orquestador/uso-semanal` la `utilization` de `seven_day` más alta que
-    vio (con su hora de renovación). Con `UMBRAL_USO_SEMANAL` (0,95) o más, y mientras la semana no se renueve, no se lanza una sesión de
+    vio (con su hora de renovación). Con `UMBRAL_USO_SEMANAL` (1, el 100 %) o más, y mientras la semana no se renueve, no se lanza una sesión de
     plan ni una del nivel capaz (la redacción de un pedido también) y la tarea sigue esperando; las de arreglo, que son cortas, sí. Avisa
     una vez por renovación, `plan` muestra la línea «uso semanal de la cuenta al límite» y `UMBRAL_USO_SEMANAL=0` lo apaga.
 - **Un corte de internet no gasta retomas** (`es_corte_de_red`, `marcar_sin_red`, `probar_red`): una sesión que termina mal con un `result`
