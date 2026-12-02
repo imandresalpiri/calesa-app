@@ -174,13 +174,14 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
   kanban de las oportunidades (`?etapa=` en el celular; `?panel=etapas`, `?panel=nuevo-embudo`); `&lead=<id>` lo filtra a ese lead (chip «De
   <nombre>»); un `lead=` inválido o ajeno se quita de la URL. La lista es **tabla o tarjetas** (`?vista=tabla|tarjetas`; sin ella, la última
   elegida en «Vista y opciones», `leads.vista`; en el celular, tarjetas).
-- **Lead** — `/leads/[id]` (`leads.ver` y acceso): **dos columnas a la vista, sin pestañas** (desde 56 rem; si no, una: cabecera y «Datos»
-  primero); cada columna se desplaza por dentro. **Izquierda (3/5):** «Índice de la ficha» (en el celular, pegajoso) y los bloques por
+- **Lead** — `/leads/[id]` (`leads.ver` y acceso): **una franja arriba y debajo dos columnas a la vista, sin pestañas** (desde 56 rem; si no, una: la franja y «Datos»
+  primero). **La franja** (a todo el ancho, no se desplaza): el nombre (elipsis y `title`; al 200 % varias líneas), su número y el «⋯» (sin botones
+  sueltos); cada columna se desplaza por dentro. **Izquierda (3/5):** «Índice de la ficha» (en el celular, pegajoso) y los bloques por
   permiso: «Seguimiento» (`?panel=anotar-seguimiento|editar-seguimiento|agendar-recordatorio|editar-recordatorio`;
   `?todos=seguimientos|recordatorios`), «Cotizaciones» (`cotizaciones.ver` en algún origen), «Vehículos» (`vehiculos.ver`;
   `?panel=agregar-vehiculo|desvincular`) y «Oportunidades» (la cartera; `?panel=nueva-oportunidad|editar-oportunidad`).
   `?seccion=seguimientos|vehiculos|oportunidades|cotizaciones|portal` (y `#relacionados`) lleva al bloque con el foco en su título. Un
-  bloque sin permiso no está, tampoco en el índice. **Derecha (2/5):** cabecera con su «⋯» (sin botones sueltos), «Datos» (`?ver=datos`),
+  bloque sin permiso no está, tampoco en el índice. **Derecha (2/5):** las marcas de quien mira, «Datos» (`?ver=datos`),
   «Quién lo tiene» («Compartir», «Transferir») y «Acceso al portal».
 - **Vehículos** — `/vehiculos` (`vehiculos.*`): pestaña por origen (`?origen=`); filtros en URL (`q`, `subasta`, `orden`, `fase`,
   `categoria`, `anio.min`, `a.<campo>`…), `?cursor=`, vistas guardadas; fila y tarjeta enlazan a `/vehiculos/<id>`. Alta `?panel=nuevo`
