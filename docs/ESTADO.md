@@ -45,7 +45,7 @@ recibe actualizaciones sueltas: una rama, un PR que se integra solo con el CI en
 - `lint`, `typecheck`, `test` (13.100+ pruebas), `db:probar` (1.483 bloques), `db:lint`, `db:carreras` y `mapa.sh --check`.
 - **e2e completo:** el de escritorio, verde en el CI de `main` sobre `f4fb561f` (2026-11-28); el de la noche (los dos proyectos), verde sobre `6745a4ef`. El último Nivel 3 con celular (sobre `20815f1c`): 898 en verde, 31 saltadas, 0 caídas, 38,2 min.
 - **CI:** Nivel 1, «Base» si cambia código, los e2e dirigidos (o el completo de escritorio en 8 bloques) y `Listo · todo en verde`.
-- **Base:** una sola migración (`20261128195547_base.sql`), aplastada con la huella de la base idéntica (`pnpm db:aplastar`).
+- **Base:** una sola migración (`20261202033745_base.sql`), aplastada con la huella de la base idéntica (`pnpm db:aplastar`).
 - **Despliegue:** el ensayo en seco en `listo` (`pnpm despliegue:en-seco`).
 
 ## Al borde

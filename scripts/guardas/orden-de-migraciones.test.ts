@@ -9,8 +9,8 @@ import { describe, expect, it } from 'vitest'
 // - Toda migración nueva sale de `supabase migration new <nombre>`: su prefijo es la fecha y hora reales en UTC, no una del futuro.
 // - Lo que se agrega va después de la última ya integrada (un reset aplica por el orden del nombre): contra HEAD en local y contra main
 //   en el CI de un PR (`MIGRACIONES_BASE`). Si otro PR integró antes una posterior, la tuya se crea de nuevo con `supabase migration new`.
-const BASE = '20261128195547_base.sql'
-const SHA256_DE_LA_BASE = '9b87f3e328127259f02372192b2c480f84a62f231003cddbe2cb32b27b7bc03c'
+const BASE = '20261202033745_base.sql'
+const SHA256_DE_LA_BASE = '852b44945c696fe6d73271cf28861ae3fedf1852b488e2cdf35b3f24ba4e725d'
 const NOMBRE = /^(\d{14})_[a-z0-9_]+\.sql$/
 // Margen para el reloj de otra máquina: una migración «de dentro de una hora» todavía es de hoy.
 const MARGEN_MS = 60 * 60 * 1000

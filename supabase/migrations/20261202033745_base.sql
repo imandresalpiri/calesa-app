@@ -1,5 +1,5 @@
--- La base: el esquema y los datos de catálogo de las 35 migraciones anteriores (hasta 20261128195547_flujos_posicion_rango_aplanado.sql), aplastadas el
--- 2026-11-28 con `pnpm db:aplastar` (scripts/db/aplastar.sh), que comprobó que deja la misma base. **No se edita**:
+-- La base: el esquema y los datos de catálogo de las 14 migraciones anteriores (hasta 20261201224743_vehiculos_alta_por_origen.sql), aplastadas el
+-- 2026-12-01 con `pnpm db:aplastar` (scripts/db/aplastar.sh), que comprobó que deja la misma base. **No se edita**:
 -- todo cambio es una migración nueva (`supabase migration new`), y una guarda de `pnpm test` fija el sha256 de este archivo
 -- (scripts/guardas/orden-de-migraciones.test.ts). Las migraciones que reemplaza están en git, en el commit anterior al que las aplastó.
 --
@@ -403,6 +403,126 @@ CREATE TYPE "public"."visibilidad_seguimiento" AS ENUM (
 
 
 ALTER TYPE "public"."visibilidad_seguimiento" OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_acomodo_del_alta_motivo"("p" "jsonb", "p_obligatorios" "text"[], "p_falta" "text") RETURNS "text"
+    LANGUAGE "plpgsql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $_$
+declare
+  -- Espejo de los topes de src/shared/lib/acomodo/forma.ts; los obligatorios y su motivo, del alta que valida (`ObligatoriosDelAcomodo`).
+  v_tope_de_tarjetas constant int := 20;
+  v_tope_de_campos constant int := 200;
+  v_tope_de_bytes constant int := 32768;
+  v_tarjetas jsonb;
+  v_t jsonb;
+  v_c jsonb;
+  v_k text;
+  v_texto text;
+  v_nombre text;
+  v_ids text[] := '{}'::text[];
+  v_claves text[] := '{}'::text[];
+  v_nombres text[] := '{}'::text[];
+  v_col int[] := '{}'::int[];
+  v_fil int[] := '{}'::int[];
+  v_anc int[] := '{}'::int[];
+  v_alt int[] := '{}'::int[];
+begin
+  if p is null then
+    return null;
+  end if;
+  if jsonb_typeof(p) <> 'object' or p -> 'version' is distinct from '1'::jsonb then
+    return 'Este acomodo no tiene una forma que se conozca: recarga la página.';
+  end if;
+  if octet_length(p::text) > v_tope_de_bytes then
+    return 'El acomodo pasa de 32 KB: quita tarjetas o acorta sus textos.';
+  end if;
+  v_tarjetas := p -> 'tarjetas';
+  if jsonb_typeof(v_tarjetas) is distinct from 'array' or jsonb_array_length(v_tarjetas) = 0 then
+    return 'El formulario necesita al menos una tarjeta.';
+  end if;
+  if jsonb_array_length(v_tarjetas) > v_tope_de_tarjetas then
+    return 'Hasta 20 tarjetas.';
+  end if;
+  for v_t in select x.value from jsonb_array_elements(v_tarjetas) x loop
+    if jsonb_typeof(v_t) <> 'object' or jsonb_typeof(v_t -> 'id') is distinct from 'string'
+       or (v_t ->> 'id') !~ '^[a-z0-9-]{1,48}$' then
+      return 'Una tarjeta no tiene un id válido.';
+    end if;
+    if (v_t ->> 'id') = any (v_ids) then
+      return 'Dos tarjetas tienen el mismo id: «' || (v_t ->> 'id') || '».';
+    end if;
+    v_ids := v_ids || (v_t ->> 'id');
+    -- Cómo se nombra en un motivo: su título o, si es el automático, su id.
+    v_nombre := coalesce(case when jsonb_typeof(v_t -> 'titulo') = 'string' then v_t ->> 'titulo' end, v_t ->> 'id');
+    if coalesce(jsonb_typeof(v_t -> 'titulo'), 'null') <> 'null' then
+      v_texto := v_t ->> 'titulo';
+      if jsonb_typeof(v_t -> 'titulo') <> 'string' or char_length(v_texto) not between 1 and 60
+         or v_texto ~ '^[[:space:]]|[[:space:]]$' then
+        return 'El título de «' || (v_t ->> 'id') || '» tiene de 1 a 60 letras, sin espacios en los bordes.';
+      end if;
+    end if;
+    if coalesce(jsonb_typeof(v_t -> 'nota'), 'null') <> 'null'
+       and (jsonb_typeof(v_t -> 'nota') <> 'string' or char_length(v_t ->> 'nota') > 120) then
+      return 'La descripción de «' || v_nombre || '» tiene hasta 120 letras.';
+    end if;
+    foreach v_k in array array['columna', 'fila', 'ancho', 'alto'] loop
+      if jsonb_typeof(v_t -> v_k) is distinct from 'number' or (v_t ->> v_k) !~ '^[0-9]{1,3}$' then
+        return 'El lugar de «' || v_nombre || '» no se puede leer.';
+      end if;
+    end loop;
+    if (v_t ->> 'columna')::int not between 1 and 12 or (v_t ->> 'fila')::int not between 1 and 200
+       or (v_t ->> 'ancho')::int not between 1 and 12 or (v_t ->> 'alto')::int not between 1 and 6 then
+      return 'El lugar de «' || v_nombre || '» va de la columna 1 a la 12, de la fila 1 a la 200, con hasta 6 filas de alto.';
+    end if;
+    if (v_t ->> 'columna')::int + (v_t ->> 'ancho')::int - 1 > 12 then
+      return '«' || v_nombre || '» se sale de las 12 columnas.';
+    end if;
+    v_nombres := v_nombres || v_nombre;
+    v_col := v_col || (v_t ->> 'columna')::int;
+    v_fil := v_fil || (v_t ->> 'fila')::int;
+    v_anc := v_anc || (v_t ->> 'ancho')::int;
+    v_alt := v_alt || (v_t ->> 'alto')::int;
+    if jsonb_typeof(v_t -> 'campos') is distinct from 'array' then
+      return 'Los campos de «' || v_nombre || '» no se pueden leer.';
+    end if;
+    for v_c in select x.value from jsonb_array_elements(v_t -> 'campos') x loop
+      if jsonb_typeof(v_c) <> 'object' or jsonb_typeof(v_c -> 'clave') is distinct from 'string'
+         or (v_c ->> 'clave') !~ '^[a-z][a-z0-9_]{1,40}$'
+         or jsonb_typeof(v_c -> 'ancho') is distinct from 'string'
+         or (v_c ->> 'ancho') not in ('tercio', 'mitad', 'entera') then
+        return 'Un campo de «' || v_nombre || '» no tiene una clave o un ancho válidos.';
+      end if;
+      if (v_c ->> 'clave') = any (v_claves) then
+        return 'El campo «' || (v_c ->> 'clave') || '» está dos veces en el formulario.';
+      end if;
+      v_claves := v_claves || (v_c ->> 'clave');
+      if cardinality(v_claves) > v_tope_de_campos then
+        return 'Hasta 200 campos en el formulario.';
+      end if;
+    end loop;
+  end loop;
+  if not (coalesce(p_obligatorios, '{}'::text[]) <@ v_claves) then
+    return p_falta;
+  end if;
+  for i in 1 .. cardinality(v_col) loop
+    for j in i + 1 .. cardinality(v_col) loop
+      if v_col[i] <= v_col[j] + v_anc[j] - 1 and v_col[j] <= v_col[i] + v_anc[i] - 1
+         and v_fil[i] <= v_fil[j] + v_alt[j] - 1 and v_fil[j] <= v_fil[i] + v_alt[i] - 1 then
+        return 'Dos tarjetas se pisan: «' || v_nombres[i] || '» y «' || v_nombres[j] || '».';
+      end if;
+    end loop;
+  end loop;
+  return null;
+end;
+$_$;
+
+
+ALTER FUNCTION "public"."_acomodo_del_alta_motivo"("p" "jsonb", "p_obligatorios" "text"[], "p_falta" "text") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_acomodo_del_alta_motivo"("p" "jsonb", "p_obligatorios" "text"[], "p_falta" "text") IS 'Por qué un acomodo del alta no se puede guardar (nulo: sirve): forma, topes, lugares sin pisarse y los obligatorios (p_obligatorios; si falta alguno, p_falta). Espejo de validarElAcomodo() (src/shared/lib/acomodo/validar.ts).';
+
 
 
 CREATE OR REPLACE FUNCTION "public"."_acotar_pagina"("p_pedido" integer, "p_defecto" integer, "p_maximo" integer) RETURNS integer
@@ -1123,6 +1243,22 @@ $$;
 
 
 ALTER FUNCTION "public"."_alertas_destinatarios"("p_clave" "text", "p_origen" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."_alta_acomodo_motivo"("p" "jsonb") RETURNS "text"
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+  select public._acomodo_del_alta_motivo(p, array['telefono_principal', 'nombre'],
+    'Nombre y teléfono tienen que estar en el formulario.');
+$$;
+
+
+ALTER FUNCTION "public"."_alta_acomodo_motivo"("p" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_alta_acomodo_motivo"("p" "jsonb") IS 'Por qué un acomodo de «Nuevo lead» no sirve (nulo: sirve; nulo también el de fábrica). Forma v1, topes (20 tarjetas, 200 campos, 32 KB), lugares en la rejilla de 12 columnas sin pisarse, claves sin repetir, nombre y teléfono presentes. Espejo de validarElAcomodo(). No mira si las claves existen.';
+
 
 
 CREATE OR REPLACE FUNCTION "public"."_apibara_catalogo"() RETURNS TABLE("clave" "text", "etiqueta" "text", "tipo" "public"."tipo_campo", "grupo" "text", "orden" smallint, "en_tarjeta" boolean, "filtrable" boolean, "publico_web" boolean, "clave_apibara" "text", "es_sistema" boolean)
@@ -3169,6 +3305,48 @@ $$;
 ALTER FUNCTION "public"."_chat_cuerpo"("p_cuerpo" "text", "p_obligatorio" boolean) OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."_chat_mencion_visible"("p_tipo" "text", "p_id" "uuid", "p_aun_eliminada" boolean) RETURNS boolean
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO ''
+    AS $$
+  select case p_tipo
+    when 'recordatorio' then exists (
+      select 1 from public.recordatorios r
+       where r.id = p_id
+         and (p_aun_eliminada or r.eliminado_en is null)
+         and r.usuario_id = (select auth.uid()))
+    when 'evento' then exists (
+      select 1 from public.eventos e
+       where e.id = p_id
+         and (p_aun_eliminada or e.eliminado_en is null)
+         and (e.creado_por = (select auth.uid())
+              or e.visibilidad = 'publico'
+              or (select public.tiene_permiso('agenda.ver_todo'))
+              or public._agenda_soy_destinatario(e.id)))
+    when 'tarea' then exists (
+      select 1 from public.tareas t
+       where t.id = p_id
+         and (p_aun_eliminada or t.eliminado_en is null)
+         and (t.responsable_id = (select auth.uid())
+              or t.creado_por = (select auth.uid())
+              or (select public.tiene_permiso('agenda.ver_todo'))
+              or (t.conversacion_id is not null and public.es_miembro(t.conversacion_id))))
+    when 'proyecto_repuestos' then (select public.tiene_permiso('repuestos.ver')) and exists (
+      select 1 from public.repuestos_proyectos p
+       where p.id = p_id
+         and (p_aun_eliminada or p.eliminado_en is null))
+    else false
+  end;
+$$;
+
+
+ALTER FUNCTION "public"."_chat_mencion_visible"("p_tipo" "text", "p_id" "uuid", "p_aun_eliminada" boolean) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_chat_mencion_visible"("p_tipo" "text", "p_id" "uuid", "p_aun_eliminada" boolean) IS 'Si quien llama ve un recordatorio, evento, tarea o proyecto de repuestos (con p_aun_eliminada: si lo vería vivo). Copia de las policies de leer de recordatorios, eventos, tareas y repuestos_proyectos; la prueba M6 de supabase/tests/areas/chat/menciones-de-agenda.sql las compara: si una policy cambia, cambia aquí.';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."_chat_menciones_guardar"("p_mensaje" "uuid", "p_conversacion" "uuid", "p_cuerpo" "text", "p_menciones" "jsonb") RETURNS "void"
     LANGUAGE "plpgsql"
     SET "search_path" TO ''
@@ -3184,7 +3362,7 @@ begin
   end if;
   for e in select x from jsonb_array_elements(v) x loop
     v_tipo := case when jsonb_typeof(e) = 'object' then e ->> 'tipo' end;
-    if v_tipo is null or v_tipo not in ('usuario', 'vehiculo', 'lead', 'cotizacion') then
+    if v_tipo is null or v_tipo not in ('usuario', 'vehiculo', 'lead', 'cotizacion', 'recordatorio', 'evento', 'tarea', 'proyecto_repuestos') then
       raise exception 'Esa mención no es válida.' using errcode = '22023', hint = 'menciones';
     end if;
     v_id := public._uuid_de(e -> 'id', 'menciones');
@@ -3197,7 +3375,7 @@ begin
   v_tokens := array(
     select distinct m[1] || ':' || lower(m[2])
       from regexp_matches(coalesce(p_cuerpo, ''),
-                          '#\[(usuario|vehiculo|lead|cotizacion):([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\]', 'g') m
+                          '#\[(usuario|vehiculo|lead|cotizacion|recordatorio|evento|tarea|proyecto_repuestos):([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\]', 'g') m
      order by 1);
   if v_tokens is distinct from v_pedidas then
     raise exception 'Cada mención va en el texto.' using errcode = '22023', hint = 'menciones';
@@ -3207,7 +3385,8 @@ begin
               when 'vehiculo' then public.puede_vehiculo(v_id, 'vehiculos.ver')
               when 'lead' then public.puede_lead(v_id, 'leads.ver')
               when 'cotizacion' then public.puede_cotizacion(v_id, 'cotizaciones.ver')
-              else true
+              when 'usuario' then true
+              else public._chat_mencion_visible(v_tipo, v_id, false)
             end;
     if not v_ok then
       raise exception 'No encontramos lo que mencionaste o no tienes acceso.' using errcode = '42501', hint = 'menciones';
@@ -4588,9 +4767,13 @@ begin
                  -- La ayuda leída como bloques (la de antes también), nula si no queda ninguno. Título, texto y enlaces tal cual; una tabla, si existe
                  -- (congelada en la versión o viva) y quien llama puede leerla: configura, algún nodo que ve la lee o el bloque nombra sus columnas (las suma
                  -- `cotizacion_tabla()`). Una columna que llena un nodo que no se ve no llena nada; `casa`, sólo con `resaltar`; el id de la viva, sólo a quien
-                 -- configura.
+                 -- configura. Cada tabla lleva su lugar en la lista del diseño (`indice`, contado antes de quitar las que no se leen: con él la hoja del
+                 -- Live pide a `cotizacion_tabla()` ese bloque) y las columnas que oculta en el Live; nunca sus filas ocultas, que recorta la base al leer
+                 -- la tabla. Lo oculto de un título, un texto o unos enlaces (`oculto_en_live`) viaja con el bloque: el servidor de la app lo quita con el Live.
                  'ayuda', (select jsonb_agg(case when b.value ->> 'tipo' = 'tabla' then
-                                                   jsonb_build_object('tipo', 'tabla', 'tabla', b.value ->> 'tabla')
+                                                   jsonb_build_object('tipo', 'tabla', 'tabla', b.value ->> 'tabla', 'indice', b.ord - 1)
+                                                   || case when jsonb_typeof(b.value -> 'columnas_ocultas_en_live') = 'array'
+                                                             then jsonb_build_object('columnas_ocultas_en_live', b.value -> 'columnas_ocultas_en_live') else '{}'::jsonb end
                                                    || case when jsonb_typeof(b.value -> 'columnas') = 'array' then jsonb_build_object('columnas',
                                                         (select jsonb_agg(jsonb_build_object('columna', c.value ->> 'columna',
                                                                                              'llena', case when (c.value ->> 'llena') = any (v_arr) then c.value ->> 'llena' end)
@@ -4650,7 +4833,7 @@ begin
                    'id', o.cab ->> 'id', 'titulo', o.cab ->> 'titulo', 'presentacion', o.cab ->> 'presentacion',
                    'ancho', o.cab -> 'ancho', 'alto', o.cab -> 'alto', 'relleno', o.cab -> 'relleno', 'separacion', o.cab -> 'separacion',
                    'densidad', o.cab -> 'densidad', 'letra', o.cab -> 'letra', 'enfasis', o.cab -> 'enfasis', 'tono', o.cab -> 'tono',
-                   'posicion', o.cab -> 'posicion'))
+                   'alineacion', o.cab -> 'alineacion', 'posicion', o.cab -> 'posicion'))
                  || jsonb_build_object('items', jsonb_agg(o.o order by o.io)) as sec
       from obj o
      where o.o is not null
@@ -4709,7 +4892,7 @@ $$;
 ALTER FUNCTION "public"."_cotizacion_hoja"("p_formula" "uuid", "p_origen" "uuid", "p_edita" boolean) OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."_cotizacion_hoja"("p_formula" "uuid", "p_origen" "uuid", "p_edita" boolean) IS 'El diseño de una versión de la fórmula recortado al nivel de quien llama: ítems cuyo nodo se ve, con su candado y su motivo, la ayuda como bloques (título, texto con su negrita, enlaces y tablas; la de antes también: _diseno_bloques_de_la_ayuda), cada tabla con sus columnas (llena, sólo hacia un nodo que se ve), resaltar con casa (cómo casa una fila con la hoja: el match del primer nodo tabla que se ve, sólo con nodos que se ven y datos del vehículo; un campo_vehiculo, por su dato) y el id de la viva a quien configura, el dato del vehículo de una celda de tabla (dato_del_vehiculo), atajos, modos (clave y nombre), la moneda del total en Bs (moneda_bs), si quien llama tiene el ⚙ de la cabecera (ajustes), tarjeta y tonos (los de los grupos de sus celdas, de las secciones que dibuja y de la cabecera). El secundario de un par dice si su pct sigue al monto escrito (sigue_al_monto). Con una variante en par, par (nodo, etiqueta y las dos opciones con su clave y etiqueta, para todo el que abre) y en_par en cada celda y subtotal que cambia según la opción (_nodos_en_par); el ítem de la variante no viaja. Copia el aspecto (ancho, alto, letra y énfasis de cada ítem; ancho, alto, relleno, separación, densidad, letra, énfasis y tono de cada sección; tono, relleno, letra y énfasis de la cabecera) y lo que la cabecera trae por defecto (modo_por_defecto, ver_total_bs_por_defecto, modos_visibles) sólo si el diseño lo trae; nunca los niveles. Con p_edita falso (quien no puede guardar esa cotización) nada es editable y el motivo no es un nivel. De nadie; la llaman cotizacion_hoja y cotizacion_hoja_guardada. docs/COTIZADOR.md › «La lectura que abre la hoja (4.13-1)».';
+COMMENT ON FUNCTION "public"."_cotizacion_hoja"("p_formula" "uuid", "p_origen" "uuid", "p_edita" boolean) IS 'El diseño de una versión de la fórmula recortado al nivel de quien llama: ítems cuyo nodo se ve, con su candado y su motivo, la ayuda como bloques (título, texto con su negrita, enlaces y tablas; la de antes también: _diseno_bloques_de_la_ayuda), cada tabla con sus columnas (llena, sólo hacia un nodo que se ve), resaltar con casa (cómo casa una fila con la hoja: el match del primer nodo tabla que se ve, sólo con nodos que se ven y datos del vehículo; un campo_vehiculo, por su dato) y el id de la viva a quien configura; cada tabla con su indice (su lugar en la lista del diseño) y las columnas que oculta en el Live (columnas_ocultas_en_live), nunca sus filas ocultas (filas_ocultas_en_live) ni su título del Live, que aplica cotizacion_tabla(p_nodo, p_bloque); un título, un texto o unos enlaces con su oculto_en_live; el dato del vehículo de una celda de tabla (dato_del_vehiculo), atajos, modos (clave y nombre), la moneda del total en Bs (moneda_bs), si quien llama tiene el ⚙ de la cabecera (ajustes), tarjeta y tonos (los de los grupos de sus celdas, de las secciones que dibuja y de la cabecera). El secundario de un par dice si su pct sigue al monto escrito (sigue_al_monto). Con una variante en par, par (nodo, etiqueta y las dos opciones con su clave y etiqueta, para todo el que abre) y en_par en cada celda y subtotal que cambia según la opción (_nodos_en_par); el ítem de la variante no viaja. Copia el aspecto (ancho, alto, letra y énfasis de cada ítem; ancho, alto, relleno, separación, densidad, letra, énfasis, tono y alineación de cada sección; tono, relleno, letra y énfasis de la cabecera) y lo que la cabecera trae por defecto (modo_por_defecto, ver_total_bs_por_defecto, modos_visibles) sólo si el diseño lo trae; nunca los niveles. Con p_edita falso (quien no puede guardar esa cotización) nada es editable y el motivo no es un nivel. De nadie; la llaman cotizacion_hoja y cotizacion_hoja_guardada. docs/COTIZADOR.md › «La lectura que abre la hoja (4.13-1)».';
 
 
 
@@ -6428,7 +6611,7 @@ begin
       /*D17*/ perform public._formula_rechazar('forma', v_donde, format(c_forma, 'diseno.secciones.' || i));
     end if;
     if (v_s - array['id', 'titulo', 'presentacion', 'nivel_ver', 'nivel_editar', 'ancho', 'alto', 'relleno', 'separacion', 'densidad',
-                    'letra', 'enfasis', 'tono', 'posicion', 'items']) <> '{}'::jsonb then
+                    'letra', 'enfasis', 'tono', 'alineacion', 'posicion', 'items']) <> '{}'::jsonb then
       /*D18*/ perform public._formula_rechazar('forma', v_donde, format(c_forma, 'diseno.secciones.' || i));
     end if;
     if (jsonb_typeof(v_s -> 'id') = 'string' and (v_s ->> 'id') ~ c_id) is not true then
@@ -6507,6 +6690,10 @@ begin
     end if;
     if v_s ? 'tono' and (jsonb_typeof(v_s -> 'tono') = 'string' and (v_s ->> 'tono') ~ c_id) is not true then
       /*D69*/ perform public._formula_rechazar('forma', v_donde, format(c_forma, 'diseno.secciones.' || i || '.tono'));
+    end if;
+    -- La alineación de sus piezas (docs/GLOSARIO.md › «Alineación (de la sección)»): arriba o abajo; sin la clave, arriba.
+    if v_s ? 'alineacion' and (jsonb_typeof(v_s -> 'alineacion') = 'string' and (v_s ->> 'alineacion') in ('arriba', 'abajo')) is not true then
+      /*D110*/ perform public._formula_rechazar('forma', v_donde, format(c_forma, 'diseno.secciones.' || i || '.alineacion'));
     end if;
     v_its := v_s -> 'items';
     if jsonb_typeof(v_its) is distinct from 'array' then
@@ -6593,6 +6780,8 @@ declare
   v_f float8;
   v_clave text;
   v_max int;
+  v_os jsonb;
+  v_fila jsonb;
 begin
   if jsonb_typeof(p_i) is distinct from 'object' then /*D40*/ return false; end if;
   v_tipo := case when jsonb_typeof(p_i -> 'tipo') = 'string' then p_i ->> 'tipo' end;
@@ -6638,19 +6827,22 @@ begin
           v_b := v_a -> j;
           v_bt := case when jsonb_typeof(v_b) = 'object' and jsonb_typeof(v_b -> 'tipo') = 'string' then v_b ->> 'tipo' end;
           if v_bt is null or v_bt not in ('titulo', 'texto', 'enlaces', 'tabla') then /*D87*/ return false; end if;
+          -- Un título, un texto o unos enlaces pueden ocultarse en el Modo Live: sólo `true` (mostrarlo quita la clave); una tabla no se oculta entera, se
+          -- recortan sus columnas y sus filas (abajo).
+          if v_b ? 'oculto_en_live' and (v_bt = 'tabla' or (v_b -> 'oculto_en_live') <> 'true'::jsonb) then /*D111*/ return false; end if;
           if v_bt = 'titulo' then
-            if (v_b - array['tipo', 'texto']) <> '{}'::jsonb
+            if (v_b - array['tipo', 'texto', 'oculto_en_live']) <> '{}'::jsonb
                or (jsonb_typeof(v_b -> 'texto') = 'string' and char_length(v_b ->> 'texto') between 1 and 80) is not true then
               /*D88*/ return false;
             end if;
           elsif v_bt = 'texto' then
-            if (v_b - array['tipo', 'texto']) <> '{}'::jsonb
+            if (v_b - array['tipo', 'texto', 'oculto_en_live']) <> '{}'::jsonb
                or (jsonb_typeof(v_b -> 'texto') = 'string' and char_length(v_b ->> 'texto') between 1 and 1000) is not true then
               /*D89*/ return false;
             end if;
           elsif v_bt = 'enlaces' then
             v_es := v_b -> 'enlaces';
-            if (v_b - array['tipo', 'enlaces']) <> '{}'::jsonb or jsonb_typeof(v_es) is distinct from 'array' then /*D90*/ return false; end if;
+            if (v_b - array['tipo', 'enlaces', 'oculto_en_live']) <> '{}'::jsonb or jsonb_typeof(v_es) is distinct from 'array' then /*D90*/ return false; end if;
             if jsonb_array_length(v_es) not between 1 and 5 then /*D90*/ return false; end if;
             for k in 0 .. jsonb_array_length(v_es) - 1 loop
               v_e := v_es -> k;
@@ -6659,7 +6851,7 @@ begin
               if (jsonb_typeof(v_e -> 'url') = 'string' and char_length(v_e ->> 'url') between 1 and 2000) is not true then /*D93*/ return false; end if;
             end loop;
           else
-            if (v_b - array['tipo', 'tabla', 'columnas', 'resaltar']) <> '{}'::jsonb
+            if (v_b - array['tipo', 'tabla', 'columnas', 'resaltar', 'columnas_ocultas_en_live', 'filas_ocultas_en_live', 'titulo_en_live']) <> '{}'::jsonb
                or (jsonb_typeof(v_b -> 'tabla') = 'string' and (v_b ->> 'tabla') ~ c_id) is not true then
               /*D94*/ return false;
             end if;
@@ -6682,6 +6874,39 @@ begin
               end loop;
             end if;
             if v_b ? 'resaltar' and jsonb_typeof(v_b -> 'resaltar') is distinct from 'boolean' then /*D98*/ return false; end if;
+            -- Lo que la tabla esconde en el Modo Live (docs/GLOSARIO.md › «Ayuda en el Live»): las claves de sus columnas, sin repetir (hasta las de una
+            -- tabla de referencia); sus filas, cada una por sus valores (un objeto como `valores` de una fila: hasta 20 claves, cada valor un texto de
+            -- hasta 200 caracteres, un número o un booleano; hasta 500 por bloque), y su título.
+            if v_b ? 'columnas_ocultas_en_live' then
+              v_cs := v_b -> 'columnas_ocultas_en_live';
+              if jsonb_typeof(v_cs) is distinct from 'array' then /*D112*/ return false; end if;
+              if jsonb_array_length(v_cs) not between 1 and 20 then /*D112*/ return false; end if;
+              v_vistas := '{}'::jsonb;
+              for k in 0 .. jsonb_array_length(v_cs) - 1 loop
+                if (jsonb_typeof(v_cs -> k) = 'string' and (v_cs ->> k) ~ c_id) is not true or v_vistas ? (v_cs ->> k) then /*D112*/ return false; end if;
+                v_vistas := v_vistas || jsonb_build_object(v_cs ->> k, true);
+              end loop;
+            end if;
+            if v_b ? 'filas_ocultas_en_live' then
+              v_os := v_b -> 'filas_ocultas_en_live';
+              if jsonb_typeof(v_os) is distinct from 'array' then /*D113*/ return false; end if;
+              if jsonb_array_length(v_os) not between 1 and 500 then /*D113*/ return false; end if;
+              for k in 0 .. jsonb_array_length(v_os) - 1 loop
+                v_fila := v_os -> k;
+                if jsonb_typeof(v_fila) is distinct from 'object' then /*D113*/ return false; end if;
+                if cardinality(array(select jsonb_object_keys(v_fila))) > 20
+                   or exists (select 1 from jsonb_each(v_fila) e
+                               where e.key !~ c_id
+                                  or (jsonb_typeof(e.value) in ('number', 'boolean')
+                                      or (jsonb_typeof(e.value) = 'string' and char_length(e.value #>> '{}') <= 200)) is not true) then
+                  /*D113*/ return false;
+                end if;
+              end loop;
+            end if;
+            if v_b ? 'titulo_en_live'
+               and (jsonb_typeof(v_b -> 'titulo_en_live') = 'string' and char_length(v_b ->> 'titulo_en_live') between 1 and 80) is not true then
+              /*D114*/ return false;
+            end if;
             v_tablas := v_tablas + 1;
           end if;
         end loop;
@@ -11436,8 +11661,8 @@ CREATE OR REPLACE FUNCTION "public"."_lead_clave_reservada"("p_clave" "text") RE
     SET "search_path" TO ''
     AS $$
   select p_clave = any (array['id', 'numero', 'nombre', 'telefono', 'telefonos', 'telefono_cc', 'telefono_principal',
-    'tipo', 'origen', 'origen_lead_id', 'atributos', 'cartera', 'dueno', 'creado_por', 'creado_en', 'actualizado_en',
-    'eliminado_en', 'eliminado_por', 'ultimo_seguimiento_en', 'lote_papelera_id']);
+    'telefonos_extra', 'tipo', 'origen', 'origen_lead_id', 'atributos', 'cartera', 'dueno', 'creado_por', 'creado_en',
+    'actualizado_en', 'eliminado_en', 'eliminado_por', 'ultimo_seguimiento_en', 'lote_papelera_id']);
 $$;
 
 
@@ -11480,7 +11705,8 @@ CREATE OR REPLACE FUNCTION "public"."_lead_crear"("p_id" "uuid", "p_lead" "jsonb
     AS $$
 declare
   v_yo uuid := (select auth.uid());
-  v_permitidas constant text[] := array['nombre', 'telefono_cc', 'telefono_principal', 'tipo_lead_id', 'origen_lead_id', 'atributos', 'adoptar'];
+  v_permitidas constant text[] := array['nombre', 'telefono_cc', 'telefono_principal', 'tipo_lead_id', 'origen_lead_id', 'atributos', 'adoptar',
+                                              'telefonos_extra'];
   v_k text;
   v_cc text;
   v_cc_digitos text;
@@ -11505,6 +11731,14 @@ declare
   v_recordar timestamptz;
   v_titulo_rec text;
   v_como boolean := coalesce((select aj.telefonos_extra_como_principal from public.ajustes_leads aj where aj.id = 1), false);
+  -- Los teléfonos extra del alta: lo que llegó y, ya leídos, `[{id, telefono, numero}]` (lo escrito y el número normalizado).
+  v_extras_crudo jsonb;
+  v_extras jsonb := '[]'::jsonb;
+  v_x jsonb;
+  v_x_id uuid;
+  v_x_tel text;
+  v_n text;
+  v_res jsonb;
 begin
   if p_id is null then
     raise exception 'Falta el identificador del intento.' using errcode = '22023';
@@ -11541,13 +11775,50 @@ begin
   -- El teléfono, y lo que ya se sabe de él.
   v_cc := coalesce(nullif(btrim(p_lead ->> 'telefono_cc'), ''), (select e.telefono_cc from public.ajustes_empresa e where e.id = 1));
   v_tel := public.normalizar_telefono(v_cc, p_lead ->> 'telefono_principal');
+  -- Los teléfonos extra: una lista de `{id, telefono}` (hasta 20; el tope de la empresa lo aplica `lead_telefono_guardar`). Cada
+  -- número se lee acá para que un mal escrito se diga junto a su fila (`hint` `telefonos_extra.<i>`, desde 0) antes de escribir nada.
+  if p_lead ? 'telefonos_extra' then
+    v_extras_crudo := p_lead -> 'telefonos_extra';
+    if jsonb_typeof(v_extras_crudo) is distinct from 'array' or jsonb_array_length(v_extras_crudo) > 20 then
+      raise exception 'Los teléfonos extra van en una lista de hasta 20.' using errcode = '22023', hint = 'telefonos_extra';
+    end if;
+    for i in 0 .. jsonb_array_length(v_extras_crudo) - 1 loop
+      v_x := v_extras_crudo -> i;
+      if jsonb_typeof(v_x) is distinct from 'object'
+         or exists (select 1 from jsonb_object_keys(v_x) k where k not in ('id', 'telefono')) then
+        raise exception 'Cada teléfono extra lleva su id y su número.' using errcode = '22023', hint = 'telefonos_extra';
+      end if;
+      begin
+        v_x_id := (v_x ->> 'id')::uuid;
+      exception when invalid_text_representation then
+        v_x_id := null;
+      end;
+      if v_x_id is null then
+        raise exception 'Cada teléfono extra lleva su id y su número.' using errcode = '22023', hint = 'telefonos_extra';
+      end if;
+      begin
+        v_x_tel := public.normalizar_telefono(v_cc, v_x ->> 'telefono');
+      exception when sqlstate '22023' then
+        get stacked diagnostics v_msg = message_text;
+        raise exception '%', v_msg using errcode = '22023', hint = 'telefonos_extra.' || i;
+      end;
+      v_extras := v_extras || jsonb_build_array(jsonb_build_object('id', v_x_id, 'telefono', v_x ->> 'telefono', 'numero', v_x_tel));
+    end loop;
+  end if;
   -- Con la regla de los extras, el número se serializa: un índice único no abarca `leads_telefonos`. Su propia sentencia, antes de
   -- verificar, para que la verificación vea lo que otro confirmó mientras esperaba.
   if v_como then
   -- Antes, el candado de los embudos de quien crea (el orden de siempre: embudos y después teléfono): una importación que ya lo tiene y espera
   -- un número que esta alta retiene se cruzaría con ella (40P01).
   perform public._embudos_candado(v_yo);
-  perform pg_advisory_xact_lock(hashtextextended('leads_telefono:' || v_tel, 0));
+  -- El principal y los extras, en una pasada ordenada: dos altas con números cruzados (el principal de una es el extra de la otra)
+  -- se esperan en el mismo orden.
+  for v_n in
+    select distinct x.n collate "C" from unnest(array[v_tel] || array(select e ->> 'numero' from jsonb_array_elements(v_extras) e)) x (n)
+     order by 1
+  loop
+    perform pg_advisory_xact_lock(hashtextextended('leads_telefono:' || v_n, 0));
+  end loop;
   end if;
   v_verif := public._lead_verificar(v_tel);
   v_estado := v_verif ->> 'estado';
@@ -11728,6 +11999,21 @@ begin
     -- La oportunidad base (C3): todo lead nuevo nace con una, en la etapa inicial del embudo por defecto de quien lo crea, en esta transacción.
     perform public._lead_oportunidad_base(v_id, v_yo, v_nombre);
   end if;
+
+  -- Los teléfonos extra, por la misma puerta que la ficha (`lead_telefono_guardar`: el permiso con la cartera, el tope, los repetidos
+  -- y, con la regla, el candado y la verificación): un rechazo o un choque se dice junto a su fila y no queda nada a medias.
+  for i in 0 .. jsonb_array_length(v_extras) - 1 loop
+    v_x := v_extras -> i;
+    begin
+      v_res := public.lead_telefono_guardar(v_id, (v_x ->> 'id')::uuid, v_cc, v_x ->> 'telefono', null);
+    exception when sqlstate '22023' then
+      get stacked diagnostics v_msg = message_text;
+      raise exception '%', v_msg using errcode = '22023', hint = 'telefonos_extra.' || i;
+    end;
+    if v_res ? 'verificacion' then
+      raise exception 'Ese teléfono extra ya es de otro lead.' using errcode = '22023', hint = 'telefonos_extra.' || i;
+    end if;
+  end loop;
 
   if p_seguimiento is not null then
     insert into public.seguimientos (lead_id, usuario_id, tipo_id, titulo, detalle_doc, detalle_texto, ocurrido_en, actualizado_en)
@@ -14597,7 +14883,7 @@ CREATE OR REPLACE FUNCTION "public"."_origen_clave_reservada"("p_clave" "text") 
     SET "search_path" TO ''
     AS $$
   select p_clave = any (array['marca', 'modelo', 'anio', 'vin', 'lote', 'precio', 'precio_negociable', 'acepta_permuta',
-    'placado', 'kilometraje', 'titulo', 'plataforma', 'url_origen', 'categoria_id', 'atributos']);
+    'placado', 'kilometraje', 'titulo', 'plataforma', 'url_origen', 'categoria_id', 'atributos', 'traer_de_la_subasta']);
 $$;
 
 
@@ -18486,6 +18772,80 @@ $$;
 ALTER FUNCTION "public"."_sin_tildes"("p_texto" "text") OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."_storage_gc_barrer"("p_gracia" interval) RETURNS integer
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_presupuesto constant interval := interval '2 seconds';
+  v_inicio constant timestamptz := clock_timestamp();
+  v_primero boolean := true;
+  v_pasado boolean;
+  v_total integer := 0;
+  v_bucket text;
+  v_con_cursor boolean;
+begin
+  -- Primero el bucket más atrasado: sin cursor, o el que el barrido visitó hace más tiempo.
+  for v_bucket, v_con_cursor in
+    select b.id, g.bucket is not null
+    from storage.buckets b
+    left join public.cola_gc_barrido g on g.bucket = b.id
+    order by g.actualizado_en nulls first, b.id collate "C"
+  loop
+    -- El presupuesto se mira antes de empezar otro bucket: el primero corre siempre.
+    v_pasado := clock_timestamp() - v_inicio > v_presupuesto;
+    if not v_primero and v_pasado then
+      exit;
+    end if;
+    v_primero := false;
+    if v_con_cursor then
+      -- Otra pasada tiene este bucket: se sigue con otro sin esperarla.
+      perform 1 from public.cola_gc_barrido g where g.bucket = v_bucket for update skip locked;
+      if not found then
+        continue;
+      end if;
+    end if;
+    v_total := v_total + public.storage_gc_encolar_huerfanos(v_bucket, p_gracia);
+  end loop;
+  return v_total;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_storage_gc_barrer"("p_gracia" interval) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_storage_gc_barrer"("p_gracia" interval) IS 'El barrido de storage-gc en cada llamada a storage_gc_reclamar: recorre los buckets de storage.buckets empezando por el más atrasado (cola_gc_barrido.actualizado_en), salta el que otra pasada tiene tomado (skip locked) y no empieza otro pasados 2 s (el primero corre siempre). Devuelve cuántos encoló.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."_storage_rescatar_columna"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_ruta text;
+  v_antes text;
+begin
+  v_ruta := to_jsonb(new) ->> tg_argv[1];
+  if tg_op = 'UPDATE' then
+    v_antes := to_jsonb(old) ->> tg_argv[1];
+  end if;
+  if v_ruta is not null and v_ruta is distinct from v_antes then
+    perform public.storage_gc_rescatar(tg_argv[0], v_ruta);
+  end if;
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_storage_rescatar_columna"() OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_storage_rescatar_columna"() IS 'Trigger before insert or update of <columna>: saca de la cola de storage-gc la ruta nueva de la columna tg_argv[1] en el bucket tg_argv[0] (o avisa si ya se está limpiando).';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."_subasta_conflicto"("p_vehiculo" "uuid") RETURNS "void"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
@@ -20292,6 +20652,21 @@ $$;
 ALTER FUNCTION "public"."_vehiculo_a_papelera"("p_vehiculo" "uuid", "p_esperado" timestamp with time zone, "p_lote" "uuid") OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."_vehiculo_alta_acomodo_motivo"("p" "jsonb") RETURNS "text"
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+  select public._acomodo_del_alta_motivo(p, array['titulo'], 'El título tiene que estar en el formulario.');
+$$;
+
+
+ALTER FUNCTION "public"."_vehiculo_alta_acomodo_motivo"("p" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_vehiculo_alta_acomodo_motivo"("p" "jsonb") IS 'Por qué un acomodo del alta de vehículo no se puede guardar: _acomodo_del_alta_motivo() con el título como obligatorio.';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."_vehiculo_apibara_valido"("p_raw" "jsonb") RETURNS "void"
     LANGUAGE "plpgsql" IMMUTABLE
     SET "search_path" TO ''
@@ -21303,6 +21678,19 @@ ALTER FUNCTION "public"."_version_publicada_por"("p_formula" "uuid") OWNER TO "p
 
 
 COMMENT ON FUNCTION "public"."_version_publicada_por"("p_formula" "uuid") IS 'Interna: la frase del PT409 de publicar, el ⚙ y revertir sobre una publicada (quién, qué versión y cuándo). docs/COTIZADOR.md › «Versiones (4.20-1)».';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."_vida_del_detalle_de_importacion"() RETURNS interval
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$ select interval '30 days' $$;
+
+
+ALTER FUNCTION "public"."_vida_del_detalle_de_importacion"() OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_vida_del_detalle_de_importacion"() IS 'Cuánto vive el detalle de una importación terminada o fallida (30 días, docs/UX.md › «Datos» › «Importar»): después se purga su informe por fila (importaciones_filas_purgar) y su CSV deja de contar (storage_refcount, el barrido).';
 
 
 
@@ -22524,6 +22912,41 @@ COMMENT ON FUNCTION "public"."agenda_version"() IS 'Mueve la versión de un even
 
 
 
+CREATE OR REPLACE FUNCTION "public"."ajustes_empresa_rescatar"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_ruta text;
+begin
+  -- Las rutas nuevas (logos e íconos), en orden: dos rescates nunca toman los candados al revés.
+  for v_ruta in
+    select n.ruta
+    from (select new.logo_ruta as ruta
+          union select new.logo_oscuro_ruta
+          union select i.value from jsonb_each_text(coalesce(new.iconos, '{}'::jsonb)) i) n
+    where n.ruta is not null
+      and not exists (
+        select 1
+        from (select old.logo_ruta as ruta
+              union select old.logo_oscuro_ruta
+              union select i.value from jsonb_each_text(coalesce(old.iconos, '{}'::jsonb)) i) a
+        where a.ruta = n.ruta)
+    order by n.ruta collate "C"
+  loop
+    perform public.storage_gc_rescatar('marca', v_ruta);
+  end loop;
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."ajustes_empresa_rescatar"() OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."ajustes_empresa_rescatar"() IS 'Trigger before update de los logos y los íconos de ajustes_empresa: saca de la cola de storage-gc las rutas nuevas del bucket marca (o avisa si alguna ya se está limpiando).';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."ajustes_leads_leer"() RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
@@ -22543,7 +22966,16 @@ begin
     'telefonos', jsonb_build_object(
       'maximo', a.telefonos_extra_maximo,
       'como_principal', a.telefonos_extra_como_principal,
-      'actualizado_en', a.telefonos_actualizado_en));
+      'actualizado_en', a.telefonos_actualizado_en),
+    'datos_principales', jsonb_build_object(
+      'claves', to_jsonb(a.datos_principales),
+      'actualizado_en', a.datos_principales_actualizado_en),
+    'alta', jsonb_build_object(
+      'campo_activo', a.alta_campo_activo,
+      'actualizado_en', a.alta_actualizado_en),
+    'acomodo', jsonb_build_object(
+      'valor', a.alta_acomodo,
+      'actualizado_en', a.alta_acomodo_actualizado_en));
 end;
 $$;
 
@@ -22551,7 +22983,7 @@ $$;
 ALTER FUNCTION "public"."ajustes_leads_leer"() OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."ajustes_leads_leer"() IS 'Las plantillas de leads: {embudo: {etapas, de_fabrica, actualizado_en}, portal: {mensaje, actualizado_en}}. Cuenta activa, sin permiso. 9.04-4.';
+COMMENT ON FUNCTION "public"."ajustes_leads_leer"() IS 'Los ajustes de leads: {embudo: {etapas, de_fabrica, actualizado_en}, portal: {mensaje, actualizado_en}, telefonos: {maximo, como_principal, actualizado_en}, datos_principales: {claves, actualizado_en}, alta: {campo_activo, actualizado_en}, acomodo: {valor, actualizado_en}}. Cuenta activa, sin permiso.';
 
 
 
@@ -22663,6 +23095,111 @@ ALTER FUNCTION "public"."alertas_demora"() OWNER TO "postgres";
 
 
 COMMENT ON FUNCTION "public"."alertas_demora"() IS 'Alertas (6.12): job alertas-demora cada hora. Por pares (origen, fase) que alertan, de a 200 y hasta 2.000 unidades por corrida, sin las no ganadas; avisa demora_fase a quien tiene flujos.mover, logistica.ver y vehiculos.ver del origen (el menor alcance) y reabre el mismo aviso pasado alerta_cada_horas (nulo = 72 h). Devuelve los intentos.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."alta_acomodo_guardar"("p_acomodo" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) RETURNS timestamp with time zone
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  a public.ajustes_leads;
+  v_acomodo jsonb := case when jsonb_typeof(p_acomodo) = 'null' then null else p_acomodo end;
+  v_motivo text;
+  v_nombre text;
+  v_mensaje text;
+begin
+  perform public.assert_permiso('leads.configurar');
+  v_motivo := public._alta_acomodo_motivo(v_acomodo);
+  if v_motivo is not null then
+    raise exception '%', v_motivo using errcode = '22023', hint = 'acomodo';
+  end if;
+  select * into a from public.ajustes_leads where id = 1 for update;
+  if p_actualizado_en_esperado is not null and a.alta_acomodo_actualizado_en is distinct from p_actualizado_en_esperado then
+    if a.alta_acomodo_actualizado_por is not null and a.alta_acomodo_actualizado_por = (select auth.uid()) then
+      v_mensaje := format('Cambiaste el acomodo del formulario de alta %s desde otra ventana. Recarga para seguir desde ahí.',
+        public._hace(a.alta_acomodo_actualizado_en));
+    else
+      if a.alta_acomodo_actualizado_por is not null then
+        select nullif(btrim(p.nombre), '') into v_nombre from public.perfiles p where p.id = a.alta_acomodo_actualizado_por;
+      end if;
+      v_mensaje := format('%s cambió el acomodo del formulario de alta %s.', coalesce(v_nombre, 'Otra persona'),
+        public._hace(a.alta_acomodo_actualizado_en));
+    end if;
+  end if;
+  perform public._exigir_version(a.alta_acomodo_actualizado_en, p_actualizado_en_esperado, v_mensaje);
+  if v_acomodo is not distinct from a.alta_acomodo then
+    return a.alta_acomodo_actualizado_en;
+  end if;
+  update public.ajustes_leads
+     set alta_acomodo = v_acomodo,
+         alta_acomodo_actualizado_en = greatest(clock_timestamp(), a.alta_acomodo_actualizado_en + interval '1 microsecond'),
+         alta_acomodo_actualizado_por = (select auth.uid())
+   where id = 1
+  returning alta_acomodo_actualizado_en into a.alta_acomodo_actualizado_en;
+  return a.alta_acomodo_actualizado_en;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."alta_acomodo_guardar"("p_acomodo" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."alta_acomodo_guardar"("p_acomodo" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) IS 'Guarda el acomodo de «Nuevo lead» para toda la empresa (nulo: el de fábrica). leads.configurar; 22023 con hint acomodo (el motivo de _alta_acomodo_motivo()); PT409 con quién y cuándo; el mismo valor no mueve la versión. Devuelve la versión.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."alta_de_lead_guardar"("p_campo" "text", "p_actualizado_en_esperado" timestamp with time zone) RETURNS timestamp with time zone
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  -- Espejo de CAMPOS_FIJOS_DEL_ALTA (src/modules/leads/entities/campo-activo-del-alta.ts).
+  v_fijos constant text[] := array['telefono_principal', 'nombre'];
+  a public.ajustes_leads;
+  v_existe boolean;
+  v_nombre text;
+  v_mensaje text;
+begin
+  perform public.assert_permiso('leads.configurar');
+  -- `leads_campos_clave_key`: una fila por clave.
+  v_existe := p_campo is not null
+    and (p_campo = any (v_fijos) or exists (select 1 from public.leads_campos c where c.clave = p_campo and c.activo));
+  if not coalesce(v_existe, false) then
+    raise exception 'Ese campo ya no está en el alta: recarga para ver los de ahora.' using errcode = '22023', hint = 'campo';
+  end if;
+  select * into a from public.ajustes_leads where id = 1 for update;
+  if p_actualizado_en_esperado is not null and a.alta_actualizado_en is distinct from p_actualizado_en_esperado then
+    if a.alta_actualizado_por is not null and a.alta_actualizado_por = (select auth.uid()) then
+      v_mensaje := format('Cambiaste el campo que abre activo en «Nuevo lead» %s desde otra ventana. Recarga para seguir desde ahí.',
+        public._hace(a.alta_actualizado_en));
+    else
+      if a.alta_actualizado_por is not null then
+        select nullif(btrim(p.nombre), '') into v_nombre from public.perfiles p where p.id = a.alta_actualizado_por;
+      end if;
+      v_mensaje := format('%s cambió el campo que abre activo en «Nuevo lead» %s.', coalesce(v_nombre, 'Otra persona'),
+        public._hace(a.alta_actualizado_en));
+    end if;
+  end if;
+  perform public._exigir_version(a.alta_actualizado_en, p_actualizado_en_esperado, v_mensaje);
+  if p_campo = a.alta_campo_activo then
+    return a.alta_actualizado_en;
+  end if;
+  update public.ajustes_leads
+     set alta_campo_activo = p_campo,
+         alta_actualizado_en = greatest(clock_timestamp(), a.alta_actualizado_en + interval '1 microsecond'),
+         alta_actualizado_por = (select auth.uid())
+   where id = 1
+  returning alta_actualizado_en into a.alta_actualizado_en;
+  return a.alta_actualizado_en;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."alta_de_lead_guardar"("p_campo" "text", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."alta_de_lead_guardar"("p_campo" "text", "p_actualizado_en_esperado" timestamp with time zone) IS 'Guarda el campo que abre activo en «Nuevo lead» para toda la empresa (telefono_principal, nombre o un campo activo). leads.configurar; 22023 con hint campo (nulo, desconocido o apagado); PT409 con quién y cuándo. Devuelve la versión.';
 
 
 
@@ -24573,6 +25110,177 @@ $$;
 
 
 ALTER FUNCTION "public"."chat_leer"("p_conversacion" "uuid", "p_hasta" timestamp with time zone) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."chat_menciones_buscar"("p_texto" "text", "p_tamano" integer) RETURNS TABLE("clase" "text", "id" "uuid", "titulo" "text", "fecha" timestamp with time zone, "estado" "text", "numero" bigint, "detalle" "text")
+    LANGUAGE "plpgsql" STABLE
+    SET "search_path" TO ''
+    AS $$
+declare
+  yo constant uuid := (select auth.uid());
+  v_n constant integer := public._acotar_pagina(p_tamano, 5, 20);
+  v_numero bigint;
+  v_texto text;
+  v_patron text;
+  v_exacto integer := 0;
+begin
+  perform public.assert_activo();
+  select b.numero, b.texto into v_numero, v_texto from public._buscador_interpretar(p_texto) b;
+  if v_numero is null and v_texto is null then
+    return;
+  end if;
+  if v_texto is not null then
+    v_patron := '%' || replace(replace(replace(v_texto, '\', '\\'), '%', '\%'), '_', '\_') || '%';
+
+    -- Recordatorios propios, por título o nombre del lead (si quien mira lo ve). recordatorios_usuario_vivos_idx: (usuario_id, recordar_en desc, id desc).
+    return query
+      select 'recordatorio'::text, c.id, c.titulo, c.recordar_en,
+             case when c.completado_en is null then 'pendiente' else 'completado' end,
+             null::bigint,
+             (select l.nombre from public.leads l where l.id = c.lead_id)
+        from (
+          select r.id, r.titulo, r.recordar_en, r.completado_en, r.lead_id
+            from (
+              select r0.id, r0.titulo, r0.recordar_en, r0.completado_en, r0.lead_id
+                from public.recordatorios r0
+               where r0.usuario_id = yo and r0.eliminado_en is null
+               order by r0.recordar_en desc, r0.id desc
+               limit 2000
+            ) r
+           where r.titulo ilike v_patron
+              or (r.lead_id is not null and exists (select 1 from public.leads l1 where l1.id = r.lead_id and l1.nombre ilike v_patron))
+           order by r.recordar_en desc, r.id desc
+           limit v_n
+        ) c
+       order by c.recordar_en desc, c.id desc;
+
+    -- Eventos que quien escribe ve en la agenda, por título. eventos_inicio_idx: (inicia_en) where eliminado_en is null.
+    return query
+      select 'evento'::text, e.id, e.titulo, e.inicia_en, e.estado::text, null::bigint, null::text
+        from (
+          select e0.id, e0.titulo, e0.inicia_en, e0.estado
+            from public.eventos e0
+           where e0.eliminado_en is null
+           order by e0.inicia_en desc, e0.id desc
+           limit 2000
+        ) e
+       where e.titulo ilike v_patron
+       order by e.inicia_en desc, e.id desc
+       limit v_n;
+
+    -- Tareas que quien escribe ve en la agenda, por título. tareas_creado_idx: (creado_en desc, id desc) where eliminado_en is null.
+    return query
+      select 'tarea'::text, t.id, t.titulo, t.vence_en, t.estado::text, null::bigint, null::text
+        from (
+          select t0.id, t0.titulo, t0.vence_en, t0.estado, t0.creado_en
+            from public.tareas t0
+           where t0.eliminado_en is null
+           order by t0.creado_en desc, t0.id desc
+           limit 2000
+        ) t
+       where t.titulo ilike v_patron
+       order by t.creado_en desc, t.id desc
+       limit v_n;
+  end if;
+
+  -- Proyectos de repuestos, sólo con `repuestos.ver`. Dos rutas: el número exacto primero y, con texto, el resto.
+  if (select public.tiene_permiso('repuestos.ver')) then
+    if v_numero is not null then
+      -- repuestos_proyectos_numero_key: (numero).
+      return query
+        select 'proyecto_repuestos'::text, p.id,
+               coalesce((select v.titulo from public.vehiculos v where v.id = p.vehiculo_id), p.vehiculo_etiqueta),
+               null::timestamptz, case when p.cerrado_en is null then 'abierto' else 'cerrado' end, p.numero, p.cliente_nombre
+          from public.repuestos_proyectos p
+         where p.numero = v_numero and p.eliminado_en is null
+         limit 1;
+      get diagnostics v_exacto = row_count;
+    end if;
+    if v_patron is not null and v_n > v_exacto then
+      -- repuestos_proyectos_numero_key recorrido hacia atrás: de los 2.000 más nuevos, los de vehículo, VIN, cliente o el título del vehículo
+      -- vinculado si quien busca lo ve.
+      return query
+        select 'proyecto_repuestos'::text, q.id,
+               coalesce((select v.titulo from public.vehiculos v where v.id = q.vehiculo_id), q.vehiculo_etiqueta),
+               null::timestamptz, case when q.cerrado_en is null then 'abierto' else 'cerrado' end, q.numero, q.cliente_nombre
+          from (
+            select p0.id, p0.numero, p0.vehiculo_id, p0.vehiculo_etiqueta, p0.vin, p0.cliente_nombre, p0.cerrado_en
+              from public.repuestos_proyectos p0
+             where p0.eliminado_en is null
+             order by p0.numero desc
+             limit 2000
+          ) q
+         where q.numero is distinct from v_numero
+           and (q.vehiculo_etiqueta ilike v_patron
+                or q.vin ilike v_patron
+                or q.cliente_nombre ilike v_patron
+                or (q.vehiculo_id is not null
+                    and exists (select 1 from public.vehiculos v1 where v1.id = q.vehiculo_id and v1.titulo ilike v_patron)))
+         order by q.numero desc
+         limit v_n - v_exacto;
+    end if;
+  end if;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."chat_menciones_buscar"("p_texto" "text", "p_tamano" integer) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."chat_menciones_buscar"("p_texto" "text", "p_tamano" integer) IS 'El selector «#» del chat para recordatorios propios, eventos, tareas y proyectos de repuestos (con repuestos.ver), con la sesión de quien escribe (invocadora: la RLS de siempre). Hasta p_tamano por clase (5 por defecto, 20 como máximo); cada ruta recorre a lo sumo 2.000 filas visibles por su btree. Sin teléfono ni notas.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."chat_menciones_eliminadas"("p_referencias" "jsonb") RETURNS TABLE("tipo" "text", "referencia_id" "uuid")
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v jsonb := coalesce(p_referencias, '[]'::jsonb);
+  e jsonb;
+  v_tipo text;
+  v_id uuid;
+  v_pedidas text[] := array[]::text[];
+begin
+  perform public.assert_activo();
+  if jsonb_typeof(v) <> 'array' or jsonb_array_length(v) > 100 then
+    raise exception 'Se piden hasta 100 menciones a la vez.' using errcode = '22023', hint = 'referencias';
+  end if;
+  for e in select x from jsonb_array_elements(v) x loop
+    v_tipo := case when jsonb_typeof(e) = 'object' then e ->> 'tipo' end;
+    if v_tipo is null or v_tipo not in ('recordatorio', 'evento', 'tarea', 'proyecto_repuestos') then
+      raise exception 'Esa mención no es válida.' using errcode = '22023', hint = 'referencias';
+    end if;
+    v_id := public._uuid_de(e -> 'id', 'referencias');
+    if v_id is null then
+      raise exception 'Esa mención no es válida.' using errcode = '22023', hint = 'referencias';
+    end if;
+    v_pedidas := v_pedidas || (v_tipo || ':' || v_id::text);
+  end loop;
+  for v_tipo, v_id in
+    select distinct split_part(x, ':', 1), split_part(x, ':', 2)::uuid from unnest(v_pedidas) x
+  loop
+    if (case v_tipo
+          when 'recordatorio' then exists (select 1 from public.recordatorios r where r.id = v_id and r.eliminado_en is not null)
+          when 'evento' then exists (select 1 from public.eventos ev where ev.id = v_id and ev.eliminado_en is not null)
+          when 'tarea' then exists (select 1 from public.tareas t where t.id = v_id and t.eliminado_en is not null)
+          else exists (select 1 from public.repuestos_proyectos p where p.id = v_id and p.eliminado_en is not null)
+        end)
+       and public._chat_mencion_visible(v_tipo, v_id, true) then
+      tipo := v_tipo;
+      referencia_id := v_id;
+      return next;
+    end if;
+  end loop;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."chat_menciones_eliminadas"("p_referencias" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."chat_menciones_eliminadas"("p_referencias" "jsonb") IS 'De hasta 100 referencias {tipo, id} de recordatorio, evento, tarea o proyecto_repuestos: las que existen eliminadas y que quien pregunta vería si estuvieran vivas (_chat_mencion_visible). El chip las dice «que ya no existe»; lo demás que no llega, «que no puedes ver».';
+
 
 
 CREATE OR REPLACE FUNCTION "public"."chat_no_leidos"() RETURNS integer
@@ -27551,14 +28259,20 @@ COMMENT ON FUNCTION "public"."cotizacion_revisiones"("p_cotizacion" "uuid", "p_a
 
 
 
-CREATE OR REPLACE FUNCTION "public"."cotizacion_tabla"("p_tabla" "text", "p_cotizacion" "uuid" DEFAULT NULL::"uuid", "p_origen" "uuid" DEFAULT NULL::"uuid", "p_abierta" "text" DEFAULT NULL::"text") RETURNS "jsonb"
+CREATE OR REPLACE FUNCTION "public"."cotizacion_tabla"("p_tabla" "text", "p_cotizacion" "uuid" DEFAULT NULL::"uuid", "p_origen" "uuid" DEFAULT NULL::"uuid", "p_abierta" "text" DEFAULT NULL::"text", "p_nodo" "text" DEFAULT NULL::"text", "p_bloque" integer DEFAULT NULL::integer) RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
 declare
   v_formula uuid; v_origen uuid; v_def jsonb; v_par jsonb; v_diseno jsonb; v_cfg boolean; v_visibles text[]; v_vis jsonb;
   v_tabla public.tablas_referencia; v_congelada jsonb; v_permitidas jsonb; v_filas jsonb; v_cols jsonb; v_hay boolean := false; v_nodos jsonb;
+  v_bloque jsonb; v_ocultas jsonb := '[]'::jsonb; v_cols_ocultas text[] := '{}'::text[];
 begin
+  -- El bloque de la ayuda va entero: el nodo de la celda y el lugar del bloque, o ninguno de los dos.
+  if (p_nodo is null) <> (p_bloque is null) then
+    raise exception 'El nodo y el bloque de la ayuda van juntos.' using errcode = '22023';
+  end if;
+
   -- La versión (la de la cotización, la de la hoja abierta o la publicada) y la puerta. Sin publicada, el origen sigue siendo el pedido (no se cae a la compartida).
   v_formula := public._cotizacion_tabla_version(p_cotizacion, p_origen, p_abierta);
   v_origen := coalesce(p_origen, (select c.origen_id from public.cotizaciones c where c.id = p_cotizacion));
@@ -27595,6 +28309,25 @@ begin
     end if;
   end if;
 
+  -- Con el bloque (la hoja en el Modo Live): el bloque `p_bloque` de la ayuda de la celda `p_nodo`, en el diseño de esa versión, tiene que ser una tabla
+  -- `p_tabla` de una celda que quien llama ve; si no, el error de una tabla que no existe. Lo que oculta en el Live no viaja, tampoco a quien configura.
+  if p_nodo is not null then
+    select public._diseno_bloques_de_la_ayuda(it -> 'ayuda') -> p_bloque into v_bloque
+      from jsonb_array_elements(coalesce(v_diseno -> 'secciones', '[]'::jsonb)) s, jsonb_array_elements(coalesce(s -> 'items', '[]'::jsonb)) it
+     where it ->> 'tipo' = 'celda' and it ->> 'nodo' = p_nodo
+     limit 1;
+    if p_bloque < 0 or v_bloque is null or (v_bloque ->> 'tipo') is distinct from 'tabla' or (v_bloque ->> 'tabla') is distinct from p_tabla
+       or (v_cfg or v_vis ? p_nodo) is not true then
+      raise exception 'No tienes acceso a esa tabla.' using errcode = '42501';
+    end if;
+    if jsonb_typeof(v_bloque -> 'filas_ocultas_en_live') = 'array' then
+      v_ocultas := v_bloque -> 'filas_ocultas_en_live';
+    end if;
+    if jsonb_typeof(v_bloque -> 'columnas_ocultas_en_live') = 'array' then
+      v_cols_ocultas := array(select jsonb_array_elements_text(v_bloque -> 'columnas_ocultas_en_live'));
+    end if;
+  end if;
+
   -- La congelada de esa versión manda, aunque esté vacía; si no, la viva del origen y, si no hay una activa, la compartida.
   v_congelada := case when jsonb_typeof(v_par -> 'tablas') = 'object' and v_par -> 'tablas' ? p_tabla then v_par -> 'tablas' -> p_tabla end;
   select r.* into v_tabla from public.tablas_referencia r where r.origen_id = v_origen and r.clave = p_tabla and r.activa;
@@ -27604,12 +28337,20 @@ begin
   if v_congelada is null and v_tabla.id is null then
     raise exception 'No tienes acceso a esa tabla.' using errcode = '42501';
   end if;
+  -- Una fila oculta se reconoce por sus valores enteros (igualdad de jsonb, nunca `@>`: entre objetos es contención parcial) y se quita antes del tope de
+  -- 1.000, así `hay_mas` cuenta sólo lo que se ve. Sin bloque, `v_ocultas` está vacío.
   if v_congelada is not null and jsonb_typeof(v_congelada) = 'array' then
-    v_filas := coalesce((select jsonb_agg(f.value order by f.ord) from jsonb_array_elements(v_congelada) with ordinality f (value, ord) where f.ord <= 1000), '[]'::jsonb);
-    v_hay := jsonb_array_length(v_congelada) > 1000;
+    select coalesce(jsonb_agg(x.value order by x.n) filter (where x.n <= 1000), '[]'::jsonb), coalesce(max(x.n) > 1000, false) into v_filas, v_hay
+      from (select f.value, row_number() over (order by f.ord) as n
+              from jsonb_array_elements(v_congelada) with ordinality f (value, ord)
+             where not exists (select 1 from jsonb_array_elements(v_ocultas) o where o.value = f.value)) x;
   else
+    -- tablas_referencia_filas_tabla_orden_idx (tabla_id, orden, id), con el tope + 1.
     select coalesce(jsonb_agg(x.valores order by x.orden, x.id), '[]'::jsonb), coalesce(count(*) > 1000, false) into v_filas, v_hay
-      from (select f.valores, f.orden, f.id from public.tablas_referencia_filas f where f.tabla_id = v_tabla.id and f.activa order by f.orden, f.id limit 1001) x;
+      from (select f.valores, f.orden, f.id from public.tablas_referencia_filas f
+             where f.tabla_id = v_tabla.id and f.activa
+               and not exists (select 1 from jsonb_array_elements(v_ocultas) o where o.value = f.valores)
+             order by f.orden, f.id limit 1001) x;
     if v_hay then v_filas := v_filas - 1000; end if;
   end if;
   v_cols := coalesce(v_tabla.columnas, '[]'::jsonb);
@@ -27618,14 +28359,22 @@ begin
                            from jsonb_array_elements(v_filas) with ordinality f (value, ord)), '[]'::jsonb);
     v_cols := coalesce((select jsonb_agg(c order by o) from jsonb_array_elements(v_cols) with ordinality t (c, o) where v_permitidas ? (c ->> 'clave')), '[]'::jsonb);
   end if;
-  return jsonb_build_object('clave', p_tabla, 'nombre', coalesce(v_tabla.nombre, p_tabla), 'columnas', v_cols, 'filas', v_filas, 'hay_mas', v_hay, 'congelada', v_congelada is not null);
+  -- Las columnas ocultas en el Live: fuera de las columnas y de cada fila.
+  if cardinality(v_cols_ocultas) > 0 then
+    v_filas := coalesce((select jsonb_agg((case when jsonb_typeof(f.value) = 'object' then f.value else '{}'::jsonb end) - v_cols_ocultas order by f.ord)
+                           from jsonb_array_elements(v_filas) with ordinality f (value, ord)), '[]'::jsonb);
+    v_cols := coalesce((select jsonb_agg(c order by o) from jsonb_array_elements(v_cols) with ordinality t (c, o)
+                         where ((c ->> 'clave') = any (v_cols_ocultas)) is not true), '[]'::jsonb);
+  end if;
+  return jsonb_build_object('clave', p_tabla, 'nombre', coalesce(v_bloque ->> 'titulo_en_live', v_tabla.nombre, p_tabla), 'columnas', v_cols, 'filas', v_filas,
+                            'hay_mas', v_hay, 'congelada', v_congelada is not null);
 end $$;
 
 
-ALTER FUNCTION "public"."cotizacion_tabla"("p_tabla" "text", "p_cotizacion" "uuid", "p_origen" "uuid", "p_abierta" "text") OWNER TO "postgres";
+ALTER FUNCTION "public"."cotizacion_tabla"("p_tabla" "text", "p_cotizacion" "uuid", "p_origen" "uuid", "p_abierta" "text", "p_nodo" "text", "p_bloque" integer) OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."cotizacion_tabla"("p_tabla" "text", "p_cotizacion" "uuid", "p_origen" "uuid", "p_abierta" "text") IS 'Una tabla de referencia con sólo las columnas que leen los nodos que quien llama ve y las que muestra la ayuda en bloques de una celda que ve (la entera, a quien configura el origen); la copia congelada de la versión manda. La versión es la de la cotización, la de la hoja abierta (p_abierta, por origen) o la publicada; por origen pide cotizaciones.crear y cotizaciones.ver. Sin acceso, el error de una tabla que no existe. docs/COTIZADOR.md › «En la base (4.10-1)», «La hoja abierta (4.13-3a)» y «El diseño de la hoja (D7)».';
+COMMENT ON FUNCTION "public"."cotizacion_tabla"("p_tabla" "text", "p_cotizacion" "uuid", "p_origen" "uuid", "p_abierta" "text", "p_nodo" "text", "p_bloque" integer) IS 'Una tabla de referencia con sólo las columnas que leen los nodos que quien llama ve y las que muestra la ayuda en bloques de una celda que ve (la entera, a quien configura el origen); la copia congelada de la versión manda. La versión es la de la cotización, la de la hoja abierta (p_abierta, por origen) o la publicada; por origen pide cotizaciones.crear y cotizaciones.ver. Con p_nodo y p_bloque (juntos o ninguno: si no, 22023), el bloque de tabla de la ayuda de esa celda en el diseño de esa versión (la hoja en el Modo Live): sin sus filas ocultas en el Live (por sus valores, antes del tope de 1.000), sin sus columnas ocultas (también a quien configura) y con su título del Live como nombre; un bloque que no es una tabla de p_tabla o de una celda que no se ve, el error de una tabla que no existe. Sin acceso, el error de una tabla que no existe. docs/COTIZADOR.md › «En la base (4.10-1)», «La hoja abierta (4.13-3a)», «El diseño de la hoja (D7)» y «La ayuda en el Live».';
 
 
 
@@ -28763,6 +29512,76 @@ ALTER FUNCTION "public"."datos_exportar_leads"() OWNER TO "postgres";
 
 
 COMMENT ON FUNCTION "public"."datos_exportar_leads"() IS 'Los leads a exportar (9.05): leads_vista con la sesión de quien exporta, sin las marcas de quien mira. Invocadora: lo que no ves no sale, y de un lead ajeno el teléfono va enmascarado y sin los campos de sólo cartera. El enforcement de datos.exportar.todo es datos_exportacion_registrar. Se inlinea en la consulta de PostgREST: no le pongas strict, search_path, security definer ni volatile.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."datos_principales_guardar"("p_claves" "text"[], "p_actualizado_en_esperado" timestamp with time zone) RETURNS timestamp with time zone
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  -- Espejo de DATOS_FIJOS (src/modules/leads/entities/datos-principales.ts).
+  v_fijas constant text[] := array['tipo', 'origen', 'pais', 'telefono'];
+  a public.ajustes_leads;
+  v_k text;
+  v_mal_formada boolean;
+  v_repetidas boolean;
+  v_existe boolean;
+  v_nombre text;
+  v_mensaje text;
+begin
+  perform public.assert_permiso('leads.configurar');
+  v_mal_formada := p_claves is null or coalesce(array_ndims(p_claves), 1) <> 1;
+  if v_mal_formada then
+    raise exception 'Elige los datos principales.' using errcode = '22023', hint = 'claves';
+  end if;
+  if cardinality(p_claves) > 4 then
+    raise exception 'Hasta 4 datos principales.' using errcode = '22023', hint = 'claves';
+  end if;
+  v_repetidas := array_position(p_claves, null) is not null
+    or cardinality(array(select distinct x from unnest(p_claves) x)) <> cardinality(p_claves);
+  if v_repetidas then
+    raise exception 'Cada dato va una sola vez.' using errcode = '22023', hint = 'claves';
+  end if;
+  foreach v_k in array p_claves loop
+    -- `leads_campos_clave_key`: una fila por clave.
+    v_existe := v_k = any (v_fijas) or exists (select 1 from public.leads_campos c where c.clave = v_k and c.activo);
+    if not v_existe then
+      raise exception 'Ese dato ya no está: recarga para ver los de ahora.' using errcode = '22023', hint = 'claves';
+    end if;
+  end loop;
+  select * into a from public.ajustes_leads where id = 1 for update;
+  if p_actualizado_en_esperado is not null and a.datos_principales_actualizado_en is distinct from p_actualizado_en_esperado then
+    if a.datos_principales_actualizado_por is not null and a.datos_principales_actualizado_por = (select auth.uid()) then
+      v_mensaje := format('Cambiaste los datos principales de la ficha %s desde otra ventana. Recarga para seguir desde ahí.',
+        public._hace(a.datos_principales_actualizado_en));
+    else
+      if a.datos_principales_actualizado_por is not null then
+        select nullif(btrim(p.nombre), '') into v_nombre from public.perfiles p where p.id = a.datos_principales_actualizado_por;
+      end if;
+      v_mensaje := format('%s cambió los datos principales de la ficha %s.', coalesce(v_nombre, 'Otra persona'),
+        public._hace(a.datos_principales_actualizado_en));
+    end if;
+  end if;
+  perform public._exigir_version(a.datos_principales_actualizado_en, p_actualizado_en_esperado, v_mensaje);
+  if p_claves = a.datos_principales then
+    return a.datos_principales_actualizado_en;
+  end if;
+  update public.ajustes_leads
+     set datos_principales = p_claves,
+         datos_principales_actualizado_en = greatest(clock_timestamp(), a.datos_principales_actualizado_en + interval '1 microsecond'),
+         datos_principales_actualizado_por = (select auth.uid())
+   where id = 1
+  returning datos_principales_actualizado_en into a.datos_principales_actualizado_en;
+  return a.datos_principales_actualizado_en;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."datos_principales_guardar"("p_claves" "text"[], "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."datos_principales_guardar"("p_claves" "text"[], "p_actualizado_en_esperado" timestamp with time zone) IS 'Guarda los datos principales de la ficha del lead (hasta 4 claves en orden; vacía = sólo las notas). leads.configurar; 22023 con hint claves (tope 4, repetidas, desconocidas o apagadas); PT409 con quién y cuándo. Devuelve la versión.';
 
 
 
@@ -30638,6 +31457,53 @@ ALTER FUNCTION "public"."empresa_guardar_leyenda_de_tipos_cambio"("p_leyenda" "t
 
 
 COMMENT ON FUNCTION "public"."empresa_guardar_leyenda_de_tipos_cambio"("p_leyenda" "text", "p_actualizado_en_esperado" timestamp with time zone) IS 'Guarda la leyenda de los tipos de cambio compartidos (empresa.tipos_cambio.gestionar; vacía la quita). Misma versión de la fila que empresa_guardar_ajustes: PT409 si cambió; 22023 con hint leyenda si pasa de 120 caracteres o lleva saltos de línea.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."empresa_guardar_vista_de_compartir"("p_vista" "text", "p_actualizado_en_esperado" timestamp with time zone) RETURNS timestamp with time zone
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v public.ajustes_empresa;
+  v_nombre text;
+  v_nueva timestamptz;
+begin
+  perform public.assert_permiso('empresa.ajustes.gestionar');
+  if p_vista is null or p_vista not in ('imagen', 'texto', 'pdf') then
+    raise exception 'Elige imagen, texto o PDF.' using errcode = '22023', hint = 'vista';
+  end if;
+  if p_actualizado_en_esperado is null then
+    raise exception 'Falta la versión que tenías en pantalla. Recarga e intenta de nuevo.';
+  end if;
+
+  select * into v from public.ajustes_empresa e where e.id = 1 for update;
+  -- La versión es la de toda la fila (la comparten Datos, íconos, vigencia, leyenda y esta): el PT409 dice quién y cuándo, con
+  -- actualizado_por (ajustes_empresa tiene id = 1, no un uuid: _conflicto_de_edicion() no la encuentra en actividad).
+  if v.actualizado_en is distinct from p_actualizado_en_esperado then
+    if v.actualizado_por is not null and v.actualizado_por = (select auth.uid()) then
+      raise exception 'Cambiaste los ajustes de la empresa % desde otra ventana. Recarga para seguir desde ahí.', public._hace(v.actualizado_en)
+        using errcode = 'PT409';
+    end if;
+    select nullif(btrim(p.nombre), '') into v_nombre from public.perfiles p where p.id = v.actualizado_por;
+    raise exception '% cambió los ajustes de la empresa %.', coalesce(v_nombre, 'Otra persona'), public._hace(v.actualizado_en)
+      using errcode = 'PT409';
+  end if;
+
+  update public.ajustes_empresa e
+     set compartir_vista = p_vista,
+         actualizado_por = (select auth.uid())
+   where e.id = 1
+  returning e.actualizado_en into v_nueva;
+  return v_nueva;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."empresa_guardar_vista_de_compartir"("p_vista" "text", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."empresa_guardar_vista_de_compartir"("p_vista" "text", "p_actualizado_en_esperado" timestamp with time zone) IS 'Guarda la vista por defecto de compartir de la empresa (imagen, texto o pdf; empresa.ajustes.gestionar). Misma versión de la fila que empresa_guardar_ajustes: PT409 con quién y cuándo; 22023 con hint vista por un valor que no es una vista.';
 
 
 
@@ -34769,7 +35635,7 @@ begin
         where y.importacion_id in (
           select im.id from public.importaciones im
            where im.archivo_ruta is not null and im.estado in ('terminada', 'fallida')
-             and im.terminada_en < now() - interval '30 days')
+             and im.terminada_en < now() - public._vida_del_detalle_de_importacion())
         limit 10000);
     get diagnostics v_n = row_count;
     v_total := v_total + v_n;
@@ -34950,12 +35816,16 @@ CREATE OR REPLACE FUNCTION "public"."lead_alta_contexto"() RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
-declare v_ultimo text;
+declare v_ultimo text; v_campo text; aj public.ajustes_leads;
 begin
   perform public.assert_permiso('leads.crear');
   select pu.valor #>> '{}' into v_ultimo
     from public.preferencias_usuario pu
    where pu.usuario_id = (select auth.uid()) and pu.clave = 'leads.ultimo_origen_lead';
+  select pu.valor #>> '{}' into v_campo
+    from public.preferencias_usuario pu
+   where pu.usuario_id = (select auth.uid()) and pu.clave = 'leads.alta.campo_activo';
+  select * into aj from public.ajustes_leads x where x.id = 1;
   return jsonb_build_object(
     'telefono_cc', (select e.telefono_cc from public.ajustes_empresa e where e.id = 1),
     -- La ciudad y el país de la empresa: de ahí salen los valores por defecto «la de la empresa».
@@ -34963,8 +35833,8 @@ begin
     'topes', jsonb_build_object('origenes', public._origenes_lead_tope(), 'tipos', public._tipos_lead_tope(),
                                 'tipos_seguimiento', public._tipos_seguimiento_tope()),
     'origenes', coalesce((
-      select jsonb_agg(jsonb_build_object('id', q.id, 'nombre', q.nombre) order by q.orden, q.nombre)
-        from (select o.id, o.nombre, o.orden from public.origenes_lead o where o.activo
+      select jsonb_agg(jsonb_build_object('id', q.id, 'nombre', q.nombre, 'icono', q.icono) order by q.orden, q.nombre)
+        from (select o.id, o.nombre, o.icono, o.orden from public.origenes_lead o where o.activo
                order by o.orden, o.nombre limit public._origenes_lead_tope()) q), '[]'::jsonb),
     'tipos_seguimiento', coalesce((
       select jsonb_agg(jsonb_build_object('id', q.id, 'nombre', q.nombre) order by q.orden, q.nombre)
@@ -34976,7 +35846,12 @@ begin
                order by x.orden, x.nombre limit public._tipos_lead_tope()) q), '[]'::jsonb),
     'tipo_por_defecto_id', public._tipo_lead_por_defecto(),
     'origen_por_defecto_id', (select o.id from public.origenes_lead o where o.por_defecto and o.activo),
-    'ultimo_origen_id', (select o.id from public.origenes_lead o where o.id::text = v_ultimo and o.activo));
+    'ultimo_origen_id', (select o.id from public.origenes_lead o where o.id::text = v_ultimo and o.activo),
+    'campo_activo', jsonb_build_object('empresa', coalesce(aj.alta_campo_activo, 'telefono_principal'), 'propio', v_campo),
+    'telefonos_extra', jsonb_build_object(
+      'maximo', coalesce(aj.telefonos_extra_maximo, 6),
+      'puede', (select public.tiene_permiso('leads.telefonos_extra.editar'))),
+    'acomodo', aj.alta_acomodo);
 end;
 $$;
 
@@ -35693,12 +36568,16 @@ begin
     'tipo_lead_id', v.tipo_lead_id, 'origen_lead_id', v.origen_lead_id,
     'atributos', coalesce(v.atributos, '{}'::jsonb),
     'creado_en', v.creado_en, 'actualizado_en', v.actualizado_en,
+    'creado_por_nombre', case when v.creado_por is null then null
+      else coalesce((select nullif(btrim(p.nombre), '') from public.perfiles p where p.id = v.creado_por), 'Otra persona') end,
+    'creado_por_es_yo', coalesce(v.creado_por = (select auth.uid()), false),
     'tiene_id', t.id, 'tiene_nombre', t.nombre,
     'telefonos', coalesce((
       select jsonb_agg(jsonb_build_object('id', x.id, 'telefono', x.telefono, 'etiqueta', x.etiqueta)
                        order by x.creado_en, x.id)
         from public.lead_telefonos(p_lead) x), '[]'::jsonb),
     'telefonos_maximo', coalesce((select aj.telefonos_extra_maximo from public.ajustes_leads aj where aj.id = 1), 6),
+    'datos_principales', coalesce((select to_jsonb(aj.datos_principales) from public.ajustes_leads aj where aj.id = 1), '[]'::jsonb),
     'recordatorios_vencidos', (
       select count(*) from (
         select 1 from public.recordatorios r
@@ -37222,6 +38101,36 @@ $$;
 
 
 ALTER FUNCTION "public"."leads_creado_en_seguir"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."leads_de_la_pagina"("p_leads" "uuid"[]) RETURNS TABLE("lead_id" "uuid", "oportunidades_abiertas" integer, "dueno_nombre" "text")
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select l.id,
+         (select count(*)::integer
+            from (select 1 from public.oportunidades o
+                   where o.lead_id = l.id and o.usuario_id = (select auth.uid())
+                     and o.estado = 'abierta' and o.eliminado_en is null
+                   limit 10) x),
+         (select coalesce(nullif(btrim(p.nombre), ''), 'Sin nombre')
+            from public.leads_asesores a
+            join public.perfiles p on p.id = a.usuario_id
+           where a.lead_id = l.id and a.tipo_acceso = 'dueno' and a.revocado_en is null
+             and a.usuario_id <> all ((select public._bajas_en_curso())::uuid[])
+           limit 1)
+    from unnest(p_leads[1:100]) as ids (id)
+    join public.leads l on l.id = ids.id
+   where (select auth.uid()) is not null
+     and public.puede_lead(l.id, 'leads.ver')
+$$;
+
+
+ALTER FUNCTION "public"."leads_de_la_pagina"("p_leads" "uuid"[]) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."leads_de_la_pagina"("p_leads" "uuid"[]) IS 'Lo que la tarjeta de /leads muestra y leads_vista no trae: las oportunidades abiertas de quien mira (hasta 10, por oportunidades_lead_abiertas_idx) y el nombre del dueño. Una llamada con los ids de la página (hasta 100); sólo lo que quien mira ve (puede_lead).';
+
 
 
 CREATE OR REPLACE FUNCTION "public"."leads_exportacion_registrar"("p_filas" integer, "p_filtros" "text"[] DEFAULT '{}'::"text"[]) RETURNS "jsonb"
@@ -38795,6 +39704,81 @@ ALTER FUNCTION "public"."logistica_cadena_resumen"("p_origen" "uuid", "p_tope" i
 
 
 COMMENT ON FUNCTION "public"."logistica_cadena_resumen"("p_origen" "uuid", "p_tope" integer) IS 'El número de cada fase de la cadena de logística de un origen: {fases: [{fase_id, nombre, color, orden, activa, es_final, demora_dias, vehiculos: {n, hay_mas}, demorados: {n, hay_mas} | null, trabados: {n, hay_mas} | null}]}. Conteo con tope por vehiculos_cadena_idx (limit tope + 1; _acotar_pagina 1.000/1.000), nunca un total. «Sin fase» (fase_id nulo) primero y sólo con vehículos; activas con es_logistica por orden; jubiladas al final y sólo con vehículos. Demorados sólo si la fase alerta (regla alerta_demora); trabados = de las primeras 50 demoradas, las que no cumplen un requisito bloqueante de su fase siguiente (hay_mas si quedaron sin mirar). Con el alcance «propios» cuenta sobre _logistica_lo_propio. Definer: el alcance es el menor de logistica.ver y vehiculos.ver (42501 hint acceso si no lo hay). No cuenta las no ganadas.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."logistica_cliente_telefonos"("p_vehiculo" "uuid") RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v record;
+  l record;
+  v_puede boolean;
+  v_ve_la_unidad boolean;
+  v_no_disponible boolean;
+begin
+  if p_vehiculo is null then
+    return null;
+  end if;
+
+  -- En logística: vivo, no una subasta no ganada, y en una fase con es_logistica del flujo de vehículos de su origen (lo mismo que cuenta la
+  -- cadena; «Sin fase» no). vehiculos_pkey, fases_pkey y flujos_pkey: una fila.
+  select ve.id, ve.origen_id, ve.lead_id into v
+    from public.vehiculos ve
+    join public.fases f on f.id = ve.fase_id
+    join public.flujos fl on fl.id = f.flujo_id
+   where ve.id = p_vehiculo and ve.eliminado_en is null and ve.situacion <> 'no_ganada'
+     and f.es_logistica and fl.ambito = 'vehiculos' and fl.origen_id = ve.origen_id;
+  if not found then
+    return null;
+  end if;
+
+  -- La clave en el origen del vehículo, y nunca más de lo que deja abrir la unidad (logistica.ver y vehiculos.ver con su alcance).
+  v_puede := public.tiene_permiso('logistica.cliente_telefonos.ver', v.origen_id);
+  if not v_puede then
+    return null;
+  end if;
+  v_ve_la_unidad := public.puede_vehiculo(p_vehiculo, 'logistica.ver') and public.puede_vehiculo(p_vehiculo, 'vehiculos.ver');
+  if not v_ve_la_unidad then
+    return null;
+  end if;
+
+  if v.lead_id is null then
+    return jsonb_build_object('estado', 'sin_cliente');
+  end if;
+
+  -- leads_pkey.
+  select le.id, le.nombre, le.telefono_principal, le.eliminado_en into l
+    from public.leads le
+   where le.id = v.lead_id;
+  if not found then
+    return jsonb_build_object('estado', 'no_disponible');
+  end if;
+  v_no_disponible := l.eliminado_en is not null or public.lead_en_limbo(l.id);
+  if v_no_disponible then
+    return jsonb_build_object('estado', 'no_disponible');
+  end if;
+
+  -- El principal primero y los extras por (creado_en, id): leads_telefonos_unico (lead_id, telefono), como mucho 20 filas (el check de
+  -- ajustes_leads.telefonos_extra_maximo).
+  return jsonb_build_object(
+    'estado', 'cliente',
+    'nombre', l.nombre,
+    'telefonos',
+      jsonb_build_array(jsonb_build_object('numero', l.telefono_principal, 'etiqueta', null, 'principal', true))
+      || coalesce((select jsonb_agg(jsonb_build_object('numero', t.telefono, 'etiqueta', t.etiqueta, 'principal', false)
+                                    order by t.creado_en, t.id)
+                     from public.leads_telefonos t
+                    where t.lead_id = l.id), '[]'::jsonb));
+end;
+$$;
+
+
+ALTER FUNCTION "public"."logistica_cliente_telefonos"("p_vehiculo" "uuid") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."logistica_cliente_telefonos"("p_vehiculo" "uuid") IS 'Los teléfonos del cliente de un vehículo en logística (docs/GLOSARIO.md › «Teléfonos del cliente»). Con logistica.cliente_telefonos.ver en el origen del vehículo, el vehículo vivo, no ganada aparte, en una fase con es_logistica del flujo de vehículos de su origen, y la unidad visible (logistica.ver y vehiculos.ver por puede_vehiculo): {estado: sin_cliente} sin lead vinculado, {estado: no_disponible} con el lead en la papelera o en limbo, o {estado: cliente, nombre, telefonos: [{numero, etiqueta, principal}]} sin enmascarar, el principal primero y los extras por creado_en, id. Nada más del lead. Todo lo demás (sin la clave, sin ver la unidad, fuera de logística, inexistente o en la papelera) da null: no distingue «no existe» de «no puedes».';
 
 
 
@@ -40819,6 +41803,20 @@ $_$;
 
 
 ALTER FUNCTION "public"."origen_crear"("p_clave" "text", "p_nombre" "text", "p_sustantivo" "text", "p_genero" "public"."genero_gramatical", "p_tipo" "public"."tipo_origen", "p_color" "text", "p_apibara_plataformas" "text"[]) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."origen_crear_alta"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  insert into public.vehiculos_alta_por_origen (origen_id) values (new.id) on conflict do nothing;
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."origen_crear_alta"() OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."origen_crear_flujo"() RETURNS "trigger"
@@ -45384,14 +46382,22 @@ ALTER FUNCTION "public"."storage_gc_disparar"("p_url" "text") OWNER TO "postgres
 CREATE OR REPLACE FUNCTION "public"."storage_gc_encolar_huerfanos"("p_bucket" "text", "p_gracia" interval) RETURNS integer
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
-    AS $$
+    AS $_$
 declare
   v_ventana constant int := 10000;
+  v_conocido boolean;
   v_desde text;
   v_ultimo text;
   v_vistos int;
   n int;
 begin
+  -- Un bucket sin rama no se barre: con el refcount por objeto lo encolaría todo.
+  v_conocido := p_bucket = any (array['artes', 'avatares', 'comprobantes', 'cotizaciones', 'documentos', 'importaciones', 'marca', 'repuestos',
+                                      'vehiculos', 'web']);
+  if v_conocido is not true then
+    raise warning 'storage-gc: el bucket % no tiene rama en el barrido; no se barre.', p_bucket;
+    return 0;
+  end if;
   insert into public.cola_gc_barrido (bucket) values (p_bucket) on conflict (bucket) do nothing;
   -- Una pasada a la vez por bucket: dos corridas que se cruzan no examinan la misma ventana.
   select b.ultimo_nombre into v_desde from public.cola_gc_barrido b where b.bucket = p_bucket for update;
@@ -45400,45 +46406,128 @@ begin
            where o.bucket_id = p_bucket and o.name > v_desde
            order by o.name limit v_ventana) o;
   if p_bucket = 'vehiculos' then
+    -- vehiculos_imagenes_ruta_idx y vehiculos_imagenes_miniatura_idx. La foto de una miniatura, por el índice (bucket_id, name) de storage.objects.
     insert into public.cola_gc_storage (bucket, ruta, encolado_en)
     select o.bucket_id, o.name, o.created_at
     from storage.objects o
     where o.bucket_id = 'vehiculos' and o.name > v_desde and o.name <= v_ultimo
       and o.created_at < now() - p_gracia
-      and not exists (select 1 from public.vehiculos_imagenes i where i.ruta = o.name)
-      and not exists (select 1 from public.vehiculos_imagenes i where i.ruta_miniatura = o.name)
+      and not exists (select 1 from public.vehiculos_imagenes x where x.ruta = o.name)
+      and not exists (select 1 from public.vehiculos_imagenes x where x.ruta_miniatura = o.name
+                        and (x.ruta = x.ruta_miniatura or exists (select 1 from storage.objects f where f.bucket_id = 'vehiculos' and f.name collate "C" = x.ruta)))
       and not exists (select 1 from public.cola_gc_storage c where c.bucket = 'vehiculos' and c.ruta = o.name)
     on conflict do nothing;
   elsif p_bucket = 'cotizaciones' then
-    -- Lo que cuenta `storage_refcount('cotizaciones', …)`: una tabla nueva con rutas de este bucket va aquí y allá (si falta aquí, `storage_gc_reclamar()`
-    -- igual la deja al ver el refcount).
+    -- cotizaciones_adjuntos_ruta_idx.
     insert into public.cola_gc_storage (bucket, ruta, encolado_en)
     select o.bucket_id, o.name, o.created_at
     from storage.objects o
     where o.bucket_id = 'cotizaciones' and o.name > v_desde and o.name <= v_ultimo
       and o.created_at < now() - p_gracia
-      and not exists (select 1 from public.cotizaciones_adjuntos a where a.ruta = o.name)
+      and not exists (select 1 from public.cotizaciones_adjuntos x where x.ruta = o.name)
       and not exists (select 1 from public.cola_gc_storage c where c.bucket = 'cotizaciones' and c.ruta = o.name)
     on conflict do nothing;
   elsif p_bucket = 'artes' then
-    -- Lo que cuenta `storage_refcount('artes', …)`: las imágenes (original y miniatura) y las miniaturas de las plantillas de arte.
+    -- artes_imagenes_ruta_idx, artes_imagenes_miniatura_idx y artes_plantillas_miniatura_idx. La miniatura de un SVG es su ruta.
     insert into public.cola_gc_storage (bucket, ruta, encolado_en)
     select o.bucket_id, o.name, o.created_at
     from storage.objects o
     where o.bucket_id = 'artes' and o.name > v_desde and o.name <= v_ultimo
       and o.created_at < now() - p_gracia
-      and not exists (select 1 from public.artes_imagenes i where i.ruta = o.name)
-      and not exists (select 1 from public.artes_imagenes i where i.miniatura_ruta = o.name)
-      and not exists (select 1 from public.artes_plantillas p where p.miniatura_ruta = o.name)
+      and not exists (select 1 from public.artes_imagenes x where x.ruta = o.name)
+      and not exists (select 1 from public.artes_imagenes x where x.miniatura_ruta = o.name
+                        and (x.ruta = x.miniatura_ruta or exists (select 1 from storage.objects f where f.bucket_id = 'artes' and f.name collate "C" = x.ruta)))
+      and not exists (select 1 from public.artes_plantillas x where x.miniatura_ruta = o.name)
       and not exists (select 1 from public.cola_gc_storage c where c.bucket = 'artes' and c.ruta = o.name)
     on conflict do nothing;
-  else
+  elsif p_bucket = 'repuestos' then
+    -- repuestos_items_imagenes_ruta_idx.
     insert into public.cola_gc_storage (bucket, ruta, encolado_en)
     select o.bucket_id, o.name, o.created_at
     from storage.objects o
-    where o.bucket_id = p_bucket and o.name > v_desde and o.name <= v_ultimo
+    where o.bucket_id = 'repuestos' and o.name > v_desde and o.name <= v_ultimo
       and o.created_at < now() - p_gracia
-      and public.storage_refcount(o.bucket_id, o.name) = 0
+      and not exists (select 1 from public.repuestos_items_imagenes x where x.ruta = o.name)
+      and not exists (select 1 from public.cola_gc_storage c where c.bucket = 'repuestos' and c.ruta = o.name)
+    on conflict do nothing;
+  elsif p_bucket = 'documentos' then
+    -- documentos_ruta_idx. Cuenta toda fila, también la eliminada: el archivo de un documento eliminado lo encola quien lo elimina, nunca el barrido.
+    insert into public.cola_gc_storage (bucket, ruta, encolado_en)
+    select o.bucket_id, o.name, o.created_at
+    from storage.objects o
+    where o.bucket_id = 'documentos' and o.name > v_desde and o.name <= v_ultimo
+      and o.created_at < now() - p_gracia
+      and not exists (select 1 from public.documentos x where x.ruta = o.name)
+      and not exists (select 1 from public.cola_gc_storage c where c.bucket = 'documentos' and c.ruta = o.name)
+    on conflict do nothing;
+  elsif p_bucket = 'comprobantes' then
+    -- gastos_comprobante_ruta_idx, pagos_comprobante_ruta_idx y repuestos_compras_comprobante_ruta_idx. Cuenta toda fila, también la eliminada.
+    insert into public.cola_gc_storage (bucket, ruta, encolado_en)
+    select o.bucket_id, o.name, o.created_at
+    from storage.objects o
+    where o.bucket_id = 'comprobantes' and o.name > v_desde and o.name <= v_ultimo
+      and o.created_at < now() - p_gracia
+      and not exists (select 1 from public.gastos x where x.comprobante_ruta = o.name)
+      and not exists (select 1 from public.pagos x where x.comprobante_ruta = o.name)
+      and not exists (select 1 from public.repuestos_compras x where x.comprobante_ruta = o.name)
+      and not exists (select 1 from public.cola_gc_storage c where c.bucket = 'comprobantes' and c.ruta = o.name)
+    on conflict do nothing;
+  elsif p_bucket = 'avatares' then
+    -- perfiles_avatar_ruta_idx y perfiles_avatar_miniatura_ruta_idx. La foto de una miniatura, por el índice (bucket_id, name) de storage.objects.
+    insert into public.cola_gc_storage (bucket, ruta, encolado_en)
+    select o.bucket_id, o.name, o.created_at
+    from storage.objects o
+    where o.bucket_id = 'avatares' and o.name > v_desde and o.name <= v_ultimo
+      and o.created_at < now() - p_gracia
+      and not exists (select 1 from public.perfiles x where x.avatar_ruta = o.name)
+      and not exists (select 1 from public.perfiles x where x.avatar_miniatura_ruta = o.name
+                        and (x.avatar_ruta = x.avatar_miniatura_ruta or exists (select 1 from storage.objects f where f.bucket_id = 'avatares' and f.name collate "C" = x.avatar_ruta)))
+      and not exists (select 1 from public.cola_gc_storage c where c.bucket = 'avatares' and c.ruta = o.name)
+    on conflict do nothing;
+  elsif p_bucket = 'marca' then
+    -- logos_empresa_ruta_idx. ajustes_empresa es una sola fila (id = 1): sus logos y sus íconos sin índice.
+    insert into public.cola_gc_storage (bucket, ruta, encolado_en)
+    select o.bucket_id, o.name, o.created_at
+    from storage.objects o
+    where o.bucket_id = 'marca' and o.name > v_desde and o.name <= v_ultimo
+      and o.created_at < now() - p_gracia
+      and not exists (select 1 from public.logos_empresa x where x.ruta = o.name)
+      and not exists (select 1 from public.ajustes_empresa x where x.logo_ruta = o.name)
+      and not exists (select 1 from public.ajustes_empresa x where x.logo_oscuro_ruta = o.name)
+      and not exists (select 1 from public.ajustes_empresa x, jsonb_each_text(coalesce(x.iconos, '{}'::jsonb)) i where i.value = o.name)
+      and not exists (select 1 from public.cola_gc_storage c where c.bucket = 'marca' and c.ruta = o.name)
+    on conflict do nothing;
+  elsif p_bucket = 'web' then
+    -- web_guias_portada_ruta_idx y web_testimonios_foto_ruta_idx. Las imágenes del cuerpo de las guías (decenas o cientos) se juntan una vez, con
+    -- los mismos jsonpath que storage_refcount, y se cruzan con la ventana.
+    with en_guias as materialized (
+      select r #>> '{}' as ruta from public.web_guias x, jsonb_path_query(x.cuerpo_doc, 'lax $.content[*] ? (@.type == "image").attrs.ruta') r
+       where x.cuerpo_doc is not null
+      union
+      select r #>> '{}' from public.web_guias x, jsonb_path_query(x.cuerpo_doc, 'lax $.content[*] ? (@.type == "gallery").attrs.imagenes[*].ruta') r
+       where x.cuerpo_doc is not null
+    )
+    insert into public.cola_gc_storage (bucket, ruta, encolado_en)
+    select o.bucket_id, o.name, o.created_at
+    from storage.objects o
+    where o.bucket_id = 'web' and o.name > v_desde and o.name <= v_ultimo
+      and o.created_at < now() - p_gracia
+      and not exists (select 1 from public.web_guias x where x.portada_ruta = o.name)
+      and not exists (select 1 from public.web_testimonios x where x.foto_ruta = o.name)
+      and not exists (select 1 from en_guias g where g.ruta = o.name)
+      and not exists (select 1 from public.cola_gc_storage c where c.bucket = 'web' and c.ruta = o.name)
+    on conflict do nothing;
+  elsif p_bucket = 'importaciones' then
+    -- importaciones_archivo_ruta_idx. El CSV cuenta hasta que vence su detalle.
+    insert into public.cola_gc_storage (bucket, ruta, encolado_en)
+    select o.bucket_id, o.name, o.created_at
+    from storage.objects o
+    where o.bucket_id = 'importaciones' and o.name > v_desde and o.name <= v_ultimo
+      and o.created_at < now() - p_gracia
+      and not exists (select 1 from public.importaciones x where x.archivo_ruta = o.name
+                        and (x.estado not in ('terminada', 'fallida') or x.terminada_en is null
+                             or x.terminada_en >= now() - public._vida_del_detalle_de_importacion()))
+      and not exists (select 1 from public.cola_gc_storage c where c.bucket = 'importaciones' and c.ruta = o.name)
     on conflict do nothing;
   end if;
   get diagnostics n = row_count;
@@ -45450,10 +46539,14 @@ begin
    where bucket = p_bucket;
   return n;
 end;
-$$;
+$_$;
 
 
 ALTER FUNCTION "public"."storage_gc_encolar_huerfanos"("p_bucket" "text", "p_gracia" interval) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."storage_gc_encolar_huerfanos"("p_bucket" "text", "p_gracia" interval) IS 'Barre una ventana de 10.000 nombres de un bucket tras su cursor (cola_gc_barrido, for update) y encola lo subido hace más que la gracia que ninguna fila usa: una rama not exists por bucket, por índice, con lo mismo que cuenta storage_refcount. Un bucket sin rama no se barre: avisa y devuelve 0. Devuelve cuántos encoló.';
+
 
 
 CREATE OR REPLACE FUNCTION "public"."storage_gc_pendiente"() RETURNS "jsonb"
@@ -45505,9 +46598,7 @@ declare
   r record;
   v_vencido constant interval := interval '1 hour';
 begin
-  perform public.storage_gc_encolar_huerfanos('vehiculos', public._gracia_de_storage());
-  perform public.storage_gc_encolar_huerfanos('cotizaciones', public._gracia_de_storage());
-  perform public.storage_gc_encolar_huerfanos('artes', public._gracia_de_storage());
+  perform public._storage_gc_barrer(public._gracia_de_storage());
   for r in
     select c.bucket as su_bucket, c.ruta as su_ruta
     from public.cola_gc_storage c
@@ -45540,6 +46631,10 @@ $$;
 ALTER FUNCTION "public"."storage_gc_reclamar"("p_max" integer) OWNER TO "postgres";
 
 
+COMMENT ON FUNCTION "public"."storage_gc_reclamar"("p_max" integer) IS 'Una ronda de storage-gc (la edge function hace hasta 5): barre los buckets (_storage_gc_barrer) y marca como reclamados hasta p_max objetos encolados hace más que la gracia que, con el candado del objeto, nadie usa. Lo que volvió a usarse sale de la cola.';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."storage_gc_rescatar"("p_bucket" "text", "p_ruta" "text") RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -45568,33 +46663,47 @@ CREATE OR REPLACE FUNCTION "public"."storage_refcount"("p_bucket" "text", "p_rut
     SET "search_path" TO ''
     AS $_$
   select (
-    (select count(*) from public.vehiculos_imagenes where p_bucket = 'vehiculos' and ruta = p_ruta) +
-    (select count(*) from public.vehiculos_imagenes where p_bucket = 'vehiculos' and ruta_miniatura = p_ruta) +
-    (select count(*) from public.repuestos_items_imagenes where p_bucket = 'repuestos' and ruta = p_ruta) +
-    (select count(*) from public.documentos where p_bucket = 'documentos' and ruta = p_ruta and eliminado_en is null) +
-    (select count(*) from public.cotizaciones_adjuntos where p_bucket = 'cotizaciones' and ruta = p_ruta) +
-    (select count(*) from public.gastos where p_bucket = 'comprobantes' and comprobante_ruta = p_ruta) +
-    (select count(*) from public.pagos where p_bucket = 'comprobantes' and comprobante_ruta = p_ruta) +
-    (select count(*) from public.repuestos_compras where p_bucket = 'comprobantes' and comprobante_ruta = p_ruta) +
-    (select count(*) from public.perfiles where p_bucket = 'avatares' and avatar_ruta = p_ruta) +
-    (select count(*) from public.perfiles where p_bucket = 'avatares' and avatar_miniatura_ruta = p_ruta) +
-    (select count(*) from public.web_guias where p_bucket = 'web' and portada_ruta = p_ruta) +
-    (select count(*) from public.web_guias where p_bucket = 'web' and cuerpo_doc is not null
-       and jsonb_path_exists(cuerpo_doc, 'lax $.content[*] ? (@.type == "image").attrs.ruta ? (@ == $r)', jsonb_build_object('r', p_ruta))) +
-    (select count(*) from public.web_guias where p_bucket = 'web' and cuerpo_doc is not null
-       and jsonb_path_exists(cuerpo_doc, 'lax $.content[*] ? (@.type == "gallery").attrs.imagenes[*].ruta ? (@ == $r)', jsonb_build_object('r', p_ruta))) +
-    (select count(*) from public.web_testimonios where p_bucket = 'web' and foto_ruta = p_ruta) +
-    (select count(*) from public.ajustes_empresa where p_bucket = 'marca' and (logo_ruta = p_ruta or logo_oscuro_ruta = p_ruta)) +
-    (select count(*) from public.logos_empresa where p_bucket = 'marca' and ruta = p_ruta) +
-    (select count(*) from public.ajustes_empresa e, jsonb_each_text(coalesce(e.iconos, '{}'::jsonb)) i where p_bucket = 'marca' and i.value = p_ruta) +
-    (select count(*) from public.artes_imagenes where p_bucket = 'artes' and ruta = p_ruta) +
-    (select count(*) from public.artes_imagenes where p_bucket = 'artes' and miniatura_ruta = p_ruta and miniatura_ruta <> ruta) +
-    (select count(*) from public.artes_plantillas where p_bucket = 'artes' and miniatura_ruta = p_ruta)
+    (select count(*) from public.vehiculos_imagenes x where p_bucket = 'vehiculos' and x.ruta = p_ruta) +
+    -- La miniatura cuenta si su foto existe, o si es la foto misma (una foto de menos de 480 px: cuenta por las dos columnas).
+    (select count(*) from public.vehiculos_imagenes x where p_bucket = 'vehiculos' and x.ruta_miniatura = p_ruta
+       and (x.ruta = x.ruta_miniatura or exists (select 1 from storage.objects f where f.bucket_id = 'vehiculos' and f.name collate "C" = x.ruta))) +
+    (select count(*) from public.repuestos_items_imagenes x where p_bucket = 'repuestos' and x.ruta = p_ruta) +
+    (select count(*) from public.documentos x where p_bucket = 'documentos' and x.ruta = p_ruta and x.eliminado_en is null) +
+    (select count(*) from public.cotizaciones_adjuntos x where p_bucket = 'cotizaciones' and x.ruta = p_ruta) +
+    (select count(*) from public.gastos x where p_bucket = 'comprobantes' and x.comprobante_ruta = p_ruta) +
+    (select count(*) from public.pagos x where p_bucket = 'comprobantes' and x.comprobante_ruta = p_ruta) +
+    (select count(*) from public.repuestos_compras x where p_bucket = 'comprobantes' and x.comprobante_ruta = p_ruta) +
+    (select count(*) from public.perfiles x where p_bucket = 'avatares' and x.avatar_ruta = p_ruta) +
+    (select count(*) from public.perfiles x where p_bucket = 'avatares' and x.avatar_miniatura_ruta = p_ruta
+       and (x.avatar_ruta = x.avatar_miniatura_ruta or exists (select 1 from storage.objects f where f.bucket_id = 'avatares' and f.name collate "C" = x.avatar_ruta))) +
+    (select count(*) from public.web_guias x where p_bucket = 'web' and x.portada_ruta = p_ruta) +
+    -- Las imágenes del cuerpo de una guía: los mismos jsonpath que la rama web del barrido y que el rescate de la guía.
+    (select count(*) from public.web_guias x where p_bucket = 'web' and x.cuerpo_doc is not null
+       and exists (select 1 from jsonb_path_query(x.cuerpo_doc, 'lax $.content[*] ? (@.type == "image").attrs.ruta') r where r #>> '{}' = p_ruta)) +
+    (select count(*) from public.web_guias x where p_bucket = 'web' and x.cuerpo_doc is not null
+       and exists (select 1 from jsonb_path_query(x.cuerpo_doc, 'lax $.content[*] ? (@.type == "gallery").attrs.imagenes[*].ruta') r where r #>> '{}' = p_ruta)) +
+    (select count(*) from public.web_testimonios x where p_bucket = 'web' and x.foto_ruta = p_ruta) +
+    (select count(*) from public.ajustes_empresa x where p_bucket = 'marca' and x.logo_ruta = p_ruta) +
+    (select count(*) from public.ajustes_empresa x where p_bucket = 'marca' and x.logo_oscuro_ruta = p_ruta) +
+    (select count(*) from public.logos_empresa x where p_bucket = 'marca' and x.ruta = p_ruta) +
+    (select count(*) from public.ajustes_empresa x, jsonb_each_text(coalesce(x.iconos, '{}'::jsonb)) i where p_bucket = 'marca' and i.value = p_ruta) +
+    (select count(*) from public.artes_imagenes x where p_bucket = 'artes' and x.ruta = p_ruta) +
+    -- La miniatura de un SVG es su ruta: cuenta una vez. La de una foto, sólo si la foto existe.
+    (select count(*) from public.artes_imagenes x where p_bucket = 'artes' and x.miniatura_ruta = p_ruta and x.miniatura_ruta <> x.ruta
+       and exists (select 1 from storage.objects f where f.bucket_id = 'artes' and f.name collate "C" = x.ruta)) +
+    (select count(*) from public.artes_plantillas x where p_bucket = 'artes' and x.miniatura_ruta = p_ruta) +
+    -- El CSV de una importación cuenta hasta que vence su detalle (terminada o fallida hace más de 30 días).
+    (select count(*) from public.importaciones x where p_bucket = 'importaciones' and x.archivo_ruta = p_ruta
+       and (x.estado not in ('terminada', 'fallida') or x.terminada_en is null or x.terminada_en >= now() - public._vida_del_detalle_de_importacion()))
   )::int;
 $_$;
 
 
 ALTER FUNCTION "public"."storage_refcount"("p_bucket" "text", "p_ruta" "text") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."storage_refcount"("p_bucket" "text", "p_ruta" "text") IS 'Cuántas filas usan una ruta de un bucket: la recuenta storage_gc_reclamar con el candado del objeto, la mira _encolar_para_limpiar al borrar una fila y el navegador antes de quitar lo que subió. Una miniatura cuenta sólo con su foto; el CSV de una importación, hasta que vence su detalle. Lo mismo que mira la rama de su bucket en storage_gc_encolar_huerfanos.';
+
 
 
 CREATE OR REPLACE FUNCTION "public"."tabla_referencia_columnas"("p_tabla" "uuid", "p_columnas" "jsonb", "p_version_esperada" integer) RETURNS "jsonb"
@@ -48748,6 +49857,125 @@ COMMENT ON FUNCTION "public"."validar_retoques"("p_retoques" "jsonb", "p_plantil
 
 
 
+CREATE OR REPLACE FUNCTION "public"."vehiculo_alta_acomodo_guardar"("p_origen" "uuid", "p_acomodo" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) RETURNS timestamp with time zone
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  a public.vehiculos_alta_por_origen;
+  v_acomodo jsonb := case when jsonb_typeof(p_acomodo) = 'null' then null else p_acomodo end;
+  v_motivo text;
+  v_nombre text;
+  v_mensaje text;
+begin
+  perform public.assert_permiso('origenes.gestionar', p_origen);
+  v_motivo := public._vehiculo_alta_acomodo_motivo(v_acomodo);
+  if v_motivo is not null then
+    raise exception '%', v_motivo using errcode = '22023', hint = 'acomodo';
+  end if;
+  select * into a from public.vehiculos_alta_por_origen x where x.origen_id = p_origen for update;
+  if not found then
+    raise exception 'Ese origen ya no existe.' using errcode = 'PT409';
+  end if;
+  if p_actualizado_en_esperado is not null and a.acomodo_actualizado_en is distinct from p_actualizado_en_esperado then
+    if a.acomodo_actualizado_por is not null and a.acomodo_actualizado_por = (select auth.uid()) then
+      v_mensaje := format('Cambiaste el acomodo del alta %s desde otra ventana. Recarga para seguir desde ahí.',
+        public._hace(a.acomodo_actualizado_en));
+    else
+      if a.acomodo_actualizado_por is not null then
+        select nullif(btrim(p.nombre), '') into v_nombre from public.perfiles p where p.id = a.acomodo_actualizado_por;
+      end if;
+      v_mensaje := format('%s cambió el acomodo del alta %s.', coalesce(v_nombre, 'Otra persona'),
+        public._hace(a.acomodo_actualizado_en));
+    end if;
+  end if;
+  perform public._exigir_version(a.acomodo_actualizado_en, p_actualizado_en_esperado, v_mensaje);
+  if v_acomodo is not distinct from a.acomodo then
+    return a.acomodo_actualizado_en;
+  end if;
+  update public.vehiculos_alta_por_origen
+     set acomodo = v_acomodo,
+         acomodo_actualizado_en = greatest(clock_timestamp(), a.acomodo_actualizado_en + interval '1 microsecond'),
+         acomodo_actualizado_por = (select auth.uid())
+   where origen_id = p_origen
+  returning acomodo_actualizado_en into a.acomodo_actualizado_en;
+  return a.acomodo_actualizado_en;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."vehiculo_alta_acomodo_guardar"("p_origen" "uuid", "p_acomodo" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."vehiculo_alta_acomodo_guardar"("p_origen" "uuid", "p_acomodo" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) IS 'Guarda el acomodo del alta de vehículo de un origen (nulo: el de fábrica). origenes.gestionar en ese origen; 22023 con hint acomodo (la forma); PT409 con quién y cuándo. Devuelve la versión.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."vehiculo_alta_campo_activo_guardar"("p_origen" "uuid", "p_campo" "text", "p_actualizado_en_esperado" timestamp with time zone) RETURNS timestamp with time zone
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  -- Espejo de los controles del alta (src/modules/vehiculos/entities/modelo-del-alta.ts).
+  v_comunes constant text[] := array['titulo', 'marca', 'modelo', 'anio', 'vin', 'categoria_id', 'kilometraje', 'placado', 'precio',
+    'precio_negociable', 'acepta_permuta'];
+  v_de_subasta constant text[] := array['lote', 'plataforma', 'url_origen', 'traer_de_la_subasta'];
+  -- En blanco es nulo (el de fábrica): el tipo generado del cliente no admite `null`.
+  v_campo text := nullif(p_campo, '');
+  a public.vehiculos_alta_por_origen;
+  v_tipo public.tipo_origen;
+  v_existe boolean;
+  v_nombre text;
+  v_mensaje text;
+begin
+  perform public.assert_permiso('origenes.gestionar', p_origen);
+  select o.tipo into v_tipo from public.origenes o where o.id = p_origen;
+  -- Por la única de (origen_id, clave) de `origenes_campos`.
+  v_existe := v_campo is null
+    or v_campo = any (v_comunes)
+    or (v_tipo = 'subasta' and v_campo = any (v_de_subasta))
+    or exists (select 1 from public.origenes_campos c where c.origen_id = p_origen and c.clave = v_campo and c.activo);
+  if not v_existe then
+    raise exception 'Ese campo ya no está en el alta de este origen.' using errcode = '22023', hint = 'campo';
+  end if;
+  select * into a from public.vehiculos_alta_por_origen x where x.origen_id = p_origen for update;
+  if not found then
+    raise exception 'Ese origen ya no existe.' using errcode = 'PT409';
+  end if;
+  if p_actualizado_en_esperado is not null and a.campo_activo_actualizado_en is distinct from p_actualizado_en_esperado then
+    if a.campo_activo_actualizado_por is not null and a.campo_activo_actualizado_por = (select auth.uid()) then
+      v_mensaje := format('Cambiaste el campo que abre activo %s desde otra ventana. Recarga para seguir desde ahí.',
+        public._hace(a.campo_activo_actualizado_en));
+    else
+      if a.campo_activo_actualizado_por is not null then
+        select nullif(btrim(p.nombre), '') into v_nombre from public.perfiles p where p.id = a.campo_activo_actualizado_por;
+      end if;
+      v_mensaje := format('%s cambió el campo que abre activo %s.', coalesce(v_nombre, 'Otra persona'),
+        public._hace(a.campo_activo_actualizado_en));
+    end if;
+  end if;
+  perform public._exigir_version(a.campo_activo_actualizado_en, p_actualizado_en_esperado, v_mensaje);
+  if v_campo is not distinct from a.campo_activo then
+    return a.campo_activo_actualizado_en;
+  end if;
+  update public.vehiculos_alta_por_origen
+     set campo_activo = v_campo,
+         campo_activo_actualizado_en = greatest(clock_timestamp(), a.campo_activo_actualizado_en + interval '1 microsecond'),
+         campo_activo_actualizado_por = (select auth.uid())
+   where origen_id = p_origen
+  returning campo_activo_actualizado_en into a.campo_activo_actualizado_en;
+  return a.campo_activo_actualizado_en;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."vehiculo_alta_campo_activo_guardar"("p_origen" "uuid", "p_campo" "text", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."vehiculo_alta_campo_activo_guardar"("p_origen" "uuid", "p_campo" "text", "p_actualizado_en_esperado" timestamp with time zone) IS 'Guarda el campo que abre activo en el alta de vehículo de un origen (nulo o en blanco: el de fábrica): un común de su tipo, traer_de_la_subasta en uno de subasta o un campo activo del origen. origenes.gestionar en ese origen; 22023 con hint campo; PT409 con quién y cuándo. Devuelve la versión.';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."vehiculo_conservar"("p_vehiculo" "uuid", "p_conservar" boolean) RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -50813,6 +52041,46 @@ $$;
 ALTER FUNCTION "public"."web_guia_publicar_validar"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."web_guia_rescatar"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $_$
+declare
+  v_ruta text;
+  v_antes jsonb;
+begin
+  if tg_op = 'UPDATE' then
+    v_antes := to_jsonb(old);
+  end if;
+  -- La portada y las imágenes del cuerpo (los mismos jsonpath que storage_refcount) que la guía no tenía, en orden.
+  for v_ruta in
+    select n.ruta
+    from (select new.portada_ruta as ruta
+          union select r #>> '{}' from jsonb_path_query(new.cuerpo_doc, 'lax $.content[*] ? (@.type == "image").attrs.ruta') r
+          union select r #>> '{}' from jsonb_path_query(new.cuerpo_doc, 'lax $.content[*] ? (@.type == "gallery").attrs.imagenes[*].ruta') r) n
+    where n.ruta is not null
+      and not exists (
+        select 1
+        from (select v_antes ->> 'portada_ruta' as ruta
+              union select r #>> '{}' from jsonb_path_query(v_antes -> 'cuerpo_doc', 'lax $.content[*] ? (@.type == "image").attrs.ruta') r
+              union select r #>> '{}' from jsonb_path_query(v_antes -> 'cuerpo_doc', 'lax $.content[*] ? (@.type == "gallery").attrs.imagenes[*].ruta') r) a
+        where a.ruta = n.ruta)
+    order by n.ruta collate "C"
+  loop
+    perform public.storage_gc_rescatar('web', v_ruta);
+  end loop;
+  return new;
+end;
+$_$;
+
+
+ALTER FUNCTION "public"."web_guia_rescatar"() OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."web_guia_rescatar"() IS 'Trigger before insert or update de la portada y el cuerpo de web_guias: saca de la cola de storage-gc las rutas nuevas del bucket web (o avisa si alguna ya se está limpiando).';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."web_publica_vehiculos_que_cambian"() RETURNS integer
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
@@ -51591,8 +52859,10 @@ CREATE TABLE IF NOT EXISTS "public"."ajustes_empresa" (
     "actualizado_por" "uuid",
     "vigencia_dias" integer DEFAULT 7 NOT NULL,
     "leyenda_tipos_cambio" "text",
+    "compartir_vista" "text" DEFAULT 'imagen'::"text" NOT NULL,
     CONSTRAINT "ajustes_empresa_actividad_dias_check" CHECK ((("actividad_dias" >= 1) AND ("actividad_dias" <= 365))),
     CONSTRAINT "ajustes_empresa_color_acento_check" CHECK (("color_acento" ~ '^#[0-9a-fA-F]{6}$'::"text")),
+    CONSTRAINT "ajustes_empresa_compartir_vista_valida" CHECK (("compartir_vista" = ANY (ARRAY['imagen'::"text", 'texto'::"text", 'pdf'::"text"]))),
     CONSTRAINT "ajustes_empresa_demora_dias_default_check" CHECK (("demora_dias_default" >= 0)),
     CONSTRAINT "ajustes_empresa_id_check" CHECK (("id" = 1)),
     CONSTRAINT "ajustes_empresa_lead_dormido_meses_check" CHECK ((("lead_dormido_meses" >= 1) AND ("lead_dormido_meses" <= 24))),
@@ -51635,6 +52905,10 @@ COMMENT ON COLUMN "public"."ajustes_empresa"."leyenda_tipos_cambio" IS 'Lo que s
 
 
 
+COMMENT ON COLUMN "public"."ajustes_empresa"."compartir_vista" IS 'En qué vista abre «Compartir la cotización» para quien no eligió la suya (docs/GLOSARIO.md › «Vista por defecto de compartir»): imagen, texto o pdf. Sólo la escribe empresa_guardar_vista_de_compartir().';
+
+
+
 CREATE TABLE IF NOT EXISTS "public"."ajustes_leads" (
     "id" integer DEFAULT 1 NOT NULL,
     "embudo_etapas" "jsonb",
@@ -51644,6 +52918,18 @@ CREATE TABLE IF NOT EXISTS "public"."ajustes_leads" (
     "telefonos_extra_maximo" smallint DEFAULT 6 NOT NULL,
     "telefonos_extra_como_principal" boolean DEFAULT false NOT NULL,
     "telefonos_actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "datos_principales" "text"[] DEFAULT ARRAY['tipo'::"text", 'origen'::"text", 'pais'::"text", 'telefono'::"text"] NOT NULL,
+    "datos_principales_actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "datos_principales_actualizado_por" "uuid",
+    "alta_campo_activo" "text" DEFAULT 'telefono_principal'::"text" NOT NULL,
+    "alta_actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "alta_actualizado_por" "uuid",
+    "alta_acomodo" "jsonb",
+    "alta_acomodo_actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "alta_acomodo_actualizado_por" "uuid",
+    CONSTRAINT "ajustes_leads_alta_acomodo_valido" CHECK ((("alta_acomodo" IS NULL) OR ("public"."_alta_acomodo_motivo"("alta_acomodo") IS NULL))),
+    CONSTRAINT "ajustes_leads_alta_campo_activo_forma" CHECK (("alta_campo_activo" ~ '^[a-z][a-z0-9_]{1,40}$'::"text")),
+    CONSTRAINT "ajustes_leads_datos_principales_forma" CHECK ((("cardinality"("datos_principales") <= 4) AND (COALESCE("array_ndims"("datos_principales"), 1) = 1) AND ("array_position"("datos_principales", NULL::"text") IS NULL))),
     CONSTRAINT "ajustes_leads_embudo_etapas_check" CHECK ((("embudo_etapas" IS NULL) OR ("jsonb_typeof"("embudo_etapas") = 'array'::"text"))),
     CONSTRAINT "ajustes_leads_id_check" CHECK (("id" = 1)),
     CONSTRAINT "ajustes_leads_portal_mensaje_check" CHECK ((("portal_mensaje" IS NULL) OR (("char_length"("portal_mensaje") >= 1) AND ("char_length"("portal_mensaje") <= 1000)))),
@@ -51667,6 +52953,42 @@ COMMENT ON COLUMN "public"."ajustes_leads"."telefonos_extra_como_principal" IS '
 
 
 COMMENT ON COLUMN "public"."ajustes_leads"."telefonos_actualizado_en" IS 'Versión de los ajustes de teléfonos extra (PT409 en `telefonos_extra_ajustes_guardar()`), independiente de la del embudo y la del portal.';
+
+
+
+COMMENT ON COLUMN "public"."ajustes_leads"."datos_principales" IS 'Datos principales de la ficha: hasta 4 claves en orden (tipo, origen, pais, telefono o la clave de un leads_campos). Una clave de un campo borrado o apagado no se dibuja y no se rellena con otra. Vacía: la ficha muestra sólo las notas y «Ver más». Sólo por datos_principales_guardar().';
+
+
+
+COMMENT ON COLUMN "public"."ajustes_leads"."datos_principales_actualizado_en" IS 'Versión de los datos principales de la ficha (PT409 en `datos_principales_guardar()`), independiente de las del embudo, el portal y los teléfonos.';
+
+
+
+COMMENT ON COLUMN "public"."ajustes_leads"."datos_principales_actualizado_por" IS 'Quién cambió por última vez los datos principales: lo nombra el PT409. Sin FK: si ya no está, «Otra persona».';
+
+
+
+COMMENT ON COLUMN "public"."ajustes_leads"."alta_campo_activo" IS 'Campo que abre activo en «Nuevo lead» para toda la empresa: telefono_principal, nombre o la clave de un leads_campos. Uno que ya no está en el alta (borrado o apagado) se salta al abrir: abre en el teléfono. Sólo por alta_de_lead_guardar().';
+
+
+
+COMMENT ON COLUMN "public"."ajustes_leads"."alta_actualizado_en" IS 'Versión del alta de lead (PT409 en `alta_de_lead_guardar()`), independiente de las del embudo, el portal, los teléfonos y los datos principales.';
+
+
+
+COMMENT ON COLUMN "public"."ajustes_leads"."alta_actualizado_por" IS 'Quién cambió por última vez el campo que abre activo: lo nombra el PT409. Sin FK: si ya no está, «Otra persona».';
+
+
+
+COMMENT ON COLUMN "public"."ajustes_leads"."alta_acomodo" IS 'Acomodo de «Nuevo lead»: {version: 1, tarjetas: [{id, titulo, nota, columna, fila, ancho, alto, campos: [{clave, ancho: tercio|mitad|entera}]}]}. Nulo: el de fábrica. Sólo por alta_acomodo_guardar(); la forma la valida _alta_acomodo_motivo().';
+
+
+
+COMMENT ON COLUMN "public"."ajustes_leads"."alta_acomodo_actualizado_en" IS 'Versión del acomodo del alta (PT409 en `alta_acomodo_guardar()`), independiente de la del campo que abre activo y de las demás.';
+
+
+
+COMMENT ON COLUMN "public"."ajustes_leads"."alta_acomodo_actualizado_por" IS 'Quién cambió por última vez el acomodo del alta: lo nombra el PT409. Sin FK: si ya no está, «Otra persona».';
 
 
 
@@ -51806,7 +53128,7 @@ CREATE TABLE IF NOT EXISTS "public"."cola_gc_barrido" (
 ALTER TABLE "public"."cola_gc_barrido" OWNER TO "postgres";
 
 
-COMMENT ON TABLE "public"."cola_gc_barrido" IS 'El cursor del barrido de huérfanos de storage-gc por bucket: el último nombre examinado y desde cuándo corre la vuelta. Sólo la escribe storage_gc_encolar_huerfanos (service_role).';
+COMMENT ON TABLE "public"."cola_gc_barrido" IS 'El cursor del barrido de huérfanos de storage-gc por bucket: el último nombre examinado, desde cuándo corre la vuelta y cuándo pasó el barrido por última vez (la rotación empieza por el más atrasado). La siembra la migración; la toma _storage_gc_barrer con skip locked y la escribe storage_gc_encolar_huerfanos (service_role).';
 
 
 
@@ -52849,14 +54171,14 @@ CREATE TABLE IF NOT EXISTS "public"."mensajes_menciones" (
     "mensaje_id" "uuid" NOT NULL,
     "tipo" "text" NOT NULL,
     "referencia_id" "uuid" NOT NULL,
-    CONSTRAINT "mensajes_menciones_tipo_check" CHECK (("tipo" = ANY (ARRAY['usuario'::"text", 'vehiculo'::"text", 'lead'::"text", 'cotizacion'::"text"])))
+    CONSTRAINT "mensajes_menciones_tipo_check" CHECK (("tipo" = ANY (ARRAY['usuario'::"text", 'vehiculo'::"text", 'lead'::"text", 'cotizacion'::"text", 'recordatorio'::"text", 'evento'::"text", 'tarea'::"text", 'proyecto_repuestos'::"text"])))
 );
 
 
 ALTER TABLE "public"."mensajes_menciones" OWNER TO "postgres";
 
 
-COMMENT ON TABLE "public"."mensajes_menciones" IS 'Menciones por # dentro del texto. Sin FK: la mención sobrevive a la purga y se pinta como «eliminado».';
+COMMENT ON TABLE "public"."mensajes_menciones" IS 'Menciones por # dentro del texto: persona, vehículo, lead, cotización, recordatorio, evento, tarea o proyecto de repuestos. Sin FK: la mención sobrevive al borrado y se pinta como «eliminado» (o «ya no existe») sólo para quien lo vería.';
 
 
 
@@ -53051,7 +54373,11 @@ CREATE TABLE IF NOT EXISTS "public"."preferencias_usuario" (
     "clave" "text" NOT NULL,
     "valor" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
     "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "preferencias_accion_rapida_valida" CHECK ((("clave" <> 'menu.accion_rapida'::"text") OR ("valor" = ANY (ARRAY['"lead"'::"jsonb", '"vehiculo"'::"jsonb", '"vehiculo-al-cotizar"'::"jsonb", '"cotizacion"'::"jsonb", '"proyecto"'::"jsonb", '"seguimiento"'::"jsonb", '"recordatorio"'::"jsonb", '"evento"'::"jsonb", '"tarea"'::"jsonb"])))),
     CONSTRAINT "preferencias_agrupar_cotizaciones_valida" CHECK ((("clave" <> 'cotizaciones.agrupar'::"text") OR ("jsonb_typeof"("valor") = 'boolean'::"text"))),
+    CONSTRAINT "preferencias_alta_campo_activo_valida" CHECK ((("clave" <> 'leads.alta.campo_activo'::"text") OR (("jsonb_typeof"("valor") = 'string'::"text") AND (("valor" #>> '{}'::"text"[]) ~ '^[a-z][a-z0-9_]{1,40}$'::"text")))),
+    CONSTRAINT "preferencias_campo_activo_de_vehiculos_valida" CHECK ((("clave" !~~ 'vehiculos.alta.campo_activo.%'::"text") OR (("clave" ~ '^vehiculos\.alta\.campo_activo\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::"text") AND ("jsonb_typeof"("valor") = 'string'::"text") AND (("valor" #>> '{}'::"text"[]) ~ '^[a-z][a-z0-9_]{1,40}$'::"text")))),
+    CONSTRAINT "preferencias_compartir_vista_valida" CHECK ((("clave" <> 'compartir.vista'::"text") OR ("valor" = ANY (ARRAY['"imagen"'::"jsonb", '"texto"'::"jsonb", '"pdf"'::"jsonb"])))),
     CONSTRAINT "preferencias_embudo_de_la_ficha_valida" CHECK ((("clave" <> 'leads.embudo_de_la_ficha'::"text") OR (("jsonb_typeof"("valor") = 'string'::"text") AND (("valor" #>> '{}'::"text"[]) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::"text")))),
     CONSTRAINT "preferencias_live_ventana_valida" CHECK ((("clave" <> 'live.ventana'::"text") OR "public"."_preferencia_live_ventana_valida"("valor"))),
     CONSTRAINT "preferencias_logistica_ultimo_origen_valida" CHECK ((("clave" <> 'logistica.ultimo_origen'::"text") OR (("jsonb_typeof"("valor") = 'string'::"text") AND (("valor" #>> '{}'::"text"[]) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::"text")))),
@@ -53060,6 +54386,7 @@ CREATE TABLE IF NOT EXISTS "public"."preferencias_usuario" (
     CONSTRAINT "preferencias_ultima_pestana_valida" CHECK ((("clave" <> 'origenes.ultima_pestana'::"text") OR "public"."_preferencia_ultima_pestana_valida"("valor"))),
     CONSTRAINT "preferencias_vista_de_cotizaciones_valida" CHECK ((("clave" <> 'cotizaciones.vista'::"text") OR ("valor" = ANY (ARRAY['"tabla"'::"jsonb", '"tarjetas"'::"jsonb"])))),
     CONSTRAINT "preferencias_vista_de_embarques_valida" CHECK ((("clave" <> 'embarques.vista'::"text") OR ("valor" = ANY (ARRAY['"tabla"'::"jsonb", '"tarjetas"'::"jsonb"])))),
+    CONSTRAINT "preferencias_vista_de_leads_valida" CHECK ((("clave" <> 'leads.vista'::"text") OR ("valor" = ANY (ARRAY['"tabla"'::"jsonb", '"tarjetas"'::"jsonb"])))),
     CONSTRAINT "preferencias_vista_de_vehiculos_valida" CHECK ((("clave" <> 'vehiculos.vista'::"text") OR ("valor" = ANY (ARRAY['"tabla"'::"jsonb", '"tarjetas"'::"jsonb"])))),
     CONSTRAINT "preferencias_vistos_valida" CHECK ((("clave" <> 'vistos'::"text") OR (("jsonb_typeof"("valor") = 'object'::"text") AND ((NOT ("valor" ? 'dias'::"text")) OR (("valor" -> 'dias'::"text") = ANY (ARRAY['7'::"jsonb", '30'::"jsonb", '90'::"jsonb", '365'::"jsonb"]))) AND ((NOT ("valor" ? 'activado'::"text")) OR ("jsonb_typeof"(("valor" -> 'activado'::"text")) = 'boolean'::"text")) AND ((NOT ("valor" ? 'ultimo'::"text")) OR ("jsonb_typeof"(("valor" -> 'ultimo'::"text")) = 'boolean'::"text")))))
 );
@@ -53571,6 +54898,34 @@ CREATE TABLE IF NOT EXISTS "public"."usuarios_roles" (
 
 
 ALTER TABLE "public"."usuarios_roles" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."vehiculos_alta_por_origen" (
+    "origen_id" "uuid" NOT NULL,
+    "acomodo" "jsonb",
+    "acomodo_actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "acomodo_actualizado_por" "uuid",
+    "campo_activo" "text",
+    "campo_activo_actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "campo_activo_actualizado_por" "uuid",
+    CONSTRAINT "vehiculos_alta_acomodo_valido" CHECK ((("acomodo" IS NULL) OR ("public"."_vehiculo_alta_acomodo_motivo"("acomodo") IS NULL))),
+    CONSTRAINT "vehiculos_alta_campo_activo_forma" CHECK ((("campo_activo" IS NULL) OR ("campo_activo" ~ '^[a-z][a-z0-9_]{1,40}$'::"text")))
+);
+
+
+ALTER TABLE "public"."vehiculos_alta_por_origen" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."vehiculos_alta_por_origen" IS 'El alta de vehículo de cada origen: su acomodo (nulo: el de fábrica) y su campo que abre activo (nulo: el de fábrica), cada uno con su versión. Una fila por origen (la pone trg_origen_crear_alta). Se lee por la PK; sólo se escribe por vehiculo_alta_acomodo_guardar() y vehiculo_alta_campo_activo_guardar().';
+
+
+
+COMMENT ON COLUMN "public"."vehiculos_alta_por_origen"."acomodo" IS 'Las tarjetas del formulario y sus controles (la forma de _acomodo_del_alta_motivo()). Las claves son las de la base: los comunes (titulo, url_origen…), las de origenes_campos y traer_de_la_subasta. Una que ya no está se salta al leer.';
+
+
+
+COMMENT ON COLUMN "public"."vehiculos_alta_por_origen"."campo_activo" IS 'El control que recibe el foco al abrir el alta. Uno que ya no está en el alta se salta al abrir (abre en el de fábrica).';
+
 
 
 CREATE TABLE IF NOT EXISTS "public"."vehiculos_conservados" (
@@ -54799,6 +56154,11 @@ ALTER TABLE ONLY "public"."usuarios_roles"
 
 
 
+ALTER TABLE ONLY "public"."vehiculos_alta_por_origen"
+    ADD CONSTRAINT "vehiculos_alta_por_origen_pkey" PRIMARY KEY ("origen_id");
+
+
+
 ALTER TABLE ONLY "public"."vehiculos_conservados"
     ADD CONSTRAINT "vehiculos_conservados_pkey" PRIMARY KEY ("vehiculo_id");
 
@@ -55637,6 +56997,14 @@ CREATE INDEX "historial_fases_vehiculo_quien_idx" ON "public"."historial_fases" 
 
 
 
+CREATE INDEX "importaciones_archivo_ruta_idx" ON "public"."importaciones" USING "btree" ("archivo_ruta") WHERE ("archivo_ruta" IS NOT NULL);
+
+
+
+COMMENT ON INDEX "public"."importaciones_archivo_ruta_idx" IS 'El CSV de una importación por su ruta: storage_refcount(''importaciones'', …) y la rama importaciones del barrido.';
+
+
+
 CREATE INDEX "importaciones_asignar_a_idx" ON "public"."importaciones" USING "btree" ("asignar_a");
 
 
@@ -56025,6 +57393,22 @@ CREATE INDEX "pagos_vehiculo_idx" ON "public"."pagos" USING "btree" ("vehiculo_i
 
 
 
+CREATE INDEX "perfiles_avatar_miniatura_ruta_idx" ON "public"."perfiles" USING "btree" ("avatar_miniatura_ruta") WHERE ("avatar_miniatura_ruta" IS NOT NULL);
+
+
+
+COMMENT ON INDEX "public"."perfiles_avatar_miniatura_ruta_idx" IS 'La miniatura del avatar por su ruta: storage_refcount(''avatares'', …) y la rama avatares del barrido (storage_gc_encolar_huerfanos).';
+
+
+
+CREATE INDEX "perfiles_avatar_ruta_idx" ON "public"."perfiles" USING "btree" ("avatar_ruta") WHERE ("avatar_ruta" IS NOT NULL);
+
+
+
+COMMENT ON INDEX "public"."perfiles_avatar_ruta_idx" IS 'El avatar por su ruta: storage_refcount(''avatares'', …) y la rama avatares del barrido (storage_gc_encolar_huerfanos).';
+
+
+
 CREATE INDEX "perfiles_baja_por_idx" ON "public"."perfiles" USING "btree" ("baja_por");
 
 
@@ -56098,6 +57482,10 @@ CREATE INDEX "recordatorios_pendientes_idx" ON "public"."recordatorios" USING "b
 
 
 CREATE INDEX "recordatorios_usuario_idx" ON "public"."recordatorios" USING "btree" ("usuario_id", "recordar_en") WHERE (("completado_en" IS NULL) AND ("eliminado_en" IS NULL));
+
+
+
+CREATE INDEX "recordatorios_usuario_vivos_idx" ON "public"."recordatorios" USING "btree" ("usuario_id", "recordar_en" DESC, "id" DESC) WHERE ("eliminado_en" IS NULL);
 
 
 
@@ -56186,6 +57574,14 @@ CREATE INDEX "repuestos_items_imagenes_item_id_idx" ON "public"."repuestos_items
 
 
 CREATE UNIQUE INDEX "repuestos_items_imagenes_item_ruta_key" ON "public"."repuestos_items_imagenes" USING "btree" ("item_id", "ruta");
+
+
+
+CREATE INDEX "repuestos_items_imagenes_ruta_idx" ON "public"."repuestos_items_imagenes" USING "btree" ("ruta");
+
+
+
+COMMENT ON INDEX "public"."repuestos_items_imagenes_ruta_idx" IS 'La foto de un repuesto por su ruta (el único (item_id, ruta) no sirve): storage_refcount(''repuestos'', …) y la rama repuestos del barrido.';
 
 
 
@@ -56338,6 +57734,10 @@ CREATE INDEX "tareas_conversacion_id_idx" ON "public"."tareas" USING "btree" ("c
 
 
 CREATE INDEX "tareas_cotizacion_id_idx" ON "public"."tareas" USING "btree" ("cotizacion_id");
+
+
+
+CREATE INDEX "tareas_creado_idx" ON "public"."tareas" USING "btree" ("creado_en" DESC, "id" DESC) WHERE ("eliminado_en" IS NULL);
 
 
 
@@ -56681,7 +58081,23 @@ CREATE INDEX "web_guias_creado_por_idx" ON "public"."web_guias" USING "btree" ("
 
 
 
+CREATE INDEX "web_guias_portada_ruta_idx" ON "public"."web_guias" USING "btree" ("portada_ruta") WHERE ("portada_ruta" IS NOT NULL);
+
+
+
+COMMENT ON INDEX "public"."web_guias_portada_ruta_idx" IS 'La portada de una guía por su ruta: storage_refcount(''web'', …) y la rama web del barrido (storage_gc_encolar_huerfanos).';
+
+
+
 CREATE INDEX "web_testimonios_consent_por_idx" ON "public"."web_testimonios" USING "btree" ("consent_por");
+
+
+
+CREATE INDEX "web_testimonios_foto_ruta_idx" ON "public"."web_testimonios" USING "btree" ("foto_ruta") WHERE ("foto_ruta" IS NOT NULL);
+
+
+
+COMMENT ON INDEX "public"."web_testimonios_foto_ruta_idx" IS 'La foto de un testimonio por su ruta: storage_refcount(''web'', …) y la rama web del barrido (storage_gc_encolar_huerfanos).';
 
 
 
@@ -56905,6 +58321,10 @@ CREATE OR REPLACE TRIGGER "trg_agenda_version" BEFORE UPDATE ON "public"."tareas
 
 
 
+CREATE OR REPLACE TRIGGER "trg_ajustes_empresa_rescatar" BEFORE UPDATE OF "logo_ruta", "logo_oscuro_ruta", "iconos" ON "public"."ajustes_empresa" FOR EACH ROW EXECUTE FUNCTION "public"."ajustes_empresa_rescatar"();
+
+
+
 CREATE OR REPLACE TRIGGER "trg_alertas_cerrar_al_mover" AFTER INSERT ON "public"."historial_fases" FOR EACH ROW WHEN (("new"."vehiculo_id" IS NOT NULL)) EXECUTE FUNCTION "public"."alertas_cerrar_al_mover"();
 
 
@@ -57077,6 +58497,10 @@ CREATE OR REPLACE TRIGGER "trg_comentarios_adjunto_rescatar" BEFORE INSERT ON "p
 
 
 
+CREATE OR REPLACE TRIGGER "trg_compra_rescatar" BEFORE INSERT OR UPDATE OF "comprobante_ruta" ON "public"."repuestos_compras" FOR EACH ROW EXECUTE FUNCTION "public"."_storage_rescatar_columna"('comprobantes', 'comprobante_ruta');
+
+
+
 CREATE OR REPLACE TRIGGER "trg_compra_version" BEFORE UPDATE ON "public"."repuestos_compras" FOR EACH ROW EXECUTE FUNCTION "public"."dinero_version"();
 
 
@@ -57181,7 +58605,15 @@ CREATE OR REPLACE TRIGGER "trg_flujo_version" BEFORE UPDATE ON "public"."flujos"
 
 
 
+CREATE OR REPLACE TRIGGER "trg_gasto_rescatar" BEFORE INSERT OR UPDATE OF "comprobante_ruta" ON "public"."gastos" FOR EACH ROW EXECUTE FUNCTION "public"."_storage_rescatar_columna"('comprobantes', 'comprobante_ruta');
+
+
+
 CREATE OR REPLACE TRIGGER "trg_gasto_version" BEFORE UPDATE ON "public"."gastos" FOR EACH ROW EXECUTE FUNCTION "public"."dinero_version"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_importacion_rescatar" BEFORE INSERT OR UPDATE OF "archivo_ruta" ON "public"."importaciones" FOR EACH ROW EXECUTE FUNCTION "public"."_storage_rescatar_columna"('importaciones', 'archivo_ruta');
 
 
 
@@ -57289,6 +58721,10 @@ CREATE OR REPLACE TRIGGER "trg_leads_reciente_seguir" AFTER UPDATE OF "ultimo_se
 
 
 
+CREATE OR REPLACE TRIGGER "trg_logo_rescatar" BEFORE INSERT OR UPDATE OF "ruta" ON "public"."logos_empresa" FOR EACH ROW EXECUTE FUNCTION "public"."_storage_rescatar_columna"('marca', 'ruta');
+
+
+
 CREATE OR REPLACE TRIGGER "trg_mensaje_editar_validar" BEFORE UPDATE ON "public"."mensajes" FOR EACH ROW EXECUTE FUNCTION "public"."mensaje_editar_validar"();
 
 
@@ -57337,6 +58773,10 @@ CREATE OR REPLACE TRIGGER "trg_origen_campo_validar" BEFORE INSERT OR UPDATE OF 
 
 
 
+CREATE OR REPLACE TRIGGER "trg_origen_crear_alta" AFTER INSERT ON "public"."origenes" FOR EACH ROW EXECUTE FUNCTION "public"."origen_crear_alta"();
+
+
+
 CREATE OR REPLACE TRIGGER "trg_origen_crear_flujo" AFTER INSERT ON "public"."origenes" FOR EACH ROW EXECUTE FUNCTION "public"."origen_crear_flujo"();
 
 
@@ -57365,6 +58805,10 @@ CREATE OR REPLACE TRIGGER "trg_origen_tipo_inmutable" BEFORE UPDATE OF "tipo" ON
 
 
 
+CREATE OR REPLACE TRIGGER "trg_pago_rescatar" BEFORE INSERT OR UPDATE OF "comprobante_ruta" ON "public"."pagos" FOR EACH ROW EXECUTE FUNCTION "public"."_storage_rescatar_columna"('comprobantes', 'comprobante_ruta');
+
+
+
 CREATE OR REPLACE TRIGGER "trg_pago_sellado" BEFORE UPDATE ON "public"."pagos" FOR EACH ROW EXECUTE FUNCTION "public"."pago_sellado"();
 
 
@@ -57382,6 +58826,10 @@ CREATE OR REPLACE TRIGGER "trg_perfil_avatar_coherente" BEFORE UPDATE OF "avatar
 
 
 CREATE OR REPLACE TRIGGER "trg_perfil_avatar_encolar" AFTER UPDATE OF "avatar_ruta", "avatar_miniatura_ruta" ON "public"."perfiles" FOR EACH ROW EXECUTE FUNCTION "public"."perfil_avatar_encolar"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_perfil_avatar_rescatar" BEFORE INSERT OR UPDATE OF "avatar_ruta" ON "public"."perfiles" FOR EACH ROW EXECUTE FUNCTION "public"."_storage_rescatar_columna"('avatares', 'avatar_ruta');
 
 
 
@@ -57418,6 +58866,10 @@ CREATE OR REPLACE TRIGGER "trg_tarea_notificar" AFTER INSERT OR UPDATE OF "respo
 
 
 CREATE OR REPLACE TRIGGER "trg_tarea_validar" BEFORE INSERT ON "public"."tareas" FOR EACH ROW EXECUTE FUNCTION "public"."tarea_validar"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_testimonio_rescatar" BEFORE INSERT OR UPDATE OF "foto_ruta" ON "public"."web_testimonios" FOR EACH ROW EXECUTE FUNCTION "public"."_storage_rescatar_columna"('web', 'foto_ruta');
 
 
 
@@ -57502,6 +58954,10 @@ CREATE OR REPLACE TRIGGER "trg_web_guia_cuerpo" BEFORE INSERT OR UPDATE ON "publ
 
 
 CREATE OR REPLACE TRIGGER "trg_web_guia_publicar_validar" BEFORE INSERT OR UPDATE ON "public"."web_guias" FOR EACH ROW EXECUTE FUNCTION "public"."web_guia_publicar_validar"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_web_guia_rescatar" BEFORE INSERT OR UPDATE OF "portada_ruta", "cuerpo_doc" ON "public"."web_guias" FOR EACH ROW EXECUTE FUNCTION "public"."web_guia_rescatar"();
 
 
 
@@ -58937,6 +60393,11 @@ ALTER TABLE ONLY "public"."usuarios_roles"
 
 
 
+ALTER TABLE ONLY "public"."vehiculos_alta_por_origen"
+    ADD CONSTRAINT "vehiculos_alta_por_origen_origen_id_fkey" FOREIGN KEY ("origen_id") REFERENCES "public"."origenes"("id") ON DELETE CASCADE;
+
+
+
 ALTER TABLE ONLY "public"."vehiculos"
     ADD CONSTRAINT "vehiculos_categoria_id_fkey" FOREIGN KEY ("categoria_id") REFERENCES "public"."categorias"("id") ON DELETE SET NULL;
 
@@ -60111,6 +61572,13 @@ CREATE POLICY "vehiculos: leer" ON "public"."vehiculos" FOR SELECT TO "authentic
 
 
 
+ALTER TABLE "public"."vehiculos_alta_por_origen" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "vehiculos_alta_por_origen: leer" ON "public"."vehiculos_alta_por_origen" FOR SELECT TO "authenticated" USING (true);
+
+
+
 ALTER TABLE "public"."vehiculos_conservados" ENABLE ROW LEVEL SECURITY;
 
 
@@ -60744,6 +62212,12 @@ GRANT USAGE ON SCHEMA "web" TO "service_role";
 
 
 
+REVOKE ALL ON FUNCTION "public"."_acomodo_del_alta_motivo"("p" "jsonb", "p_obligatorios" "text"[], "p_falta" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_acomodo_del_alta_motivo"("p" "jsonb", "p_obligatorios" "text"[], "p_falta" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."_acomodo_del_alta_motivo"("p" "jsonb", "p_obligatorios" "text"[], "p_falta" "text") TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."_acotar_pagina"("p_pedido" integer, "p_defecto" integer, "p_maximo" integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_acotar_pagina"("p_pedido" integer, "p_defecto" integer, "p_maximo" integer) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."_acotar_pagina"("p_pedido" integer, "p_defecto" integer, "p_maximo" integer) TO "service_role";
@@ -60858,6 +62332,12 @@ GRANT ALL ON FUNCTION "public"."_alerta_demora_avisar"("p_vehiculo" "uuid", "p_t
 
 REVOKE ALL ON FUNCTION "public"."_alertas_destinatarios"("p_clave" "text", "p_origen" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_alertas_destinatarios"("p_clave" "text", "p_origen" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_alta_acomodo_motivo"("p" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_alta_acomodo_motivo"("p" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."_alta_acomodo_motivo"("p" "jsonb") TO "service_role";
 
 
 
@@ -61205,6 +62685,11 @@ GRANT ALL ON FUNCTION "public"."_categoria_gasto_uso"("p_id" "uuid") TO "service
 
 REVOKE ALL ON FUNCTION "public"."_chat_cuerpo"("p_cuerpo" "text", "p_obligatorio" boolean) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_chat_cuerpo"("p_cuerpo" "text", "p_obligatorio" boolean) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_chat_mencion_visible"("p_tipo" "text", "p_id" "uuid", "p_aun_eliminada" boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_chat_mencion_visible"("p_tipo" "text", "p_id" "uuid", "p_aun_eliminada" boolean) TO "service_role";
 
 
 
@@ -63713,6 +65198,16 @@ GRANT ALL ON FUNCTION "public"."_sin_tildes"("p_texto" "text") TO "service_role"
 
 
 
+REVOKE ALL ON FUNCTION "public"."_storage_gc_barrer"("p_gracia" interval) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_storage_gc_barrer"("p_gracia" interval) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_storage_rescatar_columna"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_storage_rescatar_columna"() TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."_subasta_conflicto"("p_vehiculo" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_subasta_conflicto"("p_vehiculo" "uuid") TO "service_role";
 
@@ -64068,6 +65563,12 @@ GRANT ALL ON FUNCTION "public"."_vehiculo_a_papelera"("p_vehiculo" "uuid", "p_es
 
 
 
+REVOKE ALL ON FUNCTION "public"."_vehiculo_alta_acomodo_motivo"("p" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_vehiculo_alta_acomodo_motivo"("p" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."_vehiculo_alta_acomodo_motivo"("p" "jsonb") TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."_vehiculo_apibara_valido"("p_raw" "jsonb") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_vehiculo_apibara_valido"("p_raw" "jsonb") TO "service_role";
 
@@ -64218,6 +65719,11 @@ GRANT ALL ON FUNCTION "public"."_version_publicada_por"("p_formula" "uuid") TO "
 
 
 
+REVOKE ALL ON FUNCTION "public"."_vida_del_detalle_de_importacion"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_vida_del_detalle_de_importacion"() TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."_web_ajustes_objeto"("p_clave" "text", "p_valor" "jsonb", "p_actual" "jsonb") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_web_ajustes_objeto"("p_clave" "text", "p_valor" "jsonb", "p_actual" "jsonb") TO "service_role";
 
@@ -64339,6 +65845,11 @@ GRANT ALL ON FUNCTION "public"."agenda_version"() TO "service_role";
 
 
 
+REVOKE ALL ON FUNCTION "public"."ajustes_empresa_rescatar"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."ajustes_empresa_rescatar"() TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."ajustes_leads_leer"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."ajustes_leads_leer"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."ajustes_leads_leer"() TO "service_role";
@@ -64357,6 +65868,18 @@ REVOKE ALL ON FUNCTION "public"."alertas_cerrar_al_mover"() FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION "public"."alertas_demora"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."alertas_demora"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."alta_acomodo_guardar"("p_acomodo" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."alta_acomodo_guardar"("p_acomodo" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."alta_acomodo_guardar"("p_acomodo" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."alta_de_lead_guardar"("p_campo" "text", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."alta_de_lead_guardar"("p_campo" "text", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."alta_de_lead_guardar"("p_campo" "text", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
 
 
 
@@ -64662,6 +66185,18 @@ GRANT ALL ON FUNCTION "public"."chat_leer"("p_conversacion" "uuid", "p_hasta" ti
 
 
 
+REVOKE ALL ON FUNCTION "public"."chat_menciones_buscar"("p_texto" "text", "p_tamano" integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."chat_menciones_buscar"("p_texto" "text", "p_tamano" integer) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."chat_menciones_buscar"("p_texto" "text", "p_tamano" integer) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."chat_menciones_eliminadas"("p_referencias" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."chat_menciones_eliminadas"("p_referencias" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."chat_menciones_eliminadas"("p_referencias" "jsonb") TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."chat_no_leidos"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."chat_no_leidos"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."chat_no_leidos"() TO "service_role";
@@ -64961,9 +66496,9 @@ GRANT ALL ON FUNCTION "public"."cotizacion_revisiones"("p_cotizacion" "uuid", "p
 
 
 
-REVOKE ALL ON FUNCTION "public"."cotizacion_tabla"("p_tabla" "text", "p_cotizacion" "uuid", "p_origen" "uuid", "p_abierta" "text") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."cotizacion_tabla"("p_tabla" "text", "p_cotizacion" "uuid", "p_origen" "uuid", "p_abierta" "text") TO "service_role";
-GRANT ALL ON FUNCTION "public"."cotizacion_tabla"("p_tabla" "text", "p_cotizacion" "uuid", "p_origen" "uuid", "p_abierta" "text") TO "authenticated";
+REVOKE ALL ON FUNCTION "public"."cotizacion_tabla"("p_tabla" "text", "p_cotizacion" "uuid", "p_origen" "uuid", "p_abierta" "text", "p_nodo" "text", "p_bloque" integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."cotizacion_tabla"("p_tabla" "text", "p_cotizacion" "uuid", "p_origen" "uuid", "p_abierta" "text", "p_nodo" "text", "p_bloque" integer) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."cotizacion_tabla"("p_tabla" "text", "p_cotizacion" "uuid", "p_origen" "uuid", "p_abierta" "text", "p_nodo" "text", "p_bloque" integer) TO "service_role";
 
 
 
@@ -65064,6 +66599,12 @@ GRANT ALL ON FUNCTION "public"."datos_exportacion_registrar"("p_entidad" "text",
 REVOKE ALL ON FUNCTION "public"."datos_exportar_leads"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."datos_exportar_leads"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."datos_exportar_leads"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."datos_principales_guardar"("p_claves" "text"[], "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."datos_principales_guardar"("p_claves" "text"[], "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."datos_principales_guardar"("p_claves" "text"[], "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
 
 
 
@@ -65275,6 +66816,12 @@ GRANT ALL ON FUNCTION "public"."empresa_guardar_ajustes_de_cotizacion"("p_vigenc
 REVOKE ALL ON FUNCTION "public"."empresa_guardar_leyenda_de_tipos_cambio"("p_leyenda" "text", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."empresa_guardar_leyenda_de_tipos_cambio"("p_leyenda" "text", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
 GRANT ALL ON FUNCTION "public"."empresa_guardar_leyenda_de_tipos_cambio"("p_leyenda" "text", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
+
+
+
+REVOKE ALL ON FUNCTION "public"."empresa_guardar_vista_de_compartir"("p_vista" "text", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."empresa_guardar_vista_de_compartir"("p_vista" "text", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."empresa_guardar_vista_de_compartir"("p_vista" "text", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
 
 
 
@@ -66037,6 +67584,12 @@ GRANT ALL ON FUNCTION "public"."leads_creado_en_seguir"() TO "service_role";
 
 
 
+REVOKE ALL ON FUNCTION "public"."leads_de_la_pagina"("p_leads" "uuid"[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."leads_de_la_pagina"("p_leads" "uuid"[]) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."leads_de_la_pagina"("p_leads" "uuid"[]) TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."leads_exportacion_registrar"("p_filas" integer, "p_filtros" "text"[]) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."leads_exportacion_registrar"("p_filas" integer, "p_filtros" "text"[]) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."leads_exportacion_registrar"("p_filas" integer, "p_filtros" "text"[]) TO "service_role";
@@ -66285,6 +67838,12 @@ GRANT ALL ON FUNCTION "public"."logistica_cadena_columna"("p_origen" "uuid", "p_
 REVOKE ALL ON FUNCTION "public"."logistica_cadena_resumen"("p_origen" "uuid", "p_tope" integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."logistica_cadena_resumen"("p_origen" "uuid", "p_tope" integer) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."logistica_cadena_resumen"("p_origen" "uuid", "p_tope" integer) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."logistica_cliente_telefonos"("p_vehiculo" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."logistica_cliente_telefonos"("p_vehiculo" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."logistica_cliente_telefonos"("p_vehiculo" "uuid") TO "service_role";
 
 
 
@@ -66605,6 +68164,11 @@ GRANT ALL ON FUNCTION "public"."origen_campo_validar"() TO "service_role";
 REVOKE ALL ON FUNCTION "public"."origen_crear"("p_clave" "text", "p_nombre" "text", "p_sustantivo" "text", "p_genero" "public"."genero_gramatical", "p_tipo" "public"."tipo_origen", "p_color" "text", "p_apibara_plataformas" "text"[]) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."origen_crear"("p_clave" "text", "p_nombre" "text", "p_sustantivo" "text", "p_genero" "public"."genero_gramatical", "p_tipo" "public"."tipo_origen", "p_color" "text", "p_apibara_plataformas" "text"[]) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."origen_crear"("p_clave" "text", "p_nombre" "text", "p_sustantivo" "text", "p_genero" "public"."genero_gramatical", "p_tipo" "public"."tipo_origen", "p_color" "text", "p_apibara_plataformas" "text"[]) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."origen_crear_alta"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."origen_crear_alta"() TO "service_role";
 
 
 
@@ -67741,6 +69305,18 @@ GRANT ALL ON FUNCTION "public"."validar_retoques"("p_retoques" "jsonb", "p_plant
 
 
 
+REVOKE ALL ON FUNCTION "public"."vehiculo_alta_acomodo_guardar"("p_origen" "uuid", "p_acomodo" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."vehiculo_alta_acomodo_guardar"("p_origen" "uuid", "p_acomodo" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."vehiculo_alta_acomodo_guardar"("p_origen" "uuid", "p_acomodo" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."vehiculo_alta_campo_activo_guardar"("p_origen" "uuid", "p_campo" "text", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."vehiculo_alta_campo_activo_guardar"("p_origen" "uuid", "p_campo" "text", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."vehiculo_alta_campo_activo_guardar"("p_origen" "uuid", "p_campo" "text", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."vehiculo_conservar"("p_vehiculo" "uuid", "p_conservar" boolean) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."vehiculo_conservar"("p_vehiculo" "uuid", "p_conservar" boolean) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."vehiculo_conservar"("p_vehiculo" "uuid", "p_conservar" boolean) TO "service_role";
@@ -68044,6 +69620,11 @@ GRANT ALL ON FUNCTION "public"."web_guia_cuerpo"() TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."web_guia_publicar_validar"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."web_guia_publicar_validar"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."web_guia_rescatar"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."web_guia_rescatar"() TO "service_role";
 
 
 
@@ -68762,6 +70343,11 @@ GRANT SELECT ON TABLE "public"."usuarios_roles" TO "authenticated";
 
 
 
+GRANT ALL ON TABLE "public"."vehiculos_alta_por_origen" TO "service_role";
+GRANT SELECT ON TABLE "public"."vehiculos_alta_por_origen" TO "authenticated";
+
+
+
 GRANT ALL ON TABLE "public"."vehiculos_conservados" TO "service_role";
 GRANT SELECT ON TABLE "public"."vehiculos_conservados" TO "authenticated";
 
@@ -69035,9 +70621,19 @@ INSERT INTO public.actividad (id, accion, actor_id, tabla, registro_id, antes, d
 INSERT INTO public.actividad (id, accion, actor_id, tabla, registro_id, antes, despues, detalle, creado_en) OVERRIDING SYSTEM VALUE VALUES (9, 'ajustes_web.insert', NULL, 'ajustes_web', '1', NULL, '{"id": 1, "seo": {}, "lema": null, "redes": {}, "horario": null, "legales": {}, "cola_activa": true, "max_intentos": 3, "nombre_sitio": null, "dias_pegajoso": 30, "actualizado_en": "2026-11-13T17:14:07.015529+00:00", "actualizado_por": null, "direccion_publica": null, "origenes_visibles": [], "whatsapp_respaldo": null, "max_abiertas_default": 3, "ttl_contacto_minutos": 30, "mostrar_moneda_secundaria": true}', NULL, '2026-11-13 17:14:07.015529+00');
 INSERT INTO public.actividad (id, accion, actor_id, tabla, registro_id, antes, despues, detalle, creado_en) OVERRIDING SYSTEM VALUE VALUES (10, 'ajustes_leads.insert', NULL, 'ajustes_leads', '1', NULL, '{"id": 1, "embudo_etapas": null, "portal_mensaje": null, "embudo_actualizado_en": "2026-11-13T17:14:07.242536+00:00", "portal_actualizado_en": "2026-11-13T17:14:07.242536+00:00"}', NULL, '2026-11-13 17:14:07.242536+00');
 INSERT INTO public.actividad (id, accion, actor_id, tabla, registro_id, antes, despues, detalle, creado_en) OVERRIDING SYSTEM VALUE VALUES (11, 'integraciones.insert', NULL, 'integraciones', NULL, NULL, '{"clave": "asistente_ia", "activa": false, "config": {"atajos": [{"id": "a5157e00-0000-4000-8000-000000000001", "activo": true, "nombre": "Para WhatsApp", "max_tokens": 260, "instruccion": "Mensaje en primera persona para iniciar un chat con un cliente. No es un anuncio: cercano y breve. Cierra invitando a responder y firma con el nombre de quien comparte."}, {"id": "a5157e00-0000-4000-8000-000000000002", "activo": true, "nombre": "Para Facebook", "max_tokens": 650, "instruccion": "Anuncio largo, emocional y premium. Gancho fuerte, beneficios en viñetas con emojis, la fecha de subasta si la hay y una invitación a escribir. No menciones el lote."}, {"id": "a5157e00-0000-4000-8000-000000000003", "activo": true, "nombre": "Para TikTok", "max_tokens": 220, "instruccion": "Gancho fuerte, texto corto y dinámico. Cierra con 4 a 6 hashtags del vehículo y de la importación de vehículos en el país de la empresa. No menciones el lote."}, {"id": "a5157e00-0000-4000-8000-000000000004", "activo": true, "nombre": "Más corto", "max_tokens": 300, "instruccion": "Hazlo más corto: conserva lo esencial y todos los datos."}, {"id": "a5157e00-0000-4000-8000-000000000005", "activo": true, "nombre": "Más formal", "max_tokens": 700, "instruccion": "Hazlo más formal y profesional, sin emojis."}], "modelo": "deepseek-chat", "url_base": "https://api.deepseek.com", "preajuste": "deepseek", "prompt_base": "Escribe de tú, con un tono cercano y profesional. Usa sólo los datos del texto: no inventes precios, fechas ni plazos.", "clave_termina_en": null}, "actualizado_en": "2026-11-28T20:02:20.330745+00:00", "actualizado_por": null, "secreto_guardado_en": null}', NULL, '2026-11-28 20:02:20.330745+00');
-INSERT INTO public.ajustes_leads (id, embudo_etapas, embudo_actualizado_en, portal_mensaje, portal_actualizado_en, telefonos_extra_maximo, telefonos_extra_como_principal, telefonos_actualizado_en) VALUES (1, NULL, '2026-11-13 17:14:07.242536+00', NULL, '2026-11-13 17:14:07.242536+00', 6, false, '2026-11-17 21:10:05.858924+00');
+INSERT INTO public.ajustes_leads (id, embudo_etapas, embudo_actualizado_en, portal_mensaje, portal_actualizado_en, telefonos_extra_maximo, telefonos_extra_como_principal, telefonos_actualizado_en, datos_principales, datos_principales_actualizado_en, datos_principales_actualizado_por, alta_campo_activo, alta_actualizado_en, alta_actualizado_por, alta_acomodo, alta_acomodo_actualizado_en, alta_acomodo_actualizado_por) VALUES (1, NULL, '2026-11-13 17:14:07.242536+00', NULL, '2026-11-13 17:14:07.242536+00', 6, false, '2026-11-17 21:10:05.858924+00', '{tipo,origen,pais,telefono}', '2026-12-02 02:41:39.751922+00', NULL, 'telefono_principal', '2026-12-02 02:41:39.829426+00', NULL, NULL, '2026-12-02 02:41:39.841474+00', NULL);
 INSERT INTO public.ajustes_web (id, nombre_sitio, lema, whatsapp_respaldo, horario, redes, mostrar_moneda_secundaria, origenes_visibles, cola_activa, ttl_contacto_minutos, dias_pegajoso, max_abiertas_default, max_intentos, legales, seo, direccion_publica, actualizado_en, actualizado_por) VALUES (1, NULL, NULL, NULL, NULL, '{}', true, '{}', true, 30, 30, 3, 3, '{}', '{}', NULL, '2026-11-13 17:14:07.015529+00', NULL);
 INSERT INTO public.flujos (id, ambito, origen_id, nombre, activo, creado_en, actualizado_en) VALUES ('704abcc1-7de9-4337-b60d-b2431e8286ff', 'repuestos', NULL, 'Repuestos', true, '2026-11-13 17:14:06.554887+00', '2026-11-13 17:14:06.554887+00');
+INSERT INTO public.cola_gc_barrido (bucket, ultimo_nombre, vuelta_desde, actualizado_en) VALUES ('artes', '', '2026-12-02 02:41:39.806123+00', '2026-12-02 02:41:39.806123+00');
+INSERT INTO public.cola_gc_barrido (bucket, ultimo_nombre, vuelta_desde, actualizado_en) VALUES ('avatares', '', '2026-12-02 02:41:39.806123+00', '2026-12-02 02:41:39.806123+00');
+INSERT INTO public.cola_gc_barrido (bucket, ultimo_nombre, vuelta_desde, actualizado_en) VALUES ('comprobantes', '', '2026-12-02 02:41:39.806123+00', '2026-12-02 02:41:39.806123+00');
+INSERT INTO public.cola_gc_barrido (bucket, ultimo_nombre, vuelta_desde, actualizado_en) VALUES ('cotizaciones', '', '2026-12-02 02:41:39.806123+00', '2026-12-02 02:41:39.806123+00');
+INSERT INTO public.cola_gc_barrido (bucket, ultimo_nombre, vuelta_desde, actualizado_en) VALUES ('documentos', '', '2026-12-02 02:41:39.806123+00', '2026-12-02 02:41:39.806123+00');
+INSERT INTO public.cola_gc_barrido (bucket, ultimo_nombre, vuelta_desde, actualizado_en) VALUES ('importaciones', '', '2026-12-02 02:41:39.806123+00', '2026-12-02 02:41:39.806123+00');
+INSERT INTO public.cola_gc_barrido (bucket, ultimo_nombre, vuelta_desde, actualizado_en) VALUES ('marca', '', '2026-12-02 02:41:39.806123+00', '2026-12-02 02:41:39.806123+00');
+INSERT INTO public.cola_gc_barrido (bucket, ultimo_nombre, vuelta_desde, actualizado_en) VALUES ('repuestos', '', '2026-12-02 02:41:39.806123+00', '2026-12-02 02:41:39.806123+00');
+INSERT INTO public.cola_gc_barrido (bucket, ultimo_nombre, vuelta_desde, actualizado_en) VALUES ('vehiculos', '', '2026-12-02 02:41:39.806123+00', '2026-12-02 02:41:39.806123+00');
+INSERT INTO public.cola_gc_barrido (bucket, ultimo_nombre, vuelta_desde, actualizado_en) VALUES ('web', '', '2026-12-02 02:41:39.806123+00', '2026-12-02 02:41:39.806123+00');
 INSERT INTO public.comprobantes_contadores (serie, ultimo) VALUES ('A', 0);
 INSERT INTO public.comprobantes_ajustes (unica, serie, actualizado_en, actualizado_por) VALUES (true, 'A', '2026-11-13 17:14:06.402682+00', NULL);
 INSERT INTO public.tipos_contenedor (clave, nombre, orden, activo) VALUES ('20', '20′ estándar', 10, true);
@@ -69082,7 +70678,6 @@ INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con
 INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con_alcance, aplicado_en, orden, nivel_clave) VALUES ('datos.importar.todo', 'datos', 'Importar para todos', 'Importar datos asignándolos a cualquiera', false, false, 'importacion_crear, _importacion_autorizar, leads_importacion_deshacer, policy importaciones', 680, NULL);
 INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con_alcance, aplicado_en, orden, nivel_clave) VALUES ('vehiculos.crear.desde_cotizar', 'vehiculos', 'Crear vehículos desde cotizar', 'Dar de alta un vehículo desde la hoja de cotizar (por origen)', true, false, 'vehiculo_crear (contexto cotizar), cotizacion_crear (vehículo nuevo)', 91, NULL);
 INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con_alcance, aplicado_en, orden, nivel_clave) VALUES ('cotizaciones.aprobar', 'cotizaciones', 'Aprobar cotizaciones', 'Elegir la cotización aprobada de un vehículo (por origen)', true, false, 'cotizacion_aprobar', 252, NULL);
-INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con_alcance, aplicado_en, orden, nivel_clave) VALUES ('leads.telefonos_extra.editar', 'leads', 'Editar teléfonos extra', 'Agregar, rotular y quitar los teléfonos extra de los leads de mi cartera', false, true, 'lead_telefono_guardar, lead_telefono_quitar, verificar_telefono_extra', 165, NULL);
 INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con_alcance, aplicado_en, orden, nivel_clave) VALUES ('cotizaciones.crear.sin_vehiculo', 'cotizaciones', 'Guardar sin vehículo', 'Guardar una preventa sin elegir su vehículo (por origen); una final siempre lo pide', true, false, 'cotizacion_crear, cotizacion_encima, _cotizacion_cadena', 231, NULL);
 INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con_alcance, aplicado_en, orden, nivel_clave) VALUES ('cotizaciones.crear.sin_lead', 'cotizaciones', 'Guardar sin lead', 'Guardar una preventa sin elegir su lead en «Cliente» (por origen); una final siempre lo pide', true, false, 'cotizacion_crear, cotizacion_encima, _cotizacion_cadena', 232, NULL);
 INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con_alcance, aplicado_en, orden, nivel_clave) VALUES ('cotizaciones.privadas.ver', 'cotizaciones', 'Ver las privadas de otros', 'Ver las cotizaciones privadas que crearon otras personas (por origen; pide también cotizaciones.ver). Sin él, la privada de otro no aparece en ninguna lista, búsqueda ni ficha', true, false, 'policy cotizaciones: leer, puede_cotizacion, _cotizaciones_ids_por_titulo, buscador_cotizaciones, vehiculo_relacionados, lead_relacionados', 221, NULL);
@@ -69090,6 +70685,8 @@ INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con
 INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con_alcance, aplicado_en, orden, nivel_clave) VALUES ('logistica.transporte.editar', 'logistica', 'Editar transporte', 'Naviera, puertos, contenedor, booking y fechas (por origen)', true, true, 'transporte_guardar, embarque_crear, embarque_guardar, contenedor_crear, contenedor_guardar, transporte_asignar, transporte_quitar', 350, NULL);
 INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con_alcance, aplicado_en, orden, nivel_clave) VALUES ('live.configurar', 'live', 'Configurar el Modo Live', 'Qué se ve en el Modo Live, por rol y por persona', false, false, 'live_rol_guardar, live_rol_quitar, live_persona_guardar, live_persona_quitar, live_personas, policy live_ajustes_*', 690, NULL);
 INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con_alcance, aplicado_en, orden, nivel_clave) VALUES ('artes.empresa.gestionar', 'artes', 'Gestionar las de la empresa', 'Hacer de la empresa o privada una plantilla de arte, editar o eliminar las de la empresa y cargar la biblioteca de imágenes de la empresa', false, false, 'artes_plantilla_guardar, artes_plantilla_visibilidad, artes_plantilla_eliminar, artes_imagen_crear, artes_imagen_renombrar, artes_imagen_quitar', 695, NULL);
+INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con_alcance, aplicado_en, orden, nivel_clave) VALUES ('logistica.cliente_telefonos.ver', 'logistica', 'Ver los teléfonos del cliente en logística', 'Ver nombre y teléfonos sin enmascarar del cliente vinculado mientras el vehículo está en logística (por origen)', true, false, 'logistica_cliente_telefonos', 425, NULL);
+INSERT INTO public.permisos (clave, modulo, nombre, descripcion, por_origen, con_alcance, aplicado_en, orden, nivel_clave) VALUES ('leads.telefonos_extra.editar', 'leads', 'Editar teléfonos extra', 'Agregar, rotular y quitar los teléfonos extra de los leads de mi cartera', false, true, 'lead_telefono_guardar, lead_telefono_quitar, verificar_telefono_extra, crear_lead (telefonos_extra)', 165, NULL);
 INSERT INTO public.tonos (id, clave, nombre, claro_fondo, claro_borde, claro_tinta, oscuro_fondo, oscuro_borde, oscuro_tinta, creado_en, actualizado_en, hex) VALUES ('124fa413-0890-4567-a267-04354eb5df2e', 'amarillo', 'Amarillo', '#fff7d6', '#e9d27a', '#1b2130', '#3e3f3c', '#797251', '#f2f4f8', '2026-10-28 18:05:36.432693+00', '2026-10-28 18:05:36.432693+00', '#fff7d6');
 INSERT INTO public.tonos (id, clave, nombre, claro_fondo, claro_borde, claro_tinta, oscuro_fondo, oscuro_borde, oscuro_tinta, creado_en, actualizado_en, hex) VALUES ('91401593-a83e-429f-844a-7821f33af649', 'verde', 'Verde', '#e6f6ee', '#8fd3b0', '#1b2130', '#2d3c42', '#50726a', '#f2f4f8', '2026-10-28 18:05:36.432693+00', '2026-10-28 18:05:36.432693+00', '#e6f6ee');
 INSERT INTO public.tonos (id, clave, nombre, claro_fondo, claro_borde, claro_tinta, oscuro_fondo, oscuro_borde, oscuro_tinta, creado_en, actualizado_en, hex) VALUES ('639de0fb-7b7f-4661-a777-8a3eaf35996b', 'naranja', 'Naranja', '#ffe9d6', '#f0b27a', '#1b2130', '#3f3a3c', '#876b55', '#f2f4f8', '2026-10-28 18:05:36.432693+00', '2026-10-28 18:05:36.432693+00', '#ffe9d6');
