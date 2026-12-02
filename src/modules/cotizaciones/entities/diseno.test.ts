@@ -101,6 +101,15 @@ describe('esquemaDiseno', () => {
     expect(ALINEACIONES_DE_SECCION).toEqual(['arriba', 'abajo'])
   })
 
+  it('ningún objeto del diseño es un registro: la clave de cada colección va adentro', () => {
+    for (const a of ['diseno.ts', 'validar-diseno.ts']) {
+      const fuente = readFileSync(new URL(a, import.meta.url), 'utf8')
+      expect(fuente, a).not.toMatch(/z\.record\(|\.catchall\(|z\.looseObject\(/)
+    }
+  })
+})
+
+describe('esquemaDiseno: la alineación', () => {
   it('la alineación de una sección: sin la clave se lee arriba; arriba y abajo se conservan; otro valor no pasa', () => {
     const sinClave = esquemaDiseno.parse(base())
     expect(sinClave.secciones[0]).not.toHaveProperty('alineacion')
@@ -117,10 +126,15 @@ describe('esquemaDiseno', () => {
     }
   })
 
-  it('ningún objeto del diseño es un registro: la clave de cada colección va adentro', () => {
-    for (const a of ['diseno.ts', 'validar-diseno.ts']) {
-      const fuente = readFileSync(new URL(a, import.meta.url), 'utf8')
-      expect(fuente, a).not.toMatch(/z\.record\(|\.catchall\(|z\.looseObject\(/)
+  it('la alineación de una pieza: los mismos valores, y sin la clave no se escribe', () => {
+    const ruta = ['secciones', 0, 'items', 0, 'alineacion']
+    expect(esquemaDiseno.parse(base()).secciones[0]?.items[0]).not.toHaveProperty('alineacion')
+    for (const alineacion of ALINEACIONES_DE_SECCION) {
+      const leido = esquemaDiseno.parse(poner(base(), ruta, alineacion))
+      expect(leido.secciones[0]?.items[0]).toMatchObject({ alineacion })
+    }
+    for (const mala of ['centro', 'Abajo', true, null]) {
+      expect(esquemaDiseno.safeParse(poner(base(), ruta, mala)).success).toBe(false)
     }
   })
 })

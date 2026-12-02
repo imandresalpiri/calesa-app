@@ -69,6 +69,8 @@ const aspectoDeItem = {
   alto: filas.optional(),
   letra: z.enum(LETRAS).optional(),
   enfasis: z.enum(ENFASIS).optional(),
+  // De qué lado de su sección va la pieza; sin la clave, del de la sección (docs/GLOSARIO.md › «Alineación (de la sección)»).
+  alineacion: z.enum(ALINEACIONES_DE_SECCION).optional(),
   posicion: esquemaPosicion,
 }
 const anchoDeItem = { ancho: columnas.optional(), ...aspectoDeItem }
