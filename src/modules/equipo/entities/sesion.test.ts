@@ -66,6 +66,7 @@ describe('sesionDesde', () => {
         ultimoOrigenDeLogistica: null,
         vistaDeCompartir: null,
         campoActivoDelAlta: null,
+        campoActivoDeVehiculos: {},
       },
       // Sin la cookie `modo-live`: apagado.
       live: { encendido: false, puedeEncender: true },

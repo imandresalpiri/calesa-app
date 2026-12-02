@@ -65,7 +65,7 @@ test('dar de alta un vehículo en Corea, con los valores por defecto y los atajo
   // Sin título no se guarda, y el motivo queda junto al campo; un año imposible, también.
   const titulo = panel.getByLabel('Título (obligatorio)')
   await panel.getByLabel('Año').fill('1800')
-  await panel.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await panel.getByRole('button', { name: 'Crear vehículo', exact: true }).click()
   await expect(panel.getByText('Este dato es obligatorio.')).toBeVisible()
   await expect(panel.getByText('Tiene que ser un número entero entre 1900 y 2100.')).toBeVisible()
   await expect(titulo).toBeFocused()
@@ -135,11 +135,13 @@ test('el precio se lee con el locale de la empresa: «21.5» avisa y «21.500» 
   await panel.getByLabel('Título (obligatorio)').fill(nombre)
   const precio = panel.getByRole('textbox', { name: 'Precio', exact: true })
   await precio.fill('21.5')
-  await panel.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await panel.getByRole('button', { name: 'Crear vehículo', exact: true }).click()
   await expect(panel.getByText('Usa coma para los decimales: 21,5.')).toBeVisible()
   expect(await vehiculoPorTitulo(nombre)).toBeNull()
   await precio.fill('21.500')
-  await panel.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await panel.getByRole('button', { name: 'Crear vehículo', exact: true }).click()
+  // «Crear vehículo» abre «Vehículo creado» en lugar del alta.
+  await expect(page.getByRole('dialog', { name: `Vehículo creado · ${nombre}` })).toBeVisible()
   await expect(panel).toBeHidden()
   await expect
     .poll(() => sql(`select precio::float8 from public.vehiculos where titulo = '${nombre}'`))
@@ -152,7 +154,7 @@ test('un VIN repetido se dice junto al campo', async ({ page }) => {
   const panel = page.getByRole('dialog', { name: 'Nuevo vehículo' })
   await panel.getByLabel('Título (obligatorio)').fill('Repetido')
   await panel.getByLabel('VIN').fill('KNDEU2AA5N7123456')
-  await panel.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await panel.getByRole('button', { name: 'Crear vehículo', exact: true }).click()
   await expect(panel.getByText('Ya hay un vehículo con el VIN KNDEU2AA5N7123456.')).toBeVisible()
   await expect(panel.getByLabel('Título (obligatorio)')).toHaveValue('Repetido')
   expect(await vehiculoPorTitulo('Repetido')).toBeNull()
@@ -222,14 +224,16 @@ test('con la conexión caída el panel conserva lo escrito y guarda una sola vez
 
   await context.setOffline(true)
   await expect(panel.getByText(/No hay conexión/)).toBeVisible()
-  await panel.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await panel.getByRole('button', { name: 'Crear vehículo', exact: true }).click()
   await expect(panel.getByText(/se va a guardar solo cuando vuelva/)).toBeVisible()
   await expect(panel.getByLabel('Título (obligatorio)')).toHaveValue('Cargado sin conexión')
   await expect(panel.getByLabel('Marca')).toHaveValue('Hyundai')
   expect(await vehiculoPorTitulo('Cargado sin conexión')).toBeNull()
 
   await context.setOffline(false)
-  await expect(page.getByText(/Vehículo #\d+ creado/)).toBeVisible()
+  await expect(
+    page.getByRole('dialog', { name: 'Vehículo creado · Cargado sin conexión' }),
+  ).toBeVisible()
   const cargados = (await vehiculosDelOrigen(corea.id)).filter(
     (uno) => uno.titulo === 'Cargado sin conexión',
   )

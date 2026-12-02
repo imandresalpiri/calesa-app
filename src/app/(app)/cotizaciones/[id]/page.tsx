@@ -27,7 +27,12 @@ import {
   vehiculoDe,
   vehiculoDeLaTarjeta,
 } from '../datos-de-la-tarjeta'
-import { idDeUrl, valoresDelVehiculoDe, type Quien } from '../vehiculo-de-la-hoja'
+import {
+  idDeUrl,
+  valoresDelVehiculoDe,
+  type Quien,
+  type QuienDaDeAlta,
+} from '../vehiculo-de-la-hoja'
 import { HUECOS_DE_LA_GUARDADA, dibujarHuecos } from './huecos-de-la-guardada'
 import { HojaDeLaGuardada, LaHermana } from './hoja-de-la-guardada'
 import { esHermanaSola, leerElParDeLaGuardada } from './par-de-la-guardada'
@@ -66,7 +71,7 @@ function NoDisponible() {
 // y, a la vez, lo del vehículo para cambiarlo (T315). `deLaHoja` es el vehículo de la barra, del título y del cálculo: el elegido para cambiarlo o el guardado; la tarjeta,
 // el PDF, los huecos y la cabecera siguen con lo guardado (`vehiculo`).
 async function leerAlrededor(
-  sesion: Quien & { live: EstadoDelLive },
+  sesion: Quien & QuienDaDeAlta & { live: EstadoDelLive },
   lectura: { hoja: HojaDeUnaGuardada; vehiculoNuevo: string | null; vehiculoSoltado: boolean },
   hermanaSola: boolean,
 ) {

@@ -8,13 +8,15 @@ export type ResultadoDeAccion<Dato> =
 // Además de lo que devuelve la action: si el pedido ni siquiera llegó al servidor.
 export type Envio<Dato> = ResultadoDeAccion<Dato> | { ok: false; error: ErrorApp; sinRed: true }
 
-type Respuesta<Dato> = { data?: ResultadoDeAccion<Dato>; serverError?: ErrorApp } | undefined
+// Lo que entrega una Server Action de `next-safe-action` (con su resultado como dato).
+export type RespuestaDeAccion<Dato> =
+  { data?: ResultadoDeAccion<Dato>; serverError?: ErrorApp } | undefined
 
 // Una action que no llega al servidor no responde: su promesa falla (o vuelve vacía). Eso se
 // distingue de un error del servidor, porque lo que no llegó se puede reintentar tal cual.
 // `mensajeDeValidacion` es lo que se dice si la entrada no pasó el esquema de la action.
 export async function enviarAccion<Dato>(
-  pedido: Promise<Respuesta<Dato>>,
+  pedido: Promise<RespuestaDeAccion<Dato>>,
   mensajeDeValidacion: string,
 ): Promise<Envio<Dato>> {
   const sinRed: Envio<Dato> = {

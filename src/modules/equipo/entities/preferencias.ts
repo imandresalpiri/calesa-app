@@ -4,6 +4,9 @@ import { z } from 'zod'
 import {
   CLAVE_DEL_CAMPO_ACTIVO_DEL_ALTA,
   FORMA_DE_CLAVE_DE_CAMPO,
+  esClaveDelCampoActivoDeVehiculos,
+  origenDeLaClaveDeVehiculos,
+  type ClaveDelCampoActivoDeVehiculos,
 } from '@/shared/lib/campo-activo-del-alta'
 import { CLAVES_DE_NUEVO, type ClaveDeNuevo } from '@/shared/lib/claves-de-nuevo'
 import {
@@ -76,6 +79,10 @@ export type Preferencias = {
   // El campo que abre activo en «Nuevo lead» (`leads.alta.campo_activo`, docs/GLOSARIO.md › «Campo que abre activo»): la clave de un control del alta.
   // null = lo de la empresa. Que siga en el alta lo decide `leads` al abrirlo (uno que ya no está se salta, sin borrarlo).
   campoActivoDelAlta: string | null
+  // El campo que abre activo en el alta de vehículo de cada origen (`vehiculos.alta.campo_activo.<id del origen>`): por id del origen, la clave
+  // de un control del alta. Un origen que falta = lo del origen. Que siga en su alta lo decide `vehiculos` al abrirla (uno que ya no está se
+  // salta, sin borrarlo; la de un origen borrado sobra y no molesta).
+  campoActivoDeVehiculos: Readonly<Record<string, string>>
 }
 
 export const CLAVE_DE_VISTA_DE_VEHICULOS = 'vehiculos.vista'
@@ -119,6 +126,18 @@ function elegido<T>(esquema: z.ZodType<T>, valor: unknown): T | null {
   return leido.success ? leido.data : null
 }
 
+// Las preferencias del alta de vehículo, una por origen: las de clave y valor bien formados.
+function camposActivosDeVehiculos(valores: Record<string, unknown>): Record<string, string> {
+  const elegidos: Record<string, string> = {}
+  for (const [clave, valor] of Object.entries(valores)) {
+    const campo = elegido(esquemaCampoActivoDelAlta, valor)
+    if (esClaveDelCampoActivoDeVehiculos(clave) && campo !== null) {
+      elegidos[origenDeLaClaveDeVehiculos(clave)] = campo
+    }
+  }
+  return elegidos
+}
+
 // Lee el objeto `{ clave: valor }` que arma `mi_sesion()`. Una clave que falta, que no se conoce
 // o que trae un valor viejo no rompe nada: esa preferencia queda sin elegir.
 export function preferenciasDesde(crudo: unknown): Preferencias {
@@ -145,11 +164,13 @@ export function preferenciasDesde(crudo: unknown): Preferencias {
       esquemaCampoActivoDelAlta,
       valores[CLAVE_DEL_CAMPO_ACTIVO_DEL_ALTA],
     ),
+    campoActivoDeVehiculos: camposActivosDeVehiculos(valores),
   }
 }
 
-// Lo que se puede guardar: cada clave con los valores que admite. `null` borra la elección.
-export const esquemaPreferencia = z.discriminatedUnion('clave', [
+// Lo que se puede guardar: cada clave con los valores que admite. `null` borra la elección. La del alta de vehículo lleva el id del origen en
+// la clave: no entra en la unión discriminada (su clave no es un literal).
+const esquemaDeClaveFija = z.discriminatedUnion('clave', [
   z.object({ clave: z.literal('densidad'), valor: esquemaDensidad.nullable() }),
   z.object({ clave: z.literal('tema'), valor: esquemaTema.nullable() }),
   z.object({
@@ -189,6 +210,14 @@ export const esquemaPreferencia = z.discriminatedUnion('clave', [
   }),
   z.object({
     clave: z.literal(CLAVE_DEL_CAMPO_ACTIVO_DEL_ALTA),
+    valor: esquemaCampoActivoDelAlta.nullable(),
+  }),
+])
+
+export const esquemaPreferencia = z.union([
+  esquemaDeClaveFija,
+  z.object({
+    clave: z.custom<ClaveDelCampoActivoDeVehiculos>(esClaveDelCampoActivoDeVehiculos),
     valor: esquemaCampoActivoDelAlta.nullable(),
   }),
 ])

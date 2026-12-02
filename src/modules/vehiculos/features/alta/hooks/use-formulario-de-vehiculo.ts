@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import type { ErrorApp } from '@/shared/lib/errores'
 import { useAtajo } from '@/shared/ui/atajos'
 import { useBorradorDeEstado } from '@/shared/ui/use-borrador-de-estado'
@@ -14,7 +14,7 @@ import {
   type ValoresDeFormulario,
 } from '../../../entities/formulario'
 import type { Vehiculo } from '../../../entities/vehiculo'
-import { useVehiculos, type Envio } from './use-vehiculos'
+import { useVehiculos, type Envio as EnvioDeAccion } from './use-vehiculos'
 import type { ContextoDeAlta } from '../../../entities/permisos'
 
 // La consulta a apibara que llenó la ficha (`consulta`, lo que viaja al guardar; `raw`, para traer
@@ -24,7 +24,11 @@ export type DeSubasta = { consulta: string; raw: Record<string, unknown>; clave:
 export type Guardado = {
   id: string
   numero: number | null
+  // El título con que se guardó: «Vehículo creado · <título>» lo dibuja sin leerlo.
+  titulo: string
   seguir: boolean
+  // Se guardó con `Ctrl/Cmd+S`: en el alta, el aviso «… creado» y se cierra (con Enter o el botón, «Vehículo creado»).
+  porAtajo: boolean
   // Lo que se dio de alta venía de apibara: quedan las fotos por traer.
   subasta: DeSubasta | null
 }
@@ -52,12 +56,15 @@ type Estado = {
   conflicto: string | null
   aviso: string | null
   // Un guardado que no llegó al servidor y espera a que vuelva la conexión.
-  pendiente: { seguir: boolean } | null
+  pendiente: Envio | null
   // De dónde se llenó la ficha, si fue de apibara. Viaja con el alta; editar no la lleva.
   subasta: DeSubasta | null
 }
 
 const nuevoId = () => crypto.randomUUID()
+
+// Cómo se pidió guardar: «y seguir» (`Ctrl/Cmd+Enter`, o «Guardar y cargar otro») o con `Ctrl/Cmd+S`.
+type Envio = { seguir: boolean; porAtajo: boolean }
 
 const limpio = (id: string, valores: ValoresDeFormulario): Estado => ({
   id,
@@ -117,6 +124,36 @@ function useValoresIniciales(fuentes: Fuentes, vehiculo: Vehiculo | null): Valor
   )
 }
 
+// Escribir un campo (su motivo y el aviso ya no valen) y llenar con lo que trajo apibara (o, sin `raw`, sólo con lo que se pegó), encima de lo
+// que ya hay: queda editable, nada se guarda hasta que la persona lo confirme.
+function escriturasDe(setEstado: Dispatch<SetStateAction<Estado>>, fuentes: Fuentes) {
+  return {
+    cambiar: (clave: string, valor: ValorDeFormulario) => {
+      setEstado((antes) => {
+        const { [clave]: _resuelto, ...errores } = antes.errores
+        return { ...antes, valores: { ...antes.valores, [clave]: valor }, errores, aviso: null }
+      })
+    },
+    aplicarSubasta: (datos: DatosDeSubasta, subasta: DeSubasta | null) => {
+      setEstado((antes) => conSubasta(antes, datos, subasta, fuentes))
+    },
+  }
+}
+
+// El título con que se guardó, sin los blancos de las puntas.
+const tituloDe = ({ titulo }: ValoresDeFormulario): string =>
+  typeof titulo === 'string' ? titulo.trim() : ''
+
+// `Ctrl/Cmd+S` guarda; «Guardar y seguir» (`Ctrl/Cmd+Enter`), en un alta, deja el formulario listo para el siguiente.
+function useAtajosDeGuardar(
+  enviar: (seguir: boolean, porAtajo?: boolean) => Promise<boolean>,
+  activo: boolean,
+  esAlta: boolean,
+) {
+  useAtajo('guardar', () => void enviar(false, true), activo)
+  useAtajo('guardarYSeguir', () => void enviar(esAlta), activo)
+}
+
 // El estado de dar de alta o editar un vehículo: valida con el esquema del layout antes de enviar,
 // pinta los motivos junto a cada campo, guarda un borrador de lo escrito, muestra el conflicto si
 // otra persona lo cambió y, si se cae la conexión, conserva todo y reintenta al volver.
@@ -145,28 +182,22 @@ export function useFormularioDeVehiculo(args: Args) {
     },
     activo,
   })
+  const { cambiar, aplicarSubasta } = escriturasDe(setEstado, fuentes)
 
-  function cambiar(clave: string, valor: ValorDeFormulario) {
-    setEstado((antes) => {
-      const { [clave]: _resuelto, ...errores } = antes.errores
-      return { ...antes, valores: { ...antes.valores, [clave]: valor }, errores, aviso: null }
-    })
-  }
-
-  // Llena el formulario con lo que trajo apibara (o, sin `raw`, sólo con lo que se pegó), encima de
-  // lo que ya hay. Queda editable: nada se guarda hasta que la persona lo confirme.
-  function aplicarSubasta(datos: DatosDeSubasta, subasta: DeSubasta | null) {
-    setEstado((antes) => conSubasta(antes, datos, subasta, fuentes))
-  }
-
-  function guardado(numero: number | null, seguir: boolean) {
+  function guardado(numero: number | null, envio: Envio) {
     borrador.limpiar()
     // Tras un alta, el formulario queda listo para el siguiente, con otro id.
     setEstado(vehiculo ? limpio(vehiculo.id, estado.valores) : limpio(nuevoId(), iniciales))
-    alGuardar({ id: estado.id, numero, seguir, subasta: estado.subasta })
+    alGuardar({
+      id: estado.id,
+      numero,
+      titulo: tituloDe(estado.valores),
+      ...envio,
+      subasta: estado.subasta,
+    })
   }
 
-  async function enviar(seguir: boolean): Promise<boolean> {
+  async function enviar(seguir: boolean, porAtajo = false): Promise<boolean> {
     if (!activo || ediciones.enCurso) {
       return false
     }
@@ -176,21 +207,26 @@ export function useFormularioDeVehiculo(args: Args) {
       return false
     }
     const { valores } = estado
+    const envio = { seguir, porAtajo }
     if (vehiculo) {
       const { id, actualizadoEn: actualizadoEnEsperado } = vehiculo
-      return resolver(await ediciones.guardar({ id, actualizadoEnEsperado, valores }), null, seguir)
+      return resolver(await ediciones.guardar({ id, actualizadoEnEsperado, valores }), null, envio)
     }
     const creado = await ediciones.crear(pedidoDeAlta(estado, origenId, contexto))
-    return resolver(creado, creado.ok ? creado.data.numero : null, seguir)
+    return resolver(creado, creado.ok ? creado.data.numero : null, envio)
   }
 
-  function resolver(resultado: Envio<unknown>, numero: number | null, seguir: boolean): boolean {
+  function resolver(
+    resultado: EnvioDeAccion<unknown>,
+    numero: number | null,
+    envio: Envio,
+  ): boolean {
     if (resultado.ok) {
-      guardado(numero, seguir)
+      guardado(numero, envio)
       return true
     }
     if ('sinRed' in resultado) {
-      setEstado((antes) => ({ ...antes, pendiente: { seguir }, aviso: null }))
+      setEstado((antes) => ({ ...antes, pendiente: envio, aviso: null }))
       return false
     }
     setEstado((antes) => trasRechazo(antes, resultado.error, resultado.porCampo))
@@ -199,10 +235,10 @@ export function useFormularioDeVehiculo(args: Args) {
 
   // Al volver la conexión sale solo lo que quedó esperando: el alta lleva su id y guardar lo ya
   // guardado no es un conflicto.
-  const enLinea = useReintentoAlVolver(estado.pendiente, ({ seguir }) => enviar(seguir))
-  useAtajo('guardar', () => void enviar(false), activo)
-  // «Guardar y seguir»: en un alta deja el formulario listo para el siguiente.
-  useAtajo('guardarYSeguir', () => void enviar(vehiculo === null), activo)
+  const enLinea = useReintentoAlVolver(estado.pendiente, ({ seguir, porAtajo }) =>
+    enviar(seguir, porAtajo),
+  )
+  useAtajosDeGuardar(enviar, activo, vehiculo === null)
 
   return {
     valores: estado.valores,

@@ -80,6 +80,9 @@ export const DINAMICAS: Record<string, (t: Terreno) => Destino> = {
   '/configuracion/origenes/[id]/campos': (t) => ({
     url: `/configuracion/origenes/${t.origen}/campos`,
   }),
+  '/configuracion/origenes/[id]/alta': (t) => ({
+    url: `/configuracion/origenes/${t.origen}/alta`,
+  }),
   '/configuracion/origenes/[id]/categorias': (t) => ({
     url: `/configuracion/origenes/${t.origen}/categorias`,
   }),

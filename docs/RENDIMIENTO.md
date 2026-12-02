@@ -33,9 +33,9 @@ anota aquí con una línea). Tope = lo que se dibuja o se lee de una vez; presup
 
 A menos del 5 % de su tope en la última medición (medido / tope):
 
-- JS en frío (KB gz): `/leads/[id]` 602,9 / 610 · `/vehiculos/[id]` 546,2 / 550 · `/cotizaciones/nuevo` 486,0 / 490 ·
+- JS en frío (KB gz): `/leads/[id]` 602,9 / 610 · `/vehiculos/[id]` 546,2 / 550 · `/cotizaciones/nuevo` 489,3 / 490 ·
   `/cotizaciones/[id]` 496,3 / 500 · `/cotizaciones` 404,2 / 410 · `/cotizaciones/papelera` 445,6 / 450 · `/logistica/vehiculo/[id]`
-  481,1 / 490 · `/logistica` 378,0 / 390 · `/vehiculos` 523,8 / 530 · del origen `/fases` 460,2 / 470, `/planilla` 511 / 520, `/hoja`
+  481,1 / 490 · `/logistica` 378,0 / 390 · `/vehiculos` 509,9 / 530 · del origen `/fases` 460,2 / 470, `/planilla` 511 / 520, `/hoja`
   424,5 / 430, `/tarjeta` 432 / 440, `/campos` 420,1 / 430, `/categorias` 420,8 / 430, `puesta-en-marcha/formula` 462,5 / 470.
 - Documento: `/perfil` 133,2 / 139 KB; la ficha del vehículo sobre `/perfil` 69,3 / 73 KB; `/cotizaciones/papelera` 488,5 / 490 KB.
 - Nodos y bytes: inventario con 100 filas 6.150 / 6.300 nodos; listado de leads con 100, 3.435 / 3.610; «De este vehículo» 5.327 /
@@ -184,6 +184,9 @@ Mide `medir-escala.sql` salvo que se diga otro.
   `vehiculos_subasta_viva_sin_fecha_idx` y el del origen; la forma se exige sólo con 250.000.
 - Límites del inventario sin assert: R3 crece con los vehículos de la cartera; un filtro sin coincidencias recorre lo creado. **Límite
   aceptado:** con la limpieza apagada se leen las no ganadas intercaladas (crece con su densidad, no con N).
+- Alta del vehículo (`?panel=nuevo`, la hoja de cotizar): la fila de `vehiculos_alta_por_origen` por su PK desde el navegador al abrir,
+  un minuto en memoria; ningún documento la lleva. El acomodo, tope 32 KB. «Vehículo creado» no lee nada; tras recargar, una lectura del
+  vehículo por su id. El modal, la edición y «Vehículo creado» viajan con `diferido()`: `/vehiculos` 509,9 KB en frío.
 - Panel del vehículo de la hoja (`TAMANO_DE_VER_MAS` + 1): «Últ. cotización» por `vehiculos_cotizado_idx`, «Cierre subasta» por
   `vehiculos_cierre_subasta_idx`, historial por `cotizaciones_vehiculo_creado_idx` (`medir-panel-*.sql`, `medir-historial-del-vehiculo.sql`).
 - Dato del vehículo en la hoja: una `cotizacion_tabla` por tabla, recordada 5 min (`memoriaDeLectura()`); ≤ `TOPE_DE_OPCIONES` opciones.

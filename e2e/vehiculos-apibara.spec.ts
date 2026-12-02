@@ -54,7 +54,12 @@ async function pegar(panel: Locator, texto: string): Promise<void> {
   await panel.getByRole('button', { name: 'Traer datos' }).click()
 }
 
-const guardar = (panel: Locator) => panel.getByRole('button', { name: 'Guardar', exact: true })
+const guardar = (panel: Locator) =>
+  panel.getByRole('button', { name: 'Crear vehículo', exact: true })
+
+// Lo que sigue a crear con el botón: «Vehículo creado · <título>» en lugar del alta.
+const creadoDe = (page: Page, titulo: string) =>
+  page.getByRole('dialog', { name: `Vehículo creado · ${titulo}` })
 
 test('un enlace de Copart llena la ficha, que se edita antes de guardar, y trae las fotos', async ({
   page,
@@ -88,7 +93,7 @@ test('un enlace de Copart llena la ficha, que se edita antes de guardar, y trae 
   // Se corrige un dato y se guarda; las fotos siguen detrás del aviso.
   await panel.getByLabel('Modelo', { exact: true }).fill('BRONCO CORREGIDO')
   await guardar(panel).click()
-  await expect(page.getByText(/Vehículo #\d+ creado/)).toBeVisible()
+  await expect(creadoDe(page, '2024 FORD BRONCO BIG BEND')).toBeVisible()
   await expect(page.getByText('Se guardaron las 14 fotos de la subasta.')).toBeVisible({
     timeout: 90_000,
   })
@@ -195,7 +200,7 @@ test('con apibara apagada el alta sigue a mano', async ({ page }) => {
   await panel.getByLabel('Título (obligatorio)').fill('Cargado a mano, sin apibara')
   await panel.getByLabel('Lote', { exact: true }).fill('99999999')
   await guardar(panel).click()
-  await expect(page.getByText(/Vehículo #\d+ creado/)).toBeVisible()
+  await expect(creadoDe(page, 'Cargado a mano, sin apibara')).toBeVisible()
   const hecho = await vehiculoPorLote(subasta.id, '99999999')
   expect(hecho).toMatchObject({ titulo: 'Cargado a mano, sin apibara', estado_subasta: null })
   expect(hecho?.apibara_raw).toBeNull()
@@ -226,7 +231,7 @@ test('cuota agotada: se dice claro, no se reintenta y se sigue a mano sin perder
   await expect(panel.getByLabel('Plataforma', { exact: true })).toHaveValue('copart')
   await panel.getByLabel('Título (obligatorio)').fill('Bronco cargada a mano tras la cuota')
   await guardar(panel).click()
-  await expect(page.getByText(/Vehículo #\d+ creado/)).toBeVisible()
+  await expect(creadoDe(page, 'Bronco cargada a mano tras la cuota')).toBeVisible()
   const { data } = await admin()
     .from('vehiculos')
     .select('titulo, url_origen, apibara_raw')

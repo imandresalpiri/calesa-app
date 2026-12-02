@@ -16,7 +16,7 @@ import { PestanasDeLaRuta } from './pestanas-de-la-ruta'
 import { seguirLaPuestaEnMarcha } from './seguir-la-puesta-en-marcha'
 import type { OrigenDelSelector } from './selector-de-origen'
 
-// La cabecera de la página de un origen, común a sus seis pestañas: las migas («Configuración › Orígenes › ● <Origen> ▾», con el selector para saltar a otro);
+// La cabecera de la página de un origen, común a sus siete pestañas: las migas («Configuración › Orígenes › ● <Origen> ▾», con el selector para saltar a otro);
 // el punto de color, el nombre y, si lo está, «Inactivo»; a la derecha «Seguir la puesta en marcha» (mientras no tenga fórmula activa), «Datos» (su drawer,
 // `?panel=datos`; en el celular va en el «⋯») y el «⋯»; y las pestañas, con las que no abre apagadas y su motivo y un ⚠ en la que tiene algo pendiente. Para
 // quien no abre el origen no dibuja nada: la pestaña dice por qué.

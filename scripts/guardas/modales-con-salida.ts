@@ -29,9 +29,9 @@ export const MODALES: Record<string, RegistroDeModal> = {
       'src/modules/leads/features/alta/components/pie-del-alta.tsx',
     ],
   },
-  'src/modules/leads/features/alta/components/modal-de-lead-creado.tsx': {
+  'src/shared/ui/modal-de-creado.tsx': {
     sinFormulario:
-      'lo que sigue a crear un lead: tres salidas (anotar el primer seguimiento, ver la ficha, crear otro); nada tipeado',
+      'lo que sigue a crear algo desde un alta (un lead, un vehículo): sus salidas y «Crear otro…»; nada tipeado',
   },
   'src/modules/leads/features/etiquetas/components/dialogo-de-etiquetas.tsx': { propio: true },
   'src/modules/leads/features/portal/components/dialogo-de-otorgar.tsx': { propio: true },
@@ -96,6 +96,15 @@ export const MODALES: Record<string, RegistroDeModal> = {
       'un grupo de campos del ítem (`?editar=<grupo>`): cada celda guarda al pulsar Enter o al salir de ella (Esc la devuelve) y «Listo» sólo cierra; no hay borrador que se pierda',
   },
   // --- vehiculos
+  // El alta de vehículo del inventario (`?panel=nuevo`): el modal es el marco (montado y cerrado hasta que se abre); el formulario, que se monta en cada
+  // apertura y arranca del borrador, dibuja adentro, y la pregunta de descartar la hacen el formulario y su pie (dibujado en el pie del modal).
+  'src/modules/vehiculos/features/alta/components/alta-de-vehiculo.tsx': {
+    propio: true,
+    tambien: [
+      'src/modules/vehiculos/features/alta/components/alta-cargada.tsx',
+      'src/modules/vehiculos/features/alta/components/pie-del-alta.tsx',
+    ],
+  },
   'src/modules/vehiculos/features/subasta/components/actualizar-los-datos.tsx': {
     sinFormulario:
       'sólo confirma una consulta a apibara («Sí, actualizar» / «No, volver»); nada tipeado que se pierda al cerrar',

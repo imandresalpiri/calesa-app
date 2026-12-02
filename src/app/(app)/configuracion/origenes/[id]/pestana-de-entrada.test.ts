@@ -3,7 +3,7 @@ import { destinoAlEntrar } from './pestana-de-entrada'
 
 const O = '11111111-1111-4111-8111-111111111111'
 const BASE = `/configuracion/origenes/${O}`
-const TODAS = ['fases', 'planilla', 'hoja', 'tarjeta', 'campos', 'categorias'] as const
+const TODAS = ['fases', 'planilla', 'hoja', 'tarjeta', 'campos', 'alta', 'categorias'] as const
 
 const entrar = (
   parametros: Record<string, string | string[]>,
@@ -23,7 +23,10 @@ describe('destinoAlEntrar', () => {
     expect(
       entrar(
         {},
-        { recordada: 'fases', abiertas: ['planilla', 'hoja', 'tarjeta', 'campos', 'categorias'] },
+        {
+          recordada: 'fases',
+          abiertas: ['planilla', 'hoja', 'tarjeta', 'campos', 'alta', 'categorias'],
+        },
       ),
     ).toBe(`${BASE}/planilla`)
     expect(entrar({}, { abiertas: [] })).toBe(`${BASE}/fases`)

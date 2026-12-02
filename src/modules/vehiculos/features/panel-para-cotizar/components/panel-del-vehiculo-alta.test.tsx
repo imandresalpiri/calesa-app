@@ -102,6 +102,7 @@ const ALTA_DE_SUBASTA: AltaDelPanel = {
     tipo: 'subasta',
   },
   apibara: { activa: true, puedeConfigurar: false },
+  campoActivoPropio: null,
 }
 const ALTA_MANUAL: AltaDelPanel = {
   ...ALTA_DE_SUBASTA,

@@ -203,7 +203,12 @@ test(`${P} un vehículo nuevo nace en la inicial, se mueve por SQL y jubilar su 
   await page.goto(`/vehiculos?origen=${origenId}&panel=nuevo`)
   const panel = page.getByRole('dialog', { name: 'Nueva unidad' })
   await panel.getByLabel('Título (obligatorio)').fill(VEHICULO)
-  await panel.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await panel.getByRole('button', { name: 'Crear unidad', exact: true }).click()
+  // Lo que sigue a crear: «Unidad creada» (el sustantivo del origen); se cierra para volver al listado.
+  const creada = page.getByRole('dialog', { name: `Unidad creada · ${VEHICULO}` })
+  await expect(creada).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(creada).toBeHidden()
   await expect(panel).toBeHidden()
   const compra = idDeFase(COMPRA)
   const puerto = idDeFase(PUERTO)

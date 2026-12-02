@@ -19,6 +19,8 @@ export { fuenteDelInventario, type FuenteDelInventario } from './entities/fuente
 export { PANEL_ACTUALIZAR_LOS_DATOS, PANEL_DE_IMAGENES } from './features/acciones/claves'
 export { PANEL_DE_VITRINA } from './features/vitrina/claves'
 export { datosDelPanelDeImagenes } from './features/fotos/lecturas'
+// «Vehículo creado» (`?panel=vehiculo-creado&para=<id>`): tras recargar, la página lee el vehículo que nombra la URL.
+export { PANEL_VEHICULO_CREADO, type VehiculoCreado } from './entities/vehiculo-creado'
 export { MARCADOR_DE_VEHICULO } from './entities/ruta-por-vehiculo'
 // «Cotizar vehículo» de la ficha: la hoja con este vehículo (la página arma la de su origen con `cotizaciones`).
 export { rutaParaCotizar, type ParaCotizar } from './entities/ruta-para-cotizar'
@@ -57,10 +59,17 @@ export { datosParaElegirDe, valoresParaCasar, type ParaElegir } from './entities
 // Qué ve y qué puede hacer la persona
 export {
   origenElegido,
+  origenesDondeDaDeAlta,
   origenesVisibles,
   permisoDeAlta,
   type PermisoDeAlta,
 } from './entities/permisos'
+// «Nuevo vehículo abre en» de `/perfil`: lo elegido en cada origen donde la persona da de alta, la fila de Preferencias y el panel de su modal
+export {
+  PANEL_NUEVO_VEHICULO_ABRE_EN,
+  type NuevoVehiculoEnElPerfil,
+} from './entities/campo-activo-del-perfil'
+export { leerNuevoVehiculoDelPerfil, type OrigenParaElPerfil } from './features/perfil/lecturas'
 // De estos vehículos, cuáles puede editar: lo propio se sabe acá; lo vinculado a un lead de su
 // cartera, se le pregunta a la base
 export { editablesDe, eliminablesDe, leadsVisiblesDe } from './features/permisos/editables'
@@ -136,7 +145,9 @@ export {
 
 // Alta y edición: la clave de su URL (el panel y el botón son de `pantallas/ficha`)
 export { CLAVE_DE_EDICION } from './features/alta/claves'
-export { SIN_APIBARA, type DisponibilidadDeApibara } from './entities/apibara'
+export type { DisponibilidadDeApibara } from './entities/apibara'
+// La pestaña «Alta» de un origen (Configuración › Orígenes): lo que lee el servidor (sus componentes salen por `pantallas/origen-alta`).
+export { leerLaPestanaAlta, type PestanaAlta } from './features/acomodo-del-alta/lecturas'
 
 // El vínculo a un lead y los interesados: la sección «Vehículos» de la ficha del lead (gestionar: vive acá y la compone `app/`: `leads` no importa `vehiculos`; sus componentes salen
 // por `pantallas/vehiculos-del-lead`) y el bloque «Relacionados» de cada detalle (lo que lee el servidor: `pantallas/relacionados` lo dibuja)

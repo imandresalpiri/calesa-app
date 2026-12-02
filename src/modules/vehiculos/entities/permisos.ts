@@ -67,6 +67,20 @@ export function permisoDeAlta(
       }
 }
 
+// Dónde la persona elige en su perfil el campo que abre activo: los orígenes activos donde da de alta, suelta o desde la hoja de cotizar (las dos
+// altas abren en él).
+export function origenesDondeDaDeAlta<O extends Origen>(
+  permisos: Permisos,
+  origenes: readonly O[],
+): O[] {
+  return origenes.filter(
+    (origen) =>
+      origen.activo &&
+      (puede(permisos, PERMISO_DE_ALTA.suelto, origen.id) ||
+        puede(permisos, PERMISO_DE_ALTA.cotizar, origen.id)),
+  )
+}
+
 type Editable = { id: string; origenId: string; creadoPor: string | null; leadId: string | null }
 
 // Los permisos sobre un vehículo que llevan alcance: la misma regla para los dos.

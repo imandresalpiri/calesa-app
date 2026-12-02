@@ -6,6 +6,11 @@ export { buscarCandidatos } from './infra/vehiculos-para-lead.client'
 export { leerLoteDePapelera } from './infra/papelera.client'
 export { leerListaDelPanel } from './infra/panel-para-cotizar.client'
 export {
+  altaDelOrigenEnMemoria,
+  leerAltaDelOrigen,
+  olvidarAltaDelOrigen,
+} from './infra/alta-por-origen.client'
+export {
   leerPaginaDeLeadsDelVehiculo,
   leerPaginaDeVehiculosDelLead,
   leerVinculosDelVehiculo,

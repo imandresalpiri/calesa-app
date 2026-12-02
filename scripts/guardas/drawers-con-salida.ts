@@ -69,14 +69,16 @@ export const DRAWERS_DEL_NUCLEO: Record<string, RegistroDeDrawer> = {
   'src/modules/leads/features/vincular-turno/components/panel-para-vincular.tsx': {
     sinFormulario: 'elige un lead; no guarda nada tipeado (la búsqueda vive en la URL)',
   },
-  // El inspector del acomodo de «Nuevo lead» (`?pieza=`): cada cambio se aplica en el acto al acomodo de la página, que avisa con su barra de cambios sin guardar.
-  'src/modules/leads/features/acomodo-del-alta/components/inspector-del-acomodo.tsx': {
+  // El inspector del acomodo de un alta (`?pieza=`; «Nuevo lead» y el alta de vehículo de cada origen): cada cambio se aplica en el acto al acomodo de la
+  // página, que avisa con su barra de cambios sin guardar.
+  'src/shared/ui/acomodo/inspector-del-acomodo.tsx': {
     sinFormulario:
       'cada cambio se aplica en el acto al acomodo de la página; lo no guardado lo cuida su BarraDeCambiosSinGuardar',
   },
   // --- vehiculos
-  'src/modules/vehiculos/features/alta/components/panel-de-vehiculo.tsx': {
-    formulario: 'src/modules/vehiculos/features/alta/components/panel-de-vehiculo.tsx',
+  // La edición de un vehículo (`?editar=<id>`); el alta es un modal (`modales-con-salida.ts`).
+  'src/modules/vehiculos/features/alta/components/edicion-de-vehiculo.tsx': {
+    formulario: 'src/modules/vehiculos/features/alta/components/edicion-de-vehiculo.tsx',
     mecanismo: 'propio',
   },
   'src/modules/vehiculos/features/vitrina/components/panel-de-vitrina.tsx': {

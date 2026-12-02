@@ -10,7 +10,7 @@ export { CabeceraDeVehiculo } from '../features/ficha/components/cabecera-de-veh
 export { BotonDeVitrinaDeLaFicha } from '../features/vitrina/components/boton-de-vitrina-de-la-ficha'
 export { InsigniaDeVitrina } from '../features/vitrina/components/insignia-de-vitrina'
 export { MenuDeVehiculoDeLaFicha } from '../features/acciones/components/menu-de-vehiculo-de-la-ficha'
-export { PanelDeVehiculo } from '../features/alta/components/panel-de-vehiculo'
+export { PanelesDeVehiculo } from '../features/alta/components/paneles-de-vehiculo'
 export { PanelDeVitrina } from '../features/vitrina/components/panel-de-vitrina'
 export { DatosPrincipalesDelVehiculo } from '../features/ficha/components/datos-principales-del-vehiculo'
 export { PanelesDelMenuDeLaFicha } from '../features/acciones/components/paneles-del-menu-de-la-ficha'

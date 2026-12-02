@@ -29,6 +29,8 @@ Infraestructura transversal sin reglas de negocio: clientes de Supabase, permiso
 - `ui/diferido.tsx`: `diferido()`, con el código pedido en un efecto y puesto con un `setState` (un `lazy` revela a ≥ 300 ms); con `aviso: 'aqui'`, `respaldo(props)` se dibuja bajo «Sin conexión» si el código no llega.
 - Diálogos por URL: `ui/modal.tsx`, `ui/confirmar.tsx`, `ui/drawer.tsx` (`desplazamiento="propio"`, `alto="ajustable"`, `alCostado`: no
   modal, tocar afuera no cierra). `useEnvioConVersion()`: envío con versión y conflicto («Recargar»).
+- `ui/modal-de-creado.tsx`: `<ModalDeCreado>`, lo que sigue a crear desde un alta («Lead creado», «Vehículo creado»): salidas de menor a mayor
+  (la última, principal, con el foco) y «Crear otro…».
 - `ui/vuelta-del-foco.ts`: `abrirConVuelta()` y `useVueltaDelFoco()`: «atrás» devuelve el foco a quien abrió el panel (marca en
   `history.state` y en `sessionStorage`, porque `shallow: false` la borra); la usa `usePanelPorUrl()`.
 - `ui/bloque.tsx`: `<Bloque>` es siempre una `<section>` a la vista con su `h3`, nunca plegable; el anidado (`h4`) sólo lo usa el panel
@@ -40,6 +42,8 @@ Infraestructura transversal sin reglas de negocio: clientes de Supabase, permiso
   Qué oculta lo decide `equipo`; `shared` sólo sabe si está encendido.
 - `lib/rejilla/` y `ui/rejilla/`: la rejilla libre de 12 columnas de los editores de la hoja de cotizar y del acomodo del alta
   (`ui/rejilla/CLAUDE.md`).
+- `lib/acomodo/` y `ui/acomodo/`: el acomodo de un alta («Nuevo lead», el alta de vehículo de cada origen): su forma, su validación (espejo de
+  `_acomodo_del_alta_motivo()`), el `ModeloDelAcomodo` que pone cada alta y el editor (`ui/acomodo/CLAUDE.md`).
 - `ui/monto.tsx` (`<Monto>`), `ui/monto-en-texto.ts` (`useMontoEnTexto()`), `<MontoConDecimales>` (redondea antes como la base).
 - `ui/use-salida-con-cambios.ts`: `useSalidaConCambios()` frena los enlaces y `beforeunload`; el «atrás» no se frena.
 - `types/database.types.ts`: lo genera `pnpm db:types`; no se edita.

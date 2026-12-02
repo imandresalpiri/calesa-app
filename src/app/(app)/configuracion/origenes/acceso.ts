@@ -43,7 +43,7 @@ export type PestanaAbierta = {
   motivo?: string
 }
 
-// Las seis pestañas de un origen para esta persona, en su orden, con su ruta y, la que no puede abrir, su motivo. Campos y Categorías se
+// Las siete pestañas de un origen para esta persona, en su orden, con su ruta y, la que no puede abrir, su motivo. Campos y Categorías se
 // abren siempre que se abre el origen (en sólo lectura sin `origenes.gestionar`). Con el Modo Live encendido, sólo Planilla, Hoja y Tarjeta (`pestanasVisibles()`).
 export function pestanasDelOrigen(
   permisos: Permisos,

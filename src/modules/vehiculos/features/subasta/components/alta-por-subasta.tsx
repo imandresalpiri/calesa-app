@@ -17,6 +17,7 @@ import { useAltaPorSubasta } from '../hooks/use-alta-por-subasta'
 import type { GuardadoDeLinea } from '../hooks/use-guardado-de-subasta'
 import { ListaDeLineas } from './lista-de-lineas'
 import { RUTA_DE_INTEGRACIONES } from '../ruta'
+import { NOTA_DE_SUBASTA, TITULO_DE_SUBASTA } from '../../../entities/modelo-del-alta'
 
 type Props = {
   origen: OrigenResumen
@@ -35,6 +36,8 @@ type Props = {
   // Lo que arranca pegado y si se consulta al montarse (el panel del vehículo de la hoja de cotizar; el inventario no pasa ninguno).
   textoInicial?: string
   consultarAlMontar?: boolean
+  // Dentro de una tarjeta del alta («Traer de la subasta», con su título y su nota): sin su propio `<Bloque>`, que sería una tarjeta dentro de otra.
+  sinMarco?: boolean
 }
 
 // Lo que se avisa tras cargar una ficha: de dónde salió y cuántas fotos se traen al guardar.
@@ -147,6 +150,7 @@ export function AltaPorSubasta({
   guardado,
   textoInicial,
   consultarAlMontar,
+  sinMarco = false,
 }: Props) {
   const alta = useAltaPorSubasta({
     origenId: origen.id,
@@ -163,35 +167,38 @@ export function AltaPorSubasta({
   if (!apibara.activa) {
     return <ApibaraApagada puedeConfigurar={apibara.puedeConfigurar} />
   }
+  const cuerpo = (
+    <div className="grid gap-3">
+      <PegadoDeSubasta
+        texto={alta.texto}
+        alCambiar={alta.setTexto}
+        ocupado={alta.ocupado}
+        consultando={consulta.consultando}
+        recortadas={consulta.recortadas}
+        alConsultar={() => void alta.consultar()}
+      />
+      <ListaDeLineas
+        lineas={consulta.lineas}
+        usada={estado.subasta?.clave ?? null}
+        ocupado={alta.ocupado}
+        puedeConfigurar={apibara.puedeConfigurar}
+        guardando={lote.progreso}
+        alUsar={alta.usar}
+        alReintentar={(linea) => void alta.reintentar(linea)}
+        alSeguirAMano={alta.seguirAMano}
+        alGuardarListas={() => void lote.guardarListas(consulta.lineas)}
+      />
+      {estado.subasta && estado.subasta.clave === null ? (
+        <DatosTraidos raw={estado.subasta.raw} sinLlenar={alta.sinLlenar} />
+      ) : null}
+    </div>
+  )
+  if (sinMarco) {
+    return cuerpo
+  }
   return (
-    <Bloque
-      titulo="Traer de la subasta"
-      descripcion="Llena la ficha y las fotos desde el enlace, el VIN o el lote. También puedes cargarla a mano."
-    >
-      <div className="grid gap-3">
-        <PegadoDeSubasta
-          texto={alta.texto}
-          alCambiar={alta.setTexto}
-          ocupado={alta.ocupado}
-          consultando={consulta.consultando}
-          recortadas={consulta.recortadas}
-          alConsultar={() => void alta.consultar()}
-        />
-        <ListaDeLineas
-          lineas={consulta.lineas}
-          usada={estado.subasta?.clave ?? null}
-          ocupado={alta.ocupado}
-          puedeConfigurar={apibara.puedeConfigurar}
-          guardando={lote.progreso}
-          alUsar={alta.usar}
-          alReintentar={(linea) => void alta.reintentar(linea)}
-          alSeguirAMano={alta.seguirAMano}
-          alGuardarListas={() => void lote.guardarListas(consulta.lineas)}
-        />
-        {estado.subasta && estado.subasta.clave === null ? (
-          <DatosTraidos raw={estado.subasta.raw} sinLlenar={alta.sinLlenar} />
-        ) : null}
-      </div>
+    <Bloque titulo={TITULO_DE_SUBASTA} descripcion={NOTA_DE_SUBASTA}>
+      {cuerpo}
     </Bloque>
   )
 }

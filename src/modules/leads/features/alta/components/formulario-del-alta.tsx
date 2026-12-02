@@ -8,7 +8,7 @@ import { aplicarElAcomodo } from '../../../entities/aplicar-el-acomodo'
 import type { CampoDeLead } from '../../../entities/campo'
 import type { AltaDeLead } from '../hooks/use-alta-de-lead'
 import { ControlDelAlta, type PropsDeLosControles } from './controles'
-import { RejillaDelAlta } from './rejilla-del-alta'
+import { RejillaDelAlta } from '@/shared/ui/acomodo/rejilla-del-alta'
 
 type Props = PropsDeLosControles & {
   id: string

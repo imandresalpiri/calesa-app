@@ -101,6 +101,7 @@ test('E1: sin borrador ni publicada el editor nace de la de por omisión, guarda
     /^Hoja/,
     /^Tarjeta/,
     /^Campos/,
+    /^Alta/,
     /^Categorías/,
   ])
   await expect(pestanaDelOrigen(page, 'Fases')).toBeDisabled()

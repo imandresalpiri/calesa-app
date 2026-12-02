@@ -161,6 +161,7 @@ let db: PGlite
 
 beforeAll(async () => {
   db = new PGlite()
+  await db.exec(definicionSql('_acomodo_del_alta_motivo').texto)
   await db.exec(definicionSql('_alta_acomodo_motivo').texto)
 })
 

@@ -75,6 +75,7 @@ const PANTALLAS = [
   ['origenes', () => '/configuracion/origenes'],
   ['origen-datos', () => `/configuracion/origenes/${origen.id}/campos?panel=datos`],
   ['origen-campos', () => `/configuracion/origenes/${origen.id}/campos`],
+  ['origen-alta', () => `/configuracion/origenes/${origen.id}/alta`],
   ['origen-categorias', () => `/configuracion/origenes/${origen.id}/categorias`],
   ['origen-fases', () => `/configuracion/origenes/${origen.id}/fases`],
   ['origen-planilla', () => urlDeLaFormula(origen.id, 'planilla')],

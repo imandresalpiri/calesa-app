@@ -1,12 +1,11 @@
 import { Suspense } from 'react'
 import type { FaseResumen } from '@/modules/flujos'
 import type { OrigenResumen, leerLayout } from '@/modules/origenes'
-import {
-  SIN_APIBARA,
-  type DatosDelPanelDeImagenes,
-  type PermisoDeVitrina,
-  type Vehiculo,
-  type VistaPreviaDeVitrina,
+import type {
+  DatosDelPanelDeImagenes,
+  PermisoDeVitrina,
+  Vehiculo,
+  VistaPreviaDeVitrina,
 } from '@/modules/vehiculos'
 import {
   DialogoDeCompartirDeLaFila,
@@ -14,8 +13,8 @@ import {
 } from '@/modules/cotizaciones/pantallas/tarjeta-compartir'
 import { PanelDeFechas } from './panel-de-fechas'
 import {
-  PanelDeVehiculo,
   PanelDeVitrina,
+  PanelesDeVehiculo,
   PanelesDelMenuDeLaFicha,
 } from '@/modules/vehiculos/pantallas/ficha'
 
@@ -59,13 +58,12 @@ export function Paneles(props: Props) {
         previa={previa}
         permiso={publicar}
       />
-      <PanelDeVehiculo
+      <PanelesDeVehiculo
         origen={origen}
         campos={layout.campos}
         categorias={layout.categorias}
-        puedeCrear={false}
         enEdicion={enEdicion}
-        apibara={SIN_APIBARA}
+        alta={null}
       />
       {props.fechas ? (
         <Suspense fallback={null}>

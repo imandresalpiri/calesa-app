@@ -3,6 +3,7 @@
 // `infra/` (lo verifica eslint-plugin-boundaries).
 import 'server-only'
 import { cache } from 'react'
+import type { EscritorDelAltaPorOrigen } from './entities/alta-por-origen'
 import type {
   BuscadorDeVehiculos,
   ConsultaDeEditables,
@@ -31,9 +32,11 @@ import type {
   RepositorioVehiculos,
   RepositorioVitrina,
 } from './entities/repositorios'
+import { altaPorOrigenSupabase } from './infra/alta-por-origen'
 import { fotosSupabase } from './infra/fotos'
 import { limpiezaSupabase } from './infra/limpieza'
 import { situacionSupabase } from './infra/situacion'
+import { getAltaDelOrigen } from './infra/queries/alta-por-origen'
 import { getCantidadSinResolver, getResolucionDeSubasta } from './infra/queries/situacion'
 import { getLimpiezaAutomatica, getUltimaLimpieza } from './infra/queries/limpieza'
 import { papeleraSupabase } from './infra/papelera'
@@ -82,3 +85,6 @@ export const leerSinResolver: LectorDeSinResolver = getCantidadSinResolver
 // seguimiento, un recordatorio o una oportunidad. Sólo la usan lecturas (ninguna action relee tras escribir).
 export const leerVehiculosDelLead: LectorDeVehiculosDelLead = cache(getVehiculosDelLead)
 export const repositorioDeVinculo: RepositorioDeVinculo = vinculoSupabase
+// El alta de vehículo de cada origen (su pestaña «Alta»): se lee en el servidor con sus versiones y se escribe por RPC.
+export const leerAltaDelOrigen = getAltaDelOrigen
+export const repositorioDelAltaPorOrigen: EscritorDelAltaPorOrigen = altaPorOrigenSupabase

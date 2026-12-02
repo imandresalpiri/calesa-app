@@ -110,6 +110,7 @@ export const SECCIONES = [
       'usa',
       'china',
       'campos',
+      'alta',
       'categorías',
       'vehículos',
       'tipo',

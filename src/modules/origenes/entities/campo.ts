@@ -28,8 +28,8 @@ export {
 export const TIPOS_DE_CAMPO = TIPOS_DE_VEHICULO
 export type TipoDeCampo = TipoDeVehiculo
 
-// Son columnas de `vehiculos`: un campo propio con esa clave se prestaría a confusión. Espejo de
-// `_origen_clave_reservada()`; la base lo vuelve a comprobar.
+// Son columnas de `vehiculos` o controles del alta de vehículo (`traer_de_la_subasta`): un campo propio con esa clave se prestaría a
+// confusión o pisaría uno del acomodo del alta. Espejo de `_origen_clave_reservada()`; la base lo vuelve a comprobar.
 export const CLAVES_RESERVADAS: readonly string[] = [
   'marca',
   'modelo',
@@ -46,6 +46,7 @@ export const CLAVES_RESERVADAS: readonly string[] = [
   'url_origen',
   'categoria_id',
   'atributos',
+  'traer_de_la_subasta',
 ]
 
 export type CampoDeLayout = CampoBase<TipoDeCampo> & {

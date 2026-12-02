@@ -5,6 +5,7 @@ import {
   ALTO_MAXIMO_DEL_ACOMODO,
   CONTROL_DEL_ALTA,
   TARJETA_DEL_ALTA,
+  TITULO_DE_TARJETA_NUEVA,
   idDeLaTarjetaDelGrupo,
   type AcomodoDelAlta,
   type CampoDelAcomodo,
@@ -18,8 +19,8 @@ export const TITULO_DE_NOTAS = 'Notas'
 export const TITULO_DE_CLASIFICACION = 'Clasificación'
 // Los campos activos sin grupo (y una tarjeta de un grupo que ya no está).
 export const TITULO_SIN_GRUPO = 'Otros datos'
-// La que se agrega en el editor.
-export const TITULO_DE_TARJETA_NUEVA = 'Tarjeta nueva'
+// La que se agrega en el editor (la de todas las altas, en `@/shared/lib/acomodo/forma`).
+export { TITULO_DE_TARJETA_NUEVA }
 
 // La mitad de la rejilla: la izquierda empieza en la 1 y la derecha en la 7.
 const MEDIA = 6
