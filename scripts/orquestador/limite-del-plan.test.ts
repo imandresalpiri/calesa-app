@@ -175,7 +175,8 @@ it(
   'con la utilización semanal en el umbral no lanza planes ni sesiones del nivel capaz; las normales sí; vencida la semana, vuelve',
   async () => {
     m = maquina()
-    const a = repo(m, 'uno')
+    // El umbral va fijo: el de config.env lo elige la persona.
+    const a = repo(m, 'uno', 'UMBRAL_USO_SEMANAL=0.95\n')
     tarea(a, 'T1', 'nivel: capaz\n')
     tarea(a, 'T2', 'planificar: si\n')
     tarea(a, 'T3')
@@ -214,7 +215,7 @@ it(
   'por debajo del umbral, o con UMBRAL_USO_SEMANAL=0, una sesión capaz se lanza',
   async () => {
     for (const [uso, umbral] of [
-      ['0.90', ''],
+      ['0.90', 'UMBRAL_USO_SEMANAL=0.95\n'],
       ['0.99', 'UMBRAL_USO_SEMANAL=0\n'],
     ] as const) {
       m = maquina()
