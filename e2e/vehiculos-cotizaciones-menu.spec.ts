@@ -46,7 +46,7 @@ const indice = (page: Page): Locator =>
 const tarjetas = (page: Page): Locator =>
   page.getByRole('list', { name: 'Cotizaciones de este vehículo' }).locator('article')
 
-test('E2E el «⋯» de una tarjeta ofrece lo del listado sin «Compartir» y aprueba; marcar final abre su diálogo con su URL', async ({
+test('E2E el «⋯» de una tarjeta ofrece lo del listado sin «Compartir» y aprueba; reportar abre su diálogo con su URL', async ({
   page,
 }) => {
   await entrar(page, duena, { fresco: true })
@@ -61,7 +61,7 @@ test('E2E el «⋯» de una tarjeta ofrece lo del listado sin «Compartir» y ap
   await mas.click()
   const menu = page.getByRole('menu', { name: `Más acciones de N.º ${numero}` })
   await expect(menu.getByRole('menuitem', { name: 'Compartir cotización…' })).toHaveCount(0)
-  await menu.getByRole('menuitem', { name: 'Marcar final…' }).click()
+  await menu.getByRole('menuitem', { name: 'Reportar…' }).click()
   await expect(page).toHaveURL(/panel=[a-z-]+&para=[0-9a-f-]{36}/)
   await page.keyboard.press('Escape')
   await expect(page).not.toHaveURL(/panel=/)
