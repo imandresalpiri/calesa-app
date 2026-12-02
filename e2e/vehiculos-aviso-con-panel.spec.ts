@@ -2,8 +2,8 @@ import { expect, test, type Page } from './soporte/prueba'
 import { entrar, limpiarInventario, prepararInventario, type Terreno } from './soporte/inventario'
 import { avisoNoTapaElPie } from './soporte/recorrido'
 
-// «Abrir ficha» del aviso de un vehículo recién creado, con el siguiente a medio escribir en el panel (cierre 2): pregunta en el
-// pie del panel antes de irse; «Seguir editando» no tira nada y «Descartar» sigue a la ficha y deja el formulario vacío.
+// «Abrir ficha» del aviso de un vehículo recién creado con Ctrl/Cmd+Enter, con el siguiente a medio escribir en el alta (cierre 2): pregunta
+// en el pie del modal antes de irse; «Seguir editando» no tira nada y «Descartar» sigue a la ficha y deja el formulario vacío.
 test.describe.configure({ mode: 'serial' })
 
 let duena = ''
@@ -55,10 +55,9 @@ test('«Abrir ficha» y «Descartar» siguen a la ficha y el panel queda vacío'
   ).toHaveValue('')
 })
 
-// El aviso con «Abrir ficha» no tapa los botones del pie del panel (cierre 3): con el pie dentro del cuerpo, pegado abajo, y con el
-// texto normal y al 200 %.
+// El aviso con «Abrir ficha» no tapa los botones del pie del modal del alta (cierre 3), con el texto normal y al 200 %.
 for (const texto of ['normal', 'al 200 %']) {
-  test(`el aviso no tapa «Cancelar» ni «Guardar» del panel de vehículo, con el texto ${texto}`, async ({
+  test(`el aviso no tapa «Cancelar» ni «Crear vehículo» del alta de vehículo, con el texto ${texto}`, async ({
     page,
   }) => {
     await entrar(page, duena)
@@ -73,6 +72,6 @@ for (const texto of ['normal', 'al 200 %']) {
     await page.keyboard.press('Control+Enter')
     const aviso = page.locator('[data-sonner-toast]').filter({ hasText: /Vehículo #\d+ creado/ })
     await expect(aviso.getByRole('button', { name: 'Abrir ficha' })).toBeVisible()
-    await avisoNoTapaElPie(aviso, panel.locator('[data-pie-de-panel]'))
+    await avisoNoTapaElPie(aviso, panel.locator('[data-slot="dialog-footer"]'))
   })
 }
