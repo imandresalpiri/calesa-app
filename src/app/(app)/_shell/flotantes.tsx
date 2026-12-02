@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef, type ReactNode } from 'react'
-import { CopiarElEnlaceDeLaPagina } from '@/shared/ui/copiar-el-enlace-de-la-pagina'
 
 // Lo que se deja entre una barra de abajo y los botones flotantes.
 const AIRE = 8
@@ -48,9 +47,8 @@ function usePublicarLaReserva(flotantes: React.RefObject<HTMLDivElement | null>)
   }, [flotantes])
 }
 
-// Lo que flota abajo a la derecha de toda pantalla, en una fila: «Copiar el enlace de esta página» (secundario, más chico) a la izquierda de lo que llega
-// (el botón del chat). Donde el chat no está (`/chat`, sin permiso de chat) el de copiar queda solo en ese lugar. Por debajo de los modales (`z-40` contra `z-50`) y, en
-// el celular, sobre la navegación de abajo (`bottom-20`). Publica lo que ocupa (`--reserva-flotante-derecha` y `--reserva-flotante-abajo`): toda barra o pie
+// Lo que flota abajo a la derecha de toda pantalla, en una fila: lo que llega (el botón del chat; donde no está —`/chat`, sin permiso de chat— no queda nada
+// y no ocupa lugar). Por debajo de los modales (`z-40` contra `z-50`) y, en el celular, sobre la navegación de abajo (`bottom-20`). Publica lo que ocupa (`--reserva-flotante-derecha` y `--reserva-flotante-abajo`): toda barra o pie
 // pegado abajo deja libre ese lugar (`deja-libre-lo-flotante`) y nunca queda debajo de los botones.
 export function Flotantes({ children }: { children?: ReactNode }) {
   const flotantes = useRef<HTMLDivElement>(null)
@@ -61,7 +59,6 @@ export function Flotantes({ children }: { children?: ReactNode }) {
       data-flotantes=""
       className="pointer-events-none fixed right-4 bottom-20 z-40 flex items-center gap-2 *:pointer-events-auto md:bottom-4"
     >
-      <CopiarElEnlaceDeLaPagina />
       {children}
     </div>
   )

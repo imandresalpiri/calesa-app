@@ -15,7 +15,7 @@ export function adelantarElModalDeNuevo() {
   void import('./modal-de-nuevo').catch(() => undefined)
 }
 
-// El modal de la acción rápida se pide la primera vez que se abre (`?panel=accion-rapida`): el menú de toda pantalla lleva su «⋯».
+// El modal de la acción rápida se pide la primera vez que se abre (`?panel=accion-rapida`): la tarjeta de `/perfil` lo abre.
 export const ModalDeLaAccionRapidaDiferido = diferido<PropsDelModalDeLaAccionRapida>(
   () => import('./modal-de-la-accion-rapida').then((m) => m.ModalDeLaAccionRapida),
   { aviso: 'pantalla' },

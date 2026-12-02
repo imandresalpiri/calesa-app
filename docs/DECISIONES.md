@@ -48,6 +48,8 @@ registro: si una decisión cambia, se edita o se quita su viñeta (la historia e
 - **Tonos de las papeleras.** «Enviar a la papelera», `outline`; «Purgar», `destructive` y después de «Restaurar».
 - **Avisos con acciones** (`.claude/rules/ui.md`): en un lote se listan los motivos, sin acciones; tras «Quitar el vínculo» la papelera se **ofrece**.
 - **«Nuevo» de la barra cruza claves, no permisos**: el layout no carga `permisos.ts`. Seguimiento y recordatorio llevan a la **ficha** del lead.
+- **«Nuevo» sin botón en la barra, con `Shift+N`:** cada lista ya tiene su «Nuevo …» y la acción rápida repite lo de «Nuevo»; la barra queda para navegar. El modal sigue montado en el marco (la tecla y `?panel=crear` lo necesitan).
+- **El menú del perfil es una rejilla de íconos:** «Ver como» abre un submenú con los roles (la lista crece con la empresa y no cabe en una baldosa); la densidad ofrece sólo cómoda y compacta (la «automática» se elige en `/perfil`); «Copiar el enlace» vive ahí con su modal fuera del menú, que se desmonta al cerrarse.
 - **«Vista y opciones»: popover desde 768 px, hoja inferior por debajo, sin URL.** Es un menú: cerrarlo no navega (se pierde «atrás» en Android). Fuera, las listas con menos de tres opciones y «Día | Semana | Mes» de la agenda. Descartados: modal (tapa el cambio), drawer (pide URL) y `DropdownMenu` (sin `select` accesible).
 - **Configuración: un registro único de secciones y sub-rutas** (`secciones.ts`); los grupos son «Grupo de Configuración», no «área».
 - **Una sección sin sub-sección índice redirige a la primera que se puede abrir** (cada una pide otro permiso), nunca a la raíz (bucle).
