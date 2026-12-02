@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CAIDOS as CAIDOS_DEL_REPORTER } from '../e2e-fallos'
+import { comandoDeCaidos, specsDe } from '../orquestador/caidos.mjs'
 import { archivoDeIssue } from '../orquestador/spec-issue.mjs'
 import {
   CAIDOS,
@@ -9,7 +10,7 @@ import {
   nochesDe,
   resultadoDeLaNoche,
 } from './noche.mjs'
-import { cuerpoDeAviso, cuerpoDeSpec, resumirCaidos, specsDe } from './noche-textos.mjs'
+import { cuerpoDeAviso, cuerpoDeSpec, resumirCaidos } from './noche-textos.mjs'
 
 // Lo puro del aviso de la noche (noche.mjs, noche-textos.mjs): cómo salió la noche, la cuenta de noches del cuerpo, los textos y
 // qué hacer en GitHub. La CLI contra un gh falso, en noche-gh.test.ts.
@@ -95,6 +96,40 @@ describe('noche › cómo salió y qué lleva el cuerpo', () => {
     expect(archivo).toContain('`gh run download 12`')
     expect(cuerpo).toMatch(/## Noches en rojo\n\n- a\n- b\n\n<!-- noches: 2 -->\n$/)
     expect(nochesDe(cuerpo)).toBe(2)
+  })
+})
+
+describe('noche › la verificación nombra el proyecto en que cayó cada spec', () => {
+  const caido = (spec: string, proyecto?: string) =>
+    `e2e/${spec}.spec.ts:3 › E2E abre la ficha (el «⋯»)${proyecto ? ` (${proyecto})` : ''}`
+  const enMovil = '`pnpm test:e2e e2e/leads.spec.ts --project=movil`'
+  const enEscritorio = '`pnpm test:e2e e2e/leads.spec.ts --project=escritorio`'
+
+  it.each([
+    ['en movil', [caido('leads', 'movil')], enMovil],
+    ['en escritorio', [caido('leads', 'escritorio')], enEscritorio],
+    [
+      'en los dos',
+      [caido('leads', 'escritorio'), caido('leads', 'movil')],
+      `${enEscritorio} y ${enMovil}`,
+    ],
+    [
+      'cada spec en el suyo',
+      [caido('leads', 'movil'), caido('chat', 'escritorio'), caido('web', 'movil')],
+      '`pnpm test:e2e e2e/chat.spec.ts --project=escritorio` y `pnpm test:e2e e2e/leads.spec.ts e2e/web.spec.ts --project=movil`',
+    ],
+    ['sin proyecto en la lista, escritorio', [caido('leads')], enEscritorio],
+  ])('%s', (_caso, caidos, comando) => {
+    expect(comandoDeCaidos(caidos)).toBe(comando)
+    expect(cuerpoDeSpec({ n: 5, noches: 2, caidos, lineas: [], corrida: '12' })).toContain(
+      `## Verificación\n\n${comando} en verde.`,
+    )
+  })
+
+  it('sin ningún caído con spec, manda a `caidos.txt` sin fijar un proyecto', () => {
+    const comando = comandoDeCaidos(['job «e2e · bloque 2 de 8»'])
+    expect(comando).toContain('con los specs y el proyecto de cada línea de `caidos.txt`')
+    expect(comando).not.toMatch(/--project=(escritorio|movil)/)
   })
 })
 
