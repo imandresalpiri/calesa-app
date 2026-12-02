@@ -6,6 +6,7 @@ import {
   CLAVE_DE_CUALES,
   MINIMO_DE_BUSQUEDA_DE_COTIZACIONES,
   esquemaDelListado,
+  origenDelListado,
   origenParaNueva,
   pedidoDelListado,
 } from './filtros-del-listado'
@@ -18,33 +19,29 @@ const origenes = [
 ]
 
 const pedido = (parametros: Record<string, string>, visibles = origenes) =>
-  pedidoDelListado(leerFiltros(esquemaDelListado(visibles), parametros), {
+  pedidoDelListado(leerFiltros(esquemaDelListado(), parametros), {
     cursor: null,
     tamano: 50,
+    origen: origenDelListado(parametros['origen'], visibles),
   })
 
 describe('esquemaDelListado', () => {
-  it('trae Clase y Cuáles, y Origen sólo si hay dos o más para elegir', () => {
-    const claves = (visibles: typeof origenes) =>
-      esquemaDelListado(visibles).filtros.map((filtro) => filtro.clave)
-    expect(claves(origenes)).toEqual(['origen', CLAVE_DE_CLASE, CLAVE_DE_CUALES])
-    expect(claves([origenes[0]!])).toEqual([CLAVE_DE_CLASE, CLAVE_DE_CUALES])
+  it('trae Clase y Cuáles: el origen es de las pestañas, no del esquema', () => {
+    expect(esquemaDelListado().filtros.map((filtro) => filtro.clave)).toEqual([
+      CLAVE_DE_CLASE,
+      CLAVE_DE_CUALES,
+    ])
   })
 
   it('tiene búsqueda por número, título, cliente, vehículo o autor, con el mínimo del buscador', () => {
-    expect(esquemaDelListado(origenes).busqueda).toMatchObject({
+    expect(esquemaDelListado().busqueda).toMatchObject({
       clave: 'q',
       minimo: MINIMO_DE_BUSQUEDA_DE_COTIZACIONES,
     })
   })
 
-  it('Origen lista a todos y a cada origen con su nombre; Clase y Cuáles empiezan en «Todas»', () => {
-    const [origen, clase, cuales] = esquemaDelListado(origenes).filtros
-    expect(origen?.tipo === 'eleccion' && origen.opciones.map((o) => o.etiqueta)).toEqual([
-      'Todos',
-      'Subasta',
-      'Concesionario',
-    ])
+  it('Clase y Cuáles empiezan en «Todas»', () => {
+    const [clase, cuales] = esquemaDelListado().filtros
     expect(clase?.tipo === 'eleccion' && clase.opciones.map((o) => o.etiqueta)).toEqual([
       'Todas',
       'Preventa',
@@ -102,12 +99,13 @@ describe('pedidoDelListado', () => {
     })
   })
 
-  it('con un solo origen visible, ?origen= no filtra', () => {
-    expect(pedido({ origen: A }, [origenes[0]!])).toEqual({ cursor: null, tamano: 50 })
+  it('con un solo origen visible, ?origen= de ese origen filtra y otro no', () => {
+    expect(pedido({ origen: A }, [origenes[0]!])).toEqual({ origenId: A, cursor: null, tamano: 50 })
+    expect(pedido({ origen: B }, [origenes[0]!])).toEqual({ cursor: null, tamano: 50 })
   })
 
   it('lee el vehículo si es un guid y lo ignora si no', () => {
-    const valores = leerFiltros(esquemaDelListado(origenes), {})
+    const valores = leerFiltros(esquemaDelListado(), {})
     const de = (vehiculo: string | undefined) =>
       pedidoDelListado(valores, { cursor: null, tamano: 50, vehiculo })
     expect(de(B)).toEqual({ vehiculoId: B, cursor: null, tamano: 50 })
@@ -117,7 +115,7 @@ describe('pedidoDelListado', () => {
   })
 
   it('lee el lead si es un guid y lo ignora si no; con el vehículo, los dos', () => {
-    const valores = leerFiltros(esquemaDelListado(origenes), {})
+    const valores = leerFiltros(esquemaDelListado(), {})
     const de = (lead: string | undefined, vehiculo?: string) =>
       pedidoDelListado(valores, { cursor: null, tamano: 50, lead, vehiculo })
     expect(de(A)).toEqual({ leadId: A, cursor: null, tamano: 50 })
@@ -133,9 +131,10 @@ describe('pedidoDelListado', () => {
       id: A,
       sentido: 'siguiente' as const,
     }
-    expect(
-      pedidoDelListado(leerFiltros(esquemaDelListado(origenes), {}), { cursor, tamano: 10 }),
-    ).toEqual({ cursor, tamano: 10 })
+    expect(pedidoDelListado(leerFiltros(esquemaDelListado(), {}), { cursor, tamano: 10 })).toEqual({
+      cursor,
+      tamano: 10,
+    })
   })
 })
 

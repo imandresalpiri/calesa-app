@@ -21,12 +21,13 @@ import { ModalDelGrupoDiferido } from './grupo'
 import { SinFilas } from './sin-filas'
 import { TablaDeCotizaciones } from './tabla-de-cotizaciones'
 import { TarjetasDeCotizaciones } from './tarjetas-de-cotizaciones'
-import type {
-  CompartirDe,
-  FilaDeCotizacion,
-  HuecosDeLaLista,
-  MenuDeFila,
-  OrigenDelListado,
+import {
+  nombreDelOrigen,
+  type CompartirDe,
+  type FilaDeCotizacion,
+  type HuecosDeLaLista,
+  type MenuDeFila,
+  type OrigenDelListado,
 } from './tipos'
 
 type Props = {
@@ -34,6 +35,8 @@ type Props = {
   // La vista de escritorio (en el celular, siempre tarjetas).
   vista: VistaDeLista
   origenes: readonly OrigenDelListado[]
+  // La pestaña de origen elegida (null = «Todos»): sin cotizaciones en ese origen, el vacío ofrece volver a todos.
+  origenActual: string | null
   accionDeVacio?: ReactNode
   vacioDeLoFiltrado: string | null
   alAbrir: (id: string) => void
@@ -138,6 +141,7 @@ export function ResultadoDelListado({
   pagina,
   vista,
   origenes,
+  origenActual,
   accionDeVacio,
   vacioDeLoFiltrado,
   alAbrir,
@@ -155,7 +159,11 @@ export function ResultadoDelListado({
     return (
       <CajaDeLaLista centrado>
         {pagina.cortada === null ? (
-          <SinFilas accionDeVacio={accionDeVacio} vacioDeLoFiltrado={vacioDeLoFiltrado} />
+          <SinFilas
+            accionDeVacio={accionDeVacio}
+            vacioDeLoFiltrado={vacioDeLoFiltrado}
+            origen={origenActual === null ? null : nombreDelOrigen(origenes, origenActual)}
+          />
         ) : (
           <SeguirBuscando cursor={pagina.cortada} />
         )}
