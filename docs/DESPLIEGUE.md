@@ -244,6 +244,32 @@ Un proyecto propio de Supabase y de Vercel (los crea la persona), **desde un clo
   `scripts/demo/sembrar.mjs` no: siembra datos de demo.
 - **El registro cerrado** después (`ajustes_empresa.registro_abierto`): desde ahí sólo entran invitadas.
 
+## Storage por bucket
+
+Bytes, huérfanos de más de 24 h y miniaturas sin foto por bucket, de sólo lectura (editor SQL del proyecto; muchos huérfanos de más de
+25 h = `storage-gc` no corre):
+
+```sql
+with o as (
+  select b.id as bucket, x.name, (x.metadata->>'size')::bigint as bytes,
+         x.created_at < now() - interval '24 hours' and public.storage_refcount(b.id, x.name) = 0 as huerfano
+  from storage.buckets b left join storage.objects x on x.bucket_id = b.id
+), sin_foto as (
+  select f.bucket, count(*) as n from (
+    select 'vehiculos' as bucket, ruta as foto from public.vehiculos_imagenes where ruta_miniatura <> ruta
+    union all select 'artes', ruta from public.artes_imagenes where miniatura_ruta <> ruta
+    union all select 'avatares', avatar_ruta from public.perfiles where avatar_miniatura_ruta is not null
+  ) f where not exists (select 1 from storage.objects x where x.bucket_id = f.bucket and x.name = f.foto)
+  group by f.bucket
+)
+select o.bucket, count(o.name) as objetos, pg_size_pretty(coalesce(sum(o.bytes), 0)) as tamano,
+       count(*) filter (where o.huerfano) as huerfanos,
+       pg_size_pretty(coalesce(sum(o.bytes) filter (where o.huerfano), 0)) as tamano_huerfanos,
+       coalesce(max(s.n), 0) as miniaturas_sin_foto
+from o left join sin_foto s on s.bucket = o.bucket
+group by o.bucket order by o.bucket;
+```
+
 ## Lo que sólo una persona comprueba
 
 Cada uno con su abierto en `docs/PENDIENTES.md`; lo que salga se anota ahí (o se le pide a una sesión).
