@@ -16,7 +16,7 @@ export type EntradaDeLaLista = EntradaDelListado<FilaDeCotizacion>
 // ofrecer. `sinCompartir`: la tarjeta de la lista y el resumen ya tienen «Compartir» a la vista y su «⋯» no lo repite. `conBorde`: junto a botones (la barra del
 // resumen), con borde y de su alto.
 export type MenuDeFila = (
-  fila: FilaDeCotizacion,
+  fila: Pick<FilaDeCotizacion, 'id' | 'numero'>,
   opciones?: { sinCompartir?: boolean; conBorde?: boolean },
 ) => ReactNode
 
