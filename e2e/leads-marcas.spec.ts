@@ -151,5 +151,11 @@ test('tachar desde el «⋯» ofrece «Deshacer», y una marca puesta en otra pe
   await page.evaluate(() => {
     document.dispatchEvent(new Event('visibilitychange'))
   })
-  await expect(delLead(page, corto).getByText('Favorito', { exact: true })).toBeAttached()
+  // La tabla lo dice con la insignia; la tarjeta, con la estrella apretada de su pie.
+  const delFavorito = delLead(page, corto)
+  await expect(
+    delFavorito
+      .getByText('Favorito', { exact: true })
+      .or(delFavorito.getByRole('button', { name: /^Favorito/, pressed: true })),
+  ).toBeAttached()
 })

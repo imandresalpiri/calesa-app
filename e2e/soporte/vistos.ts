@@ -5,9 +5,12 @@ import { expect, type Locator } from '@playwright/test'
 export const NEGRITA = 700
 export const PESO_NORMAL = 400
 
-// La marca del último visto: un ojo con tooltip «Último visto» y el texto «, último visto» para el lector; ningún texto a la vista.
+// La marca del último visto: en la tabla, un ojo con tooltip «Último visto» y el texto «, último visto» para el lector, ningún texto a la vista; en la
+// tarjeta del celular, el óvalo «Último visto» (`data-visto-marca="ultimo"`).
 export function marcaDeUltimoVisto(fila: Locator): Locator {
-  return fila.getByTitle('Último visto', { exact: true })
+  return fila
+    .getByTitle('Último visto', { exact: true })
+    .or(fila.locator('[data-visto-marca="ultimo"]'))
 }
 
 export async function pesoDelNombre(fila: Locator): Promise<number> {

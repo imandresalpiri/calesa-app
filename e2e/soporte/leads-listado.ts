@@ -39,6 +39,9 @@ export const fila = (page: Page, corto: string): Locator =>
 export const filas = (page: Page): Locator => aLaVista(page.locator('tbody tr, li article'))
 export const delLead = (page: Page, corto: string): Locator =>
   aLaVista(page.locator('tr, article').filter({ hasText: nombre(corto) }))
+// Lo que sólo dibuja la tabla (el origen, los campos «en la tabla», el enlace de una columna): la tarjeta del celular no lo lleva (#739).
+export const esFilaDeTabla = (fila: Locator): Promise<boolean> =>
+  fila.evaluate((el) => el.tagName === 'TR')
 export const sinResultados = (page: Page): Locator =>
   aLaVista(page.getByText('Nada coincide con los filtros'))
 

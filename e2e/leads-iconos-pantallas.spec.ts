@@ -9,6 +9,7 @@ import {
   type TerrenoDelRecorrido,
 } from './soporte/recorrido'
 import { sql } from './soporte/sql'
+import { esFilaDeTabla } from './soporte/leads-listado'
 
 // Los iconos del catálogo, dibujados donde se muestra el nombre (Configuración de leads): el origen y el tipo del lead en el listado (la fila y la
 // tarjeta), en la ficha (la cabecera y «Datos») y en el resumen del drawer; el tipo de un seguimiento en la línea de tiempo (ficha y resumen). Un
@@ -50,11 +51,14 @@ test('el listado dibuja el icono del origen y el del tipo junto a sus nombres, t
   await page.goto(`/leads?alcance=todos&q=${encodeURIComponent(r.uno.nombre)}`)
   const fila = page.locator('tr, article').filter({ hasText: r.uno.nombre }).first()
   await expect(fila).toBeVisible()
-  await conUnIcono(fila, 'compartir')
   await conUnIcono(fila, 'persona')
   // El icono acompaña al nombre: el nombre sigue a la vista.
-  await expect(fila.getByText('Facebook')).toBeVisible()
   await expect(fila.getByText('Prospecto')).toBeVisible()
+  // El origen es de la tabla: la tarjeta del celular no lo dibuja.
+  if (await esFilaDeTabla(fila)) {
+    await conUnIcono(fila, 'compartir')
+    await expect(fila.getByText('Facebook')).toBeVisible()
+  }
   await sinScrollHorizontal(page)
   await capturar(page, info, 'iconos-listado')
 })

@@ -10,6 +10,7 @@ import {
   PROPIO_DALIA,
   buscar,
   delLead,
+  esFilaDeTabla,
   fila,
   filas,
   irALeads,
@@ -97,9 +98,12 @@ test('«todos» ve lo ajeno con el teléfono enmascarado y sin los privados', as
   // Enmascarado, y sin la cédula, que es «solo la cartera»: lo dice en vez de un guion.
   await expect(delAjeno).toContainText('•')
   await expect(delAjeno).not.toContainText(t.telefonoDeCarlos)
-  await expect(delAjeno).toContainText('Solo la cartera')
   await expect(delAjeno).not.toContainText(CI_DE_CARLOS)
-  await expect(delAjeno).toContainText('azul')
+  // Los campos «en la tabla» (la cédula privada, «azul») son de la tabla: la tarjeta no los dibuja.
+  if (await esFilaDeTabla(delAjeno)) {
+    await expect(delAjeno).toContainText('Solo la cartera')
+    await expect(delAjeno).toContainText('azul')
+  }
   const html = await page.content()
   expect(html).not.toContain(CI_DE_CARLOS)
   expect(html).not.toContain(t.telefonoDeCarlos)
