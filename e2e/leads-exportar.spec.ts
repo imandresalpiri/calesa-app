@@ -30,6 +30,7 @@ import {
   cerrarVistaYOpciones,
   elegirEnVistaYOpciones,
 } from './soporte/vista-y-opciones'
+import { verComoDesdeElMenu } from './soporte/ver-como'
 
 // Exportar leads a CSV (parte 8) contra la app compilada y el Supabase local: qué entra en el archivo
 // (sólo la cartera, aunque se vea «todos» o se fuerce la URL), cómo se escribe (BOM, columnas del
@@ -224,16 +225,12 @@ test('los filtros del listado viajan: se exporta lo que se ve', async ({ page })
 })
 
 // @sin-celular: igual en pasos y elementos en escritorio y celular, y su JS del celular lo ejecuta otra prueba que se queda (scripts/comparar-anchos.mjs, 5a-fix-3)
-test('«ver como» un rol sin el permiso: el botón no se dibuja', async ({ page }) => {
+test('«ver como» un rol sin el permiso: el botón no se dibuja', async ({ page }, info) => {
   await entrar(page, t.personas.duena)
   await irALeads(page)
   await expect(await opcionExportar(page)).toBeVisible()
   await cerrarVistaYOpciones(page)
-  await page.getByRole('button', { name: 'Menú de Dalia Alta' }).click()
-  await page
-    .getByRole('menuitemradio', { name: new RegExp(`Alta berta`) })
-    .first()
-    .click()
+  await verComoDesdeElMenu(page, 'Dalia Alta', `Alta berta ${info.project.name}`)
   await expect(page.getByText('Viendo como')).toBeVisible()
   await irALeads(page)
   await expect(await opcionExportar(page)).toHaveCount(0)
