@@ -23,7 +23,7 @@ type PropsDelCuerpo = DatosDelAlta & { abierto: boolean; marco: MarcoDelAlta; et
 // botón apagado; leído, el alta. El cuerpo del modal se va al cerrarse: cada apertura vuelve a leer (de la memoria, si es de hace menos de un
 // minuto).
 function CuerpoDelAlta(props: PropsDelCuerpo) {
-  const { origen, campos, apibara, marco, etiqueta } = props
+  const { origen, campos, categorias, apibara, marco, etiqueta } = props
   const lectura = useLecturaDelAlta(origen.id)
   const panel = usePanelDeVehiculo()
   const modelo = useMemo(
@@ -33,7 +33,13 @@ function CuerpoDelAlta(props: PropsDelCuerpo) {
   if (lectura.leyendo) {
     return (
       <>
-        <EsqueletoDelAlta modelo={modelo} apibara={apibara.activa} />
+        <EsqueletoDelAlta
+          modelo={modelo}
+          apibara={apibara.activa}
+          origen={origen}
+          campos={campos}
+          categorias={categorias}
+        />
         <EnElPie marco={marco}>
           <PieDelAlta
             etiqueta={etiqueta}
