@@ -130,6 +130,8 @@ type Gh = {
     }[]
     artefactos?: Record<string, Record<string, string>>
   }
+  // Los jobs de una corrida (`actions/runs/<id>/jobs`, gh-falso.mjs).
+  corridas?: Record<string, { name: string; conclusion: string }[]>
   sinRed?: boolean
   limite?: boolean
   // Los issues que la lista de abiertos todavía no trae (gh-falso.mjs).
