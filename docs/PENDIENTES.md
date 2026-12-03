@@ -77,7 +77,6 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** «Cliente» dice «—» si sólo hay lead; buscar no halla el título del vehículo (`repuestos_proyectos_listar`).
 - **[—]** «Compra registrada» no es un paso (¿requisito `repuesto.compra`?).
 - **[—]** `repuesto.precio` en «Qué falta» no abre `?pestana=cotizaciones`.
-- **[—]** Antes de aplastar, borrar `_repuestos_copiar_flujo_a_origen()` y su prueba.
 
 ### Artes
 
