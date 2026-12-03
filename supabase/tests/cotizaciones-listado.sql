@@ -1,21 +1,24 @@
 -- `cotizaciones_listado()` (paso 4.16-1): la lectura del listado `/cotizaciones` por cursor. Lo que devuelve contra la regla escrita a mano, persona por persona, lo prueba
 -- `cotizaciones-visibilidad.sql` (L2); el costo con 50.000 y 250.000, `medir-cotizaciones-listado.sql`. Acá va la conducta: la forma (L1), el orden y el cursor (L3), el tamaño (L4),
--- «Vencida» (L5), los filtros (L6), las versiones de una cadena (L7) y el lead (L9, 4.17-4a). Corre después de `cotizacion-encima-niveles.sql`; la dueña es `…0001` (la crea `humo.sql`).
+-- «Vencida» (L5), los filtros (L6), las versiones de una cadena (L7), el lead (L9, 4.17-4a) y los dos tramos de «Ordenar» (L10). Corre después de `cotizacion-encima-niveles.sql`; la dueña es `…0001` (la crea `humo.sql`).
 -- Cada bloque abre su transacción y la revierte. Compara ids y hojas, nunca texto suelto.
 
 create temp sequence cl_telefono;
 
 -- Una página como esa persona (authenticated): los ids y sus instantes, en el orden en que los devuelve la función. Sin lead, la llamada de 8 argumentos de siempre (C5:
--- vale igual con la firma de 9, que suma `p_lead` al final con su default).
+-- vale igual con la firma de 10, que suma `p_lead` y `p_cumplen` al final con su default).
 create or replace function pg_temp.cl_pagina(p_quien uuid, p_tamano int, p_origen uuid default null, p_clase public.clase_cotizacion default null, p_mias boolean default false,
                                              p_vehiculo uuid default null, p_en timestamptz default null, p_id uuid default null, p_atras boolean default false,
-                                             p_lead uuid default null)
+                                             p_lead uuid default null, p_cumplen boolean default null)
   returns table (id uuid, creado_en timestamptz, vence_el date, vencida boolean) language plpgsql as $f$
 begin
   perform set_config('request.jwt.claim.sub', p_quien::text, true), set_config('request.jwt.claim.role', 'authenticated', true),
           set_config('request.jwt.claims', json_build_object('sub', p_quien, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  if p_lead is null then
+  if p_cumplen is not null then
+    return query select l.id, l.creado_en, l.vence_el, l.vencida
+                   from public.cotizaciones_listado(p_tamano, p_origen, p_clase, p_mias, p_vehiculo, p_en, p_id, p_atras, p_lead => p_lead, p_cumplen => p_cumplen) l;
+  elsif p_lead is null then
     return query select l.id, l.creado_en, l.vence_el, l.vencida
                    from public.cotizaciones_listado(p_tamano, p_origen, p_clase, p_mias, p_vehiculo, p_en, p_id, p_atras) l;
   else
@@ -31,12 +34,12 @@ end $f$;
 -- Recorre todas las páginas hacia adelante (de a `p_tamano`) y devuelve los ids en el orden en que salieron. Falla si una página trae más de `p_tamano + 1`,
 -- si el orden no es `(creado_en desc, id desc)` estricto o si una fila sale dos veces.
 create or replace function pg_temp.cl_recorrer(p_quien uuid, p_tamano int, p_origen uuid default null, p_clase public.clase_cotizacion default null, p_mias boolean default false,
-                                               p_vehiculo uuid default null, p_lead uuid default null) returns uuid[] language plpgsql as $f$
+                                               p_vehiculo uuid default null, p_lead uuid default null, p_cumplen boolean default null) returns uuid[] language plpgsql as $f$
 declare v_ids uuid[] := '{}'; v_en timestamptz; v_id uuid; v_ant_en timestamptz; v_ant_id uuid; r record; v_n int; v_vueltas int := 0;
 begin
   loop
     v_n := 0;
-    for r in select * from pg_temp.cl_pagina(p_quien, p_tamano, p_origen, p_clase, p_mias, p_vehiculo, v_en, v_id, false, p_lead) loop
+    for r in select * from pg_temp.cl_pagina(p_quien, p_tamano, p_origen, p_clase, p_mias, p_vehiculo, v_en, v_id, false, p_lead, p_cumplen) loop
       v_n := v_n + 1;
       exit when v_n > p_tamano;
       if v_ant_en is not null and (r.creado_en, r.id) >= (v_ant_en, v_ant_id) then
@@ -53,13 +56,15 @@ begin
 end $f$;
 
 -- Lo mismo, pero desde el final y hacia atrás (cada página llega en orden ascendente, como la pide `armarPagina`): devuelve los ids de la más nueva a la más vieja.
-create or replace function pg_temp.cl_recorrer_atras(p_quien uuid, p_tamano int, p_en timestamptz, p_id uuid, p_origen uuid default null, p_lead uuid default null)
+create or replace function pg_temp.cl_recorrer_atras(p_quien uuid, p_tamano int, p_en timestamptz, p_id uuid, p_origen uuid default null, p_lead uuid default null,
+                                                     p_clase public.clase_cotizacion default null, p_mias boolean default false, p_vehiculo uuid default null,
+                                                     p_cumplen boolean default null)
   returns uuid[] language plpgsql as $f$
 declare v_ids uuid[] := '{}'; v_pagina uuid[]; v_en timestamptz := p_en; v_id uuid := p_id; r record; v_n int; v_ant_en timestamptz; v_ant_id uuid;
 begin
   loop
     v_n := 0; v_pagina := '{}'; v_ant_en := null;
-    for r in select * from pg_temp.cl_pagina(p_quien, p_tamano, p_origen, null, false, null, v_en, v_id, true, p_lead) loop
+    for r in select * from pg_temp.cl_pagina(p_quien, p_tamano, p_origen, p_clase, p_mias, p_vehiculo, v_en, v_id, true, p_lead, p_cumplen) loop
       v_n := v_n + 1;
       exit when v_n > p_tamano;
       if v_ant_en is not null and (r.creado_en, r.id) <= (v_ant_en, v_ant_id) then raise exception 'hacia atrás no llega en orden ascendente: % después de %', r.id, v_ant_id; end if;
@@ -119,10 +124,10 @@ begin
   select x.oid, x.prosecdef, x.provolatile, x.proconfig into p from pg_proc x where x.proname = 'cotizaciones_listado' and x.pronamespace = 'public'::regnamespace;
   if p.oid is null then raise exception 'L1: no existe public.cotizaciones_listado'; end if;
   if (select count(*) from pg_proc x where x.proname = 'cotizaciones_listado' and x.pronamespace = 'public'::regnamespace) <> 1 then raise exception 'L1: hay más de una cotizaciones_listado'; end if;
-  -- Los 8 de siempre en su orden (las llamadas posicionales siguen valiendo) y `p_lead` al final (4.17-4a).
+  -- Los 8 de siempre en su orden (las llamadas posicionales siguen valiendo), `p_lead` (4.17-4a) y el tramo de «Ordenar» (`p_cumplen`) al final.
   if pg_get_function_identity_arguments(p.oid) is distinct from
-     'p_tamano integer, p_origen uuid, p_clase clase_cotizacion, p_mias boolean, p_vehiculo uuid, p_cursor_en timestamp with time zone, p_cursor_id uuid, p_hacia_atras boolean, p_lead uuid' then
-    raise exception 'L1: los argumentos no son los del listado con el lead al final: %', pg_get_function_identity_arguments(p.oid);
+     'p_tamano integer, p_origen uuid, p_clase clase_cotizacion, p_mias boolean, p_vehiculo uuid, p_cursor_en timestamp with time zone, p_cursor_id uuid, p_hacia_atras boolean, p_lead uuid, p_cumplen boolean' then
+    raise exception 'L1: los argumentos no son los del listado con el lead y el tramo al final: %', pg_get_function_identity_arguments(p.oid);
   end if;
   if p.prosecdef then raise exception 'L1: cotizaciones_listado corre con los derechos de su dueña (prosecdef): tiene que correr como quien la llama (la RLS decide)'; end if;
   if p.provolatile <> 's' then raise exception 'L1: cotizaciones_listado no es stable (%)', p.provolatile; end if;
@@ -391,5 +396,69 @@ begin
   if borrada = any (pg_temp.cl_recorrer(duena, 3, p_lead => lead)) or borrada = any (pg_temp.cl_recorrer(duena, 3, p_mias => true, p_lead => lead)) then
     raise exception 'L9: sale una de la papelera';
   end if;
+end $$;
+rollback;
+
+-- @test cotizaciones_listado: L10 los dos tramos de «Ordenar»: las que cumplen son las de los filtros, el resto es el complemento dentro del alcance, sin repetir, con el cursor en los dos sentidos
+begin;
+do $$
+declare duena constant uuid := '00000000-0000-0000-0000-000000000001';
+  t1 jsonb := pg_temp.cl_terreno(); t2 jsonb := pg_temp.cl_terreno(); otra uuid; solo1 uuid; prop uuid; o1 uuid := (t1 ->> 'o')::uuid; v uuid := (t1 ->> 'v')::uuid; lead uuid := (t1 ->> 'l')::uuid;
+  v_quienes uuid[]; v_quien uuid; k record; f record; v_veh uuid; v_de int; v_todas uuid[]; v_cumplen uuid[]; v_resto uuid[]; v_atras uuid[]; v_ult record; v_casos int := 0;
+begin
+  -- El resto de una clase es la otra: con una clase más en el enum, `cotizaciones_listado()` y sus dos hermanas tienen que cambiar.
+  if enum_range(null::public.clase_cotizacion)::text[] is distinct from array['preventa', 'final'] then
+    raise exception 'L10: las clases ya no son dos: %', enum_range(null::public.clase_cotizacion);
+  end if;
+  otra := pg_temp.cl_persona(gen_random_uuid(), '[{"clave": "cotizaciones.ver"}]');
+  solo1 := pg_temp.cl_persona(gen_random_uuid(), jsonb_build_array(jsonb_build_object('clave', 'cotizaciones.ver', 'origen', o1)));
+  prop := pg_temp.cl_persona(gen_random_uuid(), '[{"clave": "cotizaciones.ver", "alcance": "propios"}]');
+  insert into public.leads_asesores (lead_id, usuario_id, tipo_acceso, compartido_por, lead_creado_en)
+  select l.id, prop, 'compartido', duena, l.creado_en from public.leads l where l.id = lead;
+  v_quienes := array[duena, otra, solo1, prop];
+  -- 32 cotizaciones de las cuatro personas, en los dos orígenes, finales y preventas (cada final en su vehículo), con empates y una en la papelera.
+  for i in 1 .. 32 loop
+    v_veh := null;
+    if i % 4 = 0 then
+      insert into public.vehiculos (origen_id, titulo, marca) values (((case when i % 3 = 0 then t2 else t1 end) ->> 'o')::uuid, 'CL final ' || i, 'toyota') returning id into v_veh;
+    elsif i % 5 = 0 then
+      v_veh := ((case when i % 3 = 0 then t2 else t1 end) ->> 'v')::uuid;
+    end if;
+    perform pg_temp.cl_cot(case when i % 3 = 0 then t2 || jsonb_build_object('l', case when i % 2 = 0 then lead else (t2 ->> 'l')::uuid end) else t1 end,
+                           v_quienes[1 + (i / 2) % 4], timestamptz '2026-03-01 12:00:00+00' + (i / 3) * interval '1 minute', case when i % 4 = 0 then 'final' else 'preventa' end, p_veh => v_veh);
+  end loop;
+  update public.cotizaciones set eliminado_en = now()
+   where id = (select c.id from public.cotizaciones c where c.origen_id = o1 and c.clase = 'preventa' order by c.creado_en, c.id offset 3 limit 1);
+
+  foreach v_quien in array v_quienes loop
+    for k in select * from (values (null::uuid, null::uuid, null::uuid, 'sin alcance'), (o1, null, null, 'el origen'), (null, v, null, 'el vehículo'), (null, null, lead, 'el lead'),
+                                   (o1, v, lead, 'el origen, el vehículo y el lead')) z (origen, veh, lead, nombre) loop
+      -- Sin alcance, la dueña y «otra» recorren también lo que dejaron otros archivos: de a 50.
+      v_de := case when k.nombre = 'sin alcance' then 50 else 3 end;
+      v_todas := pg_temp.cl_recorrer(v_quien, v_de, k.origen, null, false, k.veh, k.lead);
+      for f in select * from (values ('final'::public.clase_cotizacion, false), ('preventa', false), (null, true), ('final', true), ('preventa', true)) z (clase, mias) loop
+        v_cumplen := pg_temp.cl_recorrer(v_quien, v_de, k.origen, f.clase, f.mias, k.veh, k.lead, true);
+        if v_cumplen is distinct from pg_temp.cl_recorrer(v_quien, v_de, k.origen, f.clase, f.mias, k.veh, k.lead) then
+          raise exception 'L10: % con % y mías % no da las de «Filtrar»', k.nombre, f.clase, f.mias;
+        end if;
+        v_resto := pg_temp.cl_recorrer(v_quien, v_de, k.origen, f.clase, f.mias, k.veh, k.lead, false);
+        if v_cumplen && v_resto then raise exception 'L10: % con % y mías %: una está en los dos tramos', k.nombre, f.clase, f.mias; end if;
+        if v_todas is distinct from coalesce((select array_agg(c.id order by c.creado_en desc, c.id desc) from public.cotizaciones c where c.id = any (v_cumplen || v_resto)), '{}') then
+          raise exception 'L10: % con % y mías %: los dos tramos no son todas (% y % de %)', k.nombre, f.clase, f.mias, cardinality(v_cumplen), cardinality(v_resto), cardinality(v_todas);
+        end if;
+        -- Hacia atrás desde la última del resto: las demás.
+        if cardinality(v_resto) > 1 then
+          select c.creado_en, c.id into v_ult from public.cotizaciones c where c.id = v_resto[cardinality(v_resto)];
+          v_atras := pg_temp.cl_recorrer_atras(v_quien, v_de, v_ult.creado_en, v_ult.id, k.origen, k.lead, f.clase, f.mias, k.veh, false);
+          if v_atras is distinct from v_resto[1:cardinality(v_resto) - 1] then raise exception 'L10: % con % y mías %: el resto hacia atrás no da lo mismo', k.nombre, f.clase, f.mias; end if;
+          v_casos := v_casos + 1;
+        end if;
+      end loop;
+      -- El resto de ningún filtro es nada.
+      if exists (select 1 from pg_temp.cl_pagina(v_quien, 50, k.origen, null, false, k.veh, p_lead => k.lead, p_cumplen => false)) then raise exception 'L10: el resto sin filtros trae filas'; end if;
+    end loop;
+  end loop;
+  -- Que el terreno de verdad ejercite el resto con más de una fila en buena parte de los 100 casos.
+  if v_casos < 50 then raise exception 'L10: sólo % casos tuvieron un resto de más de una fila', v_casos; end if;
 end $$;
 rollback;

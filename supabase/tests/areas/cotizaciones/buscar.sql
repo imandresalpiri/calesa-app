@@ -8,18 +8,20 @@
 --   B5. Los filtros del listado (origen, clase, mías) y el tope de coincidencias (`acotada`).
 --   B6. La fuente «título» (`_cotizaciones_ids_por_titulo`): encuentra, «propios» no encuentra lo ajeno, sin `cotizaciones.ver` nada (tampoco llamando al ayudante),
 --       el mínimo y los comodines no buscan, la papelera no aparece, más de 50 da `acotada` y el origen estrecha.
+--   B7. Los dos tramos de «Ordenar»: el texto acota los dos; las que cumplen son las de los filtros y el resto, su complemento, sin repetir y por cursor.
 
 create temp sequence cb_telefono;
 
 create or replace function pg_temp.cb_busca(p_quien uuid, p_texto text, p_tamano int default 100, p_origen uuid default null, p_clase public.clase_cotizacion default null,
-                                            p_mias boolean default false, p_en timestamptz default null, p_id uuid default null, p_atras boolean default false)
+                                            p_mias boolean default false, p_en timestamptz default null, p_id uuid default null, p_atras boolean default false,
+                                            p_cumplen boolean default null)
   returns table (id uuid, numero bigint, creado_en timestamptz, acotada boolean) language plpgsql as $f$
 begin
   perform set_config('request.jwt.claim.sub', p_quien::text, true), set_config('request.jwt.claim.role', 'authenticated', true),
           set_config('request.jwt.claims', json_build_object('sub', p_quien, 'role', 'authenticated')::text, true);
   set local role authenticated;
   return query select b.id, b.numero, b.creado_en, b.acotada
-                 from public.cotizaciones_buscar(p_texto, p_tamano, p_origen, p_clase, p_mias, null, null, p_en, p_id, p_atras) b;
+                 from public.cotizaciones_buscar(p_texto, p_tamano, p_origen, p_clase, p_mias, null, null, p_en, p_id, p_atras, p_cumplen) b;
   reset role;
 exception when others then
   reset role;
@@ -307,5 +309,50 @@ begin
   if (select count(*) from pg_temp.cb_busca(duena, 'masivo rubí', 100)) <> 50 then raise exception 'B6: nombró % por título (debían ser 50)', (select count(*) from pg_temp.cb_busca(duena, 'masivo rubí', 100)); end if;
   if cardinality(pg_temp.cb_titulos(duena, 'masivo rubí')) <> 51 then raise exception 'B6: el ayudante devolvió % (debían ser 51)', cardinality(pg_temp.cb_titulos(duena, 'masivo rubí')); end if;
   if exists (select 1 from pg_temp.cb_busca(duena, 'zafiro', 100) x where x.acotada) then raise exception 'B6: dijo acotada sin pasarse'; end if;
+end $$;
+rollback;
+
+-- @test cotizaciones_buscar: B7 los dos tramos de «Ordenar» con texto: las de los filtros y su complemento dentro de lo que coincide, sin repetir, con el cursor en los dos sentidos
+begin;
+do $$
+declare duena uuid := pg_temp.cb_duena();
+  ana uuid := pg_temp.cb_persona('Ana Tramos', jsonb_build_array(jsonb_build_object('clave', 'cotizaciones.ver', 'alcance', 'propios'), jsonb_build_object('clave', 'leads.ver'),
+                                                                 jsonb_build_object('clave', 'vehiculos.ver')));
+  t jsonb := pg_temp.cb_terreno('tramosx', duena); u jsonb := pg_temp.cb_terreno('otracosa', duena); v_quien uuid; f record; v_fin uuid;
+  v_todas uuid[]; v_cumplen uuid[]; v_resto uuid[]; v_paso uuid[]; r record; v_en timestamptz; v_id uuid; v_atras uuid[];
+begin
+  perform pg_temp.cb_cot(t, case when g % 3 = 0 then ana else duena end, now() - (g / 2) * interval '1 minute') from generate_series(1, 12) g;
+  v_fin := pg_temp.cb_cot(t, duena, now() - interval '20 minutes', 'final');
+  -- Una que no coincide con el texto: en ningún tramo.
+  perform pg_temp.cb_cot(u, ana, now());
+  foreach v_quien in array array[duena, ana] loop
+    v_todas := array(select x.id from pg_temp.cb_busca(v_quien, 'tramosx', 100) x);
+    if cardinality(v_todas) <> (case when v_quien = ana then 4 else 13 end) then raise exception 'B7: el terreno no es el esperado: %', cardinality(v_todas); end if;
+    for f in select * from (values ('final'::public.clase_cotizacion, false), ('preventa', false), (null, true), ('final', true), ('preventa', true)) z (clase, mias) loop
+      v_cumplen := array(select x.id from pg_temp.cb_busca(v_quien, 'tramosx', 100, null, f.clase, f.mias, p_cumplen => true) x);
+      if v_cumplen is distinct from array(select x.id from pg_temp.cb_busca(v_quien, 'tramosx', 100, null, f.clase, f.mias) x) then
+        raise exception 'B7: % y mías % no da las de «Filtrar»', f.clase, f.mias;
+      end if;
+      v_resto := array(select x.id from pg_temp.cb_busca(v_quien, 'tramosx', 100, null, f.clase, f.mias, p_cumplen => false) x);
+      if v_cumplen && v_resto or v_todas is distinct from array(select c.id from public.cotizaciones c where c.id = any (v_cumplen || v_resto) order by c.creado_en desc, c.id desc) then
+        raise exception 'B7: % y mías %: los dos tramos no son todas una vez (% y % de %)', f.clase, f.mias, cardinality(v_cumplen), cardinality(v_resto), cardinality(v_todas);
+      end if;
+      -- El resto de a 2 hacia adelante, y hacia atrás desde la última.
+      v_paso := array[]::uuid[]; v_en := null; v_id := null;
+      loop
+        exit when not exists (select 1 from pg_temp.cb_busca(v_quien, 'tramosx', 1, null, f.clase, f.mias, v_en, v_id, p_cumplen => false)) or cardinality(v_paso) > 20;
+        for r in select * from pg_temp.cb_busca(v_quien, 'tramosx', 2, null, f.clase, f.mias, v_en, v_id, p_cumplen => false) limit 2 loop
+          v_paso := v_paso || r.id; v_en := r.creado_en; v_id := r.id;
+        end loop;
+      end loop;
+      if v_paso is distinct from v_resto then raise exception 'B7: % y mías %: el resto de a 2 no da lo mismo (% de %)', f.clase, f.mias, cardinality(v_paso), cardinality(v_resto); end if;
+      if cardinality(v_resto) > 1 then
+        v_atras := array(select x.id from pg_temp.cb_busca(v_quien, 'tramosx', 100, null, f.clase, f.mias, v_en, v_id, true, p_cumplen => false) x order by x.creado_en desc, x.id desc);
+        if v_atras is distinct from v_resto[1:cardinality(v_resto) - 1] then raise exception 'B7: % y mías %: el resto hacia atrás', f.clase, f.mias; end if;
+      end if;
+    end loop;
+    if exists (select 1 from pg_temp.cb_busca(v_quien, 'tramosx', 100, p_cumplen => false)) then raise exception 'B7: el resto sin filtros trae filas'; end if;
+  end loop;
+  if (select array_agg(x.id) from pg_temp.cb_busca(duena, 'tramosx', 100, null, 'preventa', p_cumplen => false) x) is distinct from array[v_fin] then raise exception 'B7: el resto de las preventas es la final'; end if;
 end $$;
 rollback;

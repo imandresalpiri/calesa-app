@@ -11,7 +11,8 @@
 -- cursor (la página 20 de la dueña, la 10 de los demás) y, donde se marca, una hacia atrás:
 --   - la dueña: todas (también hacia atrás), un origen, finales, mías y un lead (el del vehículo de 5.005: un solo grupo);
 --   - Ana: todas (también hacia atrás), un origen, mías y el lead del vehículo de 5.005 (ve 5: el conteo de su grupo recorre las 5.005 con la RLS);
---   - la «chica» y Teo: todas.
+--   - la «chica» y Teo: todas;
+--   - los dos tramos de «Ordenar» (`p_cumplen`) de «mías» y de finales, la dueña y Ana: arriba, el conteo es de todo el alcance; abajo, una sonda más por candidata.
 -- Por caso, 7 corridas de `EXPLAIN (ANALYZE, BUFFERS)` y la mediana de las 5 últimas; lo leído de `cotizaciones` y `cotizaciones_aprobadas` por relación
 -- (`pg_stat_get_xact_blocks_fetched`), los recorridos enteros del heap y las llamadas de la última corrida.
 --
@@ -123,7 +124,7 @@ end $$;
 -- Un caso: quién, sus filtros, hasta qué página llega su profunda, si mide hacia atrás, su tope, los índices de la ruta de su lote y cuántas entradas trae su página 1
 -- (0 = la página llena: el máximo y una de más).
 create temp table _casos (caso text primary key, quien text not null, origen text, clase public.clase_cotizacion, mias boolean not null default false, lead boolean not null default false,
-                          paginas int not null, atras boolean not null default false, tope_ms numeric not null, indices text[] not null, entradas int);
+                          paginas int not null, atras boolean not null default false, tope_ms numeric not null, indices text[] not null, entradas int, cumplen boolean);
 insert into _casos values
   ('dueña · todas', 'duena', null, null, false, false, 20, true, 30, '{cotizaciones_listado_idx}', 0),
   ('dueña · un origen', 'duena', 'planilla_usa', null, false, false, 10, false, 30, '{cotizaciones_origen_creado_idx}', 0),
@@ -137,6 +138,16 @@ insert into _casos values
   ('Ana · un lead ajeno', 'ana', null, null, false, true, 1, false, 100, '{cotizaciones_lead_creado_idx}', 1),
   ('chica · todas', 'chica', null, null, false, false, 1, false, 30, '{cotizaciones_creador_idx}', null),
   ('Teo · todas', 'teo', null, null, false, false, 10, false, 100, '{cotizaciones_origen_creado_idx,cotizaciones_creador_idx}', 0);
+insert into _casos values
+  -- Los dos tramos de «Ordenar»: los que cumplen, por la ruta del filtro; el resto de finales, por la de las preventas, y el de «mías», por la de todas.
+  ('dueña · cumplen, mías', 'duena', null, null, true, false, 10, false, 30, '{cotizaciones_creador_idx}', 0, true),
+  ('dueña · cumplen, finales', 'duena', null, 'final', false, false, 5, false, 30, '{cotizaciones_finales_idx}', 0, true),
+  ('dueña · resto de mías', 'duena', null, null, true, false, 10, true, 30, '{cotizaciones_listado_idx}', 0, false),
+  ('dueña · resto de finales', 'duena', null, 'final', false, false, 10, false, 30, '{cotizaciones_listado_idx}', 0, false),
+  ('Ana · cumplen, mías', 'ana', null, null, true, false, 10, false, 100, '{cotizaciones_creador_idx}', 0, true),
+  ('Ana · cumplen, finales', 'ana', null, 'final', false, false, 1, false, 100, '{cotizaciones_creador_idx,cotizaciones_lead_creado_idx}', null, true),
+  ('Ana · resto de mías', 'ana', null, null, true, false, 5, true, 100, '{cotizaciones_creador_idx,cotizaciones_lead_creado_idx}', null, false),
+  ('Ana · resto de finales', 'ana', null, 'final', false, false, 5, false, 100, '{cotizaciones_creador_idx,cotizaciones_lead_creado_idx}', 0, false);
 grant select on _casos to authenticated;
 create temp table _rel as
 select c.oid, case when c.oid = 'public.cotizaciones'::regclass then 'heap' else c.relname::text end as nombre from pg_class c
@@ -150,9 +161,9 @@ create function pg_temp.sql_de(p_caso text, p_en timestamptz, p_id uuid, p_atras
 declare c record;
 begin
   select * into c from _casos x where x.caso = p_caso;
-  return format('select * from public.cotizaciones_listado_por_vehiculo(%s, %L::uuid, %L::public.clase_cotizacion, %L, %L::uuid, %L::timestamptz, %L::uuid, %L)',
+  return format('select * from public.cotizaciones_listado_por_vehiculo(%s, %L::uuid, %L::public.clase_cotizacion, %L, %L::uuid, %L::timestamptz, %L::uuid, %L, %L)',
                 current_setting('medir.pagina'), (select o.origen from _o o where o.clave = c.origen), c.clase, c.mias,
-                case when c.lead then (select id from _fijos where clave = 'lead_ajeno') end, p_en, p_id, p_atras);
+                case when c.lead then (select id from _fijos where clave = 'lead_ajeno') end, p_en, p_id, p_atras, c.cumplen);
 end $$;
 
 create function pg_temp.como(p_quien text) returns void language sql as $$

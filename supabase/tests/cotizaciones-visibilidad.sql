@@ -522,10 +522,12 @@ end $f$;
 -- Lo que `cotizaciones_listado()` le entrega a esa persona, recorrido de a uno por cursor y filtrado a las de la prueba (4.16-1, L2): falla si repite una (también en una
 -- página entera) o si no va en (creado_en desc, id desc). Devuelve los ids ordenados por id, para compararlos con la regla. Sin lead, la llamada de siempre (C5 del 4.17-4a).
 create or replace function pg_temp.cv_listado(p_quien uuid, p_origen uuid default null, p_clase public.clase_cotizacion default null, p_mias boolean default false,
-                                              p_vehiculo uuid default null, p_lead uuid default null) returns uuid[] language plpgsql as $f$
+                                              p_vehiculo uuid default null, p_lead uuid default null, p_cumplen boolean default null) returns uuid[] language plpgsql as $f$
 declare v_ids uuid[] := '{}'; v_en timestamptz; v_id uuid; r record; v_n int; v_vueltas int := 0;
 begin
-  if p_lead is not null then return pg_temp.cv_listado_lead(p_quien, p_origen, p_clase, p_mias, p_vehiculo, p_lead); end if;
+  if p_lead is not null or p_cumplen is not null then
+    return pg_temp.cv_listado_lead(p_quien, p_origen, p_clase, p_mias, p_vehiculo, p_lead, p_cumplen);
+  end if;
   perform pg_temp.cv_como(p_quien);
   set local role authenticated;
   loop
@@ -552,8 +554,8 @@ exception when others then
   raise;
 end $f$;
 
--- Lo mismo con el lead (4.17-4a): la llamada con `p_lead`, en su función para que la de siempre no la nombre (contra la firma de 8, la de siempre sigue corriendo).
-create or replace function pg_temp.cv_listado_lead(p_quien uuid, p_origen uuid, p_clase public.clase_cotizacion, p_mias boolean, p_vehiculo uuid, p_lead uuid)
+-- Lo mismo con el lead (4.17-4a) o con el tramo de «Ordenar» (`p_cumplen`): la llamada con esos dos, en su función para que la de siempre no la nombre (contra la firma de 8, la de siempre sigue corriendo).
+create or replace function pg_temp.cv_listado_lead(p_quien uuid, p_origen uuid, p_clase public.clase_cotizacion, p_mias boolean, p_vehiculo uuid, p_lead uuid, p_cumplen boolean)
   returns uuid[] language plpgsql as $f$
 declare v_ids uuid[] := '{}'; v_en timestamptz; v_id uuid; r record; v_n int; v_vueltas int := 0;
 begin
@@ -561,7 +563,7 @@ begin
   set local role authenticated;
   loop
     v_n := 0;
-    for r in select l.id, l.creado_en from public.cotizaciones_listado(1, p_origen, p_clase, p_mias, p_vehiculo, v_en, v_id, p_lead => p_lead) l loop
+    for r in select l.id, l.creado_en from public.cotizaciones_listado(1, p_origen, p_clase, p_mias, p_vehiculo, v_en, v_id, p_lead => p_lead, p_cumplen => p_cumplen) l loop
       v_n := v_n + 1;
       exit when v_n > 1;
       if v_en is not null and (r.creado_en, r.id) >= (v_en, v_id) then raise exception 'el listado por lead no va en orden para %: % tras %', p_quien, r.id, v_id; end if;
@@ -572,11 +574,11 @@ begin
     v_vueltas := v_vueltas + 1;
     if v_vueltas > 5000 then raise exception 'el recorrido del listado por lead no termina'; end if;
   end loop;
-  if exists (select 1 from public.cotizaciones_listado(100, p_origen, p_clase, p_mias, p_vehiculo, p_lead => p_lead) l group by l.id having count(*) > 1) then
+  if exists (select 1 from public.cotizaciones_listado(100, p_origen, p_clase, p_mias, p_vehiculo, p_lead => p_lead, p_cumplen => p_cumplen) l group by l.id having count(*) > 1) then
     raise exception 'el listado por lead le repite una cotización a % en una misma página', p_quien;
   end if;
   -- Ninguna ruta trae lo de otro lead (una que se cuele y que la RLS deje ver).
-  if exists (select 1 from public.cotizaciones_listado(100, p_origen, p_clase, p_mias, p_vehiculo, p_lead => p_lead) l where l.lead_id is distinct from p_lead) then
+  if exists (select 1 from public.cotizaciones_listado(100, p_origen, p_clase, p_mias, p_vehiculo, p_lead => p_lead, p_cumplen => p_cumplen) l where p_lead is not null and l.lead_id is distinct from p_lead) then
     raise exception 'el listado por lead le trae a % una cotización de otro lead', p_quien;
   end if;
   reset role;
@@ -718,6 +720,14 @@ begin
        and (not k.mias or c.creado_por = p_quien) and (k.veh is null or c.vehiculo_id = k.veh) and (k.lead is null or c.lead_id = k.lead);
     if v_lista is distinct from v_esperado then
       raise exception 'el listado de % con «%» da % y la regla %', p_nombre, k.nombre, pg_temp.cv_nombres(v_lista), pg_temp.cv_nombres(v_esperado);
+    end if;
+    -- El resto de «Ordenar»: lo que la regla deja ver del mismo alcance y no cumple a la vez la clase y «mías»; nunca una ajena ni una privada.
+    v_lista := pg_temp.cv_listado(p_quien, k.origen, k.clase, k.mias, k.veh, k.lead, p_cumplen => false);
+    select coalesce(array_agg(c.id order by c.id), '{}') into v_esperado from public.cotizaciones c
+     where c.id = any (v_regla) and (k.origen is null or c.origen_id = k.origen) and (k.veh is null or c.vehiculo_id = k.veh) and (k.lead is null or c.lead_id = k.lead)
+       and not ((k.clase is null or c.clase = k.clase) and (not k.mias or c.creado_por = p_quien));
+    if v_lista is distinct from v_esperado then
+      raise exception 'el resto del listado de % con «%» da % y la regla %', p_nombre, k.nombre, pg_temp.cv_nombres(v_lista), pg_temp.cv_nombres(v_esperado);
     end if;
   end loop;
 end $f$;

@@ -13,7 +13,8 @@
 --   - vehículo común:  «Toyota» (2.000 vehículos: nombra los 50 más nuevos y dice `acotada`);
 --   - autor:           el nombre de un asesor con 7.000 cotizaciones, por `cotizaciones_creador_idx` (con «propios», sólo las propias: sin un `en_cartera()` por cada ajena);
 --   - título raro:     «cotización 4242» (11 títulos), por `cotizaciones_titulo_trgm` en `_cotizaciones_ids_por_titulo()` (definer, plan genérico) y la página por la PK;
---   - título común:    «Volumen cotización» (las 50.000: ≤ 1.000 candidatas por el trigrama, nombra las 50 más nuevas y dice `acotada`).
+--   - título común:    «Volumen cotización» (las 50.000: ≤ 1.000 candidatas por el trigrama, nombra las 50 más nuevas y dice `acotada`);
+--   - resto de mías:   «Quispe» con «Ordenar» por «mías» (`p_cumplen` falso): las mismas rutas que el cliente común, sin las propias.
 --
 -- Asserta (abajo, con su motivo): ningún recorrido entero de `cotizaciones`; cada caso lee el índice que declara; un presupuesto de tiempo por caso; y lo que no depende de cuántas
 -- cotizaciones hay (número, cliente raro, vehículo raro y título raro) no crece con N: a lo sumo 1,2 × los bloques de 50.000 + 20 y `greatest(1,5 × t, t + 3 ms)`. Lo común y el autor crecen con lo
@@ -42,9 +43,9 @@ end $$;
 -- ---------------------------------------------------------------------------------------------------------------------------------
 create temp table _p (clave text primary key, id uuid not null);
 insert into _p values ('duena', '00000000-0000-0000-0000-0000000000d1'), ('ana', '00000000-0000-0000-0000-0000000000a1');
-create temp table _casos (caso text, quien text, texto text, primary key (caso, quien));
+create temp table _casos (caso text, quien text, texto text, mias boolean not null default false, cumplen boolean, primary key (caso, quien));
 insert into _casos
-select x.caso, q.quien, x.texto from (values
+select x.caso, q.quien, x.texto, x.caso = 'resto de mías', case when x.caso = 'resto de mías' then false end from (values
   ('número', '#' || (select numero from public.cotizaciones where titulo = 'Volumen cotización 777')),
   ('cliente raro', (select l.nombre from public.cotizaciones c join public.leads l on l.id = c.lead_id where c.titulo = 'Volumen cotización 4601')),
   ('cliente común', 'Quispe'),
@@ -52,7 +53,8 @@ select x.caso, q.quien, x.texto from (values
   ('vehículo común', 'Toyota'),
   ('autor', (select nombre from public.perfiles where id = '00000000-0000-0000-0000-0000000000b1')),
   ('título raro', 'cotización 4242'),
-  ('título común', 'Volumen cotización')) x (caso, texto)
+  ('título común', 'Volumen cotización'),
+  ('resto de mías', 'Quispe')) x (caso, texto)
  cross join (values ('duena'), ('ana')) q (quien);
 do $$ begin
   if exists (select 1 from _casos where texto is null) then
@@ -118,8 +120,8 @@ declare c record; m jsonb; v_filas int; v_acotada boolean;
 begin
   for c in select * from _casos order by caso, quien loop
     perform pg_temp.como(c.quien);
-    m := pg_temp.medir(format('select * from public.cotizaciones_buscar(%L, %s)', c.texto, current_setting('medir.n')), p_corridas);
-    select count(*), coalesce(bool_or(b.acotada), false) into v_filas, v_acotada from public.cotizaciones_buscar(c.texto, current_setting('medir.n')::int) b;
+    m := pg_temp.medir(format('select * from public.cotizaciones_buscar(%L, %s, p_mias => %L, p_cumplen => %L)', c.texto, current_setting('medir.n'), c.mias, c.cumplen), p_corridas);
+    select count(*), coalesce(bool_or(b.acotada), false) into v_filas, v_acotada from public.cotizaciones_buscar(c.texto, current_setting('medir.n')::int, p_mias => c.mias, p_cumplen => c.cumplen) b;
     -- Sin un solo bloque leído, `bloques` es el JSON `null`, no un objeto vacío.
     m := jsonb_set(m, '{bloques}', coalesce(nullif(m -> 'bloques', 'null'::jsonb), '{}'));
     insert into _med select p_fase, c.caso, c.quien, (m ->> 'ms')::numeric, m -> 'bloques',
@@ -155,10 +157,10 @@ declare
   -- Presupuestos: el número, 1 a 3 lecturas por PK; lo raro, la ventana de leads_candidatos (cliente) o el recorrido de un origen (vehículo: la RLS no deja usar su trigrama) y
   -- 50 ids por índice; lo común nombra 50 y lee su página de cada uno; Ana, una en_cartera() por fila que lee. El título suma su trigrama (≤ 1.000 candidatas) al piso de
   -- las otras fuentes de texto, que corren igual.
-  v_tope_ms constant jsonb := '{"número": 20, "cliente raro": 80, "cliente común": 400, "vehículo raro": 150, "vehículo común": 400, "autor": 60, "título raro": 80, "título común": 150}';
+  v_tope_ms constant jsonb := '{"número": 20, "cliente raro": 80, "cliente común": 400, "vehículo raro": 150, "vehículo común": 400, "autor": 60, "título raro": 80, "título común": 150, "resto de mías": 400}';
   v_indice constant jsonb := '{"número": "cotizaciones_numero_key", "cliente raro": "cotizaciones_lead_creado_idx", "cliente común": "cotizaciones_lead_creado_idx",
                               "vehículo raro": "cotizaciones_vehiculo_creado_idx", "vehículo común": "cotizaciones_vehiculo_creado_idx", "autor": "cotizaciones_creador_idx",
-                              "título raro": "cotizaciones_titulo_trgm", "título común": "cotizaciones_titulo_trgm"}';
+                              "título raro": "cotizaciones_titulo_trgm", "título común": "cotizaciones_titulo_trgm", "resto de mías": "cotizaciones_lead_creado_idx"}';
 begin
   for r in select * from _med order by fase, caso, quien loop
     raise notice 'medicion|Búsqueda de cotizaciones, % · % · % (ms)|%', r.fase, r.caso, r.quien, round(r.ms, 2);
