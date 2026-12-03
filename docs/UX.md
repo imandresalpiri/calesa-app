@@ -145,9 +145,15 @@ Estados propios:
 ## Pantallas
 
 Navegación (`src/app/(app)/_shell/navegacion.ts`, por permisos): Inicio · Leads · Vehículos · Cotizaciones · Artes · Logística · Agenda ·
-Chat; Repuestos con permiso. Menú del usuario y `Ctrl/Cmd+K`: Tablero, Configuración, Actividad, Datos, «Mi perfil», «Instalar la app» (si
-se puede), «Ayuda», «Modo Live» (casilla; sólo quien puede encenderlo), «Ver como» (quien gestiona roles; no con Live), tema, densidad y
-«Cerrar sesión». Con Live, sólo lo que sus ajustes muestran.
+Chat; Repuestos con permiso. Con Live, sólo lo que sus ajustes muestran.
+
+**Menú del usuario** (el del avatar; todo con ícono, sin párrafos): arriba la foto, el nombre y el rol. Debajo, una rejilla de accesos con
+ícono y nombre corto: «Mi perfil», Tablero, Configuración, Actividad, Datos (cada uno con su permiso), «Ayuda», «Copiar enlace» (copia la URL
+de la página y avisa; con el portapapeles bloqueado, un modal con el enlace; su `title` dice «Copiar el enlace de esta página»), «Instalar la
+app» (si se puede) y «Ver como» (quien gestiona roles; no con Live; abre la lista de roles). Tema (claro · oscuro · como el dispositivo) y
+densidad (cómoda · compacta; «automática» se elige en `/perfil`) son controles segmentados de sólo íconos, con nombre accesible y `title`, que
+aplican al instante. «Modo Live» es una fila con su interruptor (sólo quien puede encenderlo). «Cerrar sesión» va al final, separado. La
+rejilla pasa a una columna con el texto al 200 %.
 
 **Ayuda (menú del usuario):** modal `?panel=ayuda` con los enlaces de ayuda de quien mira; «Elegir mis enlaces»
 (`/perfil?panel=enlaces-de-ayuda`). Vacío: «Agregar en Configuración» (`empresa.ajustes.gestionar`) o «Agregar uno propio».
@@ -157,9 +163,9 @@ se puede), «Ayuda», «Modo Live» (casilla; sólo quien puede encenderlo), «V
 del servidor; sin red, se guarda al volver. Plegado, el contador de Chat es un punto (el número, para el lector). El ancho no se anima.
 
 **Acción rápida** (glosario): sobre «Inicio», un botón que hace una de las acciones de «Nuevo»; por defecto, la primera que la persona
-puede. Sin ninguna (o si el Live la esconde) no hay botón ni tarjeta. Sus nombres accesibles («Acción rápida: Nuevo lead», «Opciones de la
-acción rápida») no repiten un «Nuevo …», un «Cambiar …» ni un «Más acciones de …» de la pantalla. Su «⋯» («Cambiar la acción rápida…») y la
-tarjeta de `/perfil` abren `?panel=accion-rapida`: opciones (radio) que guardan al elegir (`menu.accion_rapida`; sin red, al volver). Una
+puede. Sin ninguna (o si el Live la esconde) no hay botón ni tarjeta. Su nombre accesible
+(«Acción rápida: Nuevo lead») no repite un «Nuevo …» de la pantalla. No tiene «⋯»: se cambia sólo con la tarjeta «Acción rápida» de
+`/perfil`, que abre `?panel=accion-rapida`: opciones (radio) que guardan al elegir (`menu.accion_rapida`; sin red, al volver). Una
 elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apagada con su motivo.
 
 - **Acceso** — `/ingreso`, `/registro`, `/recuperar` (sin sesión): `?returnTo=`, `?aviso=`; `/registro` sólo con registro abierto o sin
@@ -402,9 +408,9 @@ RPC de cada módulo: su `CLAUDE.md`.
 - **Secciones**, **Sin saltos de interfaz**, **Estados obligatorios** y **Avisos con acciones**: `.claude/rules/ui.md`. **Cargando**: cada
   página de `(app)` con su `loading.tsx` de la forma de lo que dibuja (`scripts/guardas/estados-de-ruta.test.ts`).
 - **Atrás, adelante, recargar y copiar el enlace** (toda pantalla con sesión): «Ir atrás», «Ir adelante» (el historial del navegador) y
-  «Recargar la página», a la izquierda de la barra (bajo 28 rem, al pie del menú); sin página a donde ir, apagado con `title` (sin
-  Navigation API, «Ir adelante» queda encendido y sin efecto). «Copiar el enlace de esta página»: flotante a la izquierda del chat (si el
-  portapapeles falla, un modal con el enlace). **Flotantes y pegajosos:** lo flotante publica su lugar (`--reserva-flotante-derecha`,
+  «Recargar la página», a la izquierda de la barra, con los tipos de cambio pegados a su derecha (bajo 28 rem, los tres primeros van al pie
+  del menú); sin página a donde ir, apagado con `title` (sin Navigation API, «Ir adelante» queda encendido y sin efecto). «Copiar enlace» es
+  un acceso del menú del usuario (si el portapapeles falla, un modal con el enlace): ya no hay botón flotante. **Flotantes y pegajosos:** lo flotante publica su lugar (`--reserva-flotante-derecha`,
   `-abajo`) y el marco el alto de la barra (`--alto-de-la-barra`): lo pegado abajo lo deja libre (`deja-libre-lo-flotante`) y lo pegajoso de
   arriba va a `top-(--alto-de-la-barra)` (guarda `flotantes-sin-tapar`).
 - **Destructivas:** papelera (vehículos, cotizaciones, leads) con «Deshacer» 10 s; purga y baja de usuario, diálogo que nombra el objeto;
@@ -447,12 +453,14 @@ RPC de cada módulo: su `CLAUDE.md`.
 - **Ítems por página** (leads, vehículos, repuestos; cotizaciones, hasta 50): 10, 25, 50 o 100, guardado en la cuenta (`listas.por_pagina`);
   `?por=` lo fija para esa página. Cambiarlo vuelve a la primera y conserva filtros y búsqueda. Ni el kanban ni las papeleras.
 - **Barra superior:**
-  - **«Nuevo»** (`?panel=crear`) ofrece, con `puede()` y en este orden: **Lead** (`leads.crear`, `?panel=nuevo-lead` donde se está) ·
+  - **«Nuevo»** (`?panel=crear`) no tiene botón en la barra: lo abre `Shift+N` (listado en la ayuda de atajos `?`) y ofrece, con `puede()` y en este orden: **Lead** (`leads.crear`, `?panel=nuevo-lead` donde se está) ·
     **Vehículo** (`vehiculos.crear`) · **Cotización** (`cotizaciones.crear`) · **Proyecto de repuestos** (`repuestos.editar`) ·
     **Seguimiento** y **Recordatorio** (`leads.editar`: se busca un lead **de tu cartera**, nunca por teléfono, y abre su ficha) ·
     **Evento** y **Tarea** (sin permiso). En la agenda, sólo Evento, Tarea y Recordatorio (`?panel=nuevo-en-la-agenda`). Con una sola opción
-    abre directo; sin nada, no hay botón.
-  - **Tipos de cambio:** los elegidos «En la barra» (hasta 3; sin ninguno, el por defecto), según el ancho. Al abrirlo, los vigentes con
+    abre directo; sin nada, `Shift+N` no abre nada. `N` sigue igual (el «nuevo» de la pantalla o, si no hay, un lead). Cada lista tiene su botón
+    «Nuevo …» en su barra de filtros (`/leads`: «Nuevo lead», con `leads.crear`).
+  - **Orden de la barra** (izquierda a derecha): «Ir atrás», «Ir adelante», «Recargar la página», tipos de cambio · «Buscar», campana, avatar.
+  - **Tipos de cambio:** a la derecha de «Recargar la página»; los elegidos «En la barra» (hasta 3; sin ninguno, el por defecto), según el ancho. Al abrirlo, los vigentes con
     quién y cuándo cambió y el lápiz para quien los gestiona (en Live, sin moneda ni lápiz). «Compartir» (toda persona) arma imagen y texto
     de los elegidos.
   - **«Buscar»** es sólo su ícono (nombre accesible «Buscar», `title` con `Ctrl/Cmd+K`), a la derecha. Con Live, sin campana ni chat.

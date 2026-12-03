@@ -8,13 +8,24 @@ import { SinCotizaciones } from '../../../fichas/components/sin-cotizaciones'
 import type { PropsDeLasTarjetasDeLaFicha } from '../../../fichas/components/tipos'
 import { useResumenDeCotizacion } from '../../hooks/use-resumen-de-cotizacion'
 import { TarjetaEnLaLista } from '../tarjeta-en-la-lista'
-import type { ImagenDeLaFila } from '../tipos'
+import type { ImagenDeLaFila, MenuDeFila } from '../tipos'
+
+export type MenusDeLasTarjetas = { menuDeFila: MenuDeFila | undefined; dialogos: ReactNode }
+export type UsarMenusDeLasTarjetas = (
+  filas: readonly { id: string; numero: number }[],
+  alReleer: () => void,
+) => MenusDeLasTarjetas
+
+const SIN_MENUS: UsarMenusDeLasTarjetas = () => ({ menuDeFila: undefined, dialogos: null })
 
 export type PropsDeTarjetasDeLaFicha = PropsDeLasTarjetasDeLaFicha & {
   // La imagen de la tarjeta (del área `tarjeta`, por hueco: el área no la importa).
   Imagen: ImagenDeLaFila
   // «Compartir» de una cotización (abre su panel); nulo si no se ofrece (Modo Live).
   compartir: ((id: string) => void) | null
+  // El «⋯» de cada tarjeta (el mismo de la lista, sin «Compartir») y los diálogos de sus acciones: un hook de `src/app` (que une lo de cada área), de nivel superior y estable, que se
+  // llama siempre. Recibe las tarjetas leídas y cómo releerlas tras un cambio. Sin él, sin «⋯».
+  usarMenus?: UsarMenusDeLasTarjetas
   // El diálogo de «Compartir» (`?panel=compartir&para=<id>`): se monta mientras el resumen está cerrado (abierto, lo monta el resumen). Sin él, lo trae la ficha.
   dialogos?: ReactNode
 }
@@ -30,9 +41,11 @@ export function TarjetasDeLaFicha({
   porTarjeta,
   Imagen,
   compartir,
+  usarMenus = SIN_MENUS,
   dialogos,
 }: PropsDeTarjetasDeLaFicha) {
   const resumen = useResumenDeCotizacion({ delServidor: true })
+  const menus = usarMenus(filas, lectura.alReleer ?? lectura.alReintentar)
   if (!lectura.leida) {
     return lectura.fallo ? (
       <div role="alert">
@@ -57,7 +70,7 @@ export function TarjetasDeLaFicha({
             alAbrir={() => {
               resumen.abrir(fila.id)
             }}
-            menu={null}
+            menu={menus.menuDeFila?.(fila, { sinCompartir: true })}
             compartir={compartir === null ? null : () => compartir(fila.id)}
             Imagen={Imagen}
             rutaDeClientes={null}
@@ -67,7 +80,12 @@ export function TarjetasDeLaFicha({
           />
         ))}
       </FilaDeTarjetas>
-      {resumen.texto === null ? dialogos : null}
+      {resumen.texto === null ? (
+        <>
+          {dialogos}
+          {menus.dialogos}
+        </>
+      ) : null}
     </>
   )
 }

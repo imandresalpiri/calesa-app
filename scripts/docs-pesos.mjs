@@ -1,6 +1,6 @@
 // El peso de los docs contra sus topes (`scripts/docs-topes.txt`, el único lugar donde viven). Lo corre `bash scripts/mapa.sh --check`.
 // Un doc que pasa su tope se avisa; falla en el PR del cierre de la tanda (o siempre, si el archivo dice `modo siempre`). Un tope mal
-// escrito falla siempre, diciendo cuál línea. Uso: node scripts/docs-pesos.mjs   (DOCS_PESOS_RAIZ cambia la carpeta que se mide)
+// escrito falla siempre, diciendo cuál línea. Uso, desde la raíz del repo: node scripts/docs-pesos.mjs
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
@@ -148,7 +148,7 @@ function ramaActual(base) {
 }
 
 function principal() {
-  const base = process.env.DOCS_PESOS_RAIZ || '.'
+  const base = '.'
   const archivo = path.join(base, 'scripts/docs-topes.txt')
   if (!existsSync(archivo)) return
   const { modo, topes, errores } = leerTopes(readFileSync(archivo, 'utf8'))

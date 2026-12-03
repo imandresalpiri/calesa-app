@@ -228,3 +228,22 @@ test('E4 un lead sin cotizaciones: llegar con ?seccion=cotizaciones lleva al blo
   await page.reload()
   await expect(bloque(page).getByText('Sin cotizaciones que puedas ver.')).toBeVisible()
 })
+
+test('E5 cada tarjeta del lead tiene su «⋯» (sin «Compartir», que es el botón del pie)', async ({
+  page,
+}) => {
+  await entrar(page, duena, { fresco: true })
+  await page.goto(`/leads/${leads.cinco}?seccion=cotizaciones`)
+  await expect(tarjetas(page)).toHaveCount(5)
+  const numero = sql(
+    `select numero from public.cotizaciones where lead_id = ${literal(leads.cinco)}::uuid order by creado_en desc, id desc limit 1`,
+  )
+  const mas = tarjetas(page)
+    .first()
+    .getByRole('button', { name: `Más acciones de N.º ${numero}` })
+  await expect(mas).toBeVisible()
+  await mas.click()
+  const menu = page.getByRole('menu', { name: `Más acciones de N.º ${numero}` })
+  await expect(menu.getByRole('menuitem', { name: 'Aprobar', exact: true })).toBeVisible()
+  await expect(menu.getByRole('menuitem', { name: 'Compartir cotización…' })).toHaveCount(0)
+})

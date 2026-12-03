@@ -21,8 +21,8 @@ import { nacional } from './soporte/leads-ficha-telefonos'
 import { capturar } from './soporte/recorrido'
 import { expect, test, type Locator, type Page } from './soporte/prueba'
 
-// «Nuevo» de la barra superior (`docs/UX.md` › «Barra superior»): el modal lista lo que cada rol puede crear, abre con «Lead» enfocado, `Shift+N` lo abre
-// y cada opción abre su puerta. Seguimiento y recordatorio piden elegir antes un lead de la cartera.
+// «Nuevo» de la barra superior (`docs/UX.md` › «Barra superior»): la barra ya no tiene botón; `Shift+N` abre el modal, que lista lo que cada rol puede crear, con
+// «Lead» enfocado, y cada opción abre su puerta. Seguimiento y recordatorio piden elegir antes un lead de la cartera.
 let personas: Record<'duena' | 'asesora' | 'logistica' | 'repuestos' | 'cotizador', string>
 let leadId = ''
 const LEAD = 'Nuevo Alfa Boton'
@@ -131,10 +131,7 @@ test('Shift+N abre «Nuevo» desde cualquier pantalla y Esc lo cierra; no abre e
   test.skip(test.info().project.name === 'movil', 'La tecla es del teclado físico.')
   await entrar(page, personas.duena)
   await page.goto('/vehiculos')
-  await expect(async () => {
-    await page.keyboard.press('Shift+N')
-    await expect(modalDeNuevo(page)).toBeVisible({ timeout: 1000 })
-  }).toPass()
+  await abrirNuevo(page)
   await page.keyboard.press('Escape')
   await expect(modalDeNuevo(page)).toBeHidden()
   // Con el alta abierta, Mayús+N no hace nada (y no se pisa lo escrito).
@@ -283,11 +280,12 @@ test('sin conexión el paso del lead lo dice y «Reintentar» vuelve a pedir', a
   await expect(pasoDelLead(page).getByRole('button', { name: new RegExp(LEAD) })).toBeVisible()
 })
 
-test('«Nuevo» está en la barra con su nombre y se puede abrir por URL (recargar lo reabre)', async ({
+test('la barra no tiene «Nuevo», pero Shift+N abre su modal y se puede abrir por URL (recargar lo reabre)', async ({
   page,
 }) => {
   await entrar(page, personas.asesora)
-  await expect(botonNuevoDeLaBarra(page)).toBeVisible()
+  await expect(page.locator('header').first().getByRole('button', { name: 'Buscar' })).toBeVisible()
+  await expect(botonNuevoDeLaBarra(page)).toHaveCount(0)
   await abrirNuevo(page)
   await expect(page).toHaveURL(/panel=crear/)
   await page.reload()

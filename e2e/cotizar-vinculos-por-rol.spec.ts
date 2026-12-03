@@ -22,6 +22,7 @@ import { capturar } from './soporte/recorrido'
 import { telefonoAlAzar } from './soporte/leads-alta'
 import { darRolDeLaSemilla } from './soporte/rol-de-la-semilla'
 import { literal, sql } from './soporte/sql'
+import { verComoDesdeElMenu } from './soporte/ver-como'
 
 // Vehículo y lead obligatorios al cotizar, por rol y por origen (T10, `docs/UX.md` › «Cotizar»): sin `cotizaciones.crear.sin_vehiculo` ni `cotizaciones.crear.sin_lead` del origen la hoja
 // no guarda, dice qué falta, marca la barra con «Obligatorio» y lleva a elegirlo; con ellas guarda sin nada. Ningún spec toca el rol dueño (lo comparten los workers): los roles son «E2E …».
@@ -185,14 +186,7 @@ test('E2E «Ver como» el Asesor desde la dueña: la hoja pide el cliente', asyn
   await entrar(page, duena, { fresco: true })
   await page.goto(`/cotizaciones/nuevo?origen=${origenA.id}`)
   await expect(page.getByText(CLIENTE)).toHaveCount(0)
-  const verComo = async (rol: string) => {
-    await page.getByRole('button', { name: `Menú de ${NOMBRE_DE_LA_DUENA}` }).click()
-    const opcion = page.getByRole('menuitemradio', { name: rol })
-    await opcion.click()
-    await expect(opcion).toBeChecked()
-    await page.keyboard.press('Escape')
-    await expect(page.getByRole('menu')).toBeHidden()
-  }
+  const verComo = (rol: string) => verComoDesdeElMenu(page, NOMBRE_DE_LA_DUENA, rol)
   await verComo('Asesor')
   try {
     await page.goto(`/cotizaciones/nuevo?origen=${origenA.id}`)

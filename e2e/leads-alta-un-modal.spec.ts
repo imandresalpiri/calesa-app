@@ -1,6 +1,6 @@
 import {
+  abrirNuevoDosVeces,
   abrirNuevoLeadDeLaBarra,
-  botonNuevoDeLaBarra,
   dialogo,
   entrar,
   limpiarAlta,
@@ -59,7 +59,7 @@ async function aLeads(page: Page) {
   await entrar(page, personas.duena)
   await contarElModal(page)
   await page.goto('/leads')
-  await expect(botonNuevoDeLaBarra(page)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Nuevo lead', exact: true }).first()).toBeVisible()
 }
 
 // «Nuevo» › «Lead»: el modal de la barra y su primera opción.
@@ -158,20 +158,17 @@ async function doblarToque(page: Page, boton: Locator) {
   await page.touchscreen.tap(x, y)
 }
 
-test('un doble toque o un doble clic abre un solo modal, lo anima una vez y lee una vez', async ({
+test('dos Shift+N y un doble toque o un doble clic abren un solo modal, lo anima una vez y lee una vez', async ({
   page,
 }, info) => {
   await aLeads(page)
   await demorar(page, 1000)
   const pedidos = contarPedidos(page)
-  // Un doble toque o clic en «Nuevo» deja el modal abierto (el segundo no lo cierra) y otro en «Lead» abre un solo modal.
+  // Dos `Shift+N` seguidos dejan «Nuevo» abierto (el segundo no lo cierra) y un doble toque o clic en «Lead» abre un solo modal.
+  await abrirNuevoDosVeces(page)
   if (esMovil(page)) {
-    await doblarToque(page, botonNuevoDeLaBarra(page))
-    await expect(modalDeNuevo(page)).toBeVisible()
     await doblarToque(page, modalDeNuevo(page).getByRole('button', { name: /^Lead/ }))
   } else {
-    await botonNuevoDeLaBarra(page).dblclick()
-    await expect(modalDeNuevo(page)).toBeVisible()
     await modalDeNuevo(page).getByRole('button', { name: /^Lead/ }).dblclick()
   }
   await expect(dialogo(page)).toHaveCount(1)

@@ -34,6 +34,7 @@ import { AccionesDeFila } from './acciones-de-fila'
 import { AvisoDeFiltrosDescartados } from './aviso-de-filtros-descartados'
 import { AvisoDePrivados } from './aviso-de-privados'
 import { AvisoDeTachadosOcultos } from './aviso-de-tachados-ocultos'
+import { BotonNuevoLead } from './boton-nuevo-lead'
 import { PieDeFiltros } from './pie-de-filtros'
 import { ResultadoDelListado } from './resultado-del-listado'
 import { useOpcionesDelListado } from './opciones-del-listado'
@@ -227,6 +228,7 @@ export function ListadoDeLeads(props: Props) {
         esquema={esquema}
         porPagina={porPagina}
         opciones={opciones}
+        acciones={puedeCrear ? <BotonNuevoLead /> : undefined}
         accionesDeSeccion={{ [SECCION_MARCAS]: <GestionarEtiquetas alAbrir={gestionar.abrir} /> }}
         pieDelPanel={<PieDelPanel campos={datos.campos} puedeConfigurar={puedeConfigurarCampos} />}
       >

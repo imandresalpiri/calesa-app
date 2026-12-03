@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MAXIMO_DE_UNIDADES_POR_REPARTO, repartirEnPartesIguales, vistaDelReparto } from './reparto'
 
-const centavos = (partes: readonly number[]) => partes.reduce((s, p) => s + Math.round(p * 100), 0)
-
 // Los casos de `supabase/tests/areas/dinero/prorratear.sql`: lo que se muestra antes de confirmar es lo que la base reparte.
 describe('repartirEnPartesIguales', () => {
   it('100,00 entre 3 da 33,34 · 33,33 · 33,33', () => {
@@ -33,19 +31,23 @@ describe('repartirEnPartesIguales', () => {
     expect(repartirEnPartesIguales(Number.POSITIVE_INFINITY, 3)).toEqual([])
   })
 
+  // Los casos malos se juntan y se afirman una vez: con varios `expect` por cada uno de los 32.000 repartos pasaba el tope con la
+  // máquina cargada.
   it('para cualquier monto y cualquier número de unidades la suma es exacta y las partes difieren como mucho en un centavo', () => {
+    const malos: string[] = []
     for (let c = 1; c <= 100_000; c += 37) {
-      const monto = c / 100
       for (let n = 1; n <= 12; n++) {
-        const partes = repartirEnPartesIguales(monto, n)
-        expect(partes).toHaveLength(n)
-        expect(centavos(partes)).toBe(c)
-        const cs = partes.map((p) => Math.round(p * 100))
-        expect(Math.max(...cs) - Math.min(...cs)).toBeLessThanOrEqual(1)
-        expect(cs).toEqual([...cs].sort((a, b) => b - a))
+        const cs = repartirEnPartesIguales(c / 100, n).map((p) => Math.round(p * 100))
+        const bien =
+          cs.length === n &&
+          cs.reduce((s, p) => s + p, 0) === c &&
+          Math.max(...cs) - Math.min(...cs) <= 1 &&
+          cs.every((p, i) => i === 0 || p <= (cs[i - 1] ?? 0))
+        if (!bien) malos.push(`${String(c)} centavos entre ${String(n)}: ${cs.join(' · ')}`)
       }
     }
-  }, 30_000)
+    expect(malos.slice(0, 5)).toEqual([])
+  })
 })
 
 describe('vistaDelReparto', () => {

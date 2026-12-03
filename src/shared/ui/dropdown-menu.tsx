@@ -167,9 +167,12 @@ function DropdownMenuCheckboxItem({
   children,
   checked,
   inset,
+  sinIndicador = false,
   ...props
 }: MenuPrimitive.CheckboxItem.Props & {
   inset?: boolean
+  // Sin la marca de la derecha: quien lo usa dibuja su propio estado (un interruptor).
+  sinIndicador?: boolean
 }) {
   return (
     <MenuPrimitive.CheckboxItem
@@ -182,14 +185,16 @@ function DropdownMenuCheckboxItem({
       checked={checked}
       {...props}
     >
-      <span
-        className="pointer-events-none absolute right-2 flex items-center justify-center"
-        data-slot="dropdown-menu-checkbox-item-indicator"
-      >
-        <MenuPrimitive.CheckboxItemIndicator>
-          <CheckIcon />
-        </MenuPrimitive.CheckboxItemIndicator>
-      </span>
+      {sinIndicador ? null : (
+        <span
+          className="pointer-events-none absolute right-2 flex items-center justify-center"
+          data-slot="dropdown-menu-checkbox-item-indicator"
+        >
+          <MenuPrimitive.CheckboxItemIndicator>
+            <CheckIcon />
+          </MenuPrimitive.CheckboxItemIndicator>
+        </span>
+      )}
       {children}
     </MenuPrimitive.CheckboxItem>
   )
@@ -203,9 +208,12 @@ function DropdownMenuRadioItem({
   className,
   children,
   inset,
+  sinIndicador = false,
   ...props
 }: MenuPrimitive.RadioItem.Props & {
   inset?: boolean
+  // Sin la marca de la derecha: quien lo usa muestra lo elegido con `data-checked` (un control segmentado de íconos).
+  sinIndicador?: boolean
 }) {
   return (
     <MenuPrimitive.RadioItem
@@ -217,14 +225,16 @@ function DropdownMenuRadioItem({
       )}
       {...props}
     >
-      <span
-        className="pointer-events-none absolute right-2 flex items-center justify-center"
-        data-slot="dropdown-menu-radio-item-indicator"
-      >
-        <MenuPrimitive.RadioItemIndicator>
-          <CheckIcon />
-        </MenuPrimitive.RadioItemIndicator>
-      </span>
+      {sinIndicador ? null : (
+        <span
+          className="pointer-events-none absolute right-2 flex items-center justify-center"
+          data-slot="dropdown-menu-radio-item-indicator"
+        >
+          <MenuPrimitive.RadioItemIndicator>
+            <CheckIcon />
+          </MenuPrimitive.RadioItemIndicator>
+        </span>
+      )}
       {children}
     </MenuPrimitive.RadioItem>
   )

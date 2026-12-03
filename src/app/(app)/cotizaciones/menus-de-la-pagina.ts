@@ -19,15 +19,19 @@ import type { QuienDelResumen } from '@/modules/cotizaciones/pantallas/listado'
 import type { Permisos } from '@/shared/lib/permisos'
 import { conLaDelResumen } from './la-del-resumen'
 
+// Lo de una cotización que decide su «⋯»: lo tiene la fila del listado y también la de una tarjeta de una ficha (`menus-de-las-tarjetas.ts`).
+type FilaParaLasOfertas = Pick<
+  CotizacionDelListado,
+  'clase' | 'origenId' | 'creadoPor' | 'vehiculoId' | 'leadId' | 'aprobada' | 'privada'
+>
+export type FilaParaElMenu = FilaParaLasOfertas & Pick<CotizacionDelListado, 'id'>
+
 type Quien = { permisos: Permisos; usuarioId: string }
 
 // Lo que ofrece el «⋯» de una cotización del listado, con las reglas de cada área sobre lo que la página ya leyó (`docs/UX.md` › «Cotizaciones»). Una acción ausente no existe para
 // quien mira; una con `motivo` se ve apagada y lo dice. La base vuelve a decidir al actuar (RLS, permisos y versión de cada RPC): esto sólo elige qué se dibuja.
 export function ofertasDeLaFila(
-  fila: Pick<
-    CotizacionDelListado,
-    'clase' | 'origenId' | 'creadoPor' | 'vehiculoId' | 'leadId' | 'aprobada' | 'privada'
-  >,
+  fila: FilaParaLasOfertas,
   marcas: Pick<MarcasDeUnaFila, 'estado' | 'reportesCount' | 'miMotivo'>,
   { permisos, usuarioId }: Quien,
 ): OfertasDelMenuDeCotizacion {
@@ -69,7 +73,7 @@ export function ofertasDeLaFila(
 // no tiene menú: no se ofrece lo que depende de una versión que no se leyó.
 export async function menusDeLaPagina(
   quien: Quien,
-  filas: readonly CotizacionDelListado[],
+  filas: readonly FilaParaElMenu[],
 ): Promise<Record<string, MenuDeUnaFila>> {
   const lectura = await leerMarcasDeLaPagina(filas.map((fila) => fila.id))
   if (!lectura.ok) {

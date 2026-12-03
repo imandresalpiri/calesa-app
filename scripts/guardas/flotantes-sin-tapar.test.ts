@@ -3,7 +3,7 @@ import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { flotantesSinTapar } from './flotantes-sin-tapar'
 
-// Nada flotante abajo tapa el chat ni «Copiar el enlace de esta página», y nada pegajoso arriba queda debajo de la barra superior (`docs/UX.md` ›
+// Nada flotante abajo tapa el chat, y nada pegajoso arriba queda debajo de la barra superior (`docs/UX.md` ›
 // «Flotantes y pegajosos»). Una excepción es un archivo con su motivo; una que ya no se necesita falla («excepción sin uso»). Dentro de un
 // modal o un drawer no hay barra ni flotantes: ahí va la excepción.
 const CON_MOTIVO: Record<string, string> = {

@@ -195,7 +195,8 @@ export function TarjetaEnLaLista(props: Props) {
         <div className="flex min-h-6 items-center">
           <Vigencia venceEl={cotizacion.venceEl} vencida={cotizacion.vencida} />
         </div>
-        <div className="flex min-h-11 items-center">{conteo}</div>
+        {/* El lugar del conteo se reserva sólo donde la lista lo usa (`conteo` dado, aunque vacío): en las fichas no hay fila y no queda un hueco antes de «Compartir». */}
+        {conteo === undefined ? null : <div className="flex min-h-11 items-center">{conteo}</div>}
         {compartir === null ? null : (
           <Button data-no-abre="" className="min-h-11 w-full md:min-h-9" onClick={compartir}>
             Compartir
