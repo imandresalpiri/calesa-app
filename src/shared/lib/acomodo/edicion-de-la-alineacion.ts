@@ -1,6 +1,6 @@
 // De qué lado va cada pieza, elegido en el inspector (docs/GLOSARIO.md › «Acomodo del alta»): el «Va» de la tarjeta, el de por defecto de sus campos y el
-// «Va» de un campo. Nulo («Como el formulario», «Como la tarjeta») quita la clave: la pieza sigue a su contenedor; «Arriba» y «Abajo» se escriben aunque
-// coincidan con él. Las claves quedan siempre al final y en el orden de la forma: `hayCambios` compara el texto. Puras.
+// «Va» de un campo. En «Va», nulo («Como el formulario», «Como la tarjeta») quita la clave: la pieza sigue a su contenedor; «Arriba» y «Abajo» se escriben
+// aunque coincidan con él. Las claves quedan siempre al final y en el orden de la forma: `hayCambios` compara el texto. Puras.
 import type { Alineacion } from '@/shared/lib/rejilla/grupos'
 import { NADA, conTarjeta, type Edicion, type NombresDelAcomodo } from './edicion'
 import { dondeEstaElCampo } from './edicion-de-los-campos'

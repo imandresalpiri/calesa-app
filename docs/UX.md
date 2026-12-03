@@ -572,7 +572,8 @@ lead», que dice si el acomodo es de fábrica, propio o ilegible): «Nuevo lead�
 - **Mover:** la tarjeta, arrastrándola a un lugar libre (nada se corre; la marca dice si entra) o con Alt+flechas; Alt+Shift+flechas, su
   ancho y alto (hasta 6 filas). El control, a otro lugar u otra tarjeta; Alt+flechas lo corre y Alt+Shift+←/→ cambia su ancho (un tercio, la
   mitad, entero). Cada movida se anuncia y la que no se hace dice por qué. En «Celular» se mueven sólo los controles. Mover no cambia el
-  lado: con Alt+flechas un control se corre entre los del suyo, y la fila que se anuncia es la del diseño, no la dibujada.
+  «Va»: el control que sigue a su tarjeta sigue a la de llegada. Con Alt+flechas se corre entre los de su lado. La fila que se anuncia es la
+  del diseño, no la dibujada.
 - **Inspector:** un drawer al costado, no modal; cada cambio se aplica en el acto. Tarjeta: «Título» y «Descripción corta» (vacíos, el
   automático), columna, fila, ancho, alto, «Va» («Como el formulario», «Arriba», «Abajo»), «Campos, por defecto» («Arriba», «Abajo») y el
   ancho de cada control. Control: su tarjeta, su ancho y «Va» («Como la tarjeta», «Arriba», «Abajo»); teléfono y nombre no se quitan. Un

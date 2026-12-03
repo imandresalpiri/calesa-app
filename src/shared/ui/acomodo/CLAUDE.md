@@ -29,7 +29,8 @@ controles en orden, como la hoja de cotizar. Lo usan «Nuevo lead» (`/configura
 
 - Nada se corre solo: una tarjeta va a un lugar libre o no se mueve; ningún campo se quita (se apaga en «Campos»); quitar una tarjeta pide que esté vacía.
 - La fila del diseño se guarda, se elige y se anuncia; la dibujada (`lugarDibujado()`) va en la rejilla, la marca de soltar y los bordes.
-- El orden sale de `colocarLasTarjetas()` (DOM, `Tab`, celular), nunca de `order`. Mover una pieza no cambia su lado.
+- El orden sale de `colocarLasTarjetas()` (DOM, `Tab`, celular), nunca de `order`. Mover una pieza no cambia su «Va»: el control que sigue a su tarjeta
+  sigue a la de llegada.
 - Cada eslabón entre la tarjeta y sus controles estira (`grid`): si uno no, «Abajo» no se nota.
 - El inspector aplica en el acto: no tiene formulario propio (`drawers-con-salida.ts`); lo no guardado lo cuida `BarraDeCambiosSinGuardar`.
 - Lo que se guarda pasa antes por `limpiarParaGuardar()` y `validarElAcomodo()` con los obligatorios del modelo (el espejo de lo que valida la base).
