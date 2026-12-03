@@ -6,7 +6,7 @@ export type EstadoDeLaMarca = 'libre' | 'pisa' | 'se_sale' | 'no_admite' | 'apil
 
 const elegir = (page: Page, pieza: string) => page.locator(`[data-elegir="${pieza}"]`)
 
-// Dónde se toma la pieza (elegida, su «+» cae sobre el centro) y a cuánto de la esquina de arriba a la izquierda de lo que se arrastra está el punto que decide
+// Dónde se toma la pieza (cerca de su esquina) y a cuánto de la esquina de arriba a la izquierda de lo que se arrastra está el punto que decide
 // dónde cae (`puntoDe()` de `use-arrastre-de-la-hoja.ts`).
 const AGARRE = { x: 12, y: 6 }
 const DENTRO_DE_LA_ESQUINA = 8

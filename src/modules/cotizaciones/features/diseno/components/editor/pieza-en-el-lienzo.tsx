@@ -1,6 +1,7 @@
 'use client'
 
 import { useDraggable } from '@dnd-kit/core'
+import type { ReactNode } from 'react'
 import type { ContextoDeHoja } from '../../../../entities/binding'
 import {
   piezaDelItem,
@@ -59,6 +60,30 @@ function Dibujo({ pieza, contexto }: { pieza: PiezaDelLienzo; contexto: Contexto
   )
 }
 
+// Dónde va cada mando de la pieza elegida: a tamaño real sobre un lienzo achicado es más grande que una celda angosta, así que va fuera de ella y su centro queda
+// libre para arrastrarla.
+const DONDE = {
+  encima: 'bottom-full mb-1 rounded-(--radius-md) bg-(--color-surface) shadow-(--shadow-sm)',
+  debajo: 'top-full mt-1',
+} as const
+
+// Al final de la pieza; si es más angosta que el mando, éste sale hacia el medio de la hoja: hacia el borde, el marco del lienzo lo cortaría.
+const DESDE_LA_COLUMNA_7 = 'right-0'
+const ANTES_DE_LA_COLUMNA_7 = 'left-[max(0px,calc(100%-2.25rem))]'
+
+function Mando({
+  donde,
+  columna,
+  children,
+}: {
+  donde: keyof typeof DONDE
+  columna: number
+  children: ReactNode
+}) {
+  const lado = columna >= 7 ? DESDE_LA_COLUMNA_7 : ANTES_DE_LA_COLUMNA_7
+  return <div className={`${A_TAMANO_REAL} absolute z-20 ${DONDE[donde]} ${lado}`}>{children}</div>
+}
+
 type DeLaElegida = Omit<Props, 'id'> & {
   deLaHoja: PiezaDeLaHoja
   clave: ClaveDePieza
@@ -66,15 +91,14 @@ type DeLaElegida = Omit<Props, 'id'> & {
   fila: number | undefined
 }
 
-// Lo que lleva la pieza elegida: los bordes del ancho y del alto, su «⋯» (a la sección anterior o siguiente, Quitar) y el «+» para sumar otra después de ella
-// (el «⋯» y el «+» después: donde se tocan con un borde, ganan ellos).
+// Lo que lleva la pieza elegida: los bordes del ancho y del alto, encima su «⋯» (a la sección anterior o siguiente, Quitar) y debajo el «+» para sumar otra
+// después de ella (el «⋯» y el «+» después: donde se tocan con un borde, ganan ellos).
 function DeLaElegida({ pieza, seccion, apoyo, deLaHoja, clave, nombre, fila }: DeLaElegida) {
+  const { columna } = pieza.item.posicion
   return (
     <>
       <BordesDelTamano pieza={deLaHoja} nombre={nombre} apoyo={apoyo} fila={fila} />
-      <div
-        className={`${A_TAMANO_REAL} absolute -top-3 right-1 z-20 rounded-(--radius-md) bg-(--color-surface) shadow-(--shadow-sm)`}
-      >
+      <Mando donde="encima" columna={columna}>
         <MenuDeLaPieza
           nombre={nombre}
           ocupado={apoyo.ocupado}
@@ -89,8 +113,8 @@ function DeLaElegida({ pieza, seccion, apoyo, deLaHoja, clave, nombre, fila }: D
             apoyo.quitar(clave)
           }}
         />
-      </div>
-      <div className="absolute -bottom-4 left-1/2 z-20 -translate-x-1/2">
+      </Mando>
+      <Mando donde="debajo" columna={columna}>
         <MenuParaSumar
           etiqueta={`Sumar una pieza después de ${nombre}`}
           disparador="boton"
@@ -100,7 +124,7 @@ function DeLaElegida({ pieza, seccion, apoyo, deLaHoja, clave, nombre, fila }: D
             apoyo.sumar(seccion.id, pieza.item.posicion, tipo, nodo)
           }}
         />
-      </div>
+      </Mando>
     </>
   )
 }
