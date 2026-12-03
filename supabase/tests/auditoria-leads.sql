@@ -113,6 +113,10 @@ declare
     ('cotizaciones_papelera_restaurar(uuid,timestamp with time zone,uuid[])', 'X'),
     ('cotizaciones_papelera_purgar(uuid,timestamp with time zone,uuid[])', 'X'),
     ('lead_ficha(uuid)', 'L'),
+    -- La ficha del cliente por trabajo: de un lead ajeno, mientras dura la razón (un vehículo suyo en logística con `logistica.cliente.ver` en su
+    -- origen y la unidad visible, o un proyecto de repuestos abierto con `repuestos.ver` y `repuestos.cliente.ver`): teléfonos completos y sólo los
+    -- atributos públicos; sin razón, null. Ninguna escritura la mira (`areas/leads/ficha-por-trabajo.sql`).
+    ('lead_ficha_por_trabajo(uuid)', 'L'),
     -- La búsqueda por candidatos (5a-fix-1b): lo que ve quien llama, ni una fila más (`_lead_visible_para()` con su sesión); el segundo paso es la vista de siempre, de invocador.
     ('leads_candidatos(jsonb)', 'L'),
     ('leads_vista_por_ids(uuid[])', 'L'),
@@ -316,9 +320,9 @@ declare
     -- El margen del mes (9.11-1): no recibe lead; lee pagos (sin su `lead_id`) y el total de la final, pide `logistica.margen.ver` y sólo sus
     -- orígenes, y devuelve sumas en moneda base que el panel de la unidad ya muestra (`areas/tablero/margen-y-cola.sql`).
     ('tablero_margen(date,date)', 'X'),
-    -- Los teléfonos del cliente en logística: no recibe lead sino el vehículo. Con `logistica.cliente_telefonos.ver` en su origen, el vehículo en
-    -- logística y la unidad visible (`puede_vehiculo` con logistica.ver y vehiculos.ver), devuelve sólo el nombre y los teléfonos del lead
-    -- vinculado; nada si está en la papelera o en limbo (`areas/telefonos/en-logistica.sql`).
+    -- Los teléfonos del cliente en logística: no recibe lead sino el vehículo. Con `logistica.cliente_telefonos.ver` o `logistica.cliente.ver` en su
+    -- origen, el vehículo en logística y la unidad visible (`puede_vehiculo` con logistica.ver y vehiculos.ver), devuelve sólo el nombre y los
+    -- teléfonos del lead vinculado (y su id, sólo con la segunda clave); nada si está en la papelera o en limbo (`areas/telefonos/en-logistica.sql`).
     ('logistica_cliente_telefonos(uuid)', 'X'),
     -- Eliminar una fórmula del origen: de `cotizaciones` sólo pregunta si alguna se hizo con una versión de esa fórmula, sin leer el lead ni
     -- devolver nada de ella; pide `cotizaciones.configurar` del origen (`areas/formula/fdo-renombrar-archivar-eliminar.sql`).
