@@ -8,7 +8,7 @@
 --       no se entera.
 --   F3. Vehículo que cambia de origen, va a la papelera o se purga: el proyecto conserva su flujo y sus ítems, su fase.
 --   F4. El listado de un origen apagado muestra sus abiertos y no sus cerrados; un abierto sigue sumando ítems y se mueve.
---   F5. `repuestos_flujos_visibles`: los encendidos, los apagados con abiertos y «Sin vehículo» al final; sin `repuestos.ver`, vacía.
+--   F5. `repuestos_flujos_visibles`: los encendidos, los apagados con abiertos o stock y «Sin vehículo» al final; sin `repuestos.ver`, vacía.
 --   F6. `puede_configurar_flujo`: flujos.configurar en ese origen para su logística y sus repuestos, repuestos.configurar sólo para «Sin vehículo».
 
 create or replace function pg_temp.rfo_persona(p_concesiones text[]) returns uuid language plpgsql as $f$
@@ -186,7 +186,7 @@ begin
 end $$;
 rollback;
 
--- @test repuestos por origen: repuestos_flujos_visibles trae los encendidos, los apagados con abiertos y «Sin vehículo» al final (F5)
+-- @test repuestos por origen: repuestos_flujos_visibles trae los encendidos, los apagados con abiertos o stock y «Sin vehículo» al final (F5)
 begin;
 do $$
 declare
@@ -207,6 +207,14 @@ begin
   update public.repuestos_proyectos set eliminado_en = now() where vehiculo_id = (b ->> 'v')::uuid;
   r := pg_temp.rfo_ok('F5 sin abiertos', pg_temp.rfo_corre(yo, consulta));
   if exists (select 1 from jsonb_array_elements(r) x where x ->> 'origen_id' = b ->> 'o') then raise exception 'F5: sin abiertos, el apagado no debía verse'; end if;
+  -- Un apagado cuyo único proyecto está cerrado pero guarda stock: se ofrece, sin abiertos.
+  insert into public.repuestos_proyectos (vehiculo_id, cerrado_en) values ((c ->> 'v')::uuid, now());
+  insert into public.repuestos_items (proyecto_id, descripcion, stock_cantidad, en_stock_desde)
+    select p.id, 'rfo stock', 1, now() from public.repuestos_proyectos p where p.vehiculo_id = (c ->> 'v')::uuid;
+  r := pg_temp.rfo_ok('F5 con stock', pg_temp.rfo_corre(yo, consulta));
+  if not exists (select 1 from jsonb_array_elements(r) x where x ->> 'origen_id' = c ->> 'o' and not (x ->> 'tiene_abiertos')::boolean and not (x ->> 'usa_repuestos')::boolean) then
+    raise exception 'F5: el apagado con stock debía verse: %', r;
+  end if;
   if pg_temp.rfo_corre(sin_permiso, consulta) <> '[]'::jsonb then raise exception 'F5: sin repuestos.ver debía venir vacía'; end if;
 end $$;
 rollback;

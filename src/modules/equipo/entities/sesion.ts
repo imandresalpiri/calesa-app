@@ -138,6 +138,7 @@ export function sesionSinPerfil(usuarioId: string, email: string): Sesion {
       menuPlegado: null,
       accionRapida: null,
       ultimoOrigenDeLogistica: null,
+      ultimoOrigenDeRepuestos: null,
       vistaDeCompartir: null,
       campoActivoDelAlta: null,
       campoActivoDeVehiculos: {},

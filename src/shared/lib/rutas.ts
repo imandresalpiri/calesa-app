@@ -162,6 +162,9 @@ export function rutaDeLaPlantillaDeArte(id: string): Route {
   return `/artes/${encodeURIComponent(id)}` as Route
 }
 
+// El `?origen=` de /repuestos para los proyectos sin vehículo; también su «Último origen» guardado (`repuestos.ultimo_origen`).
+export const ORIGEN_SIN_VEHICULO = 'sin-vehiculo'
+
 // Qué flujo del origen muestra su pestaña Fases: sin la clave, el de logística; con `repuestos`, el de repuestos.
 export const CLAVE_DEL_FLUJO = 'flujo'
 export const FLUJO_DE_REPUESTOS = 'repuestos'

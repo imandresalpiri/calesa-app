@@ -34,7 +34,7 @@ const pedir = async (
   estado: PedidoDelListado['estado'] = 'abiertos',
   ordena = true,
 ) => {
-  const leida = await leerLaPagina(leer, { cursor, tamano, estado, q: null, ordena })
+  const leida = await leerLaPagina(leer, { cursor, tamano, estado, q: null, flujo: null, ordena })
   if (!leida.ok) throw new Error('no se leyó')
   return { ...leida.data, filas: leida.data.filas.map((fila) => fila.numero) }
 }
@@ -105,7 +105,14 @@ describe('leerLaPagina', () => {
       pedido.estado === 'cerrados'
         ? Promise.resolve(fallo('inesperado', 'No se pudo.'))
         : leer(pedido)
-    const pedido = { cursor: null, tamano: 50, estado: 'abiertos', q: null, ordena: true } as const
+    const pedido = {
+      cursor: null,
+      tamano: 50,
+      estado: 'abiertos',
+      q: null,
+      flujo: null,
+      ordena: true,
+    } as const
     expect((await leerLaPagina(sinCerrados, pedido)).ok).toBe(false)
   })
 })

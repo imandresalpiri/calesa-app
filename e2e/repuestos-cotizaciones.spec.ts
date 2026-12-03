@@ -73,7 +73,7 @@ test('crear una cotización lleva a su hoja; la lista y la hoja muestran lo que 
   page,
 }) => {
   await entrar(page, duena, { fresco: true })
-  await page.goto('/repuestos?panel=nuevo-proyecto')
+  await page.goto('/repuestos?origen=sin-vehiculo&panel=nuevo-proyecto')
   const nuevo = page.getByRole('dialog', { name: 'Nuevo proyecto' })
   await nuevo.getByLabel('Vehículo', { exact: true }).fill(etiqueta)
   await nuevo.getByRole('button', { name: 'Crear proyecto' }).click()

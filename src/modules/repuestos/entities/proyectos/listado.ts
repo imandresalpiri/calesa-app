@@ -66,8 +66,9 @@ export function estadoDelListadoDe(valores: ValoresDeFiltros): EstadoDelListado 
   return elegido ?? ESTADO_POR_DEFECTO_DEL_LISTADO
 }
 
-// Los cuatro argumentos de `repuestos_proyectos_listar()`.
+// Los argumentos de `repuestos_proyectos_listar()`. `flujo`: el del origen elegido; nulo, los de todos.
 export type PedidoDelListado = {
+  flujo: string | null
   cursor: number | null
   tamano: number
   q: string | null
@@ -82,11 +83,12 @@ export type PedidoDeLaPagina = Omit<PedidoDelListado, 'cursor'> & {
 
 export function pedidoDelListado(
   valores: ValoresDeFiltros,
-  { cursor, tamano }: { cursor: string | null; tamano: number },
+  { cursor, tamano, flujo }: { cursor: string | null; tamano: number; flujo: string | null },
 ): PedidoDeLaPagina {
   const texto = valores.busqueda.trim()
   const estado = estadoDelListadoDe(valores)
   return {
+    flujo,
     cursor,
     tamano,
     q: cumpleElMinimo(texto, MINIMO_DE_BUSQUEDA_DE_PROYECTOS) ? texto : null,

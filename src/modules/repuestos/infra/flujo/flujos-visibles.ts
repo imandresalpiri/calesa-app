@@ -13,19 +13,18 @@ import { leerProyectoDeLaCadena } from '../../entities/flujo/cadena'
 import {
   flujoDeUnProyectoDesde,
   flujosVisiblesDesde,
+  type FlujoVisible,
 } from '../../entities/flujo/flujo-del-proyecto'
 
-// Los flujos de repuestos que se ofrecen (la Cadena y los números del Modo Live): el de cada origen que usa repuestos o conserva proyectos abiertos, y el de «Sin vehículo» al final. Con `repuestos.ver`;
+// Los flujos de repuestos que se ven en `/repuestos`: el de cada origen que usa repuestos o conserva proyectos abiertos o stock, y el de «Sin vehículo» al final. Con `repuestos.ver`;
 // sin él, ninguno. Una lectura por request; el tope (201) y los índices son de `repuestos_flujos_visibles()`.
-export const leerFlujosDeRepuestosVisibles = cache(
-  async (): Promise<Resultado<FlujoDeRepuestos[]>> => {
-    const supabase = await createClient()
-    const { data, error } = await supabase.rpc('repuestos_flujos_visibles')
-    if (error) return { ok: false, error: errorDePostgrest(error) }
-    const flujos = flujosVisiblesDesde(data)
-    return flujos === null ? fallo('inesperado', MENSAJE_INESPERADO) : ok(flujos)
-  },
-)
+export const leerFlujosDeRepuestosVisibles = cache(async (): Promise<Resultado<FlujoVisible[]>> => {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('repuestos_flujos_visibles')
+  if (error) return { ok: false, error: errorDePostgrest(error) }
+  const flujos = flujosVisiblesDesde(data)
+  return flujos === null ? fallo('inesperado', MENSAJE_INESPERADO) : ok(flujos)
+})
 
 // El flujo del proyecto de `?proyecto=` (por `repuestos_proyectos_pkey`), con la sesión de quien mira. Nulo si no hay, no es un id, no existe o no se ve: la Cadena sigue con la de `?origen=`.
 export async function leerFlujoDeUnProyecto(

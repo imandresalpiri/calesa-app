@@ -74,7 +74,7 @@ test('un proyecto sin ítems se elimina de una vez, «Deshacer» lo devuelve y c
   page,
 }) => {
   await entrar(page, duena, { fresco: true })
-  await page.goto('/repuestos?panel=nuevo-proyecto')
+  await page.goto('/repuestos?origen=sin-vehiculo&panel=nuevo-proyecto')
   const dialogo = page.getByRole('dialog', { name: 'Nuevo proyecto' })
   await dialogo.getByLabel('Vehículo', { exact: true }).fill(ETIQUETA)
   await dialogo.getByRole('button', { name: 'Crear proyecto' }).click()

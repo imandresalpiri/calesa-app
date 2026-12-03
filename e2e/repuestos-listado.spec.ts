@@ -65,7 +65,7 @@ test('la dueña crea un proyecto externo con N y lo ve en la lista; la búsqueda
   page,
 }) => {
   await entrar(page, duena, { fresco: true })
-  await page.goto('/repuestos')
+  await page.goto('/repuestos?origen=sin-vehiculo')
   await expect(page.getByRole('button', { name: 'Nuevo proyecto' }).first()).toBeVisible()
 
   // El atajo de esta pantalla existe recién cuando hidrató; antes, la «n» la toma el «Nuevo lead» del marco (de respaldo): se lo cierra y se insiste. Con el panel pedido (la URL lo
@@ -86,7 +86,7 @@ test('la dueña crea un proyecto externo con N y lo ve en la lista; la búsqueda
   await nuevo(page).getByRole('button', { name: 'Crear proyecto' }).click()
   await expect(nuevo(page)).toBeHidden()
 
-  // Tras crear se va al detalle del proyecto (8.09-2); de ahí se vuelve a la lista, donde el nuevo (el de número más alto) está primero, sin ítems.
+  // Tras crear se va al detalle del proyecto (8.09-2); de ahí se vuelve a la lista (a la pestaña donde quedó), donde el nuevo (el de número más alto) está primero, sin ítems.
   await expect(page).toHaveURL(/\/repuestos\/[0-9a-f-]{36}$/)
   await expect(page.getByRole('heading', { name: /^Proyecto #\d+$/ })).toBeVisible()
   await page.goto('/repuestos')
@@ -95,9 +95,9 @@ test('la dueña crea un proyecto externo con N y lo ve en la lista; la búsqueda
   await expect(principal.getByText('Sin ítems').first()).toBeVisible()
 
   // La búsqueda por `?q=` lo deja; otro texto no deja filas y dice que nada coincide.
-  await page.goto(`/repuestos?q=${encodeURIComponent('E2E Camión')}`)
+  await page.goto(`/repuestos?origen=sin-vehiculo&q=${encodeURIComponent('E2E Camión')}`)
   await expect(principal.getByText(`Externo · ${ETIQUETA}`)).toBeVisible()
-  await page.goto('/repuestos?q=zzzzqqqq')
+  await page.goto('/repuestos?origen=sin-vehiculo&q=zzzzqqqq')
   await expect(page.getByText('Nada coincide con los filtros')).toBeVisible()
   await expect(principal.getByText(`Externo · ${ETIQUETA}`)).toHaveCount(0)
 })
@@ -106,13 +106,13 @@ test('quien sólo ve repuestos ve la lista, sin «Nuevo proyecto» ni el atajo N
   page,
 }) => {
   await entrar(page, lectora, { fresco: true })
-  await page.goto('/repuestos')
+  await page.goto('/repuestos?origen=sin-vehiculo')
   await expect(page.getByRole('main').getByText(`Externo · ${ETIQUETA}`)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Nuevo proyecto' })).toHaveCount(0)
   await page.keyboard.press('n')
   await expect(nuevo(page)).toHaveCount(0)
   // Una URL escrita a mano no abre el formulario ni rompe la pantalla.
-  await page.goto('/repuestos?panel=nuevo-proyecto')
+  await page.goto('/repuestos?origen=sin-vehiculo&panel=nuevo-proyecto')
   await expect(page.getByRole('main').getByText(`Externo · ${ETIQUETA}`)).toBeVisible()
   await expect(nuevo(page)).toHaveCount(0)
 })
@@ -142,7 +142,7 @@ test('con «Ordenar», los abiertos van arriba y los cerrados debajo, y al revé
   const patron = /E2E Orden (?:abierto|cerrado) \d+/
 
   await entrar(page, duena, { fresco: true })
-  await page.goto('/repuestos?q=E2E%20Orden&por=10')
+  await page.goto('/repuestos?origen=sin-vehiculo&q=E2E%20Orden&por=10')
   await esperarLista(page, patron, abiertos)
   // «Abiertos» es el valor por defecto: no está en la URL y también ordena.
   await (await modoDeLosFiltros(page, 'Ordenar')).click()
@@ -153,14 +153,16 @@ test('con «Ordenar», los abiertos van arriba y los cerrados debajo, y al revé
     [SEPARADOR, ...cerrados.slice(5)],
   ])
 
-  await page.goto('/repuestos?q=E2E%20Orden&por=10&modo=ordenar&estado=cerrados')
+  await page.goto(
+    '/repuestos?origen=sin-vehiculo&q=E2E%20Orden&por=10&modo=ordenar&estado=cerrados',
+  )
   await ida(page, patron, [
     [...cerrados, SEPARADOR, ...abiertos.slice(0, 3)],
     [SEPARADOR, ...abiertos.slice(3)],
   ])
 
   // La búsqueda quita en los dos modos; si ninguno cumple, se dice y el resto queda a la vista.
-  await page.goto('/repuestos?q=E2E%20Orden%20cerrado&por=10&modo=ordenar')
+  await page.goto('/repuestos?origen=sin-vehiculo&q=E2E%20Orden%20cerrado&por=10&modo=ordenar')
   await expect(page.getByText('Ninguno cumple los filtros')).toBeVisible()
   await esperarLista(page, patron, [SEPARADOR, ...cerrados])
 })

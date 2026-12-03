@@ -483,12 +483,12 @@ Qué se ve: `docs/UX.md` › «Logística: estados propios»; piezas y RPC: fich
 
 ## Repuestos
 
-Qué se ve: `docs/UX.md` › «Repuestos: proyecto (estados propios)»; la base: ficha de `repuestos`.
+Qué se ve, en `docs/UX.md`; la base, en la ficha de `repuestos`.
 
 - **Sin INSERT directo de proyectos:** se crearía uno de un vehículo que no se ve.
 - **El proyecto guarda su flujo al crearse (`flujo_id`):** si su vehículo cambia de origen, va a la papelera o se purga, los ítems siguen en su fase; y vale para quien no ve el vehículo.
 - **«Usa repuestos» apagado sólo frena crear:** lo abierto sigue entero hasta cerrarse.
-- **La Cadena y los números del Live, un flujo por vez (`?origen=`):** con fases distintas no hay un tablero común.
+- **Un origen por vez (`?origen=`):** con fases distintas no hay tablero común. «Stock» suma el apagado con stock, que si no, no se vería; reasignar busca en todos.
 - **Nada se copia del lead al proyecto:** el teléfono quedaría sin enmascarar y el nombre a la vista de quien no ve el lead.
 - **«Nuevo lead» es el alta del shell:** una propia duplicaría la verificación y el borrador.
 - **«Vender suelto» no registra precio.** Un total que no cabe en `numeric(18,2)` es error de la línea, no un recorte.
@@ -505,7 +505,7 @@ Qué se ve: `docs/UX.md` › «Repuestos: proyecto (estados propios)»; la base:
 - **Sin la fase del vehículo, sin insignia:** «Sin fase» mentiría.
 - **Tras un pago se vuelve a pedir la página:** las actions de pagos no revalidan.
 - **Un archivo por pago y por compra:** varios pedirían una tabla.
-- **«Agregar ítem» es un formulario corto, no una fila de hoja:** lo demás, en el panel del ítem. «Agregar y seguir» conserva sólo lo común de una tanda, no la cantidad. Sin aviso al agregar (tapa un campo en el celular; lo dice el contador). Descartado: pedir el precio en el alta.
+- **«Agregar ítem» es un formulario corto, no una fila de hoja:** «Agregar y seguir» conserva sólo lo común de una tanda, no la cantidad. Sin aviso al agregar (tapa un campo en el celular; lo dice el contador). Descartado: pedir el precio en el alta.
 - **«Publicar cambios» de la fórmula de repuestos no usa la barra de cambios sin guardar**: publicar suma una versión.
 
 ## Agenda

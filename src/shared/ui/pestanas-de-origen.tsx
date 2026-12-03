@@ -3,9 +3,9 @@
 import type { Route } from 'next'
 import Link from 'next/link'
 import { useRef } from 'react'
-import { PistaDeDesborde } from '@/shared/ui/pista-de-desborde'
-import { useDesborde } from '@/shared/ui/use-desborde'
-import { useLaAbiertaALaVista } from '../hooks/use-la-abierta-a-la-vista'
+import { PistaDeDesborde } from './pista-de-desborde'
+import { useDesborde } from './use-desborde'
+import { useLaAbiertaALaVista } from './use-la-abierta-a-la-vista'
 
 export type PestanaDeOrigen = {
   id: string
@@ -20,9 +20,9 @@ type Props = {
   actual: string | null
 }
 
-// La primera fila de la barra de Logística: una pestaña por origen, como en Vehículos. Nombres y colores salen de la fila del origen; cada `href` ya lo arma la página
-// (la misma pestaña en el otro origen si la tiene; si no, su Cadena), sin filtros ni cursor: serían de otro origen. Se dibuja también con un solo origen (dice cuál es
-// y la barra mide siempre lo mismo). Si no caben, se desplazan con la pista de que siguen y con la marcada a la vista. Alto fijo: el de `EsqueletoDeLaBarra`. La línea de abajo es una sombra y no un borde:
+// El selector de origen de arriba (Logística y Repuestos): una pestaña por origen, como en Vehículos. Nombres y colores salen de la fila del origen; cada `href` ya lo
+// arma la página, sin filtros ni cursor: serían de otro origen. Se dibuja también con un solo origen (dice cuál es y la barra mide siempre lo mismo). Si no caben, se
+// desplazan con la pista de que siguen y con la marcada a la vista. Alto fijo: el esqueleto de cada barra mide lo mismo. La línea de abajo es una sombra y no un borde:
 // un borde le quitaría 1 px a la pestaña, que en el celular tiene que medir 44.
 export function PestanasDeOrigen({ pestanas, actual }: Props) {
   const lista = useRef<HTMLUListElement>(null)

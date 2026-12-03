@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest'
 import type { ClavePermiso, Permisos } from '@/shared/lib/permisos'
 import type { FlujoDeRepuestos } from '../nucleo/flujo'
 import {
-  claveDelFlujo,
-  flujoDeLaCadena,
   flujoDeUnProyectoDesde,
   flujoDelProyecto,
   flujoPorConfigurar,
@@ -30,35 +28,6 @@ describe('flujoDelProyecto', () => {
     expect(flujoDelProyecto(VISIBLES, COREA.origenId)).toBe(COREA)
     expect(flujoDelProyecto(VISIBLES, null)).toBe(SIN)
     expect(flujoDelProyecto(VISIBLES, APAGADO.origenId)).toBeNull()
-  })
-})
-
-describe('flujoDeLaCadena', () => {
-  const elegir = (
-    origen: string | null | undefined,
-    delProyecto: FlujoDeRepuestos | null = null,
-    visibles: readonly FlujoDeRepuestos[] = VISIBLES,
-  ) => flujoDeLaCadena({ visibles, delProyecto, origen })
-
-  it('con `?proyecto=` manda el flujo de ese proyecto, aunque su origen ya no se ofrezca', () => {
-    expect(elegir(COREA.origenId, APAGADO)).toBe(APAGADO)
-  })
-
-  it('con `?origen=`, el de ese origen o el de «Sin vehículo»', () => {
-    expect(elegir(COREA.origenId)).toBe(COREA)
-    expect(elegir('sin-vehiculo')).toBe(SIN)
-  })
-
-  it('sin él, ajeno, apagado sin abiertos o inválido: el primero que se ofrece', () => {
-    for (const origen of [null, undefined, '', 'corea', APAGADO.origenId]) {
-      expect(elegir(origen)).toBe(COPART)
-    }
-    expect(elegir(null, null, [SIN])).toBe(SIN)
-    expect(elegir(null, null, [])).toBeNull()
-  })
-
-  it('la clave de cada flujo vuelve a elegirlo', () => {
-    for (const cada of VISIBLES) expect(elegir(claveDelFlujo(cada))).toBe(cada)
   })
 })
 
@@ -96,7 +65,10 @@ describe('las filas de la base', () => {
       tiene_abiertos: false,
     }
     const sin = { ...fila, flujo_id: guid(3), origen_id: null, nombre: 'Sin vehículo', color: null }
-    expect(flujosVisiblesDesde([fila, sin])).toEqual([COPART, SIN])
+    expect(flujosVisiblesDesde([fila, sin])).toEqual([
+      { ...COPART, tieneAbiertos: false },
+      { ...SIN, tieneAbiertos: false },
+    ])
     expect(flujosVisiblesDesde([{ ...fila, flujo_id: 'x' }])).toBeNull()
   })
 

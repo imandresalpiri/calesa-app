@@ -99,7 +99,7 @@ test('la dueña crea un proyecto, carga dos ítems con el teclado en «Agregar �
   page,
 }) => {
   await entrar(page, duena, { fresco: true })
-  await page.goto('/repuestos?panel=nuevo-proyecto')
+  await page.goto('/repuestos?origen=sin-vehiculo&panel=nuevo-proyecto')
   const dialogo = page.getByRole('dialog', { name: 'Nuevo proyecto' })
   await dialogo.getByLabel('Vehículo', { exact: true }).fill(ETIQUETA)
   await dialogo.getByRole('button', { name: 'Crear proyecto' }).click()

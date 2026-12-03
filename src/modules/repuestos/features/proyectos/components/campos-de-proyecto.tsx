@@ -22,6 +22,8 @@ type Props = {
   // «Cliente (lead)» sólo con `leads.ver` (D44); sin ella, el cliente y el teléfono escritos a mano, sólo en el externo.
   puedeVerLeads: boolean
   avisoDelVehiculo: string | null
+  // El proyecto va a quedar en una pestaña de origen distinta de la que se está mirando.
+  avisoDeOtraPestana: string | null
   // La salida del motivo del vehículo (su origen no usa repuestos o no tiene fases).
   salidaDelVehiculo: AccionesDeUnAviso
   escribir: (campo: Texto | 'notas', texto: string) => void
@@ -191,6 +193,11 @@ export function CamposDeProyecto(p: Props) {
       ) : (
         <Textos campos={DEL_VEHICULO_EXTERNO} {...p} />
       )}
+      {p.avisoDeOtraPestana ? (
+        <p role="status" className="text-(length:--text-sm) text-(--color-ink-soft)">
+          {p.avisoDeOtraPestana}
+        </p>
+      ) : null}
       {p.puedeVerLeads ? (
         <Cliente {...p} />
       ) : valores.origen === 'externo' ? (

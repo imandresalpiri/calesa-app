@@ -14,7 +14,7 @@ Autenticación, perfiles, roles y permisos (RBAC puro), invitaciones, bloqueo, b
 - `entities/preferencias.ts` — última escritura gana, sin versión; cada clave con su `check` en `preferencias_usuario`
   (`supabase/tests/areas/equipo/preferencia*.sql`). En `ProveedorPreferencias` viajan sólo `vistos`, `menu.plegado` (copia en la
   cookie `menu-plegado` para la cáscara) y `menu.accion_rapida` (`ClaveDeNuevo`; la vigente la calcula `accionRapidaEfectiva()` de `shared`;
-  ambas se guardan con `useGuardarElUltimo`: una en vuelo, la última gana, reintento al volver la red); las demás (`*.vista`, entre ellas `leads.vista`, `logistica.ultimo_origen`, `origenes.ultima_pestana`) las lee su página
+  ambas se guardan con `useGuardarElUltimo`: una en vuelo, la última gana, reintento al volver la red); las demás (`*.vista`, entre ellas `leads.vista`, `logistica.ultimo_origen`, `repuestos.ultimo_origen`, `origenes.ultima_pestana`) las lee su página
   en el servidor (`compartir.vista`, la ruta de los datos de «Compartir la cotización» y `/perfil`; `leads.alta.campo_activo`, `/perfil`, que
   compone el selector de `leads` en la ranura `campoActivo` de Preferencias; `vehiculos.alta.campo_activo.<origen>`, una por origen, en
   `nuevoVehiculo`: la fila y el panel del modal de `vehiculos`, que abre el «⋯» de Preferencias).

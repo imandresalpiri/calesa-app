@@ -11,16 +11,20 @@ import {
 // el vehículo y si la persona ya tocó el campo (eligió, creó o vació un lead).
 export type EstadoDelFormulario = BorradorDeProyecto & {
   vehiculoTitulo: string
+  // El origen del vehículo elegido (`''` si no se sabe): dice en qué pestaña de `/repuestos` queda el proyecto.
+  vehiculoOrigenId: string
   leadTitulo: string
   leadDelVehiculo: boolean
   leadTocado: boolean
 }
 
-export type Elegido = { id: string; titulo: string }
+// `origenId`: sólo en un vehículo.
+export type Elegido = { id: string; titulo: string; origenId?: string }
 
 export const FORMULARIO_VACIO: EstadoDelFormulario = {
   ...BORRADOR_NUEVO_DE_PROYECTO,
   vehiculoTitulo: '',
+  vehiculoOrigenId: '',
   leadTitulo: '',
   leadDelVehiculo: false,
   leadTocado: false,
@@ -50,6 +54,7 @@ export function conVehiculo(
     ...estado,
     vehiculoId: vehiculo?.id ?? '',
     vehiculoTitulo: vehiculo?.titulo ?? '',
+    vehiculoOrigenId: vehiculo?.origenId ?? '',
   })
 }
 

@@ -30,6 +30,8 @@ export const buscarProyectosAbiertos = actionClient
       return ok([])
     }
     const leido = await repositorioDeProyectos.listar({
+      // De todos los orígenes: el stock se puede reasignar a un proyecto de otro.
+      flujo: null,
       cursor: null,
       tamano: TAMANO_DE_VER_MAS,
       q: texto,

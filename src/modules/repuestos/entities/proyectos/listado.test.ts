@@ -60,7 +60,7 @@ describe('leerCursorDeProyectos', () => {
 })
 
 describe('pedidoDelListado', () => {
-  const pagina = { cursor: null, tamano: 50 }
+  const pagina = { cursor: null, tamano: 50, flujo: null }
 
   it('manda la búsqueda nula con menos de 3 caracteres y el texto cuando alcanza', () => {
     expect(pedidoDelListado({ ...SIN_NADA, busqueda: 'ab' }, pagina).q).toBeNull()
@@ -83,10 +83,12 @@ describe('pedidoDelListado', () => {
     expect(pedidoDelListado(con('cualquiera'), pagina).estado).toBe('abiertos')
   })
 
-  it('lleva el cursor y el tamaño tal cual', () => {
-    expect(pedidoDelListado(SIN_NADA, { cursor: '40', tamano: 25 })).toMatchObject({
+  it('lleva el cursor, el tamaño y el flujo tal cual', () => {
+    const flujo = '00000000-0000-4000-8000-000000000001'
+    expect(pedidoDelListado(SIN_NADA, { cursor: '40', tamano: 25, flujo })).toMatchObject({
       cursor: '40',
       tamano: 25,
+      flujo,
     })
   })
 

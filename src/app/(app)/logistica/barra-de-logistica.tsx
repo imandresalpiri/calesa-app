@@ -4,9 +4,10 @@ import { connection } from 'next/server'
 import { SettingsIcon } from 'lucide-react'
 import { getLive } from '@/modules/equipo'
 import { CLAVE_DE_ORIGEN_DE_LOGISTICA, type OrigenDeLaCadena } from '@/modules/logistica'
-import { FilaConDesborde, PestanasDeOrigen } from '@/modules/logistica/pantallas/barra'
+import { FilaConDesborde } from '@/modules/logistica/pantallas/barra'
 import type { Permisos } from '@/shared/lib/permisos'
 import { rutaDeParteDelOrigen, unParametro } from '@/shared/lib/rutas'
+import { PestanasDeOrigen } from '@/shared/ui/pestanas-de-origen'
 import {
   destinoDeConfigurar,
   hrefDeOtroOrigen,

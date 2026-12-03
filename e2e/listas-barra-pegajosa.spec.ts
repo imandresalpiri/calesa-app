@@ -67,7 +67,7 @@ const rutas = (): string[] => [
   '/leads?por=50',
   `/vehiculos?origen=${origen.id}&por=50`,
   `/cotizaciones?origen=${origen.id}&vista=tabla&agrupar=no&por=50`,
-  '/repuestos',
+  '/repuestos?origen=sin-vehiculo',
 ]
 
 const barra = (page: Page): Locator =>

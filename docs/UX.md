@@ -288,17 +288,16 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
   - `/logistica/embarques`, `/logistica/aduana`, `/logistica/gastos` (`?ver=gastos|pagos`).
   - El ⚙ (con `flujos.configurar` o `logistica.catalogos.gestionar` en algún origen) lleva a `/configuracion/origenes/<id>/fases` del
     origen elegido o, si no lo configura, del primero que sí.
-- **Repuestos** — `/repuestos` (`repuestos.ver`): proyectos por cursor `numero` (`?q=`, `?estado=abiertos|cerrados|todos`, `?modo=`,
-  `?por=`, `?cursor=`). «Nuevo proyecto» (`repuestos.editar`, `N`, `?panel=nuevo-proyecto`, `&vehiculo=` o `&lead=`; `?nuevo=proyecto` lo conserva
-  debajo de «Nuevo lead»).
+- **Repuestos** — `/repuestos` (`repuestos.ver`): proyectos del **origen** (`?origen=<id>|sin-vehiculo`; si no, el último) por cursor
+  `numero` (`?q=`, `?estado=abiertos|cerrados|todos`, `?modo=`, `?por=`, `?cursor=`). «Nuevo proyecto» (`repuestos.editar`, `N`,
+  `?panel=nuevo-proyecto`, `&vehiculo=` o `&lead=`; `?nuevo=proyecto` lo conserva debajo de «Nuevo lead»).
   - `/repuestos/[id]`: sin ítems, «Eliminar proyecto» (con «Deshacer»). La barra de progreso suma los hitos (glosario). Pestañas
     `?pestana=items|cotizaciones|pagos|compras` (Cotizaciones pide `repuestos.cotizar`; Pagos y Compras, `repuestos.costos.ver`: sin la
     clave no están ni leen nada).
   - **Ítems:** tarjetas por fase y «Sin fase» al final; cada una con **el botón de su siguiente** (`?item=<id>&destino=<fase>`, o «Nueva
     cotización» o «Registrar pago» si el destino pide ese hito); el primero abre además el modal del destino. Nunca arrastrar.
-  - Vistas `?vista=stock` y `?vista=cadena` (una columna por fase, de a 50; `?q=`, `?proyecto=`, `?fase=`). La Cadena y los números del Live
-    son de **un flujo**: `?origen=<id>|sin-vehiculo` (sin él, el primer origen que usa repuestos); con `?proyecto=`, el suyo. **Panel del
-    ítem** (`?item=<id>`): dos columnas; en la Cadena, la izquierda sin editar.
+  - Vistas `?vista=stock` y `?vista=cadena` (una columna por fase, de a 50; `?q=`, `?proyecto=`, `?fase=`; con `?proyecto=`, su origen). **Panel
+    del ítem** (`?item=<id>`): dos columnas; en la Cadena, la izquierda sin editar.
   - **Cotizaciones del proyecto** (tope 50): «Aceptar» (borrador; con `repuestos.editar`, total y el proyecto abierto) y «Anular»
     (borrador o aceptada, proyecto abierto) en `?panel=aceptar-cotizacion|anular-cotizacion&cotizacion=<id>`. **La hoja**
     (`/repuestos/[id]/cotizaciones/[cotizacion]`): total en vivo en la borrador; con el proyecto cerrado o no borrador, sólo lectura.
@@ -336,7 +335,7 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
 - **Empresa** — `/configuracion/empresa` (`empresa.*`): «Datos de la empresa», «Monedas y tipos de
   cambio» (`/monedas`: `?panel=moneda-base|monedas|leyenda`, `?tc=`, `?moneda=`, `?par=`; «En la barra», hasta 3), «Integraciones» y
   «Comprobantes» (`empresa.ajustes.gestionar`).
-- **Repuestos (config)** — `/repuestos/configuracion` (`repuestos.configurar`; la raíz da 308 a `/flujo`), por el ⚙ de `/repuestos`:
+- **Repuestos (config)** — `/repuestos/configuracion` (`repuestos.configurar`; la raíz da 308 a `/flujo`), por el ⚙ «Configurar los repuestos» de las tres vistas:
   **Flujo** («Flujo de los proyectos sin vehículo»), **Cotizador** (`/cotizador`: «Publicar cambios» crea una versión) y **Catálogos** (`/catalogos`: tope 200).
 - **Orígenes** — `/configuracion/origenes`: los orígenes que la persona abre (`origenes.gestionar`, `flujos.configurar` o
   `cotizaciones.configurar` en ese origen; tope 100); crear, activar, desactivar y eliminar, con `origenes.gestionar`.
@@ -592,9 +591,7 @@ alta de vehículo de ese origen (datos de muestra; «Traer de la subasta» apaga
 
 ### Flujos: configuración (estados propios)
 
-- **Entrada:** la pestaña Fases de un origen (los dos flujos); el de los proyectos sin vehículo, en Repuestos › Configuración con
-  `repuestos.configurar`. Cada página abre un flujo fijo.
-  **Lectura** (sólo `logistica.catalogos.gestionar`): se ve y se abren fases, sin crear, mover, vincular, ordenar ni «Revisar»; los
+- **Lectura** (sólo `logistica.catalogos.gestionar`): se ve y se abren fases, sin crear, mover, vincular, ordenar ni «Revisar»; los
   catálogos sí se cambian.
 - **Empezar el flujo** (sin fases): «Empezar con las fases de…» otro flujo del mismo tipo (lo que no se copió se lista) o «Empezar en blanco».
 - **Barra del flujo** (sin título ni frase de ayuda): «Reglas del flujo», «Catálogos», «Ver como lista» / «Ver como diagrama», «Nueva fase»
@@ -616,12 +613,12 @@ alta de vehículo de ese origen (datos de muestra; «Traer de la subasta» apaga
 - **Selector:** dos enlaces sobre el editor; cambiar de flujo limpia `fase`, `seccion` y `panel` y no mueve nada.
 - **«Usa repuestos»** (`origenes.gestionar`; sin él, apagado con su motivo): guarda al instante. Con proyectos abiertos, apagarlo pide
   confirmar y dice cuántos («200+», `?panel=apagar-repuestos`); sin ellos, «Deshacer». `PT409`: «Recargar».
-- **Apagado:** no se crea un proyecto de sus vehículos, ni su ficha ni la logística ofrecen «Repuestos». Lo abierto sigue entero (también en la
-  Cadena) hasta cerrarse; lo cerrado sale del listado y su enlace abre.
+- **Apagado:** no se crea un proyecto de sus vehículos, ni su ficha ni la logística ofrecen «Repuestos». Lo abierto sigue entero hasta
+  cerrarse (su pestaña, con «Este origen no usa repuestos» y sin «Nuevo proyecto»; en «Stock», mientras guarde); lo cerrado sale del listado.
 
 ### Flujos: revisar (estados propios)
 
-- **Botón de avisos** (`<BotonDeAvisos>`, el de la hoja) al final de la barra del flujo: ícono de alerta y el número de errores y avisos
+- **Botón de avisos** (`<BotonDeAvisos>`, el de la hoja): ícono de alerta y el número de errores y avisos
   (`200+` con más del tope); abre un modal `?panel=avisos-del-flujo` con la lista. Sin avisos o mientras se lee, no se dibuja; si la lectura
   falla, lo dice y el modal ofrece «Reintentar». La misma lectura marca cajas (⚠), lista y panel.
 - Cada aviso con la **palabra** de su nivel (error › aviso › información); la información no cuenta en el número (sólo ella: ícono sin
@@ -1180,21 +1177,23 @@ nombran los grupos de una fórmula y el diseño. **Guarda al instante** (fuera d
 
 ### Repuestos: listado (estados propios)
 
-- **Estados:** sin «Anterior»; «200+». «Ordenar» va por Estado, también «Abiertos»; «Todos», no. Vistas «Proyectos», «Cadena», «Stock» en «Vista y opciones» › «Qué ver» (no conservan filtros). ⚙
-  «Configurar los repuestos» (`repuestos.configurar`) en las tres.
+- **Estados:** sin «Anterior»; «200+». «Ordenar» va por Estado, también «Abiertos»; «Todos», no. Las vistas («Vista y opciones» › «Qué
+  ver») conservan el origen, no los filtros.
+- **Origen:** el selector de Logística (los que usan repuestos y se ven, y «Sin vehículo»); debajo, «Configurar el flujo de <origen>»
+  (`origenes.gestionar`). Con Live no se recuerda.
 - **Stock:** la fila abre el ítem con su panel de stock. «⋯» (`repuestos.editar`, también cerrado): «Reasignar a un proyecto» (abierto y
   distinto), «Vender suelto», «Devolver al proveedor», cada uno un drawer con URL.
-- **Cadena:** grupo «Origen» en «Vista y opciones» (uno por flujo); sin fases, lo dice y ofrece configurarlo.
-- **Nuevo proyecto:** «De un vehículo» o «Externo»; un `?vehiculo=` que no se ve abre «Externo» y avisa. Con `leads.ver`, **«Cliente
-  (lead)»** opcional (nunca por teléfono; con `leads.crear`, «Nuevo lead»); de un vehículo viene su lead vinculado, sólo si se ve. Sin
-  `leads.ver`, cliente y teléfono escritos, sólo en el externo. Un origen que no usa repuestos o sin fases no deja crear: el motivo va junto
-  al vehículo, con «Configurar repuestos» o «Configurarlo», o a quién pedírselo.
+- **Cadena:** sin fases, lo dice y ofrece configurarlo.
+- **Nuevo proyecto:** «De un vehículo» o, en «Sin vehículo», «Externo»; si quedará en otra pestaña, lo dice. Un `?vehiculo=` que no se ve
+  abre «Externo» y avisa. Con `leads.ver`, **«Cliente (lead)»** opcional (nunca por teléfono; con `leads.crear`, «Nuevo lead»); de un
+  vehículo viene su lead vinculado, sólo si se ve. Sin `leads.ver`, cliente y teléfono escritos, sólo en el externo. Un origen sin repuestos
+  o sin fases no deja crear: junto al vehículo, el motivo y cómo destrabarlo o a quién pedírselo.
 
 ### Repuestos: proyecto (estados propios)
 
 - **Progreso de un paso:** los ítems que llegaron (en esa fase o en una posterior); un «Perdido» no cuenta en «Recibido». «Pago del
   cliente», sólo con `repuestos.costos.ver`; sin la clave, cuántos llegaron, sin decir del pago.
-- **Entrar:** `repuestos.ver`. Inexistente, eliminado o sin acceso se dicen igual.
+- **Entrar:** inexistente, eliminado o sin acceso se dicen igual.
 - **Pasos:** flujo sin fases (a quien lo configura, «Configurar el flujo»), ilegible o truncado: una línea lo dice, sin botones del
   siguiente; pestañas y hoja siguen.
 - **Siguiente:** sin fase, «Mover a «X»» o «Elegir fase»; fase final, «Perdido» o cerrado, nada. Sin la clave de lo que toca: «Sigue: «X»»,
@@ -1221,8 +1220,7 @@ nombran los grupos de una fórmula y el diseño. **Guarda al instante** (fuera d
 - **Compras** (`?panel=compra&compra=<id|nueva>`): margen por moneda, nunca 0 si falta un precio; escribir pide `repuestos.costos.editar` y
   proyecto abierto. Comprobante: uno, PDF o imagen ≤ 10 MB.
 - **Pagos** (`?panel=pago&pago=<id|nuevo>`, el panel del pago de la unidad): confirmar y anular (`?panel=anular-pago`) con
-  `logistica.pagos.confirmar`; editar y eliminar sólo sin confirmar; confirmado o sin permiso, **«Pago»** en sólo lectura. El hueco «Pagos»
-  del vehículo usa el mismo panel.
+  `logistica.pagos.confirmar`; editar y eliminar sólo sin confirmar; confirmado o sin permiso, **«Pago»** en sólo lectura.
 
 ### Equipo y roles (estados propios)
 
