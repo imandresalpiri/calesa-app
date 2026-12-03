@@ -1,17 +1,14 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { hayAcciones, type AccionesDeUnAviso } from '@/shared/lib/acciones-del-aviso'
 import { AccionesDelAviso } from '@/shared/ui/acciones-del-aviso'
 import { Campo } from '@/shared/ui/campo'
 import { Label } from '@/shared/ui/label'
 import { Textarea } from '@/shared/ui/textarea'
 import type { OrigenDelProyecto } from '../../../entities/proyectos/borrador'
-import type {
-  Elegido,
-  EstadoDelFormulario,
-} from '../../../entities/proyectos/cliente-del-formulario'
-import { CampoDelCliente, type EstadoDelCampoDelCliente } from './campo-del-cliente'
-import type { BuscadorDeProyecto } from './tipos-del-buscador'
+import type { EstadoDelFormulario } from '../../../entities/proyectos/cliente-del-formulario'
+import { TipoDeProyecto } from './tipo-de-proyecto'
 
 type Texto = 'vehiculoEtiqueta' | 'vin' | 'clienteNombre' | 'clienteTelefono'
 
@@ -28,51 +25,9 @@ type Props = {
   salidaDelVehiculo: AccionesDeUnAviso
   escribir: (campo: Texto | 'notas', texto: string) => void
   elegirOrigen: (origen: OrigenDelProyecto) => void
-  elegirVehiculo: (vehiculo: Elegido | null) => void
-  elegirLead: (lead: Elegido | null) => void
-  buscadorDeVehiculo: BuscadorDeProyecto
-  buscadorDeLead: BuscadorDeProyecto
-  alNuevoLead: (() => void) | null
-  estadoDelCliente: EstadoDelCampoDelCliente
-}
-
-const ORIGENES: readonly { valor: OrigenDelProyecto; etiqueta: string }[] = [
-  { valor: 'vehiculo', etiqueta: 'De un vehículo' },
-  { valor: 'externo', etiqueta: 'Externo' },
-]
-
-function Origen({
-  valor,
-  disabled,
-  alElegir,
-}: {
-  valor: OrigenDelProyecto
-  disabled: boolean
-  alElegir: (o: OrigenDelProyecto) => void
-}) {
-  return (
-    <fieldset className="grid gap-1.5" disabled={disabled}>
-      <legend className="text-(length:--text-sm) font-medium text-(--color-ink)">
-        Origen del proyecto
-      </legend>
-      <div className="flex flex-wrap gap-x-4 gap-y-1">
-        {ORIGENES.map((origen) => (
-          <label key={origen.valor} className="flex min-h-11 items-center gap-2 md:min-h-9">
-            <input
-              type="radio"
-              name="origen"
-              value={origen.valor}
-              checked={valor === origen.valor}
-              onChange={() => {
-                alElegir(origen.valor)
-              }}
-            />
-            {origen.etiqueta}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  )
+  // Los campos que se eligen de una lista: el vehículo (de un vehículo) y el cliente (con `leads.ver`).
+  vehiculo: ReactNode
+  cliente: ReactNode
 }
 
 function Textos({
@@ -109,38 +64,13 @@ const CLIENTE_ESCRITO = [
   { campo: 'clienteTelefono', etiqueta: 'Teléfono del cliente (opcional)', tel: true },
 ] as const
 
-function Cliente(p: Props) {
+function Vehiculo({ vehiculo, salidaDelVehiculo }: Props) {
   return (
-    <CampoDelCliente
-      valor={
-        p.valores.leadId === '' ? null : { id: p.valores.leadId, titulo: p.valores.leadTitulo }
-      }
-      alElegir={p.elegirLead}
-      buscadorDeLead={p.buscadorDeLead}
-      error={p.errores['leadId']}
-      disabled={p.disabled}
-      alNuevoLead={p.alNuevoLead}
-      estado={p.estadoDelCliente}
-    />
-  )
-}
-
-function Vehiculo({ valores, errores, disabled, ...p }: Props) {
-  return (
-    <div className="grid gap-2">
-      {p.buscadorDeVehiculo({
-        valor:
-          valores.vehiculoId === ''
-            ? null
-            : { id: valores.vehiculoId, titulo: valores.vehiculoTitulo },
-        alElegir: p.elegirVehiculo,
-        etiqueta: 'Vehículo',
-        error: errores['vehiculoId'],
-        disabled,
-      })}
-      {hayAcciones(p.salidaDelVehiculo) ? (
+    <div className="grid min-w-0 gap-2">
+      {vehiculo}
+      {hayAcciones(salidaDelVehiculo) ? (
         <AccionesDelAviso
-          resueltas={p.salidaDelVehiculo}
+          resueltas={salidaDelVehiculo}
           enfocar
           className="text-(length:--text-sm) text-(--color-ink-soft)"
         />
@@ -178,13 +108,14 @@ function Notas({
   )
 }
 
-// Los campos de «Nuevo proyecto» (8.09-1, C9). De un vehículo: el buscador (sus datos salen del vehículo). Externo: la etiqueta y el VIN. El cliente, con `leads.ver`, es
-// «Cliente (lead)» en los dos (en «De un vehículo», el vinculado al vehículo por defecto); sin ella, el cliente y el teléfono escritos, sólo en el externo. Las notas van en los dos.
+// Los campos de «Nuevo proyecto». Arriba el tipo. De un vehículo: se elige de la lista (sus datos salen del vehículo). Externo: la etiqueta y el VIN. El cliente,
+// con `leads.ver`, es «Cliente (lead)» en los dos (en «De un vehículo», el vinculado al vehículo por defecto); sin ella, el cliente y el teléfono escritos, sólo
+// en el externo. Las notas van al final en los dos.
 export function CamposDeProyecto(p: Props) {
   const { valores, errores, disabled } = p
   return (
     <>
-      <Origen valor={valores.origen} disabled={disabled} alElegir={p.elegirOrigen} />
+      <TipoDeProyecto valor={valores.origen} disabled={disabled} alElegir={p.elegirOrigen} />
       {p.avisoDelVehiculo ? (
         <p className="text-(length:--text-sm) text-(--color-ink-soft)">{p.avisoDelVehiculo}</p>
       ) : null}
@@ -199,7 +130,7 @@ export function CamposDeProyecto(p: Props) {
         </p>
       ) : null}
       {p.puedeVerLeads ? (
-        <Cliente {...p} />
+        p.cliente
       ) : valores.origen === 'externo' ? (
         <Textos campos={CLIENTE_ESCRITO} {...p} />
       ) : null}

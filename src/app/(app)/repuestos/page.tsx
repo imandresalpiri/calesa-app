@@ -29,7 +29,7 @@ import { leerLeadParaEnlazar } from '@/modules/leads'
 import { leerVehiculo } from '@/modules/vehiculos'
 import { datosO } from '@/shared/lib/errores'
 import { CLAVE_DE_CURSOR, CLAVE_DE_POR_PAGINA, leerFiltros } from '@/shared/lib/filtros'
-import type { Permisos } from '@/shared/lib/permisos'
+import { alcanceDe, type Permisos } from '@/shared/lib/permisos'
 import { leerPorPagina, tamanoDePagina, tamanosHasta } from '@/shared/lib/paginacion'
 import { unParametro } from '@/shared/lib/rutas'
 import { EstadoSinPermiso, EstadoVacio } from '@/shared/ui/estados'
@@ -148,6 +148,16 @@ function pestanaDelAlta(
   }
 }
 
+// Lo que quien mira puede con los leads en «Nuevo proyecto».
+function leadsDeQuienMira(permisos: Permisos) {
+  return {
+    ve: puede(permisos, 'leads.ver'),
+    crea: puede(permisos, 'leads.crear'),
+    todos: alcanceDe(permisos, 'leads.ver') === 'todos',
+    numeroGlobal: puede(permisos, 'leads.numero_global.ver'),
+  }
+}
+
 type PropsDeLosProyectos = {
   parametros: Parametros
   sesion: Sesion
@@ -194,8 +204,7 @@ async function VistaDeProyectos({ parametros, sesion, flujo, visibles }: PropsDe
       </MarcasDeVistoDeLaPagina>
       <NuevoProyecto
         puedeEditar={puedeEditar}
-        puedeVerLeads={puede(sesion.permisos, 'leads.ver')}
-        puedeCrearLeads={puede(sesion.permisos, 'leads.crear')}
+        leads={leadsDeQuienMira(sesion.permisos)}
         vehiculoDeLaUrl={delVehiculo}
         leadDeLaUrl={delLead}
         dondePuedeDestrabar={dondePuedeDestrabar(sesion.permisos)}
