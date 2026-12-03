@@ -8,8 +8,8 @@ begin;
 do $$
 declare
   v_firmas constant jsonb := jsonb_build_object(
-    'vehiculos_inventario', 'p_origen uuid, p_tamano integer, p_filtros jsonb, p_cursor_en timestamp with time zone, p_cursor_id uuid, p_hacia_atras boolean, p_orden text, p_cursor_tramo smallint',
-    '_vehiculos_inventario_sql', 'p_filtros jsonb, p_rutas text, p_sentido text, p_orden text, p_tramo smallint',
+    'vehiculos_inventario', 'p_origen uuid, p_tamano integer, p_filtros jsonb, p_cursor_en timestamp with time zone, p_cursor_id uuid, p_hacia_atras boolean, p_orden text, p_cursor_tramo smallint, p_cumplen boolean',
+    '_vehiculos_inventario_sql', 'p_filtros jsonb, p_rutas text, p_sentido text, p_orden text, p_tramo smallint, p_cumplen boolean',
     '_vehiculos_inventario_validar', 'p_filtros jsonb',
     '_vehiculos_inventario_condicion', 'p_tipo text, p_columna text, p_i integer, p_filtro jsonb',
     '_vehiculos_inventario_patron', 'p_i integer');
@@ -79,7 +79,7 @@ declare
     jsonb_build_array(jsonb_build_object('tipo', 'columna_en', 'columna', 'categoria_id', 'valores', jsonb_build_array(u2), 'incluirNulo', false),
                       jsonb_build_object('tipo', 'por_limpiar', 'valor', false, 'hasta', '2031-07-19'), jsonb_build_object('tipo', 'columna_rango', 'columna', 'anio', 'min', 1987, 'max', 1999))];
   v_valores text[] := array['zq1''; drop table x; --', 'zq2$1zq', 'zq3%Lzq', 'zq4"''zq', 'zq5\zq', 'clave_hostil_zq', u1, u2, '2031-07-19', '1987', '1999'];
-  f jsonb; r text; s text; v text; v_txt text; n int;
+  f jsonb; r text; s text; v text; v_txt text; n int; v_cumplen boolean;
 begin
   -- (a) La misma forma con otros valores da el mismo texto; otra forma (otra columna, otro orden, otro sentido, otras rutas), otro.
   foreach r in array array['origen', 'propios'] loop
@@ -93,15 +93,17 @@ begin
      or v_txt = public._vehiculos_inventario_sql(f1, 'propios', 'anterior') or v_txt = public._vehiculos_inventario_sql(f1, 'origen', 'siguiente') then
     raise exception 'L1b (a): otra forma da el mismo texto';
   end if;
-  -- (b) Ningún valor de los pedidos hostiles aparece en el texto, con ninguna ruta ni sentido.
+  -- (b) Ningún valor de los pedidos hostiles aparece en el texto, con ninguna ruta ni sentido, tampoco en el resto (`p_cumplen` falso).
   foreach f in array v_hostiles loop
     foreach r in array array['origen', 'propios'] loop
       foreach s in array array['primera', 'siguiente', 'anterior'] loop
-        v_txt := public._vehiculos_inventario_sql(f, r, s);
-        foreach v in array v_valores loop
-          if position(v in v_txt) > 0 then raise exception 'L1b (b): el valor «%» entró al texto (%, %)', v, r, s; end if;
+        foreach v_cumplen in array array[null, false] loop
+          v_txt := public._vehiculos_inventario_sql(f, r, s, 'reciente', null, v_cumplen);
+          foreach v in array v_valores loop
+            if position(v in v_txt) > 0 then raise exception 'L1b (b): el valor «%» entró al texto (%, %, cumplen %)', v, r, s, v_cumplen; end if;
+          end loop;
+          if position('zq' in v_txt) > 0 then raise exception 'L1b (b): un pedazo de un valor entró al texto (%, %, cumplen %)', r, s, v_cumplen; end if;
         end loop;
-        if position('zq' in v_txt) > 0 then raise exception 'L1b (b): un pedazo de un valor entró al texto (%, %)', r, s; end if;
       end loop;
     end loop;
   end loop;
@@ -136,7 +138,7 @@ begin
 end $$;
 rollback;
 
--- @test vehiculos_inventario: L1d por el cierre: un tramo por rama con su limit, su índice literal y su cursor; los que poda cada filtro; ningún valor en el texto
+-- @test vehiculos_inventario: L1d por el cierre: un tramo por rama con su limit, su índice literal y su cursor; los que poda cada filtro y su resto; ningún valor en el texto
 begin;
 do $$
 declare
@@ -179,11 +181,20 @@ begin
   -- Todo podado: una ventana hacia adelante desde el tramo 2 no trae nada (y es una consulta válida).
   v_txt := public._vehiculos_inventario_sql(v_ventana, 'origen', 'siguiente', 'cierre', 2::smallint);
   if position('where false' in v_txt) = 0 then raise exception 'L1d (b): lo podado entero no es una rama vacía'; end if;
-  -- (c) Ningún valor entra al texto.
+  -- (c) Ningún valor entra al texto, tampoco en el resto.
   foreach r in array array['origen', 'propios'] loop
-    v_txt := public._vehiculos_inventario_sql(v_ventana, r, 'siguiente', 'cierre', 0::smallint);
+    v_txt := public._vehiculos_inventario_sql(v_ventana, r, 'siguiente', 'cierre', 0::smallint) || public._vehiculos_inventario_sql(v_ventana, r, 'siguiente', 'cierre', 0::smallint, false);
     if position('2031' in v_txt) > 0 or position('zq' in v_txt) > 0 then raise exception 'L1d (c): un valor entró al texto (%)', r; end if;
   end loop;
+  -- (d) El resto: el de una ventana trae los tres tramos (hay vivas fuera de ella); el de «Todas las vivas», sólo el 2; con otro filtro al lado, los tres otra vez.
+  v_txt := public._vehiculos_inventario_sql(v_ventana, 'origen', 'primera', 'cierre', null, false);
+  if position(t0 in v_txt) = 0 or position(t1 in v_txt) = 0 or position(t2 in v_txt) = 0 or position('is not true' in v_txt) = 0 then
+    raise exception 'L1d (d): el resto de la ventana no son los tres tramos';
+  end if;
+  v_txt := public._vehiculos_inventario_sql(v_vivas, 'origen', 'primera', 'cierre', null, false);
+  if position(t0 in v_txt) > 0 or position(t1 in v_txt) > 0 or position(t2 in v_txt) = 0 then raise exception 'L1d (d): el resto de «Todas las vivas» no es sólo el tramo 2'; end if;
+  v_txt := public._vehiculos_inventario_sql(v_vivas || '[{"tipo": "columna_rango", "columna": "anio", "min": 2010, "max": null}]'::jsonb, 'origen', 'primera', 'cierre', null, false);
+  if position(t0 in v_txt) = 0 or position(t1 in v_txt) = 0 or position(t2 in v_txt) = 0 then raise exception 'L1d (d): el resto de las vivas con un año no son los tres tramos'; end if;
 end $$;
 rollback;
 
