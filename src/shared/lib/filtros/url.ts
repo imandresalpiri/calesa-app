@@ -10,6 +10,7 @@ import type {
   ValoresDeFiltros,
 } from './esquema'
 import { cumpleElMinimo } from './minimo'
+import { CLAVE_DE_MODO, leerModo } from './modo'
 
 export const LARGO_MAXIMO_DE_TEXTO = 100
 
@@ -48,6 +49,7 @@ export function clavesDeUrl(esquema: EsquemaDeFiltros): string[] {
   return [
     ...(esquema.busqueda ? [esquema.busqueda.clave] : []),
     ...esquema.filtros.flatMap(clavesDeFiltro),
+    ...(esquema.ordenable ? [CLAVE_DE_MODO] : []),
   ]
 }
 
@@ -169,7 +171,8 @@ export function leerFiltros(
   const busqueda = esquema.busqueda
     ? uno(parametros, esquema.busqueda.clave).slice(0, LARGO_MAXIMO_DE_TEXTO)
     : ''
-  return { busqueda, porClave }
+  const ordena = esquema.ordenable === true && leerModo(parametros[CLAVE_DE_MODO]) === 'ordenar'
+  return { busqueda, porClave, ...(ordena ? { modo: 'ordenar' as const } : {}) }
 }
 
 // El texto de un filtro que ocupa una sola clave de la URL; `null` la quita.
@@ -210,11 +213,12 @@ export function escribirFiltro(
   return { [def.clave]: textoDeUnaClave(def, valor) }
 }
 
-// La URL sin ningún filtro ni búsqueda.
+// La URL sin ningún filtro ni búsqueda (y, en un listado ordenable, de vuelta a «Filtrar»).
 export function limpiarFiltros(esquema: EsquemaDeFiltros): Record<string, null> {
   return Object.fromEntries(clavesDeUrl(esquema).map((clave) => [clave, null]))
 }
 
+// El modo solo no es un filtro: no ofrece «Limpiar» ni guarda una vista.
 export function hayFiltros(valores: ValoresDeFiltros): boolean {
   return valores.busqueda !== '' || Object.keys(valores.porClave).length > 0
 }
@@ -238,6 +242,9 @@ export function parametrosDeFiltros(
         parametros[clave] = texto
       }
     }
+  }
+  if (esquema.ordenable && valores.modo) {
+    parametros[CLAVE_DE_MODO] = valores.modo
   }
   return parametros
 }
