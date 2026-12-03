@@ -51,7 +51,7 @@ export default function PaginaDeRepuestos({ searchParams }: PageProps<'/repuesto
     <>
       {/* El h1 va fuera del Suspense: está también cargando y sin permiso (9.12-5, R3). Sin cabecera visible: la ocupa la barra de filtros. */}
       <h1 className="sr-only">Repuestos</h1>
-      <Suspense fallback={<EsqueletoListado enCaja filas={8} columnas={6} />}>
+      <Suspense fallback={<EsqueletoListado filas={8} columnas={6} />}>
         <Listado searchParams={searchParams} />
       </Suspense>
     </>

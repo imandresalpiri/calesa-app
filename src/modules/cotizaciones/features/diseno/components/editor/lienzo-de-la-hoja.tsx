@@ -68,6 +68,11 @@ function LoQueSeArrastra({ nombre }: { nombre: string | null }) {
   )
 }
 
+// Arriba y abajo de la hoja: lo de siempre (1 rem) y, achicada, lo que falta para que entren el «⋯» de una pieza de la primera fila y el «+» de una de la última,
+// que van fuera de ella a tamaño real (2,5 rem con su separación): el marco los cortaría. Los 4 rem son lo que ya hay entre la pieza y el borde de la hoja (la
+// cabecera, arriba; «Sumar una pieza aquí», abajo).
+const AIRE = 'py-[max(1rem,calc(2.5rem/var(--zoom-del-lienzo,1)_-_4rem))]'
+
 // El lienzo del editor de la hoja: la hoja dibujada con los componentes de `/cotizaciones/nuevo` a la vista elegida (escalada para entrar), con cifras de prueba.
 // Cada pieza se elige con un clic y se mueve arrastrándola a un lugar libre (de su sección o de otra); cada sección y el bloque «Avanzado», igual en la rejilla
 // de las secciones. La cabecera se elige; la tarjeta del total suelta, en el bloque, sólo si todavía no está en una sección (un diseño de antes: su inspector la
@@ -121,7 +126,7 @@ export function LienzoDeLaHoja({
       marca="lienzo-de-la-hoja"
       etiqueta={ETIQUETA_DEL_LIENZO}
     >
-      <div data-hoja-del-lienzo="" className="@container/hoja grid min-w-0 gap-4 p-4">
+      <div data-hoja-del-lienzo="" className={`@container/hoja grid min-w-0 gap-4 px-4 ${AIRE}`}>
         <SimbolosDeXCell />
         <EstiloDeTonos tonos={hoja.tonos} />
         <CabeceraDelLienzo hoja={hoja} contexto={contexto} apoyo={apoyo} />

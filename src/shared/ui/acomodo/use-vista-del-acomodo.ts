@@ -11,8 +11,8 @@ export const NOMBRES_DE_LAS_VISTAS: Readonly<Record<VistaDelAcomodo, string>> = 
   celular: 'Celular',
 }
 
-// A qué ancho se dibuja el formulario: el modal de un alta en una pantalla ancha (`ancho="extenso"`: 72 rem) y un celular; el lienzo le pone el
-// mismo relleno que su cuerpo.
+// A qué ancho se dibuja el formulario: el modal de un alta en una pantalla ancha (`ancho="extenso"`: 72 rem, 1.152 px con la letra de siempre; el lienzo
+// la sigue) y un celular; el lienzo le pone el mismo relleno que su cuerpo.
 export const ANCHO_DE_LA_VISTA: Readonly<Record<VistaDelAcomodo, number>> = {
   escritorio: 1152,
   celular: 412,

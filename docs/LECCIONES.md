@@ -184,8 +184,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Escala al ancho del contenedor (`useEscalaDeLaTarjeta`): mide un nodo `contain: inline-size` redondeando hacia abajo y con `scrollbar-gutter: stable`, o entra en ciclo.
 - Columna que se desplaza por dentro: ajusta el `scrollLeft` de la barra, nunca `scrollIntoView`; la columna va `relative` por sus `sr-only`.
 - Un `sr-only` pide un ancestro `relative` dentro del cuerpo que se desplaza, o no se trae a la vista al enfocarlo.
-- Cabecera `sticky` dentro de una caja que se desplaza: un solo desplazamiento entre las dos (la tabla, `overflow-visible`); con dos, la cabecera se pega al de adentro y se va.
-- Alto que llena la pantalla: cadena de `min-h` y `flex-1`, lo que se desplaza `absolute inset-0`, y ningún `min-h-0`.
+- `sticky` contra la ventana: ningún ancestro con `overflow` (salvo `clip`) ni una grilla, que lo pega sólo en su fila.
 - Modal cerrado sigue montado: un secreto se borra al cerrar (`useModalDeSecreto`).
 - Modal con formulario abierto desde otro: su `submit` sube por React; el `onSubmit` de afuera sale si `evento.target !== evento.currentTarget`.
 - Lo que aparece bajo una barra al elegir algo tiene alto fijo aunque esté vacío (si crece, el doble clic cae en otra fila).
@@ -384,7 +383,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Fuente de react-pdf leída del disco: cada ruta la suma a `outputFileTracingIncludes`.
 - Plantilla de la tarjeta: valídala contra la visibilidad compilada (`_compilar_visibilidad()`), nunca «todo del nivel todos».
 - Una guarda que sigue los imports de un `'use client'` corta en un `'use server'`.
-- Hoja en «Laptop» (editor): el corte se mide contra la hoja, no contra la sección, y va en rem sobre un lienzo de 1280 px: con la letra del navegador en 20 px apila. Se prueba lo dibujado (`grid-column-end`) con anchos 1 y 2, sin `?vista=` y a 20 px (CDP `Page.setFontSizes`), y el arrastre desde el centro, también elegida: a 16 px y por la esquina todo pasa (`e2e/configuracion-hoja-laptop.spec.ts`). Todo gesto que no se hace dice por qué.
+- Hoja en «Laptop» (editor): un lienzo con cortes en rem mide en rem (`conLaLetra`): en px, con la letra a 20 px apila. Un mando a tamaño real va fuera de la pieza, nunca sobre su centro. Se prueba lo dibujado (`grid-column-end`) con anchos 1 y 2, sin `?vista=` y a 20 px (CDP `Page.setFontSizes`), y el arrastre desde el centro, también elegida (`e2e/configuracion-hoja-laptop.spec.ts`). Todo gesto que no se hace dice por qué.
 
 ### vehiculos
 

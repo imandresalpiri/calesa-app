@@ -90,10 +90,8 @@ const conSombra = (boton: Locator) =>
     return antes.content !== 'none' && antes.width !== '0px'
   })
 
-// Lo que desplaza la tabla de costado (y consulta la sombra del «⋯»): en la caja de la lista, su área (va antes que la tabla); fuera, el
-// contenedor de la tabla.
 const contenedorDeLaTabla = (page: Page) =>
-  aLaVista(page.locator('[data-area-de-la-lista], [data-slot="table-container"]')).first()
+  aLaVista(page.locator('[data-slot="table-container"]')).first()
 
 async function desplazar(page: Page, hasta: 'inicio' | 'mitad' | 'final'): Promise<void> {
   await contenedorDeLaTabla(page).evaluate((el, a) => {

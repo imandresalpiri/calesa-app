@@ -8,7 +8,7 @@ import { CLAVE_DE_CURSOR } from '@/shared/lib/filtros'
 import { buttonVariants } from '@/shared/ui/button'
 import { EstadoPaginaSinFilas, EstadoSinResultados, EstadoVacio } from '@/shared/ui/estados'
 import { useFiltrosDelListado } from '@/shared/ui/filtros'
-import { CajaDeLaLista, UnaSolaVista } from '@/shared/ui/lista'
+import { ListaConPie, UnaSolaVista } from '@/shared/ui/lista'
 import { Paginacion } from '@/shared/ui/paginacion'
 import type { VehiculoDeLaFase } from '../../../entities/cadena/leer'
 import { useIrALaUnidad } from '../../nucleo/hooks/use-ir-a-la-unidad'
@@ -28,7 +28,7 @@ type Props = {
     elegirLaPagina: () => void
     paginaCompleta: boolean
   } | null
-  // La barra del lote, al pie de la caja.
+  // La barra del lote, al final de la lista.
   lote?: ReactNode
 }
 
@@ -71,14 +71,14 @@ export function ResultadoDeLaFase({
 
   if (vehiculos.length === 0) {
     return (
-      <CajaDeLaLista centrado pie={lote}>
+      <ListaConPie pie={lote}>
         <SinVehiculos hrefDeLaCadena={hrefDeLaCadena} />
-      </CajaDeLaLista>
+      </ListaConPie>
     )
   }
 
   return (
-    <CajaDeLaLista
+    <ListaConPie
       arriba={<DondeEstas />}
       pie={
         <>
@@ -105,7 +105,7 @@ export function ResultadoDeLaFase({
           />
         )}
       />
-    </CajaDeLaLista>
+    </ListaConPie>
   )
 }
 

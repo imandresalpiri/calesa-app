@@ -16,9 +16,9 @@ type Props = {
   // El instante de la lectura, ISO (lo toma el servidor): los días en la fase se cuentan contra él.
   ahora: string
   hrefDeLaCadena: string
-  // Arriba de la barra, dentro del listado: el nombre de la fase y el camino a la cadena (la caja de la lista descuenta su alto).
+  // Arriba de la barra, dentro del listado: el nombre de la fase y el camino a la cadena.
   encabezado?: ReactNode
-  // Al pie de la caja: la barra del lote, con algo elegido.
+  // Al final de la lista: la barra del lote, con algo elegido.
   lote?: ReactNode
 }
 

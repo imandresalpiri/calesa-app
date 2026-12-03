@@ -49,7 +49,7 @@ export const metadata: Metadata = { title: 'Cotizaciones' }
 // se dibuja.
 export default function PaginaDeCotizaciones({ searchParams }: PageProps<'/cotizaciones'>) {
   return (
-    <Suspense fallback={<EsqueletoListado enCaja filas={8} columnas={8} />}>
+    <Suspense fallback={<EsqueletoListado filas={8} columnas={8} />}>
       <SiSeVeEnElLive area="cotizaciones">
         <Listado searchParams={searchParams} />
       </SiSeVeEnElLive>

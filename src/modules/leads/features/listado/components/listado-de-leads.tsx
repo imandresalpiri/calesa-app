@@ -10,7 +10,6 @@ import type { Pagina } from '@/shared/lib/paginacion'
 import { Button } from '@/shared/ui/button'
 import { AvisoNingunoCumple, FilterShell, useFiltrosDelListado } from '@/shared/ui/filtros'
 import type { VistaDeLista } from '@/shared/lib/vista-de-lista'
-import { HASTA_LA_CAJA } from '@/shared/ui/lista'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import type { ModoDelListado } from '../../../entities/alcance'
 import type { CampoDeLead } from '../../../entities/campo'
@@ -249,7 +248,7 @@ export function ListadoDeLeads(props: Props) {
         accionesDeSeccion={{ [SECCION_MARCAS]: <GestionarEtiquetas alAbrir={gestionar.abrir} /> }}
         pieDelPanel={<PieDelPanel campos={datos.campos} puedeConfigurar={puedeConfigurarCampos} />}
       >
-        <div className={`grid grid-cols-[minmax(0,1fr)] gap-3 ${HASTA_LA_CAJA}`}>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
           <AvisosDelListado
             {...datos}
             pagina={pagina}

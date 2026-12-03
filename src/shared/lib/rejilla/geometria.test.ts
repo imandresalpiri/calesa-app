@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   acotarColumnas,
   alineacionDeLasFilas,
+  anchoConLaLetra,
   celdaBajo,
   columnasPorBorde,
   escalaParaEntrar,
@@ -128,5 +129,12 @@ describe('el ancho por el borde y la escala del lienzo', () => {
     expect(escalaParaEntrar(1280, 640)).toBe(0.5)
     expect(escalaParaEntrar(412, 1000)).toBe(1)
     expect(escalaParaEntrar(412, 0)).toBe(1)
+  })
+
+  it('el lienzo que sigue la letra crece con ella; una letra sin medir deja el de siempre', () => {
+    expect(anchoConLaLetra(1280, 16)).toBe(1280)
+    expect(anchoConLaLetra(1280, 20)).toBe(1600)
+    expect(anchoConLaLetra(1280, 0)).toBe(1280)
+    expect(anchoConLaLetra(1280, Number.NaN)).toBe(1280)
   })
 })

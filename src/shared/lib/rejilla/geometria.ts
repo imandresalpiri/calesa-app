@@ -148,6 +148,14 @@ export function inicioDeLasFilas({
 export const alineacionDeLasFilas = (alignContent: string): 'inicio' | 'fin' =>
   /(^|[\s-])end$/.test(alignContent.trim()) ? 'fin' : 'inicio'
 
+// La letra raíz del navegador sin tocar, en px: con ella 80 rem son 1.280 px.
+export const LETRA_DE_SIEMPRE = 16
+
+// Lo que mide, con la letra raíz del navegador en `letra` px, un lienzo que con la de siempre mide `ancho`: los cortes de lo que dibuja van en rem y crecen con
+// ella. Una letra que no se pudo medir deja el ancho de siempre.
+export const anchoConLaLetra = (ancho: number, letra: number): number =>
+  Number.isFinite(letra) && letra > 0 ? (ancho * letra) / LETRA_DE_SIEMPRE : ancho
+
 // Cuánto se achica un lienzo de `mide` px para entrar en `disponible` (nunca agranda). Sin medida todavía, sin achicar.
 export const escalaParaEntrar = (mide: number, disponible: number): number =>
   disponible > 0 && mide > disponible ? disponible / mide : 1

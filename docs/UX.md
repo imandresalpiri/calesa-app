@@ -436,9 +436,8 @@ RPC de cada módulo: su `CLAUDE.md`.
   vista) muestra primero los que cumplen todos los filtros y, bajo «No cumplen los filtros», el resto, cada grupo en su orden. La
   búsqueda y el alcance («Míos», los tachados ocultos) siempre quitan. Quitar el chip «Ordenando por N filtros» vuelve a filtrar. Si ninguno
   cumple, aviso y resto.
-- **Caja de la lista** (`<CajaDeLaLista>`; `.claude/rules/ui.md` y glosario): la barra, los chips y la lista llenan el alto que queda y se
-  desplazan por dentro, con cabecera y pie fijos; un estado va centrado y el esqueleto mide lo mismo. En el celular, al 200 % o en una
-  ventana baja, se desplaza la página.
+- **Barra pegajosa** (`<FilterShell>`): la página se desplaza; barra, chips, cabecera de tabla y panel quedan fijos, y la paginación al
+  final. Si la barra pasa de un tercio del alto, no se pega. Tras bajar una pantalla, «Volver arriba» (flotante) sube y le da el foco.
 - **Patrón de lista** (`.claude/rules/ui.md`): nombre pegado, entero hasta 16 rem; una parada de Tab por fila, y el foco vuelve ahí al
   cerrar el resumen. El «⋯» siempre a la vista y de 44 px. Lo que no se puede no aparece; lo visible pero imposible dice por qué.
 - **Paneles y modales con formulario:** cerrar con algo escrito (Esc, ✕, afuera, «Cancelar») pregunta **en el mismo modal o panel** («Seguir
@@ -614,7 +613,7 @@ alta de vehículo de ese origen (datos de muestra; «Traer de la subasta» apaga
 
 ### Flujos: el flujo de repuestos de un origen (estados propios)
 
-- **Selector:** dos enlaces sobre el editor; cambiar de flujo limpia `fase`, `seccion` y `panel` y no mueve la barra.
+- **Selector:** dos enlaces sobre el editor; cambiar de flujo limpia `fase`, `seccion` y `panel` y no mueve nada.
 - **«Usa repuestos»** (`origenes.gestionar`; sin él, apagado con su motivo): guarda al instante. Con proyectos abiertos, apagarlo pide
   confirmar y dice cuántos («200+», `?panel=apagar-repuestos`); sin ellos, «Deshacer». `PT409`: «Recargar».
 - **Apagado:** no se crea un proyecto de sus vehículos, ni su ficha ni la logística ofrecen «Repuestos». Lo abierto sigue entero (también en la
@@ -1024,17 +1023,18 @@ cada pieza (sección, celda, ítem, cabecera, tarjeta del total) y se edita en e
 
 - **Quién entra:** como «Fórmula». Abre el borrador o la publicada; sin diseño lo dice (aquí no se crea).
 - **El lienzo:** cifras de prueba y el diseño en edición, visto por quien lo ve todo, `inert`; cada pieza tiene «Elegir «X»». Con un drawer
-  abierto se reajusta al ancho que éste deja. **La barra**, sobre él (`flex-wrap`): el select «Vista: Laptop ▾» (Celular, Laptop, Grande,
-  Texto al 200 %, en `?vista=`; sin él, la de la ventana: Laptop desde 1.024 px; un drawer no la cambia), «Sin lugar en la hoja (N)» y los avisos. Debajo, «+ Sección principal» y «+
-  Sección avanzada».
-- **Elegir:** `?pieza=`. La elegida lleva su «⋯» («Mover a la sección anterior/siguiente», «Quitar») y bordes de ancho y alto; el bloque
-  «Avanzado» es una pieza sin «⋯». La que no sigue a su sección lleva en la esquina una flecha con su `title` («Va arriba», «Va abajo»).
+  se ajusta al ancho que deja. **La barra**, sobre él: el select «Vista: Laptop ▾» (Celular, Laptop, Grande,
+  Texto al 200 %, en `?vista=`; sin él, la de la ventana: Laptop desde 1.024 px; un drawer no la cambia; Laptop y Grande siguen la letra
+  del navegador), «Sin lugar en la hoja (N)» y los avisos. Debajo, «+ Sección principal» y «+ Sección avanzada».
+- **Elegir:** `?pieza=`. La elegida lleva, fuera, su «⋯» encima («Mover a la sección anterior/siguiente», «Quitar») y un «+» debajo,
+  y bordes de ancho y alto; el bloque «Avanzado», sin «⋯». La que no sigue a su sección lleva en la esquina una flecha con su
+  `title` («Va arriba», «Va abajo»).
 - **Mover:** arrastrar a un lugar libre de su sección o de otra; nada se corre, la marca dice qué pasaría y donde no entra no se mueve nada.
   Una sección avanzada se intercambia con otra de su lista. Teclado: Alt+flechas (mover), Alt+Shift+flechas (ancho y alto). Cada movida se
   anuncia y la que no se hace dice por qué. **El total** no va a una sección avanzada ni con nivel.
 - **Lugar:** 12 columnas, alto hasta 4 filas; desde 64 rem de hoja cada pieza se ve en el lugar y el tamaño guardados (Laptop y Grande),
-  mida lo que mida su sección. Crecer o elegir en el inspector nunca empuja ni achica a otra pieza (la opción que no entra,
-  apagada con su motivo). En la vista que apila no se mueve ni se arrastra un borde (el anuncio lo dice). «Avanzado» sólo tiene
+  mida lo que mida su sección, y en una celda angosta la letra del valor baja si no entra. Crecer nunca empuja ni achica a otra pieza (la opción
+  que no entra, apagada con su motivo). En la vista que apila no se mueve ni se arrastra un borde (lo dice). «Avanzado» sólo tiene
   «Fila»; una sección avanzada va a todo el ancho.
 - **Sumar:** el «+» de cada sección ofrece lo que cabe y va al primer lugar libre; tope 40 piezas. **Quitar:** en el acto, con «Deshacer».
 - **Inspector:** un drawer al costado, no modal (bajo 40 rem, a todo el ancho): elegir una pieza lo abre; cerrarlo (✕, Esc) la suelta; con
@@ -1183,7 +1183,7 @@ nombran los grupos de una fórmula y el diseño. **Guarda al instante** (fuera d
   «Configurar los repuestos» (`repuestos.configurar`) en las tres.
 - **Stock:** la fila abre el ítem con su panel de stock. «⋯» (`repuestos.editar`, también cerrado): «Reasignar a un proyecto» (abierto y
   distinto), «Vender suelto», «Devolver al proveedor», cada uno un drawer con URL.
-- **Cadena:** grupo «Origen» en «Vista y opciones» (un enlace por flujo); sin fases, lo dice y ofrece configurarlo.
+- **Cadena:** grupo «Origen» en «Vista y opciones» (uno por flujo); sin fases, lo dice y ofrece configurarlo.
 - **Nuevo proyecto:** «De un vehículo» o «Externo»; un `?vehiculo=` que no se ve abre «Externo» y avisa. Con `leads.ver`, **«Cliente
   (lead)»** opcional (nunca por teléfono; con `leads.crear`, «Nuevo lead»); de un vehículo viene su lead vinculado, sólo si se ve. Sin
   `leads.ver`, cliente y teléfono escritos, sólo en el externo. Un origen que no usa repuestos o sin fases no deja crear: el motivo va junto

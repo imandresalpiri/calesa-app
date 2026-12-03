@@ -12,13 +12,13 @@ type Props = {
   alLimpiar: () => void
 }
 
-// Lo que se puede hacer con las filas elegidas. Se pega abajo: en una lista larga sigue a mano. En la caja de la lista va en su pie, fijo.
+// Lo que se puede hacer con las filas elegidas. Se pega abajo: en una lista larga sigue a mano.
 export function BarraDeSeleccion({ origen, cantidad, enCurso, alEnviar, alLimpiar }: Props) {
   return (
     <div
       role="region"
       aria-label="Selección"
-      className="caja:static caja:shadow-none deja-libre-lo-flotante sticky bottom-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) px-3 py-2 shadow-(--shadow-md)"
+      className="deja-libre-lo-flotante sticky bottom-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) px-3 py-2 shadow-(--shadow-md)"
     >
       <p aria-live="polite" className="text-(length:--text-sm) font-medium text-(--color-ink)">
         Selección: {contados(cantidad, origen.sustantivo)}

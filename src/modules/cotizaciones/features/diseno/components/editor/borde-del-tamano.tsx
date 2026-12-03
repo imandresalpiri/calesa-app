@@ -28,16 +28,17 @@ const rotulo = (lado: LadoDelBorde, nombre: string, t: Tamano) =>
 const loQueMide = (lado: LadoDelBorde, t: Tamano) =>
   lado === 'derecho' ? textoDeLasColumnas(t.ancho) : enFilas(t.alto)
 
-// Cada borde con un blanco de 44 px sobre su lado: el derecho a todo el alto; el inferior junto a la esquina de la izquierda, lejos del «+» del centro.
+// Cada borde con un blanco de 44 px sobre su lado: el derecho a todo el alto; el inferior junto a la esquina de la izquierda, lejos del «+». La mitad de adentro
+// es a lo sumo un cuarto de la pieza: en una celda angosta, el centro queda para arrastrarla. El tirador va sobre el borde, no en el medio del blanco.
 const CLASES: Readonly<Record<LadoDelBorde, { boton: string; tirador: string; medida: string }>> = {
   derecho: {
-    boton: 'inset-y-0 -right-[22px] w-[44px] cursor-ew-resize',
-    tirador: 'h-8 w-1.5 group-hover:h-10',
+    boton: 'inset-y-0 -right-[22px] w-[calc(22px+min(22px,25%))] cursor-ew-resize',
+    tirador: 'top-1/2 right-[22px] h-8 w-1.5 translate-x-1/2 -translate-y-1/2 group-hover:h-10',
     medida: '-top-7',
   },
   inferior: {
-    boton: '-bottom-[22px] left-0 h-[44px] w-[44px] cursor-ns-resize',
-    tirador: 'h-1.5 w-8 group-hover:w-10',
+    boton: '-bottom-[22px] left-0 h-[calc(22px+min(22px,25%))] w-[min(44px,100%)] cursor-ns-resize',
+    tirador: 'bottom-[22px] left-1/2 h-1.5 w-8 -translate-x-1/2 translate-y-1/2 group-hover:w-10',
     medida: 'left-full ml-1',
   },
 }
@@ -66,7 +67,7 @@ function BordeDelTamano({ nombre, lado, lugar, ocupado, topar, alCambiar, alApil
       onKeyDown={borde.alTeclear}
       className={`group absolute z-20 flex touch-none items-center justify-center outline-none disabled:cursor-wait ${clases.boton}`}
     >
-      <span aria-hidden className={`rounded-full bg-(--color-accent) ${clases.tirador}`} />
+      <span aria-hidden className={`absolute rounded-full bg-(--color-accent) ${clases.tirador}`} />
       {borde.tamano === null ? null : (
         <span
           role="status"

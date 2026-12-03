@@ -2,21 +2,19 @@
 
 import { useCallback, useState } from 'react'
 import { ATRIBUTO_DE_COLUMNA } from './ficha-en-bloques/estilos'
-import { ATRIBUTO_DEL_AREA } from './lista/caja-de-la-lista.estilos'
 
 // Margen para empezar a leer un poco antes de que la sección llegue a la pantalla.
 const MARGEN = '200px'
 
-// Quien se desplaza por dentro y lleva al nodo: la columna de una ficha en dos columnas o el área de la caja de la lista (sólo cuando en este ancho
-// se desplazan). El margen de la vista se cuenta desde su borde: con la ventana como raíz, lo que el área recorta no entra en el margen y lo de más
-// abajo nunca se «acerca».
+// Quien se desplaza por dentro y lleva al nodo: la columna de una ficha en dos columnas (sólo cuando en este ancho se desplaza). El margen de la vista se
+// cuenta desde su borde: con la ventana como raíz, lo que la columna recorta no entra en el margen y un bloque de más arriba nunca se «acerca».
 function raizDeDesplazamiento(nodo: Element): Element | null {
-  const caja = nodo.closest(`[${ATRIBUTO_DE_COLUMNA}], [${ATRIBUTO_DEL_AREA}]`)
-  if (!caja) {
+  const columna = nodo.closest(`[${ATRIBUTO_DE_COLUMNA}]`)
+  if (!columna) {
     return null
   }
-  const { overflowY } = getComputedStyle(caja)
-  return overflowY === 'auto' || overflowY === 'scroll' ? caja : null
+  const { overflowY } = getComputedStyle(columna)
+  return overflowY === 'auto' || overflowY === 'scroll' ? columna : null
 }
 
 // Si el nodo ya estuvo a la vista alguna vez (4.27-2): la sección de comentarios lee y pide su código recién ahí, no con la página. Con `seguir`, si lo está

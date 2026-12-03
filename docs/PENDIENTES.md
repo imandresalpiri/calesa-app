@@ -77,7 +77,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** «Cliente» dice «—» si sólo hay lead (`repuestos_proyectos_listar`).
 - **[—]** «Compra registrada» no es un paso (¿requisito `repuesto.compra`?).
 - **[—]** `repuesto.precio` en «Qué falta» no abre `?pestana=cotizaciones`.
-- **[—]** Al aplastar, borrar `_repuestos_copiar_flujo_a_origen()`.
+- **[—]** Antes de aplastar, borrar `_repuestos_copiar_flujo_a_origen()` y su prueba.
 
 ### Artes
 
@@ -92,7 +92,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 ## Seguridad y dinero
 
 - **[—]** `_gasto_validar` mira `< 0` y acepta `NaN` en la moneda base — el corte de `_pago_validar`.
-- **[—]** `pago_registrar_proyecto` no mira `pagos`.
+- **[—]** `pago_registrar_proyecto` no mira la regla `pagos` del flujo del proyecto (`_dinero_regla_activa`).
 - **[—]** Un pago sin confirmar de un proyecto cerrado se corrige o elimina — ¿lo congela el cierre?
 - **[—]** La policy UPDATE de `repuestos_proyectos` no pide `repuestos.ver` ni mira cerrado o eliminado.
 - **[—]** `lead_campo_impacto` lee valores de leads ajenos con «propios» — contar con `_lead_visible_para`.
@@ -246,10 +246,8 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 
 ## Pulido de interfaz
 
-- **[—]** `<CajaDeLaLista>` falta en el kanban de leads, las papeleras, `/actividad` y el stock de repuestos.
-- **[—]** Con «Ver como» el listado en su caja deja desplazar la página unos píxeles (el alto no lo resta).
-- **[—]** El esqueleto de Aduana, Embarques y Gastos no dibuja la línea de introducción: al llegar, la caja baja una línea.
-- **[—]** La pista de la cadena de repuestos (tablero) usa el color del papel en la caja.
+- **[—]** Con «Ver como», lo pegajoso fuera de los listados queda bajo el aviso (no lee `--alto-del-aviso`).
+- **[—]** El esqueleto de Aduana, Embarques y Gastos no dibuja la línea de introducción: al llegar, la lista baja una línea.
 - **[—]** En el embudo, «Vista y opciones» abierto sobre el esqueleto se cierra solo al llegar el tablero (otro panel).
 - **[—]** Acordeón exceptuado en `sin-acordeones.test.ts` (`archivadas.tsx`) — a drawer o modal.
 - **[—]** La guarda de acordeones no ve una sección dentro de otra — lo cubre `/revisar`.
@@ -270,7 +268,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** Drawer «Navieras» con dos columnas «Estado» (`columnaDeUso="Estado"`).
 - **[—]** Planilla de la fórmula a 1280 px con la tarjeta: C y Ejemplo quedan fuera.
 - **[—]** Barra de fórmula en el celular al 200 % tapa la cuadrícula.
-- **[—]** Editor de la hoja: el «+» no se achica con el lienzo.
+- **[—]** El tirador de los bordes (`--color-accent`) casi no se ve.
 - **[—]** Hoja: el modal «Avanzado» apila con los 16 rem por pieza.
 - **[—]** `<ListaDeCatalogo>` en un drawer elige tabla por la pantalla — `@container`.
 - **[—]** En el celular al 200 % el «⋯» de la fase queda sobre la ✕.

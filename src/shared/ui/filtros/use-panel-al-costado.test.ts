@@ -19,11 +19,4 @@ describe('el corte del panel de filtros', () => {
       expect(new Set(clases), ruta).toEqual(new Set([REM_PARA_EL_PANEL_AL_COSTADO]))
     }
   })
-
-  it('la caja de la lista (variante `caja:`) entra con el mismo ancho de listado que el panel al costado', () => {
-    const variante = /@container lista \(width >= (\d+(?:\.\d+)?)rem\)/.exec(
-      leer('src/app/globals.css'),
-    )
-    expect(Number(variante?.[1])).toBe(REM_PARA_EL_PANEL_AL_COSTADO)
-  })
 })

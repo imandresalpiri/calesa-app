@@ -1,4 +1,4 @@
-// Arrastrar en el lienzo de la hoja como lo hace una persona: desde el centro de la pieza (`arrastre-del-lienzo.ts` la toma por la esquina, donde el «+» no llega).
+// Arrastrar en el lienzo de la hoja como lo hace una persona: desde el centro de la pieza (`arrastre-del-lienzo.ts` la toma por la esquina).
 // No mide cajas: sirve a las pruebas sin celular.
 import type { Locator, Page } from './prueba'
 

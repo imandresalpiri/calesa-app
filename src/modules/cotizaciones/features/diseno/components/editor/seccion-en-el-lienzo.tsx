@@ -67,7 +67,8 @@ function claseDeLaSeccion(
       ? claseDeLaSeccionEnLaRejilla(seccion, corte, reparto)
       : '',
     claseDelMarcoDeLaSeccion(seccion, { reparto }),
-    'relative',
+    // Con una pieza elegida, por encima de las otras secciones: su «⋯» y su «+» pueden salir de ésta.
+    'relative has-[[data-elegida]]:z-10',
     marcoDe(elegida, rechazada),
     arrastrada ? 'opacity-50' : '',
   ].join(' ')

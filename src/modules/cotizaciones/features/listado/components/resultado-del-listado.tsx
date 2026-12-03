@@ -8,7 +8,7 @@ import { CLAVE_DE_CURSOR } from '@/shared/lib/filtros'
 import { ubicacionDeLaPagina } from '@/shared/lib/paginacion'
 import type { VistaDeLista } from '@/shared/lib/vista-de-lista'
 import { AvisoDeTope } from '@/shared/ui/aviso-de-tope'
-import { CajaDeLaLista, UnaSolaVista } from '@/shared/ui/lista'
+import { ListaConPie, UnaSolaVista } from '@/shared/ui/lista'
 import { Paginacion, UbicacionDeLaPagina } from '@/shared/ui/paginacion'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { useUltimo } from '@/shared/ui/use-ultimo'
@@ -118,7 +118,7 @@ function useGrupoEnElModal({
   }
 }
 
-// Al pie de la caja, siempre a la vista: el aviso del tope de la búsqueda, «Seguir buscando» y Anterior o Siguiente.
+// Al final de la lista: el aviso del tope de la búsqueda, «Seguir buscando» y Anterior o Siguiente.
 function PieDelListado({ pagina, acotada }: Pick<Props, 'pagina' | 'acotada'>) {
   return (
     <>
@@ -157,7 +157,7 @@ export function ResultadoDelListado({
   const grupos = useGrupoEnElModal({ pagina, filtrosDelGrupo, huecos, alAbrir })
   if (pagina.filas.length === 0) {
     return (
-      <CajaDeLaLista centrado>
+      <ListaConPie>
         {pagina.cortada === null ? (
           <SinFilas
             accionDeVacio={accionDeVacio}
@@ -168,7 +168,7 @@ export function ResultadoDelListado({
           <SeguirBuscando cursor={pagina.cortada} />
         )}
         {grupos.modal}
-      </CajaDeLaLista>
+      </ListaConPie>
     )
   }
   const ubicacion = ubicacionDeLaPagina({
@@ -176,7 +176,7 @@ export function ResultadoDelListado({
     filas: pagina.filas.map((entrada) => ({ id: entrada.ordenId, creadoEn: entrada.ordenEn })),
   })
   return (
-    <CajaDeLaLista
+    <ListaConPie
       arriba={<UbicacionDeLaPagina ubicacion={ubicacion} />}
       pie={<PieDelListado pagina={pagina} acotada={acotada} />}
     >
@@ -209,6 +209,6 @@ export function ResultadoDelListado({
         )}
       />
       {grupos.modal}
-    </CajaDeLaLista>
+    </ListaConPie>
   )
 }
