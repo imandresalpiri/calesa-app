@@ -53,6 +53,12 @@ class Gestos {
     this.teclas += texto.length
   }
 
+  // Con el foco ya puesto en el campo: sólo teclas, sin apuntar.
+  async teclear(texto: string): Promise<void> {
+    await this.page.keyboard.type(texto)
+    this.teclas += texto.length
+  }
+
   async pulsar(tecla: string): Promise<void> {
     await this.page.keyboard.press(tecla)
     this.teclas += 1
@@ -120,8 +126,10 @@ test('E2E R1 logística mueve una unidad desde la cadena en ≤ 15 s', async ({ 
   await capturar(page, info, 'lista-de-la-fase')
   await g.tocar(vehiculo)
   await expect(page.getByRole('heading', { name: terreno.enA.titulo })).toBeVisible()
-  await g.tocar(page.getByRole('button', { name: `Elegir el destino «${terreno.b.nombre}»` }))
-  await g.escribir(page.getByLabel('Nota interna (obligatoria)'), 'Zarpó.')
+  // El renglón listo ofrece «Mover»; su modal nace con el foco en la nota.
+  await g.tocar(page.getByRole('button', { name: `Mover a «${terreno.b.nombre}»` }))
+  await expect(page.getByLabel('Nota interna (obligatoria)')).toBeFocused()
+  await g.teclear('Zarpó.')
   await capturar(page, info, 'unidad-con-destino')
   await g.pulsar('Control+Enter')
   await expect(page.getByText(`${terreno.enA.titulo} pasó a «${terreno.b.nombre}».`)).toBeVisible()
@@ -139,17 +147,19 @@ test('E2E R1 logística mueve una unidad desde la cadena en ≤ 15 s', async ({ 
   )
 })
 
-test('E2E R2 sin el documento bloqueante el botón se apaga y dice cuál', async ({ page }) => {
+test('E2E R2 sin el documento bloqueante no hay «Mover» y dice cuál falta', async ({ page }) => {
   await entrar(page, terreno.primera.correo)
   await page.goto(`/logistica/vehiculo/${terreno.enB.id}`)
-  await page.getByRole('button', { name: `Elegir el destino «${terreno.c.nombre}»` }).click()
-  const bloque = page.locator('[data-destino]').filter({ hasText: terreno.c.nombre })
-  await expect(bloque.getByText('Falta', { exact: true })).toBeVisible()
-  await expect(bloque.getByText('Obligatorio')).toBeVisible()
-  await expect(bloque.locator('[data-motivo-del-boton]')).toHaveText(
-    `Falta: ${terreno.tipoDeBl.nombre} aprobado.`,
+  const renglon = page.locator('[data-destino]').filter({ hasText: terreno.c.nombre })
+  await expect(renglon).toContainText('Falta 1')
+  await page.getByRole('button', { name: `Ver qué falta para «${terreno.c.nombre}»` }).click()
+  const dialogo = page.getByRole('dialog', { name: `Qué falta para «${terreno.c.nombre}»` })
+  const requisito = dialogo.locator('[data-requisito]').filter({ hasText: terreno.tipoDeBl.nombre })
+  await expect(requisito.getByText('Falta', { exact: true })).toBeVisible()
+  await expect(requisito.getByText('Obligatorio')).toBeVisible()
+  await expect(dialogo.getByRole('button', { name: `Mover a «${terreno.c.nombre}»` })).toHaveCount(
+    0,
   )
-  await expect(bloque.getByRole('button', { name: `Mover a «${terreno.c.nombre}»` })).toBeDisabled()
 })
 
 test('E2E R3 si la dueña movió antes, logística lee su nombre y no se mueve nada', async ({
@@ -158,14 +168,14 @@ test('E2E R3 si la dueña movió antes, logística lee su nombre y no se mueve n
 }) => {
   await entrar(page, terreno.primera.correo)
   await page.goto(`/logistica/vehiculo/${conflicto.id}`)
-  await page.getByRole('button', { name: `Elegir el destino «${terreno.b.nombre}»` }).click()
+  await page.getByRole('button', { name: `Mover a «${terreno.b.nombre}»` }).click()
   await page.getByLabel('Nota interna (obligatoria)').fill('Lo muevo yo.')
 
   const contexto = await browser.newContext({ baseURL: new URL(page.url()).origin })
   const otra = await contexto.newPage()
   await entrar(otra, duena.correo, { fresco: true })
   await otra.goto(`/logistica/vehiculo/${conflicto.id}`)
-  await otra.getByRole('button', { name: `Elegir el destino «${terreno.b.nombre}»` }).click()
+  await otra.getByRole('button', { name: `Mover a «${terreno.b.nombre}»` }).click()
   await otra.getByLabel('Nota interna (obligatoria)').fill('Ya zarpó.')
   await otra.getByLabel('Nota interna (obligatoria)').press('Control+Enter')
   await expect(otra.getByText(/pasó a «/)).toBeVisible()

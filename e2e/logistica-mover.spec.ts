@@ -11,8 +11,8 @@ import {
 import { aprobarElBl, borrarMover, sembrarMover, type TerrenoDeMover } from './soporte/mover'
 import { abrirSeccionDeLaUnidad } from './soporte/unidad'
 
-// Mover desde el panel de la unidad (6.04-1): «Qué falta» abre solo; con nota obligatoria el botón está apagado y dice por qué; con el documento bloqueante sin aprobar dice cuál falta y se
-// habilita al aprobarlo (la lectura se repite al volver el foco); y si otra persona movió antes, el aviso de conflicto la nombra y conserva la nota. Permisos, conflicto y carrera de la base
+// Mover desde la página de la unidad: «Qué falta» muestra un renglón por destino; con nota obligatoria el botón del modal está apagado y dice por qué; con el documento bloqueante sin aprobar el
+// renglón dice cuánto falta, su modal cuál, y «Mover» aparece al aprobarlo (la lectura se repite al volver el foco); y si otra persona movió antes, el aviso de conflicto la nombra y conserva la nota. Permisos, conflicto y carrera de la base
 // ya tienen su prueba SQL (6.02): aquí se prueba que la pantalla los dice.
 test.describe.configure({ mode: 'serial' })
 
@@ -47,51 +47,63 @@ async function otraPersona(browser: Browser, page: Page): Promise<Page> {
 
 const destino = (page: Page, nombre: string) =>
   page.locator('[data-destino]').filter({ hasText: nombre })
+const dialogoDeMover = (page: Page, nombre: string) =>
+  page.getByRole('dialog', { name: `Mover a «${nombre}»` })
+
+// El renglón de un destino listo ofrece «Mover», que abre su modal.
+async function abrirMover(page: Page, nombre: string) {
+  await destino(page, nombre)
+    .getByRole('button', { name: `Mover a «${nombre}»` })
+    .click()
+  const dialogo = dialogoDeMover(page, nombre)
+  await expect(dialogo).toBeVisible()
+  return dialogo
+}
 
 test('E2E mover · con la nota obligatoria el botón está apagado y dice por qué; con la nota mueve', async ({
   page,
 }) => {
   await entrar(page, terreno.primera.correo, { fresco: true })
   await page.goto(`/logistica/vehiculo/${terreno.enA.id}`)
-  // «Qué falta» nace abierto y muestra a dónde puede ir.
-  await expect(page.getByRole('heading', { name: terreno.b.nombre, level: 3 })).toBeVisible()
-  await page.getByRole('button', { name: `Elegir el destino «${terreno.b.nombre}»` }).click()
-  const mover = page.getByRole('button', { name: `Mover a «${terreno.b.nombre}»` })
+  // «Qué falta» está a la vista y dice a dónde puede ir: a un destino que sólo pide la nota, «Listo para mover».
+  await expect(destino(page, terreno.b.nombre)).toContainText('Listo para mover')
+  const dialogo = await abrirMover(page, terreno.b.nombre)
+  const mover = dialogo.getByRole('button', { name: `Mover a «${terreno.b.nombre}»` })
   await expect(mover).toBeDisabled()
-  await expect(page.locator('[data-motivo-del-boton]')).toHaveText(
+  await expect(dialogo.locator('[data-motivo-del-boton]')).toHaveText(
     'Esta fase pide una nota interna.',
   )
-  await page.getByLabel('Nota interna (obligatoria)').fill('Zarpó el lunes.')
+  await dialogo.getByLabel('Nota interna (obligatoria)').fill('Zarpó el lunes.')
   await expect(mover).toBeEnabled()
-  await page.getByLabel('Nota interna (obligatoria)').press('Control+Enter')
+  await dialogo.getByLabel('Nota interna (obligatoria)').press('Control+Enter')
   await expect(page.getByText(`${terreno.enA.titulo} pasó a «${terreno.b.nombre}».`)).toBeVisible()
   // El vehículo cambió de fase: en la lista de la fase B ahora hay dos.
   await page.goto(`/logistica/fase/${terreno.b.id}?origen=${terreno.origen.id}`)
   await expect(page.locator('tbody tr, li > article')).toHaveCount(2)
 })
 
-test('E2E mover · un requisito bloqueante sin aprobar apaga el botón y dice cuál; al aprobarlo se habilita', async ({
+test('E2E mover · con un requisito bloqueante sin aprobar el modal dice cuál falta; al aprobarlo aparece «Mover»', async ({
   page,
 }) => {
   await entrar(page, terreno.primera.correo)
   await page.goto(`/logistica/vehiculo/${terreno.enB.id}`)
-  await page.getByRole('button', { name: `Elegir el destino «${terreno.c.nombre}»` }).click()
-  const bloque = destino(page, terreno.c.nombre)
-  await expect(bloque.getByText('Falta', { exact: true })).toBeVisible()
-  await expect(bloque.getByText('Obligatorio')).toBeVisible()
-  await expect(bloque.locator('[data-motivo-del-boton]')).toHaveText(
-    `Falta: ${terreno.tipoDeBl.nombre} aprobado.`,
-  )
-  await expect(bloque.getByRole('button', { name: `Mover a «${terreno.c.nombre}»` })).toBeDisabled()
+  await expect(destino(page, terreno.c.nombre)).toContainText('Falta 1')
+  await page.getByRole('button', { name: `Ver qué falta para «${terreno.c.nombre}»` }).click()
+  const dialogo = page.getByRole('dialog', { name: `Qué falta para «${terreno.c.nombre}»` })
+  const requisito = dialogo.locator('[data-requisito]').filter({ hasText: terreno.tipoDeBl.nombre })
+  await expect(requisito.getByText('Falta', { exact: true })).toBeVisible()
+  await expect(requisito.getByText('Obligatorio')).toBeVisible()
+  const mover = dialogo.getByRole('button', { name: `Mover a «${terreno.c.nombre}»` })
+  await expect(mover).toHaveCount(0)
   await aprobarElBl(terreno, terreno.enB.id)
   // Al volver el foco a la ventana (pasaron más de 5 s desde la lectura) «Qué falta» se relee.
   await expect(async () => {
     await page.evaluate(() => {
       window.dispatchEvent(new Event('focus'))
     })
-    await expect(bloque.getByText('Cumplido', { exact: true })).toBeVisible({ timeout: 1500 })
+    await expect(requisito.getByText('Cumplido', { exact: true })).toBeVisible({ timeout: 1500 })
   }).toPass({ timeout: 20_000 })
-  await expect(bloque.getByRole('button', { name: `Mover a «${terreno.c.nombre}»` })).toBeEnabled()
+  await expect(mover).toBeEnabled()
 })
 
 test('E2E mover · si otra persona movió antes, el aviso de conflicto la nombra y no se mueve nada', async ({
@@ -102,28 +114,32 @@ test('E2E mover · si otra persona movió antes, el aviso de conflicto la nombra
   await entrar(page, terreno.primera.correo)
   const sinMover = await vehiculoNuevoEnA(terreno)
   conCambioDeOtra = sinMover
+  // Con el BL ya aprobado, después de B puede pasar a C sin nada pendiente.
+  await aprobarElBl(terreno, sinMover)
   await page.goto(`/logistica/vehiculo/${sinMover}`)
-  await page.getByRole('button', { name: `Elegir el destino «${terreno.b.nombre}»` }).click()
-  await page.getByLabel('Nota interna (obligatoria)').fill('Mi nota.')
+  const mio = await abrirMover(page, terreno.b.nombre)
+  await mio.getByLabel('Nota interna (obligatoria)').fill('Mi nota.')
 
   const otra = await otraPersona(browser, page)
   await entrar(otra, terreno.segunda.correo, { fresco: true })
   await otra.goto(`/logistica/vehiculo/${sinMover}`)
-  await otra.getByRole('button', { name: `Elegir el destino «${terreno.b.nombre}»` }).click()
+  await abrirMover(otra, terreno.b.nombre)
   await otra.getByLabel('Nota interna (obligatoria)').fill('Yo primero.')
   await otra.getByLabel('Nota interna (obligatoria)').press('Control+Enter')
   await expect(otra.getByText(/pasó a «/)).toBeVisible()
 
   // La primera todavía ve la fase vieja: al enviar, la base responde el conflicto con el nombre de quien movió.
-  await page.getByLabel('Nota interna (obligatoria)').press('Control+Enter')
+  await mio.getByLabel('Nota interna (obligatoria)').press('Control+Enter')
   const aviso = page.getByRole('status').filter({ hasText: 'Rosa Mamani la movió a' })
   await expect(aviso).toContainText(`«${terreno.b.nombre}»`)
   await expect(aviso).toContainText('No se movió nada.')
-  // «Recargar» deja el panel en la fase nueva y la nota que había escrito sigue a mano.
+  // «Recargar» relee: el modal dice que ese destino ya no está, la unidad ofrece el de su fase nueva y la nota que había escrito sigue a mano.
   await aviso.getByRole('button', { name: 'Recargar', exact: true }).click()
-  await expect(page.getByRole('heading', { name: terreno.c.nombre, level: 3 })).toBeVisible()
-  await page.getByRole('button', { name: `Elegir el destino «${terreno.c.nombre}»` }).click()
-  await expect(page.getByLabel(/Nota interna/)).toHaveValue('Mi nota.')
+  await expect(page.getByText('Ese destino ya no está disponible')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
+  const siguiente = await abrirMover(page, terreno.c.nombre)
+  await expect(siguiente.getByLabel(/Nota interna/)).toHaveValue('Mi nota.')
   await otra.context().close()
 })
 

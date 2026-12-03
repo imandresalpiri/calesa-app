@@ -117,6 +117,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** Un `22023` con `hint` de un nodo `valor` se pinta bajo «Valor nuevo» del ⚙.
 - **[—]** Descartar o publicar la fórmula muestra el mensaje de la base si no es PT409.
 - **[—]** La cabecera del proyecto de repuestos no se actualiza tras pasar a stock.
+- **[—]** Tras subir en «Documentos» y cerrar, la nota escrita enseguida puede perderse al releer.
 - **[—]** «Actividad reciente» del vehículo escribe el lead por id.
 - **[—]** La tabla de la ayuda con muchas columnas deja texto de una letra — ancho mínimo (`tabla-de-la-ayuda.tsx`).
 - **[—]** «Nuevo lead»: perdida la respuesta, una verificación tardía da «Ya existe… es tuyo» con el propio id y frena «Reintentar».

@@ -65,11 +65,13 @@ test('E2E los grupos con su número y la acción de cada fila', async ({ page },
   await expect(grupo(page, 'salidas')).toHaveCount(0)
   await expect(grupo(page, 'por_vencer')).toHaveCount(0)
 
-  // «Mover» lleva a la página de la unidad, donde «Qué falta» está abierto.
+  // «Mover» lleva a la página de la unidad, donde «Qué falta» está a la vista.
   await demorados.getByRole('link', { name: `Mover: ${terreno.conBl.titulo}` }).click()
   await expect(page).toHaveURL(new RegExp(`/logistica/vehiculo/${terreno.conBl.id}$`))
   await expect(page.getByRole('heading', { name: terreno.conBl.titulo })).toBeVisible()
-  await expect(page.getByRole('button', { name: /^Elegir el destino «Embarcado/ })).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: /^(Mover a|Ver qué falta para) «Embarcado/ }),
+  ).toBeVisible()
 
   // «Revisar» abre el bloque de documentos de entrada.
   await page.goto(`/logistica/bandeja?origen=${terreno.origen.id}`)

@@ -12,8 +12,8 @@ import { capturar } from './soporte/recorrido'
 import { sql } from './soporte/sql'
 import { sinDesplazarLaPagina } from './soporte/unidad'
 
-// La página de la unidad (`/logistica/vehiculo/<id>`, `docs/UX.md` › «Logística: estados propios»): la cabecera baja que abre la ficha, la cadena de fases que elige qué mira «Qué
-// falta» (`?fase_vista=`) y las tarjetas que abren sus huecos en un drawer (`?hueco=<tarjeta>`), con el Historial filtrado en la base (`?historial_fase=`, `?historial_quien=`).
+// La página de la unidad (`/logistica/vehiculo/<id>`, `docs/UX.md` › «Logística: estados propios»): la cabecera baja que abre la ficha, la cadena de fases cuyo detalle abre en el modal
+// de «Qué falta» (`?fase_vista=`) y las tarjetas que abren sus huecos en un drawer (`?hueco=<tarjeta>`), con el Historial filtrado en la base (`?historial_fase=`, `?historial_quien=`).
 // En escritorio la página no se desplaza y nada salta; en el celular, una columna con la barra «Mover». El terreno es el de mover (A → B → C, C pide el BL): la unidad en B pasó
 // por A (dos cambios sembrados), la de A no tiene pasadas.
 test.describe.configure({ mode: 'serial' })
@@ -67,7 +67,10 @@ async function cajas(page: Page) {
     return caja === null ? null : { x: caja.x, y: caja.y, ancho: caja.width, alto: caja.height }
   }
   return {
-    cadena: await medir(page.getByRole('navigation', { name: 'Cadena de la unidad' })),
+    // Con un modal abierto el fondo sale del árbol accesible.
+    cadena: await medir(
+      page.getByRole('navigation', { name: 'Cadena de la unidad', includeHidden: true }),
+    ),
     tarjetas: await medir(tarjetas(page)),
     queFalta: await medir(queFalta(page)),
   }
@@ -84,7 +87,7 @@ async function abrirLaUnidad(page: Page, id: string, query = '') {
   ).toBeVisible()
 }
 
-test('E2E escritorio · la página entra sin desplazarse, la cadena elige qué mira «Qué falta» y nada salta', async ({
+test('E2E escritorio · la página entra sin desplazarse, la cadena abre el detalle de una fase y nada salta', async ({
   page,
 }, info) => {
   test.skip(esMovil(page), 'Escritorio: la página sin desplazamiento y las dos columnas.')
@@ -113,22 +116,28 @@ test('E2E escritorio · la página entra sin desplazarse, la cadena elige qué m
   await expect(page).not.toHaveURL(/fase_vista=/)
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/[?&]fase_vista=/)
-  // C es destino de B: sus requisitos, con el BL que falta, y con qué mover.
-  await expect(queFalta(page).getByText(`Viendo «${terreno.c.nombre}»`)).toBeVisible()
-  await expect(queFalta(page).getByText('Falta', { exact: true }).first()).toBeVisible()
+  // C es destino de B: el modal con sus requisitos, con el BL que falta.
+  const deC = page.getByRole('dialog', { name: `Qué falta para «${terreno.c.nombre}»` })
+  await expect(deC.getByText('Falta', { exact: true }).first()).toBeVisible()
   await capturar(page, info, 'escritorio-1440-fase-vista')
   expect(await cajas(page), 'elegir una fase no mueve nada').toEqual(antes)
+  await page.keyboard.press('Escape')
+  await expect(deC).toBeHidden()
+  await expect(page).not.toHaveURL(/fase_vista=/)
+  await expect(nodo(page, terreno.c, 'por venir')).toBeFocused()
 
   // La pasada A: entró, salió, quién y la nota. Recargar la conserva.
   await nodo(page, terreno.a, 'pasada').click()
-  const pasada = queFalta(page).locator('[data-estado="pasada"]')
+  const deA = page.getByRole('dialog', { name: `Su paso por «${terreno.a.nombre}»` })
+  const pasada = deA.locator('[data-estado="pasada"]')
   await expect(pasada.getByText('Entró')).toBeVisible()
   await expect(pasada.getByText('Salió')).toBeVisible()
   await expect(pasada.getByText(terreno.primera.nombre)).toBeVisible()
   await expect(pasada.getByText(NOTA_DE_LA_PASADA)).toBeVisible()
   await page.reload()
-  await expect(queFalta(page).locator('[data-estado="pasada"]')).toBeVisible()
-  await queFalta(page).getByRole('button', { name: 'Volver a la actual' }).click()
+  await expect(pasada).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(deA).toBeHidden()
   await expect(page).not.toHaveURL(/fase_vista=/)
   await expect(nodo(page, terreno.b, 'actual')).toHaveAttribute('aria-pressed', 'true')
 
@@ -155,10 +164,9 @@ test('E2E escritorio · una fase que no es destino dice por cuál tiene que pasa
   await abrirLaUnidad(page, terreno.enA.id)
   await expect(nodo(page, terreno.a, 'actual')).toBeVisible()
   await nodo(page, terreno.c, 'por venir').click()
-  await expect(
-    queFalta(page).getByText(`Primero tiene que pasar por «${terreno.b.nombre}».`),
-  ).toBeVisible()
-  await expect(queFalta(page).getByRole('button', { name: /^Mover/ })).toHaveCount(0)
+  const deC = page.getByRole('dialog', { name: `Qué falta para «${terreno.c.nombre}»` })
+  await expect(deC.getByText(`Primero tiene que pasar por «${terreno.b.nombre}».`)).toBeVisible()
+  await expect(deC.getByRole('button', { name: /^Mover/ })).toHaveCount(0)
 })
 
 test('E2E escritorio · la cabecera abre la ficha y las tarjetas abren sus huecos', async ({

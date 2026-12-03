@@ -6,11 +6,14 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import type { NodoDeLaCadena } from '../../../../entities/mover/cadena'
 import { NO_SE_LLEGA_DESDE_LA_ACTUAL, textoDePrimero } from '../../../../entities/mover/fase-vista'
 import type { UnidadAbierta } from '../../../../entities/nucleo/unidad'
-import { useAccionesDeQueFalta } from '../../hooks/use-acciones-de-que-falta'
-import { useRequisitosDeLaFase } from '../../hooks/use-requisitos-de-la-fase'
-import { RequisitosDeUnDestino } from '../requisitos-de-un-destino'
 import type { RequisitosDeLaFase } from '../../actions/leer-requisitos-de-la-fase'
-import type { RequisitosLeidos } from './proveedor-de-la-cadena'
+import {
+  useAccionesDeQueFalta,
+  type AccionesDeQueFalta,
+} from '../../hooks/use-acciones-de-que-falta'
+import { useRequisitosDeLaFase } from '../../hooks/use-requisitos-de-la-fase'
+import type { RequisitosLeidos } from '../cadena/proveedor-de-la-cadena'
+import { RequisitosDeUnDestino } from '../requisitos-de-un-destino'
 
 type Props = {
   unidad: UnidadAbierta
@@ -19,25 +22,29 @@ type Props = {
   primero: string | null
   // Lo ya leído por fase (del proveedor de la cadena).
   leidos: RequisitosLeidos
+  // Lo del modal que las acciones de esta fase comparten: la línea viva y qué anotar antes de hacerlas.
+  delModal: Pick<AccionesDeQueFalta, 'idSinConexion'> & {
+    antesDeHacer: AccionesDeQueFalta['hacer']
+  }
 }
 
-// «Qué falta» de una fase de la cadena a la que hoy no se puede mover: por cuál tiene que pasar primero y lo que esa fase le va a pedir, con lo que destraba cada falta
-// (se puede adelantar). Sin «Mover». Llega con `diferido()` al primer toque de una fase así: la página en frío no la paga.
-export function QueFaltaDeLaFase({ unidad, nodo, primero, leidos }: Props) {
+// Una fase de la cadena a la que hoy no se puede mover: por cuál tiene que pasar primero y lo que esa fase le va a pedir, con lo que destraba cada falta (se puede adelantar).
+// Sin «Mover».
+export function RequisitosDeUnaFase({ unidad, nodo, primero, leidos, delModal }: Props) {
   const { lectura, reintentar } = useRequisitosDeLaFase(
     unidad,
     { faseId: nodo.faseId, nombre: nodo.nombre },
     leidos,
   )
   return (
-    <div className="grid gap-3" data-hueco="que-falta" data-estado={lectura.tipo}>
+    <div className="grid gap-3" data-vista-de-la-fase="indirecta" data-estado={lectura.tipo}>
       <p className="text-(length:--text-sm) text-(--color-ink)">
         {primero ? textoDePrimero(primero) : NO_SE_LLEGA_DESDE_LA_ACTUAL}
       </p>
       {lectura.tipo === 'cargando' ? (
         <div aria-busy="true" aria-label="Cargando lo que pide esta fase" className="grid gap-2">
-          <Skeleton className="h-6" />
-          <Skeleton className="h-6" />
+          <Skeleton className="h-14" />
+          <Skeleton className="h-14" />
         </div>
       ) : lectura.tipo === 'error' ? (
         <div className="grid gap-2">
@@ -51,19 +58,29 @@ export function QueFaltaDeLaFase({ unidad, nodo, primero, leidos }: Props) {
           </div>
         </div>
       ) : (
-        <RequisitosDeLaFaseLeida unidad={unidad} dato={lectura.dato} />
+        <RequisitosLeidosDeLaFase unidad={unidad} dato={lectura.dato} delModal={delModal} />
       )}
     </div>
   )
 }
 
-function RequisitosDeLaFaseLeida({
+function RequisitosLeidosDeLaFase({
   unidad,
   dato,
-}: {
-  unidad: UnidadAbierta
-  dato: RequisitosDeLaFase
-}) {
+  delModal,
+}: Pick<Props, 'unidad' | 'delModal'> & { dato: RequisitosDeLaFase }) {
   const acciones = useAccionesDeQueFalta(unidad, dato.acciones)
-  return <RequisitosDeUnDestino requisitos={dato.requisitos} acciones={acciones} />
+  return (
+    <RequisitosDeUnDestino
+      requisitos={dato.requisitos}
+      acciones={{
+        ...acciones,
+        idSinConexion: delModal.idSinConexion,
+        hacer: (accion, requisitoId) => {
+          delModal.antesDeHacer(accion, requisitoId)
+          acciones.hacer(accion, requisitoId)
+        },
+      }}
+    />
+  )
 }

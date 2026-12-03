@@ -8,6 +8,8 @@ export const VALOR_DE_GANADA = 'si'
 
 export const CABECERA_DE_GANADA =
   'La ganamos: elige a qué fase pasa. Se anota como ganada al moverla.'
+/** En el modal de mover de «La ganamos». */
+export const SE_ANOTA_GANADA = 'La ganamos: se anota como ganada al moverla.'
 export const YA_NO_SIN_RESOLVER = 'Esta subasta ya no está sin resolver.'
 export const SIN_DESTINOS_PARA_GANAR = 'Desde aquí no hay una fase después de la subasta.'
 export const PRIMERO_LA_INICIAL =
@@ -74,5 +76,26 @@ export function vistaDelHueco<D>(
     abiertoPorDefecto: null,
     anotaGanada: false,
     diceSinDestinos: destinos.length === 0,
+  }
+}
+
+/** Lo que «Qué falta» ofrece con una lectura lista: el modo «La ganamos» de la URL (sólo vale para un vehículo), su lista y si se ofrece entrar al modo. */
+export function listaDeDestinos<D extends { esSubasta: boolean; faseId: string }>(pedido: {
+  esVehiculo: boolean
+  ganadaEnLaUrl: boolean
+  situacion: SituacionDeLaUnidad
+  faseActualId: string | null
+  destinos: readonly D[]
+  puedeMover: boolean
+}): { modo: EstadoDelModoGanada<D> | null; vista: VistaDelHueco<D>; ofrecer: boolean } {
+  const { esVehiculo, situacion, destinos } = pedido
+  const modo =
+    pedido.ganadaEnLaUrl && esVehiculo
+      ? estadoDelModoGanada({ situacion, faseActualId: pedido.faseActualId, destinos })
+      : null
+  return {
+    modo,
+    vista: vistaDelHueco(modo, destinos),
+    ofrecer: esVehiculo && situacion === 'sin_resolver' && pedido.puedeMover,
   }
 }

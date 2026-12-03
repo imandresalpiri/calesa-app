@@ -14,6 +14,7 @@ import { CLAVE_DE_MODO, leerModo } from './modo'
 
 export {
   CLAVE_DE_CURSOR,
+  CLAVE_DE_DIALOGO_DEL_ITEM,
   CLAVE_DE_EDICION_DEL_ITEM,
   CLAVE_DE_PANEL,
   CLAVE_DE_POR_PAGINA,
