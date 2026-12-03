@@ -12,11 +12,14 @@ import {
   type NumerosDeLaFase,
 } from '../../entities/flujo/numeros'
 
-// Los números de repuestos del Modo Live: PostgREST bajo la RLS de quien mira (`repuestos.ver`; sin él, cero filas). Las fases del flujo, como la Cadena
+// Los números de repuestos del Modo Live: PostgREST bajo la RLS de quien mira (`repuestos.ver`; sin él, cero filas). Las fases de un flujo (el de un origen o el de «Sin vehículo»), como la Cadena
 // (`infra/flujo/cadena.ts`), y una consulta por fase más «Sin fase», en paralelo, con el mismo filtro e índice que una columna de la Cadena
 // (`repuestos_items_fase_id_idx`) y `limit TOPE_DE_LOS_NUMEROS + 1`: el número nunca es el total exacto (`.claude/rules/escala.md`).
 
-async function contarLaFase(faseId: string | null): Promise<Resultado<ConteosDeLaFase>> {
+async function contarLaFase(
+  flujoId: string,
+  faseId: string | null,
+): Promise<Resultado<ConteosDeLaFase>> {
   const supabase = await createClient()
   const consulta = supabase
     .from('repuestos_items')
@@ -24,19 +27,23 @@ async function contarLaFase(faseId: string | null): Promise<Resultado<ConteosDeL
     .is('eliminado_en', null)
     .is('proyecto.eliminado_en', null)
   const { data, error } = await (
-    faseId === null ? consulta.is('fase_id', null) : consulta.eq('fase_id', faseId)
+    faseId === null
+      ? consulta.is('fase_id', null).eq('proyecto.flujo_id', flujoId)
+      : consulta.eq('fase_id', faseId)
   ).limit(TOPE_DE_LOS_NUMEROS + 1)
   if (error) return { ok: false, error: errorDePostgrest(error) }
   return conteosDesde(data, TOPE_DE_LOS_NUMEROS)
 }
 
-export async function leerNumerosDeRepuestos(): Promise<Resultado<NumerosDeLaFase[]>> {
+export async function leerNumerosDeRepuestos(
+  flujoId: string,
+): Promise<Resultado<NumerosDeLaFase[]>> {
   const supabase = await createClient()
-  // El flujo de repuestos es una sola fila de `flujos` (`ambito = 'repuestos'`).
+  // Por `fases_flujo_id_nombre_key` (prefijo `flujo_id`).
   const { data, error } = await supabase
     .from('fases')
-    .select(`${COLUMNAS_DE_LA_FASE}, flujo:flujos!inner(ambito)`)
-    .eq('flujo.ambito', 'repuestos')
+    .select(COLUMNAS_DE_LA_FASE)
+    .eq('flujo_id', flujoId)
     .order('orden', { ascending: true })
     .order('id', { ascending: true })
     .limit(TOPE_DE_FASES_DE_LA_CADENA + 1)
@@ -44,8 +51,8 @@ export async function leerNumerosDeRepuestos(): Promise<Resultado<NumerosDeLaFas
   const fases = fasesDesde(data)
   if (!fases.ok) return fases
   const [sinFase, ...lecturas] = await Promise.all([
-    contarLaFase(null),
-    ...fases.data.map((fase) => contarLaFase(fase.id)),
+    contarLaFase(flujoId, null),
+    ...fases.data.map((fase) => contarLaFase(flujoId, fase.id)),
   ])
   if (!sinFase.ok) return sinFase
   const porFase = new Map<string, ConteosDeLaFase>()

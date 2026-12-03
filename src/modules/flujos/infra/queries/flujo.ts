@@ -34,7 +34,9 @@ async function leerLasTablas(flujoId: string) {
     await Promise.all([
       supabase
         .from('flujos')
-        .select('id, ambito, origen_id, nombre, activo, actualizado_en, origen:origenes(tipo)')
+        .select(
+          'id, ambito, origen_id, origen_repuestos_id, nombre, activo, actualizado_en, origen:origenes!flujos_origen_id_fkey(tipo)',
+        )
         .eq('id', flujoId)
         .maybeSingle(),
       supabase
@@ -83,7 +85,7 @@ async function leerLasTablas(flujoId: string) {
 
 // Cualquier cuenta con sesión lee la configuración (policies `using (true)`): la pantalla filtra qué flujos se ofrecen y la base manda en cada escritura.
 // Siete lecturas en paralelo, una vez por request. Cada una pide `tope + 1`: si llega, la bandera de `truncado` lo dice. Las tablas de roles y
-// requisitos no traen `flujo_id`: se filtran por el embebido `!inner` (la fase o la transición, que sí lo traen); `fases_requisitos` apunta dos veces a `fases` (`fase_id` y `espera_fase_id`), así que su embebido nombra la FK. Índices: `fases_transiciones_flujo_id_idx`,
+// requisitos no traen `flujo_id`: se filtran por el embebido `!inner` (la fase o la transición, que sí lo traen); `fases_requisitos` apunta dos veces a `fases` (`fase_id` y `espera_fase_id`), así que su embebido nombra la FK (también `flujos`, que apunta dos veces a `origenes`). Índices: `fases_transiciones_flujo_id_idx`,
 // `fases_requisitos_fase_id_idx`, `fases_roles_pkey` y las PK de `fases` y `flujos_reglas`; todas son decenas de filas (configuración).
 export const getFlujoParaConfigurar: LectorDeFlujo = cache(async (flujoId) => {
   const { encabezado, reglas, fases, transiciones, requisitos, rolesPorFase, rolesPorTransicion } =
@@ -132,8 +134,8 @@ export const getFlujoParaConfigurar: LectorDeFlujo = cache(async (flujoId) => {
   )
 })
 
-// Los flujos que quien mira puede configurar (el flujo de cada origen y el de repuestos): todos se leen, `flujosConfigurables()` filtra por sus permisos.
-// Un flujo por origen más el de repuestos: decenas de filas, `flujos_origen_unico` y el orden por `ambito` y `nombre`.
+// Los flujos que quien mira puede configurar (los dos de cada origen y el de los proyectos sin vehículo): todos se leen, `flujosConfigurables()` filtra por sus permisos.
+// Dos por origen más el de los proyectos sin vehículo: decenas de filas, `flujos_origen_unico`, `flujos_origen_repuestos_unico` y el orden por `ambito` y `nombre`.
 // Todos los flujos, sin filtrar: una lectura por request que comparten los dos lectores de abajo.
 const leerTodosLosFlujos = cache(async () => {
   const supabase = await createClient()

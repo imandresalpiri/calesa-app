@@ -47,7 +47,7 @@ create or replace function pg_temp.ff_origen_de(p_flujo uuid) returns uuid langu
 $f$;
 
 create or replace function pg_temp.ff_repuestos() returns uuid language sql as $f$
-  select id from public.flujos where ambito = 'repuestos';
+  select id from public.flujos where ambito = 'repuestos' and origen_repuestos_id is null;
 $f$;
 
 create or replace function pg_temp.ff_version(p_flujo uuid) returns timestamptz language sql as $f$

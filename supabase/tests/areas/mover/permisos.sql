@@ -204,7 +204,7 @@ rollback;
 begin;
 do $$
 declare
-  rep uuid := (select id from public.flujos where ambito = 'repuestos'); f uuid; pr uuid; item uuid; r jsonb;
+  rep uuid := (select id from public.flujos where ambito = 'repuestos' and origen_repuestos_id is null); f uuid; pr uuid; item uuid; r jsonb;
   sin_ver uuid := pg_temp.mp_persona(array['logistica.ver', 'flujos.mover']);
   con_ver uuid := pg_temp.mp_persona(array['repuestos.ver', 'repuestos.mover']);
   texto constant text := 'Este repuesto ya no está disponible: no existe o ya no tienes acceso.';

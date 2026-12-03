@@ -23,7 +23,8 @@ type Props = {
   fijo: FlujoFijo
 }
 
-// Lo guardado y lo que se puede marcar (lo que usa el origen del flujo): se leen juntos, y sólo con «Transporte» encendida.
+// Lo guardado y lo que se puede marcar (lo que usa el origen del flujo de logística; en uno de repuestos, sólo lo compartido: `origenId` nulo): se leen
+// juntos, y sólo con «Transporte» encendida.
 async function leerTransporte(flujoId: string, origenId: string | null) {
   const [oferta, catalogo] = await Promise.all([
     leerOfertaDeTransporte(flujoId),
@@ -46,22 +47,24 @@ export async function PantallaDeReglas({ permisos, origenes, fijo }: Props) {
   if (!flujo) {
     return <EstadoVacio Icono={WorkflowIcon} titulo="Este flujo ya no existe." compacto />
   }
+  // Los puertos y navieras propios de un origen son de su logística: un flujo de repuestos, también el de un origen, sólo ofrece los compartidos.
+  const origenDeLogistica = flujo.ambito === 'vehiculos' ? flujo.origenId : null
   const transporte = reglaEncendida(flujo.reglas, 'transporte')
-    ? await leerTransporte(flujo.id, flujo.origenId)
+    ? await leerTransporte(flujo.id, origenDeLogistica)
     : null
   return (
     <ConfiguracionDeReglas
       flujoId={flujo.id}
-      claveDelFlujo={entrada.clave}
-      ambito={flujo.ambito}
+      lugar={{ ambito: flujo.ambito, origenId: flujo.origenId }}
       version={flujo.version}
       reglas={flujo.reglas}
       motivoSinPermiso={motivoSinPermisoDeReglas(permisos, flujo.ambito, flujo.origenId)}
       transporte={transporte}
-      // Sin puertos o navieras que ofrecer, quien gestiona esos catálogos en el origen del flujo ve el enlace a su drawer; en el de repuestos, nadie.
+      // Sin puertos o navieras que ofrecer, quien gestiona esos catálogos en el origen del flujo ve el enlace a su drawer; en uno de repuestos, nadie.
       origenParaCargar={
-        flujo.origenId !== null && puede(permisos, 'logistica.catalogos.gestionar', flujo.origenId)
-          ? flujo.origenId
+        origenDeLogistica !== null &&
+        puede(permisos, 'logistica.catalogos.gestionar', origenDeLogistica)
+          ? origenDeLogistica
           : null
       }
     />

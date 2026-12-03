@@ -34,6 +34,10 @@ export const CONFIRMAR_CON_URL_DEL_NUCLEO: Record<string, ConfirmarConUrl> = {
     abre: 'src/modules/leads/features/origenes/hooks/use-eliminar-origen-por-url.ts',
     senal: 'PANEL_ELIMINAR_ORIGEN',
   },
+  'src/modules/origenes/features/origenes/components/confirmar-apagar-repuestos.tsx': {
+    abre: 'src/modules/origenes/features/origenes/components/usa-repuestos.tsx',
+    senal: 'PANEL_APAGAR_REPUESTOS',
+  },
   'src/modules/leads/features/tipos/components/eliminar-tipo.tsx': {
     abre: 'src/modules/leads/features/tipos/hooks/use-eliminar-tipo-por-url.ts',
     senal: 'PANEL_ELIMINAR_TIPO',

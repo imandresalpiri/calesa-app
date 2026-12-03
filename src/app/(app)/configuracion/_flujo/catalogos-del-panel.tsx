@@ -1,8 +1,9 @@
 import { Suspense } from 'react'
-import type { FlujoFijo } from '@/modules/flujos/pantallas/configuracion'
+import { queFlujoEs, type FlujoFijo } from '@/modules/flujos/pantallas/configuracion'
 import {
   EsqueletoDeTipos,
   PantallaDeDocumentos,
+  duenoDelFlujo,
   quienCambiaLosTipos,
 } from '@/modules/flujos/pantallas/documentos'
 import { getOrigenes } from '@/modules/origenes'
@@ -20,17 +21,19 @@ type Props = {
 
 const DE_REPUESTOS: readonly PanelDeCatalogo[] = ['tipos-de-documento']
 
-// Los catálogos de la barra del flujo: en un origen, los cuatro (puertos, navieras, categorías de gasto y tipos de documento); en el flujo de repuestos, sólo
-// los tipos (los otros son de un origen). Lo que cada uno deja cambiar lo decide aquí la primera llave (`puede()`) y otra vez la base. Los tipos son contenido
-// de servidor y se leen sólo si la URL los pide; si no, va su esqueleto.
+// Los catálogos de la barra del flujo: en la logística de un origen, los cuatro (puertos, navieras, categorías de gasto y tipos de documento); en un flujo de
+// repuestos, sólo los tipos (los otros son de la logística). Lo que cada uno deja cambiar lo decide aquí la primera llave (`puede()`) y otra vez la base. Los
+// tipos son contenido de servidor y se leen sólo si la URL los pide; si no, va su esqueleto.
 export async function CatalogosDelPanel({ permisos, fijo, panelPedido }: Props) {
-  const origenId = 'origenId' in fijo ? fijo.origenId : null
+  const { ambito, origenId } = queFlujoEs(fijo)
   const origen = origenId === null ? null : await nombreDelOrigen(origenId)
+  const deLogistica = ambito === 'vehiculos'
   return (
     <CatalogosDelFlujo
-      disponibles={origenId === null ? DE_REPUESTOS : PANELES_DE_LOS_CATALOGOS}
-      origen={origen}
-      puedeCambiar={origenId !== null && puede(permisos, 'logistica.catalogos.gestionar', origenId)}
+      disponibles={deLogistica ? PANELES_DE_LOS_CATALOGOS : DE_REPUESTOS}
+      origen={deLogistica ? origen : null}
+      puedeCambiar={deLogistica && puede(permisos, 'logistica.catalogos.gestionar', origenId)}
+      dueno={duenoDelFlujo(ambito, origen?.nombre ?? null)}
       quien={quienCambiaLosTipos(permisos, fijo)}
     >
       <Suspense fallback={<EsqueletoDeTipos />}>

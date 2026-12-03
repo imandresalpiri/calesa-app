@@ -98,7 +98,7 @@ end $f$;
 begin;
 do $$
 declare
-  a uuid := pg_temp.fe_flujo(); b uuid := pg_temp.fe_flujo(); rep uuid := (select id from public.flujos where ambito = 'repuestos');
+  a uuid := pg_temp.fe_flujo(); b uuid := pg_temp.fe_flujo(); rep uuid := (select id from public.flujos where ambito = 'repuestos' and origen_repuestos_id is null);
   config_b uuid := pg_temp.fe_persona(array['flujos.configurar@' || pg_temp.fe_origen_de(b)]);
   config_rep uuid := pg_temp.fe_persona(array['repuestos.configurar']);
   asesor uuid := pg_temp.fe_asesor();
@@ -171,7 +171,7 @@ rollback;
 begin;
 do $$
 declare
-  a uuid := pg_temp.fe_flujo(); c uuid := pg_temp.fe_flujo(); rep uuid := (select id from public.flujos where ambito = 'repuestos');
+  a uuid := pg_temp.fe_flujo(); c uuid := pg_temp.fe_flujo(); rep uuid := (select r.id from public.flujos r join public.flujos l on l.origen_id = r.origen_repuestos_id where l.id = a);
   config uuid := pg_temp.fe_persona(array['flujos.configurar']);
   esperada uuid := pg_temp.fe_fase(a, 'FE esperada', 10); inicial uuid := pg_temp.fe_fase(a, 'FE inicial', 20);
   inicial_c uuid := pg_temp.fe_fase(c, 'FE inicial c', 10); fr uuid := pg_temp.fe_fase(rep, 'FE de repuestos', 1000); r jsonb;

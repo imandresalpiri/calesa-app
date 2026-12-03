@@ -262,8 +262,12 @@ begin
   if r <> '23505: Ya hay un tipo de documento «TD de A» en Prueba td A.' then raise exception 'el repetido del origen dijo %', r; end if;
   r := pg_temp.td_mensaje(cata, format('select public.tipo_documento_crear(gen_random_uuid(), null, %L)', '{"nombre":"TD GLÓBAL"}'));
   if r <> '23505: Ya hay un tipo de documento «TD global» compartido con todos los orígenes.' then raise exception 'el repetido compartido dijo %', r; end if;
-  r := public._tipo_documento_repetido('Factura', (select id from public.flujos where ambito = 'repuestos'));
-  if r <> 'Ya hay un tipo de documento «Factura» en el flujo de repuestos.' then raise exception 'el repetido de repuestos dijo %', r; end if;
+  r := public._tipo_documento_repetido('Factura', (select id from public.flujos where ambito = 'repuestos' and origen_repuestos_id is null));
+  if r <> 'Ya hay un tipo de documento «Factura» en el flujo de repuestos sin vehículo.' then raise exception 'el repetido de repuestos dijo %', r; end if;
+  r := public._tipo_documento_repetido('Factura', (select f.id from public.flujos f join public.origenes o on o.id = f.origen_repuestos_id order by o.creado_en desc, o.id limit 1));
+  if r <> 'Ya hay un tipo de documento «Factura» en los repuestos de ' || (select o.nombre from public.origenes o order by o.creado_en desc, o.id limit 1) || '.' then
+    raise exception 'el repetido de los repuestos de un origen dijo %', r;
+  end if;
 end $$;
 rollback;
 

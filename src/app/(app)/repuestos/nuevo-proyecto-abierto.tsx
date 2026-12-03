@@ -5,6 +5,7 @@ import {
   CLAVE_DE_LEAD_DEL_PROYECTO,
   DrawerDeNuevoProyecto,
   type BuscadorDeProyecto,
+  type DondePuedeDestrabar,
   type LeadDeLaUrl,
   type LectorDelLeadDelVehiculo,
 } from '@/modules/repuestos/pantallas/proyectos-nuevo'
@@ -25,6 +26,7 @@ export type PropsDelNuevoProyectoAbierto = {
   // Antes de abrir «Nuevo lead»: deja el formulario en la URL (`?nuevo=proyecto`) para que vuelva al cerrar el alta.
   dejarDebajo: () => void
   leadDelAlta: LeadDeLaUrl
+  dondePuedeDestrabar: DondePuedeDestrabar
 }
 
 const buscadorDeVehiculo: BuscadorDeProyecto = (props) => <BuscadorDeVehiculo {...props} />

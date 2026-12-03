@@ -10,6 +10,7 @@ import {
 import { esMovil } from './soporte/inventario'
 import {
   aLaVistaSinDesplazar,
+  capturar,
   sinScrollHorizontal,
   tactil,
   textoGrandeAlCargar,
@@ -17,7 +18,7 @@ import {
 
 // Cómo se acomodan los catálogos de logística de la pestaña Fases (T570): en escritorio los cuatro botones van en una fila arriba del diagrama y al 200 %
 // se parten sin desbordar; el drawer no cambia de tamaño al cargar ni al abrir y cerrar su modal; en el celular (390 px) va a todo lo ancho y sus botones
-// miden 44 px.
+// miden 44 px. Cambiar entre «Logística» y «Repuestos» no mueve el selector ni lo que va debajo.
 let duena = ''
 const a = () => origenPorClave('subasta_usa')
 
@@ -83,4 +84,36 @@ test('E2E el drawer de un catálogo no cambia de tamaño al cargar ni con su mod
   if (esMovil(page)) {
     expect(Math.round(alAbrir?.width ?? 0)).toBe(page.viewportSize()?.width ?? 0)
   }
+})
+
+test('E2E cambiar entre Logística y Repuestos no mueve el selector ni los botones del flujo', async ({
+  page,
+}, info) => {
+  const selector = page.getByRole('navigation', { name: 'Flujo' })
+  const reglas = page.getByRole('button', { name: 'Reglas del flujo' })
+  const interruptor = page.getByRole('switch', { name: 'Usa repuestos' })
+  const cajas = async () => ({
+    selector: await selector.boundingBox(),
+    reglas: await reglas.boundingBox(),
+  })
+  await entrar(page, duena, { fresco: true })
+  await page.goto(`/configuracion/origenes/${a().id}/fases`)
+  await expect(reglas).toBeVisible()
+  const enLogistica = await cajas()
+  await capturar(page, info, 'logistica')
+  for (const flujo of ['Logística', 'Repuestos']) {
+    await tactil(page, selector.getByRole('link', { name: flujo }))
+  }
+
+  await selector.getByRole('link', { name: 'Repuestos' }).click()
+  await expect(interruptor).toBeVisible()
+  await expect(reglas).toBeVisible()
+  expect(await cajas()).toEqual(enLogistica)
+  await sinScrollHorizontal(page)
+  await capturar(page, info, 'repuestos')
+
+  await selector.getByRole('link', { name: 'Logística' }).click()
+  await expect(interruptor).toHaveCount(0)
+  await expect(reglas).toBeVisible()
+  expect(await cajas()).toEqual(enLogistica)
 })

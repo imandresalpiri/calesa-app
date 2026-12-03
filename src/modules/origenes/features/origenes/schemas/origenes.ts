@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { PLATAFORMAS_APIBARA } from '@/shared/lib/apibara'
 import { GENEROS, TIPOS_DE_ORIGEN } from '../../../entities/origen'
+import { TOPE_DE_PROYECTOS_ABIERTOS } from '../../../entities/usa-repuestos'
 
 // La versión que tenía en pantalla quien edita: detecta un cambio ajeno.
 const version = z.string().min(1)
@@ -47,6 +48,18 @@ export const esquemaGuardarOrigen = z.object({
   color: color.optional(),
   activo: z.boolean().optional(),
   plataformas: plataformas.optional(),
+})
+
+// «Usa repuestos»: al apagar, los proyectos abiertos que la persona vio (la base cuenta hasta 201).
+export const esquemaGuardarUsaRepuestos = z.object({
+  id: z.guid(),
+  actualizadoEnEsperado: version,
+  usa: z.boolean(),
+  abiertosVistos: z
+    .number()
+    .int()
+    .min(0)
+    .max(TOPE_DE_PROYECTOS_ABIERTOS + 1),
 })
 
 export const esquemaEliminarOrigen = z.object({ id: z.guid(), actualizadoEnEsperado: version })

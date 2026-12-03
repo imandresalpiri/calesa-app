@@ -14,6 +14,7 @@ import {
   candidatosParaCopiar,
   entradaFija,
   flujosParaCopiar,
+  nombreEnFrase,
   textoSinFlujo,
   type EntradaDelSelector,
   type FlujoFijo,
@@ -29,7 +30,7 @@ type Props = {
   origenes: Promise<Resultado<readonly OrigenDelSelector[]>>
   // Los roles para nombrarlos en el panel (los compone la página: `flujos` no importa `equipo`).
   roles: Promise<Resultado<{ roles: readonly { id: string; nombre: string }[]; hayMas: boolean }>>
-  // El flujo que abre la página: el del origen de la pestaña o el de repuestos. Nunca otro.
+  // El flujo que abre la página: uno de los dos del origen de la pestaña o el de los proyectos sin vehículo. Nunca otro.
   fijo: FlujoFijo
   huecos: HuecosDelFlujo
   // Lo que va sobre las fases del flujo abierto (5.08: el aviso de «fuera de regla»). Una función de servidor, no un hueco de cliente: se llama con el
@@ -45,7 +46,7 @@ type Props = {
   rotuladaPor?: string
 }
 
-// El editor de un flujo (5.02): la pestaña Fases de un origen o Repuestos › Flujo de repuestos, leído en el servidor con la sesión de quien mira y detrás
+// El editor de un flujo (5.02): la pestaña Fases de un origen (su logística o sus repuestos) o, el de los proyectos sin vehículo, Repuestos › Configuración; leído en el servidor con la sesión de quien mira y detrás
 // de `<Suspense>`: el flujo fijo entero (uno que quien mira configura o, en sólo lectura, el de un origen donde gestiona los catálogos de logística) y los
 // roles para nombrarlos. La base vuelve a decidir cada escritura. Una lectura que falla sube al `error.tsx` de `(app)`, que ofrece «Reintentar».
 export async function PantallaDelFlujo({
@@ -76,13 +77,13 @@ export async function PantallaDelFlujo({
   }
   // En lectura, también si la entrada lo dice (sólo los catálogos del origen): la página ya no le pasa huecos de escritura.
   const lectura = soloLectura || entrada.flujo.soloLectura
-  const desde = huecos.sinFases && !lectura ? await deDondeCopiar(entradas, flujo, fijo) : []
+  const desde = huecos.sinFases && !lectura ? await deDondeCopiar(entradas, flujo) : []
   return (
     <ConRevisar flujo={flujo} huecos={huecos}>
       {sobreLaLista ? <Suspense fallback={null}>{sobreLaLista(flujo)}</Suspense> : null}
       <FlujoAbierto
         flujo={flujo}
-        nombreDelFlujo={entrada.titulo}
+        nombreDelFlujo={nombreEnFrase(entrada)}
         roles={datosO(rolesLeidos).roles}
         huecos={huecos}
         secciones={secciones ?? {}}
@@ -110,16 +111,15 @@ function ConRevisar({
   return Revisar ? <Revisar flujo={flujo}>{contenido}</Revisar> : contenido
 }
 
-// De dónde puede empezar a copiar las fases un flujo vacío de un origen: los de vehículos que quien mira configura y que tienen alguna fase activa.
-// Con fases, o en el de repuestos, no se pregunta. Si la lectura falla no se ofrece copiar (queda «Nueva fase»): nunca tumba la pestaña.
+// De dónde puede empezar a copiar las fases un flujo vacío: los de su ámbito que quien mira configura y que tienen alguna fase activa.
+// Con fases no se pregunta. Si la lectura falla no se ofrece copiar (queda «Nueva fase»): nunca tumba la pestaña.
 async function deDondeCopiar(
   entradas: readonly EntradaDelSelector<FlujoVisible>[],
   flujo: FlujoParaConfigurar,
-  fijo: FlujoFijo,
 ): Promise<FlujoParaCopiar[]> {
-  if (flujo.fases.length > 0 || !('origenId' in fijo)) {
+  if (flujo.fases.length > 0) {
     return []
   }
-  const conFases = await leerFlujosConFases(candidatosParaCopiar(entradas, flujo.id))
-  return conFases.ok ? flujosParaCopiar(entradas, flujo.id, conFases.data) : []
+  const conFases = await leerFlujosConFases(candidatosParaCopiar(entradas, flujo))
+  return conFases.ok ? flujosParaCopiar(entradas, flujo, conFases.data) : []
 }

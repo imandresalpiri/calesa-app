@@ -1,7 +1,8 @@
 // Los tipos de documento propios de un flujo y los compartidos que tapan: un propio activo con la misma clave que un compartido (`claveDeCatalogo`:
-// sin importar mayúsculas, tildes ni espacios de más) lo tapa en su flujo, que es el de un origen o el de repuestos. Tapar no reescribe nada: sólo
+// sin importar mayúsculas, tildes ni espacios de más) lo tapa en su flujo. Tapar no reescribe nada: sólo
 // cambia lo que se ofrece. Puro y del núcleo: lo usan los tipos de documento (la insignia) y los requisitos (el rótulo y lo que se ofrece).
 import { claveDeCatalogo, tapadoPor } from '@/shared/lib/catalogos/propios'
+import type { AmbitoDeFlujo } from './flujo'
 
 type TipoConNombre = { id: string; nombre: string }
 
@@ -30,7 +31,16 @@ export function compartidosTapados(
   return new Set(filas.filter((f) => tapadoPor(f, filas, DEL_FLUJO) !== null).map((f) => f.id))
 }
 
-// Quién tapa, como lo dicen la insignia y el rótulo: «el de Miami» o, sin origen, «el del flujo de repuestos».
-export function quienTapa(origen: string | null): string {
-  return origen === null ? 'el del flujo de repuestos' : `el de ${origen}`
+// De quién son los propios de un flujo, para «De …» y «Sólo de …»: el origen («Miami»), sus repuestos («los repuestos de Miami») o, en el de repuestos sin
+// origen, «los proyectos sin vehículo».
+export function duenoDelFlujo(ambito: AmbitoDeFlujo, origen: string | null): string {
+  if (ambito === 'vehiculos') {
+    return origen ?? 'este origen'
+  }
+  return origen === null ? 'los proyectos sin vehículo' : `los repuestos de ${origen}`
+}
+
+// Quién tapa, como lo dicen la insignia y el rótulo: «el de Miami» (`duenoDelFlujo`).
+export function quienTapa(dueno: string): string {
+  return `el de ${dueno}`
 }

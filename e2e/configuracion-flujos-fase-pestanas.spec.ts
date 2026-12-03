@@ -7,6 +7,7 @@ import {
   correoDePrueba,
   crearDuenaDePrueba,
 } from './soporte/base'
+import { esElFlujoDeRepuestos } from './soporte/flujo-de-repuestos'
 import { borrarOrigenes, crearOrigenDePrueba } from './soporte/origenes'
 import { capturar } from './soporte/recorrido'
 import { literal, sql } from './soporte/sql'
@@ -196,7 +197,7 @@ test('E2E T518 el flujo de repuestos tiene las mismas pestañas, sin lo que no e
 }, info) => {
   const faseDeRepuestos = sql(
     `select f.id from public.fases f join public.flujos fl on fl.id = f.flujo_id
-       where fl.ambito = 'repuestos' order by f.orden limit 1`,
+       where ${esElFlujoDeRepuestos(null)} order by f.orden limit 1`,
   )
   await entrar(page, duena, { fresco: true })
   await page.goto(`/repuestos/configuracion/flujo?vista=lista&fase=${faseDeRepuestos}`)

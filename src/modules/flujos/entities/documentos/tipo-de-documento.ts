@@ -1,5 +1,5 @@
 // Un tipo de documento (Título, BL, Declaración de importación… y los que se agreguen, compartidos o de un flujo): lo que se le pide a quien sube un
-// documento y cuándo vence. Se configura en el drawer «Tipos de documento», arriba del diagrama de las fases de cada origen y del flujo de repuestos. Estas reglas son espejo de `_tipo_documento_validar()` y
+// documento y cuándo vence. Se configura en el drawer «Tipos de documento», arriba del diagrama de las fases de cada flujo. Estas reglas son espejo de `_tipo_documento_validar()` y
 // `_tipo_documento_de_jsonb()`: la base las vuelve a decir, con estos mismos textos y estos mismos
 // campos en el `hint`, si algo llega de otro lado. Aquí sirven para mostrar el error junto al campo sin ir a la base.
 //

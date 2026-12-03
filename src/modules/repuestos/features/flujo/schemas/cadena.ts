@@ -7,6 +7,7 @@ export const esquemaDeVerMasDeRepuestos = z.object({
   orden: z.enum(['antiguos', 'recientes']),
   cursor: z.object({ desde: z.iso.datetime({ offset: true }).nullable(), id: z.guid() }),
   filtros: z.strictObject({
+    flujo: z.guid(),
     q: z.string().trim().min(1).max(100).nullable(),
     proyecto: z.guid().nullable(),
   }),

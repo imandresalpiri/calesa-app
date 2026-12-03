@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { SIN_ACCIONES } from '@/shared/lib/acciones-del-aviso'
 import { cambiosDeEstado } from '@/shared/lib/borrador'
 import { useBorradorDeEstado } from '@/shared/ui/use-borrador-de-estado'
 import type { OrigenDelProyecto } from '../../../entities/proyectos/borrador'
@@ -14,6 +15,7 @@ import {
   type Elegido,
   type EstadoDelFormulario,
 } from '../../../entities/proyectos/cliente-del-formulario'
+import { accionesDelRechazo, type DondePuedeDestrabar } from '../../../entities/proyectos/errores'
 import { useClienteDelVehiculo, type LectorDelLeadDelVehiculo } from './use-cliente-del-vehiculo'
 import { useEnvioDeProyecto } from './use-envio-de-proyecto'
 
@@ -29,6 +31,8 @@ type Args = {
   puedeVerLeads: boolean
   // Nulo sin `leads.ver`: no se propone el lead del vehículo.
   leerLeadDelVehiculo: LectorDelLeadDelVehiculo | null
+  // Dónde puede destrabar un rechazo por el origen del vehículo.
+  dondePuedeDestrabar: DondePuedeDestrabar
 }
 
 type Texto = 'vehiculoEtiqueta' | 'vin' | 'clienteNombre' | 'clienteTelefono' | 'notas'
@@ -78,6 +82,7 @@ export function useFormularioDeProyecto({
   abierto,
   puedeVerLeads,
   leerLeadDelVehiculo,
+  dondePuedeDestrabar,
 }: Args) {
   const [intento] = useState(() => crypto.randomUUID())
   const [inicial] = useState<EstadoDelFormulario>(() =>
@@ -87,6 +92,7 @@ export function useFormularioDeProyecto({
   )
   const [valores, setValores] = useState<EstadoDelFormulario>(inicial)
   const [errores, setErrores] = useState<Record<string, string>>({})
+  const [causa, setCausa] = useState<string | null>(null)
   const guardado = useMemo(() => baseDelBorrador(inicial, valores), [inicial, valores])
 
   const borrador = useBorradorDeEstado({
@@ -103,12 +109,13 @@ export function useFormularioDeProyecto({
     intento,
     abierto,
     alGuardar: borrador.limpiar,
-    alRechazarCampos: (porCampo) => {
+    alRechazarCampos: (porCampo, porQue) => {
       // Un lead que la base rechaza (no se ve, en la papelera o en el limbo) se suelta: el motivo queda junto al buscador vacío, que toma el foco.
       if ('leadId' in porCampo) {
         setValores((antes) => conLead(antes, null))
       }
       setErrores(porCampo)
+      setCausa(porQue)
     },
   })
 
@@ -125,6 +132,7 @@ export function useFormularioDeProyecto({
       const validado = validarProyecto(actuales, { conLead: puedeVerLeads })
       if (!validado.ok) {
         setErrores(validado.errores)
+        setCausa(null)
         return false
       }
       return await envio.mandar(validado.datos)
@@ -136,6 +144,10 @@ export function useFormularioDeProyecto({
   return {
     valores,
     errores,
+    // La salida del motivo del vehículo: se va con él, al cambiar de vehículo.
+    salidaDelVehiculo: errores['vehiculoId']
+      ? accionesDelRechazo(causa, dondePuedeDestrabar)
+      : SIN_ACCIONES,
     aviso: envio.aviso,
     enCurso: envio.enCurso,
     enLinea: envio.enLinea,

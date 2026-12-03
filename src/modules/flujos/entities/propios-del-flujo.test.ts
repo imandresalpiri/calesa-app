@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compartidosTapados, quienTapa } from './propios-del-flujo'
+import { compartidosTapados, duenoDelFlujo, quienTapa } from './propios-del-flujo'
 
 const tipo = (id: string, nombre: string, activo = true) => ({ id, nombre, activo })
 
@@ -16,9 +16,15 @@ describe('compartidosTapados', () => {
   })
 })
 
-describe('quienTapa', () => {
-  it('nombra el origen; sin origen, el flujo de repuestos', () => {
+describe('duenoDelFlujo', () => {
+  it('nombra el origen, sus repuestos o los proyectos sin vehículo', () => {
+    expect(duenoDelFlujo('vehiculos', 'Miami')).toBe('Miami')
+    expect(duenoDelFlujo('repuestos', 'Miami')).toBe('los repuestos de Miami')
+    expect(duenoDelFlujo('repuestos', null)).toBe('los proyectos sin vehículo')
+  })
+
+  it('quien tapa se nombra por ese dueño', () => {
     expect(quienTapa('Miami')).toBe('el de Miami')
-    expect(quienTapa(null)).toBe('el del flujo de repuestos')
+    expect(quienTapa(duenoDelFlujo('repuestos', null))).toBe('el de los proyectos sin vehículo')
   })
 })

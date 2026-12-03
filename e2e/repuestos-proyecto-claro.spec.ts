@@ -69,10 +69,10 @@ test.beforeAll(async ({}, info) => {
   lote = nombre === 'movil' ? '77002' : '77001'
   limpiar()
   primera = una(
-    `select f.id, f.nombre from fases f join flujos fl on fl.id = f.flujo_id where fl.ambito = 'repuestos' and f.activa order by f.orden, f.id limit 1`,
+    `select f.id, f.nombre from fases f join flujos fl on fl.id = f.flujo_id where fl.origen_repuestos_id = (select id from origenes where clave = 'subasta_usa') and f.activa order by f.orden, f.id limit 1`,
   )
   posterior = una(
-    `select f.id, f.nombre from fases f join flujos fl on fl.id = f.flujo_id where fl.ambito = 'repuestos' and f.activa order by f.orden, f.id offset 1 limit 1`,
+    `select f.id, f.nombre from fases f join flujos fl on fl.id = f.flujo_id where fl.origen_repuestos_id = (select id from origenes where clave = 'subasta_usa') and f.activa order by f.orden, f.id offset 1 limit 1`,
   )
   // La semilla no trae tipos de pieza: el spec siembra el suyo y lo borra al terminar.
   sql(`delete from repuestos_catalogos where catalogo = 'tipo_pieza' and nombre = ${literal(TIPO)}`)

@@ -50,9 +50,14 @@ create or replace function pg_temp.cf_fase(p_flujo uuid, p_nombre text, p_orden 
   returning id;
 $f$;
 
-create or replace function pg_temp.cf_fase_de_repuestos() returns uuid language sql as $f$
+-- El flujo de repuestos del origen de un flujo de vehículos, y una fase nueva en él.
+create or replace function pg_temp.cf_repuestos(p_flujo uuid) returns uuid language sql as $f$
+  select r.id from public.flujos r join public.flujos l on l.origen_id = r.origen_repuestos_id where l.id = p_flujo;
+$f$;
+
+create or replace function pg_temp.cf_fase_de_repuestos(p_flujo uuid) returns uuid language sql as $f$
   insert into public.fases (flujo_id, nombre, orden)
-  select id, 'CF rep ' || substr(gen_random_uuid()::text, 1, 6), 1000 from public.flujos where ambito = 'repuestos' returning id;
+  values (pg_temp.cf_repuestos(p_flujo), 'CF rep ' || substr(gen_random_uuid()::text, 1, 6), 1000) returning id;
 $f$;
 
 create or replace function pg_temp.cf_salida(p_flujo uuid, p_de uuid, p_a uuid) returns uuid language sql as $f$
@@ -109,13 +114,13 @@ create or replace function pg_temp.cf_en(p_flujo uuid, p_nombre text) returns uu
   select id from public.fases where flujo_id = p_flujo and nombre = p_nombre;
 $f$;
 
--- @test copiar-fases: copia reglas, fases activas, roles, salidas, requisitos y tipos del flujo; mueve la versión y deja el origen intacto (C1)
+-- @test copiar-fases: copia reglas, fases activas, roles, salidas, requisitos (menos la espera, que es de otro origen) y tipos del flujo; mueve la versión y deja el origen intacto (C1)
 begin;
 do $$
 declare
   a uuid := pg_temp.cf_flujo(); b uuid := pg_temp.cf_flujo();
   yo uuid := pg_temp.cf_persona(array['flujos.configurar']);
-  r1 uuid; r2 uuid; te uuid; tf uuid; ti uuid; fr uuid := pg_temp.cf_fase_de_repuestos();
+  r1 uuid; r2 uuid; te uuid; tf uuid; ti uuid; fr uuid := pg_temp.cf_fase_de_repuestos(a);
   f1 uuid; f2 uuid; f3 uuid; fj uuid; s12 uuid;
   va timestamptz; vb timestamptz; res jsonb; tf_nuevo uuid; n int;
   reglas_a text[];
@@ -146,8 +151,8 @@ begin
   va := pg_temp.cf_version(a); vb := pg_temp.cf_version(b); reglas_a := pg_temp.cf_reglas(a);
 
   res := pg_temp.cf_bien('C1', pg_temp.cf_copiar(yo, b, a));
-  if res -> 'copiado' is distinct from '{"fases": 3, "salidas": 2, "requisitos": 4, "tipos_documento": 2}'::jsonb
-     or res -> 'saltado' <> '[]'::jsonb or (res -> 'saltado_hay_mas')::boolean then
+  if res -> 'copiado' is distinct from '{"fases": 3, "salidas": 2, "requisitos": 3, "tipos_documento": 2}'::jsonb
+     or res -> 'saltado' <> '[{"motivo": "espera_otro_flujo", "nombre": "CF Entrega"}]'::jsonb or (res -> 'saltado_hay_mas')::boolean then
     raise exception 'C1: la respuesta no es la esperada: %', res;
   end if;
   if (res ->> 'version')::timestamptz is distinct from pg_temp.cf_version(b) or pg_temp.cf_version(b) <= vb then
@@ -180,15 +185,15 @@ begin
                   where s.flujo_id = b and s.de_fase_id = pg_temp.cf_en(b, 'CF Compra') and sr.rol_id = r2) then
     raise exception 'C1: los roles de la salida no se copiaron';
   end if;
-  -- Requisitos: sobre las fases nuevas; el de la empresa con su id; el del flujo con el tipo nuevo; la espera a la misma fase de repuestos.
-  if (select count(*) from public.fases_requisitos q join public.fases f on f.id = q.fase_id where f.flujo_id = b) <> 4 then
-    raise exception 'C1: el destino debía quedar con los cuatro requisitos, sobre sus fases';
+  -- Requisitos: sobre las fases nuevas; el de la empresa con su id; el del flujo con el tipo nuevo; la espera, que mira los repuestos del otro origen, no.
+  if (select count(*) from public.fases_requisitos q join public.fases f on f.id = q.fase_id where f.flujo_id = b) <> 3 then
+    raise exception 'C1: el destino debía quedar con los tres requisitos, sobre sus fases';
   end if;
   if not exists (select 1 from public.fases_requisitos where fase_id = pg_temp.cf_en(b, 'CF Compra') and tipo = 'dato'
                   and clave_dato = 'pagos.umbral_pct' and config = '{"pct": 50}' and orden = 10)
      or not exists (select 1 from public.fases_requisitos where fase_id = pg_temp.cf_en(b, 'CF Compra') and tipo_documento_id = te and bloqueante)
-     or not exists (select 1 from public.fases_requisitos where fase_id = pg_temp.cf_en(b, 'CF Entrega') and espera_fase_id = fr and espera_ambito = 'hijos') then
-    raise exception 'C1: los requisitos de dato, de documento de la empresa o de espera no se copiaron';
+     or exists (select 1 from public.fases_requisitos where fase_id = pg_temp.cf_en(b, 'CF Entrega')) then
+    raise exception 'C1: los requisitos de dato y de documento de la empresa debían copiarse, y la espera no';
   end if;
   select tipo_documento_id into tf_nuevo from public.fases_requisitos where fase_id = pg_temp.cf_en(b, 'CF Viaje');
   if tf_nuevo = tf or (select flujo_id || ':' || nombre || ':' || activo || ':' || formatos::text || ':' || coalesce(proposito, '-')
@@ -211,7 +216,7 @@ begin
   end if;
   select count(*) into n from public.actividad
    where accion = 'flujo.copiado' and tabla = 'flujos' and registro_id = b::text and actor_id = yo
-     and detalle = jsonb_build_object('desde', a, 'fases', 3, 'saltados', 0);
+     and detalle = jsonb_build_object('desde', a, 'fases', 3, 'saltados', 1);
   if n <> 1 then raise exception 'C1: debía quedar una fila flujo.copiado en la actividad y hay %', n; end if;
 end $$;
 rollback;
@@ -223,7 +228,7 @@ declare
   yo uuid := pg_temp.cf_persona(array['flujos.configurar']);
   sub uuid := pg_temp.cf_flujo('subasta'); man uuid := pg_temp.cf_flujo('manual');
   a uuid := pg_temp.cf_flujo(); b uuid := pg_temp.cf_flujo(); c uuid := pg_temp.cf_flujo(); d uuid := pg_temp.cf_flujo();
-  fr uuid := pg_temp.cf_fase_de_repuestos(); f uuid; tf uuid; td uuid; res jsonb;
+  fr uuid := pg_temp.cf_fase_de_repuestos(a); frc uuid := pg_temp.cf_fase_de_repuestos(c); f uuid; tf uuid; td uuid; res jsonb;
 begin
   -- Subasta → manual: la fase se copia sin «Es la subasta».
   perform pg_temp.cf_fase(sub, 'CF Compra', 10, '{"es_inicial": true}');
@@ -250,8 +255,8 @@ begin
 
   -- Una espera hacia una fase de repuestos jubilada después.
   f := pg_temp.cf_fase(c, 'CF Espera', 10, '{"es_inicial": true}');
-  insert into public.fases_requisitos (fase_id, tipo, orden, espera_fase_id, espera_ambito) values (f, 'espera', 10, fr, 'hijos');
-  update public.fases set activa = false where id = fr;
+  insert into public.fases_requisitos (fase_id, tipo, orden, espera_fase_id, espera_ambito) values (f, 'espera', 10, frc, 'hijos');
+  update public.fases set activa = false where id = frc;
   -- Y un tipo del flujo con el nombre de uno que el destino ya tenía (otras mayúsculas, una tilde y espacios de más: la misma clave), con formatos
   -- que no caben en el de destino.
   tf := pg_temp.cf_tipo(c, 'CF Factura', true, '{application/pdf,image/png}');
@@ -305,7 +310,7 @@ do $$
 declare
   yo uuid := pg_temp.cf_persona(array['flujos.configurar', 'repuestos.configurar']);
   a uuid := pg_temp.cf_flujo(); b uuid := pg_temp.cf_flujo(); conjubilada uuid := pg_temp.cf_flujo(); vacio uuid := pg_temp.cf_flujo();
-  tope uuid := pg_temp.cf_flujo(); rep uuid := (select id from public.flujos where ambito = 'repuestos');
+  tope uuid := pg_temp.cf_flujo(); rep uuid := (select id from public.flujos where ambito = 'repuestos' and origen_repuestos_id is null);
 begin
   perform pg_temp.cf_fase(a, 'CF Compra', 10, '{"es_inicial": true}');
   perform pg_temp.cf_fase(conjubilada, 'CF Vieja', 10, '{"activa": false}');
@@ -313,7 +318,7 @@ begin
   perform pg_temp.cf_falla('C4 origen sin fases activas', pg_temp.cf_copiar(yo, b, conjubilada), '22023', 'desde');
   perform pg_temp.cf_falla('C4 origen vacío', pg_temp.cf_copiar(yo, b, vacio), '22023', 'desde');
   perform pg_temp.cf_falla('C4 el mismo flujo', pg_temp.cf_copiar(yo, b, b), '22023', 'desde');
-  perform pg_temp.cf_falla('C4 repuestos como origen', pg_temp.cf_copiar(yo, b, rep), '22023', 'desde');
+  perform pg_temp.cf_falla('C4 repuestos como origen', pg_temp.cf_copiar(yo, b, rep), '22023', 'destino');
   perform pg_temp.cf_falla('C4 repuestos como destino', pg_temp.cf_copiar(yo, rep, a), '22023', 'destino');
   perform pg_temp.cf_falla('C4 origen inexistente', pg_temp.cf_copiar(yo, b, gen_random_uuid()), '22023', 'desde');
   perform pg_temp.cf_falla('C4 versión vieja', pg_temp.cf_copiar(yo, b, a, pg_temp.cf_version(b) - interval '1 second'), 'PT409', null);
@@ -326,6 +331,34 @@ begin
   if exists (select 1 from public.fases where flujo_id in (b, tope, rep) and nombre = 'CF Compra') then
     raise exception 'C4: un rechazo dejó algo escrito';
   end if;
+end $$;
+rollback;
+
+-- @test copiar-fases: de los repuestos de un origen a los de otro (o desde «Sin vehículo»); la espera a su logística se salta con su motivo y los dos permisos se exigen (C7)
+begin;
+do $$
+declare
+  -- Sin cuentas previas (SOLO= sin humo.sql) la primera queda dueña: se crea una antes de las que se prueban.
+  primera uuid := pg_temp.cf_persona(array['vehiculos.ver']);
+  a uuid := pg_temp.cf_flujo(); b uuid := pg_temp.cf_flujo(); c uuid := pg_temp.cf_flujo(); ra uuid; rb uuid; rc uuid; sin uuid;
+  config uuid := pg_temp.cf_persona(array['flujos.configurar']); rep uuid := pg_temp.cf_persona(array['repuestos.configurar']);
+  ambos uuid := pg_temp.cf_persona(array['flujos.configurar', 'repuestos.configurar']); f uuid; res jsonb;
+begin
+  ra := pg_temp.cf_repuestos(a); rb := pg_temp.cf_repuestos(b); rc := pg_temp.cf_repuestos(c);
+  sin := (select id from public.flujos where ambito = 'repuestos' and origen_repuestos_id is null);
+  f := pg_temp.cf_fase(ra, 'CF Pedido', 10, '{"es_inicial": true}');
+  perform pg_temp.cf_fase(sin, 'CF Pedido suelto', 1000);
+  insert into public.fases_requisitos (fase_id, tipo, orden, espera_fase_id, espera_ambito)
+  values (f, 'espera', 10, pg_temp.cf_fase(a, 'CF Taller', 10), 'padre');
+  res := pg_temp.cf_bien('C7', pg_temp.cf_copiar(config, rb, ra));
+  if res -> 'saltado' is distinct from '[{"motivo": "espera_otro_flujo", "nombre": "CF Pedido"}]'::jsonb or pg_temp.cf_en(rb, 'CF Pedido') is null
+     or exists (select 1 from public.fases_requisitos where fase_id = pg_temp.cf_en(rb, 'CF Pedido')) then
+    raise exception 'C7: debía copiar la fase y saltar la espera a la logística del otro origen: %', res;
+  end if;
+  perform pg_temp.cf_falla('C7 sin vehículo sin su clave', pg_temp.cf_copiar(config, rc, sin), '42501', 'desde');
+  perform pg_temp.cf_falla('C7 sólo repuestos.configurar', pg_temp.cf_copiar(rep, rc, sin), '42501', null);
+  perform pg_temp.cf_bien('C7 sin vehículo', pg_temp.cf_copiar(ambos, rc, sin));
+  if pg_temp.cf_en(rc, 'CF Pedido suelto') is null then raise exception 'C7: debía copiar las fases de «Sin vehículo»'; end if;
 end $$;
 rollback;
 

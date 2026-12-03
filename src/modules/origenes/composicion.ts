@@ -29,6 +29,7 @@ export const repositorioCampos: RepositorioCampos = camposSupabase
 export const repositorioCategorias: RepositorioCategorias = categoriasSupabase
 export const repositorioDeGruposDelOrigen: RepositorioDeGruposDelOrigen = gruposDelOrigenSupabase
 
+export const contarProyectosDeRepuestosAbiertos = origenesSupabase.contarProyectosAbiertos
 export const leerOrigenes: LectorDeOrigenes = getOrigenesConUso
 export const leerLayout: LectorDeLayout = getLayout
 export const leerGruposDelOrigen: LectorDeGruposDelOrigen = getGruposDelOrigen

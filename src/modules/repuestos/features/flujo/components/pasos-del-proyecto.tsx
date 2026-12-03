@@ -3,6 +3,7 @@
 import { useMemo, useRef } from 'react'
 import { PistaDeDesborde } from '@/shared/ui/pista-de-desborde'
 import { useDesborde } from '@/shared/ui/use-desborde'
+import type { FlujoPorConfigurar } from '../../../entities/nucleo/flujo'
 import type { FilaDeItem } from '../../../entities/nucleo/item'
 import { armarPasos, type IndiceDelFlujo } from '../../../entities/flujo/pasos'
 import type { LecturaDeLosPasos, PanelDelPaso } from '../../../entities/flujo/pasos-del-flujo'
@@ -23,7 +24,8 @@ type Props = {
   // Los paneles que quien mira puede abrir: un hito lleva a su pestaña sólo si la tiene.
   disponibles: readonly PanelDelPaso[]
   alElegirPanel: (panel: PanelDelPaso | null) => void
-  puedeConfigurar: boolean
+  // El flujo del proyecto, para decir que no tiene fases.
+  flujo: FlujoPorConfigurar
   alReintentar: () => void
 }
 
@@ -74,11 +76,7 @@ export function PasosDelProyecto(props: Props) {
       data-pasos-del-proyecto=""
     >
       {estado === 'listo' ? null : (
-        <EstadoDeLosPasos
-          estado={estado}
-          puedeConfigurar={props.puedeConfigurar}
-          alReintentar={props.alReintentar}
-        />
+        <EstadoDeLosPasos estado={estado} flujo={props.flujo} alReintentar={props.alReintentar} />
       )}
       {indice === null ? null : <FilaDePasos {...props} indice={indice} />}
     </section>

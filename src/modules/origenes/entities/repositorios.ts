@@ -51,6 +51,15 @@ export type RepositorioOrigenes = {
     datos: readonly DatoClave[]
     actualizadoEnEsperado: string
   }) => Promise<Resultado<Editado>>
+  // Encender o apagar «Usa repuestos». Al apagar, `abiertosVistos` son los proyectos abiertos que confirmó la persona: con más, `conflicto` y no escribe.
+  guardarUsaRepuestos: (pedido: {
+    id: string
+    actualizadoEnEsperado: string
+    usa: boolean
+    abiertosVistos: number
+  }) => Promise<Resultado<Editado>>
+  // Cuántos proyectos de repuestos abiertos tiene el origen, hasta el tope + 1. Pide `origenes.gestionar`.
+  contarProyectosAbiertos: (id: string) => Promise<Resultado<number>>
 }
 
 export type RepositorioCampos = {

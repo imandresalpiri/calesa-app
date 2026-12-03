@@ -12,13 +12,17 @@ export type LectorDeFlujoDeOrigen = (origenId: string) => Promise<Resultado<Fluj
 export type FalloDeMover = { ok: false; error: ErrorApp; codigo?: string }
 export type ResultadoDeMover<T> = { ok: true; data: T } | FalloDeMover
 
+// De dónde salen las fases iniciales de una unidad sin fase: el flujo de logística de un origen o el flujo de repuestos de un proyecto.
+export type AmbitoDeDestinos =
+  { tipo: 'vehiculo'; origenId: string } | { tipo: 'repuesto'; flujoId: string }
+
 // Las cuatro RPC de mover y las lecturas que las acompañan (6.02). Una unidad es un vehículo o un ítem de repuesto (8.13-1); el lote es sólo de vehículos.
 export type RepositorioDeMover = {
   // Vehículo: `logistica_unidad` (dónde está, si está fuera de regla y quién la movió por última vez). Repuesto: `repuestos_items` bajo la RLS, sin fuera de regla ni quién la movió.
   leerUnidad: (unidad: UnidadAMover) => Promise<Resultado<UnidadParaMover>>
-  // Las salidas de la fase (o las fases iniciales activas del origen si no tiene fase), hasta `tope + 1`: `hayMas` dice si llegó. Las de un ítem salen del flujo de repuestos, sin origen.
+  // Las salidas de la fase (o las fases iniciales activas del origen si no tiene fase), hasta `tope + 1`: `hayMas` dice si llegó. Las de un ítem salen del flujo de repuestos de su proyecto.
   leerDestinos: (pedido: {
-    ambito: { tipo: 'vehiculo'; origenId: string } | { tipo: 'repuesto' }
+    ambito: AmbitoDeDestinos
     faseId: string | null
     tope: number
   }) => Promise<Resultado<{ destinos: DestinoDeMover[]; hayMas: boolean }>>

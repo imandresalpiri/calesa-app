@@ -1,6 +1,17 @@
 import type { ProyectoDeVehiculo } from './resumen'
 import { rutaDeNuevoItem, rutaDeNuevoProyectoConVehiculo } from './rutas'
 
+/**
+ * ¿El vehículo ofrece «Repuestos» (la tarjeta de la unidad en `logistica`, el enlace de su ficha)? Si su origen usa repuestos o si tiene un proyecto abierto: al apagarlo en el
+ * origen, lo abierto se sigue viendo hasta cerrarse.
+ */
+export function ofreceRepuestos(pedido: {
+  usaRepuestos: boolean
+  proyecto: Pick<ProyectoDeVehiculo, 'cerradoEn'> | null
+}): boolean {
+  return pedido.usaRepuestos || (pedido.proyecto !== null && pedido.proyecto.cerradoEn === null)
+}
+
 export type AccionDeEmpezar = {
   clave: 'pedir' | 'agregar'
   etiqueta: string

@@ -37,7 +37,7 @@ const ids: Record<string, string> = {}
 const fases: Record<string, string> = {}
 
 const deLaFase = (nombre: string) =>
-  `(select f.id from fases f join flujos fl on fl.id = f.flujo_id where fl.ambito = 'repuestos' and f.nombre = ${literal(nombre)})`
+  `(select f.id from fases f join flujos fl on fl.id = f.flujo_id where fl.ambito = 'repuestos' and fl.origen_repuestos_id is null and f.nombre = ${literal(nombre)})`
 
 function quitarLoDelFlujo() {
   sql(`delete from fases_transiciones where accion = ${literal(ACCION_PERDIDO)}`)

@@ -100,6 +100,7 @@ const ALTA_DE_SUBASTA: AltaDelPanel = {
     sustantivo: 'vehículo',
     genero: 'm',
     tipo: 'subasta',
+    usaRepuestos: true,
   },
   apibara: { activa: true, puedeConfigurar: false },
   campoActivoPropio: null,

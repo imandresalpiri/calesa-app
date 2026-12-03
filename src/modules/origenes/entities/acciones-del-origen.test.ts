@@ -13,6 +13,7 @@ const FILA = {
   activo: true,
   apibara_plataformas: [],
   datos_clave: [],
+  usa_repuestos: true,
   actualizado_en: '2026-10-12T20:00:00+00:00',
 }
 

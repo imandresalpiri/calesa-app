@@ -55,8 +55,13 @@ describe('la URL de la Cadena', () => {
   })
 
   it('ignora una búsqueda corta y un proyecto que no es guid', () => {
-    expect(pedidoDeLaCadena(valores('ab'), 'no-es-guid')).toEqual({ q: null, proyecto: null })
-    expect(pedidoDeLaCadena(valores('  freno  '), guid(5))).toEqual({
+    expect(pedidoDeLaCadena(valores('ab'), 'no-es-guid', guid(1))).toEqual({
+      flujo: guid(1),
+      q: null,
+      proyecto: null,
+    })
+    expect(pedidoDeLaCadena(valores('  freno  '), guid(5), guid(1))).toEqual({
+      flujo: guid(1),
       q: 'freno',
       proyecto: guid(5),
     })
@@ -66,6 +71,9 @@ describe('la URL de la Cadena', () => {
     expect(rutaDeLaCadena()).toBe('/repuestos?vista=cadena')
     expect(rutaDeLaCadena({ proyecto: guid(5) })).toBe(
       `/repuestos?vista=cadena&proyecto=${guid(5)}`,
+    )
+    expect(rutaDeLaCadena({ origen: 'sin-vehiculo' })).toBe(
+      '/repuestos?vista=cadena&origen=sin-vehiculo',
     )
     expect(rutaDeLaCadena({ proyecto: 'x', q: 'freno' })).toBe('/repuestos?vista=cadena&q=freno')
   })

@@ -1,6 +1,7 @@
 import 'server-only'
 import { errorDePostgrest, type Resultado } from '@/shared/lib/errores'
 import { createClient } from '@/shared/lib/supabase/server'
+import type { AmbitoDeDestinos } from '../../entities/mover/repositorios'
 import {
   destinosDeSalidas,
   destinosIniciales,
@@ -16,7 +17,7 @@ function acotar(destinos: DestinoDeMover[], tope: number): Lectura {
 }
 
 export async function leerDestinosDeBase(pedido: {
-  ambito: { tipo: 'vehiculo'; origenId: string } | { tipo: 'repuesto' }
+  ambito: AmbitoDeDestinos
   faseId: string | null
   tope: number
 }): Promise<Lectura> {
@@ -35,15 +36,16 @@ export async function leerDestinosDeBase(pedido: {
     const leidas = destinosDeSalidas(data)
     return leidas.ok ? acotar(leidas.data, tope) : leidas
   }
-  // Un vehículo entra por el flujo de su origen; un ítem de repuesto, por el único flujo `repuestos` (no tiene origen).
+  // Un vehículo entra por el flujo de logística de su origen; un ítem de repuesto, por el flujo de repuestos de su proyecto.
   const consulta = supabase
     .from('fases')
     .select(
       'id, nombre, color, orden, es_subasta, flujo:flujos!fases_flujo_id_fkey!inner(origen_id, ambito)',
     )
-    .eq('flujo.ambito', ambito.tipo === 'vehiculo' ? 'vehiculos' : 'repuestos')
   const { data, error } = await (
-    ambito.tipo === 'vehiculo' ? consulta.eq('flujo.origen_id', ambito.origenId) : consulta
+    ambito.tipo === 'vehiculo'
+      ? consulta.eq('flujo.ambito', 'vehiculos').eq('flujo.origen_id', ambito.origenId)
+      : consulta.eq('flujo_id', ambito.flujoId)
   )
     .eq('es_inicial', true)
     .eq('activa', true)

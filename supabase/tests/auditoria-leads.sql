@@ -296,6 +296,10 @@ declare
     ('repuesto_item_eliminar(uuid,timestamp with time zone)', 'X'),
     -- La lista de proyectos (8.08-1): no devuelve el vínculo ni el teléfono del cliente (`areas/repuestos/listar.sql`).
     ('repuestos_proyectos_listar(bigint,integer,text,text)', 'L'),
+    -- Qué flujos de repuestos se ven y si tienen abiertos: el flujo y su origen, sin una fila de proyecto (`areas/repuestos/flujo-por-origen.sql`).
+    ('repuestos_flujos_visibles()', 'L'),
+    -- «Qué falta» para mover: del proyecto del ítem lee sólo su flujo, nunca el lead (`areas/repuestos/flujo-por-origen.sql`).
+    ('previsualizar_cambio_fase(uuid,uuid,uuid)', 'L'),
     -- Lo que la espera de un vehículo aguarda (8.08-1): ítems y fases, sin el vínculo del proyecto (`areas/repuestos/esperas.sql`).
     ('repuestos_pendientes_de_vehiculo(uuid,integer)', 'L'),
     -- El stock de un ítem (8.10-1): reasignar toma el proyecto destino para ver si está vivo y abierto y lee el número del origen; la lista

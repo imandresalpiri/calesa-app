@@ -1,4 +1,9 @@
 import { z } from 'zod'
+import {
+  COLUMNAS_DEL_FLUJO_DEL_PROYECTO,
+  esquemaDelFlujoDelProyecto,
+  type FlujoDeRepuestos,
+} from '../nucleo/flujo'
 
 // Un proyecto de repuestos para su pantalla `/repuestos/[id]` (8.09-2, C1). Puro: `infra/proyectos/leer.ts` lo arma. Trae el id del lead del cliente (la página lo lee
 // aparte, con `leads.ver`, para la cabecera) y nunca el teléfono escrito a mano.
@@ -17,10 +22,12 @@ export type ProyectoDetallado = {
   cerradoEn: string | null
   // ISO: la versión que esperan cerrar y reabrir.
   actualizadoEn: string
+  // El flujo que recorren sus ítems: no cambia aunque su vehículo cambie de origen, se elimine o se purgue.
+  flujo: FlujoDeRepuestos
 }
 
 export const COLUMNAS_DE_PROYECTO =
-  'id, numero, vehiculo_id, vehiculo_etiqueta, vin, lead_id, cliente_nombre, notas, cerrado_en, actualizado_en'
+  `id, numero, vehiculo_id, vehiculo_etiqueta, vin, lead_id, cliente_nombre, notas, cerrado_en, actualizado_en, ${COLUMNAS_DEL_FLUJO_DEL_PROYECTO}` as const
 
 const esquemaDeProyecto = z.object({
   id: z.guid(),
@@ -33,6 +40,7 @@ const esquemaDeProyecto = z.object({
   notas: z.string().nullable(),
   cerrado_en: z.string().nullable(),
   actualizado_en: z.string(),
+  flujo: esquemaDelFlujoDelProyecto,
 })
 
 /** La fila de `repuestos_proyectos`; nulo si no tiene la forma esperada. */
@@ -53,6 +61,7 @@ export function proyectoDetalladoDesde(dato: unknown): ProyectoDetallado | null 
     notas: p.notas,
     cerradoEn: p.cerrado_en,
     actualizadoEn: p.actualizado_en,
+    flujo: p.flujo,
   }
 }
 

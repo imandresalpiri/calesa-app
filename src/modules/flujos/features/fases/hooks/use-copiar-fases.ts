@@ -99,22 +99,17 @@ export function useCopiarFases({ flujo, alCerrar, abierto }: Args) {
   }
 }
 
-// La action, un envío a la vez, con la versión del flujo de ahora. Nulo si ya había uno en vuelo o si el flujo no es de un origen (sólo ahí hay un
-// flujo vacío para copiar).
+// La action, un envío a la vez, con la versión del flujo de ahora. Nulo si ya había uno en vuelo.
 function usePedidoDeCopia(flujo: Args['flujo']) {
   const { version } = useVersionDelFlujo()
   const accion = useAction(copiarFases)
   const unaVez = useUnEnvioALaVez()
   async function pedir(origen: FlujoParaCopiar) {
-    const { origenId } = flujo
-    if (origenId === null) {
-      return null
-    }
     return unaVez.mandar(() =>
       enviarAccion<RespuestaDeCopiarFases>(
         accion.executeAsync({
           flujoId: flujo.id,
-          origenId,
+          origenId: flujo.origenId,
           desdeFlujoId: origen.flujoId,
           desdeOrigenId: origen.origenId,
           actualizadoEnEsperado: version,

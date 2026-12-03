@@ -50,11 +50,11 @@ export function sembrarTipoActivo(nombre: string): string {
   )
 }
 
-// El nombre de una fase activa del flujo de repuestos (la primera por su orden): lo que una espera del flujo de vehículos puede esperar.
+// El nombre de una fase activa del flujo de repuestos de la subasta (la primera por su orden): lo que una espera de su logística puede esperar.
 export function faseDeRepuestos(): string {
   return sql(
     `select f.nombre from public.fases f join public.flujos fl on fl.id = f.flujo_id
-      where fl.ambito = 'repuestos' and f.activa order by fl.nombre, f.orden limit 1`,
+      where fl.origen_repuestos_id = (select origen_id from public.flujos where id = '${flujoDeLaSubasta()}') and f.activa order by f.orden limit 1`,
   )
 }
 

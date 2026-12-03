@@ -22,8 +22,8 @@ import { GrupoDeTipos } from './grupo-de-tipos'
 
 type Props = {
   vistas: VistasDeGrupos
-  // El origen del flujo, para nombrar su grupo («De Miami»); nulo: el flujo de repuestos.
-  origen: string | null
+  // De quién es el flujo, para nombrar su grupo («De Miami», `duenoDelFlujo`).
+  dueno: string
   // Si quien mira puede crear en alguno de los dos grupos.
   puedeCrear: boolean
 }
@@ -35,7 +35,7 @@ const ID_DEL_MOTIVO = 'tipos-de-documento-motivo'
 // El drawer «Tipos de documento» (`?panel=tipos-de-documento`): un solo «Nuevo tipo de documento» arriba (abre el modal que monta el editor del flujo:
 // «Para» elige el grupo) y los dos grupos a la vista, los del flujo («De Miami») y los compartidos, con los que ese flujo tapa. Los grupos vienen de la
 // página (las escrituras no devuelven la lista: la página se vuelve a leer); «Editar» y la confirmación de eliminar van en `?accion=`.
-export function TiposDeDocumento({ vistas, origen, puedeCrear }: Props) {
+export function TiposDeDocumento({ vistas, dueno, puedeCrear }: Props) {
   const tipos = useTiposDeDocumento(vistas)
   const modal = useModalDeTipo(vistas)
   const montar = useAbiertoAlgunaVez(modal.abierto)
@@ -55,22 +55,22 @@ export function TiposDeDocumento({ vistas, origen, puedeCrear }: Props) {
       <NuevoTipoArriba puedeCrear={puedeCrear} alCrear={abrirNuevo} />
       {vacio ? (
         <p className="rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) p-4 text-(--color-ink-soft)">
-          {textoSinTipos(origen)}
+          {textoSinTipos(dueno)}
         </p>
       ) : (
         <>
           <GrupoDeTipos
             clave="origen"
             vista={vistas.origen}
-            titulo={tituloDeLosPropios(origen)}
-            vacio={textoDelGrupoVacio('origen', origen)}
+            titulo={tituloDeLosPropios(dueno)}
+            vacio={textoDelGrupoVacio('origen', dueno)}
             {...comunes}
           />
           <GrupoDeTipos
             clave="compartido"
             vista={vistas.compartido}
             titulo={TITULO_DE_LOS_COMPARTIDOS}
-            vacio={textoDelGrupoVacio('compartido', origen)}
+            vacio={textoDelGrupoVacio('compartido', dueno)}
             {...comunes}
           />
         </>

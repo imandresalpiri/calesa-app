@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import type { Permisos } from '@/shared/lib/permisos'
 import {
   flujoParaConfigurarDesde,
+  flujosDesde,
   flujosConfigurables,
   flujosVisibles,
+  puedeConfigurarAlgunFlujo,
   type FilasDeFlujo,
   type FlujoConfigurable,
 } from './flujo'
@@ -47,6 +49,7 @@ function filas(extra: Partial<FilasDeFlujo> = {}): FilasDeFlujo {
       id: guid(1),
       ambito: 'vehiculos',
       origen_id: ORIGEN_A,
+      origen_repuestos_id: null,
       nombre: 'Subasta USA',
       activo: true,
       actualizado_en: '2026-11-10T14:03:22.123456+00:00',
@@ -119,11 +122,13 @@ describe('flujoParaConfigurarDesde', () => {
           ...(filas().encabezado as object),
           ambito: 'repuestos',
           origen_id: null,
+          origen_repuestos_id: ORIGEN_A,
           origen: null,
         },
       }),
     )
     expect(repuestos.origenEsSubasta).toBe(false)
+    expect([subasta.origenId, repuestos.origenId]).toEqual([ORIGEN_A, ORIGEN_A])
   })
 
   it('lleva la bandera de truncado tal como la leyó la consulta', () => {
@@ -140,6 +145,35 @@ describe('flujoParaConfigurarDesde', () => {
         filas({ encabezado: { ...(filas().encabezado as object), ambito: 'otro' } }),
       ),
     ).toThrow()
+  })
+})
+
+describe('flujosDesde', () => {
+  it('el origen es el de logística o el de repuestos; el de los proyectos sin vehículo no tiene', () => {
+    const fila = { id: guid(1), nombre: 'X', activo: true }
+    const leidos = flujosDesde([
+      { ...fila, ambito: 'vehiculos', origen_id: ORIGEN_A, origen_repuestos_id: null },
+      { ...fila, ambito: 'repuestos', origen_id: null, origen_repuestos_id: ORIGEN_A },
+      { ...fila, ambito: 'repuestos', origen_id: null, origen_repuestos_id: null },
+    ])
+    expect(leidos.map((f) => [f.ambito, f.origenId])).toEqual([
+      ['vehiculos', ORIGEN_A],
+      ['repuestos', ORIGEN_A],
+      ['repuestos', null],
+    ])
+  })
+})
+
+describe('puedeConfigurarAlgunFlujo', () => {
+  const con = (clave: string, origenId: string | null): Permisos =>
+    [{ clave, origenId, alcance: 'todos' }] as Permisos
+
+  it('en repuestos vale cualquiera de las dos claves; en logística sólo flujos.configurar', () => {
+    expect(puedeConfigurarAlgunFlujo(con('flujos.configurar', ORIGEN_A), 'repuestos')).toBe(true)
+    expect(puedeConfigurarAlgunFlujo(con('repuestos.configurar', null), 'repuestos')).toBe(true)
+    expect(puedeConfigurarAlgunFlujo(con('flujos.configurar', ORIGEN_A), 'vehiculos')).toBe(true)
+    expect(puedeConfigurarAlgunFlujo(con('repuestos.configurar', null), 'vehiculos')).toBe(false)
+    expect(puedeConfigurarAlgunFlujo([], 'repuestos')).toBe(false)
   })
 })
 
@@ -160,6 +194,7 @@ describe('flujosConfigurables', () => {
     de(1, 'vehiculos', ORIGEN_A),
     de(2, 'vehiculos', ORIGEN_B, false),
     de(3, 'repuestos', null),
+    de(4, 'repuestos', ORIGEN_A),
   ]
   const concesion = (
     clave: 'flujos.configurar' | 'repuestos.configurar',
@@ -172,22 +207,26 @@ describe('flujosConfigurables', () => {
     expect(ids([])).toEqual([])
   })
 
-  it('flujos.configurar de otro origen no muestra el de éste', () => {
+  it('flujos.configurar en un origen muestra los dos suyos, nunca el de los proyectos sin vehículo', () => {
+    expect(ids([concesion('flujos.configurar', ORIGEN_A)])).toEqual([guid(1), guid(4)])
+  })
+
+  it('flujos.configurar de otro origen no muestra los de éste', () => {
     expect(ids([concesion('flujos.configurar', ORIGEN_B)])).toEqual([guid(2)])
   })
 
-  it('repuestos.configurar muestra sólo el de repuestos', () => {
+  it('repuestos.configurar muestra sólo el de los proyectos sin vehículo', () => {
     expect(ids([concesion('repuestos.configurar', null)])).toEqual([guid(3)])
   })
 
   it('una concesión sin origen vale para todos los orígenes, también los inactivos', () => {
-    expect(ids([concesion('flujos.configurar', null)])).toEqual([guid(1), guid(2)])
+    expect(ids([concesion('flujos.configurar', null)])).toEqual([guid(1), guid(2), guid(4)])
   })
 
   it('con las dos claves ve todos', () => {
     expect(
       ids([concesion('flujos.configurar', null), concesion('repuestos.configurar', null)]),
-    ).toEqual([guid(1), guid(2), guid(3)])
+    ).toEqual([guid(1), guid(2), guid(3), guid(4)])
   })
 })
 
@@ -207,6 +246,7 @@ describe('flujosVisibles', () => {
     de(1, 'vehiculos', ORIGEN_A),
     de(2, 'vehiculos', ORIGEN_B),
     de(3, 'repuestos', null),
+    de(4, 'repuestos', ORIGEN_A),
   ]
   const con = (clave: string, origenId: string | null): Permisos =>
     [{ clave, origenId, alcance: 'todos' }] as Permisos
@@ -214,11 +254,17 @@ describe('flujosVisibles', () => {
     flujosVisibles(flujos, permisos).map((f) => [f.id, f.soloLectura])
 
   it('el que configura va editable', () => {
-    expect(vistos(con('flujos.configurar', ORIGEN_A))).toEqual([[guid(1), false]])
+    expect(vistos(con('flujos.configurar', ORIGEN_A))).toEqual([
+      [guid(1), false],
+      [guid(4), false],
+    ])
   })
 
   it('con sólo los catálogos de logística del origen, va en lectura; el de otro origen no', () => {
-    expect(vistos(con('logistica.catalogos.gestionar', ORIGEN_A))).toEqual([[guid(1), true]])
+    expect(vistos(con('logistica.catalogos.gestionar', ORIGEN_A))).toEqual([
+      [guid(1), true],
+      [guid(4), true],
+    ])
   })
 
   it('con las dos claves en el origen, editable', () => {
@@ -227,13 +273,17 @@ describe('flujosVisibles', () => {
         ...con('flujos.configurar', ORIGEN_A),
         ...con('logistica.catalogos.gestionar', ORIGEN_A),
       ]),
-    ).toEqual([[guid(1), false]])
+    ).toEqual([
+      [guid(1), false],
+      [guid(4), false],
+    ])
   })
 
-  it('el de repuestos nunca va en lectura: sólo con repuestos.configurar', () => {
+  it('el de los proyectos sin vehículo nunca va en lectura: sólo con repuestos.configurar', () => {
     expect(vistos(con('logistica.catalogos.gestionar', null))).toEqual([
       [guid(1), true],
       [guid(2), true],
+      [guid(4), true],
     ])
     expect(vistos(con('repuestos.configurar', null))).toEqual([[guid(3), false]])
   })

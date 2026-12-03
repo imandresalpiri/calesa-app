@@ -162,9 +162,26 @@ export function rutaDeLaPlantillaDeArte(id: string): Route {
   return `/artes/${encodeURIComponent(id)}` as Route
 }
 
-// El drawer de los tipos de documento del flujo de repuestos.
+// Qué flujo del origen muestra su pestaña Fases: sin la clave, el de logística; con `repuestos`, el de repuestos.
+export const CLAVE_DEL_FLUJO = 'flujo'
+export const FLUJO_DE_REPUESTOS = 'repuestos'
+
+// Dónde se configura un flujo de repuestos: el de un origen, en su pestaña Fases; el de los proyectos sin vehículo (origen nulo), en Repuestos › Configuración.
+export function rutaDelFlujoDeRepuestos(
+  origenId: string | null,
+  consulta?: Record<string, string>,
+): Route {
+  return origenId === null
+    ? conConsulta(RUTAS.flujoDeRepuestos, consulta)
+    : rutaDeParteDelOrigen(origenId, 'fases', {
+        [CLAVE_DEL_FLUJO]: FLUJO_DE_REPUESTOS,
+        ...consulta,
+      })
+}
+
+// El drawer de los tipos de documento del flujo de los proyectos sin vehículo.
 export function rutaDeTiposDeRepuestos(): Route {
-  return conConsulta(RUTAS.flujoDeRepuestos, { panel: 'tipos-de-documento' })
+  return rutaDelFlujoDeRepuestos(null, { panel: 'tipos-de-documento' })
 }
 
 // El drawer de las tablas de un origen (`?panel=tablas`, sobre la Planilla) y el panel de una tabla adentro (`&accion=publicar-tabla`: convive con el drawer,

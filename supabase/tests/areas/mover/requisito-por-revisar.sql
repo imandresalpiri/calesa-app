@@ -74,7 +74,7 @@ rollback;
 begin;
 do $$
 declare
-  fr uuid := (select id from public.flujos where ambito = 'repuestos');
+  fr uuid := (select id from public.flujos where ambito = 'repuestos' and origen_repuestos_id is null);
   r jsonb; p uuid; i uuid; d uuid; t uuid;
 begin
   r := pg_temp.rpr_requisito(fr);

@@ -6,7 +6,7 @@ import { sql } from './soporte/sql'
 
 // Configuración no tiene Catálogos (`docs/DECISIONES.md` › «Cada catálogo vive en el área que lo usa; Configuración no tiene Catálogos»): el buscador de
 // Configuración encuentra cada catálogo donde vive: los de logística, en el drawer de la pestaña Fases de cada origen («Orígenes › <origen> › Fases › Puertos»);
-// los tipos de documento del flujo de repuestos, en el suyo. Las tablas de referencia viven en el drawer de cada origen y no son un destino del buscador.
+// el flujo de repuestos de cada origen, en esa misma pestaña; el de los proyectos sin vehículo y sus tipos de documento, en Repuestos. Las tablas de referencia viven en el drawer de cada origen y no son un destino del buscador.
 
 let duena = ''
 
@@ -47,11 +47,20 @@ test('E2E el buscador encuentra cada catálogo donde vive', async ({ page }) => 
     ['categorías subasta', `${fases} › Categorías de gasto`, `${enFases}categorias-de-gasto`],
     ['tipos de documento subasta', `${fases} › Tipos de documento`, `${enFases}tipos-de-documento`],
     [
-      'tipos de documento repuestos',
-      'Repuestos › Flujo de repuestos › Tipos de documento',
+      'tipos de documento sin vehículo',
+      'Repuestos › Flujo de los proyectos sin vehículo › Tipos de documento',
       '/repuestos/configuracion/flujo?panel=tipos-de-documento',
     ],
-    ['flujo de repuestos', 'Repuestos › Flujo de repuestos', '/repuestos/configuracion/flujo'],
+    [
+      'flujo de repuestos subasta',
+      `${fases} › Flujo de repuestos`,
+      `/configuracion/origenes/${id}/fases?flujo=repuestos`,
+    ],
+    [
+      'flujo sin vehículo',
+      'Repuestos › Flujo de los proyectos sin vehículo',
+      '/repuestos/configuracion/flujo',
+    ],
     [
       'cotizador de repuestos',
       'Repuestos › Cotizador de repuestos',

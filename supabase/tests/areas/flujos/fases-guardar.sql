@@ -138,7 +138,7 @@ begin;
 do $$
 declare
   manual uuid := pg_temp.fg_flujo('manual'); subasta uuid := pg_temp.fg_flujo('subasta');
-  rep uuid := (select id from public.flujos where ambito = 'repuestos');
+  rep uuid := (select id from public.flujos where ambito = 'repuestos' and origen_repuestos_id is null);
   yo uuid := pg_temp.fg_persona(array['flujos.configurar', 'repuestos.configurar']);
 begin
   perform pg_temp.fg_es('G4 aduana manual', pg_temp.fg_crear(yo, manual, '{"nombre": "FG", "permite_aduana": true}'),

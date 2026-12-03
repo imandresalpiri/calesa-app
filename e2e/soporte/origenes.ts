@@ -2,7 +2,9 @@
 // orígenes se crean por la pantalla; acá sólo se comprueba lo que quedó y se borra al terminar.
 import { admin } from './base'
 import { borrarEmbarquesDe } from './embarques'
+import { encenderRepuestos } from './flujo-de-repuestos'
 import { expect, type Page } from './prueba'
+import { literal, sql } from './sql'
 
 // Todo origen de prueba que crea un e2e a mano (sin pasar por la pantalla) lleva esta clave: es lo
 // único, junto con las claves que los tests piden, que la limpieza borra.
@@ -41,7 +43,7 @@ export async function origenDeLaBase(clave: string): Promise<OrigenEnLaBase> {
 }
 
 // Borra por clave los orígenes que un e2e creó (cae con ellos su flujo, sus campos y categorías). Antes, sus embarques y contenedores: los deja el hueco «Transporte» al tipear un
-// booking o un contenedor, y no caen con el origen.
+// booking o un contenedor, y no caen con el origen; y sus proyectos de repuestos, que sostienen al flujo.
 export async function borrarOrigenes(claves: string[]): Promise<void> {
   const cliente = admin()
   // Los mismos que borra abajo: los de `claves` y los huérfanos `e2e_…` (uno con transportes vivos tiene vehículos, y ése tampoco se borraría).
@@ -60,6 +62,12 @@ export async function borrarOrigenes(claves: string[]): Promise<void> {
     throw new Error(`No se pudo leer los orígenes de prueba: ${alLeer.message}`)
   }
   await borrarEmbarquesDe(deLaPrueba.map((o) => o.id))
+  if (deLaPrueba.length > 0) {
+    sql(
+      `delete from public.repuestos_proyectos where flujo_id in
+         (select id from public.flujos where origen_repuestos_id in (${deLaPrueba.map((o) => literal(o.id)).join(', ')}))`,
+    )
+  }
   const { error } = await cliente.from('origenes').delete().in('clave', claves)
   if (error) {
     throw new Error(`No se pudo borrar los orígenes de prueba: ${error.message}`)
@@ -74,11 +82,15 @@ export async function borrarOrigenes(claves: string[]): Promise<void> {
 }
 
 // Un origen creado sin pasar por la pantalla (lo que necesita otro e2e para acotar un permiso). Los
-// triggers le crean su flujo y sus campos, como a cualquiera.
+// triggers le crean sus flujos y sus campos, como a cualquiera. Nace sin usar repuestos; con `usaRepuestos`, encendido y con las fases del «Sin vehículo».
 export async function crearOrigenDePrueba(
   nombre: string,
   clave: string,
-  opciones: { tipo?: 'subasta' | 'manual'; plataformas?: string[] } = {},
+  opciones: {
+    tipo?: 'subasta' | 'manual'
+    plataformas?: string[]
+    usaRepuestos?: boolean
+  } = {},
 ): Promise<{ id: string; nombre: string }> {
   const { data, error } = await admin()
     .from('origenes')
@@ -92,6 +104,9 @@ export async function crearOrigenDePrueba(
     .single<{ id: string; nombre: string }>()
   if (error) {
     throw new Error(`No se pudo crear el origen ${nombre}: ${error.message}`)
+  }
+  if (opciones.usaRepuestos) {
+    encenderRepuestos(data.id)
   }
   return data
 }

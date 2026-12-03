@@ -78,11 +78,8 @@ it('`?de=` vale origen salvo «compartido»; el grupo de un tipo lo dice su fluj
   expect(grupoDelTipo({ flujoId: FLUJO })).toBe('origen')
 })
 
-it('los vacíos nombran el origen o el flujo de repuestos', () => {
-  expect(textoSinTipos('Miami')).toBe('Todavía no hay tipos de documento en Miami ni compartidos.')
-  expect(textoSinTipos(null)).toBe(
-    'Todavía no hay tipos de documento en el flujo de repuestos ni compartidos.',
-  )
+it('los vacíos nombran al dueño del flujo', () => {
+  expect(textoSinTipos('Miami')).toBe('Todavía no hay tipos de documento de Miami ni compartidos.')
   expect(textoDelGrupoVacio('origen', 'Miami')).toBe('Ninguno sólo de Miami.')
   expect(textoDelGrupoVacio('compartido', 'Miami')).toBe('Ninguno compartido.')
 })
@@ -99,9 +96,9 @@ it('eliminar por URL: abre uno sin uso; con uso o de sólo lectura no abre y dic
   expect(motivoParaNoEliminarPorUrl(vistas, 'x')).toBe(MOTIVO_DE_TIPO_NO_DISPONIBLE)
 })
 
-it('el grupo del flujo se nombra por su origen; el de repuestos, por su flujo', () => {
+it('el grupo del flujo se nombra por su dueño', () => {
   expect(tituloDeLosPropios('Miami')).toBe('De Miami')
-  expect(tituloDeLosPropios(null)).toBe('Del flujo de repuestos')
+  expect(tituloDeLosPropios('los repuestos de Miami')).toBe('De los repuestos de Miami')
 })
 
 it('un compartido que tapa el flujo lleva la insignia; los demás, no', () => {
@@ -112,5 +109,4 @@ it('un compartido que tapa el flujo lleva la insignia; los demás, no', () => {
   expect(insigniaDeTapado(conTapados, bl)).toBe('Tapado por el de Miami')
   expect(insigniaDeTapado(conTapados, titulo)).toBeNull()
   expect(insigniaDeTapado(compartidos, bl)).toBeNull()
-  expect(tapadosDelGrupo(['bl'], null).insignia).toBe('Tapado por el del flujo de repuestos')
 })

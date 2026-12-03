@@ -11,7 +11,7 @@ const fila = {
   fase_id: G(2),
   fase_desde: '2026-11-01T10:00:00Z',
   fase: { id: G(2), nombre: 'En tránsito', color: '#0a0' },
-  proyecto: { id: G(3), numero: 7, vehiculo_id: G(4), cerrado_en: null },
+  proyecto: { id: G(3), numero: 7, vehiculo_id: G(4), flujo_id: G(5), cerrado_en: null },
 }
 
 describe('el ítem del panel', () => {
@@ -26,7 +26,7 @@ describe('el ítem del panel', () => {
         fase: { nombre: 'En tránsito', color: '#0a0' },
         cantidad: 3,
         stockCantidad: 1,
-        proyecto: { id: G(3), numero: 7, vehiculoId: G(4), cerrado: false },
+        proyecto: { id: G(3), numero: 7, vehiculoId: G(4), flujoId: G(5), cerrado: false },
       },
     })
   })

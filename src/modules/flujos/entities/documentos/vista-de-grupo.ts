@@ -22,7 +22,7 @@ export type VistaDeGrupo = {
   tapados: TapadosDelGrupo | null
 }
 
-// El drawer de los tipos dibuja los dos grupos: los del flujo que se ve (`origen`: «De Miami», o los del flujo de repuestos) y los compartidos, marcados los
+// El drawer de los tipos dibuja los dos grupos: los del flujo que se ve (`origen`: «De Miami», «De los repuestos de Miami») y los compartidos, marcados los
 // que ese flujo tapa. La clave también va en la URL (`?de=origen|compartido`).
 export type VistasDeGrupos = { origen: VistaDeGrupo; compartido: VistaDeGrupo }
 
@@ -37,14 +37,14 @@ export function motivoDeSoloLectura(clave: ClaveDeGrupo): string {
   return clave === 'compartido' ? MOTIVO_SOLO_LECTURA_DE_COMPARTIDOS : MOTIVO_SOLO_LECTURA_DEL_FLUJO
 }
 
-// El grupo de un flujo se nombra por su dueño: su origen («De Miami») o, sin origen, el flujo de repuestos.
-export function tituloDeLosPropios(origen: string | null): string {
-  return origen === null ? 'Del flujo de repuestos' : `De ${origen}`
+// El grupo de un flujo se nombra por su dueño (`duenoDelFlujo`): «De Miami», «De los repuestos de Miami», «De los proyectos sin vehículo».
+export function tituloDeLosPropios(dueno: string): string {
+  return `De ${dueno}`
 }
 
-// Los compartidos que tapa el flujo de este origen (nulo: el de repuestos), con su insignia.
-export function tapadosDelGrupo(ids: Iterable<string>, origen: string | null): TapadosDelGrupo {
-  return { ids: [...ids], insignia: `Tapado por ${quienTapa(origen)}` }
+// Los compartidos que tapa el flujo de este dueño, con su insignia.
+export function tapadosDelGrupo(ids: Iterable<string>, dueno: string): TapadosDelGrupo {
+  return { ids: [...ids], insignia: `Tapado por ${quienTapa(dueno)}` }
 }
 
 // La insignia de un tipo del grupo si el flujo que se ve lo tapa; nula si no.
@@ -102,15 +102,13 @@ export function motivoParaNoEditarTipo(vistas: VistasDeGrupos, id: string | null
 }
 
 // Lo que dice el drawer cuando no hay ningún tipo, ni propio ni compartido.
-export function textoSinTipos(origen: string | null): string {
-  return `Todavía no hay tipos de documento en ${origen ?? 'el flujo de repuestos'} ni compartidos.`
+export function textoSinTipos(dueno: string): string {
+  return `Todavía no hay tipos de documento de ${dueno} ni compartidos.`
 }
 
 // Lo que dice un grupo vacío cuando el otro tiene alguno.
-export function textoDelGrupoVacio(clave: ClaveDeGrupo, origen: string | null): string {
-  return clave === 'compartido'
-    ? 'Ninguno compartido.'
-    : `Ninguno sólo de ${origen ?? 'el flujo de repuestos'}.`
+export function textoDelGrupoVacio(clave: ClaveDeGrupo, dueno: string): string {
+  return clave === 'compartido' ? 'Ninguno compartido.' : `Ninguno sólo de ${dueno}.`
 }
 
 export function usoDe(vista: VistaDeGrupo, tipo: TipoDeDocumento): UsoDeTipo | null {

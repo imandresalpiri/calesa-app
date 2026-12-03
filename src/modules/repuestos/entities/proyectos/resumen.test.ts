@@ -6,6 +6,15 @@ const FILA = {
   numero: 7,
   cerrado_en: null,
   actualizado_en: '2026-11-19T10:00:00.123456+00:00',
+  flujo: {
+    id: '00000000-0000-4000-8000-0000000000f1',
+    origen: {
+      id: '00000000-0000-4000-8000-0000000000b1',
+      nombre: 'Corea',
+      color: '#2563eb',
+      usa_repuestos: false,
+    },
+  },
 }
 
 describe('proyectoDeVehiculoDesde', () => {
@@ -15,6 +24,7 @@ describe('proyectoDeVehiculoDesde', () => {
       numero: 7,
       cerradoEn: null,
       actualizadoEn: FILA.actualizado_en,
+      usaRepuestos: false,
     })
   })
 

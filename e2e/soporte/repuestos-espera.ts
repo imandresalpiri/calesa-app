@@ -1,7 +1,8 @@
 // La espera de repuestos que destraba al vehículo (8.13), sembrada en la base del Supabase LOCAL sin pasar por la pantalla: un origen propio (`e2e_…`)
 // con su flujo «En taller» → «Listo», la espera bloqueante de «Listo» a que los repuestos lleguen a «Recibido», el vehículo en «En taller» y su proyecto
-// con un ítem «En tránsito». Las fases «En tránsito» y «Recibido» son las del flujo de repuestos de la semilla. La usan el recorrido de la espera y el de
+// con un ítem «En tránsito». Las fases «En tránsito» y «Recibido» son las del flujo de repuestos de ese origen. La usan el recorrido de la espera y el de
 // la Fase 8.
+import { faseDeRepuestosDe } from './flujo-de-repuestos'
 import { borrarOrigenes, crearOrigenDePrueba } from './origenes'
 import { sql } from './sql'
 import { borrarVehiculosDe } from './vehiculos'
@@ -12,7 +13,7 @@ export type EsperaSembrada = {
   vehiculo: string
   proyectoDeRepuestos: string
   item: string
-  // Las fases del flujo de repuestos.
+  // Las fases del flujo de repuestos del origen.
   transito: string
   recibido: string
 }
@@ -30,13 +31,11 @@ export async function sembrarEspera(
   proyecto: string,
   claveDelOrigen: string,
 ): Promise<EsperaSembrada> {
-  const origen = await crearOrigenDePrueba(`E2E Espera ${proyecto}`, claveDelOrigen)
-  const fase = (nombre: string) =>
-    sql(
-      `select f.id from fases f join flujos fl on fl.id = f.flujo_id where fl.ambito = 'repuestos' and f.nombre = '${nombre}'`,
-    )
-  const transito = fase('En tránsito')
-  const recibido = fase('Recibido')
+  const origen = await crearOrigenDePrueba(`E2E Espera ${proyecto}`, claveDelOrigen, {
+    usaRepuestos: true,
+  })
+  const transito = faseDeRepuestosDe(origen.id, 'En tránsito')
+  const recibido = faseDeRepuestosDe(origen.id, 'Recibido')
   const salida = sql(`
     with flujo as (select id from flujos where origen_id = '${origen.id}' and ambito = 'vehiculos'),
     taller as (insert into fases (flujo_id, nombre, orden, es_inicial) select id, 'En taller', 1, true from flujo returning id, flujo_id),

@@ -76,11 +76,11 @@ describe('los destinos de búsqueda de Configuración', () => {
 })
 
 describe('los destinos de búsqueda fuera de Configuración', () => {
-  it('son las tres pestañas de Repuestos › Configuración y los tipos de documento del flujo de repuestos', () => {
+  it('son las tres pestañas de Repuestos › Configuración y los tipos de documento de ese flujo', () => {
     expect(DESTINOS_FUERA_DE_CONFIGURACION.map((d) => [d.lugar, d.titulo, d.ruta])).toEqual([
-      ['Repuestos', 'Flujo de repuestos', '/repuestos/configuracion/flujo'],
+      ['Repuestos', 'Flujo de los proyectos sin vehículo', '/repuestos/configuracion/flujo'],
       [
-        'Repuestos › Flujo de repuestos',
+        'Repuestos › Flujo de los proyectos sin vehículo',
         'Tipos de documento',
         '/repuestos/configuracion/flujo?panel=tipos-de-documento',
       ],

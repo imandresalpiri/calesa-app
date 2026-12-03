@@ -93,7 +93,7 @@ end $f$;
 begin;
 do $$
 declare
-  a uuid := pg_temp.fi_flujo(); b uuid := pg_temp.fi_flujo(); rep uuid := (select id from public.flujos where ambito = 'repuestos');
+  a uuid := pg_temp.fi_flujo(); b uuid := pg_temp.fi_flujo(); rep uuid := (select id from public.flujos where ambito = 'repuestos' and origen_repuestos_id is null);
   config_b uuid := pg_temp.fi_persona(array['flujos.configurar@' || pg_temp.fi_origen_de(b)]);
   config_rep uuid := pg_temp.fi_persona(array['repuestos.configurar']);
   asesor uuid := pg_temp.fi_asesor();
@@ -125,7 +125,7 @@ declare
   papelera uuid := pg_temp.fi_fase(a, 'FI papelera', 30); historial uuid := pg_temp.fi_fase(a, 'FI historial', 40);
   esperada uuid := pg_temp.fi_fase(a, 'FI esperada', 50); inicial uuid := pg_temp.fi_fase(a, 'FI inicial', 60);
   jubilada uuid := pg_temp.fi_fase(a, 'FI jubilada', 70, false); inicial_c uuid := pg_temp.fi_fase(c, 'FI inicial c', 10);
-  fb uuid := pg_temp.fi_fase((select id from public.flujos where ambito = 'repuestos'), 'FI de repuestos', 1000); v uuid;
+  fb uuid := pg_temp.fi_fase((select r.id from public.flujos r join public.flujos l on l.origen_id = r.origen_repuestos_id where l.id = a), 'FI de repuestos', 1000); v uuid;
 begin
   update public.fases set es_inicial = true where id in (inicial, inicial_c);
   insert into public.fases (flujo_id, nombre, es_inicial, activa) values (a, 'FI inicial jubilada', true, false);

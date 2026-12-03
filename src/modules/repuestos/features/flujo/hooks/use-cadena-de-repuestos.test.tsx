@@ -50,7 +50,7 @@ function columna(
   }
 }
 
-const filtros = { q: null, proyecto: null }
+const filtros = { flujo: '00000000-0000-4000-8000-0000000000f1', q: null, proyecto: null }
 
 beforeEach(() => {
   llamadas.verMas.mockReset()

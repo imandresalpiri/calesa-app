@@ -213,25 +213,25 @@ begin
   insert into public.fases_requisitos (fase_id, tipo, bloqueante, clave_dato, orden) values (f2, 'dato', true, 'vehiculo.lead', 0), (f3, 'dato', true, 'vehiculo.cotizacion_final', 0), (f3, 'dato', true, 'pagos.confirmado', 1);
 end $$;
 
--- Flujo de repuestos
+-- Flujos de repuestos: las mismas fases en el de los proyectos sin vehículo y en el de cada origen de ejemplo, que usan repuestos. Los flujos ya
+-- existen (el primero, en la base; el de un origen nace con él): se siembran sus fases sólo si no tiene ninguna.
 do $$
-declare v_flujo uuid; f1 uuid; f2 uuid; f3 uuid; f4 uuid; f5 uuid;
+declare v_flujo uuid; f1 uuid; f2 uuid; f3 uuid; f4 uuid; f5 uuid; v_flujos uuid[];
 begin
-  -- El flujo lo garantiza la migración `fases_flujo_de_repuestos` (5.01-2): se toma el que haya y se siembran sus fases sólo si no tiene ninguna.
-  select id into v_flujo from public.flujos where ambito = 'repuestos';
-  if v_flujo is null then
-    insert into public.flujos (ambito, nombre) values ('repuestos', 'Repuestos') returning id into v_flujo;
-    insert into public.flujos_reglas (flujo_id, regla, activa) select v_flujo, r, true from unnest(array['logistica', 'alerta_demora', 'transporte', 'contenedor', 'gastos', 'pagos', 'esperas']) r;
-  elsif exists (select 1 from public.fases where flujo_id = v_flujo) then
-    return;
-  end if;
-  insert into public.fases (flujo_id, nombre, color, orden, es_inicial, demora_dias) values (v_flujo, 'Por cotizar', '#717c93', 10, true, 3) returning id into f1;
-  insert into public.fases (flujo_id, nombre, color, orden, demora_dias) values (v_flujo, 'Comprado', '#7a5af8', 20, 7) returning id into f2;
-  insert into public.fases (flujo_id, nombre, color, orden, permite_contenedor, demora_dias) values (v_flujo, 'En tránsito', '#c7680a', 30, true, 30) returning id into f3;
-  insert into public.fases (flujo_id, nombre, color, orden, es_final) values (v_flujo, 'Recibido', '#027a48', 40, true) returning id into f4;
-  insert into public.fases (flujo_id, nombre, color, orden, es_final) values (v_flujo, 'Perdido', '#f04438', 50, true) returning id into f5;
-  insert into public.fases_transiciones (flujo_id, de_fase_id, a_fase_id, accion) values (v_flujo, f1, f2, 'Comprar'), (v_flujo, f2, f3, 'Despachar'), (v_flujo, f3, f4, 'Recibir'), (v_flujo, f3, f5, 'Dar por perdido');
-  insert into public.fases_requisitos (fase_id, tipo, bloqueante, clave_dato, orden) values (f2, 'dato', true, 'repuesto.precio', 0), (f3, 'dato', false, 'repuesto.tracking', 0);
+  v_flujos := array(select f.id from public.flujos f left join public.origenes o on o.id = f.origen_repuestos_id
+                    where f.ambito = 'repuestos' and (o.id is null or o.clave in ('subasta_usa', 'oficina', 'planilla_usa'))
+                      and not exists (select 1 from public.fases fa where fa.flujo_id = f.id));
+  update public.origenes set usa_repuestos = true
+  where clave in ('subasta_usa', 'oficina', 'planilla_usa') and id in (select f.origen_repuestos_id from public.flujos f where f.id = any (v_flujos));
+  foreach v_flujo in array v_flujos loop
+    insert into public.fases (flujo_id, nombre, color, orden, es_inicial, demora_dias) values (v_flujo, 'Por cotizar', '#717c93', 10, true, 3) returning id into f1;
+    insert into public.fases (flujo_id, nombre, color, orden, demora_dias) values (v_flujo, 'Comprado', '#7a5af8', 20, 7) returning id into f2;
+    insert into public.fases (flujo_id, nombre, color, orden, permite_contenedor, demora_dias) values (v_flujo, 'En tránsito', '#c7680a', 30, true, 30) returning id into f3;
+    insert into public.fases (flujo_id, nombre, color, orden, es_final) values (v_flujo, 'Recibido', '#027a48', 40, true) returning id into f4;
+    insert into public.fases (flujo_id, nombre, color, orden, es_final) values (v_flujo, 'Perdido', '#f04438', 50, true) returning id into f5;
+    insert into public.fases_transiciones (flujo_id, de_fase_id, a_fase_id, accion) values (v_flujo, f1, f2, 'Comprar'), (v_flujo, f2, f3, 'Despachar'), (v_flujo, f3, f4, 'Recibir'), (v_flujo, f3, f5, 'Dar por perdido');
+    insert into public.fases_requisitos (fase_id, tipo, bloqueante, clave_dato, orden) values (f2, 'dato', true, 'repuesto.precio', 0), (f3, 'dato', false, 'repuesto.tracking', 0);
+  end loop;
 end $$;
 
 -- Plantilla de tarjeta v1 (mínima) para cada origen, con la forma del 4.18-1 (docs/COTIZADOR.md › «Plantilla de tarjeta»): sin grupos, que es la que vale para una

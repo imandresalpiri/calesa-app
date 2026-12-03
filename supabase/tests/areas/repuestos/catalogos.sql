@@ -33,7 +33,8 @@ end $f$;
 create or replace function pg_temp.rp_origen() returns uuid language plpgsql as $f$
 declare s text := substr(replace(gen_random_uuid()::text, '-', ''), 1, 8); o uuid;
 begin
-  insert into public.origenes (clave, nombre, tipo) values ('rp_' || s, 'rp origen ' || s, 'manual') returning id into o;
+  insert into public.origenes (clave, nombre, tipo, usa_repuestos) values ('rp_' || s, 'rp origen ' || s, 'manual', true) returning id into o;
+  insert into public.fases (flujo_id, nombre, orden) select f.id, 'rp fase', 10 from public.flujos f where f.origen_repuestos_id = o;
   return o;
 end $f$;
 

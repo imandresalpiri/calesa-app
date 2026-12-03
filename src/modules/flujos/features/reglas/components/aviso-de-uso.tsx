@@ -1,16 +1,21 @@
 import type { Route } from 'next'
 import Link from 'next/link'
 import { Aviso } from '@/shared/ui/aviso'
-import { hrefDeFase, textoDelImpacto, type ImpactoDeRegla } from '../../../entities/reglas/impacto'
+import {
+  hrefDeFase,
+  textoDelImpacto,
+  type DondeSeAbreElFlujo,
+  type ImpactoDeRegla,
+} from '../../../entities/reglas/impacto'
 
 type Props = {
   nombreDeLaRegla: string
   impacto: ImpactoDeRegla
-  claveDelFlujo: string
+  lugar: DondeSeAbreElFlujo
 }
 
 // Lo que impide apagar una regla: la frase y un enlace por fase (o por la fase de cada requisito de espera) a su inspector.
-export function AvisoDeUso({ nombreDeLaRegla, impacto, claveDelFlujo }: Props) {
+export function AvisoDeUso({ nombreDeLaRegla, impacto, lugar }: Props) {
   const deRequisitos = impacto.requisitos.map((q) => ({ id: q.faseId, nombre: q.faseNombre }))
   const destinos = [...new Map([...impacto.fases, ...deRequisitos].map((f) => [f.id, f])).values()]
   return (
@@ -20,7 +25,7 @@ export function AvisoDeUso({ nombreDeLaRegla, impacto, claveDelFlujo }: Props) {
         {destinos.map((f) => (
           <li key={f.id}>
             <Link
-              href={hrefDeFase(claveDelFlujo, f.id) as Route}
+              href={hrefDeFase(lugar, f.id) as Route}
               className="inline-flex min-h-11 items-center underline underline-offset-2 md:min-h-0"
             >
               {f.nombre}

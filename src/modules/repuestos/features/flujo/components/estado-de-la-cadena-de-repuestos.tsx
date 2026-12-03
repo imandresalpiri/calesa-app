@@ -3,10 +3,10 @@
 import { SearchXIcon } from 'lucide-react'
 import type { Route } from 'next'
 import Link from 'next/link'
-import { RUTAS } from '@/shared/lib/rutas'
 import { Button, buttonVariants } from '@/shared/ui/button'
 import { EstadoVacio } from '@/shared/ui/estados'
 import { useFiltrosDelListado } from '@/shared/ui/filtros'
+import type { FlujoPorConfigurar } from '../../../entities/nucleo/flujo'
 
 // Los estados de la Cadena de repuestos que no son el tablero (8.13-3, D5). Cada uno dice qué pasa y, si hay algo que hacer aquí, lo ofrece.
 
@@ -33,17 +33,14 @@ export function CadenaSinRepuestos() {
   return <EstadoVacio compacto titulo="Todavía no hay repuestos en el flujo." />
 }
 
-export function CadenaSinFases({ enlaceAFlujos }: { enlaceAFlujos: boolean }) {
+export function CadenaSinFases({ flujo }: { flujo: FlujoPorConfigurar }) {
   return (
     <EstadoVacio
       compacto
-      titulo="El flujo de repuestos todavía no tiene fases."
+      titulo={`${flujo.frase} no tiene fases.`}
       accion={
-        enlaceAFlujos ? (
-          <Link
-            href={RUTAS.flujoDeRepuestos as Route}
-            className={buttonVariants({ variant: 'outline' })}
-          >
+        flujo.href ? (
+          <Link href={flujo.href as Route} className={buttonVariants({ variant: 'outline' })}>
             Configurar el flujo
           </Link>
         ) : undefined

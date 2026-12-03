@@ -77,7 +77,7 @@ describe('motivoDelRechazoDeCopiar', () => {
       'No caben más tipos de documento en este flujo.',
     )
     expect(motivoDelRechazoDeCopiar('22023', 'destino')).toBe(
-      'Sólo se copian fases entre flujos de vehículos.',
+      'Sólo se copian fases entre dos flujos de logística o entre dos de repuestos.',
     )
     expect(motivoDelRechazoDeCopiar('42501', 'desde')).toBe(
       'No puedes configurar el flujo de ese origen.',
