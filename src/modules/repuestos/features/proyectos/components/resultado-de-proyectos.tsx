@@ -8,7 +8,7 @@ import { CLAVE_DE_CURSOR } from '@/shared/lib/filtros'
 import { buttonVariants } from '@/shared/ui/button'
 import { EstadoPaginaSinFilas, EstadoSinResultados, EstadoVacio } from '@/shared/ui/estados'
 import { useFiltrosDelListado } from '@/shared/ui/filtros'
-import { CajaDeLaLista, UnaSolaVista } from '@/shared/ui/lista'
+import { ListaConPie, UnaSolaVista } from '@/shared/ui/lista'
 import { Paginacion } from '@/shared/ui/paginacion'
 import type { EstadoDelListado, PaginaDeProyectos } from '../../../entities/proyectos/listado'
 import { rutaDelProyecto } from '../../../entities/proyectos/rutas'
@@ -48,9 +48,9 @@ export function ResultadoDeProyectos({ pagina, estado, nuevo }: Props) {
 
   if (pagina.filas.length === 0) {
     return (
-      <CajaDeLaLista centrado>
+      <ListaConPie>
         <SinProyectos estado={estado} nuevo={nuevo} hayCursor={hayCursor} />
-      </CajaDeLaLista>
+      </ListaConPie>
     )
   }
 
@@ -58,7 +58,7 @@ export function ResultadoDeProyectos({ pagina, estado, nuevo }: Props) {
     router.push(rutaDelProyecto(id) as Route)
   }
   return (
-    <CajaDeLaLista
+    <ListaConPie
       arriba={hayCursor ? <VolverAlPrincipio /> : null}
       pie={
         <Paginacion
@@ -71,7 +71,7 @@ export function ResultadoDeProyectos({ pagina, estado, nuevo }: Props) {
         tabla={() => <TablaDeProyectos proyectos={pagina.filas} alAbrir={abrir} />}
         tarjetas={() => <TarjetasDeProyectos proyectos={pagina.filas} alAbrir={abrir} />}
       />
-    </CajaDeLaLista>
+    </ListaConPie>
   )
 }
 

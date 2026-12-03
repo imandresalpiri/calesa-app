@@ -211,6 +211,17 @@ describe('FilterShell', () => {
     expect(boton.querySelector('[aria-hidden]:not(svg)')?.textContent).toBe('2')
     expect([...boton.childNodes].filter((nodo) => nodo.nodeType === Node.TEXT_NODE).length).toBe(0)
   })
+})
+
+describe('FilterShell: qué va dentro de la barra pegajosa', () => {
+  it('la barra y los chips van juntos en la barra pegajosa; la lista, fuera de ella', () => {
+    montar('?fase=a')
+    const barra = within(screen.getByRole('group', { name: 'Barra del listado' }))
+    expect(barra.getByRole('searchbox', { name: 'Buscar por título' })).toBeTruthy()
+    expect(barra.getByRole('button', { name: 'Filtros, 1 activo' })).toBeTruthy()
+    expect(barra.getByRole('list', { name: 'Filtros activos' })).toBeTruthy()
+    expect(barra.queryByText('filtrando')).toBeNull()
+  })
 
   it('el encabezado se dibuja dentro del listado, antes de la barra', () => {
     render(

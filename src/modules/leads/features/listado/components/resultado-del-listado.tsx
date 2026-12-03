@@ -9,7 +9,7 @@ import { Button } from '@/shared/ui/button'
 import { EstadoPaginaSinFilas, EstadoSinResultados, EstadoVacio } from '@/shared/ui/estados'
 import { useFiltrosDelListado } from '@/shared/ui/filtros'
 import { SimbolosDeIconos } from '@/shared/ui/icono-del-catalogo/simbolos-de-iconos'
-import { CajaDeLaLista, UnaSolaVista } from '@/shared/ui/lista'
+import { ListaConPie, UnaSolaVista } from '@/shared/ui/lista'
 import { Paginacion, UbicacionDeLaPagina } from '@/shared/ui/paginacion'
 import { useRegional } from '@/shared/ui/regional'
 import type { ModoDelListado } from '../../../entities/alcance'
@@ -134,8 +134,8 @@ function SinFilas({
 }
 
 // La lista de leads o el estado que corresponda: sin leads, sin resultados por filtro o una página
-// que se quedó sin filas, centrado en la caja de la lista. Se dibuja una sola vista (`<UnaSolaVista>`): la tabla desde `md` (si la persona no eligió «Tarjetas»), las tarjetas por
-// debajo; la paginación, al pie de la caja.
+// que se quedó sin filas. Se dibuja una sola vista (`<UnaSolaVista>`): la tabla desde `md` (si la persona no eligió «Tarjetas»), las tarjetas por
+// debajo; la paginación, al final de la lista.
 export function ResultadoDelListado(props: Props) {
   const {
     pagina,
@@ -155,7 +155,7 @@ export function ResultadoDelListado(props: Props) {
 
   if (pagina.filas.length === 0) {
     return (
-      <CajaDeLaLista centrado>
+      <ListaConPie>
         <SinFilas
           ocultos={ocultos}
           recorrido={recorrido}
@@ -165,12 +165,12 @@ export function ResultadoDelListado(props: Props) {
           puedeVerTodos={puedeVerTodos}
           puedeCrear={puedeCrear}
         />
-      </CajaDeLaLista>
+      </ListaConPie>
     )
   }
 
   return (
-    <CajaDeLaLista
+    <ListaConPie
       arriba={<UbicacionDeLaPagina ubicacion={ubicacionDeLaPagina(pagina, ordena)} />}
       pie={
         <>
@@ -202,6 +202,6 @@ export function ResultadoDelListado(props: Props) {
           />
         )}
       />
-    </CajaDeLaLista>
+    </ListaConPie>
   )
 }

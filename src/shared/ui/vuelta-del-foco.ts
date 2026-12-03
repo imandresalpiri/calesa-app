@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { CLAVES_DE_LOS_PANELES } from '@/shared/lib/posicion-de-la-lista'
 
 // La vuelta del foco (4-49): tras **recargar** con un panel por URL abierto, «atrás» lo cierra y Base UI deja el foco en `body` (sin recargar, lo devuelve
 // él). Quien abre deja una marca en la entrada de antes del historial (`vueltaDelFoco[clave]`: una ficha y las señas de quien tenía el foco) y la entrada
@@ -98,8 +97,9 @@ const fichaNueva = () => `${Date.now().toString(36)}${Math.random().toString(36)
 // de la URL, sin su texto). Sin `sessionStorage` (Safari privado), queda sólo la del historial.
 const GUARDADAS = 'vuelta-del-foco'
 type Guardada = { donde: number; ficha: string }
-// Dónde está la página, sin las claves que los paneles escriben ellos mismos al abrirse y cerrarse (`CLAVES_DE_LOS_PANELES`). `lead`, la ruta y lo demás
-// siguen contando: dos fichas de dos leads no se confunden.
+// Dónde está la página, sin las claves que los paneles escriben ellos mismos al abrirse y cerrarse (4-62): el drawer del lead se abre en `?lead=` y su pestaña y sus
+// modales cambian `pestana`, `panel` y `eliminar` sin ser otra pantalla. `lead`, la ruta y lo demás siguen contando: dos fichas de dos leads no se confunden.
+const CLAVES_DE_LOS_PANELES = ['panel', 'eliminar', 'pestana', 'documento']
 function aqui(): number {
   const parametros = new URLSearchParams(location.search)
   for (const clave of CLAVES_DE_LOS_PANELES) {

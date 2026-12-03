@@ -49,7 +49,7 @@ export default function PaginaDeEmbarques({ searchParams }: PageProps<'/logistic
         <Suspense fallback={<EsqueletoDeLaBarra />}>
           <BarraDeLogistica searchParams={searchParams} pestana="embarques" />
         </Suspense>
-        <Suspense fallback={<EsqueletoListado enCaja filas={8} columnas={7} />}>
+        <Suspense fallback={<EsqueletoListado filas={8} columnas={7} />}>
           <Listado searchParams={searchParams} />
         </Suspense>
       </SiSeVeEnElLive>

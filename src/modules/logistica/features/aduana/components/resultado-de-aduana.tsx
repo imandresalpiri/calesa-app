@@ -8,7 +8,7 @@ import { CLAVE_DE_CURSOR } from '@/shared/lib/filtros'
 import { buttonVariants } from '@/shared/ui/button'
 import { EstadoPaginaSinFilas, EstadoSinResultados, EstadoVacio } from '@/shared/ui/estados'
 import { useFiltrosDelListado } from '@/shared/ui/filtros'
-import { CajaDeLaLista, UnaSolaVista } from '@/shared/ui/lista'
+import { ListaConPie, UnaSolaVista } from '@/shared/ui/lista'
 import { Paginacion } from '@/shared/ui/paginacion'
 import type { FilaDeDeclaracion } from '../../../entities/aduana/declaracion'
 import { TablaDeDeclaraciones } from './tabla-de-declaraciones'
@@ -46,14 +46,14 @@ function DondeEstas() {
 export function ResultadoDeAduana({ pagina, alAbrir, abierta }: Props) {
   if (pagina.filas.length === 0) {
     return (
-      <CajaDeLaLista centrado>
+      <ListaConPie>
         <SinDeclaraciones />
-      </CajaDeLaLista>
+      </ListaConPie>
     )
   }
 
   return (
-    <CajaDeLaLista
+    <ListaConPie
       arriba={<DondeEstas />}
       pie={<Paginacion siguiente={pagina.siguiente} anterior={null} />}
     >
@@ -69,7 +69,7 @@ export function ResultadoDeAduana({ pagina, alAbrir, abierta }: Props) {
           />
         )}
       />
-    </CajaDeLaLista>
+    </ListaConPie>
   )
 }
 

@@ -1,22 +1,20 @@
 'use client'
 
 import { useRef, useState, type ReactNode, type RefObject } from 'react'
-import { cn } from 'cn'
 import { CORTE_DEL_PANEL } from '@/shared/lib/ancho'
 import type { EsquemaDeFiltros } from '@/shared/lib/filtros'
 import { useAlMenos } from '../ancho-de-pantalla'
 import { Button } from '../button'
-import { ALTO_DEL_LISTADO } from '../lista/caja-de-la-lista.estilos'
-import { BotonDeFiltros } from './boton-de-filtros'
+import { VolverArriba } from '../volver-arriba'
+import { BarraPegajosa } from './barra-pegajosa'
 import { CuerpoDeLaLista } from './cuerpo-de-la-lista'
 import { Drawer } from '../drawer'
 import { ChipsDeFiltros } from './chips-de-filtros'
 import { ContextoDeFiltros } from './contexto'
-import { CampoDeBusqueda } from './controles-de-texto'
+import { FilaDeLaBarra } from './fila-de-la-barra'
 import { PanelDeFiltros } from './panel-de-filtros'
 import { ordenarConPorPagina } from '../vista-y-opciones/grupos'
 import type { GrupoDeVistaYOpciones } from '../vista-y-opciones/tipos'
-import { VistaYOpciones } from '../vista-y-opciones/vista-y-opciones'
 import {
   AvisosDePorPagina,
   SelectorDePorPagina,
@@ -112,17 +110,16 @@ type Props = {
   // «Ítems por página» de este listado: lo que dibuja la página y los tamaños que ofrece (hasta su máximo). Sin esto, el
   // listado no lo ofrece. Va en «Vista y opciones»; su estado vive acá, así lo elegido sin red sale solo con el panel cerrado.
   porPagina?: PorPaginaDeLaLista
-  // Arriba de la barra, dentro del listado: las pestañas de origen, la intro y las vistas de la pantalla. Así la caja de la lista descuenta su
-  // alto sola, exacto desde el servidor.
+  // Arriba de la barra, dentro del listado: las pestañas de origen, la intro y las vistas de la pantalla. Se va con la página.
   encabezado?: ReactNode
-  // La lista, en su `<CajaDeLaLista>` (cada envoltorio hasta ella con `HASTA_LA_CAJA`). Adentro puede usar `useFiltrosDelListado()`.
+  // La lista, en su `<ListaConPie>`. Adentro puede usar `useFiltrosDelListado()`.
   children: ReactNode
 }
 
 // El armazón de un listado con filtros: el botón de filtros, la búsqueda (ocupa el ancho libre), «Vista y opciones», «Nuevo», chips de lo
-// que está activo y «Limpiar»; el panel al costado en escritorio (plegable) y en una hoja inferior en el celular. Desde 768 px de ancho, 600 de
-// alto y 40 rem de listado (variante `caja:`) la página no se desplaza: el listado llena la ventana y la lista lo hace por dentro de su caja.
-// Todo el estado vive en la URL. No sabe de ningún módulo: cada listado le pasa su esquema y sus opciones.
+// que está activo y «Limpiar»; el panel al costado en escritorio (plegable) y en una hoja inferior en el celular. La página se desplaza; la
+// barra y los chips quedan pegados arriba (`<BarraPegajosa>`) y «Volver arriba» lleva al inicio. Todo el estado vive en la URL. No sabe de
+// ningún módulo: cada listado le pasa su esquema y sus opciones.
 export function FilterShell(props: Props) {
   const {
     esquema,
@@ -136,6 +133,7 @@ export function FilterShell(props: Props) {
   } = props
   const filtros = useFiltros(esquema)
   const raiz = useRef<HTMLDivElement>(null)
+  const barra = useRef<HTMLDivElement>(null)
   const alLado = usePanelAlLado(raiz)
   const porPaginaEstado = usePorPaginaDelListado(porPagina?.valor ?? 0, filtros.aplicarPorPagina)
   const grupos = ordenarConPorPagina(opciones, grupoDePorPagina(porPagina, porPaginaEstado))
@@ -154,35 +152,24 @@ export function FilterShell(props: Props) {
 
   return (
     <ContextoDeFiltros value={filtros}>
-      {/* Columna `minmax(0, 1fr)`: con una `auto` el texto sin cortar de un chip (una búsqueda de 22 letras, 403 px) fija el mínimo de la grilla y
-          ensancha la página al 200 % (5a-23). */}
       <div ref={raiz} className="@container/lista">
-        <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-3', ALTO_DEL_LISTADO)}>
+        {/* Una columna flexible y no una grilla: en una grilla la barra se pegaría sólo dentro de su propia fila. */}
+        <div className="flex flex-col gap-3">
           {encabezado}
-          {/* Una barra plana: cada pieza envuelve por su cuenta, a la izquierda y en el orden en que se leen (el botón de filtros, el
-            buscador, «Vista y opciones», «Nuevo»); el buscador crece y llena el resto de la fila. */}
-          <div data-barra-de-filtros className="flex flex-wrap items-center gap-2">
-            {hayPanel ? (
-              <BotonDeFiltros
-                cantidad={Object.keys(filtros.valores.porClave).length}
-                abierto={botonAbierto}
-                alPulsar={alPulsarFiltros}
-              />
-            ) : null}
-            {esquema.busqueda ? (
-              <CampoDeBusqueda
-                etiqueta={esquema.busqueda.etiqueta}
-                marcador={esquema.busqueda.marcador}
-                minimo={esquema.busqueda.minimo}
-                valor={filtros.valores.busqueda}
-                alBuscar={filtros.buscar}
-              />
-            ) : null}
-            <VistaYOpciones grupos={grupos} alCambiarAbierto={setOpcionesAbiertas} />
-            {acciones}
-          </div>
-          {opcionesAbiertas || !porPagina ? null : <AvisosDePorPagina estado={porPaginaEstado} />}
-          <ChipsDeFiltros esquema={esquema} />
+          <BarraPegajosa listado={raiz} barra={barra}>
+            <FilaDeLaBarra
+              esquema={esquema}
+              filtros={filtros}
+              botonDeFiltros={
+                hayPanel ? { abierto: botonAbierto, alPulsar: alPulsarFiltros } : null
+              }
+              grupos={grupos}
+              alCambiarOpciones={setOpcionesAbiertas}
+              acciones={acciones}
+            />
+            {opcionesAbiertas || !porPagina ? null : <AvisosDePorPagina estado={porPaginaEstado} />}
+            <ChipsDeFiltros esquema={esquema} />
+          </BarraPegajosa>
           <CuerpoDeLaLista
             conPanel={hayPanel && !plegado}
             panel={panel}
@@ -192,6 +179,7 @@ export function FilterShell(props: Props) {
           </CuerpoDeLaLista>
         </div>
       </div>
+      <VolverArriba destino={barra} />
       <HojaDeFiltros
         abierta={filtros.panelAbierto && !alLado}
         hayFiltros={filtros.hayFiltros}
