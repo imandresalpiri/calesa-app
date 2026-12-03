@@ -6,6 +6,7 @@
 --   U2. Sólo con `origenes.gestionar` y la versión que se veía; `usa_repuestos` no se escribe directo; sin cambio, la misma versión.
 --   U3. Apagar con abiertos pide los confirmados: con más, PT409 (hint abiertos) y no escribe. Los cerrados y los eliminados no cuentan; el conteo corta en 201.
 --   U4. Un origen con proyectos de repuestos (también eliminados) no se elimina y lo dice; sin nada, se elimina con sus dos flujos.
+--   U5. Las esperas entre sus dos flujos se van con él; la de otro flujo hacia una fase suya lo frena, con su motivo.
 
 create or replace function pg_temp.our_persona(p_clave text) returns uuid language plpgsql as $f$
 declare v_id uuid := gen_random_uuid(); v_rol uuid;
@@ -152,5 +153,29 @@ begin
   end if;
   perform pg_temp.our_ok('U4 sin nada', pg_temp.our_corre(yo, format('select to_jsonb(1) from public.origen_eliminar(%L, %L)', otro, pg_temp.our_version(otro))));
   if exists (select 1 from public.flujos where origen_id = otro or origen_repuestos_id = otro) then raise exception 'U4: sus flujos debían irse con él'; end if;
+end $$;
+rollback;
+
+-- @test usa repuestos: las esperas entre los dos flujos de un origen se van con él; la de otro flujo lo frena con su motivo (U5)
+begin;
+do $$
+declare o uuid := pg_temp.our_origen(); otro uuid := pg_temp.our_origen(); yo uuid := pg_temp.our_persona('origenes.gestionar'); r jsonb; v_l uuid; v_r uuid; v_ajena uuid;
+begin
+  insert into public.fases (flujo_id, nombre, orden) select id, 'our L', 0 from public.flujos where origen_id = o returning id into v_l;
+  insert into public.fases (flujo_id, nombre, orden) select id, 'our R', 0 from public.flujos where origen_repuestos_id = o returning id into v_r;
+  insert into public.fases (flujo_id, nombre, orden) select id, 'our ajena', 0 from public.flujos where origen_repuestos_id = otro returning id into v_ajena;
+  insert into public.fases_requisitos (fase_id, tipo, espera_ambito, espera_fase_id) values (v_l, 'espera', 'hijos', v_r), (v_r, 'espera', 'padre', v_l);
+  -- Una espera guardada hacia otro origen: hoy no se crea, pero la copia de la migración las conserva.
+  alter table public.fases_requisitos disable trigger trg_fase_requisito_validar;
+  insert into public.fases_requisitos (fase_id, tipo, espera_ambito, espera_fase_id) values (v_ajena, 'espera', 'padre', v_l);
+  alter table public.fases_requisitos enable trigger trg_fase_requisito_validar;
+  r := pg_temp.our_corre(yo, format('select to_jsonb(1) from public.origen_eliminar(%L, %L)', o, pg_temp.our_version(o)));
+  perform pg_temp.our_es('U5 con una espera ajena', r, '23503');
+  if r ->> 'mensaje' is distinct from format('«%s» tiene 1 espera desde otro flujo. Desactívalo en vez de eliminarlo.', (select nombre from public.origenes where id = o)) then
+    raise exception 'U5: el motivo fue %', r ->> 'mensaje';
+  end if;
+  delete from public.fases_requisitos where fase_id = v_ajena;
+  perform pg_temp.our_ok('U5 con esperas entre sus flujos', pg_temp.our_corre(yo, format('select to_jsonb(1) from public.origen_eliminar(%L, %L)', o, pg_temp.our_version(o))));
+  if exists (select 1 from public.fases where id in (v_l, v_r)) then raise exception 'U5: sus fases debían irse con él'; end if;
 end $$;
 rollback;

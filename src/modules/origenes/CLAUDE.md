@@ -42,7 +42,7 @@ lectura para la app, se escriben por RPC (`origen_*`, `categoria_*`, `origenes_r
 
 - Crear un origen es un solo INSERT. La clave sale del nombre en el servidor y no cambia.
 - El **tipo** no cambia (decide campos, regla `aduana` y mapeo con apibara): equivocado y sin uso, se elimina y se crea de nuevo.
-- Con vehículos, cotizaciones, proyectos de repuestos o fórmula publicada **no se elimina**: se desactiva (reversible); no recibe vehículos ni cotizaciones nuevos y sus
+- Con vehículos, cotizaciones, proyectos de repuestos, esperas de otro flujo o fórmula publicada **no se elimina**: se desactiva (reversible); no recibe vehículos ni cotizaciones nuevos y sus
   fichas se siguen viendo.
 - Un campo con datos no cambia de tipo ni se elimina: **quitar es desactivar** (el dato queda en `vehiculos.atributos`). Uno `es_sistema` no
   cambia de clave. Volver requerido no toca vehículos: el trigger valida al escribir.

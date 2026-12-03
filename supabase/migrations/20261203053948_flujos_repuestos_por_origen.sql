@@ -805,7 +805,7 @@ CREATE OR REPLACE FUNCTION "public"."origen_eliminar"("p_origen" "uuid", "p_actu
     SET "search_path" TO ''
     AS $$
 declare
-  v public.origenes; v_vehiculos int; v_cotizaciones int; v_movimientos int; v_formulas int; v_proyectos int; v_motivos text[] := '{}';
+  v public.origenes; v_vehiculos int; v_cotizaciones int; v_movimientos int; v_formulas int; v_proyectos int; v_esperas int; v_motivos text[] := '{}';
 begin
   perform public.assert_permiso('origenes.gestionar');
   select * into v from public.origenes o where o.id = p_origen for update;
@@ -818,15 +818,25 @@ begin
    where fl.origen_id = p_origen or fl.origen_repuestos_id = p_origen;
   -- También los eliminados y los de un vehículo que ya no está: guardan su flujo (repuestos_proyectos_flujo_idx).
   select count(*) into v_proyectos from public.repuestos_proyectos x join public.flujos fl on fl.id = x.flujo_id where fl.origen_repuestos_id = p_origen;
+  -- Las que otro flujo tiene puestas en una fase de éste (fases_requisitos_espera_fase_id_idx): son de otro origen y no se borran solas.
+  select count(*) into v_esperas from public.fases_requisitos q
+    join public.fases fe on fe.id = q.espera_fase_id join public.flujos fle on fle.id = fe.flujo_id
+    join public.fases fp on fp.id = q.fase_id join public.flujos flp on flp.id = fp.flujo_id
+   where (fle.origen_id = p_origen or fle.origen_repuestos_id = p_origen)
+     and flp.origen_id is distinct from p_origen and flp.origen_repuestos_id is distinct from p_origen;
   select count(*) into v_formulas from public.formulas x where x.origen_id = p_origen and x.estado <> 'borrador';
   if v_vehiculos > 0 then v_motivos := v_motivos || (v_vehiculos || case when v_vehiculos = 1 then ' vehículo' else ' vehículos' end); end if;
   if v_cotizaciones > 0 then v_motivos := v_motivos || (v_cotizaciones || case when v_cotizaciones = 1 then ' cotización' else ' cotizaciones' end); end if;
   if v_movimientos > 0 then v_motivos := v_motivos || (v_movimientos || case when v_movimientos = 1 then ' movimiento de fase' else ' movimientos de fase' end); end if;
   if v_proyectos > 0 then v_motivos := v_motivos || (v_proyectos || case when v_proyectos = 1 then ' proyecto de repuestos' else ' proyectos de repuestos' end); end if;
+  if v_esperas > 0 then v_motivos := v_motivos || (v_esperas || case when v_esperas = 1 then ' espera desde otro flujo' else ' esperas desde otros flujos' end); end if;
   if v_formulas > 0 then v_motivos := v_motivos || 'una fórmula publicada'::text; end if;
   if cardinality(v_motivos) > 0 then
     raise exception '«%» tiene %. Desactívalo en vez de eliminarlo.', v.nombre, array_to_string(v_motivos, ', ') using errcode = '23503';
   end if;
+  -- Las esperas entre sus dos flujos, antes: `espera_fase_id` es RESTRICT y la cascada se lleva los flujos de a uno.
+  delete from public.fases_requisitos q using public.fases f, public.flujos fl
+   where f.id = q.fase_id and fl.id = f.flujo_id and (fl.origen_id = p_origen or fl.origen_repuestos_id = p_origen) and q.espera_fase_id is not null;
   delete from public.origenes where id = p_origen;
 end;
 $$;
