@@ -49,11 +49,13 @@ const ICONOS: Record<PanelDeCatalogo, LucideIcon> = {
 }
 
 type Props = {
-  // Los catálogos de esta pantalla, en orden: los cuatro en un origen; sólo «Tipos de documento» en el flujo de repuestos.
+  // Los catálogos de esta pantalla, en orden: los cuatro en la logística de un origen; sólo «Tipos de documento» en un flujo de repuestos.
   disponibles: readonly PanelDeCatalogo[]
-  // El origen de la pestaña (nulo en el flujo de repuestos) y si quien mira gestiona ahí los catálogos de logística.
+  // El origen de los catálogos de logística (nulo en un flujo de repuestos) y si quien mira los gestiona ahí.
   origen: { id: string; nombre: string } | null
   puedeCambiar: boolean
+  // De quién son los tipos propios del flujo («Sólo de Miami»): lo pregunta «Nuevo tipo de documento».
+  dueno: string
   // Quién cambia cada grupo de tipos: lo pregunta «Nuevo tipo de documento».
   quien: QuienCambiaLosTipos
   // Los tipos de documento: los dibuja el servidor sólo con `?panel=tipos-de-documento`; si no, su esqueleto.
@@ -64,7 +66,14 @@ type Props = {
 // navieras y categorías se leen en el cliente al abrir (`shallow`); los tipos van al servidor. Abrir uno cierra la fase o la sección abierta; cerrar quita
 // todas las claves del drawer. Un `?panel=` de un catálogo que esta pantalla no tiene, o de un modal viejo de los tipos, se limpia (sólo `panel`). «Nuevo tipo de
 // documento» se monta aquí una vez (lo abre también un requisito de documento), la primera vez que la URL lo pide.
-export function CatalogosDelFlujo({ disponibles, origen, puedeCambiar, quien, children }: Props) {
+export function CatalogosDelFlujo({
+  disponibles,
+  origen,
+  puedeCambiar,
+  dueno,
+  quien,
+  children,
+}: Props) {
   const [url, escribir] = useQueryStates(PARAMETROS)
   const valor = url[CLAVE_DEL_PANEL] ?? null
   const que = queHacerConElPanel(valor, disponibles)
@@ -132,9 +141,7 @@ export function CatalogosDelFlujo({ disponibles, origen, puedeCambiar, quien, ch
           />
         )}
       </Drawer>
-      {nuevoTipo ? (
-        <CrearTipoDeDocumentoDiferido origen={origen?.nombre ?? null} quien={quien} />
-      ) : null}
+      {nuevoTipo ? <CrearTipoDeDocumentoDiferido dueno={dueno} quien={quien} /> : null}
     </>
   )
 }

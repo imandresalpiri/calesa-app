@@ -10,7 +10,7 @@ const con = (clave: string, origenId: string | null = null): Permisos =>
   [{ clave, origenId, alcance: 'todos' }] as Permisos
 
 describe('destinosDeLosCatalogos', () => {
-  it('da los cuatro catálogos de cada origen cuya pestaña Fases se abre, con su camino', () => {
+  it('da los cuatro catálogos y el flujo de repuestos de cada origen cuya pestaña Fases se abre, con su camino', () => {
     const destinos = destinosDeLosCatalogos(
       origenes(2),
       con('logistica.catalogos.gestionar', guid(2)),
@@ -36,11 +36,16 @@ describe('destinosDeLosCatalogos', () => {
         'Tipos de documento',
         `/configuracion/origenes/${guid(2)}/fases?panel=tipos-de-documento`,
       ],
+      [
+        'Orígenes › Origen 2 › Fases',
+        'Flujo de repuestos',
+        `/configuracion/origenes/${guid(2)}/fases?flujo=repuestos`,
+      ],
     ])
   })
 
   it('quien configura el flujo del origen también los encuentra (los ve en lectura)', () => {
-    expect(destinosDeLosCatalogos(origenes(1), con('flujos.configurar'))).toHaveLength(4)
+    expect(destinosDeLosCatalogos(origenes(1), con('flujos.configurar'))).toHaveLength(5)
   })
 
   it('sin la pestaña Fases, ninguno; las claves no se repiten', () => {
@@ -54,6 +59,6 @@ describe('destinosDeLosCatalogos', () => {
       origenes(TOPE_DE_ORIGENES_DEL_MENU + 1),
       con('logistica.catalogos.gestionar'),
     )
-    expect(destinos).toHaveLength(TOPE_DE_ORIGENES_DEL_MENU * 4)
+    expect(destinos).toHaveLength(TOPE_DE_ORIGENES_DEL_MENU * 5)
   })
 })

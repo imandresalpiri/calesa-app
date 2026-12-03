@@ -10,6 +10,7 @@ import {
   crearPersona,
   darRolDePrueba,
 } from './soporte/base'
+import { faseDeRepuestosDe } from './soporte/flujo-de-repuestos'
 import { borrarOrigenes, crearOrigenDePrueba } from './soporte/origenes'
 import { sql } from './soporte/sql'
 import { borrarVehiculosDe } from './soporte/vehiculos'
@@ -36,10 +37,10 @@ const limpiar = () => {
 }
 
 async function sembrar(): Promise<void> {
-  const origen = await crearOrigenDePrueba(`E2E Inicio ${proyecto}`, claveDelOrigen)
-  const transito = sql(
-    `select f.id from fases f join flujos fl on fl.id = f.flujo_id where fl.ambito = 'repuestos' and f.nombre = 'En tránsito'`,
-  )
+  const origen = await crearOrigenDePrueba(`E2E Inicio ${proyecto}`, claveDelOrigen, {
+    usaRepuestos: true,
+  })
+  const transito = faseDeRepuestosDe(origen.id, 'En tránsito')
   const salida = sql(`
     with v as (insert into vehiculos (origen_id, titulo) values ('${origen.id}', 'E2E Inicio ${proyecto}') returning id),
     p as (insert into repuestos_proyectos (vehiculo_id) select id from v returning id, numero),

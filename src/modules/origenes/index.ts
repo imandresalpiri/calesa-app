@@ -37,6 +37,8 @@ export type { DatoClave, DatoClaveResuelto } from './entities/datos-clave'
 export { leerOrigenes } from './composicion'
 export type { OrigenConUso } from './entities/origen'
 export { PANEL_DATOS_DEL_ORIGEN } from './entities/origen'
+// «Usa repuestos»: los proyectos abiertos que se confirman al apagarlo (hasta 201; con `origenes.gestionar`)
+export { contarProyectosDeRepuestosAbiertos } from './composicion'
 
 // «Para cotizar y mover»: lo que le falta a un origen, en cinco pasos con su estado
 export {

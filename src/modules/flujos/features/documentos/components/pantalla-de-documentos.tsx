@@ -16,7 +16,7 @@ import {
 } from '../../../entities/selector-de-flujos'
 import { quienCambiaLosTipos } from '../../../entities/documentos/quien-cambia-los-tipos'
 import { tapadosDelGrupo, type VistaDeGrupo } from '../../../entities/documentos/vista-de-grupo'
-import { compartidosTapados } from '../../../entities/propios-del-flujo'
+import { compartidosTapados, duenoDelFlujo } from '../../../entities/propios-del-flujo'
 import { TiposDeDocumento } from './tipos-de-documento'
 
 type Props = {
@@ -41,7 +41,7 @@ async function leerGrupo(flujoId: string | null, puedeCambiar: boolean): Promise
 }
 
 // El contenido del drawer «Tipos de documento» (5.09), leído en el servidor con la sesión de quien mira y detrás de `<Suspense>`: los del flujo que se
-// ve (uno que quien mira configura o, el de un origen, ve en lectura porque gestiona ahí los catálogos) y los compartidos, marcados los que el flujo
+// ve (uno que quien mira configura o, los de un origen, ve en lectura porque gestiona ahí los catálogos) y los compartidos, marcados los que el flujo
 // tapa. Cada grupo se cambia según `quienCambiaLosTipos`; la base vuelve a decidir cada escritura. Una lectura que falla sube al `error.tsx` de `(app)`,
 // que ofrece «Reintentar».
 export async function PantallaDeDocumentos({ permisos, fijo, origenes: pedidoDeOrigenes }: Props) {
@@ -59,15 +59,18 @@ export async function PantallaDeDocumentos({ permisos, fijo, origenes: pedidoDeO
     leerGrupo(entrada.flujo.id, quien.propios),
     leerGrupo(null, quien.compartidos),
   ])
-  const origen = origenes.find((o) => o.id === entrada.flujo.origenId)?.nombre ?? null
+  const dueno = duenoDelFlujo(
+    entrada.flujo.ambito,
+    origenes.find((o) => o.id === entrada.flujo.origenId)?.nombre ?? null,
+  )
   const tapados = tapadosDelGrupo(
     compartidosTapados(compartidos.grupo.tipos, propios.grupo.tipos),
-    origen,
+    dueno,
   )
   return (
     <TiposDeDocumento
       vistas={{ origen: propios, compartido: { ...compartidos, tapados } }}
-      origen={origen}
+      dueno={dueno}
       puedeCrear={quien.propios || quien.compartidos}
     />
   )

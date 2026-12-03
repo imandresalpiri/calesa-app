@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { validarEspera } from './formulario-de-espera'
 import type { FaseDelOtroFlujo } from './opciones'
 
-const fases: FaseDelOtroFlujo[] = [{ id: 'f1', nombre: 'Recibido', flujo: 'Repuestos' }]
+const fases: FaseDelOtroFlujo[] = [{ id: 'f1', nombre: 'Recibido' }]
 
 describe('validarEspera', () => {
   it('con una fase de las ofrecidas pasa, con sus notas recortadas', () => {

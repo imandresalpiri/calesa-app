@@ -16,11 +16,9 @@ import {
   comoPersona,
   crearFase,
   fasesDelOrigen,
-  fijarEsperas,
   avisosAbiertos,
   idDeFase as faseDe,
   inspectorDe,
-  leerEsperas,
   limpiarRecorrido,
   nombresDeFases,
   quitarRequisito,
@@ -30,7 +28,7 @@ import { elegirDelMenu } from './soporte/lista-de-catalogo'
 import { literal, sql } from './soporte/sql'
 
 // El cierre de la Fase 5 (5.13, `docs/PENDIENTES.md`): la dueña, sin SQL para configurar, crea un origen (nace sin fases), arma 5
-// fases con sus salidas, pide un dato, un documento y una espera contra el flujo de repuestos; «Revisar» marca la fase sin salida y la espera cruzada, y
+// fases con sus salidas, pide un dato, un documento y una espera contra los repuestos de su origen; «Revisar» marca la fase sin salida y la espera cruzada, y
 // ella las corrige. Un vehículo nuevo nace en la inicial, se mueve por SQL como la dueña (mover no tiene pantalla hasta la Fase 6) y, al jubilar esa fase
 // con historial, deja de ser destino («jubilada») mientras `/vehiculos` y la ficha la siguen nombrando. Lo de cada regla lo prueba la base
 // (`supabase/tests/areas/flujos/*.sql`, `supabase/tests/flujos-*.sql`); esto es el camino feliz entero, en serie.
@@ -44,11 +42,10 @@ const TRANSITO = `${P} Tránsito`
 const LLEGADA = `${P} Llegada`
 const ENTREGA = `${P} Entrega`
 const VEHICULO = `${P} Vehículo`
+const REPUESTO = `${P} Pedido`
 
 let duena = ''
 let origenId = ''
-let flujoDeRepuestos = ''
-let esperasDeRepuestosAntes: string | null = null
 
 const delOrigen = fasesDelOrigen(ORIGEN)
 const idDeFase = (nombre: string): string => faseDe(ORIGEN, nombre)
@@ -60,19 +57,12 @@ test.beforeAll(async ({}, info) => {
   await borrarPersonasDePrueba()
   await borrarRolesDePrueba()
   await limpiarRecorrido(ORIGEN)
-  // El flujo de repuestos es el de la semilla: su regla «Esperas» se enciende para la espera inversa y se devuelve como estaba.
-  flujoDeRepuestos = sql(
-    `select id from public.flujos where ambito = 'repuestos' order by nombre limit 1`,
-  )
-  esperasDeRepuestosAntes = leerEsperas(flujoDeRepuestos)
-  fijarEsperas(flujoDeRepuestos, 'true')
   duena = correoDePrueba(`duena-recorrido-${info.project.name}`)
   await crearDuenaDePrueba({ email: duena, contrasena: CONTRASENA, nombre: 'Rocío Recorrido' })
 })
 
 test.afterAll(async () => {
   await limpiarRecorrido(ORIGEN)
-  if (flujoDeRepuestos !== '') fijarEsperas(flujoDeRepuestos, esperasDeRepuestosAntes)
   await borrarPersonasDePrueba()
   await borrarRolesDePrueba()
 })
@@ -142,24 +132,24 @@ test(`${P} la dueña pide un documento, un dato y una espera; Revisar marca la f
   await expect(documento).toBeHidden()
   await expect(transito.getByText(`${tipo} · 1 a 3 archivos · PDF`, { exact: true })).toBeVisible()
 
-  // «Llegada» espera a que un repuesto llegue a la primera fase de repuestos.
-  const r = sql(
-    `select id || '|' || nombre from public.fases where flujo_id = '${flujoDeRepuestos}' and activa order by orden limit 1`,
+  // El flujo de repuestos del origen nace vacío y con «Esperas» encendida: su primera fase, por SQL (crearla por la pantalla es el mismo editor).
+  const faseDeRepuestos = sql(
+    `insert into public.fases (flujo_id, nombre, orden, es_inicial) select id, ${literal(REPUESTO)}, 10, true from public.flujos where origen_repuestos_id = '${origenId}' returning id`,
   )
-  const [faseDeRepuestos = '', ...partes] = r.split('|')
-  const nombreDeRepuestos = partes.join('|')
+
+  // «Llegada» espera a que un repuesto llegue a ella.
   const llegada = await inspectorDe(page, urlDeFase(LLEGADA), LLEGADA)
   const espera = await agregarRequisito(llegada, 'Espera')
   await espera.getByLabel('Fase que se espera').selectOption(faseDeRepuestos)
   await espera.getByRole('button', { name: 'Agregar requisito' }).click()
   await expect(espera).toBeHidden()
   await expect(
-    llegada.getByText(`Espera a que un repuesto llegue a «${nombreDeRepuestos}»`, { exact: true }),
+    llegada.getByText(`Espera a que un repuesto llegue a «${REPUESTO}»`, { exact: true }),
   ).toBeVisible()
 
-  // Desde el flujo de repuestos, esa fase espera a «Llegada»: las dos se esperan mutuamente.
-  const urlDeRepuestos = `/repuestos/configuracion/flujo?fase=${faseDeRepuestos}`
-  const deRepuestos = await inspectorDe(page, urlDeRepuestos, nombreDeRepuestos)
+  // Desde los repuestos del origen, esa fase espera a «Llegada»: las dos se esperan mutuamente.
+  const urlDeRepuestos = `/configuracion/origenes/${origenId}/fases?flujo=repuestos&fase=${faseDeRepuestos}`
+  const deRepuestos = await inspectorDe(page, urlDeRepuestos, REPUESTO)
   const descripcionInversa = await agregarEsperaA(deRepuestos, LLEGADA)
   expect(descripcionInversa).not.toBe('')
 
@@ -184,7 +174,7 @@ test(`${P} la dueña pide un documento, un dato y una espera; Revisar marca la f
   await expect(aviso(modal, LLEGADA, 'Esperas cruzadas')).toHaveCount(1)
 
   // La espera cruzada: se quita la inversa en repuestos; la de «Llegada» queda.
-  await inspectorDe(page, urlDeRepuestos, nombreDeRepuestos)
+  await inspectorDe(page, urlDeRepuestos, REPUESTO)
   await quitarRequisito(page, descripcionInversa)
   modal = await avisosAbiertos(page, origenId)
   await expect(aviso(modal, LLEGADA, 'Esperas cruzadas')).toHaveCount(0)

@@ -5,3 +5,8 @@ export {
   type FaseDelItem,
   type FilaDeItem,
 } from '../../entities/nucleo/item'
+export {
+  nombreDelFlujoEnFrase,
+  type FlujoDeRepuestos,
+  type FlujoPorConfigurar,
+} from '../../entities/nucleo/flujo'

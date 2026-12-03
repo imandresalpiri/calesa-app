@@ -13,6 +13,7 @@ const fila = {
   notas: null,
   cerrado_en: null,
   actualizado_en: '2026-11-12T10:00:00+00:00',
+  flujo: { id: '00000000-0000-4000-8000-0000000000f1', origen: null },
 }
 
 describe('proyectoDetalladoDesde', () => {
@@ -28,6 +29,13 @@ describe('proyectoDetalladoDesde', () => {
       notas: null,
       cerradoEn: null,
       actualizadoEn: '2026-11-12T10:00:00+00:00',
+      flujo: {
+        flujoId: '00000000-0000-4000-8000-0000000000f1',
+        origenId: null,
+        nombre: 'Sin vehículo',
+        color: null,
+        usaRepuestos: true,
+      },
     })
   })
   it('trae el id del lead del cliente', () => {

@@ -20,8 +20,8 @@ describe('un tipo compartido que el flujo tapa', () => {
 
   it('el que un requisito ya pide se nombra diciendo quién lo tapa', () => {
     expect(nombreDelTipo(tipo({}))).toBe('Factura')
-    expect(nombreDelTipo(tipo({ tapadoPor: 'el del flujo de repuestos' }))).toBe(
-      'Factura (tapado por el del flujo de repuestos)',
+    expect(nombreDelTipo(tipo({ tapadoPor: 'el de los proyectos sin vehículo' }))).toBe(
+      'Factura (tapado por el de los proyectos sin vehículo)',
     )
   })
 })

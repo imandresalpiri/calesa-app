@@ -65,6 +65,7 @@ import { carrerasDeFinal, limpiarFinal } from '../supabase/tests/areas/final/car
 import {
   carrerasDeDatosClave,
   carrerasDelPrincipal,
+  carrerasDeUsaRepuestos,
 } from '../supabase/tests/areas/origenes/carreras.mjs'
 import { carrerasDeLaBarra } from '../supabase/tests/areas/empresa/carreras.mjs'
 import { carrerasDelAsistente } from '../supabase/tests/areas/empresa/carreras-asistente-ia.mjs'
@@ -418,6 +419,7 @@ try {
   await carrerasDeSituacion({ orquesta, carrera, espero })
   await carrerasDelPrincipal({ orquesta, carrera, espero })
   await carrerasDeDatosClave({ orquesta, carrera, espero })
+  await carrerasDeUsaRepuestos({ orquesta, carrera, espero })
   await carrerasDeLaBarra({ orquesta, carrera, espero })
   await carrerasDelAsistente({ orquesta, carrera, espero })
   await carrerasDeArtes({ orquesta, carrera, espero })

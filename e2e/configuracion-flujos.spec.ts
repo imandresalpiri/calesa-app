@@ -7,12 +7,13 @@ import {
   correoDePrueba,
   crearDuenaDePrueba,
 } from './soporte/base'
+import { esElFlujoDeRepuestos } from './soporte/flujo-de-repuestos'
 import { borrarOrigenes, crearOrigenDePrueba, tarjetaDelOrigen } from './soporte/origenes'
 import { enLaPestana, pestanaDelOrigen } from './soporte/pestanas-del-origen'
 import { crearAsesoraDeLaSemilla } from './soporte/recorrido'
 import { sql } from './soporte/sql'
 
-// El flujo de un origen y el de repuestos (5.02, `docs/UX.md` › «Flujos: configuración (estados propios)»): la dueña abre la pestaña Fases de un origen y
+// El flujo de un origen y el de los proyectos sin vehículo (5.02, `docs/UX.md` › «Flujos: configuración (estados propios)»): la dueña abre la pestaña Fases de un origen y
 // ve sus fases en el orden de la base, abre el flujo de repuestos en su sección, abre el panel de una fase por la URL; un origen recién creado llega desde
 // Orígenes, su pestaña Fases lleva el ⚠ y muestra el vacío; una asesora no los abre. Sólo lectura: no escribe nada. Cuenta lo que dice la base, no números
 // fijos de la semilla.
@@ -62,14 +63,14 @@ const nombreDelOrigen = (clave: string) =>
 const idDelOrigen = (clave: string) =>
   sql(`select id from public.origenes where clave = '${clave}'`)
 
-test('la dueña ve las fases de un origen en orden, abre el flujo de repuestos y una fase por la URL', async ({
+test('la dueña ve las fases de un origen en orden, abre el flujo de los proyectos sin vehículo y una fase por la URL', async ({
   page,
 }) => {
   const subasta = nombreDelOrigen('subasta_usa')
   const fases = fasesDelFlujo(
     "fl.origen_id = (select id from public.origenes where clave = 'subasta_usa')",
   )
-  const repuestos = fasesDelFlujo("fl.ambito = 'repuestos'")
+  const repuestos = fasesDelFlujo(esElFlujoDeRepuestos(null))
   expect(fases.length).toBeGreaterThan(1)
   expect(repuestos.length).toBeGreaterThan(0)
 
@@ -97,7 +98,7 @@ test('la dueña ve las fases de un origen en orden, abre el flujo de repuestos y
     if (fase.final) await expect(fila).toContainText('Final')
   }
 
-  // Repuestos › Configuración › Flujo: las fases son las del otro flujo.
+  // Repuestos › Configuración: las fases son las del flujo de los proyectos sin vehículo.
   await page.goto('/repuestos/configuracion/flujo?vista=lista')
   await expect(
     page.getByRole('heading', { name: 'Configuración de repuestos', level: 1 }),

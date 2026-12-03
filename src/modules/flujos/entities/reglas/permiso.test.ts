@@ -6,13 +6,18 @@ const tiene = (...claves: string[]) =>
   claves.map((clave) => ({ clave, origenId: null })) as unknown as Permisos
 
 describe('motivoSinPermisoDeReglas', () => {
-  it('un flujo de vehículos pide flujos.configurar; el de repuestos, repuestos.configurar', () => {
+  it('los de un origen piden flujos.configurar; el de los proyectos sin vehículo, repuestos.configurar', () => {
     expect(motivoSinPermisoDeReglas(tiene('flujos.configurar'), 'vehiculos', null)).toBeNull()
     expect(motivoSinPermisoDeReglas(tiene('repuestos.configurar'), 'vehiculos', null)).toBe(
       MOTIVO_SIN_PERMISO_DE_REGLAS,
     )
     expect(motivoSinPermisoDeReglas(tiene('repuestos.configurar'), 'repuestos', null)).toBeNull()
     expect(motivoSinPermisoDeReglas(tiene('flujos.configurar'), 'repuestos', null)).toBe(
+      MOTIVO_SIN_PERMISO_DE_REGLAS,
+    )
+    const origen = '00000000-0000-4000-8000-000000000001'
+    expect(motivoSinPermisoDeReglas(tiene('flujos.configurar'), 'repuestos', origen)).toBeNull()
+    expect(motivoSinPermisoDeReglas(tiene('repuestos.configurar'), 'repuestos', origen)).toBe(
       MOTIVO_SIN_PERMISO_DE_REGLAS,
     )
   })

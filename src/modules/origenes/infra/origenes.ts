@@ -72,4 +72,35 @@ const guardarDatosClave: RepositorioOrigenes['guardarDatosClave'] = async (pedid
   return ok({ actualizadoEn: data })
 }
 
-export const origenesSupabase: RepositorioOrigenes = { crear, guardar, eliminar, guardarDatosClave }
+const guardarUsaRepuestos: RepositorioOrigenes['guardarUsaRepuestos'] = async (pedido) => {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('origen_usa_repuestos_guardar', {
+    p_origen: pedido.id,
+    p_usa: pedido.usa,
+    p_actualizado_en_esperado: pedido.actualizadoEnEsperado,
+    p_abiertos_vistos: pedido.abiertosVistos,
+  })
+  if (error) {
+    return { ok: false, error: errorDePostgrest(error) }
+  }
+  return ok({ actualizadoEn: data })
+}
+
+// La base corta en 201 por `repuestos_proyectos_flujo_idx`: nunca un total exacto.
+const contarProyectosAbiertos: RepositorioOrigenes['contarProyectosAbiertos'] = async (id) => {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('origen_repuestos_abiertos', { p_origen: id })
+  if (error) {
+    return { ok: false, error: errorDePostgrest(error) }
+  }
+  return ok(data)
+}
+
+export const origenesSupabase: RepositorioOrigenes = {
+  crear,
+  guardar,
+  eliminar,
+  guardarDatosClave,
+  guardarUsaRepuestos,
+  contarProyectosAbiertos,
+}

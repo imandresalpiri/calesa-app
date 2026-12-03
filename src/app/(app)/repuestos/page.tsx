@@ -6,6 +6,7 @@ import { MarcasDeVistoDeLaPagina } from '@/modules/equipo/pantallas/marcas-de-vi
 import {
   MAXIMO_DE_PAGINA_DE_REPUESTOS,
   CLAVE_DE_LEAD_DEL_PROYECTO,
+  CLAVE_DE_ORIGEN_DE_LA_CADENA,
   CLAVE_DE_VEHICULO,
   CLAVE_DE_VISTA_DE_LA_CADENA,
   CLAVE_DE_VISTA_DE_REPUESTOS,
@@ -15,6 +16,7 @@ import {
   estadoDelListadoDe,
   leerNumerosDeRepuestos,
   leerPaginaDeProyectos,
+  nombreDelFlujoEnFrase,
   nuevoProyectoEnLaUrl,
   pedidoDelListado,
 } from '@/modules/repuestos'
@@ -26,16 +28,17 @@ import { datosO } from '@/shared/lib/errores'
 import { CLAVE_DE_CURSOR, CLAVE_DE_POR_PAGINA, leerFiltros } from '@/shared/lib/filtros'
 import type { Permisos } from '@/shared/lib/permisos'
 import { leerPorPagina, tamanoDePagina, tamanosHasta } from '@/shared/lib/paginacion'
-import { unParametro } from '@/shared/lib/rutas'
+import { RUTAS, unParametro } from '@/shared/lib/rutas'
 import { EstadoSinPermiso } from '@/shared/ui/estados'
 import { EsqueletoListado } from '@/shared/ui/esqueletos'
 import { VistaYOpciones } from '@/shared/ui/vista-y-opciones'
 import { z } from 'zod'
-import { ListadoDeLaCadena } from './listado-de-la-cadena'
+import { dondePuedeDestrabar } from './donde-puede-destrabar'
+import { ListadoDeLaCadena, SinFlujosDeRepuestos, elegirElFlujo } from './listado-de-la-cadena'
 import { ListadoDeStock } from './listado-de-stock'
 import { NuevoProyecto, type LeadResueltoDeLaUrl, type VehiculoDeLaUrl } from './nuevo-proyecto'
 import { BotonDeConfigurar } from './boton-de-configurar'
-import { grupoDeVista } from './vistas-de-repuestos'
+import { EnlacesPorOrigen, grupoDeVista } from './vistas-de-repuestos'
 import { ocultoEnElLive } from '../_live/guarda'
 
 export const metadata: Metadata = { title: 'Repuestos' }
@@ -107,6 +110,29 @@ function VistaDeStock({
   )
 }
 
+// Los números de un flujo de repuestos y, arriba, un enlace por flujo (`?origen=`), si hay más de uno.
+async function NumerosDelLive({ parametros }: { parametros: Parametros }) {
+  const { visibles, elegido } = await elegirElFlujo(parametros)
+  if (elegido === null) return <SinFlujosDeRepuestos />
+  return (
+    <div className="grid gap-4">
+      {visibles.length > 1 ? (
+        <EnlacesPorOrigen
+          flujos={visibles}
+          elegido={elegido}
+          hrefDe={(origen) =>
+            `${RUTAS.repuestos}?${CLAVE_DE_ORIGEN_DE_LA_CADENA}=${encodeURIComponent(origen)}`
+          }
+        />
+      ) : null}
+      <NumerosDeRepuestos
+        fases={datosO(await leerNumerosDeRepuestos(elegido.flujoId))}
+        flujo={nombreDelFlujoEnFrase(elegido)}
+      />
+    </div>
+  )
+}
+
 async function Listado({
   searchParams,
 }: {
@@ -121,9 +147,9 @@ async function Listado({
   if (!puede(sesion.permisos, 'repuestos.ver')) {
     return <EstadoSinPermiso />
   }
-  // Con el Modo Live (la guarda ya dejó pasar sólo «Sólo estadísticas»): los números por fase, sin vistas, ⚙ ni «Nuevo proyecto».
+  // Con el Modo Live (la guarda ya dejó pasar sólo «Sólo estadísticas»): los números por fase de un flujo, sin vistas, ⚙ ni «Nuevo proyecto».
   if (sesion.live.encendido) {
-    return <NumerosDeRepuestos fases={datosO(await leerNumerosDeRepuestos())} />
+    return <NumerosDelLive parametros={parametros} />
   }
   // El ⚙ «Configurar» (Repuestos › Configuración) va en la fila de filtros de las tres vistas, sólo con `repuestos.configurar`.
   const configurar = puede(sesion.permisos, 'repuestos.configurar') ? <BotonDeConfigurar /> : null
@@ -163,7 +189,6 @@ async function Listado({
     puedeEditar ? vehiculoDeLaUrl(parametros) : Promise.resolve(null),
     leadDeLaUrl(parametros, sesion.permisos),
   ])
-  const estado = estadoDelListadoDe(filtros)
   return (
     <div className="grid gap-4">
       {/* La fila abre `/repuestos/<id>`, que lo registra visto: acá no hay resumen abierto, sin `parametro`. */}
@@ -174,7 +199,7 @@ async function Listado({
         <ListadoDeProyectos
           pagina={pagina}
           esquema={esquema}
-          estado={estado}
+          estado={estadoDelListadoDe(filtros)}
           porPagina={{ valor: tamano, opciones: tamanosHasta(MAXIMO_DE_PAGINA_DE_REPUESTOS) }}
           acciones={configurar}
           nuevo={puedeEditar ? <BotonNuevoProyecto /> : null}
@@ -187,6 +212,7 @@ async function Listado({
         puedeCrearLeads={puede(sesion.permisos, 'leads.crear')}
         vehiculoDeLaUrl={delVehiculo}
         leadDeLaUrl={delLead}
+        dondePuedeDestrabar={dondePuedeDestrabar(sesion.permisos)}
       />
     </div>
   )

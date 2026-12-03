@@ -1,6 +1,6 @@
 # origenes
 
-Orígenes de vehículos configurables (subasta/apibara o manual), su layout de campos, sus datos clave y sus categorías. Al crear uno nacen, por trigger y en la misma transacción, su flujo de logística (con sus reglas, sin fases) y los campos de su tipo. Uno de subasta nace con **un campo por cada dato normalizado que devuelve apibara** (el catálogo), todos encendidos. **No** nace una fórmula: «fórmula pendiente» es no tener una fila `publicada`.
+Orígenes de vehículos configurables (subasta/apibara o manual), su layout de campos, sus datos clave y sus categorías. Al crear uno nacen, por trigger y en la misma transacción, sus dos flujos, de logística y de repuestos (con sus reglas, sin fases; «Usa repuestos» apagado), y los campos de su tipo. Uno de subasta nace con **un campo por cada dato normalizado que devuelve apibara** (el catálogo), todos encendidos. **No** nace una fórmula: «fórmula pendiente» es no tener una fila `publicada`.
 
 ## Entra y sale
 
@@ -17,6 +17,8 @@ Orígenes de vehículos configurables (subasta/apibara o manual), su layout de c
   `tarjeta_publicada`); a dónde lleva cada paso y su motivo, `src/app/(app)/configuracion/origenes/pasos.ts`; las pestañas, `acceso.ts` y `pestanas.ts`.
 - `leerLayout()` trae también los campos desactivados: quien consume filtra `activo`. `leerDatosClave()` resuelve la lista con los de fábrica si
   está vacía; las claves comunes son columnas de `vehiculos` en snake_case (`anio`, `categoria_id`, `url_origen`).
+- **«Usa repuestos»** (`entities/usa-repuestos.ts`, `pantallas/origen-repuestos.ts`): se escribe sólo por `origen_usa_repuestos_guardar` (`origenes.gestionar`,
+  versión; al apagar, más abiertos que los confirmados da `PT409`); cuántos, `origen_repuestos_abiertos` (201). Lo dibuja `src/app` en Fases.
 - Depende de `equipo` (`origenes.gestionar`). **No** depende de `empresa`, `flujos` ni `vehiculos`: lo trae la página por props o lo cuenta
   `origenes_resumen()`. `equipo` nunca importa este módulo.
 
@@ -40,7 +42,7 @@ lectura para la app, se escriben por RPC (`origen_*`, `categoria_*`, `origenes_r
 
 - Crear un origen es un solo INSERT. La clave sale del nombre en el servidor y no cambia.
 - El **tipo** no cambia (decide campos, regla `aduana` y mapeo con apibara): equivocado y sin uso, se elimina y se crea de nuevo.
-- Con vehículos, cotizaciones o fórmula publicada **no se elimina**: se desactiva (reversible); no recibe vehículos ni cotizaciones nuevos y sus
+- Con vehículos, cotizaciones, proyectos de repuestos, esperas de otro flujo o fórmula publicada **no se elimina**: se desactiva (reversible); no recibe vehículos ni cotizaciones nuevos y sus
   fichas se siguen viendo.
 - Un campo con datos no cambia de tipo ni se elimina: **quitar es desactivar** (el dato queda en `vehiculos.atributos`). Uno `es_sistema` no
   cambia de clave. Volver requerido no toca vehículos: el trigger valida al escribir.

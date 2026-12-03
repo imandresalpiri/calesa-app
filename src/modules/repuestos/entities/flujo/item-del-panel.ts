@@ -12,13 +12,19 @@ export type ItemDelPanel = {
   // La cantidad pedida y lo que de ella está en el stock: el bloque «Stock» del panel.
   cantidad: number
   stockCantidad: number
-  // `cerrado`: el proyecto tiene `cerrado_en` (sus bloques quedan de lectura).
-  proyecto: { id: string; numero: number; vehiculoId: string | null; cerrado: boolean }
+  // `flujoId`: el flujo que recorre (`docs/GLOSARIO.md` › «Flujo de repuestos»). `cerrado`: el proyecto tiene `cerrado_en` (sus bloques quedan de lectura).
+  proyecto: {
+    id: string
+    numero: number
+    vehiculoId: string | null
+    flujoId: string
+    cerrado: boolean
+  }
 }
 
 /** Las columnas que pide el panel, con la fase y el proyecto embebidos (una lectura, sin N+1). */
 export const COLUMNAS_DEL_ITEM_DEL_PANEL =
-  'id, descripcion, cantidad, stock_cantidad, fase_id, fase_desde, fase:fases(id, nombre, color), proyecto:repuestos_proyectos(id, numero, vehiculo_id, cerrado_en)'
+  'id, descripcion, cantidad, stock_cantidad, fase_id, fase_desde, fase:fases(id, nombre, color), proyecto:repuestos_proyectos(id, numero, vehiculo_id, flujo_id, cerrado_en)'
 
 const esquemaDeFila = z.object({
   id: z.guid(),
@@ -34,6 +40,7 @@ const esquemaDeFila = z.object({
       id: z.guid(),
       numero: z.number().int().min(0),
       vehiculo_id: z.guid().nullable(),
+      flujo_id: z.guid(),
       cerrado_en: z.string().nullable(),
     })
     .nullable(),
@@ -58,6 +65,7 @@ export function itemDelPanelDesde(fila: unknown): Resultado<ItemDelPanel | null>
       id: proyecto.id,
       numero: proyecto.numero,
       vehiculoId: proyecto.vehiculo_id,
+      flujoId: proyecto.flujo_id,
       cerrado: proyecto.cerrado_en !== null,
     },
   })

@@ -92,7 +92,7 @@ $f$;
 begin;
 do $$
 declare
-  a uuid := pg_temp.fr_flujo(); b uuid := pg_temp.fr_flujo(); rep uuid := (select id from public.flujos where ambito = 'repuestos');
+  a uuid := pg_temp.fr_flujo(); b uuid := pg_temp.fr_flujo(); rep uuid := (select id from public.flujos where ambito = 'repuestos' and origen_repuestos_id is null);
   config_a uuid := pg_temp.fr_persona(array['flujos.configurar@' || pg_temp.fr_origen_de(a)]);
   config_b uuid := pg_temp.fr_persona(array['flujos.configurar@' || pg_temp.fr_origen_de(b)]);
   config_rep uuid := pg_temp.fr_persona(array['repuestos.configurar']);

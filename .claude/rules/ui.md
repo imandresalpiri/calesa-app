@@ -71,8 +71,8 @@ Antes de construir una pantalla, lee su fila en `docs/UX.md` (patrón, roles, es
   en el nombre (Ctrl o el botón del medio abren otra pestaña; con texto elegido no navega).
   Lo vigila `scripts/guardas/listas-con-patron.ts`.
 - En Configuración y Perfil las filas de una lista (`<ListaDeCatalogo>`) llevan «Subir» y «Bajar» en su «⋯» (apagadas con su motivo) y el foco vuelve al «⋯» de la fila movida (`useFocoTrasMover`).
-- El «⋯» de una tarjeta de la lista va en `<EsquinaDeAcciones>` (`TarjetaDeLista acciones` ya la usa; sobre una foto, `sobreImagen`, y la
-  casilla con `lado="izquierda"`), nunca suelto en el contenido ni en el pie; en la tabla, en `CeldaPegada lado="acciones"`.
+- El «⋯» de una tarjeta de la lista va en `<EsquinaDeAcciones>` (`TarjetaDeLista acciones` ya la usa; sobrepuesto en la esquina, sobre una foto o sin ella, `sobreImagen`
+  —`accionesSobrepuestas`; el título reserva su hueco—, y la casilla con `lado="izquierda"`), nunca suelto en el contenido ni en el pie; en la tabla, en `CeldaPegada lado="acciones"`.
 - Un listado con filtros (`<FilterShell>`) dibuja su lista en `<ListaConPie>` (`arriba`; `pie`: paginación y barra de lo elegido, al final).
   Se desplaza la página, nunca una caja por dentro: la barra queda pegada y `<TablaDeLista>` pega su cabecera debajo. Lo pegajoso bajo la
   barra usa `lista/debajo-de-la-barra.estilos.ts`, y ningún envoltorio entre la página y la barra lleva `overflow` (corta el `sticky`). Lo

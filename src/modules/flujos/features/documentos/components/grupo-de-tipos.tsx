@@ -17,7 +17,7 @@ import { filasDeTipos } from './filas-de-tipos'
 type Props = {
   clave: ClaveDeGrupo
   vista: VistaDeGrupo
-  // «De Miami» («Del flujo de repuestos») o «Compartidos».
+  // «De Miami» («De los repuestos de Miami») o «Compartidos».
   titulo: string
   vacio: string
   tipos: TiposDeDocumento

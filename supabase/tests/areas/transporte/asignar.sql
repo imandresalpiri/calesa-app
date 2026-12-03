@@ -213,7 +213,7 @@ begin
   con := pg_temp.tas_persona(array['logistica.ver', 'logistica.transporte.editar', 'repuestos.ver', 'repuestos.editar']);
   sin := pg_temp.tas_persona(array['logistica.ver', 'logistica.transporte.editar', 'repuestos.ver']);
   c := pg_temp.tas_contenedor(o, 'CONTA4');
-  insert into public.fases (flujo_id, nombre, orden) select f.id, 'tas en tránsito', 99 from public.flujos f where f.ambito = 'repuestos' returning id into fr;
+  insert into public.fases (flujo_id, nombre, orden) select f.id, 'tas en tránsito', 99 from public.flujos f where f.ambito = 'repuestos' and f.origen_repuestos_id is null returning id into fr;
   insert into public.repuestos_proyectos (vehiculo_etiqueta) values ('tas proyecto') returning id into pr;
   insert into public.repuestos_items (proyecto_id, descripcion, fase_id) values (pr, 'tas ítem', fr) returning id into item;
   lote := jsonb_build_array(jsonb_build_object('repuesto_id', item, 'actualizado_en', null));

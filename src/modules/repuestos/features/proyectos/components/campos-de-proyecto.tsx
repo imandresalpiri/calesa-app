@@ -1,5 +1,7 @@
 'use client'
 
+import { hayAcciones, type AccionesDeUnAviso } from '@/shared/lib/acciones-del-aviso'
+import { AccionesDelAviso } from '@/shared/ui/acciones-del-aviso'
 import { Campo } from '@/shared/ui/campo'
 import { Label } from '@/shared/ui/label'
 import { Textarea } from '@/shared/ui/textarea'
@@ -20,6 +22,8 @@ type Props = {
   // «Cliente (lead)» sólo con `leads.ver` (D44); sin ella, el cliente y el teléfono escritos a mano, sólo en el externo.
   puedeVerLeads: boolean
   avisoDelVehiculo: string | null
+  // La salida del motivo del vehículo (su origen no usa repuestos o no tiene fases).
+  salidaDelVehiculo: AccionesDeUnAviso
   escribir: (campo: Texto | 'notas', texto: string) => void
   elegirOrigen: (origen: OrigenDelProyecto) => void
   elegirVehiculo: (vehiculo: Elegido | null) => void
@@ -119,6 +123,30 @@ function Cliente(p: Props) {
   )
 }
 
+function Vehiculo({ valores, errores, disabled, ...p }: Props) {
+  return (
+    <div className="grid gap-2">
+      {p.buscadorDeVehiculo({
+        valor:
+          valores.vehiculoId === ''
+            ? null
+            : { id: valores.vehiculoId, titulo: valores.vehiculoTitulo },
+        alElegir: p.elegirVehiculo,
+        etiqueta: 'Vehículo',
+        error: errores['vehiculoId'],
+        disabled,
+      })}
+      {hayAcciones(p.salidaDelVehiculo) ? (
+        <AccionesDelAviso
+          resueltas={p.salidaDelVehiculo}
+          enfocar
+          className="text-(length:--text-sm) text-(--color-ink-soft)"
+        />
+      ) : null}
+    </div>
+  )
+}
+
 function Notas({
   valor,
   error,
@@ -159,16 +187,7 @@ export function CamposDeProyecto(p: Props) {
         <p className="text-(length:--text-sm) text-(--color-ink-soft)">{p.avisoDelVehiculo}</p>
       ) : null}
       {valores.origen === 'vehiculo' ? (
-        p.buscadorDeVehiculo({
-          valor:
-            valores.vehiculoId === ''
-              ? null
-              : { id: valores.vehiculoId, titulo: valores.vehiculoTitulo },
-          alElegir: p.elegirVehiculo,
-          etiqueta: 'Vehículo',
-          error: errores['vehiculoId'],
-          disabled,
-        })
+        <Vehiculo {...p} />
       ) : (
         <Textos campos={DEL_VEHICULO_EXTERNO} {...p} />
       )}

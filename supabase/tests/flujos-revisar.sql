@@ -142,7 +142,7 @@ rollback;
 begin;
 do $$
 declare
-  fl uuid := pg_temp.frv_flujo(false); rep uuid := (select id from public.flujos where ambito = 'repuestos');
+  fl uuid := pg_temp.frv_flujo(false); rep uuid := (select r.id from public.flujos r join public.flujos l on l.origen_id = r.origen_repuestos_id where l.id = fl);
   config uuid := pg_temp.frv_persona(array['flujos.configurar']);
   a uuid := pg_temp.frv_fase_id(fl, 'A'); b uuid := pg_temp.frv_fase_id(fl, 'B'); r uuid := pg_temp.frv_fase(rep, 'FRV de repuestos', 1000);
 begin
@@ -182,7 +182,7 @@ rollback;
 begin;
 do $$
 declare
-  fl uuid := pg_temp.frv_flujo(); rep uuid := (select id from public.flujos where ambito = 'repuestos');
+  fl uuid := pg_temp.frv_flujo(); rep uuid := (select id from public.flujos where ambito = 'repuestos' and origen_repuestos_id is null);
   config uuid := pg_temp.frv_persona(array['flujos.configurar', 'repuestos.configurar']);
   i uuid := pg_temp.frv_fase_id(fl, 'I'); a uuid := pg_temp.frv_fase_id(fl, 'A'); i2 uuid; td uuid; r1 uuid; v text[];
   -- Su rol propio (en una base sin cuentas, la primera también recibe «dueno»).

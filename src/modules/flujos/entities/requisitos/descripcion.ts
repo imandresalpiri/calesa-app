@@ -62,6 +62,16 @@ function descripcionDeDocumento(
 
 export const TEXTO_DE_FASE_QUE_YA_NO_ESTA = 'una fase que ya no está activa'
 
+// La del otro flujo del origen, por su nombre; una de otro flujo, además con el nombre de ese flujo.
+function nombreDeLaEsperada(faseId: string | null, opciones: OpcionesDeRequisitos): string {
+  const delOrigen = opciones.fases.find((f) => f.id === faseId)
+  if (delOrigen) {
+    return `«${delOrigen.nombre}»`
+  }
+  const deOtro = opciones.yaEsperadas.find((f) => f.id === faseId)
+  return deOtro ? `«${deOtro.nombre}» (${deOtro.flujo})` : TEXTO_DE_FASE_QUE_YA_NO_ESTA
+}
+
 function descripcionDeEspera(
   r: RequisitoParaConfigurar,
   opciones: OpcionesDeRequisitos | null,
@@ -70,8 +80,7 @@ function descripcionDeEspera(
   if (opciones === null) {
     return `Espera a que ${quien} llegue a una fase del otro flujo`
   }
-  const fase = opciones.fases.find((f) => f.id === r.esperaFaseId)
-  return `Espera a que ${quien} llegue a ${fase ? `«${fase.nombre}»` : TEXTO_DE_FASE_QUE_YA_NO_ESTA}`
+  return `Espera a que ${quien} llegue a ${nombreDeLaEsperada(r.esperaFaseId, opciones)}`
 }
 
 export function descripcionDeRequisito(

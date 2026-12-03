@@ -7,6 +7,7 @@ import { useCambiosSinGuardar } from '@/shared/ui/cambios-del-panel'
 import { Drawer } from '@/shared/ui/drawer'
 import { focoDeQuienAbrio } from '@/shared/ui/foco-de-quien-abre'
 import { PieDelPanel } from '@/shared/ui/pie-del-panel'
+import type { DondePuedeDestrabar } from '../../../entities/proyectos/errores'
 import type { LectorDelLeadDelVehiculo } from '../hooks/use-cliente-del-vehiculo'
 import { useFormularioDeProyecto, type ElegidoInicial } from '../hooks/use-formulario-de-proyecto'
 import { useLeadDelAlta, type LeadDeLaUrl } from '../hooks/use-lead-del-alta'
@@ -30,6 +31,8 @@ type Props = {
   alNuevoLead: (() => void) | null
   // El lead de `?lead=` (el que dejó el alta al guardar) y cómo lo resolvió el servidor.
   leadDelAlta: LeadDeLaUrl
+  // Dónde quien mira puede cambiar «Usa repuestos» y configurar el flujo: la salida si el origen del vehículo no deja crear.
+  dondePuedeDestrabar: DondePuedeDestrabar
 }
 
 type PropsDelFormulario = Omit<Props, 'apertura'>
@@ -42,6 +45,7 @@ function Formulario(p: PropsDelFormulario) {
     abierto: p.abierto,
     puedeVerLeads: p.puedeVerLeads,
     leerLeadDelVehiculo: p.puedeVerLeads ? p.leerLeadDelVehiculo : null,
+    dondePuedeDestrabar: p.dondePuedeDestrabar,
   })
   // Después del borrador: el lead que deja el alta pisa lo que el borrador repuso.
   const delAlta = useLeadDelAlta({
@@ -84,6 +88,7 @@ function Formulario(p: PropsDelFormulario) {
           disabled={f.enCurso}
           puedeVerLeads={p.puedeVerLeads}
           avisoDelVehiculo={p.avisoDelVehiculo}
+          salidaDelVehiculo={f.salidaDelVehiculo}
           escribir={f.escribir}
           elegirOrigen={f.elegirOrigen}
           elegirVehiculo={f.elegirVehiculo}

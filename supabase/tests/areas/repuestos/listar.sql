@@ -32,7 +32,8 @@ end $f$;
 create or replace function pg_temp.rp_origen() returns uuid language plpgsql as $f$
 declare s text := substr(replace(gen_random_uuid()::text, '-', ''), 1, 8); o uuid;
 begin
-  insert into public.origenes (clave, nombre, tipo) values ('rp_' || s, 'rp origen ' || s, 'manual') returning id into o;
+  insert into public.origenes (clave, nombre, tipo, usa_repuestos) values ('rp_' || s, 'rp origen ' || s, 'manual', true) returning id into o;
+  insert into public.fases (flujo_id, nombre, orden) select f.id, 'rp fase', 10 from public.flujos f where f.origen_repuestos_id = o;
   return o;
 end $f$;
 
@@ -148,7 +149,7 @@ declare
   o uuid := pg_temp.rp_origen(); v uuid := pg_temp.rp_vehiculo(o);
   ed uuid := pg_temp.rp_persona(array['repuestos.ver', 'repuestos.editar', 'vehiculos.ver@' || o]);
   ve uuid := pg_temp.rp_persona(array['repuestos.ver']);
-  fl uuid := (select id from public.flujos where ambito = 'repuestos');
+  fl uuid := (select id from public.flujos where ambito = 'repuestos' and origen_repuestos_id is null);
   recibido uuid; perdido uuid; transito uuid; p uuid := gen_random_uuid(); r jsonb;
 begin
   insert into public.fases (flujo_id, nombre, orden) values (fl, 'rpl tránsito', 1010) returning id into transito;

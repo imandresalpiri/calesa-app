@@ -19,7 +19,7 @@ import {
 } from '../../entities/flujo/cadena-filas'
 import type { PedidoDeLaColumnaDeRepuestos } from '../../entities/flujo/repositorio'
 
-// La Cadena de repuestos (8.13-3): PostgREST bajo la RLS de quien mira (`repuestos.ver`; sin él, cero filas). Una consulta por fase del flujo (≤ 30, hoy 5) más «Sin fase», todas en paralelo,
+// La Cadena de repuestos (8.13-3): PostgREST bajo la RLS de quien mira (`repuestos.ver`; sin él, cero filas). Una consulta por fase de un solo flujo, el de `filtros.flujo` (≤ 30, hoy 5), más «Sin fase», todas en paralelo,
 // cada una con `limit TAMANO_DE_COLUMNA + 1` sobre `repuestos_items_fase_id_idx`, y «Ver más» por cursor `(fase_desde, id)` sin `offset`. El proyecto va embebido: ninguna lectura por tarjeta.
 
 // `fase_desde` ascendente (los que llevan más tiempo primero) o descendente (los más recientes primero, en una fase final).
@@ -40,7 +40,11 @@ async function leerColumna(
     .select(COLUMNAS_DE_LA_TARJETA)
     .is('eliminado_en', null)
     .is('proyecto.eliminado_en', null)
-  consulta = faseId === null ? consulta.is('fase_id', null) : consulta.eq('fase_id', faseId)
+  // «Sin fase» no dice de qué flujo es: lo dice su proyecto.
+  consulta =
+    faseId === null
+      ? consulta.is('fase_id', null).eq('proyecto.flujo_id', filtros.flujo)
+      : consulta.eq('fase_id', faseId)
   if (filtros.proyecto) consulta = consulta.eq('proyecto_id', filtros.proyecto)
   if (filtros.q) consulta = consulta.ilike('descripcion', patronContiene(filtros.q))
   if (cursor) {
@@ -74,11 +78,11 @@ export async function leerCadenaDeRepuestos(
   filtros: FiltrosDeLaCadena,
 ): Promise<Resultado<CadenaDeRepuestos>> {
   const supabase = await createClient()
-  // El flujo de repuestos es una sola fila de `flujos` (`ambito = 'repuestos'`).
+  // Por `fases_flujo_id_nombre_key` (prefijo `flujo_id`).
   const { data, error } = await supabase
     .from('fases')
-    .select(`${COLUMNAS_DE_LA_FASE}, flujo:flujos!inner(ambito)`)
-    .eq('flujo.ambito', 'repuestos')
+    .select(COLUMNAS_DE_LA_FASE)
+    .eq('flujo_id', filtros.flujo)
     .order('orden', { ascending: true })
     .order('id', { ascending: true })
     .limit(TOPE_DE_FASES_DE_LA_CADENA + 1)

@@ -43,7 +43,8 @@ const opciones: OpcionesDeRequisitos = {
     },
   ],
   truncado: false,
-  fases: [{ id: 'fr', nombre: 'Recibido', flujo: 'Repuestos' }],
+  fases: [{ id: 'fr', nombre: 'Recibido' }],
+  yaEsperadas: [{ id: 'fo', nombre: 'En puerto', flujo: 'Logística Miami' }],
   fasesTruncado: false,
 }
 
@@ -105,6 +106,10 @@ describe('descripcionDeRequisito', () => {
     expect(
       descripcionDeRequisito({ ...espera, esperaAmbito: 'padre', esperaFaseId: 'fx' }, opciones),
     ).toBe('Espera a que el vehículo llegue a una fase que ya no está activa')
+    // La que se guardó hacia otro flujo se nombra con él.
+    expect(
+      descripcionDeRequisito({ ...espera, esperaAmbito: 'padre', esperaFaseId: 'fo' }, opciones),
+    ).toBe('Espera a que el vehículo llegue a «En puerto» (Logística Miami)')
     // Mientras las opciones no llegaron, la forma genérica.
     expect(descripcionDeRequisito(espera, null)).toBe(
       'Espera a que un repuesto llegue a una fase del otro flujo',

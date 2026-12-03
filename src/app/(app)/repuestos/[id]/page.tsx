@@ -11,6 +11,7 @@ import {
   cuentasDeLaHoja,
   destinoDelPanelDe,
   estadoDelProyecto,
+  flujoPorConfigurar,
   hayPagoDelCliente,
   itemAbiertoDe,
   leerCatalogosDeRepuestos,
@@ -44,7 +45,7 @@ import { SiSeVeEnElLive } from '../../_live/guarda'
 
 export const metadata: Metadata = { title: 'Proyecto de repuestos' }
 
-// Un proyecto de repuestos (`docs/UX.md` › «Repuestos»): su cabecera (con el vehículo, que llega en su propio `<Suspense>`), la barra de progreso (las fases del flujo de repuestos y sus hitos), las pestañas
+// Un proyecto de repuestos (`docs/UX.md` › «Repuestos»): su cabecera (con el vehículo, que llega en su propio `<Suspense>`), la barra de progreso (las fases del flujo del proyecto y sus hitos), las pestañas
 // fijas Ítems · Cotizaciones · Pagos · Compras (`?pestana=items|cotizaciones|pagos|compras`, cada una con su permiso; por defecto Ítems = la hoja, con el botón del siguiente en cada fila). Lo que
 // no existe, está eliminado o quien mira no ve se dicen igual (D49), con un enlace al listado.
 export default function PaginaDeUnProyecto({ params, searchParams }: PageProps<'/repuestos/[id]'>) {
@@ -79,7 +80,7 @@ async function leerLoDelProyecto(proyecto: ProyectoDetallado, permisos: Permisos
     leerCatalogosDeRepuestos().then(datosO),
     leerMonedasYTiposCambio().then(datosO),
     leerClienteDelProyecto(proyecto, permisos),
-    leerFlujoDeLosPasos(),
+    leerFlujoDeLosPasos(proyecto.flujo.flujoId),
     puede(permisos, 'repuestos.costos.ver')
       ? hayPagoDelCliente(proyecto.id).then((r) => (r.ok ? r.data : null))
       : Promise.resolve(null),
@@ -153,6 +154,7 @@ async function Proyecto({
               }
         }
         puede={puedeEnLaHoja(permisos)}
+        flujo={flujoPorConfigurar(permisos, proyecto.flujo)}
         seccionesDelItem={seccionesDelItem(
           itemAbiertoDe(parametros),
           destinoDelPanelDe(parametros),
@@ -218,7 +220,6 @@ function puedeEnLaHoja(permisos: Permisos) {
     mover: puede(permisos, 'repuestos.mover'),
     cotizar: puede(permisos, 'repuestos.cotizar'),
     registrarPago: puede(permisos, 'repuestos.costos.editar'),
-    configurar: puede(permisos, 'repuestos.configurar'),
   }
 }
 

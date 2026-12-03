@@ -1,12 +1,11 @@
 // Lo que el bloque de requisitos necesita leer aparte para nombrar las cosas: los tipos de documento (un requisito de documento los nombra por id).
 // Se lee del servidor una vez por flujo (`infra/requisitos/opciones.ts`); otra área tiene su propia lectura de los mismos tipos: un área no importa otra.
-// También las fases activas del otro flujo (para las esperas).
+// También las fases activas del otro flujo del mismo origen (para las esperas) y las que ya esperan sus requisitos.
 
 // Cuántos tipos se leen por grupo (los compartidos y los del flujo); la lectura pide uno más para saber si hay más.
 export const TOPE_DE_TIPOS_PARA_REQUISITOS = 100
-// Y cuántos flujos y fases del otro ámbito (una espera de repuestos puede apuntar a cualquier flujo de vehículos).
-export const TOPE_DE_FLUJOS_PARA_REQUISITOS = 100
-export const TOPE_DE_FASES_PARA_REQUISITOS = 1000
+// Y cuántas fases del otro flujo.
+export const TOPE_DE_FASES_PARA_REQUISITOS = 200
 
 export type TipoParaRequisito = {
   id: string
@@ -29,14 +28,19 @@ export function nombreDelTipo(tipo: TipoParaRequisito): string {
   return tipo.tapadoPor === null ? tipo.nombre : `${tipo.nombre} (tapado por ${tipo.tapadoPor})`
 }
 
-// Una fase activa del otro flujo, con el nombre de su flujo (ya dice de dónde viene).
-export type FaseDelOtroFlujo = { id: string; nombre: string; flujo: string }
+// Una fase activa del otro flujo: en un origen, la logística espera a sus repuestos y los repuestos a su logística.
+export type FaseDelOtroFlujo = { id: string; nombre: string }
+
+// Una fase activa a la que ya espera un requisito guardado, fuera del otro flujo del origen (una espera guardada no se revalida): lleva el nombre de su flujo.
+export type FaseYaEsperada = FaseDelOtroFlujo & { flujo: string }
 
 export type OpcionesDeRequisitos = {
   tipos: TipoParaRequisito[]
   // Algún grupo llegó a su tope: no están todos los tipos.
   truncado: boolean
-  // Las fases activas del otro ámbito, por flujo y por orden (lo que una espera puede esperar).
+  // Las fases activas del otro flujo del mismo origen, por orden: lo que una espera nueva puede esperar. El de los proyectos sin vehículo no tiene otro.
   fases: FaseDelOtroFlujo[]
+  // Sólo para nombrarlas: no se ofrecen.
+  yaEsperadas: FaseYaEsperada[]
   fasesTruncado: boolean
 }

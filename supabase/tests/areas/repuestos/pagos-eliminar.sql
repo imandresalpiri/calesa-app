@@ -93,7 +93,7 @@ create or replace function pg_temp.pel_item_en_fase_cobrada(p_proyecto uuid, p_n
 declare f uuid; i uuid;
 begin
   insert into public.fases (flujo_id, nombre, orden)
-  values ((select id from public.flujos where ambito = 'repuestos'), coalesce(p_nombre, 'pel cobrado ' || substr(gen_random_uuid()::text, 1, 6)), 1100)
+  values ((select id from public.flujos where ambito = 'repuestos' and origen_repuestos_id is null), coalesce(p_nombre, 'pel cobrado ' || substr(gen_random_uuid()::text, 1, 6)), 1100)
   returning id into f;
   insert into public.fases_requisitos (fase_id, tipo, clave_dato, bloqueante) values (f, 'dato', 'proyecto.pago_cliente', false);
   insert into public.repuestos_items (proyecto_id, descripcion) values (p_proyecto, 'pel ítem') returning id into i;

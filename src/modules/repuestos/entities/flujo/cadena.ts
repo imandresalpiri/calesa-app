@@ -8,8 +8,9 @@ import {
 } from '@/shared/lib/filtros'
 import { diaEnZona } from '@/shared/lib/fechas'
 import { TOPE_DE_LO_CARGADO } from '@/shared/lib/paginacion'
+import { CLAVE_DE_ORIGEN_DE_LA_CADENA } from './flujo-del-proyecto'
 
-// La «Cadena» de repuestos (8.13-3): `/repuestos?vista=cadena`, una columna por fase del flujo de repuestos. Lo puro: las claves de la URL, los filtros, las filas y cuándo se puede pedir más.
+// La «Cadena» de repuestos (8.13-3): `/repuestos?vista=cadena`, una columna por fase de un flujo de repuestos: el de un origen o el de «Sin vehículo» (`flujoDeLaCadena`). Lo puro: las claves de la URL, los filtros, las filas y cuándo se puede pedir más.
 // Es la hermana de la cadena de `logistica` (6.03-1) y se parece a propósito, pero un módulo no importa a otro: lo mínimo está copiado, con su prueba.
 
 export const VISTA_DE_CADENA = 'cadena'
@@ -46,7 +47,8 @@ export function esquemaDeLaCadena(): EsquemaDeFiltros {
   }
 }
 
-export type FiltrosDeLaCadena = { q: string | null; proyecto: string | null }
+/** `flujo`: qué flujo se dibuja; viaja también en «Ver más» y no cuenta como filtro. */
+export type FiltrosDeLaCadena = { flujo: string; q: string | null; proyecto: string | null }
 
 /** `?proyecto=`: sólo un guid; cualquier otra cosa no filtra. */
 export function leerProyectoDeLaCadena(texto: string | null | undefined): string | null {
@@ -57,23 +59,26 @@ export function leerProyectoDeLaCadena(texto: string | null | undefined): string
 export function pedidoDeLaCadena(
   valores: ValoresDeFiltros,
   proyecto: string | null | undefined,
+  flujo: string,
 ): FiltrosDeLaCadena {
   const q = valores.busqueda.trim()
   return {
+    flujo,
     q: q !== '' && cumpleElMinimo(q, MINIMO_DE_BUSQUEDA_DE_LA_CADENA) ? q : null,
     proyecto: leerProyectoDeLaCadena(proyecto),
   }
 }
 
-export function cadenaFiltrada(filtros: FiltrosDeLaCadena): boolean {
+export function cadenaFiltrada(filtros: Pick<FiltrosDeLaCadena, 'q' | 'proyecto'>): boolean {
   return filtros.q !== null || filtros.proyecto !== null
 }
 
-/** La ruta de la Cadena, con el proyecto o la búsqueda si se piden (los «Ver todas» de Inicio). */
+/** La ruta de la Cadena, con el origen (`claveDelFlujo`), el proyecto o la búsqueda si se piden (los «Ver todas» de Inicio). Sin origen, el flujo por defecto. */
 export function rutaDeLaCadena(
-  filtros: { proyecto?: string | null; q?: string | null } = {},
+  filtros: { origen?: string | null; proyecto?: string | null; q?: string | null } = {},
 ): string {
   const parametros = new URLSearchParams({ [CLAVE_DE_VISTA_DE_LA_CADENA]: VISTA_DE_CADENA })
+  if (filtros.origen) parametros.set(CLAVE_DE_ORIGEN_DE_LA_CADENA, filtros.origen)
   const proyecto = leerProyectoDeLaCadena(filtros.proyecto)
   if (proyecto) parametros.set(CLAVE_DE_PROYECTO_DE_LA_CADENA, proyecto)
   if (filtros.q) parametros.set(CLAVE_DE_BUSQUEDA_DE_LA_CADENA, filtros.q)

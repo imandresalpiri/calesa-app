@@ -33,6 +33,11 @@ export async function limpiar(db) {
     `delete from public.cotizaciones where creado_por = any ($1::uuid[]) or origen_id in (select id from public.origenes where nombre like $2)`,
     [personas, `${PREFIJO}%`],
   )
+  // Los proyectos de repuestos de los orígenes de las carreras: su flujo frena el borrado del origen (FK `restrict`).
+  await db.query(
+    `delete from public.repuestos_proyectos where flujo_id in (select f.id from public.flujos f join public.origenes o on o.id = f.origen_repuestos_id where o.nombre like $1)`,
+    [`${PREFIJO}%`],
+  )
   await db.query(`update public.vehiculos set lead_id = null where titulo like $1`, [`${PREFIJO}%`])
   await db.query(`delete from public.vehiculos where titulo like $1`, [`${PREFIJO}%`])
   await db.query(`delete from public.importaciones where usuario_id = any ($1::uuid[])`, [personas])

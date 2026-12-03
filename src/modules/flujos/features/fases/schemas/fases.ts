@@ -4,7 +4,7 @@ import { TOPE_DE_FASES } from '../../../entities/flujo'
 // Lo que cruza el límite de las fases: la forma y la lista cerrada de claves (`_fase_forma()`). Lo que vale cada dato (largo, repetido, el alias del
 // portal, las reglas del flujo) lo dice la base con el campo en el `hint`.
 const version = z.string().min(1)
-// Nulo = el flujo de repuestos (no tiene origen). La action lo necesita para exigir el permiso antes de escribir; la base lo vuelve a exigir.
+// Nulo = el flujo de los proyectos sin vehículo (no tiene origen). La action lo necesita para exigir el permiso antes de escribir; la base lo vuelve a exigir.
 const origenId = z.guid().nullable()
 
 const texto = z.string().max(2000)

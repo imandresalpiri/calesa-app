@@ -1,4 +1,4 @@
-// El flujo entero de un origen (o el de repuestos) tal como lo configura su dueña: fases con todos sus atributos, transiciones, requisitos y
+// El flujo entero (la logística o los repuestos de un origen, o el de los proyectos sin vehículo) tal como lo configura su dueña: fases con todos sus atributos, transiciones, requisitos y
 // roles. Sólo lectura (5.02); las escrituras llegan con 5.04 y siguientes, cada una por su RPC. Las filas de la base se validan con Zod en
 // el borde (ids con `z.guid()`) y salen en camelCase. La `version` es `flujos.actualizado_en`, un texto ISO: nunca un `Date` (D1).
 import { z } from 'zod'
@@ -22,7 +22,8 @@ export const TOPE_DE_TRANSICIONES = 500
 export const TOPE_DE_REQUISITOS = 500
 export const TOPE_DE_ROLES_DE_FLUJO = 500
 export const TOPE_DE_REGLAS = 50
-export const TOPE_DE_FLUJOS = 100
+// Dos por origen (logística y repuestos), hasta cien orígenes, y el de los proyectos sin vehículo.
+export const TOPE_DE_FLUJOS = 201
 
 export const AMBITOS_DE_FLUJO = ['vehiculos', 'repuestos'] as const
 export type AmbitoDeFlujo = (typeof AMBITOS_DE_FLUJO)[number]
@@ -63,10 +64,11 @@ const esquemaDeEncabezado = z.object({
   id,
   ambito: z.enum(AMBITOS_DE_FLUJO),
   origen_id: id.nullable(),
+  origen_repuestos_id: id.nullable(),
   nombre: z.string(),
   activo: z.boolean(),
   actualizado_en: z.string(),
-  // El tipo del origen embebido (nulo en repuestos): sólo en uno de subasta una fase puede ser la subasta.
+  // El tipo del origen de la logística embebido (nulo en repuestos): sólo en uno de subasta una fase puede ser la subasta.
   origen: z.object({ tipo: z.string() }).nullable(),
 })
 
@@ -98,6 +100,7 @@ export type RequisitoParaConfigurar = {
 export type FlujoParaConfigurar = {
   id: string
   ambito: AmbitoDeFlujo
+  // El origen del flujo, sea el de logística o el de repuestos (los distingue `ambito`); nulo en el de los proyectos sin vehículo.
   origenId: string | null
   nombre: string
   activo: boolean
@@ -150,7 +153,7 @@ export function flujoParaConfigurarDesde(filas: FilasDeFlujo): FlujoParaConfigur
   return {
     id: encabezado.id,
     ambito: encabezado.ambito,
-    origenId: encabezado.origen_id,
+    origenId: encabezado.origen_id ?? encabezado.origen_repuestos_id,
     nombre: encabezado.nombre,
     activo: encabezado.activo,
     version: encabezado.actualizado_en,
@@ -203,13 +206,15 @@ export type FlujoConfigurable = {
   activo: boolean
 }
 
-export const COLUMNAS_DE_FLUJO_CONFIGURABLE = 'id, ambito, origen_id, nombre, activo'
+export const COLUMNAS_DE_FLUJO_CONFIGURABLE =
+  'id, ambito, origen_id, origen_repuestos_id, nombre, activo'
 
 const esquemaDeFlujosConfigurables = z.array(
   z.object({
     id,
     ambito: z.enum(AMBITOS_DE_FLUJO),
     origen_id: id.nullable(),
+    origen_repuestos_id: id.nullable(),
     nombre: z.string(),
     activo: z.boolean(),
   }),
@@ -219,14 +224,14 @@ export function flujosDesde(filas: unknown): FlujoConfigurable[] {
   return esquemaDeFlujosConfigurables.parse(filas).map((f) => ({
     id: f.id,
     ambito: f.ambito,
-    origenId: f.origen_id,
+    origenId: f.origen_id ?? f.origen_repuestos_id,
     nombre: f.nombre,
     activo: f.activo,
   }))
 }
 
-// Un flujo que quien mira abre: lo configura (`soloLectura` falso) o, el de un origen, sólo gestiona ahí los catálogos de logística (los configura en la
-// pestaña Fases, arriba del diagrama) y ve el flujo en sólo lectura. El de repuestos nunca va en lectura: lo abre quien lo configura.
+// Un flujo que quien mira abre: lo configura (`soloLectura` falso) o, los dos de un origen, sólo gestiona ahí los catálogos de logística (los configura en
+// la pestaña Fases, arriba del diagrama) y los ve en sólo lectura. El de los proyectos sin vehículo nunca va en lectura: lo abre quien lo configura.
 export type FlujoVisible = FlujoConfigurable & { soloLectura: boolean }
 
 export function flujosVisibles(
@@ -238,23 +243,35 @@ export function flujosVisibles(
     if (configurables.has(f.id)) {
       return [{ ...f, soloLectura: false }]
     }
-    return f.ambito === 'vehiculos' &&
-      f.origenId !== null &&
-      puede(permisos, 'logistica.catalogos.gestionar', f.origenId)
+    return f.origenId !== null && puede(permisos, 'logistica.catalogos.gestionar', f.origenId)
       ? [{ ...f, soloLectura: true }]
       : []
   })
 }
 
-// Los flujos que estos permisos pueden configurar, también los inactivos: el de un origen con `flujos.configurar` de ese origen; el de repuestos
-// con `repuestos.configurar`. Es comodidad de la pantalla: cada escritura la decide la base (`puede_configurar_flujo`, 5.01).
+// Quién configura un flujo: los dos de un origen, quien tiene `flujos.configurar` ahí; el de los proyectos sin vehículo, quien tiene `repuestos.configurar`. Es
+// comodidad de la pantalla y la primera llave de las actions: cada escritura la decide la base (`puede_configurar_flujo`, 5.01).
+export function puedeConfigurarElFlujo(
+  permisos: Permisos,
+  flujo: Pick<FlujoConfigurable, 'ambito' | 'origenId'>,
+): boolean {
+  return flujo.ambito === 'repuestos' && flujo.origenId === null
+    ? puede(permisos, 'repuestos.configurar')
+    : puede(permisos, 'flujos.configurar', flujo.origenId)
+}
+
+// La primera llave de una action que no trae el origen del flujo, sólo su ámbito: el de repuestos puede ser el de un origen o el de los proyectos sin vehículo.
+export function puedeConfigurarAlgunFlujo(permisos: Permisos, ambito: AmbitoDeFlujo): boolean {
+  return (
+    puede(permisos, 'flujos.configurar') ||
+    (ambito === 'repuestos' && puede(permisos, 'repuestos.configurar'))
+  )
+}
+
+// Los flujos que estos permisos pueden configurar, también los inactivos.
 export function flujosConfigurables(
   flujos: readonly FlujoConfigurable[],
   permisos: Permisos,
 ): FlujoConfigurable[] {
-  return flujos.filter((f) =>
-    f.ambito === 'repuestos'
-      ? puede(permisos, 'repuestos.configurar')
-      : puede(permisos, 'flujos.configurar', f.origenId),
-  )
+  return flujos.filter((f) => puedeConfigurarElFlujo(permisos, f))
 }

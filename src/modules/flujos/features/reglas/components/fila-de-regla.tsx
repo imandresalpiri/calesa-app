@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { Switch } from '@/shared/ui/switch'
 import type { ReglaDelCatalogo } from '../../../entities/reglas/catalogo'
-import type { ImpactoDeRegla } from '../../../entities/reglas/impacto'
+import type { DondeSeAbreElFlujo, ImpactoDeRegla } from '../../../entities/reglas/impacto'
 import { AvisoDeUso } from './aviso-de-uso'
 
 type Props = {
@@ -10,20 +10,13 @@ type Props = {
   // Mientras hay un envío en vuelo o sin permiso.
   deshabilitada: boolean
   impacto: ImpactoDeRegla | undefined
-  claveDelFlujo: string
+  lugar: DondeSeAbreElFlujo
   alCambiar: (activa: boolean) => void
 }
 
 // Una regla: su interruptor (el nombre accesible es el de la regla), qué permite y qué enciende. El interruptor sigue a lo que lee el servidor: un apagado que
 // no se hace (la regla está en uso) no «salta» y vuelve.
-export function FilaDeRegla({
-  regla,
-  encendida,
-  deshabilitada,
-  impacto,
-  claveDelFlujo,
-  alCambiar,
-}: Props) {
+export function FilaDeRegla({ regla, encendida, deshabilitada, impacto, lugar, alCambiar }: Props) {
   const id = useId()
   return (
     <li className="rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) p-4">
@@ -45,11 +38,7 @@ export function FilaDeRegla({
         </div>
       </div>
       {impacto ? (
-        <AvisoDeUso
-          nombreDeLaRegla={regla.nombre}
-          impacto={impacto}
-          claveDelFlujo={claveDelFlujo}
-        />
+        <AvisoDeUso nombreDeLaRegla={regla.nombre} impacto={impacto} lugar={lugar} />
       ) : null}
     </li>
   )

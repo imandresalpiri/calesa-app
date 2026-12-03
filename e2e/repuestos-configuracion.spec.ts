@@ -54,7 +54,7 @@ test.beforeAll(async ({}, info) => {
     permisos: ['repuestos.ver'],
   })
   const fase = sql(
-    `select f.id || '|' || f.nombre from public.fases f join public.flujos x on x.id = f.flujo_id where x.ambito = 'repuestos' and f.activa order by x.nombre, f.orden limit 1`,
+    `select f.id || '|' || f.nombre from public.fases f join public.flujos x on x.id = f.flujo_id where x.ambito = 'repuestos' and x.origen_repuestos_id is null and f.activa order by x.nombre, f.orden limit 1`,
   )
   const [id = '', ...partes] = fase.split('|')
   faseId = id
@@ -100,6 +100,9 @@ test('E2E el ⚙ Configurar sale en las tres vistas de Repuestos con el permiso 
     'aria-selected',
     'true',
   )
+  await expect(
+    page.getByRole('heading', { name: 'Flujo de los proyectos sin vehículo', level: 2 }),
+  ).toBeVisible()
 })
 
 test('E2E sin el permiso no hay ⚙ y cada pestaña dice «No tienes permiso»', async ({ page }) => {
@@ -190,7 +193,7 @@ test('E2E el buscador de Configuración encuentra «cotizador de repuestos» y l
   const buscador = page.getByRole('searchbox', { name: 'Buscar en Configuración' })
   const resultados = page.getByRole('list', { name: 'Resultados de la búsqueda' })
   for (const [texto, titulo, destino] of [
-    ['flujo de repuestos', 'Repuestos › Flujo de repuestos', `${RAIZ}/flujo`],
+    ['flujo sin vehículo', 'Repuestos › Flujo de los proyectos sin vehículo', `${RAIZ}/flujo`],
     ['cotizador de repuestos', 'Repuestos › Cotizador de repuestos', `${RAIZ}/cotizador`],
     ['catálogos de repuestos', 'Repuestos › Catálogos de repuestos', `${RAIZ}/catalogos`],
   ] as const) {

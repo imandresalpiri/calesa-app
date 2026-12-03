@@ -4,4 +4,5 @@
 export { PantallaDeDocumentos } from '../features/documentos/components/pantalla-de-documentos'
 export { EsqueletoDeTipos } from '../features/documentos/components/esqueleto-de-tipos'
 export { quienCambiaLosTipos } from '../entities/documentos/quien-cambia-los-tipos'
+export { duenoDelFlujo } from '../entities/propios-del-flujo'
 export type { QuienCambiaLosTipos } from '../entities/documentos/quien-cambia-los-tipos'

@@ -2706,6 +2706,7 @@ export type Database = {
           id: string
           nombre: string
           origen_id: string | null
+          origen_repuestos_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -2716,6 +2717,7 @@ export type Database = {
           id?: string
           nombre: string
           origen_id?: string | null
+          origen_repuestos_id?: string | null
         }
         Update: {
           activo?: boolean
@@ -2725,11 +2727,19 @@ export type Database = {
           id?: string
           nombre?: string
           origen_id?: string | null
+          origen_repuestos_id?: string | null
         }
         Relationships: [
           {
             foreignKeyName: 'flujos_origen_id_fkey'
             columns: ['origen_id']
+            isOneToOne: false
+            referencedRelation: 'origenes'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'flujos_origen_repuestos_id_fkey'
+            columns: ['origen_repuestos_id']
             isOneToOne: false
             referencedRelation: 'origenes'
             referencedColumns: ['id']
@@ -4787,6 +4797,7 @@ export type Database = {
           orden: number
           sustantivo: string
           tipo: Database['public']['Enums']['tipo_origen']
+          usa_repuestos: boolean
         }
         ComputedFields: never
         Insert: {
@@ -4804,6 +4815,7 @@ export type Database = {
           orden?: number
           sustantivo?: string
           tipo?: Database['public']['Enums']['tipo_origen']
+          usa_repuestos?: boolean
         }
         Update: {
           activo?: boolean
@@ -4820,6 +4832,7 @@ export type Database = {
           orden?: number
           sustantivo?: string
           tipo?: Database['public']['Enums']['tipo_origen']
+          usa_repuestos?: boolean
         }
         Relationships: []
       }
@@ -6049,6 +6062,7 @@ export type Database = {
           creado_en: string
           creado_por: string | null
           eliminado_en: string | null
+          flujo_id: string
           id: string
           lead_id: string | null
           notas: string | null
@@ -6066,6 +6080,7 @@ export type Database = {
           creado_en?: string
           creado_por?: string | null
           eliminado_en?: string | null
+          flujo_id: string
           id?: string
           lead_id?: string | null
           notas?: string | null
@@ -6082,6 +6097,7 @@ export type Database = {
           creado_en?: string
           creado_por?: string | null
           eliminado_en?: string | null
+          flujo_id?: string
           id?: string
           lead_id?: string | null
           notas?: string | null
@@ -6096,6 +6112,13 @@ export type Database = {
             columns: ['creado_por']
             isOneToOne: false
             referencedRelation: 'perfiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'repuestos_proyectos_flujo_id_fkey'
+            columns: ['flujo_id']
+            isOneToOne: false
+            referencedRelation: 'flujos'
             referencedColumns: ['id']
           },
           {
@@ -9619,6 +9642,7 @@ export type Database = {
           id: string
           nombre: string
           origen_id: string | null
+          origen_repuestos_id: string | null
         }
         SetofOptions: {
           from: '*'
@@ -10659,6 +10683,7 @@ export type Database = {
           creado_en: string
           creado_por: string | null
           eliminado_en: string | null
+          flujo_id: string
           id: string
           lead_id: string | null
           notas: string | null
@@ -10772,6 +10797,7 @@ export type Database = {
           creado_en: string
           creado_por: string | null
           eliminado_en: string | null
+          flujo_id: string
           id: string
           lead_id: string | null
           notas: string | null
@@ -10830,6 +10856,8 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      _repuestos_abiertos_del_origen: { Args: { p_origen: string }; Returns: number }
+      _repuestos_copiar_flujo_a_origen: { Args: { p_origen: string }; Returns: undefined }
       _requisito_aplicar: {
         Args: {
           p_datos: Json
@@ -13132,6 +13160,16 @@ export type Database = {
         Args: { p_actualizado_en_esperado: string; p_despues_de?: string; p_id: string }
         Returns: Json
       }
+      origen_repuestos_abiertos: { Args: { p_origen: string }; Returns: number }
+      origen_usa_repuestos_guardar: {
+        Args: {
+          p_abiertos_vistos?: number
+          p_actualizado_en_esperado: string
+          p_origen: string
+          p_usa: boolean
+        }
+        Returns: string
+      }
       origenes_con_alcance: {
         Args: { p_clave: string; p_minimo: Database['public']['Enums']['alcance_permiso'] }
         Returns: string[]
@@ -13450,6 +13488,17 @@ export type Database = {
       repuestos_cotizacion_guardar: {
         Args: { p_actualizado_en_esperado: string; p_id: string; p_lineas: Json; p_notas: string }
         Returns: Json
+      }
+      repuestos_flujos_visibles: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          color: string
+          flujo_id: string
+          nombre: string
+          origen_id: string
+          tiene_abiertos: boolean
+          usa_repuestos: boolean
+        }[]
       }
       repuestos_pendientes_de_vehiculo: {
         Args: { p_tope?: number; p_vehiculo: string }

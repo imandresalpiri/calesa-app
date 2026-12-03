@@ -46,7 +46,7 @@ export const moverSupabase: RepositorioDeMover = {
       // `logistica_unidad` es sólo de vehículo (D3 de 8.13): el ítem se lee de su tabla, bajo la RLS de quien mira.
       const { data, error } = await supabase
         .from('repuestos_items')
-        .select('id, fase_id')
+        .select('id, fase_id, proyecto:repuestos_proyectos!inner(flujo_id)')
         .eq('id', unidad.repuestoId)
         .is('eliminado_en', null)
         .maybeSingle()

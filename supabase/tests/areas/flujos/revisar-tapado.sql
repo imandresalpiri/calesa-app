@@ -97,7 +97,7 @@ rollback;
 begin;
 do $$
 declare
-  rep uuid := (select id from public.flujos where ambito = 'repuestos'); config uuid := pg_temp.frt_persona(array['repuestos.configurar']);
+  rep uuid := (select id from public.flujos where ambito = 'repuestos' and origen_repuestos_id is null); config uuid := pg_temp.frt_persona(array['repuestos.configurar']);
   s text := substr(replace(gen_random_uuid()::text, '-', ''), 1, 8); f uuid; g uuid;
 begin
   f := pg_temp.frt_fase(rep, 'FRT fase ' || s, 990);

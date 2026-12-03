@@ -1,8 +1,8 @@
 # repuestos
 
-Proyectos de repuestos por vehículo (o externos), ítems que recorren el flujo de repuestos con el mismo motor, imágenes, stock, compras con permiso de costos y un cotizador propio con configuración versionada.
+Proyectos de repuestos por vehículo (o externos), ítems que recorren el flujo de su origen con el mismo motor, imágenes, stock, compras con permiso de costos y un cotizador propio con configuración versionada.
 
-Abierto: **8-13a** a **8-13c** y la revisión de seguridad del stock y de los pagos (`docs/PENDIENTES.md`).
+Abierto: `docs/PENDIENTES.md`.
 
 ## Entra y sale
 
@@ -12,8 +12,6 @@ Abierto: **8-13a** a **8-13c** y la revisión de seguridad del stock y de los pa
 - Se parte por **área** como `logistica` (`nucleo`, `proyectos`, `items`, `stock`, `compras`, `cotizador`, `catalogos`, `flujo`):
   `features|entities|infra/<área>/`, `areas/<área>/{index,client,composicion}.ts`, `pantallas/<área>[-<pantalla>].ts`; las entradas de la raíz sólo hacen
   `export *`. **Un área no importa otra y el núcleo no importa ningún área** (`scripts/guardas/areas-c/areas-de-repuestos.test.ts`).
-- Pasos de `/repuestos/[id]`: `docs/GLOSARIO.md` › «Paso (de un proyecto)», «Hito (de un paso)», «Siguiente (de un ítem)». Panel del ítem: `docs/UX.md` ›
-  «Panel del ítem».
 
 ## Archivos clave
 
@@ -23,13 +21,13 @@ Abierto: **8-13a** a **8-13c** y la revisión de seguridad del stock y de los pa
   cambiar una exige cambiar la otra y el JSON.
 - `entities/cotizador/hoja-editable.ts`: lo de una `XCell` pasa a texto exacto (`montoDeCelda`); `pedidoDeGuardar` nunca manda totales ni sugerencias (↺ =
   `null`); el error de una línea llega a su celda por `details` + `hint`.
-- `entities/stock/reglas.ts`: espejo de las RPC del stock; un test compara sus textos con la migración.
-- `entities/proyectos/pagina-ordenada.ts`: «Ordenar»; el cursor lleva el tramo (`c40`, `r40`).
+- `entities/stock/reglas.ts`: espejo de las RPC del stock (textos con test).
+- `entities/proyectos/pagina-ordenada.ts`: «Ordenar», cursor `c40` o `r40`.
 - `entities/compras/margen.ts`: sin aritmética de dinero (cuenta la base); margen nulo si hay ítems sin precio aunque llegue un número.
 - `infra/items/guardar.ts`: una celda es un `update` por columna versionado (`.eq('actualizado_en', …)`): cero filas nunca es éxito; `colaPorClave` evita
   que dos celdas del mismo ítem choquen.
 - `infra/compras/comprobante.client.ts`: bucket privado `comprobantes`, `<proyecto>/<sha-256>.<ext>`, sin comprimir.
-- La `XCell` de la hoja y del panel del ítem va densa: su contenedor lleva `XCELL_COMPACTA`. «Agregar ítem» es un formulario corto (`formulario-de-alta.tsx`, reglas en `entities/items/alta.ts`), no una fila de hoja.
+- La `XCell` de la hoja y del panel del ítem va densa: su contenedor lleva `XCELL_COMPACTA`. «Agregar ítem» es un formulario corto (`formulario-de-alta.tsx`, reglas en `entities/items/alta.ts`).
 - Carreras del stock: `scripts/carreras/repuestos-stock.mjs`.
 
 ## Tablas
@@ -40,6 +38,9 @@ Abierto: **8-13a** a **8-13c** y la revisión de seguridad del stock y de los pa
 
 ## No se rompe
 
+- **El flujo sale de `repuestos_proyectos.flujo_id`** (lo fija el trigger al crear y no cambia), nunca del vehículo, que quien mira puede no ver. Cuáles se
+  ofrecen, `repuestos_flujos_visibles()`; cuál se dibuja, `entities/flujo/flujo-del-proyecto.ts` (Cadena y números: uno por vez, `?origen=`).
+- Un origen sin «Usa repuestos» o sin fases no deja crear (`repuesto_proyecto_crear`, 23514, `detail` `origen_sin_repuestos|origen_sin_fases:<id>`).
 - Es el **ítem**, no el proyecto, el que recorre el flujo (`cambiar_fase(repuesto_id)`); el estado del proyecto se deriva. Nace en la única fase inicial
   activa (si hay cero, varias o algo que decidir, sin fase).
 - Ningún costo vive en `repuestos_items` (RLS no esconde columnas): compras y pagos tienen su tabla y `repuestos.costos.*`.
@@ -54,11 +55,10 @@ Abierto: **8-13a** a **8-13c** y la revisión de seguridad del stock y de los pa
   Con el proyecto abierto y `repuestos.cliente.ver` llega por trabajo: sólo `id` y `nombre`, recortados en `src/app`.
 - **El stock se mueve sólo por RPC** (`repuesto_stock_mover`, `repuesto_stock_reasignar`, ítem `for update`, `PT409` si cambió): nunca negativo; `sobrante`
   no pasa de la cantidad; `en_stock_desde` lo fija y limpia la base (con stock, el ítem no cuenta para la espera); el destino cerrado no recibe. El
-  parámetro es `p_unidades` (`escala.sql` toma `p_cantidad` por tamaño de página). Tras mover, la fila toma los valores de la respuesta sin releer.
+  parámetro es `p_unidades` (`escala.sql` toma `p_cantidad` por tamaño de página).
 - **Las compras se escriben sólo por RPC** (`repuesto_compra_guardar`, idempotente por id). `monto_base` y el tipo de cambio los pone la base (el por
   defecto vigente) y se congelan; mandarlos da 22023. Proyecto cerrado: 23514.
-- **El margen** (`repuestos_proyecto_margen`) lo calcula la base por moneda; un ítem vivo sin precio o sin moneda lo vuelve nulo en todas. Nulo es «Sin
-  precio en N ítems»; 0 es un monto.
+- **El margen** (`repuestos_proyecto_margen`) lo calcula la base por moneda; un ítem vivo sin precio o sin moneda lo vuelve nulo en todas.
 - Un pago de proyecto no lleva lead (22023, hint `lead_id`); `pago_anular` y `pago_eliminar` no quitan el último si un ítem vivo está en una fase con
   `proyecto.pago_cliente`.
 - Costos (Pagos, Compras, «Proveedor», el hito de pago) se esconden con `puede(permisos, 'repuestos.costos.ver')`, nunca por rol; sin él no se lee nada de

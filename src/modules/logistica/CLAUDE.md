@@ -24,7 +24,7 @@ La tarea de oro la prueba `e2e/logistica-tarea-de-oro.spec.ts`. Lo abierto, en `
 - `pantallas/unidad-esqueletos.ts` es sólo para `loading.tsx`: el barril de `unidad-pagina` bajaría su chunk dos veces.
 - Las claves de URL y los `data-*` que comparten las áreas viven en `entities/nucleo/paneles-de-la-unidad.ts`.
 - **Barra:** `src/app/(app)/logistica/barra-de-logistica.tsx` en cada página, no en el layout (un layout no recibe `?origen=`). Sin `?origen=`, el último origen (`logistica.ultimo_origen`), sin redirigir; la unidad marca el de su vehículo y no lo guarda. Cada pestaña es un `EnlaceDeLogistica` (una regla y un permiso en el origen).
-- **Ítem de repuesto:** el panel abre una `UnidadAbierta` (`esUnidadDeVehiculo` estrecha); sólo `mover` y el núcleo la tipan. Un hueco sin variante `repuesto` no se dibuja para un ítem. En el panel de un ítem, un hueco se abre con `?seccion=` (`CLAVE_DE_SECCION_DEL_ITEM`): un `?panel=` lo cerraría.
+- **Ítem de repuesto:** el panel abre una `UnidadAbierta` con su `flujoId` (`esUnidadDeVehiculo` estrecha); sólo `mover` y el núcleo la tipan. Un hueco sin variante `repuesto` no se dibuja para un ítem. En el panel de un ítem, un hueco se abre con `?seccion=` (`CLAVE_DE_SECCION_DEL_ITEM`): un `?panel=` lo cerraría.
 
 ## No se rompe
 

@@ -14,7 +14,9 @@ import {
   type CadenaDeRepuestos,
   type FiltrosDeLaCadena,
 } from '../../../entities/flujo/cadena'
+import { CLAVE_DE_ORIGEN_DE_LA_CADENA } from '../../../entities/flujo/flujo-del-proyecto'
 import { CLAVE_DE_ITEM_DEL_PANEL } from '../../../entities/flujo/paneles'
+import type { FlujoPorConfigurar } from '../../../entities/nucleo/flujo'
 import { useCadenaDeRepuestos } from '../hooks/use-cadena-de-repuestos'
 import { useItemPorUrl } from '../hooks/use-item-por-url'
 import {
@@ -31,8 +33,10 @@ type Props = {
   esquema: EsquemaDeFiltros
   // El instante de la lectura, ISO (lo toma el servidor).
   ahora: string
-  // La persona puede configurar flujos: «el flujo todavía no tiene fases» lleva ahí.
-  enlaceAFlujos: boolean
+  // El flujo que se dibuja: su frase y a dónde se configura, para «no tiene fases».
+  flujo: FlujoPorConfigurar
+  // Su `?origen=` (`claveDelFlujo`): «Ver todos» vuelve a este mismo flujo.
+  origen: string
   // Los grupos de «Vista y opciones» que arma la página («Qué ver»).
   opciones?: readonly GrupoDeVistaYOpciones[]
   // Lo que va al final de la fila de filtros (lo arma la página: el ⚙ «Configurar»).
@@ -60,7 +64,8 @@ export function CadenaDeRepuestos({
   filtros,
   esquema,
   ahora,
-  enlaceAFlujos,
+  flujo,
+  origen,
   opciones,
   acciones,
 }: Props) {
@@ -85,8 +90,9 @@ export function CadenaDeRepuestos({
   const hrefSinProyecto = useMemo(() => {
     const sin = new URLSearchParams(resto)
     sin.delete(CLAVE_DE_PROYECTO_DE_LA_CADENA)
+    sin.set(CLAVE_DE_ORIGEN_DE_LA_CADENA, origen)
     return `${ruta}?${sin.toString()}`
-  }, [resto, ruta])
+  }, [resto, ruta, origen])
   const vacia = estado.columnas.every((c) => c.tarjetas.length === 0)
   const sinFases = estado.columnas.every((c) => c.faseId === null)
   return (
@@ -99,7 +105,7 @@ export function CadenaDeRepuestos({
         arriba={filtros.proyecto ? <AvisoDelProyecto hrefSinProyecto={hrefSinProyecto} /> : null}
       >
         {sinFases ? (
-          <CadenaSinFases enlaceAFlujos={enlaceAFlujos} />
+          <CadenaSinFases flujo={flujo} />
         ) : vacia && filtrada ? (
           <SinResultadosDeLaCadena conBusqueda={filtros.q !== null} />
         ) : vacia ? (
