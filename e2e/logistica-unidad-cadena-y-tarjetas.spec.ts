@@ -75,9 +75,12 @@ async function cajas(page: Page) {
 
 async function abrirLaUnidad(page: Page, id: string, query = '') {
   await page.goto(`/logistica/vehiculo/${id}${query}`)
-  // El resumen de la última tarjeta ya llegó del servidor (su «⋯» viene con él).
+  // El resumen de la última tarjeta ya llegó del servidor (su «⋯» viene con él). Con `?hueco=` el drawer puede abrirse antes y sacar el fondo del árbol accesible: `includeHidden`.
   await expect(
-    tarjeta(page, 'historial').getByRole('button', { name: 'Más acciones de Historial' }),
+    tarjeta(page, 'historial').getByRole('button', {
+      name: 'Más acciones de Historial',
+      includeHidden: true,
+    }),
   ).toBeVisible()
 }
 

@@ -9,7 +9,13 @@ export type PropsDeLasTarjetasDeLaFicha = {
   // Lo que dice el error de la primera lectura.
   tituloDelError: string
   // Cómo va la primera lectura: sin leer (esqueleto), fallida (error con «Reintentar») o leída.
-  lectura: { leida: boolean; fallo: boolean; alReintentar: () => void }
+  lectura: {
+    leida: boolean
+    fallo: boolean
+    alReintentar: () => void
+    // Volver a leer sin volver al esqueleto (tras un cambio de una tarjeta); sin él, `alReintentar`.
+    alReleer?: () => void
+  }
   filas: readonly DatosDeLaTarjeta[]
   // A dónde lleva la última tarjeta, «Ver más» (el listado filtrado); nulo si no hay más que ver.
   verMas: string | null

@@ -60,20 +60,46 @@ function useOcupadas() {
   return { ocupadas, conOcupada }
 }
 
-// Lo que hace cada acción del «⋯» de una fila del listado, con las actions y los diálogos de cada área (las mismas de la guardada): compartir abre su panel; aprobar y enviar a la papelera se hacen de una, con su
-// «Deshacer»; la favorita cambia al tocar; marcar final, reportar y moderar abren su diálogo en la URL. Qué cotizaciones tienen algo en vuelo (aprobar o enviar) se apagan hasta que
-// la base responde.
-export function useAccionesDeLaLista(filas: readonly Fila[], menus: Menus) {
-  const router = useRouter()
-  const abrirFinal = useAbrirMarcarFinalDeLaFila()
-  const abrirCompartir = useAbrirCompartirDeLaFila()
-  const marcas = useAbrirMarcasDeLaFila()
-  const preguntaDeLaPrivada = useAprobarPrivadaPorUrl('fila')
+// La favorita de cada fila como la leyó el servidor, con lo tocado antes de que responda la base.
+function useFavoritasDeLasFilas(menus: Menus) {
   const leidas = useMemo(
     () => new Map(Object.entries(menus).map(([id, menu]) => [id, menu.favorita])),
     [menus],
   )
-  const favoritas = useFavoritaDeLaFila(leidas)
+  return useFavoritaDeLaFila(leidas)
+}
+
+// Lo que abre un diálogo en la URL (`?panel=…&para=<id>`).
+function useAbridores() {
+  return {
+    abrirFinal: useAbrirMarcarFinalDeLaFila(),
+    abrirCompartir: useAbrirCompartirDeLaFila(),
+    marcas: useAbrirMarcasDeLaFila(),
+    preguntaDeLaPrivada: useAprobarPrivadaPorUrl('fila'),
+  }
+}
+
+// La página se vuelve a leer y quien lee sus filas aparte (`alCambiar`) se entera.
+function useRefrescarYAvisar(alCambiar: (() => void) | undefined) {
+  const router = useRouter()
+  return () => {
+    router.refresh()
+    alCambiar?.()
+  }
+}
+
+// Lo que hace cada acción del «⋯» de una fila del listado, con las actions y los diálogos de cada área (las mismas de la guardada): compartir abre su panel; aprobar y enviar a la papelera se hacen de una, con su
+// «Deshacer»; la favorita cambia al tocar; marcar final, reportar y moderar abren su diálogo en la URL. Qué cotizaciones tienen algo en vuelo (aprobar o enviar) se apagan hasta que
+// la base responde.
+export function useAccionesDeLaLista(
+  filas: readonly Fila[],
+  menus: Menus,
+  // Quien lee sus filas fuera de la página (las tarjetas de una ficha) se entera de lo que cambió y las vuelve a leer: aprobar, hacer privada o pública y la papelera.
+  alCambiar?: () => void,
+) {
+  const refrescar = useRefrescarYAvisar(alCambiar)
+  const { abrirFinal, abrirCompartir, marcas, preguntaDeLaPrivada } = useAbridores()
+  const favoritas = useFavoritasDeLasFilas(menus)
   const { ocupadas, conOcupada } = useOcupadas()
   const datosDeMarcas = useMemo(() => datosDeMarcasDe(filas, menus), [filas, menus])
 
@@ -83,9 +109,7 @@ export function useAccionesDeLaLista(filas: readonly Fila[], menus: Menus) {
       id: fila.id,
       numero: fila.numero,
       actualizadoEn: menu.actualizadoEn,
-      alCambiar: () => {
-        router.refresh()
-      },
+      alCambiar: refrescar,
     }
   }
 
@@ -121,7 +145,7 @@ export function useAccionesDeLaLista(filas: readonly Fila[], menus: Menus) {
             actualizadoEn: menu.actualizadoEn,
           })
           // La versión y la insignia cambiaron: la página se vuelve a leer.
-          if (quedo !== null) router.refresh()
+          if (quedo !== null) refrescar()
         })
       },
       favorita: (valor) => {
@@ -134,9 +158,13 @@ export function useAccionesDeLaLista(filas: readonly Fila[], menus: Menus) {
         marcas.moderar(fila.id, accion)
       },
       enviarALaPapelera: () => {
-        void conOcupada(fila.id, () =>
-          enviarLaCotizacionALaPapelera({ id: fila.id, actualizadoEn: menu.actualizadoEn }),
-        )
+        void conOcupada(fila.id, async () => {
+          const entro = await enviarLaCotizacionALaPapelera({
+            id: fila.id,
+            actualizadoEn: menu.actualizadoEn,
+          })
+          if (entro) alCambiar?.()
+        })
       },
     }
   }
