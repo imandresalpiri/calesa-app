@@ -15,7 +15,7 @@ import { useUltimo } from '@/shared/ui/use-ultimo'
 import type { VehiculosVisibles } from '../../../entities/listado/ruta-del-vehiculo'
 import type { PaginaAgrupada, PedidoDelGrupo } from '../../../entities/listado/grupos-del-listado'
 import { tituloDelModalDelGrupo } from '../../../entities/listado/grupos-del-listado'
-import { TOPE_DE_COINCIDENCIAS } from '../../../entities/listado/listado'
+import { TOPE_DE_COINCIDENCIAS, type OrdenDelListado } from '../../../entities/listado/listado'
 import { useModalDelGrupo } from '../hooks/use-modal-del-grupo'
 import { ModalDelGrupoDiferido } from './grupo'
 import { SinFilas } from './sin-filas'
@@ -49,6 +49,8 @@ type Props = {
   // Los filtros de la página, para el modal de un grupo (las del vehículo que coinciden).
   filtrosDelGrupo: Omit<PedidoDelGrupo, 'vehiculoId' | 'cursor'>
   acotada: boolean
+  // Si los filtros ordenan, cuántas entradas de la página cumplen; nulo si filtran.
+  orden: OrdenDelListado | null
 }
 
 // «Seguir buscando»: la misma URL con el cursor de donde quedó la base.
@@ -72,9 +74,9 @@ function SeguirBuscando({ cursor }: { cursor: string }) {
 }
 
 // Lo que el modal sabe de su grupo: con él en la página, su cabeza (primera, con el nombre del vehículo) y el orden; sin él (un enlace a un grupo que no está), sólo lo que lee.
+// Si los filtros ordenan no hay orden con qué comparar: el grupo va por su más reciente que cumple y el modal lista todas las suyas.
 function datosDelGrupo(
-  pagina: Props['pagina'],
-  filtros: Props['filtrosDelGrupo'],
+  { pagina, filtrosDelGrupo: filtros, orden }: Pick<Props, 'pagina' | 'filtrosDelGrupo' | 'orden'>,
   vehiculoId: string,
 ) {
   const entrada = pagina.filas.find((una) => una.tipo === 'grupo' && una.vehiculoId === vehiculoId)
@@ -83,18 +85,17 @@ function datosDelGrupo(
     titulo: tituloDelModalDelGrupo(grupo?.cabeza.vehiculo),
     cabeza: grupo?.cabeza ?? null,
     pedido: { ...filtros, vehiculoId },
-    ordenId: filtros.texto === undefined ? (grupo?.ordenId ?? null) : null,
+    ordenId: filtros.texto === undefined && orden === null ? (grupo?.ordenId ?? null) : null,
   }
 }
 
 // El modal de las cotizaciones de un vehículo: abierto en la URL (`useModalDelGrupo`), llega recién al primer clic (`diferido()`) y, una vez visto, queda montado para irse con
 // su animación. Elegir una línea lo cierra y abre su resumen en el mismo paso.
 function useGrupoEnElModal({
-  pagina,
-  filtrosDelGrupo,
   huecos,
   alAbrir,
-}: Pick<Props, 'pagina' | 'filtrosDelGrupo' | 'huecos' | 'alAbrir'>) {
+  ...delListado
+}: Pick<Props, 'pagina' | 'filtrosDelGrupo' | 'orden' | 'huecos' | 'alAbrir'>) {
   const modal = useModalDelGrupo()
   const montado = useAbiertoAlgunaVez(modal.abierto)
   // Lo último que nombró la URL se conserva mientras el modal se cierra.
@@ -107,7 +108,7 @@ function useGrupoEnElModal({
           key={modal.apertura}
           abierto={modal.abierto}
           alCerrar={modal.cerrar}
-          {...datosDelGrupo(pagina, filtrosDelGrupo, vehiculoId)}
+          {...datosDelGrupo(delListado, vehiculoId)}
           Comparar={huecos?.Comparar}
           alAbrir={(id) => {
             modal.cerrar()
@@ -116,6 +117,14 @@ function useGrupoEnElModal({
         />
       ) : null,
   }
+}
+
+// Dónde está la página, por la cotización que ordena cada entrada.
+function UbicacionDelListado({ pagina, orden }: Pick<Props, 'pagina' | 'orden'>) {
+  const filas = pagina.filas.map(({ ordenId, ordenEn }) => ({ id: ordenId, creadoEn: ordenEn }))
+  return (
+    <UbicacionDeLaPagina ubicacion={ubicacionDeLaPagina({ ...pagina, filas }, orden !== null)} />
+  )
 }
 
 // Al final de la lista: el aviso del tope de la búsqueda, «Seguir buscando» y Anterior o Siguiente.
@@ -136,7 +145,7 @@ function PieDelListado({ pagina, acotada }: Pick<Props, 'pagina' | 'acotada'>) {
 
 // La lista o el estado que corresponda (`SinFilas`). Una sola vista (`<UnaSolaVista preferida>`): la tabla sólo en escritorio y si la persona la eligió; si no, las
 // tarjetas. Agrupada, «N cotizaciones de este vehículo» abre un modal con las del vehículo (`?panel=cotizaciones-del-vehiculo&vehiculo=`). Sin total ni «Página N de M»: dónde estás y Anterior o
-// Siguiente; si la base recorrió su tope sin completar la página, «Seguir buscando».
+// Siguiente; si la base recorrió su tope sin completar la página, «Seguir buscando». Si los filtros ordenan, una línea separa a las que no cumplen.
 export function ResultadoDelListado({
   pagina,
   vista,
@@ -153,8 +162,9 @@ export function ResultadoDelListado({
   vehiculosVisibles,
   filtrosDelGrupo,
   acotada,
+  orden,
 }: Props) {
-  const grupos = useGrupoEnElModal({ pagina, filtrosDelGrupo, huecos, alAbrir })
+  const grupos = useGrupoEnElModal({ pagina, filtrosDelGrupo, orden, huecos, alAbrir })
   if (pagina.filas.length === 0) {
     return (
       <ListaConPie>
@@ -163,6 +173,7 @@ export function ResultadoDelListado({
             accionDeVacio={accionDeVacio}
             vacioDeLoFiltrado={vacioDeLoFiltrado}
             origen={origenActual === null ? null : nombreDelOrigen(origenes, origenActual)}
+            ordena={orden !== null}
           />
         ) : (
           <SeguirBuscando cursor={pagina.cortada} />
@@ -171,13 +182,9 @@ export function ResultadoDelListado({
       </ListaConPie>
     )
   }
-  const ubicacion = ubicacionDeLaPagina({
-    ...pagina,
-    filas: pagina.filas.map((entrada) => ({ id: entrada.ordenId, creadoEn: entrada.ordenEn })),
-  })
   return (
     <ListaConPie
-      arriba={<UbicacionDeLaPagina ubicacion={ubicacion} />}
+      arriba={<UbicacionDelListado pagina={pagina} orden={orden} />}
       pie={<PieDelListado pagina={pagina} acotada={acotada} />}
     >
       <UnaSolaVista
@@ -185,6 +192,7 @@ export function ResultadoDelListado({
         tabla={() => (
           <TablaDeCotizaciones
             entradas={pagina.filas}
+            orden={orden}
             origenes={origenes}
             alAbrir={alAbrir}
             abierta={abierta}
@@ -196,6 +204,7 @@ export function ResultadoDelListado({
         tarjetas={() => (
           <TarjetasDeCotizaciones
             entradas={pagina.filas}
+            orden={orden}
             origenes={origenes}
             alAbrir={alAbrir}
             abierta={abierta}

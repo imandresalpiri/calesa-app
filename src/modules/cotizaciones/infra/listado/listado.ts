@@ -17,6 +17,7 @@ export const esquemaDelPedido = z.object({
   vehiculoId: z.guid().optional(),
   leadId: z.guid().optional(),
   texto: z.string().min(1).max(100).optional(),
+  cumplen: z.boolean().optional(),
   cursor: z
     .object({
       instante: z.string().min(1),
@@ -38,6 +39,7 @@ function filtrosDe({
   mias,
   vehiculoId,
   leadId,
+  cumplen,
   cursor,
 }: z.infer<typeof esquemaDelPedido>) {
   return {
@@ -49,9 +51,11 @@ function filtrosDe({
     p_cursor_en: cursor?.instante ?? undefined,
     p_cursor_id: cursor?.id ?? undefined,
     p_hacia_atras: cursor?.sentido === 'anterior',
+    p_cumplen: cumplen ?? undefined,
   }
 }
 
+// Con `cumplen`, un tramo de una página que ordena (`listado-ordenado.ts`).
 export async function getListadoDeCotizaciones(
   pedido: PedidoDelListado,
 ): Promise<Resultado<PaginaDelListado>> {

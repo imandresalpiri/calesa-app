@@ -1,5 +1,8 @@
 'use client'
 
+import { Fragment } from 'react'
+import { SeparadorEnLista } from '@/shared/ui/filtros'
+import type { OrdenDelListado } from '../../../entities/listado/listado'
 import { cotizacionDeLaEntrada, textoDelConteo } from '../../../entities/listado/grupos-del-listado'
 import {
   rutaDelVehiculoDeLaFila,
@@ -19,6 +22,8 @@ import {
 
 type Props = {
   entradas: readonly EntradaDeLaLista[]
+  // Si los filtros ordenan, cuántas entradas cumplen: una línea las separa de las demás.
+  orden: OrdenDelListado | null
   origenes: readonly OrigenDelListado[]
   alAbrir: (id: string) => void
   // La cotización abierta en el resumen, para marcarla.
@@ -38,6 +43,7 @@ type Props = {
 // por sus filas de alto fijo (`TarjetaEnLaLista`).
 export function TarjetasDeCotizaciones({
   entradas,
+  orden,
   origenes,
   alAbrir,
   abierta,
@@ -50,34 +56,36 @@ export function TarjetasDeCotizaciones({
 }: Props) {
   return (
     <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-3">
-      {entradas.map((entrada) => {
+      {entradas.map((entrada, indice) => {
         const cotizacion = cotizacionDeLaEntrada(entrada)
         const texto = entrada.tipo === 'grupo' ? textoDelConteo(entrada.conteo) : null
         return (
-          <TarjetaEnLaLista
-            key={entrada.ordenId}
-            cotizacion={cotizacion}
-            origen={origenDe(origenes, cotizacion.origenId)}
-            abierta={abierta === cotizacion.id}
-            alAbrir={() => {
-              alAbrir(cotizacion.id)
-            }}
-            menu={menuDeFila?.(cotizacion, { sinCompartir: true })}
-            compartir={compartirDe?.(cotizacion) ?? null}
-            Imagen={huecos?.Imagen}
-            rutaDeClientes={rutaDeClientes}
-            rutaDelVehiculo={rutaDelVehiculoDeLaFila(cotizacion, vehiculosVisibles)}
-            conteo={
-              texto === null || entrada.tipo !== 'grupo' ? null : (
-                <BotonDelConteo
-                  texto={texto}
-                  alAbrir={() => {
-                    abrirGrupo(entrada.vehiculoId)
-                  }}
-                />
-              )
-            }
-          />
+          <Fragment key={entrada.ordenId}>
+            {orden?.cumplen === indice ? <SeparadorEnLista /> : null}
+            <TarjetaEnLaLista
+              cotizacion={cotizacion}
+              origen={origenDe(origenes, cotizacion.origenId)}
+              abierta={abierta === cotizacion.id}
+              alAbrir={() => {
+                alAbrir(cotizacion.id)
+              }}
+              menu={menuDeFila?.(cotizacion, { sinCompartir: true })}
+              compartir={compartirDe?.(cotizacion) ?? null}
+              Imagen={huecos?.Imagen}
+              rutaDeClientes={rutaDeClientes}
+              rutaDelVehiculo={rutaDelVehiculoDeLaFila(cotizacion, vehiculosVisibles)}
+              conteo={
+                texto === null || entrada.tipo !== 'grupo' ? null : (
+                  <BotonDelConteo
+                    texto={texto}
+                    alAbrir={() => {
+                      abrirGrupo(entrada.vehiculoId)
+                    }}
+                  />
+                )
+              }
+            />
+          </Fragment>
         )
       })}
     </ul>

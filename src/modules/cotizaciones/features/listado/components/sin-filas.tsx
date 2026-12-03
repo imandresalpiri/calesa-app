@@ -15,6 +15,8 @@ type Props = {
   vacioDeLoFiltrado: string | null
   // El nombre del origen elegido en las pestañas (null = «Todos»).
   origen: string | null
+  // Los filtros ordenan: no quitan nada, así que el vacío no es suyo.
+  ordena: boolean
 }
 
 // Nada coincide. Con una búsqueda puesta (que alcanza el mínimo), «Limpiar búsqueda» la quita y deja los filtros (los chips los quitan); sin ella, «Limpiar filtros».
@@ -36,11 +38,12 @@ function SinResultados() {
 }
 
 // La lista sin nada que dibujar, en tabla, tarjetas o agrupada: vacío por filtro (con «Limpiar»), una página que se quedó sin filas, el de un vehículo o un cliente,
-// o el de primera vez.
-export function SinFilas({ accionDeVacio, vacioDeLoFiltrado, origen }: Props) {
+// o el de primera vez. Si los filtros ordenan, sólo la búsqueda puede haberla vaciado.
+export function SinFilas({ accionDeVacio, vacioDeLoFiltrado, origen, ordena }: Props) {
   const filtros = useFiltrosDelListado()
   const hayCursor = useSearchParams().has(CLAVE_DE_CURSOR)
-  if (filtros.hayFiltros) {
+  const busca = cumpleElMinimo(filtros.valores.busqueda.trim(), MINIMO_DE_BUSQUEDA_DE_COTIZACIONES)
+  if (ordena ? busca : filtros.hayFiltros) {
     return <SinResultados />
   }
   if (hayCursor) {

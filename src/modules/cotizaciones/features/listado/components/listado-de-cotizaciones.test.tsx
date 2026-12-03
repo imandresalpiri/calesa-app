@@ -67,6 +67,7 @@ const base = {
   rutaDeNueva: '/cotizaciones/nuevo?origen=o1' as string | null,
   delServidor: null,
   acotada: false,
+  orden: null,
   vistas: [],
 }
 

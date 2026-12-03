@@ -31,6 +31,7 @@ import {
   CLAVE_DE_POR_PAGINA,
   leerFiltros,
 } from '@/shared/lib/filtros'
+import { cursorDelModo } from '@/shared/lib/filtros/tramos'
 import { leerCursor, leerPorPagina, tamanoDePagina, tamanosHasta } from '@/shared/lib/paginacion'
 import { origenesCon, puede, type Permisos } from '@/shared/lib/permisos'
 import { RUTAS, unParametro } from '@/shared/lib/rutas'
@@ -57,13 +58,14 @@ export default function PaginaDeCotizaciones({ searchParams }: PageProps<'/cotiz
   )
 }
 
-// Los filtros de la página que valen para el despliegue de un grupo (las del vehículo que coinciden; con la búsqueda, las que la cumplen).
+// Los filtros de la página que valen para el despliegue de un grupo (las del vehículo que coinciden; con la búsqueda, las que la cumplen). Si la clase y «Mías» ordenan,
+// el grupo muestra las suyas que no cumplen también: no salen en otro lado.
 function filtrosDelGrupo(pedido: PedidoDelListado): Omit<PedidoDelGrupo, 'vehiculoId' | 'cursor'> {
-  const { origenId, clase, mias, leadId, texto } = pedido
+  const { origenId, clase, mias, leadId, texto, ordena } = pedido
   return {
     ...(origenId === undefined ? {} : { origenId }),
-    ...(clase === undefined ? {} : { clase }),
-    ...(mias === undefined ? {} : { mias }),
+    ...(clase === undefined || ordena ? {} : { clase }),
+    ...(mias === undefined || ordena ? {} : { mias }),
     ...(leadId === undefined ? {} : { leadId }),
     ...(texto === undefined ? {} : { texto }),
   }
@@ -136,7 +138,9 @@ function pedidoDeLaPagina(
     preferida: preferencias.agruparCotizaciones,
     vehiculo: false,
   })
-  return { tamano, pedido, agruparPedido }
+  // Un cursor del otro modo (un enlace viejo) es la primera página.
+  const cursor = cursorDelModo(pedido.cursor, pedido.ordena === true)
+  return { tamano, pedido: { ...pedido, cursor }, agruparPedido }
 }
 
 async function Listado({
@@ -159,7 +163,7 @@ async function Listado({
   const { tamano, agruparPedido } = deLaUrl
   const pedido = conOrigenDelLive(deLaUrl.pedido, sesion.live, visibles)
   const agrupada = agruparPedido && pedido.vehiculoId === undefined
-  const { pagina, cotizaciones, acotada } = await leerLaPagina(sesion, pedido, agrupada)
+  const { pagina, cotizaciones, acotada, orden } = await leerLaPagina(sesion, pedido, agrupada)
   // La del resumen, si la URL trae una que no está en la página (también una línea del modal de un grupo); lo demás, en paralelo.
   const idDelResumenUrl = idDelResumen(unParametro(parametros[CLAVE_DE_RESUMEN_DE_COTIZACION]))
   const faltaLaDelResumen =
@@ -197,6 +201,7 @@ async function Listado({
         esquema={esquema}
         pagina={pagina}
         acotada={acotada}
+        orden={orden}
         vistaPreferida={sesion.preferencias.vistaDeCotizaciones}
         agruparPedido={agruparPedido}
         rutaDeClientes={puede(sesion.permisos, 'leads.ver') ? RUTAS.leads : null}

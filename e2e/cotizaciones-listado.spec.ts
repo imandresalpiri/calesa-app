@@ -2,6 +2,12 @@ import { expect, test, type Locator, type Page } from './soporte/prueba'
 import { entrar } from './soporte/alta'
 import { borrarRolesDePrueba } from './soporte/base'
 import { limpiarGuardado } from './soporte/cotizar-guardar'
+import {
+  SEPARADOR,
+  esperarLista,
+  idaYVuelta,
+  modoDeLosFiltros,
+} from './soporte/filtros-que-ordenan'
 import { cerrarPanelDeFiltros, esMovil, panelDeFiltros } from './soporte/inventario'
 import {
   TITULO_DOS,
@@ -32,6 +38,9 @@ test.afterAll(async () => {
 
 const filas = (page: Page): Locator =>
   page.locator('tbody tr, li article').filter({ visible: true })
+// Por su número entero: en una base recién reseteada, «N.º 1» también está en «N.º 12».
+const filaDe = (page: Page, numero: string): Locator =>
+  filas(page).filter({ hasText: new RegExp(`N\\.º ${numero}(?!\\d)`) })
 // La lista de siempre (tabla, sin agrupar: T319): estas pruebas miran cada cotización como una fila. Las tarjetas y los grupos, en `cotizaciones-tarjetas-y-grupos.spec.ts`.
 const SIN_AGRUPAR = 'vista=tabla&agrupar=no'
 const enElOrigen = (): string => `/cotizaciones?origen=${t.origen.id}&${SIN_AGRUPAR}`
@@ -57,6 +66,13 @@ async function elegir(page: Page, grupo: string, opcion: string): Promise<void> 
   await cerrarPanelDeFiltros(page)
 }
 
+// «Ver todas» con la clase recién elegida: las filas son las mismas, así que se espera al enlace, que toma el filtro cuando la navegación termina.
+async function verTodasConLaClase(page: Page): Promise<void> {
+  const enlace = page.getByRole('link', { name: 'Ver todas' })
+  await expect(enlace).toHaveAttribute('href', /clase=preventa/)
+  await enlace.click()
+}
+
 test('E1 la dueña ve Cotizaciones en el menú y cada fila con su cliente, vehículo, clase, total y vigencia', async ({
   page,
 }) => {
@@ -72,7 +88,7 @@ test('E1 la dueña ve Cotizaciones en el menú y cada fila con su cliente, vehí
   await page.goto(enElOrigen())
   await expect(filas(page)).toHaveCount(19)
 
-  const vieja = filas(page).filter({ hasText: `N.º ${numeroDeLaVieja()}` })
+  const vieja = filaDe(page, numeroDeLaVieja())
   await expect(vieja).toContainText('Vencida')
   // El cliente es el de la cotización. La tabla dice además el vehículo («—» sin él) y la clase; la tarjeta de la lista (el celular) no repite el vehículo (su
   // título es el suyo o el que se escribió) y sólo marca «Final» (T319).
@@ -81,7 +97,7 @@ test('E1 la dueña ve Cotizaciones en el menú y cada fila con su cliente, vehí
     await expect(vieja).toContainText('—')
   }
 
-  const conVehiculo = filas(page).filter({ hasText: `N.º ${numeroDelUno()}` })
+  const conVehiculo = filaDe(page, numeroDelUno())
   await expect(conVehiculo).toContainText(t.nombreDelLeadDeLaDuena)
   if (!esMovil(page)) {
     await expect(conVehiculo).toContainText(TITULO_UNO)
@@ -221,7 +237,7 @@ test('E7 ?vehiculo= muestra sólo las del vehículo con su aviso; «Ver todas» 
   await expect(page).toHaveURL(/clase=preventa/)
   await expect(filas(page)).toHaveCount(5)
 
-  await page.getByRole('link', { name: 'Ver todas' }).click()
+  await verTodasConLaClase(page)
   await expect(page).not.toHaveURL(/vehiculo=/)
   await expect(page).toHaveURL(/clase=preventa/)
   await expect(page.getByText(`Cotizaciones de ${TITULO_UNO}.`)).toHaveCount(0)
@@ -251,7 +267,7 @@ test('E8 ?lead= muestra sólo las del lead con su aviso; conserva Clase, se comb
   await expect(page).toHaveURL(/clase=preventa/)
   await expect(filas(page)).toHaveCount(2)
 
-  await page.getByRole('link', { name: 'Ver todas' }).click()
+  await verTodasConLaClase(page)
   await expect(page).not.toHaveURL(/lead=/)
   await expect(page).toHaveURL(/clase=preventa/)
   await expect(page.getByText(`Cotizaciones de ${t.nombreDelLeadDeAna}.`)).toHaveCount(0)
@@ -286,4 +302,66 @@ test('E8b sin ver leads, ?lead= dice «un cliente» y el nombre no está en la p
   await irAlListado(page, t.soloVer, `&lead=${t.leads.ana}`)
   await expect(page.getByText('Cotizaciones de un cliente.')).toBeVisible()
   await expect(page.getByText(t.nombreDelLeadDeAna)).toHaveCount(0)
+})
+
+// «Ordenar» (`?modo=ordenar`): se ven todas, primero las que cumplen. Los números, como los lista la base (de la más nueva a la más vieja).
+const NUMERO = /N\.º \d+/
+const numeros = (donde: string): string[] =>
+  sql(
+    `select 'N.º ' || numero from public.cotizaciones where origen_id = ${literal(t.origen.id)}::uuid and ${donde} order by creado_en desc, id desc`,
+  ).split('\n')
+const deAna = (): string => `lead_id = ${literal(t.leads.ana)}::uuid`
+const delVehiculo = (id: string): string => `vehiculo_id = ${literal(id)}::uuid`
+
+test('E9 «Ordenar» deja ver a todas, primero las que cumplen, y paginar no repite ni salta; la búsqueda sigue quitando y «Filtrar» vuelve a quitar', async ({
+  page,
+}) => {
+  const mias = numeros(`not (${deAna()})`)
+  expect(mias).toHaveLength(17)
+  const todas = [...mias, SEPARADOR, ...numeros(deAna())]
+  await irAlListado(page, t.duena, '&por=10&cuales=mias')
+  await (await modoDeLosFiltros(page, 'Ordenar')).click()
+  await cerrarPanelDeFiltros(page)
+  await expect(page).toHaveURL(/modo=ordenar/)
+  await expect(page.getByText('Ordenando por 1 filtro')).toBeVisible()
+  // La primera página es igual en los dos modos: esto lo dice la que ya llegó ordenando.
+  await expect(page.getByText('Primero los que cumplen los filtros')).toBeVisible()
+  await idaYVuelta(page, NUMERO, [todas.slice(0, 10), todas.slice(10)])
+
+  await page.goto(`${enElOrigen()}&cuales=mias&modo=ordenar&q=${encodeURIComponent(TITULO_UNO)}`)
+  const delUno = numeros(`${delVehiculo(t.vehiculos.uno)} and not (${deAna()})`)
+  await esperarLista(page, NUMERO, [...delUno, SEPARADOR, ...numeros(deAna())])
+
+  await (await modoDeLosFiltros(page, 'Filtrar')).click()
+  await cerrarPanelDeFiltros(page)
+  await esperarLista(page, NUMERO, delUno)
+})
+
+test('E10 agrupada, «Ordenar» pone cada vehículo una sola vez: arriba si alguna suya cumple, con todas las suyas en el modal', async ({
+  page,
+}) => {
+  const agrupada = `/cotizaciones?origen=${t.origen.id}&vista=tabla&agrupar=si&modo=ordenar&por=10`
+  const sueltas = numeros('vehiculo_id is null')
+  const [uno = ''] = numeros(delVehiculo(t.vehiculos.uno))
+  const [dos = ''] = numeros(delVehiculo(t.vehiculos.dos))
+  // Preventas: el vehículo «uno» (cinco) y las trece sin vehículo; el «dos» sólo tiene una final. La frontera cae en la página 2.
+  const preventas = [uno, ...sueltas, SEPARADOR, dos]
+  await entrar(page, t.duena, { fresco: true })
+  await page.goto(`${agrupada}&clase=preventa`)
+  await idaYVuelta(page, NUMERO, [preventas.slice(0, 10), preventas.slice(10)])
+
+  // «Mías»: el «uno» tiene tres de la dueña y dos de Ana; va arriba y trae las cinco.
+  await page.goto(`${agrupada}&cuales=mias`)
+  await page.getByRole('button', { name: '5 cotizaciones de este vehículo' }).click()
+  await expect(
+    page.getByRole('dialog', { name: /^Cotizaciones de / }).locator('[data-linea-del-grupo]'),
+  ).toHaveCount(5)
+})
+
+test('E11 si ninguna cumple, «Ordenar» lo dice y se ve todo lo que quien mira ve', async ({
+  page,
+}) => {
+  await irAlListado(page, t.ana, '&clase=final&modo=ordenar')
+  await expect(page.getByText('Ninguna cumple los filtros')).toBeVisible()
+  await esperarLista(page, NUMERO, [SEPARADOR, ...numeros(deAna())])
 })

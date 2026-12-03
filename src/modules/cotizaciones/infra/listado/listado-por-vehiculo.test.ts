@@ -99,6 +99,11 @@ describe('getListadoPorVehiculo', () => {
     })
   })
 
+  it('pasa el tramo de una página que ordena', async () => {
+    await getListadoPorVehiculo({ cursor: null, tamano: 25, clase: 'final', cumplen: false })
+    expect(llamadas[0]?.[1]).toMatchObject({ p_clase: 'final', p_cumplen: false })
+  })
+
   it('con búsqueda o con vehículo no lee: la página no agrupa', async () => {
     expect((await getListadoPorVehiculo({ cursor: null, tamano: 25, texto: 'hilux' })).ok).toBe(
       false,

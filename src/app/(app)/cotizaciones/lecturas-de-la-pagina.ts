@@ -1,19 +1,21 @@
 import 'server-only'
 import {
   agruparLaPagina,
+  entradasQueCumplen,
   entradasSinAgrupar,
   filasConNombres,
   idsDe,
   leerAprobadasDeCotizaciones,
   leerAutoresDeCotizaciones,
-  leerListadoDeCotizaciones,
-  leerListadoPorVehiculo,
+  leerListadoConOrden,
+  leerListadoPorVehiculoConOrden,
   leerModosDeCotizaciones,
   leerUnaDelListado,
   type CotizacionDelListado,
   type EntradaDelListado,
   type FilaDelListado,
   type LecturaDelServidor,
+  type OrdenDelListado,
   type PaginaAgrupada,
   type PedidoDelListado,
 } from '@/modules/cotizaciones'
@@ -103,17 +105,20 @@ export type PaginaDeLaLista = {
   // Las cotizaciones que se dibujan (las cabezas y las solas, o toda la página de una búsqueda), con sus nombres: sobre ellas van el «⋯» y lo visto.
   cotizaciones: CotizacionDelListado[]
   acotada: boolean
+  // Si los filtros ordenan, cuántas entradas de la página cumplen; nulo si filtran.
+  orden: OrdenDelListado | null
 }
 
 // La página de la lista: agrupada por la base (`cotizaciones_listado_por_vehiculo()`) si se agrupa sin búsqueda; con búsqueda, la de siempre agrupada en la
-// página (`agruparLaPagina()`); sin agrupar, la de siempre con cada cotización sola. Después, los nombres y el modo de lo que se dibuja, de una vez.
+// página (`agruparLaPagina()`); sin agrupar, la de siempre con cada cotización sola. Después, los nombres y el modo de lo que se dibuja, de una vez. Si los filtros
+// ordenan (`pedido.ordena`), las mismas con las que cumplen primero.
 export async function leerLaPagina(
   quien: QuienMira,
   pedido: PedidoDelListado,
   agrupada: boolean,
 ): Promise<PaginaDeLaLista> {
   if (agrupada && pedido.texto === undefined) {
-    const leida = datosO(await leerListadoPorVehiculo(pedido))
+    const leida = datosO(await leerListadoPorVehiculoConOrden(pedido))
     const cabezas = leida.filas.map((e) => (e.tipo === 'grupo' ? e.cabeza : e.cotizacion))
     const conNombres = filasConNombres(cabezas, await nombresDe(quien, cabezas, { modos: true }))
     const porId = new Map(conNombres.map((fila) => [fila.id, fila]))
@@ -124,13 +129,19 @@ export async function leerLaPagina(
       }
       return [e.tipo === 'grupo' ? { ...e, cabeza: una } : { ...e, cotizacion: una }]
     })
-    return { pagina: { ...leida, filas: entradas }, cotizaciones: conNombres, acotada: false }
+    const { orden, ...pagina } = leida
+    return {
+      pagina: { ...pagina, filas: entradas },
+      cotizaciones: conNombres,
+      acotada: false,
+      orden,
+    }
   }
-  const leida = datosO(await leerListadoDeCotizaciones(pedido))
+  const leida = datosO(await leerListadoConOrden(pedido))
   const nombres = await nombresDe(quien, leida.filas, { modos: true })
   const conNombres = filasConNombres(leida.filas, nombres)
   const entradas = agrupada
-    ? agruparLaPagina(conNombres, nombres.aprobadas)
+    ? agruparLaPagina(conNombres, nombres.aprobadas, leida.orden?.cumplen)
     : entradasSinAgrupar(conNombres)
   return {
     pagina: {
@@ -141,5 +152,9 @@ export async function leerLaPagina(
     },
     cotizaciones: conNombres,
     acotada: leida.acotada,
+    orden:
+      leida.orden === null
+        ? null
+        : { cumplen: entradasQueCumplen(entradas, conNombres, leida.orden.cumplen) },
   }
 }

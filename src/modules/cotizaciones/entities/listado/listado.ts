@@ -25,6 +25,10 @@ export type PedidoDelListado = {
   leadId?: string
   // Lo que se busca (número, título, cliente, vehículo o autor), ya con el mínimo cumplido: sin él, el listado de siempre.
   texto?: string
+  // La clase y «Mías» ordenan en vez de quitar (`?modo=ordenar`): la página se lee en dos tramos.
+  ordena?: true
+  // El tramo que se lee al ordenar: las que cumplen la clase y «Mías», o el resto. Sin él, como siempre: sólo las que cumplen.
+  cumplen?: boolean
   cursor: Cursor | null
   tamano: number
 }
@@ -53,3 +57,6 @@ export type FilaDelListado = {
 
 // Una página del listado: con búsqueda, `acotada` dice que alguna fuente (clientes, vehículos o personas) tenía más coincidencias que el tope y quedaron fuera las más viejas.
 export type PaginaDelListado = Pagina<FilaDelListado> & { acotada: boolean }
+
+// Una página que ordena por sus filtros: cuántas de sus primeras filas (o entradas) cumplen. Nulo si la página filtra.
+export type OrdenDelListado = { cumplen: number }
