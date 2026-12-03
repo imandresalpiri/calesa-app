@@ -1,10 +1,11 @@
 import 'server-only'
 import type { ConteoAcotado } from '@/shared/lib/conteo'
-import type { Resultado } from '@/shared/lib/errores'
+import { ok, type Resultado } from '@/shared/lib/errores'
 import {
   CLAVE_DE_CURSOR,
   CLAVE_DE_POR_PAGINA,
   leerFiltros,
+  ordenaDeVerdad,
   type EsquemaDeFiltros,
 } from '@/shared/lib/filtros'
 import type { ParametrosDeUrl, ValoresDeFiltros } from '@/shared/lib/filtros'
@@ -18,7 +19,6 @@ import {
 import { puede, type Permisos } from '@/shared/lib/permisos'
 import { unParametro } from '@/shared/lib/rutas'
 import {
-  buscarLeads,
   contarLeadsHasta,
   leerCatalogosDeLead,
   leerEtiquetas,
@@ -34,16 +34,24 @@ import type { Etiqueta } from '../../entities/etiqueta'
 import { esquemaDeFiltrosDeLeads, interpretarBusqueda } from '../../entities/filtros'
 import { filtrosDescartados, type FiltroDescartado } from '../../entities/filtros-descartados'
 import { FILTRO_TACHADOS, TOPE_DE_OCULTOS, ocultaTachados } from '../../entities/filtros-de-marcas'
-import { MAXIMO_DE_PAGINA_DE_LEADS, clavesDeTabla, type FilaDeLead } from '../../entities/listado'
+import {
+  MAXIMO_DE_PAGINA_DE_LEADS,
+  clavesDeTabla,
+  type FilaDeLead,
+  type OrdenDelListado,
+} from '../../entities/listado'
 import { puedeEditarLead } from '../../entities/edicion'
 import { puedeEditarTelefonosExtra } from '../../entities/telefonos'
 import type { RecorridoAcotado } from '../../entities/candidatos'
 import { condicionesDeLaPersona } from './condiciones-de-la-persona'
+import { leerPaginaDeLeads } from './pagina-del-listado'
 import { puedeAbrirLaPapelera, puedeEnviarLead } from '../../entities/papelera'
 
 export type DatosDelListado = {
   esquema: EsquemaDeFiltros
   pagina: Pagina<FilaDeLead>
+  // Los filtros ordenan (`?modo=ordenar`): cuántas filas de la página, las primeras, los cumplen. Nulo si filtran.
+  orden: OrdenDelListado | null
   // «Ítems por página»: lo que dibuja esta página (la URL, si no la preferencia de quien mira) y los que ofrece el selector.
   porPagina: { valor: number; opciones: number[] }
   // Todo el layout: la tabla filtra los de la tabla.
@@ -59,8 +67,7 @@ export type DatosDelListado = {
   numeroBuscado: number | null
   // De la URL, lo que ya no se puede filtrar (una vista vieja): se avisa y se quita.
   descartados: FiltroDescartado[]
-  // Cuántos leads que cumplen los filtros quedaron afuera por estar tachados (0 si no se ocultan).
-  // Cuántos de los que cumplen los filtros quedan afuera por tachados: hasta 50, nunca el total.
+  // Cuántos de los que cumplen los filtros (si ordenan, de todos) quedan afuera por tachados: hasta 50, nunca el total. 0 si no se ocultan.
   ocultos: ConteoAcotado
   // La búsqueda por el texto o el rango de un campo público se quedó en el tope del recorrido (4.03, 5a-9): hasta dónde llegó y el cursor para seguir; si no, nulo.
   recorrido: RecorridoAcotado | null
@@ -90,10 +97,13 @@ type Entrada = {
   preferenciaDePagina: number | null
 }
 
-// Los mismos filtros, pero sólo los tachados: lo que el aviso cuenta y «Mostrarlos» suma.
-const soloTachados = (valores: ValoresDeFiltros): ValoresDeFiltros => ({
+// Los mismos filtros, pero sólo los tachados: lo que el aviso cuenta y «Mostrarlos» suma. Si ordenan no dejan a nadie afuera: se cuentan sin ellos.
+const soloTachados = (valores: ValoresDeFiltros, ordena: boolean): ValoresDeFiltros => ({
   ...valores,
-  porClave: { ...valores.porClave, [FILTRO_TACHADOS]: { tipo: 'eleccion', valor: 'solo' } },
+  porClave: {
+    ...(ordena ? {} : valores.porClave),
+    [FILTRO_TACHADOS]: { tipo: 'eleccion', valor: 'solo' },
+  },
 })
 
 // Todo lo que el listado de `/leads` necesita: el layout, los orígenes y las etiquetas de quien
@@ -140,8 +150,8 @@ async function conLoDeLaTarjeta(pagina: Pagina<FilaDeLead>): Promise<Pagina<Fila
   }
 }
 
-export async function leerListadoDeLeads(entrada: Entrada): Promise<Resultado<DatosDelListado>> {
-  const { permisos, parametros, zona, usuarioId, preferenciaDePagina } = entrada
+// El layout, los catálogos y las etiquetas de quien mira: lo que arma los filtros.
+async function leerLoDeLosFiltros() {
   const [layout, catalogos, etiquetas] = await Promise.all([
     leerLayoutDeLeads(),
     leerCatalogosDeLead(),
@@ -156,25 +166,35 @@ export async function leerListadoDeLeads(entrada: Entrada): Promise<Resultado<Da
   if (!etiquetas.ok) {
     return etiquetas
   }
-  const campos = layout.data
+  return ok({ campos: layout.data, catalogos: catalogos.data, etiquetas: etiquetas.data })
+}
+
+export async function leerListadoDeLeads(entrada: Entrada): Promise<Resultado<DatosDelListado>> {
+  const { permisos, parametros, zona, usuarioId, preferenciaDePagina } = entrada
+  const leidos = await leerLoDeLosFiltros()
+  if (!leidos.ok) {
+    return leidos
+  }
+  const { campos, catalogos, etiquetas } = leidos.data
   const { puedeVerTodos, modo } = alcanceDelListado(
     permisos,
     unParametro(parametros[CLAVE_DE_ALCANCE] as string | string[] | undefined),
   )
   const esquema = esquemaDeFiltrosDeLeads({
     campos,
-    origenes: catalogos.data.origenes,
-    tipos: catalogos.data.tipos,
+    origenes: catalogos.origenes,
+    tipos: catalogos.tipos,
     verTodos: puedeVerTodos,
-    etiquetas: etiquetas.data,
+    etiquetas,
   })
   const valores = leerFiltros(esquema, parametros)
+  const ordena = ordenaDeVerdad(esquema, valores)
   const condicionesDe = await condicionesDeLaPersona({
     campos,
     valores,
     permisos,
     zona,
-    tipos: catalogos.data.tipos,
+    tipos: catalogos.tipos,
     soloMios: modo === 'mios',
     puedeVerTodos,
   })
@@ -183,14 +203,15 @@ export async function leerListadoDeLeads(entrada: Entrada): Promise<Resultado<Da
   }
   const tamano = tamanoDeEstaPagina(parametros, preferenciaDePagina)
   const [leida, ocultos] = await Promise.all([
-    buscarLeads({
-      condiciones: condicionesDe.data(valores),
+    leerPaginaDeLeads({
+      ordena,
+      condicionesDe: (tramo) => condicionesDe.data(valores, tramo),
       cursor: leerCursor(unParametro(parametros[CLAVE_DE_CURSOR] as string | string[] | undefined)),
       tamano,
       clavesDeTabla: clavesDeTabla(campos),
     }),
     ocultaTachados(valores)
-      ? contarLeadsHasta(condicionesDe.data(soloTachados(valores)), TOPE_DE_OCULTOS)
+      ? contarLeadsHasta(condicionesDe.data(soloTachados(valores, ordena)), TOPE_DE_OCULTOS)
       : null,
   ])
   if (!leida.ok) {
@@ -202,21 +223,22 @@ export async function leerListadoDeLeads(entrada: Entrada): Promise<Resultado<Da
     data: {
       esquema,
       pagina,
+      orden: leida.data.orden,
       porPagina: { valor: tamano, opciones: tamanosHasta(MAXIMO_DE_PAGINA_DE_LEADS) },
       campos,
-      origenes: catalogos.data.origenes,
-      tipos: catalogos.data.tipos,
-      etiquetas: etiquetas.data,
+      origenes: catalogos.origenes,
+      tipos: catalogos.tipos,
+      etiquetas,
       modo,
       puedeVerTodos,
       numeroBuscado: interpretarBusqueda(valores.busqueda)?.numero ?? null,
-      descartados: filtrosDescartados(campos, parametros, etiquetas.data),
+      descartados: filtrosDescartados(campos, parametros, etiquetas),
       // Si contar falla, el listado se dibuja igual: sin el aviso.
       ocultos: ocultos?.ok ? ocultos.data : SIN_OCULTOS,
       recorrido: leida.data.recorrido,
       eliminables: idsEliminables(leida.data.filas, permisos, usuarioId),
       ...permisosDelListado(permisos),
-      tiposDeSeguimiento: catalogos.data.tiposDeSeguimiento,
+      tiposDeSeguimiento: catalogos.tiposDeSeguimiento,
       ahora: new Date().toISOString(),
     },
   }

@@ -8,6 +8,8 @@ export type OpcionDeFiltro = {
   etiqueta: string
   // El color de la fila (una fase, una categoría): nunca de un mapa en código.
   color?: string
+  // Sólo en una «elección»: amplía la lista en vez de acotarla («Mostrarlos también»). Con «Ordenar» no separa a nadie ni cuenta en el chip.
+  noOrdena?: true
 }
 
 type Base = {
@@ -61,6 +63,8 @@ export type EsquemaDeFiltros = {
   filtros: readonly DefFiltro[]
   // En el orden en que se dibujan; los filtros sin sección van después.
   secciones?: readonly SeccionDeFiltros[]
+  // El listado sabe leer en dos grupos (`?modo=ordenar`): el panel ofrece «Filtrar | Ordenar». Sin esto no se dibuja el control ni se lee la clave.
+  ordenable?: true
 }
 
 export type ValorDeFiltro =
@@ -76,6 +80,8 @@ export type ValorDeFiltro =
 export type ValoresDeFiltros = {
   busqueda: string
   porClave: Record<string, ValorDeFiltro>
+  // Sólo con «Ordenar» elegido (`modo.ts`): sin la clave, filtra.
+  modo?: 'ordenar'
 }
 
 export const SIN_FILTROS: ValoresDeFiltros = { busqueda: '', porClave: {} }

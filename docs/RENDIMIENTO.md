@@ -2,10 +2,10 @@
 
 Los topes vigentes de cada superficie que crece, su índice y el comando que los mide. La regla está en `.claude/rules/escala.md`. Un
 presupuesto no se sube para hacer pasar una medición: se explica o se arregla (salvo la regla del 5 % de `.claude/rules/e2e.md`, que se
-anota aquí con una línea). Tope = lo que se dibuja o se lee de una vez; presupuesto = lo que asserta la medición.
+anota aquí). Tope = lo que se dibuja o se lee de una vez; presupuesto = lo que asserta la medición.
 
 - **Dónde están los números:** tamaños de página en `src/shared/lib/paginacion.ts`; JS en frío y documentos en
-  `e2e/soporte/presupuestos.ts`; ms, buffers y bytes de cada medición en su `supabase/tests/medir-*.sql` o su spec (con el motivo). Aquí
+  `e2e/soporte/presupuestos.ts`; ms, buffers y bytes de cada medición en su `supabase/tests/medir-*.sql` o su spec. Aquí
   van la ruta, el índice, la medición y los límites; un número sólo si no vive en el código.
 
 ## Cómo se mide
@@ -13,30 +13,28 @@ anota aquí con una línea). Tope = lo que se dibuja o se lee de una vez; presup
 - `pnpm db:medir` (`scripts/medir-listado.mjs`, títulos en `scripts/mediciones.mjs`): cada `medir-*.sql` en una transacción que se
   revierte, como `authenticated`, plan genérico (`force_generic_plan`), `EXPLAIN (ANALYZE, BUFFERS)`, mediana de 5 de 7; asserta la forma
   del plan (índice nombrado, sin recorrer la tabla, lo descartado). `MEDIR_SOLO=<archivo>` corre uno.
-- `pnpm db:sembrar-volumen` (62.000 leads, `-- --leads 200000` → 212.000; 10.000 vehículos, 50.000 cotizaciones; termina en
-  `vacuum analyze`) y `pnpm db:medir:volumen` (`medir-escala.sql`, la
-  dueña con «todos» y Ana con «propios», y las demás de volumen); después, `pnpm db:reset`. Lo que siembra en su transacción hace
+- `pnpm db:sembrar-volumen` (62.000 leads, `-- --leads 200000` → 212.000; 10.000 vehículos, 50.000 cotizaciones) y `pnpm db:medir:volumen` (`medir-escala.sql`, la
+  dueña con «todos», Ana con «propios» y las demás); después, `pnpm db:reset`. Lo que siembra en su transacción hace
   `vacuum` antes y después; lo que siembra cotizaciones vacía la tabla con `truncate … cascade` adentro.
-- Buffers por relación (`pg_stat_get_xact_blocks_fetched`), nunca totales: el autovacuum de las tablas de permisos los mueve.
-- «No crece con N» = con 250.000 ≤ máx(1,5 × t; t + 3 ms) y buffers ≤ 1,2 × + 20 de los de 50.000. Cada guarda se prueba con una
-  versión mala (cuadrática, N+1, sin el índice) que debe caer.
+- Buffers por relación (`pg_stat_get_xact_blocks_fetched`), nunca totales: el autovacuum los mueve.
+- «No crece con N» = con 250.000 ≤ máx(1,5 × t; t + 3 ms) y buffers ≤ 1,2 × + 20 de los de 50.000. Cada guarda, con una
+  versión mala que debe caer.
 - Pantalla: `E2E_VOLUMEN=1 pnpm test:e2e` (volumen por SQL en `e2e/soporte/sql.ts`): pedidos, bytes y nodos, sin cronómetros (salvo
-  «Compartir», que la persona pidió en segundos). JS en frío: los `.js` gzip que nombra el documento (`e2e/soporte/js-en-frio.ts`), en
+  «Compartir»). JS en frío: los `.js` gzip que nombra el documento (`e2e/soporte/js-en-frio.ts`), en
   `e2e/presupuesto-js.spec.ts`.
 - Jobs y baja con transacciones de verdad (`medir-jobs.sql`, `medir-bajas.sql`; pausa el cron `equipo-bajas`); `pnpm db:carreras` para
-  los candados. Si cae por un `fsync` lento sin que cambie el trabajo (lotes, buffers), se anota; el tope no
-  se afloja.
+  los candados. Si cae por un `fsync` lento, se anota; el tope no se afloja.
 - Sin medición (no crecen): `eventos`, `tareas`, `conversaciones`, `mensajes`, `repuestos_*`, `artes_*`, `visitados`,
   `importaciones_leads` y las de configuración.
 
 ## Al borde
 
-A menos del 5 % del tope (medido / tope):
+A menos del 5 % de su tope en la última medición (medido / tope):
 
-- JS en frío (KB gz): `/leads/[id]` 609,3 / 610 · `/vehiculos/[id]` 546,2 / 550 · `/cotizaciones/nuevo` 490,8 / 500 ·
-  `/cotizaciones/[id]` 501,1 / 510 · `/cotizaciones` 404,2 / 410 · `/cotizaciones/papelera` 445,6 / 450 · `/logistica/vehiculo/[id]`
-  486,0 / 490 · `/logistica` 378,0 / 390 · `/logistica/fase/[fase]` 390,1 / 400 · `/vehiculos` 509,9 / 530 · del origen `/fases` 460,2 / 470, `/planilla` 511 / 520, `/hoja`
-  427,1 / 430, `/tarjeta` 432 / 440, `/campos` 420,1 / 430, `/categorias` 420,8 / 430, `puesta-en-marcha/formula` 462,5 / 470.
+- JS en frío (KB gz): `/leads/[id]` 610,9 / 620 · `/leads` 555,3 / 560 · `/vehiculos/[id]` 535,7 / 550 · `/cotizaciones/nuevo` 492 / 500 ·
+  `/cotizaciones/[id]` 502,1 / 510 · `/cotizaciones` 409,9 / 420 · `/cotizaciones/papelera` 447 / 450 · `/logistica/vehiculo/[id]`
+  487,1 / 490 · `/logistica` 382,2 / 390, `/fase/[fase]` 391,5 / 400 · `/vehiculos` 512,3 / 530 · del origen `/fases` 463,1 / 470, `/planilla`
+  513,4 / 520, `/hoja` 429 / 430, `/tarjeta` 433,7 / 440, `/campos` 421,7 / 430, `/categorias` 422,5 / 430, `puesta-en-marcha/formula` 467,4 / 470.
 - Documento: `/perfil` 133,2 / 139 KB; la ficha del vehículo sobre `/perfil` 69,3 / 73 KB; `/cotizaciones/papelera` 488,5 / 490 KB.
 - Nodos y bytes: inventario con 100 filas 6.150 / 6.300 nodos; listado de leads con 100, 3.435 / 3.610; «De este vehículo» 5.327 /
   5.600 B; vista previa de la tarjeta 17.929 / 18.700 B; pestaña «Tarjeta» con volumen 267.903 / 280.700 B; el ⚙ en la subasta 565 /
@@ -129,13 +127,16 @@ Mide `medir-escala.sql` salvo que se diga otro.
 - Listado: `MAXIMO_DE_PAGINA_DE_LEADS` por cursor, `leads_listado_idx`, 30 ms la página 1 y 150 la profunda; la policy se estima con
   `_lead_visible_para()`. Ningún índice, trigger ni columna nueva en `leads` sin medir alta (80 ms), 500 filas importadas (≤ 2 s) y la
   baja de 200.000.
-- «Sin seguimiento» (`?sin_seguimiento=si|no`): columnas de la fila sobre el orden del listado, sin índice propio (100 / 150 ms).
+- «Sin seguimiento» y «Último seguimiento» (`?ultimo_seguimiento=`): sobre el orden del listado, sin índice propio (100 / 150 ms).
+- «Ordenar» (`?modo=ordenar`): ≤ 2 lecturas, los que cumplen y el resto (de la vista, sin índice propio; ≤ 46 ms con 62.000).
+  **Límite aceptado:** un campo privado que cumple casi toda la cartera: `atributos_lead()` por cada uno que salta (≈ 1 s con
+  7.000).
 - La cartera corta («la chica», o «todos» con `leads_cartera_corta()` ≤ 5.000) va por `leads_cartera_vista` e
   `leads_asesores_listado_idx (usuario_id, lead_creado_en desc, lead_id desc) include (tipo_acceso, revocado_en) where revocado_en is null`
   (`fuenteDelListado()`): ≤ 3.000 descartes con 62.000 y 212.000.
 - Tarjetas de `/leads`: `leads_de_la_pagina(ids)`, una llamada por página (hasta `MAXIMO_DE_PAGINA_DE_LEADS` ids), las oportunidades abiertas por
-  `oportunidades_lead_abiertas_idx` con `limit 10` por lead y el dueño por `leads_asesores`; ninguna consulta por tarjeta. Sólo se dibuja la vista
-  elegida (`<UnaSolaVista>`): el documento de la tabla no cambia. La tarjeta del celular pesa ~55 nodos (`e2e/leads-escala.spec.ts`).
+  `oportunidades_lead_abiertas_idx` con `limit 10` por lead y el dueño por `leads_asesores`. Sólo se dibuja la vista
+  elegida (`<UnaSolaVista>`). La tarjeta del celular pesa ~55 nodos (`e2e/leads-escala.spec.ts`).
 - Último seguimiento y próximo recordatorio (`medir-leads-ultimo-contacto.sql`): subconsultas `limit 1` por `seguimientos_lead_fecha_idx`
   y `recordatorios_lead_pendientes_idx`; el costo por fila no cambia con 40 seguimientos por lead.
 - «Míos» por lo más reciente (`leerMios`, `medir-cartera-reciente.sql`): `leads_asesores_reciente_idx`, sin `Sort`. **Límite aceptado:**
@@ -209,8 +210,7 @@ Mide `medir-escala.sql` salvo que se diga otro.
 ### Baja de una persona
 
 - Vista previa: hasta 1.001 por `leads_asesores_usuario_vigente_idx` (`_bajas_en_curso()` en `(select …)::uuid[]`, un InitPlan).
-- Baja: lotes de 5.000 por cursor; el job `equipo-bajas` corta cada corrida a 1,5 s (`medir-bajas.sql`, 200.000 leads). Cuenta el
-  trabajo (≈ 40 lotes).
+- Baja: lotes de 5.000 por cursor; el job `equipo-bajas` corta cada corrida a 1,5 s (`medir-bajas.sql`, 200.000 leads).
 - Ningún update de la baja es HOT: `cartera` está en `leads_busqueda_idx`; sacarla del GIN dejaría leer leads ajenos.
 
 ### Jobs (100.000 filas por purgar)
@@ -371,13 +371,14 @@ paralelo, 250 ms entre teclas.
 
 ## JS en frío (con gzip, lo que el documento nombra)
 
-- Topes en `e2e/soporte/presupuestos.ts` (medido + 5 %, a la decena); `/cotizaciones/papelera`, en su spec; `/logistica/bandeja`,
+- Topes en `e2e/soporte/presupuestos.ts` (lo medido más un 5 % a la decena); `/cotizaciones/papelera`, en su spec; `/logistica/bandeja`,
   provisional. Documento crudo (HTML + RSC): `/perfil`, la ficha del lead y la del vehículo sobre `/perfil` (iguales con 1 o 1.000 de
-  cada bloque; la resta sube cuando `/perfil` se aligera) y el RSC al abrir la ficha desde el listado.
+  cada bloque) y el RSC al abrir la ficha desde el listado.
 - Sin tope propio: `/agenda`, `/repuestos`, `/repuestos/[id]`, `/configuracion/*` fuera de `presupuestos.ts` y la guía.
+- El marco no importa `lib/filtros` sino `lib/filtros/claves.ts`: el barril lleva Zod (31 KB).
 - La hoja no lleva `diseno.ts` ni su Zod (las constantes en `rejilla-de-la-hoja.ts`); dnd-kit sólo en los `diferido()` de «Hoja»,
-  «Tarjeta» y el editor del acomodo del alta; `@xyflow/react` sólo en el del diagrama (`scripts/guardas/xyflow-diferido.test.ts`).
-- **Trampa:** con `loading.tsx` importando el barril de pantallas, un Client Component nuevo baja dos chunks casi iguales; por eso
+  «Tarjeta» y el editor del acomodo del alta; `@xyflow/react` sólo en el del diagrama.
+- **Trampa:** con `loading.tsx` importando el barril de pantallas, un Client Component nuevo baja dos chunks casi iguales:
   `pantallas/esqueleto-de-hoja.ts` y `pantallas/agenda-esqueletos.ts`.
 - El marco viaja en toda pantalla: en frío sólo sus botones; el cliente de Supabase, Realtime, popovers y paneles, con `diferido()`. El
   Live: en frío sólo su CSS. «Vista y opciones»: sólo el botón (viaja con `FilterShell`).

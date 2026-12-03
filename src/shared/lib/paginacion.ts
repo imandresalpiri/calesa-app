@@ -99,6 +99,9 @@ export type Cursor = {
   instante: string
   id: string
   sentido: Sentido
+  // El grupo de la fila en una lista que ordena por sus filtros (`filtros/tramos.ts`): cumple los filtros o es del resto. Sin él, la lista tiene un
+  // solo grupo y el cursor se escribe como siempre.
+  cumple?: boolean
 }
 
 // Por qué columna de fecha y en qué orden camina la lista (siempre con `id` de desempate, en el
@@ -119,9 +122,13 @@ export type Pagina<Fila> = {
 const INSTANTE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+// `sentido|instante|id` y, si la lista ordena por sus filtros, el grupo de la fila (cumple o resto).
+const CRUDO = /^([sa])\|([^|]+)\|([^|]+)(?:\|([cr]))?$/
+
 // base64url: letras, números, `-` y `_`. Un `+` en la URL llegaría como un espacio.
 export function codificarCursor(cursor: Cursor): string {
-  const crudo = `${cursor.sentido === 'siguiente' ? 's' : 'a'}|${cursor.instante}|${cursor.id}`
+  const grupo = cursor.cumple === undefined ? '' : cursor.cumple ? '|c' : '|r'
+  const crudo = `${cursor.sentido === 'siguiente' ? 's' : 'a'}|${cursor.instante}|${cursor.id}${grupo}`
   return btoa(crudo).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
 }
 
@@ -135,18 +142,16 @@ export function leerCursor(texto: string | null | undefined): Cursor | null {
   } catch {
     return null
   }
-  const [sentido, instante, id, ...resto] = crudo.split('|')
-  if (
-    resto.length > 0 ||
-    (sentido !== 's' && sentido !== 'a') ||
-    !instante ||
-    !id ||
-    !INSTANTE.test(instante) ||
-    !GUID.test(id)
-  ) {
+  const [, sentido, instante = '', id = '', grupo] = CRUDO.exec(crudo) ?? []
+  if (!INSTANTE.test(instante) || !GUID.test(id)) {
     return null
   }
-  return { sentido: sentido === 's' ? 'siguiente' : 'anterior', instante, id }
+  return {
+    sentido: sentido === 's' ? 'siguiente' : 'anterior',
+    instante,
+    id,
+    ...(grupo === undefined ? {} : { cumple: grupo === 'c' }),
+  }
 }
 
 // Arma la página a partir de lo que devolvió la consulta, que pide `tamano + 1` filas para saber
@@ -216,15 +221,23 @@ export function armarPaginaPor<Fila>(
 // Lo que se dice arriba de una lista por cursor sobre dónde se está (cierre 1). No hay «página N»: con cursor no se sabe sin
 // contar las filas de antes (crece con la profundidad), y un contador en la URL mentiría al llegar por un enlace, una vista
 // guardada o «atrás», o cuando entran filas nuevas. Lo que sí es verdad: si no hay página anterior, son las más recientes;
-// si la hay, la fecha de la primera fila que se ve (las listas van de la más nueva a la más vieja).
-export type UbicacionDeLaPagina = { tipo: 'principio' } | { tipo: 'hasta'; creadoEn: string }
+// si la hay, la fecha de la primera fila que se ve (las listas van de la más nueva a la más vieja). Una lista que ordena por sus filtros
+// (`ordena`) tiene dos grupos, cada uno con sus fechas: ninguna dice dónde se está, así que dice cómo va la lista.
+export type UbicacionDeLaPagina =
+  | { tipo: 'principio' }
+  | { tipo: 'hasta'; creadoEn: string }
+  | { tipo: 'por_filtros'; alPrincipio: boolean }
 
 export function ubicacionDeLaPagina<Fila extends Paginable>(
   pagina: Pagina<Fila>,
+  ordena = false,
 ): UbicacionDeLaPagina | null {
   const primera = pagina.filas[0]
   if (!primera) {
     return null
+  }
+  if (ordena) {
+    return { tipo: 'por_filtros', alPrincipio: pagina.anterior === null }
   }
   return pagina.anterior === null
     ? { tipo: 'principio' }

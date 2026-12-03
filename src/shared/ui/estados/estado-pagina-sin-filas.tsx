@@ -3,7 +3,7 @@
 import type { Route } from 'next'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { CLAVE_DE_CURSOR } from '@/shared/lib/filtros'
+import { CLAVE_DE_CURSOR } from '@/shared/lib/filtros/claves'
 import { buttonVariants } from '../button'
 import { EstadoVacio } from './estado-vacio'
 

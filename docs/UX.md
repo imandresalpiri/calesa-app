@@ -175,10 +175,11 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
   «Turnos de la web sin confirmar» (`leads.crear` o `web.cola.gestionar`), «Documentos por aprobar» (`logistica.documentos.aprobar`, de
   vehículos), «Repuestos por mover» (`repuestos.mover`), «Esperas que destraban vehículos» (`repuestos.ver`). Cada uno falla solo. Sin
   bloques o sin rol, a quién pedirlo.
-- **Leads** — `/leads` (`leads.ver`): «Míos» por defecto (`?alcance=`); filtros del layout (`a.<campo>`), `?sin_seguimiento=`, tipo, origen,
-  `?q=`, `?cursor=`, vistas guardadas; marcas `?tachados=`, `?favoritos=`, `?etiqueta=`. «Lista | Embudo»: `?vista=embudo&embudo=<id>` es el
+- **Leads** — `/leads` (`leads.ver`): «Míos» por defecto (`?alcance=`); filtros del layout (`a.<campo>`), `?sin_seguimiento=`,
+  `?ultimo_seguimiento=`, tipo, origen, `?q=`, `?cursor=`, vistas guardadas; marcas `?tachados=`, `?favoritos=`, `?etiqueta=`;
+  `?modo=ordenar` (exportar lo ignora). «Lista | Embudo»: `?vista=embudo&embudo=<id>` es el
   kanban de las oportunidades (`?etapa=` en el celular; `?panel=etapas`, `?panel=nuevo-embudo`); `&lead=<id>` lo filtra a ese lead (chip «De
-  <nombre>»); un `lead=` inválido o ajeno se quita de la URL. La lista es **tabla o tarjetas** (`?vista=tabla|tarjetas`; sin ella, la última
+  <nombre>»); uno inválido o ajeno se quita. La lista es **tabla o tarjetas** (`?vista=tabla|tarjetas`; sin ella, la última
   elegida en «Vista y opciones», `leads.vista`; en el celular, tarjetas).
 - **Lead** — `/leads/[id]` (`leads.ver` y acceso): **una franja arriba y debajo dos columnas a la vista, sin pestañas** (desde 56 rem; si no, una: la franja y «Datos»
   primero). **La franja** (a todo el ancho, no se desplaza): el nombre (elipsis y `title`; al 200 % varias líneas), su número y el «⋯» (sin botones
@@ -429,9 +430,13 @@ RPC de cada módulo: su `CLAUDE.md`.
 - **Atajos:** `Ctrl/Cmd+K` buscar · `N` nuevo de la pantalla (si no hay, un lead) · `Shift+N` «Nuevo» · `Ctrl/Cmd+S` guardar (alta de
   vehículo: y cerrar; «Nuevo lead»: y otro) · `Ctrl/Cmd+Enter` guardar y seguir · `Ctrl/Cmd+B` plegar el menú · `Esc` cerrar o volver · `?`
   «Atajos de teclado». `Shift+N` y `?` no se disparan mientras se escribe.
-- **Filtros:** el **botón de filtros** (sólo el ícono, a la izquierda del buscador; se llama «Filtros», «Filtros, 1 activo» o «Filtros, N
+- **Filtros:** el **botón de filtros** (sólo el ícono, a la izquierda del buscador: «Filtros» o «Filtros, N
   activos», con insignia); panel lateral si el listado mide 40 rem o más (si no, hoja inferior), chips activos y «limpiar»; vistas guardadas
   por usuario. Un formulario vuelve con `returnTo`.
+- **«Filtrar | Ordenar»** (arriba del panel; hoy sólo en la lista de `/leads`): «Ordenar» (`?modo=ordenar`, lo guarda la
+  vista) muestra primero los que cumplen todos los filtros y, bajo «No cumplen los filtros», el resto, cada grupo en su orden. La
+  búsqueda y el alcance («Míos», los tachados ocultos) siempre quitan. Quitar el chip «Ordenando por N filtros» vuelve a filtrar. Si ninguno
+  cumple, aviso y resto.
 - **Caja de la lista** (`<CajaDeLaLista>`; `.claude/rules/ui.md` y glosario): la barra, los chips y la lista llenan el alto que queda y se
   desplazan por dentro, con cabecera y pie fijos; un estado va centrado y el esqueleto mide lo mismo. En el celular, al 200 % o en una
   ventana baja, se desplaza la página.

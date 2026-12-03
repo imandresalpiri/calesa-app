@@ -1,7 +1,7 @@
 // Los filtros de «Tus marcas» en el listado de leads: tachados (ocultos por defecto), favoritos y
 // etiquetas («cualquiera de»). Son de quien mira: filtran por las columnas de `leads_vista` que la
-// base ya recortó a sus marcas (`esta_tachado`, `es_favorito`, `etiquetas`). Ni reordenan ni cambian
-// el keyset: sólo dejan filas afuera.
+// base ya recortó a sus marcas (`esta_tachado`, `es_favorito`, `etiquetas`). No cambian el keyset: dejan
+// filas afuera o, con «Ordenar», las mandan al resto (los tachados ocultos quedan afuera siempre).
 import type { DefFiltro, ParametrosDeUrl, ValoresDeFiltros } from '@/shared/lib/filtros'
 import { interpretarBusqueda } from './busqueda-de-leads'
 import type { Etiqueta } from './etiqueta'
@@ -42,6 +42,8 @@ export function filtrosDeMarcas(etiquetas: readonly Etiqueta[]): DefFiltro[] {
       opciones: MODOS_DE_TACHADOS.map((modo) => ({
         valor: modo,
         etiqueta: ETIQUETA_DEL_MODO[modo],
+        // «Mostrarlos también» amplía la lista: al ordenar no separa a nadie.
+        ...(modo === 'incluir' ? { noOrdena: true as const } : {}),
       })),
     },
     { tipo: 'booleano', clave: FILTRO_FAVORITOS, etiqueta: 'Favoritos', seccion: SECCION_MARCAS },

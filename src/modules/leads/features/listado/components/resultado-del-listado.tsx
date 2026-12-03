@@ -13,6 +13,7 @@ import { CajaDeLaLista, UnaSolaVista } from '@/shared/ui/lista'
 import { Paginacion, UbicacionDeLaPagina } from '@/shared/ui/paginacion'
 import { useRegional } from '@/shared/ui/regional'
 import type { ModoDelListado } from '../../../entities/alcance'
+import { interpretarBusqueda } from '../../../entities/busqueda-de-leads'
 import { iconosEnUso } from '../../../entities/catalogos'
 import type { FilaDeLead } from '../../../entities/listado'
 import type { RecorridoAcotado } from '../../../entities/candidatos'
@@ -43,13 +44,13 @@ type Props = DatosDeLaLista & {
 }
 
 // No hay nada que mostrar, pero porque está tachado: decirlo y ofrecer verlos, no «Nada coincide».
-function TodoTachado({ ocultos }: { ocultos: ConteoAcotado }) {
+function TodoTachado({ ocultos, ordena }: { ocultos: ConteoAcotado; ordena: boolean }) {
   const mostrar = useMostrarTachados()
   const { locale } = useRegional()
   return (
     <EstadoVacio
       titulo="Lo que coincide está tachado"
-      descripcion={textoDeOcultos(ocultos, locale)}
+      descripcion={textoDeOcultos(ocultos, { ordena, locale })}
       accion={
         <Button type="button" onClick={mostrar}>
           Mostrarlos
@@ -100,26 +101,30 @@ function VacioDeLeads({
   )
 }
 
-// La página sin filas: todo tachado, nada hasta el tope del recorrido, nada por filtro, una página que se quedó sin filas o sin leads todavía.
+// La página sin filas: todo tachado, nada hasta el tope del recorrido, nada por filtro, una página que se quedó sin filas o sin leads todavía. Si los filtros
+// ordenan no pueden haberla vaciado: sólo la búsqueda.
 function SinFilas({
   ocultos,
   recorrido,
+  ordena,
   hayCursor,
   modo,
   puedeVerTodos,
   puedeCrear,
 }: Pick<Props, 'ocultos' | 'recorrido' | 'modo' | 'puedeVerTodos' | 'puedeCrear'> & {
+  ordena: boolean
   hayCursor: boolean
 }) {
   const filtros = useFiltrosDelListado()
+  const buscaAlgo = interpretarBusqueda(filtros.valores.busqueda) !== null
   if (ocultos.n > 0 && !hayCursor) {
-    return <TodoTachado ocultos={ocultos} />
+    return <TodoTachado ocultos={ocultos} ordena={ordena} />
   }
   // Se miró hasta el tope y no se encontró nada: no es «nada coincide», es «nada hasta ahora».
   if (recorrido) {
-    return <NadaPorAhora recorrido={recorrido} />
+    return <NadaPorAhora recorrido={recorrido} ordena={ordena} />
   }
-  if (filtros.hayFiltros) {
+  if (ordena ? buscaAlgo : filtros.hayFiltros) {
     return <EstadoSinResultados alLimpiar={filtros.limpiar} />
   }
   if (hayCursor) {
@@ -146,6 +151,7 @@ export function ResultadoDelListado(props: Props) {
     ...datos
   } = props
   const hayCursor = useSearchParams().has(CLAVE_DE_CURSOR)
+  const ordena = (datos.orden ?? null) !== null
 
   if (pagina.filas.length === 0) {
     return (
@@ -153,6 +159,7 @@ export function ResultadoDelListado(props: Props) {
         <SinFilas
           ocultos={ocultos}
           recorrido={recorrido}
+          ordena={ordena}
           hayCursor={hayCursor}
           modo={modo}
           puedeVerTodos={puedeVerTodos}
@@ -164,11 +171,11 @@ export function ResultadoDelListado(props: Props) {
 
   return (
     <CajaDeLaLista
-      arriba={<UbicacionDeLaPagina ubicacion={ubicacionDeLaPagina(pagina)} />}
+      arriba={<UbicacionDeLaPagina ubicacion={ubicacionDeLaPagina(pagina, ordena)} />}
       pie={
         <>
           <Paginacion siguiente={pagina.siguiente} anterior={pagina.anterior} />
-          {recorrido ? <AvisoDelRecorrido recorrido={recorrido} /> : null}
+          {recorrido ? <AvisoDelRecorrido recorrido={recorrido} ordena={ordena} /> : null}
         </>
       }
     >
