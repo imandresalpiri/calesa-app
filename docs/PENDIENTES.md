@@ -123,7 +123,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** La tabla de la ayuda con muchas columnas deja texto de una letra — ancho mínimo (`tabla-de-la-ayuda.tsx`).
 - **[—]** «Nuevo lead»: perdida la respuesta, una verificación tardía da «Ya existe… es tuyo» con el propio id y frena «Reintentar».
 - **[—]** Intermitentes bajo carga: `agenda:208`, `modales-con-salida:194`, `maquina.test.ts`, `edicion-de-la-tabla-en-la-ayuda`, `leads-ficha-*`,
-  `chat-menciones:87`, `cotizaciones-listado` (E2: hidratación), `presupuesto-js` de `/perfil` en `movil`, `cotizar-panel-del-cliente:251`.
+  `repuestos-pago-y-compra-comprobante:90` (también solo: mide 175,86 y espera 176), `chat-menciones:87`, `cotizaciones-listado` (E2: hidratación), `presupuesto-js` de `/perfil` en `movil`, `cotizar-panel-del-cliente:251`.
 - **[—]** El aviso de la noche calla un job cortado.
 
 ## Deuda técnica
