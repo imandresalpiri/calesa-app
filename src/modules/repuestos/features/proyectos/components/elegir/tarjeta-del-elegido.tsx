@@ -2,6 +2,7 @@
 
 import type { ReactNode, Ref } from 'react'
 import { Button } from '@/shared/ui/button'
+import { NO_SE_PUDO_CARGAR } from './lista-para-elegir'
 
 type Props = {
   etiqueta: string
@@ -10,6 +11,8 @@ type Props = {
   foto?: ReactNode
   // Las líneas de apoyo; su lugar queda reservado mientras llegan.
   detalle: ReactNode
+  // Presente si el detalle no se pudo leer: en su lugar lo dice, con «Reintentar».
+  reintentar: (() => void) | null
   error?: string
   disabled: boolean
   elige?: string
@@ -29,7 +32,21 @@ export function TarjetaDelElegido({ cambiar, ...props }: Props) {
             {props.titulo}
           </span>
           <div className="grid gap-0.5 text-(length:--text-sm) break-words text-(--color-ink-soft)">
-            {props.detalle}
+            {props.reintentar ? (
+              <span role="alert" className="flex flex-wrap items-center gap-x-2">
+                <span className="text-(--color-peligro-ink)">{NO_SE_PUDO_CARGAR}</span>
+                <Button
+                  type="button"
+                  variant="link"
+                  className="min-h-11 px-0"
+                  onClick={props.reintentar}
+                >
+                  Reintentar
+                </Button>
+              </span>
+            ) : (
+              props.detalle
+            )}
           </div>
         </div>
         <Button

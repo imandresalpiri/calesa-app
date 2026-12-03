@@ -69,6 +69,9 @@ function useMarcada(respuesta: unknown, cargando: boolean, porDefecto: number) {
     marcar: (indice: number) => {
       setMarcada({ de: respuesta, indice })
     },
+    olvidar: () => {
+      setMarcada(null)
+    },
   }
 }
 
@@ -86,7 +89,7 @@ export function useListaParaElegir<T>({
   const filas = leida.error ? [] : (pagina?.filas ?? [])
   const porDefecto =
     leida.deLoBuscado === null ? -1 : filas.findIndex((fila) => !deshabilitada(fila))
-  const { activa, marcar } = useMarcada(respuesta, leida.cargando, porDefecto)
+  const { activa, marcar, olvidar } = useMarcada(respuesta, leida.cargando, porDefecto)
 
   function elegir(fila: T) {
     if (!deshabilitada(fila)) {
@@ -97,7 +100,11 @@ export function useListaParaElegir<T>({
   return {
     ...leida,
     texto,
-    escribir: setTexto,
+    // Escribir olvida la marca: Enter no elige una fila que lo escrito no filtró.
+    escribir: (nuevo: string) => {
+      olvidar()
+      setTexto(nuevo)
+    },
     // Hay algo escrito que todavía no alcanza para buscar.
     faltaTexto: texto.trim() !== '' && buscado === null,
     filas,

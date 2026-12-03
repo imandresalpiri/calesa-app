@@ -30,6 +30,7 @@ type Props = {
   valor: Elegido | null
   // Lo que se sabe del elegido además de su nombre; nulo mientras no llega.
   detalle: LeadElegible | null
+  reintentar: (() => void) | null
   alElegir: (lead: LeadElegible | null) => void
   leads: LeadsParaElegir
   error?: string
@@ -83,6 +84,7 @@ export function ElegirCliente(p: Props) {
           etiqueta={ETIQUETA_DEL_CLIENTE}
           titulo={p.valor.titulo}
           detalle={p.detalle ? <DatosDeLead lead={p.detalle} /> : null}
+          reintentar={p.reintentar}
           error={p.error}
           disabled={p.disabled}
           elige={CLAVE_PARA_ELEGIR}

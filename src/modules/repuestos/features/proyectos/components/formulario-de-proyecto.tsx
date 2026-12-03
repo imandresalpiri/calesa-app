@@ -87,6 +87,7 @@ function Vehiculo({
     <ElegirVehiculo
       valor={elegidos.vehiculo}
       detalle={elegidos.detalleDelVehiculo.detalle}
+      reintentar={elegidos.detalleDelVehiculo.reintentar}
       vehiculos={elegidos.vehiculos}
       pestana={p.pestana}
       error={f.errores['vehiculoId']}
@@ -114,6 +115,7 @@ function Cliente({
     <ElegirCliente
       valor={elegidos.cliente}
       detalle={elegidos.detalleDelLead.detalle}
+      reintentar={elegidos.detalleDelLead.reintentar}
       leads={p.fuentes.leads}
       error={f.errores['leadId']}
       disabled={f.enCurso}

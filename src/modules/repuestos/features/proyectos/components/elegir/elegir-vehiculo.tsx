@@ -16,6 +16,7 @@ type Props = {
   valor: Elegido | null
   // Lo que se sabe del elegido además de su nombre; nulo mientras no llega.
   detalle: VehiculoEnLista | null
+  reintentar: (() => void) | null
   alElegir: (vehiculo: VehiculoEnLista | null) => void
   vehiculos: VehiculosConProyecto
   pestana: PestanaDelAlta
@@ -30,10 +31,9 @@ function useAmbito(pestana: PestanaDelAlta) {
   const hayOtros = delOrigen !== null && pestana.origenes.length > 1
   const filtra = hayOtros && !todos ? delOrigen : null
   const unico = filtra?.origenId ?? null
-  const origenes = useMemo(
-    () => (unico === null ? pestana.origenes.map((o) => o.origenId) : [unico]),
-    [unico, pestana.origenes],
-  )
+  // Por sus ids: cada render del servidor trae otro arreglo, y la lista relee sólo si cambia dónde busca.
+  const ids = pestana.origenes.map((o) => o.origenId).join(',')
+  const origenes = useMemo(() => (unico ?? ids).split(',').filter(Boolean), [unico, ids])
   const ambito: AmbitoDeVehiculos = {
     origenes,
     filtra: filtra?.nombre ?? null,
@@ -74,7 +74,7 @@ function Elegida({
   detalle,
   nombreDelOrigen,
   ...props
-}: Pick<Props, 'detalle' | 'error' | 'disabled'> & {
+}: Pick<Props, 'detalle' | 'reintentar' | 'error' | 'disabled'> & {
   valor: Elegido
   nombreDelOrigen: NombreDelOrigen
   cambiar: ReturnType<typeof useFocoAlElegir>['cambiar']
@@ -116,6 +116,7 @@ export function ElegirVehiculo(props: Props) {
       <Elegida
         valor={valor}
         detalle={props.detalle}
+        reintentar={props.reintentar}
         nombreDelOrigen={nombreDelOrigen}
         error={props.error}
         disabled={props.disabled}
