@@ -190,13 +190,13 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
   bloque sin permiso no está, tampoco en el índice. **Derecha (2/5):** las marcas de quien mira, «Datos» (`?ver=datos`),
   «Quién lo tiene» («Compartir», «Transferir») y «Acceso al portal».
 - **Vehículos** — `/vehiculos` (`vehiculos.*`): pestaña por origen (`?origen=`); filtros en URL (`q`, `subasta`, `orden`, `fase`,
-  `categoria`, `anio.min`, `a.<campo>`…), `?cursor=`, vistas guardadas; fila y tarjeta enlazan a `/vehiculos/<id>`. Alta `?panel=nuevo`
+  `categoria`, `anio.min`, `a.<campo>`…, `modo`), `?cursor=`, vistas guardadas; fila y tarjeta enlazan a `/vehiculos/<id>`. Alta `?panel=nuevo`
   (modal; con sólo el alta de cotizar, «Cotizar un vehículo nuevo») y «Vehículo creado» (`?panel=vehiculo-creado&para=<id>`); `?editar=`
   (drawer), `?vitrina=si|no`, `?limpieza=si|no`; el «⋯» de la ficha, con sus paneles sobre la lista
   (`?panel=imagenes|vitrina|actualizar-datos&para=<id>`); «Sacar de la web» de un toque con «Deshacer». «Tabla | Tarjetas» en escritorio
   (`vehiculos.vista`); `/vehiculos/papelera`.
-  - **Tarjetas de la lista:** del mismo alto; foto con carrusel y, en subasta, «Lote N»; **filas de datos fijas** («—» si falta). En
-    subasta, la jerarquía es **nombre, cuenta regresiva del cierre** (glosario; tamaño entre el del nombre y el de las filas, con texto
+  - **Tarjetas de la lista:** del mismo alto (al ordenar, por grupo); foto con carrusel y, en subasta, «Lote N»; **filas de datos fijas** («—» si falta). En
+    subasta, la jerarquía es **nombre, cuenta regresiva del cierre** (tamaño entre el del nombre y el de las filas, con texto
     además del color) **y «Costo estimado»** (primera fila, destacada); sin cuenta, las filas suben y la tarjeta mide lo mismo.
   - **Columnas:** Nombre, Fase, Año, «Lote», «Precio» o «Puja actual», **«Compra directa»** (`pricing.buy_now_usd`), **«Costo estimado»**
     (`cotizaciones.ver`; abre `?panel=compartir&para=<id>`) y los campos «en tarjeta». En subasta, **«Cierre»** y «Costo estimado» van
@@ -429,12 +429,12 @@ RPC de cada módulo: su `CLAUDE.md`.
 - **Atajos:** `Ctrl/Cmd+K` buscar · `N` nuevo de la pantalla (si no hay, un lead) · `Shift+N` «Nuevo» · `Ctrl/Cmd+S` guardar (alta de
   vehículo: y cerrar; «Nuevo lead»: y otro) · `Ctrl/Cmd+Enter` guardar y seguir · `Ctrl/Cmd+B` plegar el menú · `Esc` cerrar o volver · `?`
   «Atajos de teclado». `Shift+N` y `?` no se disparan mientras se escribe.
-- **Filtros:** el **botón de filtros** (sólo el ícono, a la izquierda del buscador: «Filtros» o «Filtros, N
+- **Filtros:** el **botón de filtros** (sólo el ícono, a la izquierda del buscador: «Filtros, N
   activos», con insignia); panel lateral si el listado mide 40 rem o más (si no, hoja inferior), chips activos y «limpiar»; vistas guardadas
   por usuario. Un formulario vuelve con `returnTo`.
-- **«Filtrar | Ordenar»** (en `/leads`, `/cotizaciones` y los proyectos de `/repuestos`): «Ordenar» (`?modo=ordenar`, lo
-  guarda la vista) muestra primero los que cumplen todos los filtros y, bajo «No cumplen los filtros», el resto, cada uno en su orden. La
-  búsqueda y el alcance («Míos», los tachados ocultos, el origen, `?vehiculo=`, `?lead=`) siempre quitan. Quitar «Ordenando por N filtros»
+- **«Filtrar | Ordenar»** (en `/leads`, `/vehiculos`, `/cotizaciones` y los proyectos de `/repuestos`): «Ordenar» (`?modo=ordenar`, lo
+  guarda la vista) muestra primero los que cumplen todos y, bajo «No cumplen los filtros», el resto, cada uno en su orden. La
+  búsqueda y el alcance («Míos», los tachados ocultos, el origen, las no ganadas sin pedir, `?vehiculo=`, `?lead=`) siempre quitan. Quitar «Ordenando por N filtros»
   vuelve a filtrar. Si ninguno cumple, aviso y resto.
 - **Barra pegajosa** (`<FilterShell>`): la página se desplaza; barra, chips, cabecera de tabla y panel quedan fijos, y la paginación al
   final. Si la barra pasa de un tercio del alto, no se pega. Tras bajar una pantalla, «Volver arriba» (flotante) sube y le da el foco.
@@ -443,8 +443,7 @@ RPC de cada módulo: su `CLAUDE.md`.
 - **Paneles y modales con formulario:** cerrar con algo escrito (Esc, ✕, afuera, «Cancelar») pregunta **en el mismo modal o panel** («Seguir
   editando» o «Descartar»), igual que la acción de un aviso que deja la pantalla; «atrás» cierra sin preguntar y el borrador vuelve al
   reabrir. Guardando, no se cierra. El rechazo va **junto a su campo**, con el foco. Sin conexión, lo escrito queda y se guarda al volver.
-- **Modales en el celular al 200 %:** título y pie fijos y la descripción se desplaza con el cuerpo (`e2e/modales-celular-200.spec.ts`: pie
-  ≤ 26 % de la pantalla, cuerpo ≥ 45 % del modal).
+- **Modales en el celular al 200 %:** título y pie fijos y la descripción se desplaza con el cuerpo (`e2e/modales-celular-200.spec.ts`).
 - **Confirmaciones con URL** (`?panel=mover-oportunidad`, `salir-lead`, `purgar`, `eliminar-origen`…): «atrás» cierra, recargar reabre, no
   se cierran mientras actúan. Todo `?panel=` sobre algo que ya no existe avisa y limpia la URL.
 - **Barra de un listado (`<FilterShell>`):** el botón de filtros, la búsqueda, «Vista y opciones» y «Nuevo».

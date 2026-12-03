@@ -1,23 +1,21 @@
 'use client'
 
-import { useSearchParams } from 'next/navigation'
 import type { ReactNode } from 'react'
-import { frasePorVacio, type OrigenResumen } from '@/modules/origenes/client'
-import { CLAVE_DE_CURSOR } from '@/shared/lib/filtros'
+import type { OrigenResumen } from '@/modules/origenes/client'
 import { ubicacionDeLaPagina, type Pagina } from '@/shared/lib/paginacion'
-import { EstadoPaginaSinFilas, EstadoSinResultados, EstadoVacio } from '@/shared/ui/estados'
-import { useFiltrosDelListado } from '@/shared/ui/filtros'
 import { ListaConPie, UnaSolaVista } from '@/shared/ui/lista'
 import type { VistaDeLista } from '@/shared/lib/vista-de-lista'
 import { Paginacion, UbicacionDeLaPagina } from '@/shared/ui/paginacion'
 import { BarraDeSeleccion } from '../../papelera/components/barra-de-seleccion'
 import { usePapeleraDelListado } from '../../papelera/hooks/use-papelera-del-listado'
+import { SinFilas } from './sin-filas'
 import { TablaDeVehiculos } from './tabla-de-vehiculos'
 import { TarjetasDeVehiculos } from './tarjetas-de-vehiculos'
 import { UbicacionPorCierre } from './ubicacion-por-cierre'
 import type { AlcanceDeAvisos } from '../../../entities/avisos-de-vehiculo'
 import type { OrdenDelInventario } from '../../../entities/filtros-de-subasta'
 import type { AprobadasDeLaPagina } from '../../../entities/cotizacion-aprobada-de-la-fila'
+import type { OrdenPorFiltros } from '../../../entities/repositorios'
 import type { ParaCotizar } from '../../../entities/ruta-para-cotizar'
 import type { PermisoDeVitrina } from '../../../entities/vitrina'
 import type {
@@ -56,32 +54,11 @@ type Props = DatosDelOrigen & {
   vista: VistaDeLista
   // Cómo se ordenó la página: con «Cierre más próximo», arriba se dice eso y no hasta qué alta se llegó.
   orden: OrdenDelInventario
+  // Si los filtros ordenan, cuántas de la página cumplen; nulo si filtran.
+  porFiltros: OrdenPorFiltros | null
 }
 
 const mayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1)
-
-// La página sin filas: vacío por filtro (con «Limpiar»), una página que se quedó sin filas o el vacío de primera vez (con la frase del origen).
-function SinFilas({ origen, accionDeVacio }: { origen: OrigenResumen; accionDeVacio?: ReactNode }) {
-  const filtros = useFiltrosDelListado()
-  const hayCursor = useSearchParams().has(CLAVE_DE_CURSOR)
-  if (filtros.hayFiltros) {
-    return <EstadoSinResultados alLimpiar={filtros.limpiar} />
-  }
-  if (hayCursor) {
-    return <EstadoPaginaSinFilas />
-  }
-  return (
-    <EstadoVacio
-      titulo={mayuscula(frasePorVacio(origen))}
-      descripcion={
-        origen.activo
-          ? 'Lo que se dé de alta en este origen va a aparecer acá.'
-          : 'Este origen está desactivado: no recibe registros nuevos.'
-      }
-      accion={accionDeVacio}
-    />
-  )
-}
 
 // Al final de la lista: la paginación y, con filas elegidas, lo que se puede hacer con ellas.
 function PieDelListado({
@@ -115,7 +92,9 @@ function PieDelListado({
 // origen), vacío por filtro (con «Limpiar») o una página que se quedó sin filas. Una sola vista (`<UnaSolaVista>`, como el listado de
 // leads): la tabla desde `md` y las tarjetas por debajo, o las tarjetas en todo ancho si la persona las eligió.
 export function ResultadoDelListado(props: Props) {
-  const { pagina, accionDeVacio, vista, panelDeImagenes, panelDeVitrina, orden, ...resto } = props
+  const { pagina, accionDeVacio, vista, panelDeImagenes, panelDeVitrina, orden, ...conFiltros } =
+    props
+  const { porFiltros, ...resto } = conFiltros
   const { editables, eliminables, leadsVisibles, alcance, editaEnElOrigen, ...demas } = resto
   const { publicar, aprobadas, paraCotizar, paraActividad, subasta, ...datos } = demas
   const { origen } = datos
@@ -135,7 +114,7 @@ export function ResultadoDelListado(props: Props) {
   if (pagina.filas.length === 0) {
     return (
       <ListaConPie>
-        <SinFilas origen={origen} accionDeVacio={accionDeVacio} />
+        <SinFilas origen={origen} accionDeVacio={accionDeVacio} ordena={porFiltros !== null} />
       </ListaConPie>
     )
   }
@@ -143,10 +122,10 @@ export function ResultadoDelListado(props: Props) {
   return (
     <ListaConPie
       arriba={
-        orden === 'cierre' ? (
+        orden === 'cierre' && porFiltros === null ? (
           <UbicacionPorCierre alPrincipio={pagina.anterior === null} />
         ) : (
-          <UbicacionDeLaPagina ubicacion={ubicacionDeLaPagina(pagina)} />
+          <UbicacionDeLaPagina ubicacion={ubicacionDeLaPagina(pagina, porFiltros !== null)} />
         )
       }
       pie={<PieDelListado pagina={pagina} origen={origen} papelera={papelera} />}
@@ -161,6 +140,7 @@ export function ResultadoDelListado(props: Props) {
             menu={menu}
             seleccion={papelera.seleccion}
             aprobadas={aprobadas}
+            porFiltros={porFiltros}
           />
         )}
         tarjetas={() => (
@@ -170,6 +150,7 @@ export function ResultadoDelListado(props: Props) {
             menu={menu}
             seleccion={papelera.seleccion}
             aprobadas={aprobadas}
+            porFiltros={porFiltros}
           />
         )}
       />

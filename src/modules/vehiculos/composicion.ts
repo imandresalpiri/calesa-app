@@ -5,6 +5,7 @@ import 'server-only'
 import { cache } from 'react'
 import type { EscritorDelAltaPorOrigen } from './entities/alta-por-origen'
 import type {
+  BuscadorDelInventarioConOrden,
   BuscadorDeVehiculos,
   ConsultaDeEditables,
   ConsultaDeLeadsVisibles,
@@ -48,12 +49,15 @@ import { getVehiculosDelLead } from './infra/queries/vehiculos-del-lead'
 import { getRelacionadosDelLead, getRelacionadosDelVehiculo } from './infra/queries/relacionados'
 import { getVistaPrevia, getVitrinaDelOrigen } from './infra/queries/vitrina'
 import { buscarVehiculos as buscarEnSupabase, getVehiculo } from './infra/queries/listado'
+import { getInventarioConOrden } from './infra/queries/listado-ordenado'
 import { getTitulosDeVehiculos } from './infra/queries/titulos-de-vehiculos'
 import { vehiculosSupabase } from './infra/vehiculos'
 import { vinculoSupabase } from './infra/vinculo'
 import { vitrinaSupabase } from './infra/vitrina'
 
 export const buscarVehiculos: BuscadorDeVehiculos = buscarEnSupabase
+// La página de `/vehiculos`: con «Ordenar», primero los que cumplen los filtros y después el resto.
+export const buscarInventarioConOrden: BuscadorDelInventarioConOrden = getInventarioConOrden
 export const leerVehiculo: LectorDeVehiculo = getVehiculo
 // Los títulos de los vehículos de una página de otro listado (`/cotizaciones`, 4.16-4a): con la RLS de quien mira; uno en la papelera no se nombra.
 export const leerTitulosDeVehiculos = getTitulosDeVehiculos

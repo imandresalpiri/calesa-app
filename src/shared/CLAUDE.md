@@ -34,8 +34,8 @@ Infraestructura sin reglas de negocio: clientes de Supabase, permisos, errores c
 - `ui/bloque.tsx`: `<Bloque>`, una `<section>` a la vista con su `h3`, nunca plegable; el anidado (`h4`), sólo el panel de una fase.
 - `ui/lista/`: el patrón de toda lista (`UnaSolaVista`, `TablaDeLista`, `TarjetaDeLista`, `ConmutadorDeVista`) y `ListaConPie` (la de un
   `<FilterShell>`). `ui/volver-arriba.tsx`: «Volver arriba».
-- «Ordenar» con los filtros (`?modo=`): `ordenable` (y `porDefectoOrdena`) en el esquema, `ordenaDeVerdad()`, `leerPorTramos()` (`lib/filtros/tramos.ts`, sólo servidor) y `<SeparadorEnTabla>` o
-  `<SeparadorEnLista>`. `lib/filtros/modo.ts` lleva Zod: lo del marco importa las claves de `lib/filtros/claves.ts`.
+- «Ordenar» (`?modo=`): `ordenable` (y `porDefectoOrdena`) en el esquema, `ordenaDeVerdad()`, `leerPorTramos()` (`lib/filtros/tramos.ts`, sólo servidor) y `<SeparadorEnTabla>`,
+  `<SeparadorEnLista>` o `<SeparadorEntreListas>`. `lib/filtros/modo.ts` lleva Zod: lo del marco importa las claves de `lib/filtros/claves.ts`.
 - Modo Live: `lib/modo-live.ts` (cookie `modo-live`), `ui/live.ts` (`useLive()`), `ui/proveedor-del-live.tsx` (`useConmutarElLive()`).
   Qué oculta lo decide `equipo`.
 - `lib/rejilla/` y `ui/rejilla/`: la rejilla libre de 12 columnas de la hoja y del acomodo del alta (`ui/rejilla/CLAUDE.md`).

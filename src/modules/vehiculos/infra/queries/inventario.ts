@@ -30,6 +30,8 @@ const esquemaDelPedido = z
       })
       .nullable(),
     tamano: z.int().min(1).max(MAXIMO_DE_PAGINA_DE_VEHICULOS),
+    // `false` = el resto: los que no cumplen las condiciones (`listado-ordenado.ts`). Sin decirlo, los que cumplen.
+    cumplen: z.boolean().optional(),
   })
   // El tramo va con un cursor del cierre y sólo con él (la base lo exige igual: 22023, hint `cursor`).
   .refine(
@@ -42,13 +44,13 @@ export const FILTROS_RECHAZADOS = Symbol('filtros-rechazados')
 type Pedido = Parameters<BuscadorDeVehiculos>[0]
 
 export async function leerPorLaFuncion(
-  pedido: Omit<Pedido, 'fuente'>,
+  pedido: Omit<Pedido, 'fuente'> & { cumplen?: boolean },
 ): Promise<Resultado<Pagina<Vehiculo>> | typeof FILTROS_RECHAZADOS> {
   const valido = esquemaDelPedido.safeParse(pedido)
   if (!valido.success) {
     return fallo('validacion', 'Ese pedido del inventario no es válido.')
   }
-  const { origenId, orden, cursor, tamano } = valido.data
+  const { origenId, orden, cursor, tamano, cumplen } = valido.data
   const supabase = await createClient()
   // Las condiciones van tal cual y en su orden: las arma `condicionesDe()` desde un esquema ya validado y la base las valida enteras.
   // El tamaño, del pedido validado (nunca escrito a mano: `scripts/guardas/paginas.test.ts`); el instante, como texto (por `Date`
@@ -62,6 +64,7 @@ export async function leerPorLaFuncion(
     p_hacia_atras: cursor?.sentido === 'anterior',
     p_orden: orden,
     p_cursor_tramo: cursor?.tramo ?? undefined,
+    p_cumplen: cumplen,
   })
   if (error) {
     return error.code === '22023' && error.hint === 'filtros'

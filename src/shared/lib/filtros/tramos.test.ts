@@ -176,4 +176,9 @@ describe('cursorDelModo', () => {
     expect(cursorDelModo({ ...cursor, cumple: true }, false)).toBeNull()
     expect(cursorDelModo(null, true)).toBeNull()
   })
+
+  it('el que vale conserva lo que su lista le suma', () => {
+    const delCierre = { ...cursor, cumple: true, tramo: 1 }
+    expect(cursorDelModo(delCierre, true)?.tramo).toBe(1)
+  })
 })

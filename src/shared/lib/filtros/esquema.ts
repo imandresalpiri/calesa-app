@@ -8,7 +8,7 @@ export type OpcionDeFiltro = {
   etiqueta: string
   // El color de la fila (una fase, una categoría): nunca de un mapa en código.
   color?: string
-  // Sólo en una «elección»: amplía la lista en vez de acotarla («Mostrarlos también»). Con «Ordenar» no separa a nadie ni cuenta en el chip.
+  // Sólo en una «elección»: no acota la lista, la amplía («Mostrarlos también») o dice su orden («Más recientes»). Con «Ordenar» no separa a nadie ni cuenta en el chip.
   noOrdena?: true
 }
 

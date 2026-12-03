@@ -157,6 +157,11 @@ export const MEDICIONES_CON_VOLUMEN = [
     UNA,
   ],
   [
+    'supabase/tests/medir-vehiculos-inventario-ordenar.sql',
+    'La lectura del resto de «Ordenar» (p_cumplen = false) del inventario con 50.000 y con 250.000 vivos, como la dueña y como Pía («propios») con el plan normal: por año, fase, atributo, vivas y «Cierra hoy», en reciente y en cierre, primera página, honda, «Anterior» y desde el final; ≤ 20 ms, sin recorrer vehiculos y los bloques de vehiculos sin crecer con N; «casi todos cumplen», como nota',
+    UNA,
+  ],
+  [
     'supabase/tests/medir-vehiculos-inventario-costo-fijo.sql',
     'El costo fijo de cada llamada al inventario (4-77): origenes_con_alcance() de una persona con una concesión y de otra con una por cada permiso y origen, sin volumen (ms y buffers del EXPLAIN, bloques de perfiles, usuarios_roles y roles_permisos, y las filas de mis_permisos())',
     'mediana de 5 de 7 corridas',
