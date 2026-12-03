@@ -6,7 +6,7 @@ Abierto: `docs/PENDIENTES.md`.
 
 ## Entra y sale
 
-- Entra: `/repuestos` (`?vista=stock|cadena`), `/repuestos/[id]`, `/repuestos/configuracion/*`; sale por sus entradas (`docs/MAPA.md`).
+- Entra: `/repuestos` (`?origen=`, `?vista=stock|cadena`), `/repuestos/[id]`, `/repuestos/configuracion/*`; sale por sus entradas (`docs/MAPA.md`).
 - No importa ningún módulo: `vehiculos`, `leads`, `buscador` y `logistica` los compone `src/app/(app)/repuestos/` (render prop, hueco o props).
 - Las actions **no salen por los barriles** y comprueban su permiso con `puede()` antes de la base.
 - Se parte por **área** como `logistica` (`nucleo`, `proyectos`, `items`, `stock`, `compras`, `cotizador`, `catalogos`, `flujo`):
@@ -39,7 +39,7 @@ Abierto: `docs/PENDIENTES.md`.
 ## No se rompe
 
 - **El flujo sale de `repuestos_proyectos.flujo_id`** (lo fija el trigger al crear y no cambia), nunca del vehículo, que quien mira puede no ver. Cuáles se
-  ofrecen, `repuestos_flujos_visibles()`; cuál se dibuja, `entities/flujo/flujo-del-proyecto.ts` (Cadena y números: uno por vez, `?origen=`).
+  ofrecen, `repuestos_flujos_visibles()`; `/repuestos` entero es de uno (`entities/flujo/origen-de-repuestos.ts`).
 - Un origen sin «Usa repuestos» o sin fases no deja crear (`repuesto_proyecto_crear`, 23514, `detail` `origen_sin_repuestos|origen_sin_fases:<id>`).
 - Es el **ítem**, no el proyecto, el que recorre el flujo (`cambiar_fase(repuesto_id)`); el estado del proyecto se deriva. Nace en la única fase inicial
   activa (si hay cero, varias o algo que decidir, sin fase).
@@ -62,7 +62,7 @@ Abierto: `docs/PENDIENTES.md`.
 - Un pago de proyecto no lleva lead (22023, hint `lead_id`); `pago_anular` y `pago_eliminar` no quitan el último si un ítem vivo está en una fase con
   `proyecto.pago_cliente`.
 - Costos (Pagos, Compras, «Proveedor», el hito de pago) se esconden con `puede(permisos, 'repuestos.costos.ver')`, nunca por rol; sin él no se lee nada de
-  costos. «Cotizaciones» pide `repuestos.cotizar`. Cada botón del siguiente pide la clave que exige la base; sin ella, «Sigue: «X»».
+  costos. «Cotizaciones» pide `repuestos.cotizar`. Cada botón del siguiente pide la clave de la base.
 - Ningún nombre de fase arma los pasos: un hito sale de `CLAVES_DE_HITO` y va antes de la primera fase activa que lo pide.
 - `repuestos_cotizador_config` es append-only (vigente = id más alto); una cotización congela `config_snapshot`. Tramos y cajas se desactivan, no se borran;
   dos tramos activos de una moneda no se cruzan (`trg_tramo_sin_solape`, 23P01). Decimales como texto canónico (`decimalCanonico`; «2.000» es 2000 en es-BO).

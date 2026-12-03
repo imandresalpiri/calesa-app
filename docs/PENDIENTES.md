@@ -74,7 +74,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[8-13a]** Un ítem no dice «fuera de regla» ni quién lo movió; las esperas no cruzan con la fase del vehículo.
 - **[8-13b]** Transporte propio de un ítem sin vehículo: falta el formulario (`transporte_guardar(p_repuesto)` existe).
 - **[—]** El cliente de un proyecto no se cambia — ¿RPC con versión para `lead_id`?
-- **[—]** «Cliente» dice «—» si sólo hay lead (`repuestos_proyectos_listar`).
+- **[—]** «Cliente» dice «—» si sólo hay lead, y buscar no halla el título del vehículo (`repuestos_proyectos_listar`).
 - **[—]** «Compra registrada» no es un paso (¿requisito `repuesto.compra`?).
 - **[—]** `repuesto.precio` en «Qué falta» no abre `?pestana=cotizaciones`.
 - **[—]** Antes de aplastar, borrar `_repuestos_copiar_flujo_a_origen()` y su prueba.

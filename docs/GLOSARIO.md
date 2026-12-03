@@ -558,7 +558,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Cadena** — `/logistica?origen=`, `logistica_cadena_resumen`: la gráfica por fase. No: «tablero».
 - **Pestaña de Logística** — `PestanaDeLogistica`: Cadena, Bandeja del día, Embarques, Aduana o Gastos. No: «sección».
 - **Bandeja del día** — `/logistica/bandeja?origen=`: lo de hoy en un origen. No: «bandeja de Inicio».
-- **Último origen** — `logistica.ultimo_origen`: lo que Logística dibuja sin `?origen=`. No: «origen actual».
+- **Último origen** — `logistica.ultimo_origen`, `repuestos.ultimo_origen`: lo que se dibuja sin `?origen=`. No: «origen actual».
 - **Grupo (de la bandeja del día)** — `/logistica/bandeja/[grupo]`: uno de siete.
 - **Lista de la fase** — `/logistica/fase/[fase]`: los vehículos de una fase.
 - **Llegada esperada** — grupo `'llegadas'`: transporte sin arribo con ETA vencida.

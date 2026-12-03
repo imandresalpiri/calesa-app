@@ -341,14 +341,14 @@ paralelo, 250 ms entre teclas.
 
 ## Repuestos
 
-- `repuestos_proyectos_listar()`: cursor sobre `repuestos_proyectos_numero_key`, 50 (máx. 100) + 1; ítems ≤ 201; «Ordenar», ≤ 2
-  llamadas. **Límite sin assert:** un texto sin coincidencias recorre los proyectos vivos.
-- `repuestos_stock_listar()`: `(en_stock_desde, id)` sobre `repuestos_items_en_stock_idx`, 50 (máx. 100) + 1. Movimientos de un ítem
-  hasta `TOPE_DE_LO_CARGADO` sin «Ir a una fecha».
+- `repuestos_proyectos_listar()`: cursor `numero` por `repuestos_proyectos_flujo_idx`, 50 (máx. 100) + 1; ítems ≤ 201; «Ordenar», ≤ 2
+  llamadas. **Límite sin assert:** un texto sin coincidencias recorre los del flujo.
+- `repuestos_stock_listar()`: `repuestos_items_en_stock_idx`, 50 (máx. 100) + 1; **crece con el stock de los otros flujos**. Movimientos de un
+  ítem hasta `TOPE_DE_LO_CARGADO` sin «Ir a una fecha».
 - Compras de un proyecto 200 + 1; `repuestos_pendientes_de_vehiculo()` 50 (máx. 200) + 1. Cadena: una consulta por fase
   (≤ 30) **de un flujo**, `TAMANO_DE_COLUMNA + 1` por `repuestos_items_fase_id_idx`.
 - Proyectos abiertos de un origen ≤ 201 (`repuestos_proyectos_flujo_idx`); flujos, dos por origen más uno (`TOPE_DE_FLUJOS`).
-- `/repuestos/[id]`: progreso, grupos, buscador y filtros los arma el navegador sobre ≤ 200 filas (O(n)); ningún total («37+ de 200+»).
+- `/repuestos/[id]`: progreso, grupos, buscador y filtros los arma el navegador sobre ≤ 200 filas; ningún total («37+ de 200+»).
   Imágenes de un ítem `limit 9` (el trigger cuenta `limit 8` bajo candado). **Excepción a «nunca el original»:** sin miniatura, cada
   imagen baja el WebP de ≤ 1600 px (≤ 8 por panel).
 - Configuración: catálogos de logística `limit 201`; cotizador, la vigente 20 + 1 y tramos y cajas 200 + 1; cotizaciones de un proyecto
