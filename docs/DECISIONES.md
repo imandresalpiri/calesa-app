@@ -131,14 +131,14 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`; aquí, el porqué.
 - **El aviso de subasta cerrada al cotizar sale de la situación real**: un vehículo en su fase es lo normal. «Refrescar» pide un toque (apibara gasta cuota); «Reintentar» nunca con la cuota agotada. Botones locales, sin ampliar `AccionDelAviso`.
 - **El inventario filtra por «Subasta» y por «Fase», por separado:** una lista «Situación» repetiría «En subasta» y no cabrían las ventanas del cierre. «Cualquiera» y no «Todas» (se confunde con «Todas las vivas»). Descartados: «Orden» en «Vista y opciones» y botones en la barra (no caben en el celular).
 - **Las ventanas del cierre empiezan ahora y sólo traen vivas**: una que cerró no «cierra hoy» aunque el job vaya atrasado. La semana, de lunes a domingo en la zona de la empresa.
-- **«Cierre más próximo» va por tramos, en la base**: PostgREST no ordena por tramos, así que ese orden va siempre por `vehiculos_inventario()` y un filtro rechazado es un error con «Recarga».
+- **«Cierre más próximo» y «Ordenar» van siempre por `vehiculos_inventario()`**: PostgREST no ordena por tramos, y un solo predicado parte exacto a los que cumplen del resto. Un filtro rechazado es un error con «Recarga».
+- **Al ordenar, las tarjetas son dos rejillas**: en una sola, la línea mediría lo que una tarjeta. «No ganadas» pone arriba las no ganadas.
 - **El alta exige el permiso de su contexto** (suelta o desde cotizar): límite de flujo, no de seguridad dura. Descartado crear el vehículo al guardar la cotización: la hoja lo necesita elegido antes.
 - **El alta de vehículo es un modal en tarjetas, con su acomodo y su campo activo por origen**, como «Nuevo lead»: cada origen tiene otros campos. Van en una tabla propia con dos versiones, no en `origenes`: no chocan entre sí ni con sus datos. La edición sigue en drawer (abre sobre la lista o la ficha) y el alta de la hoja en su panel: un modal sobre la hoja la taparía.
 - **Fotos hechas en el navegador**, sin optimizador; Storage se borra por cola con ≥ 24 h. Las de subasta, sin job en segundo plano (se reabre con reportes de fotos perdidas).
 - **Vitrina: una sola definición de lo público** (`interno.vitrina_vehiculos`); despublicar apaga el destacado. Desde la lista se abre el panel completo de la ficha.
 - **Un solo «⋯» del vehículo, con «Cotizar vehículo» primero.** Sin poder editar ese vehículo, apagadas con el motivo; sin la clave en el origen, ocultas (un lector no ve un «⋯» lleno de apagadas).
 - **«Ver ficha» abre el «⋯» de la lista, sola y antes de «Cotizar vehículo»,** en todo origen y para todo rol; en la ficha no va. Es un enlace real (abre en otra pestaña), no un `router.push`.
-- **En una subasta la lista dice nombre, cuenta regresiva y «Costo estimado»,** en ese orden (en la tabla, pegados al nombre); el costo de un origen manual queda donde estaba.
 - **Los paneles del «⋯» de la lista se leen en el servidor al abrirse**: el bruto de la subasta no cruza, la galería se redibuja sola y ninguna fila suma hooks ni nodos.
 - **«Actualizar los datos» es «Refrescar» con confirmación y las fotos que faltan**; su `<Modal>` es propio porque `<Confirmar>` fija «Cancelar».
 - **Los avisos llevan rutas resueltas por `src/app`** (`vehiculos` no conoce `logistica` ni `repuestos`); «Ver el proyecto de repuestos» sólo en la ficha: sin otra lectura por página.

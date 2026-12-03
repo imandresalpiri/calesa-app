@@ -34,7 +34,7 @@ export function tramoDelCierre(
 }
 
 // El instante que lleva el cursor de esa fila: lo que la ordena dentro de su tramo.
-function instanteDelCierre(fila: FilaDelCierre): string {
+export function instanteDelCierre(fila: FilaDelCierre): string {
   return tramoDelCierre(fila) === 0 && fila.cierreSubastaEn !== null
     ? fila.cierreSubastaEn
     : fila.creadoEn
@@ -51,14 +51,10 @@ export function leerCursorDelCierre(texto: string | null | undefined): CursorDel
   return cursor ? { ...cursor, tramo: Number(partes[1]) as TramoDelCierre } : null
 }
 
-// La página del orden por cierre, de lo que devolvió la base (`tamano + 1` filas, en su orden: al revés si se fue hacia atrás). Cada lado lleva el tramo
-// de la fila de su borde.
-export function armarPaginaDelCierre<Fila extends FilaDelCierre>(
-  leidas: readonly Fila[],
-  tamano: number,
-  cursor: Cursor | null,
+// Los dos lados de una página con cursores de siempre, cada uno con el tramo de la fila de su borde. Una sola vez por página: el prefijo no se suma a uno que ya lo lleva.
+export function conElTramoDelCierre<Fila extends FilaDelCierre>(
+  pagina: Pagina<Fila>,
 ): Pagina<Fila> {
-  const pagina = armarPaginaPor(leidas, tamano, cursor, instanteDelCierre)
   const conTramo = (texto: string | null, fila: Fila | undefined) =>
     texto === null || fila === undefined ? null : `${tramoDelCierre(fila)}~${texto}`
   return {
@@ -66,4 +62,13 @@ export function armarPaginaDelCierre<Fila extends FilaDelCierre>(
     siguiente: conTramo(pagina.siguiente, pagina.filas.at(-1)),
     anterior: conTramo(pagina.anterior, pagina.filas[0]),
   }
+}
+
+// La página del orden por cierre, de lo que devolvió la base (`tamano + 1` filas, en su orden: al revés si se fue hacia atrás).
+export function armarPaginaDelCierre<Fila extends FilaDelCierre>(
+  leidas: readonly Fila[],
+  tamano: number,
+  cursor: Cursor | null,
+): Pagina<Fila> {
+  return conElTramoDelCierre(armarPaginaPor(leidas, tamano, cursor, instanteDelCierre))
 }

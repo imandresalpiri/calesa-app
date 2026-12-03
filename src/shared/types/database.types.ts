@@ -11422,6 +11422,7 @@ export type Database = {
       _vehiculos_inventario_patron: { Args: { p_i: number }; Returns: string }
       _vehiculos_inventario_sql: {
         Args: {
+          p_cumplen?: boolean
           p_filtros: Json
           p_orden?: string
           p_rutas: string
@@ -13964,6 +13965,7 @@ export type Database = {
       vehiculos_editables: { Args: { p_ids: string[] }; Returns: string[] }
       vehiculos_inventario: {
         Args: {
+          p_cumplen?: boolean
           p_cursor_en?: string
           p_cursor_id?: string
           p_cursor_tramo?: number

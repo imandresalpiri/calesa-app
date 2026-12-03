@@ -15,6 +15,7 @@ import {
   type TerrenoDeSubasta,
   type TituloDeSubasta,
 } from './soporte/filtro-de-subasta'
+import { SEPARADOR } from './soporte/filtros-que-ordenan'
 import { aLaVista, cerrarPanelDeFiltros, panelDeFiltros, vehiculo } from './soporte/inventario'
 import { capturar } from './soporte/recorrido'
 import { vistasDe } from './soporte/vehiculos'
@@ -56,13 +57,15 @@ async function exigirLista(page: Page, visibles: TituloDeSubasta[]): Promise<voi
 
 const filas = (page: Page) => aLaVista(page.locator('tbody tr, li article'))
 
-// Los títulos del terreno en el orden de la lista (cada fila nombra uno; el relleno también cuenta).
-async function ordenDeLaLista(page: Page): Promise<string[]> {
-  const textos = await filas(page).allInnerTexts()
+// Los títulos del terreno en el orden de la lista (cada fila nombra uno; el relleno también cuenta), con la línea que separa a los que no cumplen si se pide.
+async function ordenDeLaLista(page: Page, conLaLinea = false): Promise<string[]> {
+  const linea = aLaVista(page.locator('main [data-separador="no-cumplen"]'))
+  const textos = await (conLaLinea ? filas(page).or(linea) : filas(page)).allInnerTexts()
   const t = Object.values(titulosDeSubasta(proyecto))
   const relleno = new RegExp(`E2E Relleno \\d+ ${proyecto}`)
   return textos.map(
-    (texto) => t.find((titulo) => texto.includes(titulo)) ?? relleno.exec(texto)?.[0] ?? texto,
+    (texto) =>
+      [SEPARADOR, ...t].find((uno) => texto.includes(uno)) ?? relleno.exec(texto)?.[0] ?? texto,
   )
 }
 
@@ -204,6 +207,39 @@ test('E2E subasta filtro · «Cierre más próximo» ordena por tramos y pagina 
   await aLaVista(page.getByRole('link', { name: 'Volver al principio' })).click()
   await expect(page).not.toHaveURL(/cursor=/)
   await expect(page.getByText('Cierre más próximo primero')).toBeVisible()
+})
+
+test('E2E subasta filtro · con «Ordenar» cada grupo va por el cierre, pagina sin repetir y la cuenta regresiva sigue', async ({
+  page,
+}) => {
+  await entrar(page, correo)
+  const t = titulosDeSubasta(proyecto)
+  // Cumple una; del resto, primero las vivas por su cierre, después la viva sin fecha y después lo demás por alta.
+  await irA(page, '&orden=cierre&anio.min=2022&modo=ordenar&por=10')
+  const empieza = [t.vivaHoy, SEPARADOR, t.enSubasta, t.vivaSinFecha]
+  await expect
+    .poll(async () => (await ordenDeLaLista(page, true)).slice(0, empieza.length))
+    .toEqual(empieza)
+  await expect(filas(page).filter({ hasText: t.vivaHoy })).toContainText('Cierra en')
+  await expect(filas(page).filter({ hasText: t.enSubasta })).toContainText('Cierra en')
+  const primera = await ordenDeLaLista(page, true)
+  expect(primera).toHaveLength(10 + 1)
+
+  const paginas = page.getByRole('navigation', { name: 'Páginas' })
+  await aLaVista(paginas.getByRole('link', { name: 'Siguiente' })).click()
+  // Las que faltan, todas del resto: la línea va arriba y no se repite ninguna.
+  const faltan = SIN_FILTRAR.length + RELLENO - 10
+  await expect.poll(() => ordenDeLaLista(page, true)).toHaveLength(faltan + 1)
+  const segunda = await ordenDeLaLista(page, true)
+  expect(segunda.filter((uno) => primera.includes(uno))).toEqual([SEPARADOR])
+  await aLaVista(paginas.getByRole('link', { name: 'Anterior' })).click()
+  await expect.poll(() => ordenDeLaLista(page, true)).toEqual(primera)
+
+  // «No ganadas» sólo se piden: con «Ordenar» van primero y después las demás.
+  await irA(page, '&subasta=no_ganadas&modo=ordenar&por=50')
+  await expect
+    .poll(async () => (await ordenDeLaLista(page, true)).slice(0, 2))
+    .toEqual([t.noGanada, SEPARADOR])
 })
 
 test('E2E subasta filtro · una vista guardada vuelve a poner «Subasta»', async ({ page }) => {

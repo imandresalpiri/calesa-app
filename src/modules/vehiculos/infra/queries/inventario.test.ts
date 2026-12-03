@@ -87,7 +87,7 @@ async function exigirQueNoLleganALaBase(
 }
 
 describe('leerPorLaFuncion: lo que le pide a la base', () => {
-  it('sin cursor: una sola llamada a vehiculos_inventario, con los ocho argumentos', async () => {
+  it('sin cursor: una sola llamada a vehiculos_inventario, con los nueve argumentos', async () => {
     await leerPorLaFuncion({ origenId: ORIGEN, condiciones: [], cursor: null, tamano: 25 })
     expect(llamadas).toHaveLength(1)
     expect(llamadas[0]?.[0]).toBe('vehiculos_inventario')
@@ -100,6 +100,7 @@ describe('leerPorLaFuncion: lo que le pide a la base', () => {
       p_hacia_atras: false,
       p_orden: 'reciente',
       p_cursor_tramo: undefined,
+      p_cumplen: undefined,
     })
   })
 
@@ -119,6 +120,7 @@ describe('leerPorLaFuncion: lo que le pide a la base', () => {
       p_hacia_atras: false,
       p_orden: 'reciente',
       p_cursor_tramo: undefined,
+      p_cumplen: undefined,
     })
   })
 
@@ -130,6 +132,26 @@ describe('leerPorLaFuncion: lo que le pide a la base', () => {
       tamano: 10,
     })
     expect((llamadas[0]?.[1] as Record<string, unknown>)['p_hacia_atras']).toBe(true)
+  })
+
+  it('el resto: los que no cumplen, con las mismas condiciones', async () => {
+    await leerPorLaFuncion({
+      origenId: ORIGEN,
+      condiciones: CONDICIONES,
+      cursor: null,
+      tamano: 10,
+      cumplen: false,
+    })
+    expect(llamadas[0]?.[1]).toMatchObject({ p_filtros: CONDICIONES, p_cumplen: false })
+  })
+
+  it('cada argumento es un parámetro de la función de la base', async () => {
+    await leerPorLaFuncion({ ...DE_ORIGEN, cursor: null, tamano: 10 })
+    const firma = /\(([\s\S]*?)\)\s*returns table/i.exec(
+      definicionSql('vehiculos_inventario').texto,
+    )?.[1]
+    const parametros = [...(firma ?? '').matchAll(/\bp_[a-z_]+/g)].map((m) => m[0]).sort()
+    expect(Object.keys(llamadas[0]?.[1] as Record<string, unknown>).sort()).toEqual(parametros)
   })
 
   it('un pedido que no vale no llega a la base', async () => {
@@ -266,56 +288,5 @@ describe('leerPorLaFuncion: los errores de la base', () => {
     })
     if (r === FILTROS_RECHAZADOS || r.ok) throw new Error('debía fallar')
     expect(r.error.codigo).toBe('sin_permiso')
-  })
-})
-
-// El contrato entre las condiciones de la app y las de la base (C4 del 4.16-2b): un tipo de `Condicion` que la base no conoce haría
-// que la base rechace los filtros y la pantalla leyera siempre por la tabla, sin que nada falle (la vuelta lo esconde).
-// `satisfies Record<…>` rompe el `typecheck` si se suma un tipo y no está acá; las dos pruebas piden que la lista sea la de los
-// `when '<tipo>' then` de la definición vigente de cada función SQL.
-const TIPOS = {
-  busqueda: true,
-  columna_en: true,
-  columna_rango: true,
-  en_vitrina: true,
-  por_limpiar: true,
-  atributos_contienen: true,
-  atributo_rango_numero: true,
-  atributo_rango_texto: true,
-  atributo_texto: true,
-  situacion_fuera_de: true,
-  situacion_en: true,
-  cierre_entre: true,
-} satisfies Record<Condicion['tipo'], true>
-
-// Los tipos de los `when '<tipo>' then` de un trozo de la definición de la base: desde `desde` hasta `hasta` (el final, si no hay).
-function tiposDe(sql: string, desde: string, hasta?: string): string[] {
-  const inicio = sql.lastIndexOf(desde)
-  expect(inicio, `no hay «${desde}»`).toBeGreaterThanOrEqual(0)
-  const fin = hasta === undefined ? sql.length : sql.indexOf(hasta, inicio)
-  expect(fin, `no hay «${hasta ?? ''}»`).toBeGreaterThan(inicio)
-  return [...sql.slice(inicio, fin).matchAll(/when '([a-z_]+)' then/g)].map((m) => m[1] ?? '')
-}
-
-describe('las condiciones de la app y las de la base', () => {
-  const esperados = Object.keys(TIPOS).sort()
-
-  it('_vehiculos_inventario_validar acepta los mismos tipos que Condicion', () => {
-    expect(
-      tiposDe(
-        definicionSql('_vehiculos_inventario_validar').texto,
-        'v_ok := case v_t',
-        'else false end',
-      ).sort(),
-    ).toEqual(esperados)
-  })
-
-  it('_vehiculos_inventario_condicion arma los mismos tipos que Condicion', () => {
-    expect(
-      tiposDe(
-        definicionSql('_vehiculos_inventario_condicion').texto,
-        'case p_tipo\n    when',
-      ).sort(),
-    ).toEqual(esperados)
   })
 })

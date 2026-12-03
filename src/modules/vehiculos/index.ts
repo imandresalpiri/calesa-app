@@ -5,6 +5,7 @@
 
 // El inventario: leer una página de un origen y un vehículo
 export {
+  buscarInventarioConOrden,
   buscarVehiculos,
   leerGaleria,
   leerSubasta,
@@ -75,7 +76,7 @@ export { leerNuevoVehiculoDelPerfil, type OrigenParaElPerfil } from './features/
 export { editablesDe, eliminablesDe, leadsVisiblesDe } from './features/permisos/editables'
 
 // Los filtros de un origen, desde su layout: el esquema que dibuja FilterShell y las condiciones
-// que entiende `buscarVehiculos()`
+// que entienden `buscarVehiculos()` y `buscarInventarioConOrden()`
 export { FILTRO_FASE, condicionesDe, esquemaDeFiltros } from './entities/filtros'
 // «Subasta» y el orden (sólo en un origen de subasta): si la URL pide una, el orden por defecto es el cierre; con él, el cursor lleva su tramo
 export {

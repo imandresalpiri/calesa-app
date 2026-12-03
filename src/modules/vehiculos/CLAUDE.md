@@ -44,13 +44,15 @@ y `limpieza_corridas` (sólo `service_role`), `cola_gc_*` (cola de Storage de to
 - Filtros: del layout (clave de `origenes_campos`, nunca de la URL); texto de la persona por `citar()` o `patronContiene()` antes de un `or()`. Cada filtro
   tiene dos copias, `aplicarCondiciones` y `_vehiculos_inventario_sql` (todo valor por `using`), atadas por `e2e/vehiculos-inventario-postgrest.spec.ts`.
   `buscarVehiculos()` no filtra por permiso (la RLS); `fuenteDelInventario()` es un camino, no un permiso.
+- **«Ordenar»** (`listado-ordenado.ts`): los dos grupos por la función (`p_cumplen`); `busqueda` y
+  `situacion_fuera_de` quitan siempre. Cursor del cierre: `<tramo>~…|c` o `|r`.
 - **Fotos:** elegir no sube; «Subir N» sube y **una** action registra. Sólo por RPC con la versión de las fotos (`vehiculos_imagenes_version`). Máx. 24 y una
   portada (la base), sin duplicados (hash). La app no borra objetos: eliminar encola y «Deshacer» los saca.
 - **Vitrina, sólo por** `vehiculo_vitrina` (estado entero, con versión, `vehiculos.vitrina` del origen). **Publicado no es «en vitrina»:** la regla vive
-  en `interno.vitrina_vehiculos`, la app no la copia. Vista previa: `vehiculo_vitrina_previa()`.
+  en `interno.vitrina_vehiculos`, la app no la copia.
 - **Papelera, sólo por RPC y con resultado parcial** (versión por vehículo, lote ≤ 200). Lo que frena lo decide `_vehiculo_bloqueo()`; la causa viaja en
   `hint` y `rechazados[].causa` (`entities/avisos-de-vehiculo.ts`). Una final activa frena aunque no tenga lead. Restaurar vuelve sin
-  publicar. Se lee sólo por `vehiculos_papelera_listar()`. Un lead con vehículo vinculado no va a la papelera de leads.
+  publicar. Un lead con vehículo vinculado no va a la papelera de leads.
 - **Vínculo e interesados, sólo por RPC** (`vehiculo_vincular`, `p_lead` nulo desvincula; bloquea el lead y luego el vehículo; reemplazar exige tener el
   lead actual). El vínculo otorga permisos (con «propios», quien tiene el lead edita el vehículo). No se lee `leads`: los nombres llegan de las RPC.
 - **«Relacionados»** sólo con `leads.ver`: lo que quien mira no ve llega contado (`ocultos`) y sin ningún dato; la papelera no cuenta; el cursor es una fila
@@ -61,7 +63,6 @@ y `limpieza_corridas` (sólo `service_role`), `cola_gc_*` (cola de Storage de to
 - **apibara:** la llamada vive en la edge function; el bruto queda en `apibara_consultas` y alta y refresco sólo mandan su id (`p_consulta`). `precio`
   nunca sale de la puja; refrescar no pisa lo editado (`fusionarRefresco()`). Con 429 o clave rechazada no se consulta la línea siguiente. En el panel de
   la hoja, sólo si la búsqueda volvió vacía (gasta cuota).
-- «Compra directa» se busca por `claveApibara` = `pricing.buy_now_usd`.
 - **El alta dice su contexto** (`p_contexto`, `PERMISO_DE_ALTA`): `suelto` (`vehiculos.crear`) o `cotizar` (`vehiculos.crear.desde_cotizar`); queda en
   `creado_desde`.
 - Subasta en la lista: nombre, cuenta regresiva y «Costo estimado» (`jerarquia-de-la-subasta.ts`).

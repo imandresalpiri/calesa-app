@@ -117,7 +117,11 @@ export function esquemaDeFiltros(fuentes: Fuentes): EsquemaDeFiltros {
   const delLayout = camposFiltrables(fuentes.campos).flatMap(
     (campo) => filtroDeCampo(campo, PREFIJO_DE_ATRIBUTO) ?? [],
   )
-  return { busqueda: BUSQUEDA, filtros: [...filtrosFijos(fuentes), ...delLayout] }
+  return {
+    busqueda: BUSQUEDA,
+    filtros: [...filtrosFijos(fuentes), ...delLayout],
+    ordenable: true,
+  }
 }
 
 // Lo que se le pide a la base, sin decir cómo: `infra/queries/condiciones.ts` lo traduce.

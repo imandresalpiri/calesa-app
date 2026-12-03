@@ -32,7 +32,7 @@ A menos del 5 % de su tope (medido / tope):
 
 - JS en frío (KB gz): `/leads/[id]` 610,9 / 620 · `/leads` 555,3 / 560 · `/vehiculos/[id]` 535,7 / 550 · `/cotizaciones/nuevo` 492 / 500 ·
   `/cotizaciones/[id]` 502,1 / 510 · `/cotizaciones` 409,9 / 420 · `/cotizaciones/papelera` 447 / 450 · `/logistica/vehiculo/[id]`
-  487,1 / 490 · `/logistica` 382,2 / 390, `/fase/[fase]` 391,5 / 400 · `/vehiculos` 512,3 / 530 · del origen `/fases` 464,6 / 470, `/planilla`
+  487,1 / 490 · `/logistica` 382,2 / 390, `/fase/[fase]` 391,5 / 400 · `/vehiculos` 514,1 / 530 · del origen `/fases` 464,6 / 470, `/planilla`
   513,4 / 520, `/hoja` 429 / 430, `/tarjeta` 433,7 / 440, `/campos` 421,7 / 430, `/categorias` 422,5 / 430, `puesta-en-marcha/formula` 467,5 / 470.
 - Documento: `/perfil` 133,2 / 139 KB; la ficha del vehículo sobre `/perfil` 69,3 / 73 KB; `/cotizaciones/papelera` 488,5 / 490 KB.
 - Nodos y bytes: inventario con 100 filas 6.150 / 6.300 nodos; listado de leads con 100, 3.435 / 3.610; «De este vehículo» 5.327 /
@@ -170,7 +170,7 @@ Mide `medir-escala.sql` salvo que se diga otro.
 - **Relacionados** (`vehiculo_relacionados()`, `lead_relacionados()` y sus `*_pagina()`; `medir-relacionados.sql`): un definer por
   bloque, 3 por grupo y ventana de 101 («100+»); «Ver todos» de a 20 por `(fecha, id)` hasta 500, recorrido ≤ 2.000 (`cortada`). Índices
   `vehiculos_interesados_vehiculo_reciente_idx`, `…_lead_reciente_idx`, `vehiculos_vinculos_lead_abierto_idx`,
-  `cotizaciones_relacion_vehiculo_idx`, `…_lead_idx`, `…_par_idx`. Llevan `set random_page_cost = 1.1`.
+  `cotizaciones_relacion_vehiculo_idx`, `…_lead_idx`, `…_par_idx`.
 - Inventario: `MAXIMO_DE_PAGINA_DE_VEHICULOS` por cursor, `vehiculos_origen_listado_idx` (20 ms; búsqueda y limpieza 100 / 150).
   `medir-vehiculos-lectura.sql`. Quien ve «propios» lee por `vehiculos_inventario()`: por PostgREST quien tiene vehículos sin lead
   recorre el origen.
@@ -178,12 +178,13 @@ Mide `medir-escala.sql` salvo que se diga otro.
   (`vehiculos_origen_listado_idx`; «todos» o cartera > 5.000), R2 lo creado (`vehiculos_creador_idx`), R3 la cartera corta (lateral por
   lead sobre `vehiculos_lead_id_idx`). «Situación»: una propia por `vehiculos_situacion_idx`;
   varias, una ruta por rama con `union all` (nunca `= any`). Por cierre: `vehiculos_subasta_viva_cierre_idx`,
-  `vehiculos_subasta_viva_sin_fecha_idx` y el del origen; la forma se exige sólo con 250.000.
+  `vehiculos_subasta_viva_sin_fecha_idx` y el del origen; la forma se exige sólo con 250.000. «Ordenar»: ≤ 2 lecturas (`-ordenar.sql`, 20 ms);
+  **límite:** si casi todo cumple, llegar al resto salta fila a fila (105 ms con 250.000).
 - Límites sin assert: R3 crece con la cartera; un filtro sin coincidencias recorre lo creado; con la limpieza apagada se leen las no
   ganadas intercaladas.
 - Alta del vehículo (`?panel=nuevo`, la hoja de cotizar): la fila de `vehiculos_alta_por_origen` por su PK desde el navegador al abrir,
-  un minuto en memoria; ningún documento la lleva. El acomodo, tope 32 KB. «Vehículo creado» no lee nada; tras recargar, una lectura del
-  vehículo por su id. El modal, la edición y «Vehículo creado» viajan con `diferido()`.
+  un minuto en memoria. El acomodo, tope 32 KB. «Vehículo creado» no lee nada; tras recargar, una lectura del
+  vehículo por su id.
 - Panel del vehículo de la hoja (`TAMANO_DE_VER_MAS` + 1): «Últ. cotización» por `vehiculos_cotizado_idx`, «Cierre subasta» por
   `vehiculos_cierre_subasta_idx`, historial por `cotizaciones_vehiculo_creado_idx` (`medir-panel-*.sql`, `medir-historial-del-vehiculo.sql`).
 - Dato del vehículo en la hoja: una `cotizacion_tabla` por tabla, recordada 5 min (`memoriaDeLectura()`); ≤ `TOPE_DE_OPCIONES` opciones.

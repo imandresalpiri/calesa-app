@@ -53,6 +53,14 @@ export type BuscadorDeVehiculos = (pedido: {
   tamano: number
 }) => Promise<Resultado<Pagina<Vehiculo>>>
 
+// Con «Ordenar», las primeras `cumplen` filas de la página cumplen los filtros y las demás son del resto.
+export type OrdenPorFiltros = { cumplen: number }
+
+// Lo mismo, con los filtros ordenando en vez de quitar si `ordena`; `porFiltros` nulo = filtran.
+export type BuscadorDelInventarioConOrden = (
+  pedido: Parameters<BuscadorDeVehiculos>[0] & { ordena: boolean },
+) => Promise<Resultado<Pagina<Vehiculo> & { porFiltros: OrdenPorFiltros | null }>>
+
 // null = no existe, está en la papelera o quien llama no lo ve: no se distinguen.
 export type LectorDeVehiculo = (id: string) => Promise<Resultado<Vehiculo | null>>
 

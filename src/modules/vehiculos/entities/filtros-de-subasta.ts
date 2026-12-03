@@ -84,6 +84,8 @@ export function filtroDeOrden(subastaElegida: boolean): DefFiltro {
     opciones: ORDENES_DEL_INVENTARIO.map((valor) => ({
       valor,
       etiqueta: ETIQUETA_DE_ORDEN[valor],
+      // Elige el orden de cada grupo: con «Ordenar» no separa a nadie.
+      noOrdena: true as const,
     })),
     porDefecto: subastaElegida ? 'cierre' : 'reciente',
   }
