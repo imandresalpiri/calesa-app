@@ -46,7 +46,9 @@ describe('el modo de los filtros', () => {
         'favoritos=si&modo=ordenar',
       )
     })
-    expect(boton('Ordenar').getAttribute('aria-pressed')).toBe('true')
+    await waitFor(() => {
+      expect(boton('Ordenar').getAttribute('aria-pressed')).toBe('true')
+    })
   })
 
   it('el chip lo dice y quitarlo vuelve a filtrar sin soltar los filtros', async () => {
