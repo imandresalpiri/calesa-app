@@ -128,7 +128,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 ### Rendimiento y escala
 
 - **[—]** `leads_de_la_pagina()` (tarjetas de `/leads`) sin `EXPLAIN` en `db:medir:volumen` — medir con 100 ids.
-- **[—]** El listado de cotizaciones con 100 filas: 50.003 B sobre 49.500 — medir la imagen o la regla del 5 %.
+- **[—]** `listas-por-pagina-volumen` cae en leads (59 KB y 6.164 nodos) e inventario (66,5 KB) — aligerar.
 - **[—]** Retirar `vehiculo_interesados()` y `lead_telefonos_leer()` (sin uso) y sus sondas.
 - **[—]** `origenes_resumen()` cuenta con `count(*)` — `conteoCorto()` o quitar el número.
 - **[—]** `contarLeadsHasta` con 5.001 hace `Seq Scan on leads` (≈ 3 s) — bajo 50 ms en `db:medir:volumen`.
