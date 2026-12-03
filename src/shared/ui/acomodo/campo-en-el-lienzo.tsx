@@ -1,7 +1,9 @@
 'use client'
 
 import { useDraggable } from '@dnd-kit/core'
+import { MarcaDeVa } from '@/shared/ui/rejilla/marca-de-va'
 import { useTeclasDeLaPieza } from '@/shared/ui/rejilla/use-teclas-de-la-pieza'
+import { vaPropio } from '@/shared/lib/acomodo/alineacion'
 import { textoDeLaPieza, type PiezaDelAcomodo } from '@/shared/lib/acomodo/forma'
 import type { ControlColocado } from '@/shared/lib/acomodo/modelo'
 import { UN_CAMPO_NO_CAMBIA_DE_ALTO } from '@/shared/lib/acomodo/edicion-de-los-campos'
@@ -21,6 +23,7 @@ export function CampoEnElLienzo({ control, editor, dibujarMuestra }: Props) {
   const pieza: PiezaDelAcomodo = { tipo: 'campo', clave: control.clave }
   const texto = textoDeLaPieza(pieza)
   const nombre = editor.nombres.campo(control.clave)
+  const va = vaPropio(editor.trabajo, pieza)
   const elegida = editor.elegida?.tipo === 'campo' && editor.elegida.clave === control.clave
   const { setNodeRef, setActivatorNodeRef, listeners, isDragging } = useDraggable({
     id: texto,
@@ -57,6 +60,7 @@ export function CampoEnElLienzo({ control, editor, dibujarMuestra }: Props) {
         {...listeners}
         aria-label={`Elegir ${nombre}`}
         aria-pressed={elegida}
+        aria-describedby={va === null ? undefined : `va-${texto}`}
         data-elegir={texto}
         disabled={editor.ocupado}
         onClick={() => {
@@ -64,7 +68,9 @@ export function CampoEnElLienzo({ control, editor, dibujarMuestra }: Props) {
         }}
         onKeyDown={teclas}
         className="pointer-events-auto absolute inset-0 z-10 cursor-pointer touch-none rounded-(--radius-md) outline-none focus-visible:shadow-(--shadow-focus) disabled:cursor-wait"
-      />
+      >
+        <MarcaDeVa id={`va-${texto}`} va={va} />
+      </button>
     </div>
   )
 }

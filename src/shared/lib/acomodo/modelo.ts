@@ -4,12 +4,18 @@
 // campo que se borra o se apaga no la toca): se corrige al leerlo. «Nuevo lead» arma el suyo en `leads`; el alta de vehículo de cada origen, en
 // `vehiculos`. Puras.
 import { primerLugarLibre, type Ocupante } from '@/shared/lib/rejilla/lugar'
+import type { Alineacion } from '@/shared/lib/rejilla/grupos'
 import {
-  enOrdenDeLectura,
   FILAS_DE_LA_REJILLA,
   ultimaFila,
   type PiezaEnLaRejilla,
 } from '@/shared/lib/rejilla/rejilla'
+import {
+  alineacionDeLaTarjeta,
+  alineacionDelCampo,
+  camposEnSuOrden,
+  tarjetasEnSuOrden,
+} from './alineacion'
 import type { NombresDelAcomodo } from './edicion'
 import {
   TOPE_DE_TARJETAS,
@@ -36,6 +42,8 @@ export type CampoDelModelo = {
 export type ControlColocado<C extends CampoDelModelo = CampoDelModelo> = {
   clave: string
   ancho: AnchoDelCampo
+  // De qué lado de su tarjeta va: el suyo o, si no lo dice, el de ella.
+  alineacion: Alineacion
   campo: C | null
 }
 
@@ -46,6 +54,7 @@ export type TarjetaColocada<C extends CampoDelModelo = CampoDelModelo> = {
   // Lo que se lee debajo del título; nulo = nada.
   nota: string | null
   lugar: PiezaEnLaRejilla
+  alineacion: Alineacion
   controles: ControlColocado<C>[]
 }
 
@@ -81,8 +90,6 @@ export const esFijo = (modelo: ModeloDelAcomodo, clave: string): boolean =>
 const COLUMNA_DE_LA_DERECHA = 7
 const MEDIA = 6
 
-const posicionDe = (t: TarjetaDelAcomodo) => ({ columna: t.columna, fila: t.fila })
-
 const ocupantesDe = (tarjetas: readonly TarjetaDelAcomodo[]): Ocupante[] =>
   tarjetas.map((t) => ({ id: t.id, lugar: lugarDeLaTarjeta(t) }))
 
@@ -110,7 +117,7 @@ function tarjetaParaElCampo(
   campo: CampoDelModelo,
   { activos, deFabrica }: { activos: ReadonlyMap<string, CampoDelModelo>; deFabrica: string },
 ): TarjetaDelAcomodo | undefined {
-  const enOrden = enOrdenDeLectura(tarjetas, posicionDe)
+  const enOrden = tarjetasEnSuOrden(tarjetas)
   const deSuGrupo = enOrden.findLast((t) =>
     t.campos.some(
       (c) => activos.get(c.clave)?.grupoId === campo.grupoId && c.clave !== campo.clave,
@@ -149,7 +156,7 @@ export function completarElAcomodo(
       const campo = activos.get(c.clave)
       const destino = campo
         ? tarjetaParaElCampo(tarjetas, campo, { activos, deFabrica: t.id })
-        : (tarjetas.find((x) => x.id === t.id) ?? enOrdenDeLectura(tarjetas, posicionDe)[0])
+        : (tarjetas.find((x) => x.id === t.id) ?? tarjetasEnSuOrden(tarjetas)[0])
       destino?.campos.push({ clave: c.clave, ancho: 'entera' })
       vistos.add(c.clave)
     }
@@ -198,30 +205,32 @@ export function notaDe<C extends CampoDelModelo>(
   return t.nota === '' ? null : t.nota
 }
 
-// Los controles de una tarjeta que se dibujan: los fijos (salvo los ocultos) y los campos activos.
+// Los controles de una tarjeta que se dibujan, los de arriba primero: los fijos (salvo los ocultos) y los campos activos.
 function controlesDe<C extends CampoDelModelo>(
   t: TarjetaDelAcomodo,
   porClave: ReadonlyMap<string, C>,
   modelo: ModeloDelAcomodo<C>,
   { ocultos = [] }: OpcionesDeColocar,
 ): ControlColocado<C>[] {
-  return t.campos.flatMap((c): ControlColocado<C>[] => {
-    if (ocultos.includes(c.clave)) return []
-    if (modelo.fijos.includes(c.clave)) return [{ ...c, campo: null }]
-    const campo = porClave.get(c.clave)
-    return campo?.activo ? [{ ...c, campo }] : []
+  return camposEnSuOrden(t).flatMap((c): ControlColocado<C>[] => {
+    const { clave, ancho } = c
+    if (ocultos.includes(clave)) return []
+    const alineacion = alineacionDelCampo(c, t)
+    if (modelo.fijos.includes(clave)) return [{ clave, ancho, alineacion, campo: null }]
+    const campo = porClave.get(clave)
+    return campo?.activo ? [{ clave, ancho, alineacion, campo }] : []
   })
 }
 
-// Un acomodo ya completo (`completarElAcomodo()`) como se dibuja: en orden de lectura (así va el DOM, el foco y la vista angosta), cada tarjeta
-// con su título, su nota, su lugar y sus controles en orden. Un solo nivel: ninguna tarjeta dentro de otra.
+// Un acomodo ya completo (`completarElAcomodo()`) como se dibuja: en orden de lectura, con lo de arriba antes que lo de abajo (así va el DOM, el foco y la
+// vista angosta), cada tarjeta con su título, su nota, su lugar y sus controles en orden. Un solo nivel: ninguna tarjeta dentro de otra.
 export function colocarLasTarjetas<C extends CampoDelModelo>(
   acomodo: AcomodoDelAlta,
   modelo: ModeloDelAcomodo<C>,
   opciones: OpcionesDeColocar = {},
 ): TarjetaColocada<C>[] {
   const porClave = new Map(modelo.campos.map((c) => [c.clave, c]))
-  return enOrdenDeLectura(acomodo.tarjetas, posicionDe)
+  return tarjetasEnSuOrden(acomodo.tarjetas)
     .map((t) => {
       const controles = controlesDe(t, porClave, modelo, opciones)
       return {
@@ -229,6 +238,7 @@ export function colocarLasTarjetas<C extends CampoDelModelo>(
         titulo: tituloDe(t, modelo),
         nota: notaDe(t, controles, modelo),
         lugar: lugarDeLaTarjeta(t),
+        alineacion: alineacionDeLaTarjeta(t),
         controles,
       }
     })
