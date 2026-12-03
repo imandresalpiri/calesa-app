@@ -113,6 +113,20 @@ async function abrirElAlta(page: Page) {
   await abrirConN(page)
 }
 
+// Va primero: mira el acomodo de fábrica y no guarda nada. La rejilla del alta deja de apilar en 64 rem; el lienzo crece con la letra del navegador.
+test('con la letra del navegador a 20 px, «Escritorio» dibuja cada tarjeta en su lugar y no las apila', async ({
+  page,
+}, info) => {
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Page.setFontSizes', { fontSizes: { standard: 20 } })
+  await entrar(page, duena, { fresco: true })
+  await abrirElEditor(page)
+  await expect(page.locator('html')).toHaveCSS('font-size', '20px')
+  await expect(enElLienzo(page, 'notas')).toBeVisible()
+  await expect(enElLienzo(page, 'notas')).not.toHaveCSS('grid-row-start', 'auto')
+  await capturar(page, info, 'letra-de-20')
+})
+
 test('la dueña acomoda «Notas» y «Contacto», guarda, y «Nuevo lead» se dibuja con ese acomodo', async ({
   page,
 }, info) => {

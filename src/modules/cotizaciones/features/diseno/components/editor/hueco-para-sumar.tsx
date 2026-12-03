@@ -8,7 +8,6 @@ import type { OfertaParaSumar, TipoParaSumar } from '../../../../entities/diseno
 import type { Corte } from '../../../../entities/rejilla-de-la-hoja'
 import { estiloDelItem } from '../../../hoja/components/clases-de-la-posicion'
 import { claseDelItem } from '../../../hoja/components/clases-de-la-rejilla'
-import { A_TAMANO_REAL } from '@/shared/ui/rejilla/marco-escalado'
 
 const RENGLON = 'min-h-11 w-full justify-start text-left whitespace-normal md:min-h-8'
 
@@ -45,7 +44,9 @@ function Tipos({
 const DISPARADOR = {
   hueco:
     'flex min-h-[44px] w-full items-center justify-center rounded-(--radius-md) border border-dashed border-(--color-line-strong) text-(--color-ink-soft) outline-none hover:bg-(--color-surface-2) focus-visible:shadow-(--shadow-focus) disabled:opacity-50',
-  boton: `${A_TAMANO_REAL} flex size-8 items-center justify-center rounded-full border border-(--color-line-strong) bg-(--color-surface) text-(--color-ink-soft) shadow-(--shadow-sm) outline-none hover:bg-(--color-surface-2) focus-visible:shadow-(--shadow-focus) disabled:opacity-50`,
+  // A tamaño real lo pone quien lo ubica (`Mando` de la pieza): con los dos, el `zoom` se desharía dos veces.
+  boton:
+    'flex size-8 items-center justify-center rounded-full border border-(--color-line-strong) bg-(--color-surface) text-(--color-ink-soft) shadow-(--shadow-sm) outline-none hover:bg-(--color-surface-2) focus-visible:shadow-(--shadow-focus) disabled:opacity-50',
 } as const
 
 type PropsDelMenu = {

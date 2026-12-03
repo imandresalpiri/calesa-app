@@ -269,7 +269,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** Drawer «Navieras» con dos columnas «Estado» (`columnaDeUso="Estado"`).
 - **[—]** Planilla de la fórmula a 1280 px con la tarjeta: C y Ejemplo quedan fuera.
 - **[—]** Barra de fórmula en el celular al 200 % tapa la cuadrícula.
-- **[—]** Editor de la hoja: el «+» no se achica con el lienzo.
+- **[—]** El tirador de los bordes (`--color-accent`) casi no se ve.
 - **[—]** Hoja: el modal «Avanzado» apila con los 16 rem por pieza.
 - **[—]** `<ListaDeCatalogo>` en un drawer elige tabla por la pantalla — `@container`.
 - **[—]** En el celular al 200 % el «⋯» de la fase queda sobre la ✕.

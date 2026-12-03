@@ -107,6 +107,7 @@ export function LienzoDelAcomodo({ editor, vista, dibujarMuestra }: Props) {
   return (
     <MarcoEscalado
       ancho={ANCHO_DE_LA_VISTA[vista]}
+      conLaLetra={vista === 'escritorio'}
       vista={vista}
       marca="lienzo-del-acomodo"
       etiqueta={ETIQUETA_DEL_LIENZO}
