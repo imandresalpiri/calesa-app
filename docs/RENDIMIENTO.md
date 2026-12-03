@@ -128,7 +128,7 @@ Mide `medir-escala.sql` salvo que se diga otro.
   `_lead_visible_para()`. Ningún índice, trigger ni columna nueva en `leads` sin medir alta (80 ms), 500 filas importadas (≤ 2 s) y la
   baja de 200.000.
 - «Sin seguimiento» y «Último seguimiento» (`?ultimo_seguimiento=`): columnas de la fila sobre el orden del listado, sin índice propio (100 / 150 ms).
-- «Ordenar» (`?modo=ordenar`): ≤ 2 lecturas en serie, los que cumplen y el resto (de la vista, sin índice propio; 26 ms con 62.000, topes 100 / 150).
+- «Ordenar» (`?modo=ordenar`): ≤ 2 lecturas en serie, los que cumplen y el resto (de la vista, sin índice propio; ≤ 45 ms con 62.000, topes 100 / 150).
   **Límite aceptado:** si un campo privado lo cumple casi toda la cartera, el resto calcula `atributos_lead()` por cada uno que salta (943 ms con
   7.000, tras sus 70 páginas).
 - La cartera corta («la chica», o «todos» con `leads_cartera_corta()` ≤ 5.000) va por `leads_cartera_vista` e
