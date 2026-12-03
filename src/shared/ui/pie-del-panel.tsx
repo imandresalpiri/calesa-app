@@ -1,5 +1,6 @@
 'use client'
 
+import { useId } from 'react'
 import { Button } from './button'
 import { useSalidaDelDrawer, type SalidaPendiente } from './cambios-del-panel'
 import { ConfirmarDescarte } from './confirmar-descarte'
@@ -19,8 +20,24 @@ type Props = {
   etiquetaDeGuardar?: string
   etiquetaEnCurso?: string
   sinPuedeEnviar?: boolean
+  // Por qué no se puede enviar todavía: apaga el botón y se lee junto a él. Con la propiedad puesta (también en nulo), su línea queda reservada.
+  motivo?: string | null
   // Con algo escrito, la acción de un aviso que sale de la pantalla pregunta acá. Sin esto lo toma el `<Drawer>` que lo contiene.
   salida?: SalidaPendiente
+}
+
+// La línea del motivo: reservada desde que el pie lo usa, para que no cambie de alto cuando se destraba.
+function Motivo({ id, texto }: { id: string; texto: string | null | undefined }) {
+  if (texto === undefined) return null
+  return (
+    <p
+      id={id}
+      aria-live="polite"
+      className="min-h-5 w-full text-right text-(length:--text-sm) text-(--color-ink-soft)"
+    >
+      {texto}
+    </p>
+  )
 }
 
 // Los botones de un panel de edición, siempre a la vista al pie aunque el formulario sea largo. El
@@ -35,8 +52,10 @@ export function PieDelPanel({
   etiquetaDeGuardar = 'Guardar',
   etiquetaEnCurso = 'Guardando…',
   sinPuedeEnviar = false,
+  motivo,
   salida: salidaPropia,
 }: Props) {
+  const idDelMotivo = useId()
   const delDrawer = useSalidaDelDrawer()
   const salida = salidaPropia ?? delDrawer
   return (
@@ -48,6 +67,7 @@ export function PieDelPanel({
         <ConfirmarDescarte alSeguir={salida.seguir} alDescartar={salida.descartar} />
       ) : (
         <>
+          <Motivo id={idDelMotivo} texto={motivo} />
           <Button variant="ghost" onClick={alCancelar} disabled={enCurso}>
             Cancelar
           </Button>
@@ -56,7 +76,12 @@ export function PieDelPanel({
               Guardar y cargar otro
             </Button>
           ) : null}
-          <Button type="submit" form={idFormulario} disabled={enCurso || sinPuedeEnviar}>
+          <Button
+            type="submit"
+            form={idFormulario}
+            disabled={[enCurso, sinPuedeEnviar, !!motivo].includes(true)}
+            aria-describedby={motivo ? idDelMotivo : undefined}
+          >
             {enCurso ? etiquetaEnCurso : etiquetaDeGuardar}
           </Button>
         </>
