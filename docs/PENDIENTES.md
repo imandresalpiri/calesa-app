@@ -42,7 +42,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 
 - **[9-14a]** Marcar final o editar exige el lead en cartera (`en_cartera`), también a la dueña — recomendado dejarlo.
 - **[—]** Con `web.cola.participar` sin `leads.crear` ni `web.cola.gestionar` recibe turnos que Inicio no muestra — dejarlo.
-- **[—]** Ordenar leads por último seguimiento o próximo recordatorio — cursor, ruta, índice y medición.
+- **[—]** Ordenar leads por la fecha del último seguimiento o recordatorio — cursor, índice y medición.
 - **[—]** Vincular una solicitud web ya contactada (`web_confirmar_contacto` sólo en `asignada`/`vencida`) — RPC.
 
 ### Modo Live

@@ -207,7 +207,9 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`; aquí, el porqué.
 - **Una oportunidad abierta por lead y embudo, sin índice único parcial**: las duplicadas previas harían caer la migración en la nube. Transferir y guardar etapas no pasan por la guarda (en masa, no crean).
 - **El embudo filtrado por lead son lecturas aparte**: `embudo_tablero` no cambia de plan.
 - **Anotar o agendar desde la lista sólo por el «⋯»**; al guardar, `router.refresh()` en vez de inventar el dato (la visibilidad la decide la vista). El embudo no relee.
-- **El último contacto va en la vista**: una columna por trigger escribiría `leads` en cada seguimiento y no sabría de quien mira. **El listado no se ordena por él**: todos sus caminos van por `creado_en`; para eso está «Sin seguimiento» de Inicio.
+- **El último contacto va en la vista**: una columna por trigger escribiría `leads` en cada seguimiento y no sabría de quien mira. **El listado no se ordena por él**: todos sus caminos van por `creado_en`; para eso están «Sin seguimiento» y «Último seguimiento», que con «Ordenar» ponen primero a los que cumplen.
+- **«Ordenar» son dos lecturas por keyset (los que cumplen y el resto), no un `order by cumple`**: ningún índice lleva `cumple` y ordenaría la tabla entera; cada tramo camina el índice de hoy y la página se completa con el otro. El resto es lo contrario de los filtros con sus nulos (`infra/queries/complemento.ts`), siempre sobre la vista.
+- **Con «Ordenar», el resto espera a que termine el recorrido** de un campo con tope (si no, un lead que cumple saldría bajo el separador). Exportar ignora el modo. «Último seguimiento» es relativo (una vista guardada no envejece) y no trae a quien nunca tuvo.
 - **«Hace 3 días» siempre con número** (no «ayer»).
 - **«Míos» y búsqueda por candidatos**: «todos» por la cartera si es corta (≤ 5.000); nombre desde 3 alfanuméricos.
 - **Embudos personales** (3–12 etapas, ≥ 1 ganada y ≥ 1 perdida); transferir lleva las abiertas al del destino; la baja las cancela.

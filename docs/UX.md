@@ -175,8 +175,9 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
   «Turnos de la web sin confirmar» (`leads.crear` o `web.cola.gestionar`), «Documentos por aprobar» (`logistica.documentos.aprobar`, de
   vehículos), «Repuestos por mover» (`repuestos.mover`), «Esperas que destraban vehículos» (`repuestos.ver`). Cada uno falla solo. Sin
   bloques o sin rol, a quién pedirlo.
-- **Leads** — `/leads` (`leads.ver`): «Míos» por defecto (`?alcance=`); filtros del layout (`a.<campo>`), `?sin_seguimiento=`, tipo, origen,
-  `?q=`, `?cursor=`, vistas guardadas; marcas `?tachados=`, `?favoritos=`, `?etiqueta=`. «Lista | Embudo»: `?vista=embudo&embudo=<id>` es el
+- **Leads** — `/leads` (`leads.ver`): «Míos» por defecto (`?alcance=`); filtros del layout (`a.<campo>`), `?sin_seguimiento=`,
+  `?ultimo_seguimiento=7d|30d|mas_de_30d`, tipo, origen, `?q=`, `?cursor=`, vistas guardadas; marcas `?tachados=`, `?favoritos=`, `?etiqueta=`.
+  Los filtros filtran u ordenan (`?modo=`; exportar lo ignora: van los que cumplen). «Lista | Embudo»: `?vista=embudo&embudo=<id>` es el
   kanban de las oportunidades (`?etapa=` en el celular; `?panel=etapas`, `?panel=nuevo-embudo`); `&lead=<id>` lo filtra a ese lead (chip «De
   <nombre>»); un `lead=` inválido o ajeno se quita de la URL. La lista es **tabla o tarjetas** (`?vista=tabla|tarjetas`; sin ella, la última
   elegida en «Vista y opciones», `leads.vista`; en el celular, tarjetas).
@@ -431,6 +432,10 @@ RPC de cada módulo: su `CLAUDE.md`.
 - **Filtros:** el **botón de filtros** (sólo el ícono, a la izquierda del buscador; se llama «Filtros», «Filtros, 1 activo» o «Filtros, N
   activos», con insignia); panel lateral si el listado mide 40 rem o más (si no, hoja inferior), chips activos y «limpiar»; vistas guardadas
   por usuario. Un formulario vuelve con `returnTo`.
+- **«Filtrar | Ordenar»** (arriba del panel, en un esquema `ordenable`: hoy `/leads`; el embudo no): «Filtrar» deja los que cumplen; «Ordenar»
+  (`?modo=ordenar`, lo guarda la vista) muestra primero los que cumplen todos los filtros y debajo de «No cumplen los filtros» el resto, cada grupo
+  en el orden de la lista. La búsqueda y el alcance («Míos», los tachados ocultos) siempre quitan. Primer chip: «Ordenando por N filtros»
+  (quitarlo vuelve a filtrar). Ninguno cumple: aviso arriba y el resto; todos cumplen: sin separador; sin filtros o con un `?modo=` desconocido, filtra.
 - **Caja de la lista** (`<CajaDeLaLista>`; `.claude/rules/ui.md` y glosario): la barra, los chips y la lista llenan el alto que queda y se
   desplazan por dentro, con cabecera y pie fijos; un estado va centrado y el esqueleto mide lo mismo. En el celular, al 200 % o en una
   ventana baja, se desplaza la página.
