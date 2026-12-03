@@ -47,8 +47,9 @@ const DESDE_EL_FINAL: Cursor = {
   sentido: 'anterior',
 }
 
-// Un cursor que no es del modo en que se lee la lista (un enlace viejo, una URL escrita a mano) es la primera página.
-export function cursorDelModo(cursor: Cursor | null, ordena: boolean): Cursor | null {
+// Un cursor que no es del modo en que se lee la lista (un enlace viejo, una URL escrita a mano) es la primera página. El que vale sale tal cual, con lo
+// que su lista le sume (el tramo del orden por cierre del inventario).
+export function cursorDelModo<C extends Cursor>(cursor: C | null, ordena: boolean): C | null {
   return cursor !== null && (cursor.cumple !== undefined) === ordena ? cursor : null
 }
 
