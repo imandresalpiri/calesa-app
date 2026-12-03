@@ -34,8 +34,11 @@ export default defineConfig({
     ],
     passWithNoTests: true,
     // En el runner de CI (2 vCPU) una prueba de componente con jsdom rozaba los 5 s de fábrica (en calesa-app cayó seis veces con
-    // 5,3–5,6 s), y cada rojo de main contagia a los PR que salen de él.
-    testTimeout: process.env['CI'] ? 15_000 : 5_000,
+    // 5,3–5,6 s), y cada rojo de main contagia a los PR que salen de él. En local pasa igual con tres carriles a la vez (carga ≈ 25):
+    // un tope, el mismo en los dos lados.
+    testTimeout: 15_000,
+    // Los `beforeAll` que levantan un PGlite con funciones de la base pasaban los 10 s de fábrica con la máquina cargada.
+    hookTimeout: 30_000,
     reporters: [
       isAgent ? 'agent' : 'default',
       ['json', { outputFile: `${CARPETA_DE_SALIDAS}/${corrida}/resultado.json` }],

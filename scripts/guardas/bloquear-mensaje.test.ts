@@ -4,27 +4,33 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { delimiter, join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { BLOQUEA_MENSAJE, PASA_MENSAJE } from './bloquear-mensaje.casos'
 
 // La parte del hook de Bash (`bloquear-peligrosos.sh`) que lee el mensaje de un `git commit` y lo pasa por commitlint: el resto del hook
 // se prueba en `bloquear-peligrosos.test.ts`. Con el hook de verdad, desde una carpeta cualquiera (leer el mensaje no mira el repo).
 const HOOK = resolve('.claude/hooks/bloquear-peligrosos.sh')
+const DEL_PRE_COMMIT = ['pnpm', 'npx', 'lefthook', 'eslint', 'prettier', 'tsc']
 
 let raiz = ''
 let cwd = ''
 
-function correr(command: string, opciones: { cwd?: string; hook?: string } = {}) {
+// `bin`: una carpeta que va primero en el PATH.
+function correr(command: string, opciones: { cwd?: string; hook?: string; bin?: string } = {}) {
   const r = spawnSync('bash', [opciones.hook ?? HOOK], {
     input: JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd: opciones.cwd ?? cwd }),
     encoding: 'utf8',
-    env: { NODE_ENV: 'test', PATH: process.env['PATH'] ?? '' },
+    env: {
+      NODE_ENV: 'test',
+      PATH: [opciones.bin, process.env['PATH']].filter(Boolean).join(delimiter),
+    },
   })
   return { estado: r.status, motivo: r.stderr }
 }
@@ -112,13 +118,20 @@ describe('el mensaje del commit', () => {
     }
   })
 
-  it('un commit válido tarda menos de un segundo', () => {
-    const comando = "git commit -m 'feat(leads): verificar el teléfono al tipear'"
-    const tiempos = [1, 2, 3].map(() => {
-      const t0 = performance.now()
-      expect(correr(comando).estado).toBe(0)
-      return performance.now() - t0
-    })
-    expect(Math.min(...tiempos)).toBeLessThan(1000)
+  // Lo que importa es que el hook sólo juzgue el mensaje: el pre-commit lo corre git. Se mira qué se llamó, no el reloj (con la máquina
+  // cargada un tope de un segundo caía sin que nada hubiera cambiado).
+  it('un commit válido sólo llama a commitlint: no corre el pre-commit', () => {
+    const hook = copiaDeLosHooks('hook-con-testigos')
+    const repo = join(hook, '../../..')
+    const bin = join(repo, 'node_modules/.bin')
+    const llamadas = join(repo, 'llamadas.txt')
+    mkdirSync(bin, { recursive: true })
+    for (const nombre of ['commitlint', ...DEL_PRE_COMMIT])
+      writeFileSync(join(bin, nombre), `#!/bin/sh\necho ${nombre} >>'${llamadas}'\n`, {
+        mode: 0o755,
+      })
+    const r = correr("git commit -m 'feat(leads): verificar el teléfono al tipear'", { hook, bin })
+    expect(r.estado).toBe(0)
+    expect(readFileSync(llamadas, 'utf8')).toBe('commitlint\n')
   })
 })

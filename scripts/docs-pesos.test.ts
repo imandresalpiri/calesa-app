@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -7,7 +7,8 @@ import { decir, esCierre, leerTopes, pasados } from './docs-pesos.mjs'
 
 // El peso de los docs contra `scripts/docs-topes.txt` (`scripts/docs-pesos.mjs`, que corre `mapa.sh --check`): avisa cuando un doc pasa su
 // tope, falla en el PR del cierre de la tanda (o con `modo siempre`) y falla siempre con un tope mal escrito. Las pruebas miden carpetas
-// temporales con `DOCS_PESOS_RAIZ`, no los docs reales.
+// temporales, no los docs reales: `mapa.sh --check` corre en un repo reducido (copias del guion y de `docs-pesos.mjs`, sin `src/`), que
+// recorre en un momento; sobre el repo entero cada corrida son segundos, y con la máquina cargada pasaba el tope de la prueba.
 
 const RAIZ = process.cwd()
 const carpetas: string[] = []
@@ -116,17 +117,25 @@ describe('esCierre', () => {
 })
 
 describe('mapa.sh --check › los topes de peso', () => {
+  function repoReducido(archivos: Record<string, string | number>): string {
+    const base = armar(archivos)
+    mkdirSync(join(base, 'scripts'), { recursive: true })
+    for (const guion of ['scripts/mapa.sh', 'scripts/docs-pesos.mjs'])
+      copyFileSync(join(RAIZ, guion), join(base, guion))
+    return base
+  }
+
   function correr(base: string, env: Record<string, string>) {
     const limpio = { ...process.env, MAPA_CIERRE: '', GITHUB_HEAD_REF: '', MAPA_PESOS: '' }
     return spawnSync('bash', ['scripts/mapa.sh', '--check'], {
-      cwd: RAIZ,
+      cwd: base,
       encoding: 'utf8',
-      env: { ...limpio, DOCS_PESOS_RAIZ: base, ...env },
+      env: { ...limpio, ...env },
     })
   }
 
   it('avisa sin fallar un doc grande; falla en el cierre; pasa bajo el tope', () => {
-    const base = armar({
+    const base = repoReducido({
       'scripts/docs-topes.txt': TOPES,
       'docs/UX.md': 3000,
       'docs/ESTADO.md': 'a\n',
@@ -147,13 +156,13 @@ describe('mapa.sh --check › los topes de peso', () => {
     const bajo = correr(base, { MAPA_CIERRE: '1' })
     expect(bajo.status).toBe(0)
     expect(bajo.stderr).not.toContain('pasan su tope')
-  }, 180_000)
+  })
 
   it('avisando lista sólo los 5 más pasados; fallando, todos', () => {
     const docs = Object.fromEntries(
       Array.from({ length: 7 }, (_, i) => [`docs/D${i}.md`, (21 + i) * 1024]),
     )
-    const base = armar({ 'scripts/docs-topes.txt': 'resto 20\n', ...docs })
+    const base = repoReducido({ 'scripts/docs-topes.txt': 'resto 20\n', ...docs })
     const aviso = correr(base, {})
     expect(aviso.status).toBe(0)
     expect(aviso.stderr).toContain('⚠ 7 docs pasan su tope')
@@ -163,21 +172,21 @@ describe('mapa.sh --check › los topes de peso', () => {
     const cierre = correr(base, { MAPA_CIERRE: '1' })
     expect(cierre.stderr).toContain('docs/D0.md')
     expect(cierre.stderr).not.toContain('… y')
-  }, 180_000)
+  })
 
   it('`modo siempre` falla sin ser el cierre; un tope mal escrito falla diciendo cuál', () => {
-    const siempre = armar({
+    const siempre = repoReducido({
       'scripts/docs-topes.txt': TOPES.replace('modo cierre', 'modo siempre'),
       'docs/UX.md': 3000,
       'docs/ESTADO.md': 'a\n',
     })
     expect(correr(siempre, {}).status).toBe(1)
 
-    const malo = armar({ 'scripts/docs-topes.txt': 'docs/UX.md mucho\n', 'docs/UX.md': 1 })
+    const malo = repoReducido({ 'scripts/docs-topes.txt': 'docs/UX.md mucho\n', 'docs/UX.md': 1 })
     const r = correr(malo, {})
     expect(r.status).toBe(1)
     expect(r.stderr).toContain('scripts/docs-topes.txt línea 1: «docs/UX.md mucho»')
-  }, 180_000)
+  })
 
   it('los topes reales están bien escritos y apuntan a docs que existen', () => {
     const { errores, topes } = leerTopes(readFileSync(join(RAIZ, 'scripts/docs-topes.txt'), 'utf8'))
