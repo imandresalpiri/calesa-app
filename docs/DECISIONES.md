@@ -4,18 +4,17 @@ Las decisiones de diseño **vigentes**, por área: lo que una sesión podría de
 registro: si una decisión cambia, se edita o se quita su viñeta (la historia está en git). Las reglas de construcción están en
 `.claude/rules/*`; el contrato de cada módulo, en su `CLAUDE.md`; las trampas, en `docs/LECCIONES.md`; la fórmula, en `docs/COTIZADOR.md`.
 
-**Una decisión nueva** va en su área, en una viñeta: `- **Título corto.** Qué se eligió y por qué, en una frase (y lo descartado, si evita reabrirlo).`
+**Una decisión nueva**, en su área: `- **Título corto.** Qué se eligió y por qué, en una frase (y lo descartado, si evita reabrirlo).`
 
 ## Stack y arquitectura
 
 - **Lo descartado del arranque.** TS 7, Biome, husky y Serwist, a propósito; boundaries va con la sintaxis v7 (`policies`): la legacy muere en la v8.
-- **Sin paquetes nuevos para lo que se resuelve con lo que hay.** Gráficas en HTML y SVG propio, la cookie del portal con `node:crypto`, el barrido AA por CDP. Sólo entra lo de `scripts/orquestador/dependencias-aprobadas.txt` (`bloquear-peligrosos.sh` frena el descuido, no a quien edita la lista) y sumar una es el último recurso (`scripts/orquestador/prompts/tarea.md` › «Dependencias»). Actualizar o quitar lo decide la persona.
+- **Sin paquetes nuevos para lo que se resuelve con lo que hay.** Gráficas en HTML y SVG propio, la cookie del portal con `node:crypto`, el barrido AA por CDP. Sólo entra lo de `scripts/orquestador/dependencias-aprobadas.txt` (`bloquear-peligrosos.sh` frena el descuido, no a quien edita la lista) y sumar una es el último recurso. Actualizar o quitar lo decide la persona.
 - **Fuera a propósito.** Directorio de contactos: navieras es un catálogo plano y los proveedores son texto en gastos.
 - **Componer desde `src/app` por ranuras.** Un módulo no importa otro para dibujar algo ajeno: la página pasa un `ReactNode` o datos serializables.
 - **El motor de campos es de `shared`.** Cada módulo conserva su política; `shared` no sabe qué es un lead. En SQL, `_campo_*` no lee tablas.
 - **Una regla que vive en SQL y en TS se prueba como espejo.** Los mismos casos en Vitest y en `db:probar`; decide la base; cambiar un lado exige cambiar el otro.
 - **Stack local por variables de entorno** (`.env.carril`): no se genera un `config.toml` por worktree.
-- **El orquestador y sus hooks:** `docs/FLUJO.md` y `scripts/orquestador/README.md`.
 
 ## Base de datos y permisos
 
@@ -210,7 +209,7 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`; aquí, el porqué.
 - **Anotar o agendar desde la lista sólo por el «⋯»**; al guardar, `router.refresh()` en vez de inventar el dato (la visibilidad la decide la vista). El embudo no relee.
 - **El último contacto va en la vista**: una columna por trigger escribiría `leads` en cada seguimiento y no sabría de quien mira. **El listado no se ordena por él**: todos sus caminos van por `creado_en`; para eso están sus filtros, que también ordenan.
 - **«Ordenar» son dos lecturas por keyset (los que cumplen y el resto), no un `order by cumple`**: sin índice, ordenaría la tabla entera; cada tramo camina el de hoy. El resto es lo contrario de los filtros con sus nulos (`infra/queries/complemento.ts`), siempre sobre la vista.
-- **Con «Ordenar», el resto espera a que termine el recorrido** de un campo con tope (si no, un lead que cumple saldría bajo el separador). Exportar ignora el modo. «Último seguimiento» es relativo (la vista guardada no envejece), sin quien nunca tuvo.
+- **Con «Ordenar», el resto espera a que termine el recorrido** de un campo con tope (si no, un lead que cumple saldría bajo el separador). Exportar ignora el modo. «Último seguimiento» es relativo (la vista guardada no envejece).
 - **«Hace 3 días» siempre con número** (no «ayer»).
 - **«Míos» y búsqueda por candidatos**: «todos» por la cartera si es corta (≤ 5.000); nombre desde 3 alfanuméricos.
 - **Embudos personales** (3–12 etapas, ≥ 1 ganada y ≥ 1 perdida); transferir lleva las abiertas al del destino; la baja las cancela.
@@ -226,13 +225,14 @@ Sólo el porqué; el cómo, en `docs/COTIZADOR.md` y las fichas de `cotizaciones
 
 - **Áreas y núcleo.** Un área no importa otra y el núcleo no importa áreas (`areas-de-cotizaciones.test.ts`): lo que cruza áreas va por huecos o se compone en `src/app`.
 - **Lo que no se ve no viaja.** Grant por columna; las lecturas recortan por nivel sin ser oráculo; un detector sobre `pg_proc` exige registrar toda función que lea contenido. Niveles: sólo estrechan, ver restringido con editar abierto se rechaza, la fórmula sólo viaja con `cotizaciones.configurar`.
-- **Buscar: una función aparte, invocadora, una ruta por fuente.** Bajo la RLS el `ilike` sobre `cotizaciones` no usa índice: cada fuente nombra hasta 50 ids (`acotada`) y lee por su índice; el título, por un ayudante definer que sólo nombra lo que quien busca ve. Por autor, las ajenas sólo donde se ve «todos» (con «propios» costaba un `en_cartera()` por fila).
+- **Buscar: una función aparte, invocadora, una ruta por fuente.** Bajo la RLS el `ilike` sobre `cotizaciones` no usa índice: cada fuente nombra hasta 50 ids (`acotada`) y lee por su índice; el título, por un ayudante definer que sólo nombra lo que quien busca ve. Por autor, las ajenas sólo donde se ve «todos».
 - **Título automático o manual.** La base pone el automático (el del vehículo) al crear y en cada guardado: no se confía en el cliente y no sigue a un renombre del vehículo. Sin vehículo el título es manual y obligatorio. Es dato de la cotización: quien la ve lo lee aunque no vea el vehículo.
 - **El título se escribe arriba del panel del vehículo;** `vehiculos` no conoce `cotizaciones`: recibe el título resuelto y un hueco.
 - **Un solo «⋯» de cotización.** La lista y el orden son del núcleo (`accionesDeCotizacion()`) para el listado y la guardada. El del listado lo decide el servidor (sin permisos al navegador); el de la guardada lo suma cada área desde donde vive. Un solo «Guardar», por portal desde el cierre de la hoja; descartados dos «Guardar» y una barra pegada arriba.
-- **Listado.** Página de 50 para toda vista (una tarjeta suma ≈ 40 nodos: 100 no caben en el presupuesto); la base admite 100. Nace en tarjetas y agrupada por vehículo (lo pidió la persona); la URL manda y elegir guarda; cambiar la vista no relee, agrupar sí.
+- **Listado.** Página de 50 para toda vista (una tarjeta suma ≈ 40 nodos: 100 no caben en el presupuesto); la base admite 100. Nace en tarjetas y agrupada por vehículo (lo pidió la persona).
 - **La agrupada pagina por la cabeza de cada grupo, no por `vehiculos.cotizado_en`:** se perderían grupos de vehículos no visibles, «propios» recorrería ajenos y la fecha no retrocede con la papelera ni sabe de filtros. Con búsqueda se agrupa la página: en la base duplicaría cada fuente.
-- **El grupo se abre en un modal de líneas compactas**, no desplegado (mueve y alarga la lista; lo pidió la persona); sin cliente ni «⋯» por línea. Con ese panel, `?vehiculo=` no filtra la lista de atrás.
+- **Con «Ordenar», un vehículo cumple si alguna suya cumple**, no si cumple su cabeza sin filtros (dejaría abajo lo que «Filtrar» muestra); su conteo y su modal son de todas: las que no cumplen no salen en otro lado.
+- **El grupo se abre en un modal de líneas compactas**, no desplegado (mueve y alarga la lista; lo pidió la persona); sin cliente ni «⋯» por línea.
 - **El resumen: barra de acciones y cabecera fijas, pestañas con desplazamiento propio.** «De este vehículo» es pestaña, no bloque (empujaría las pestañas fuera de la vista).
 - **Tarjeta de la lista.** «Vencida» una sola vez (al pie); el origen como insignia; no repite el vehículo ni dice «Preventa» (sólo marca «Final»). La miniatura sale del PNG, nunca de un WebP (doble compresión).
 
@@ -496,6 +496,7 @@ Qué se ve: `docs/UX.md` › «Repuestos: proyecto (estados propios)»; la base:
 - **Ítems en tarjetas, la fila en un drawer de abajo.** Descartados: tabla y drawer a la derecha (la fila necesita el ancho).
 - **Filtrar ítems con `shallow` y `replace`** (excepción a `ui.md`): en el navegador sobre ≤ 200 filas; si otra navegación pisa una letra, se acepta.
 - **La ayuda de columna va en `title`:** un `Popover` arrastra Base UI en frío y el `popover` nativo falla en Safari.
+- **«Abiertos» ordena aunque sea el valor por defecto** (`porDefectoOrdena`): si no, «Ordenar» no haría nada al entrar.
 - **Sin la fase del vehículo, sin insignia:** «Sin fase» mentiría.
 - **Tras un pago se vuelve a pedir la página:** las actions de pagos no revalidan.
 - **Un archivo por pago y por compra:** varios pedirían una tabla. Sin campo de archivo nativo ni acordeón.

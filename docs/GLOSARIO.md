@@ -293,7 +293,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Grupo de un vehículo** — `cotizaciones_listado_por_vehiculo()`, `?agrupar=`: las de un vehículo juntas; sin vehículo, **suelta**. No es el
   **Grupo (de la hoja)**, el **Grupo (de la bandeja del día)** ni el **Grupo (de transporte)**.
 - **Modal del grupo** — `ModalDelGrupo`: las cotizaciones de un grupo. No es el **resumen**.
-- **Cabeza del grupo** — `cabeza`: la que representa al grupo (su **aprobada** si se ve).
+- **Cabeza del grupo** — `cabeza`: la que lo representa (su **aprobada** si se ve y cumple).
 - **Miniatura de la imagen** — `?ancho=480` de `/cotizaciones/<id>/imagen`: la que piden las listas.
 - **Primer resultado** — `entities/primer-resultado.ts`: lo primero del total, congelado en la aprobada.
 - **Papelera de cotizaciones** — `cotizaciones_papelera_*`, `/cotizaciones/papelera`: borrado reversible por lote.
@@ -655,10 +655,10 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Índice (de una ficha)** — `<IndiceDeBloques>`: anclas a los bloques. No: «pestañas».
 - **Atajo** — `ATAJOS` / `useAtajo()`: tecla global.
 - **Filtro** — `EsquemaDeFiltros`: acota (u ordena) un listado.
-- **Modo de los filtros** — `?modo=ordenar`, `ModoDeFiltros`: «Filtrar» quita a quien no cumple; «Ordenar» lo deja abajo (**resto**).
+- **Modo de los filtros** — `?modo=ordenar`, `ModoDeFiltros`: «Filtrar» quita a quien no cumple; «Ordenar» lo deja abajo (**resto**, `p_cumplen`).
 - **Vista y opciones** — `<VistaYOpciones>`: cómo se ve la lista; sin URL.
 - **Chip** — `<ChipsDeFiltros>`: un filtro activo a la vista; el primero, «Ordenando por N filtros».
-- **Cursor** — `?cursor=`: keyset `creado_en, id` y, al ordenar, `cumple`.
+- **Cursor** — `?cursor=`: keyset `creado_en, id` (o `numero`) y, al ordenar, `cumple`.
 - **Tope de lo cargado** — `TOPE_DE_LO_CARGADO`: 500 con «Ver más».
 - **Ir a una fecha** — `<IrAUnaFecha>`: una línea de tiempo desde un día.
 - **Conflicto** — `PT409` / `<AvisoDeConflicto>`: otra persona guardó antes.

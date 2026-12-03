@@ -211,7 +211,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Un solo índice entero por columna sondeada.
 - Índice de cursor `(creado_en, id) < (c, i)`: las dos columnas en el sentido del orden.
 - Índice sin uso sobre una columna que cambia en cada escritura: bórralo (vuelve no-HOT el update).
-- «Le queda alguna» por lote: `(select true … limit 1)`, no `exists`.
+- «Le queda alguna» por lote: `(select true … limit 1)`, no `exists`, en **una** sentencia: cada una reevalúa la RLS (≈ 0,4 ms).
 - Alcance resuelto una vez en una `security definer` con el predicado de la policy, no un `puede_*` por fila de hijas.
 - Plan genérico con varios filtros: recorre el índice por lotes y filtra en plpgsql.
 - Cursor: el id de una fila visible resuelto por PK, nunca la clave de un grupo.
@@ -248,7 +248,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Clic que abre un visor o modal: afírmalo y ciérralo (`toBeHidden()`) antes del siguiente.
 - Espera de un pedido: `conRespuesta(page, coincide, accion, espera)` de `e2e/soporte/esperas.ts`, armada antes del clic.
 - Sin red: espera el texto del pendiente, no `requestfailed`.
-- Afirma el estado nuevo (base o `expect.poll`), nunca un toast, una lista leída una vez ni un `toHaveURL` que ya se cumplía.
+- Afirma el estado nuevo (base o `expect.poll`), nunca un toast, una lista leída una vez ni un `toHaveURL` que ya se cumplía; si la lista nueva es igual a la vieja, lo que sólo dice la nueva.
 - nuqs escribe la URL después de dibujar: espera la clave antes de `reload()` o «atrás».
 - Tras una action que revalida, una señal de la página nueva antes de abrir un panel por URL; un modal diferido se abre según la URL.
 - Cerrar un panel con `shallow: false`: espera que la URL ya no lo nombre antes de decidir por `page.url()`.

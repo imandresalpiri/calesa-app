@@ -5,12 +5,12 @@ presupuesto no se sube para hacer pasar una medición: se explica o se arregla (
 anota aquí). Tope = lo que se dibuja o se lee de una vez; presupuesto = lo que asserta la medición.
 
 - **Dónde están los números:** tamaños de página en `src/shared/lib/paginacion.ts`; JS en frío y documentos en
-  `e2e/soporte/presupuestos.ts`; ms, buffers y bytes de cada medición en su `supabase/tests/medir-*.sql` o su spec. Aquí
-  van la ruta, el índice, la medición y los límites; un número sólo si no vive en el código.
+  `e2e/soporte/presupuestos.ts`; ms, buffers y bytes de cada medición en su `supabase/tests/medir-*.sql` o su spec. Aquí,
+  la ruta, el índice, la medición y los límites.
 
 ## Cómo se mide
 
-- `pnpm db:medir` (`scripts/medir-listado.mjs`, títulos en `scripts/mediciones.mjs`): cada `medir-*.sql` en una transacción que se
+- `pnpm db:medir` (`scripts/medir-listado.mjs`): cada `medir-*.sql` en una transacción que se
   revierte, como `authenticated`, plan genérico (`force_generic_plan`), `EXPLAIN (ANALYZE, BUFFERS)`, mediana de 5 de 7; asserta la forma
   del plan (índice nombrado, sin recorrer la tabla, lo descartado). `MEDIR_SOLO=<archivo>` corre uno.
 - `pnpm db:sembrar-volumen` (62.000 leads, `-- --leads 200000` → 212.000; 10.000 vehículos, 50.000 cotizaciones) y `pnpm db:medir:volumen` (`medir-escala.sql`, la
@@ -20,8 +20,7 @@ anota aquí). Tope = lo que se dibuja o se lee de una vez; presupuesto = lo que 
 - «No crece con N» = con 250.000 ≤ máx(1,5 × t; t + 3 ms) y buffers ≤ 1,2 × + 20 de los de 50.000. Cada guarda, con una
   versión mala que debe caer.
 - Pantalla: `E2E_VOLUMEN=1 pnpm test:e2e` (volumen por SQL en `e2e/soporte/sql.ts`): pedidos, bytes y nodos, sin cronómetros (salvo
-  «Compartir»). JS en frío: los `.js` gzip que nombra el documento (`e2e/soporte/js-en-frio.ts`), en
-  `e2e/presupuesto-js.spec.ts`.
+  «Compartir»). JS en frío: los `.js` gzip que nombra el documento (`e2e/presupuesto-js.spec.ts`).
 - Jobs y baja con transacciones de verdad (`medir-jobs.sql`, `medir-bajas.sql`; pausa el cron `equipo-bajas`); `pnpm db:carreras` para
   los candados. Si cae por un `fsync` lento, se anota; el tope no se afloja.
 - Sin medición (no crecen): `eventos`, `tareas`, `conversaciones`, `mensajes`, `repuestos_*`, `artes_*`, `visitados`,
@@ -29,7 +28,7 @@ anota aquí). Tope = lo que se dibuja o se lee de una vez; presupuesto = lo que 
 
 ## Al borde
 
-A menos del 5 % de su tope en la última medición (medido / tope):
+A menos del 5 % de su tope (medido / tope):
 
 - JS en frío (KB gz): `/leads/[id]` 610,9 / 620 · `/leads` 555,3 / 560 · `/vehiculos/[id]` 535,7 / 550 · `/cotizaciones/nuevo` 492 / 500 ·
   `/cotizaciones/[id]` 502,1 / 510 · `/cotizaciones` 409,9 / 420 · `/cotizaciones/papelera` 447 / 450 · `/logistica/vehiculo/[id]`
@@ -111,7 +110,7 @@ A menos del 5 % de su tope en la última medición (medido / tope):
 
 ## Inicio: la bandeja
 
-- Tres `limit 6` tras su `<Suspense>`: `recordatorios_vista` (`recordatorios_usuario_idx`), `leads_cartera_vista`
+- Tres `limit 6`: `recordatorios_vista` (`recordatorios_usuario_idx`), `leads_cartera_vista`
   (`leads_asesores_listado_idx`), `perfiles` (`perfiles_vigentes_orden_idx`); ninguna recorre `leads`. `turnos-web`: dos `limit 6` por
   `solicitudes_contacto_web_usuario_id_idx` y `solicitudes_web_asesor_abiertas_idx`; su panel (`?panel=turnos`), `limit 21` por cursor
   `(vence_en, id)` hasta `TOPE_DE_TURNOS_CARGADOS`.
@@ -128,7 +127,7 @@ Mide `medir-escala.sql` salvo que se diga otro.
   `_lead_visible_para()`. Ningún índice, trigger ni columna nueva en `leads` sin medir alta (80 ms), 500 filas importadas (≤ 2 s) y la
   baja de 200.000.
 - «Sin seguimiento» y «Último seguimiento» (`?ultimo_seguimiento=`): sobre el orden del listado, sin índice propio (100 / 150 ms).
-- «Ordenar» (`?modo=ordenar`): ≤ 2 lecturas, los que cumplen y el resto (de la vista, sin índice propio; ≤ 46 ms con 62.000).
+- «Ordenar»: ≤ 2 lecturas, los que cumplen y el resto (de la vista, sin índice propio; ≤ 46 ms con 62.000).
   **Límite aceptado:** un campo privado que cumple casi toda la cartera: `atributos_lead()` por cada uno que salta (≈ 1 s con
   7.000).
 - La cartera corta («la chica», o «todos» con `leads_cartera_corta()` ≤ 5.000) va por `leads_cartera_vista` e
@@ -335,15 +334,15 @@ paralelo, 250 ms entre teclas.
 - Cotizaciones (`buscador_cotizaciones()`, `medir-buscador.sql`): número por `cotizaciones_numero_key`; título por
   `cotizaciones_titulo_trgm`, ≤ 1.000 candidatas, más las propias por `cotizaciones_creador_idx` sólo con «propios» sin «todos».
   **Límite:** con un título común el GIN crece con las coincidencias.
-- Listado de cotizaciones (`cotizaciones_buscar()`, `medir-cotizaciones-buscar.sql`): cada fuente (cliente, vehículo, autor, título por
+- `cotizaciones_buscar()` (`medir-cotizaciones-buscar.sql`): cada fuente (cliente, vehículo, autor, título por
   `_cotizaciones_ids_por_titulo()`) nombra ≤ 50 ids y de cada una una página por su índice, fundidas. **Límites:** con «propios», por
   autor sólo las propias; con más de 1.000 títulos, las 50 más nuevas de las candidatas (`acotada`), y los filtros se aplican sobre ellas.
 - Últimos abiertos: ≤ 16 por `visitados_usuario_visto_idx`, se muestran 8; `visitados` ≤ 50 por persona.
 
 ## Repuestos
 
-- `repuestos_proyectos_listar()`: cursor sobre `repuestos_proyectos_numero_key`, 50 (máx. 100) + 1; cuentas de ítems ≤ 201. **Límite sin
-  assert:** un texto sin coincidencias recorre los proyectos vivos.
+- `repuestos_proyectos_listar()`: cursor sobre `repuestos_proyectos_numero_key`, 50 (máx. 100) + 1; cuentas de ítems ≤ 201; «Ordenar», ≤ 2
+  llamadas. **Límite sin assert:** un texto sin coincidencias recorre los proyectos vivos.
 - `repuestos_stock_listar()`: `(en_stock_desde, id)` sobre `repuestos_items_en_stock_idx`, 50 (máx. 100) + 1. Movimientos de un ítem
   hasta `TOPE_DE_LO_CARGADO` sin «Ir a una fecha» (un ítem tiene pocos).
 - Compras de un proyecto 200 + 1 (no crece); `repuestos_pendientes_de_vehiculo()` 50 (máx. 200) + 1. Cadena: una consulta por fase
@@ -405,10 +404,12 @@ fijo)` buffers), `cotizacion_crear()`, `cotizacion_guardar()`, `cotizacion_encim
 - Listado (`cotizaciones_listado()`, `medir-cotizaciones-listado.sql`): «todos» por `cotizaciones_listado_idx`
   (`cotizaciones_finales_idx`) o un lateral por origen sobre `cotizaciones_origen_creado_idx`; lo propio por `cotizaciones_creador_idx`;
   la cartera, lateral por lead de `mis_leads()` sobre `cotizaciones_lead_creado_idx`; el vehículo por `cotizaciones_vehiculo_creado_idx`.
-  La clase nunca es columna de índice (`enum_eq` no es leakproof). Una privada ajena se descarta sobre la fila leída (la siembra no tiene
-  privadas: `docs/PENDIENTES.md`).
+  Una privada ajena se descarta sobre la fila leída (la siembra no tiene: `docs/PENDIENTES.md`). «Ordenar»: ≤ 2 lecturas; el resto
+  (`p_cumplen` falso) de una clase es la otra, por su índice; el de «mías» salta las propias. **Límite:** quien hizo casi todas.
 - Agrupado por vehículo (`medir-cotizaciones-listado-por-vehiculo.sql`): lotes de `_cotizaciones_lote_del_listado()` desde 4 × la página
-  hasta 2.020 (`cortada`); la cabeza por `cotizaciones_pkey` y `cotizaciones_aprobadas_pkey` en laterales con `limit`. Aprobada
+  hasta 2.020 (`cortada`); la cabeza por `cotizaciones_pkey` y `cotizaciones_aprobadas_pkey` en laterales con `limit`. «Ordenar»: el
+  resto pregunta por lote si el vehículo tiene una que cumple (`cotizaciones_vehiculo_creado_idx`); **límite:** uno muy cotizado se recorre
+  entero. Aprobada
   (`medir-cotizaciones-aprobadas.sql`): tres lecturas de ≤ 100 ids por página; `_aprobada_reponer()` no crece.
 - Pantalla del listado (`e2e/cotizaciones-listado.spec.ts`): ≤ 39.500 B y ≤ 2.200 nodos, iguales tras diez «Siguiente»; el resumen no
   relee la página; nombres en tres lecturas por PK de ≤ 100 ids; pestañas del resumen al elegirlas hasta `TOPE_DE_LO_CARGADO`.
@@ -423,17 +424,16 @@ fijo)` buffers), `cotizacion_crear()`, `cotizacion_guardar()`, `cotizacion_encim
   pedidos, tablas de ≤ 999 filas. Borrador < 1 MiB (`use-guardar-borrador.soporte.test.ts`).
 - La hoja dibujada (`e2e/cotizar-hoja-200.spec.ts`): ≤ 525 nodos sin ⚙ (~12 por celda), ≤ 585 con ⚙ (`cotizar-ajuste-constante.spec.ts`);
   lo que sume nodos va con `diferido()` y, si pasa, se recorta. Al abrir, 2 llamadas del
-  servidor en un `Promise.all`; después un pedido por pausa, 1 en vuelo (`e2e/cotizar-hoja.spec.ts`). Cada ⚙ son 3 nodos.
+  servidor en un `Promise.all`; después un pedido por pausa, 1 en vuelo (`e2e/cotizar-hoja.spec.ts`).
 - Vista previa (`e2e/cotizar-vista-previa.spec.ts`): una `cotizacion_tarjeta()` por versión, recordada 5 min. PDF (`e2e/cotizar-pdf.spec.ts`):
   el logo ≤ 1 MB con 2 s; con una plantilla de arte por defecto (`artes_por_defecto`), el PDF del arte.
 - **Imagen de la tarjeta** (`GET /cotizaciones/<id>/imagen`): una `cotizacion_imagen_huella()` y, con la ETag igual, 304; si no, el WebP
   (`sharp`). La página pide **a lo sumo cuatro a la vez** y sólo las de la vista (`useCargaDeLaImagen()`), a 480 px (`?ancho=480`); `private, no-cache` con `Server-Timing` (`e2e/cotizaciones-imagen-de-la-tarjeta.spec.ts`).
 - **Compartir: la imagen dibujada en ≤ 1,5 s** (`e2e/compartir-presupuesto-de-tiempo.spec.ts`, escritorio): del clic a la imagen, mediana
-  de 5 en frío, con la tarjeta y con una plantilla de arte por defecto. La imagen se pide a la par de los datos (`adelantarLaImagen()`). Dos
-  versiones se comparan en la misma sesión, intercaladas.
+  de 5 en frío, con la tarjeta y con una plantilla de arte por defecto. La imagen se pide a la par de los datos (`adelantarLaImagen()`).
 - Tarea de oro 2 (`e2e/cotizar-tarea-de-oro*.spec.ts`): robot < 30 s, KLM ≤ 90 s; teclas de control hasta el PDF ≤ 29 (con enlace de
   subasta, exactamente 33; con cliente nuevo ≤ 30).
-- Comentarios (sin medir): `cotizaciones_comentarios_raices_idx` y `…_respuestas_idx`, ≤ 21 × 21 por llamada. Adjuntos ≤ 20 por cotización;
+- Comentarios (sin medir): `cotizaciones_comentarios_{raices,respuestas}_idx`, ≤ 21 × 21 por llamada. Adjuntos ≤ 20 por cotización;
   comprobantes `TAMANO_DE_VER_MAS` + 1 (no crecen).
 
 ## La rueda por rol
