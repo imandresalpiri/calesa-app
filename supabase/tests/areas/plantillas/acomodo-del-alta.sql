@@ -157,6 +157,32 @@ begin
 end $$;
 rollback;
 
+-- @test acomodo del alta: el lado de una tarjeta, de sus campos y de uno se guarda y se lee igual
+begin;
+select pg_temp.aca_duena();
+do $$
+declare
+  gala uuid := pg_temp.aca_gala();
+  ana uuid := pg_temp.aca_persona('Ana Prueba', array['leads.ver:propios', 'leads.crear:todos']);
+  v jsonb := jsonb_set(jsonb_set(pg_temp.aca_con('{tarjetas,1,alineacion}', '"abajo"'), '{tarjetas,1,alineacion_campos}', '"abajo"'),
+                       '{tarjetas,1,campos,0,alineacion}', '"arriba"');
+  r jsonb; j jsonb;
+begin
+  r := pg_temp.aca_guardar(gala, v, pg_temp.aca_version());
+  if r ? 'error' then raise exception 'guardar: %', r; end if;
+  j := pg_temp.aca_corre(ana, 'select public.ajustes_leads_leer()') #> '{acomodo,valor}';
+  if j is distinct from v
+     or jsonb_path_query_first(j, '$.tarjetas[1].alineacion') is distinct from '"abajo"'::jsonb
+     or jsonb_path_query_first(j, '$.tarjetas[1].alineacion_campos') is distinct from '"abajo"'::jsonb
+     or jsonb_path_query_first(j, '$.tarjetas[1].campos[0].alineacion') is distinct from '"arriba"'::jsonb
+     or (j #> '{tarjetas,0}') ? 'alineacion' then
+    raise exception 'ajustes_leads_leer: %', j;
+  end if;
+  j := pg_temp.aca_corre(ana, 'select public.lead_alta_contexto()') -> 'acomodo';
+  if j is distinct from v then raise exception 'lead_alta_contexto: %', j; end if;
+end $$;
+rollback;
+
 -- @test acomodo del alta: la versión (vieja = PT409 con quién y cuándo; otra ventana; nula; sin cambios no la mueve; nulo restablece y la mueve)
 begin;
 select pg_temp.aca_duena();
@@ -249,7 +275,14 @@ begin
       ('nota larga', pg_temp.aca_con('{tarjetas,1,nota}', to_jsonb(repeat('a', 121))), 'La descripción de «Cómo llegó» tiene hasta 120 letras.'),
       ('alto 7', pg_temp.aca_con('{tarjetas,1,alto}', '7'),
        'El lugar de «Cómo llegó» va de la columna 1 a la 12, de la fila 1 a la 200, con hasta 6 filas de alto.'),
-      ('columna decimal', pg_temp.aca_con('{tarjetas,1,columna}', '7.5'), 'El lugar de «Cómo llegó» no se puede leer.')
+      ('columna decimal', pg_temp.aca_con('{tarjetas,1,columna}', '7.5'), 'El lugar de «Cómo llegó» no se puede leer.'),
+      ('lado de la tarjeta', pg_temp.aca_con('{tarjetas,1,alineacion}', '"medio"'), '«Cómo llegó» va arriba o abajo: elige una de las dos.'),
+      ('lado de sus campos', pg_temp.aca_con('{tarjetas,1,alineacion_campos}', '"medio"'),
+       'Los campos de «Cómo llegó» van arriba o abajo: elige una de las dos.'),
+      ('lado del campo', pg_temp.aca_con('{tarjetas,0,campos,1,alineacion}', '"medio"'),
+       'El campo «nombre» va arriba o abajo: elige una de las dos.'),
+      ('lado nulo', pg_temp.aca_con('{tarjetas,0,campos,1,alineacion}', 'null'),
+       'El campo «nombre» va arriba o abajo: elige una de las dos.')
     ) t(caso, acomodo, mensaje)
   loop
     r := pg_temp.aca_guardar(gala, c.acomodo, v);

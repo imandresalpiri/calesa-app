@@ -7,7 +7,8 @@
 --   AO2. Guardar el acomodo mueve su versión (y no la del campo activo); guardar el mismo no la mueve; nulo vuelve el de fábrica.
 --   AO3. Con la versión vieja, PT409 que nombra a quien lo cambió; quien lo cambió desde otra ventana lo lee en segunda persona.
 --   AO4. `origenes.gestionar` en otro origen no alcanza (42501); en el suyo, sí.
---   AO5. Un acomodo sin el título, con tarjetas que se pisan o de más de 32 KB: 22023 con hint `acomodo`; el `check` también lo frena.
+--   AO5. Un acomodo sin el título, con tarjetas que se pisan, con un lado que no existe o de más de 32 KB: 22023 con hint `acomodo`; el
+--        `check` también lo frena.
 --   AO6. El campo activo acepta un común, un campo activo del origen, `traer_de_la_subasta` en uno de subasta y nulo o en blanco (el de
 --        fábrica); rechaza (22023, hint `campo`)
 --        un campo apagado, una clave que no existe, un común de subasta y `traer_de_la_subasta` en uno manual.
@@ -204,6 +205,14 @@ begin
   end if;
   r := pg_temp.ao_acomodo(ana, o, pesado, pg_temp.ao_version(o));
   if r is distinct from '22023|acomodo|El acomodo pasa de 32 KB: quita tarjetas o acorta sus textos.' then raise exception 'AO5 pesado: %', r; end if;
+  -- Un campo que no va arriba ni abajo se rechaza con su frase; «abajo» se guarda.
+  r := pg_temp.ao_acomodo(ana, o, jsonb_set(pg_temp.ao_bueno(), '{tarjetas,0,campos,0,alineacion}', '"medio"'), pg_temp.ao_version(o));
+  if r is distinct from '22023|acomodo|El campo «titulo» va arriba o abajo: elige una de las dos.' then raise exception 'AO5 lado: %', r; end if;
+  r := pg_temp.ao_acomodo(ana, o, jsonb_set(pg_temp.ao_bueno(), '{tarjetas,0,campos,0,alineacion}', '"abajo"'), pg_temp.ao_version(o));
+  if r like '%|%' or (select acomodo #>> '{tarjetas,0,campos,0,alineacion}' from public.vehiculos_alta_por_origen where origen_id = o)
+                     is distinct from 'abajo' then
+    raise exception 'AO5 abajo: %', r;
+  end if;
   begin
     update public.vehiculos_alta_por_origen set acomodo = sin_titulo where origen_id = o;
     raise exception 'AO5: el check dejó un acomodo sin título';

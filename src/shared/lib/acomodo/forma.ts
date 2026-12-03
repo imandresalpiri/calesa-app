@@ -36,9 +36,14 @@ const textoONulo = z
   .nullish()
   .transform((v) => v ?? null)
 
+// De qué lado va (`arriba` | `abajo`); sin la clave, sigue a su contenedor (`alineacion.ts`). Un texto cualquiera se lee: lo rechaza `validarElAcomodo()`
+// con su frase, como la base (con un enum, un borrador de la pestaña con otro valor se perdería entero sin decirlo).
+const lado = z.string().optional()
+
 export const esquemaDelCampoDelAcomodo = z.object({
   clave: z.string(),
   ancho: z.enum(ANCHOS_DEL_CAMPO),
+  alineacion: lado,
 })
 
 export const esquemaDeLaTarjetaDelAcomodo = z.object({
@@ -52,6 +57,10 @@ export const esquemaDeLaTarjetaDelAcomodo = z.object({
   ancho: z.int(),
   alto: z.int(),
   campos: z.array(esquemaDelCampoDelAcomodo),
+  // La suya en el formulario.
+  alineacion: lado,
+  // La de sus campos que no dicen la propia (sin la clave, arriba).
+  alineacion_campos: lado,
 })
 
 export const esquemaDelAcomodo = z.object({

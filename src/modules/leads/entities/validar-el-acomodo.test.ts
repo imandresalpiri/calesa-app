@@ -155,6 +155,33 @@ const CASOS: [string, AcomodoDelAlta, string | null][] = [
     'Dos tarjetas se pisan: «contacto» y «Cómo llegó».',
   ],
   ['una debajo de la otra no se pisan', conLaSegunda({ columna: 1, fila: 2 }), null],
+  [
+    'con su lado en la tarjeta, en sus campos y en uno',
+    conLaSegunda({
+      alineacion: 'abajo',
+      alineacion_campos: 'abajo',
+      campos: [
+        { clave: 'tipo', ancho: 'entera', alineacion: 'arriba' },
+        { clave: 'origen', ancho: 'tercio' },
+      ],
+    }),
+    null,
+  ],
+  [
+    'una tarjeta que no va arriba ni abajo',
+    conLaSegunda({ alineacion: 'medio' }),
+    '«Cómo llegó» va arriba o abajo: elige una de las dos.',
+  ],
+  [
+    'los campos de una tarjeta que no van arriba ni abajo',
+    conLaSegunda({ alineacion_campos: 'medio' }),
+    'Los campos de «Cómo llegó» van arriba o abajo: elige una de las dos.',
+  ],
+  [
+    'un campo que no va arriba ni abajo (se dice antes que repetido)',
+    conLaSegunda({ campos: [{ clave: 'nombre', ancho: 'entera', alineacion: 'medio' }] }),
+    'El campo «nombre» va arriba o abajo: elige una de las dos.',
+  ],
 ]
 
 let db: PGlite
@@ -190,6 +217,14 @@ describe('validarElAcomodo, espejo de _alta_acomodo_motivo()', () => {
     expect(validarElAcomodo(pesado)).toEqual({ ok: false, motivo })
     expect(await enLaBase(pesado)).toBe(motivo)
   })
+
+  // El tipo no admite un nulo: se arma como lo traería un JSON de afuera.
+  it('un lado nulo es ilegible y la base lo rechaza', async () => {
+    const [primera, segunda] = BUENO.tarjetas
+    const nulo: unknown = { version: 1, tarjetas: [{ ...primera, alineacion: null }, segunda] }
+    expect(acomodoDesde(nulo)).toEqual({ estado: 'ilegible' })
+    expect(await enLaBase(nulo)).toBe('«contacto» va arriba o abajo: elige una de las dos.')
+  })
 })
 
 describe('acomodoDesde', () => {
@@ -200,6 +235,7 @@ describe('acomodoDesde', () => {
     expect(acomodoDesde({ version: 2, tarjetas: [] })).toEqual({ estado: 'ilegible' })
     expect(acomodoDesde('{}')).toEqual({ estado: 'ilegible' })
     expect(acomodoDesde(conLaSegunda({ columna: 6, ancho: 7 }))).toEqual({ estado: 'ilegible' })
+    expect(acomodoDesde(conLaSegunda({ alineacion: 'medio' }))).toEqual({ estado: 'ilegible' })
   })
 
   it('del contexto del alta: sin la clave o con otra forma, el de fábrica', () => {
