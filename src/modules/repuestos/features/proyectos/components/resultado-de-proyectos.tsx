@@ -71,7 +71,7 @@ export function ResultadoDeProyectos({ pagina, estado, nuevo }: Props) {
     router.push(rutaDelProyecto(id) as Route)
   }
   return (
-    <>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
       {/* Al principio y sin ninguno arriba: no es un vacío, debajo está el resto. */}
       {orden?.cumplen === 0 && !hayCursor ? <AvisoNingunoCumple /> : null}
       <ListaConPie
@@ -83,7 +83,7 @@ export function ResultadoDeProyectos({ pagina, estado, nuevo }: Props) {
           tarjetas={() => <TarjetasDeProyectos proyectos={filas} orden={orden} alAbrir={abrir} />}
         />
       </ListaConPie>
-    </>
+    </div>
   )
 }
 
