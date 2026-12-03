@@ -1,5 +1,6 @@
 // Pantalla: La ficha de un lead (`/leads/[id]`) y sus secciones: seguimientos, oportunidades y portal. Sólo `src/app` importa este archivo (`.claude/rules/modulos.md`): reexporta lo que esa pantalla dibuja y nada más.
 export { FichaDeLead } from '../features/ficha/components/ficha-de-lead'
+export { FichaDelClientePorTrabajo } from '../features/ficha/components/ficha-del-cliente-por-trabajo'
 export { LeadNoDisponible } from '../features/ficha/components/lead-no-disponible'
 export { BloqueDeSeguimientos } from '../features/seguimientos/components/bloque-de-seguimientos'
 export { EsqueletoDeSeguimientos } from '../features/seguimientos/components/esqueleto-de-seguimientos'

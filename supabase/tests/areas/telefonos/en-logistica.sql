@@ -10,6 +10,7 @@
 --   T4. Fuera de logística (sin fase, fase sin es_logistica, no ganada, en la papelera, inexistente) y al salir de logística: null.
 --   T5. Sin lead vinculado: sin_cliente; lead en la papelera o en limbo: no_disponible.
 --   T6. `anon` no la ejecuta; `authenticated` sí.
+--   T7. Con `logistica.cliente.ver` en el origen (sin la de los teléfonos), lo mismo y además `lead_id`; en otro origen, null.
 
 create or replace function pg_temp.tlg_sin_duena() returns void language plpgsql as $f$
 begin
@@ -272,6 +273,39 @@ begin
   end if;
   update public.leads_asesores set revocado_en = now() where lead_id = l_limbo;
   perform pg_temp.tlg_estado('lead en limbo', pg_temp.tlg_lee(logi, v_limbo), 'no_disponible');
+end $$;
+rollback;
+
+-- @test telefonos en logística: con la clave que abre la ficha, lo mismo y además el lead; en otro origen, null (T7)
+begin;
+do $$
+declare
+  fl uuid := pg_temp.tlg_flujo(); o uuid := pg_temp.tlg_origen_de(fl); f uuid := pg_temp.tlg_fase(fl, 'tlg en camino', 10);
+  otro uuid := pg_temp.tlg_origen_de(pg_temp.tlg_flujo());
+  asesor uuid := pg_temp.tlg_persona(array['leads.ver:propios', 'leads.crear:todos']);
+  abre uuid := pg_temp.tlg_persona(array['logistica.ver:todos:' || o, 'vehiculos.ver:todos:' || o, 'logistica.cliente.ver:todos:' || o]);
+  en_otro uuid := pg_temp.tlg_persona(array['logistica.ver:todos:' || o, 'vehiculos.ver:todos:' || o, 'logistica.cliente.ver:todos:' || otro]);
+  -- Los teléfonos en este origen y la ficha en otro: las claves de siempre, sin el lead.
+  mixta uuid := pg_temp.tlg_persona(array['logistica.ver:todos:' || o, 'vehiculos.ver:todos:' || o, 'logistica.cliente_telefonos.ver:todos:' || o,
+                                          'logistica.cliente.ver:todos:' || otro]);
+  principal text := pg_temp.tlg_numero();
+  l uuid; v uuid; r jsonb; v_claves text[];
+begin
+  l := pg_temp.tlg_lead(asesor, principal);
+  v := pg_temp.tlg_vehiculo(o, f, l);
+  r := pg_temp.tlg_lee(abre, v);
+  select array_agg(k order by k) into v_claves from jsonb_object_keys(r) k;
+  if v_claves is distinct from array['estado', 'lead_id', 'nombre', 'telefonos'] or (r ->> 'lead_id')::uuid is distinct from l
+     or r #>> '{telefonos,0,numero}' is distinct from principal then
+    raise exception 'con logistica.cliente.ver debía traer los teléfonos y el lead: %', r;
+  end if;
+  perform pg_temp.tlg_nulo('con logistica.cliente.ver en otro origen', pg_temp.tlg_lee(en_otro, v));
+  r := pg_temp.tlg_lee(mixta, v);
+  if r ->> 'estado' is distinct from 'cliente' or r ? 'lead_id' then
+    raise exception 'con la clave de los teléfonos a secas en este origen no va el lead: %', r;
+  end if;
+  update public.leads set eliminado_en = now() where id = l;
+  perform pg_temp.tlg_estado('lead en la papelera, con la clave que abre la ficha', pg_temp.tlg_lee(abre, v), 'no_disponible');
 end $$;
 rollback;
 

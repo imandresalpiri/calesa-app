@@ -29,7 +29,7 @@ La tarea de oro la prueba `e2e/logistica-tarea-de-oro.spec.ts`. Lo abierto, en `
 ## No se rompe
 
 - El panel exige `logistica.ver` en el origen **y** que la RLS de `vehiculos` deje leer la fila.
-- Los teléfonos del cliente sólo por `logistica_cliente_telefonos()`, nunca leyendo `leads` ni `leads_telefonos`.
+- Los teléfonos del cliente sólo por `logistica_cliente_telefonos()`, nunca leyendo `leads` ni `leads_telefonos`; su `lead_id` (el enlace a la ficha) llega sólo con `logistica.cliente.ver` en el origen.
 - Un vehículo se abre siempre en su página (`/logistica/vehiculo/[id]`), nunca en un drawer.
 - Una subasta no ganada no cuenta (cadena, demoradas, «Por aprobar», `alertas_demora`): `vehiculos_cadena_idx` es parcial y toda consulta que lo usa lleva el literal `situacion <> 'no_ganada'` (`supabase/tests/areas/situacion/cuenta.sql`).
 - «Qué falta»: las acciones de cada requisito (`docs/GLOSARIO.md` › «Acción del requisito») se resuelven en el servidor (`resolverAccionesDeQueFalta`): ni permisos ni reglas viajan al navegador; `accionesADibujar` filtra sólo lo que sabe el DOM.

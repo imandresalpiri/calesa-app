@@ -416,8 +416,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Modos visibles** — `diseno.cabecera.modos_visibles`: los que se dibujan en el encabezado.
 - **Pasos de la hoja** — `<PasosDeLaHoja>`: la fila de tarjetas «Hoja · Preventa», «Cliente», «Vista previa» y, a quien puede, «Privada». No hay «Oficina».
 - **Ranura de los pasos** — `<RanuraDeLosPasos>`: el final de la fila de pasos, donde la hoja nueva pone «Privada» por un portal.
-- **Tarjeta del vehículo** — `<BarraDelVehiculo>`: la tarjeta a todo el ancho, antes de la hoja, que abre `?panel=vehiculo`.
-- **Ranura de la cabecera** — `<RanuraDeLaCabecera>`: la cabecera de la hoja, en la fila de las pestañas de origen; hasta hidratar, la **cabecera quieta**.
+- **Tarjeta del vehículo** — `<BarraDelVehiculo>`: la tarjeta antes de la hoja; abre `?panel=vehiculo`.
+- **Ranura de la cabecera** — `<RanuraDeLaCabecera>`: la cabecera de la hoja, junto a las pestañas de origen; hasta hidratar, la **cabecera quieta**.
 - **Grupo (de la hoja)** — `definicion.grupos[]`: filas con bucket, plazo y color. No es un grupo de campos.
 - **Plazo de pago** — atributo del grupo: cuándo se paga, como texto.
 - **Total en dólares** — `definicion.total_en`, `totales.usd`: total en Bs ÷ tipo de cambio.
@@ -532,7 +532,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Celda (de la hoja)** — ítem `celda`: la `XCell` de un nodo.
 - **Ayuda (de una celda)** — `ayuda` de una `celda`, `?ayuda=bloques&nodo=<id>`: de 1 a 8 **bloques de la ayuda**.
 - **Bloque de la ayuda** — `BloqueDeAyuda`: `titulo`, `texto`, `enlaces` o `tabla` (`llena` de una columna elige qué celda llena).
-- **Ayuda en el Live** — `oculto_en_live` de un bloque; `columnas_ocultas_en_live`, `filas_ocultas_en_live` (por sus valores) y `titulo_en_live` de una `tabla`: lo que el Modo Live no muestra, y nunca llega al navegador.
+- **Ayuda en el Live** — `oculto_en_live` de un bloque; `columnas_ocultas_en_live`, `filas_ocultas_en_live` (por sus valores) y `titulo_en_live` de una `tabla`: lo que el Modo Live no muestra ni manda.
 - **Secundario (de una celda)** — `secundario`: el % junto al valor.
 - **Subtotal (de la hoja)** — ítem `subtotal`: un cálculo como franja.
 - **Tarjeta del total** — `diseno.tarjeta_total`, `TotalDeHoja`: el total de la hoja; una sola.
@@ -663,8 +663,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Ir a una fecha** — `<IrAUnaFecha>`: una línea de tiempo desde un día.
 - **Conflicto** — `PT409` / `<AvisoDeConflicto>`: otra persona guardó antes.
 - **Borrador** — `useBorrador()`, `useBorradorDeEstado()`: lo escrito y no guardado de un formulario, en la pestaña; se repone al volver.
-- **Tablero** — `/tablero`: métricas y gráficas por rol con widgets.
-- **Vista guardada** — `vistas_guardadas` / `VistaGuardada`, `<VistasGuardadas>`, `RUTA_DE_PANTALLA`: filtros de un listado con nombre, por persona (con `?q=` y `?modo=`).
+- **Tablero** — `/tablero`: métricas por rol con widgets.
+- **Vista guardada** — `vistas_guardadas` / `VistaGuardada`, `RUTA_DE_PANTALLA`: filtros de un listado con nombre, por persona (con `?q=` y `?modo=`).
 - **Buscador del listado de cotizaciones** — `?q=` / `cotizaciones_buscar()`, `TOPE_DE_COINCIDENCIAS`: número, título, cliente, vehículo y autor;
   no es `buscador_cotizaciones()`.
 - **Menú de la fila (cotizaciones)** — `accionesDeCotizacion()`, `MenuDeUnaFila`, `<MenuDeLaFila>`: el «⋯» de una cotización del listado.
@@ -702,7 +702,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Ruta de apibara** — `origenes_campos.clave_apibara`: dónde está un dato en la respuesta (`vehicle_specs.engine.raw`); una por origen.
 - **Datos nuevos de apibara** — `DatoNuevoDeApibara` / `origen_apibara_rutas_sin_campo()`: datos que la API trajo y aún no son campo.
 - **Refrescar** — `refrescarSubasta` / `vehiculo_subasta_refrescar()`: volver a preguntar a apibara.
-- **Actualizar los datos** — `<ActualizarLosDatos>`, `useActualizarLosDatos()`, `?panel=actualizar-datos`: reconsulta apibara desde el «⋯» y trae las fotos que faltan.
+- **Actualizar los datos** — `<ActualizarLosDatos>`, `useActualizarLosDatos()`, `?panel=actualizar-datos`: reconsulta apibara y trae las fotos que faltan.
 - **Editar imágenes** — `<PanelDeImagenes>`, `?panel=imagenes`: las fotos del vehículo en un drawer, desde el «⋯».
 - **Línea pegada** — `Linea` / `lineasDePegado()`: renglón pegado para alta desde apibara (enlace, VIN o lote); hasta 20.
 - **Fotos de la subasta** — `fotosDeSubasta()` / `<BotonTraerFotos>`: las primeras 24 imágenes de la respuesta.
@@ -725,11 +725,11 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **App del orquestador** — GitHub App `imandresalpiri-orquestador` (`APP_ID`, `APP_LOGIN` en `scripts/orquestador/config.env`, `token-app.sh`). No: «bot».
 - **E2E afectados** — `node scripts/e2e-afectados.mjs [--correr]` (qué elige, en su cabecera): los e2e que una rama puede romper fuera de su
   módulo, en local antes de publicar. No son los **dirigidos** del CI (`scripts/e2e-dirigidos.mjs`).
-- **Área (de un módulo)** — `features/<área>/`, `entities/<área>/`, `infra/<área>/`, `areas/<área>/`, `pantallas/<área>.ts`: una parte de un módulo; no importa otra área.
+- **Área (de un módulo)** — `features/<área>/`, `entities/<área>/`, `infra/<área>/`, `areas/<área>/`, `pantallas/<área>.ts`: una parte de un módulo.
 - **Núcleo (de un módulo)** — lo que comparten las áreas de un módulo; no importa ningún área.
 - **Hueco (de una pantalla del núcleo)** — `HuecosDeLaHoja`, `HuecosDeLaGuardada`, `HuecosDelListado`: lo que un área llena en una pantalla del núcleo,
   unido en `pantallas/<área>-<pantalla>.ts`.
-- **Menú de Configuración** — `MenuDeConfiguracion`, `gruposVisibles()`: el menú de Configuración; donde no cabe, el **selector de sección** (`SelectorDeSeccion`).
+- **Menú de Configuración** — `MenuDeConfiguracion`, `gruposVisibles()`: el menú de Configuración; si no cabe, el **selector de sección** (`SelectorDeSeccion`).
 - **Grupo de Configuración** — `GRUPOS`, `GrupoDeConfiguracion`: Empresa y equipo · Ventas · Web. No: «área».
 - **Sub-sección (de Configuración)** — `SubseccionDeConfiguracion`, `SECCIONES`, `EncabezadoDeConfiguracion`, `motivoSinPermiso`: una sub-ruta de
   una sección; la **índice** vive en la ruta de su sección.
@@ -746,6 +746,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
   **tarjetas de la unidad**; un vehículo se abre siempre en su página.
 - **Teléfonos del cliente** — `logistica.cliente_telefonos.ver`, `logistica_cliente_telefonos()`, `<TelefonosDelCliente>`: nombre y teléfonos sin
   enmascarar del lead vinculado, en la cabecera de la unidad mientras el vehículo está en logística. No: «contacto», «datos del cliente».
+- **Ficha del cliente por trabajo** — `logistica.cliente.ver`, `repuestos.cliente.ver`, `lead_ficha_por_trabajo()`, `<FichaDelClientePorTrabajo>`:
+  `/leads/<id>` en sólo lectura mientras dura el trabajo en logística o en repuestos. No es «compartir».
 - **Panel del ítem** — `?item=<id>`: el ítem **en dos columnas**: **grupos** a la izquierda, **tarjetas** a la derecha. No: «hoja del ítem».
 - **Grupo (del ítem)** — `GRUPOS_DEL_ITEM`, `?editar=<grupo>`: sección izquierda del panel del ítem, editada en su **modal**. No: «sección», «tarjeta».
 - **Tarjeta (del ítem)** — `TARJETAS_DEL_ITEM`: sección derecha del panel del ítem; abre su modal o drawer. No: «bloque».
@@ -756,12 +758,12 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Hueco (de la unidad)** — `HuecoDeLaUnidad` / `ORDEN_DE_HUECOS`: lo que un área de logística aporta a la unidad. No: «zona», «pestaña», «bloque».
 - **Fase vista** — `?fase_vista=<fase>` / `useFaseVista()`, `queMostrarDeLaFase()`: la fase de la cadena que «Qué falta» muestra.
 - **Filtro del historial** — `?historial_fase=`, `?historial_quien=` / `FiltroDelHistorial`: el Historial por fase y por quién movió.
-- **Despliegue en seco** — `pnpm despliegue:en-seco` / `scripts/despliegue/en-seco.sh`, `revisar-base.mjs`: ensayo local de un despliegue. No: «deploy de prueba».
+- **Despliegue en seco** — `pnpm despliegue:en-seco` / `scripts/despliegue/en-seco.sh`, `revisar-base.mjs`: su ensayo local. No: «deploy de prueba».
 - **Tarjeta de ajustes** — `<TarjetaDeAjustes>`, `<TarjetaEditable>`, `<TarjetaTocable>`, `?panel=<tarjeta>`: bloque de ajustes con sus valores y su
   «⋯»; nunca un botón suelto. No es la «tarjeta de la lista» ni la «tarjeta de la cotización».
 - **Para todos los orígenes** — `paneles-para-todos.ts`: el bloque de Configuración › Orígenes con **Colores** y **Vigencia**. No es «Tablas compartidas».
 - **Editor de texto con variables** — `<EditorConVariables>`: textarea con un **botón de variable** por cada una (`enPanel`: **buscador de datos** y atajos). No es la «Ficha».
-- **Buscador de datos** — `<BuscadorDeDatos>`, `buscarDatos()`: elige una variable entre muchas (Editor de artes). No es el «Botón de variable» ni el «Texto con datos» del cotizador.
+- **Buscador de datos** — `<BuscadorDeDatos>`, `buscarDatos()`: elige una variable entre muchas (Editor de artes). No es el «Texto con datos» del cotizador.
 - **Variable de un texto** — `{clave}`, `partesDelTexto()`: toda `{…}` cuenta. No es el «Dato de la tarjeta» ni el «Texto con datos».
 - **Estado de un documento legal** — `estadoDeLegal()`: `publicada` o `sin-publicar`; guardar publica. No: «versión», «borrador».
 - **Estado de la integración** — `estadoDeIntegracion()`: `activa` · `apagada` · `falta_la_clave`.

@@ -196,6 +196,8 @@ begin
     ('lead_cartera', $q$do $x$ begin if public.lead_cartera({lead}) is null then raise exception 'nulo' using errcode = 'P0002'; end if; end $x$ $q$, 'ok', 'ok', 'ok', 'ok', 'ok', 'nulo', 'nulo', 'nulo'),
     ('lead_telefonos_leer', $q$do $x$ begin if public.lead_telefonos_leer({lead}) is null then raise exception 'nulo' using errcode = 'P0002'; end if; end $x$ $q$, 'ok', 'ok', 'ok', 'ok', 'ok', 'nulo', 'nulo', 'nulo'),
     ('lead_ficha', $q$do $x$ begin if public.lead_ficha({lead}) is null then raise exception 'nulo' using errcode = 'P0002'; end if; end $x$ $q$, 'ok', 'ok', 'ok', 'ok', 'ok', 'nulo', 'nulo', 'nulo'),
+    -- Nadie de la matriz trabaja el lead en logística ni en repuestos: sin razón es nulo para cualquiera, también para su dueño.
+    ('lead_ficha_por_trabajo', $q$do $x$ begin if public.lead_ficha_por_trabajo({lead}) is null then raise exception 'nulo' using errcode = 'P0002'; end if; end $x$ $q$, 'nulo', 'nulo', 'nulo', 'nulo', 'nulo', 'nulo', 'nulo', 'nulo'),
     ('telefono_lead', $q$do $x$ begin if public.telefono_lead({lead}) is null then raise exception 'nulo' using errcode = 'P0002'; end if; end $x$ $q$, 'ok', 'ok', 'ok', 'ok', 'ok', 'nulo', 'nulo', 'nulo'),
     ('atributos_lead', $q$do $x$ begin if public.atributos_lead({lead}) is null then raise exception 'nulo' using errcode = 'P0002'; end if; end $x$ $q$, 'ok', 'ok', 'ok', 'ok', 'ok', 'nulo', 'nulo', 'nulo'),
     ('lead_vehiculos', $q$do $x$ begin if not (public.lead_vehiculos({lead}) ->> 'puedo_actuar')::boolean then raise exception 'nulo' using errcode = 'P0002'; end if; end $x$ $q$, 'ok', 'ok', 'nulo', 'ok', 'nulo', 'nulo', 'nulo', 'nulo'),

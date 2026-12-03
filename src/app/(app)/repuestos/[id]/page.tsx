@@ -8,7 +8,6 @@ import { RegistrarVisto } from '@/modules/equipo/pantallas/visto-de-la-ficha'
 import {
   PROYECTO_YA_NO_ESTA,
   TITULO_DEL_PANEL,
-  clienteDeLaCabecera,
   cuentasDeLaHoja,
   destinoDelPanelDe,
   estadoDelProyecto,
@@ -18,13 +17,13 @@ import {
   leerFlujoDeLosPasos,
   leerItemsDelProyecto,
   leerProyecto,
+  type ClienteDeLaCabecera,
   type PanelDelPaso,
   type ProyectoDetallado,
 } from '@/modules/repuestos'
 import { CabeceraDeProyecto } from '@/modules/repuestos/pantallas/proyectos-detalle'
 import { PagosDelProyectoDiferido } from '@/modules/logistica/pantallas/dinero-proyecto'
 import { leerMonedasYTiposCambio } from '@/modules/empresa'
-import { leerLeadParaEnlazar } from '@/modules/leads'
 import { leerVehiculo } from '@/modules/vehiculos'
 import { datosO } from '@/shared/lib/errores'
 import type { Permisos } from '@/shared/lib/permisos'
@@ -32,6 +31,7 @@ import { RUTAS, unParametro } from '@/shared/lib/rutas'
 import { buttonVariants } from '@/shared/ui/button'
 import { EstadoSinPermiso, EstadoVacio } from '@/shared/ui/estados'
 import { EsqueletoListado } from '@/shared/ui/esqueletos'
+import { leerClienteDelProyecto } from '../cliente-del-proyecto'
 import { ItemAbierto } from '../item-abierto'
 import { HojaDelProyecto } from './hoja-del-proyecto'
 import { CargandoUnProyectoCuerpo } from './loading'
@@ -70,17 +70,15 @@ function NoDisponible() {
   )
 }
 
-// Las lecturas de la página tras el proyecto. Las que fallan suben al `error.tsx` (con «Reintentar»); el lead que quien mira no ve queda en nulo. El lead
-// del cliente se lee sólo si lo hay y con `leads.ver`. El vehículo no va aquí: lo espera su `<Suspense>` en la cabecera (su error se dice ahí y la hoja sigue). El flujo de los pasos no lanza (dice que no se pudo leer) y el pago vivo se lee sólo con `repuestos.costos.ver`:
+// Las lecturas de la página tras el proyecto. Las que fallan suben al `error.tsx` (con «Reintentar»); el cliente llega ya resuelto
+// (`leerClienteDelProyecto`). El vehículo no va aquí: lo espera su `<Suspense>` en la cabecera (su error se dice ahí y la hoja sigue). El flujo de los pasos no lanza (dice que no se pudo leer) y el pago vivo se lee sólo con `repuestos.costos.ver`:
 // si falla, queda en nulo (los pasos no dicen nada del pago).
 async function leerLoDelProyecto(proyecto: ProyectoDetallado, permisos: Permisos) {
   return Promise.all([
     leerItemsDelProyecto(proyecto.id).then(datosO),
     leerCatalogosDeRepuestos().then(datosO),
     leerMonedasYTiposCambio().then(datosO),
-    proyecto.leadId !== null && puede(permisos, 'leads.ver')
-      ? leerLeadParaEnlazar(proyecto.leadId).then(datosO)
-      : Promise.resolve(null),
+    leerClienteDelProyecto(proyecto, permisos),
     leerFlujoDeLosPasos(),
     puede(permisos, 'repuestos.costos.ver')
       ? hayPagoDelCliente(proyecto.id).then((r) => (r.ok ? r.data : null))
@@ -109,16 +107,11 @@ async function Proyecto({
   }
   const vehiculoLeido = proyecto.vehiculoId === null ? null : leerVehiculo(proyecto.vehiculoId)
   const vehiculo = vehiculoDeLaCabecera(vehiculoLeido)
-  const [hoja, catalogos, monedas, lead, lectura, pago] = await leerLoDelProyecto(
+  const [hoja, catalogos, monedas, cliente, lectura, pago] = await leerLoDelProyecto(
     proyecto,
     sesion.permisos,
   )
   const permisos = sesion.permisos
-  const cliente = clienteDeLaCabecera({
-    leadId: proyecto.leadId,
-    clienteNombre: proyecto.clienteNombre,
-    lead,
-  })
   const cerrado = proyecto.cerradoEn !== null
   const activas = monedas.monedas.filter((m) => m.activa)
   const abierto = panelAbiertoDe(unParametro(parametros[CLAVE_DEL_PANEL_DEL_PASO]), disponibles)
@@ -200,7 +193,7 @@ function seccionesDelItem(
 function tarjetaDelProyecto(
   leido: ReturnType<typeof leerVehiculo> | null,
   etiqueta: string | null,
-  cliente: ReturnType<typeof clienteDeLaCabecera>,
+  cliente: ClienteDeLaCabecera,
 ): ReactNode {
   return (
     <Suspense fallback={<EsqueletoDeLaTarjetaDelItem />}>

@@ -50,6 +50,7 @@ Abierto: **8-13a** a **8-13c** y la revisión de seguridad del stock y de los pa
   objetos**: `repuestos_imagen_encolar` encola por refcount; Storage `repuestos` sin policy de borrar; subir pasa por `puede_objeto_de_repuesto`.
 - Un valor de catálogo en uso no se borra: se desactiva. Bajo `repuestos.configurar` se actualiza sólo `nombre`, `activo` y `orden`.
 - El cliente de un proyecto lo valida el trigger `lead_visible_al_escribir`; la cabecera manda el lead, nunca el teléfono (`clienteDeLaCabecera`).
+  Con el proyecto abierto y `repuestos.cliente.ver` llega por trabajo: sólo `id` y `nombre`, recortados en `src/app`.
 - **El stock se mueve sólo por RPC** (`repuesto_stock_mover`, `repuesto_stock_reasignar`, ítem `for update`, `PT409` si cambió): nunca negativo; `sobrante`
   no pasa de la cantidad; `en_stock_desde` lo fija y limpia la base (con stock, el ítem no cuenta para la espera); el destino cerrado no recibe. El
   parámetro es `p_unidades` (`escala.sql` toma `p_cantidad` por tamaño de página). Tras mover, la fila toma los valores de la respuesta sin releer.

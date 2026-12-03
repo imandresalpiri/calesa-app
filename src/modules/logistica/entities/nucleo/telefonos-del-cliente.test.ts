@@ -49,6 +49,17 @@ describe('telefonosDelClienteDesde', () => {
     expect(telefonosDelClienteDesde(data)).toEqual({ ok: true, data })
   })
 
+  it('con la clave que abre la ficha trae a qué lead ir; un id que no lo es, un fallo', () => {
+    const data = {
+      estado: 'cliente',
+      nombre: 'Ana Pérez',
+      telefonos: [{ numero: '59171234567', etiqueta: null, principal: true }],
+      lead_id: '4a1f5b0e-6f0a-4f6e-9a55-1b6e2a1f0c11',
+    }
+    expect(telefonosDelClienteDesde(data)).toEqual({ ok: true, data })
+    expect(telefonosDelClienteDesde({ ...data, lead_id: 'x' }).ok).toBe(false)
+  })
+
   it('un número con letras o un cliente sin teléfonos es un fallo, nunca un «sin cliente»', () => {
     const conLetras = telefonosDelClienteDesde({
       estado: 'cliente',

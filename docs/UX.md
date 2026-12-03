@@ -392,7 +392,8 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
 - **Asesor:** crear lead y ver los suyos; cotizar; crear y ver vehículos (por origen); chat y tareas; importar leads (`leads.crear`) y
   deshacer su importación (24 h).
 - **Logística:** crear y ver vehículos; mover de fase y aprobar documentos (por origen); chat y tareas. Los teléfonos del cliente en la
-  unidad, sólo si se le da `logistica.cliente_telefonos.ver` (ningún rol de ejemplo la trae).
+  unidad, con `logistica.cliente_telefonos.ver`; su ficha, con `logistica.cliente.ver` (en repuestos, `repuestos.cliente.ver`); ningún rol de
+  ejemplo las trae.
 - **Repuestos:** proyectos, costos y cotizador de repuestos; chat y tareas.
 - **Dueño:** todo lo anterior, más leads de otros (teléfono enmascarado), fórmulas, costos y margen, vitrina web y guías,
   equipo/roles/bloqueo/registro, exportar e importar todo, exportar su cartera (`leads.exportar`).
@@ -697,9 +698,10 @@ cada tarjeta abre la suya en `?seccion=<tarjeta>`.
 - **Entrada:** RLS de `vehiculos` y `logistica.ver` en su origen. Inexistente, en la papelera, invisible o con id inválido: «Este vehículo
   ya no está disponible», nunca «sin permiso».
 - **Cabecera** (alto fijo): portada, título (el primer `h2`), VIN y lote, origen, situación, días en la fase con «Demorada» y «Relacionados»
-  **en una línea** (`leads.ver`). Con `logistica.cliente_telefonos.ver` en el origen y la unidad en logística, el bloque «Cliente»
-  (glosario: «Teléfonos del cliente»): el principal con copiar, WhatsApp y llamar, y «+N» abre todos; sin teléfonos que mostrar, lo dice en
-  el mismo tamaño. En el Live, no. **Tocarla abre la ficha completa** (`?ver=ficha`); un relacionado se toca aparte.
+  **en una línea** (`leads.ver`). Con `logistica.cliente_telefonos.ver` o `logistica.cliente.ver` en el origen y la unidad en logística, el
+  bloque «Cliente» (glosario: «Teléfonos del cliente»): el principal con copiar, WhatsApp y llamar, y «+N» abre todos; sin teléfonos que
+  mostrar, lo dice en el mismo tamaño. Con la segunda, el nombre y el número abren su ficha. En el Live, no. **Tocarla
+  abre la ficha completa** (`?ver=ficha`); un relacionado se toca aparte.
 - **Cadena** (alto fijo): las pasadas, la actual centrada y las que faltan por el camino principal, punteadas; sin fase, las iniciales. Un
   solo Tab, ← → Inicio Fin; Enter **elige** (`?fase_vista=`, sin servidor) y «Qué falta» la muestra con «Volver a la actual»: una pasada,
   cuándo, quién y su nota; un destino, sus requisitos con mover; otra, por qué no se llega, sin «Mover».
@@ -1126,9 +1128,11 @@ nombran los grupos de una fórmula y el diseño. **Guarda al instante** (fuera d
 
 ### Leads: ficha (estados propios)
 
-Forma: «Lead» en «Pantallas»; el porqué, `docs/DECISIONES.md`.
+Forma: «Lead» en «Pantallas».
 
 - **Entrar:** `leads.ver`. Inexistente, en papelera, en limbo o ajeno **se ven igual**: ni nombre ni número.
+- **Por trabajo** (glosario: «Ficha del cliente por trabajo»), si la normal no abre: **sólo lectura**, la razón arriba, los teléfonos sin
+  enmascarar y «Solo la cartera» en lo privado. Terminado el trabajo: «Este lead ya no está disponible» e «Ir a Inicio».
 - **Cabecera:** el nombre, el número propio («N.º 12», o «N.º 12 · Berta» si lo creó otra persona; sin propio visible, ningún número) y las
   marcas. Tope 20 etiquetas por lead; `?panel=etiquetas` las gestiona (eliminar una en uso confirma).
 - **Datos:** las notas primero, hasta 6 líneas (vacías: «Sin notas» y, con la edición, «Agregar notas»); debajo, los datos principales de la
@@ -1192,7 +1196,7 @@ Forma: «Lead» en «Pantallas»; el porqué, `docs/DECISIONES.md`.
 
 ### Repuestos: proyecto (estados propios)
 
-Forma: «Repuestos» en «Pantallas»; el porqué, `docs/DECISIONES.md`.
+Forma: «Repuestos» en «Pantallas».
 
 - **Progreso de un paso:** los ítems que llegaron (en esa fase o en una posterior); un «Perdido» no cuenta en «Recibido». «Pago del
   cliente», sólo con `repuestos.costos.ver`; sin la clave, cuántos llegaron, sin decir del pago.
@@ -1211,12 +1215,13 @@ Forma: «Repuestos» en «Pantallas»; el porqué, `docs/DECISIONES.md`.
 - **Agregar ítem** (`?panel=nuevo-item`): drawer al costado con **una sola sección**: Descripción (obligatoria, con el foco), Cantidad y, si
   el catálogo tiene valores activos, Tipo de pieza, Condición, País de origen y Vía de transporte; lo demás, en el panel del ítem. «Agregar
   ítem» (Enter) agrega y cierra; «Agregar y seguir» (Ctrl/Cmd+Enter) deja el formulario con el foco en la descripción y conserva tipo,
-  condición, país y vía. Arriba, «N agregados en esta tanda» con los últimos 5 (alto reservado). Tope 200 (`<AvisoDeTope>`): ambos botones
+  condición, país y vía. Arriba, «N agregados en esta tanda» con los últimos 5. Tope 200: ambos botones
   se apagan. Sin permiso o proyecto cerrado no abre.
-- **Eliminar el ítem** (`<Confirmar>`): con historial, documentos, compras, gastos o stock, no. **Cerrar** el proyecto: sin confirmar, con
+- **Eliminar el ítem:** con historial, documentos, compras, gastos o stock, no. **Cerrar** el proyecto: sin confirmar, con
   «Deshacer». `PT409`: lo escrito no se guarda.
-- **Vehículo y cliente** (cabecera): uno que no se ve (papelera, otra cartera, limbo, sin `leads.ver`): «… que no puedes ver», sin datos;
-  nunca el teléfono. Externo: «Proyecto externo · sin vehículo».
+- **Vehículo y cliente** (cabecera): uno que no se ve (papelera, otra cartera, limbo, sin `leads.ver`): «… que no puedes ver»;
+  nunca el teléfono. Con `repuestos.cliente.ver` y el proyecto abierto, el nombre abre su ficha (también en el ítem)
+  o dice «El cliente no está disponible» (papelera, limbo). Externo: «Proyecto externo · sin vehículo».
 - **Imágenes** (`?panel=imagenes&item=<id>`): «3 de 8». **Stock** (`?panel=stock&item=<id>`): «Pasar a stock» con `repuestos.editar`,
   también cerrado; movimientos de a 20 hasta 500.
 - **Compras** (`?panel=compra&compra=<id|nueva>`): margen por moneda, nunca 0 si falta un precio; escribir pide `repuestos.costos.editar` y

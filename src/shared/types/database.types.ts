@@ -12660,6 +12660,7 @@ export type Database = {
       }
       lead_favorito_poner: { Args: { p_lead: string; p_valor: boolean }; Returns: Json }
       lead_ficha: { Args: { p_lead: string }; Returns: Json }
+      lead_ficha_por_trabajo: { Args: { p_lead: string }; Returns: Json }
       lead_guardar: {
         Args: { p_actualizado_en_esperado: string; p_cambios: Json; p_lead: string }
         Returns: Json

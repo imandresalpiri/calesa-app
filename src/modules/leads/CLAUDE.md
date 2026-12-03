@@ -1,6 +1,6 @@
 # leads
 
-Leads (prospectos y clientes) con teléfono principal único y enmascarado salvo cartera, **campos configurables** con quién los ve, seguimientos, recordatorios, etiquetas, marcas, la cartera, la papelera, oportunidades en embudos, portal del cliente y limbo.
+Leads (prospectos y clientes) con teléfono principal único y enmascarado salvo cartera, **campos configurables** con quién los ve, seguimientos, recordatorios, etiquetas, marcas, cartera, papelera, oportunidades en embudos, portal del cliente y limbo.
 
 ## Entra y sale
 
@@ -31,7 +31,7 @@ RPC invocadoras. `leads_catalogos()`: una llamada para los catálogos.
 ## No se rompe
 
 - **Privados recortados en la base:** un campo `solo_cartera` y el teléfono completo sólo llegan a la cartera del lead, aun con «todos» (y al
-  dueño: deliberado), salvo `logistica_cliente_telefonos()`. `leads.atributos` y `telefono_principal` sin grant: la app lee `leads_vista`.
+  dueño: deliberado), salvo el teléfono en `logistica_cliente_telefonos()` y `lead_ficha_por_trabajo()`. `leads.atributos` y `telefono_principal` sin grant: la app lee `leads_vista`.
   Falla cerrada: a un ajeno sólo llegan las claves públicas del layout. Un privado ajeno no se encuentra filtrando.
 - **Clase 1** (editar, teléfonos, seguimientos, recordatorios, portal, vehículos, oportunidades): cartera **y** permiso, vía `puede_actuar_lead()` o
   `_lead_mio()`, nunca `puede_lead(…, 'leads.editar')`; limbo, papelera, ajeno e inexistente dan el mismo `42501`. **Clase 2** (compartir,
@@ -65,7 +65,7 @@ RPC invocadoras. `leads_catalogos()`: una llamada para los catálogos.
   nombra las dos copias.
 - **Números:** `escribirNumeros()` en las listas (el global si llegó, si no el propio); la ficha, el propio a la vista y el global en
   «Información del lead». Nadie pregunta por el permiso del global: la base lo manda o no.
-- **Datos principales:** se leen con `principalesVigentes()`, que salta un campo borrado o apagado sin rellenar.
+- **Datos principales:** se leen con `principalesVigentes()`, que salta uno borrado o apagado.
 - **Recordatorios:** el job `recordatorios-notificar` avisa una vez por hora fijada. La `ruta` nombra el lead sólo si su dueño aún lo tiene vivo en
   la cartera; si no, `/agenda?recordatorio=<id>`. Cambiar la hora reemplaza el aviso abierto. Leer: copiada en `_chat_mencion_visible`.
 - **La cartera avisa** (`lead_compartido`, `lead_transferido`; `sin_cambios` no avisa): ningún aviso lleva teléfono, número ni nombre del lead
@@ -74,7 +74,7 @@ RPC invocadoras. `leads_catalogos()`: una llamada para los catálogos.
 ## Ojo
 
 - Un resultado de RPC se pone sólo dentro de lo cargado (`ponerEnLaVentana()`).
-- `?modo=ordenar`: `gruposDeCondiciones()` separa el alcance (quita) de los filtros (ordenan). Una condición nueva lleva su contrario, con los nulos, en
+- `?modo=ordenar`: `gruposDeCondiciones()` separa el alcance (quita) de los filtros (ordenan). Una condición nueva lleva su contrario, con nulos, en
   `infra/queries/complemento.ts` (`leads-filtros-como-orden-postgrest.spec.ts`).
 - Búsqueda y campos van por `leads_candidatos()` (`security definer`): `condicionesDeLaPagina()` **quita** lo que ya cumplen (repetirlo cambia el
   plan). `_leads_vista_crear()` define `leads_vista` y `leads_cartera_vista`: nada de `drop view` a mano. `atributos_lead()` lleva `COST 20000`.

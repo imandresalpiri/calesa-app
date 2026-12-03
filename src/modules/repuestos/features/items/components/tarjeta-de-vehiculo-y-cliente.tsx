@@ -1,6 +1,7 @@
 'use client'
 
 import type { Route } from 'next'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { AccionDeMenu } from '@/shared/ui/lista'
 import { TarjetaTocable } from '@/shared/ui/tarjetas-de-ajustes'
@@ -10,12 +11,12 @@ type Destino = { texto: string; href: string | null }
 type Props = {
   // Lo que dice el proyecto de su vehículo («Toyota Hilux · VIN …», «Proyecto externo · sin vehículo»); con `href`, a su ficha.
   vehiculo: Destino
-  // El cliente del proyecto como lo resolvió la página («Cliente que no puedes ver», «—»…); con `href`, a su ficha.
+  // El cliente del proyecto como lo resolvió la página («Cliente que no puedes ver», «—»…); con `href`, su nombre enlaza a su ficha.
   cliente: Destino
 }
 
-// La tarjeta «Vehículo y cliente» del panel del ítem (sólo en la hoja del proyecto): a quién pertenece el ítem. Es texto: tocarla abre la ficha del vehículo (o la del cliente, si no hay
-// vehículo) y el «⋯» ofrece las dos. Sin ninguna ficha que abrir, la tarjeta se lee y el «⋯» lo dice.
+// La tarjeta «Vehículo y cliente» del panel del ítem (sólo en la hoja del proyecto): a quién pertenece el ítem. Tocarla abre la ficha del vehículo (o la del cliente, si no hay
+// vehículo), el nombre del cliente abre la suya y el «⋯» ofrece las dos. Sin ninguna ficha que abrir, la tarjeta se lee y el «⋯» lo dice.
 export function TarjetaDeVehiculoYCliente({ vehiculo, cliente }: Props) {
   const router = useRouter()
   const ir = (href: string) => () => {
@@ -56,7 +57,16 @@ export function TarjetaDeVehiculoYCliente({ vehiculo, cliente }: Props) {
         <div className="flex min-w-0 gap-2">
           <dt className="shrink-0 text-(--color-ink-soft)">Cliente</dt>
           <dd className="min-w-0 truncate" title={cliente.texto}>
-            {cliente.texto}
+            {cliente.href === null ? (
+              cliente.texto
+            ) : (
+              <Link
+                href={cliente.href as Route}
+                className="underline underline-offset-2 -outline-offset-2 hover:text-(--color-primario-ink)"
+              >
+                {cliente.texto}
+              </Link>
+            )}
           </dd>
         </div>
       </dl>
