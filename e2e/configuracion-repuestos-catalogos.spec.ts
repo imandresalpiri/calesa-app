@@ -46,14 +46,16 @@ test.afterAll(async () => {
 test('quien configura repuestos entra al flujo y a los cuatro catálogos', async ({ page }) => {
   await entrar(page, duena, { fresco: true })
   await page.goto('/repuestos/configuracion')
-  // La raíz abre «Flujo»; «Cotizador» y «Catálogos» son las otras pestañas.
+  // La raíz abre el flujo de los proyectos sin vehículo; «Cotizador» y «Catálogos» son las otras pestañas.
   await expect(page).toHaveURL(/\/repuestos\/configuracion\/flujo$/)
   await expect(
     page.getByRole('heading', { name: 'Configuración de repuestos', level: 1 }),
   ).toBeVisible()
   await expect(page.getByRole('region', { name: /^Flujo/ })).toBeVisible()
   const tira = page.getByRole('tablist')
-  await expect(tira.getByRole('tab', { name: 'Flujo' })).toHaveAttribute('aria-selected', 'true')
+  await expect(
+    tira.getByRole('tab', { name: 'Flujo de los proyectos sin vehículo' }),
+  ).toHaveAttribute('aria-selected', 'true')
   await tira.getByRole('tab', { name: 'Catálogos' }).click()
   await expect(page).toHaveURL(/\/repuestos\/configuracion\/catalogos$/)
   await expect(tira.getByRole('tab', { name: 'Catálogos' })).toHaveAttribute(

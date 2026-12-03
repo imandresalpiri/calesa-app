@@ -103,7 +103,7 @@ export const SECCIONES = [
     clave: 'origenes',
     titulo: 'Orígenes',
     descripcion:
-      'De dónde vienen los vehículos: sus datos, campos y categorías, su flujo, su fórmula y sus tablas.',
+      'De dónde vienen los vehículos: sus datos, campos y categorías, sus flujos, su fórmula y sus tablas.',
     palabras: [
       'país',
       'subasta',
@@ -117,6 +117,7 @@ export const SECCIONES = [
       'fórmula',
       'flujo',
       'fases',
+      'repuestos',
       'tablas',
       'hoja',
       'tarjeta',

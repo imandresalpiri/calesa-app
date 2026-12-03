@@ -7,9 +7,9 @@ import { PESTANAS_DE_LA_CONFIGURACION } from './pestanas'
 const APP = path.join(process.cwd(), 'src/app/(app)')
 
 describe('las pestañas de Repuestos › Configuración', () => {
-  it('son Flujo, Cotizador y Catálogos, cada una una sub-ruta de la configuración', () => {
+  it('son el flujo de los proyectos sin vehículo, Cotizador y Catálogos, cada una una sub-ruta de la configuración', () => {
     expect(PESTANAS_DE_LA_CONFIGURACION.map((p) => [p.titulo, p.ruta])).toEqual([
-      ['Flujo', '/repuestos/configuracion/flujo'],
+      ['Flujo de los proyectos sin vehículo', '/repuestos/configuracion/flujo'],
       ['Cotizador', '/repuestos/configuracion/cotizador'],
       ['Catálogos', '/repuestos/configuracion/catalogos'],
     ])

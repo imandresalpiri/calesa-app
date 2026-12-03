@@ -41,8 +41,9 @@ export const PRESUPUESTO_DE_JS_EN_KB: Readonly<Record<string, number>> = {
   // decena. La bandeja del día, en su pestaña (T571), con el mismo tope hasta su primera medición.
   '/logistica': 390,
   '/logistica/bandeja': 390,
-  // La lista de una fase (T19): medido 367,0 KB en 27 chunks, más un 5 % hacia arriba a la decena.
-  '/logistica/fase/[fase]': 390,
+  // La lista de una fase (T19): medido 367,0 KB en 27 chunks, más un 5 % hacia arriba a la decena. Con el flujo de la unidad en las claves de lo suyo (T785), 390,3 KB:
+  // 400 (regla del 5 %).
+  '/logistica/fase/[fase]': 400,
   // La lista de embarques, la página de un embarque y la aduana (T572), con la subasta de la semilla: medido 386,1, 385,7 y 382,3 KB en 27 chunks,
   // más un 5 % hacia arriba a la decena.
   '/logistica/embarques': 410,

@@ -92,7 +92,7 @@ export function consultaParaAbrirUnCatalogo(panel: PanelDeCatalogo): Record<stri
 const PANELES_VIEJOS_DE_TIPO: readonly string[] = ['nuevo-tipo', 'editar-tipo', 'eliminar-tipo']
 
 // Qué hacer con un `?panel=`: abrir el drawer de un catálogo que esta pantalla tiene; limpiar el de un catálogo que no tiene (los de transporte y gasto
-// en el flujo de repuestos) o un modal viejo de los tipos; ignorar el resto, que es de otro (`nueva-fase`, `copiar-fases`, `fuera-de-regla`…).
+// en un flujo de repuestos) o un modal viejo de los tipos; ignorar el resto, que es de otro (`nueva-fase`, `copiar-fases`, `fuera-de-regla`…).
 export function queHacerConElPanel(
   valor: string | null,
   disponibles: readonly PanelDeCatalogo[],

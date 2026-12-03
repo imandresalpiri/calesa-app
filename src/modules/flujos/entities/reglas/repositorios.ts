@@ -6,7 +6,7 @@ import type { CatalogoDeTransporte, OfertaDeTransporte } from './oferta'
 // La oferta guardada de un flujo (la lee aunque «Transporte» esté apagada).
 export type LectorDeOferta = (flujoId: string) => Promise<Resultado<OfertaDeTransporte>>
 
-// Los puertos y navieras activos que usa el origen del flujo, para marcarlos (nulo = el flujo de repuestos: sólo los compartidos).
+// Los puertos y navieras activos que usa el origen del flujo, para marcarlos (nulo = un flujo de repuestos: sólo los compartidos).
 export type LectorDeCatalogoDeTransporte = (
   origenId: string | null,
 ) => Promise<Resultado<CatalogoDeTransporte>>

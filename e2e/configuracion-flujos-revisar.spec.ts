@@ -11,7 +11,7 @@ import { borrarOrigenes, crearOrigenDePrueba } from './soporte/origenes'
 import { literal, sql } from './soporte/sql'
 
 // El flujo de un origen › el botón de avisos de «Revisar» (5.12-2, `docs/UX.md` › «Flujos: revisar (estados propios)»): un flujo con una fase sin salida y una espera
-// mutua con el flujo de repuestos da un botón con «2»; su modal (`?panel=avisos-del-flujo`) lista los avisos, «Ir a la fase» de la fase sin salida cierra el modal y abre
+// mutua con los repuestos del origen da un botón con «2»; su modal (`?panel=avisos-del-flujo`) lista los avisos, «Ir a la fase» de la fase sin salida cierra el modal y abre
 // su inspector, y al agregarle la salida desde ahí el aviso se va.
 // Un solo recorrido: cada código lo prueba la base (`supabase/tests/flujos-revisar.sql`). Todo se siembra por SQL.
 test.describe.configure({ mode: 'serial' })
@@ -24,8 +24,6 @@ const FIN = `${P} Fin`
 
 let duena = ''
 let origen = { id: '', nombre: '' }
-let flujoDeRepuestos = ''
-let esperasDeRepuestosAntes: string | null = null
 const fases: Record<string, string> = {}
 
 function borrarRequisitosDePrueba(): void {
@@ -63,17 +61,14 @@ function sembrar(): void {
       `insert into public.fases_transiciones (flujo_id, de_fase_id, a_fase_id) values ('${flujo}', '${fases[de] ?? ''}', '${fases[a] ?? ''}')`,
     )
   }
-  // La espera mutua: A espera a la primera fase de repuestos y esa fase espera a A (las dos bloqueantes: un informativo sumaría otro aviso).
-  flujoDeRepuestos = sql(
-    `select id from public.flujos where ambito = 'repuestos' order by nombre limit 1`,
+  // La espera mutua: A espera a la primera fase de los repuestos del mismo origen y esa fase espera a A (las dos bloqueantes: un informativo sumaría otro
+  // aviso).
+  const flujoDeRepuestos = sql(
+    `select id from public.flujos where origen_repuestos_id = '${origen.id}'`,
   )
   const r = sql(
     `select id from public.fases where flujo_id = '${flujoDeRepuestos}' and activa order by orden limit 1`,
   )
-  const antes = sql(
-    `select activa::text from public.flujos_reglas where flujo_id = '${flujoDeRepuestos}' and regla = 'esperas'`,
-  )
-  esperasDeRepuestosAntes = antes === '' ? null : antes
   fijarEsperas(flujoDeRepuestos, true)
   sql(
     `insert into public.fases_requisitos (fase_id, tipo, bloqueante, espera_fase_id, espera_ambito, notas)
@@ -91,7 +86,7 @@ test.beforeAll(async ({}, info) => {
   await borrarRolesDePrueba()
   borrarRequisitosDePrueba()
   await borrarOrigenes([])
-  origen = await crearOrigenDePrueba(`${P} Origen`, 'e2e_flujo_revisar')
+  origen = await crearOrigenDePrueba(`${P} Origen`, 'e2e_flujo_revisar', { usaRepuestos: true })
   sembrar()
   duena = correoDePrueba(`duena-revisar-${info.project.name}`)
   await crearDuenaDePrueba({ email: duena, contrasena: CONTRASENA, nombre: 'Rita Revisar' })
@@ -100,15 +95,6 @@ test.beforeAll(async ({}, info) => {
 test.afterAll(async () => {
   // Antes que el origen: la espera de repuestos apunta a una fase suya.
   borrarRequisitosDePrueba()
-  if (flujoDeRepuestos !== '') {
-    if (esperasDeRepuestosAntes === null) {
-      sql(
-        `delete from public.flujos_reglas where flujo_id = '${flujoDeRepuestos}' and regla = 'esperas'`,
-      )
-    } else {
-      fijarEsperas(flujoDeRepuestos, esperasDeRepuestosAntes === 'true')
-    }
-  }
   await borrarOrigenes([])
   await borrarPersonasDePrueba()
   await borrarRolesDePrueba()

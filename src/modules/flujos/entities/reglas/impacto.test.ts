@@ -44,8 +44,14 @@ describe('textoDelImpacto', () => {
 })
 
 describe('hrefDeFase', () => {
-  it('abre el inspector del flujo de un origen o el de repuestos', () => {
-    expect(hrefDeFase(G(5), G(6))).toBe(`/configuracion/origenes/${G(5)}/fases?fase=${G(6)}`)
-    expect(hrefDeFase('repuestos', G(6))).toBe(`/repuestos/configuracion/flujo?fase=${G(6)}`)
+  it('abre el inspector de la logística o de los repuestos de un origen, o el de los proyectos sin vehículo', () => {
+    const fases = `/configuracion/origenes/${G(5)}/fases`
+    expect(hrefDeFase({ ambito: 'vehiculos', origenId: G(5) }, G(6))).toBe(`${fases}?fase=${G(6)}`)
+    expect(hrefDeFase({ ambito: 'repuestos', origenId: G(5) }, G(6))).toBe(
+      `${fases}?flujo=repuestos&fase=${G(6)}`,
+    )
+    expect(hrefDeFase({ ambito: 'repuestos', origenId: null }, G(6))).toBe(
+      `/repuestos/configuracion/flujo?fase=${G(6)}`,
+    )
   })
 })

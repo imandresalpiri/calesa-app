@@ -2,7 +2,7 @@
 
 import { Aviso } from '@/shared/ui/aviso'
 import { AvisoDeConflicto } from '@/shared/ui/aviso-de-conflicto'
-import type { AmbitoDeFlujo } from '../../../entities/flujo'
+import type { DondeSeAbreElFlujo } from '../../../entities/reglas/impacto'
 import { firmaDeOferta } from '../../../entities/reglas/oferta'
 import type {
   CatalogoDeTransporte,
@@ -14,8 +14,8 @@ import { ReglasDelFlujo } from './reglas-del-flujo'
 
 type Props = {
   flujoId: string
-  claveDelFlujo: string
-  ambito: AmbitoDeFlujo
+  // El ámbito y el origen del flujo: qué reglas admite y a dónde enlaza una fase suya.
+  lugar: DondeSeAbreElFlujo
   // `flujos.actualizado_en` tal cual: la versión para la próxima escritura.
   version: string
   reglas: readonly { regla: string; activa: boolean }[]
@@ -31,8 +31,7 @@ type Props = {
 // aviso de conflicto.
 export function ConfiguracionDeReglas({
   flujoId,
-  claveDelFlujo,
-  ambito,
+  lugar,
   version,
   reglas,
   motivoSinPermiso,
@@ -53,8 +52,7 @@ export function ConfiguracionDeReglas({
       {motivoSinPermiso !== null ? <Aviso tono="info">{motivoSinPermiso}</Aviso> : null}
       <ReglasDelFlujo
         flujoId={flujoId}
-        claveDelFlujo={claveDelFlujo}
-        ambito={ambito}
+        lugar={lugar}
         reglas={reglas}
         sinPermiso={sinPermiso}
         escritura={escritura}
@@ -68,7 +66,7 @@ export function ConfiguracionDeReglas({
           sinPermiso={sinPermiso}
           escritura={escritura}
           origenParaCargar={origenParaCargar}
-          deRepuestos={ambito === 'repuestos'}
+          deRepuestos={lugar.ambito === 'repuestos'}
         />
       ) : null}
     </div>

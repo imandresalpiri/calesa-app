@@ -6,7 +6,7 @@ import { cortarAlTope } from '@/shared/lib/conteo'
 export const TOPE_DE_LA_OFERTA = 200
 
 export const TEXTO_DE_OFERTA_VACIA = 'Vacío: se ofrecen todos.'
-// Lo que dice la oferta sin puertos o navieras que ofrecer: se cargan en su drawer, arriba del diagrama de las fases de un origen (el flujo de repuestos
+// Lo que dice la oferta sin puertos o navieras que ofrecer: se cargan en su drawer, arriba del diagrama de las fases de un origen (un flujo de repuestos
 // no tiene esos drawers: ofrece los compartidos, que se cargan desde cualquier origen).
 export function textoSinCatalogo(catalogo: 'puertos' | 'navieras', deRepuestos: boolean): string {
   const titulo = catalogo === 'puertos' ? 'Puertos' : 'Navieras'
@@ -57,7 +57,7 @@ export function ofertaDesde(crudo: unknown): OfertaDeTransporte | null {
 // Un puerto o una naviera leídos con su origen (nulo = compartido) y su clave (`claveDePuerto` o `claveDeCatalogo`); las navieras no tienen orden (0).
 export type FilaDelCatalogo = FilaPropiaOCompartida & { nombre: string; orden: number }
 
-// Lo que usa el origen, en el orden en que se ve: sus propios y los compartidos que no tapa (sin origen, el flujo de repuestos, sólo los compartidos).
+// Lo que usa el origen, en el orden en que se ve: sus propios y los compartidos que no tapa (sin origen, un flujo de repuestos, sólo los compartidos).
 function loQueUsa(filas: readonly FilaDelCatalogo[], origenId: string | null): ElementoDeOferta[] {
   return loQueUsaElOrigen(filas, origenId)
     .sort((a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre, 'es'))

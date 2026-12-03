@@ -148,7 +148,14 @@ const PANTALLAS: Pantalla[] = [
   { titulo: 'la página de un origen › Categorías', url: DE_UN_ORIGEN('categorias') },
   { titulo: 'Leads › Campos', url: () => '/configuracion/leads/campos' },
   { titulo: 'Leads', url: () => '/configuracion/leads' },
-  { titulo: 'Repuestos › Flujo de repuestos', url: () => '/repuestos/configuracion/flujo' },
+  {
+    titulo: 'la página de un origen › Fases › Repuestos',
+    url: () => `/configuracion/origenes/${origen.id}/fases?flujo=repuestos`,
+  },
+  {
+    titulo: 'Repuestos › Flujo de los proyectos sin vehículo',
+    url: () => '/repuestos/configuracion/flujo',
+  },
   {
     titulo: 'Equipo',
     url: () => '/configuracion/equipo',

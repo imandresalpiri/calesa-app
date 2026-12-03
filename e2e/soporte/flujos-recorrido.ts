@@ -31,23 +31,6 @@ export async function limpiarRecorrido(origen: string): Promise<void> {
   }
 }
 
-// La regla «Esperas» de un flujo: 'true', 'false' o `null` (sin fila).
-export function leerEsperas(flujo: string): string | null {
-  const activa = sql(
-    `select activa::text from public.flujos_reglas where flujo_id = '${flujo}' and regla = 'esperas'`,
-  )
-  return activa === '' ? null : activa
-}
-
-export function fijarEsperas(flujo: string, activa: string | null): void {
-  sql(
-    activa === null
-      ? `delete from public.flujos_reglas where flujo_id = '${flujo}' and regla = 'esperas'`
-      : `insert into public.flujos_reglas (flujo_id, regla, activa) values ('${flujo}', 'esperas', ${activa})
-           on conflict (flujo_id, regla) do update set activa = excluded.activa`,
-  )
-}
-
 // Una consulta como esa persona (sus claims y el rol `authenticated`), como lo haría la pantalla de mover de la Fase 6: devuelve la última línea.
 export function comoPersona(correo: string, consulta: string): string {
   const salida = sql(`begin;

@@ -1,6 +1,10 @@
 import { Suspense } from 'react'
 import { leerRolesParaElegir } from '@/modules/equipo'
-import { PantallaDelFlujo, type FlujoFijo } from '@/modules/flujos/pantallas/configuracion'
+import {
+  PantallaDelFlujo,
+  queFlujoEs,
+  type FlujoFijo,
+} from '@/modules/flujos/pantallas/configuracion'
 import { getOrigenes } from '@/modules/origenes'
 import type { Permisos } from '@/shared/lib/permisos'
 import { EsqueletoFormulario } from '@/shared/ui/esqueletos'
@@ -21,11 +25,11 @@ type Props = {
   rotuladaPor?: string
 }
 
-// El editor de un flujo fijo, con lo que cada área de `flujos` le pone y los catálogos en la barra: la pestaña Fases de un origen y Repuestos › Flujo de
-// repuestos. Quien sólo gestiona los catálogos de logística del origen lo ve en lectura (`modoDelEditor`): sin huecos de escritura, sin «Reglas» y sin lo
+// El editor de un flujo fijo, con lo que cada área de `flujos` le pone y los catálogos en la barra: la pestaña Fases de un origen (su logística o sus repuestos)
+// y Repuestos › Configuración (los proyectos sin vehículo). Quien sólo gestiona los catálogos de logística del origen lo ve en lectura (`modoDelEditor`): sin huecos de escritura, sin «Reglas» y sin lo
 // fuera de regla. Se lee detrás de `<Suspense>`; la página ya comprobó el permiso y la base vuelve a decidir cada escritura.
 export function EditorDelFlujo({ permisos, fijo, seccionPedida, panelPedido, rotuladaPor }: Props) {
-  const lectura = modoDelEditor(permisos, fijo) === 'lectura'
+  const lectura = modoDelEditor(permisos, queFlujoEs(fijo).origenId) === 'lectura'
   return (
     <Suspense fallback={<EsqueletoFormulario bloques={2} campos={4} />}>
       <PantallaDelFlujo

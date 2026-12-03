@@ -1,4 +1,4 @@
-// «Empezar con las fases de…»: copiar las fases de otro origen al flujo de un origen que todavía no tiene ninguna (`flujo_copiar_fases`). Puro: la
+// «Empezar con las fases de…»: copiar las fases de otro flujo del mismo ámbito (logística o repuestos) al que todavía no tiene ninguna (`flujo_copiar_fases`). Puro: la
 // URL del modal, la respuesta de la base leída con Zod, la frase de cada cosa que no se copió y la de cada rechazo.
 import { z } from 'zod'
 
@@ -81,9 +81,9 @@ export function textoDeLoSaltado({ motivo, nombre }: Saltado): string {
     case 'espera_apagada':
       return `Fase «${nombre}»: su espera no se copió porque las esperas estaban apagadas.`
     case 'espera_jubilada':
-      return `Fase «${nombre}»: esperaba a una fase de repuestos jubilada.`
+      return `Fase «${nombre}»: esperaba a una fase jubilada.`
     case 'espera_otro_flujo':
-      return `Fase «${nombre}»: su espera es de otro flujo.`
+      return `Fase «${nombre}»: esperaba a una fase del otro origen; agrégala aquí si la necesitas.`
     case 'tipo_documento_reusado':
       return `Tipo de documento «${nombre}»: ya había uno con ese nombre y se usa ese.`
   }
@@ -102,7 +102,9 @@ export function motivoDelRechazoDeCopiar(
     if (hint === 'desde')
       return 'Ya no se puede copiar de ese origen: recarga para ver de cuáles sí.'
     if (hint === 'tipos_documento') return 'No caben más tipos de documento en este flujo.'
-    if (hint === 'destino') return 'Sólo se copian fases entre flujos de vehículos.'
+    if (hint === 'destino') {
+      return 'Sólo se copian fases entre dos flujos de logística o entre dos de repuestos.'
+    }
   }
   if (codigo === '42501') {
     return hint === 'desde'

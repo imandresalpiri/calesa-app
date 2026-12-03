@@ -29,7 +29,7 @@ const DE_CADA_PESTANA: Record<ParteDelOrigen, Omit<PestanaDelOrigen, 'clave'>> =
   fases: {
     titulo: 'Fases',
     descripcion:
-      'Las fases por las que pasa un vehículo de este origen, sus requisitos y reglas, y los puertos, navieras, categorías de gasto y tipos de documento de su logística.',
+      'Las fases por las que pasa un vehículo de este origen, sus requisitos y reglas, y los puertos, navieras, categorías de gasto y tipos de documento de su logística. También las de sus repuestos, si los usa.',
     palabras: [
       'flujo',
       'transiciones',
@@ -43,6 +43,7 @@ const DE_CADA_PESTANA: Record<ParteDelOrigen, Omit<PestanaDelOrigen, 'clave'>> =
       'categorías de gasto',
       'tipos de documento',
       'catálogos',
+      'repuestos',
     ],
     permisos: ['flujos.configurar', 'logistica.catalogos.gestionar'],
     motivo: MOTIVO_SIN_LAS_FASES,

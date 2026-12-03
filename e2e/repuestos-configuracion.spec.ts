@@ -96,10 +96,9 @@ test('E2E el ⚙ Configurar sale en las tres vistas de Repuestos con el permiso 
   await expect(
     page.getByRole('heading', { name: 'Configuración de repuestos', level: 1 }),
   ).toBeVisible()
-  await expect(tira(page).getByRole('tab', { name: 'Flujo' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  )
+  await expect(
+    tira(page).getByRole('tab', { name: 'Flujo de los proyectos sin vehículo', exact: true }),
+  ).toHaveAttribute('aria-selected', 'true')
 })
 
 test('E2E sin el permiso no hay ⚙ y cada pestaña dice «No tienes permiso»', async ({ page }) => {
@@ -190,7 +189,7 @@ test('E2E el buscador de Configuración encuentra «cotizador de repuestos» y l
   const buscador = page.getByRole('searchbox', { name: 'Buscar en Configuración' })
   const resultados = page.getByRole('list', { name: 'Resultados de la búsqueda' })
   for (const [texto, titulo, destino] of [
-    ['flujo de repuestos', 'Repuestos › Flujo de repuestos', `${RAIZ}/flujo`],
+    ['flujo sin vehículo', 'Repuestos › Flujo de los proyectos sin vehículo', `${RAIZ}/flujo`],
     ['cotizador de repuestos', 'Repuestos › Cotizador de repuestos', `${RAIZ}/cotizador`],
     ['catálogos de repuestos', 'Repuestos › Catálogos de repuestos', `${RAIZ}/catalogos`],
   ] as const) {

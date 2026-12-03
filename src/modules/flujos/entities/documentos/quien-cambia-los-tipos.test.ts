@@ -32,7 +32,19 @@ describe('quienCambiaLosTipos', () => {
     ).toEqual({ propios: false, compartidos: false })
   })
 
-  it('en repuestos: los propios con repuestos.configurar; los compartidos con los catálogos en algún origen', () => {
+  it('en los repuestos de un origen, como en su logística: ahí no vale repuestos.configurar', () => {
+    const fijo = { ambito: 'repuestos', origenId: A } as const
+    expect(quienCambiaLosTipos(con(['flujos.configurar', A]), fijo)).toEqual({
+      propios: true,
+      compartidos: false,
+    })
+    expect(quienCambiaLosTipos(con(['repuestos.configurar', null]), fijo)).toEqual({
+      propios: false,
+      compartidos: false,
+    })
+  })
+
+  it('sin vehículo: los propios con repuestos.configurar; los compartidos con los catálogos en algún origen', () => {
     expect(
       quienCambiaLosTipos(con(['repuestos.configurar', null]), { ambito: 'repuestos' }),
     ).toEqual({

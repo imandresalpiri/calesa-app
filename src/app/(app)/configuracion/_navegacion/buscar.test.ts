@@ -75,7 +75,7 @@ describe('buscarEnConfiguracion', () => {
     expect(caminos('portal', [])).toEqual([])
   })
 
-  it('lo de un origen se busca en Orígenes, con los colores y la vigencia de todas las cotizaciones; los niveles, en Roles; lo de repuestos ya no es de Configuración', () => {
+  it('lo de un origen se busca en Orígenes, con los colores y la vigencia de todas las cotizaciones; los niveles, en Roles; el flujo de repuestos, en cada origen', () => {
     // «fórmula» entera es una palabra de Orígenes; en «Formulario de alta» sólo es un comienzo.
     expect(caminos('fórmula')[0]).toBe('Orígenes')
     expect(caminos('formulario')[0]).toBe('Leads › Formulario de alta')
@@ -83,7 +83,7 @@ describe('buscarEnConfiguracion', () => {
     expect(caminos('colores')[0]).toBe('Orígenes › Colores')
     expect(caminos('niveles')[0]).toBe('Roles y permisos › Niveles de acceso')
     expect(caminos('tablas compartidas')).toEqual([])
-    expect(caminos('flujo de repuestos')).toEqual([])
+    expect(caminos('repuestos')).toContain('Orígenes')
   })
 
   it('cada origen que suma el menú se encuentra por su nombre y abre su página (la última pestaña)', () => {
@@ -167,6 +167,13 @@ describe('los catálogos de logística de cada origen', () => {
     }
   })
 
+  it('el flujo de repuestos del origen se encuentra y abre su pestaña Fases en «Repuestos»', () => {
+    expect(encontrados('flujo de repuestos')[0]).toEqual([
+      'Orígenes › Miami › Fases › Flujo de repuestos',
+      `${fases}?flujo=repuestos`,
+    ])
+  })
+
   it('sin destinos de afuera no hay nada; sin la pestaña Fases del origen, tampoco', () => {
     expect(caminos('puertos')).toEqual([])
     const ver: Permisos = [{ clave: 'logistica.ver', origenId: null, alcance: 'todos' }]
@@ -179,9 +186,9 @@ describe('los destinos de búsqueda de Repuestos', () => {
   const encontrados = (texto: string) =>
     buscarEnConfiguracion(grupos, texto, fuera).map((r) => [r.camino, r.ruta])
 
-  it('el flujo, el cotizador y los catálogos de repuestos se encuentran y llevan a Repuestos › Configuración', () => {
-    expect(encontrados('flujo de repuestos')[0]).toEqual([
-      'Repuestos › Flujo de repuestos',
+  it('el flujo sin vehículo, el cotizador y los catálogos de repuestos se encuentran y llevan a Repuestos › Configuración', () => {
+    expect(encontrados('flujo sin vehículo')[0]).toEqual([
+      'Repuestos › Flujo de los proyectos sin vehículo',
       '/repuestos/configuracion/flujo',
     ])
     expect(encontrados('cotizador de repuestos')[0]).toEqual([
@@ -196,8 +203,8 @@ describe('los destinos de búsqueda de Repuestos', () => {
 
   it('las palabras de siempre los siguen encontrando', () => {
     const porPalabra: [string, string][] = [
-      ['fases', 'Repuestos › Flujo de repuestos'],
-      ['requisitos', 'Repuestos › Flujo de repuestos'],
+      ['fases', 'Repuestos › Flujo de los proyectos sin vehículo'],
+      ['requisitos', 'Repuestos › Flujo de los proyectos sin vehículo'],
       ['fórmula', 'Repuestos › Cotizador de repuestos'],
       ['tramos', 'Repuestos › Cotizador de repuestos'],
       ['cajas', 'Repuestos › Cotizador de repuestos'],

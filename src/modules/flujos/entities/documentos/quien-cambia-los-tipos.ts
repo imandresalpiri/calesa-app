@@ -1,18 +1,19 @@
 // Quién cambia cada grupo de tipos de documento en el flujo que se ve: lo dibuja el drawer (lectura con su motivo) y lo pregunta «Nuevo tipo de
 // documento» («Para»). Es la primera llave: la base vuelve a decidir cada escritura (un compartido pide el permiso en cada origen que lo usa).
 import { puede, type Permisos } from '@/shared/lib/permisos'
-import type { FlujoFijo } from '../selector-de-flujos'
+import { queFlujoEs, type FlujoFijo } from '../selector-de-flujos'
 import type { ClaveDeGrupo } from './tipo-de-documento'
 
 export type QuienCambiaLosTipos = { propios: boolean; compartidos: boolean }
 
-// En un origen: los propios, quien configura su flujo o gestiona ahí los catálogos de logística; los compartidos, sólo quien gestiona ahí los catálogos.
-// En el flujo de repuestos: los propios, quien lo configura; los compartidos, quien gestiona los catálogos en algún origen.
+// En un flujo de un origen (logística o repuestos): los propios, quien lo configura o gestiona ahí los catálogos de logística; los compartidos, sólo quien
+// gestiona ahí los catálogos. En el de los proyectos sin vehículo: los propios, quien lo configura; los compartidos, quien gestiona los catálogos en algún origen.
 export function quienCambiaLosTipos(permisos: Permisos, fijo: FlujoFijo): QuienCambiaLosTipos {
-  if ('origenId' in fijo) {
-    const catalogos = puede(permisos, 'logistica.catalogos.gestionar', fijo.origenId)
+  const { origenId } = queFlujoEs(fijo)
+  if (origenId !== null) {
+    const catalogos = puede(permisos, 'logistica.catalogos.gestionar', origenId)
     return {
-      propios: catalogos || puede(permisos, 'flujos.configurar', fijo.origenId),
+      propios: catalogos || puede(permisos, 'flujos.configurar', origenId),
       compartidos: catalogos,
     }
   }

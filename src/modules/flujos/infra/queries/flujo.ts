@@ -134,8 +134,8 @@ export const getFlujoParaConfigurar: LectorDeFlujo = cache(async (flujoId) => {
   )
 })
 
-// Los flujos que quien mira puede configurar (el flujo de cada origen y el de repuestos): todos se leen, `flujosConfigurables()` filtra por sus permisos.
-// Un flujo por origen más el de repuestos: decenas de filas, `flujos_origen_unico` y el orden por `ambito` y `nombre`.
+// Los flujos que quien mira puede configurar (los dos de cada origen y el de los proyectos sin vehículo): todos se leen, `flujosConfigurables()` filtra por sus permisos.
+// Dos por origen más el de los proyectos sin vehículo: decenas de filas, `flujos_origen_unico`, `flujos_origen_repuestos_unico` y el orden por `ambito` y `nombre`.
 // Todos los flujos, sin filtrar: una lectura por request que comparten los dos lectores de abajo.
 const leerTodosLosFlujos = cache(async () => {
   const supabase = await createClient()

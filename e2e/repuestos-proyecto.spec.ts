@@ -10,14 +10,19 @@ import {
   darRolDePrueba,
   PREFIJO_ROL_E2E,
 } from './soporte/base'
+import { crearVehiculoDePrueba } from './soporte/cotizar-guardada'
+import { faseDeRepuestosDe } from './soporte/flujo-de-repuestos'
 import { fotos } from './soporte/fotos'
+import { borrarOrigenes, crearOrigenDePrueba } from './soporte/origenes'
 import { abrirItem, accionDelItem, agregarItems, tarjetaDe } from './soporte/repuestos-tarjetas'
-import { sql } from './soporte/sql'
+import { literal, sql } from './soporte/sql'
+import { borrarVehiculosDe } from './soporte/vehiculos'
 
 // `/repuestos/[id]` (8.09-2): la dueña crea un proyecto externo, cae en su detalle, agrega dos ítems sólo con el teclado, pone un precio, recarga y siguen; cierra el proyecto (la hoja queda de lectura) y
 // lo reabre; elimina un ítem con su confirmación. Quien sólo ve repuestos ve la hoja sin celdas editables, sin fila nueva y sin «Eliminar». Un cambio ajeno del ítem sale como conflicto y no se pisa. El
 // caso de la ficha del vehículo lo suma 8.09-4. Las imágenes del ítem (8.09-3): sube dos, recarga y siguen, quita una con «Deshacer», quita otra y su objeto queda en la cola de limpieza; quien sólo ve las ve sin
-// zona ni «Quitar». El spec limpia lo que crea por su etiqueta y borra los objetos que subió.
+// zona ni «Quitar». El proyecto de un vehículo se mueve por el flujo de repuestos de su origen; con el origen apagado no se crea otro y el motivo lo dice. El spec limpia lo que crea por su etiqueta, borra
+// los objetos que subió y su origen.
 test.describe.configure({ mode: 'serial' })
 
 const ETIQUETA = 'E2E Hoja de repuestos'
@@ -28,6 +33,17 @@ let duena = ''
 let lectora = ''
 let proyecto = ''
 let itemConImagenes = ''
+let claveDelOrigen = ''
+
+// Los proyectos de sus vehículos sostienen al origen: primero ellos.
+async function borrarElOrigen() {
+  const clave = `e2e_${claveDelOrigen}`
+  sql(
+    `delete from repuestos_proyectos where vehiculo_id in (select v.id from vehiculos v join origenes o on o.id = v.origen_id where o.clave = ${literal(clave)})`,
+  )
+  await borrarVehiculosDe([clave])
+  await borrarOrigenes([clave])
+}
 
 // Lo que el spec subió al bucket `repuestos` (nadie lo borra desde la app: borrar la fila lo encola) y lo que quedó en la cola.
 async function borrarImagenesDePrueba(itemId: string) {
@@ -64,10 +80,13 @@ test.beforeAll(async ({}, info) => {
     permisos: ['repuestos.ver'],
   })
   limpiar()
+  claveDelOrigen = `hoja_repuestos_${nombre}`
+  await borrarElOrigen()
 })
 
 test.afterAll(async () => {
   limpiar()
+  await borrarElOrigen()
   await borrarImagenesDePrueba(itemConImagenes)
   await borrarPersonasDePrueba()
   await borrarRolesDePrueba()
@@ -256,4 +275,60 @@ test('quien sólo ve repuestos ve las imágenes del ítem sin zona para subir ni
   ).toHaveCount(1)
   await expect(panel.getByRole('button', { name: /^Quitar la imagen/ })).toHaveCount(0)
   await expect(panel.getByRole('button', { name: 'Elegir imágenes' })).toHaveCount(0)
+})
+
+test('el proyecto de un vehículo se mueve por el flujo de su origen; con el origen apagado no se crea otro y lo dice', async ({
+  page,
+}) => {
+  const COMPRADO = 'E2E Comprado en este origen'
+  const RETROVISOR = 'Retrovisor'
+  const origen = await crearOrigenDePrueba(`E2E ${claveDelOrigen}`, claveDelOrigen, {
+    usaRepuestos: true,
+  })
+  const comprado = faseDeRepuestosDe(origen.id, 'Comprado')
+  sql(`update fases set nombre = ${literal(COMPRADO)} where id = '${comprado}'`)
+  const conProyecto = crearVehiculoDePrueba(origen.id, 'E2E Hoja con proyecto')
+  const sinProyecto = crearVehiculoDePrueba(origen.id, 'E2E Hoja sin proyecto')
+
+  await entrar(page, duena, { fresco: true })
+  await page.goto(`/repuestos?panel=nuevo-proyecto&vehiculo=${conProyecto}`)
+  const nuevo = page.getByRole('dialog', { name: 'Nuevo proyecto' })
+  await nuevo.getByRole('button', { name: 'Crear proyecto' }).click()
+  await expect(page).toHaveURL(/\/repuestos\/[0-9a-f-]{36}$/)
+  const delVehiculo = new URL(page.url()).pathname.split('/').pop() ?? ''
+
+  // Los pasos son los de ese origen, y el ítem pasa a una fase que sólo tiene él.
+  await agregarItems(page, [RETROVISOR])
+  await expect(page.locator(`[data-paso="${comprado}"]`)).toContainText(COMPRADO)
+  sql(
+    `update repuestos_items set precio_cliente = 50, moneda = 'USD' where proyecto_id = '${delVehiculo}'`,
+  )
+  await page.reload()
+  await tarjetaDe(page, RETROVISOR)
+    .getByRole('button', { name: `Comprar · ${RETROVISOR}` })
+    .click()
+  const panel = page.getByRole('dialog', { name: RETROVISOR, exact: true })
+  await panel.getByRole('button', { name: 'Comprar', exact: true }).click()
+  await expect(page.getByText(`${RETROVISOR} pasó a «${COMPRADO}».`)).toBeVisible()
+  expect(sql(`select fase_id from repuestos_items where proyecto_id = '${delVehiculo}'`)).toBe(
+    comprado,
+  )
+
+  // Apagado: el proyecto abierto se sigue viendo, y el otro vehículo no puede tener uno: el motivo va junto al vehículo, con su salida.
+  sql(`update origenes set usa_repuestos = false where id = '${origen.id}'`)
+  await page.goto(`/repuestos/${delVehiculo}`)
+  await expect(tarjetaDe(page, RETROVISOR)).toBeVisible()
+  await page.goto(`/repuestos?panel=nuevo-proyecto&vehiculo=${sinProyecto}`)
+  await nuevo.getByRole('button', { name: 'Crear proyecto' }).click()
+  await expect(
+    nuevo.getByText(
+      `«${origen.nombre}» no usa repuestos: no se puede crear un proyecto para sus vehículos.`,
+    ),
+  ).toBeVisible()
+  expect(sql(`select count(*) from repuestos_proyectos where vehiculo_id = '${sinProyecto}'`)).toBe(
+    '0',
+  )
+  await nuevo.getByRole('button', { name: 'Configurar repuestos' }).click()
+  await expect(page).toHaveURL(`/configuracion/origenes/${origen.id}/fases?flujo=repuestos`)
+  await expect(page.getByRole('switch', { name: 'Usa repuestos' })).not.toBeChecked()
 })

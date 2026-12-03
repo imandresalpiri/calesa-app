@@ -6,9 +6,9 @@ import { abrirLaPestana } from '../abrir'
 import { ID_DE_LA_PESTANA_DEL_FLUJO } from '../pestanas'
 import { ocultoEnElLive } from '../../../_live/guarda'
 
-export const metadata: Metadata = { title: 'Flujo de repuestos' }
+export const metadata: Metadata = { title: 'Flujo de los proyectos sin vehículo' }
 
-// Repuestos › Configuración › Flujo: las fases por las que avanza un ítem, con sus reglas y sus tipos de documento en el panel (`?seccion=reglas|documentos`, `?fase=`), en el editor
+// Repuestos › Configuración › Flujo de los proyectos sin vehículo: las fases por las que avanza un ítem de un proyecto externo (el de un origen se configura en su pestaña Fases), con sus reglas y sus tipos de documento en el panel (`?seccion=reglas|documentos`, `?fase=`), en el editor
 // de la pestaña Fases de un origen y sin selector. Entra quien tiene `repuestos.configurar`; sin la clave, «No tienes permiso». La base vuelve a decidir cada escritura.
 export default async function PaginaDelFlujoDeRepuestos({
   searchParams,

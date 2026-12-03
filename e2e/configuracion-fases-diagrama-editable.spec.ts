@@ -1,5 +1,5 @@
 // @sin-celular-archivo: arrastrar y vincular con el mouse son de escritorio; Configuración no se prueba en el celular (decisión de la persona)
-import { expect, test, type Locator, type Page } from './soporte/prueba'
+import { expect, test, type Page } from './soporte/prueba'
 import { CONTRASENA, entrar } from './soporte/alta'
 import {
   PREFIJO_ROL_E2E,
@@ -10,6 +10,16 @@ import {
   crearPersona,
   darRolDePrueba,
 } from './soporte/base'
+import {
+  VACIO,
+  alejar,
+  arrastrar,
+  asa,
+  caja,
+  diagrama,
+  flechas,
+  fondo,
+} from './soporte/diagrama-del-flujo'
 import { borrarOrigenes, crearOrigenDePrueba } from './soporte/origenes'
 import { capturar } from './soporte/recorrido'
 import { literal, sql } from './soporte/sql'
@@ -17,7 +27,9 @@ import { literal, sql } from './soporte/sql'
 // Editar el flujo sobre su diagrama (`docs/UX.md` › «Flujos: configuración (estados propios)»): arrastrar una fase la deja donde se soltó sin cambiar el
 // orden (también con el teclado), el doble clic en el vacío crea una fase ahí, el asa de una fase vincula arrastrando, una flecha abre su salida y se quita
 // con Supr, y «Ordenar solo» vuelve al acomodo con Ctrl+Z para deshacer. Quien no configura el flujo no abre la pestaña (la base rechaza la posición: lo
-// prueba `supabase/tests/areas/flujos/fases-posiciones.sql`). Se siembra por SQL: A (inicial) → C, B → C, C (final).
+// prueba `supabase/tests/areas/flujos/fases-posiciones.sql`). Se siembra por SQL: A (inicial) → C, B → C, C (final). El selector «Logística | Repuestos»
+// abre el flujo de repuestos del origen en el mismo editor, sin mover nada, y «Usa repuestos» lo enciende y lo apaga (con proyectos abiertos, tras
+// confirmar cuántos).
 test.describe.configure({ mode: 'serial' })
 
 const P = 'E2E T569'
@@ -25,6 +37,7 @@ const A = `${P} A`
 const B = `${P} B`
 const C = `${P} C`
 const D = `${P} D`
+const VEHICULO = `${P} Vehículo`
 
 let duena = ''
 let ajena = ''
@@ -56,6 +69,14 @@ function sembrar(): void {
   }
 }
 
+// El vehículo y su proyecto de repuestos (el que se confirma al apagar) sostienen al origen.
+function borrarElVehiculo(): void {
+  sql(
+    `delete from public.repuestos_proyectos where vehiculo_id in (select id from public.vehiculos where titulo = ${literal(VEHICULO)})`,
+  )
+  sql(`delete from public.vehiculos where titulo = ${literal(VEHICULO)}`)
+}
+
 const posicionEnLaBase = (nombre: string) => {
   const [x, y] = sql(
     `select coalesce(posicion_x::text, '') || '|' || coalesce(posicion_y::text, '') from public.fases
@@ -74,67 +95,15 @@ const salidasEnLaBase = () =>
     sql(`select count(*) from public.fases_transiciones where flujo_id = ${literal(flujo)}::uuid`),
   )
 
-const diagrama = (page: Page) => page.getByRole('region', { name: 'Diagrama del flujo' })
-const caja = (page: Page, nombre: string) =>
-  diagrama(page).getByRole('button', { name: `Fase «${nombre}»`, exact: true })
-const asa = (page: Page, nombre: string) =>
-  diagrama(page).getByLabel(`Crear una salida desde «${nombre}»`, { exact: true })
-const flechas = (page: Page) => diagrama(page).locator('[data-salida-id]')
-
 async function abrirElDiagrama(page: Page) {
   await page.goto(`/configuracion/origenes/${origen.id}/fases`)
   await expect(caja(page, A)).toBeVisible()
 }
 
-// La vista quieta: el `transform` del lienzo igual durante seis cuadros seguidos (el zoom de los controles anima 200 ms con d3, que `getAnimations()` no ve).
-async function vistaQuieta(page: Page) {
-  await diagrama(page)
-    .locator('.react-flow__viewport')
-    .evaluate(async (vista: HTMLElement) => {
-      const cuadro = () => new Promise<void>((seguir) => requestAnimationFrame(() => seguir()))
-      const limite = performance.now() + 3000
-      let antes = vista.style.transform
-      let iguales = 0
-      while (iguales < 6 && performance.now() < limite) {
-        await cuadro()
-        const ahora = vista.style.transform
-        iguales = ahora === antes ? iguales + 1 : 0
-        antes = ahora
-      }
-    })
-}
-
-// Un arrastre con el mouse, en dos movimientos: de una cosa a otra (o a un punto del fondo), sin medir nada (`force`: con una conexión en curso el destino de la caja la
-// cubre). Antes, la vista quieta: con el zoom todavía en curso el `hover` se reintenta, y el cuarto intento de Playwright hace `scrollIntoView({ block: 'start' })`,
-// que desplaza el contenedor de React Flow (`overflow: hidden`) si una flecha baja más allá del borde; React Flow lo devuelve a 0 y el `mouse.down()` cae donde
-// estaba el asa, sobre su caja: se arrastra la fase en vez de la salida.
-async function arrastrar(
-  page: Page,
-  desde: Locator,
-  hasta: Locator,
-  en?: { x: number; y: number },
-) {
-  await vistaQuieta(page)
-  await desde.hover()
-  await page.mouse.down()
-  // Un primer movimiento corto arranca el arrastre (React Flow no mueve con el primero); el segundo lo lleva al destino.
-  await desde.hover({ force: true, position: { x: 4, y: 4 } })
-  await hasta.hover({ force: true, ...(en ? { position: en } : {}) })
-  await page.mouse.up()
-}
-
-// Un punto vacío del fondo: con la vista alejada el dibujo queda en el medio, y el borde izquierdo, debajo de la barra flotante, queda libre.
-const fondo = (page: Page) => diagrama(page).locator('.react-flow__pane')
-const VACIO = { x: 12, y: 220 }
-async function alejar(page: Page) {
-  await diagrama(page).getByRole('button', { name: 'Ver todo el flujo' }).click()
-  await diagrama(page).getByRole('button', { name: 'Alejar' }).click()
-  await diagrama(page).getByRole('button', { name: 'Alejar' }).click()
-}
-
 test.beforeAll(async ({}, info) => {
   await borrarPersonasDePrueba()
   await borrarRolesDePrueba()
+  borrarElVehiculo()
   await borrarOrigenes([])
   origen = await crearOrigenDePrueba(`${P} Origen`, 'e2e_flujo_editable')
   sembrar()
@@ -150,6 +119,7 @@ test.beforeAll(async ({}, info) => {
 })
 
 test.afterAll(async () => {
+  borrarElVehiculo()
   await borrarOrigenes([])
   await borrarPersonasDePrueba()
   await borrarRolesDePrueba()
@@ -292,6 +262,81 @@ test('E2E escritorio: «Ordenar solo» vuelve al acomodo y Ctrl+Z lo deshace', a
   await expect.poll(() => posicionEnLaBase(B)).toEqual(movida)
   await abrirElDiagrama(page)
   expect(posicionEnLaBase(B)).toEqual(movida)
+})
+
+test('E2E escritorio: elegir «Repuestos», sumar una fase y apagar el origen con un proyecto abierto', async ({
+  page,
+}, info) => {
+  const PEDIDO = `${P} Pedido`
+  const selector = page.getByRole('navigation', { name: 'Flujo' })
+  const interruptor = page.getByRole('switch', { name: 'Usa repuestos' })
+  const barra = diagrama(page).getByRole('button', { name: 'Ver todo el flujo' })
+  const cajas = async () => ({
+    selector: await selector.boundingBox(),
+    barra: await barra.boundingBox(),
+  })
+  await entrar(page, duena, { fresco: true })
+  await abrirElDiagrama(page)
+  const enLogistica = await cajas()
+  await capturar(page, info, 'selector-en-logistica')
+
+  // El flujo de repuestos nace vacío y apagado. Se le suma su primera fase: la de logística no cambia.
+  await selector.getByRole('link', { name: 'Repuestos' }).click()
+  await expect(page).toHaveURL(/\/fases\?flujo=repuestos$/)
+  await expect(selector.getByRole('link', { name: 'Repuestos' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await expect(interruptor).not.toBeChecked()
+  await expect(
+    page.getByText(`El flujo de repuestos de ${origen.nombre} todavía no tiene fases.`),
+  ).toBeVisible()
+  expect(await selector.boundingBox()).toEqual(enLogistica.selector)
+  await capturar(page, info, 'repuestos-vacio')
+  await page.getByRole('button', { name: 'Empezar en blanco' }).click()
+  const modal = page.getByRole('dialog', { name: 'Nueva fase' })
+  await modal.getByLabel('Nombre').fill(PEDIDO)
+  await modal.getByRole('button', { name: 'Crear fase' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(caja(page, PEDIDO)).toBeVisible()
+  expect(
+    sql(
+      `select string_agg(f.nombre, '|') from public.fases f join public.flujos fl on fl.id = f.flujo_id where fl.origen_repuestos_id = '${origen.id}'`,
+    ),
+  ).toBe(PEDIDO)
+  expect(ordenEnLaBase()).not.toContain(PEDIDO)
+  // Con fases en los dos, cambiar de flujo no mueve el selector ni la barra del diagrama.
+  expect(await cajas()).toEqual(enLogistica)
+
+  // Encender es directo; con un proyecto abierto, apagar pide confirmar y dice cuántos. Cerrar la confirmación no cambia nada.
+  await interruptor.click()
+  await expect(page.getByText(`«${origen.nombre}» usa repuestos`)).toBeVisible()
+  await expect(interruptor).toBeChecked()
+  sql(
+    `with v as (insert into public.vehiculos (origen_id, titulo) values ('${origen.id}', ${literal(VEHICULO)}) returning id)
+     insert into public.repuestos_proyectos (vehiculo_id) select id from v`,
+  )
+  await page.reload()
+  await interruptor.click()
+  const confirmar = page.getByRole('dialog', { name: `¿Apagar repuestos en ${origen.nombre}?` })
+  await expect(confirmar).toContainText(
+    'Tiene 1 proyecto abierto. Sigue visible hasta cerrarse y no se crean nuevos.',
+  )
+  await expect(page).toHaveURL(/panel=apagar-repuestos/)
+  await capturar(page, info, 'apagar-con-un-proyecto-abierto')
+  await page.keyboard.press('Escape')
+  await expect(confirmar).toBeHidden()
+  await expect(interruptor).toBeChecked()
+  await interruptor.click()
+  await confirmar.getByRole('button', { name: 'Apagar repuestos' }).click()
+  await expect(confirmar).toBeHidden()
+  await expect(interruptor).not.toBeChecked()
+  await expect(page.getByText(`«${origen.nombre}» ya no usa repuestos`)).toBeVisible()
+
+  // Volver a Logística: sus fases siguen y nada se movió.
+  await selector.getByRole('link', { name: 'Logística' }).click()
+  await expect(caja(page, A)).toBeVisible()
+  expect(await cajas()).toEqual(enLogistica)
 })
 
 test('E2E escritorio: quien no configura el flujo no abre la pestaña', async ({ page }) => {

@@ -18,10 +18,10 @@ import { CamposDeTexto, ID_DEL_NOMBRE } from './campos-de-texto'
 import { CamposDeVencimiento } from './campos-de-vencimiento'
 import { Casilla } from './casilla'
 
-// Al crear: el flujo que se ve, el nombre de su origen (nulo: el de repuestos), quién puede crear en cada grupo y con cuál empieza «Para».
+// Al crear: el flujo que se ve, de quién es (`duenoDelFlujo`), quién puede crear en cada grupo y con cuál empieza «Para».
 export type CreacionDeTipo = {
   flujoId: string
-  origen: string | null
+  dueno: string
   quien: QuienCambiaLosTipos
   inicial: ClaveDeGrupo
   alCrear: (tipo: TipoCreado) => void
@@ -45,7 +45,7 @@ function opcionesDePara(creacion: CreacionDeTipo) {
   return [
     {
       valor: 'origen' as const,
-      etiqueta: creacion.origen ? `Sólo de ${creacion.origen}` : 'Sólo del flujo de repuestos',
+      etiqueta: `Sólo de ${creacion.dueno}`,
       motivo: creacion.quien.propios ? null : MOTIVO_SOLO_LECTURA_DEL_FLUJO,
     },
     {

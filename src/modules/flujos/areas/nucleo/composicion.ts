@@ -17,7 +17,7 @@ import {
 
 export const leerFasesDeOrigen: LectorDeFases = getFasesDeOrigen
 
-// El flujo entero para configurarlo (5.02) y los flujos que quien mira puede configurar. Los leen la pestaña Fases de cada origen y Repuestos › Flujo de repuestos.
+// El flujo entero para configurarlo (5.02) y los flujos que quien mira puede configurar. Los leen la pestaña Fases de cada origen y Repuestos › Configuración.
 export const leerFlujoParaConfigurar: LectorDeFlujo = getFlujoParaConfigurar
 export const leerFlujosConfigurables: LectorDeFlujosConfigurables = getFlujosConfigurables
 // Los que abre la pestaña Fases (y su drawer de tipos de documento): también, en sólo lectura, los de los orígenes donde quien mira gestiona los catálogos.
