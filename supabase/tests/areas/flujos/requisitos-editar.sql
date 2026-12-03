@@ -38,8 +38,9 @@ begin
   return (select id from public.flujos where origen_id = o);
 end $f$;
 
-create or replace function pg_temp.re_repuestos() returns uuid language sql as $f$
-  select id from public.flujos where ambito = 'repuestos';
+-- El flujo de repuestos del origen de un flujo de vehículos.
+create or replace function pg_temp.re_repuestos(p_flujo uuid) returns uuid language sql as $f$
+  select r.id from public.flujos r join public.flujos l on l.origen_id = r.origen_repuestos_id where l.id = p_flujo;
 $f$;
 
 create or replace function pg_temp.re_origen_de(p_flujo uuid) returns uuid language sql as $f$
@@ -148,7 +149,7 @@ begin;
 do $$
 declare
   a uuid := pg_temp.re_flujo(); f uuid := pg_temp.re_fase(a, 'RE fase'); g uuid := pg_temp.re_fase(a, 'RE otra');
-  fr uuid := pg_temp.re_fase(pg_temp.re_repuestos(), 'RE rep');
+  fr uuid := pg_temp.re_fase(pg_temp.re_repuestos(a), 'RE rep');
   config uuid := pg_temp.re_persona(array['flujos.configurar@' || pg_temp.re_origen_de(a)]);
   v timestamptz := pg_temp.re_version(a); uno uuid; dos uuid; tres uuid; otro uuid;
 begin
@@ -201,7 +202,7 @@ begin;
 do $$
 declare
   a uuid := pg_temp.re_flujo(); b uuid := pg_temp.re_flujo(); f uuid := pg_temp.re_fase(a, 'RE fase'); fb uuid := pg_temp.re_fase(b, 'RE b');
-  fr uuid := pg_temp.re_fase(pg_temp.re_repuestos(), 'RE rep'); fr2 uuid := pg_temp.re_fase(pg_temp.re_repuestos(), 'RE rep 2');
+  fr uuid := pg_temp.re_fase(pg_temp.re_repuestos(a), 'RE rep'); fr2 uuid := pg_temp.re_fase(pg_temp.re_repuestos(a), 'RE rep 2');
   dato uuid; espera uuid; v_e text; v_h text;
 begin
   insert into public.fases_requisitos (fase_id, tipo, clave_dato) values (f, 'dato', 'vehiculo.vin') returning id into dato;

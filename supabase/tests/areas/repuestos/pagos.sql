@@ -227,7 +227,7 @@ begin;
 do $$
 declare
   ed uuid := pg_temp.rp_persona(pg_temp.rpg_todos()); t jsonb := pg_temp.rpg_terreno(); p uuid := pg_temp.rp_proyecto(ed); q uuid := pg_temp.rp_proyecto(ed);
-  fr uuid := (select id from public.flujos where ambito = 'repuestos'); f uuid; i uuid; iq uuid; a uuid := gen_random_uuid();
+  fr uuid := (select id from public.flujos where ambito = 'repuestos' and origen_repuestos_id is null); f uuid; i uuid; iq uuid; a uuid := gen_random_uuid();
 begin
   insert into public.fases (flujo_id, nombre, orden) values (fr, 'rpg cobrado', 1100) returning id into f;
   insert into public.fases_requisitos (fase_id, tipo, bloqueante, clave_dato) values (f, 'dato', true, 'proyecto.pago_cliente');

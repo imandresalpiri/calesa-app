@@ -79,9 +79,16 @@ async function leerFasesDelOtroFlujo(
   })
 }
 
-// Quién tapa en este flujo: su origen (lo trae cada propio; sin propios no hay nada tapado) o, en repuestos, el flujo de repuestos.
-function quienTapaEn(ambito: AmbitoDeFlujo, origen: string | null): string {
-  return quienTapa(ambito === 'repuestos' ? null : (origen ?? 'este origen'))
+// Quién tapa en este flujo: su origen, el de logística o el de repuestos (lo trae cada propio; sin propios no hay nada tapado), o el flujo de los
+// proyectos sin vehículo, que no tiene origen. `flujos` apunta dos veces a `origenes`: cada embebido nombra su FK.
+type FlujoDelPropio = {
+  origen: { nombre: string } | null
+  origen_repuestos: { nombre: string } | null
+} | null
+
+function quienTapaEn(ambito: AmbitoDeFlujo, flujo: FlujoDelPropio): string {
+  const origen = flujo?.origen ?? flujo?.origen_repuestos
+  return quienTapa(origen?.nombre ?? (ambito === 'repuestos' ? null : 'este origen'))
 }
 
 // Lo que un requisito nombra y ofrece, de un flujo: los tipos de documento que nombra (los compartidos y los del flujo, cada grupo por el btree de
@@ -103,7 +110,9 @@ export const leerOpcionesDeRequisitos: LectorDeOpcionesDeRequisitos = async ({
       .limit(TOPE_DE_TIPOS_PARA_REQUISITOS + 1),
     supabase
       .from('tipos_documento')
-      .select('id, nombre, formatos, activo, flujo:flujos(origen:origenes(nombre))')
+      .select(
+        'id, nombre, formatos, activo, flujo:flujos(origen:origenes!flujos_origen_id_fkey(nombre), origen_repuestos:origenes!flujos_origen_repuestos_id_fkey(nombre))',
+      )
       .eq('flujo_id', flujoId)
       .order('orden')
       .order('nombre')
@@ -122,7 +131,7 @@ export const leerOpcionesDeRequisitos: LectorDeOpcionesDeRequisitos = async ({
   const dePrimero = cortarAlTope(compartidos.data, TOPE_DE_TIPOS_PARA_REQUISITOS)
   const deSegundo = cortarAlTope(delFlujo.data, TOPE_DE_TIPOS_PARA_REQUISITOS)
   const tapados = compartidosTapados(dePrimero.filas, deSegundo.filas)
-  const quien = quienTapaEn(ambito, deSegundo.filas[0]?.flujo?.origen?.nombre ?? null)
+  const quien = quienTapaEn(ambito, deSegundo.filas[0]?.flujo ?? null)
   const tipos = [
     ...dePrimero.filas.map((f) => comoTipo(f, false, tapados.has(f.id) ? quien : null)),
     ...deSegundo.filas.map((f) => comoTipo(f, true, null)),

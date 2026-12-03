@@ -45,8 +45,10 @@ begin
   return (select id from public.flujos where origen_id = o);
 end $f$;
 
-create or replace function pg_temp.rq_repuestos() returns uuid language sql as $f$
-  select id from public.flujos where ambito = 'repuestos';
+-- El flujo de repuestos del origen de un flujo de vehículos; sin flujo, el de los proyectos sin vehículo.
+create or replace function pg_temp.rq_repuestos(p_flujo uuid default null) returns uuid language sql as $f$
+  select f.id from public.flujos f where f.ambito = 'repuestos'
+     and f.origen_repuestos_id is not distinct from (select l.origen_id from public.flujos l where l.id = p_flujo);
 $f$;
 
 create or replace function pg_temp.rq_origen_de(p_flujo uuid) returns uuid language sql as $f$
@@ -108,7 +110,7 @@ end $f$;
 begin;
 do $$
 declare
-  a uuid := pg_temp.rq_flujo(); f uuid := pg_temp.rq_fase(a, 'RQ fase'); fr uuid := pg_temp.rq_fase(pg_temp.rq_repuestos(), 'RQ rep');
+  a uuid := pg_temp.rq_flujo(); f uuid := pg_temp.rq_fase(a, 'RQ fase'); fr uuid := pg_temp.rq_fase(pg_temp.rq_repuestos(a), 'RQ rep');
   config uuid := pg_temp.rq_persona(array['flujos.configurar@' || pg_temp.rq_origen_de(a)]); td uuid := pg_temp.rq_tipo_doc();
   v0 timestamptz := pg_temp.rq_version(a); v timestamptz; r jsonb; d uuid; x uuid;
 begin
@@ -137,7 +139,7 @@ begin;
 do $$
 declare
   a uuid := pg_temp.rq_flujo(); b uuid := pg_temp.rq_flujo(); f uuid := pg_temp.rq_fase(a, 'RQ fase'); fb uuid := pg_temp.rq_fase(b, 'RQ b');
-  fr uuid := pg_temp.rq_fase(pg_temp.rq_repuestos(), 'RQ rep');
+  fr uuid := pg_temp.rq_fase(pg_temp.rq_repuestos(a), 'RQ rep');
   config uuid := pg_temp.rq_persona(array['flujos.configurar@' || pg_temp.rq_origen_de(a)]); td uuid := pg_temp.rq_tipo_doc();
   v timestamptz := pg_temp.rq_version(a);
 begin
@@ -158,7 +160,7 @@ rollback;
 begin;
 do $$
 declare
-  a uuid := pg_temp.rq_flujo(); f uuid := pg_temp.rq_fase(a, 'RQ fase'); rep uuid := pg_temp.rq_repuestos();
+  a uuid := pg_temp.rq_flujo(); f uuid := pg_temp.rq_fase(a, 'RQ fase'); rep uuid := pg_temp.rq_repuestos(a);
   jubilada uuid := pg_temp.rq_fase(rep, 'RQ jubilada', false); fr uuid := pg_temp.rq_fase(rep, 'RQ rep');
   config uuid := pg_temp.rq_persona(array['flujos.configurar@' || pg_temp.rq_origen_de(a)]);
   v timestamptz := pg_temp.rq_version(a); r jsonb;
@@ -175,11 +177,34 @@ begin
 end $$;
 rollback;
 
+-- @test requisitos: una espera nueva apunta al mismo origen y «Sin vehículo» no las admite; una guardada de otro origen sigue guardando sus notas (R6b)
+begin;
+do $$
+declare
+  a uuid := pg_temp.rq_flujo(); b uuid := pg_temp.rq_flujo(); f uuid := pg_temp.rq_fase(a, 'RQ fase');
+  ra uuid := pg_temp.rq_repuestos(a); fa uuid := pg_temp.rq_fase(ra, 'RQ rep a'); fb uuid := pg_temp.rq_fase(pg_temp.rq_repuestos(b), 'RQ rep b');
+  sin uuid := pg_temp.rq_repuestos(); fs uuid := pg_temp.rq_fase(sin, 'RQ suelta'); v_b uuid := pg_temp.rq_fase(b, 'RQ b');
+  config uuid := pg_temp.rq_persona(array['flujos.configurar', 'repuestos.configurar']); q uuid;
+begin
+  perform pg_temp.rq_falla('R6b repuestos de otro origen', pg_temp.rq_crear(config, f, pg_temp.rq_version(a), 'espera', jsonb_build_object('espera_fase_id', fb)), '22023', 'espera_fase_id');
+  perform pg_temp.rq_falla('R6b sin vehículo como esperada', pg_temp.rq_crear(config, f, pg_temp.rq_version(a), 'espera', jsonb_build_object('espera_fase_id', fs)), '22023', 'espera_fase_id');
+  perform pg_temp.rq_falla('R6b logística de otro origen', pg_temp.rq_crear(config, fa, pg_temp.rq_version(ra), 'espera', jsonb_build_object('espera_fase_id', v_b)), '22023', 'espera_fase_id');
+  perform pg_temp.rq_falla('R6b desde sin vehículo', pg_temp.rq_crear(config, fs, pg_temp.rq_version(sin), 'espera', jsonb_build_object('espera_fase_id', f)), '22023', 'espera_fase_id');
+  perform pg_temp.rq_bien('R6b del mismo origen', pg_temp.rq_crear(config, fa, pg_temp.rq_version(ra), 'espera', jsonb_build_object('espera_fase_id', f)));
+  -- Una guardada de antes, que mira la logística de otro origen.
+  alter table public.fases_requisitos disable trigger trg_fase_requisito_validar;
+  insert into public.fases_requisitos (fase_id, tipo, espera_fase_id, espera_ambito) values (fs, 'espera', v_b, 'padre') returning id into q;
+  alter table public.fases_requisitos enable trigger trg_fase_requisito_validar;
+  perform pg_temp.rq_bien('R6b notas de una guardada', pg_temp.rq_corre(config, format('select jsonb_build_object(''version'', public.requisito_guardar(%L, %L, %L::jsonb))',
+    q, pg_temp.rq_version(sin), '{"notas": "sigue"}')));
+end $$;
+rollback;
+
 -- @test requisitos: bloqueante, espera_ambito, una clave de otro tipo o un obligatorio que falta al crear dan 22023 con su campo (R7)
 begin;
 do $$
 declare
-  a uuid := pg_temp.rq_flujo(); f uuid := pg_temp.rq_fase(a, 'RQ fase'); fr uuid := pg_temp.rq_fase(pg_temp.rq_repuestos(), 'RQ rep');
+  a uuid := pg_temp.rq_flujo(); f uuid := pg_temp.rq_fase(a, 'RQ fase'); fr uuid := pg_temp.rq_fase(pg_temp.rq_repuestos(a), 'RQ rep');
   config uuid := pg_temp.rq_persona(array['flujos.configurar@' || pg_temp.rq_origen_de(a)]); v timestamptz := pg_temp.rq_version(a);
 begin
   perform pg_temp.rq_falla('R7 bloqueante', pg_temp.rq_crear(config, f, v, 'dato', '{"clave_dato": "vehiculo.vin", "bloqueante": true}'), '22023', 'bloqueante');

@@ -305,7 +305,7 @@ begin
                                       t ->> 'fa', (select actualizado_en from public.flujos where id = (t ->> 'fa')::uuid), '{}', '{}', array[nav_a]));
   if r ? 'error' then raise exception 'K5: la oferta con la naviera de A debía guardarse: %', r; end if;
   -- El flujo de repuestos (sin origen) sólo ofrece compartidos.
-  select id into fl_rep from public.flujos where ambito = 'repuestos';
+  select id into fl_rep from public.flujos where ambito = 'repuestos' and origen_repuestos_id is null;
   update public.flujos_reglas set activa = true where flujo_id = fl_rep and regla = 'transporte';
   r := pg_temp.cat_corre(conf, format('select to_jsonb(public.flujo_oferta_guardar(%L, %L::timestamptz, %L::uuid[], %L::uuid[], %L::uuid[]))',
                                       fl_rep, (select actualizado_en from public.flujos where id = fl_rep), '{}', '{}', array[nav_a]));

@@ -214,7 +214,7 @@ do $$
 declare
   -- Sin cuentas previas la primera queda dueña: se crea una antes de las que se prueban.
   primera uuid := pg_temp.fp_persona(array['vehiculos.ver']);
-  a uuid := pg_temp.fp_flujo(); rep uuid := (select id from public.flujos where ambito = 'repuestos');
+  a uuid := pg_temp.fp_flujo(); rep uuid := (select id from public.flujos where ambito = 'repuestos' and origen_repuestos_id is null);
   config_a uuid := pg_temp.fp_persona(array['flujos.configurar@' || pg_temp.fp_origen_de(a)]);
   config_rep uuid := pg_temp.fp_persona(array['repuestos.configurar']);
   r1 uuid := pg_temp.fp_fase(rep, 'FP rep uno', 1000);

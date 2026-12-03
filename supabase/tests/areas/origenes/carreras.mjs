@@ -185,3 +185,97 @@ export async function carrerasDeDatosClave({ orquesta, carrera, espero }) {
     )
   }
 }
+
+// «Usa repuestos» contra crear un proyecto del mismo origen. K5: A crea el proyecto sin confirmar (toma el origen `for share`) y B apaga sin
+// confirmar abiertos; B espera y, cuando A confirma, cuenta el proyecto: PT409 con su motivo, el origen sigue encendido. K6: A apaga sin
+// confirmar y B crea; B espera el candado y, cuando A confirma, ve el origen apagado: 23514, sin proyecto. Nunca 40P01.
+const ABIERTOS_DE_MAS =
+  'Este origen tiene más proyectos de repuestos abiertos que los que confirmaste. Revísalos y confirma de nuevo.'
+
+const apagarRepuestos = (origen, version) => ({
+  persona: duena,
+  sql: `public.origen_usa_repuestos_guardar($1, false, $2, 0)::text`,
+  args: [origen, version],
+})
+
+const crearProyecto = (vehiculo) => ({
+  persona: duena,
+  sql: `public.repuesto_proyecto_crear(gen_random_uuid(), jsonb_build_object('vehiculo_id', $1::uuid))::text`,
+  args: [vehiculo],
+})
+
+export async function carrerasDeUsaRepuestos({ orquesta, carrera, espero }) {
+  const origen = (
+    await orquesta.query(`select id from public.origenes where clave = 'carreras_campos'`)
+  ).rows[0].id
+  const {
+    rows: [rol],
+  } = await orquesta.query(
+    `insert into public.roles (clave, nombre) values ('carreras_usa_repuestos', $1) returning id`,
+    [`${PREFIJO} usa repuestos`],
+  )
+  await orquesta.query(
+    `insert into public.roles_permisos (rol_id, permiso_clave) select $1, unnest(array['repuestos.ver', 'repuestos.editar'])`,
+    [rol.id],
+  )
+  await orquesta.query(
+    `insert into public.usuarios_roles (usuario_id, rol_id, es_principal) values ($1, $2, false)`,
+    [duena, rol.id],
+  )
+  await orquesta.query(
+    `insert into public.fases (flujo_id, nombre) select id, $2 from public.flujos where origen_repuestos_id = $1`,
+    [origen, `${PREFIJO} pedido`],
+  )
+  const vehiculo = (
+    await orquesta.query(
+      `insert into public.vehiculos (origen_id, titulo) values ($1, $2) returning id`,
+      [origen, `${PREFIJO} usa repuestos`],
+    )
+  ).rows[0].id
+  const encender = () =>
+    orquesta.query(`update public.origenes set usa_repuestos = true where id = $1`, [origen])
+  const quedan = async () =>
+    (
+      await orquesta.query(
+        `select o.usa_repuestos as usa, (select count(*)::int from public.repuestos_proyectos where vehiculo_id = $2) as proyectos
+           from public.origenes o where o.id = $1`,
+        [origen, vehiculo],
+      )
+    ).rows[0]
+
+  console.log('Una persona crea un proyecto de repuestos y otra apaga «Usa repuestos» a la vez')
+  {
+    await encender()
+    const r = await carrera(orquesta, {
+      a: crearProyecto(vehiculo),
+      b: apagarRepuestos(origen, await versionDelOrigen(orquesta, origen)),
+    })
+    const q = await quedan()
+    espero(
+      'K5: B espera el candado del origen y, al confirmar A, cuenta el proyecto: PT409; el origen sigue encendido',
+      r.a.ok &&
+        r.b.codigo === 'PT409' &&
+        r.b.mensaje === ABIERTOS_DE_MAS &&
+        q.usa &&
+        q.proyectos === 1,
+      { r, q },
+    )
+  }
+
+  console.log('Una persona apaga «Usa repuestos» y otra crea un proyecto a la vez')
+  {
+    await orquesta.query(`delete from public.repuestos_proyectos where vehiculo_id = $1`, [
+      vehiculo,
+    ])
+    const r = await carrera(orquesta, {
+      a: apagarRepuestos(origen, await versionDelOrigen(orquesta, origen)),
+      b: crearProyecto(vehiculo),
+    })
+    const q = await quedan()
+    espero(
+      'K6: B espera el candado del origen y, al confirmar A, lo ve apagado: 23514; no queda ningún proyecto',
+      r.a.ok && r.b.codigo === '23514' && !q.usa && q.proyectos === 0,
+      { r, q },
+    )
+  }
+}

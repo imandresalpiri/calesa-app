@@ -109,7 +109,7 @@ end $f$;
 begin;
 do $$
 declare
-  a uuid := pg_temp.flr_flujo(); b uuid := pg_temp.flr_flujo(); rep uuid := (select id from public.flujos where ambito = 'repuestos');
+  a uuid := pg_temp.flr_flujo(); b uuid := pg_temp.flr_flujo(); rep uuid := (select id from public.flujos where ambito = 'repuestos' and origen_repuestos_id is null);
   config_b uuid := pg_temp.flr_persona(array['flujos.configurar@' || pg_temp.flr_origen_de(b)]);
   config_rep uuid := pg_temp.flr_persona(array['repuestos.configurar']);
   asesor uuid := pg_temp.flr_asesor(); r jsonb;
@@ -160,7 +160,7 @@ rollback;
 begin;
 do $$
 declare
-  a uuid := pg_temp.flr_flujo(); rep uuid := (select id from public.flujos where ambito = 'repuestos');
+  a uuid := pg_temp.flr_flujo(); rep uuid := (select r.id from public.flujos r join public.flujos l on l.origen_id = r.origen_repuestos_id where l.id = a);
   config uuid := pg_temp.flr_persona(array['flujos.configurar']);
   f uuid := pg_temp.flr_fase(a, 'FR espera', 10); fb uuid := pg_temp.flr_fase(rep, 'FR de repuestos', 1000); q uuid; r jsonb;
 begin
@@ -193,7 +193,7 @@ rollback;
 begin;
 do $$
 declare
-  a uuid := pg_temp.flr_flujo(); rep uuid := (select id from public.flujos where ambito = 'repuestos');
+  a uuid := pg_temp.flr_flujo(); rep uuid := (select r.id from public.flujos r join public.flujos l on l.origen_id = r.origen_repuestos_id where l.id = a);
   config uuid := pg_temp.flr_persona(array['flujos.configurar']);
   v timestamptz; f uuid; fb uuid; q uuid;
 begin
@@ -234,7 +234,7 @@ rollback;
 begin;
 do $$
 declare
-  a uuid := pg_temp.flr_flujo(); rep uuid := (select id from public.flujos where ambito = 'repuestos');
+  a uuid := pg_temp.flr_flujo(); rep uuid := (select id from public.flujos where ambito = 'repuestos' and origen_repuestos_id is null);
   config uuid := pg_temp.flr_persona(array['flujos.configurar', 'repuestos.configurar']); x text; v timestamptz;
 begin
   foreach x in array array['aduana', 'vitrina_web', 'portal_cliente'] loop
@@ -288,7 +288,7 @@ rollback;
 begin;
 do $$
 declare
-  a uuid := pg_temp.flr_flujo(); rep uuid := (select id from public.flujos where ambito = 'repuestos');
+  a uuid := pg_temp.flr_flujo(); rep uuid := (select r.id from public.flujos r join public.flujos l on l.origen_id = r.origen_repuestos_id where l.id = a);
   f uuid; fb uuid := pg_temp.flr_fase(rep, 'FR de repuestos', 1000);
 begin
   insert into public.flujos_reglas (flujo_id, regla, activa) values (a, 'aduana', true);

@@ -41,7 +41,8 @@ end $f$;
 create or replace function pg_temp.rp_origen() returns uuid language plpgsql as $f$
 declare s text := substr(replace(gen_random_uuid()::text, '-', ''), 1, 8); o uuid;
 begin
-  insert into public.origenes (clave, nombre, tipo) values ('rp_' || s, 'rp origen ' || s, 'manual') returning id into o;
+  insert into public.origenes (clave, nombre, tipo, usa_repuestos) values ('rp_' || s, 'rp origen ' || s, 'manual', true) returning id into o;
+  insert into public.fases (flujo_id, nombre, orden) select f.id, 'rp fase', 10 from public.flujos f where f.origen_repuestos_id = o;
   return o;
 end $f$;
 
@@ -90,7 +91,7 @@ $f$;
 create or replace function pg_temp.rpe_terreno() returns jsonb language plpgsql as $f$
 declare
   o uuid := pg_temp.rp_origen(); fv uuid; taller uuid; listo uuid; v uuid; q uuid;
-  fr uuid := (select id from public.flujos where ambito = 'repuestos'); transito uuid; recibido uuid; perdido uuid; p uuid;
+  fr uuid := (select id from public.flujos where origen_repuestos_id = o); transito uuid; recibido uuid; perdido uuid; p uuid;
 begin
   select id into fv from public.flujos where origen_id = o;
   insert into public.fases (flujo_id, nombre, orden, es_inicial) values (fv, 'rpe taller', 10, true) returning id into taller;
@@ -108,7 +109,7 @@ end $f$;
 
 -- Un ítem del proyecto en una fase, con su historial hasta ella (por tránsito si es otra).
 create or replace function pg_temp.rpe_item(t jsonb, p_fase uuid, p_stock boolean default false) returns uuid language plpgsql as $f$
-declare i uuid; fr uuid := (select id from public.flujos where ambito = 'repuestos');
+declare i uuid; fr uuid := (select id from public.flujos where origen_repuestos_id = (t ->> 'origen')::uuid);
 begin
   insert into public.repuestos_items (proyecto_id, descripcion, fase_id, en_stock_desde)
   values ((t ->> 'proyecto')::uuid, 'rpe ítem', p_fase, case when p_stock then now() end) returning id into i;
@@ -121,7 +122,7 @@ end $f$;
 
 create or replace function pg_temp.rpe_mover(t jsonb, p_item uuid, p_fase uuid) returns void language sql as $f$
   insert into public.historial_fases (flujo_id, repuesto_id, de_fase_id, a_fase_id)
-  select (select id from public.flujos where ambito = 'repuestos'), p_item, i.fase_id, p_fase from public.repuestos_items i where i.id = p_item;
+  select (select id from public.flujos where origen_repuestos_id = (t ->> 'origen')::uuid), p_item, i.fase_id, p_fase from public.repuestos_items i where i.id = p_item;
   update public.repuestos_items set fase_id = p_fase where id = p_item;
 $f$;
 

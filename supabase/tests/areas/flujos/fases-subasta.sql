@@ -87,7 +87,7 @@ rollback;
 -- @test fases-subasta: en un origen manual o en repuestos da 23514 con hint es_subasta (S2)
 begin;
 do $$
-declare man uuid := pg_temp.fsu_flujo('manual'); rep uuid := (select id from public.flujos where ambito = 'repuestos');
+declare man uuid := pg_temp.fsu_flujo('manual'); rep uuid := (select id from public.flujos where ambito = 'repuestos' and origen_repuestos_id is null);
   yo uuid := pg_temp.fsu_persona(array['flujos.configurar', 'repuestos.configurar']); f uuid := gen_random_uuid(); m text :=
   'Sólo una fase del flujo de un origen de subasta puede ser la subasta.';
 begin
