@@ -16,7 +16,7 @@ export function EsqueletoDeLaUnidad() {
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 @min-[56rem]/unidad:h-(--alto-del-detalle) @min-[56rem]/unidad:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] @min-[56rem]/unidad:grid-rows-[auto_auto_minmax(0,1fr)]">
         <Skeleton className="h-20 rounded-(--radius-card) @min-[56rem]/unidad:col-span-2" />
         <Skeleton className="h-14 rounded-(--radius-card) @min-[56rem]/unidad:col-span-2" />
-        <Skeleton className="h-40 rounded-(--radius-card) @min-[56rem]/unidad:col-start-2 @min-[56rem]/unidad:row-start-3 @min-[56rem]/unidad:h-full" />
+        <Skeleton className="h-72 rounded-(--radius-card) @min-[56rem]/unidad:col-start-2 @min-[56rem]/unidad:row-start-3 @min-[56rem]/unidad:h-full" />
         <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-hidden @min-[40rem]/unidad:grid-cols-2 @min-[56rem]/unidad:col-start-1 @min-[56rem]/unidad:row-start-3">
           {Array.from({ length: TARJETAS }, (_, i) => (
             <EsqueletoDeLaTarjeta key={i} />

@@ -115,10 +115,13 @@ test('E2E aprobar el BL: la fila queda «Aprobado» y «Qué falta» cumple el r
   await entrar(page, terreno.quienAprueba.correo, { fresco: true })
   await page.goto(`/logistica/vehiculo/${terreno.enB.id}`)
   await expect(page.getByRole('heading', { name: terreno.enB.titulo })).toBeVisible()
-  const bloque = page.locator('[data-destino]').filter({ hasText: terreno.c.nombre })
-  await page.getByRole('button', { name: `Elegir el destino «${terreno.c.nombre}»` }).click()
-  await expect(bloque.getByText('Falta', { exact: true })).toBeVisible()
-  await expect(bloque.getByRole('button', { name: `Mover a «${terreno.c.nombre}»` })).toBeDisabled()
+  const renglon = page.locator('[data-destino]').filter({ hasText: terreno.c.nombre })
+  await expect(renglon).toContainText('Falta 1')
+  await page.getByRole('button', { name: `Ver qué falta para «${terreno.c.nombre}»` }).click()
+  const queFalta = page.getByRole('dialog', { name: `Qué falta para «${terreno.c.nombre}»` })
+  await expect(queFalta.getByText('Falta', { exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(queFalta).toBeHidden()
 
   await abrirSeccionDeLaUnidad(page, 'documentos')
   const hueco = page.locator('[data-hueco="documentos"]')
@@ -143,8 +146,8 @@ test('E2E aprobar el BL: la fila queda «Aprobado» y «Qué falta» cumple el r
   expect(fila.data?.[0]?.revisado_por).not.toBeNull()
 
   // Aprobar avisa a «Qué falta», que se relee sin esperar al foco. Cerrar el drawer de Documentos lo deja al alcance.
-  await expect(bloque.getByText('Cumplido', { exact: true })).toBeVisible()
+  await expect(renglon).toContainText('Listo para mover')
   await page.keyboard.press('Escape')
   await expect(hueco).toBeHidden()
-  await expect(bloque.getByRole('button', { name: `Mover a «${terreno.c.nombre}»` })).toBeEnabled()
+  await expect(renglon.getByRole('button', { name: `Mover a «${terreno.c.nombre}»` })).toBeEnabled()
 })

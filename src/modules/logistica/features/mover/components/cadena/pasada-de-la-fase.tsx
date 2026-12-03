@@ -35,10 +35,10 @@ function Momento({
   )
 }
 
-// «Qué falta» de una fase por la que la unidad ya pasó: cuándo entró y salió, quién la movió cada vez y con qué nota. Sin lectura: lo trae la cadena.
+// El paso de la unidad por una fase de la cadena: cuándo entró y salió, quién la movió cada vez y con qué nota. Sin lectura: lo trae la cadena.
 export function PasadaDeLaFase({ nodo }: { nodo: NodoDeLaCadena }) {
   return (
-    <dl className="grid gap-3" data-hueco="que-falta" data-estado="pasada">
+    <dl className="grid gap-3" data-vista-de-la-fase="pasada" data-estado="pasada">
       <Momento titulo="Entró" cuando={nodo.entro} quien={nodo.quienEntro} nota={nodo.notaEntro} />
       <Momento titulo="Salió" cuando={nodo.salio} quien={nodo.quienSalio} nota={nodo.notaSalio} />
     </dl>

@@ -126,8 +126,8 @@ test('E2E escritorio · la unidad entra sin desplazar la página y mover y anota
   await page.keyboard.press('Escape')
   await expect(notas).toBeHidden()
 
-  // Mover: elegir el destino, la nota obligatoria y Ctrl+Enter.
-  await page.getByRole('button', { name: `Elegir el destino «${terreno.b.nombre}»` }).click()
+  // Mover: el botón de su renglón abre el modal; la nota obligatoria y Ctrl+Enter.
+  await page.getByRole('button', { name: `Mover a «${terreno.b.nombre}»` }).click()
   await page.getByLabel('Nota interna (obligatoria)').fill('Zarpó el lunes.')
   await page.getByLabel('Nota interna (obligatoria)').press('Control+Enter')
   await expect(page.getByText(`${terreno.enA.titulo} pasó a «${terreno.b.nombre}».`)).toBeVisible()

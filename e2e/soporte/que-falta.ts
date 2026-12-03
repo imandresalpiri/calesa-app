@@ -1,6 +1,6 @@
 // El terreno de los e2e de las acciones de «Qué falta»: un origen `e2e_…` con dos fases, A → B; B pide el documento «E2E BL <proyecto>» (obligatorio) y el dato
 // `transporte.contenedor` (con las reglas `transporte` y `contenedor` encendidas). Dos vehículos en A (`uno` para hacer, `dos` para pedir) y tres personas:
-// «Pide» (ve y da tareas, sin documentos), «Recibe» (ve, sube, aprueba, edita el transporte y recibe tareas) y «Sin asignar» (sólo ve).
+// «Pide» (ve y da tareas, sin documentos), «Recibe» (ve, mueve, sube, aprueba, edita el transporte y recibe tareas) y «Sin asignar» (sólo ve).
 import { CONTRASENA } from './alta'
 import { admin, correoDePrueba, crearPersona, darRolDePrueba, PREFIJO_ROL_E2E } from './base'
 import { PREFIJO_CLAVE_E2E, borrarOrigenes, crearOrigenDePrueba } from './origenes'
@@ -155,6 +155,7 @@ export async function sembrarQueFalta(proyecto: string): Promise<TerrenoDeQueFal
     recibe: await persona(proyecto, 'recibe', 'Recibe Falta', [
       ...ver,
       ...[
+        'flujos.mover',
         'logistica.documentos.subir',
         'logistica.documentos.aprobar',
         'logistica.transporte.editar',
@@ -163,6 +164,30 @@ export async function sembrarQueFalta(proyecto: string): Promise<TerrenoDeQueFal
     ]),
     sinAsignar: await persona(proyecto, 'sin-asignar', 'Sin Asignar Falta', ver),
   }
+}
+
+// Aprueba por la base el BL de un vehículo (nace subido y se aprueba después): lo que otra persona haría mientras alguien mira «Qué falta».
+export async function aprobarElBlDeQueFalta(
+  terreno: TerrenoDeQueFalta,
+  vehiculoId: string,
+): Promise<void> {
+  const cliente = admin()
+  const { data, error } = await cliente
+    .from('documentos')
+    .insert({
+      vehiculo_id: vehiculoId,
+      tipo_documento_id: terreno.tipoDeBl.id,
+      nombre_archivo: 'bl.pdf',
+      mime: 'application/pdf',
+    })
+    .select('id')
+    .single<{ id: string }>()
+  exigir(error, 'subir el documento')
+  const { error: errorAlAprobar } = await cliente
+    .from('documentos')
+    .update({ estado: 'aprobado' })
+    .eq('id', data?.id ?? '')
+  exigir(errorAlAprobar, 'aprobar el documento')
 }
 
 // Quita lo que `sembrarQueFalta` creó (las tareas vinculadas, los vehículos y el origen). Las personas y los roles los limpia el spec.

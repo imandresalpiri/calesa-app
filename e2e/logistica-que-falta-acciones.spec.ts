@@ -8,12 +8,18 @@ import {
   correoDePrueba,
   crearDuenaDePrueba,
 } from './soporte/base'
-import { borrarQueFalta, sembrarQueFalta, type TerrenoDeQueFalta } from './soporte/que-falta'
+import {
+  aprobarElBlDeQueFalta,
+  borrarQueFalta,
+  sembrarQueFalta,
+  type TerrenoDeQueFalta,
+} from './soporte/que-falta'
 import { capturar } from './soporte/recorrido'
 
-// Las acciones de «Qué falta» en la página de la unidad: un documento que falta ofrece «Subir» con su tipo y, subido, «Revisar» lleva a aprobarlo mirando el
-// archivo hasta «Cumplido»; un dato lleva a su campo; quien no puede ve «Pedirlo» y le da una tarea a quien puede, que la ve en su agenda; y sin poder dar tareas
-// dice a quién pedírselo. La regla por tipo y permiso tiene sus pruebas en `entities/`; la lista de quién puede, su prueba SQL.
+// «Qué falta» en la página de la unidad: un renglón por destino y, en su modal, una acción por falta. Un documento que falta ofrece «Subir» con su tipo y, subido,
+// «Revisar» lleva a aprobarlo mirando el archivo hasta «Cumplido»; un dato lleva a su campo y, con todo listo, aparece «Mover»; quien no puede ve «Pedirlo» y le da
+// una tarea a quien puede, que la ve en su agenda; sin poder dar tareas dice a quién pedírselo; y releer no cambia el alto de «Qué falta». La regla por tipo y
+// permiso tiene sus pruebas en `entities/`; la lista de quién puede, su prueba SQL.
 test.describe.configure({ mode: 'serial' })
 
 let proyecto = ''
@@ -39,14 +45,27 @@ test.afterAll(async () => {
 })
 
 const destino = (page: Page) => page.locator('[data-destino]').filter({ hasText: terreno.b.nombre })
+const modalDeQueFalta = (page: Page) =>
+  page.getByRole('dialog', { name: `Qué falta para «${terreno.b.nombre}»` })
 const requisito = (page: Page, texto: string) =>
-  destino(page).locator('[data-requisito]').filter({ hasText: texto })
+  modalDeQueFalta(page).locator('[data-requisito]').filter({ hasText: texto })
+const botonDeMover = (page: Page) =>
+  page.getByRole('button', { name: `Mover a «${terreno.b.nombre}»` })
+
+async function verQueFalta(page: Page): Promise<void> {
+  await page.getByRole('button', { name: `Ver qué falta para «${terreno.b.nombre}»` }).click()
+  await expect(modalDeQueFalta(page)).toBeVisible()
+}
 
 test('E2E que falta · un documento que falta ofrece «Subir» con su tipo; subido y aprobado pasa a «Cumplido»', async ({
   page,
 }, info) => {
   await entrar(page, terreno.recibe.correo, { fresco: true })
   await page.goto(`/logistica/vehiculo/${terreno.uno.id}`)
+  await expect(destino(page)).toContainText('Faltan 2')
+  await capturar(page, info, 'renglones')
+  await verQueFalta(page)
+  await expect(page).toHaveURL(new RegExp(`panel=que-falta&destino=${terreno.b.id}`))
   const bl = requisito(page, terreno.tipoDeBl.nombre)
   await expect(bl).toHaveAttribute('data-requisito', 'falta')
   await capturar(page, info, 'acciones')
@@ -63,8 +82,8 @@ test('E2E que falta · un documento que falta ofrece «Subir» con su tipo; subi
   })
   await bandeja.getByRole('button', { name: 'Subir 1 documento' }).click()
 
-  // Subido, falta aprobarlo. La subida se cierra sola y queda el drawer de Documentos con lo subido; al cerrarlo, «Revisar» lleva al grupo del tipo (no se aprueba sin mirar
-  // el archivo).
+  // Subido, falta aprobarlo. La subida se cierra sola y queda el drawer de Documentos con lo subido; al cerrarlo vuelve el modal, y «Revisar» lleva al grupo del tipo (no se
+  // aprueba sin mirar el archivo).
   const documentos = page.locator('[data-hueco="documentos"]')
   await expect(documentos.getByText('Subido', { exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
@@ -77,12 +96,19 @@ test('E2E que falta · un documento que falta ofrece «Subir» con su tipo; subi
   await grupo.getByRole('button', { name: 'Más acciones de bl.pdf' }).click()
   await page.getByRole('menuitem', { name: 'Aprobar' }).click()
   await expect(grupo.getByText('Aprobado', { exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(documentos).toBeHidden()
   await expect.poll(() => bl.getAttribute('data-requisito')).toBe('cumplido')
+  await capturar(page, info, 'una-cumplida')
 })
 
-test('E2E que falta · un dato que falta lleva a su campo para completarlo', async ({ page }) => {
+test('E2E que falta · un dato que falta lleva a su campo y, con todo listo, aparece «Mover»', async ({
+  page,
+}, info) => {
   await entrar(page, terreno.recibe.correo)
   await page.goto(`/logistica/vehiculo/${terreno.uno.id}`)
+  await verQueFalta(page)
+  await expect(botonDeMover(page)).toHaveCount(0)
   const contenedor = requisito(page, 'Contenedor')
   await contenedor.getByRole('button', { name: 'Completar «Contenedor»' }).click()
   const hueco = page.locator('[data-hueco="transporte"]')
@@ -94,7 +120,17 @@ test('E2E que falta · un dato que falta lleva a su campo para completarlo', asy
   await modal.getByRole('button', { name: 'Nuevo', exact: true }).click()
   await modal.getByLabel('Número').fill('ecmu 765432')
   await modal.getByRole('button', { name: 'Crear contenedor' }).click()
+  await expect(modal).toBeHidden()
+  await page.keyboard.press('Escape')
+  await expect(hueco).toBeHidden()
   await expect.poll(() => contenedor.getAttribute('data-requisito')).toBe('cumplido')
+  await expect(modalDeQueFalta(page).getByRole('button', { name: /^Mover a «/ })).toBeEnabled()
+  await capturar(page, info, 'todo-listo')
+  await page.keyboard.press('Escape')
+  await expect(modalDeQueFalta(page)).toBeHidden()
+  await expect(destino(page)).toContainText('Listo para mover')
+  await expect(botonDeMover(page)).toBeEnabled()
+  await capturar(page, info, 'renglon-listo')
 })
 
 test('E2E que falta · quien no puede ve «Pedirlo» y crea una tarea a quien puede, que la ve en su agenda', async ({
@@ -102,6 +138,7 @@ test('E2E que falta · quien no puede ve «Pedirlo» y crea una tarea a quien pu
 }, info) => {
   await entrar(page, terreno.pide.correo, { fresco: true })
   await page.goto(`/logistica/vehiculo/${terreno.dos.id}`)
+  await verQueFalta(page)
   const bl = requisito(page, terreno.tipoDeBl.nombre)
   await expect(bl.getByRole('button', { name: `Subir «${terreno.tipoDeBl.nombre}»` })).toHaveCount(
     0,
@@ -122,6 +159,7 @@ test('E2E que falta · quien no puede ve «Pedirlo» y crea una tarea a quien pu
   await expect(
     page.getByText(`Se lo pediste a ${terreno.recibe.nombre}: tiene una tarea en su agenda.`),
   ).toBeVisible()
+  await expect(modalDeQueFalta(page)).toBeVisible()
 
   await expect
     .poll(async () => {
@@ -146,9 +184,12 @@ test('E2E que falta · quien no puede ve «Pedirlo» y crea una tarea a quien pu
 test('E2E que falta · sin poder dar tareas dice a quién pedírselo', async ({ page }) => {
   await entrar(page, terreno.sinAsignar.correo, { fresco: true })
   await page.goto(`/logistica/vehiculo/${terreno.dos.id}`)
+  await verQueFalta(page)
   const bl = requisito(page, terreno.tipoDeBl.nombre)
   await expect(bl).toHaveAttribute('data-requisito', 'falta')
-  await expect(destino(page).getByRole('button', { name: /^Pedirlo/ })).toHaveCount(0)
+  await expect(
+    modalDeQueFalta(page).getByRole('button', { name: /^(Pedirlo|Mover a)/ }),
+  ).toHaveCount(0)
   // Puede ir a Documentos a mirar; lo que no puede hacer se lo pide a quien administra los roles (en el «⋯» del requisito).
   await expect(
     bl.getByRole('button', { name: `Ir a Documentos por «${terreno.tipoDeBl.nombre}»` }),
@@ -157,4 +198,35 @@ test('E2E que falta · sin poder dar tareas dice a quién pedírselo', async ({ 
   await expect(
     page.getByRole('menu').getByText('Pídeselo a quien administra los roles.'),
   ).toBeVisible()
+})
+
+test('E2E que falta · «Qué falta» no cambia de alto al cargar ni al releer', async ({ page }) => {
+  await entrar(page, terreno.recibe.correo, { fresco: true })
+  // Las lecturas (Server Actions) esperan hasta soltarlas: así se mide el esqueleto.
+  let soltar = () => {}
+  const suelta = new Promise<void>((resolve) => {
+    soltar = resolve
+  })
+  await page.route('**/logistica/vehiculo/**', async (ruta) => {
+    if (ruta.request().method() === 'POST') await suelta
+    await ruta.continue()
+  })
+  await page.goto(`/logistica/vehiculo/${terreno.dos.id}`)
+  const queFalta = page.locator('section[data-zona="principal"]')
+  await expect(queFalta.getByRole('status', { name: 'Cargando lo que falta' })).toBeVisible()
+  const alto = async () => (await queFalta.boundingBox())?.height
+  const antes = await alto()
+  soltar()
+  await expect(destino(page)).toContainText('Faltan 2')
+  expect(await alto()).toBe(antes)
+
+  await aprobarElBlDeQueFalta(terreno, terreno.dos.id)
+  // Al volver el foco a la ventana (pasados unos segundos de la lectura) «Qué falta» se relee.
+  await expect(async () => {
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('focus'))
+    })
+    await expect(destino(page)).toContainText('Falta 1', { timeout: 1500 })
+  }).toPass({ timeout: 20_000 })
+  expect(await alto()).toBe(antes)
 })

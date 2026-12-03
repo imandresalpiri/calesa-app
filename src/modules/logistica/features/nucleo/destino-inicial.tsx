@@ -3,7 +3,7 @@
 import { createContext, use, type ReactNode } from 'react'
 
 // El destino que «Qué falta» abre solo al montarse (`?destino=<fase>` del panel de un ítem, que pone el botón del siguiente en la hoja). Nulo por defecto: sólo lo
-// provee el panel del ítem con sus secciones a la vista, así que un vehículo no cambia en nada. Lo aplica `CuerpoDeQueFalta` si el destino está entre los leídos.
+// provee el panel del ítem con sus secciones a la vista, así que un vehículo no cambia en nada. «Qué falta» abre su modal si el destino está entre los leídos.
 const DestinoInicial = createContext<string | null>(null)
 
 export function ProveedorDelDestinoInicial({

@@ -28,7 +28,7 @@ export function centrarEnLaCadena(lista: HTMLElement, clave: string) {
 }
 
 // La cadena de la unidad (`docs/GLOSARIO.md` › «Cadena de la unidad»): de izquierda a derecha, las fases por las que pasó, la actual (al centro al llegar) y las que le faltan por el
-// camino principal. Tocar una la elige (`?fase_vista=`) y «Qué falta» muestra esa fase. Alto fijo; si no cabe, se desplaza de costado con la pista de que sigue. Si el tope de
+// camino principal. Tocar una la elige (`?fase_vista=`) y se abre el modal de «Qué falta» con esa fase. Alto fijo; si no cabe, se desplaza de costado con la pista de que sigue. Si el tope de
 // pasadas cortó, va primero «Cambios anteriores», que abre la tarjeta Historial. Lo que no se pudo leer se dice al final, sin romper la fila.
 export function CadenaDeLaUnidadEnLaPagina({ cadena }: { cadena: CadenaDeLaUnidad }) {
   const lista = useRef<HTMLOListElement>(null)

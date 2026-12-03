@@ -6,6 +6,7 @@ import {
   SIN_DESTINOS_PARA_GANAR,
   vistaDelHueco,
   YA_NO_SIN_RESOLVER,
+  listaDeDestinos,
 } from './ganada'
 
 const destino = (faseId: string, esSubasta: boolean) => ({ faseId, esSubasta })
@@ -79,5 +80,34 @@ describe('vistaDelHueco', () => {
       anotaGanada: false,
       diceSinDestinos: false,
     })
+  })
+})
+
+describe('lo que «Qué falta» ofrece con una lectura lista', () => {
+  const destinos = [
+    { faseId: 'subasta', esSubasta: true },
+    { faseId: 'comprado', esSubasta: false },
+  ]
+  const pedido = {
+    esVehiculo: true,
+    ganadaEnLaUrl: true,
+    situacion: 'sin_resolver' as const,
+    faseActualId: 'f0',
+    destinos,
+    puedeMover: true,
+  }
+
+  it('«La ganamos» deja las fases que no son la subasta; un ítem no tiene ese modo', () => {
+    expect(listaDeDestinos(pedido).vista.destinos.map((d) => d.faseId)).toEqual(['comprado'])
+    const deUnItem = listaDeDestinos({ ...pedido, esVehiculo: false })
+    expect(deUnItem.modo).toBeNull()
+    expect(deUnItem.vista.destinos).toHaveLength(2)
+    expect(deUnItem.ofrecer).toBe(false)
+  })
+
+  it('entrar al modo se ofrece sólo con la subasta sin resolver y permiso de mover', () => {
+    expect(listaDeDestinos({ ...pedido, ganadaEnLaUrl: false }).ofrecer).toBe(true)
+    expect(listaDeDestinos({ ...pedido, puedeMover: false }).ofrecer).toBe(false)
+    expect(listaDeDestinos({ ...pedido, situacion: 'fase' }).ofrecer).toBe(false)
   })
 })
