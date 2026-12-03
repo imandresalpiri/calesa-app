@@ -221,15 +221,23 @@ export function armarPaginaPor<Fila>(
 // Lo que se dice arriba de una lista por cursor sobre dónde se está (cierre 1). No hay «página N»: con cursor no se sabe sin
 // contar las filas de antes (crece con la profundidad), y un contador en la URL mentiría al llegar por un enlace, una vista
 // guardada o «atrás», o cuando entran filas nuevas. Lo que sí es verdad: si no hay página anterior, son las más recientes;
-// si la hay, la fecha de la primera fila que se ve (las listas van de la más nueva a la más vieja).
-export type UbicacionDeLaPagina = { tipo: 'principio' } | { tipo: 'hasta'; creadoEn: string }
+// si la hay, la fecha de la primera fila que se ve (las listas van de la más nueva a la más vieja). Una lista que ordena por sus filtros
+// (`ordena`) tiene dos grupos, cada uno con sus fechas: ninguna dice dónde se está, así que dice cómo va la lista.
+export type UbicacionDeLaPagina =
+  | { tipo: 'principio' }
+  | { tipo: 'hasta'; creadoEn: string }
+  | { tipo: 'por_filtros'; alPrincipio: boolean }
 
 export function ubicacionDeLaPagina<Fila extends Paginable>(
   pagina: Pagina<Fila>,
+  ordena = false,
 ): UbicacionDeLaPagina | null {
   const primera = pagina.filas[0]
   if (!primera) {
     return null
+  }
+  if (ordena) {
+    return { tipo: 'por_filtros', alPrincipio: pagina.anterior === null }
   }
   return pagina.anterior === null
     ? { tipo: 'principio' }

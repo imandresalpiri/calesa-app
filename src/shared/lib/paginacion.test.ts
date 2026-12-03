@@ -277,6 +277,18 @@ describe('ubicacionDeLaPagina', () => {
     ).toEqual({ tipo: 'hasta', creadoEn: '2026-09-02T10:00:00Z' })
   })
 
+  it('si la lista ordena por sus filtros, sin fecha: sólo si está al principio', () => {
+    const pagina = { filas: [fila('2026-09-02T10:00:00Z')], siguiente: 'x' }
+    expect(ubicacionDeLaPagina({ ...pagina, anterior: null }, true)).toEqual({
+      tipo: 'por_filtros',
+      alPrincipio: true,
+    })
+    expect(ubicacionDeLaPagina({ ...pagina, anterior: 'y' }, true)).toEqual({
+      tipo: 'por_filtros',
+      alPrincipio: false,
+    })
+  })
+
   it('sin filas no dice nada', () => {
     expect(ubicacionDeLaPagina({ filas: [], siguiente: null, anterior: 'y' })).toBeNull()
   })

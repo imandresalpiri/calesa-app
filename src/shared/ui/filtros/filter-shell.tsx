@@ -145,6 +145,7 @@ export function FilterShell(props: Props) {
   const panel = (
     <PanelDeFiltros
       filtros={esquema.filtros}
+      conModo={esquema.ordenable === true}
       secciones={esquema.secciones}
       accionesDeSeccion={accionesDeSeccion}
       pie={pieDelPanel}
