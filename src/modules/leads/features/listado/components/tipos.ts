@@ -5,7 +5,7 @@ import type { OrigenDeLead } from '../../../entities/alta'
 import type { OrigenConEstado } from '../../../entities/ficha'
 import type { CampoDeLead } from '../../../entities/campo'
 import type { Etiqueta } from '../../../entities/etiqueta'
-import type { FilaDeLead } from '../../../entities/listado'
+import type { FilaDeLead, OrdenDelListado } from '../../../entities/listado'
 import { rutaDelLead } from '../../../entities/ruta-por-lead'
 import type { Etiquetas } from '../../etiquetas/hooks/use-etiquetas'
 import { RUTAS } from '@/shared/lib/rutas'
@@ -23,6 +23,8 @@ export type DatosDeLaLista = {
   etiquetas: readonly Etiqueta[]
   // El número que se buscó (`?q=30` o `?q=#30`), ya interpretado por el servidor: explica por qué coincide una fila (`CoincidenciaDelNumero`).
   numeroBuscado?: number | null
+  // Los filtros ordenan (`?modo=ordenar`): después de esa cantidad de filas va «No cumplen los filtros». Nulo si filtran.
+  orden?: OrdenDelListado | null
 }
 
 // Lo que necesita el «⋯» de cada fila: la lista de etiquetas (con crear), abrir «Gestionar», qué

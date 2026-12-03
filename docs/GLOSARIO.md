@@ -172,7 +172,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Candidatos de la búsqueda** — `leads_candidatos()`, `leads_busqueda_idx`: primeros leads que coinciden con un nombre.
 - **Buscador** — `buscador_leads()`, `buscador_vehiculos()`, `buscador_cotizaciones()`: búsqueda global, tope 5 por sección.
 - **Nuevo (barra superior)** — `<NuevoDeLaBarraSuperior>`, `?panel=crear`: el modal con lo que quien mira puede crear; `Shift+N`, sin botón. No es «Nuevo lead».
-- **Acción rápida** — `menu.accion_rapida`, `<BotonDeAccionRapida>`, `?panel=accion-rapida`: el botón de arriba del menú lateral, que hace una acción de «Nuevo». No es «Nuevo».
+- **Acción rápida** — `menu.accion_rapida`, `<BotonDeAccionRapida>`, `?panel=accion-rapida`: el botón de arriba del menú. No es «Nuevo».
 - **Buscador de Configuración** — `<BuscadorDeConfiguracion>`: filtra las secciones de Configuración (`/`).
 - **Paleta** — `<Paleta>` (`src/modules/buscador`): `Ctrl/Cmd+K`, busca y ejecuta acciones; sin URL.
 - **Visto** — `vistos` / `visto_registrar()`: lo que la persona abrió en un módulo; lo **no visto** va en negrita.
@@ -199,8 +199,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Esquina de acciones** — `<EsquinaDeAcciones>`: el lugar del «⋯» en una tarjeta de la lista.
 - **Condiciones (de una cotización de repuestos)** — su último bloque: notas y la configuración del cálculo.
 - **Filtro descartado** — `filtrosDescartados()`: filtro de la URL sobre un campo que ya no está.
-- **Ficha del lead** — `/leads/[id]` / `lead_ficha()`: en dos columnas, los bloques de trabajo y, a la derecha, los datos.
-- **Datos clave del lead** — `<DatosClaveDelLead>`: el bloque «Datos» de la ficha: las notas, los datos principales de la ficha y «Ver más».
+- **Ficha del lead** — `/leads/[id]` / `lead_ficha()`: bloques a la izquierda y datos.
+- **Datos clave del lead** — `<DatosClaveDelLead>`: el bloque «Datos»: notas, principales y «Ver más».
 - **Datos principales de la ficha** — `ajustes_leads.datos_principales`, `DatoPrincipal`: hasta 4 datos, en orden, debajo de las notas; se eligen en
   Configuración › Leads (`?panel=datos-principales`).
 - **Campo que abre activo** — `campoQueAbreActivo()`: el control de un alta que recibe el foco al abrir; el de la persona → el de la empresa (o
@@ -215,7 +215,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Ver más (ficha del lead)** — `?ver=datos`, `<ModalDeDatosDelLead>`: todos los datos del lead; no pisa `?panel=`.
 - **Vehículo creado** — `ModalDeVehiculoCreado`, `?panel=vehiculo-creado&para=<id>`: lo que sigue a «Crear vehículo» (cotizarlo, ver la
   ficha o crear otro).
-- **Ficha del vehículo** — `/vehiculos/[id]`, `BLOQUES_DE_LA_FICHA`: en dos columnas; a la derecha lo de ventas. No: «detalle del vehículo».
+- **Ficha del vehículo** — `/vehiculos/[id]`, `BLOQUES_DE_LA_FICHA`: a la derecha, lo de ventas. No: «detalle del vehículo».
 - **Teléfono extra** — `leads_telefonos`: número alterno del lead con etiqueta opcional.
 - **Máximo de teléfonos extra** — `ajustes_leads.telefonos_extra_maximo`: extras por lead (0 a 20; 6).
 - **Extras como el principal** — `ajustes_leads.telefonos_extra_como_principal`: un extra es único y encuentra al lead.
@@ -416,8 +416,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Modos visibles** — `diseno.cabecera.modos_visibles`: los que se dibujan en el encabezado.
 - **Pasos de la hoja** — `<PasosDeLaHoja>`: la fila de tarjetas «Hoja · Preventa», «Cliente», «Vista previa» y, a quien puede, «Privada». No hay «Oficina».
 - **Ranura de los pasos** — `<RanuraDeLosPasos>`: el final de la fila de pasos, donde la hoja nueva pone «Privada» por un portal.
-- **Tarjeta del vehículo** — `<BarraDelVehiculo>`: la tarjeta a todo el ancho, antes de la hoja, que abre `?panel=vehiculo`.
-- **Ranura de la cabecera** — `<RanuraDeLaCabecera>`: donde se dibuja la cabecera de la hoja, en la fila de las pestañas de origen; hasta hidratar, la **cabecera quieta**.
+- **Tarjeta del vehículo** — `<BarraDelVehiculo>`: la tarjeta antes de la hoja; abre `?panel=vehiculo`.
+- **Ranura de la cabecera** — `<RanuraDeLaCabecera>`: la cabecera de la hoja, junto a las pestañas de origen; hasta hidratar, la **cabecera quieta**.
 - **Grupo (de la hoja)** — `definicion.grupos[]`: filas con bucket, plazo y color. No es un grupo de campos.
 - **Plazo de pago** — atributo del grupo: cuándo se paga, como texto.
 - **Total en dólares** — `definicion.total_en`, `totales.usd`: total en Bs ÷ tipo de cambio.
@@ -647,22 +647,24 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Bloque de la bandeja** — `BLOQUES_BANDEJA`: pendientes del Inicio.
 - **Ver todos / Ver todas (de un bloque de la bandeja)** — `<VerTodasDelBloque>`: a la lista completa. No: «Ver más».
 - **Sin seguimiento (filtro)** — `?sin_seguimiento=si`: sin seguimiento hace > 24 h. No: «abandonados».
+- **Último seguimiento (filtro)** — `?ultimo_seguimiento=7d|30d|mas_de_30d`: cuándo fue.
 - **Sin rol (filtro)** — `?estado=sin_rol`: sin fila en `usuarios_roles`.
 - **Panel de turnos** — `?panel=turnos`: mis turnos sin confirmar.
 - **Bloque** — `<Bloque>`: sección de un formulario o panel; nunca se pliega.
 - **Bloque (de una ficha)** — `<BloqueDeFicha>`: parte de una ficha. No es `<Bloque>`.
 - **Índice (de una ficha)** — `<IndiceDeBloques>`: anclas a los bloques. No: «pestañas».
 - **Atajo** — `ATAJOS` / `useAtajo()`: tecla global.
-- **Filtro** — `EsquemaDeFiltros`: acota un listado; vive en la URL.
+- **Filtro** — `EsquemaDeFiltros`: acota (u ordena) un listado.
+- **Modo de los filtros** — `?modo=ordenar`, `ModoDeFiltros`: «Filtrar» quita a quien no cumple; «Ordenar» lo deja abajo (**resto**).
 - **Vista y opciones** — `<VistaYOpciones>`: cómo se ve la lista; sin URL.
-- **Chip** — `<ChipsDeFiltros>`: un filtro activo a la vista.
-- **Cursor** — `?cursor=`: keyset `creado_en, id`.
+- **Chip** — `<ChipsDeFiltros>`: un filtro activo a la vista; el primero, «Ordenando por N filtros».
+- **Cursor** — `?cursor=`: keyset `creado_en, id` y, al ordenar, `cumple`.
 - **Tope de lo cargado** — `TOPE_DE_LO_CARGADO`: 500 con «Ver más».
 - **Ir a una fecha** — `<IrAUnaFecha>`: una línea de tiempo desde un día.
 - **Conflicto** — `PT409` / `<AvisoDeConflicto>`: otra persona guardó antes.
 - **Borrador** — `useBorrador()`, `useBorradorDeEstado()`: lo escrito y no guardado de un formulario, en la pestaña; se repone al volver.
-- **Tablero** — `/tablero`: métricas y gráficas por rol con widgets.
-- **Vista guardada** — `vistas_guardadas` / `VistaGuardada`, `<VistasGuardadas>`, `RUTA_DE_PANTALLA`: filtros de un listado con nombre, por persona.
+- **Tablero** — `/tablero`: métricas por rol con widgets.
+- **Vista guardada** — `vistas_guardadas` / `VistaGuardada`, `RUTA_DE_PANTALLA`: filtros de un listado con nombre, por persona (con `?q=` y `?modo=`).
 - **Buscador del listado de cotizaciones** — `?q=` / `cotizaciones_buscar()`, `TOPE_DE_COINCIDENCIAS`: número, título, cliente, vehículo y autor;
   no es `buscador_cotizaciones()`.
 - **Menú de la fila (cotizaciones)** — `accionesDeCotizacion()`, `MenuDeUnaFila`, `<MenuDeLaFila>`: el «⋯» de una cotización del listado.
@@ -760,8 +762,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Tarjeta de ajustes** — `<TarjetaDeAjustes>`, `<TarjetaEditable>`, `<TarjetaTocable>`, `?panel=<tarjeta>`: bloque de ajustes con sus valores y su
   «⋯»; nunca un botón suelto. No es la «tarjeta de la lista» ni la «tarjeta de la cotización».
 - **Para todos los orígenes** — `paneles-para-todos.ts`: el bloque de Configuración › Orígenes con **Colores** y **Vigencia**. No es «Tablas compartidas».
-- **Editor de texto con variables** — `<EditorConVariables>`: textarea con un **botón de variable** por cada una que acepta (`enPanel`: un **buscador de datos** y los atajos). No es la «Ficha».
-- **Buscador de datos** — `<BuscadorDeDatos>`, `buscarDatos()`: combobox con búsqueda y grupos para elegir una variable (Editor de artes). No es el «Botón de variable» ni el «Texto con datos» del cotizador.
+- **Editor de texto con variables** — `<EditorConVariables>`: textarea con un **botón de variable** por cada una (`enPanel`: **buscador de datos** y atajos). No es la «Ficha».
+- **Buscador de datos** — `<BuscadorDeDatos>`, `buscarDatos()`: elige una variable entre muchas (Editor de artes). No es el «Texto con datos» del cotizador.
 - **Variable de un texto** — `{clave}`, `partesDelTexto()`: toda `{…}` cuenta. No es el «Dato de la tarjeta» ni el «Texto con datos».
 - **Estado de un documento legal** — `estadoDeLegal()`: `publicada` o `sin-publicar`; guardar publica. No: «versión», «borrador».
 - **Estado de la integración** — `estadoDeIntegracion()`: `activa` · `apagada` · `falta_la_clave`.

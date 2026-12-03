@@ -27,6 +27,11 @@ import {
   type CondicionDeSeguimiento,
 } from './filtro-sin-seguimiento'
 import {
+  DEF_ULTIMO_SEGUIMIENTO,
+  condicionesDeUltimoSeguimiento,
+  type CondicionDeUltimoSeguimiento,
+} from './filtro-ultimo-seguimiento'
+import {
   SECCIONES_DEL_LISTADO,
   SECCION_DATOS,
   condicionesDeMarcas,
@@ -80,7 +85,7 @@ export function opcionesDeOrigen(
 
 export function esquemaDeFiltrosDeLeads(fuentes: Fuentes): EsquemaDeFiltros {
   const { campos, origenes, tipos, verTodos } = fuentes
-  const fijos: EsquemaDeFiltros['filtros'][number][] = [DEF_SIN_SEGUIMIENTO]
+  const fijos: EsquemaDeFiltros['filtros'][number][] = [DEF_SIN_SEGUIMIENTO, DEF_ULTIMO_SEGUIMIENTO]
   if (tipos.length > 0) {
     fijos.push({
       tipo: 'opciones',
@@ -114,14 +119,22 @@ export function esquemaDeFiltrosDeLeads(fuentes: Fuentes): EsquemaDeFiltros {
       : [{ ...filtro, seccion: SECCION_DATOS }]
   })
   return {
+    ordenable: true,
     busqueda: BUSQUEDA,
     secciones: SECCIONES_DEL_LISTADO,
     filtros: [...filtrosDeMarcas(fuentes.etiquetas), ...fijos, ...delLayout],
   }
 }
 
-// Lo que se le pide a la base, sin decir cómo: `infra/queries/condiciones.ts` lo traduce.
+// Lo que se le pide a la base, sin decir cómo: `infra/queries/condiciones.ts` lo traduce. `no_cumple`: los que no cumplen alguna de ésas (también los que no
+// tienen el dato), el resto de un listado que ordena por sus filtros (`condiciones-por-grupo.ts`).
 export type CondicionDeLead =
+  CondicionSimpleDeLead | { tipo: 'no_cumple'; condiciones: readonly CondicionDeFiltro[] }
+
+// Lo que puede filtrar u ordenar: la búsqueda filtra siempre.
+export type CondicionDeFiltro = Exclude<CondicionSimpleDeLead, { tipo: 'busqueda' }>
+
+export type CondicionSimpleDeLead =
   // Contiene el texto en el nombre o, si el texto es un número, es el lead con ese número. `idsDelNumero`: los leads con
   // ese número que la persona ve, que resolvió quien arma la consulta (vacío si ninguno). `soloNumero`: se escribió «#124»,
   // que busca únicamente por número.
@@ -142,6 +155,7 @@ export type CondicionDeLead =
   | CondicionDeMarca
   // Sin ningún seguimiento y creado hace más de 24 h (o lo contrario): columnas de la fila, sin candidatos.
   | CondicionDeSeguimiento
+  | CondicionDeUltimoSeguimiento
 
 // Los filtros por campo del layout, cada uno sobre su columna (`columnaParaFiltrar()`). La clave de un atributo sale
 // siempre del layout (nunca de la URL): un filtro de un campo que ya no es filtrable se ignora.
@@ -149,7 +163,7 @@ function condicionesDeCampos(
   campos: readonly CampoDeLead[],
   valores: ValoresDeFiltros,
   zona: string | undefined,
-): CondicionDeLead[] {
+): CondicionSimpleDeLead[] {
   const porClave = new Map(
     camposFiltrables(campos).map((campo) => [PREFIJO_DE_FILTRO + campo.clave, campo]),
   )
@@ -165,8 +179,8 @@ function condicionesDeCampos(
 function condicionesDeColumnas(
   valores: ValoresDeFiltros,
   tipos: readonly TipoDeLeadEnCatalogo[],
-): CondicionDeLead[] {
-  return Object.entries(valores.porClave).flatMap(([clave, valor]): CondicionDeLead[] => {
+): CondicionSimpleDeLead[] {
+  return Object.entries(valores.porClave).flatMap(([clave, valor]): CondicionSimpleDeLead[] => {
     if (valor.tipo !== 'opciones') return []
     if (clave === FILTRO_TIPO) {
       return [
@@ -197,11 +211,12 @@ export function condicionesDeLeads(
     idsDelNumero?: readonly string[]
     // El catálogo de tipos: traduce las claves de `?tipo=` a ids.
     tipos?: readonly TipoDeLeadEnCatalogo[]
-    // El instante del servidor (ISO) del que sale «hace más de 24 h» en «Sin seguimiento»; sin él, el de ahora.
+    // El instante del servidor (ISO) desde el que cuentan «Sin seguimiento» y «Último seguimiento»; sin él, el de ahora.
     ahora?: string
   },
-): CondicionDeLead[] {
-  const condiciones: CondicionDeLead[] = []
+): CondicionSimpleDeLead[] {
+  const condiciones: CondicionSimpleDeLead[] = []
+  const ahora = opciones.ahora ?? new Date().toISOString()
   const busqueda = interpretarBusqueda(valores.busqueda)
   if (busqueda) {
     condiciones.push({ tipo: 'busqueda', ...busqueda, idsDelNumero: opciones.idsDelNumero ?? [] })
@@ -217,7 +232,8 @@ export function condicionesDeLeads(
     ...condiciones,
     ...deCampos,
     ...condicionesDeColumnas(valores, opciones.tipos ?? []),
-    ...condicionesDeSeguimiento(valores, opciones.ahora ?? new Date().toISOString()),
+    ...condicionesDeSeguimiento(valores, ahora),
+    ...condicionesDeUltimoSeguimiento(valores, ahora),
     ...condicionesDeMarcas(valores),
   ]
 }

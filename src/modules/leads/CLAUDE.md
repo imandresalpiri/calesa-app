@@ -1,6 +1,6 @@
 # leads
 
-Leads (prospectos y clientes) con teléfono principal único y enmascarado salvo cartera, **campos configurables** con quién los ve, seguimientos, recordatorios, etiquetas, favoritos/tachados, la cartera, la papelera, oportunidades en embudos, portal del cliente y limbo.
+Leads (prospectos y clientes) con teléfono principal único y enmascarado salvo cartera, **campos configurables** con quién los ve, seguimientos, recordatorios, etiquetas, marcas, cartera, papelera, oportunidades en embudos, portal del cliente y limbo.
 
 ## Entra y sale
 
@@ -8,7 +8,7 @@ Leads (prospectos y clientes) con teléfono principal único y enmascarado salvo
   por props o promesas (rutas del «⋯» a otros módulos: `MARCADOR_DE_LEAD` en `leads/rutas-del-menu.ts` de la app).
 - `leerLeadParaEnlazar(id)` nunca trae el teléfono; `ok(null)` si no existe, está en la papelera o el limbo, o no se ve.
   `leerClienteElegido`: `ok(null)` sólo si no se ve.
-- El alta del shell («Nuevo lead», «Lead creado», elegir al creado): `features/alta/CLAUDE.md`; su acomodo: `features/acomodo-del-alta/`.
+- El alta del shell («Nuevo lead»): `features/alta/CLAUDE.md`; su acomodo: `features/acomodo-del-alta/`.
 
 ## Archivos clave
 
@@ -16,7 +16,7 @@ Leads (prospectos y clientes) con teléfono principal único y enmascarado salvo
   `entities/documento.ts` (lista blanca ↔ `_seguimiento_detalle()`), `validarMensajeDelPortal()` ↔ `_portal_mensaje_normalizar`.
 - `entities/acciones-de-lead.ts`: la lista única del «⋯»; `entities/avisos-de-lead.ts`: la causa del bloqueo, como acciones del aviso.
 - `entities/tarjeta-de-lead.ts`: lo que dice la tarjeta de `/leads`; sus oportunidades y su dueño llegan por `leads_de_la_pagina(ids)`, una llamada por
-  página (`infra/queries/tarjetas.ts`), nunca una por tarjeta.
+  página (`infra/queries/tarjetas.ts`).
 - `useTrasElEnvio()`: lo que sigue a guardar sale tras el envío. `entities/paises/` sólo con `import()`.
 
 ## Tablas
@@ -26,7 +26,7 @@ Leads (prospectos y clientes) con teléfono principal único y enmascarado salvo
 `origenes_lead`, `tipos_lead`, `importaciones`, `ajustes_leads` (fila única con una versión por tarjeta: `embudo_`, `portal_`, `telefonos_`,
 `datos_principales_`, `alta_actualizado_en` y `alta_acomodo_actualizado_en`); `lotes_papelera` es compartida. **Todas sólo se
 leen; se escriben por RPC** (`crear_lead`, `lead_*`, `seguimiento_*`, `oportunidad_*`…); se leen por `leads_vista`, `leads_cartera_vista` y
-RPC invocadoras. `leads_catalogos()`: una llamada para listado, ficha y exportación.
+RPC invocadoras. `leads_catalogos()`: una llamada para los catálogos.
 
 ## No se rompe
 
@@ -55,7 +55,7 @@ RPC invocadoras. `leads_catalogos()`: una llamada para listado, ficha y exportac
   último privado ajeno deja la fecha y nada más (`areas/leads/ultimo-contacto.sql`). Una columna más a `leads_vista` pasa por `medir-leads-ultimo-contacto`.
 - **Papelera con causa:** `_lead_bloqueo()` da `{causa, motivo}`; el 23514 de `leads_papelera_enviar` lleva la causa en `hint` (`errorConCausa()`).
 - **CSV:** exportar sólo la cartera (`en_cartera = true`), tope 5.000, 5 por hora, apóstrofo ante `= + - @`. Importar pasa cada fila por
-  `validarAlta()` y no adopta del limbo. `FILAS_POR_LOTE` (50) lo vigila `scripts/guardas/lote-de-importacion.test.ts`.
+  `validarAlta()` y no adopta del limbo.
 - **Portal:** la clave se ve una vez y nunca cruza registro, URL ni almacenamiento (`logging.serverFunctions` apagado); `otorgado_en` es la versión.
   El mensaje de WhatsApp sale de `ajustes_leads.portal_mensaje` (`aplicarMensaje()`, una pasada); nulo = el de fábrica.
 - **Visibilidad:** `_lead_visible_para(…)`; una función que lee `leads_asesores … revocado_en is null` entra al inventario de `humo.sql` o filtra con
@@ -65,7 +65,7 @@ RPC invocadoras. `leads_catalogos()`: una llamada para listado, ficha y exportac
   nombra las dos copias.
 - **Números:** `escribirNumeros()` en las listas (el global si llegó, si no el propio); la ficha, el propio a la vista y el global en
   «Información del lead». Nadie pregunta por el permiso del global: la base lo manda o no.
-- **Datos principales:** se leen con `principalesVigentes()`, que salta un campo borrado o apagado sin rellenar (la base no limpia la lista).
+- **Datos principales:** se leen con `principalesVigentes()`, que salta uno borrado o apagado.
 - **Recordatorios:** el job `recordatorios-notificar` avisa una vez por hora fijada. La `ruta` nombra el lead sólo si su dueño aún lo tiene vivo en
   la cartera; si no, `/agenda?recordatorio=<id>`. Cambiar la hora reemplaza el aviso abierto. Leer: copiada en `_chat_mencion_visible`.
 - **La cartera avisa** (`lead_compartido`, `lead_transferido`; `sin_cambios` no avisa): ningún aviso lleva teléfono, número ni nombre del lead
@@ -74,6 +74,8 @@ RPC invocadoras. `leads_catalogos()`: una llamada para listado, ficha y exportac
 ## Ojo
 
 - Un resultado de RPC se pone sólo dentro de lo cargado (`ponerEnLaVentana()`).
+- `?modo=ordenar`: `gruposDeCondiciones()` separa el alcance (quita) de los filtros (ordenan). Una condición nueva lleva su contrario, con nulos, en
+  `infra/queries/complemento.ts` (`leads-filtros-como-orden-postgrest.spec.ts`).
 - Búsqueda y campos van por `leads_candidatos()` (`security definer`): `condicionesDeLaPagina()` **quita** lo que ya cumplen (repetirlo cambia el
   plan). `_leads_vista_crear()` define `leads_vista` y `leads_cartera_vista`: nada de `drop view` a mano. `atributos_lead()` lleva `COST 20000`.
 - «Escribirle por chat»: el enlace sólo con `chat.participar` y `dueno_id`; decide `chat_directa`.

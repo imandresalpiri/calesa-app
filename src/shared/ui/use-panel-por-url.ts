@@ -2,7 +2,7 @@
 
 import { parseAsString, useQueryStates, type Options } from 'nuqs'
 import { useMemo } from 'react'
-import { CLAVE_DE_PANEL } from '@/shared/lib/filtros'
+import { CLAVE_DE_PANEL } from '@/shared/lib/filtros/claves'
 import { abrirConVuelta, useVueltaDelFoco } from './vuelta-del-foco'
 
 // Un modal o un panel que vive en la URL (`?panel=purgar&lote=<id>`): lo que se abre se puede recargar, se

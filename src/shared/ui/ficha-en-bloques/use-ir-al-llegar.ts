@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { CLAVE_DE_PANEL } from '@/shared/lib/filtros'
+import { CLAVE_DE_PANEL } from '@/shared/lib/filtros/claves'
 import { ATRIBUTO_DE_LA_FICHA } from './estilos'
 import { irAlBloque, tituloDe } from './ir-al-bloque'
 

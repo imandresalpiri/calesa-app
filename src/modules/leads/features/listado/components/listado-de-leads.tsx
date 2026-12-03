@@ -8,7 +8,7 @@ import type { ConteoAcotado } from '@/shared/lib/conteo'
 import { CLAVE_DE_PANEL, camposFiltrables, type EsquemaDeFiltros } from '@/shared/lib/filtros'
 import type { Pagina } from '@/shared/lib/paginacion'
 import { Button } from '@/shared/ui/button'
-import { FilterShell, useFiltrosDelListado } from '@/shared/ui/filtros'
+import { AvisoNingunoCumple, FilterShell, useFiltrosDelListado } from '@/shared/ui/filtros'
 import type { VistaDeLista } from '@/shared/lib/vista-de-lista'
 import { HASTA_LA_CAJA } from '@/shared/ui/lista'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
@@ -71,23 +71,41 @@ type Props = DatosDeLaLista & {
   usuarioId: string
 }
 
-// Lo que va arriba de la lista: lo que la URL traía y ya no vale, y la aclaración de un filtro
-// privado en «todos».
-function AvisosDelListado({
-  campos,
-  modo,
-  descartados,
-  ocultos,
-  hayFilas,
-}: Pick<Props, 'campos' | 'modo' | 'descartados' | 'ocultos'> & { hayFilas: boolean }) {
+// Al principio de una lista que ordena por sus filtros no hay ninguno que los cumpla, y se miró todo.
+function ningunoCumple({
+  orden,
+  pagina,
+  recorrido,
+}: Pick<Props, 'orden' | 'pagina' | 'recorrido'>) {
+  return (
+    orden?.cumplen === 0 &&
+    pagina.filas.length > 0 &&
+    pagina.anterior === null &&
+    recorrido === null
+  )
+}
+
+// Lo que va arriba de la lista: lo que la URL traía y ya no vale, la aclaración de un filtro
+// privado en «todos» y, si los filtros ordenan, que ninguno los cumple.
+function AvisosDelListado(
+  props: Pick<
+    Props,
+    'campos' | 'modo' | 'descartados' | 'ocultos' | 'orden' | 'pagina' | 'recorrido'
+  >,
+) {
+  const { campos, modo, descartados, ocultos, pagina } = props
+  const ordena = (props.orden ?? null) !== null
   const filtros = useFiltrosDelListado()
   const privados = modo === 'todos' ? privadosFiltrando(campos, filtros.valores) : []
   return (
     <>
       <AvisoDeFiltrosDescartados descartados={descartados} />
-      <AvisoDePrivados etiquetas={privados} />
+      <AvisoDePrivados etiquetas={privados} ordena={ordena} />
       {/* Sin filas lo dice el estado vacío, con el mismo «Mostrarlos». */}
-      {hayFilas ? <AvisoDeTachadosOcultos ocultos={ocultos} /> : null}
+      {pagina.filas.length > 0 ? (
+        <AvisoDeTachadosOcultos ocultos={ocultos} ordena={ordena} />
+      ) : null}
+      {ningunoCumple(props) ? <AvisoNingunoCumple /> : null}
     </>
   )
 }
@@ -218,7 +236,6 @@ export function ListadoDeLeads(props: Props) {
   // La lista local: una etiqueta recién creada nombra la fila antes de que vuelva el servidor.
   const datos = { ...delServidor, etiquetas: etiquetas.lista }
   const { marcar, edicion } = useMenuDeLasFilas(props, etiquetas, gestionar.abrir)
-  const ultimoContacto = { tipos: tiposDeSeguimiento, ahora }
   const vista = useVistaDeLeads(vistaPreferida)
   const opciones = useOpcionesDelListado({ ...props, alExportar: exportar.abrir, vista })
   return (
@@ -234,11 +251,12 @@ export function ListadoDeLeads(props: Props) {
       >
         <div className={`grid grid-cols-[minmax(0,1fr)] gap-3 ${HASTA_LA_CAJA}`}>
           <AvisosDelListado
-            campos={datos.campos}
+            {...datos}
+            pagina={pagina}
             modo={modo}
             descartados={descartados}
             ocultos={ocultos}
-            hayFilas={pagina.filas.length > 0}
+            recorrido={recorrido}
           />
           <ResultadoConVistos
             {...datos}
@@ -249,7 +267,7 @@ export function ListadoDeLeads(props: Props) {
             marcar={marcar}
             ocultos={ocultos}
             recorrido={recorrido}
-            ultimoContacto={ultimoContacto}
+            ultimoContacto={{ tipos: tiposDeSeguimiento, ahora }}
             vista={vista.vista}
             usuarioId={usuarioId}
           />

@@ -25,6 +25,15 @@ export {
   limpiarFiltros,
   parametrosDeFiltros,
 } from './url'
+export {
+  CLAVE_DE_MODO,
+  MODOS_DE_FILTROS,
+  esquemaDelModo,
+  filtrosQueOrdenan,
+  leerModo,
+  ordenaDeVerdad,
+  type ModoDeFiltros,
+} from './modo'
 export { chipsDe, type Chip } from './chips'
 export { cumpleElMinimo, type MinimoDeBusqueda } from './minimo'
 export {

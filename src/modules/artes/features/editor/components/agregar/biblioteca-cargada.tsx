@@ -3,7 +3,7 @@
 import { ImagesIcon, UploadIcon } from 'lucide-react'
 import Link from 'next/link'
 import { textoDelTope } from '@/shared/lib/conteo'
-import { CLAVE_DE_PANEL } from '@/shared/lib/filtros/url'
+import { CLAVE_DE_PANEL } from '@/shared/lib/filtros/claves'
 import { TOPE_DE_LO_CARGADO } from '@/shared/lib/paginacion'
 import { RUTAS } from '@/shared/lib/rutas'
 import { buttonVariants } from '@/shared/ui/button'

@@ -92,9 +92,28 @@ const angosta = resto(
   true,
 )
 
-export type FormaDeLaHoja = 'lugar-libre' | 'ensanchada' | 'fila-llena' | 'angosta'
+// La hoja de las capturas de T782: «Tipos de cambio» con la celda de una columna, y «Compra» debajo (`laptop-doce`: 12 columnas) o al lado
+// (`laptop-al-lado`: 6 y 6; a 12 no cabe nada al lado).
+const comoEnLaLaptop = (anchoDeLaSeccion: 6 | 12) => {
+  const { secciones, ...lo } = angosta
+  const alLado = anchoDeLaSeccion === 6
+  return {
+    ...lo,
+    secciones: secciones.map((s) => {
+      if (s.id === 'cambio') return { ...s, titulo: 'Tipos de cambio', ancho: anchoDeLaSeccion }
+      if (s.id !== 'base') return s
+      const posicion = alLado ? { columna: 7, fila: 1 } : { columna: 1, fila: 2 }
+      return { ...s, id: 'compra', titulo: 'Compra', posicion, ancho: anchoDeLaSeccion }
+    }),
+  }
+}
+
+export type FormaDeLaHoja =
+  'lugar-libre' | 'ensanchada' | 'fila-llena' | 'angosta' | 'laptop-doce' | 'laptop-al-lado'
 
 const disenoDe = (forma: FormaDeLaHoja) => {
+  if (forma === 'laptop-doce') return comoEnLaLaptop(12)
+  if (forma === 'laptop-al-lado') return comoEnLaLaptop(6)
   if (forma === 'fila-llena') return conLaFilaLlena
   if (forma === 'angosta') return angosta
   return conLugarLibre(forma === 'ensanchada' ? 6 : 4)

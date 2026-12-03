@@ -21,7 +21,7 @@ export function ChipsDeFiltros({ esquema }: { esquema: EsquemaDeFiltros }) {
         <li key={chip.id} className="max-w-full min-w-0">
           <button
             type="button"
-            aria-label={`Quitar el filtro ${chip.texto}`}
+            aria-label={chip.nombre ?? `Quitar el filtro ${chip.texto}`}
             className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border border-(--color-line-strong) bg-(--color-surface) px-3 text-(length:--text-sm) text-(--color-ink) outline-none hover:bg-(--color-paper-dim) focus-visible:shadow-(--shadow-focus) md:min-h-7 md:px-2.5"
             onClick={() => {
               estado.aplicar(chip.alQuitar)

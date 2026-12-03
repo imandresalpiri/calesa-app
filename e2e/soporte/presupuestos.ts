@@ -13,7 +13,8 @@ export const PRESUPUESTO_DE_JS_EN_KB: Readonly<Record<string, number>> = {
   // (T319: la imagen de la tarjeta en frío, el conmutador, «Agrupar» y sus preferencias; el despliegue y «Comparar» diferidos) midió 386,9 KB: regla del 5 % sobre 380, a la decena.
   // Con el resumen en pestañas y su lectura sobre las fichas (T414) midió 391,2 KB: regla del 5 % sobre 390, a la decena.
   // Con la caja de la lista y el botón de filtros (T696) midió 402,4 KB: regla del 5 % sobre 400, a la decena.
-  '/cotizaciones': 410,
+  // Con el modo de los filtros en `shared` (T780: el control, su chip y el cambio de la URL viajan con `<FilterShell>`), 409,9 KB en 30 chunks, a 0,1 del tope, que es lo que varía entre builds: 420 (regla del 5 %).
+  '/cotizaciones': 420,
   // La hoja de cotizar con la subasta de la semilla (`?origen=`, el diseño más grande del juego), su presupuesto formal desde el 4.13-4d: medido 429,5 KB en 25 chunks, más un 5 % hacia arriba a la decena.
   // Con la línea «Descargar PDF» y el contexto del «⋯» de la guardada, que viajan con la hoja (T321; el pedido del PDF sin la lectura de la tarjeta), llegó a 460,4 KB en 28
   // chunks: 465 (regla del 5 %). Con la hoja en par (T317: el ítem que dibuja las celdas en par, las piezas del resumen y la opción del recálculo; la hoja en par va con
@@ -41,8 +42,8 @@ export const PRESUPUESTO_DE_JS_EN_KB: Readonly<Record<string, number>> = {
   // decena. La bandeja del día, en su pestaña (T571), con el mismo tope hasta su primera medición.
   '/logistica': 390,
   '/logistica/bandeja': 390,
-  // La lista de una fase (T19): medido 367,0 KB en 27 chunks, más un 5 % hacia arriba a la decena. Con el flujo de la unidad en las claves de lo suyo (T785), 390,3 KB:
-  // 400 (regla del 5 %).
+  // La lista de una fase (T19): medido 367,0 KB en 27 chunks, más un 5 % hacia arriba a la decena.
+  // Con el modo de los filtros en `shared` (T780), 391,5 KB en 27 chunks: 400 (regla del 5 %).
   '/logistica/fase/[fase]': 400,
   // La lista de embarques, la página de un embarque y la aduana (T572), con la subasta de la semilla: medido 386,1, 385,7 y 382,3 KB en 27 chunks,
   // más un 5 % hacia arriba a la decena.
@@ -63,7 +64,8 @@ export const PRESUPUESTO_DE_JS_EN_KB: Readonly<Record<string, number>> = {
   // menú (T592: su entrada y su icono en el marco de toda pantalla), 595,2 KB en 39 chunks: 600 (regla del 5 %). Con la caja de la lista y el
   // embudo de filtros en `shared` (T696), 600,6 KB en 41 chunks: 610 (regla del 5 %).
   // Con la acción rápida en el menú lateral (T683: su botón, el «⋯» y el modal de elegirla), 602,9 KB en 41 chunks: sigue en 610.
-  '/leads/[id]': 610,
+  // Con el modo de los filtros en `shared` (T780), 610,6 KB en 41 chunks: 620 (regla del 5 %).
+  '/leads/[id]': 620,
   // Artes (T591), con la rejilla de plantillas vacía de la dueña de la prueba: medido 387,8 KB en 28 chunks (la pestaña Imágenes, el modal «Nueva
   // plantilla» y los diálogos van con `diferido()`; «Ver más» es una Server Action, sin supabase-js); más un 5 % hacia arriba a la decena.
   '/artes': 410,

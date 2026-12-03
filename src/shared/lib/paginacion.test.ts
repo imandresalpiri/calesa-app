@@ -39,6 +39,18 @@ describe('cursor', () => {
     expect(leerCursor(codificarCursor(cur(3, 'anterior')))?.sentido).toBe('anterior')
   })
 
+  it('el grupo de la fila viaja sólo si la lista ordena por sus filtros', () => {
+    const viejo = codificarCursor(cur(3, 'siguiente'))
+    expect(leerCursor(viejo)).not.toHaveProperty('cumple')
+    for (const cumple of [true, false]) {
+      const cursor: Cursor = { ...cur(3, 'anterior'), cumple }
+      expect(leerCursor(codificarCursor(cursor))).toEqual(cursor)
+    }
+    expect(leerCursor(btoa(`s|${fila(1).creadoEn}|${fila(1).id}|x`))).toBeNull()
+    expect(leerCursor(btoa(`s|${fila(1).creadoEn}|${fila(1).id}|`))).toBeNull()
+    expect(leerCursor(btoa(`s|${fila(1).creadoEn}|${fila(1).id}|c|r`))).toBeNull()
+  })
+
   it('uno ilegible es la primera página', () => {
     expect(leerCursor(null)).toBeNull()
     expect(leerCursor('')).toBeNull()
@@ -263,6 +275,18 @@ describe('ubicacionDeLaPagina', () => {
         anterior: 'y',
       }),
     ).toEqual({ tipo: 'hasta', creadoEn: '2026-09-02T10:00:00Z' })
+  })
+
+  it('si la lista ordena por sus filtros, sin fecha: sólo si está al principio', () => {
+    const pagina = { filas: [fila('2026-09-02T10:00:00Z')], siguiente: 'x' }
+    expect(ubicacionDeLaPagina({ ...pagina, anterior: null }, true)).toEqual({
+      tipo: 'por_filtros',
+      alPrincipio: true,
+    })
+    expect(ubicacionDeLaPagina({ ...pagina, anterior: 'y' }, true)).toEqual({
+      tipo: 'por_filtros',
+      alPrincipio: false,
+    })
   })
 
   it('sin filas no dice nada', () => {

@@ -10,21 +10,18 @@ import type {
   ValoresDeFiltros,
 } from './esquema'
 import { cumpleElMinimo } from './minimo'
+import { CLAVE_DE_MODO, leerModo } from './modo'
+
+export {
+  CLAVE_DE_CURSOR,
+  CLAVE_DE_EDICION_DEL_ITEM,
+  CLAVE_DE_PANEL,
+  CLAVE_DE_POR_PAGINA,
+  CLAVE_DE_SECCION_DEL_ITEM,
+  PANEL_DE_FILTROS,
+} from './claves'
 
 export const LARGO_MAXIMO_DE_TEXTO = 100
-
-// Claves de la URL que un listado comparte con su `FilterShell`. La página de la lista (cambiar
-// un filtro vuelve a la primera) y el panel abierto (la hoja de filtros del celular, o el que
-// abra el listado: «nuevo», un registro).
-export const CLAVE_DE_CURSOR = 'cursor'
-export const CLAVE_DE_PANEL = 'panel'
-// Lo que se abre sobre el panel de un ítem sin soltar `?item=` (un `?panel=` lo cerraría): `?seccion=documentos|notas|historial` (el drawer de esa tarjeta) y `?editar=<grupo>` (el modal de un grupo de campos).
-// Las lee quien dibuja cada uno y las suelta quien cierra el panel del ítem.
-export const CLAVE_DE_SECCION_DEL_ITEM = 'seccion'
-export const CLAVE_DE_EDICION_DEL_ITEM = 'editar'
-// De a cuántos ítems se ve la página (`?por=10|25|50|100`): no es un filtro, y cambiarla vuelve a la primera página.
-export const CLAVE_DE_POR_PAGINA = 'por'
-export const PANEL_DE_FILTROS = 'filtros'
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/
 
@@ -48,6 +45,7 @@ export function clavesDeUrl(esquema: EsquemaDeFiltros): string[] {
   return [
     ...(esquema.busqueda ? [esquema.busqueda.clave] : []),
     ...esquema.filtros.flatMap(clavesDeFiltro),
+    ...(esquema.ordenable ? [CLAVE_DE_MODO] : []),
   ]
 }
 
@@ -169,7 +167,8 @@ export function leerFiltros(
   const busqueda = esquema.busqueda
     ? uno(parametros, esquema.busqueda.clave).slice(0, LARGO_MAXIMO_DE_TEXTO)
     : ''
-  return { busqueda, porClave }
+  const ordena = esquema.ordenable === true && leerModo(parametros[CLAVE_DE_MODO]) === 'ordenar'
+  return { busqueda, porClave, ...(ordena ? { modo: 'ordenar' as const } : {}) }
 }
 
 // El texto de un filtro que ocupa una sola clave de la URL; `null` la quita.
@@ -210,11 +209,12 @@ export function escribirFiltro(
   return { [def.clave]: textoDeUnaClave(def, valor) }
 }
 
-// La URL sin ningún filtro ni búsqueda.
+// La URL sin ningún filtro ni búsqueda (y, en un listado ordenable, de vuelta a «Filtrar»).
 export function limpiarFiltros(esquema: EsquemaDeFiltros): Record<string, null> {
   return Object.fromEntries(clavesDeUrl(esquema).map((clave) => [clave, null]))
 }
 
+// El modo solo no es un filtro: no ofrece «Limpiar» ni guarda una vista.
 export function hayFiltros(valores: ValoresDeFiltros): boolean {
   return valores.busqueda !== '' || Object.keys(valores.porClave).length > 0
 }
@@ -238,6 +238,9 @@ export function parametrosDeFiltros(
         parametros[clave] = texto
       }
     }
+  }
+  if (esquema.ordenable && valores.modo) {
+    parametros[CLAVE_DE_MODO] = valores.modo
   }
   return parametros
 }

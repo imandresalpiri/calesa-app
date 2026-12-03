@@ -5,7 +5,7 @@ import type { Route } from 'next'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { formatearFecha } from '@/shared/lib/fechas'
-import { CLAVE_DE_CURSOR } from '@/shared/lib/filtros'
+import { CLAVE_DE_CURSOR } from '@/shared/lib/filtros/claves'
 import type { UbicacionDeLaPagina } from '@/shared/lib/paginacion'
 import { useState, type ReactNode } from 'react'
 import { buttonVariants } from '@/shared/ui/button'
@@ -101,7 +101,7 @@ function Lado(props: {
 
 // Arriba de la lista, dónde se está (cierre 1): «Los más recientes» al principio; más adelante, «Creados hasta el 2 sep 2026»
 // (la primera fila que se ve) y «Volver al principio», que quita el cursor y conserva filtros, búsqueda y tamaño. Nunca
-// «página N»: con cursor no se sabe sin contar (`ubicacionDeLaPagina()`).
+// «página N»: con cursor no se sabe sin contar (`ubicacionDeLaPagina()`). Si la lista ordena por sus filtros, lo dice en vez de la fecha.
 export function UbicacionDeLaPagina({ ubicacion }: { ubicacion: UbicacionDeLaPagina | null }) {
   const ruta = usePathname()
   const parametros = useSearchParams()
@@ -109,15 +109,24 @@ export function UbicacionDeLaPagina({ ubicacion }: { ubicacion: UbicacionDeLaPag
   if (ubicacion === null) {
     return null
   }
-  if (ubicacion.tipo === 'principio') {
-    return <p className="text-(length:--text-sm) text-(--color-ink-soft)">Los más recientes</p>
+  const donde =
+    ubicacion.tipo === 'principio'
+      ? 'Los más recientes'
+      : ubicacion.tipo === 'hasta'
+        ? `Creados hasta el ${formatearFecha(ubicacion.creadoEn, { zona: zonaHoraria })}`
+        : 'Primero los que cumplen los filtros'
+  if (
+    ubicacion.tipo === 'principio' ||
+    (ubicacion.tipo === 'por_filtros' && ubicacion.alPrincipio)
+  ) {
+    return <p className="text-(length:--text-sm) text-(--color-ink-soft)">{donde}</p>
   }
   const sinCursor = new URLSearchParams(parametros)
   sinCursor.delete(CLAVE_DE_CURSOR)
   const texto = sinCursor.toString()
   return (
     <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-(length:--text-sm) text-(--color-ink-soft)">
-      <span>Creados hasta el {formatearFecha(ubicacion.creadoEn, { zona: zonaHoraria })}</span>
+      <span>{donde}</span>
       <Link
         href={(texto === '' ? ruta : `${ruta}?${texto}`) as Route}
         className="inline-flex min-h-11 items-center font-medium text-(--color-primario) underline-offset-4 hover:underline md:min-h-0"
