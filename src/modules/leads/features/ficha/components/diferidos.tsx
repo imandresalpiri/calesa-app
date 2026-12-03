@@ -1,6 +1,7 @@
 'use client'
 
 import { diferido } from '@/shared/ui/diferido'
+import { Skeleton } from '@/shared/ui/skeleton'
 
 // «Agregar teléfono» se pide recién al abrirse: «Datos» no carga su código para mostrar la lista. Se
 // monta con `useAbiertoAlgunaVez()`.
@@ -28,4 +29,22 @@ export const ModalDeInformacionDelLeadDiferido = diferido(
   () =>
     import('./modal-de-informacion-del-lead').then((modulo) => modulo.ModalDeInformacionDelLead),
   { aviso: 'pantalla' },
+)
+
+// El cuerpo de la ficha del cliente por trabajo se pide al dibujarla: `/leads/[id]` está al borde de su presupuesto de JS y la visita normal no lo usa. El
+// esqueleto sale del servidor (`enFrio`); si el código no llega, en su lugar queda sólo el aviso con «Reintentar».
+export const DatosDelClientePorTrabajoDiferidos = diferido(
+  () =>
+    import('./datos-del-cliente-por-trabajo').then((modulo) => modulo.DatosDelClientePorTrabajo),
+  {
+    aviso: 'aqui',
+    respaldo: () => null,
+    enFrio: () => (
+      <div role="status" aria-busy="true" aria-label="Cargando los datos" className="grid gap-5">
+        <Skeleton className="h-9 w-full" />
+        <Skeleton className="h-16 w-full" />
+        <Skeleton className="h-40 w-full" />
+      </div>
+    ),
+  },
 )

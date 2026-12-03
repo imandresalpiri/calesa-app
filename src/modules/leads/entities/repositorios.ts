@@ -12,6 +12,7 @@ import type { CambiosDeLead } from './edicion'
 import type { RegistroDeExportacion } from './exportacion'
 import type { CatalogosDeLead } from './catalogos'
 import type { LeadDeFicha } from './ficha'
+import type { FichaPorTrabajo } from './ficha-por-trabajo'
 import type { ImpactoDeCampo } from './impacto'
 import type { FilaDeLead } from './listado'
 import type { Documento } from './documento'
@@ -115,6 +116,9 @@ export type LectorDeLeadRapido = (id: string) => Promise<Resultado<FilaDeLead | 
 // La ficha de un lead, en un viaje (`lead_ficha()`). `null` = no existe o no lo ve: la papelera, el
 // limbo y lo ajeno son lo mismo para quien mira.
 export type LectorDeFicha = (id: string) => Promise<Resultado<LeadDeFicha | null>>
+
+// La ficha del cliente por trabajo (`lead_ficha_por_trabajo()`). `null` = sin razón de trabajo, o no existe.
+export type LectorDeFichaPorTrabajo = (id: string) => Promise<Resultado<FichaPorTrabajo | null>>
 
 export type PedidoDeGuardado = {
   id: string

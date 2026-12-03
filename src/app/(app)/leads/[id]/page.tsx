@@ -7,6 +7,7 @@ import {
   CLAVE_DE_SECCION,
   duenoDe,
   leerFichaDeLead,
+  puedeAbrirPorTrabajo,
   puedeCambiarTelefonoDeLead,
   puedeEditarTelefonosExtra,
   puedeEditarLead,
@@ -24,6 +25,7 @@ import { RegistrarVisto } from '@/modules/equipo/client'
 import { paraActividadDe, paraCotizarDe } from '../rutas-del-menu'
 import { ResumenDeLaPagina } from '../../cotizaciones/resumen-de-la-pagina'
 import { bloquesDeLaFicha } from './bloques'
+import { PorTrabajo } from './por-trabajo'
 import { ocultoEnElLive } from '../../_live/guarda'
 
 export const metadata: Metadata = { title: 'Lead' }
@@ -40,20 +42,25 @@ const loQueVe = (permisos: Permisos, enCartera: boolean) => ({
 
 // La ficha de un lead, en dos columnas con sus bloques compactos a la vista (`bloques.tsx`). Lo que no existe, lo que está en la papelera o sin
 // dueño y lo que la persona no ve se muestran igual: decir «no tienes permiso» confirmaría que existe. Qué recibe de él (el teléfono
-// completo, los datos «solo la cartera») lo decide la base. `?seccion=` (los enlaces de siempre) lleva al bloque.
+// completo, los datos «solo la cartera») lo decide la base. `?seccion=` (los enlaces de siempre) lleva al bloque. Si la ficha normal no llega (o no hay
+// `leads.ver`), se intenta la del cliente por trabajo (`por-trabajo.tsx`): gana siempre el acceso mayor, y la visita normal no suma lecturas.
 export default async function PaginaLead({ params, searchParams }: PageProps<'/leads/[id]'>) {
   const oculto = await ocultoEnElLive('clientes')
   if (oculto) {
     return oculto
   }
   const [sesion, { id }, parametros] = await Promise.all([requerirSesion(), params, searchParams])
-  if (!puede(sesion.permisos, 'leads.ver')) {
+  const veLeads = puede(sesion.permisos, 'leads.ver')
+  if (!veLeads && !puedeAbrirPorTrabajo(sesion.permisos)) {
     return (
       <EstadoSinPermiso descripcion="No tienes permiso para ver leads. Pídeselo a quien administra los roles." />
     )
   }
   if (!z.guid().safeParse(id).success) {
-    return <LeadNoDisponible />
+    return <LeadNoDisponible sinLeads={!veLeads} />
+  }
+  if (!veLeads) {
+    return <PorTrabajo id={id} permisos={sesion.permisos} />
   }
   // La lectura de los orígenes corre a la vez que la de la ficha (sólo para quien cotiza).
   const [lectura, paraCotizar] = await Promise.all([
@@ -62,7 +69,7 @@ export default async function PaginaLead({ params, searchParams }: PageProps<'/l
   ])
   const datos = datosO(lectura)
   if (!datos) {
-    return <LeadNoDisponible />
+    return <PorTrabajo id={id} permisos={sesion.permisos} />
   }
   const { ficha } = datos
   const ve = loQueVe(sesion.permisos, ficha.enCartera)

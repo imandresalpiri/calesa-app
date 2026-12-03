@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { fallo, MENSAJE_INESPERADO, ok, type Resultado } from '@/shared/lib/errores'
 
 // Los teléfonos del cliente (docs/GLOSARIO.md › «Teléfonos del cliente»): el nombre y los teléfonos sin enmascarar del lead vinculado a un
-// vehículo en logística, para quien tiene `logistica.cliente_telefonos.ver` en su origen. Los lee sólo `logistica_cliente_telefonos()`;
+// vehículo en logística, para quien tiene `logistica.cliente_telefonos.ver` o `logistica.cliente.ver` en su origen. Los lee sólo `logistica_cliente_telefonos()`;
 // `null` dice «nada que mostrar» (sin la clave, fuera de logística o no visible: la base no distingue).
 const esquemaDelTelefono = z.object({
   // Dígitos con el código de país, como los guarda la base (`leads_telefono_principal_check`, `leads_telefonos_formato`).
@@ -19,6 +19,8 @@ export const esquemaDeTelefonosDelCliente = z
       estado: z.literal('cliente'),
       nombre: z.string(),
       telefonos: z.array(esquemaDelTelefono).min(1),
+      // A qué ficha ir: llega sólo con `logistica.cliente.ver` en el origen del vehículo.
+      lead_id: z.guid().optional(),
     }),
   ])
   .nullable()

@@ -1,7 +1,10 @@
 'use client'
 
+import type { Route } from 'next'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { RUTAS } from '@/shared/lib/rutas'
 import { Button } from '@/shared/ui/button'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { AccionesDelTelefono } from './acciones-del-telefono'
@@ -72,7 +75,8 @@ function Estado({ estado }: { estado: Exclude<EstadoDeTelefonosDelCliente, { tip
 
 // Los teléfonos del cliente (docs/GLOSARIO.md › «Teléfonos del cliente») en la cabecera de la unidad: «Cliente · <nombre>» y, debajo, el principal
 // con copiar, WhatsApp y llamar; con extras, «+N» abre todos. Sin lead, con el lead fuera de alcance o si la lectura falló, lo dice en el mismo
-// lugar y del mismo tamaño. El nombre es texto: la ficha del lead la abre «Relacionados», para quien tiene `leads.ver`.
+// lugar y del mismo tamaño. Con `leadId` (sólo llega con `logistica.cliente.ver`), el nombre y el número principal abren la ficha del cliente; sin él, son
+// texto. Copiar, WhatsApp, llamar y «+N» siguen aparte.
 export function TelefonosDelCliente({ estado }: { estado: EstadoDeTelefonosDelCliente }) {
   return (
     <div
@@ -82,7 +86,7 @@ export function TelefonosDelCliente({ estado }: { estado: EstadoDeTelefonosDelCl
       className={CAJA_DEL_CLIENTE}
     >
       {estado.tipo === 'cliente' ? (
-        <ConElCliente nombre={estado.nombre} telefonos={estado.telefonos} />
+        <ConElCliente {...estado} />
       ) : (
         <>
           <p className={RENGLON_DEL_NOMBRE}>Cliente</p>
@@ -93,18 +97,46 @@ export function TelefonosDelCliente({ estado }: { estado: EstadoDeTelefonosDelCl
   )
 }
 
-function ConElCliente({ nombre, telefonos }: { nombre: string; telefonos: TelefonoParaMostrar[] }) {
+type ElCliente = Omit<Extract<EstadoDeTelefonosDelCliente, { tipo: 'cliente' }>, 'tipo'>
+
+// El renglón del nombre y el del número recortan lo que sobra: el aro de foco va por dentro para que no se corte.
+const ENLACE = '-outline-offset-2 underline underline-offset-2 hover:text-(--color-primario-ink)'
+
+const NUMERO = 'truncate text-(length:--text-sm) text-(--color-ink) tabular-nums'
+
+function ConElCliente({ nombre, leadId, telefonos }: ElCliente) {
   const [principal] = telefonos
+  const ficha = leadId === null ? null : (`${RUTAS.leads}/${leadId}` as Route)
   return (
     <>
       <p className={RENGLON_DEL_NOMBRE} title={nombre}>
-        Cliente · <span className="font-medium text-(--color-ink)">{nombre}</span>
+        Cliente ·{' '}
+        {ficha ? (
+          <Link
+            href={ficha}
+            aria-label={`Abrir la ficha de ${nombre}`}
+            className={`font-medium text-(--color-ink) ${ENLACE}`}
+          >
+            {nombre}
+          </Link>
+        ) : (
+          <span className="font-medium text-(--color-ink)">{nombre}</span>
+        )}
       </p>
       {principal ? (
         <div className={RENGLON_DEL_TELEFONO}>
-          <span className="min-w-0 truncate text-(length:--text-sm) text-(--color-ink) tabular-nums">
-            {principal.mostrado}
-          </span>
+          {ficha ? (
+            // Del alto del renglón (44 px en el celular): el blanco táctil de la ficha, porque el renglón del nombre es más bajo.
+            <Link
+              href={ficha}
+              aria-label={`Abrir la ficha de ${nombre} (${principal.mostrado})`}
+              className={`flex h-full min-w-0 items-center ${ENLACE}`}
+            >
+              <span className={NUMERO}>{principal.mostrado}</span>
+            </Link>
+          ) : (
+            <span className={`min-w-0 ${NUMERO}`}>{principal.mostrado}</span>
+          )}
           <AccionesDelTelefono telefono={principal} />
           {telefonos.length > 1 ? (
             <TodosLosTelefonos nombre={nombre} telefonos={telefonos} />

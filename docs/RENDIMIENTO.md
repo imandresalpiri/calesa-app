@@ -33,9 +33,9 @@ anota aquí con una línea). Tope = lo que se dibuja o se lee de una vez; presup
 
 A menos del 5 % de su tope en la última medición (medido / tope):
 
-- JS en frío (KB gz): `/leads/[id]` 602,9 / 610 · `/vehiculos/[id]` 546,2 / 550 · `/cotizaciones/nuevo` 490,8 / 500 ·
+- JS en frío (KB gz): `/leads/[id]` 609,3 / 610 · `/vehiculos/[id]` 546,2 / 550 · `/cotizaciones/nuevo` 490,8 / 500 ·
   `/cotizaciones/[id]` 501,1 / 510 · `/cotizaciones` 404,2 / 410 · `/cotizaciones/papelera` 445,6 / 450 · `/logistica/vehiculo/[id]`
-  481,1 / 490 · `/logistica` 378,0 / 390 · `/vehiculos` 509,9 / 530 · del origen `/fases` 460,2 / 470, `/planilla` 511 / 520, `/hoja`
+  486,0 / 490 · `/logistica` 378,0 / 390 · `/vehiculos` 509,9 / 530 · del origen `/fases` 460,2 / 470, `/planilla` 511 / 520, `/hoja`
   427,1 / 430, `/tarjeta` 432 / 440, `/campos` 420,1 / 430, `/categorias` 420,8 / 430, `puesta-en-marcha/formula` 462,5 / 470.
 - Documento: `/perfil` 133,2 / 139 KB; la ficha del vehículo sobre `/perfil` 69,3 / 73 KB; `/cotizaciones/papelera` 488,5 / 490 KB.
 - Nodos y bytes: inventario con 100 filas 6.150 / 6.300 nodos; listado de leads con 100, 3.435 / 3.610; «De este vehículo» 5.327 /
@@ -48,7 +48,7 @@ A menos del 5 % de su tope en la última medición (medido / tope):
   (`?todos=seguimientos`) por `TAMANO_DE_VER_MAS` hasta `TOPE_DE_LO_CARGADO` y luego «Ir a una fecha».
 - Índices: `seguimientos_lead_autor_idx (lead_id, usuario_id, ocurrido_en desc, id desc)` y `seguimientos_lead_publicos_idx` (parcial).
   «Recargar» tras un conflicto: primera página + `lead_seguimiento(p_lead, p_id)` por la PK.
-- Nada al llegar a la ficha; 1 pedido al abrir; nodos acotados por `content-visibility: auto` por ítem. Mide `db:medir` (página 1 y 501) y `e2e/leads-rapido-volumen.spec.ts` (20.000).
+- Nada al llegar; 1 pedido al abrir; `content-visibility` por ítem. Mide `db:medir` (1 y 501) y `e2e/leads-rapido-volumen.spec.ts` (20.000).
 
 ## Recordatorios de un lead
 
@@ -152,6 +152,7 @@ Mide `medir-escala.sql` salvo que se diga otro.
 - Filtros por origen, tipo, atributo público, favoritos, tachados y etiqueta: 100 ms cada uno, sin índice compuesto; con más de
   ~1.000.000 de leads, volver a medir (`-- --leads 1000000`). `#n`: `leads_ids_del_numero()`, ≤ 100 ids, ≤ 5 ms;
   `tiene_permiso('leads.numero_global.ver')` una vez por consulta.
+- Ficha por trabajo (`lead_ficha_por_trabajo()`): `exists` por `vehiculos_lead_id_idx` o `repuestos_proyectos_lead_id_idx`.
 - Ficha: «más de 100 vehículos» (`vehiculos_lead_id_idx`); `leerVehiculosDelLead` con `cache()`. Oportunidades: 10 en el servidor, cursor
   de a 20 por `oportunidades_lead_abiertas_idx` y `…_cerradas_idx` (`medir-lead-oportunidades.sql`).
 - Papelera: `LOTES_POR_PAGINA`, `PRIMEROS_DEL_LOTE` y «Mostrar los N» (≤ 200), `lotes_papelera_tipo_idx`, 400 ms. «Quién lo tiene» y

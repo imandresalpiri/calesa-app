@@ -5,9 +5,14 @@ import { FilaDeExtra } from './fila-de-extra'
 import { NumeroDeTelefono } from './numero-de-telefono'
 
 // «Teléfonos» en «Ver más» de los datos del lead, de sólo lectura: el principal y los extras con su etiqueta y su país. La base ya
-// entregó cada número como corresponde (completo para la cartera, enmascarado para el resto); acá sólo se dice. Cambiar el principal y
+// entregó cada número como corresponde (completo para la cartera, enmascarado para el resto); acá sólo se dice. La usa también la ficha del
+// cliente por trabajo, con los números completos (`enCartera` verdadero: se llaman). Cambiar el principal y
 // administrar los extras es del panel de edición («Editar» del modal o del «⋯»).
-export function TelefonosDeLaFicha({ ficha }: { ficha: LeadDeFicha }) {
+export function TelefonosDeLaFicha({
+  ficha,
+}: {
+  ficha: Pick<LeadDeFicha, 'telefono' | 'telefonoCc' | 'telefonos' | 'enCartera'>
+}) {
   return (
     <section aria-labelledby="telefonos-de-la-ficha" className="grid min-w-0 gap-2">
       <h3

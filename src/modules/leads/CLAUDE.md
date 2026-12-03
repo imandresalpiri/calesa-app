@@ -1,6 +1,6 @@
 # leads
 
-Leads (prospectos y clientes) con teléfono principal único y enmascarado salvo cartera, **campos configurables** con quién los ve, seguimientos, recordatorios, etiquetas, favoritos/tachados, la cartera (compartir, transferir, quitar acceso y salir), la papelera, oportunidades en embudos, portal del cliente y limbo.
+Leads (prospectos y clientes) con teléfono principal único y enmascarado salvo cartera, **campos configurables** con quién los ve, seguimientos, recordatorios, etiquetas, favoritos/tachados, la cartera, la papelera, oportunidades en embudos, portal del cliente y limbo.
 
 ## Entra y sale
 
@@ -31,7 +31,7 @@ RPC invocadoras. `leads_catalogos()`: una llamada para listado, ficha y exportac
 ## No se rompe
 
 - **Privados recortados en la base:** un campo `solo_cartera` y el teléfono completo sólo llegan a la cartera del lead, aun con «todos» (y al
-  dueño: deliberado), salvo `logistica_cliente_telefonos()`. `leads.atributos` y `telefono_principal` sin grant: la app lee `leads_vista`.
+  dueño: deliberado), salvo el teléfono en `logistica_cliente_telefonos()` y `lead_ficha_por_trabajo()`. `leads.atributos` y `telefono_principal` sin grant: la app lee `leads_vista`.
   Falla cerrada: a un ajeno sólo llegan las claves públicas del layout. Un privado ajeno no se encuentra filtrando.
 - **Clase 1** (editar, teléfonos, seguimientos, recordatorios, portal, vehículos, oportunidades): cartera **y** permiso, vía `puede_actuar_lead()` o
   `_lead_mio()`, nunca `puede_lead(…, 'leads.editar')`; limbo, papelera, ajeno e inexistente dan el mismo `42501`. **Clase 2** (compartir,

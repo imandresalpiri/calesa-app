@@ -3,15 +3,12 @@ import Link from 'next/link'
 import { connection } from 'next/server'
 import { Suspense } from 'react'
 import { puede, requerirSesion } from '@/modules/equipo'
-import { leerLeadParaEnlazar } from '@/modules/leads'
 import {
-  clienteDeLaCabecera,
   leerCotizacion,
   leerItemsDelProyecto,
   leerProyecto,
   type CotizacionConLineas,
   type ItemParaCotizar,
-  type ProyectoDetallado,
 } from '@/modules/repuestos'
 import {
   AccionesDeCotizacion,
@@ -20,12 +17,12 @@ import {
 } from '@/modules/repuestos/pantallas/cotizador-cotizacion'
 import { ClienteDelProyecto } from '@/modules/repuestos/pantallas/proyectos-detalle'
 import { datosO } from '@/shared/lib/errores'
-import type { Permisos } from '@/shared/lib/permisos'
 import { RUTAS } from '@/shared/lib/rutas'
 import { buttonVariants } from '@/shared/ui/button'
 import { EstadoSinPermiso, EstadoVacio } from '@/shared/ui/estados'
 import { EsqueletoListado } from '@/shared/ui/esqueletos'
 import { SiSeVeEnElLive } from '../../../../_live/guarda'
+import { leerClienteDelProyecto } from '../../../cliente-del-proyecto'
 
 export const metadata: Metadata = { title: 'Cotización de repuestos' }
 
@@ -86,10 +83,12 @@ async function Cotizacion({
   const { cotizacion: c } = leida
   const editable = c.estado === 'borrador' && proyecto.cerradoEn === null && c.snapshot.ok
   // El cliente es el del proyecto y los ítems sólo se piden para editar: las dos lecturas van juntas.
-  const [cliente, items] = await Promise.all([
-    clienteDelProyecto(proyecto, sesion.permisos),
+  const [delProyecto, items] = await Promise.all([
+    leerClienteDelProyecto(proyecto, sesion.permisos),
     editable ? itemsParaCotizar(proyecto.id) : Promise.resolve([]),
   ])
+  // El mismo de la cabecera de `/repuestos/<id>`: el área `cotizador` no importa `proyectos`, así que se dibuja aquí y llega a la hoja como un nodo.
+  const cliente = <ClienteDelProyecto cliente={delProyecto} />
   if (editable && c.snapshot.ok) {
     return (
       <HojaEditable
@@ -115,24 +114,6 @@ async function Cotizacion({
       acciones={
         anulable ? <AccionesDeCotizacion cotizacion={c} proyectoId={proyecto.id} /> : undefined
       }
-    />
-  )
-}
-
-// El cliente de la cabecera de `/repuestos/<id>`, el mismo: el lead sólo se lee con `lead_id` y `leads.ver`; el área `cotizador` no importa `proyectos`, así que se
-// dibuja aquí y llega a la hoja como un nodo.
-async function clienteDelProyecto(proyecto: ProyectoDetallado, permisos: Permisos) {
-  const lead =
-    proyecto.leadId !== null && puede(permisos, 'leads.ver')
-      ? datosO(await leerLeadParaEnlazar(proyecto.leadId))
-      : null
-  return (
-    <ClienteDelProyecto
-      cliente={clienteDeLaCabecera({
-        leadId: proyecto.leadId,
-        clienteNombre: proyecto.clienteNombre,
-        lead,
-      })}
     />
   )
 }

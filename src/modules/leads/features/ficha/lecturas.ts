@@ -5,6 +5,7 @@ import {
   leerEtiquetas,
   leerCatalogosDeLead,
   leerFicha,
+  leerFichaPorTrabajo,
   leerLayoutDeLeads,
 } from '../../composicion'
 import type { PersonaDeCartera } from '../../entities/cartera'
@@ -12,6 +13,7 @@ import { tipoDelCatalogo, type TipoDeLeadEnCatalogo } from '../../entities/catal
 import type { CampoDeLead } from '../../entities/campo'
 import type { Etiqueta } from '../../entities/etiqueta'
 import { origenDeLaFicha, type LeadDeFicha } from '../../entities/ficha'
+import type { ClientePorTrabajo } from '../../entities/ficha-por-trabajo'
 
 export type DatosDeLaFicha = {
   ficha: LeadDeFicha
@@ -64,5 +66,39 @@ export async function leerFichaDeLead(id: string): Promise<Resultado<DatosDeLaFi
     tipo: tipoDelCatalogo(catalogos.data.tipos, ficha.data.tipoLeadId),
     etiquetas: etiquetas.data,
     cartera: cartera.data,
+  })
+}
+
+export type DatosDelClientePorTrabajo = Pick<DatosDeLaFicha, 'campos' | 'origen' | 'tipo'> & {
+  cliente: ClientePorTrabajo
+}
+
+// La ficha del cliente por trabajo, en tres lecturas paralelas: el lead (`lead_ficha_por_trabajo()`), el layout y los catálogos con que se lo nombra.
+// `null` = sin razón de trabajo, inexistente, en la papelera o sin dueño: la pantalla no distingue.
+export async function leerFichaDelClientePorTrabajo(
+  id: string,
+): Promise<Resultado<DatosDelClientePorTrabajo | null>> {
+  const [cliente, layout, catalogos] = await Promise.all([
+    leerFichaPorTrabajo(id),
+    leerLayoutDeLeads(),
+    leerCatalogosDeLead(),
+  ])
+  if (!cliente.ok) {
+    return cliente
+  }
+  if (!layout.ok) {
+    return layout
+  }
+  if (!catalogos.ok) {
+    return catalogos
+  }
+  if (cliente.data === null || cliente.data.estado === 'no_disponible') {
+    return ok(null)
+  }
+  return ok({
+    cliente: cliente.data,
+    campos: layout.data.filter((campo) => campo.activo),
+    origen: origenDeLaFicha(catalogos.data.origenes, cliente.data.origenId),
+    tipo: tipoDelCatalogo(catalogos.data.tipos, cliente.data.tipoLeadId),
   })
 }

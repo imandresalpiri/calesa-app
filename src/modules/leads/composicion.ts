@@ -15,6 +15,7 @@ import type {
   LectorDeContextoDeAlta,
   LectorDeEtiquetas,
   LectorDeFicha,
+  LectorDeFichaPorTrabajo,
   LectorDeGruposDeCampos,
   LectorDeLayoutDeLeads,
   LectorDeCatalogosDeLead,
@@ -83,6 +84,7 @@ import { getLeadParaEnlazar } from './infra/queries/lead-para-enlazar'
 import { getNombresDeLeads } from './infra/queries/nombres-de-leads'
 import { getEtiquetas } from './infra/queries/etiquetas'
 import { getFicha } from './infra/queries/ficha'
+import { getFichaPorTrabajo } from './infra/queries/ficha-por-trabajo'
 import {
   buscarLeads as buscarLeadsEnBase,
   contarLeadsHasta as contarEnBase,
@@ -159,6 +161,7 @@ export const repositorioDeTiposDeSeguimiento: RepositorioDeTiposDeSeguimiento =
   tiposDeSeguimientoSupabase
 
 export const leerFicha: LectorDeFicha = getFicha
+export const leerFichaPorTrabajo: LectorDeFichaPorTrabajo = getFichaPorTrabajo
 
 export const repositorioDeFicha: RepositorioDeFicha = fichaSupabase
 

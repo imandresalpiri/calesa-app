@@ -80,6 +80,11 @@ export { CLAVE_DE_VISTA, VISTA_EMBUDO } from './entities/tablero'
 // si se dibuja el botón. Un lead que no se ve es `null`: la página muestra `<LeadNoDisponible>`,
 // igual para lo que no existe, lo que está en la papelera y lo ajeno.
 export { leerFichaDeLead, type DatosDeLaFicha } from './features/ficha/lecturas'
+// La ficha del cliente por trabajo (docs/GLOSARIO.md), en sólo lectura: la pantalla de `/leads/[id]` cuando la normal no llegó, y la lectura suelta para
+// enlazar al cliente de un proyecto de repuestos. `leerFichaPorTrabajo` trae los teléfonos completos: quien la usa recorta en el servidor lo que pasa.
+export { leerFichaDelClientePorTrabajo } from './features/ficha/lecturas'
+export { leerFichaPorTrabajo } from './composicion'
+export { puedeAbrirPorTrabajo } from './entities/ficha-por-trabajo'
 export { puedeEditarLead } from './entities/edicion'
 // Qué se ofrece para mover quién tiene el lead: lo decide la página con los permisos de quien mira.
 export { accionesDeCartera, duenoDe } from './entities/cartera'
