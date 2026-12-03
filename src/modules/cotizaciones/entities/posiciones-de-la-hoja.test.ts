@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { hojaDesde, type HojaLista } from './hoja'
 import { crudaDeLaHoja } from './hoja-de-prueba.soporte'
+import { columnasDelItem } from './rejilla-de-la-hoja'
 import {
-  columnasDelItem,
   filaDibujada,
   piezasEnSuOrden,
   rejillaDeLasPiezas,

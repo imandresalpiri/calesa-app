@@ -67,7 +67,7 @@ export function SeccionDeHoja({
       {seccion.titulo === null ? null : (
         <h2 className={claseDelTitulo(seccion)}>{seccion.titulo}</h2>
       )}
-      {/* Bajo `@lg` todo ítem ocupa las 12 pistas: sin huecos de columna, que al 200 % suman 11 × 0,75 rem y no caben en la sección del modal (4-44 b). */}
+      {/* Bajo `@3xs` (16 rem) no hay huecos de columna: al 200 % suman 11 × 0,75 rem y no caben en la sección del modal (4-44 b). */}
       <div
         className={claseDeLaRejillaDeCeldas(seccion, corteDeLasCeldas, reparto)}
         style={estiloDeLaRejillaDeCeldas(rejilla?.filas)}

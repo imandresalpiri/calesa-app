@@ -18,11 +18,11 @@ describe('la rejilla de la hoja', () => {
     expect(columnasDeLaCelda(8)).toBe(8)
     expect(COLUMNAS_DE_CADA_ANCHO).toEqual({ completo: 12, mitad: 6, tercio: 4 })
   })
-  it('el corte de cada ancho: el primero que le da 16 rem (mitad desde 32 y tercio desde 48, como siempre)', () => {
+  it('el corte de cada ancho: el primero que le da 16 rem (mitad desde 32 y tercio desde 48) y, para 1 y 2 columnas, el último', () => {
     const cortes = Array.from({ length: 12 }, (_, i) => corteDe(i + 1))
     expect(cortes).toEqual([
-      '7xl',
-      '7xl',
+      '5xl',
+      '5xl',
       '5xl',
       '3xl',
       '2xl',
@@ -78,5 +78,7 @@ describe('la rejilla libre', () => {
     expect(corteDeLaRejilla(['lg', '5xl', 'siempre'])).toBe('5xl')
     expect(corteDeLaRejilla([corteDe(12), corteDe(12)])).toBe('siempre')
     expect(corteDeLaRejilla([])).toBe('siempre')
+    // Tres tipos de cambio, uno de una sola columna: la rejilla llega en una laptop (64 rem).
+    expect(corteDeLaRejilla([1, 4, 4].map(corteDe))).toBe('5xl')
   })
 })
