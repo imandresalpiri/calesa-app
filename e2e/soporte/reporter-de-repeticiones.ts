@@ -14,8 +14,13 @@ export default class ReporterDeRepeticiones implements Reporter {
   }
 
   onTestEnd(test: TestCase, resultado: TestResult): void {
+    // Contra lo esperado, no contra «passed»: una prueba con `test.fail()` que cae es lo esperado, y si pasa es una caída.
     const estado =
-      resultado.status === 'passed' ? 'pasó' : resultado.status === 'skipped' ? 'saltada' : 'cayó'
+      resultado.status === 'skipped'
+        ? 'saltada'
+        : resultado.status === test.expectedStatus
+          ? 'pasó'
+          : 'cayó'
     this.repeticiones.push({
       archivo: relative(process.cwd(), test.location.file),
       linea: test.location.line,
