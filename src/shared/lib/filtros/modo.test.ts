@@ -73,6 +73,42 @@ describe('los filtros que ordenan', () => {
   })
 })
 
+describe('una elección cuyo valor por defecto quita filas', () => {
+  const CON_ESTADO: EsquemaDeFiltros = {
+    ordenable: true,
+    busqueda: null,
+    filtros: [
+      {
+        tipo: 'eleccion',
+        clave: 'estado',
+        etiqueta: 'Estado',
+        porDefecto: 'abiertos',
+        porDefectoOrdena: true,
+        opciones: [
+          { valor: 'abiertos', etiqueta: 'Abiertos' },
+          { valor: 'cerrados', etiqueta: 'Cerrados' },
+          { valor: 'todos', etiqueta: 'Todos', noOrdena: true },
+        ],
+      },
+    ],
+  }
+  const leido = (url: string) => leer(url, CON_ESTADO)
+
+  it('ordena sin estar en la URL; la que amplía, no', () => {
+    expect(ordenaDeVerdad(CON_ESTADO, leido('modo=ordenar'))).toBe(true)
+    expect(ordenaDeVerdad(CON_ESTADO, leido('modo=ordenar&estado=cerrados'))).toBe(true)
+    expect(ordenaDeVerdad(CON_ESTADO, leido('modo=ordenar&estado=todos'))).toBe(false)
+    expect(ordenaDeVerdad(CON_ESTADO, leido(''))).toBe(false)
+  })
+
+  it('cuenta en el chip del modo, sin chip propio', () => {
+    expect(chipsDe(CON_ESTADO, leido('modo=ordenar')).map((c) => c.texto)).toEqual([
+      'Ordenando por 1 filtro',
+    ])
+    expect(chipsDe(CON_ESTADO, leido(''))).toEqual([])
+  })
+})
+
 describe('el chip del modo', () => {
   const chips = (url: string) => chipsDe(ESQUEMA, leer(url))
 

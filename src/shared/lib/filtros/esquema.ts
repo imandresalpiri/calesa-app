@@ -42,8 +42,14 @@ export type DefFiltro =
     })
   | (Base & { tipo: 'rango_fecha' })
   // Una de varias, con un valor por defecto que no se escribe en la URL (ni es un chip, ni cuenta
-  // como filtro): el listado se ve así sin pedir nada.
-  | (Base & { tipo: 'eleccion'; opciones: readonly OpcionDeFiltro[]; porDefecto: string })
+  // como filtro): el listado se ve así sin pedir nada. `porDefectoOrdena`: ese valor ya quita filas («Abiertos»), así que con «Ordenar» también separa y
+  // cuenta en el chip del modo.
+  | (Base & {
+      tipo: 'eleccion'
+      opciones: readonly OpcionDeFiltro[]
+      porDefecto: string
+      porDefectoOrdena?: true
+    })
 
 // Un grupo del panel con su título (y una línea que lo aclara). Sin secciones el panel es una
 // lista plana.
