@@ -125,8 +125,15 @@ export function esquemaDeFiltrosDeLeads(fuentes: Fuentes): EsquemaDeFiltros {
   }
 }
 
-// Lo que se le pide a la base, sin decir cómo: `infra/queries/condiciones.ts` lo traduce.
+// Lo que se le pide a la base, sin decir cómo: `infra/queries/condiciones.ts` lo traduce. `no_cumple`: los que no cumplen alguna de ésas (también los que no
+// tienen el dato), el resto de un listado que ordena por sus filtros (`condiciones-por-grupo.ts`).
 export type CondicionDeLead =
+  CondicionSimpleDeLead | { tipo: 'no_cumple'; condiciones: readonly CondicionDeFiltro[] }
+
+// Lo que puede filtrar u ordenar: la búsqueda filtra siempre.
+export type CondicionDeFiltro = Exclude<CondicionSimpleDeLead, { tipo: 'busqueda' }>
+
+export type CondicionSimpleDeLead =
   // Contiene el texto en el nombre o, si el texto es un número, es el lead con ese número. `idsDelNumero`: los leads con
   // ese número que la persona ve, que resolvió quien arma la consulta (vacío si ninguno). `soloNumero`: se escribió «#124»,
   // que busca únicamente por número.
@@ -155,7 +162,7 @@ function condicionesDeCampos(
   campos: readonly CampoDeLead[],
   valores: ValoresDeFiltros,
   zona: string | undefined,
-): CondicionDeLead[] {
+): CondicionSimpleDeLead[] {
   const porClave = new Map(
     camposFiltrables(campos).map((campo) => [PREFIJO_DE_FILTRO + campo.clave, campo]),
   )
@@ -171,8 +178,8 @@ function condicionesDeCampos(
 function condicionesDeColumnas(
   valores: ValoresDeFiltros,
   tipos: readonly TipoDeLeadEnCatalogo[],
-): CondicionDeLead[] {
-  return Object.entries(valores.porClave).flatMap(([clave, valor]): CondicionDeLead[] => {
+): CondicionSimpleDeLead[] {
+  return Object.entries(valores.porClave).flatMap(([clave, valor]): CondicionSimpleDeLead[] => {
     if (valor.tipo !== 'opciones') return []
     if (clave === FILTRO_TIPO) {
       return [
@@ -206,8 +213,8 @@ export function condicionesDeLeads(
     // El instante del servidor (ISO) desde el que cuentan «Sin seguimiento» y «Último seguimiento»; sin él, el de ahora.
     ahora?: string
   },
-): CondicionDeLead[] {
-  const condiciones: CondicionDeLead[] = []
+): CondicionSimpleDeLead[] {
+  const condiciones: CondicionSimpleDeLead[] = []
   const ahora = opciones.ahora ?? new Date().toISOString()
   const busqueda = interpretarBusqueda(valores.busqueda)
   if (busqueda) {

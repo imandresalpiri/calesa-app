@@ -5,6 +5,7 @@ import {
   aplicarCursor,
   aplicarRango,
   citar,
+  complementoDeAtributo,
   ordenarPorCursor,
   patronContiene,
   type Filtrable,
@@ -225,5 +226,53 @@ describe('ordenarPorCursor', () => {
       'cierre_subasta_en.desc',
       'id.desc',
     ])
+  })
+})
+
+describe('complementoDeAtributo', () => {
+  it('varias alternativas: ninguna, o sin el dato', () => {
+    expect(
+      complementoDeAtributo({ tipo: 'atributos_contienen', alternativas: [{ color: 'a,b)' }] }),
+    ).toEqual(['atributos.not.cs."{\\"color\\":\\"a,b)\\"}"', 'atributos.is.null'])
+    expect(
+      complementoDeAtributo(
+        { tipo: 'atributos_contienen', alternativas: [{ x: 'a' }, { x: 'b' }] },
+        'atributos_publicos',
+      ),
+    ).toEqual([
+      'and(atributos_publicos.not.cs."{\\"x\\":\\"a\\"}",atributos_publicos.not.cs."{\\"x\\":\\"b\\"}")',
+      'atributos_publicos.is.null',
+    ])
+  })
+
+  it('un rango: fuera de los bordes que hay, o sin el dato', () => {
+    expect(
+      complementoDeAtributo({ tipo: 'atributo_rango_numero', clave: 'km', min: 10, max: null }),
+    ).toEqual(['atributos->km.lt.10', 'atributos->km.is.null'])
+    expect(
+      complementoDeAtributo({
+        tipo: 'atributo_rango_texto',
+        clave: 'f',
+        desde: '2026-10-01',
+        antesDe: '2026-10-14',
+      }),
+    ).toEqual([
+      'atributos->>f.lt."2026-10-01"',
+      'atributos->>f.gte."2026-10-14"',
+      'atributos->>f.is.null',
+    ])
+  })
+
+  it('sin alternativas o sin bordes no quita a nadie: no hay contrario', () => {
+    expect(complementoDeAtributo({ tipo: 'atributos_contienen', alternativas: [] })).toEqual([])
+    expect(
+      complementoDeAtributo({ tipo: 'atributo_rango_numero', clave: 'km', min: null, max: null }),
+    ).toEqual([])
+  })
+
+  it('un texto: no lo contiene (citado), o sin el dato', () => {
+    expect(
+      complementoDeAtributo({ tipo: 'atributo_texto', clave: 'ci', texto: 'a, "b" (50%)' }),
+    ).toEqual(['atributos->>ci.not.ilike."*a, \\"b\\" (50\\\\%)*"', 'atributos->>ci.is.null'])
   })
 })
