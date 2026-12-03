@@ -37,8 +37,8 @@ function dejarAlaVistaElCampoConFoco(barra: HTMLElement): void {
 
 // La barra de un formulario de página (no de un `<Drawer>`, que tiene su pie): aparece al cambiar algo («Tienes cambios sin
 // guardar» · «Descartar» · «Guardar») y salir de la pantalla con cambios pregunta (`useSalidaConCambios()`). Va al final de la página,
-// pegada abajo (`sticky`): ocupa su propio lugar, así nunca tapa el último campo, ni con el texto al 200 % ni en el celular, y deja libre el lugar del chat y de
-// «Copiar el enlace de esta página» (`deja-libre-lo-flotante`, `globals.css`). Con
+// pegada abajo (`sticky`): ocupa su propio lugar, así nunca tapa el último campo, ni con el texto al 200 % ni en el celular, y deja libre el lugar del chat
+// (`deja-libre-lo-flotante`, `globals.css`). Con
 // `data-pie-de-panel`, los avisos suben y no la tapan. Si lo que se cambia sabe medirse solo, `useHayCambiosEnFormulario()` da `hayCambios`.
 export function BarraDeCambiosSinGuardar({
   hayCambios,

@@ -21,6 +21,7 @@ import { borrarOrigenes, crearOrigenDePrueba } from './soporte/origenes'
 import { aLaVistaSinDesplazar, capturar, sinScrollHorizontal } from './soporte/recorrido'
 import { sesionDe } from './soporte/leads-alta'
 import { literal, sql } from './soporte/sql'
+import { verComoDesdeElMenu } from './soporte/ver-como'
 
 // Los permisos de un nivel de acceso en la matriz de Roles (paso 4.09-2, T511): aparecen en «Cotizaciones», bajo «Niveles de acceso», con el nombre del nivel, en su orden, se dan por
 // origen con `rbac_otorgar`, «Ver como» los refleja, y con el tope de niveles (18 filas más) la matriz sigue cabiendo al 200 % en los dos anchos.
@@ -214,14 +215,7 @@ test('renombrar un nivel cambia el nombre de sus dos filas en la matriz, y quita
 test('«Ver como» un rol que gestiona roles pero no tiene el permiso del nivel: no se lo puede dar, y no toca a un rol que ya lo tiene', async ({
   page,
 }, info) => {
-  const verComoRol = async (nombreDelRol: string | null) => {
-    await page.getByRole('button', { name: `Menú de ${DUENA}` }).click()
-    const opcion = page.getByRole('menuitemradio', { name: nombreDelRol ?? 'Yo, con mis permisos' })
-    await opcion.click()
-    await expect(opcion).toBeChecked()
-    await page.keyboard.press('Escape')
-    await expect(page.getByRole('menu')).toBeHidden()
-  }
+  const verComoRol = (nombreDelRol: string | null) => verComoDesdeElMenu(page, DUENA, nombreDelRol)
   const alfa = nivelEnLaBase(nombre('Alfa'))?.clave ?? ''
   const editar = `Editar el nivel «${nombre('Alfa')}»`
   await entrar(page, duena)

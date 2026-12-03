@@ -74,8 +74,8 @@ test.afterAll(async () => {
 async function abrirAyuda(page: Page, nombre: string): Promise<Locator> {
   await page.getByRole('button', { name: `Menú de ${nombre}`, exact: true }).click()
   const ayuda = page.getByRole('menuitem', { name: 'Ayuda', exact: true })
-  // «Ayuda» va sin ícono, como el resto de los textos del menú.
-  await expect(ayuda.locator('svg')).toHaveCount(0)
+  // «Ayuda» es un acceso de la rejilla del menú: su ícono y su nombre corto.
+  await expect(ayuda.locator('svg')).toHaveCount(1)
   await ayuda.click()
   const modal = page.getByRole('dialog', { name: 'Ayuda', exact: true })
   await expect(modal).toBeVisible()

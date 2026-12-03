@@ -421,8 +421,7 @@ html:not(.live) [data-imagen-moneda='sin'] {
 }
 
 /*
- * Toda barra o pie pegado abajo en la página (`sticky bottom-*`) deja libre el lugar de los botones flotantes (el chat y «Copiar el enlace de
- * esta página»), que `<Flotantes>` mide y publica: `--reserva-flotante-derecha` (desde el borde derecho de la pantalla) y `--reserva-flotante-abajo`
+ * Toda barra o pie pegado abajo en la página (`sticky bottom-*`) deja libre el lugar del botón flotante (el chat), que `<Flotantes>` mide y publica: `--reserva-flotante-derecha` (desde el borde derecho de la pantalla) y `--reserva-flotante-abajo`
  * (desde el de abajo). La barra se achica por la derecha en todo ancho. Por debajo de 640 px, donde con el texto grande ya no entra al lado,
  * además sube por encima de ellos: su `bottom` es la reserva (un `sticky` se pega por su borde, no por su margen) y el margen de abajo deja
  * ese alto libre al final de la página, para que el último campo no quede tapado. Sin flotantes valen 0 y la barra usa todo el ancho.

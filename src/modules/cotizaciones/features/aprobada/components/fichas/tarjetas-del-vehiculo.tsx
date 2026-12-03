@@ -128,6 +128,7 @@ export function TarjetasDelVehiculo({
           leida: lista.leido,
           fallo: lista.error !== null,
           alReintentar: lista.reintentar,
+          alReleer: lista.releer,
         }}
         filas={vista.filas.map((fila) => tarjetaDeEsteVehiculo(fila, vehiculo.titulo))}
         verMas={vista.hayMas ? rutaDelListado({ vehiculo: vehiculo.id }) : null}

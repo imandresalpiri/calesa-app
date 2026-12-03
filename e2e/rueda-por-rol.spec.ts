@@ -15,6 +15,7 @@ import { esMovil } from './soporte/inventario'
 import { ingresar } from './soporte/pasos'
 import { capturar, sinScrollHorizontal } from './soporte/recorrido'
 import { literal, sql } from './soporte/sql'
+import { verComoDesdeElMenu } from './soporte/ver-como'
 
 // La rueda de turnos de la web por rol (`web.cola.participar`). Una vendedora —habilitada en la cola, con `leads.*` y sin el permiso— no
 // recibe turnos de la web; la dueña le da el permiso a su rol en Configuración › Roles y la rueda la incluye al instante; se lo quita y
@@ -92,13 +93,7 @@ function pedirAsesor(proyecto: string): { respaldo: boolean; usuario: string | n
 
 // Mirar la app con los permisos de un rol: el menú de la dueña, «Ver como».
 async function verComo(page: Page, nombreDelRol: string | null) {
-  await page.getByRole('button', { name: `Menú de ${DUENA}` }).click()
-  const opcion = page.getByRole('menuitemradio', { name: nombreDelRol ?? 'Yo, con mis permisos' })
-  await opcion.click()
-  // Elegir una perspectiva no cierra el menú: se espera a que quede marcada y se cierra con Esc.
-  await expect(opcion).toBeChecked()
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('menu')).toBeHidden()
+  await verComoDesdeElMenu(page, DUENA, nombreDelRol)
 }
 
 test('la dueña le quita y le pone web.cola.participar a un rol, y la rueda lo respeta al instante', async ({

@@ -171,8 +171,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Reciente (de un lead)** — `leads_asesores.lead_reciente_en`: último seguimiento o alta; ordena «míos». No: «actividad».
 - **Candidatos de la búsqueda** — `leads_candidatos()`, `leads_busqueda_idx`: primeros leads que coinciden con un nombre.
 - **Buscador** — `buscador_leads()`, `buscador_vehiculos()`, `buscador_cotizaciones()`: búsqueda global, tope 5 por sección.
-- **Nuevo (barra superior)** — `<NuevoDeLaBarraSuperior>`, `?panel=crear`: el modal con lo que quien mira puede crear. No es «Nuevo lead».
-- **Acción rápida** — `menu.accion_rapida`, `<BotonDeAccionRapida>`, `?panel=accion-rapida`: el botón de arriba del menú lateral, que hace una de las acciones de «Nuevo» (la que cada persona elige; sin elegir, la primera que puede). No es «Nuevo».
+- **Nuevo (barra superior)** — `<NuevoDeLaBarraSuperior>`, `?panel=crear`: el modal con lo que quien mira puede crear; `Shift+N`, sin botón. No es «Nuevo lead».
+- **Acción rápida** — `menu.accion_rapida`, `<BotonDeAccionRapida>`, `?panel=accion-rapida`: el botón de arriba del menú lateral, que hace una acción de «Nuevo» (se elige en `/perfil`). No es «Nuevo».
 - **Buscador de Configuración** — `<BuscadorDeConfiguracion>`: filtra las secciones de Configuración (`/`).
 - **Paleta** — `<Paleta>` (`src/modules/buscador`): `Ctrl/Cmd+K`, busca y ejecuta acciones; sin URL.
 - **Visto** — `vistos` / `visto_registrar()`: lo que la persona abrió en un módulo; lo **no visto** va en negrita.
@@ -625,7 +625,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Campana** — `<Campana>`: las no leídas y las que piden acción.
 - **Widget del chat** — `<WidgetChat>`: «la burbuja», que no es la **burbuja de un mensaje**.
 - **Recargar la página** — `<RecargarLaPagina>`: recarga completa.
-- **Copiar el enlace de esta página** — `<CopiarElEnlaceDeLaPagina>`: copia la URL.
+- **Copiar el enlace de esta página** — `useCopiarElEnlaceDeLaPagina()`, «Copiar enlace» del menú del usuario: copia la URL.
 - **Push** — `suscripciones_push`: suscripción web push.
 - **Actividad** — `actividad`: auditoría inmutable, 14 días.
 - **Actividad reciente** — `ActividadReciente`: últimos 5 cambios. No: «historial».

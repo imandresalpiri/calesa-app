@@ -1,7 +1,7 @@
 import {
   abrirNuevo,
+  abrirNuevoDosVeces,
   abrirNuevoLeadDeLaBarra,
-  botonNuevoDeLaBarra,
   dialogo,
   entrar,
   limpiarAlta,
@@ -90,7 +90,7 @@ async function abrirYEsperarLoQueLee(page: Page): Promise<void> {
 async function aLeads(page: Page) {
   await entrar(page, personas.duena)
   await page.goto('/leads')
-  await expect(botonNuevoDeLaBarra(page)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Nuevo lead', exact: true }).first()).toBeVisible()
   await expect(page).toHaveURL(/\/leads/)
 }
 
@@ -173,13 +173,13 @@ test('cerrar antes de que termine no deja nada colgado: ni modal, ni aviso, ni e
   expect(pedidos).toEqual({ contexto: 1, campos: 1 })
 })
 
-test('un doble clic en «Nuevo» deja el modal abierto y uno en «Lead» abre un solo modal y lee una vez', async ({
+test('dos Shift+N seguidos dejan «Nuevo» abierto y uno en «Lead» abre un solo modal y lee una vez', async ({
   page,
 }) => {
   await aLeads(page)
   await demorar(page, 1000)
   const pedidos = contarPedidos(page)
-  await botonNuevoDeLaBarra(page).dblclick()
+  await abrirNuevoDosVeces(page)
   await expect(modalDeNuevo(page)).toBeVisible()
   await expect(modalDeNuevo(page)).toHaveCount(1)
   await modalDeNuevo(page).getByRole('button', { name: /^Lead/ }).dblclick()

@@ -34,7 +34,8 @@ function TipoALaVista({ tipo, className }: { tipo: TipoEnLaBarra; className?: st
 
 // Los tipos de cambio de la barra superior: a la vista los que eligió la empresa y, al abrirlo, todos los vigentes con su último cambio.
 // El primero se ve siempre; los demás, cuando la barra tiene lugar (56 rem: el escritorio); si no, «+N» en la esquina y se ven en el popover. En la
-// copia del menú del celular no hay contenedor que medir: va compacta. El contenido (la lectura y la edición) se pide al abrir.
+// copia del menú del celular no hay contenedor que medir: va compacta. El popover se abre hacia la derecha del botón (la barra lo deja a la derecha de «Recargar la página»).
+// El contenido (la lectura y la edición) se pide al abrir.
 export function TiposCambioVigentes({ tipos, puedeGestionar }: Props) {
   const [abierto, setAbierto] = useState(false)
   const retener = useRef(false)
@@ -80,7 +81,7 @@ export function TiposCambioVigentes({ tipos, puedeGestionar }: Props) {
           </span>
         ) : null}
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-96 max-w-[calc(100vw-1rem)]">
+      <PopoverContent align="start" className="w-96 max-w-[calc(100vw-1rem)]">
         <ContenidoDeTiposCambioDiferido
           puedeGestionar={puedeGestionar}
           alRetener={alRetener}

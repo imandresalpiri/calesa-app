@@ -13,8 +13,8 @@ import { capturar } from './soporte/recorrido'
 import { literal, sql } from './soporte/sql'
 import { abrirLaFormula } from './soporte/rutas-de-la-formula'
 
-// Nada flotante abajo tapa el chat ni «Copiar el enlace de esta página», y nada pegajoso arriba queda debajo de la barra superior (docs/UX.md ›
-// «Flotantes y pegajosos»). Lo que sólo se ve midiendo cajas: en la hoja, la barra «Tienes cambios sin guardar» no se cruza con los dos botones flotantes (con el
+// Nada flotante abajo (el chat) tapa lo de abajo, y nada pegajoso arriba queda debajo de la barra superior (docs/UX.md ›
+// «Flotantes y pegajosos»). Lo que sólo se ve midiendo cajas: en la hoja, la barra «Tienes cambios sin guardar» no se cruza con el botón flotante del chat (con el
 // texto normal y al 200 %); en `/configuracion/roles` y en una guía, tras desplazar, lo pegajoso queda entero bajo la barra superior.
 test.describe.configure({ mode: 'serial' })
 
@@ -72,7 +72,6 @@ const seCruzan = (a: Caja, b: Caja) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 
 const barraSuperior = (page: Page) => page.locator('header').first()
-const copiar = (page: Page) => page.getByRole('button', { name: 'Copiar el enlace de esta página' })
 const chat = (page: Page) => page.locator('[data-flotantes] button[aria-label^="Chat"]')
 const alDoscientos = (page: Page) =>
   page.evaluate(() => {
@@ -96,16 +95,14 @@ for (const tamano of [
   { texto: 'al 200 %', ancho: 1920, alto: 1080 },
   { texto: 'al 200 % y angosto', ancho: 1100, alto: 800 },
 ] as const) {
-  test(`E2E flotantes: en la hoja, «Tienes cambios sin guardar» no tapa el chat ni «Copiar el enlace», con el texto ${tamano.texto}`, async ({
+  test(`E2E flotantes: en la hoja, «Tienes cambios sin guardar» no tapa el chat, con el texto ${tamano.texto}`, async ({
     page,
   }, info) => {
     await page.setViewportSize({ width: tamano.ancho, height: tamano.alto })
     const barra = await cambiarLaHoja(page)
     if (tamano.texto !== 'normal') await alDoscientos(page)
     await expect(barra).toContainText('Tienes cambios sin guardar')
-    for (const aparte of [chat(page), copiar(page)]) {
-      await expect.poll(async () => seCruzan(await caja(barra), await caja(aparte))).toBe(false)
-    }
+    await expect.poll(async () => seCruzan(await caja(barra), await caja(chat(page)))).toBe(false)
     await capturar(page, info, `hoja-${tamano.ancho}`)
     // El último botón de la barra sigue a la vista y dentro de la pantalla.
     const guardar = await caja(barra.getByRole('button', { name: 'Guardar', exact: true }))
@@ -194,7 +191,7 @@ test('E2E flotantes: una guía, lo pegajoso del editor queda bajo la barra super
   }
 })
 
-test('E2E flotantes: en una pantalla angosta, «Tienes cambios sin guardar» no tapa el chat ni «Copiar el enlace»', async ({
+test('E2E flotantes: en una pantalla angosta, «Tienes cambios sin guardar» no tapa el chat', async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 390, height: 800 })
@@ -208,9 +205,7 @@ test('E2E flotantes: en una pantalla angosta, «Tienes cambios sin guardar» no 
     await page.evaluate((y) => {
       window.scrollTo(0, y)
     }, desplazado)
-    for (const aparte of [alChat, copiar(page)]) {
-      await expect.poll(async () => seCruzan(await caja(barra), await caja(aparte))).toBe(false)
-    }
+    await expect.poll(async () => seCruzan(await caja(barra), await caja(alChat))).toBe(false)
   }
   await capturar(page, info, 'datos-390')
 })

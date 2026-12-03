@@ -2,11 +2,9 @@
 
 import type { Route } from 'next'
 import { useRouter } from 'next/navigation'
-import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { adelantarElAlta } from '@/modules/leads/shell.client'
 import { useAtajo } from '@/shared/ui/atajos'
-import { Button } from '@/shared/ui/button'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { CATALOGO_DE_NUEVO, delGrupo, type ClaveDeNuevo } from './catalogo'
 import { adelantarElModalDeNuevo, ModalDeNuevoDiferido } from './diferidos'
@@ -16,7 +14,7 @@ import { usePanelDeNuevo } from './use-panel-de-nuevo'
 export { PANEL_NUEVO_DE_LA_BARRA } from './panel'
 
 // Otro diálogo ya abierto (un panel, la paleta, un formulario): la tecla no abre «Nuevo» encima, y no pisa lo escrito.
-// Un doble clic en el botón: el segundo clic cae sobre el fondo del modal que acaba de abrir y lo cerraría. En el primer instante el clic de afuera no cierra.
+// Un doble toque de la tecla (o un clic de más): el segundo cae sobre el fondo del modal que acaba de abrir y lo cerraría. En el primer instante el clic de afuera no cierra.
 const GRACIA_DEL_DOBLE_CLIC_MS = 350
 
 const hayUnDialogoAbierto = () => document.querySelector('[role="dialog"][data-open]') !== null
@@ -26,8 +24,8 @@ type Props = {
   opciones: readonly ClaveDeNuevo[]
 }
 
-// «Nuevo (barra superior)»: el botón de la barra de toda pantalla y la tecla `Shift+N` que abren el modal con lo que se puede crear (`docs/UX.md` › «Barra superior»).
-// El modal vive en la URL (`?panel=crear`: recargar lo reabre, «atrás» lo cierra) y se pide al abrirse. Con una sola opción el botón la abre directo, sin modal. `N` sigue
+// «Nuevo (barra superior)»: la tecla `Shift+N` de toda pantalla, que abre el modal con lo que se puede crear (`docs/UX.md` › «Barra superior»; la barra ya no tiene botón).
+// El modal vive en la URL (`?panel=crear`: recargar lo reabre, «atrás» lo cierra) y se pide al abrirse. Con una sola opción la tecla la abre directo, sin modal. `N` sigue
 // siendo lo propio de la pantalla (o «Nuevo lead»): lo registra `<AltaDeLead>`. El mismo modal, filtrado a lo que se agenda, lo abre «Nuevo» de la agenda
 // (`?panel=nuevo-en-la-agenda`): evento y tarea ahí sólo escriben su `?panel=` y conservan la vista y la fecha.
 export function NuevoDeLaBarraSuperior({ opciones }: Props) {
@@ -63,19 +61,6 @@ export function NuevoDeLaBarraSuperior({ opciones }: Props) {
 
   return (
     <>
-      <Button
-        size="sm"
-        aria-label="Nuevo"
-        aria-haspopup={unica ? undefined : 'dialog'}
-        aria-keyshortcuts="Shift+N"
-        className="max-md:h-[44px] max-md:min-w-[44px]"
-        onClick={abrir}
-        onPointerEnter={adelantarElModalDeNuevo}
-        onFocus={adelantarElModalDeNuevo}
-      >
-        <PlusIcon aria-hidden />
-        <span className="hidden @min-[24rem]:inline">Nuevo</span>
-      </Button>
       {montado ? (
         <ModalDeNuevoDiferido
           abierto={panel.abierto && !elegido}

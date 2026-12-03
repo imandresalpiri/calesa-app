@@ -7,7 +7,7 @@ import { TarjetasDeLaFicha, type PropsDeTarjetasDeLaFicha } from './tarjetas-de-
 
 export type PropsDeLasTarjetasDelLead = Pick<
   PropsDeTarjetasDeLaFicha,
-  'Imagen' | 'compartir' | 'dialogos'
+  'Imagen' | 'compartir' | 'dialogos' | 'usarMenus'
 > & { leadId: string }
 
 // Las cotizaciones de la ficha del lead: las últimas 10 que quien mira ve (la RLS recorta), la más reciente primero, en una fila de tarjetas con «Ver más» a
@@ -16,6 +16,7 @@ export function TarjetasDelLead({
   leadId,
   Imagen,
   compartir,
+  usarMenus,
   dialogos,
 }: PropsDeLasTarjetasDelLead) {
   const lectura = useTarjetasDelLead(leadId)
@@ -32,11 +33,13 @@ export function TarjetasDelLead({
         leida: leido !== null,
         fallo: lectura.error !== null,
         alReintentar: lectura.reintentar,
+        alReleer: lectura.reintentar,
       }}
       filas={leido?.filas ?? []}
       verMas={leido?.hayMas === true ? rutaDelListado({ lead: leadId }) : null}
       Imagen={Imagen}
       compartir={compartir}
+      usarMenus={usarMenus}
       dialogos={dialogos}
     />
   )

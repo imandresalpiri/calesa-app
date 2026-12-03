@@ -15,20 +15,20 @@ type Props = {
   navegacion: ReactNode
   menuUsuario: ReactNode
   // El hueco de la barra superior para el tipo de cambio del día (`<TiposCambioVigentes>` de
-  // `empresa`). Sin tipos de cambio vigentes no ocupa lugar.
+  // `empresa`), a la derecha de «Recargar la página». Sin tipos de cambio vigentes no ocupa lugar.
   tipoCambio?: ReactNode
   // El drawer de «Nuevo lead» y la tecla N: sólo para quien puede dar de alta leads. No dibuja nada en la barra.
   altaDeLead?: ReactNode
-  // «Nuevo» (el botón de la barra y su modal): sólo si hay algo que crear.
+  // «Nuevo» (la tecla `Shift+N` y su modal; no dibuja nada en la barra): sólo si hay algo que crear.
   nuevo?: ReactNode
   // Lo que tiene que quedar a la vista en toda pantalla, pegado bajo la barra superior (el banner
   // de la perspectiva «ver como»). Quien lo llena decide si se muestra.
   aviso?: ReactNode
-  // La campana de avisos, a la derecha del tipo de cambio (`huecos/campana.tsx`). Sin ella no ocupa lugar.
+  // La campana de avisos, a la derecha del buscador (`huecos/campana.tsx`). Sin ella no ocupa lugar.
   campana?: ReactNode
   // El buscador global (`huecos/buscador.tsx`): el ícono «Buscar» a la derecha de la barra; sin él, el botón con la paleta y sin acciones (sólo busca).
   buscador?: ReactNode
-  // Lo que flota sobre toda pantalla, como la burbuja del chat (`huecos/chat.tsx`): va a la derecha de «Copiar el enlace de esta página» (`flotantes.tsx`).
+  // Lo que flota sobre toda pantalla, como la burbuja del chat (`huecos/chat.tsx`): abajo a la derecha (`flotantes.tsx`).
   flotante?: ReactNode
   // La ventana de cámara del Modo Live (`huecos/ventana-de-camara.tsx`): flota sobre la pantalla; sin Live no dibuja nada.
   ventana?: ReactNode
@@ -85,15 +85,15 @@ export function Marco({
           </MenuMovil>
           <AtrasYAdelante />
           <RecargarLaPagina />
+          {tipoCambio ? (
+            // Pegado a la derecha de «Recargar la página». Sólo si entra: con el texto al 200 % la barra mide menos de 24 rem y el tipo de cambio queda en el menú.
+            <div data-hueco="tipo-cambio" className="hidden min-w-0 @min-[24rem]:block">
+              {tipoCambio}
+            </div>
+          ) : null}
           <div className="ml-auto flex shrink-0 items-center gap-1">
             {altaDeLead}
             {nuevo}
-            {tipoCambio ? (
-              // Sólo si entra: con el texto al 200 % la barra mide menos de 24 rem y el tipo de cambio queda en el menú.
-              <div data-hueco="tipo-cambio" className="hidden @min-[24rem]:block">
-                {tipoCambio}
-              </div>
-            ) : null}
             {buscador}
             {campana}
             {menuUsuario}
