@@ -314,6 +314,56 @@ begin
   perform pg_temp.escala(v_modo || ': un tipo sin leads', q, pg_temp.pagina(v_m || format('tipo_lead_id = any (array[%L]::uuid[]) and esta_tachado = false', current_setting('medir.tipo_sin')), v_max, v_rel), 100, 'leads_tipo_lead_id_idx', '{leads}', 0);
 end $$;
 
+-- El modo «Ordenar» (`?modo=ordenar`, T780): la página se lee en dos tramos, los que cumplen (las lecturas de arriba) y el resto, que es lo contrario de los filtros
+-- como un `or()` con sus nulos (`infra/queries/complemento.ts`) sobre la misma fuente y el mismo orden. El resto se lee siempre de la vista, también el de un campo o
+-- una etiqueta (que para cumplir van por los candidatos): sólo salta a los que cumplen, y para llegar a él ya se pasaron. Además, el filtro «Último seguimiento»
+-- (`?ultimo_seguimiento=`: `ultimo_seguimiento_en` de la fila, sin índice que lleve el orden del listado) y la vuelta del resto: los últimos que cumplen, con el
+-- índice al revés desde el cursor centinela. Se asserta el tiempo y no la forma: hay más de un plan bueno según cuántos cumplen.
+create function pg_temp.ordenado(q text, p_mios boolean) returns void language plpgsql as $$
+declare
+  v_max int := current_setting('medir.max_leads')::int;
+  v_cursor text := format('creado_en <= %L and (creado_en < %L or id < %L)',
+    current_setting('medir.cursor_en'), current_setting('medir.cursor_en'), current_setting('medir.cursor_id'));
+  v_rel text := case when p_mios then pg_temp.fuente_mios(q) else 'leads_vista' end;
+  v_alcance text := case when p_mios then 'en_cartera = true and ' else '' end || 'esta_tachado = false and ';
+  v_modo text := case when p_mios then 'listado «míos»' else 'listado «todos»' end;
+  v_7d timestamptz := now() - interval '7 days';
+  v_30d timestamptz := now() - interval '30 days';
+  v_comun text := case q when 'berta' then 'scz' else 'cbba' end;
+  -- La etiqueta de quien mira (Ana y la dueña tienen una; las demás, una ajena: no la lleva ninguno de sus leads).
+  v_etiqueta text := current_setting(case q when 'ana' then 'medir.et_ana' else 'medir.et_duena' end);
+  r record;
+begin
+  for r in select * from (values
+    ('últimos 7 días', format('ultimo_seguimiento_en >= %L', v_7d), 100),
+    ('últimos 30 días', format('ultimo_seguimiento_en >= %L', v_30d), 100),
+    ('hace más de 30 días', format('ultimo_seguimiento_en < %L', v_30d), 150)) t (nombre, donde, ms)
+  loop
+    perform pg_temp.escala(v_modo || ': último seguimiento, ' || r.nombre, q, pg_temp.pagina(v_alcance || r.donde, v_max, v_rel), r.ms);
+  end loop;
+  for r in select * from (values
+    ('último seguimiento', format('(ultimo_seguimiento_en < %L or ultimo_seguimiento_en is null)', v_7d)),
+    ('el tipo más común (85 %)', format('(not tipo_lead_id = any (array[%L]::uuid[]) or tipo_lead_id is null)', current_setting('medir.tipo_comun'))),
+    ('un origen del lead', format('(not origen_lead_id = any (array[%L]::uuid[]) or origen_lead_id is null)', current_setting('medir.origen_lead'))),
+    ('una etiqueta', format('(not etiquetas && array[%L]::uuid[] or etiquetas is null)', v_etiqueta)),
+    ('un campo público', format('(not %s or atributos_publicos is null)', pg_temp.atributo(v_comun))),
+    -- Fuera de la cartera no hace falta `atributos` (`atributos_lead()`, ≈ 63 µs por fila): la cartera va primero en el `or`.
+    ('un campo privado', format('(not en_cartera is true or not %s or atributos is null)', pg_temp.atributo('rara', 'atributos')))) t (nombre, donde)
+  loop
+    perform pg_temp.escala(v_modo || ' ordenando: el resto, ' || r.nombre, q, pg_temp.pagina(v_alcance || r.donde, v_max, v_rel), 100);
+    perform pg_temp.escala(v_modo || ' ordenando: el resto por cursor, ' || r.nombre, q, pg_temp.pagina(v_alcance || r.donde || ' and ' || v_cursor, v_max, v_rel), 150);
+  end loop;
+  -- Un valor privado que cumple casi toda la cartera (los 7.000 leads de Berta): se mide y no se asserta. Saltar a cada uno que cumple calcula dos veces su `atributos`
+  -- (≈ 130 µs), y para llegar a esa página hubo que pasar antes las de todos ellos (70 con el máximo): `docs/RENDIMIENTO.md` › «Leads», límite aceptado.
+  perform pg_temp.escala(v_modo || ' ordenando: el resto, un campo privado que cumplen casi todos', q,
+    pg_temp.pagina(v_alcance || format('(not en_cartera is true or not %s or atributos is null)', pg_temp.atributo(v_comun, 'atributos')), v_max, v_rel));
+  -- `pagina()` sólo camina hacia lo viejo: acá se da vuelta su orden.
+  perform pg_temp.escala(v_modo || ' ordenando: los últimos que cumplen, último seguimiento', q, replace(
+    pg_temp.pagina(v_alcance || format('ultimo_seguimiento_en >= %L and creado_en >= %L and (creado_en > %L or id > %L)', v_7d,
+      '0001-01-01T00:00:00Z', '0001-01-01T00:00:00Z', '00000000-0000-0000-0000-000000000000'), v_max, v_rel),
+    'order by creado_en desc, id desc', 'order by creado_en asc, id asc'), 150);
+end $$;
+
 -- La búsqueda por nombre y un campo público (5a-1, cierre 5a-fix-1b): lo que manda la app, en sus dos pasos. `leads_candidatos()` saca de `leads_busqueda_idx`
 -- los primeros que coinciden (en el orden del listado, sólo de lo que quien mira ve) y `leads_vista_por_ids()` lee la página de esos ids con lo que queda
 -- (tachados ocultos, «míos»). Cada paso tiene su presupuesto (25 y 40 ms: el paso 2 son las 101 filas con sus columnas, ~21–25 ms, lo que ya cuesta cualquier página) y los dos
@@ -843,6 +893,13 @@ do $medir$ declare q text; begin
   end loop;
   -- La supervisora en «todos» (sin `en_cartera`): la vista de siempre, como la dueña.
   perform pg_temp.listado('sup', false);
+  -- El modo «Ordenar» (T780): las mismas personas y lecturas que el listado.
+  foreach q in array array['duena', 'ana', 'berta', 'chica', 'papelera', 'sup'] loop
+    perform pg_temp.ordenado(q, true);
+  end loop;
+  foreach q in array array['duena', 'sup'] loop
+    perform pg_temp.ordenado(q, false);
+  end loop;
   foreach q in array array['duena', 'ana', 'berta', 'chica'] loop
     perform pg_temp.busqueda(q);
   end loop;
