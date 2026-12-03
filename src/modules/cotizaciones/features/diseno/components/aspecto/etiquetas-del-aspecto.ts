@@ -1,6 +1,5 @@
 // Los textos de los selects del aspecto (docs/UX.md › «Cotización: hoja (estados propios)»).
 import {
-  ALINEACIONES_DE_SECCION,
   DENSIDADES_DE_SECCION,
   ENFASIS,
   LETRAS,
@@ -39,8 +38,6 @@ const ETIQUETAS = {
   comoda: 'Cómoda',
   normal: 'Normal',
   fuerte: 'Fuerte',
-  arriba: 'Arriba',
-  abajo: 'Abajo',
 } as const
 
 const opciones = <Valor extends keyof typeof ETIQUETAS>(
@@ -55,14 +52,8 @@ export const OPCIONES_DE_LETRA = opciones(LETRAS)
 export const OPCIONES_DE_ENFASIS = opciones(ENFASIS)
 // La alineación de una sección (`campo-de-la-alineacion.tsx`): la de las piezas que no dicen la suya.
 export const PIEZAS = 'Piezas, por defecto'
-export const OPCIONES_DE_ALINEACION = opciones(ALINEACIONES_DE_SECCION)
-// La de una pieza (`campo-va.tsx`): `COMO_LA_SECCION` quita la clave.
-export const VA = 'Va'
-export const COMO_LA_SECCION = 'como_la_seccion'
-export const OPCIONES_DE_VA = [
-  { valor: COMO_LA_SECCION, etiqueta: 'Como la sección' },
-  ...OPCIONES_DE_ALINEACION,
-] as const
+// La de una pieza que no dice la suya (`<CampoVa>`).
+export const COMO_LA_SECCION = 'Como la sección'
 
 // El error de una clave, si el rechazo de forma es de ella.
 export type ErrorDelAspecto = { clave: string; mensaje: string } | null

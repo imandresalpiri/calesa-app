@@ -4,9 +4,10 @@ import { DndContext, DragOverlay, useDroppable } from '@dnd-kit/core'
 import { useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import type { MarcaDibujada } from '@/shared/lib/rejilla/geometria'
-import { pistasDeLasFilas } from '@/shared/lib/rejilla/rejilla'
+import { ALTO_DE_UNA_FILA_VACIA, pistasDeLasFilas } from '@/shared/lib/rejilla/rejilla'
 import { MarcaEnLaRejilla } from '@/shared/ui/rejilla/marca-en-la-rejilla'
 import { MarcoEscalado } from '@/shared/ui/rejilla/marco-escalado'
+import { gruposDeLasTarjetas } from '@/shared/lib/acomodo/alineacion'
 import { colocarLasTarjetas, type TarjetaColocada } from '@/shared/lib/acomodo/modelo'
 import { RejillaDelAlta } from './rejilla-del-alta'
 import { REJILLA_DEL_ACOMODO, type DatosDeDondeCae } from './caida-en-el-acomodo'
@@ -39,6 +40,16 @@ function LoQueSeArrastra({ nombre }: { nombre: string | null }) {
   )
 }
 
+// Las filas dibujadas y una libre debajo de todo.
+function pistasDelLienzo(tarjetas: readonly TarjetaColocada[]): string {
+  const grupos = gruposDeLasTarjetas(tarjetas)
+  if (grupos !== null) return `${grupos.filas} ${ALTO_DE_UNA_FILA_VACIA}`
+  return pistasDeLasFilas(
+    tarjetas.map((t) => t.lugar),
+    1,
+  )
+}
+
 type PropsDeLaRejilla = Props & {
   tarjetas: TarjetaColocada[]
   pistas: string
@@ -63,10 +74,11 @@ function RejillaDelLienzo({
       dibujarControl={(control) => (
         <CampoEnElLienzo control={control} editor={editor} dibujarMuestra={dibujarMuestra} />
       )}
-      dibujarTarjeta={(tarjeta, bloque) => (
+      dibujarTarjeta={(tarjeta, bloque, dibujada) => (
         <TarjetaEnElLienzo
           tarjeta={tarjeta}
           bloque={bloque}
+          dibujada={dibujada}
           editor={editor}
           marca={marca}
           apilada={vista === 'celular'}
@@ -90,14 +102,7 @@ export function LienzoDelAcomodo({ editor, vista, dibujarMuestra }: Props) {
     () => colocarLasTarjetas(trabajo, modelo, { conVacias: true }),
     [trabajo, modelo],
   )
-  const pistas = useMemo(
-    () =>
-      pistasDeLasFilas(
-        tarjetas.map((t) => t.lugar),
-        1,
-      ),
-    [tarjetas],
-  )
+  const pistas = useMemo(() => pistasDelLienzo(tarjetas), [tarjetas])
   const arrastre = useArrastreDelAcomodo(editor)
   return (
     <MarcoEscalado

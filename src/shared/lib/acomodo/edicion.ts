@@ -52,7 +52,7 @@ const ocupantesDe = ocupantesDelAcomodo
 
 const tarjetaDe = (a: AcomodoDelAlta, id: string) => a.tarjetas.find((t) => t.id === id)
 
-const conTarjeta = (
+export const conTarjeta = (
   a: AcomodoDelAlta,
   id: string,
   cambio: (t: TarjetaDelAcomodo) => TarjetaDelAcomodo,

@@ -2,6 +2,7 @@
 // (su test los compara en PGlite). Cada alta dice sus obligatorios (`ObligatoriosDelAcomodo`), como la base los recibe. Se corre antes de guardar; la
 // base lo vuelve a comprobar. No mira si cada clave existe: eso lo limpia `limpiarParaGuardar()`. Pura.
 import { COLUMNAS_DE_LA_REJILLA, FILAS_DE_LA_REJILLA, sePisan } from '@/shared/lib/rejilla/rejilla'
+import { esAlineacion } from './alineacion'
 import {
   ALTO_MAXIMO_DEL_ACOMODO,
   TOPE_DE_BYTES_DEL_ACOMODO,
@@ -66,6 +67,17 @@ function motivoDelLugar(t: TarjetaDelAcomodo, nombre: string): string | null {
   return null
 }
 
+// Sin la clave, sigue a su contenedor.
+const ladoInvalido = (valor: string | undefined) => valor !== undefined && !esAlineacion(valor)
+
+function motivoDeLosLados(t: TarjetaDelAcomodo, nombre: string): string | null {
+  if (ladoInvalido(t.alineacion)) return `«${nombre}» va arriba o abajo: elige una de las dos.`
+  if (ladoInvalido(t.alineacion_campos)) {
+    return `Los campos de «${nombre}» van arriba o abajo: elige una de las dos.`
+  }
+  return null
+}
+
 // Los campos de una tarjeta; `claves` junta las de todo el acomodo (un campo va una sola vez).
 function motivoDeLosCampos(
   t: TarjetaDelAcomodo,
@@ -75,6 +87,9 @@ function motivoDeLosCampos(
   for (const campo of t.campos) {
     if (!CLAVE_VALIDA.test(campo.clave)) {
       return `Un campo de «${nombre}» no tiene una clave o un ancho válidos.`
+    }
+    if (ladoInvalido(campo.alineacion)) {
+      return `El campo «${campo.clave}» va arriba o abajo: elige una de las dos.`
     }
     if (claves.has(campo.clave)) return `El campo «${campo.clave}» está dos veces en el formulario.`
     claves.add(campo.clave)
@@ -123,7 +138,10 @@ function motivoDelAcomodo(
     // Cómo se nombra en un motivo: su título o, si es el automático, su id.
     const nombre = t.titulo ?? t.id
     const motivo =
-      motivoDelTexto(t, nombre) ?? motivoDelLugar(t, nombre) ?? motivoDeLosCampos(t, nombre, claves)
+      motivoDelTexto(t, nombre) ??
+      motivoDelLugar(t, nombre) ??
+      motivoDeLosLados(t, nombre) ??
+      motivoDeLosCampos(t, nombre, claves)
     if (motivo !== null) return motivo
     nombres.push(nombre)
   }

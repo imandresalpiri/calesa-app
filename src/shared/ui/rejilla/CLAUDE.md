@@ -2,7 +2,7 @@
 
 El lienzo de un editor sobre una rejilla libre de 12 columnas (docs/GLOSARIO.md › «Rejilla libre»): el marco que achica el lienzo, la medida de la rejilla en
 el navegador, la marca de soltar, el borde que cambia el tamaño, Alt+flechas y el lugar para el drawer del inspector. Lo puro está en `@/shared/lib/rejilla`.
-Lo usan el editor de la hoja de cotizar (`cotizaciones`, pestaña «Hoja») y el acomodo de «Nuevo lead» (`leads`, Configuración › Leads › Formulario de alta).
+Lo usan el editor de la hoja de cotizar (`cotizaciones`, pestaña «Hoja») y el del acomodo del alta (`ui/acomodo`: leads y vehículos).
 
 ## Entra y sale
 
@@ -10,7 +10,8 @@ Lo usan el editor de la hoja de cotizar (`cotizaciones`, pestaña «Hoja») y el
   - `rejilla.ts`: `COLUMNAS_DE_LA_REJILLA` (12), `FILAS_DE_LA_REJILLA` (200), `Posicion`, `PiezaEnLaRejilla`, `Tamano`, `Direccion`, `sePisan()`, `ultimaFila()`,
     `enOrdenDeLectura()` y `pistasDeLasFilas()`.
   - `grupos.ts`: las piezas «arriba» y «abajo» de una misma rejilla (`PiezaAlineada`, `Alineacion`): `gruposDeLasFilas()` (nulo si van todas del mismo lado; si
-    no, sus pistas con la del medio, `filaDibujada()`, `filaDelDiseno()` y `ultimaDibujada`) y `enOrdenDeLosGrupos()` (el del DOM: las de arriba primero).
+    no, sus pistas con la del medio, `filaDibujada()`, `filaDelDiseno()` y `ultimaDibujada`) y `enOrdenDeLosGrupos()` (el del DOM: las de arriba primero). Lo usan la hoja y las
+    tarjetas del acomodo; los controles de una tarjeta, no (van en flujo).
   - `geometria.ts`: la rejilla medida en sus px (`GeometriaDeLaRejilla`), `celdaBajo()`, `rectanguloDeLaMarca()`, `filasPorBorde(…, altoMaximo)`,
     `columnasPorBorde()`, `escalaParaEntrar()` y `MarcaDibujada` (`EstadoDeLaMarca`: `libre`, `pisa`, `se_sale`, `no_admite`, `apilada`).
   - `lugar.ts`: sobre ocupantes `{ id, lugar }`, `lugarLibre()`, `primerLugarLibre()`, `tamanoQueEntra(…, altoMaximo)`, `pasoDeTeclado()` y
@@ -21,6 +22,7 @@ Lo usan el editor de la hoja de cotizar (`cotizaciones`, pestaña «Hoja») y el
   - `<MarcoEscalado ancho zoom? vista marca etiqueta>`: el lienzo a un ancho propio en px, achicado con CSS `zoom` para entrar (nunca agranda); pone
     `data-<marca>` y `data-vista` (las pruebas lo buscan por ahí). `A_TAMANO_REAL` deshace el `zoom` de un control.
   - `medirLaRejilla()`: la geometría de una rejilla en el navegador y cómo pasar un punto de la pantalla a sus px (bajo `zoom`).
+  - `<CampoVa>` («Va: Como… | Arriba | Abajo» de un inspector, con su error) y `<MarcaDeVa>` (la flecha de la pieza que dice su lado, a tamaño real).
   - `<MarcaEnLaRejilla>`: la marca de soltar (`data-marca-de-soltar="<estado>"`), con su texto.
   - `useTamanoConBorde(lado, lugar, { altoMaximo, topar, alCambiar, alApilar })`: el borde derecho (columnas) o inferior (filas) que se arrastra.
   - `useTeclasDeLaPieza()`: Alt+flechas mueve y Alt+Shift+flechas cambia el tamaño de la pieza elegida.

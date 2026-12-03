@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { PropsDeVa } from '@/shared/ui/rejilla/campo-va'
 import type { Tono } from '@/shared/ui/xcell'
 import type { TablaDelCatalogoDelOrigen } from '../../../../entities/catalogo-de-tablas'
 import type { ClaveDePieza, ItemDeDiseno } from '../../../../entities/diseno'
@@ -9,13 +10,7 @@ import type { PiezaDeLaHoja } from '../../../../entities/diseno/pieza-de-la-hoja
 import type { ColorCreado } from '../../../../entities/nuevo-color'
 import type { EdicionesDelDiseno } from '../../hooks/use-ediciones-del-diseno'
 import type { EditorDelDiseno } from '../../hooks/use-editor-del-diseno'
-import {
-  errorDe,
-  type ErrorDelAspecto,
-  type PropsDelLugar,
-  type PropsDeVa,
-  type TonoDelCatalogo,
-} from '../aspecto'
+import { errorDe, type ErrorDelAspecto, type PropsDelLugar, type TonoDelCatalogo } from '../aspecto'
 
 // Lo que cada inspector de pieza recibe: el editor y sus ediciones, los niveles y los colores para elegir, y «+ Nuevo nivel» y «+ Nuevo color» (nulos sin permiso).
 export type ApoyoDelInspector = {

@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from './soporte/prueba'
 import { entrar } from './soporte/alta'
+import { cajaDe, clavesDe, ordenDelTab, pegadoAbajo } from './soporte/arriba-y-abajo'
 import { limpiarGuardado, prepararGuardado } from './soporte/cotizar-guardar'
 import { quieto } from './soporte/esperas'
 import { esMovil } from './soporte/inventario'
@@ -201,6 +202,64 @@ test('E2E el campo que abre activo: el del origen, el que elige la persona en su
   await perfil.getByRole('button', { name: 'Guardar', exact: true }).click()
   await expect(perfil).toBeHidden()
   await abreEn(page, 'Marca')
+})
+
+test('E2E con «Título» abajo y «Precio» en una tarjeta «Abajo»: el título va pegado al borde inferior y «Precio» después de todas', async ({
+  page,
+}) => {
+  const lugar = (id: string, columna: number, fila: number, ancho: number) => ({
+    id,
+    titulo: null,
+    nota: null,
+    columna,
+    fila,
+    ancho,
+    alto: 1,
+  })
+  // «Precio», primera en el diseño, va abajo; los datos que faltan caen en «Datos principales», la más alta.
+  const acomodo = {
+    version: 1,
+    tarjetas: [
+      {
+        ...lugar('precio', 1, 1, 12),
+        campos: [{ clave: 'precio', ancho: 'mitad' }],
+        alineacion: 'abajo',
+      },
+      {
+        ...lugar('t-1', 1, 2, 6),
+        campos: [
+          { clave: 'titulo', ancho: 'entera', alineacion: 'abajo' },
+          { clave: 'marca', ancho: 'entera' },
+        ],
+      },
+      { ...lugar('principales', 7, 2, 6), campos: [{ clave: 'anio', ancho: 'entera' }] },
+    ],
+  }
+  const poner = (valor: string) =>
+    sql(`
+      insert into public.vehiculos_alta_por_origen (origen_id, acomodo) values (${literal(origen.id)}::uuid, ${valor})
+      on conflict (origen_id) do update set acomodo = excluded.acomodo;`)
+  poner(`${literal(JSON.stringify(acomodo))}::jsonb`)
+  try {
+    await entrar(page, duena, { fresco: true })
+    const dialogo = await abrirElAlta(page)
+    // El campo que abre activo ya tomó el foco: el Tab parte de «Marca».
+    await expect(dialogo.locator('input:focus')).toHaveCount(1, { timeout: 10_000 })
+    await dialogo.getByLabel('Marca', { exact: true }).focus()
+    expect(await controlesDe(tarjeta(dialogo, 't-1'))).toEqual(['marca', 'titulo'])
+    const hueco = await pegadoAbajo(dialogo, { id: 't-1', clave: 'titulo', conElDeArriba: 'marca' })
+    if (!esMovil(page)) expect(hueco).toBeGreaterThan(40)
+
+    const tarjetas = await clavesDe(dialogo, 'data-tarjeta-del-alta')
+    expect(tarjetas.at(-1)).toBe('precio')
+    const anterior = await cajaDe(tarjeta(dialogo, tarjetas.at(-2) ?? ''))
+    const precio = await cajaDe(tarjeta(dialogo, 'precio'))
+    expect(precio.arriba, '«Precio» va debajo de las de arriba').toBeGreaterThan(anterior.abajo)
+
+    expect(await ordenDelTab(page, 'anio')).toEqual(['marca', 'titulo', 'anio'])
+  } finally {
+    poner('null')
+  }
 })
 
 test('E2E en el celular el alta va en una columna y la pestaña «Alta» muestra el acomodo en sólo lectura', async ({

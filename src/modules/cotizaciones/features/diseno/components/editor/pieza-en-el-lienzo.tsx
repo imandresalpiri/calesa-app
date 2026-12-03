@@ -29,7 +29,7 @@ import { ACCIONES_QUIETAS } from './acciones-quietas'
 import { BordesDelTamano } from './borde-del-tamano'
 import { MenuParaSumar } from './hueco-para-sumar'
 import { A_TAMANO_REAL } from '@/shared/ui/rejilla/marco-escalado'
-import { MarcaDeVa } from './marca-de-va'
+import { MarcaDeVa } from '@/shared/ui/rejilla/marca-de-va'
 import { MenuDeLaPieza } from './menu-de-la-pieza'
 
 export const FILA_QUE_YA_NO_ESTA = 'Esta fila ya no está en la fórmula.'
