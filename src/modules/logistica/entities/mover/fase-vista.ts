@@ -1,5 +1,5 @@
-// Qué muestra «Qué falta» según la fase que se toca en la cadena de la unidad (`?fase_vista=`). La actual: lo de hoy. Una que falta y es destino directo (una salida
-// de la actual): sus requisitos y «Mover». Una que falta y no es directa: sus requisitos, sin «Mover», y por cuál tiene que pasar primero. Una pasada: cuándo entró
+// Qué muestra el modal de la fase que se toca en la cadena de la unidad (`?fase_vista=`). La actual: ninguno. Una que falta y es destino directo (una salida
+// de la actual): sus requisitos y «Mover a …». Una que falta y no es directa: sus requisitos, sin mover, y por cuál tiene que pasar primero. Una pasada: cuándo entró
 // y salió, quién la movió y su nota, sin lectura. Sin I/O.
 import type { NodoDeLaCadena } from './cadena'
 
@@ -12,7 +12,7 @@ export type FaseVista =
   | { tipo: 'indirecta'; nodo: NodoDeLaCadena; primero: string | null }
   | { tipo: 'pasada'; nodo: NodoDeLaCadena }
 
-/** El nodo que se mira: el de la clave si es de la cadena y no es la actual; nulo si no (se muestra la actual y la URL se limpia). */
+/** El nodo que se mira: el de la clave si es de la cadena y no es la actual; nulo si no (no se abre nada y la URL se limpia). */
 export function nodoVisto(
   clave: string | null,
   nodos: readonly NodoDeLaCadena[],
@@ -50,11 +50,6 @@ export function textoDePrimero(primero: string): string {
 
 /** La que no es destino y tampoco tiene otra antes en el camino (no hay salida de la actual hacia ella). */
 export const NO_SE_LLEGA_DESDE_LA_ACTUAL = 'No se puede mover ahí desde la fase actual.'
-
-/** El encabezado de «Qué falta» mientras se mira otra fase de la cadena. */
-export function textoDeLaFaseVista(nombre: string): string {
-  return `Viendo «${nombre}»`
-}
 
 /** Cuando falla la lectura de los requisitos de una fase que no es destino. */
 export function noSeLeyeronLosRequisitos(nombre: string): string {

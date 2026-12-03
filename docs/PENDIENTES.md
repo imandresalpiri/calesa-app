@@ -77,7 +77,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** «Cliente» dice «—» si sólo hay lead (`repuestos_proyectos_listar`).
 - **[—]** «Compra registrada» no es un paso (¿requisito `repuesto.compra`?).
 - **[—]** `repuesto.precio` en «Qué falta» no abre `?pestana=cotizaciones`.
-- **[—]** Antes de aplastar, una migración que borre `_repuestos_copiar_flujo_a_origen()` y su prueba `flujo-por-origen-copia.sql`.
+- **[—]** Al aplastar, borrar `_repuestos_copiar_flujo_a_origen()`.
 
 ### Artes
 
@@ -92,7 +92,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 ## Seguridad y dinero
 
 - **[—]** `_gasto_validar` mira `< 0` y acepta `NaN` en la moneda base — el corte de `_pago_validar`.
-- **[—]** `pago_registrar_proyecto` no mira la regla `pagos` del flujo del proyecto.
+- **[—]** `pago_registrar_proyecto` no mira `pagos`.
 - **[—]** Un pago sin confirmar de un proyecto cerrado se corrige o elimina — ¿lo congela el cierre?
 - **[—]** La policy UPDATE de `repuestos_proyectos` no pide `repuestos.ver` ni mira cerrado o eliminado.
 - **[—]** `lead_campo_impacto` lee valores de leads ajenos con «propios» — contar con `_lead_visible_para`.
@@ -118,6 +118,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** Un `22023` con `hint` de un nodo `valor` se pinta bajo «Valor nuevo» del ⚙.
 - **[—]** Descartar o publicar la fórmula muestra el mensaje de la base si no es PT409.
 - **[—]** La cabecera del proyecto de repuestos no se actualiza tras pasar a stock.
+- **[—]** Tras subir en «Documentos» y cerrar, la nota escrita enseguida puede perderse al releer.
 - **[—]** «Actividad reciente» del vehículo escribe el lead por id.
 - **[—]** La tabla de la ayuda con muchas columnas deja texto de una letra — ancho mínimo (`tabla-de-la-ayuda.tsx`).
 - **[—]** «Nuevo lead»: perdida la respuesta, una verificación tardía da «Ya existe… es tuyo» con el propio id y frena «Reintentar».

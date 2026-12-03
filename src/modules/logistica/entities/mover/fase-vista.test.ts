@@ -4,7 +4,6 @@ import {
   noSeLeyeronLosRequisitos,
   nodoVisto,
   queMostrarDeLaFase,
-  textoDeLaFaseVista,
   textoDePrimero,
 } from './fase-vista'
 
@@ -75,7 +74,7 @@ describe('queMostrarDeLaFase', () => {
   })
 
   it('los textos de la fase vista nombran la fase', () => {
-    expect(textoDeLaFaseVista('Aduana')).toBe('Viendo «Aduana»')
+    expect(textoDePrimero('Puerto')).toBe('Primero tiene que pasar por «Puerto».')
     expect(noSeLeyeronLosRequisitos('Aduana')).toBe('No pudimos leer los requisitos de «Aduana».')
   })
 })

@@ -158,7 +158,7 @@ test('el siguiente de un ítem sin precio abre Cotizaciones y lo enfoca', async 
   await capturar(page, info, 'panel-abierto')
 })
 
-test('un ítem avanza con su siguiente: el panel abre con el destino ya elegido', async ({
+test('un ítem avanza con su siguiente: el panel abre con el modal de ese destino', async ({
   page,
 }, info) => {
   await entrar(page, duena, { fresco: true })
@@ -169,13 +169,17 @@ test('un ítem avanza con su siguiente: el panel abre con el destino ya elegido'
     .click()
   const panel = page.getByRole('dialog', { name: B, exact: true })
   await expect(page).toHaveURL(new RegExp(`destino=${fases['Comprado'] ?? ''}`))
-  await expect(panel.locator('[data-bloque-del-hueco]').first()).toHaveAttribute(
-    'data-bloque-del-hueco',
-    'que-falta',
-  )
+  // El modal de mover a «Comprado» se abre solo, sobre el panel: se confirma sin elegirlo.
+  const mover = page.getByRole('dialog', { name: 'Mover a «Comprado»' })
+  await expect(mover).toBeVisible()
+  await expect(
+    page
+      .getByRole('dialog', { name: B, exact: true, includeHidden: true })
+      .locator('[data-bloque-del-hueco]')
+      .first(),
+  ).toHaveAttribute('data-bloque-del-hueco', 'que-falta')
   await capturar(page, info, 'panel-del-item')
-  // «Comprado» ya está abierto: se confirma sin elegirlo.
-  await panel.getByRole('button', { name: 'Comprar', exact: true }).click()
+  await mover.getByRole('button', { name: 'Comprar', exact: true }).click()
   await expect(page.getByText(`${B} pasó a «Comprado».`)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()
@@ -189,9 +193,10 @@ test('una salida con nota obligatoria: el ítem queda «Perdido», sin botón, y
   await entrar(page, duena, { fresco: true })
   await page.goto(`/repuestos/${proyecto}`)
   const panel = await abrirItem(page, C)
-  await panel.getByRole('button', { name: 'Elegir el destino «Perdido»' }).click()
-  await panel.getByLabel('Nota interna (obligatoria)').fill('Se rompió en el depósito.')
-  await panel.getByRole('button', { name: ACCION_PERDIDO, exact: true }).click()
+  await panel.getByRole('button', { name: 'Mover a «Perdido»' }).click()
+  const mover = page.getByRole('dialog', { name: 'Mover a «Perdido»' })
+  await mover.getByLabel('Nota interna (obligatoria)').fill('Se rompió en el depósito.')
+  await mover.getByRole('button', { name: ACCION_PERDIDO, exact: true }).click()
   await expect(page.getByText(`${C} pasó a «Perdido».`)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()

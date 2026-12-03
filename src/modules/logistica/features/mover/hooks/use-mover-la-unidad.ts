@@ -29,11 +29,15 @@ function enviarElPedido(unidad: UnidadAbierta, ganada: ModoGanada | null, pedido
   return cambiarFase({ ...unidadAMover(unidad), ...pedido })
 }
 
+type Aviso = { rechazo: string | null; fallo: string | null }
+
+const SIN_AVISO: Aviso = { rechazo: null, fallo: null }
+
 // Un rechazo de la base: el conflicto va al borrador (conserva la nota); requisitos, rol, nota o transición, como motivo junto al botón; lo demás, como fallo.
 function tratarElRechazo(
   envio: { error: { codigo: string; mensaje: string }; porCampo?: Record<string, string> },
   args: { borrador: BorradorDeMover; destino: DestinoConVista; releer: () => void },
-): { rechazo: string | null; fallo: string | null } {
+): Aviso {
   const campos = envio.porCampo ?? {}
   if (envio.error.codigo === 'conflicto') {
     args.borrador.decirConflicto(campos['conflicto'] ?? envio.error.mensaje)
@@ -48,68 +52,71 @@ function tratarElRechazo(
   return { rechazo: null, fallo: envio.error.mensaje }
 }
 
-// Mover la unidad al destino abierto (6.04): el botón y su motivo salen de la vista previa y la nota; al enviar va con la fase en que se veía la unidad. Un conflicto se dice dentro del formulario
-// con el nombre de quien se adelantó (nada se movió); un rechazo de requisitos, rol o nota relee la vista y su motivo aparece junto al botón. Al lograrlo, la pantalla se repinta (`router.refresh()`;
-// en «La ganamos», quitando `?ganada` con `shallow: false`, sin un `router.refresh()` en la misma pasada).
+// Mover la unidad al destino del modal (6.04): el botón y su motivo salen de la vista previa y la nota; al enviar va con la fase en que se veía la unidad. Un conflicto se dice dentro del
+// formulario con el nombre de quien se adelantó (nada se movió); un rechazo de requisitos, rol o nota relee la vista y su motivo aparece junto al botón. Al lograrlo se cierra el modal
+// (`alMover`) y la pantalla se repinta (`router.refresh()`; en «La ganamos», quitando `?ganada` con `shallow: false`, sin un `router.refresh()` en la misma pasada).
 export function useMoverLaUnidad(args: {
   unidad: UnidadAbierta
-  destino: DestinoConVista
+  // Nulo mientras el modal no muestra un destino al que mover.
+  destino: DestinoConVista | null
   puedeMover: boolean
   borrador: BorradorDeMover
   releer: () => void
+  alMover: () => Promise<unknown>
 }) {
-  const { unidad, destino, puedeMover, borrador, releer } = args
+  const { unidad, destino, puedeMover, borrador, releer, alMover } = args
   const router = useRouter()
   const [enCurso, setEnCurso] = useState(false)
-  const [rechazo, setRechazo] = useState<string | null>(null)
-  const [fallo, setFallo] = useState<string | null>(null)
+  const [aviso, setAviso] = useState<Aviso>(SIN_AVISO)
   const estado = estadoDelBoton({
     puedeMover,
-    vista: destino.vista,
+    vista: destino?.vista ?? null,
     nota: borrador.nota,
     tipo: unidad.tipo,
   })
 
-  const alLograrlo = () => {
+  const alLograrlo = async (nombre: string) => {
     const ganada = borrador.ganada
     borrador.vaciar()
+    const cerrado = alMover()
     if (ganada) {
-      avisarExito(`La ganamos: ${unidad.titulo} pasó a «${destino.nombre}».`)
+      avisarExito(`La ganamos: ${unidad.titulo} pasó a «${nombre}».`)
       ganada.quitar()
     } else {
-      avisarExito(`${unidad.titulo} pasó a «${destino.nombre}».`)
+      avisarExito(`${unidad.titulo} pasó a «${nombre}».`)
+      await cerrado
       router.refresh()
     }
     enfocarElTituloDeLaUnidad()
   }
 
   const enviar = async () => {
-    if (!estado.habilitado || enCurso) return
+    if (!destino || !estado.habilitado || enCurso) return
     setEnCurso(true)
-    setRechazo(null)
-    setFallo(null)
+    setAviso(SIN_AVISO)
     const pedido = { faseDestino: destino.faseId, faseEsperada: unidad.faseId, nota: borrador.nota }
     const envio = await enviarAccion(enviarElPedido(unidad, borrador.ganada, pedido), NO_SE_MOVIO)
     setEnCurso(false)
     if (envio.ok) {
-      alLograrlo()
+      await alLograrlo(destino.nombre)
       return
     }
     if ('sinRed' in envio) {
       avisarError(envio.error)
       return
     }
-    const tratado = tratarElRechazo(envio, { borrador, destino, releer })
-    setRechazo(tratado.rechazo)
-    setFallo(tratado.fallo)
+    setAviso(tratarElRechazo(envio, { borrador, destino, releer }))
   }
 
   return {
     estado,
     enCurso,
-    rechazo,
-    fallo,
+    ...aviso,
     enviar,
+    // Se cerró el modal o cambió de destino: lo que se dijo del intento anterior ya no vale.
+    olvidar: () => {
+      setAviso(SIN_AVISO)
+    },
     recargar: () => {
       borrador.quitarConflicto()
       router.refresh()
@@ -117,3 +124,5 @@ export function useMoverLaUnidad(args: {
     },
   }
 }
+
+export type MoverLaUnidad = ReturnType<typeof useMoverLaUnidad>

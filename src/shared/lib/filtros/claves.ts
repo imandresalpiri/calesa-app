@@ -9,6 +9,8 @@ export const CLAVE_DE_PANEL = 'panel'
 // Lo que se abre sobre el panel de un ítem sin soltar `?item=` (un `?panel=` lo cerraría): `?seccion=documentos|notas|historial` (el drawer de esa tarjeta) y `?editar=<grupo>` (el modal de un grupo de campos).
 // Las lee quien dibuja cada uno y las suelta quien cierra el panel del ítem.
 export const CLAVE_DE_SECCION_DEL_ITEM = 'seccion'
+// El modal de «Qué falta» abierto dentro del panel de un ítem (`?dialogo=que-falta|mover`): `?panel=` cerraría el panel.
+export const CLAVE_DE_DIALOGO_DEL_ITEM = 'dialogo'
 export const CLAVE_DE_EDICION_DEL_ITEM = 'editar'
 // De a cuántos ítems se ve la página (`?por=10|25|50|100`): no es un filtro, y cambiarla vuelve a la primera página.
 export const CLAVE_DE_POR_PAGINA = 'por'

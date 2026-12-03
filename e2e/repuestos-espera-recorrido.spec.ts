@@ -73,9 +73,12 @@ test('la dueña ve en el panel del vehículo que espera un repuesto y llega a su
 }) => {
   await entrar(page, duena, { fresco: true })
   await page.goto(`/logistica/vehiculo/${vehiculo}`)
-  await page.getByRole('button', { name: 'Elegir el destino «Listo»' }).click()
-  await expect(page.locator('[data-motivo-del-boton]')).toHaveText('Falta: Esperar a «Recibido».')
-  await expect(page.getByRole('button', { name: 'Mover a «Listo»' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Ver qué falta para «Listo»' }).click()
+  const queFalta = page.getByRole('dialog', { name: 'Qué falta para «Listo»' })
+  await expect(queFalta.locator('[data-requisito="falta"]')).toContainText('«Recibido»')
+  await expect(queFalta.getByRole('button', { name: 'Mover a «Listo»' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(queFalta).toBeHidden()
 
   await abrirSeccionDeLaUnidad(page, 'repuestos')
   const hueco = bloque(page, 'repuestos')
@@ -95,9 +98,10 @@ test('con sólo repuestos.ver, mover el ítem está apagado y dice por qué', as
   await page.goto(`/repuestos/${proyectoDeRepuestos}?item=${item}`)
   const panel = page.getByRole('dialog', { name: REPUESTO, exact: true })
   await expect(panel.getByRole('heading', { name: REPUESTO })).toBeVisible()
-  await expect(panel.getByRole('button', { name: 'Elegir el destino «Recibido»' })).toBeDisabled()
-  // «En tránsito» sale a dos destinos («Recibido» y «Perdido»): cada uno repite el motivo.
-  await expect(panel.getByText('No tienes permiso para mover repuestos.').first()).toBeVisible()
+  // «En tránsito» sale a dos destinos («Recibido» y «Perdido»): el motivo se dice una vez y ningún renglón ofrece «Mover».
+  await expect(panel.getByRole('button', { name: 'Ver qué falta para «Recibido»' })).toBeVisible()
+  await expect(panel.getByText('No tienes permiso para mover repuestos.')).toHaveCount(1)
+  await expect(panel.getByRole('button', { name: /^Mover a «/ })).toHaveCount(0)
 })
 
 test('la dueña pasa el ítem a «Recibido» desde la Cadena y el vehículo ya puede pasar de fase', async ({
@@ -111,10 +115,11 @@ test('la dueña pasa el ítem a «Recibido» desde la Cadena y el vehículo ya p
   await columna.getByRole('link', { name: REPUESTO }).click()
   const panel = page.getByRole('dialog', { name: 'Repuesto' })
   await expect(panel.getByRole('heading', { name: REPUESTO })).toBeVisible()
-  await panel.getByRole('button', { name: 'Elegir el destino «Recibido»' }).click()
-  // «Recibido» no pide nada: el botón nace habilitado.
-  await expect(panel.getByRole('button', { name: 'Recibir' })).toBeEnabled()
-  await panel.getByRole('button', { name: 'Recibir' }).click()
+  await panel.getByRole('button', { name: 'Mover a «Recibido»' }).click()
+  // «Recibido» no pide nada: en su modal el botón nace habilitado.
+  const mover = page.getByRole('dialog', { name: 'Mover a «Recibido»' })
+  await expect(mover.getByRole('button', { name: 'Recibir' })).toBeEnabled()
+  await mover.getByRole('button', { name: 'Recibir' }).click()
   await expect(page.getByText(`${REPUESTO} pasó a «Recibido».`)).toBeVisible()
   expect(
     sql(
@@ -137,7 +142,5 @@ test('la dueña pasa el ítem a «Recibido» desde la Cadena y el vehículo ya p
   // El drawer de la tarjeta deja la página fuera del árbol accesible: se cierra antes de ir a «Qué falta».
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog', { name: 'Repuestos' })).toBeHidden()
-  await page.getByRole('button', { name: 'Elegir el destino «Listo»' }).click()
-  await expect(page.getByText('Cumplido', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Mover a «Listo»' })).toBeEnabled()
 })

@@ -125,7 +125,7 @@ Estados propios:
 
 1. `/logistica` abre la **Cadena** del último origen: cada fase con cuántos tiene, demorados y trabados; clic → su lista. Lo de hoy:
    **Bandeja del día** (`/logistica/bandeja`).
-2. Un vehículo → `/logistica/vehiculo/<id>` con «Qué falta» en vivo; cada falta trae su salida: hacerlo ahí, ir a donde se hace o «Pedirlo».
+2. Un vehículo → `/logistica/vehiculo/<id>`, «Qué falta» en vivo; cada falta, su salida: hacerlo ahí, ir a donde se hace o «Pedirlo».
 3. Documento (arrastrar o cámara): se sube al confirmar; queda «subido» hasta que alguien con permiso lo aprueba.
 4. «Mover a <fase>» pide nota (obligatoria si la fase lo exige) → RPC con `fase_esperada`; conflicto: quién la movió, «No se movió nada.»
    y «Recargar», que conserva la nota.
@@ -294,7 +294,7 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
     `?pestana=items|cotizaciones|pagos|compras` (Cotizaciones pide `repuestos.cotizar`; Pagos y Compras, `repuestos.costos.ver`: sin la
     clave no están ni leen nada).
   - **Ítems:** tarjetas por fase y «Sin fase» al final; cada una con **el botón de su siguiente** (`?item=<id>&destino=<fase>`, o «Nueva
-    cotización» o «Registrar pago» si el destino pide ese hito). Nunca arrastrar.
+    cotización» o «Registrar pago» si el destino pide ese hito); el primero abre además el modal del destino. Nunca arrastrar.
   - Vistas `?vista=stock` y `?vista=cadena` (una columna por fase, de a 50; `?q=`, `?proyecto=`, `?fase=`). La Cadena y los números del Live
     son de **un flujo**: `?origen=<id>|sin-vehiculo` (sin él, el primer origen que usa repuestos); con `?proyecto=`, el suyo. **Panel del
     ítem** (`?item=<id>`): dos columnas; en la Cadena, la izquierda sin editar.
@@ -703,8 +703,7 @@ cada tarjeta abre la suya en `?seccion=<tarjeta>`.
   mostrar, lo dice en el mismo tamaño. Con la segunda, el nombre y el número abren su ficha. En el Live, no. **Tocarla
   abre la ficha completa** (`?ver=ficha`); un relacionado se toca aparte.
 - **Cadena** (alto fijo): las pasadas, la actual centrada y las que faltan por el camino principal, punteadas; sin fase, las iniciales. Un
-  solo Tab, ← → Inicio Fin; Enter **elige** (`?fase_vista=`, sin servidor) y «Qué falta» la muestra con «Volver a la actual»: una pasada,
-  cuándo, quién y su nota; un destino, sus requisitos con mover; otra, por qué no se llega, sin «Mover».
+  solo Tab, ← → Inicio Fin; Enter **elige** (`?fase_vista=`) y abre en el modal: de una pasada, cuándo, quién y nota; si no, sus requisitos.
 - **Tarjetas** (Documentos · Transporte · Repuestos · Aduana · **Dinero** · Notas · Historial; cada una con su permiso y su regla): **alto
   fijo**, hasta tres líneas de resumen (Dinero, sin sumar montos), un renglón de aviso y su «⋯». Lo que traba mover marca la tarjeta que lo
   resuelve. Tocarla abre su hueco (`?hueco=<tarjeta>`); Dinero, en **pestañas** (`?dinero=gastos|pagos|margen`). Cerrar un hueco con cambios
@@ -713,19 +712,17 @@ cada tarjeta abre la suya en `?seccion=<tarjeta>`.
 - **Documentos (la lista del drawer)**: **miniatura**, nombre, estado y vencimiento en texto y su «⋯». La fila abre la **vista previa**
   (`?documento=<id>`, tamaño fijo): imagen con zoom o PDF, ← →, «2 de 7» y el pie fijo con Aprobar, Rechazar con motivo y «Visible en el
   portal». Sin archivo no abre.
-- **«Qué falta» al costado** desde 56 rem. **Celular, tableta vertical y al 200 %:** una columna y la barra «Mover» abajo (con
-  `flujos.mover`) que lleva el foco a «Qué falta».
-- **«Qué falta» y mover**: una tarjeta por destino (salidas de la actual; sin fase, las iniciales); cada requisito **dicho con texto**
-  (cumplido o falta, obligatorio o informativo) y, en cada falta, **lo que la destraba** (glosario «Acción del requisito»): un botón con
-  verbo y objeto («Subir «BL»», Revisar, Completar, Registrar, Ir a…, Pedirlo) y hasta dos más en su «⋯». Sin permiso: «Pedirlo»
-  (`agenda.tareas.asignar`) o a quién pedírselo. **En un drawer**, lo que sale de la pantalla dice «Abrir la unidad». **Sin red**, todo
-  apagado.
+- **«Qué falta» al costado** desde 56 rem; **más angosto o al 200 %**, una columna y la barra «Mover» (`flujos.mover`) que lo enfoca.
+- **«Qué falta»**, de alto fijo: **un renglón por destino** (salidas de la actual; sin fase, las iniciales) con su estado y **un botón**:
+  «Mover» si está listo, «Ver qué falta» si no. Releer no cambia alto ni orden. **Sin red**, apagado.
+- **«Ver qué falta»** (`?panel=que-falta&destino=<id>`; en un ítem, `?dialogo=`): un requisito por línea, **dicho con texto** (cumplido o
+  falta, obligatorio u opcional), y **una acción por falta** (glosario «Acción del requisito»), las demás en su «⋯». Sin permiso: «Pedirlo»
+  (`agenda.tareas.asignar`) o a quién pedírselo. Todo listo: «Mover a «X»». **En un drawer**, lo que sale dice «Abrir la unidad».
 - **«Pedírselo a alguien»** (`?pedir=requisito&falta=<id>`): crea una tarea que nombra la falta; quién puede, en radios (más de 20, buscar
   desde 3 letras).
-- «Elegir» abre la nota (obligatoria si la fase o la salida la piden) y el botón de la salida, apagado con su motivo; `Ctrl/Cmd+Enter`
-  envía; al lograrlo, el foco al título del panel.
-- **«La ganamos»** (`?ganada=si`, desde la ficha o la línea de la subasta sin resolver): sólo destinos fuera de la subasta; mover la anota
-  ganada en la misma operación.
+- **«Mover»** (`?panel=mover`, el mismo modal): nota (obligatoria si la fase o la salida la piden) y el botón de la salida, apagado con su
+  motivo; `Ctrl/Cmd+Enter` envía. Cerrar con una nota escrita pregunta.
+- **«La ganamos»** (`?ganada=si`, desde la ficha o la subasta sin resolver): sólo destinos fuera de la subasta; mover la anota ganada.
 - **Conflicto:** quién y cuándo, «No se movió nada.», «Ver cómo quedó» y «Recargar» (conserva la nota). Una unidad **fuera de regla** lo
   dice arriba. Tope de 12 destinos.
 - **Hueco «Transporte»:** **«Dónde viaja»** primero; con embarque, **«Editar el embarque»** (sin `logistica.transporte.editar`, «Ver el

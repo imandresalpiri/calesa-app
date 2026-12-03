@@ -32,8 +32,9 @@ La tarea de oro la prueba `e2e/logistica-tarea-de-oro.spec.ts`. Lo abierto, en `
 - Los teléfonos del cliente sólo por `logistica_cliente_telefonos()`, nunca leyendo `leads` ni `leads_telefonos`; su `lead_id` (el enlace a la ficha) llega sólo con `logistica.cliente.ver` en el origen.
 - Un vehículo se abre siempre en su página (`/logistica/vehiculo/[id]`), nunca en un drawer.
 - Una subasta no ganada no cuenta (cadena, demoradas, «Por aprobar», `alertas_demora`): `vehiculos_cadena_idx` es parcial y toda consulta que lo usa lleva el literal `situacion <> 'no_ganada'` (`supabase/tests/areas/situacion/cuenta.sql`).
-- «Qué falta»: las acciones de cada requisito (`docs/GLOSARIO.md` › «Acción del requisito») se resuelven en el servidor (`resolverAccionesDeQueFalta`): ni permisos ni reglas viajan al navegador; `accionesADibujar` filtra sólo lo que sabe el DOM.
+- «Qué falta»: las acciones de cada requisito se resuelven en el servidor (`resolverAccionesDeQueFalta`): ni permisos ni reglas viajan al navegador; `accionesADibujar` filtra sólo lo que sabe el DOM.
 - Mover envía `faseEsperada = unidad.faseId`; un ítem no ofrece «Pedirlo».
+- «Qué falta»: alto fijo y **un** modal que se aparta ante otra capa (en un ítem, `?dialogo=`).
 - Un documento no se aprueba en la fila de la bandeja: se aprueba mirando el archivo. Editar y eliminar: a quien aprueba o sube; decide la base.
 - Se sube por hash (`<unidad>/<sha>.<ext>`) y recién entonces `registrarDocumentos`. Las URL de las miniaturas se piden juntas (`urlsDeLasMiniaturas`): la fila nunca pide una.
 - `monto_base`, «pagada» y «faltan» de la aduana (pagada: todos sus vehículos con un gasto vivo de tributos; un comprobante no es un pago) y el estado de embarques y contenedores los calcula la base.

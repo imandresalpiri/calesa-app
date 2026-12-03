@@ -82,6 +82,10 @@ export const MODALES: Record<string, RegistroDeModal> = {
       'el `<Modal>` es la lectura de un pago confirmado (sólo «Cerrar» y «Anular pago», que abre su drawer con el motivo); el pago que se edita va en un ModalDeFormulario',
     tambien: ['src/modules/logistica/features/dinero/components/lectura-del-pago.tsx'],
   },
+  // «Qué falta» en su modal: con una nota de mover escrita pregunta en el pie antes de cerrar, y no se cierra mientras mueve.
+  'src/modules/logistica/features/mover/components/dialogos/modal-de-que-falta.tsx': {
+    propio: true,
+  },
   'src/modules/logistica/features/documentos/components/vista-previa-del-documento.tsx': {
     sinFormulario:
       'sólo mira el archivo de un documento; lo único tipeado es el motivo de un rechazo, una línea del pie que se reescribe y no cambia nada hasta enviarla',

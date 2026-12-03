@@ -186,14 +186,15 @@ test('una tarjeta de la derecha abre su drawer y su «⋯» pone la acción prin
   expect((await notas.boundingBox())?.height, 'la tarjeta de notas mantiene su alto').toBe(alto)
 })
 
-test('«Qué falta» está en el estado: se elige «Comprado» y el ítem pasa', async ({ page }) => {
+test('«Qué falta» está en el estado: se mueve a «Comprado» y el ítem pasa', async ({ page }) => {
   await entrar(page, duena, { fresco: true })
   await page.goto(`/repuestos/${proyecto}?item=${item}`)
   const panel = page.getByRole('dialog', { name: REPUESTO, exact: true })
   const estado = panel.getByRole('region', { name: 'Estado' })
   await expect(estado.getByText('Por cotizar', { exact: true })).toBeVisible()
-  await estado.getByRole('button', { name: 'Elegir el destino «Comprado»' }).click()
-  await estado.getByRole('button', { name: 'Comprar', exact: true }).click()
+  await estado.getByRole('button', { name: 'Mover a «Comprado»' }).click()
+  const mover = page.getByRole('dialog', { name: 'Mover a «Comprado»' })
+  await mover.getByRole('button', { name: 'Comprar', exact: true }).click()
   await expect(page.getByText(`${REPUESTO} pasó a «Comprado».`)).toBeVisible()
   await expect(estado.getByText('Comprado').first()).toBeVisible()
   expect(
@@ -203,7 +204,7 @@ test('«Qué falta» está en el estado: se elige «Comprado» y el ítem pasa',
   ).toBe('Comprado')
 })
 
-test('con sólo repuestos.ver el panel se lee: sin «Editar», mover apagado con su motivo', async ({
+test('con sólo repuestos.ver el panel se lee: sin «Editar» ni «Mover», con su motivo', async ({
   page,
 }) => {
   const porCotizar = `(select f.id from fases f join flujos fl on fl.id = f.flujo_id where fl.ambito = 'repuestos' and fl.origen_repuestos_id is null and f.es_inicial limit 1)`
@@ -216,6 +217,7 @@ test('con sólo repuestos.ver el panel se lee: sin «Editar», mover apagado con
   // Sin `repuestos.costos.ver` no hay Compras ni Proveedor.
   await expect(panel.getByRole('region', { name: 'Compras' })).toHaveCount(0)
   await expect(panel.getByRole('region', { name: 'Proveedor' })).toHaveCount(0)
-  await expect(panel.getByRole('button', { name: 'Elegir el destino «Comprado»' })).toBeDisabled()
+  await expect(panel.getByRole('button', { name: 'Ver qué falta para «Comprado»' })).toBeVisible()
+  await expect(panel.getByRole('button', { name: /^Mover a «/ })).toHaveCount(0)
   await expect(panel.getByText('No tienes permiso para mover repuestos.')).toBeVisible()
 })

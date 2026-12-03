@@ -1,6 +1,6 @@
 // Los textos del hueco «Qué falta» (6.04): lo que dice cuando no hay nada que mostrar y cómo se llama a dónde lleva el atajo de una falta. Sin I/O.
 export const SIN_FASE = 'Todavía no tiene fase.'
-export const SIN_DESTINOS = 'Desde esta fase no hay a dónde mover.'
+export const SIN_DESTINOS = 'No hay a dónde moverlo.'
 export const HAY_MAS_DESTINOS = 'Hay más destinos de los que se muestran.'
 export const NO_SE_LEYO_QUE_FALTA = 'No pudimos leer lo que falta para mover.'
 

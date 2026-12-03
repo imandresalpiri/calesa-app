@@ -307,8 +307,11 @@ test('el proyecto de un vehículo se mueve por el flujo de su origen; con el ori
   await tarjetaDe(page, RETROVISOR)
     .getByRole('button', { name: `Comprar · ${RETROVISOR}` })
     .click()
-  const panel = page.getByRole('dialog', { name: RETROVISOR, exact: true })
-  await panel.getByRole('button', { name: 'Comprar', exact: true }).click()
+  // El modal de mover se abre solo sobre el panel.
+  await page
+    .getByRole('dialog', { name: `Mover a «${COMPRADO}»` })
+    .getByRole('button', { name: 'Comprar', exact: true })
+    .click()
   await expect(page.getByText(`${RETROVISOR} pasó a «${COMPRADO}».`)).toBeVisible()
   expect(sql(`select fase_id from repuestos_items where proyecto_id = '${delVehiculo}'`)).toBe(
     comprado,

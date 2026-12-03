@@ -200,7 +200,11 @@ test('el siguiente de un ítem lo mueve de grupo y los conteos quedan al día', 
   const panel = page.getByRole('dialog', { name: B, exact: true })
   await expect(page).toHaveURL(/[?&]destino=[0-9a-f-]{36}/)
   const destino = new URL(page.url()).searchParams.get('destino') ?? ''
-  await panel.getByRole('button', { name: accion, exact: true }).click()
+  // El modal de mover se abre solo sobre el panel, con la acción de la salida en su botón.
+  await page
+    .getByRole('dialog', { name: /^Mover a «/ })
+    .getByRole('button', { name: accion, exact: true })
+    .click()
   await expect(page.getByText(new RegExp(`^${B} pasó a «`))).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()

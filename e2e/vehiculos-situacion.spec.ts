@@ -165,8 +165,10 @@ test('E2E situación · «Sin resolver» → «La ganamos» la mueve a la fase s
   await expect(page.locator('[data-modo="ganada"]')).toHaveText(
     'La ganamos: elige a qué fase pasa. Se anota como ganada al moverla.',
   )
-  // «Comprado» nace abierto (el primer destino que no es la subasta), con su vista previa.
-  const mover = page.getByRole('button', { name: 'Mover a «Comprado»' })
+  // El modal de mover a «Comprado» (el primer destino que no es la subasta) se abre solo.
+  const mover = page
+    .getByRole('dialog', { name: 'Mover a «Comprado»' })
+    .getByRole('button', { name: 'Mover a «Comprado»' })
   await expect(mover).toBeEnabled()
   await mover.click()
   await expect(page.getByText(`La ganamos: ${ganada.titulo} pasó a «Comprado».`)).toBeVisible()

@@ -411,7 +411,7 @@ Firmas, órdenes de validación y pantallas: ficha de `flujos`.
 - **`flujo_fuera_de_regla` es muestra, sólo para quien configura** (≤ 1.000 por fase); no se ensancha a `logistica.ver`.
 - **Reglas.** Los nombres humanos viven en TS; la base da mensajes genéricos.
 - **«Revisar» avisa y nunca frena**; una invitación sin aceptar cuenta como persona activa.
-- **Copiar las fases**, dentro de un ámbito: `bloqueante` va tal cual (el destino no tiene unidades); la oferta de transporte no se copia y una espera se salta con su motivo (mira otro origen).
+- **Copiar las fases**, dentro de un ámbito: `bloqueante` va tal cual (el destino no tiene unidades); la oferta de transporte no se copia y una espera se salta con su motivo.
 - **Transiciones.** Cambiar el destino es eliminar y crear; vacía, hereda la lista de la fase destino.
 - **Un ítem «Perdido» no frena al vehículo** (`_repuesto_ante_espera`).
 - **Tipos de documento.** `proposito` no se edita; un vencimiento inválido se rechaza, no se limpia; apagar `visible_portal_permitido` no oculta lo marcado.
@@ -436,6 +436,7 @@ Qué se ve: `docs/UX.md` › «Logística: estados propios»; piezas y RPC: fich
 - **`TARJETA_DEL_HUECO` es un mapa del núcleo**, no de cada área: el `Record` exige tarjeta a toda clave nueva.
 - **Resúmenes en el servidor, «Qué falta» en el navegador:** llevarlo al servidor alarga el TTFB sin acortar la tarea de oro.
 - **`?hueco=`, `?fase_vista=` e `?historial_*` con `shallow`** (excepción a `ui.md`): un repintado releería los siete resúmenes. En un drawer, `?seccion=` y `?subir=`: `?panel=` cerraría el de afuera.
+- **«Qué falta»: renglones fijos y un solo modal** que se aparta ante otra capa: nada salta ni se apila.
 - **El historial se filtra por `a_fase_id` y `usuario_id`:** la fase de destino distingue cada cambio; un `tipo` sería migrar datos.
 - **«La ganamos» es el mover de siempre:** `vehiculo_subasta_ganada` envuelve `cambiar_fase` en una transacción; `cambiar_fase` no se toca.
 - **La cadena es una gráfica y no un kanban:** con cientos de miles, una columna con «Ver más» no da un número útil.
@@ -485,8 +486,8 @@ Qué se ve: `docs/UX.md` › «Repuestos: proyecto (estados propios)»; la base:
 
 - **Sin INSERT directo de proyectos:** se crearía uno de un vehículo que no se ve.
 - **El proyecto guarda su flujo al crearse (`flujo_id`):** si su vehículo cambia de origen, va a la papelera o se purga, los ítems siguen en su fase; y vale para quien no ve el vehículo.
-- **«Usa repuestos» apagado sólo frena crear:** lo abierto sigue entero hasta cerrarse; lo cerrado sale del listado y su enlace abre.
-- **La Cadena y los números del Live, un flujo por vez (`?origen=`):** con fases distintas no hay un tablero común. Con `?proyecto=` manda el suyo.
+- **«Usa repuestos» apagado sólo frena crear:** lo abierto sigue entero hasta cerrarse.
+- **La Cadena y los números del Live, un flujo por vez (`?origen=`):** con fases distintas no hay un tablero común.
 - **Nada se copia del lead al proyecto:** el teléfono quedaría sin enmascarar y el nombre a la vista de quien no ve el lead.
 - **«Nuevo lead» es el alta del shell:** una propia duplicaría la verificación y el borrador.
 - **«Vender suelto» no registra precio.** Un total que no cabe en `numeric(18,2)` es error de la línea, no un recorte.
