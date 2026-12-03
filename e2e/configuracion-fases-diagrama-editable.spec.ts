@@ -28,8 +28,8 @@ import { literal, sql } from './soporte/sql'
 // orden (también con el teclado), el doble clic en el vacío crea una fase ahí, el asa de una fase vincula arrastrando, una flecha abre su salida y se quita
 // con Supr, y «Ordenar solo» vuelve al acomodo con Ctrl+Z para deshacer. Quien no configura el flujo no abre la pestaña (la base rechaza la posición: lo
 // prueba `supabase/tests/areas/flujos/fases-posiciones.sql`). Se siembra por SQL: A (inicial) → C, B → C, C (final). El selector «Logística | Repuestos»
-// abre el flujo de repuestos del origen en el mismo editor, sin mover nada, y «Usa repuestos» lo enciende y lo apaga (con proyectos abiertos, tras
-// confirmar cuántos).
+// abre el flujo de repuestos del origen en el mismo editor y «Usa repuestos» lo enciende y lo apaga (con proyectos abiertos, tras confirmar cuántos); que nada
+// salte al cambiar de flujo lo mide `configuracion-fases-catalogos-disposicion.spec.ts`.
 test.describe.configure({ mode: 'serial' })
 
 const P = 'E2E T569'
@@ -270,14 +270,8 @@ test('E2E escritorio: elegir «Repuestos», sumar una fase y apagar el origen co
   const PEDIDO = `${P} Pedido`
   const selector = page.getByRole('navigation', { name: 'Flujo' })
   const interruptor = page.getByRole('switch', { name: 'Usa repuestos' })
-  const barra = diagrama(page).getByRole('button', { name: 'Ver todo el flujo' })
-  const cajas = async () => ({
-    selector: await selector.boundingBox(),
-    barra: await barra.boundingBox(),
-  })
   await entrar(page, duena, { fresco: true })
   await abrirElDiagrama(page)
-  const enLogistica = await cajas()
   await capturar(page, info, 'selector-en-logistica')
 
   // El flujo de repuestos nace vacío y apagado. Se le suma su primera fase: la de logística no cambia.
@@ -291,7 +285,6 @@ test('E2E escritorio: elegir «Repuestos», sumar una fase y apagar el origen co
   await expect(
     page.getByText(`El flujo de repuestos de ${origen.nombre} todavía no tiene fases.`),
   ).toBeVisible()
-  expect(await selector.boundingBox()).toEqual(enLogistica.selector)
   await capturar(page, info, 'repuestos-vacio')
   await page.getByRole('button', { name: 'Empezar en blanco' }).click()
   const modal = page.getByRole('dialog', { name: 'Nueva fase' })
@@ -305,8 +298,6 @@ test('E2E escritorio: elegir «Repuestos», sumar una fase y apagar el origen co
     ),
   ).toBe(PEDIDO)
   expect(ordenEnLaBase()).not.toContain(PEDIDO)
-  // Con fases en los dos, cambiar de flujo no mueve el selector ni la barra del diagrama.
-  expect(await cajas()).toEqual(enLogistica)
 
   // Encender es directo; con un proyecto abierto, apagar pide confirmar y dice cuántos. Cerrar la confirmación no cambia nada.
   await interruptor.click()
@@ -333,10 +324,9 @@ test('E2E escritorio: elegir «Repuestos», sumar una fase y apagar el origen co
   await expect(interruptor).not.toBeChecked()
   await expect(page.getByText(`«${origen.nombre}» ya no usa repuestos`)).toBeVisible()
 
-  // Volver a Logística: sus fases siguen y nada se movió.
+  // Volver a Logística: sus fases siguen.
   await selector.getByRole('link', { name: 'Logística' }).click()
   await expect(caja(page, A)).toBeVisible()
-  expect(await cajas()).toEqual(enLogistica)
 })
 
 test('E2E escritorio: quien no configura el flujo no abre la pestaña', async ({ page }) => {
