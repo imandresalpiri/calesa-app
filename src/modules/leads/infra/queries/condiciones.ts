@@ -8,6 +8,7 @@ import {
   type Filtrable,
 } from '@/shared/lib/supabase/consultas'
 import type { CondicionDeLead } from '../../entities/filtros'
+import { complementoDeCondiciones, esDeCampo } from './complemento'
 
 // Un id que ninguna fila tiene: con él un filtro no devuelve nada.
 const ID_QUE_NO_EXISTE = '00000000-0000-0000-0000-000000000000'
@@ -39,10 +40,32 @@ function aplicarSinSeguimiento<Consulta extends Filtrable<Consulta>>(
     : consulta.or(`ultimo_seguimiento_en.not.is.null,creado_en.gte.${condicion.creadosAntesDe}`)
 }
 
+// El resto de un listado que ordena por sus filtros: no cumple alguno. Sin filtros (o con uno que no quita a nadie) no hay resto.
+function aplicarNoCumple<Consulta extends Filtrable<Consulta>>(
+  consulta: Consulta,
+  condicion: Extract<CondicionDeLead, { tipo: 'no_cumple' }>,
+): Consulta {
+  const complemento = complementoDeCondiciones(condicion.condiciones)
+  return complemento === '' ? consulta.in('id', [ID_QUE_NO_EXISTE]) : consulta.or(complemento)
+}
+
+// «Último seguimiento»: columna de la fila; quien no tiene ninguno (nulo) no cumple.
+function aplicarUltimoSeguimiento<Consulta extends Filtrable<Consulta>>(
+  consulta: Consulta,
+  condicion: Extract<CondicionDeLead, { tipo: 'ultimo_seguimiento' }>,
+): Consulta {
+  return 'desde' in condicion
+    ? consulta.gte('ultimo_seguimiento_en', condicion.desde)
+    : consulta.lt('ultimo_seguimiento_en', condicion.antesDe)
+}
+
 function aplicarUna<Consulta extends Filtrable<Consulta>>(
   consulta: Consulta,
   condicion: CondicionDeLead,
 ): Consulta {
+  if (esDeCampo(condicion)) {
+    return aplicarCondicionDeAtributo(consulta, condicion, condicion.columna)
+  }
   switch (condicion.tipo) {
     case 'busqueda':
       return aplicarBusqueda(consulta, condicion)
@@ -52,6 +75,10 @@ function aplicarUna<Consulta extends Filtrable<Consulta>>(
       return consulta.eq('en_cartera', true)
     case 'sin_seguimiento':
       return aplicarSinSeguimiento(consulta, condicion)
+    case 'ultimo_seguimiento':
+      return aplicarUltimoSeguimiento(consulta, condicion)
+    case 'no_cumple':
+      return aplicarNoCumple(consulta, condicion)
     // Las marcas de quien mira: columnas de `leads_vista` ya recortadas a sus marcas.
     case 'tachado':
       return consulta.eq('esta_tachado', condicion.valor)
@@ -59,11 +86,6 @@ function aplicarUna<Consulta extends Filtrable<Consulta>>(
       return consulta.eq('es_favorito', condicion.valor)
     case 'etiquetas':
       return consulta.overlaps('etiquetas', condicion.ids)
-    case 'atributos_contienen':
-    case 'atributo_rango_numero':
-    case 'atributo_rango_texto':
-    case 'atributo_texto':
-      return aplicarCondicionDeAtributo(consulta, condicion, condicion.columna)
   }
 }
 

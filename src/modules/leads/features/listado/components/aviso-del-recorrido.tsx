@@ -13,13 +13,16 @@ import { EstadoVacio } from '@/shared/ui/estados'
 import { useRegional } from '@/shared/ui/regional'
 import type { RecorridoAcotado } from '../../../entities/candidatos'
 
-// El texto de una búsqueda que se quedó en el tope (4.03, 5a-9): cuántos leads miró y hasta qué fecha de alta llegó.
+// El texto de una búsqueda que se quedó en el tope (4.03, 5a-9): cuántos leads miró y hasta qué fecha de alta llegó. Si los filtros ordenan, por qué todavía no se ve
+// al resto: va después del último que cumple.
 export function textoDelRecorrido(
   recorrido: RecorridoAcotado,
-  opciones: { locale: string; zona: string },
+  opciones: { locale: string; zona: string; ordena: boolean },
 ): string {
   const cuantos = formatearNumero(recorrido.recorridos, { locale: opciones.locale, decimales: 0 })
-  return `Se buscó en ${cuantos} leads, hasta el ${formatearFecha(recorrido.hastaEn, { zona: opciones.zona })}.`
+  const hasta = formatearFecha(recorrido.hastaEn, { zona: opciones.zona })
+  const texto = `Se buscó en ${cuantos} leads, hasta el ${hasta}.`
+  return opciones.ordena ? `${texto} Los que no cumplen aparecen al terminar de buscar.` : texto
 }
 
 // «Seguir buscando»: la misma URL con el cursor que sigue desde el último lead que se miró (conserva filtros, búsqueda y tamaño).
@@ -54,24 +57,26 @@ function SeguirBuscando({
 }
 
 // Con filas: una línea al pie de la lista, como el aviso de toda lista que llegó a su tope.
-export function AvisoDelRecorrido({ recorrido }: { recorrido: RecorridoAcotado }) {
+type PropsDelRecorrido = { recorrido: RecorridoAcotado; ordena: boolean }
+
+export function AvisoDelRecorrido({ recorrido, ordena }: PropsDelRecorrido) {
   const { locale, zonaHoraria } = useRegional()
   return (
     <AvisoDeTope
-      texto={textoDelRecorrido(recorrido, { locale, zona: zonaHoraria })}
+      texto={textoDelRecorrido(recorrido, { locale, zona: zonaHoraria, ordena })}
       camino={<SeguirBuscando recorrido={recorrido} comoBoton={false} />}
     />
   )
 }
 
 // Sin filas: no es «nada coincide» (no se miró todo), es «nada hasta ahora».
-export function NadaPorAhora({ recorrido }: { recorrido: RecorridoAcotado }) {
+export function NadaPorAhora({ recorrido, ordena }: PropsDelRecorrido) {
   const { locale, zonaHoraria } = useRegional()
   return (
     <EstadoVacio
       Icono={SearchIcon}
       titulo="Nada coincide hasta ahora"
-      descripcion={textoDelRecorrido(recorrido, { locale, zona: zonaHoraria })}
+      descripcion={textoDelRecorrido(recorrido, { locale, zona: zonaHoraria, ordena })}
       accion={<SeguirBuscando recorrido={recorrido} comoBoton />}
     />
   )

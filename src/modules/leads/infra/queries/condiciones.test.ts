@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Filtrable } from '@/shared/lib/supabase/consultas'
-import type { CondicionDeLead } from '../../entities/filtros'
+import type { CondicionDeFiltro, CondicionDeLead } from '../../entities/filtros'
 import { aplicarCondicionesDeLeads } from './condiciones'
 
 interface Anotador extends Filtrable<Anotador> {
@@ -132,5 +132,66 @@ describe('aplicarCondicionesDeLeads: atributos y marcas', () => {
     expect(pedidosDe({ tipo: 'sin_seguimiento', valor: false, creadosAntesDe })).toEqual([
       `or=(ultimo_seguimiento_en.not.is.null,creado_en.gte.${creadosAntesDe})`,
     ])
+  })
+
+  it('«Último seguimiento» compara la fecha de la fila', () => {
+    const borde = '2026-11-25T12:00:00.000Z'
+    expect(pedidosDe({ tipo: 'ultimo_seguimiento', desde: borde })).toEqual([
+      `ultimo_seguimiento_en=gte.${borde}`,
+    ])
+    expect(pedidosDe({ tipo: 'ultimo_seguimiento', antesDe: borde })).toEqual([
+      `ultimo_seguimiento_en=lt.${borde}`,
+    ])
+  })
+})
+
+describe('aplicarCondicionesDeLeads: el resto de un listado que ordena', () => {
+  const resto = (...condiciones: CondicionDeFiltro[]) =>
+    pedidosDe({ tipo: 'no_cumple', condiciones })
+  const borde = '2026-11-25T12:00:00.000Z'
+
+  it('no cumplir alguno es un solo `or`, en el orden de los filtros, y un nulo tampoco cumple', () => {
+    expect(
+      resto(
+        { tipo: 'en_cartera', desdeLaCartera: false },
+        { tipo: 'columna_en', columna: 'origen_lead_id', valores: ['o1', 'o2'] },
+      ),
+    ).toEqual([
+      'or=(en_cartera.not.is.true,origen_lead_id.not.in.("o1","o2"),origen_lead_id.is.null)',
+    ])
+  })
+
+  it('cada filtro con lo contrario', () => {
+    expect(resto({ tipo: 'ultimo_seguimiento', desde: borde })).toEqual([
+      `or=(ultimo_seguimiento_en.lt."${borde}",ultimo_seguimiento_en.is.null)`,
+    ])
+    expect(resto({ tipo: 'ultimo_seguimiento', antesDe: borde })).toEqual([
+      `or=(ultimo_seguimiento_en.gte."${borde}",ultimo_seguimiento_en.is.null)`,
+    ])
+    expect(resto({ tipo: 'sin_seguimiento', valor: true, creadosAntesDe: borde })).toEqual([
+      `or=(ultimo_seguimiento_en.not.is.null,creado_en.gte."${borde}")`,
+    ])
+    expect(resto({ tipo: 'sin_seguimiento', valor: false, creadosAntesDe: borde })).toEqual([
+      `or=(and(ultimo_seguimiento_en.is.null,creado_en.lt."${borde}"))`,
+    ])
+    expect(
+      resto(
+        { tipo: 'tachado', valor: true },
+        { tipo: 'favorito', valor: false },
+        { tipo: 'etiquetas', ids: ['a', 'b'] },
+      ),
+    ).toEqual([
+      'or=(esta_tachado.not.is.true,es_favorito.not.is.false,etiquetas.not.ov."{a,b}",etiquetas.is.null)',
+    ])
+  })
+
+  it('un campo, sobre su columna', () => {
+    expect(
+      resto({ tipo: 'atributo_texto', clave: 'ci', texto: '123', columna: 'atributos_publicos' }),
+    ).toEqual(['or=(atributos_publicos->>ci.not.ilike."*123*",atributos_publicos->>ci.is.null)'])
+  })
+
+  it('sin filtros no hay resto', () => {
+    expect(resto()).toEqual(['id=in.(00000000-0000-0000-0000-000000000000)'])
   })
 })

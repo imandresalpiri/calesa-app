@@ -6,6 +6,7 @@ import { FiltroDeOpciones, FiltroRangoFecha, FiltroRangoNumero } from './control
 import { FiltroDeTexto } from './controles-de-texto'
 import { FiltroBooleano, FiltroEleccion } from './radios'
 import { useFiltrosDelListado } from './contexto'
+import { ModoDeLosFiltros } from './modo-de-los-filtros'
 
 type PropsDeControl = {
   def: DefFiltro
@@ -64,6 +65,8 @@ function Filtros({ filtros }: { filtros: readonly DefFiltro[] }) {
 
 type Props = {
   filtros: readonly DefFiltro[]
+  // El esquema es `ordenable`: «Filtrar | Ordenar», arriba de todo.
+  conModo?: boolean
   // Los grupos del panel, en orden. Sin secciones, una lista plana.
   secciones?: readonly SeccionDeFiltros[] | undefined
   // Algo que el listado pone al pie de una sección (por clave): «Gestionar etiquetas».
@@ -74,11 +77,13 @@ type Props = {
 
 // Los filtros del listado. Va en el panel lateral y en la hoja del celular. Con secciones, cada
 // grupo lleva su título (y su aclaración); los filtros sin sección van al final, sin título.
-export function PanelDeFiltros({ filtros, secciones = [], accionesDeSeccion = {}, pie }: Props) {
+export function PanelDeFiltros(props: Props) {
+  const { filtros, conModo = false, secciones = [], accionesDeSeccion = {}, pie } = props
   const claves = new Set(secciones.map((seccion) => seccion.clave))
   const sueltos = filtros.filter((def) => def.seccion === undefined || !claves.has(def.seccion))
   return (
     <div className="grid gap-4">
+      {conModo ? <ModoDeLosFiltros /> : null}
       {secciones.map((seccion) => {
         const deLaSeccion = filtros.filter((def) => def.seccion === seccion.clave)
         if (deLaSeccion.length === 0) {

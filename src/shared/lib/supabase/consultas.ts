@@ -97,6 +97,40 @@ export function aplicarCondicionDeAtributo<Consulta extends Filtrable<Consulta>>
   }
 }
 
+// Lo contrario de una condición sobre los atributos, como términos de un `or()`: se cumple alguno si el registro no la cumple, también si no tiene el dato
+// (`is.null`: en SQL «no (nulo = x)» tampoco es verdadero). Junto con la condición parten la lista en dos sin dejar a nadie afuera; una condición que no quita a
+// nadie (sin alternativas, sin bordes) no da ninguno.
+export function complementoDeAtributo(
+  condicion: CondicionDeAtributo,
+  columna = 'atributos',
+): string[] {
+  if (condicion.tipo === 'atributos_contienen') {
+    const ninguna = condicion.alternativas.map(
+      (una) => `${columna}.not.cs.${citar(JSON.stringify(una))}`,
+    )
+    return oSinElDato(columna, ninguna.length > 1 ? [`and(${ninguna.join(',')})`] : ninguna)
+  }
+  const numero = `${columna}->${condicion.clave}`
+  const texto = `${columna}->>${condicion.clave}`
+  switch (condicion.tipo) {
+    case 'atributo_rango_numero':
+      return oSinElDato(numero, [
+        ...(condicion.min === null ? [] : [`${numero}.lt.${String(condicion.min)}`]),
+        ...(condicion.max === null ? [] : [`${numero}.gt.${String(condicion.max)}`]),
+      ])
+    case 'atributo_rango_texto':
+      return oSinElDato(texto, [
+        ...(condicion.desde === null ? [] : [`${texto}.lt.${citar(condicion.desde)}`]),
+        ...(condicion.antesDe === null ? [] : [`${texto}.gte.${citar(condicion.antesDe)}`]),
+      ])
+    case 'atributo_texto':
+      return oSinElDato(texto, [`${texto}.not.ilike.${citar(patronContiene(condicion.texto))}`])
+  }
+}
+
+const oSinElDato = (valor: string, contrarios: readonly string[]): string[] =>
+  contrarios.length === 0 ? [] : [...contrarios, `${valor}.is.null`]
+
 // Keyset `(columna, id)`, por omisión `(creado_en, id)` de la más nueva a la más vieja. El borde sobre
 // la columna va como condición propia para que entre al índice de la lista; el `or` desempata por id
 // dentro del mismo instante. Varios `or` de una misma consulta se combinan con AND. El cursor ya viene

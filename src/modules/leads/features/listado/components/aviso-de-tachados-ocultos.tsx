@@ -18,15 +18,23 @@ export function useMostrarTachados() {
   }
 }
 
-export const textoDeOcultos = (ocultos: ConteoAcotado, locale?: string) =>
-  ocultos.n === 1 && !ocultos.hayMas
-    ? '1 lead que coincide está oculto porque lo tachaste.'
-    : `${conteoEnFrase(ocultos, { locale }).replace(/^./, (c) => c.toUpperCase())} leads que coinciden están ocultos porque los tachaste.`
+// Si los filtros ordenan no dejan a nadie afuera: los ocultos son todos, no sólo «los que coinciden».
+export function textoDeOcultos(
+  ocultos: ConteoAcotado,
+  { ordena, locale }: { ordena: boolean; locale: string },
+): string {
+  if (ocultos.n === 1 && !ocultos.hayMas) {
+    return `1 lead${ordena ? '' : ' que coincide'} está oculto porque lo tachaste.`
+  }
+  const cuantos = conteoEnFrase(ocultos, { locale }).replace(/^./, (c) => c.toUpperCase())
+  return `${cuantos} leads${ordena ? '' : ' que coinciden'} están ocultos porque los tachaste.`
+}
 
 // Una línea discreta arriba de la lista: cuántos de los que cumplen los filtros quedaron afuera por
 // tachados (sólo los que quien mira ve), con «Mostrarlos». Mientras se busca no se ocultan, así que
 // no aparece.
-export function AvisoDeTachadosOcultos({ ocultos }: { ocultos: ConteoAcotado }) {
+export function AvisoDeTachadosOcultos(props: { ocultos: ConteoAcotado; ordena: boolean }) {
+  const { ocultos, ordena } = props
   const mostrar = useMostrarTachados()
   const { locale } = useRegional()
   if (ocultos.n === 0) {
@@ -37,7 +45,7 @@ export function AvisoDeTachadosOcultos({ ocultos }: { ocultos: ConteoAcotado }) 
       role="status"
       className="flex flex-wrap items-center gap-x-2 text-(length:--text-sm) text-(--color-ink-soft)"
     >
-      {textoDeOcultos(ocultos, locale)}
+      {textoDeOcultos(ocultos, { ordena, locale })}
       <Button type="button" variant="link" className="h-11 px-0 md:h-auto" onClick={mostrar}>
         Mostrarlos
       </Button>

@@ -4,6 +4,7 @@ import { debounce, parseAsString, useQueryStates } from 'nuqs'
 import { useMemo, useRef, useTransition } from 'react'
 import {
   CLAVE_DE_CURSOR,
+  CLAVE_DE_MODO,
   CLAVE_DE_PANEL,
   CLAVE_DE_POR_PAGINA,
   PANEL_DE_FILTROS,
@@ -15,6 +16,7 @@ import {
   limpiarFiltros,
   type DefFiltro,
   type EsquemaDeFiltros,
+  type ModoDeFiltros,
   type ValorDeFiltro,
   type ValoresDeFiltros,
 } from '@/shared/lib/filtros'
@@ -32,6 +34,8 @@ export type Filtros = {
   // Un cambio ya armado (quitar un chip).
   aplicar: (cambio: Record<string, string | null>) => void
   limpiar: () => void
+  // «Filtrar» u «Ordenar» (`?modo=`), en un esquema `ordenable`: los filtros quedan y vuelve a la primera página.
+  cambiarModo: (modo: ModoDeFiltros) => void
   // De a cuántos ítems se ve la página: `?por=`. Vuelve a la primera y conserva filtros y búsqueda.
   aplicarPorPagina: (tamano: number) => void
   panelAbierto: boolean
@@ -97,6 +101,9 @@ export function useFiltros(esquema: EsquemaDeFiltros): Filtros {
     },
     limpiar: () => {
       aplicar(limpiarFiltros(esquema))
+    },
+    cambiarModo: (modo) => {
+      aplicar({ [CLAVE_DE_MODO]: modo === 'ordenar' ? modo : null })
     },
     aplicarPorPagina: (tamano) => {
       aplicar({ [CLAVE_DE_POR_PAGINA]: String(tamano) })
