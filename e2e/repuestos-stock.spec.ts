@@ -39,7 +39,7 @@ test('pasar 2 a stock desde la hoja: la fila dice cuántos y el historial lo lis
   page,
 }) => {
   await entrar(page, duena, { fresco: true })
-  await page.goto('/repuestos?panel=nuevo-proyecto')
+  await page.goto('/repuestos?origen=sin-vehiculo&panel=nuevo-proyecto')
   const nuevo = page.getByRole('dialog', { name: 'Nuevo proyecto' })
   await nuevo.getByLabel('Vehículo', { exact: true }).fill(etiqueta)
   await nuevo.getByRole('button', { name: 'Crear proyecto' }).click()
@@ -91,7 +91,7 @@ test('en la vista «Stock»: reasignar 1 a otro proyecto y vender suelto lo que 
   page,
 }) => {
   await entrar(page, duena)
-  await page.goto('/repuestos?panel=nuevo-proyecto')
+  await page.goto('/repuestos?origen=sin-vehiculo&panel=nuevo-proyecto')
   const nuevo = page.getByRole('dialog', { name: 'Nuevo proyecto' })
   await nuevo.getByLabel('Vehículo', { exact: true }).fill(destino)
   await nuevo.getByRole('button', { name: 'Crear proyecto' }).click()
@@ -140,7 +140,7 @@ test('en la vista «Stock»: reasignar 1 a otro proyecto y vender suelto lo que 
   await page.goto(`/repuestos/${idDestino}`)
   await expect(tarjetaDe(page, FILTRO)).toBeVisible()
 
-  await page.goto('/repuestos?vista=stock')
+  await page.goto('/repuestos?vista=stock&origen=sin-vehiculo')
   await fila.getByRole('button', { name: `Más acciones de ${FILTRO}` }).click()
   await page.getByRole('menuitem', { name: 'Vender suelto' }).click()
   const vender = page.getByRole('dialog', { name: `Vender suelto «${FILTRO}»` })

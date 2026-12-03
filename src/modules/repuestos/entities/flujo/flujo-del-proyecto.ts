@@ -6,18 +6,20 @@ import {
   type FlujoPorConfigurar,
 } from '../nucleo/flujo'
 import { puede, type Permisos } from '@/shared/lib/permisos'
-import { rutaDelFlujoDeRepuestos } from '@/shared/lib/rutas'
+import { ORIGEN_SIN_VEHICULO, rutaDelFlujoDeRepuestos } from '@/shared/lib/rutas'
 
-// Qué flujo de repuestos recorre un proyecto (`docs/GLOSARIO.md` › «Flujo de repuestos») y cuál dibujan la Cadena y los números del Modo Live. Cada origen tiene el suyo y los proyectos sin
-// vehículo, otro. Puro: las lecturas son de `infra/flujo/flujos-visibles.ts` (los que se ven) y del proyecto, que guarda su flujo.
+// Qué flujo de repuestos recorre un proyecto (`docs/GLOSARIO.md` › «Flujo de repuestos») y cuáles se ven. Cada origen tiene el suyo y los proyectos sin vehículo, otro; cuál se
+// mira en `/repuestos` lo resuelve `origen-de-repuestos.ts`. Puro: las lecturas son de `infra/flujo/flujos-visibles.ts` (los que se ven) y del proyecto, que guarda su flujo.
 
-/** `?origen=` en la Cadena y en los números: el id de un origen o `sin-vehiculo`. */
+/** `?origen=` en `/repuestos`: el id de un origen o `sin-vehiculo`. */
 export const CLAVE_DE_ORIGEN_DE_LA_CADENA = 'origen'
-export const SIN_VEHICULO = 'sin-vehiculo'
+
+/** Un flujo de los que se ven en `/repuestos`: además, si conserva proyectos abiertos (un origen apagado sigue por ellos). */
+export type FlujoVisible = FlujoDeRepuestos & { tieneAbiertos: boolean }
 
 /** El valor de `?origen=` de un flujo. */
 export function claveDelFlujo(flujo: Pick<FlujoDeRepuestos, 'origenId'>): string {
-  return flujo.origenId ?? SIN_VEHICULO
+  return flujo.origenId ?? ORIGEN_SIN_VEHICULO
 }
 
 /** El flujo de un proyecto: el de repuestos del origen de su vehículo; sin vehículo (`origenId` nulo), el de «Sin vehículo». */
@@ -26,26 +28,6 @@ export function flujoDelProyecto<F extends Pick<FlujoDeRepuestos, 'origenId'>>(
   origenId: string | null,
 ): F | null {
   return flujos.find((flujo) => flujo.origenId === origenId) ?? null
-}
-
-/**
- * El flujo que dibuja la Cadena: con `?proyecto=`, el de ese proyecto (aunque su origen ya no se ofrezca); si no, el de `?origen=` entre los que se ven; si falta o no está, el primero
- * (los orígenes van antes que «Sin vehículo»). Nulo sólo si no hay ninguno.
- */
-export function flujoDeLaCadena(pedido: {
-  visibles: readonly FlujoDeRepuestos[]
-  delProyecto: FlujoDeRepuestos | null
-  origen: string | null | undefined
-}): FlujoDeRepuestos | null {
-  const { visibles, delProyecto, origen } = pedido
-  if (delProyecto) return delProyecto
-  const elegido =
-    origen === SIN_VEHICULO
-      ? flujoDelProyecto(visibles, null)
-      : z.guid().safeParse(origen).success
-        ? flujoDelProyecto(visibles, origen ?? null)
-        : null
-  return elegido ?? visibles[0] ?? null
 }
 
 /** A dónde va «Configurar» ese flujo, o nulo si quien mira no puede: el de un origen pide `flujos.configurar` ahí; el de «Sin vehículo», `repuestos.configurar`. */
@@ -75,11 +57,12 @@ const esquemaDeVisibles = z.array(
     nombre: z.string(),
     color: z.string().nullable(),
     usa_repuestos: z.boolean(),
+    tiene_abiertos: z.boolean(),
   }),
 )
 
 /** Las filas de `repuestos_flujos_visibles()`, en su orden; nulo si no tienen la forma esperada. */
-export function flujosVisiblesDesde(filas: unknown): FlujoDeRepuestos[] | null {
+export function flujosVisiblesDesde(filas: unknown): FlujoVisible[] | null {
   const leidas = esquemaDeVisibles.safeParse(filas)
   return leidas.success
     ? leidas.data.map((f) => ({
@@ -88,6 +71,7 @@ export function flujosVisiblesDesde(filas: unknown): FlujoDeRepuestos[] | null {
         nombre: f.nombre,
         color: f.color,
         usaRepuestos: f.usa_repuestos,
+        tieneAbiertos: f.tiene_abiertos,
       }))
     : null
 }

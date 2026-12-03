@@ -16,6 +16,11 @@ import {
   type EstadoDelFormulario,
 } from '../../../entities/proyectos/cliente-del-formulario'
 import { accionesDelRechazo, type DondePuedeDestrabar } from '../../../entities/proyectos/errores'
+import {
+  claveDondeQueda,
+  origenInicialDelProyecto,
+  type PestanaDelAlta,
+} from '../../../entities/proyectos/pestana-del-alta'
 import { useClienteDelVehiculo, type LectorDelLeadDelVehiculo } from './use-cliente-del-vehiculo'
 import { useEnvioDeProyecto } from './use-envio-de-proyecto'
 
@@ -33,6 +38,10 @@ type Args = {
   leerLeadDelVehiculo: LectorDelLeadDelVehiculo | null
   // Dónde puede destrabar un rechazo por el origen del vehículo.
   dondePuedeDestrabar: DondePuedeDestrabar
+  // La pestaña de `/repuestos` desde la que se abrió.
+  pestana: PestanaDelAlta
+  // Se creó: el `?origen=` de la pestaña donde quedó.
+  alCrear: (clave: string) => void
 }
 
 type Texto = 'vehiculoEtiqueta' | 'vin' | 'clienteNombre' | 'clienteTelefono' | 'notas'
@@ -74,6 +83,37 @@ function cambiosDelFormulario(
   }
 }
 
+// Con qué empieza: ya vinculado al vehículo con que se abrió o, si no, según la pestaña de origen.
+function formularioInicial(
+  vehiculo: ElegidoInicial | null,
+  pestana: PestanaDelAlta,
+): EstadoDelFormulario {
+  return vehiculo
+    ? conVehiculo({ ...FORMULARIO_VACIO, origen: 'vehiculo' }, vehiculo)
+    : { ...FORMULARIO_VACIO, origen: origenInicialDelProyecto(pestana) }
+}
+
+type DelBorrador = {
+  abierto: boolean
+  pestana: PestanaDelAlta
+  valores: EstadoDelFormulario
+  guardado: EstadoDelFormulario
+  setValores: Dispatch<SetStateAction<EstadoDelFormulario>>
+}
+
+function useBorradorDelProyecto({ abierto, pestana, valores, guardado, setValores }: DelBorrador) {
+  return useBorradorDeEstado({
+    activo: abierto,
+    // Uno por pestaña: lo escrito en un origen no aparece en otro.
+    clave: pestana.deVehiculo ? `proyecto-nuevo:${pestana.origenId ?? ''}` : 'proyecto-nuevo',
+    valores,
+    guardado,
+    alReponer: (cambios) => {
+      setValores((antes) => ({ ...antes, ...cambios }))
+    },
+  })
+}
+
 // El estado del formulario «Nuevo proyecto»: el borrador (en `sessionStorage`: son más de 6 campos) y el motivo junto a cada campo; el envío es de `useEnvioDeProyecto` y el lead
 // por defecto de «De un vehículo», de `useClienteDelVehiculo`. Cada apertura trae un id de intento nuevo (`crypto.randomUUID()`) y los campos vacíos, o el vehículo con que se
 // abrió. El lead propuesto por el vehículo no cuenta como escrito (`baseDelBorrador`).
@@ -83,32 +123,26 @@ export function useFormularioDeProyecto({
   puedeVerLeads,
   leerLeadDelVehiculo,
   dondePuedeDestrabar,
+  pestana,
+  alCrear,
 }: Args) {
   const [intento] = useState(() => crypto.randomUUID())
-  const [inicial] = useState<EstadoDelFormulario>(() =>
-    vehiculoInicial
-      ? conVehiculo({ ...FORMULARIO_VACIO, origen: 'vehiculo' }, vehiculoInicial)
-      : FORMULARIO_VACIO,
-  )
+  const [inicial] = useState(() => formularioInicial(vehiculoInicial, pestana))
   const [valores, setValores] = useState<EstadoDelFormulario>(inicial)
   const [errores, setErrores] = useState<Record<string, string>>({})
   const [causa, setCausa] = useState<string | null>(null)
   const guardado = useMemo(() => baseDelBorrador(inicial, valores), [inicial, valores])
 
-  const borrador = useBorradorDeEstado({
-    activo: abierto,
-    clave: 'proyecto-nuevo',
-    valores,
-    guardado,
-    alReponer: (cambios) => {
-      setValores((antes) => ({ ...antes, ...cambios }))
-    },
-  })
+  const borrador = useBorradorDelProyecto({ abierto, pestana, valores, guardado, setValores })
   const cliente = useClienteDelVehiculo({ valores, setValores, leer: leerLeadDelVehiculo })
   const envio = useEnvioDeProyecto({
     intento,
     abierto,
-    alGuardar: borrador.limpiar,
+    alGuardar: () => {
+      borrador.limpiar()
+      const clave = claveDondeQueda(valores)
+      if (clave !== null) alCrear(clave)
+    },
     alRechazarCampos: (porCampo, porQue) => {
       // Un lead que la base rechaza (no se ve, en la papelera o en el limbo) se suelta: el motivo queda junto al buscador vacío, que toma el foco.
       if ('leadId' in porCampo) {

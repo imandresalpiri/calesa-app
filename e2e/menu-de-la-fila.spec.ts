@@ -207,7 +207,7 @@ test.describe('leads y su kanban', () => {
     const etiqueta = `E2E Menú de la fila ${info.project.name}`
     sql(`insert into public.repuestos_proyectos (vehiculo_etiqueta) values (${literal(etiqueta)})`)
     await entrar(page, t.personas.duena)
-    await page.goto('/repuestos')
+    await page.goto('/repuestos?origen=sin-vehiculo')
     await expect(aLaVista(page.getByText(etiqueta)).first()).toBeVisible()
     await expect(aLaVista(page.getByRole('button', { name: /^Más acciones de/ }))).toHaveCount(0)
     await capturar(page, info, 'repuestos')

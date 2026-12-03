@@ -1,5 +1,5 @@
-import { EsqueletoListado } from '@/shared/ui/esqueletos'
+import { EsqueletoDeRepuestos } from './esqueleto-de-repuestos'
 
 export default function CargandoRepuestos() {
-  return <EsqueletoListado filas={8} columnas={6} />
+  return <EsqueletoDeRepuestos />
 }

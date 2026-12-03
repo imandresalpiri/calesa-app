@@ -5,4 +5,5 @@ export type { BuscadorDeProyecto } from '../features/proyectos/components/tipos-
 export type { LectorDelLeadDelVehiculo } from '../features/proyectos/hooks/use-cliente-del-vehiculo'
 export type { LeadDeLaUrl } from '../features/proyectos/hooks/use-lead-del-alta'
 export type { DondePuedeDestrabar } from '../entities/proyectos/errores'
+export type { PestanaDelAlta } from '../entities/proyectos/pestana-del-alta'
 export { CLAVE_DE_LEAD_DEL_PROYECTO } from '../entities/proyectos/paneles'

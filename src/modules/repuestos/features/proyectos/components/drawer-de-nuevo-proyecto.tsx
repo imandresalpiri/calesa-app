@@ -8,6 +8,10 @@ import { Drawer } from '@/shared/ui/drawer'
 import { focoDeQuienAbrio } from '@/shared/ui/foco-de-quien-abre'
 import { PieDelPanel } from '@/shared/ui/pie-del-panel'
 import type { DondePuedeDestrabar } from '../../../entities/proyectos/errores'
+import {
+  avisoDeOtraPestana,
+  type PestanaDelAlta,
+} from '../../../entities/proyectos/pestana-del-alta'
 import type { LectorDelLeadDelVehiculo } from '../hooks/use-cliente-del-vehiculo'
 import { useFormularioDeProyecto, type ElegidoInicial } from '../hooks/use-formulario-de-proyecto'
 import { useLeadDelAlta, type LeadDeLaUrl } from '../hooks/use-lead-del-alta'
@@ -33,6 +37,9 @@ type Props = {
   leadDelAlta: LeadDeLaUrl
   // Dónde quien mira puede cambiar «Usa repuestos» y configurar el flujo: la salida si el origen del vehículo no deja crear.
   dondePuedeDestrabar: DondePuedeDestrabar
+  // La pestaña de `/repuestos` desde la que se abrió y qué hacer con la del proyecto creado (guardarla como la última).
+  pestana: PestanaDelAlta
+  alCrear: (clave: string) => void
 }
 
 type PropsDelFormulario = Omit<Props, 'apertura'>
@@ -46,6 +53,8 @@ function Formulario(p: PropsDelFormulario) {
     puedeVerLeads: p.puedeVerLeads,
     leerLeadDelVehiculo: p.puedeVerLeads ? p.leerLeadDelVehiculo : null,
     dondePuedeDestrabar: p.dondePuedeDestrabar,
+    pestana: p.pestana,
+    alCrear: p.alCrear,
   })
   // Después del borrador: el lead que deja el alta pisa lo que el borrador repuso.
   const delAlta = useLeadDelAlta({
@@ -88,6 +97,7 @@ function Formulario(p: PropsDelFormulario) {
           disabled={f.enCurso}
           puedeVerLeads={p.puedeVerLeads}
           avisoDelVehiculo={p.avisoDelVehiculo}
+          avisoDeOtraPestana={avisoDeOtraPestana(p.pestana, f.valores)}
           salidaDelVehiculo={f.salidaDelVehiculo}
           escribir={f.escribir}
           elegirOrigen={f.elegirOrigen}
@@ -115,7 +125,7 @@ function Formulario(p: PropsDelFormulario) {
   )
 }
 
-// El formulario «Nuevo proyecto» (`?panel=nuevo-proyecto`): de un vehículo o externo, con su cliente. Se queda montado (cerrado) y cada apertura remonta el formulario con su
+// El formulario «Nuevo proyecto» (`?panel=nuevo-proyecto`): de un vehículo o externo según la pestaña de origen desde la que se abre, con su cliente. Se queda montado (cerrado) y cada apertura remonta el formulario con su
 // `key`: id de intento nuevo y campos vacíos. Los buscadores, el lead del vehículo y «Nuevo lead» los arma `src/app` y llegan como funciones. Rumbo al alta el drawer se
 // esconde sin devolver el foco (el alta lo toma) y, al volver, el borrador repone lo escrito. El contrato de cierre con algo escrito es de `<Drawer>` y `useCambiosSinGuardar`.
 export function DrawerDeNuevoProyecto({ apertura, alNuevoLead, ...resto }: Props) {

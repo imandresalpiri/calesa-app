@@ -30,6 +30,7 @@ export {
   type PaginaDelListado,
 } from '../../entities/proyectos/pagina-ordenada'
 export { estadoDelProyecto, type EstadoDelProyecto } from '../../entities/proyectos/estado'
+export { type PestanaDelAlta } from '../../entities/proyectos/pestana-del-alta'
 export {
   CLAVE_DE_LEAD_DEL_PROYECTO,
   CLAVE_DE_VEHICULO,

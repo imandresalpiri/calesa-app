@@ -10,7 +10,7 @@ import { diaEnZona } from '@/shared/lib/fechas'
 import { TOPE_DE_LO_CARGADO } from '@/shared/lib/paginacion'
 import { CLAVE_DE_ORIGEN_DE_LA_CADENA } from './flujo-del-proyecto'
 
-// La «Cadena» de repuestos (8.13-3): `/repuestos?vista=cadena`, una columna por fase de un flujo de repuestos: el de un origen o el de «Sin vehículo» (`flujoDeLaCadena`). Lo puro: las claves de la URL, los filtros, las filas y cuándo se puede pedir más.
+// La «Cadena» de repuestos (8.13-3): `/repuestos?vista=cadena`, una columna por fase de un flujo de repuestos: el de un origen o el de «Sin vehículo» (`elegirElOrigen`). Lo puro: las claves de la URL, los filtros, las filas y cuándo se puede pedir más.
 // Es la hermana de la cadena de `logistica` (6.03-1) y se parece a propósito, pero un módulo no importa a otro: lo mínimo está copiado, con su prueba.
 
 export const VISTA_DE_CADENA = 'cadena'

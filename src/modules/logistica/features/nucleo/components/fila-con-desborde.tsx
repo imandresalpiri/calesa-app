@@ -3,7 +3,7 @@
 import { useRef, type ReactNode } from 'react'
 import { PistaDeDesborde } from '@/shared/ui/pista-de-desborde'
 import { useDesborde } from '@/shared/ui/use-desborde'
-import { useLaAbiertaALaVista } from '../hooks/use-la-abierta-a-la-vista'
+import { useLaAbiertaALaVista } from '@/shared/ui/use-la-abierta-a-la-vista'
 
 type Props = {
   // El nombre de la barra para el lector («Logística de <origen>»).

@@ -21,6 +21,7 @@ async function buscar(texto: string, signal: AbortSignal) {
     respuesta.data.map((fila): OpcionDelBuscador => ({
       id: fila.id,
       titulo: fila.titulo,
+      origenId: fila.origen_id,
       apoyo: [fila.vin, fila.lote].filter(Boolean).join(' · ') || undefined,
     })),
   )

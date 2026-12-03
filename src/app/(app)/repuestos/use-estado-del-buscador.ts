@@ -38,7 +38,8 @@ export function useEstadoDelBuscador({ buscar, interpretar, alElegir }: Args) {
       setAbierta(true)
     },
     elegir: (opcion: OpcionDelBuscador) => {
-      alElegir({ id: opcion.id, titulo: opcion.titulo })
+      const { id, titulo, origenId } = opcion
+      alElegir({ id, titulo, ...(origenId !== undefined && { origenId }) })
       setTexto('')
       reiniciar()
       setAbierta(false)

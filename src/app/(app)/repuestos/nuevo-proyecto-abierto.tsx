@@ -8,17 +8,19 @@ import {
   type DondePuedeDestrabar,
   type LeadDeLaUrl,
   type LectorDelLeadDelVehiculo,
+  type PestanaDelAlta,
 } from '@/modules/repuestos/pantallas/proyectos-nuevo'
 import { leerLeadVinculado } from '@/modules/vehiculos/pantallas/proyecto-de-repuestos'
 import { ok } from '@/shared/lib/errores'
 import { BuscadorDeLead } from './buscador-de-lead'
 import { BuscadorDeVehiculo } from './buscador-de-vehiculo'
+import { recordarElOrigen } from './recordar-el-origen'
 
 export type PropsDelNuevoProyectoAbierto = {
   abierto: boolean
   alCerrar: () => void
   apertura: number
-  vehiculoInicial: { id: string; titulo: string } | null
+  vehiculoInicial: { id: string; titulo: string; origenId?: string } | null
   avisoDelVehiculo: string | null
   // `leads.ver` y `leads.crear`: los decide `page.tsx` con `puede()`.
   puedeVerLeads: boolean
@@ -27,6 +29,7 @@ export type PropsDelNuevoProyectoAbierto = {
   dejarDebajo: () => void
   leadDelAlta: LeadDeLaUrl
   dondePuedeDestrabar: DondePuedeDestrabar
+  pestana: PestanaDelAlta
 }
 
 const buscadorDeVehiculo: BuscadorDeProyecto = (props) => <BuscadorDeVehiculo {...props} />
@@ -44,7 +47,7 @@ const leerLeadDelVehiculo: LectorDelLeadDelVehiculo = async (vehiculoId) => {
 }
 
 // «Nuevo proyecto» abierto: el drawer de `repuestos` con lo que cruza módulos, que compone `src/app` (`repuestos` no importa `buscador`, `leads` ni `vehiculos`): los dos
-// buscadores, el lead vinculado al vehículo (lectura de `vehiculos` que se pide al usarse) y «Nuevo lead», el alta del shell, que vuelve con el creado en `?lead=`.
+// buscadores, el lead vinculado al vehículo (lectura de `vehiculos` que se pide al usarse), «Nuevo lead», el alta del shell, que vuelve con el creado en `?lead=`, y guardar el «Último origen».
 export function NuevoProyectoAbierto({
   puedeCrearLeads,
   dejarDebajo,
@@ -66,6 +69,8 @@ export function NuevoProyectoAbierto({
       buscadorDeLead={buscadorDeLead}
       leerLeadDelVehiculo={props.puedeVerLeads ? leerLeadDelVehiculo : null}
       alNuevoLead={alNuevoLead}
+      // Al volver a `/repuestos`, la pestaña donde quedó el proyecto.
+      alCrear={recordarElOrigen}
     />
   )
 }

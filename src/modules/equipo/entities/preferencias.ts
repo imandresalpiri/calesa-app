@@ -9,6 +9,7 @@ import {
   type ClaveDelCampoActivoDeVehiculos,
 } from '@/shared/lib/campo-activo-del-alta'
 import { CLAVES_DE_NUEVO, type ClaveDeNuevo } from '@/shared/lib/claves-de-nuevo'
+import { ORIGEN_SIN_VEHICULO } from '@/shared/lib/rutas'
 import {
   CLAVE_DE_PREFERENCIA_POR_PAGINA,
   esTamanoDePagina,
@@ -74,6 +75,9 @@ export type Preferencias = {
   // El último origen de logística (`logistica.ultimo_origen`, docs/GLOSARIO.md › «Último origen»): el que eligió por última vez en Logística. null = nunca eligió:
   // Logística abre el primero que ve. Que siga siendo válido (activo, con la logística encendida, que lo vea) lo decide Logística al leerlo.
   ultimoOrigenDeLogistica: string | null
+  // El último origen de Repuestos (`repuestos.ultimo_origen`, docs/GLOSARIO.md › «Último origen»): el id de un origen o «sin-vehiculo». null = nunca eligió:
+  // Repuestos abre el primero que ve. Que siga ofreciéndose lo decide Repuestos al leerlo.
+  ultimoOrigenDeRepuestos: string | null
   // En qué vista abre «Compartir la cotización» (`compartir.vista`, docs/GLOSARIO.md › «Vista por defecto de compartir»). null = la de la empresa.
   vistaDeCompartir: VistaDeCompartir | null
   // El campo que abre activo en «Nuevo lead» (`leads.alta.campo_activo`, docs/GLOSARIO.md › «Campo que abre activo»): la clave de un control del alta.
@@ -94,6 +98,7 @@ export const CLAVE_DE_EMBUDO_DE_LA_FICHA = 'leads.embudo_de_la_ficha'
 export const CLAVE_DEL_MENU_PLEGADO = 'menu.plegado'
 export const CLAVE_DE_LA_ACCION_RAPIDA = 'menu.accion_rapida'
 export const CLAVE_DEL_ULTIMO_ORIGEN_DE_LOGISTICA = 'logistica.ultimo_origen'
+export const CLAVE_DEL_ULTIMO_ORIGEN_DE_REPUESTOS = 'repuestos.ultimo_origen'
 export const CLAVE_DE_VISTA_DE_COMPARTIR = 'compartir.vista'
 
 export const CLAVE_DE_ZONA_HORARIA = 'zona_horaria'
@@ -117,6 +122,7 @@ const esquemaVistaDeCompartir = z.enum(VISTAS_DE_COMPARTIR)
 const esquemaTema = z.enum(TEMAS)
 const esquemaAccionRapida = z.enum(CLAVES_DE_NUEVO)
 const esquemaCampoActivoDelAlta = z.string().regex(FORMA_DE_CLAVE_DE_CAMPO)
+const esquemaOrigenDeRepuestos = z.union([z.guid(), z.literal(ORIGEN_SIN_VEHICULO)])
 // Un número de la lista del selector: ni «50» como texto, ni 7, ni 1000.
 const esquemaPorPagina = z.custom<TamanoDePagina>(esTamanoDePagina)
 
@@ -159,6 +165,10 @@ export function preferenciasDesde(crudo: unknown): Preferencias {
     menuPlegado: elegido(z.boolean(), valores[CLAVE_DEL_MENU_PLEGADO]),
     accionRapida: elegido(esquemaAccionRapida, valores[CLAVE_DE_LA_ACCION_RAPIDA]),
     ultimoOrigenDeLogistica: elegido(z.guid(), valores[CLAVE_DEL_ULTIMO_ORIGEN_DE_LOGISTICA]),
+    ultimoOrigenDeRepuestos: elegido(
+      esquemaOrigenDeRepuestos,
+      valores[CLAVE_DEL_ULTIMO_ORIGEN_DE_REPUESTOS],
+    ),
     vistaDeCompartir: elegido(esquemaVistaDeCompartir, valores[CLAVE_DE_VISTA_DE_COMPARTIR]),
     campoActivoDelAlta: elegido(
       esquemaCampoActivoDelAlta,
@@ -204,6 +214,10 @@ const esquemaDeClaveFija = z.discriminatedUnion('clave', [
   z.object({ clave: z.literal(CLAVE_DEL_MENU_PLEGADO), valor: z.boolean().nullable() }),
   z.object({ clave: z.literal(CLAVE_DE_LA_ACCION_RAPIDA), valor: esquemaAccionRapida.nullable() }),
   z.object({ clave: z.literal(CLAVE_DEL_ULTIMO_ORIGEN_DE_LOGISTICA), valor: z.guid().nullable() }),
+  z.object({
+    clave: z.literal(CLAVE_DEL_ULTIMO_ORIGEN_DE_REPUESTOS),
+    valor: esquemaOrigenDeRepuestos.nullable(),
+  }),
   z.object({
     clave: z.literal(CLAVE_DE_VISTA_DE_COMPARTIR),
     valor: esquemaVistaDeCompartir.nullable(),

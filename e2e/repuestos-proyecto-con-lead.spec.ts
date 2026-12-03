@@ -86,7 +86,7 @@ test('un proyecto viejo con cliente y teléfono escritos a mano se ve igual, sin
     insert into public.repuestos_proyectos (vehiculo_etiqueta, cliente_nombre, cliente_telefono)
     values (${literal(VIEJO)}, ${literal(CLIENTE_VIEJO)}, ${literal(TELEFONO_VIEJO)}) returning id`)
   await entrar(page, personas.duena, { fresco: true })
-  await page.goto(`/repuestos?q=${encodeURIComponent(VIEJO)}`)
+  await page.goto(`/repuestos?origen=sin-vehiculo&q=${encodeURIComponent(VIEJO)}`)
   const principal = page.getByRole('main')
   await expect(principal.getByText(`Externo · ${VIEJO}`)).toBeVisible()
   await expect(principal.getByText(CLIENTE_VIEJO)).toBeVisible()
@@ -129,7 +129,7 @@ const formulario = (page: Page) => page.getByRole('dialog', { name: 'Nuevo proye
 
 async function abrirElFormulario(page: Page): Promise<void> {
   await entrar(page, personas.duena, { fresco: true })
-  await page.goto('/repuestos?panel=nuevo-proyecto')
+  await page.goto('/repuestos?origen=sin-vehiculo&panel=nuevo-proyecto')
   await expect(formulario(page)).toBeVisible()
 }
 

@@ -6,7 +6,7 @@ import { NuevoProyectoAbiertoDiferido } from './diferidos'
 import type { PropsDelNuevoProyectoAbierto } from './nuevo-proyecto-abierto'
 
 // El vehículo de `?vehiculo=` y el lead de `?lead=` tal como los resolvió el servidor al cargar: su título si quien mira lo ve, nulo si no existe o no se ve (sin distinguirlos).
-export type VehiculoDeLaUrl = { id: string; titulo: string | null }
+export type VehiculoDeLaUrl = { id: string; titulo: string | null; origenId: string | null }
 export type LeadResueltoDeLaUrl = { id: string; titulo: string | null }
 
 type Props = {
@@ -17,6 +17,8 @@ type Props = {
   leadDeLaUrl: LeadResueltoDeLaUrl | null
   // Si el origen del vehículo no deja crear: dónde puede destrabarlo quien mira (lo decide `page.tsx`).
   dondePuedeDestrabar: PropsDelNuevoProyectoAbierto['dondePuedeDestrabar']
+  // La pestaña de origen desde la que se abre.
+  pestana: PropsDelNuevoProyectoAbierto['pestana']
 }
 
 const AVISO_DEL_VEHICULO = 'No encontramos ese vehículo o no tienes acceso.'
@@ -31,6 +33,7 @@ export function NuevoProyecto({
   vehiculoDeLaUrl,
   leadDeLaUrl,
   dondePuedeDestrabar,
+  pestana,
 }: Props) {
   const panel = useNuevoProyectoPorUrl(puedeEditar)
   const montado = useAbiertoAlgunaVez(panel.abierto)
@@ -42,7 +45,11 @@ export function NuevoProyecto({
     vehiculoDeLaUrl !== null && vehiculoDeLaUrl.id === pedido ? vehiculoDeLaUrl : null
   const vehiculoInicial =
     resuelto !== null && resuelto.titulo !== null
-      ? { id: resuelto.id, titulo: resuelto.titulo }
+      ? {
+          id: resuelto.id,
+          titulo: resuelto.titulo,
+          ...(resuelto.origenId !== null && { origenId: resuelto.origenId }),
+        }
       : null
   return (
     <NuevoProyectoAbiertoDiferido
@@ -54,6 +61,7 @@ export function NuevoProyecto({
       puedeVerLeads={puedeVerLeads}
       puedeCrearLeads={puedeCrearLeads}
       dondePuedeDestrabar={dondePuedeDestrabar}
+      pestana={pestana}
       dejarDebajo={panel.dejarDebajo}
       leadDelAlta={{
         enLaUrl: panel.leadEnLaUrl,

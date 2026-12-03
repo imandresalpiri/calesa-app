@@ -18,6 +18,7 @@ const SIN_ELEGIR = {
   menuPlegado: null,
   accionRapida: null,
   ultimoOrigenDeLogistica: null,
+  ultimoOrigenDeRepuestos: null,
   vistaDeCompartir: null,
   campoActivoDelAlta: null,
   campoActivoDeVehiculos: {},
@@ -232,6 +233,27 @@ describe('«menu.plegado»', () => {
     expect(esquemaPreferencia.safeParse({ clave: 'menu.plegado', valor: true }).success).toBe(true)
     expect(esquemaPreferencia.safeParse({ clave: 'menu.plegado', valor: null }).success).toBe(true)
     expect(esquemaPreferencia.safeParse({ clave: 'menu.plegado', valor: 'si' }).success).toBe(false)
+  })
+})
+
+describe('«repuestos.ultimo_origen»', () => {
+  const ID = '0b7a3c5e-1d2f-4a6b-8c9d-1e2f3a4b5c6d'
+  const clave = 'repuestos.ultimo_origen'
+
+  it('se lee un id o «sin-vehiculo»; otra cosa queda sin elegir', () => {
+    expect(preferenciasDesde({ [clave]: ID }).ultimoOrigenDeRepuestos).toBe(ID)
+    expect(preferenciasDesde({ [clave]: 'sin-vehiculo' }).ultimoOrigenDeRepuestos).toBe(
+      'sin-vehiculo',
+    )
+    expect(preferenciasDesde({ [clave]: 'subasta' }).ultimoOrigenDeRepuestos).toBeNull()
+    expect(preferenciasDesde({}).ultimoOrigenDeRepuestos).toBeNull()
+  })
+
+  it('se guarda un id, «sin-vehiculo» o null (borra la elección)', () => {
+    for (const valor of [ID, 'sin-vehiculo', null]) {
+      expect(esquemaPreferencia.safeParse({ clave, valor }).success).toBe(true)
+    }
+    expect(esquemaPreferencia.safeParse({ clave, valor: 'todos' }).success).toBe(false)
   })
 })
 

@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect, type RefObject } from 'react'
-import { traerLaAbiertaALaVista } from '@/shared/ui/traer-la-abierta-a-la-vista'
+import { traerLaAbiertaALaVista } from './traer-la-abierta-a-la-vista'
 
-// Deja a la vista la pestaña de la página en una fila de la barra de Logística que se desplaza: al dibujarse y cada vez que la fila cambia de tamaño (se
+// Deja a la vista la pestaña de la página en una fila de pestañas que se desplaza (la barra de Logística, el selector de origen): al dibujarse y cada vez que la fila cambia de tamaño (se
 // gira el celular, se amplía el texto), como `PestanasConDesborde`.
 export function useLaAbiertaALaVista(ref: RefObject<HTMLElement | null>): void {
   useEffect(() => {
