@@ -10857,7 +10857,6 @@ export type Database = {
         }
       }
       _repuestos_abiertos_del_origen: { Args: { p_origen: string }; Returns: number }
-      _repuestos_copiar_flujo_a_origen: { Args: { p_origen: string }; Returns: undefined }
       _requisito_aplicar: {
         Args: {
           p_datos: Json
