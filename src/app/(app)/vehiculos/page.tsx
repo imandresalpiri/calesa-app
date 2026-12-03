@@ -6,18 +6,12 @@ import { leerFasesDeOrigen } from '@/modules/flujos'
 import { getOrigenes, leerLayout } from '@/modules/origenes'
 import {
   MAXIMO_DE_PAGINA_DE_VEHICULOS,
-  buscarVehiculos,
-  condicionesDe,
-  esSubastaElegida,
-  FILTRO_SUBASTA,
-  leerCursorDelCierre,
+  buscarInventarioConOrden,
   MARCADOR_DE_VEHICULO,
-  ordenElegido,
   entradaDeRefresco,
   editablesDe,
   eliminablesDe,
   alcanceDeAvisos,
-  esquemaDeFiltros,
   fuenteDelInventario,
   hoyEnZona,
   leadsVisiblesDe,
@@ -32,13 +26,14 @@ import {
   type Vehiculo,
 } from '@/modules/vehiculos'
 import { datosO } from '@/shared/lib/errores'
-import { CLAVE_DE_CURSOR, CLAVE_DE_POR_PAGINA, leerFiltros } from '@/shared/lib/filtros'
+import { CLAVE_DE_POR_PAGINA } from '@/shared/lib/filtros'
 import type { Permisos } from '@/shared/lib/permisos'
-import { leerCursor, leerPorPagina, tamanoDePagina, tamanosHasta } from '@/shared/lib/paginacion'
+import { leerPorPagina, tamanoDePagina, tamanosHasta } from '@/shared/lib/paginacion'
 import { unParametro } from '@/shared/lib/rutas'
 import { EstadoSinPermiso } from '@/shared/ui/estados'
 import { aprobadasDeLaPagina } from './aprobadas'
 import { DOCUMENTOS_DEL_AVISO } from './documentos-del-aviso'
+import { filtrosDeLaPagina } from './filtros-de-la-pagina'
 import { ListadoConCompartir } from './listado-con-compartir'
 import { vehiculoEnEdicion } from './edicion'
 import { panelesDeLaUrl } from './paneles'
@@ -123,50 +118,6 @@ function tamanoDeLaPagina(
   })
 }
 
-type FuentesDeLaPagina = Parameters<typeof esquemaDeFiltros>[0] & {
-  campos: Parameters<typeof condicionesDe>[0]
-  vitrina: NonNullable<Parameters<typeof condicionesDe>[2]>['vitrina']
-}
-
-// El esquema de los filtros (el por defecto del orden depende de «Subasta»: se mira antes), lo que pide la URL y el cursor de ese orden.
-function filtrosDeLaPagina(
-  parametros: Awaited<PageProps<'/vehiculos'>['searchParams']>,
-  {
-    fuentes,
-    deSubasta,
-    zona,
-    limpiezaHasta,
-    ahora,
-  }: {
-    fuentes: FuentesDeLaPagina
-    deSubasta: boolean
-    zona: string
-    limpiezaHasta: string | null
-    ahora: string
-  },
-) {
-  const esquema = esquemaDeFiltros({
-    ...fuentes,
-    ...(limpiezaHasta === null ? {} : { limpieza: { activa: true } }),
-    conSubasta: deSubasta,
-    subastaElegida: esSubastaElegida(unParametro(parametros[FILTRO_SUBASTA])),
-  })
-  const valores = leerFiltros(esquema, parametros)
-  const orden = ordenElegido(esquema, valores)
-  const textoDelCursor = unParametro(parametros[CLAVE_DE_CURSOR])
-  return {
-    esquema,
-    orden,
-    condiciones: condicionesDe(fuentes.campos, valores, {
-      zona,
-      vitrina: fuentes.vitrina,
-      ahora,
-      ...(limpiezaHasta === null ? {} : { limpieza: { hasta: limpiezaHasta } }),
-    }),
-    cursor: orden === 'cierre' ? leerCursorDelCierre(textoDelCursor) : leerCursor(textoDelCursor),
-  }
-}
-
 function SinOrigenes() {
   return (
     <EstadoSinPermiso descripcion="No tienes permiso para ver vehículos en ningún origen. Pídeselo a quien administra los roles." />
@@ -211,7 +162,7 @@ async function Inventario({ searchParams }: PageProps<'/vehiculos'>) {
   const tamano = tamanoDeLaPagina(parametros, sesion.preferencias.porPagina)
   // El instante del pedido: desde él cuentan las ventanas de «Subasta» y la cuenta regresiva de cada fila.
   const ahora = new Date().toISOString()
-  const { esquema, orden, condiciones, cursor } = filtrosDeLaPagina(parametros, {
+  const { esquema, orden, ordena, condiciones, cursor } = filtrosDeLaPagina(parametros, {
     fuentes,
     deSubasta,
     zona: ajustes.zonaHoraria,
@@ -219,11 +170,12 @@ async function Inventario({ searchParams }: PageProps<'/vehiculos'>) {
     ahora,
   })
   const [leida, paneles, sinResolver] = await Promise.all([
-    buscarVehiculos({
+    buscarInventarioConOrden({
       fuente: fuenteDelInventario(sesion.permisos, origen.id, orden),
       origenId: origen.id,
       condiciones,
       orden,
+      ordena,
       cursor,
       tamano,
     }),
@@ -245,6 +197,7 @@ async function Inventario({ searchParams }: PageProps<'/vehiculos'>) {
       ahora={ahora}
       pagina={pagina}
       orden={orden}
+      porFiltros={pagina.porFiltros}
       porPagina={{ valor: tamano, opciones: tamanosHasta(MAXIMO_DE_PAGINA_DE_VEHICULOS) }}
       vistas={vistasDeOrigenesVisibles(datosO(vistas), visibles)}
       puedeConfigurarCampos={puede(sesion.permisos, 'origenes.gestionar')}

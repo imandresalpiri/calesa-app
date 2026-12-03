@@ -1,27 +1,26 @@
 'use client'
 
+import { Fragment } from 'react'
+import { SeparadorEnTabla } from '@/shared/ui/filtros'
 import {
-  CabeceraPegada,
   CeldaPegada,
   EnlaceDeLaFila,
   FilaDeLista,
   TablaDeLista,
   SufijoDeVisto,
 } from '@/shared/ui/lista'
-import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
+import { TableBody, TableCell } from '@/shared/ui/table'
 import { rutaDeLaFichaDelVehiculo } from '../../../entities/acciones-de-relacionados'
 import { camposDeTarjeta, type CampoDeVehiculo } from '../../../entities/campo'
-import { etiquetaDeComun, loteALaVista } from '../../../entities/comunes'
+import { loteALaVista } from '../../../entities/comunes'
 import {
   camposSinLaCompraDirecta,
   columnaDeCompraDirecta,
   compraDirectaDeLaFila,
-  ROTULO_DE_LA_COMPRA_DIRECTA,
   type ColumnaDeCompraDirecta,
 } from '../../../entities/compra-directa-de-la-fila'
 import {
   aprobadaDeLaFila,
-  ROTULO_DEL_COSTO_ESTIMADO,
   type AprobadasDeLaPagina,
 } from '../../../entities/cotizacion-aprobada-de-la-fila'
 import {
@@ -30,6 +29,7 @@ import {
   type ColumnaDePrecio,
 } from '../../../entities/precio-de-la-fila'
 import type { IdentidadDeVehiculo } from '../../../entities/identidad'
+import type { OrdenPorFiltros } from '../../../entities/repositorios'
 import { CasillaDeSeleccion } from '../../papelera/components/casilla-de-seleccion'
 import type { SeleccionDelListado } from '../../papelera/hooks/use-papelera-del-listado'
 import { InsigniaDeLimpieza } from '../../limpieza/components/insignia-de-limpieza'
@@ -47,8 +47,8 @@ import {
 } from './tipos'
 import { CeldaDeCompraDirecta } from './compra-directa'
 import { CeldaDelCosto, CeldasDelCierreYDelCosto } from './celdas-de-subasta'
-import { ROTULO_DEL_CIERRE } from './jerarquia-de-la-subasta'
-import { CeldaDePrecio, EncabezadoDePrecio } from './precio-de-la-fila'
+import { cantidadDeColumnas, EncabezadoDeLaTabla } from './encabezado-de-la-tabla'
+import { CeldaDePrecio } from './precio-de-la-fila'
 import { ValorDeCampo } from './valor-de-campo'
 import { FotosEnElLugar } from '../../fotos/components/fotos-en-el-lugar'
 import { BotonDeVitrinaDeLaFila } from '../../vitrina/components/boton-de-vitrina-de-la-fila'
@@ -63,6 +63,8 @@ type Props = DatosDelOrigen & {
   seleccion: SeleccionDelListado
   // Su cotización aprobada por vehículo (el «Costo estimado»); nulo = quien mira no ve cotizaciones: la columna no se dibuja.
   aprobadas: AprobadasDeLaPagina | null
+  // Si los filtros ordenan, cuántas cumplen (van primero): después de ellas, el separador. Nulo si filtran.
+  porFiltros: OrdenPorFiltros | null
 }
 
 const VACIO = <span className="text-(--color-ink-faint)">—</span>
@@ -224,7 +226,7 @@ function FilaDeTabla({
 // El inventario de un origen en escritorio, con el patrón de lista (`@/shared/ui/lista`): lo común adelante (en subasta, con «Lote» y «Compra directa»;
 // con `cotizaciones.ver`, «Costo estimado»; en un origen de subasta, «Cierre» y «Costo estimado» van pegados al nombre) y, después, una columna por cada campo «en tarjeta» del layout (sin el de la compra directa). Un clic en cualquier parte de la fila abre la ficha del vehículo, salvo el de la casilla, la
 // miniatura, «Publicar» y el «⋯». La tabla es tan ancha como lo pidan sus columnas y se desplaza dentro de su tarjeta, con el nombre a la vista.
-export function TablaDeVehiculos({ vehiculos, campos, encabezado, ...resto }: Props) {
+export function TablaDeVehiculos({ vehiculos, campos, encabezado, porFiltros, ...resto }: Props) {
   const { seleccion, vehiculos: filas } = { ...resto, vehiculos }
   const conMenu = hayMenuEnLaPagina(filas)
   const esSubasta = resto.origen.tipo === 'subasta'
@@ -232,62 +234,32 @@ export function TablaDeVehiculos({ vehiculos, campos, encabezado, ...resto }: Pr
   const columnas = camposSinLaCompraDirecta(camposDeTarjeta(campos), columnaCompra)
   const columnaPrecio = columnaDePrecio(esSubasta, campos)
   const identidadDe = useIdentidad(campos)
+  const conCosto = resto.aprobadas !== null
+  const cuales = { columnas, columnaCompra, esSubasta, conCosto, conMenu }
   return (
     <TablaDeLista>
-      <TableHeader>
-        <TableRow>
-          <CabeceraPegada lado="nombre">
-            <div className="flex items-center gap-3">
-              {seleccion.seleccionables.size > 0 ? (
-                <CasillaDeSeleccion
-                  etiqueta="Seleccionar todos"
-                  elegida={seleccion.elegidas.size === seleccion.seleccionables.size}
-                  alCambiar={seleccion.alternarTodas}
-                />
-              ) : null}
-              {encabezado}
-            </div>
-          </CabeceraPegada>
-          {esSubasta ? <TableHead>{ROTULO_DEL_CIERRE}</TableHead> : null}
-          {esSubasta && resto.aprobadas !== null ? (
-            <TableHead className="text-right">{ROTULO_DEL_COSTO_ESTIMADO}</TableHead>
-          ) : null}
-          <TableHead>Fase</TableHead>
-          <TableHead className="text-right">Año</TableHead>
-          {columnaCompra.tipo === 'no_aplica' ? null : (
-            <TableHead>{etiquetaDeComun('lote')}</TableHead>
-          )}
-          <TableHead className="text-right">
-            <EncabezadoDePrecio columna={columnaPrecio} />
-          </TableHead>
-          {columnaCompra.tipo === 'no_aplica' ? null : (
-            <TableHead className="text-right">{ROTULO_DE_LA_COMPRA_DIRECTA}</TableHead>
-          )}
-          {resto.aprobadas === null || esSubasta ? null : (
-            <TableHead className="text-right">{ROTULO_DEL_COSTO_ESTIMADO}</TableHead>
-          )}
-          {columnas.map((campo) => (
-            <TableHead key={campo.clave}>{campo.etiqueta}</TableHead>
-          ))}
-          {conMenu ? (
-            <CabeceraPegada lado="acciones">
-              <span className="sr-only">Acciones</span>
-            </CabeceraPegada>
-          ) : null}
-        </TableRow>
-      </TableHeader>
+      <EncabezadoDeLaTabla
+        {...cuales}
+        encabezado={encabezado}
+        seleccion={seleccion}
+        columnaPrecio={columnaPrecio}
+      />
       <TableBody>
-        {vehiculos.map((vehiculo) => (
-          <FilaDeTabla
-            key={vehiculo.id}
-            vehiculo={vehiculo}
-            identidad={identidadDe(vehiculo)}
-            columnas={columnas}
-            columnaPrecio={columnaPrecio}
-            columnaCompra={columnaCompra}
-            conMenu={conMenu}
-            {...resto}
-          />
+        {vehiculos.map((vehiculo, indice) => (
+          <Fragment key={vehiculo.id}>
+            {porFiltros?.cumplen === indice ? (
+              <SeparadorEnTabla columnas={cantidadDeColumnas(cuales)} />
+            ) : null}
+            <FilaDeTabla
+              vehiculo={vehiculo}
+              identidad={identidadDe(vehiculo)}
+              columnas={columnas}
+              columnaPrecio={columnaPrecio}
+              columnaCompra={columnaCompra}
+              conMenu={conMenu}
+              {...resto}
+            />
+          </Fragment>
         ))}
       </TableBody>
     </TablaDeLista>

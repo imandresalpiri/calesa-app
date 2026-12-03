@@ -7,12 +7,13 @@ import type { EsquemaDeFiltros } from '@/shared/lib/filtros'
 import type { ConteoAcotado } from '@/shared/lib/conteo'
 import type { Pagina } from '@/shared/lib/paginacion'
 import { Aviso } from '@/shared/ui/aviso'
-import { FilterShell } from '@/shared/ui/filtros'
+import { AvisoNingunoCumple, FilterShell } from '@/shared/ui/filtros'
 import type { VistaDeLista } from '@/shared/lib/vista-de-lista'
 import type { AlcanceDeAvisos } from '../../../entities/avisos-de-vehiculo'
 import type { AprobadasDeLaPagina } from '../../../entities/cotizacion-aprobada-de-la-fila'
 import { camposFiltrables } from '../../../entities/filtros'
 import type { PermisoDeAlta } from '../../../entities/permisos'
+import type { OrdenPorFiltros } from '../../../entities/repositorios'
 import type { ParaCotizar } from '../../../entities/ruta-para-cotizar'
 import type { Vehiculo } from '../../../entities/vehiculo'
 import type { PermisoDeVitrina } from '../../../entities/vitrina'
@@ -54,6 +55,8 @@ type Props = DatosDelOrigen & {
   pagina: Pagina<FilaDeVehiculo>
   // El orden de la página («Más recientes» o «Cierre más próximo», `ordenElegido()`).
   orden: OrdenDelInventario
+  // Con «Ordenar», cuántas de la página cumplen los filtros (van primero); nulo si filtran.
+  porFiltros: OrdenPorFiltros | null
   // «Ítems por página»: lo que dibuja esta página y hasta cuánto ofrece el selector.
   porPagina: { valor: number; opciones: readonly number[] }
   vistas: readonly VistaGuardada[]
@@ -150,7 +153,7 @@ function ResultadoConVistos(props: ComponentProps<typeof ResultadoDelListado>) {
   )
 }
 
-// La lista y, arriba, el atajo a lo que espera una decisión.
+// La lista y, arriba, el atajo a lo que espera una decisión; si los filtros ordenan y ninguno los cumple, lo dice en la primera página.
 function CuerpoDelListado({
   esquema,
   sinResolver,
@@ -158,9 +161,13 @@ function CuerpoDelListado({
 }: { esquema: EsquemaDeFiltros; sinResolver: ConteoAcotado | null } & ComponentProps<
   typeof ResultadoDelListado
 >) {
+  const { pagina, porFiltros } = resultado
+  const ningunoCumple =
+    porFiltros?.cumplen === 0 && pagina.filas.length > 0 && pagina.anterior === null
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
       <AtajoSinResolver esquema={esquema} conteo={sinResolver} />
+      {ningunoCumple ? <AvisoNingunoCumple /> : null}
       <ResultadoConVistos {...resultado} />
     </div>
   )

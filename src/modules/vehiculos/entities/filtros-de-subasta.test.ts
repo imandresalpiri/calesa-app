@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { leerFiltros } from '@/shared/lib/filtros'
+import { ordenaDeVerdad } from '@/shared/lib/filtros/modo'
 import type { CampoDeVehiculo } from './campo'
 import { condicionesDe, esquemaDeFiltros } from './filtros'
 import { esSubastaElegida, ordenElegido } from './filtros-de-subasta'
@@ -71,6 +72,29 @@ describe('el esquema en un origen de subasta', () => {
     const valores = leerFiltros(esquema, { subasta: 'hoy', orden: 'cierre' })
     expect(condicionesDe(CAMPOS, valores, OPCIONES)).toEqual([CONDICION_POR_DEFECTO])
     expect(ordenElegido(esquema, valores)).toBe('reciente')
+  })
+})
+
+describe('con «Ordenar» (`?modo=ordenar`)', () => {
+  const ordena = (parametros: Record<string, string>) => {
+    const esquema = esquemaDeFiltros({
+      ...DE_SUBASTA,
+      subastaElegida: esSubastaElegida(parametros['subasta']),
+    })
+    return ordenaDeVerdad(esquema, leerFiltros(esquema, { ...parametros, modo: 'ordenar' }))
+  }
+
+  it('«Orden» dice el de cada grupo: solo no separa a nadie', () => {
+    expect(ordena({ orden: 'cierre' })).toBe(false)
+    expect(ordena({ subasta: 'hoy', orden: 'reciente' })).toBe(true)
+  })
+
+  it('«Subasta», el año y la fase ordenan; la búsqueda quita siempre', () => {
+    expect(ordena({ subasta: 'no_ganadas' })).toBe(true)
+    expect(ordena({ 'anio.min': '2020' })).toBe(true)
+    expect(ordena({ fase: 'f1' })).toBe(true)
+    expect(ordena({ q: 'toyota' })).toBe(false)
+    expect(ordena({ subasta: 'cualquiera' })).toBe(false)
   })
 })
 

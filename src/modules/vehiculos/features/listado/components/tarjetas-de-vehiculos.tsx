@@ -1,5 +1,6 @@
 'use client'
 
+import { SeparadorEntreListas } from '@/shared/ui/filtros'
 import {
   aprobadaDeLaFila,
   type AprobadasDeLaPagina,
@@ -10,6 +11,7 @@ import {
   columnaDeCompraDirecta,
 } from '../../../entities/compra-directa-de-la-fila'
 import { columnaDePrecio } from '../../../entities/precio-de-la-fila'
+import type { OrdenPorFiltros } from '../../../entities/repositorios'
 import { rutaDeLaFichaDelVehiculo } from '../../../entities/acciones-de-relacionados'
 import { CasillaDeSeleccion } from '../../papelera/components/casilla-de-seleccion'
 import type { SeleccionDelListado } from '../../papelera/hooks/use-papelera-del-listado'
@@ -34,15 +36,19 @@ type Props = DatosDelOrigen & {
   seleccion: SeleccionDelListado
   // Su cotización aprobada por vehículo; nulo = quien mira no ve cotizaciones: el «Costo estimado» no se dibuja.
   aprobadas: AprobadasDeLaPagina | null
+  // Si los filtros ordenan, cuántas cumplen (van primero); nulo si filtran.
+  porFiltros: OrdenPorFiltros | null
 }
 
 // El inventario de un origen en tarjetas (en el celular siempre; en escritorio, si la persona las eligió): una por vehículo, con lo mismo que la fila de la
 // tabla (la fase, si está en la vitrina, el lote, el precio o la puja, la compra directa, el costo estimado, el «⋯» y la casilla para elegirlo). En grilla
 // (una columna en el celular) con todas las filas del mismo alto (`auto-rows-fr`): la tarjeta más alta de la página manda, y cada una se estira a su fila.
+// Si los filtros ordenan y la página trae del resto, son dos rejillas con el separador en el medio (dentro de una, `auto-rows-fr` le daría el alto de una tarjeta): el
+// mismo alto es el de cada grupo.
 export function TarjetasDeVehiculos(props: Props) {
   const { vehiculos, origen, campos, fases, vitrina, limpiezaHoy, menu, seleccion, aprobadas } =
     props
-  const { ahora } = props
+  const { ahora, porFiltros } = props
   const identidadDe = useIdentidad(campos)
   const columnaCompra = columnaDeCompraDirecta(origen.tipo === 'subasta', campos)
   const filas: FilasDeLaTarjeta = {
@@ -52,9 +58,9 @@ export function TarjetasDeVehiculos(props: Props) {
     conCostoEstimado: aprobadas !== null,
     cuentaRegresiva: origen.tipo === 'subasta' ? { ahora } : null,
   }
-  return (
+  const rejilla = (las: readonly FilaDeVehiculo[]) => (
     <ul className="grid auto-rows-fr grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-3">
-      {vehiculos.map((vehiculo) => {
+      {las.map((vehiculo) => {
         const fase = faseDe(fases, vehiculo.faseId)
         return (
           <TarjetaVehiculo
@@ -95,5 +101,16 @@ export function TarjetasDeVehiculos(props: Props) {
         )
       })}
     </ul>
+  )
+  const cumplen = porFiltros?.cumplen ?? vehiculos.length
+  if (cumplen >= vehiculos.length) {
+    return rejilla(vehiculos)
+  }
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+      {cumplen > 0 ? rejilla(vehiculos.slice(0, cumplen)) : null}
+      <SeparadorEntreListas />
+      {rejilla(vehiculos.slice(cumplen))}
+    </div>
   )
 }
