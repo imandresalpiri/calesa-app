@@ -37,7 +37,8 @@ type Props = DatosDeLaLista & {
 }
 
 // Lo primero de la tarjeta: el punto de «sin ver», el nombre en grande (el enlace a la ficha; tachado si quien mira lo tachó), el tipo y el chip del dueño.
-// Con el texto al 200 % (menos de 16 rem) se apila y el nombre se parte en líneas en vez de cortarse.
+// Con el texto al 200 % (menos de 16 rem) se apila y el nombre se parte en líneas en vez de cortarse. Apilada la tarjeta, reserva a la derecha el hueco del «⋯»
+// sobrepuesto (en px: el botón no crece con el texto); en dos partes, la esquina cae sobre la de la derecha.
 function EncabezadoDeTarjeta({
   lead,
   tipo,
@@ -50,7 +51,7 @@ function EncabezadoDeTarjeta({
   usuarioId: string
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-2 @max-[16rem]:flex-col @max-[16rem]:items-start">
+    <div className="flex min-w-0 items-center gap-2 pr-[44px] @max-[16rem]:flex-col @max-[16rem]:items-start @2xl:pr-0">
       <VistoDeLaTarjeta id={lead.id} solo="punto" />
       <EnlaceDeLaFila
         href={rutaDeLaFicha(lead.id)}
@@ -74,7 +75,7 @@ function EncabezadoDeTarjeta({
 
 // La tarjeta de un lead, ancha y de dos partes (`/leads` › Tarjetas): a la izquierda quién es (nombre, tipo, dueño, número, teléfono, último seguimiento y
 // su pie: cambiar tipo, tachar, favorito) y a la derecha cuánto hace que no se le contacta, con sus oportunidades y el botón para anotar. Es la tarjeta de la
-// lista de siempre (`<TarjetaDeLista>`: un clic la abre, el «⋯» en su esquina, el nombre es el enlace que alcanza el teclado) con un cuerpo propio; las
+// lista de siempre (`<TarjetaDeLista>`: un clic la abre, el «⋯» sobrepuesto en su esquina, el nombre es el enlace que alcanza el teclado) con un cuerpo propio; las
 // dos partes se apilan cuando mide menos de 42 rem (el celular, el texto al 200 %). Todo se arma con lo que la página trajo una vez: ningún pedido por tarjeta.
 export function TarjetaDeLead(props: Props) {
   const { lead, marcar, contexto, usuarioId, tipos, etiquetas, codigoDePais, numeroBuscado } = props
@@ -94,6 +95,7 @@ export function TarjetaDeLead(props: Props) {
     <TarjetaDeLista
       idDeVisto={lead.id}
       href={rutaDeLaFicha(lead.id)}
+      accionesSobrepuestas
       acciones={<MenuDeLaFila lead={lead} marcar={marcar} marcas={marcas} />}
     >
       <div className="grid min-w-0 gap-3 @2xl:grid-cols-[minmax(0,1fr)_16rem]">

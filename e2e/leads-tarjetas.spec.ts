@@ -110,6 +110,62 @@ test('E2E la tarjeta dice los días sin contacto, el último seguimiento y abre 
   await expect(modalDeSeguimiento(page, 'Anotar')).toBeVisible()
 })
 
+test('E2E el «⋯» flota en la esquina de arriba a la derecha de la tarjeta, sin columna propia ni tapar el nombre', async ({
+  page,
+}, info) => {
+  const lead = await leadDe(
+    t.personas.berta,
+    `Tarjeta Esquina con un nombre bien largo que no entra en una sola línea ${info.project.name}`,
+  )
+  const tarjeta = await verLaTarjeta(page, t.personas.berta, lead)
+  const mas = tarjeta.getByRole('button', { name: `Más acciones de ${lead.nombre}` })
+  const nombre = tarjeta.getByRole('link', { name: lead.nombre })
+
+  const medir = async () => {
+    const [caja, boton, titulo, contenido] = await Promise.all([
+      tarjeta.boundingBox(),
+      mas.boundingBox(),
+      nombre.boundingBox(),
+      tarjeta.locator(':scope > div').first().boundingBox(),
+    ])
+    if (!caja || !boton || !titulo || !contenido) throw new Error('La tarjeta no se ve.')
+    return { caja, boton, titulo, contenido }
+  }
+  const comprobar = async () => {
+    const { caja, boton, titulo, contenido } = await medir()
+    // Dentro de la tarjeta, pegado a su esquina de arriba a la derecha.
+    const arriba = boton.y - caja.y
+    const derecha = caja.x + caja.width - (boton.x + boton.width)
+    for (const margen of [arriba, derecha]) {
+      expect(margen).toBeGreaterThanOrEqual(0)
+      expect(margen).toBeLessThanOrEqual(12)
+    }
+    // Sin lugar propio: el contenido mide todo el ancho y alto de la tarjeta (sin los 2 px del borde).
+    expect(contenido.width).toBeGreaterThanOrEqual(caja.width - 3)
+    expect(contenido.height).toBeGreaterThanOrEqual(caja.height - 3)
+    // El nombre termina antes del botón.
+    expect(titulo.x + titulo.width <= boton.x || titulo.y >= boton.y + boton.height).toBe(true)
+  }
+  await comprobar()
+  await capturar(page, info, 'tarjeta-de-lead-con-mas-en-la-esquina')
+
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%'
+  })
+  await comprobar()
+  await capturar(page, info, 'tarjeta-de-lead-con-mas-en-la-esquina-200')
+
+  // Se alcanza con el teclado desde el nombre y abre el menú de siempre.
+  await nombre.focus()
+  for (let i = 0; i < 8; i += 1) {
+    await page.keyboard.press('Tab')
+    if (await mas.evaluate((el) => el === document.activeElement)) break
+  }
+  await expect(mas).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('menuitem', { name: 'Ver oportunidades' })).toBeVisible()
+})
+
 test('E2E un lead sin seguimientos dice «Nunca contactado» y ofrece «Primer contacto»', async ({
   page,
 }, info) => {
