@@ -3,6 +3,7 @@ import {
   clienteDeLaCabecera,
   LEAD_SIN_NOMBRE,
   textoDelCliente,
+  CLIENTE_NO_DISPONIBLE,
   CLIENTE_QUE_NO_PUEDES_VER,
   type LeadDeLaCabecera,
 } from './cliente-de-la-cabecera'
@@ -39,6 +40,35 @@ describe('clienteDeLaCabecera', () => {
     })
   })
 
+  it('sin verlo por `leads.ver`, el que da el trabajo: sólo para enlazarlo', () => {
+    const entrada = { leadId: LEAD, clienteNombre: null, lead: null }
+    expect(
+      clienteDeLaCabecera({
+        ...entrada,
+        porTrabajo: { estado: 'lead', id: LEAD, nombre: ' Ana Pérez ' },
+      }),
+    ).toEqual({ tipo: 'por_trabajo', id: LEAD, nombre: 'Ana Pérez' })
+    expect(clienteDeLaCabecera({ ...entrada, porTrabajo: { estado: 'no_disponible' } })).toEqual({
+      tipo: 'no_disponible',
+    })
+    // De otro lead, o sin razón: oculto, como siempre.
+    expect(
+      clienteDeLaCabecera({ ...entrada, porTrabajo: { estado: 'lead', id: OTRO, nombre: 'X' } }),
+    ).toEqual({ tipo: 'oculto' })
+    expect(clienteDeLaCabecera({ ...entrada, porTrabajo: null })).toEqual({ tipo: 'oculto' })
+  })
+
+  it('gana el acceso mayor: el lead que se ve manda sobre el del trabajo', () => {
+    expect(
+      clienteDeLaCabecera({
+        leadId: LEAD,
+        clienteNombre: null,
+        lead,
+        porTrabajo: { estado: 'no_disponible' },
+      }).tipo,
+    ).toBe('lead')
+  })
+
   it('un nombre de lead vacío se escribe «Sin nombre»', () => {
     const cliente = clienteDeLaCabecera({
       leadId: LEAD,
@@ -69,6 +99,14 @@ describe('textoDelCliente', () => {
     ).toEqual({
       texto: 'Ana Pérez',
       href: `/leads/${LEAD}`,
+    })
+    expect(textoDelCliente({ tipo: 'por_trabajo', id: LEAD, nombre: 'Ana Pérez' })).toEqual({
+      texto: 'Ana Pérez',
+      href: `/leads/${LEAD}`,
+    })
+    expect(textoDelCliente({ tipo: 'no_disponible' })).toEqual({
+      texto: CLIENTE_NO_DISPONIBLE,
+      href: null,
     })
     expect(textoDelCliente({ tipo: 'oculto' })).toEqual({
       texto: CLIENTE_QUE_NO_PUEDES_VER,
