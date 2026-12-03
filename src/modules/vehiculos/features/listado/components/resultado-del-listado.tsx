@@ -7,7 +7,7 @@ import { CLAVE_DE_CURSOR } from '@/shared/lib/filtros'
 import { ubicacionDeLaPagina, type Pagina } from '@/shared/lib/paginacion'
 import { EstadoPaginaSinFilas, EstadoSinResultados, EstadoVacio } from '@/shared/ui/estados'
 import { useFiltrosDelListado } from '@/shared/ui/filtros'
-import { CajaDeLaLista, UnaSolaVista } from '@/shared/ui/lista'
+import { ListaConPie, UnaSolaVista } from '@/shared/ui/lista'
 import type { VistaDeLista } from '@/shared/lib/vista-de-lista'
 import { Paginacion, UbicacionDeLaPagina } from '@/shared/ui/paginacion'
 import { BarraDeSeleccion } from '../../papelera/components/barra-de-seleccion'
@@ -83,7 +83,7 @@ function SinFilas({ origen, accionDeVacio }: { origen: OrigenResumen; accionDeVa
   )
 }
 
-// Al pie de la caja: la paginación y, con filas elegidas, lo que se puede hacer con ellas.
+// Al final de la lista: la paginación y, con filas elegidas, lo que se puede hacer con ellas.
 function PieDelListado({
   pagina,
   origen,
@@ -134,14 +134,14 @@ export function ResultadoDelListado(props: Props) {
 
   if (pagina.filas.length === 0) {
     return (
-      <CajaDeLaLista centrado>
+      <ListaConPie>
         <SinFilas origen={origen} accionDeVacio={accionDeVacio} />
-      </CajaDeLaLista>
+      </ListaConPie>
     )
   }
 
   return (
-    <CajaDeLaLista
+    <ListaConPie
       arriba={
         orden === 'cierre' ? (
           <UbicacionPorCierre alPrincipio={pagina.anterior === null} />
@@ -185,6 +185,6 @@ export function ResultadoDelListado(props: Props) {
         fases={datos.fases}
         campos={datos.campos}
       />
-    </CajaDeLaLista>
+    </ListaConPie>
   )
 }

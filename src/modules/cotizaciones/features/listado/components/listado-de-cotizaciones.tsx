@@ -5,7 +5,6 @@ import type { VistaGuardada } from '@/modules/equipo/client'
 import type { EsquemaDeFiltros } from '@/shared/lib/filtros'
 import type { VistaDeLista } from '@/shared/lib/vista-de-lista'
 import { FilterShell } from '@/shared/ui/filtros'
-import { HASTA_LA_CAJA } from '@/shared/ui/lista'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { textoDelAviso, textoDelVacio } from '../../../entities/listado/aviso-del-listado'
 import {
@@ -126,7 +125,7 @@ export function ListadoDeCotizaciones(props: Props) {
         opciones={opciones}
         encabezado={<PestanasDeOrigenDelListado {...props} />}
       >
-        <div className={`grid grid-cols-[minmax(0,1fr)] gap-3 ${HASTA_LA_CAJA}`}>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
           {aviso === null ? null : <AvisoDeLoFiltrado texto={aviso} />}
           <ResultadoDelListado
             pagina={pagina}

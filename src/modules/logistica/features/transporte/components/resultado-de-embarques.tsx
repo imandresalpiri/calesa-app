@@ -9,7 +9,7 @@ import type { VistaDeLista } from '@/shared/lib/vista-de-lista'
 import { buttonVariants } from '@/shared/ui/button'
 import { EstadoPaginaSinFilas, EstadoSinResultados, EstadoVacio } from '@/shared/ui/estados'
 import { useFiltrosDelListado } from '@/shared/ui/filtros'
-import { CajaDeLaLista, UnaSolaVista } from '@/shared/ui/lista'
+import { ListaConPie, UnaSolaVista } from '@/shared/ui/lista'
 import { Paginacion } from '@/shared/ui/paginacion'
 import type {
   PaginaDeContenedores,
@@ -117,13 +117,13 @@ export function ResultadoDeEmbarques(props: Props) {
   const { lista, preferida, abierto, alAbrir, ...fila } = props
   if (lista.pagina.filas.length === 0) {
     return (
-      <CajaDeLaLista centrado>
+      <ListaConPie>
         <SinFilas
           lista={lista}
           origenNombre={props.origenNombre}
           accionDelVacio={props.accionDelVacio}
         />
-      </CajaDeLaLista>
+      </ListaConPie>
     )
   }
   const filaDe = {
@@ -132,7 +132,7 @@ export function ResultadoDeEmbarques(props: Props) {
     puedeEditar: fila.puedeEditar,
   }
   return (
-    <CajaDeLaLista
+    <ListaConPie
       arriba={<DondeEstas />}
       pie={
         <>
@@ -172,6 +172,6 @@ export function ResultadoDeEmbarques(props: Props) {
           )}
         />
       )}
-    </CajaDeLaLista>
+    </ListaConPie>
   )
 }

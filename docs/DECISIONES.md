@@ -72,7 +72,7 @@ registro: si una decisión cambia, se edita o se quita su viñeta (la historia e
 - **El Modo Live oculta la moneda y lo que sus ajustes apagan, nunca el número de lo que se ve.** Lo oculto no se dibuja; el número sin moneda sale de `formatToParts`, nunca recortando texto. Lo copiado o compartido sale completo (va a un cliente).
 - **El Modo Live va en una cookie (`modo-live`), no sólo en `localStorage`**: el servidor no dibuja ni manda lo oculto.
 - **Con el Modo Live, el marco se achica:** sin campana, sin «Ver como» (nombra los roles) y sin el ítem «Modo Live» del menú del usuario para quien no puede encenderlo.
-- **Los listados con filtros, en una caja que se desplaza por dentro** (`.claude/rules/ui.md` › «Listas»): la barra y la paginación quedan a la vista. Es CSS, no JS, con un alto mínimo: el celular y el texto al 200 % vuelven solos a la página que se desplaza. La tabla deja su desplazamiento propio (con dos, la cabecera no se pega). La posición va en memoria, no en `history.state` (lo pisa `shallow: false`). Fuera: el kanban de leads, las papeleras, `/actividad` y el stock.
+- **Los listados desplazan la página, con la barra pegada y «Volver arriba»**: una caja que se desplaza por dentro quitaba alto y escondía la página; que los filtros no se vayan lo resuelve `sticky`. La cabecera de una tabla ancha se corre con JS: su desplazamiento de costado impide el `sticky`, y `animation-timeline` traba las pruebas. Fuera: kanban, papeleras, `/actividad` y stock.
 
 ### La página del origen en pestañas planas
 

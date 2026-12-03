@@ -32,8 +32,8 @@ Infraestructura sin reglas de negocio: clientes de Supabase, permisos, errores c
 - `ui/vuelta-del-foco.ts`: `abrirConVuelta()` y `useVueltaDelFoco()`: «atrás» devuelve el foco a quien abrió el panel (marca en
   `history.state` y en `sessionStorage`, porque `shallow: false` la borra); la usa `usePanelPorUrl()`.
 - `ui/bloque.tsx`: `<Bloque>`, una `<section>` a la vista con su `h3`, nunca plegable; el anidado (`h4`), sólo el panel de una fase.
-- `ui/lista/`: el patrón de toda lista (`UnaSolaVista`, `TablaDeLista`, `TarjetaDeLista`, `ConmutadorDeVista`) y `CajaDeLaLista` (la lista de
-  un `<FilterShell>` que se desplaza por dentro; sus clases, en `caja-de-la-lista.estilos.ts`).
+- `ui/lista/`: el patrón de toda lista (`UnaSolaVista`, `TablaDeLista`, `TarjetaDeLista`, `ConmutadorDeVista`) y `ListaConPie` (la de un
+  `<FilterShell>`). `ui/volver-arriba.tsx`: «Volver arriba».
 - «Ordenar» con los filtros (`?modo=`): `ordenable` en el esquema, `ordenaDeVerdad()`, `leerPorTramos()` (`lib/filtros/tramos.ts`, sólo servidor) y `<SeparadorEnTabla>` o
   `<SeparadorEnLista>`. `lib/filtros/modo.ts` lleva Zod: lo del marco importa las claves de `lib/filtros/claves.ts`.
 - Modo Live: `lib/modo-live.ts` (cookie `modo-live`), `ui/live.ts` (`useLive()`), `ui/proveedor-del-live.tsx` (`useConmutarElLive()`).

@@ -250,7 +250,7 @@ async function LaFase({
   }
   const { pagina, siguiente, esquema, filtros } = leida
 
-  // La barra del lote va al pie de la caja de la lista (dentro del proveedor de la selección).
+  // La barra del lote va al final de la lista (dentro del proveedor de la selección).
   const lectura = (lote?: ReactNode) => (
     <MarcasDeLogistica ids={pagina.vehiculos.map((vehiculo) => vehiculo.id)}>
       <ListaDeLaFase

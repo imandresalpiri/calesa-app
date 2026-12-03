@@ -19,20 +19,6 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * La caja de la lista (`<CajaDeLaLista>`, `src/shared/ui/lista/caja-de-la-lista.estilos.ts`): un listado con filtros entra en la pantalla y
- * su lista se desplaza por dentro sólo con una ventana de 768 px de ancho y 600 px de alto o más (en px: una media query no ve el texto al
- * 200 %, que agranda el rem de `html`) y un listado de 40 rem o más (`@container/lista`, la raíz de `<FilterShell>`: con el texto al 200 % el
- * listado mide menos de 40 rem y vuelve el desplazamiento de la página). Un solo lugar decide cuándo: toda clase de la caja va con `caja:`.
- */
-@custom-variant caja {
-  @media (width >= 768px) and (height >= 600px) {
-    @container lista (width >= 40rem) {
-      @slot;
-    }
-  }
-}
-
-/*
  * Puente shadcn → tokens. Los componentes de src/shared/ui hablan en las variables semánticas de
  * shadcn (`bg-primary`, `text-muted-foreground`, `border-input`…); acá cada una apunta a un token.
  * Como los tokens ya conmutan con `.dark`, el puente no necesita su propio bloque oscuro.
@@ -378,8 +364,8 @@ html:not(.live) [data-imagen-moneda='sin'] {
 }
 
 /*
- * La misma columna en la cabecera pegada de una tabla dentro de la caja de la lista: la línea de la izquierda y la de abajo (el borde de la fila
- * no viaja con una celda pegada). Mismo `::before`, mismo contenedor.
+ * La misma columna en la cabecera pegada de la tabla de un listado: la línea de la izquierda y la de abajo (el borde de la fila no viaja con una
+ * celda pegada). Mismo `::before`, mismo contenedor.
  */
 @utility sombra-de-la-columna-pegada-arriba {
   box-shadow:

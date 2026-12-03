@@ -8,7 +8,7 @@ import { CLAVE_DE_CURSOR } from '@/shared/lib/filtros'
 import { buttonVariants } from '@/shared/ui/button'
 import { EstadoPaginaSinFilas, EstadoSinResultados, EstadoVacio } from '@/shared/ui/estados'
 import { useFiltrosDelListado } from '@/shared/ui/filtros'
-import { CajaDeLaLista, UnaSolaVista } from '@/shared/ui/lista'
+import { ListaConPie, UnaSolaVista } from '@/shared/ui/lista'
 import { Paginacion } from '@/shared/ui/paginacion'
 import { useRegional } from '@/shared/ui/regional'
 import type { ListaDeDinero } from './tipos-de-la-lista'
@@ -58,15 +58,15 @@ export function ResultadoDeDinero({ lista, alAbrir, abierta }: Props) {
 
   if (pagina.filas.length === 0) {
     return (
-      <CajaDeLaLista centrado>
+      <ListaConPie>
         <SinFilas vista={lista.vista} hayCursor={hayCursor} />
-      </CajaDeLaLista>
+      </ListaConPie>
     )
   }
 
   const primera = pagina.filas[0]
   return (
-    <CajaDeLaLista
+    <ListaConPie
       arriba={<DondeEstas desde={hayCursor && primera ? primera.fecha : null} />}
       pie={<Paginacion siguiente={pagina.siguiente} anterior={null} />}
     >
@@ -89,7 +89,7 @@ export function ResultadoDeDinero({ lista, alAbrir, abierta }: Props) {
           )}
         />
       )}
-    </CajaDeLaLista>
+    </ListaConPie>
   )
 }
 

@@ -1,19 +1,25 @@
 'use client'
 
-import { createContext, use, type ComponentProps, type ReactNode } from 'react'
+import { createContext, use, useRef, type ComponentProps, type ReactNode } from 'react'
 import { cn } from 'cn'
 import { Table, TableCell, TableHead } from '../table'
-import { FueraDeLaCaja, useEnLaCaja } from './caja-de-la-lista'
+import { CABECERA_PEGADA, LINEA_DE_LA_CABECERA } from './debajo-de-la-barra.estilos'
+import { FueraDelListado, useEnElListado } from './lista-con-pie'
+import { useCabeceraPegajosa } from './use-cabecera-pegajosa'
 
-// Si esta tabla está en la caja (lo que lleva adentro, otra tabla en una celda, no: `FueraDeLaCaja`).
-const TablaEnLaCaja = createContext(false)
+// Si esta tabla es la de un listado con filtros (lo que lleva adentro, otra tabla en una celda, no: `FueraDelListado`).
+const TablaDelListado = createContext(false)
 
-const EN_LA_CAJA = {
-  tarjeta: 'caja:overflow-visible caja:rounded-none caja:border-0',
-  contenedor: 'caja:overflow-visible caja:[container-type:normal]',
-  cabecera:
-    'caja:[&_thead_th]:sticky caja:[&_thead_th]:top-0 caja:[&_thead_th]:bg-(--color-surface) caja:[&_thead_th:not([data-pegada])]:z-20 caja:[&_thead_th:not([data-pegada])]:shadow-[inset_0_-1px_0_var(--color-line)]',
-}
+// La cabecera pegada es opaca y lleva su línea de abajo (un `box-shadow`: el borde de la fila no viaja con ella), por encima de las filas.
+const CABECERA_DEL_LISTADO =
+  '[&_thead_th]:bg-(--color-surface) [&_thead_th:not([data-pegada])]:z-20 [&_thead_th:not([data-pegada])]:shadow-[inset_0_-1px_0_var(--color-line)]'
+
+// Cabe a lo ancho: nada la desplaza (con `overflow-hidden` o `auto` la cabecera se pegaría a ese envoltorio y no a la ventana).
+const SIN_DESPLAZAR = 'overflow-clip [container-type:normal]'
+
+// No cabe: se desplaza de costado dentro de su tarjeta y la cabecera se corre con la página.
+const CABECERA_CORRIDA =
+  '[&_thead_th]:[translate:0_var(--cabecera-corrida,0px)] [&_thead_th:not([data-pegada])]:relative'
 
 // La tabla ancha de una lista: tan ancha como lo pidan sus columnas (el nombre nunca se achica para que quepan las demás), se
 // desplaza de costado dentro de su tarjeta —nunca la página— y deja a la vista el nombre, pegado a la izquierda, y el «⋯», pegado a la
@@ -22,30 +28,34 @@ const EN_LA_CAJA = {
 // del «⋯» lleva sombra sólo cuando queda contenido detrás (falta desplazar hacia la derecha): el que se desplaza es un contenedor
 // `scroll-state` y la celda lo consulta por CSS (`sombra-de-la-columna-pegada`, `globals.css`: un `::before` con degradado), sin JS ni estado por fila. La consulta
 // mira al contenedor `scroll-state` más cercano: otro envoltorio que se desplace no le cambia nada.
-// `className` es para lo que la lista necesita de su caja (el equipo la hace `@container` para repartir el ancho que sobra, 5a-17).
+// `className` es para lo que la lista necesita de su tarjeta (el equipo la hace `@container` para repartir el ancho que sobra, 5a-17).
 //
-// Dentro de la caja de la lista (`<CajaDeLaLista>`, sólo con la variante `caja:`) la tabla deja su tarjeta y su desplazamiento: el área de la caja es
-// el único que se desplaza, a lo alto y de costado (con otro `overflow` en el medio, la cabecera se pegaría a él y no a la caja), y es el
-// contenedor `scroll-state` que consulta la sombra del «⋯». La cabecera queda pegada arriba, opaca y con su línea de abajo (un `box-shadow`: el
-// borde de la fila no viaja con una celda pegada); las esquinas (`CabeceraPegada`) quedan encima de todo.
+// En un listado con filtros (`<ListaConPie>`) la cabecera queda pegada debajo de la barra pegajosa mientras la página se desplaza
+// (`useCabeceraPegajosa()`); las esquinas (`CabeceraPegada`) quedan encima de todo. `isolate`: los `z-` de adentro no le ganan a la barra.
 export function TablaDeLista({ children, className }: { children: ReactNode; className?: string }) {
-  const enLaCaja = useEnLaCaja()
+  const enElListado = useEnElListado()
+  const tarjeta = useRef<HTMLDivElement>(null)
+  const cabe = useCabeceraPegajosa(tarjeta, enElListado)
   return (
     <div
-      {...(enLaCaja ? { 'data-tabla-de-lista': '' } : {})}
+      ref={tarjeta}
       className={cn(
         'overflow-hidden rounded-(--radius-card) border border-(--color-line) bg-(--color-surface)',
-        enLaCaja && EN_LA_CAJA.tarjeta,
+        enElListado && ['isolate', LINEA_DE_LA_CABECERA],
+        cabe && 'overflow-clip',
         className,
       )}
     >
       <Table
-        className={cn('w-max min-w-full', enLaCaja && EN_LA_CAJA.cabecera)}
-        contenedor={cn('[container-type:scroll-state]', enLaCaja && EN_LA_CAJA.contenedor)}
+        className={cn(
+          'w-max min-w-full',
+          enElListado && [CABECERA_DEL_LISTADO, cabe ? CABECERA_PEGADA : CABECERA_CORRIDA],
+        )}
+        contenedor={cn('[container-type:scroll-state]', cabe && SIN_DESPLAZAR)}
       >
-        <TablaEnLaCaja value={enLaCaja}>
-          <FueraDeLaCaja>{children}</FueraDeLaCaja>
-        </TablaEnLaCaja>
+        <TablaDelListado value={enElListado}>
+          <FueraDelListado>{children}</FueraDelListado>
+        </TablaDelListado>
       </Table>
     </div>
   )
@@ -63,11 +73,10 @@ const PEGADA: Record<Lado, string> = {
 const COLOR_DE_LA_FILA =
   'group-hover:bg-(--color-surface-3) group-data-[state=selected]:bg-(--color-surface-3) group-has-[[data-abre-resumen]:focus-visible]:bg-(--color-surface-3)'
 
-// En la cabecera pegada de la caja, la esquina queda encima de las demás celdas de la cabecera y lleva su línea lateral y la de abajo.
-const ESQUINA_EN_LA_CAJA: Record<Lado, string> = {
-  nombre:
-    'caja:z-30 caja:shadow-[inset_-1px_0_0_var(--color-line),inset_0_-1px_0_var(--color-line)]',
-  acciones: 'caja:z-30 caja:sombra-de-la-columna-pegada-arriba',
+// En la cabecera pegada de un listado, la esquina queda encima de las demás celdas de la cabecera y lleva su línea lateral y la de abajo.
+const ESQUINA_DEL_LISTADO: Record<Lado, string> = {
+  nombre: 'z-30 shadow-[inset_-1px_0_0_var(--color-line),inset_0_-1px_0_var(--color-line)]',
+  acciones: 'z-30 sombra-de-la-columna-pegada-arriba',
 }
 
 export function CabeceraPegada({
@@ -75,7 +84,7 @@ export function CabeceraPegada({
   className,
   ...props
 }: ComponentProps<'th'> & { lado: Lado }) {
-  const enLaCaja = use(TablaEnLaCaja)
+  const enElListado = use(TablaDelListado)
   return (
     <TableHead
       data-pegada={lado}
@@ -83,7 +92,7 @@ export function CabeceraPegada({
         lado === 'nombre' && 'pl-3',
         lado === 'acciones' && 'w-12 pr-2',
         PEGADA[lado],
-        enLaCaja && ESQUINA_EN_LA_CAJA[lado],
+        enElListado && ESQUINA_DEL_LISTADO[lado],
         className,
       )}
       {...props}

@@ -437,9 +437,8 @@ RPC de cada módulo: su `CLAUDE.md`.
   vista) muestra primero los que cumplen todos los filtros y, bajo «No cumplen los filtros», el resto, cada grupo en su orden. La
   búsqueda y el alcance («Míos», los tachados ocultos) siempre quitan. Quitar el chip «Ordenando por N filtros» vuelve a filtrar. Si ninguno
   cumple, aviso y resto.
-- **Caja de la lista** (`<CajaDeLaLista>`; `.claude/rules/ui.md` y glosario): la barra, los chips y la lista llenan el alto que queda y se
-  desplazan por dentro, con cabecera y pie fijos; un estado va centrado y el esqueleto mide lo mismo. En el celular, al 200 % o en una
-  ventana baja, se desplaza la página.
+- **Barra pegajosa** (`<FilterShell>`): la página se desplaza; barra, chips, cabecera de tabla y panel quedan fijos, y la paginación al
+  final. Si la barra pasa de un tercio del alto, no se pega. Tras bajar una pantalla, «Volver arriba» (flotante) sube y le da el foco.
 - **Patrón de lista** (`.claude/rules/ui.md`): nombre pegado, entero hasta 16 rem; una parada de Tab por fila, y el foco vuelve ahí al
   cerrar el resumen. El «⋯» siempre a la vista y de 44 px. Lo que no se puede no aparece; lo visible pero imposible dice por qué.
 - **Texto al 200 %** (WCAG 1.4.10): `.claude/rules/ui.md`; una tarjeta de menos de 16 rem apila sus piezas.
