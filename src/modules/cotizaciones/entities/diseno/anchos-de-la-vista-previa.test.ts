@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { anchoConLaLetra } from '@/shared/lib/rejilla/geometria'
 import {
   ANCHOS_DE_LA_VISTA_PREVIA,
-  escalaDelLienzo,
   MEDIDAS_DE_LAS_VISTAS,
   vistaParaLaPantalla,
 } from './anchos-de-la-vista-previa'
@@ -22,11 +22,18 @@ describe('las vistas del editor de la hoja', () => {
     expect(vistaParaLaPantalla(1023)).toBe('412')
   })
 
-  it('achica el lienzo para entrar en lo disponible y nunca lo agranda', () => {
-    expect(escalaDelLienzo('1920', 960)).toBe(0.5)
-    expect(escalaDelLienzo('1280', 1600)).toBe(1)
-    expect(escalaDelLienzo('412', 0)).toBe(1)
-    // «Texto al 200 %» mide 206 × 2 = 412 px.
-    expect(escalaDelLienzo('200', 206)).toBe(0.5)
+  it('la laptop y la grande siguen la letra del navegador; los celulares, no', () => {
+    expect(ANCHOS_DE_LA_VISTA_PREVIA.filter((v) => MEDIDAS_DE_LAS_VISTAS[v].conLaLetra)).toEqual([
+      '1280',
+      '1920',
+    ])
+  })
+
+  it('con cualquier letra, a la laptop le quedan los 64 rem en que la hoja deja de apilar', () => {
+    for (const letra of [16, 18, 20, 24]) {
+      // El relleno del lienzo: 1 rem a cada lado.
+      const queda = anchoConLaLetra(MEDIDAS_DE_LAS_VISTAS['1280'].ancho, letra) - 2 * letra
+      expect(queda).toBeGreaterThanOrEqual(64 * letra)
+    }
   })
 })

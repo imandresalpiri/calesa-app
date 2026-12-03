@@ -14,12 +14,9 @@ import { capturar } from './soporte/recorrido'
 import { abrirLaFormula } from './soporte/rutas-de-la-formula'
 
 // La vista «Laptop» del editor de la hoja con dos cosas que `configuracion-hoja-celdas-angostas.spec.ts` no tiene: la letra del navegador en «Grande» (20 px en vez
-// de 16) y el arrastre desde el centro de la pieza elegida (docs/LECCIONES.md › «cotizaciones»). L1 a L4 son rojos esperados: quien arregle la causa quita su
-// `test.fail()`, que va justo antes de la única aserción que cae (lo de antes tiene que pasar). C1 dice que la hoja sembrada es buena.
+// de 16; el lienzo crece con ella, como los 64 rem en que la hoja deja de apilar) y el arrastre desde el centro de la pieza elegida, que ningún mando tapa
+// (docs/LECCIONES.md › «cotizaciones»). C1 dice que la hoja sembrada es buena.
 
-// Por qué caen. El lienzo mide 1.280 px fijos y la hoja deja de apilar en 64 rem: con la letra a 20 px, 64 rem son 1.280 px y al lienzo le quedan 1.240.
-const LETRA_GRANDE =
-  'con la letra del navegador a 20 px, 64 rem no entran en los 1.280 px fijos del lienzo y la hoja se apila'
 // El «⋯», el «+» y los bordes de la pieza elegida van a tamaño real sobre una pieza achicada.
 const CENTRO_TAPADO =
   'los mandos de la celda elegida le tapan el centro: el arrastre no empieza en la pieza'
@@ -86,7 +83,6 @@ test.describe('con la letra del navegador en «Grande» (20 px) en una ventana d
     await ancho.selectOption('2')
     await expect(ancho).toHaveValue('2')
     await capturar(page, info, 'ancho-2')
-    test.fail(true, LETRA_GRANDE)
     await expect(lugar(page, 'tc_oficial')).toHaveCSS('grid-column-end', 'span 2')
   })
 
@@ -94,7 +90,6 @@ test.describe('con la letra del navegador en «Grande» (20 px) en una ventana d
     await abrirLaHoja(page, info, 'l2', 'pieza=tc_oficial')
     await enLaptopConLetraGrande(page)
     await capturar(page, info, 'sin-elegir')
-    test.fail(true, LETRA_GRANDE)
     await expect(lugar(page, 'tc_oficial')).toHaveCSS('grid-row-start', '1')
   })
 
@@ -104,8 +99,27 @@ test.describe('con la letra del navegador en «Grande» (20 px) en una ventana d
     await arrastrarDesdeElCentro(page, 'tc_oficial', 'cambio')
     await expect(marcaEn(page, 'cambio')).toBeVisible()
     await capturar(page, info, 'arrastrar')
-    test.fail(true, LETRA_GRANDE)
     await expect(marcaEn(page, 'cambio')).toHaveAttribute('data-marca-de-soltar', 'libre')
+  })
+
+  test('L6: el «+» de la sección suma la celda que falta en un lugar libre, no en una fila apilada', async ({
+    page,
+  }, info) => {
+    await abrirLaHoja(page, info, 'l6', 'pieza=dolar_unificado')
+    await enLaptopConLetraGrande(page)
+    await page
+      .getByRole('button', { name: 'Más acciones de «Dólar unificado»', exact: true })
+      .click()
+    await page.getByRole('menuitem', { name: 'Quitar', exact: true }).click()
+    await expect(lugar(page, 'dolar_unificado')).toHaveCount(0)
+    await lienzo(page)
+      .locator('section[data-seccion="cambio"]')
+      .getByRole('button', { name: 'Sumar una pieza aquí' })
+      .click()
+    await page.getByRole('button', { name: 'Celda de una fila', exact: true }).click()
+    await page.getByRole('button', { name: 'Dólar unificado', exact: true }).click()
+    await expect(inspector(page)).toHaveAttribute('data-pieza', 'dolar_unificado')
+    await expect(lugar(page, 'dolar_unificado')).toHaveCSS('grid-row-start', '2')
   })
 
   test('C1 (control): la misma hoja en «Grande» va en su lugar, se arrastra y su ancho cambia', async ({
