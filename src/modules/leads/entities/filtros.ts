@@ -119,6 +119,7 @@ export function esquemaDeFiltrosDeLeads(fuentes: Fuentes): EsquemaDeFiltros {
       : [{ ...filtro, seccion: SECCION_DATOS }]
   })
   return {
+    ordenable: true,
     busqueda: BUSQUEDA,
     secciones: SECCIONES_DEL_LISTADO,
     filtros: [...filtrosDeMarcas(fuentes.etiquetas), ...fijos, ...delLayout],

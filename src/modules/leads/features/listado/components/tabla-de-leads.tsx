@@ -1,5 +1,7 @@
 'use client'
 
+import { Fragment } from 'react'
+import { SeparadorEnTabla } from '@/shared/ui/filtros'
 import {
   CabeceraPegada,
   CeldaPegada,
@@ -41,6 +43,9 @@ type Props = DatosDeLaLista & {
   ultimoContacto: DatosDeUltimoContacto
 }
 
+// Las de siempre: nombre, teléfono, tipo, origen, último seguimiento, recordatorio y acciones.
+const COLUMNAS_FIJAS = 7
+
 const VACIO = <span className="text-(--color-ink-faint)">—</span>
 
 function OrigenDeLaFila({ origen }: { origen: OrigenConEstado | null }) {
@@ -75,7 +80,7 @@ function EncabezadoDeLaTabla({ columnas }: { columnas: ReturnType<typeof camposD
 // Los leads en escritorio, con el patrón de lista (`@/shared/ui/lista`): nombre (con las marcas de quien mira), teléfono, tipo y
 // origen, el último seguimiento y el próximo recordatorio (`ultimo-contacto.tsx`), una columna por cada campo «en la tabla» del layout y el «⋯». Un clic en cualquier parte de la fila lleva a la ficha
 // (el nombre es el enlace: `<EnlaceDeLaFila>`), salvo el del «⋯» y el de un enlace de la fila. La tabla es tan ancha como lo pidan sus columnas (el nombre nunca
-// se achica para que quepan) y se desplaza dentro de la tarjeta, con el nombre y el «⋯» a la vista.
+// se achica para que quepan) y se desplaza dentro de la tarjeta, con el nombre y el «⋯» a la vista. Si los filtros ordenan, una línea separa a los que no cumplen.
 export function TablaDeLeads(props: Props) {
   const {
     leads,
@@ -87,6 +92,7 @@ export function TablaDeLeads(props: Props) {
     marcar,
     numeroBuscado,
     ultimoContacto,
+    orden = null,
   } = props
   const contexto = useContextoDeUltimoContacto(ultimoContacto)
   const columnas = camposDeTabla(campos)
@@ -94,48 +100,53 @@ export function TablaDeLeads(props: Props) {
     <TablaDeLista>
       <EncabezadoDeLaTabla columnas={columnas} />
       <TableBody>
-        {leads.map((lead) => (
-          <FilaDeLista key={lead.id} idDeVisto={lead.id} href={rutaDeLaFicha(lead.id)}>
-            <CeldaPegada lado="nombre">
-              <NombreDeFila
-                lead={lead}
-                etiquetas={etiquetas}
-                numeroBuscado={numeroBuscado}
-                nombre={(clases) => (
-                  <EnlaceDeLaFila
-                    href={rutaDeLaFicha(lead.id)}
-                    nombre={lead.nombre}
-                    className={`max-w-72 ${clases}`}
-                  >
-                    {lead.nombre}
-                  </EnlaceDeLaFila>
-                )}
-              />
-            </CeldaPegada>
-            <TableCell className="whitespace-nowrap tabular-nums">
-              {telefonoDeLista(lead.telefono, codigoDePais)}
-            </TableCell>
-            <TableCell>
-              <BadgeDeTipo tipo={tipoDelCatalogo(tipos, lead.tipoLeadId)} enLista />
-            </TableCell>
-            <TableCell className="max-w-48 truncate">
-              <OrigenDeLaFila origen={origenDelCatalogo(origenes, lead.origenId)} />
-            </TableCell>
-            <TableCell className="max-w-56">
-              <UltimoSeguimientoDeFila lead={lead} contexto={contexto} />
-            </TableCell>
-            <TableCell className="max-w-48">
-              <RecordatorioDeFila lead={lead} contexto={contexto} />
-            </TableCell>
-            {columnas.map((campo) => (
-              <TableCell key={campo.clave} className="max-w-48 truncate">
-                <CeldaDeCampo campo={campo} fila={lead} />
+        {leads.map((lead, indice) => (
+          <Fragment key={lead.id}>
+            {orden?.cumplen === indice ? (
+              <SeparadorEnTabla columnas={COLUMNAS_FIJAS + columnas.length} />
+            ) : null}
+            <FilaDeLista idDeVisto={lead.id} href={rutaDeLaFicha(lead.id)}>
+              <CeldaPegada lado="nombre">
+                <NombreDeFila
+                  lead={lead}
+                  etiquetas={etiquetas}
+                  numeroBuscado={numeroBuscado}
+                  nombre={(clases) => (
+                    <EnlaceDeLaFila
+                      href={rutaDeLaFicha(lead.id)}
+                      nombre={lead.nombre}
+                      className={`max-w-72 ${clases}`}
+                    >
+                      {lead.nombre}
+                    </EnlaceDeLaFila>
+                  )}
+                />
+              </CeldaPegada>
+              <TableCell className="whitespace-nowrap tabular-nums">
+                {telefonoDeLista(lead.telefono, codigoDePais)}
               </TableCell>
-            ))}
-            <CeldaPegada lado="acciones">
-              <AccionesDeLaFila lead={lead} marcar={marcar} />
-            </CeldaPegada>
-          </FilaDeLista>
+              <TableCell>
+                <BadgeDeTipo tipo={tipoDelCatalogo(tipos, lead.tipoLeadId)} enLista />
+              </TableCell>
+              <TableCell className="max-w-48 truncate">
+                <OrigenDeLaFila origen={origenDelCatalogo(origenes, lead.origenId)} />
+              </TableCell>
+              <TableCell className="max-w-56">
+                <UltimoSeguimientoDeFila lead={lead} contexto={contexto} />
+              </TableCell>
+              <TableCell className="max-w-48">
+                <RecordatorioDeFila lead={lead} contexto={contexto} />
+              </TableCell>
+              {columnas.map((campo) => (
+                <TableCell key={campo.clave} className="max-w-48 truncate">
+                  <CeldaDeCampo campo={campo} fila={lead} />
+                </TableCell>
+              ))}
+              <CeldaPegada lado="acciones">
+                <AccionesDeLaFila lead={lead} marcar={marcar} />
+              </CeldaPegada>
+            </FilaDeLista>
+          </Fragment>
         ))}
       </TableBody>
     </TablaDeLista>

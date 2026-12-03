@@ -88,7 +88,7 @@ function MensajeDelEstado({
 
 type Props = { abierto: boolean; alCerrar: () => void }
 
-// «Exportar»: el CSV de los leads de tu cartera que muestra el listado, con sus filtros. Elige el
+// «Exportar»: el CSV de los leads de tu cartera que cumplen los filtros del listado, aunque ahí sólo ordenen (`?modo=ordenar`). Elige el
 // separador y descarga; lo que pasó (el tope, el límite por hora, la red) se dice acá, sin cerrar.
 export function DialogoDeExportar({ abierto, alCerrar }: Props) {
   const regional = useRegional()
@@ -123,7 +123,7 @@ export function DialogoDeExportar({ abierto, alCerrar }: Props) {
       abierto={abierto}
       alCerrar={cerrar}
       titulo="Exportar leads"
-      descripcion="Descarga en CSV los leads de tu cartera que muestra el listado, con sus filtros y las columnas de la ficha."
+      descripcion="Descarga en CSV los leads de tu cartera que cumplen los filtros del listado, con las columnas de la ficha."
       pie={
         <>
           <Button type="button" variant="outline" className="h-11 md:h-9" onClick={cerrar}>
