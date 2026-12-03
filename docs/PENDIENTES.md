@@ -107,6 +107,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** Elegir vehículo o cliente mientras la hoja guarda guarda lo de antes (la barra queda fuera de `[data-hoja]`).
 - **[—]** En una guardada, papelera o reactivar descarta lo tipeado; tras «Deshacer» da PT409 contra uno mismo.
 - **[—]** «Dadas de baja» dice «Por ahora el equipo eres tú…» con personas (`cabecera-equipo.tsx`).
+- **[—]** `SelectorDeNivel` repite la clave `todos`: la suma y la base ya la trae.
 - **[—]** `rbac_eliminar_rol` de un rol en `fases_roles` da el `23503` crudo.
 - **[—]** `declaracion_leer` con un id inexistente da `55000`, no `P0002`.
 - **[—]** El `23503` de `vehiculo_crear` con su fase borrada a la vez no se traduce a PT409.
@@ -171,8 +172,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** `seccion-del-texto-base.tsx` cita «Texto base»; el término es «Texto base del origen».
 - **[—]** `e2e/soporte/presupuestos.ts`: comentarios con historia.
 - **[—]** El lienzo de la hoja no dibuja la variante en par (`hojaDeLaVistaPrevia()`).
-- **[—]** La hoja conserva su lugar, movida, tamaño, caída y anuncios (`entities/diseno/*-en-la-rejilla.ts`, `anuncios-*`, `use-arrastre-de-la-hoja.ts`):
-  unirlos con `shared/lib/rejilla` y el arrastre del acomodo del alta.
+- **[—]** La rejilla de la hoja (`entities/diseno/*-en-la-rejilla.ts`, `anuncios-*`, `use-arrastre-de-la-hoja.ts`): unirla con la de `shared/`.
 - **[—]** En la vista previa de las hermanas «Copiar texto» copia una sola.
 - **[—]** `medir-cotizacion-crear.sql` y `-guardar.sql` sin caso en par.
 - **[—]** `cotizaciones.moneda_mostrar` y `.plantilla_id` sin uso — quitarlas.
@@ -197,7 +197,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** `fase_mover` con `orden` repetido deja la movida detrás.
 - **[—]** `scripts/demo/sembrar.mjs` sin repuestos, eventos, tareas ni otras fases.
 - **[—]** `bloquear-peligrosos.sh` no ve un agregar escondido — guarda de CI con `dependencias-aprobadas.txt`.
-- **[—]** El comentario de `contenido-de-tipos-cambio.tsx` dice que el Live conserva el lápiz del popover; `docs/UX.md` y el e2e, que no.
+- **[—]** El comentario de `contenido-de-tipos-cambio.tsx` contradice a `docs/UX.md` y al e2e: el Live no conserva el lápiz.
 
 ### Flujo
 
