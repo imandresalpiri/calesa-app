@@ -364,6 +364,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Rojo de la noche: se arregla y se verifica en el proyecto que cayó (`(movil)` en el issue), nunca sólo en `escritorio`. (kit)
 - Cambiar cómo se ve una lista en el celular: corre en `movil` todos los specs de esa lista, también los que la rama no toca (el CI del PR corre escritorio). (kit)
 - Prueba con un tope de reloj (`menos de un segundo`, 1 s de `findBy*`): cae con la máquina cargada; mide trabajo (qué se llamó), no recorre el repo entero (un guion se prueba sobre uno reducido) ni hace un `expect` por vuelta de un bucle de miles; si el tope queda, con margen y su motivo. (kit)
+- `supabase migration new` lee la entrada estándar y en una sesión sin terminal se queda esperando: `< /dev/null`. (kit)
 - Guion que borra o empuja: una opción desconocida (`--help`) falla con el uso, nunca corre de verdad. (kit)
 
 ## Por módulo

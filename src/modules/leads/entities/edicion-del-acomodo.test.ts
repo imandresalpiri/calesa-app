@@ -180,8 +180,57 @@ describe('los controles de una tarjeta', () => {
       'tipo',
     ])
   })
+})
 
-  it('su ancho: 1/3, 1/2 o entera, y el paso de Alt+Shift+flechas', () => {
+describe('los controles de una tarjeta con campos arriba y abajo', () => {
+  it('se mueven entre los de su lado, y el borde lo dice', () => {
+    // Teléfono y nombre arriba, los números extra abajo: entre los dos de arriba está el de abajo.
+    const lados: AcomodoDelAlta = {
+      version: 1,
+      tarjetas: FABRICA.tarjetas.map((t) =>
+        t.id === 'contacto'
+          ? {
+              ...t,
+              campos: [
+                { clave: 'telefono_principal', ancho: 'entera' },
+                { clave: 'telefonos_extra', ancho: 'entera', alineacion: 'abajo' },
+                { clave: 'nombre', ancho: 'entera' },
+              ],
+            }
+          : t,
+      ),
+    }
+    const r = moverCampoConTeclas(lados, 'telefono_principal', 'abajo', NOMBRES)
+    expect(clavesDe(r.acomodo, 'contacto')).toEqual([
+      'telefonos_extra',
+      'nombre',
+      'telefono_principal',
+    ])
+    expect(r.anuncio).toBe('Moviste «Teléfono principal» a «Contacto», en el lugar 2 de 3.')
+    const deVuelta = moverCampoConTeclas(
+      r.acomodo ?? lados,
+      'telefono_principal',
+      'arriba',
+      NOMBRES,
+    )
+    expect(deVuelta.anuncio).toBe('Moviste «Teléfono principal» a «Contacto», en el lugar 1 de 3.')
+    expect(moverCampoConTeclas(lados, 'nombre', 'abajo', NOMBRES)).toEqual({
+      acomodo: null,
+      anuncio: '«Nombre» ya es el último de los que van arriba en «Contacto».',
+    })
+    expect(moverCampoConTeclas(lados, 'telefonos_extra', 'arriba', NOMBRES).anuncio).toBe(
+      '«Teléfonos extra» ya es el primero de los que van abajo en «Contacto».',
+    )
+    // Pasar sobre los del otro lado no cambia lo que se lee: no es un cambio.
+    expect(moverCampo(lados, 'nombre', { tarjeta: 'contacto', indice: 1 }, NOMBRES)).toEqual({
+      acomodo: null,
+      anuncio: null,
+    })
+  })
+})
+
+describe('el ancho de un control', () => {
+  it('1/3, 1/2 o entera, y el paso de Alt+Shift+flechas', () => {
     const r = cambiarAnchoDeCampo(FABRICA, 'edad', 'mitad', NOMBRES)
     expect(r.acomodo?.tarjetas.find((t) => t.id === DATOS)?.campos[0]).toEqual({
       clave: 'edad',

@@ -154,6 +154,48 @@ describe('limpiarParaGuardar', () => {
   })
 })
 
+describe('arriba y abajo', () => {
+  const conLados: AcomodoDelAlta = {
+    version: 1,
+    tarjetas: [
+      { ...tarjeta('al-pie', ['precio']), alineacion: 'abajo' },
+      {
+        ...tarjeta('principal', [], { columna: 7 }),
+        campos: [
+          { clave: 'nombre', ancho: 'entera', alineacion: 'abajo' },
+          { clave: 'marca', ancho: 'mitad' },
+          { clave: 'color', ancho: 'mitad' },
+        ],
+      },
+    ],
+  }
+
+  it('lo de arriba va antes que lo de abajo: las tarjetas y los controles de cada una', () => {
+    const colocadas = colocarLasTarjetas(conLados, MODELO)
+    expect(colocadas.map((t) => [t.id, t.alineacion])).toEqual([
+      ['principal', 'arriba'],
+      ['al-pie', 'abajo'],
+    ])
+    expect(colocadas[0]?.controles.map((c) => [c.clave, c.alineacion])).toEqual([
+      ['marca', 'arriba'],
+      ['color', 'arriba'],
+      ['nombre', 'abajo'],
+    ])
+    expect(clavesEnOrden({ estado: 'propio', acomodo: conLados }, MODELO)).toEqual([
+      'marca',
+      'color',
+      'nombre',
+      'precio',
+    ])
+  })
+
+  it('completar y limpiar conservan de qué lado va cada pieza, en el mismo orden de claves', () => {
+    const completo = completarElAcomodo({ estado: 'propio', acomodo: conLados }, MODELO)
+    expect(JSON.stringify(completo)).toBe(JSON.stringify(conLados))
+    expect(JSON.stringify(limpiarParaGuardar(conLados, MODELO))).toBe(JSON.stringify(conLados))
+  })
+})
+
 describe('colocarLasTarjetas', () => {
   const acomodo: AcomodoDelAlta = {
     version: 1,

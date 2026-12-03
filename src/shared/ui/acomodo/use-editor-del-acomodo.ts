@@ -22,6 +22,7 @@ import {
 } from '@/shared/lib/acomodo/modelo'
 import { camposDelEditor } from './campos-del-editor'
 import { enfocarLaPieza } from './enfocar-la-pieza'
+import { ladosDelEditor } from './lados-del-editor'
 import { useGuardadoDelAcomodo, type ComoSeGuarda } from './use-guardar-acomodo'
 import { usePiezaDelAcomodo } from './use-pieza-del-acomodo'
 
@@ -122,6 +123,7 @@ export function useEditorDelAcomodo({ lectura, actualizadoEn, modelo, comoSeGuar
     },
     // Los controles.
     ...camposDelEditor({ trabajo, nombres, aplicar, conFoco }),
+    ...ladosDelEditor({ trabajo, nombres, aplicar }),
   }
 }
 

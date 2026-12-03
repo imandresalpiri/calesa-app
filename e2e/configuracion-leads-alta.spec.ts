@@ -16,7 +16,7 @@ import { sql } from './soporte/sql'
 
 // El acomodo del alta (docs/GLOSARIO.md › «Acomodo del alta»; docs/UX.md › «Leads: formulario de alta (estados propios)»): la dueña lleva «Notas» a la
 // columna 7 de una fila libre arrastrándola, pone «Contacto» en otra fila desde el inspector y la ensancha a 12 con Alt+Shift+→, guarda, y «Nuevo lead» se
-// dibuja así; un campo nuevo de un grupo cae en la tarjeta de su grupo; «Restablecer» vuelve al de fábrica. `ajustes_leads.alta_acomodo` es global: al
+// dibuja así; un campo nuevo de un grupo cae en la tarjeta de su grupo; «Nombre» abajo y los campos de «Notas» abajo se leen en ese orden; «Restablecer» vuelve al de fábrica. `ajustes_leads.alta_acomodo` es global: al
 // empezar y al terminar vuelve a nulo (un solo worker: los demás specs ven el alta de fábrica).
 test.describe.configure({ mode: 'serial' })
 
@@ -78,6 +78,16 @@ const columnaGuardada = (tarjeta: string) =>
   sql(
     `select t->>'columna' from public.ajustes_leads, jsonb_array_elements(alta_acomodo->'tarjetas') t where id = 1 and t->>'id' = '${tarjeta}'`,
   )
+
+// «tarjeta:campo:lado» de cada campo que dice el suyo y «tarjeta:lado» de cada tarjeta que dice el de sus campos.
+const ladosGuardados = () =>
+  sql(`
+    select t->>'id' || ':' || (c->>'clave') || ':' || (c->>'alineacion') from public.ajustes_leads,
+      jsonb_array_elements(alta_acomodo->'tarjetas') t, jsonb_array_elements(t->'campos') c where id = 1 and c ? 'alineacion'
+    union all
+    select t->>'id' || ':' || (t->>'alineacion_campos') from public.ajustes_leads,
+      jsonb_array_elements(alta_acomodo->'tarjetas') t where id = 1 and t ? 'alineacion_campos'
+    order by 1`).split('\n')
 
 async function abrirElEditor(page: Page) {
   await page.goto('/configuracion/leads/alta?vista=escritorio')
@@ -160,6 +170,40 @@ test('un campo nuevo de un grupo cae en la tarjeta de su grupo', async ({ page }
   await expect(delGrupo.locator(`[data-control-del-alta="${DOS}"]`)).toBeVisible()
 })
 
+test('la dueña pone «Nombre» abajo y los campos de «Notas» abajo por defecto, y «Nuevo lead» los lee en ese orden', async ({
+  page,
+}, info) => {
+  await entrar(page, duena)
+  await abrirElEditor(page)
+  const grupoDe = (nombre: string) =>
+    inspector(page).getByRole('group', { name: nombre, exact: true })
+  await elegir(page, 'campo-nombre')
+  await expect(grupoDe('Va').getByRole('radio', { name: 'Como la tarjeta' })).toBeChecked()
+  await grupoDe('Va').getByText('Abajo', { exact: true }).click()
+  await expect(anuncio(page)).toHaveText('«Nombre» va abajo en «Contacto».')
+  await expect(boton(page, 'campo-nombre')).toHaveAccessibleDescription('Va abajo')
+
+  await elegir(page, 'tarjeta-notas')
+  await grupoDe('Campos, por defecto').getByText('Abajo', { exact: true }).click()
+  await expect(anuncio(page)).toHaveText('Los campos de «Notas» van abajo, por defecto.')
+  // La tarjeta sigue al formulario: el de sus campos no es su «Va».
+  await expect(grupoDe('Va').getByRole('radio', { name: 'Como el formulario' })).toBeChecked()
+  await capturar(page, info, 'arriba-y-abajo')
+
+  await barra(page).getByRole('button', { name: 'Guardar', exact: true }).click()
+  await expect(barra(page).getByRole('status')).toHaveText('Se guardó el acomodo.')
+  expect(ladosGuardados()).toEqual(['contacto:nombre:abajo', 'notas:abajo'])
+
+  await abrirElAlta(page)
+  const claves = await tarjetaDelAlta(page, 'contacto')
+    .locator('[data-control-del-alta]')
+    .evaluateAll((nodos) => nodos.map((n) => n.getAttribute('data-control-del-alta')))
+  expect(claves.at(-1)).toBe('nombre')
+  await expect(
+    tarjetaDelAlta(page, 'notas').locator('[data-grupo-de-campos="abajo"]'),
+  ).toBeVisible()
+})
+
 test('«Restablecer» vuelve al acomodo de fábrica: «Notas» otra vez a la izquierda', async ({
   page,
 }, info) => {
@@ -175,4 +219,5 @@ test('«Restablecer» vuelve al acomodo de fábrica: «Notas» otra vez a la izq
 
   await abrirElAlta(page)
   await expect(tarjetaDelAlta(page, 'notas')).toHaveCSS('grid-column-start', '1')
+  await expect(dialogo(page).locator('[data-grupo-de-campos]')).toHaveCount(0)
 })
