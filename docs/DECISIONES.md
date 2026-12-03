@@ -1,21 +1,20 @@
 # Decisiones
 
-Las decisiones de diseño **vigentes**, por área: lo que una sesión podría deshacer o reabrir si no lo supiera, con su porqué. No es un
-registro: si una decisión cambia, se edita o se quita su viñeta (la historia está en git). Las reglas de construcción están en
-`.claude/rules/*`; el contrato de cada módulo, en su `CLAUDE.md`; las trampas, en `docs/LECCIONES.md`; la fórmula, en `docs/COTIZADOR.md`.
+Las decisiones de diseño **vigentes**, por área: lo que una sesión podría deshacer o reabrir si no lo supiera, con su porqué. Si una
+decisión cambia, se edita o se quita su viñeta. Las reglas de construcción están en `.claude/rules/*`; el contrato de cada módulo, en su
+`CLAUDE.md`; las trampas, en `docs/LECCIONES.md`; la fórmula, en `docs/COTIZADOR.md`.
 
 **Una decisión nueva** va en su área, en una viñeta: `- **Título corto.** Qué se eligió y por qué, en una frase (y lo descartado, si evita reabrirlo).`
 
 ## Stack y arquitectura
 
 - **Lo descartado del arranque.** TS 7, Biome, husky y Serwist, a propósito; boundaries va con la sintaxis v7 (`policies`): la legacy muere en la v8.
-- **Sin paquetes nuevos para lo que se resuelve con lo que hay.** Gráficas en HTML y SVG propio, la cookie del portal con `node:crypto`, el barrido AA por CDP. Sólo entra lo de `scripts/orquestador/dependencias-aprobadas.txt` (`bloquear-peligrosos.sh` frena el descuido, no a quien edita la lista) y sumar una es el último recurso (`scripts/orquestador/prompts/tarea.md` › «Dependencias»). Actualizar o quitar lo decide la persona.
-- **Fuera a propósito.** Directorio de contactos: navieras es un catálogo plano y los proveedores son texto en gastos.
+- **Sin paquetes nuevos para lo que se resuelve con lo que hay.** Gráficas en HTML y SVG propio, la cookie del portal con `node:crypto`, el barrido AA por CDP. Sólo entra lo de `scripts/orquestador/dependencias-aprobadas.txt` (`bloquear-peligrosos.sh` frena el descuido, no a quien edita la lista) y sumar una es el último recurso. Actualizar o quitar lo decide la persona.
+- **Sin directorio de contactos:** navieras es un catálogo plano y los proveedores, texto en gastos.
 - **Componer desde `src/app` por ranuras.** Un módulo no importa otro para dibujar algo ajeno: la página pasa un `ReactNode` o datos serializables.
 - **El motor de campos es de `shared`.** Cada módulo conserva su política; `shared` no sabe qué es un lead. En SQL, `_campo_*` no lee tablas.
 - **Una regla que vive en SQL y en TS se prueba como espejo.** Los mismos casos en Vitest y en `db:probar`; decide la base; cambiar un lado exige cambiar el otro.
 - **Stack local por variables de entorno** (`.env.carril`): no se genera un `config.toml` por worktree.
-- **El orquestador y sus hooks:** `docs/FLUJO.md` y `scripts/orquestador/README.md`.
 
 ## Base de datos y permisos
 
@@ -23,14 +22,14 @@ registro: si una decisión cambia, se edita o se quita su viñeta (la historia e
 - **Catálogo de permisos fijo, roles libres.** Unión sin herencia, por origen (`NULL` = todos) y alcance; `dueno` nunca pierde `equipo.*` y un permiso nuevo de `equipo` se le otorga en la misma migración. Un test compara el catálogo de `puede()` con la base.
 - **«No existe» y «no la ves» dan el mismo error** (P0002, 42501 o PT409 según el área): no se filtra que existe.
 - **Escritura directa bajo RLS en tablas que no otorgan permisos.** FAQs, testimonios (salvo `consent_*`), guías, categorías, tramos, cajas y preferencias van sin RPC; con versión, `.eq('actualizado_en', esperado)` y 0 filas se relee. Sin versión gana la última escritura (`cola_web_asesores`, tramos, cajas: pocas filas, una persona a la vez); no se reabre sin un caso real.
-- **Reordenar renumera 0…n−1 y escribe sólo las filas que cambian.** Con todas en 0, intercambiar dos no ordenaría. No es atómico (aceptado); con la lista cortada por el tope, mover se apaga con su motivo.
+- **Reordenar renumera 0…n−1 y escribe sólo las filas que cambian.** Con todas en 0, intercambiar dos no ordenaría. No es atómico (aceptado); con la lista cortada, mover se apaga con su motivo.
 - **La base no guarda secretos para llamar afuera**: dispara con un pase de un uso; las claves viven en Vault o en la función.
 - **RLS no esconde claves de un jsonb.** Ocultar un dato exige columna más vista o RPC que recorte.
 - **Las funciones `sql` que se inlinean van sin `set search_path`**, con su motivo: un `SET` impide inlinear. `storage_refcount()` conserva `execute` para `authenticated` mientras `quitarSiHuerfano()` corra en el navegador.
 - **Advisors en cero con una sola lista de motivos** (`advisors-con-motivo.json`, para PGlite y la base real). Único ERROR admitido: `security_definer_view` de `web`. Las RPC de `anon` van fijadas por `md5(prosrc)`.
 - **Un nombre que se elige es un catálogo por contexto** (glosario › «Grupo de campos»). Descartados: `<select>` con gestión aparte (no crea al elegir), `<datalist>` normalizado al guardar (deja «Motor» y «Motores») y grupos editables dentro del editor.
 - **El barrido de cada bucket tiene su rama** (los diez): `not exists` por el índice de su columna, no `storage_refcount()` por objeto. **Toda columna de ruta tiene rescate** (`storage_gc_rescatar()`): el archivo que nombra una fila nueva puede estar ya reclamado. Una columna nueva va en la rama y el refcount, con su índice y su rescate (`areas/storage/barandilla.sql`).
-- **Los diez buckets en cada `reclamar`, con 2 s de presupuesto y el más atrasado primero**, en vez de repartirlos por noches: lo que no entró va primero en la siguiente. Uno tomado por otra pasada se salta.
+- **Los diez buckets en cada `reclamar`, con 2 s de presupuesto y el más atrasado primero**: lo que no entró va primero en la siguiente. Uno tomado por otra pasada se salta.
 - **Una miniatura cuenta sólo si su foto existe** en `storage.objects` (o es la foto misma), igual en la rama y en el refcount: si no, quedaría para siempre. La foto se busca con `name collate "C"`, el del índice. La de una plantilla de artes cuenta siempre: no es variante de una foto.
 - **El CSV de una importación cuenta hasta que vence su detalle** (`_vida_del_detalle_de_importacion()`, la misma vida de la purga), aunque la fila siga; una terminada o fallida sin `terminada_en` no vence.
 - **Documentos y comprobantes cuentan toda fila en el barrido, también la eliminada:** el barrido no decide sobre ellos (siguen por la cola al eliminar o se quedan, hasta que la persona decida). Un comprobante reemplazado, sin fila, sí se barre.
@@ -49,13 +48,13 @@ registro: si una decisión cambia, se edita o se quita su viñeta (la historia e
 - **Avisos con acciones** (`.claude/rules/ui.md`): en un lote se listan los motivos, sin acciones; tras «Quitar el vínculo» la papelera se **ofrece**.
 - **«Nuevo» de la barra cruza claves, no permisos**: el layout no carga `permisos.ts`. Seguimiento y recordatorio llevan a la **ficha** del lead.
 - **«Nuevo» sin botón en la barra, con `Shift+N`:** cada lista ya tiene su «Nuevo …» y la acción rápida repite lo de «Nuevo»; la barra queda para navegar. El modal sigue montado en el marco (la tecla y `?panel=crear` lo necesitan).
-- **El menú del perfil es una rejilla de íconos:** «Ver como» abre un submenú con los roles (la lista crece con la empresa y no cabe en una baldosa); la densidad ofrece sólo cómoda y compacta (la «automática» se elige en `/perfil`); «Copiar el enlace» vive ahí con su modal fuera del menú, que se desmonta al cerrarse.
+- **El menú del perfil es una rejilla de íconos:** «Ver como» abre un submenú con los roles (no caben en una baldosa); la densidad ofrece sólo cómoda y compacta (la «automática» se elige en `/perfil`); el modal de «Copiar el enlace» va fuera del menú, que se desmonta al cerrarse.
 - **«Vista y opciones»: popover desde 768 px, hoja inferior por debajo, sin URL.** Es un menú: cerrarlo no navega (se pierde «atrás» en Android). Fuera, las listas con menos de tres opciones y «Día | Semana | Mes» de la agenda. Descartados: modal (tapa el cambio), drawer (pide URL) y `DropdownMenu` (sin `select` accesible).
 - **Configuración: un registro único de secciones y sub-rutas** (`secciones.ts`); los grupos son «Grupo de Configuración», no «área».
 - **Una sección sin sub-sección índice redirige a la primera que se puede abrir** (cada una pide otro permiso), nunca a la raíz (bucle).
 - **Configuración › Leads: ocho tarjetas y dos sub-rutas, «Campos» (otro permiso) y «Formulario de alta» (el editor del acomodo).** Un ítem es un modal **hermano** del de la lista. Descartados: acordeones, pestañas, drawer y el catálogo entero en la tarjeta.
 - **La barra de cambios sin guardar** va como hermana con `order-last` si el formulario no cierra la página (`sticky` se pega dentro de su padre) y no frena el «atrás» del navegador: habría que parchear el historial, y eso rompe la vuelta del foco.
-- **Los flotantes publican su lugar y la barra superior su alto, y todo lo demás los lee** (`--reserva-flotante-*`, `--alto-de-la-barra`). Excepciones de la guarda: lo que se pega dentro de una caja que se desplaza sola y lo de modales y drawers.
+- **Los flotantes publican su lugar y la barra superior su alto, y todo lo demás los lee** (`--reserva-flotante-*`, `--alto-de-la-barra`). Excepciones: lo pegado dentro de una caja que se desplaza sola, los modales y los drawers.
 - **El origen como centro de la configuración.** Todo lo que depende de un origen vive en su página; no hay secciones Cotización, Flujos, Logística ni Catálogos.
 - **La vista previa de la hoja va al costado desde `xl` sólo abierta**: no se abre sola (cuesta, y el e2e corre a 1280 px).
 - **El menú de Configuración va en toda página (salvo la de un origen); el inicio vive en `/configuracion/inicio`.** Descartados: pestañas de secciones (desbordan) y sólo migas.
@@ -63,21 +62,20 @@ registro: si una decisión cambia, se edita o se quita su viñeta (la historia e
 - **Lo que falta en el inicio de Configuración: sólo lo accionable, una línea por origen.** Si la integración no se lee, apibara cuenta como activa.
 - **PWA.** `id: '/'` igual que `start_url` (cambiarlo reinstala la app); sin aviso de instalar; los atajos del manifest no se filtran por permiso.
 - **El menú lateral se pliega a sólo íconos, por persona y sin animar** (reacomodaría la página en cada cuadro); `title` nativo. Descartados: plegar al pasar el puntero, ancho arrastrable y plegar el del celular.
-- **El menú lateral desplegado mide 180 px, en px:** con el texto al 200 % no crece (los nombres se cortan con su `title`). Los avisos salen sobre él (180 px no alcanza para uno legible).
+- **El menú lateral desplegado mide 180 px, en px:** con el texto al 200 % no crece (los nombres se cortan con su `title`). Los avisos salen sobre él.
 - **La acción rápida es una de las de «Nuevo», no un atajo libre.** Una elegida que se pierde se ignora sin borrarla, porque el permiso puede volver. Descartado un botón fijo por rol.
 - **Atrás y adelante de la barra usan el historial del navegador**; «Adelante» sólo se apaga donde la Navigation API deja saberlo.
 - **Las páginas de ajustes son tarjetas resumen que se editan en un modal** (ficha de `shared/ui/tarjetas-de-ajustes`). **Una escritura por modal**: dos encadenadas sobre la misma versión chocan. Descartados: bloques plegables, edición en el lugar y drawer.
-- **Una ruta que se muda no redirige** (`.claude/rules/rutas.md`); lo guardado sin destino se olvida.
 - **«Programar próximo contacto» suma un campo y no se pliega**: mostrarlo siempre sugeriría un recordatorio al registrar.
 - **El Modo Live oculta la moneda y lo que sus ajustes apagan, nunca el número de lo que se ve.** Lo oculto no se dibuja; el número sin moneda sale de `formatToParts`, nunca recortando texto. Lo copiado o compartido sale completo (va a un cliente).
 - **El Modo Live va en una cookie (`modo-live`), no sólo en `localStorage`**: el servidor no dibuja ni manda lo oculto.
 - **Con el Modo Live, el marco se achica:** sin campana, sin «Ver como» (nombra los roles) y sin el ítem «Modo Live» del menú del usuario para quien no puede encenderlo.
-- **Los listados con filtros, en una caja que se desplaza por dentro** (`.claude/rules/ui.md` › «Listas»): la barra y la paginación quedan a la vista. Es CSS, no JS, con un alto mínimo: el celular y el texto al 200 % vuelven solos a la página que se desplaza. La tabla deja su desplazamiento propio (con dos, la cabecera no se pega). La posición va en memoria, no en `history.state` (lo pisa `shallow: false`). Fuera: el kanban de leads, las papeleras, `/actividad` y el stock.
+- **Los listados con filtros, en una caja que se desplaza por dentro** (`.claude/rules/ui.md` › «Listas»): la barra y la paginación quedan a la vista. Es CSS con un alto mínimo: el celular y el texto al 200 % vuelven solos a la página. La tabla deja su desplazamiento propio (con dos, la cabecera no se pega). La posición va en memoria, no en `history.state` (lo pisa `shallow: false`). Fuera: el kanban de leads, las papeleras, `/actividad` y el stock.
 
 ### La página del origen en pestañas planas
 
-- **Siete pestañas planas: Fases · Planilla · Hoja · Tarjeta · Campos · Alta · Categorías**, cada una su sub-ruta; «Alta» sólo con `origenes.gestionar`. Descartadas: una pestaña «Fórmulas» con su lista (dos niveles) y la edición a pantalla completa.
-- **La página va a todo el ancho**, sin el menú de Configuración: las migas hacen de vuelta. Descartado: `cmdk` en el selector de origen.
+- **Siete pestañas planas: Fases · Planilla · Hoja · Tarjeta · Campos · Alta · Categorías**, cada una su sub-ruta; «Alta» sólo con `origenes.gestionar`. Descartadas: una pestaña «Fórmulas» con su lista (dos niveles) y editar a pantalla completa.
+- **La página va a todo el ancho**, sin el menú de Configuración: las migas hacen de vuelta.
 - **Los datos del origen van en un drawer** (`?panel=datos`): se cambian poco.
 - **«Para cotizar y mover» se ve en las pestañas, no en una tira** (⚠ en la que falta algo); no mira apibara, que se arregla en Integraciones.
 - **Entrar a un origen abre la última pestaña que la persona abrió ahí**; si ya no la abre, la primera que abre; sin ninguna, `fases`.
@@ -94,8 +92,8 @@ Detalle: ficha de `equipo`; pantallas del Live: `docs/UX.md`.
 - **Los avisos de la matriz de Roles viven en un «!», no en línea**, con `?panel=` propio: en el celular `rol` siempre está.
 - **«Ver como» y el Modo Live sólo dibujan.** Recortan `sesion.permisos`; RLS, RPC y `actionClient` siguen con los reales. Por eso los ajustes del Live no pasan por `/actividad` ni exigen dominar a la persona: no otorgan permisos. Con «Ver como», `/perfil` es de sólo lectura.
 - **Ajustes del Live: los del rol principal (`roles[0]`), pisados por los propios.** «Ajustes por persona» pide además «Ver el equipo» (`live_personas()` da nombres y correos); `live.configurar` no es un permiso del equipo.
-- **La guarda del Live va en cada `page.tsx` y `route.ts`, no en un layout.** Un layout no se redibuja al navegar dentro de su segmento: lo oculto llegaría igual. `scripts/guardas/live-en-las-paginas.test.ts` falla si una página no se guarda.
-- **Lo que el Live muestra, área por área** (lo más conservador): «Sólo nombres» no abre `/leads` (pediría otra lectura grande); las papeleras se ocultan siempre; la tarjeta y lo que se comparte dicen «Cliente» según los ajustes (`clienteDe()` es la única entrada); el tablero, sin «Por origen» si se ven sólo algunos orígenes; la paleta y «Últimos abiertos» buscan leads sólo con «Completo», y vehículos y cotizaciones sólo con todos los orígenes (sus RPC no filtran por origen); los tipos de cambio de la barra, sin moneda y sin lápiz: `empresa` se oculta siempre.
+- **La guarda del Live va en cada `page.tsx` y `route.ts`, no en un layout.** Un layout no se redibuja al navegar dentro de su segmento: lo oculto llegaría igual (`scripts/guardas/live-en-las-paginas.test.ts`).
+- **Lo que el Live muestra, área por área:** «Sólo nombres» no abre `/leads` (pediría otra lectura grande); las papeleras se ocultan siempre; la tarjeta y lo que se comparte dicen «Cliente» según los ajustes (`clienteDe()` es la única entrada); el tablero, sin «Por origen» si se ven sólo algunos orígenes; la paleta y «Últimos abiertos» buscan leads sólo con «Completo», y vehículos y cotizaciones sólo con todos los orígenes (sus RPC no filtran por origen); los tipos de cambio de la barra, sin moneda y sin lápiz: `empresa` se oculta siempre.
 - **La cámara de la ventana nunca se graba ni se sube**; sus ajustes van en `preferencias_usuario` (`live.ventana`). Video siempre 16:9: cargar, fallar y mostrar miden lo mismo.
 - **Invitación.** Si el correo falla se muestra el enlace; «Copiar enlace» genera uno nuevo e invalida el anterior.
 - **Auth sin variables de la app.** `/auth/callback` acepta `code` (Google) y `token_hash` (correos); el botón de Google sale sólo si `/auth/v1/settings` dice que está encendido.
@@ -106,12 +104,12 @@ Detalle: ficha de `equipo`; pantallas del Live: `docs/UX.md`.
 - **Asistente de IA: la llamada vive en el servidor de la app, no en una función edge.** El e2e alcanza el proveedor falso del host. Cambiar el origen de la dirección borra la clave: si no, quien gestiona la apuntaría a su servidor. El contador informa, no limita ni factura. El pedido lleva sólo el nombre del perfil, ningún otro dato personal. Los últimos 4 de la clave los lee toda persona activa: no sirven para usarla.
 - **Íconos dibujados con Canvas en el navegador, sin `sharp`.**
 - **Variantes del logo: el orden por teclado va en el asa (↑ ↓), no en el `KeyboardSensor` de dnd-kit:** el diálogo de Base UI detiene las flechas antes del documento.
-- **La barra la elige la empresa.** «En la barra» va en `tipo_cambio_guardar()`, no en una RPC gemela que daría PT409 contra el panel. Con 3 a la vista, reactivar otro marcado no se rechaza: la barra corta en 3 y el panel lo dice.
+- **La barra la elige la empresa.** «En la barra» va en `tipo_cambio_guardar()` (una RPC gemela daría PT409 contra el panel). Con 3 a la vista, reactivar otro marcado no se rechaza: la barra corta en 3 y el panel lo dice.
 - **Compartir los tipos de cambio sale del servidor**, con la zona, el locale, el logo y la leyenda de la empresa: texto e imagen dicen lo mismo. Se piden al elegir y se guardan: copiar, descargar y compartir son síncronos con el gesto (Safari no escribe el portapapeles tras un `await`). Con el Live la vista previa va sin moneda, pero «1 USD =» queda: sin él no se sabe de qué tipo es la cifra.
 - **Ajustes de cotización aparte.** La vigencia tiene su RPC con `cotizaciones.configurar` sin origen: dos permisos no se mezclan en una RPC.
-- **Sitio web: cinco tarjetas en Ajustes y una por documento en Legales.** `web_ajustes_guardar` reemplaza `redes` y `seo` enteras: cada tarjeta manda todas las claves. **El estado de un legal es «Publicada» o «Sin publicar»**: guardar publica; sin borrador ni programación (piden una regla que nadie decidió).
+- **Sitio web: cinco tarjetas en Ajustes y una por documento en Legales.** `web_ajustes_guardar` reemplaza `redes` y `seo` enteras: cada tarjeta manda todas las claves. **El estado de un legal es «Publicada» o «Sin publicar»**: guardar publica; sin borrador ni programación.
 - **«Ayuda» del menú lee al abrirse, desde el navegador.** El layout no paga una lectura que casi nadie pide.
-- **En Perfil, tocar una fila de la empresa abre el enlace; tocar una propia, la edita.** Guarda al instante, sin «Guardar».
+- **En Perfil, tocar una fila de la empresa abre el enlace; tocar una propia, la edita al instante.**
 
 ## Orígenes
 
@@ -264,7 +262,7 @@ Sólo el porqué; el cómo, en `docs/COTIZADOR.md` y las fichas de `cotizaciones
 - **Vehículo y lead obligatorios: dos libertades por rol y origen** (`cotizaciones.crear.sin_vehiculo`, `.sin_lead`; se suman, sin deny). «Ver como» nunca afloja. El dueño las tiene sin origen: si no, nadie podría concederlas.
 - **Pisar un cálculo: lo dice la hoja, no la fórmula** (`docs/COTIZADOR.md` › «Pisar un cálculo»). `sobrescribible` sigue en el contrato y no se migra ninguna. Un pct compartido no se reescribe por la espalda. Aviso en línea, no toast (se pierde). Techo de la hoja: 525 nodos (500 + 5 %); más se recorta.
 - **Revisiones:** el diff se compara después de recortar. El cambio de vehículo encabeza la línea (si no, quedaría en «y N más»).
-- **La hoja con el aspecto de V1:** el de sus capturas, sin un nodo más por celda ni por sección. La XCell tiene un alto fijo que nunca cambia con el estado; toda ella es el campo. Descartados: un alto en px literal (la «Letra» grande o el 200 % lo cortaría), una sola disposición, la nota siempre en globo (en el celular no se ve), `<label htmlFor>` (no abre la edición ni elige el lado), la geometría en clases (los bytes crecen con cada celda: va en `xcell.css`) y `opacity-50` en la celda apagada (el monto bajaría de AA). La de `repuestos` sigue densa (es una tabla).
+- **La hoja con el aspecto de V1:** el de sus capturas, sin un nodo más por celda ni por sección. La XCell tiene un alto fijo que nunca cambia con el estado; toda ella es el campo. Descartados: un alto en px literal (la «Letra» grande o el 200 % lo cortaría), una sola disposición, la nota siempre en globo (en el celular no se ve), `<label htmlFor>` (no abre la edición ni elige el lado), la geometría en clases (los bytes crecen con cada celda: va en `xcell.css`) y `opacity-50` en la celda apagada (el monto bajaría de AA).
 - **La hoja sin el resumen de la derecha.** La cabecera sube a la fila de las barras: la hoja gana ancho y alto. Descartados: las barras dentro de la hoja (se vuelven a montar con cada `key` y pierden el foco), los controles de la cabecera en `src/app` (dependen del estado de la hoja), una grilla con `display: contents` (rompe `@container/hoja`) y la tarjeta flotando al costado. «Vista previa» va fuera del orden de Tab (lo pidió la persona).
 - **Arriba de la hoja, tres filas como en la v1:** barras, pasos en tarjetas iguales y la tarjeta del vehículo a todo el ancho, las tres fuera de la `key` de la hoja (elegir no las vuelve a montar ni pierde el foco). «Privada» llega por una segunda ranura porque su estado vive en la hoja. «Ver total» es un interruptor: la casilla de `shared` sumaría JS al presupuesto en frío.
 - **La ayuda de una celda es una lista de bloques.** El texto sólo interpreta saltos y `**negrita**`: nada de HTML ni Markdown (no abre una puerta a dibujar lo que escribe quien configura). La forma sin bloques se lee como bloques: las versiones publicadas no se migran. Descartados un botón por tipo y llevar a la Planilla (deja cambios sin guardar).
@@ -401,22 +399,25 @@ Lo demás, en las fichas de `artes` y de su editor.
 
 Firmas, órdenes de validación y pantallas: ficha de `flujos`.
 
-- **Un solo motor de flujos.** Uno por origen y uno de repuestos; tablas hijas con dos FK nullable y CHECK, y una sola `cambiar_fase`.
-- **Versión por flujo, no por fila.** Dos personas en el mismo flujo chocan con PT409: aceptable en pantalla de dueño.
+- **Un solo motor de flujos.** Por origen, uno de logística y uno de repuestos, más «Sin vehículo»; tablas hijas con dos FK nullable y CHECK, y una sola `cambiar_fase`.
+- **El flujo de repuestos de un origen va en `origen_repuestos_id`:** en `origen_id`, todo lo que une por él sin mirar el ámbito duplicaría filas.
+- **Las fases de repuestos de un origen piden `flujos.configurar` ahí, como las de logística;** «Usa repuestos», `origenes.gestionar`; `repuestos.configurar`, sólo «Sin vehículo», los catálogos y el cotizador.
+- **Una espera nueva mira el otro flujo de su mismo origen;** «Sin vehículo» no las admite. Las guardadas no se revalidan.
+- **Versión por flujo, no por fila.** Dos personas en el mismo flujo chocan con PT409: aceptable.
 - **Inexistente = PT409 «Recarga», no 42501**; el permiso antes del candado: quien no puede no espera ni hace esperar.
-- **Mostrar de más es reversible; esconder, no.** Cuentan las unidades en la papelera y las fases jubiladas.
+- **Mostrar de más es reversible; esconder, no:** cuentan la papelera y las fases jubiladas.
 - **Mover sin cambio también mueve la versión**: una regla sola.
 - **Requisitos.** `formatos: []` se rechaza (nunca se cumpliría), nulo = todos; al editar se revalida sólo el grupo que cambió.
 - **`flujo_fuera_de_regla` es muestra, sólo para quien configura** (≤ 1.000 por fase); no se ensancha a `logistica.ver`.
 - **Reglas.** Los nombres humanos viven en TS; la base da mensajes genéricos.
 - **«Revisar» avisa y nunca frena**; una invitación sin aceptar cuenta como persona activa.
-- **Copiar las fases**: `bloqueante` va tal cual (el destino no tiene unidades); la oferta de transporte no se copia (es de logística).
+- **Copiar las fases**, dentro de un ámbito: `bloqueante` va tal cual (el destino no tiene unidades); la oferta de transporte no se copia y una espera se salta con su motivo (mira otro origen).
 - **Transiciones.** Cambiar el destino es eliminar y crear; vacía, hereda la lista de la fase destino.
 - **Un ítem «Perdido» no frena al vehículo** (`_repuesto_ante_espera`).
 - **Tipos de documento.** `proposito` no se edita; un vencimiento inválido se rechaza, no se limpia; apagar `visible_portal_permitido` no oculta lo marcado.
 - **La posición de una fase es una sola, del flujo, en rem.** Descartados: por persona (cada uno vería otro flujo), en px (cambia con la letra), dagre o elk. La atribución de React Flow se oculta (la licencia lo permite).
 - **El panel del flujo no es modal desde 1024 px**: el diagrama sigue a la vista.
-- **El panel de una fase va en tres pestañas, con «Reglas» primero** (lo que más se edita). Identidad y Ajustes **son un solo formulario**. El aviso de jubilada va sobre las pestañas.
+- **El panel de una fase va en tres pestañas, con «Reglas» primero** (lo que más se edita). Identidad y Ajustes **son un solo formulario**.
 - **Arrastrar mueve, no ordena**: acomodar el dibujo no cambia por dónde pasan los vehículos. **Crear una salida arrastrando el asa, sí:** lo que se espera de un diagrama.
 - **Posiciones en lote con la versión del flujo, todo o nada**: la excepción al lote parcial (`.claude/rules/datos.md`); a medias, el dibujo queda partido.
 
@@ -441,14 +442,14 @@ Qué se ve: `docs/UX.md` › «Logística: estados propios»; piezas y RPC: fich
 - **El número de cada fase es un conteo con tope por índice, no una tabla resumen:** siempre fresco (la demora depende del reloj) y con el alcance de quien mira; la tabla pondría una fila caliente en cada mover (deadlock) y daría totales exactos.
 - **«Propios» parte de la cartera:** `_logistica_lo_propio` va `materialized` antes de unirse; unido a la vez, el planificador recorre `vehiculos` entera.
 - **Los jobs de alertas no toman candado:** hacer esperar a quien mueve es peor.
-- **Bandeja conservadora:** mostrar de más es reversible, esconder no. «Salen hoy» = `zarpe_el` de hoy (un solo zarpe: no se detecta uno atrasado).
+- **Bandeja conservadora** (mostrar de más se revierte). «Salen hoy» = `zarpe_el` de hoy (un solo zarpe: no se detecta uno atrasado).
 - **Las lecturas de la cadena son `security definer`:** las policies preguntan por fila; la definer resuelve el alcance una vez por origen.
 - **Inexistente, en papelera o sin acceso: un texto y 42501 hint `acceso`**, nunca cadena vacía; quién movió (PT409) sólo tras el acceso.
 - **Mover sin actualización optimista;** `cambiar_fase` toma la unidad `for no key update`.
 - **Acciones de «Qué falta» resueltas en la action de la lectura.** Descartados: `mis_permisos` en el navegador (JS y permisos expuestos) y un contexto desde la página.
 - **«Revisar» antes que «Subir»:** `por_revisar` cuenta lo subido que cumpliría al aprobarse; sin eso, quien sube vería «Subir» otra vez.
 - **Los teléfonos del cliente, por una RPC y no por la RLS de `leads`:** logística llama al cliente sin ver leads. `logistica_cliente_telefonos()` es una de las dos salidas del teléfono completo fuera de la cartera (la otra, la ficha por trabajo): la clave en el origen, la unidad visible y el vehículo en logística («Sin fase» no cuenta); si no, `null`, sin decir por qué. En el Live el nombre no se dibuja.
-- **La ficha del cliente por trabajo, derivada y por RPC:** `lead_ficha_por_trabajo()` calcula la razón en cada lectura (un vehículo del lead en logística o un proyecto de repuestos abierto, con la clave): no se escribe la cartera y el acceso se va solo. Descartada una policy de lectura en `leads`: abriría el lead en listados, búsqueda y toda RPC invocadora, y la RLS no esconde columnas. Ninguna escritura acepta este acceso (F7 de `areas/leads/ficha-por-trabajo.sql`). Con `leads.ver` y acceso gana la ficha normal.
+- **La ficha del cliente por trabajo, derivada y por RPC:** `lead_ficha_por_trabajo()` calcula la razón en cada lectura (un vehículo del lead en logística o un proyecto de repuestos abierto, con la clave): no se escribe la cartera y el acceso se va solo. Descartada una policy de lectura en `leads`: abriría el lead en listados, búsqueda y toda RPC invocadora, y la RLS no esconde columnas. Ninguna escritura acepta este acceso (F7 de `areas/leads/ficha-por-trabajo.sql`).
 - **«Pedirlo»:** una tarea, sin tipo de aviso nuevo. La base acota las claves que se buscan (`agenda_quienes_reciben`, `CLAVES_QUE_SE_PIDEN`): si no, se averiguaría quién tiene cualquier permiso. Al responsable se le exige recibir tareas, no la clave.
 
 ### Documentos
@@ -468,7 +469,7 @@ Qué se ve: `docs/UX.md` › «Logística: estados propios»; piezas y RPC: fich
 
 ### Transporte, catálogos y aduana
 
-- **Catálogos propios o compartidos.** Un propio **activo** tapa al compartido de su clave (`_catalogo_clave()`; no `_tabla_referencia_clave()`, que confunde «Puerto-Arica» con «Puerto Arica»). Tapar se calcula, no reescribe: lo guardado se rotula, nunca se vacía. Un propio sí toma la clave de un compartido activo (se guarda el id). Versión por trigger sólo si algo cambió; sin actividad. Un compartido pide la clave en cada origen que lo usa (también inactivos, salvo los que lo tapan antes y después del cambio), con el candado de la tabla antes que la fila. La base rechaza lo «de otro origen» (22023) en transporte, oferta, gasto, prorrateo y documento; un compartido tapado sí se acepta. Borrar un origen se lleva sus propios. Prorratear entre orígenes sólo ofrece compartidos que nadie tapa.
+- **Catálogos propios o compartidos.** Un propio **activo** tapa al compartido de su clave (`_catalogo_clave()`; no `_tabla_referencia_clave()`, que confunde «Puerto-Arica» con «Puerto Arica»). Tapar se calcula, no reescribe: lo guardado se rotula, nunca se vacía. Un propio sí toma la clave de un compartido activo. Un compartido pide la clave en cada origen que lo usa (también inactivos, salvo los que lo tapan antes y después del cambio), con el candado de la tabla antes que la fila. La base rechaza lo «de otro origen» (22023) en transporte, oferta, gasto, prorrateo y documento; un compartido tapado sí se acepta. Prorratear entre orígenes sólo ofrece compartidos que nadie tapa.
 - **Catálogos sin eliminar, salvo el tipo de documento sin uso;** orden por número, no flechas (dos escrituras sin transacción).
 - **Embarque y contenedor son entidades.** Candados embarque → contenedor → unidad → fila. Entrar a uno existente rechaza lo tipeado distinto de lo suyo (no se pisa un ajeno); renombrar a una clave existente se rechaza (no se funden). Por uuid en todas partes. Sin dígito de control ISO 6346.
 - **«Mover el contenedor» a la vista:** en el «⋯» le sumaría un toque a la tarea de oro.
@@ -483,6 +484,9 @@ Qué se ve: `docs/UX.md` › «Logística: estados propios»; piezas y RPC: fich
 Qué se ve: `docs/UX.md` › «Repuestos: proyecto (estados propios)»; la base: ficha de `repuestos`.
 
 - **Sin INSERT directo de proyectos:** se crearía uno de un vehículo que no se ve.
+- **El proyecto guarda su flujo al crearse (`flujo_id`):** si su vehículo cambia de origen, va a la papelera o se purga, los ítems siguen en su fase; y vale para quien no ve el vehículo.
+- **«Usa repuestos» apagado sólo frena crear:** lo abierto sigue entero hasta cerrarse; lo cerrado sale del listado y su enlace abre.
+- **La Cadena y los números del Live, un flujo por vez (`?origen=`):** con fases distintas no hay un tablero común. Con `?proyecto=` manda el suyo.
 - **Nada se copia del lead al proyecto:** el teléfono quedaría sin enmascarar y el nombre a la vista de quien no ve el lead.
 - **«Nuevo lead» es el alta del shell:** una propia duplicaría la verificación y el borrador.
 - **«Vender suelto» no registra precio.** Un total que no cabe en `numeric(18,2)` es error de la línea, no un recorte.
@@ -497,8 +501,8 @@ Qué se ve: `docs/UX.md` › «Repuestos: proyecto (estados propios)»; la base:
 - **La ayuda de columna va en `title`:** un `Popover` arrastra Base UI en frío y el `popover` nativo falla en Safari.
 - **Sin la fase del vehículo, sin insignia:** «Sin fase» mentiría.
 - **Tras un pago se vuelve a pedir la página:** las actions de pagos no revalidan.
-- **Un archivo por pago y por compra:** varios pedirían una tabla. Sin campo de archivo nativo ni acordeón.
-- **«Agregar ítem» es un formulario corto, no una fila de hoja:** lo básico, y lo demás se completa en el panel del ítem. «Agregar y seguir» conserva sólo lo común de una tanda, no la cantidad. Sin aviso al agregar (tapa un campo en el celular; lo dice el contador). Descartado: pedir el precio en el alta (es un grupo del ítem).
+- **Un archivo por pago y por compra:** varios pedirían una tabla.
+- **«Agregar ítem» es un formulario corto, no una fila de hoja:** lo demás, en el panel del ítem. «Agregar y seguir» conserva sólo lo común de una tanda, no la cantidad. Sin aviso al agregar (tapa un campo en el celular; lo dice el contador). Descartado: pedir el precio en el alta.
 - **«Publicar cambios» de la fórmula de repuestos no usa la barra de cambios sin guardar**: publicar suma una versión.
 
 ## Agenda
@@ -506,7 +510,7 @@ Qué se ve: `docs/UX.md` › «Repuestos: proyecto (estados propios)»; la base:
 Lo de cada módulo, en su ficha (`src/modules/<módulo>/CLAUDE.md`); aquí, el porqué.
 
 - **`p_datos`: clave presente = cambio, ausente = no toca, nulo = quita**; desconocida, 22023. Orden: `assert_activo()` → fila `for update` → permiso (42501) → `sin_cambios` → versión (PT409) → cambio.
-- **La agenda es una libreta: abre en la hoja del día.** Jornada fija con huecos; descartadas la grilla por duración (frágil al 200 %) y la lista continua de días. Un evento puede empezar en el pasado. En el celular los pendientes van debajo de la hoja, sin pestaña.
+- **La agenda es una libreta: abre en la hoja del día.** Jornada fija con huecos; descartadas la grilla por duración (frágil al 200 %) y la lista continua. Un evento puede empezar en el pasado. En el celular los pendientes van debajo de la hoja, sin pestaña.
 - **Pendientes en plpgsql con `estado = 'pendiente'` literal**: como parámetro de PostgREST, el plan no usa el índice parcial.
 - **«Nuevo» de la agenda es el modal de la barra**: uno propio duplicaría el catálogo y el paso de elegir lead.
 
@@ -530,7 +534,7 @@ Lo de cada módulo, en su ficha (`src/modules/<módulo>/CLAUDE.md`); aquí, el p
 
 - **Cada cambio se lee como frase con su antes → después, y los valores salen de la base ya recortados** (`primer_cambio` de `actividad_listar`). Descartado `actividad_diff` por fila (N+1).
 - **El detalle de un cambio se abre en un drawer** (`?cambio=`, `push`: «atrás» lo cierra): la fila no cambia de alto y la lista no se mueve.
-- **Los filtros de la actividad son chips arriba, a todo el ancho**, con `<select>` nativo; descartado `<FilterShell>` (su panel le quita ancho a la frase).
+- **Los filtros de la actividad son chips arriba, a todo el ancho**, con `<select>` nativo; `<FilterShell>` le quita ancho a la frase.
 
 ## Web y portal
 

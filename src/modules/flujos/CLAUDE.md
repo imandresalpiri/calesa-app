@@ -2,11 +2,11 @@
 
 Motor único de flujos: fases, transiciones, requisitos (documento | dato | espera), roles por fase y transición, reglas por flujo, jubilar/eliminar, revisión de coherencia y la RPC `cambiar_fase` que mueve vehículos y repuestos.
 
-Toda la configuración se escribe por RPC con la versión del flujo. Lo abierto, en `docs/PENDIENTES.md`.
+Lo abierto, en `docs/PENDIENTES.md`.
 
 ## Entra y sale
 
-- Entra: la pestaña Fases de cada origen y Repuestos › Configuración › Flujo, cada una con un **flujo fijo** (`FlujoFijo`); mover desde `logistica` y `repuestos`.
+- Entra: la pestaña Fases de cada origen (logística o `?flujo=repuestos`) y Repuestos › Configuración («Sin vehículo»), cada una con un **flujo fijo** (`FlujoFijo`; `{ origenId }` es sólo logística); mover desde `logistica` y `repuestos`.
 - Sale: las fases de un origen (`leerFasesDeOrigen`, también jubiladas; vacía en un origen recién creado), `leerFlujoDeOrigen` con sus `reglasActivas`, «Qué falta» (`leerParaMoverDe`, que `logistica` envuelve) y las actions de mover; API en `docs/MAPA.md`.
 - Mover pide `flujos.mover` o `flujos.mover.cualquiera` en el origen; un ítem de repuesto, `repuestos.mover` global (`puedeMoverUnRepuesto`), nunca `flujos.mover`. El lote y `destinosDeLaFase` son sólo de vehículos.
 - No importa ningún módulo: `<PantallaDelFlujo>` recibe de `src/app` orígenes y roles.
@@ -14,7 +14,7 @@ Toda la configuración se escribe por RPC con la versión del flujo. Lo abierto,
 ## Áreas
 
 - El núcleo (`areas/nucleo/`, `entities/flujo.ts`, `entities/fase.ts`, `infra/queries/`, `features/configuracion/`) y siete áreas: `fases`, `transiciones`, `requisitos`, `reglas`, `documentos`, `revisar`, `mover`.
-- La raíz sólo hace `export *`; un área no importa otra ni la raíz, el núcleo no importa áreas (`scripts/guardas/areas-de-flujos.test.ts`). Un nombre exportado repetido entre áreas es un error de `tsc`.
+- La raíz sólo hace `export *`; un área no importa otra ni la raíz, el núcleo no importa áreas (`scripts/guardas/areas-de-flujos.test.ts`).
 - **Huecos** (`HuecosDelFlujo`): las áreas se enchufan al editor en `src/app/(app)/configuracion/_flujo/huecos.ts`; los contextos son del núcleo y sin proveedor no marcan, ordenan, crean ni vinculan nada.
 
 ## Archivos clave
@@ -40,13 +40,13 @@ Toda la configuración se escribe por RPC con la versión del flujo. Lo abierto,
 - La oferta de transporte vacía ofrece todo; filtra lo ofrecido y nunca invalida lo guardado.
 - `fases.es_subasta` sólo en el flujo de un origen de subasta y nunca con `es_final`; puede haber varias (`supabase/tests/areas/flujos/fases-subasta.sql`).
 - Un requisito nace informativo; volverlo bloqueante muestra cuántas unidades quedan «fuera de regla» y pide confirmar. `bloqueante` sólo lo manda el interruptor, nunca el formulario.
-- Las esperas se evalúan al entrar a la fase y nunca mueven en cascada.
+- Las esperas se evalúan al entrar a la fase y nunca mueven en cascada; una nueva mira el otro flujo de su origen (`fase_requisito_validar`).
 - Un propio activo con la clave de un compartido lo **tapa** en su flujo: no se ofrece para algo nuevo, pero nada se reescribe.
 - Sólo un tipo de documento sin uso se elimina; con uso se desactiva. El uso se pide sólo a quien puede cambiar el grupo (a los demás, `42501`).
 
 ## Tablas
 
-`flujos`, `flujos_reglas`, `fases`, `fases_transiciones`, `fases_roles`, `fases_transiciones_roles`, `tipos_documento`, `fases_requisitos`, `historial_fases`, `flujos_transporte_oferta`. El flujo de repuestos (`ambito = 'repuestos'`) viene en la base, sin fases.
+`flujos`, `flujos_reglas`, `fases`, `fases_transiciones`, `fases_roles`, `fases_transiciones_roles`, `tipos_documento`, `fases_requisitos`, `historial_fases`, `flujos_transporte_oferta`. El flujo de repuestos de un origen lleva `origen_repuestos_id` (`origen_id` es sólo de logística); sin él es «Sin vehículo»: en repuestos nunca se busca «el» flujo por `ambito`. `puede_configurar_flujo` decide la clave.
 
 ## Ojo
 
@@ -60,5 +60,5 @@ Toda la configuración se escribe por RPC con la versión del flujo. Lo abierto,
 - El vehículo nace en la fase inicial sólo si no hay nada que decidir (`vehiculo_crear`: una sola inicial activa, sin nota, sin bloqueantes ni roles que excluyan); si no, sin fase. Entrar al nacer no pide `flujos.mover`.
 - La posición no se audita (`docs/LECCIONES.md`): una columna de `fases` va a la lista `update of` de `web_revalidar`, o renombrar no revalida la web; una sólo visual, a los `when`.
 - Una columna de `fases`, `fases_requisitos` o `tipos_documento` que deba viajar en la copia va también a `flujo_copiar_fases`.
-- `evaluar_requisitos` busca por `documentos_unidad_tipo_idx`, nunca con `is not distinct from` (recorre los documentos de todas las unidades).
+- `evaluar_requisitos` busca por `documentos_unidad_tipo_idx`, nunca con `is not distinct from` (recorre los de todas las unidades).
 - `flujos.activo` no lo lee nadie: no filtres por él sin decidir qué apaga.

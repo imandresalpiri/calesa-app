@@ -77,6 +77,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** «Cliente» dice «—» si sólo hay lead (`repuestos_proyectos_listar`).
 - **[—]** «Compra registrada» no es un paso (¿requisito `repuesto.compra`?).
 - **[—]** `repuesto.precio` en «Qué falta» no abre `?pestana=cotizaciones`.
+- **[—]** Antes de aplastar, una migración que borre `_repuestos_copiar_flujo_a_origen()` y su prueba `flujo-por-origen-copia.sql`.
 
 ### Artes
 
@@ -91,7 +92,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 ## Seguridad y dinero
 
 - **[—]** `_gasto_validar` mira `< 0` y acepta `NaN` en la moneda base — el corte de `_pago_validar`.
-- **[—]** `pago_registrar_proyecto` no mira la regla `pagos` del flujo de repuestos (`_dinero_regla_activa`).
+- **[—]** `pago_registrar_proyecto` no mira la regla `pagos` del flujo del proyecto.
 - **[—]** Un pago sin confirmar de un proyecto cerrado se corrige o elimina — ¿lo congela el cierre?
 - **[—]** La policy UPDATE de `repuestos_proyectos` no pide `repuestos.ver` ni mira cerrado o eliminado.
 - **[—]** `lead_campo_impacto` lee valores de leads ajenos con «propios» — contar con `_lead_visible_para`.
@@ -219,7 +220,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** Una migración cambiada tras `db:types` cae en «Base» — `db:types` en el `Stop` hook.
 - **[—]** Las sesiones escriben en `/tmp` contra el prompt — que `bloquear-peligrosos.sh` lo rechace.
 - **[—]** `limpiar-ramas.mjs` ignora una opción desconocida (`--help` borra de verdad) — que falle con el uso.
-- **[—]** Los docs pasan su tope durante la tanda (`mapa.sh --check` sólo avisa) y la poda cae entera en el cierre — `modo siempre` para el doc que la rama toca y ya pasa su tope.
+- **[—]** Los docs pasan su tope durante la tanda y la poda cae en el cierre — `modo siempre` para el doc que la rama toca.
 - **[—]** Una tarea con modal, editor y configuración cuesta US$45–85 — que `plantilla-tarea.md` pida partirla en dos.
 
 ### Límites aceptados
@@ -244,7 +245,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 
 ## Pulido de interfaz
 
-- **[—]** `<CajaDeLaLista>` sólo en los listados con `<FilterShell>`: kanban de leads, papeleras, `/actividad` y stock de repuestos desplazan la página.
+- **[—]** `<CajaDeLaLista>` falta en el kanban de leads, las papeleras, `/actividad` y el stock de repuestos.
 - **[—]** Con «Ver como» el listado en su caja deja desplazar la página unos píxeles (el alto no lo resta).
 - **[—]** El esqueleto de Aduana, Embarques y Gastos no dibuja la línea de introducción: al llegar, la caja baja una línea.
 - **[—]** La pista de la cadena de repuestos (tablero) usa el color del papel en la caja.

@@ -33,8 +33,8 @@ A menos del 5 % de su tope en la última medición (medido / tope):
 
 - JS en frío (KB gz): `/leads/[id]` 610,9 / 620 · `/leads` 555,3 / 560 · `/vehiculos/[id]` 535,7 / 550 · `/cotizaciones/nuevo` 492 / 500 ·
   `/cotizaciones/[id]` 502,1 / 510 · `/cotizaciones` 409,9 / 420 · `/cotizaciones/papelera` 447 / 450 · `/logistica/vehiculo/[id]`
-  487,1 / 490 · `/logistica` 382,2 / 390, `/fase/[fase]` 391,5 / 400 · `/vehiculos` 512,3 / 530 · del origen `/fases` 463,1 / 470, `/planilla`
-  513,4 / 520, `/hoja` 429 / 430, `/tarjeta` 433,7 / 440, `/campos` 421,7 / 430, `/categorias` 422,5 / 430, `puesta-en-marcha/formula` 467,4 / 470.
+  487,1 / 490 · `/logistica` 382,2 / 390, `/fase/[fase]` 391,5 / 400 · `/vehiculos` 512,3 / 530 · del origen `/fases` 464,6 / 470, `/planilla`
+  513,4 / 520, `/hoja` 429 / 430, `/tarjeta` 433,7 / 440, `/campos` 421,7 / 430, `/categorias` 422,5 / 430, `puesta-en-marcha/formula` 467,5 / 470.
 - Documento: `/perfil` 133,2 / 139 KB; la ficha del vehículo sobre `/perfil` 69,3 / 73 KB; `/cotizaciones/papelera` 488,5 / 490 KB.
 - Nodos y bytes: inventario con 100 filas 6.150 / 6.300 nodos; listado de leads con 100, 3.435 / 3.610; «De este vehículo» 5.327 /
   5.600 B; vista previa de la tarjeta 17.929 / 18.700 B; pestaña «Tarjeta» con volumen 267.903 / 280.700 B; el ⚙ en la subasta 565 /
@@ -106,7 +106,7 @@ A menos del 5 % de su tope en la última medición (medido / tope):
   burbujas. La cita, aparte por `mensajes_pkey` (≤ 21 ids).
 - Selector `#`: `chat_menciones_buscar`, 5 por clase (máx. 20), tope de recorrido de 2.000 por `recordatorios_usuario_vivos_idx`,
   `eventos_inicio_idx`, `tareas_creado_idx` y `repuestos_proyectos_numero_key`; más allá no se encuentra. Son 2.000 **visibles**: sin
-  `agenda.ver_todo` se recorren los ajenos con su policy hasta juntarlas (si crece, acotar por fecha). Chips de esas clases: por PK, una lectura por clase y tanda de 100, más una
+  `agenda.ver_todo` se recorren los ajenos con su policy hasta juntarlas. Chips de esas clases: por PK, una lectura por clase y tanda de 100, más una
   `chat_menciones_eliminadas` por tanda si falta alguno.
 
 ## Inicio: la bandeja
@@ -342,12 +342,13 @@ paralelo, 250 ms entre teclas.
 
 ## Repuestos
 
-- `repuestos_proyectos_listar()`: cursor sobre `repuestos_proyectos_numero_key`, 50 (máx. 100) + 1; cuentas de ítems ≤ 201. **Límite sin
+- `repuestos_proyectos_listar()`: cursor sobre `repuestos_proyectos_numero_key`, 50 (máx. 100) + 1; ítems ≤ 201. **Límite sin
   assert:** un texto sin coincidencias recorre los proyectos vivos.
 - `repuestos_stock_listar()`: `(en_stock_desde, id)` sobre `repuestos_items_en_stock_idx`, 50 (máx. 100) + 1. Movimientos de un ítem
-  hasta `TOPE_DE_LO_CARGADO` sin «Ir a una fecha» (un ítem tiene pocos).
-- Compras de un proyecto 200 + 1 (no crece); `repuestos_pendientes_de_vehiculo()` 50 (máx. 200) + 1. Cadena: una consulta por fase
-  (≤ 30), `TAMANO_DE_COLUMNA + 1` por `repuestos_items_fase_id_idx`; un índice `(fase_id, fase_desde, id)` si llega a miles.
+  hasta `TOPE_DE_LO_CARGADO` sin «Ir a una fecha».
+- Compras de un proyecto 200 + 1; `repuestos_pendientes_de_vehiculo()` 50 (máx. 200) + 1. Cadena: una consulta por fase
+  (≤ 30) **de un flujo**, `TAMANO_DE_COLUMNA + 1` por `repuestos_items_fase_id_idx`.
+- Proyectos abiertos de un origen ≤ 201 (`repuestos_proyectos_flujo_idx`); flujos, dos por origen más uno (`TOPE_DE_FLUJOS`).
 - `/repuestos/[id]`: progreso, grupos, buscador y filtros los arma el navegador sobre ≤ 200 filas (O(n)); ningún total («37+ de 200+»).
   Imágenes de un ítem `limit 9` (el trigger cuenta `limit 8` bajo candado). **Excepción a «nunca el original»:** sin miniatura, cada
   imagen baja el WebP de ≤ 1600 px (≤ 8 por panel).
@@ -401,7 +402,7 @@ medido + 20 %, y la razón entre tamaños la fija el pedido.
   pedidos) al montar el bloque y dibuja 50 por página.
 - `cotizacion_hoja_guardada()`, `cotizacion_evaluar()` (`medir-evaluar.sql`: guarda de ARMAR ≤ `1,2 × (páginas + 4 × (hojas + 3) + costo
 fijo)` buffers), `cotizacion_crear()`, `cotizacion_guardar()`, `cotizacion_encima()` y la lectura (`medir-cotizaciones-lectura.sql`):
-  0 recorridos (`pg_stat_xact_user_tables.seq_scan`), no crecen con N, 0 llamadas por fila a `en_cartera`, `alcance_de` y `mis_leads()`. En par cuestan dos altas.
+  0 recorridos (`pg_stat_xact_user_tables.seq_scan`), no crecen con N, 0 llamadas por fila a `en_cartera`, `alcance_de` y `mis_leads()`. En par, dos altas.
 - Listado (`cotizaciones_listado()`, `medir-cotizaciones-listado.sql`): «todos» por `cotizaciones_listado_idx`
   (`cotizaciones_finales_idx`) o un lateral por origen sobre `cotizaciones_origen_creado_idx`; lo propio por `cotizaciones_creador_idx`;
   la cartera, lateral por lead de `mis_leads()` sobre `cotizaciones_lead_creado_idx`; el vehículo por `cotizaciones_vehiculo_creado_idx`.
@@ -426,8 +427,8 @@ fijo)` buffers), `cotizacion_crear()`, `cotizacion_guardar()`, `cotizacion_encim
   servidor en un `Promise.all`; después un pedido por pausa, 1 en vuelo (`e2e/cotizar-hoja.spec.ts`). Cada ⚙ son 3 nodos.
 - Vista previa (`e2e/cotizar-vista-previa.spec.ts`): una `cotizacion_tarjeta()` por versión, recordada 5 min. PDF (`e2e/cotizar-pdf.spec.ts`):
   el logo ≤ 1 MB con 2 s; con una plantilla de arte por defecto (`artes_por_defecto`), el PDF del arte.
-- **Imagen de la tarjeta** (`GET /cotizaciones/<id>/imagen`): una `cotizacion_imagen_huella()` y, con la ETag igual, 304; si no, el WebP
-  (`sharp`). La página pide **a lo sumo cuatro a la vez** y sólo las de la vista (`useCargaDeLaImagen()`), a 480 px (`?ancho=480`); `private, no-cache` con `Server-Timing` (`e2e/cotizaciones-imagen-de-la-tarjeta.spec.ts`).
+- **Imagen de la tarjeta** (`GET /cotizaciones/<id>/imagen`): una `cotizacion_imagen_huella()` y, con la ETag igual, 304; si no, el WebP (`sharp`).
+  La página pide **a lo sumo cuatro a la vez** y sólo las de la vista (`useCargaDeLaImagen()`), a 480 px (`?ancho=480`); `private, no-cache` con `Server-Timing` (`e2e/cotizaciones-imagen-de-la-tarjeta.spec.ts`).
 - **Compartir: la imagen dibujada en ≤ 1,5 s** (`e2e/compartir-presupuesto-de-tiempo.spec.ts`, escritorio): del clic a la imagen, mediana
   de 5 en frío, con la tarjeta y con una plantilla de arte por defecto. La imagen se pide a la par de los datos (`adelantarLaImagen()`). Dos
   versiones se comparan en la misma sesión, intercaladas.

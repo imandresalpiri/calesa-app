@@ -42,7 +42,7 @@ Cada meta la hace cumplir su e2e, en escritorio y celular.
    vacía (aviso con «Abrir ficha»); `Ctrl/Cmd+Enter`, directo al primer seguimiento. Desde el «+» de cotizar: cierra y la hoja elige al
    creado.
 
-Estados propios: sin permiso, ni botón ni atajo ni URL; sin red, guarda al volver (el intento lleva id: no duplica); cerrar con algo escrito
+Estados propios: sin red, guarda al volver (el intento lleva id: no duplica); cerrar con algo escrito
 pregunta en el pie; recargar con datos, borrador con «Descartar»; sin orígenes activos, lo dice.
 
 ### Flujo 2 — Cotizar
@@ -147,24 +147,23 @@ Estados propios:
 Navegación (`src/app/(app)/_shell/navegacion.ts`, por permisos): Inicio · Leads · Vehículos · Cotizaciones · Artes · Logística · Agenda ·
 Chat; Repuestos con permiso. Con Live, sólo lo que sus ajustes muestran.
 
-**Menú del usuario** (el del avatar; todo con ícono, sin párrafos): arriba la foto, el nombre y el rol. Debajo, una rejilla de accesos con
-ícono y nombre corto: «Mi perfil», Tablero, Configuración, Actividad, Datos (cada uno con su permiso), «Ayuda», «Copiar enlace» (copia la URL
-de la página y avisa; con el portapapeles bloqueado, un modal con el enlace; su `title` dice «Copiar el enlace de esta página»), «Instalar la
-app» (si se puede) y «Ver como» (quien gestiona roles; no con Live; abre la lista de roles). Tema (claro · oscuro · como el dispositivo) y
+**Menú del usuario** (el del avatar; todo con ícono): arriba la foto, el nombre y el rol. Debajo, una rejilla de accesos con
+ícono y nombre corto: «Mi perfil», Tablero, Configuración, Actividad, Datos (cada uno con su permiso), «Ayuda», «Copiar enlace» (con el
+portapapeles bloqueado, un modal con el enlace), «Instalar la app» (si se puede) y «Ver como» (quien gestiona roles; no con Live; abre la lista de roles). Tema (claro · oscuro · como el dispositivo) y
 densidad (cómoda · compacta; «automática» se elige en `/perfil`) son controles segmentados de sólo íconos, con nombre accesible y `title`, que
-aplican al instante. «Modo Live» es una fila con su interruptor (sólo quien puede encenderlo). «Cerrar sesión» va al final, separado. La
-rejilla pasa a una columna con el texto al 200 %.
+aplican al instante. «Modo Live» es una fila con su interruptor (sólo quien puede encenderlo). «Cerrar sesión», al final,
+separado. Al 200 %, la rejilla va en una columna.
 
 **Ayuda (menú del usuario):** modal `?panel=ayuda` con los enlaces de ayuda de quien mira; «Elegir mis enlaces»
 (`/perfil?panel=enlaces-de-ayuda`). Vacío: «Agregar en Configuración» (`empresa.ajustes.gestionar`) o «Agregar uno propio».
 
-**Menú lateral** (desde 768 px): desplegado mide 180 px (no crece con el texto; un nombre largo se corta y lleva `title`). «Plegar menú» /
+**Menú lateral** (desde 768 px): desplegado mide 180 px. «Plegar menú» /
 `Ctrl/Cmd+B` (no mientras se escribe) lo deja en íconos. Se recuerda por persona (`menu.plegado`; por defecto, desplegado) y llega dibujado
-del servidor; sin red, se guarda al volver. Plegado, el contador de Chat es un punto (el número, para el lector). El ancho no se anima.
+del servidor; sin red, se guarda al volver. Plegado, el contador de Chat es un punto (el número, para el lector).
 
 **Acción rápida** (glosario): sobre «Inicio», un botón que hace una de las acciones de «Nuevo»; por defecto, la primera que la persona
 puede. Sin ninguna (o si el Live la esconde) no hay botón ni tarjeta. Su nombre accesible
-(«Acción rápida: Nuevo lead») no repite un «Nuevo …» de la pantalla. No tiene «⋯»: se cambia sólo con la tarjeta «Acción rápida» de
+(«Acción rápida: Nuevo lead») no repite un «Nuevo …» de la pantalla. Se cambia sólo con la tarjeta «Acción rápida» de
 `/perfil`, que abre `?panel=accion-rapida`: opciones (radio) que guardan al elegir (`menu.accion_rapida`; sin red, al volver). Una
 elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apagada con su motivo.
 
@@ -204,7 +203,7 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
     pegadas al nombre.
 - **Vehículo** — `/vehiculos/[id]` (según origen): **ficha en dos columnas** (como la del lead). **Izquierda**, lo clave: la foto con su
   tira (abre el visor), la vitrina y el «⋯» encima; título, situación (la única vez), «Ver en logística» (`logistica.ver`), «Repuestos ·
-  Proyecto #N» (`repuestos.ver`); la cuenta regresiva y las filas de la tarjeta (con **«Costo estimado»**, `cotizaciones.ver`; sin aprobada,
+  Proyecto #N» (`repuestos.ver`; si el origen los usa o hay uno abierto); la cuenta regresiva y las filas de la tarjeta (con **«Costo estimado»**, `cotizaciones.ver`; sin aprobada,
   «—» con «Cotizar», `cotizaciones.crear`); «Datos principales» con «Ver más» (`?ver=ficha`, sólo lectura). **Derecha:** «Índice de la
   ficha» y, en orden, «Cotizaciones de este vehículo», **«Relacionados»** (`leads.ver`) y «Actividad reciente» (`actividad.ver`, 5 cambios).
   `?seccion=cotizaciones|relacionados|actividad`;
@@ -237,7 +236,7 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
     `vehiculos.ver`. Pestañas `?pestana=`: «Todo», «Adjuntos», «Revisiones», «Comentarios» y, con un vehículo que se ve, «De este vehículo»
     (`?pestana=vehiculo`); cada una se lee al elegirla y falla sola.
   - **Búsqueda** `?q=`: número («#12»), título, cliente, vehículo (título, VIN, lote) y autor; quien no ve un lead o un vehículo no
-    encuentra por él. Filtros: mías, clase. **Origen en pestañas** arriba, como en `/vehiculos`: «Todos» (por defecto) y una por origen con `cotizaciones.ver` (`?origen=`; uno ajeno o inexistente = «Todos» y se quita de la URL; cambiar de pestaña conserva `?q=` y los filtros; una vista guardada lo recuerda; sin cotizaciones en el origen, el vacío ofrece «Ver todos los orígenes»). `?vehiculo=` y `?lead=`, fuera del esquema: sin chip y «Limpiar» no los borra.
+    encuentra por él. Filtros: mías, clase. **Origen en pestañas** arriba, como en `/vehiculos`: «Todos» (por defecto) y una por origen con `cotizaciones.ver` (`?origen=`; uno ajeno o inexistente = «Todos» y se quita de la URL; cambiar de pestaña conserva `?q=` y los filtros; vacío, «Ver todos los orígenes»). `?vehiculo=` y `?lead=`, fuera del esquema: sin chip y «Limpiar» no los borra.
   - **«⋯»** (`accionesDeCotizacion()`): «Compartir cotización…» (`?panel=compartir&para=<id>`), «Aprobar» (`cotizaciones.aprobar`;
     apagada sin vehículo o inválida), «Marcar final…» (`cotizaciones.final.gestionar`, preventa; apagada sin vehículo o cliente),
     «Favorita», «Reportar…», moderar (`cotizaciones.moderar`) y, separada, «Enviar a la papelera». Diálogos en `?panel=…&para=<id>`.
@@ -272,12 +271,10 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
     `?panel=nueva&reemplaza=<id>`: al crear la nueva elimina la actual), **«Vaciar la plantilla»** (una página en blanco, con «Deshacer»;
     queda sin guardar) y **«Eliminar la plantilla…»** (`?panel=eliminar`); al final, «Atajos de teclado». Las dos de eliminar dicen si es tu
     por defecto o de la empresa.
-  - Atajos (ninguno mientras se escribe; lista en «?»): V, H, T, R, E, L, P; Ctrl+Z, Ctrl+Shift+Z o Ctrl+Y, Ctrl+C, Ctrl+V,
-    Ctrl+D, Supr, Ctrl+A, Ctrl+G, Ctrl+Shift+G, flechas (Shift: de a 10), Ctrl+] y Ctrl+[, Ctrl+0 ajustar, Ctrl+1 al 100 %, Ctrl+S, Esc,
-    F2 renombra la capa; Ctrl+rueda acerca, espacio y arrastrar es la mano; en Carta y A4, RePág y AvPág.
+  - Atajos: `src/modules/artes/entities/editor/atajos.ts` (la lista, en «?»; ninguno mientras se escribe). Ctrl+rueda acerca; espacio y
+    arrastrar es la mano.
   - **«Agregar» › Texto:** «Texto» y «Texto con datos», que abre el **buscador de datos** (combobox) y agrega un texto con su `{clave}`; a
     la vista, sólo seis atajos. «De la cotización»: la tarjeta y las **fotos 1 a 5** (portada primero).
-  - **«Textos»** (panel derecho): `src/modules/artes/features/textos/CLAUDE.md`.
 - **Logística** — `/logistica` (`logistica.ver` en algún origen): siempre en un origen con la logística encendida (`?origen=`; sin «Todos»),
   con su barra («Logística: estados propios»).
   - `/logistica`: la **Cadena** y «dónde está» (`q`, `en=todos`, `?panel=lote` con `contenedor` o `embarque`).
@@ -292,14 +289,15 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
     origen elegido o, si no lo configura, del primero que sí.
 - **Repuestos** — `/repuestos` (`repuestos.ver`): proyectos por cursor `numero` (`?q=`, `?estado=abiertos|cerrados|todos`, `?por=`,
   `?cursor=`). «Nuevo proyecto» (`repuestos.editar`, `N`, `?panel=nuevo-proyecto`, `&vehiculo=` o `&lead=`; `?nuevo=proyecto` lo conserva
-  debajo de «Nuevo lead»). Estados en «Repuestos: listado…» y «Repuestos: proyecto (estados propios)».
+  debajo de «Nuevo lead»).
   - `/repuestos/[id]`: sin ítems, «Eliminar proyecto» (con «Deshacer»). La barra de progreso suma los hitos (glosario). Pestañas
     `?pestana=items|cotizaciones|pagos|compras` (Cotizaciones pide `repuestos.cotizar`; Pagos y Compras, `repuestos.costos.ver`: sin la
     clave no están ni leen nada).
   - **Ítems:** tarjetas por fase y «Sin fase» al final; cada una con **el botón de su siguiente** (`?item=<id>&destino=<fase>`, o «Nueva
     cotización» o «Registrar pago» si el destino pide ese hito). Nunca arrastrar.
-  - Vistas `?vista=stock` y `?vista=cadena` (una columna por fase, de a 50; `?q=`, `?proyecto=`, `?fase=`). **Panel del ítem**
-    (`?item=<id>`): dos columnas; en la Cadena, la izquierda sin editar.
+  - Vistas `?vista=stock` y `?vista=cadena` (una columna por fase, de a 50; `?q=`, `?proyecto=`, `?fase=`). La Cadena y los números del Live
+    son de **un flujo**: `?origen=<id>|sin-vehiculo` (sin él, el primer origen que usa repuestos); con `?proyecto=`, el suyo. **Panel del
+    ítem** (`?item=<id>`): dos columnas; en la Cadena, la izquierda sin editar.
   - **Cotizaciones del proyecto** (tope 50): «Aceptar» (borrador; con `repuestos.editar`, total y el proyecto abierto) y «Anular»
     (borrador o aceptada, proyecto abierto) en `?panel=aceptar-cotizacion|anular-cotizacion&cotizacion=<id>`. **La hoja**
     (`/repuestos/[id]/cotizaciones/[cotizacion]`): total en vivo en la borrador; con el proyecto cerrado o no borrador, sólo lectura.
@@ -338,7 +336,7 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
   cambio» (`/monedas`: `?panel=moneda-base|monedas|leyenda`, `?tc=`, `?moneda=`, `?par=`; «En la barra», hasta 3), «Integraciones» y
   «Comprobantes» (`empresa.ajustes.gestionar`).
 - **Repuestos (config)** — `/repuestos/configuracion` (`repuestos.configurar`; la raíz da 308 a `/flujo`), por el ⚙ de `/repuestos`:
-  **Flujo**, **Cotizador** (`/cotizador`: «Publicar cambios» crea una versión) y **Catálogos** (`/catalogos`: tope 200).
+  **Flujo de los proyectos sin vehículo**, **Cotizador** (`/cotizador`: «Publicar cambios» crea una versión) y **Catálogos** (`/catalogos`: tope 200).
 - **Orígenes** — `/configuracion/origenes`: los orígenes que la persona abre (`origenes.gestionar`, `flujos.configurar` o
   `cotizaciones.configurar` en ese origen; tope 100); crear, activar, desactivar y eliminar, con `origenes.gestionar`.
   - **«Para todos los orígenes»** (con `cotizaciones.configurar` en alguno): **Colores** y **Vigencia** (`?panel=colores|vigencia`; la
@@ -349,7 +347,8 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
   - **Pestañas** Fases · Planilla · Hoja · Tarjeta · Campos · Alta · Categorías: la que no se abre, apagada con su motivo; la que falta para
     cotizar, con ⚠ y su frase.
   - **Fases** (`flujos.configurar` o `logistica.catalogos.gestionar`; sólo con este, en lectura): el editor del flujo y los catálogos
-    («Flujos: configuración (estados propios)» y siguientes); `?vista=diagrama|lista`, `?fase=<id>`, `?seccion=reglas`.
+    («Flujos: configuración (estados propios)» y siguientes); `?vista=diagrama|lista`, `?fase=<id>`, `?seccion=reglas`. Arriba, **«Logística |
+    Repuestos»** (`?flujo=repuestos`) y, en Repuestos, «Usa repuestos» («Flujos: el flujo de repuestos de un origen»).
   - **Planilla · Hoja · Tarjeta** (`cotizaciones.configurar`): la barra de la fórmula («Barra de la fórmula (estados propios)»);
     `?formula=<id>` (sin él, la activa o la más nueva) se conserva entre las tres. Hoja: `?vista=412|1280|1920|200`. Tarjeta:
     `?referencia=ejemplo`. Paneles, en la sección de cada una.
@@ -407,12 +406,12 @@ RPC de cada módulo: su `CLAUDE.md`.
   A la vista sólo los interruptores que guardan al instante, los enlaces del texto y las acciones de la página («Nuevo …», «Invitar»).
 - **Ancho en Configuración y Perfil:** sin tope (tampoco el esqueleto); tarjetas en columnas de ≈ 20 rem; ancho legible sólo el texto
   corrido y los formularios.
-- **Secciones**, **Sin saltos de interfaz**, **Estados obligatorios** y **Avisos con acciones**: `.claude/rules/ui.md`. **Cargando**: cada
+- **Cargando**: cada
   página de `(app)` con su `loading.tsx` de la forma de lo que dibuja (`scripts/guardas/estados-de-ruta.test.ts`).
 - **Atrás, adelante, recargar y copiar el enlace** (toda pantalla con sesión): «Ir atrás», «Ir adelante» (el historial del navegador) y
-  «Recargar la página», a la izquierda de la barra, con los tipos de cambio pegados a su derecha (bajo 28 rem, los tres primeros van al pie
-  del menú); sin página a donde ir, apagado con `title` (sin Navigation API, «Ir adelante» queda encendido y sin efecto). «Copiar enlace» es
-  un acceso del menú del usuario (si el portapapeles falla, un modal con el enlace): ya no hay botón flotante. **Flotantes y pegajosos:** lo flotante publica su lugar (`--reserva-flotante-derecha`,
+  «Recargar la página», a la izquierda de la barra, con los tipos de cambio pegados a su derecha (bajo 28 rem, al pie
+  del menú); sin página a donde ir, apagado con `title` (sin Navigation API, «Ir adelante» queda encendido y sin efecto). «Copiar enlace»,
+  en el menú del usuario. **Flotantes y pegajosos:** lo flotante publica su lugar (`--reserva-flotante-derecha`,
   `-abajo`) y el marco el alto de la barra (`--alto-de-la-barra`): lo pegado abajo lo deja libre (`deja-libre-lo-flotante`) y lo pegajoso de
   arriba va a `top-(--alto-de-la-barra)` (guarda `flotantes-sin-tapar`).
 - **Destructivas:** papelera (vehículos, cotizaciones, leads) con «Deshacer» 10 s; purga y baja de usuario, diálogo que nombra el objeto;
@@ -442,7 +441,6 @@ RPC de cada módulo: su `CLAUDE.md`.
   ventana baja, se desplaza la página.
 - **Patrón de lista** (`.claude/rules/ui.md`): nombre pegado, entero hasta 16 rem; una parada de Tab por fila, y el foco vuelve ahí al
   cerrar el resumen. El «⋯» siempre a la vista y de 44 px. Lo que no se puede no aparece; lo visible pero imposible dice por qué.
-- **Texto al 200 %** (WCAG 1.4.10): `.claude/rules/ui.md`; una tarjeta de menos de 16 rem apila sus piezas.
 - **Paneles y modales con formulario:** cerrar con algo escrito (Esc, ✕, afuera, «Cancelar») pregunta **en el mismo modal o panel** («Seguir
   editando» o «Descartar»), igual que la acción de un aviso que deja la pantalla; «atrás» cierra sin preguntar y el borrador vuelve al
   reabrir. Guardando, no se cierra. El rechazo va **junto a su campo**, con el foco. Sin conexión, lo escrito queda y se guarda al volver.
@@ -463,13 +461,12 @@ RPC de cada módulo: su `CLAUDE.md`.
     **Vehículo** (`vehiculos.crear`) · **Cotización** (`cotizaciones.crear`) · **Proyecto de repuestos** (`repuestos.editar`) ·
     **Seguimiento** y **Recordatorio** (`leads.editar`: se busca un lead **de tu cartera**, nunca por teléfono, y abre su ficha) ·
     **Evento** y **Tarea** (sin permiso). En la agenda, sólo Evento, Tarea y Recordatorio (`?panel=nuevo-en-la-agenda`). Con una sola opción
-    abre directo; sin nada, `Shift+N` no abre nada. `N` sigue igual (el «nuevo» de la pantalla o, si no hay, un lead). Cada lista tiene su botón
-    «Nuevo …» en su barra de filtros (`/leads`: «Nuevo lead», con `leads.crear`).
+    abre directo; sin nada, `Shift+N` no abre nada. `N` es el «nuevo» de la pantalla o, si no hay, un lead.
   - **Orden de la barra** (izquierda a derecha): «Ir atrás», «Ir adelante», «Recargar la página», tipos de cambio · «Buscar», campana, avatar.
-  - **Tipos de cambio:** a la derecha de «Recargar la página»; los elegidos «En la barra» (hasta 3; sin ninguno, el por defecto), según el ancho. Al abrirlo, los vigentes con
+  - **Tipos de cambio:** los elegidos «En la barra» (hasta 3; sin ninguno, el por defecto), según el ancho. Al abrirlo, los vigentes con
     quién y cuándo cambió y el lápiz para quien los gestiona (en Live, sin moneda ni lápiz). «Compartir» (toda persona) arma imagen y texto
     de los elegidos.
-  - **«Buscar»** es sólo su ícono (nombre accesible «Buscar», `title` con `Ctrl/Cmd+K`), a la derecha. Con Live, sin campana ni chat.
+  - **«Buscar»** es sólo su ícono (nombre accesible «Buscar», `title` con `Ctrl/Cmd+K`). Con Live, sin campana ni chat.
 - **Permisos en UI**: ocultar lo que nunca va a usar; deshabilitar con motivo lo que espera poder hacer (**dominancia**: lo que no puede dar
   nunca se esconde). La seguridad es la RLS, no lo que se esconde. **«Ver como»:** banner fijo «Viendo como <rol> · Salir»; cambia lo que se ve, no lo que se puede.
 - **Conflictos:** todo formulario de edición manda `actualizado_en` esperado; `PT409` dice quién cambió y cuándo, con «Recargar». Barras que
@@ -480,7 +477,6 @@ RPC de cada módulo: su `CLAUDE.md`.
 - La hoja no espera a los pendientes; un error de pendientes queda en su columna.
 - **Topes:** 200 por clase con `<AvisoDeTope>` («Ver el día» o quitar clases); pendientes, los 500 más antiguos.
 - **Permisos:** sin `leads.ver`, el evento no ofrece lead; los pendientes son siempre los propios.
-- Al 200 %, la columna de pendientes pasa debajo.
 
 ### Chat (estados propios)
 
@@ -492,7 +488,7 @@ RPC de cada módulo: su `CLAUDE.md`.
 
 ### Empresa (estados propios)
 
-Detalle: `src/modules/empresa/CLAUDE.md`; Comprobantes, `src/modules/cotizaciones/areas/comprobantes/CLAUDE.md`.
+Comprobantes: `src/modules/cotizaciones/areas/comprobantes/CLAUDE.md`.
 
 - **Entrar:** `empresa.ajustes.gestionar` o `empresa.tipos_cambio.gestionar`; cada sub-sección con su permiso (sin él, todo a la vista y
   apagado con su motivo).
@@ -506,8 +502,6 @@ Detalle: `src/modules/empresa/CLAUDE.md`; Comprobantes, `src/modules/cotizacione
   el asistente no se encienden.
 
 ### Vehículos (estados propios)
-
-Detalle de paneles y archivos: `src/modules/vehiculos/CLAUDE.md`.
 
 - **Entrar:** `vehiculos.ver` en algún origen; pestañas = esos orígenes, también los desactivados («Inactivo»: se edita lo que hay, pero no
   se crea).
@@ -578,8 +572,7 @@ lead», que dice si el acomodo es de fábrica, propio o ilegible): «Nuevo lead�
 - **Mover:** la tarjeta, arrastrándola a un lugar libre (nada se corre; la marca dice si entra) o con Alt+flechas; Alt+Shift+flechas, su
   ancho y alto (hasta 6 filas). El control, a otro lugar u otra tarjeta; Alt+flechas lo corre y Alt+Shift+←/→ cambia su ancho (un tercio, la
   mitad, entero). Cada movida se anuncia y la que no se hace dice por qué. En «Celular» se mueven sólo los controles. Mover no cambia el
-  «Va»: el control que sigue a su tarjeta sigue a la de llegada. Con Alt+flechas se corre entre los de su lado. La fila que se anuncia es la
-  del diseño, no la dibujada.
+  «Va»: el control que sigue a su tarjeta sigue a la de llegada. Con Alt+flechas se corre entre los de su lado.
 - **Inspector:** un drawer al costado, no modal; cada cambio se aplica en el acto. Tarjeta: «Título» y «Descripción corta» (vacíos, el
   automático), columna, fila, ancho, alto, «Va» («Como el formulario», «Arriba», «Abajo»), «Campos, por defecto» («Arriba», «Abajo») y el
   ancho de cada control. Control: su tarjeta, su ancho y «Va» («Como la tarjeta», «Arriba», «Abajo»); teléfono y nombre no se quitan. Un
@@ -600,12 +593,11 @@ alta de vehículo de ese origen (datos de muestra; «Traer de la subasta» apaga
 
 ### Flujos: configuración (estados propios)
 
-Componentes, URL y RPC: `src/modules/flujos/CLAUDE.md`.
-
-- **Entrada:** la pestaña Fases de un origen; Repuestos › Configuración › Flujo con `repuestos.configurar`. Cada página abre un flujo fijo.
+- **Entrada:** la pestaña Fases de un origen (los dos flujos); el de los proyectos sin vehículo, en Repuestos › Configuración con
+  `repuestos.configurar`. Cada página abre un flujo fijo.
   **Lectura** (sólo `logistica.catalogos.gestionar`): se ve y se abren fases, sin crear, mover, vincular, ordenar ni «Revisar»; los
   catálogos sí se cambian.
-- **Empezar el flujo** (sin fases): «Empezar con las fases de…» otro origen (lo que no se copió se lista) o «Empezar en blanco».
+- **Empezar el flujo** (sin fases): «Empezar con las fases de…» otro flujo del mismo tipo (lo que no se copió se lista) o «Empezar en blanco».
 - **Barra del flujo** (sin título ni frase de ayuda): «Reglas del flujo», «Catálogos», «Ver como lista» / «Ver como diagrama», «Nueva fase»
   y, al final, el botón de avisos de «Revisar».
 - **Diagrama** (`diferido()`, por defecto desde 768 px): cada fase **donde se la dejó** (una posición por flujo, para todos; sin mover, el
@@ -619,6 +611,14 @@ Componentes, URL y RPC: `src/modules/flujos/CLAUDE.md`.
   - **Tres pestañas** (`&pestana=`): **Reglas** («Requisitos para entrar», «Salidas y quién mueve», «Reglas que la afectan»), **Identidad**
     y **Ajustes**. Guardar con un error en otra pestaña la abre. `?seccion=` gana a `?fase=`.
 - **Conflicto:** «Otra persona cambió este flujo · Recargar».
+
+### Flujos: el flujo de repuestos de un origen (estados propios)
+
+- **Selector:** dos enlaces sobre el editor; cambiar de flujo limpia `fase`, `seccion` y `panel` y no mueve la barra.
+- **«Usa repuestos»** (`origenes.gestionar`; sin él, apagado con su motivo): guarda al instante. Con proyectos abiertos, apagarlo pide
+  confirmar y dice cuántos («200+», `?panel=apagar-repuestos`); sin ellos, «Deshacer». `PT409`: «Recargar».
+- **Apagado:** no se crea un proyecto de sus vehículos, ni su ficha ni la logística ofrecen «Repuestos». Lo abierto sigue entero (también en la
+  Cadena) hasta cerrarse; lo cerrado sale del listado y su enlace abre.
 
 ### Flujos: revisar (estados propios)
 
@@ -662,7 +662,7 @@ solo `<Drawer>` por `?panel=`. Lo cambia `logistica.catalogos.gestionar` en el o
 ### Flujos: requisitos para entrar (estados propios)
 
 - **Agregar:** **Dato** («Pagos confirmados» pide 1–100 %), **Documento** (mínimo y máximo de archivos ≥ 1) o **Espera** (una fase del otro
-  flujo; con la regla «Esperas» encendida). Con su regla apagada, avisa que nadie podrá cumplirlo. Nace informativo.
+  flujo de su origen; con la regla «Esperas» encendida). Con su regla apagada, avisa que nadie podrá cumplirlo. Nace informativo.
 - **Bloqueante:** encender cuenta antes las unidades que quedarían fuera de regla y confirma: no se mueven, quedan marcadas.
 - **Fuera de regla** (`?panel=fuera-de-regla`): por fase, cuántos requisitos faltan. Tope 50; de requisitos, 500.
 
@@ -777,8 +777,7 @@ cada tarjeta abre la suya en `?seccion=<tarjeta>`.
 - **«Margen del mes»** (con `logistica.margen.ver`; suma sólo esos orígenes): dice cuántos vehículos entran y cuántos no tienen venta.
 - **«Cola de la web»** (con `web.cola.gestionar`): turnos, tasa de contacto (sin los directos), mediana hasta «Contacté», cuenta por estado
   y por persona.
-- **«Personalizar»** (`?panel=personalizar`, conserva el período): mostrar y ordenar cada widget; guarda al cambiar; «Restablecer» (apagado
-  si ya está de fábrica).
+- **«Personalizar»** (`?panel=personalizar`, conserva el período): mostrar y ordenar cada widget; guarda al cambiar; «Restablecer».
 
 ### Cotización: niveles de acceso y quién crea y quién ve (estados propios)
 
@@ -791,7 +790,6 @@ cada tarjeta abre la suya en `?seccion=<tarjeta>`.
   «Todos» y los retirados).
 - **Eliminar con uso:** apagado con lo que dice la base; sin uso, `?panel=eliminar-nivel&nivel=<id>`. Nuevo y renombrar:
   `?panel=nuevo-nivel`, `renombrar-nivel&nivel=<id>` (hasta 40, sin repetir). Si los niveles no cargan, la matriz se usa igual.
-- Cada nivel son **dos permisos por origen**; el dueño los recibe al nacer.
 
 #### Quién crea y quién ve
 
@@ -821,7 +819,7 @@ ofrece sólo a quien la creó.
 
 ### Cotización: comentarios (estados propios)
 
-La sección «Comentarios» bajo la hoja de una guardada; piezas en `src/modules/cotizaciones/areas/comentarios/CLAUDE.md`.
+La sección «Comentarios» bajo la hoja de una guardada.
 
 - **Comentar y responder:** lo más nuevo primero, `Ctrl/Cmd+Enter`. «Responder» sólo en una raíz (también eliminada). Hasta 4.000.
 - **Editar y borrar:** «Editar» lo propio y vivo. «Borrar» lo propio o, con `cotizaciones.moderar`, lo ajeno
@@ -922,7 +920,7 @@ operaciones y sus topes: `docs/COTIZADOR.md`.
   Ver ▾, «Columnas» y «Celda» (o «Fila»). Lo apagado no pierde el foco y dice por qué.
 - **El lienzo** (`role="grid"`, un solo `tabindex=0` con `aria-activedescendant`): el mismo dibujo que el PDF; cada celda se nombra por lo
   que muestra, sin montos. Se elige y se escribe como en una hoja de cálculo («n de 300»), salvo sobre un dato, el logo o un texto con
-  datos, que abren su campo en el panel. Un «=» es texto. Atajos propios con Alt (en macOS, ⌥) y la lista en «?» › «Editor de la tarjeta»;
+  datos, que abren su campo en el panel. Atajos propios con Alt (en macOS, ⌥) y la lista en «?» › «Editor de la tarjeta»;
   deshacer hasta 100 pasos.
   - **Anchos y orden:** el borde de la cabecera se arrastra o ←/→; el asa de fila se arrastra o, con el teclado, Espacio la toma y la suelta
     y Esc cancela, con anuncios. Una fila de una combinación vertical no se mueve.
@@ -966,7 +964,7 @@ el resumen y la ficha del vehículo. Lo abre quien ve la cotización; nada de lo
 - **Desde el vehículo** («Compartir…» del «⋯»: `?panel=compartir-vehiculo&para=<vehículo>`, quien ve el vehículo): el mismo modal, con la
   aprobada o, si no hay, la más reciente que la persona ve, en «Ver la imagen». Sin ninguna, abre en **«Fotos del vehículo»** («Compartir
   vehículo»): el texto base sin las líneas de la cotización, sin la tarjeta ni plantillas que la piden y el PDF apagado con «Sin
-  cotización». Sin fotos ni cotización: «Agregar fotos» (con permiso). Papelera o sin acceso: «No tienes acceso a este vehículo.» con
+  cotización». Sin fotos ni cotización: «Agregar fotos» (con permiso). Sin acceso, lo dice con
   «Cerrar».
 - **Fotos del vehículo:** la foto en grande con su carrusel y la tira de casillas numeradas en el orden marcado, en la misma caja. «Elegir
   esta foto» marca la que se ve: una se comparte sola; con dos o más, el collage. Una que no carga no entra al collage. «Fotos (N)» de la
@@ -1038,7 +1036,7 @@ cada pieza (sección, celda, ítem, cabecera, tarjeta del total) y se edita en e
   Una sección avanzada se intercambia con otra de su lista. Teclado: Alt+flechas (mover), Alt+Shift+flechas (ancho y alto). Cada movida se
   anuncia y la que no se hace dice por qué. **El total** no va a una sección avanzada ni con nivel.
 - **Lugar:** 12 columnas, alto hasta 4 filas; desde 64 rem de hoja cada pieza se ve en el lugar y el tamaño guardados (Laptop y Grande),
-  mida lo que mida su sección, y en una celda angosta la letra del valor baja si la cifra no entra. Crecer o elegir en el inspector nunca empuja ni achica a otra pieza (la opción que no entra,
+  mida lo que mida su sección. Crecer o elegir en el inspector nunca empuja ni achica a otra pieza (la opción que no entra,
   apagada con su motivo). En la vista que apila no se mueve ni se arrastra un borde (el anuncio lo dice). «Avanzado» sólo tiene
   «Fila»; una sección avanzada va a todo el ancho.
 - **Sumar:** el «+» de cada sección ofrece lo que cabe y va al primer lugar libre; tope 40 piezas. **Quitar:** en el acto, con «Deshacer».
@@ -1128,8 +1126,6 @@ nombran los grupos de una fórmula y el diseño. **Guarda al instante** (fuera d
 
 ### Leads: ficha (estados propios)
 
-Forma: «Lead» en «Pantallas».
-
 - **Entrar:** `leads.ver`. Inexistente, en papelera, en limbo o ajeno **se ven igual**: ni nombre ni número.
 - **Por trabajo** (glosario: «Ficha del cliente por trabajo»), si la normal no abre: **sólo lectura**, la razón arriba, los teléfonos sin
   enmascarar y «Solo la cartera» en lo privado. Terminado el trabajo: «Este lead ya no está disponible» e «Ir a Inicio».
@@ -1190,18 +1186,18 @@ Forma: «Lead» en «Pantallas».
   «Configurar los repuestos» (`repuestos.configurar`) en las tres.
 - **Stock:** la fila abre el ítem con su panel de stock. «⋯» (`repuestos.editar`, también cerrado): «Reasignar a un proyecto» (abierto y
   distinto), «Vender suelto», «Devolver al proveedor», cada uno un drawer con URL.
+- **Cadena:** grupo «Origen» en «Vista y opciones» (un enlace por flujo); sin fases, lo dice y ofrece configurarlo.
 - **Nuevo proyecto:** «De un vehículo» o «Externo»; un `?vehiculo=` que no se ve abre «Externo» y avisa. Con `leads.ver`, **«Cliente
   (lead)»** opcional (nunca por teléfono; con `leads.crear`, «Nuevo lead»); de un vehículo viene su lead vinculado, sólo si se ve. Sin
-  `leads.ver`, cliente y teléfono escritos, sólo en el externo.
+  `leads.ver`, cliente y teléfono escritos, sólo en el externo. Un origen que no usa repuestos o sin fases no deja crear: el motivo va junto
+  al vehículo, con «Configurar repuestos» o «Configurarlo», o a quién pedírselo.
 
 ### Repuestos: proyecto (estados propios)
-
-Forma: «Repuestos» en «Pantallas».
 
 - **Progreso de un paso:** los ítems que llegaron (en esa fase o en una posterior); un «Perdido» no cuenta en «Recibido». «Pago del
   cliente», sólo con `repuestos.costos.ver`; sin la clave, cuántos llegaron, sin decir del pago.
 - **Entrar:** `repuestos.ver`. Inexistente, eliminado o sin acceso se dicen igual.
-- **Pasos:** flujo sin fases (con `repuestos.configurar`, «Configurar el flujo»), ilegible o truncado: una línea lo dice, sin botones del
+- **Pasos:** flujo sin fases (a quien lo configura, «Configurar el flujo»), ilegible o truncado: una línea lo dice, sin botones del
   siguiente; pestañas y hoja siguen.
 - **Siguiente:** sin fase, «Mover a «X»» o «Elegir fase»; fase final, «Perdido» o cerrado, nada. Sin la clave de lo que toca: «Sigue: «X»»,
   sin botón.
@@ -1256,6 +1252,4 @@ Forma: «Repuestos» en «Pantallas».
 - Mover de fase en la página de la unidad, con «Qué falta» a la vista; nunca drag & drop (oculta el porqué del rechazo).
 - Chat: una mención `#` abre el drawer de la entidad o el panel de la agenda sin salir; un proyecto de repuestos lleva a su página; lo que
   no se ve se dice sin datos. Referenciar no otorga acceso.
-- Los roles de una persona, un interruptor por rol (permisos = unión). El tipo de cambio se cambia en un panel con su historial.
 - La situación de un vehículo se ve en inventario, ficha y logística; la fase se cambia en logística y la subasta se resuelve en la ficha.
-  Nace en la fase inicial si hay una sola; si no, «Sin fase».
