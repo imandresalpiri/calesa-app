@@ -189,10 +189,20 @@ describe('la etiqueta', () => {
     expect(monto?.className).toMatch(/\bfont-mono\b/)
     expect(monto?.className).toMatch(/\btabular-nums\b/)
     expect(monto?.className).toMatch(/\bfont-bold\b/)
-    expect(monto?.className).toContain('var(--xcell-letra-valor,calc(var(--text-sm)*1.5))')
-    expect(porcentaje?.className).toContain('text-(length:--text-sm)')
+    expect(monto?.className).toContain('text-(length:--xcell-grande)')
+    expect(porcentaje?.className).toContain('text-(length:--xcell-chica)')
     expect(porcentaje?.className).toMatch(/\bfont-normal\b/)
     expect(porcentaje?.className).toContain('var(--color-ink-soft)')
+  })
+
+  it('cada lado dice cuántos caracteres tiene su cifra y la entrada que lo reemplaza también: en una celda angosta la letra baja igual en los dos', () => {
+    const c = celda({ value: 1500, currency: 'USD' })
+    const cifras = () => c.raiz.querySelector<HTMLElement>('[data-lugar="a"]')?.style
+    const enReposo = cifras()?.getPropertyValue('--xcell-cifras')
+    // «USD 1.500,00»: con la moneda, aunque el Modo Live la esconda.
+    expect(enReposo).toBe('12')
+    fireEvent.click(c.parada(0) as HTMLElement)
+    expect(c.raiz.querySelector('input')?.style.getPropertyValue('--xcell-cifras')).toBe(enReposo)
   })
 
   it('sin valor: «Sin valor» en la letra del texto (`data-vacio`), sin cambiar el alto', () => {

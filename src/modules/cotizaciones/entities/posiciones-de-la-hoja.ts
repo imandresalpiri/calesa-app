@@ -19,7 +19,7 @@ import {
 import type { ItemDeHoja, SeccionDeHoja } from './hoja'
 import {
   COLUMNAS_DE_LA_REJILLA,
-  columnasDeLaCelda,
+  columnasDelItem,
   corteDe,
   corteDeLaRejilla,
   enOrdenDeLectura,
@@ -36,10 +36,6 @@ export type RejillaDibujada = { corte: Corte | 'siempre'; filas: string }
 export type RejillaDeLasCeldas = RejillaDibujada & { grupos: GruposDeFilas | null }
 // La de las secciones, con la fila del bloque del avanzado (docs/GLOSARIO.md › «Bloque del avanzado»).
 export type RejillaDeLasSecciones = RejillaDibujada & { filaDelBloque: number }
-
-// Las columnas de un ítem: la celda, con nombre o en número; los demás, toda la fila si no dicen.
-export const columnasDelItem = (item: ItemDeHoja): number =>
-  item.tipo === 'celda' ? columnasDeLaCelda(item.ancho) : (item.ancho ?? COLUMNAS_DE_LA_REJILLA)
 
 const piezaDelItem = (item: ItemDeHoja): PiezaEnLaRejilla | null =>
   item.posicion === undefined

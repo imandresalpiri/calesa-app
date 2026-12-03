@@ -103,7 +103,7 @@ describe('SeccionDeHoja', () => {
       primero.nodo,
     ])
     expect(items[0]?.getAttribute('style')).toBe(
-      '--pieza-columna: 1; --pieza-fila: 1; --pieza-alto: 1;',
+      '--pieza-columna: 1; --pieza-fila: 1; --pieza-alto: 1; --pieza-ancho: 12;',
     )
     // Sin el corte de la rejilla de las secciones, la sección va en el flujo aunque traiga posición.
     expect(dibujar(enRejilla, true).hasAttribute('style')).toBe(false)

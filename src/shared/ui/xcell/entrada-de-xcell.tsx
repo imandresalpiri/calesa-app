@@ -1,6 +1,6 @@
 'use client'
 
-import type { ChangeEvent, FocusEvent, KeyboardEvent } from 'react'
+import type { ChangeEvent, CSSProperties, FocusEvent, KeyboardEvent } from 'react'
 import { Input } from '@base-ui/react/input'
 import { ENTRADA_CHICA, ENTRADA_GRANDE, type Lugar } from './clases'
 
@@ -22,6 +22,8 @@ type Props = {
   grande: boolean
   // El lugar en la rejilla de la celda del botón que reemplaza (`data-lugar`).
   lugar: Lugar
+  // Los caracteres de la cifra que reemplaza (`--xcell-cifras`): la misma letra que el botón.
+  estilo: CSSProperties
 }
 
 // Estable a propósito: React sólo la llama al montar la entrada. Una función nueva por render la volvería a llamar con cada tecla y
@@ -72,7 +74,7 @@ export function EntradaDeXCell(props: Props) {
       data-seleccion={seleccion}
       data-lugar={props.lugar}
       className={props.grande ? ENTRADA_GRANDE : ENTRADA_CHICA}
-      style={props.ancho === null ? undefined : { width: props.ancho }}
+      style={props.ancho === null ? props.estilo : { ...props.estilo, width: props.ancho }}
       value={texto}
       onChange={(evento: ChangeEvent<HTMLInputElement>) => {
         alEscribir(evento.target.value)

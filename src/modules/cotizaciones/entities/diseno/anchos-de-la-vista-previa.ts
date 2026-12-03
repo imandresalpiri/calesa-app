@@ -25,10 +25,11 @@ export const MEDIDAS_DE_LAS_VISTAS: Record<AnchoDeLaVistaPrevia, { ancho: number
     '200': { ancho: 206, zoom: 2 },
   }
 
-// La vista sin `?vista=`: la grande con una ventana de 1920 px o más, la laptop desde 1280 y, si no, el celular (que se sigue editando desde 1024).
+// La vista sin `?vista=`: la grande con una ventana de 1920 px o más, la laptop desde 1024 (desde donde se edita) y, si no, el celular en sólo lectura. Sale
+// de la ventana, nunca del ancho que deja el drawer: el lienzo se achica, no cambia de vista. Editar en «Celular» sólo se elige a propósito: apila.
 export function vistaParaLaPantalla(anchoDeLaVentana: number): AnchoDeLaVistaPrevia {
   if (anchoDeLaVentana >= 1920) return '1920'
-  return anchoDeLaVentana >= 1280 ? '1280' : '412'
+  return anchoDeLaVentana >= 1024 ? '1280' : '412'
 }
 
 // Cuánto se achica el lienzo para entrar en lo disponible (nunca agranda). Sin medida todavía, sin achicar.

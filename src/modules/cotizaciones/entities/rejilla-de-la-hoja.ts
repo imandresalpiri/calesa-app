@@ -1,7 +1,8 @@
 // La rejilla de la hoja (docs/GLOSARIO.md › «Rejilla de la hoja»): 12 columnas en cada sección (para sus ítems) y 12 para las secciones, y cada pieza
-// en su posición (columna y fila, «Posición (en la rejilla)»). Una pieza de N columnas toma su ancho cuando le tocan al menos 16 rem; una rejilla entera
-// dibuja las posiciones desde el corte de su pieza más exigente (`corteDeLaRejilla()`) y, debajo, apila en orden de lectura (fila y luego columna). Como
-// los cortes van en rem, al 200 % la rejilla colapsa sola. Puro y sin Zod (la hoja lo lleva al navegador sin el esquema del diseño): las clases que lo
+// en su posición (columna y fila, «Posición (en la rejilla)»). Desde que la hoja mide 64 rem (`5xl` de `@container/secciones`) cada pieza va en su lugar y su
+// tamaño guardados, mida lo que mida su sección. Debajo, una pieza de N columnas toma su ancho cuando le tocan al menos 16 rem; una rejilla entera dibuja las
+// posiciones desde el corte de su pieza más exigente (`corteDeLaRejilla()`) y, si no llega, apila en orden de lectura (fila y luego columna). Como los cortes
+// van en rem, al 200 % la rejilla colapsa sola. Puro y sin Zod (la hoja lo lleva al navegador sin el esquema del diseño): las clases que lo
 // dibujan son las de `features/hoja/components/clases-de-la-rejilla.ts`.
 import {
   areaDe,
@@ -39,10 +40,18 @@ export const COLUMNAS_DE_CADA_ANCHO = { completo: 12, mitad: 6, tercio: 4 } as c
 export const columnasDeLaCelda = (ancho: AnchoDeCelda): number =>
   typeof ancho === 'number' ? ancho : COLUMNAS_DE_CADA_ANCHO[ancho]
 
-// Lo mínimo que una pieza que no ocupa la fila entera tiene que medir.
+// Lo que dice cuántas columnas ocupa un ítem (el de la hoja y el del diseño): la celda, con nombre o en número; los demás, toda la fila si no dicen.
+export type AnchoDelItem =
+  | { tipo: 'celda'; ancho: AnchoDeCelda }
+  | { tipo: 'atajos' | 'variante' | 'interruptor' | 'subtotal' | 'total'; ancho?: number }
+
+export const columnasDelItem = (item: AnchoDelItem): number =>
+  item.tipo === 'celda' ? columnasDeLaCelda(item.ancho) : (item.ancho ?? COLUMNAS_DE_LA_REJILLA)
+
+// Lo mínimo que una pieza que no ocupa la fila entera tiene que medir, mientras la hoja no llega a 64 rem.
 export const ANCHO_MINIMO_DE_UNA_PIEZA = 16
 
-// Los cortes de contenedor de Tailwind desde el primero que deja dos piezas lado a lado, en rem.
+// Los cortes de contenedor de Tailwind desde el primero que deja dos piezas lado a lado, en rem. El último es el de la hoja: desde él manda lo guardado.
 export const CORTES = {
   lg: 32,
   xl: 36,
@@ -50,20 +59,18 @@ export const CORTES = {
   '3xl': 48,
   '4xl': 56,
   '5xl': 64,
-  '6xl': 72,
-  '7xl': 80,
 } as const
 export type Corte = keyof typeof CORTES
 const ORDEN_DE_LOS_CORTES = Object.keys(CORTES) as Corte[]
 
 // Desde qué corte una pieza de N columnas toma su ancho: el primero en que N/12 del contenedor mide 16 rem o más (12 → siempre; 6 a 11 → `lg`; 5 →
-// `2xl`; 4 → `3xl`; 3 → `5xl`); 1 y 2 nunca llegan y van desde el último (`7xl`).
+// `2xl`; 4 → `3xl`; 3 → `5xl`); 1 y 2 nunca llegan y van desde el último (`5xl`): un corte más alto apilaría su rejilla entera en una laptop.
 export function corteDe(columnas: number): Corte | 'siempre' {
   if (columnas >= COLUMNAS_DE_LA_REJILLA) return 'siempre'
   const alcanza = ORDEN_DE_LOS_CORTES.find(
     (c) => (CORTES[c] * columnas) / COLUMNAS_DE_LA_REJILLA >= ANCHO_MINIMO_DE_UNA_PIEZA,
   )
-  return alcanza ?? '7xl'
+  return alcanza ?? '5xl'
 }
 
 // Una pieza que ocupa toda su fila no tiene al lado con qué compartir filas: su alto no cambia nada.

@@ -384,7 +384,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Fuente de react-pdf leída del disco: cada ruta la suma a `outputFileTracingIncludes`.
 - Plantilla de la tarjeta: valídala contra la visibilidad compilada (`_compilar_visibilidad()`), nunca «todo del nivel todos».
 - Una guarda que sigue los imports de un `'use client'` corta en un `'use server'`.
-- Ancho de una celda de la hoja: crecer topa con la vecina y una vista que apila no deja arrastrar el borde; todo gesto que no se hace dice por qué (`e2e/soporte/hoja-con-tipos-de-cambio.ts`).
+- Ancho de una celda de la hoja: si el corte se mide contra la sección, una pieza de 1 o 2 columnas apila toda su rejilla en Laptop; desde 64 rem de hoja manda lo guardado. Se prueba lo dibujado (`grid-column-end`) con anchos 1 y 2 y sin `?vista=`: T687 probó de 3 a 6 con `vista=1920`. Todo gesto que no se hace dice por qué (`e2e/soporte/hoja-con-tipos-de-cambio.ts`).
 
 ### vehiculos
 

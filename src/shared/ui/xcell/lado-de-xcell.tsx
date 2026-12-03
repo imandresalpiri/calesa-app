@@ -1,9 +1,11 @@
 'use client'
 
-import { useState, type RefObject } from 'react'
+import { useState, type CSSProperties, type RefObject } from 'react'
+import { useRegional } from '../regional'
 import { BotonDelValor } from './boton-del-valor'
 import type { Lugar } from './clases'
 import { EntradaDeXCell } from './entrada-de-xcell'
+import { textoPlanoDeValor } from './texto-de-valor'
 import type { DatosDeLado, Lado, useEdicion } from './use-edicion'
 
 type Props = {
@@ -38,12 +40,16 @@ export function LadoDeXCell(props: Props) {
   const [ancho, setAncho] = useState<number | null>(null)
   // Su lugar en la rejilla de la celda (el primero que se ve o el otro): el botón y la entrada que lo reemplaza van en el mismo.
   const lugar: Lugar = props.parada === 0 ? 'a' : 'b'
+  // Con el Modo Live se ve sin la moneda: la cifra con ella es el tope, y encenderlo no cambia la letra.
+  const cifra = textoPlanoDeValor({ ...datos, moneda: props.moneda }, useRegional(), false)
+  const estilo = { '--xcell-cifras': String(cifra.length) } as CSSProperties
   if (e.edicion?.lado === lado) {
     return (
       <EntradaDeXCell
         ancho={ancho}
         grande={props.grande}
         lugar={lugar}
+        estilo={estilo}
         texto={e.edicion.texto}
         seleccion={e.edicion.seleccion}
         nombre={lado === 'principal' ? etiqueta : `${etiqueta}, ${datos.formato}`}
@@ -61,6 +67,7 @@ export function LadoDeXCell(props: Props) {
       datos={datos}
       grande={props.grande}
       lugar={lugar}
+      estilo={estilo}
       parada={props.parada}
       moneda={props.moneda}
       idDelBoton={props.idDelBoton}

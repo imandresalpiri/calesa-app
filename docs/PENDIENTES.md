@@ -245,9 +245,9 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 ## Pulido de interfaz
 
 - **[—]** `<CajaDeLaLista>` sólo en los listados con `<FilterShell>`: kanban de leads, papeleras, `/actividad` y stock de repuestos desplazan la página.
-- **[—]** Con el banner de «Ver como» el listado en su caja deja desplazar la página unos píxeles (el alto no lo resta).
-- **[—]** El esqueleto de Aduana, Embarques y Gastos no dibuja la línea de introducción del encabezado: al llegar, la caja baja una línea.
-- **[—]** La pista de la cadena de repuestos (tablero) usa el color del papel sobre la superficie de la caja.
+- **[—]** Con «Ver como» el listado en su caja deja desplazar la página unos píxeles (el alto no lo resta).
+- **[—]** El esqueleto de Aduana, Embarques y Gastos no dibuja la línea de introducción: al llegar, la caja baja una línea.
+- **[—]** La pista de la cadena de repuestos (tablero) usa el color del papel en la caja.
 - **[—]** En el embudo, «Vista y opciones» abierto sobre el esqueleto se cierra solo al llegar el tablero (otro panel).
 - **[—]** Acordeón exceptuado en `sin-acordeones.test.ts` (`archivadas.tsx`) — a drawer o modal.
 - **[—]** La guarda de acordeones no ve una sección dentro de otra — lo cubre `/revisar`.
@@ -269,17 +269,18 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** Planilla de la fórmula a 1280 px con la tarjeta: C y Ejemplo quedan fuera.
 - **[—]** Barra de fórmula en el celular al 200 % tapa la cuadrícula.
 - **[—]** Editor de la hoja: el «+» no se achica con el lienzo.
+- **[—]** Hoja: el modal «Avanzado» apila con los 16 rem por pieza.
 - **[—]** `<ListaDeCatalogo>` en un drawer elige tabla por la pantalla — `@container`.
 - **[—]** En el celular al 200 % el «⋯» de la fase queda sobre la ✕.
 - **[—]** Una XCell `mitad` o `tercio` angosta baja sus acciones (88 px).
-- **[—]** En el celular cada paso de la puesta en marcha ocupa media pantalla.
+- **[—]** Celular: cada paso de la puesta en marcha ocupa media pantalla.
 - **[—]** La cabecera del resumen de una cotización llena el celular al 200 %.
 - **[—]** La imagen grande del resumen puede verse un instante vacía — `img.decode()`.
 - **[—]** En el celular «+ Nuevo» tapa «Buscar» — sólo la lupa.
 - **[—]** `<Opciones>`: el radio `sr-only` sin `relative` cae bajo otra etiqueta.
 - **[—]** Los flotantes de compartir y chat tapan controles al pie en el celular (`data-pie-de-panel`).
 - **[—]** El selector de embudo no se cierra al elegir (`cerrarAlElegir`).
-- **[—]** «Compartir la cotización» abierto en el texto o el PDF deja el foco (y su anillo) en «Ver la imagen».
+- **[—]** «Compartir la cotización» abierto en el texto o el PDF deja el foco en «Ver la imagen».
 - **[—]** El motivo de una sub-sección apagada de Configuración ocupa cinco renglones.
 - **[—]** «Cotizar» de «Cotizaciones de este vehículo» sin borde (`buttonVariants()` sin `cn()`).
 - **[—]** Tras sumar un teléfono el foco va a «Nombre».

@@ -242,8 +242,8 @@ test('R6: con la fila llena el motivo lo dice (teclado, inspector) y la vista qu
   const origen = await crearOrigenDeCotizar(info.project.name, 'dfilla', false)
   publicarLaHojaConTiposDeCambio(origen.id, 'fila-llena')
   await entrar(page, duena, { fresco: true })
-  // A 1.280 px la sección «Cambio» es de 6 columnas y sus piezas se apilan: el borde dice por qué no se arrastra.
-  await abrirLaFormula(page, origen.id, 'hoja', 'vista=1280&pieza=paralelo')
+  // «Celular», elegida a propósito, apila las piezas: el borde dice por qué no se arrastra. «Laptop» no apila (`configuracion-hoja-celdas-angostas.spec.ts`).
+  await abrirLaFormula(page, origen.id, 'hoja', 'vista=412&pieza=paralelo')
   await enLaPestana(page, 'Hoja')
   await expect(inspector(page)).toHaveAttribute('data-pieza', 'paralelo')
   const apilado = page.locator('[data-borde-del-tamano="derecho"]')

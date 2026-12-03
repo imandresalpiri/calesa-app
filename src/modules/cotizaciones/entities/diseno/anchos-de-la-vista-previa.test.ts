@@ -17,8 +17,9 @@ describe('las vistas del editor de la hoja', () => {
     expect(vistaParaLaPantalla(1920)).toBe('1920')
     expect(vistaParaLaPantalla(1919)).toBe('1280')
     expect(vistaParaLaPantalla(1280)).toBe('1280')
-    expect(vistaParaLaPantalla(1279)).toBe('412')
-    expect(vistaParaLaPantalla(1024)).toBe('412')
+    expect(vistaParaLaPantalla(1279)).toBe('1280')
+    expect(vistaParaLaPantalla(1024)).toBe('1280')
+    expect(vistaParaLaPantalla(1023)).toBe('412')
   })
 
   it('achica el lienzo para entrar en lo disponible y nunca lo agranda', () => {

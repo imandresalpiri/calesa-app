@@ -56,7 +56,8 @@ Props primitivas (la lista, en `xcell.tsx`). Lo que no se ve en el tipo:
 - **El tono:** la celda sólo pone `data-tono` y lee `--tono-fondo|borde|tinta`; `cssDeTonos()` valida con Zod (`_tono_clave()`,
   `#rrggbb`) y descarta el tono entero si algo falla. Una clave desconocida cae a los neutros.
 - **Modo Live:** el valor pasa por `<Monto>`; la entrada es `type="text"` sin símbolo y encender el modo no la toca.
-- **El valor nunca se corta** (`font-mono`, `tabular-nums`); el rótulo sí, con «…». La entrada toma el ancho medido del botón.
+- **El valor nunca se corta** (`font-mono`, `tabular-nums`); el rótulo sí, con «…». La entrada toma el ancho medido del botón. Bajo 13 rem,
+  si la cifra no entra su letra baja hasta que entra (`--xcell-cifras` en el botón y la entrada); bajo 8, un par va en cuatro filas.
 - `XCELL_COMPACTA` (fila `flex`) pone `--xcell-contenedor: normal`: en un `<table class="w-max">` un `container-type` la colapsa a 0.
 
 ## Qué emite y quién valida

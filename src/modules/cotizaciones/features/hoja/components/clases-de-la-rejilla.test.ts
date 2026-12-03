@@ -25,7 +25,7 @@ const ANTES = {
   otroItem: 'col-span-12',
   seccion:
     '@container grid min-w-0 content-start gap-3 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) p-4',
-  celdas: 'grid grid-cols-12 gap-x-0 gap-y-3 @lg:gap-x-3',
+  celdas: 'grid grid-cols-12 gap-x-0 gap-y-3 @3xs:gap-x-3',
   cabecera: 'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1',
 } as const
 
@@ -139,7 +139,7 @@ describe('el aspecto en clases', () => {
     expect(claseDelMarcoDeLaSeccion(s)).toBe(
       '@container grid min-w-0 content-start gap-3 rounded-(--radius-card) border border-[color:var(--tono-borde,var(--color-line))] bg-(--color-surface) p-6 [--xcell-relleno:calc(var(--spacing)*1)] [--xcell-separacion:calc(var(--spacing)*0.5)] [--xcell-alto:40px] [--text-sm:var(--text-base)] font-semibold',
     )
-    expect(claseDeLaRejillaDeCeldas(s)).toBe('grid grid-cols-12 gap-x-0 gap-y-2 @lg:gap-x-2')
+    expect(claseDeLaRejillaDeCeldas(s)).toBe('grid grid-cols-12 gap-x-0 gap-y-2 @3xs:gap-x-2')
     expect(claseDelTitulo(s)).toBe(
       'text-(length:--text-sm) font-semibold tracking-wide text-(--color-ink-soft) uppercase',
     )
