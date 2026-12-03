@@ -84,6 +84,31 @@ create or replace function pg_temp.rp_listar(p_quien uuid, p_cursor bigint, p_ta
     p_cursor, p_tamano, p_q, p_estado));
 $f$;
 
+-- @test repuestos: la lista de un flujo sólo trae sus proyectos, también tras el cursor (L1b)
+begin;
+do $$
+declare
+  ed uuid := pg_temp.rp_persona(array['repuestos.ver', 'repuestos.editar', 'vehiculos.ver']);
+  v uuid := pg_temp.rp_vehiculo(pg_temp.rp_origen()); marca text := 'rpf' || substr(md5(gen_random_uuid()::text), 1, 6);
+  del_origen uuid := gen_random_uuid(); a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); f uuid; sin uuid; r jsonb;
+  q constant text := 'select coalesce(jsonb_agg(x.id order by x.numero desc), ''[]'') from public.repuestos_proyectos_listar(%L, 50, null, null, %L) x';
+begin
+  perform pg_temp.rp_ok('L1b externo a', pg_temp.rp_crear(ed, a, jsonb_build_object('vehiculo_etiqueta', marca || ' a')));
+  perform pg_temp.rp_ok('L1b del origen', pg_temp.rp_crear(ed, del_origen, jsonb_build_object('vehiculo_id', v)));
+  perform pg_temp.rp_ok('L1b externo b', pg_temp.rp_crear(ed, b, jsonb_build_object('vehiculo_etiqueta', marca || ' b')));
+  select flujo_id into f from public.repuestos_proyectos where id = del_origen;
+  select flujo_id into sin from public.repuestos_proyectos where id = a;
+  r := pg_temp.rp_corre(ed, format(q, null, f));
+  if r <> jsonb_build_array(del_origen) then raise exception 'L1b: el flujo del origen debía traer sólo el suyo: %', r; end if;
+  r := pg_temp.rp_corre(ed, format(q, (select numero from public.repuestos_proyectos where id = b), sin));
+  if not r @> jsonb_build_array(a) or r @> jsonb_build_array(del_origen) or r @> jsonb_build_array(b) then
+    raise exception 'L1b: tras el cursor, «Sin vehículo» debía traer a y no los otros: %', r;
+  end if;
+  r := pg_temp.rp_corre(ed, format(q, null, null));
+  if not r @> jsonb_build_array(a, del_origen, b) then raise exception 'L1b: sin flujo debía traer los de todos: %', r; end if;
+end $$;
+rollback;
+
 -- @test repuestos: la lista por cursor, sin repetir ni saltar; estado, texto, número y eliminados (L1)
 begin;
 do $$

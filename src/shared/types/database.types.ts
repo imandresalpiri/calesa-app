@@ -13518,7 +13518,13 @@ export type Database = {
       }
       repuestos_proyecto_margen: { Args: { p_proyecto: string }; Returns: Json }
       repuestos_proyectos_listar: {
-        Args: { p_cursor: number; p_estado: string; p_q: string; p_tamano: number }
+        Args: {
+          p_cursor: number
+          p_estado: string
+          p_flujo?: string
+          p_q: string
+          p_tamano: number
+        }
         Returns: {
           actualizado_en: string
           cerrado_en: string
@@ -13537,7 +13543,7 @@ export type Database = {
         }[]
       }
       repuestos_stock_listar: {
-        Args: { p_cursor_en: string; p_cursor_id: string; p_tamano: number }
+        Args: { p_cursor_en: string; p_cursor_id: string; p_flujo: string; p_tamano: number }
         Returns: {
           descripcion: string
           en_stock_desde: string

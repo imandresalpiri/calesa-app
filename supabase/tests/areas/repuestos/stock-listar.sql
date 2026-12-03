@@ -3,7 +3,7 @@
 --
 -- Qué asegura:
 --   S6. La lista por cursor (en_stock_desde desc, id desc), con empate en la fecha separado por el id; sin eliminados ni stock 0; un cursor a medias,
---       22023; el título del vehículo sólo para quien lo ve; sin `repuestos.ver`, nada.
+--       22023; sólo el del flujo pedido (sin flujo, 22023); el título del vehículo sólo para quien lo ve; sin `repuestos.ver`, nada.
 
 create or replace function pg_temp.rp_sin_duena() returns void language plpgsql as $f$
 begin
@@ -130,9 +130,13 @@ declare
   nadie uuid := pg_temp.rp_persona(array['vehiculos.ver']);
   v uuid := pg_temp.rp_vehiculo(pg_temp.rp_origen()); p uuid;
   t timestamptz := now() + interval '100 years'; a uuid; b uuid; c uuid; primero uuid; segundo uuid; r jsonb; cur jsonb;
-  q text := 'select coalesce(jsonb_agg(to_jsonb(x)), ''[]'') from public.repuestos_stock_listar(%L, %L, 1) x';
+  q text; f uuid; otro uuid; ajeno uuid;
 begin
-  insert into public.repuestos_proyectos (vehiculo_id) values (v) returning id into p;
+  insert into public.repuestos_proyectos (vehiculo_id) values (v) returning id, flujo_id into p, f;
+  q := format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]'') from public.repuestos_stock_listar(%L, %%L, %%L, 1) x', f);
+  -- Stock de otro flujo (un proyecto sin vehículo), más nuevo que todos: no es de esta lista.
+  insert into public.repuestos_proyectos (vehiculo_etiqueta) values ('rps ajeno') returning id, flujo_id into otro, ajeno;
+  insert into public.repuestos_items (proyecto_id, descripcion, stock_cantidad, en_stock_desde) values (otro, 'rps ajeno', 1, t + interval '5 days');
   insert into public.repuestos_items (proyecto_id, descripcion, cantidad, stock_cantidad, en_stock_desde) values (p, 'rps a', 2, 2, t + interval '2 days')
     returning id into a;
   insert into public.repuestos_items (proyecto_id, descripcion, cantidad, stock_cantidad, en_stock_desde) values (p, 'rps b', 1, 1, t + interval '1 day')
@@ -168,5 +172,9 @@ begin
     raise exception 'S6: quien no ve el vehículo no debía leer su título: %', r -> 0;
   end if;
   if pg_temp.rp_corre(nadie, format(q, null, null)) <> '[]'::jsonb then raise exception 'S6: sin repuestos.ver la lista trajo filas'; end if;
+  r := pg_temp.rp_corre(ed, format('select to_jsonb(x) from public.repuestos_stock_listar(%L, null, null, 1) x limit 1', ajeno));
+  if r ->> 'descripcion' is distinct from 'rps ajeno' then raise exception 'S6: el flujo sin vehículo debía traer lo suyo: %', r; end if;
+  perform pg_temp.rp_es('S6 sin flujo', pg_temp.rp_corre(ed, 'select to_jsonb(x) from public.repuestos_stock_listar(null, null, null, 1) x'),
+    '22023', 'flujo', 'Falta el flujo del stock.');
 end $$;
 rollback;

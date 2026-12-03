@@ -12,7 +12,7 @@ import { leerLaPagina, type PaginaDelListado } from '../../entities/proyectos/pa
 
 const NO_SE_LEYO = 'No se pudieron cargar los proyectos de repuestos.'
 
-// La lista de `/repuestos` (8.09-1) se lee con `repuestos_proyectos_listar()`, con la sesión de quien mira: sin `repuestos.ver` la base devuelve cero filas. Por cursor `numero desc`
+// La lista de `/repuestos` (8.09-1), la del flujo del origen elegido (sin flujo, todos: el buscador del proyecto destino del stock), se lee con `repuestos_proyectos_listar()`, con la sesión de quien mira: sin `repuestos.ver` la base devuelve cero filas. Por cursor `numero desc`
 // sobre `repuestos_proyectos_numero_key`; la base suma la fila de más (`tamano + 1`) que dice si hay otra página: no se suma uno acá. Las cuentas de ítems las trae la fila (≤ 201 por
 // proyecto, sin N+1). Un parámetro nulo es «no va» para la base; sus tipos generados no lo admiten.
 const nuloParaLaBase = <T>(valor: T | null): T => valor as T
@@ -26,6 +26,7 @@ export async function leerProyectosDelListado(
     p_tamano: pedido.tamano,
     p_q: nuloParaLaBase(pedido.q),
     p_estado: nuloParaLaBase(pedido.estado),
+    ...(pedido.flujo !== null && { p_flujo: pedido.flujo }),
   })
   if (error) {
     return { ok: false, error: errorDePostgrest(error) }
