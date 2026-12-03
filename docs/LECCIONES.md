@@ -384,7 +384,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Fuente de react-pdf leída del disco: cada ruta la suma a `outputFileTracingIncludes`.
 - Plantilla de la tarjeta: valídala contra la visibilidad compilada (`_compilar_visibilidad()`), nunca «todo del nivel todos».
 - Una guarda que sigue los imports de un `'use client'` corta en un `'use server'`.
-- Hoja en «Laptop» (editor): el corte se mide contra la hoja, no contra la sección, y va en rem sobre un lienzo de 1280 px: con la letra del navegador en 20 px apila. Se prueba lo dibujado (`grid-column-end`) con anchos 1 y 2, sin `?vista=` y a 20 px (CDP `Page.setFontSizes`), y el arrastre desde el centro, también elegida: a 16 px y por la esquina todo pasa (`e2e/configuracion-hoja-laptop.spec.ts`). Todo gesto que no se hace dice por qué.
+- Hoja en «Laptop» (editor): un lienzo con cortes en rem mide en rem (`conLaLetra`): en px, con la letra a 20 px apila. Un mando a tamaño real va fuera de la pieza, nunca sobre su centro. Se prueba lo dibujado (`grid-column-end`) con anchos 1 y 2, sin `?vista=` y a 20 px (CDP `Page.setFontSizes`), y el arrastre desde el centro, también elegida (`e2e/configuracion-hoja-laptop.spec.ts`). Todo gesto que no se hace dice por qué.
 
 ### vehiculos
 

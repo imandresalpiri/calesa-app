@@ -39,6 +39,8 @@ Lo usan el editor de la hoja de cotizar (`cotizaciones`, pestaña «Hoja») y el
 - Con dos grupos, la fila del diseño y la dibujada son dos números: lo que se guarda, se anuncia y se elige usa la primera; `grid-row`, la marca y los bordes,
   la segunda.
 - Un lienzo cuyo dibujo deja de apilar en un corte en rem lleva `conLaLetra`: con un ancho fijo en px, una letra más grande lo apila.
+- Un mando a tamaño real (`A_TAMANO_REAL`) no tapa el centro de la pieza: ahí se la toma para arrastrarla. Va fuera de ella, y el lienzo deja el aire
+  para que el marco no lo corte.
 - Lo de `lib/rejilla` no importa nada de `ui/` ni de un módulo (`shared` sólo importa `shared`).
 
 ## Ojo
