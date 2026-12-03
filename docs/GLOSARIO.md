@@ -206,10 +206,10 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Campo que abre activo** — `campoQueAbreActivo()`: el control de un alta que recibe el foco al abrir; el de la persona → el de la empresa (o
   del origen) → el de fábrica. «Nuevo lead»: `ajustes_leads.alta_campo_activo`, preferencia `leads.alta.campo_activo`. Alta de vehículo:
   `vehiculos_alta_por_origen.campo_activo`, preferencia `vehiculos.alta.campo_activo.<origen>`; de fábrica, «Traer de la subasta», el lote o el título.
-- **Acomodo del alta** — `AcomodoDelAlta`, `ModeloDelAcomodo`, `aplicarElAcomodo()`: las tarjetas de un alta en una **rejilla libre** (lugar y
-  tamaño de cada una, hasta 20) y sus controles en orden, cada uno de un tercio, la mitad o entero; nulo es el de fábrica. «Nuevo lead»:
-  `ajustes_leads.alta_acomodo`, en `/configuracion/leads/alta`; el alta de vehículo, `vehiculos_alta_por_origen.acomodo`, uno por origen, en
-  su pestaña «Alta». No: «diseño del alta», «layout del formulario».
+- **Acomodo del alta** — `AcomodoDelAlta`, `ModeloDelAcomodo`, `aplicarElAcomodo()`: las tarjetas de un alta en una **rejilla libre** (hasta 20) y
+  sus controles en orden, de un tercio, la mitad o enteros; cada pieza, con su **alineación** (`alineacion`; la de los controles de una
+  tarjeta, `alineacion_campos`). Nulo es el de fábrica. `ajustes_leads.alta_acomodo` y, por origen, `vehiculos_alta_por_origen.acomodo`.
+  No: «diseño del alta».
 - **Información del lead** — `?panel=informacion-del-lead`, `<ModalDeInformacionDelLead>`: el modal del ⓘ de «Datos»: dueño, N.º global, creado y
   creado por.
 - **Ver más (ficha del lead)** — `?ver=datos`, `<ModalDeDatosDelLead>`: todos los datos del lead; no pisa `?panel=`.
@@ -497,7 +497,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Rejilla de la hoja** — `entities/rejilla-de-la-hoja.ts`: la **rejilla libre** de la hoja; bajo el **corte de la
   rejilla** apila en **orden de lectura**.
 - **Rejilla libre** — `shared/lib/rejilla/`: 12 columnas y hasta 200 filas, cada pieza en su **posición**; nada se corre solo. La usan la
-  hoja y el acomodo de «Nuevo lead».
+  hoja y el **acomodo del alta**.
 - **Alto (filas)** — `alto` (1 a 4): filas de la rejilla que ocupa.
 - **Posición (en la rejilla)** — `posicion: { columna, fila }`, `disenoEnRejilla()`: dónde empieza la pieza. No: «coordenadas».
 - **Lugar libre (de la rejilla)** — `lugarLibre()`: donde una pieza entra sin pisar otra.
@@ -506,7 +506,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Relleno** — `relleno` (`chico` | `medio` | `grande`): espacio interior.
 - **Separación** — `separacion` (`chica` | `media` | `grande`): espacio entre celdas.
 - **Alineación (de la sección)** — `alineacion` (`arriba` | `abajo`): dónde se pegan sus piezas si es más alta que ellas; una
-  pieza puede llevar la suya («Va»).
+  pieza puede llevar la suya («Va»). También en el acomodo del alta.
 - **Grupos de filas** — `gruposDeLasFilas()`: las piezas de arriba y las de abajo, con lo que sobra en medio.
 - **Densidad (de una sección)** — `densidad`: relleno de sus celdas. No es la **Densidad** de la persona.
 - **Letra** — `letra` (`chica` | `normal` | `grande`): tamaño del texto de una pieza.

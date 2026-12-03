@@ -168,6 +168,7 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`; aquí, el porqué.
 - **Los teléfonos extra del alta entran por `lead_telefono_guardar`** dentro de `crear_lead`: una sola puerta de validación y nada a medias.
 - **«Lead creado» comparte `?panel=` con el alta** y reemplaza su entrada: no conviven y «atrás» vuelve a donde se estaba.
 - **El acomodo del alta es una rejilla libre por tarjeta, con los controles en flujo dentro**: mover un campo no recalcula lugares. Nulo es el de fábrica calculado con el layout de hoy, nunca congelado. La base valida la forma, no que las claves existan: lo borrado se salta.
+- **Arriba y abajo en el acomodo del alta:** las tarjetas, por grupos de filas como la hoja; los controles, en dos sub-rejillas (van en flujo, sin una fila propia) con lo que sobra en medio. La tarjeta lleva dos datos, su lado y el de sus controles (`alineacion_campos`): son dos preguntas. El esquema lee cualquier texto y rechazan `validarElAcomodo()` y la base: un lado que no se conoce se dibuja arriba y el editor lo marca, sin tumbar el alta.
 - **En el editor del acomodo no se quita ningún campo** (se apaga en «Campos»); uno apagado sale al guardar y, encendido, vuelve con su grupo. En «Celular» sólo se mueven los controles (las tarjetas van apiladas).
 - **El lienzo del acomodo dibuja siempre los teléfonos extra** (el alta, sólo a quien los carga) y sus controles con ids `muestra-*`: el alta abierta a la vez no pierde el foco.
 
