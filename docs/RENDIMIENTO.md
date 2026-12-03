@@ -31,9 +31,9 @@ anota aquí). Tope = lo que se dibuja o se lee de una vez; presupuesto = lo que 
 
 A menos del 5 % de su tope en la última medición (medido / tope):
 
-- JS en frío (KB gz): `/leads/[id]` 610,6 / 620 · `/leads` 555,2 / 560 · `/vehiculos/[id]` 535,7 / 550 · `/cotizaciones/nuevo` 491,9 / 500 ·
-  `/cotizaciones/[id]` 502,2 / 510 · `/cotizaciones` 409,9 / 420 · `/cotizaciones/papelera` 445,6 / 450 · `/logistica/vehiculo/[id]`
-  486,9 / 490 · `/logistica` 382,2 / 390, `/fase/[fase]` 391,5 / 400 · `/vehiculos` 512,3 / 530 · del origen `/fases` 463,1 / 470, `/planilla`
+- JS en frío (KB gz): `/leads/[id]` 610,9 / 620 · `/leads` 555,3 / 560 · `/vehiculos/[id]` 535,7 / 550 · `/cotizaciones/nuevo` 492 / 500 ·
+  `/cotizaciones/[id]` 502,1 / 510 · `/cotizaciones` 409,9 / 420 · `/cotizaciones/papelera` 447 / 450 · `/logistica/vehiculo/[id]`
+  487,1 / 490 · `/logistica` 382,2 / 390, `/fase/[fase]` 391,5 / 400 · `/vehiculos` 512,3 / 530 · del origen `/fases` 463,1 / 470, `/planilla`
   513,4 / 520, `/hoja` 429 / 430, `/tarjeta` 433,7 / 440, `/campos` 421,7 / 430, `/categorias` 422,5 / 430, `puesta-en-marcha/formula` 467,4 / 470.
 - Documento: `/perfil` 133,2 / 139 KB; la ficha del vehículo sobre `/perfil` 69,3 / 73 KB; `/cotizaciones/papelera` 488,5 / 490 KB.
 - Nodos y bytes: inventario con 100 filas 6.150 / 6.300 nodos; listado de leads con 100, 3.435 / 3.610; «De este vehículo» 5.327 /
@@ -127,10 +127,10 @@ Mide `medir-escala.sql` salvo que se diga otro.
 - Listado: `MAXIMO_DE_PAGINA_DE_LEADS` por cursor, `leads_listado_idx`, 30 ms la página 1 y 150 la profunda; la policy se estima con
   `_lead_visible_para()`. Ningún índice, trigger ni columna nueva en `leads` sin medir alta (80 ms), 500 filas importadas (≤ 2 s) y la
   baja de 200.000.
-- «Sin seguimiento» y «Último seguimiento» (`?ultimo_seguimiento=`): columnas de la fila sobre el orden del listado, sin índice propio (100 / 150 ms).
-- «Ordenar» (`?modo=ordenar`): ≤ 2 lecturas en serie, los que cumplen y el resto (de la vista, sin índice propio; ≤ 46 ms con 62.000, topes 100 / 150).
-  **Límite aceptado:** si un campo privado lo cumple casi toda la cartera, el resto calcula `atributos_lead()` por cada uno que salta (≈ 1 s con
-  7.000, tras 70 páginas).
+- «Sin seguimiento» y «Último seguimiento» (`?ultimo_seguimiento=`): sobre el orden del listado, sin índice propio (100 / 150 ms).
+- «Ordenar» (`?modo=ordenar`): ≤ 2 lecturas, los que cumplen y el resto (de la vista, sin índice propio; ≤ 46 ms con 62.000).
+  **Límite aceptado:** un campo privado que cumple casi toda la cartera: `atributos_lead()` por cada uno que salta (≈ 1 s con
+  7.000).
 - La cartera corta («la chica», o «todos» con `leads_cartera_corta()` ≤ 5.000) va por `leads_cartera_vista` e
   `leads_asesores_listado_idx (usuario_id, lead_creado_en desc, lead_id desc) include (tipo_acceso, revocado_en) where revocado_en is null`
   (`fuenteDelListado()`): ≤ 3.000 descartes con 62.000 y 212.000.

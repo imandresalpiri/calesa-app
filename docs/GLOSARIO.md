@@ -172,7 +172,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Candidatos de la búsqueda** — `leads_candidatos()`, `leads_busqueda_idx`: primeros leads que coinciden con un nombre.
 - **Buscador** — `buscador_leads()`, `buscador_vehiculos()`, `buscador_cotizaciones()`: búsqueda global, tope 5 por sección.
 - **Nuevo (barra superior)** — `<NuevoDeLaBarraSuperior>`, `?panel=crear`: el modal con lo que quien mira puede crear; `Shift+N`, sin botón. No es «Nuevo lead».
-- **Acción rápida** — `menu.accion_rapida`, `<BotonDeAccionRapida>`, `?panel=accion-rapida`: el botón de arriba del menú lateral. No es «Nuevo».
+- **Acción rápida** — `menu.accion_rapida`, `<BotonDeAccionRapida>`, `?panel=accion-rapida`: el botón de arriba del menú. No es «Nuevo».
 - **Buscador de Configuración** — `<BuscadorDeConfiguracion>`: filtra las secciones de Configuración (`/`).
 - **Paleta** — `<Paleta>` (`src/modules/buscador`): `Ctrl/Cmd+K`, busca y ejecuta acciones; sin URL.
 - **Visto** — `vistos` / `visto_registrar()`: lo que la persona abrió en un módulo; lo **no visto** va en negrita.
@@ -199,8 +199,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Esquina de acciones** — `<EsquinaDeAcciones>`: el lugar del «⋯» en una tarjeta de la lista.
 - **Condiciones (de una cotización de repuestos)** — su último bloque: notas y la configuración del cálculo.
 - **Filtro descartado** — `filtrosDescartados()`: filtro de la URL sobre un campo que ya no está.
-- **Ficha del lead** — `/leads/[id]` / `lead_ficha()`: a la izquierda los bloques, a la derecha los datos.
-- **Datos clave del lead** — `<DatosClaveDelLead>`: el bloque «Datos»: las notas, los datos principales y «Ver más».
+- **Ficha del lead** — `/leads/[id]` / `lead_ficha()`: bloques a la izquierda y datos.
+- **Datos clave del lead** — `<DatosClaveDelLead>`: el bloque «Datos»: notas, principales y «Ver más».
 - **Datos principales de la ficha** — `ajustes_leads.datos_principales`, `DatoPrincipal`: hasta 4 datos, en orden, debajo de las notas; se eligen en
   Configuración › Leads (`?panel=datos-principales`).
 - **Campo que abre activo** — `campoQueAbreActivo()`: el control de un alta que recibe el foco al abrir; el de la persona → el de la empresa (o
@@ -655,7 +655,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Índice (de una ficha)** — `<IndiceDeBloques>`: anclas a los bloques. No: «pestañas».
 - **Atajo** — `ATAJOS` / `useAtajo()`: tecla global.
 - **Filtro** — `EsquemaDeFiltros`: acota (u ordena) un listado.
-- **Modo de los filtros** — `?modo=ordenar`, `ModoDeFiltros`: «Filtrar» quita a los que no cumplen; «Ordenar» los deja abajo (el **resto**).
+- **Modo de los filtros** — `?modo=ordenar`, `ModoDeFiltros`: «Filtrar» quita a quien no cumple; «Ordenar» lo deja abajo (**resto**).
 - **Vista y opciones** — `<VistaYOpciones>`: cómo se ve la lista; sin URL.
 - **Chip** — `<ChipsDeFiltros>`: un filtro activo a la vista; el primero, «Ordenando por N filtros».
 - **Cursor** — `?cursor=`: keyset `creado_en, id` y, al ordenar, `cumple`.

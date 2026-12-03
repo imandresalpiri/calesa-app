@@ -210,7 +210,7 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`; aquí, el porqué.
 - **Anotar o agendar desde la lista sólo por el «⋯»**; al guardar, `router.refresh()` en vez de inventar el dato (la visibilidad la decide la vista). El embudo no relee.
 - **El último contacto va en la vista**: una columna por trigger escribiría `leads` en cada seguimiento y no sabría de quien mira. **El listado no se ordena por él**: todos sus caminos van por `creado_en`; para eso están sus filtros, que también ordenan.
 - **«Ordenar» son dos lecturas por keyset (los que cumplen y el resto), no un `order by cumple`**: sin índice, ordenaría la tabla entera; cada tramo camina el de hoy. El resto es lo contrario de los filtros con sus nulos (`infra/queries/complemento.ts`), siempre sobre la vista.
-- **Con «Ordenar», el resto espera a que termine el recorrido** de un campo con tope (si no, un lead que cumple saldría bajo el separador). Exportar ignora el modo. «Último seguimiento» es relativo (una vista guardada no envejece) y no trae a quien nunca tuvo.
+- **Con «Ordenar», el resto espera a que termine el recorrido** de un campo con tope (si no, un lead que cumple saldría bajo el separador). Exportar ignora el modo. «Último seguimiento» es relativo (la vista guardada no envejece), sin quien nunca tuvo.
 - **«Hace 3 días» siempre con número** (no «ayer»).
 - **«Míos» y búsqueda por candidatos**: «todos» por la cartera si es corta (≤ 5.000); nombre desde 3 alfanuméricos.
 - **Embudos personales** (3–12 etapas, ≥ 1 ganada y ≥ 1 perdida); transferir lleva las abiertas al del destino; la baja las cancela.
