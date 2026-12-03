@@ -117,6 +117,10 @@ test('E2E escritorio · la unidad entra sin desplazar la página y mover y anota
   await expect(bandeja).toBeHidden()
   await expect(documentos.getByText('Subido', { exact: true })).toBeVisible()
   expect(await sinDesplazarLaPagina(page)).toBe(true)
+  // Cerrar el drawer con cambios relee los resúmenes: se espera esa lectura antes de escribir en otro.
+  await page.keyboard.press('Escape')
+  await expect(documentos).toBeHidden()
+  await expect(page.locator('[data-tarjeta="documentos"]')).toContainText('1 documento')
 
   // Anotar: la tarjeta de Notas, ahí mismo.
   const notas = await abrirSeccionDeLaUnidad(page, 'notas')
