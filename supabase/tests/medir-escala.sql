@@ -344,6 +344,9 @@ begin
   for r in select * from (values
     ('último seguimiento', format('(ultimo_seguimiento_en < %L or ultimo_seguimiento_en is null)', v_7d)),
     ('el tipo más común (85 %)', format('(not tipo_lead_id = any (array[%L]::uuid[]) or tipo_lead_id is null)', current_setting('medir.tipo_comun'))),
+    -- Un resto vacío (lo cumplen todos): ninguna fila junta la página. Cuesta lo mismo a la dueña que a la «chica»: depende de la tabla, no de la cartera.
+    ('todos los tipos (nadie)', format('(not tipo_lead_id = any (array[%L, %L, %L]::uuid[]) or tipo_lead_id is null)',
+      current_setting('medir.tipo_comun'), current_setting('medir.tipo_cliente'), current_setting('medir.tipo_raro'))),
     ('un origen del lead', format('(not origen_lead_id = any (array[%L]::uuid[]) or origen_lead_id is null)', current_setting('medir.origen_lead'))),
     ('una etiqueta', format('(not etiquetas && array[%L]::uuid[] or etiquetas is null)', v_etiqueta)),
     ('un campo público', format('(not %s or atributos_publicos is null)', pg_temp.atributo(v_comun))),
