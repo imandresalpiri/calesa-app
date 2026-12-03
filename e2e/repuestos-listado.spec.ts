@@ -10,11 +10,13 @@ import {
   darRolDePrueba,
   PREFIJO_ROL_E2E,
 } from './soporte/base'
+import { esperarLista, ida, modoDeLosFiltros, SEPARADOR } from './soporte/filtros-que-ordenan'
+import { cerrarPanelDeFiltros } from './soporte/inventario'
 import { crearAsesoraDeLaSemilla } from './soporte/recorrido'
 import { sql } from './soporte/sql'
 
 // `/repuestos` (8.09-1): la dueña crea un proyecto externo con la tecla N, cae en su detalle y lo ve en la lista; la búsqueda por `?q=` lo deja o no deja filas; quien sólo ve repuestos ve la
-// lista sin «Nuevo proyecto» ni atajo; la asesora de la semilla no tiene `repuestos.ver`. El vinculado a un vehículo (`?vehiculo=`) se prueba en 8.09-4 con
+// lista sin «Nuevo proyecto» ni atajo; la asesora de la semilla no tiene `repuestos.ver`; con «Ordenar», los del estado elegido van primero y los del otro debajo. El vinculado a un vehículo (`?vehiculo=`) se prueba en 8.09-4 con
 // `repuestos-proyecto.spec.ts`. El spec limpia lo que crea por su etiqueta.
 test.describe.configure({ mode: 'serial' })
 
@@ -120,4 +122,45 @@ test('la asesora de la semilla no tiene repuestos.ver y no ve la lista', async (
   await page.goto('/repuestos')
   await expect(page.getByText('No tienes permiso para ver esto')).toBeVisible()
   await expect(page.getByText(`Externo · ${ETIQUETA}`)).toHaveCount(0)
+})
+
+test('con «Ordenar», los abiertos van arriba y los cerrados debajo, y al revés con «Cerrados»', async ({
+  page,
+}) => {
+  // Doce proyectos alternados, del más nuevo al más viejo: abiertos los impares hasta el 9, cerrados los demás.
+  const estadoDe = (n: number) => (n % 2 === 1 && n < 11 ? 'abierto' : 'cerrado')
+  const numeros = Array.from({ length: 12 }, (_, i) => 12 - i)
+  for (const n of [...numeros].reverse()) {
+    sql(
+      `insert into repuestos_proyectos (vehiculo_etiqueta, cerrado_en) values ('E2E Orden ${estadoDe(n)} ${String(n)}', ${estadoDe(n) === 'cerrado' ? 'now()' : 'null'})`,
+    )
+  }
+  const de = (estado: string) =>
+    numeros.filter((n) => estadoDe(n) === estado).map((n) => `E2E Orden ${estado} ${String(n)}`)
+  const abiertos = de('abierto')
+  const cerrados = de('cerrado')
+  const patron = /E2E Orden (?:abierto|cerrado) \d+/
+
+  await entrar(page, duena, { fresco: true })
+  await page.goto('/repuestos?q=E2E%20Orden&por=10')
+  await esperarLista(page, patron, abiertos)
+  // «Abiertos» es el valor por defecto: no está en la URL y también ordena.
+  await (await modoDeLosFiltros(page, 'Ordenar')).click()
+  await cerrarPanelDeFiltros(page)
+  await expect(page.getByText('Ordenando por 1 filtro')).toBeVisible()
+  await ida(page, patron, [
+    [...abiertos, SEPARADOR, ...cerrados.slice(0, 5)],
+    [SEPARADOR, ...cerrados.slice(5)],
+  ])
+
+  await page.goto('/repuestos?q=E2E%20Orden&por=10&modo=ordenar&estado=cerrados')
+  await ida(page, patron, [
+    [...cerrados, SEPARADOR, ...abiertos.slice(0, 3)],
+    [SEPARADOR, ...abiertos.slice(3)],
+  ])
+
+  // La búsqueda quita en los dos modos; si ninguno cumple, se dice y el resto queda a la vista.
+  await page.goto('/repuestos?q=E2E%20Orden%20cerrado&por=10&modo=ordenar')
+  await expect(page.getByText('Ninguno cumple los filtros')).toBeVisible()
+  await esperarLista(page, patron, [SEPARADOR, ...cerrados])
 })

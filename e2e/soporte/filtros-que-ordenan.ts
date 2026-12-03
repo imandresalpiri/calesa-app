@@ -18,24 +18,28 @@ async function leerLista(page: Page, patron: RegExp): Promise<string[]> {
 export const esperarLista = (page: Page, patron: RegExp, renglones: readonly string[]) =>
   expect.poll(() => leerLista(page, patron)).toEqual(renglones)
 
-// Camina todas las páginas hacia adelante y de vuelta: ninguna repite ni salta a nadie.
-export async function idaYVuelta(
-  page: Page,
-  patron: RegExp,
-  paginas: readonly (readonly string[])[],
-): Promise<void> {
-  const lado = (nombre: 'Anterior' | 'Siguiente') =>
-    aLaVista(page.getByRole('link', { name: nombre, exact: true }))
+type Paginas = readonly (readonly string[])[]
+
+const lado = (page: Page, nombre: 'Anterior' | 'Siguiente') =>
+  aLaVista(page.getByRole('link', { name: nombre, exact: true }))
+
+// Camina todas las páginas hacia adelante: ninguna repite ni salta a nadie.
+export async function ida(page: Page, patron: RegExp, paginas: Paginas): Promise<void> {
   for (const [i, esperada] of paginas.entries()) {
-    if (i > 0) await lado('Siguiente').click()
+    if (i > 0) await lado(page, 'Siguiente').click()
     await esperarLista(page, patron, esperada)
   }
-  await expect(lado('Siguiente')).toHaveCount(0)
+  await expect(lado(page, 'Siguiente')).toHaveCount(0)
+}
+
+// Y de vuelta hasta la primera.
+export async function idaYVuelta(page: Page, patron: RegExp, paginas: Paginas): Promise<void> {
+  await ida(page, patron, paginas)
   for (const esperada of [...paginas].reverse().slice(1)) {
-    await lado('Anterior').click()
+    await lado(page, 'Anterior').click()
     await esperarLista(page, patron, esperada)
   }
-  await expect(lado('Anterior')).toHaveCount(0)
+  await expect(lado(page, 'Anterior')).toHaveCount(0)
 }
 
 // El botón «Filtrar» u «Ordenar» del panel de filtros (lo abre).

@@ -84,10 +84,24 @@ describe('pedidoDelListado', () => {
   })
 
   it('lleva el cursor y el tamaño tal cual', () => {
-    expect(pedidoDelListado(SIN_NADA, { cursor: 40, tamano: 25 })).toMatchObject({
-      cursor: 40,
+    expect(pedidoDelListado(SIN_NADA, { cursor: '40', tamano: 25 })).toMatchObject({
+      cursor: '40',
       tamano: 25,
     })
+  })
+
+  it('con «Ordenar» ordenan «Abiertos», aunque sea el de por defecto, y «Cerrados»; «Todos», no', () => {
+    const ordena = (valor?: string) =>
+      pedidoDelListado(
+        {
+          ...SIN_NADA,
+          ...(valor && { porClave: { estado: { tipo: 'eleccion', valor } } }),
+          modo: 'ordenar',
+        },
+        pagina,
+      ).ordena
+    expect([ordena(), ordena('cerrados'), ordena('todos')]).toEqual([true, true, false])
+    expect(pedidoDelListado(SIN_NADA, pagina).ordena).toBe(false)
   })
 })
 

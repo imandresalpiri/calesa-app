@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { EsquemaDeFiltros, ValoresDeFiltros } from '@/shared/lib/filtros'
-import { cumpleElMinimo, type MinimoDeBusqueda } from '@/shared/lib/filtros'
+import { cumpleElMinimo, ordenaDeVerdad, type MinimoDeBusqueda } from '@/shared/lib/filtros'
 import { estadoDelProyecto, type EstadoDelProyecto } from './estado'
 
 // El listado de `/repuestos` (8.09-1, C2): los proyectos por cursor `numero` (descendente), con sus filtros en la URL. Puro: la página lee la URL y este archivo la
@@ -24,6 +24,7 @@ export const MINIMO_DE_BUSQUEDA_DE_PROYECTOS: MinimoDeBusqueda = {
 
 export function esquemaDelListado(): EsquemaDeFiltros {
   return {
+    ordenable: true,
     busqueda: {
       clave: CLAVE_DE_BUSQUEDA_DE_PROYECTOS,
       etiqueta: 'Buscar por número, vehículo, VIN o cliente',
@@ -36,10 +37,12 @@ export function esquemaDelListado(): EsquemaDeFiltros {
         clave: CLAVE_DE_ESTADO_DE_PROYECTOS,
         etiqueta: 'Estado',
         porDefecto: ESTADO_POR_DEFECTO_DEL_LISTADO,
+        // «Abiertos» también quita a los cerrados: con «Ordenar» los deja debajo, aunque no esté en la URL.
+        porDefectoOrdena: true,
         opciones: [
           { valor: 'abiertos', etiqueta: 'Abiertos' },
           { valor: 'cerrados', etiqueta: 'Cerrados' },
-          { valor: 'todos', etiqueta: 'Todos' },
+          { valor: 'todos', etiqueta: 'Todos', noOrdena: true },
         ],
       },
     ],
@@ -71,10 +74,16 @@ export type PedidoDelListado = {
   estado: 'abiertos' | 'cerrados' | null
 }
 
+// Lo que pide la página: el `?cursor=` tal cual vino (su forma depende del modo: `pagina-ordenada.ts`) y si los filtros ordenan.
+export type PedidoDeLaPagina = Omit<PedidoDelListado, 'cursor'> & {
+  cursor: string | null
+  ordena: boolean
+}
+
 export function pedidoDelListado(
   valores: ValoresDeFiltros,
-  { cursor, tamano }: { cursor: number | null; tamano: number },
-): PedidoDelListado {
+  { cursor, tamano }: { cursor: string | null; tamano: number },
+): PedidoDeLaPagina {
   const texto = valores.busqueda.trim()
   const estado = estadoDelListadoDe(valores)
   return {
@@ -82,6 +91,7 @@ export function pedidoDelListado(
     tamano,
     q: cumpleElMinimo(texto, MINIMO_DE_BUSQUEDA_DE_PROYECTOS) ? texto : null,
     estado: estado === 'todos' ? null : estado,
+    ordena: ordenaDeVerdad(esquemaDelListado(), valores),
   }
 }
 

@@ -5,8 +5,10 @@ import {
   armarPaginaDeProyectos,
   filasDeProyectoDesde,
   type PaginaDeProyectos,
+  type PedidoDeLaPagina,
   type PedidoDelListado,
 } from '../../entities/proyectos/listado'
+import { leerLaPagina, type PaginaDelListado } from '../../entities/proyectos/pagina-ordenada'
 
 const NO_SE_LEYO = 'No se pudieron cargar los proyectos de repuestos.'
 
@@ -32,4 +34,11 @@ export async function leerProyectosDelListado(
   return filas === null
     ? fallo('inesperado', NO_SE_LEYO)
     : ok(armarPaginaDeProyectos(filas, pedido.tamano))
+}
+
+/** La página de `/repuestos`: filtrada o, con «Ordenar», primero los del estado elegido y después los del otro. */
+export function leerPaginaDeProyectos(
+  pedido: PedidoDeLaPagina,
+): Promise<Resultado<PaginaDelListado>> {
+  return leerLaPagina(leerProyectosDelListado, pedido)
 }

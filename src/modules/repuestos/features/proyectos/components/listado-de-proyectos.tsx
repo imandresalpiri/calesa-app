@@ -3,11 +3,12 @@
 import type { ReactNode } from 'react'
 import type { EsquemaDeFiltros } from '@/shared/lib/filtros'
 import { FilterShell, type GrupoDeVistaYOpciones } from '@/shared/ui/filtros'
-import type { EstadoDelListado, PaginaDeProyectos } from '../../../entities/proyectos/listado'
+import type { EstadoDelListado } from '../../../entities/proyectos/listado'
+import type { PaginaDelListado } from '../../../entities/proyectos/pagina-ordenada'
 import { ResultadoDeProyectos } from './resultado-de-proyectos'
 
 type Props = {
-  pagina: PaginaDeProyectos
+  pagina: PaginaDelListado
   esquema: EsquemaDeFiltros
   estado: EstadoDelListado
   porPagina: { valor: number; opciones: readonly number[] }

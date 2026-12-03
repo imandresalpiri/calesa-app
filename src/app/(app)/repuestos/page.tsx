@@ -13,9 +13,8 @@ import {
   esVistaDeStock,
   esquemaDelListado,
   estadoDelListadoDe,
-  leerCursorDeProyectos,
   leerNumerosDeRepuestos,
-  leerProyectosDelListado,
+  leerPaginaDeProyectos,
   nuevoProyectoEnLaUrl,
   pedidoDelListado,
 } from '@/modules/repuestos'
@@ -155,12 +154,12 @@ async function Listado({
   })
   const filtros = leerFiltros(esquema, parametros)
   const pedido = pedidoDelListado(filtros, {
-    cursor: leerCursorDeProyectos(unParametro(parametros[CLAVE_DE_CURSOR])),
+    cursor: unParametro(parametros[CLAVE_DE_CURSOR]) ?? null,
     tamano,
   })
   const puedeEditar = puede(sesion.permisos, 'repuestos.editar')
   const [pagina, delVehiculo, delLead] = await Promise.all([
-    leerProyectosDelListado(pedido).then(datosO),
+    leerPaginaDeProyectos(pedido).then(datosO),
     puedeEditar ? vehiculoDeLaUrl(parametros) : Promise.resolve(null),
     leadDeLaUrl(parametros, sesion.permisos),
   ])
