@@ -44,6 +44,8 @@ export type UnidadParaMover = {
   tipo: UnidadAMover['tipo']
   unidadId: string
   faseId: string | null
+  // El flujo de repuestos del proyecto de un ítem (el de su origen o el de «Sin vehículo»); nulo en un vehículo, que entra por el de su origen.
+  flujoId: string | null
   fueraDeRegla: boolean
   // Los bloqueantes sin cumplir de la fase actual (sólo si está fuera de regla).
   faltanEnSuFase: RequisitoVista[]
@@ -88,6 +90,7 @@ export function unidadParaMoverDesde(dato: unknown): Resultado<UnidadParaMover> 
     tipo: 'vehiculo',
     unidadId: u.vehiculo_id,
     faseId: u.fase_id,
+    flujoId: null,
     fueraDeRegla: u.fuera_de_regla,
     faltanEnSuFase: u.faltan.map((f) => ({
       requisitoId: f.requisito_id,
@@ -104,7 +107,11 @@ export function unidadParaMoverDesde(dato: unknown): Resultado<UnidadParaMover> 
   })
 }
 
-const esquemaDeItem = z.object({ id: z.guid(), fase_id: z.guid().nullable() })
+const esquemaDeItem = z.object({
+  id: z.guid(),
+  fase_id: z.guid().nullable(),
+  proyecto: z.object({ flujo_id: z.guid() }),
+})
 
 export const MENSAJE_REPUESTO_SIN_ACCESO =
   'Este repuesto ya no está disponible: no existe o ya no tienes acceso.'
@@ -121,6 +128,7 @@ export function unidadDeRepuestoParaMover(fila: unknown): Resultado<UnidadParaMo
     tipo: 'repuesto',
     unidadId: leida.data.id,
     faseId: leida.data.fase_id,
+    flujoId: leida.data.proyecto.flujo_id,
     fueraDeRegla: false,
     faltanEnSuFase: [],
     movida: null,

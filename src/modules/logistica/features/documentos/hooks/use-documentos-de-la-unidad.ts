@@ -31,7 +31,7 @@ export type LecturaDeDocumentos =
 // Entre una lectura y la siguiente por volver el foco a la ventana pasan al menos 5 segundos (como «Qué falta»).
 const MINIMO_ENTRE_LECTURAS_MS = 5000
 
-type Referencia = Pick<Unidad, 'tipo' | 'id' | 'origenId' | 'faseId'>
+type Referencia = Pick<Unidad, 'tipo' | 'id' | 'origenId' | 'faseId' | 'flujoId'>
 
 async function leerTodo(unidad: Referencia, zona: string): Promise<Resultado<DatoDeDocumentos>> {
   const [lista, tipos, requisitos] = await Promise.all([
@@ -60,22 +60,23 @@ export function useDocumentosDeLaUnidad(unidad: Unidad) {
   const [lectura, setLectura] = useState<LecturaDeDocumentos>({ tipo: 'cargando' })
   const pedido = useRef(0)
   const ultimaLectura = useRef(0)
-  const { id, tipo, origenId, faseId } = unidad
+  const { id, tipo, origenId, faseId, flujoId } = unidad
 
   const leer = useCallback(async () => {
     pedido.current += 1
     const mio = pedido.current
     ultimaLectura.current = Date.now()
-    const resultado = await leerTodo({ id, tipo, origenId, faseId }, zonaHoraria).catch(() =>
-      fallo('inesperado', NO_SE_CARGARON_LOS_DOCUMENTOS),
-    )
+    const resultado = await leerTodo(
+      { id, tipo, origenId, faseId, ...(flujoId === undefined ? {} : { flujoId }) },
+      zonaHoraria,
+    ).catch(() => fallo('inesperado', NO_SE_CARGARON_LOS_DOCUMENTOS))
     if (mio !== pedido.current) return
     setLectura(
       resultado.ok
         ? { tipo: 'listo', dato: resultado.data }
         : { tipo: 'error', error: resultado.error },
     )
-  }, [id, tipo, origenId, faseId, zonaHoraria])
+  }, [id, tipo, origenId, faseId, flujoId, zonaHoraria])
 
   useEffect(() => {
     void leer()

@@ -16,8 +16,8 @@ type Args = {
   abierto: boolean
   // Se creó: tira el borrador.
   alGuardar: () => void
-  // La base rechazó campos concretos: el motivo junto a cada uno.
-  alRechazarCampos: (porCampo: Record<string, string>) => void
+  // La base rechazó campos concretos: el motivo junto a cada uno y, si la hay, la causa que tiene salida (`accionesDelRechazo`).
+  alRechazarCampos: (porCampo: Record<string, string>, causa: string | null) => void
 }
 
 const MENSAJE_DE_VALIDACION = 'Revisa los datos del proyecto.'
@@ -50,7 +50,7 @@ export function useEnvioDeProyecto({ intento, abierto, alGuardar, alRechazarCamp
       setPendiente(datos)
     } else if ('porCampo' in envio && envio.porCampo && Object.keys(envio.porCampo).length > 0) {
       setPendiente(null)
-      alRechazarCampos(envio.porCampo)
+      alRechazarCampos(envio.porCampo, envio.error.causa ?? null)
     } else {
       setPendiente(null)
       setAviso(envio.error.mensaje)

@@ -2,7 +2,7 @@ import { conteoCorto } from '@/shared/lib/conteo'
 import { EstadoVacio } from '@/shared/ui/estados'
 import type { NumerosDeLaFase } from '../../../entities/flujo/numeros'
 
-// `/repuestos` con el Modo Live en «Sólo estadísticas» (glosario: «Modo Live»): una tarjeta por fase del flujo con «Ítems» y «Proyectos», sin descripciones,
+// `/repuestos` con el Modo Live en «Sólo estadísticas» (glosario: «Modo Live»): una tarjeta por fase del flujo elegido con «Ítems» y «Proyectos», sin descripciones,
 // enlaces ni acciones. Server Component: no viaja JS. Cada número es «500+» pasado el tope (`TOPE_DE_LOS_NUMEROS`).
 
 function NombreDeLaFase({ fase }: { fase: NumerosDeLaFase }) {
@@ -31,9 +31,16 @@ function Cifra({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   )
 }
 
-export function NumerosDeRepuestos({ fases }: { fases: readonly NumerosDeLaFase[] }) {
+export function NumerosDeRepuestos({
+  fases,
+  flujo,
+}: {
+  fases: readonly NumerosDeLaFase[]
+  // El flujo en una frase (`nombreDelFlujoEnFrase`), para decir que no tiene fases.
+  flujo: string
+}) {
   if (fases.length === 0) {
-    return <EstadoVacio compacto titulo="El flujo de repuestos todavía no tiene fases." />
+    return <EstadoVacio compacto titulo={`${flujo} no tiene fases.`} />
   }
   return (
     <ul

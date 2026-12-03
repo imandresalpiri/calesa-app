@@ -77,7 +77,7 @@ type Props = {
 }
 
 // El ítem con ese id y su panel en dos columnas, o el estado que toque (`docs/UX.md` › «Panel del ítem»). `repuestos` lee el ítem (fase, proyecto) bajo la RLS de quien mira y `logistica` dibuja lo
-// suyo (qué falta y las tarjetas de documentos, notas e historial): `logistica` no importa `repuestos`, así que la unidad se arma aquí. Sin origen (el flujo de repuestos no lo tiene): los huecos se
+// suyo (qué falta y las tarjetas de documentos, notas e historial): `logistica` no importa `repuestos`, así que la unidad se arma aquí. Sin origen (quien tiene `repuestos.ver` trabaja en todos) y con el flujo de su proyecto: los huecos se
 // filtran por `repuestos.ver`. No va atada a la página: la «Cadena» la monta igual. Un error de lectura sube al `error.tsx` de `(app)`, que ofrece «Reintentar».
 export async function ItemAbierto({
   id,
@@ -98,6 +98,7 @@ export async function ItemAbierto({
     tipo: 'repuesto',
     id: item.id,
     origenId: null,
+    flujoId: item.proyecto.flujoId,
     titulo: item.descripcion,
     faseId: item.faseId,
     faseDesde: item.faseDesde,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accionDeEmpezar } from './empezar'
+import { accionDeEmpezar, ofreceRepuestos } from './empezar'
 import type { ProyectoDeVehiculo } from './resumen'
 
 const V = '00000000-0000-4000-8000-0000000000a1'
@@ -8,6 +8,16 @@ const proyecto = (cerradoEn: string | null): ProyectoDeVehiculo => ({
   numero: 7,
   cerradoEn,
   actualizadoEn: '2026-11-01',
+  usaRepuestos: true,
+})
+
+describe('ofreceRepuestos', () => {
+  it('si el origen los usa, siempre; apagado, sólo con el proyecto abierto', () => {
+    expect(ofreceRepuestos({ usaRepuestos: true, proyecto: null })).toBe(true)
+    expect(ofreceRepuestos({ usaRepuestos: false, proyecto: null })).toBe(false)
+    expect(ofreceRepuestos({ usaRepuestos: false, proyecto: proyecto(null) })).toBe(true)
+    expect(ofreceRepuestos({ usaRepuestos: false, proyecto: proyecto('2026-11-02') })).toBe(false)
+  })
 })
 
 describe('accionDeEmpezar', () => {

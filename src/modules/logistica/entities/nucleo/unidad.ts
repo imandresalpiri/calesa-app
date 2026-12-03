@@ -11,13 +11,15 @@ export type Unidad = {
   faseId: string | null
   // Cuándo entró a su fase (ISO); nulo si no tiene fase. De ahí salen los días en la fase.
   faseDesde: string | null
+  // Sólo en un ítem de repuesto: el flujo de su proyecto (el de repuestos de su origen o el de los proyectos sin vehículo). El de un vehículo es el de logística de su origen.
+  flujoId?: string
   // La situación real del vehículo (la calcula la base); un ítem de repuesto siempre es su fase.
   situacion: SituacionDeLaUnidad
 }
 
 /**
- * La unidad que abre el panel: un vehículo (`Unidad`) o un ítem de repuesto (8.13-2). Un ítem no tiene origen (el flujo de repuestos no lo tiene: `origenId`
- * nulo) y trae su proyecto y el vehículo de éste, si lo tiene (D6): de ahí salen «Abrir proyecto» y «Sigue al vehículo». `Unidad` se queda con `origenId: string`
+ * La unidad que abre el panel: un vehículo (`Unidad`) o un ítem de repuesto (8.13-2). Un ítem no tiene origen (sus permisos son globales: `origenId`
+ * nulo) y trae su flujo, su proyecto y el vehículo de éste, si lo tiene (D6): de ahí salen «Abrir proyecto» y «Sigue al vehículo». `Unidad` se queda con `origenId: string`
  * para las áreas que sólo tratan vehículos (documentos, transporte, aduana…): ellas no se enteran del ítem.
  */
 export type UnidadAbierta = Omit<Unidad, 'origenId'> & {

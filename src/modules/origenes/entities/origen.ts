@@ -26,10 +26,13 @@ export type OrigenResumen = {
   sustantivo: string
   genero: Genero
   tipo: TipoDeOrigen
+  // «Usa repuestos» (`docs/GLOSARIO.md`): apagado, no se crean proyectos para sus vehículos ni su ficha ofrece «Repuestos».
+  usaRepuestos: boolean
 }
 
 // Las columnas que pide `origenesDesde()`.
-export const COLUMNAS_DE_RESUMEN = 'id, nombre, color, activo, sustantivo, genero, tipo'
+export const COLUMNAS_DE_RESUMEN =
+  'id, nombre, color, activo, sustantivo, genero, tipo, usa_repuestos'
 
 // guid y no uuid: `z.uuid()` exige versión y variante RFC, y Postgres acepta cualquier uuid.
 const esquemaResumen = z.array(
@@ -41,11 +44,14 @@ const esquemaResumen = z.array(
     sustantivo: z.string(),
     genero: z.enum(GENEROS),
     tipo: z.enum(TIPOS_DE_ORIGEN),
+    usa_repuestos: z.boolean(),
   }),
 )
 
 export function origenesDesde(filas: unknown): OrigenResumen[] {
-  return esquemaResumen.parse(filas)
+  return esquemaResumen
+    .parse(filas)
+    .map(({ usa_repuestos: usaRepuestos, ...fila }) => ({ ...fila, usaRepuestos }))
 }
 
 export type Origen = OrigenResumen & {
@@ -86,6 +92,7 @@ const esquemaOrigen = z.object({
   activo: z.boolean(),
   apibara_plataformas: z.array(z.string()),
   datos_clave: z.unknown(),
+  usa_repuestos: z.boolean(),
   actualizado_en: z.string(),
 })
 
@@ -147,6 +154,7 @@ export function origenesConUsoDesde(filas: unknown, usos: unknown): OrigenConUso
       activo: fila.activo,
       apibaraPlataformas: fila.apibara_plataformas,
       datosClave: datosClaveDesde(fila.datos_clave),
+      usaRepuestos: fila.usa_repuestos,
       actualizadoEn: fila.actualizado_en,
       uso: porOrigen.get(fila.id) ?? USO_VACIO,
     }))

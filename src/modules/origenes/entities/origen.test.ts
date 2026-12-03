@@ -20,7 +20,9 @@ describe('origenesDesde', () => {
       genero: 'f',
       tipo: 'manual',
     }
-    expect(origenesDesde([{ ...origen, clave: 'oficina', orden: 3 }])).toEqual([origen])
+    expect(
+      origenesDesde([{ ...origen, clave: 'oficina', orden: 3, usa_repuestos: false }]),
+    ).toEqual([{ ...origen, usaRepuestos: false }])
   })
 
   it('sin orígenes devuelve una lista vacía', () => {
@@ -54,6 +56,7 @@ const FILA = {
   activo: true,
   apibara_plataformas: [],
   datos_clave: [],
+  usa_repuestos: true,
   actualizado_en: '2026-10-12T20:00:00+00:00',
 }
 

@@ -1,4 +1,4 @@
-// La API de servidor del área `flujo` de `repuestos` (8.13): `esperasQueDestraban(vehiculoId)` para el panel del vehículo de `logistica`, `leerItemDelPanel(id)` e `itemAbiertoDe(parametros)` para el panel del ítem (`?item=`), y la Cadena (`?vista=cadena`): `leerCadenaDeRepuestos(filtros)`, sus claves y `rutaDeLaCadena` (los «Ver todas» de Inicio); los números del Modo Live (`leerNumerosDeRepuestos()`); y las dos lecturas de los bloques de Inicio con los textos de sus filas (8.13-4); y el flujo de los pasos de `/repuestos/[id]` (`leerFlujoDeLosPasos`) con sus paneles. Sale por el `index.ts` de la raíz.
+// La API de servidor del área `flujo` de `repuestos` (8.13): `esperasQueDestraban(vehiculoId)` para el panel del vehículo de `logistica`, `leerItemDelPanel(id)` e `itemAbiertoDe(parametros)` para el panel del ítem (`?item=`), y la Cadena (`?vista=cadena`): `leerCadenaDeRepuestos(filtros)`, sus claves y `rutaDeLaCadena` (los «Ver todas» de Inicio); los números del Modo Live (`leerNumerosDeRepuestos(flujoId)`); y las dos lecturas de los bloques de Inicio con los textos de sus filas (8.13-4); y el flujo de los pasos de `/repuestos/[id]` (`leerFlujoDeLosPasos(flujoId)`) con sus paneles. Qué flujo se dibuja: `leerFlujosDeRepuestosVisibles()`, `leerFlujoDeUnProyecto(id)` y `flujoDeLaCadena`; su frase y a dónde se configura, `flujoPorConfigurar`. Sale por el `index.ts` de la raíz.
 export { esperasQueDestraban } from '../../infra/flujo/esperas'
 export {
   resumenDeLasEsperas,
@@ -8,6 +8,10 @@ export {
 export { leerCadenaDeRepuestos } from '../../infra/flujo/cadena'
 export { leerNumerosDeRepuestos } from '../../infra/flujo/numeros'
 export { leerEsperasDeInicio, leerRepuestosPorMover } from '../../infra/flujo/inicio'
+export {
+  leerFlujoDeUnProyecto,
+  leerFlujosDeRepuestosVisibles,
+} from '../../infra/flujo/flujos-visibles'
 export { leerItemDelPanel } from '../../infra/flujo/item-del-panel'
 export { leerFlujoDeLosPasos } from '../../infra/flujo/pasos'
 export {
@@ -21,6 +25,12 @@ export {
   destinoDelPanelDe,
   itemAbiertoDe,
 } from '../../entities/flujo/paneles'
+export {
+  CLAVE_DE_ORIGEN_DE_LA_CADENA,
+  claveDelFlujo,
+  flujoDeLaCadena,
+  flujoPorConfigurar,
+} from '../../entities/flujo/flujo-del-proyecto'
 export type { ItemDelPanel } from '../../entities/flujo/item-del-panel'
 export {
   TOPE_DE_ESPERAS,

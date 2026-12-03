@@ -14,26 +14,34 @@ const TOPE_DE_TIPOS = 100
 const TOPE_DE_SALIDAS = 50
 const TOPE_DE_REQUISITOS = 200
 
-// `tipos_documento` activos: los globales (`flujo_id` nulo) y los del flujo de esa unidad (el activo de su origen y su ámbito).
-export async function leerTiposDeLaUnidad(
-  // Sin origen un ítem de repuesto (8.13-2): su flujo no lo tiene.
-  unidad: { tipo: Unidad['tipo']; origenId: string | null },
-): Promise<Resultado<TipoDeDocumento[]>> {
-  const supabase = createClient()
-  const porAmbito = supabase
+// Un ítem de repuesto (8.13-2) trae el flujo de su proyecto; un vehículo, su origen.
+type UnidadConTipos = Pick<Unidad, 'tipo' | 'flujoId'> & { origenId: string | null }
+
+// El flujo de la unidad: el que trae, o el de logística activo de su origen (`flujos_origen_unico`). Nulo si no tiene: sólo aplican los globales.
+async function leerElFlujo(unidad: UnidadConTipos): Promise<Resultado<string | null>> {
+  if (unidad.flujoId !== undefined || unidad.origenId === null) {
+    return ok(unidad.flujoId ?? null)
+  }
+  const { data, error } = await createClient()
     .from('flujos')
     .select('id')
-    .eq('ambito', unidad.tipo === 'vehiculo' ? 'vehiculos' : 'repuestos')
+    .eq('ambito', 'vehiculos')
     .eq('activo', true)
-  const flujos = await (
-    unidad.origenId === null
-      ? porAmbito.is('origen_id', null)
-      : porAmbito.eq('origen_id', unidad.origenId)
-  ).limit(1)
-  if (flujos.error) {
-    return { ok: false, error: errorDePostgrest(flujos.error) }
+    .eq('origen_id', unidad.origenId)
+    .limit(1)
+  return error ? { ok: false, error: errorDePostgrest(error) } : ok(data[0]?.id ?? null)
+}
+
+// `tipos_documento` activos: los globales (`flujo_id` nulo) y los del flujo de esa unidad.
+export async function leerTiposDeLaUnidad(
+  unidad: UnidadConTipos,
+): Promise<Resultado<TipoDeDocumento[]>> {
+  const flujo = await leerElFlujo(unidad)
+  if (!flujo.ok) {
+    return flujo
   }
-  const flujoId = flujos.data[0]?.id
+  const flujoId = flujo.data
+  const supabase = createClient()
   let consulta = supabase
     .from('tipos_documento')
     .select(

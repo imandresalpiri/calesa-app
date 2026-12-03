@@ -206,7 +206,7 @@ test('«Qué falta» está en el estado: se elige «Comprado» y el ítem pasa',
 test('con sólo repuestos.ver el panel se lee: sin «Editar», mover apagado con su motivo', async ({
   page,
 }) => {
-  const porCotizar = `(select f.id from fases f join flujos fl on fl.id = f.flujo_id where fl.ambito = 'repuestos' and f.es_inicial limit 1)`
+  const porCotizar = `(select f.id from fases f join flujos fl on fl.id = f.flujo_id where fl.ambito = 'repuestos' and fl.origen_repuestos_id is null and f.es_inicial limit 1)`
   sql(`update repuestos_items set fase_id = ${porCotizar}, fase_desde = now() where id = '${item}'`)
   await entrar(page, lectora, { fresco: true })
   await page.goto(`/repuestos/${proyecto}?item=${item}`)

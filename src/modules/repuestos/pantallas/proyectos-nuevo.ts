@@ -4,4 +4,5 @@ export { DrawerDeNuevoProyecto } from '../features/proyectos/components/drawer-d
 export type { BuscadorDeProyecto } from '../features/proyectos/components/tipos-del-buscador'
 export type { LectorDelLeadDelVehiculo } from '../features/proyectos/hooks/use-cliente-del-vehiculo'
 export type { LeadDeLaUrl } from '../features/proyectos/hooks/use-lead-del-alta'
+export type { DondePuedeDestrabar } from '../entities/proyectos/errores'
 export { CLAVE_DE_LEAD_DEL_PROYECTO } from '../entities/proyectos/paneles'

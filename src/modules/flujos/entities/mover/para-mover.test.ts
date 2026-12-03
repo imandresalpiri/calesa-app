@@ -12,6 +12,7 @@ const ORIGEN = '11111111-1111-4111-8111-111111111111'
 const OTRO = '22222222-2222-4222-8222-222222222222'
 const ITEM = '33333333-3333-4333-8333-333333333333'
 const FASE = '44444444-4444-4444-8444-444444444444'
+const FLUJO = '55555555-5555-4555-8555-555555555555'
 
 const global = (
   clave: 'repuestos.mover' | 'flujos.mover' | 'flujos.mover.cualquiera',
@@ -44,13 +45,18 @@ describe('puedeMoverEn (regresión: el vehículo sigue con flujos.mover)', () =>
 
 describe('unidadDeRepuestoParaMover', () => {
   it('un ítem con fase queda sin franja de fuera de regla ni quién lo movió', () => {
-    const leida = unidadDeRepuestoParaMover({ id: ITEM, fase_id: FASE })
+    const leida = unidadDeRepuestoParaMover({
+      id: ITEM,
+      fase_id: FASE,
+      proyecto: { flujo_id: FLUJO },
+    })
     expect(leida).toEqual({
       ok: true,
       data: {
         tipo: 'repuesto',
         unidadId: ITEM,
         faseId: FASE,
+        flujoId: FLUJO,
         fueraDeRegla: false,
         faltanEnSuFase: [],
         movida: null,
@@ -58,9 +64,14 @@ describe('unidadDeRepuestoParaMover', () => {
     })
   })
 
-  it('un ítem sin fase tiene faseId nulo', () => {
-    const leida = unidadDeRepuestoParaMover({ id: ITEM, fase_id: null })
+  it('un ítem sin fase tiene faseId nulo y entra por el flujo de su proyecto', () => {
+    const leida = unidadDeRepuestoParaMover({
+      id: ITEM,
+      fase_id: null,
+      proyecto: { flujo_id: FLUJO },
+    })
     expect(leida.ok && leida.data.faseId).toBeNull()
+    expect(leida.ok && leida.data.flujoId).toBe(FLUJO)
   })
 
   it('sin fila es un rechazo de acceso, y un id que no es guid es inesperado', () => {

@@ -54,7 +54,7 @@ test.beforeAll(async ({}, info) => {
     permisos: ['repuestos.ver'],
   })
   const fase = sql(
-    `select f.id || '|' || f.nombre from public.fases f join public.flujos x on x.id = f.flujo_id where x.ambito = 'repuestos' and f.activa order by x.nombre, f.orden limit 1`,
+    `select f.id || '|' || f.nombre from public.fases f join public.flujos x on x.id = f.flujo_id where x.ambito = 'repuestos' and x.origen_repuestos_id is null and f.activa order by x.nombre, f.orden limit 1`,
   )
   const [id = '', ...partes] = fase.split('|')
   faseId = id

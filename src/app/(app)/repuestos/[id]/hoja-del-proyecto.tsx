@@ -32,17 +32,21 @@ type Props = Omit<ComponentProps<typeof HojaDeItems>, 'hueco' | 'ordenDeLasFases
   // El número del proyecto, para el nombre compacto de la barra de pestañas pegada.
   numero: number
   // Lo calcula el servidor con `puede()`; la base vuelve a exigirlo.
-  puede: { mover: boolean; cotizar: boolean; registrarPago: boolean; configurar: boolean }
+  puede: { mover: boolean; cotizar: boolean; registrarPago: boolean }
+  // El flujo del proyecto: cómo se nombra y a dónde se configura (nulo sin permiso), para «no tiene fases».
+  flujo: ComponentProps<typeof PasosDelProyecto>['flujo']
   // Las secciones del panel del ítem de `?item=` que dibujó el servidor y de qué ítem son (nulo sin `?item=`).
   seccionesDelItem: { id: string; contenido: ReactNode } | null
 }
 
-type PropsDeArriba = Pick<Props, 'lectura' | 'pago' | 'disponibles' | 'titulos' | 'hayMas'> & {
+type PropsDeArriba = Pick<
+  Props,
+  'lectura' | 'pago' | 'disponibles' | 'titulos' | 'hayMas' | 'flujo'
+> & {
   indice: IndiceDelFlujo | null
   filas: ComponentProps<typeof PasosDelProyecto>['filas']
   paso: ReturnType<typeof usePanelDelPaso>
   contenido: ReactNode
-  puedeConfigurar: boolean
   numero: number
 }
 
@@ -78,7 +82,7 @@ function ArribaDeLaHoja({
         pago={props.pago}
         disponibles={props.disponibles}
         alElegirPanel={paso.elegir}
-        puedeConfigurar={props.puedeConfigurar}
+        flujo={props.flujo}
         alReintentar={() => {
           router.refresh()
         }}
@@ -111,6 +115,12 @@ function contenidoDeLaPestana(abierto: Panel | null, delServidor: Props['panelDe
   ) : (
     <EsqueletoDeLaPestana />
   )
+}
+
+// El botón del siguiente de un hito: el pago se registra en su pestaña; lo demás se cotiza.
+function irAlHito(paso: ReturnType<typeof usePanelDelPaso>, hito: HitoDelSiguiente) {
+  if (hito === 'pago') paso.registrarPago()
+  else paso.abrirCotizaciones()
 }
 
 type EntradaDeLasAcciones = {
@@ -163,6 +173,7 @@ export function HojaDelProyecto({
   titulos,
   numero,
   puede,
+  flujo,
   seccionesDelItem,
   ...hoja
 }: Props) {
@@ -186,10 +197,6 @@ export function HojaDelProyecto({
     cerrado: hoja.cerrado,
   })
   const contexto = { pago, cerrado: hoja.cerrado, puede }
-  const alHito = (_: string, hito: HitoDelSiguiente) => {
-    if (hito === 'pago') paso.registrarPago()
-    else paso.abrirCotizaciones()
-  }
   const contenido = contenidoDeLaPestana(paso.abierto, panelDelServidor)
   return (
     <HojaDeItems
@@ -216,7 +223,7 @@ export function HojaDelProyecto({
             paso={paso}
             titulos={titulos}
             contenido={contenido}
-            puedeConfigurar={puede.configurar}
+            flujo={flujo}
             numero={numero}
           />
         ),
@@ -228,7 +235,9 @@ export function HojaDelProyecto({
               contexto={contexto}
               apagado={refrescando}
               alMover={abrirItem}
-              alHito={alHito}
+              alHito={(_, hito) => {
+                irAlHito(paso, hito)
+              }}
             />
           ),
       }}

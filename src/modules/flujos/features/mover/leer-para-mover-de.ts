@@ -9,9 +9,17 @@ import {
   type DestinoConVista,
   type ParaMover,
 } from '../../entities/mover/para-mover'
+import type { AmbitoDeDestinos } from '../../entities/mover/repositorios'
 import type { UnidadAMover } from '../../entities/mover/unidad-a-mover'
 
 export type PedidoParaMover = { unidad: UnidadAMover; origenId: string | null }
+
+// Un ítem entra por el flujo de su proyecto (lo trae su lectura); un vehículo, por el de su origen, que exige el esquema de la action.
+function ambitoDeDestinos(flujoId: string | null, origenId: string | null): AmbitoDeDestinos {
+  return flujoId === null
+    ? { tipo: 'vehiculo', origenId: origenId ?? '' }
+    : { tipo: 'repuesto', flujoId }
+}
 
 // Todo lo que el hueco «Qué falta» muestra de una unidad en una lectura: dónde está, a dónde puede ir y, por cada destino, su vista previa (hasta `TOPE_DE_DESTINOS`
 // llamadas en paralelo: son las salidas de una fase, configuración y no una lista que crece). La vista de un destino que no se pudo leer no tumba a las demás: dice su
@@ -24,10 +32,7 @@ export async function leerParaMoverDe(
   const unidad = await repositorio.leerUnidad(aMover)
   if (!unidad.ok) return unidad
   const leidos = await repositorio.leerDestinos({
-    ambito:
-      aMover.tipo === 'vehiculo' && origenId !== null
-        ? { tipo: 'vehiculo', origenId }
-        : { tipo: 'repuesto' },
+    ambito: ambitoDeDestinos(unidad.data.flujoId, origenId),
     faseId: unidad.data.faseId,
     tope: TOPE_DE_DESTINOS,
   })

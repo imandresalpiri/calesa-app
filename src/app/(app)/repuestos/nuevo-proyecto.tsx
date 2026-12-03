@@ -3,6 +3,7 @@
 import { useNuevoProyectoPorUrl } from '@/modules/repuestos/pantallas/proyectos'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { NuevoProyectoAbiertoDiferido } from './diferidos'
+import type { PropsDelNuevoProyectoAbierto } from './nuevo-proyecto-abierto'
 
 // El vehículo de `?vehiculo=` y el lead de `?lead=` tal como los resolvió el servidor al cargar: su título si quien mira lo ve, nulo si no existe o no se ve (sin distinguirlos).
 export type VehiculoDeLaUrl = { id: string; titulo: string | null }
@@ -14,6 +15,8 @@ type Props = {
   puedeCrearLeads: boolean
   vehiculoDeLaUrl: VehiculoDeLaUrl | null
   leadDeLaUrl: LeadResueltoDeLaUrl | null
+  // Si el origen del vehículo no deja crear: dónde puede destrabarlo quien mira (lo decide `page.tsx`).
+  dondePuedeDestrabar: PropsDelNuevoProyectoAbierto['dondePuedeDestrabar']
 }
 
 const AVISO_DEL_VEHICULO = 'No encontramos ese vehículo o no tienes acceso.'
@@ -27,6 +30,7 @@ export function NuevoProyecto({
   puedeCrearLeads,
   vehiculoDeLaUrl,
   leadDeLaUrl,
+  dondePuedeDestrabar,
 }: Props) {
   const panel = useNuevoProyectoPorUrl(puedeEditar)
   const montado = useAbiertoAlgunaVez(panel.abierto)
@@ -49,6 +53,7 @@ export function NuevoProyecto({
       avisoDelVehiculo={pedido !== null && vehiculoInicial === null ? AVISO_DEL_VEHICULO : null}
       puedeVerLeads={puedeVerLeads}
       puedeCrearLeads={puedeCrearLeads}
+      dondePuedeDestrabar={dondePuedeDestrabar}
       dejarDebajo={panel.dejarDebajo}
       leadDelAlta={{
         enLaUrl: panel.leadEnLaUrl,

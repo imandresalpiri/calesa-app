@@ -76,7 +76,7 @@ async function leerLoDeLaUnidad(unidad: UnidadLeida) {
       .from('flujos')
       .select('id, reglas:flujos_reglas(regla, activa)')
       .eq('origen_id', unidad.origenId)
-      .eq('ambito', unidad.tipo === 'vehiculo' ? 'vehiculos' : 'repuestos')
+      .eq('ambito', 'vehiculos')
       .eq('activo', true)
       .limit(1)
       .limit(TOPE_DE_REGLAS, { referencedTable: 'flujos_reglas' }),

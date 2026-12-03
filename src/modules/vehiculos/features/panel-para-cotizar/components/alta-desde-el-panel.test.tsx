@@ -24,6 +24,7 @@ const ORIGEN: OrigenResumen = {
   sustantivo: 'vehículo',
   genero: 'm',
   tipo: 'manual',
+  usaRepuestos: true,
 }
 const ALTA: AltaDelPanel = {
   origen: ORIGEN,
