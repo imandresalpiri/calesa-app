@@ -4,25 +4,29 @@ import type { Route } from 'next'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import type { ReactNode } from 'react'
-import { CLAVE_DE_CURSOR } from '@/shared/lib/filtros'
+import { CLAVE_DE_CURSOR, cumpleElMinimo } from '@/shared/lib/filtros'
 import { buttonVariants } from '@/shared/ui/button'
 import { EstadoPaginaSinFilas, EstadoSinResultados, EstadoVacio } from '@/shared/ui/estados'
-import { useFiltrosDelListado } from '@/shared/ui/filtros'
+import { AvisoNingunoCumple, useFiltrosDelListado } from '@/shared/ui/filtros'
 import { ListaConPie, UnaSolaVista } from '@/shared/ui/lista'
-import { Paginacion } from '@/shared/ui/paginacion'
-import type { EstadoDelListado, PaginaDeProyectos } from '../../../entities/proyectos/listado'
+import { Paginacion, UbicacionDeLaPagina } from '@/shared/ui/paginacion'
+import {
+  MINIMO_DE_BUSQUEDA_DE_PROYECTOS,
+  type EstadoDelListado,
+} from '../../../entities/proyectos/listado'
+import type { PaginaDelListado } from '../../../entities/proyectos/pagina-ordenada'
 import { rutaDelProyecto } from '../../../entities/proyectos/rutas'
 import { TablaDeProyectos } from './tabla-de-proyectos'
 import { TarjetasDeProyectos } from './tarjetas-de-proyectos'
 
 type Props = {
-  pagina: PaginaDeProyectos
+  pagina: PaginaDelListado
   estado: EstadoDelListado
   // «Nuevo proyecto», si la persona puede crear: lo llena el vacío de primera vez.
   nuevo: ReactNode
 }
 
-// Dónde estás: sin total ni «Página N». Con cursor se ofrece volver al principio (la base sólo camina hacia adelante, sin «Anterior»).
+// Dónde estás, si los filtros filtran: sin total ni «Página N». Con cursor se ofrece volver al principio (la base sólo camina hacia adelante, sin «Anterior»).
 function VolverAlPrincipio() {
   const ruta = usePathname()
   const parametros = new URLSearchParams(useSearchParams())
@@ -40,16 +44,25 @@ function VolverAlPrincipio() {
   )
 }
 
+// Si los filtros ordenan, lo dice (cada tramo tiene su antigüedad); si filtran, sólo hay algo que decir más allá del principio.
+function DondeEstas({ ordena, hayCursor }: { ordena: boolean; hayCursor: boolean }) {
+  if (ordena) {
+    return <UbicacionDeLaPagina ubicacion={{ tipo: 'por_filtros', alPrincipio: !hayCursor }} />
+  }
+  return hayCursor ? <VolverAlPrincipio /> : null
+}
+
 // La lista o el estado que corresponda: vacío de primera vez, vacío por filtro (con «Limpiar»), una página que se quedó sin filas o los proyectos, en una sola vista (la tabla desde
 // `md` y tarjetas por debajo). Ningún total: la base no cuenta.
 export function ResultadoDeProyectos({ pagina, estado, nuevo }: Props) {
   const router = useRouter()
   const hayCursor = useSearchParams().has(CLAVE_DE_CURSOR)
+  const { filas, orden } = pagina
 
-  if (pagina.filas.length === 0) {
+  if (filas.length === 0) {
     return (
       <ListaConPie>
-        <SinProyectos estado={estado} nuevo={nuevo} hayCursor={hayCursor} />
+        <SinProyectos estado={estado} ordena={orden !== null} nuevo={nuevo} hayCursor={hayCursor} />
       </ListaConPie>
     )
   }
@@ -58,41 +71,43 @@ export function ResultadoDeProyectos({ pagina, estado, nuevo }: Props) {
     router.push(rutaDelProyecto(id) as Route)
   }
   return (
-    <ListaConPie
-      arriba={hayCursor ? <VolverAlPrincipio /> : null}
-      pie={
-        <Paginacion
-          siguiente={pagina.siguiente === null ? null : String(pagina.siguiente)}
-          anterior={null}
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+      {/* Al principio y sin ninguno arriba: no es un vacío, debajo está el resto. */}
+      {orden?.cumplen === 0 && !hayCursor ? <AvisoNingunoCumple /> : null}
+      <ListaConPie
+        arriba={<DondeEstas ordena={orden !== null} hayCursor={hayCursor} />}
+        pie={<Paginacion siguiente={pagina.siguiente} anterior={null} />}
+      >
+        <UnaSolaVista
+          tabla={() => <TablaDeProyectos proyectos={filas} orden={orden} alAbrir={abrir} />}
+          tarjetas={() => <TarjetasDeProyectos proyectos={filas} orden={orden} alAbrir={abrir} />}
         />
-      }
-    >
-      <UnaSolaVista
-        tabla={() => <TablaDeProyectos proyectos={pagina.filas} alAbrir={abrir} />}
-        tarjetas={() => <TarjetasDeProyectos proyectos={pagina.filas} alAbrir={abrir} />}
-      />
-    </ListaConPie>
+      </ListaConPie>
+    </div>
   )
 }
 
-// Sin proyectos: una página que se quedó sin filas, vacío por filtro (con «Limpiar») o el vacío de primera vez.
+// Sin proyectos: una página que se quedó sin filas, vacío por filtro (con «Limpiar») o el vacío de primera vez. Si el estado ordena no quita a nadie: sólo la búsqueda puede
+// haber vaciado la lista.
 function SinProyectos({
   estado,
+  ordena,
   nuevo,
   hayCursor,
-}: Pick<Props, 'estado' | 'nuevo'> & { hayCursor: boolean }) {
+}: Pick<Props, 'estado' | 'nuevo'> & { ordena: boolean; hayCursor: boolean }) {
   const filtros = useFiltrosDelListado()
+  const busca = cumpleElMinimo(filtros.valores.busqueda.trim(), MINIMO_DE_BUSQUEDA_DE_PROYECTOS)
   if (hayCursor) {
     return <EstadoPaginaSinFilas />
   }
-  if (filtros.hayFiltros) {
+  if (ordena ? busca : filtros.hayFiltros) {
     return <EstadoSinResultados alLimpiar={filtros.limpiar} />
   }
   return (
     <EstadoVacio
       titulo="Todavía no hay proyectos de repuestos."
       descripcion={
-        estado === 'abiertos'
+        estado === 'abiertos' && !ordena
           ? 'Los proyectos cerrados no se muestran: elige «Todos» en Estado para verlos.'
           : undefined
       }

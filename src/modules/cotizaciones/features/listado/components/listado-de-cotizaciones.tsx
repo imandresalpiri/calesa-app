@@ -4,8 +4,9 @@ import { useState, type ReactNode } from 'react'
 import type { VistaGuardada } from '@/modules/equipo/client'
 import type { EsquemaDeFiltros } from '@/shared/lib/filtros'
 import type { VistaDeLista } from '@/shared/lib/vista-de-lista'
-import { FilterShell } from '@/shared/ui/filtros'
+import { AvisoNingunoCumple, FilterShell } from '@/shared/ui/filtros'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
+import type { OrdenDelListado } from '../../../entities/listado/listado'
 import { textoDelAviso, textoDelVacio } from '../../../entities/listado/aviso-del-listado'
 import {
   cotizacionDeLaEntrada,
@@ -42,6 +43,8 @@ type Props = {
   pagina: PaginaAgrupada<FilaDeCotizacion>
   // Con una búsqueda, alguna fuente tenía más coincidencias que el tope (`PaginaDelListado.acotada`).
   acotada: boolean
+  // Si los filtros ordenan (`?modo=ordenar`), cuántas entradas de la página cumplen (van primero); nulo si filtran.
+  orden: OrdenDelListado | null
   // La vista que eligió la persona para escritorio (`cotizaciones.vista`); nula = nunca eligió (tarjetas).
   vistaPreferida: VistaDeLista | null
   // Si la persona pide la lista agrupada (la URL o su preferencia) y si esta página lo está (con `?vehiculo=` no lo está aunque se pida).
@@ -85,6 +88,29 @@ type Props = {
   alCambiarLaAprobada?: () => void
 }
 
+// Lo que va arriba de la lista: de qué vehículo o cliente son y, al principio de una lista que ordena por sus filtros, que ninguna los cumple (se miró todo: sin «Seguir
+// buscando»).
+function AvisosDelListado({
+  orden,
+  pagina,
+  lead,
+  vehiculo,
+  agrupar,
+}: Pick<Props, 'orden' | 'pagina' | 'lead' | 'vehiculo'> & { agrupar: boolean }) {
+  const aviso = textoDelAviso({ lead, vehiculo, agrupar })
+  const ningunaCumple =
+    orden?.cumplen === 0 &&
+    pagina.filas.length > 0 &&
+    pagina.anterior === null &&
+    pagina.cortada === null
+  return (
+    <>
+      {aviso === null ? null : <AvisoDeLoFiltrado texto={aviso} />}
+      {ningunaCumple ? <AvisoNingunoCumple femenino /> : null}
+    </>
+  )
+}
+
 // El listado de cotizaciones: búsqueda, filtros, «Vista y opciones» (tabla o tarjetas, «Agrupar por vehículo», vistas guardadas), «Nueva cotización» y la lista con
 // su «⋯». Todo el estado (filtros, página, vista, agrupación) vive en la URL; el modal de un grupo, en `?panel=`.
 export function ListadoDeCotizaciones(props: Props) {
@@ -113,7 +139,6 @@ export function ListadoDeCotizaciones(props: Props) {
     ),
     ...(junto === undefined ? {} : { junto }),
   })
-  const aviso = textoDelAviso({ lead, vehiculo, agrupar: agrupar.agrupar })
   return (
     <div className="grid gap-4">
       {/* El título de la página para quien lee en voz alta: la barra de filtros ocupa la cabecera (como en `/leads`). */}
@@ -126,7 +151,7 @@ export function ListadoDeCotizaciones(props: Props) {
         encabezado={<PestanasDeOrigenDelListado {...props} />}
       >
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-          {aviso === null ? null : <AvisoDeLoFiltrado texto={aviso} />}
+          <AvisosDelListado {...props} agrupar={agrupar.agrupar} />
           <ResultadoDelListado
             pagina={pagina}
             vista={vista.vista}
@@ -146,6 +171,7 @@ export function ListadoDeCotizaciones(props: Props) {
             vehiculosVisibles={props.vehiculosVisibles}
             filtrosDelGrupo={props.filtrosDelGrupo}
             acotada={props.acotada}
+            orden={props.orden}
           />
         </div>
       </FilterShell>

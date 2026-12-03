@@ -1,5 +1,5 @@
 // La API de servidor del área `proyectos` de `repuestos` (8.09-1): el listado de `/repuestos`. Sale por el `index.ts` de la raíz.
-export { leerProyectosDelListado } from '../../infra/proyectos/listar'
+export { leerPaginaDeProyectos, leerProyectosDelListado } from '../../infra/proyectos/listar'
 export { leerProyecto } from '../../infra/proyectos/leer'
 export { PROYECTO_YA_NO_ESTA, type ProyectoDetallado } from '../../entities/proyectos/detalle'
 export {
@@ -22,8 +22,13 @@ export {
   type EstadoDelListado,
   type FilaDeProyecto,
   type PaginaDeProyectos,
+  type PedidoDeLaPagina,
   type PedidoDelListado,
 } from '../../entities/proyectos/listado'
+export {
+  type OrdenDelListado,
+  type PaginaDelListado,
+} from '../../entities/proyectos/pagina-ordenada'
 export { estadoDelProyecto, type EstadoDelProyecto } from '../../entities/proyectos/estado'
 export {
   CLAVE_DE_LEAD_DEL_PROYECTO,

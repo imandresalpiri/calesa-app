@@ -4,6 +4,7 @@ import {
   agruparLaPagina,
   conteoDelGrupo,
   cotizacionDeLaEntrada,
+  entradasQueCumplen,
   grupoQueCambio,
   leerAgrupar,
   idDelVehiculoDelModal,
@@ -72,6 +73,29 @@ describe('agruparLaPagina (la de una búsqueda)', () => {
       { n: 3, hayMas: false },
     ])
     expect(grupo && cotizacionDeLaEntrada(grupo).id).toBe('c')
+  })
+})
+
+describe('agruparLaPagina si los filtros ordenan', () => {
+  // Las dos primeras cumplen; «v1» tiene además una que no.
+  const filas = [fila('a', 'v1', 10), fila('b', 'v2', 5), fila('c', 'v1', 50), fila('d', 'v3', 40)]
+
+  it('un vehículo con alguna que cumple va con las que cumplen, y su cabeza también cumple', () => {
+    const entradas = agruparLaPagina(filas, new Set(['c', 'd']), 2)
+    expect(entradas.map((e) => `${e.ordenId} ${cotizacionDeLaEntrada(e).id}`)).toEqual([
+      'a a',
+      'b b',
+      'd d',
+    ])
+    expect(entradasQueCumplen(entradas, filas, 2)).toBe(2)
+  })
+
+  it('en el resto, la aprobada encabeza como siempre', () => {
+    const delResto = [fila('a', 'v1', 10), fila('b', 'v2', 50), fila('c', 'v2', 40)]
+    const entradas = agruparLaPagina(delResto, new Set(['c']), 1)
+    expect(entradas.map((e) => cotizacionDeLaEntrada(e).id)).toEqual(['a', 'c'])
+    expect(entradasQueCumplen(entradas, delResto, 1)).toBe(1)
+    expect(entradasQueCumplen(entradas, delResto, 0)).toBe(0)
   })
 })
 

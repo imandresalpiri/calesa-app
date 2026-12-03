@@ -92,10 +92,16 @@ export function cotizacionDeLaEntrada<F>(entrada: EntradaDelListado<F>): F {
 }
 
 // Con una búsqueda la base no agrupa: se agrupa la página que llegó (en su orden). Un grupo va donde aparece su primera (la más reciente) y junta las de esa
-// página de su vehículo; su cabeza es la aprobada si está entre ellas, si no la primera; su conteo, cuántas de la página son suyas.
+// página de su vehículo; su cabeza es la aprobada si está entre ellas, si no la primera; su conteo, cuántas de la página son suyas. Si los filtros ordenan, las
+// primeras `cumplen` filas son las que cumplen: un grupo que tiene alguna va con ellas, y entonces su cabeza también cumple.
 export function agruparLaPagina<
   F extends { id: string; vehiculoId: string | null; creadoEn: string },
->(filas: readonly F[], aprobadas: ReadonlySet<string>): EntradaDelListado<F>[] {
+>(
+  filas: readonly F[],
+  aprobadas: ReadonlySet<string>,
+  cumplen: number = filas.length,
+): EntradaDelListado<F>[] {
+  const lasQueCumplen = new Set(filas.slice(0, cumplen))
   const porVehiculo = new Map<string, F[]>()
   for (const fila of filas) {
     if (fila.vehiculoId !== null) {
@@ -117,11 +123,24 @@ export function agruparLaPagina<
       ordenEn: fila.creadoEn,
       ordenId: fila.id,
       vehiculoId: fila.vehiculoId,
-      cabeza: delVehiculo.find((una) => aprobadas.has(una.id)) ?? fila,
+      cabeza:
+        delVehiculo.find(
+          (una) => aprobadas.has(una.id) && (lasQueCumplen.has(una) || !lasQueCumplen.has(fila)),
+        ) ?? fila,
       conteo: conteoAcotado(delVehiculo.length, TOPE_DE_ESTE_VEHICULO),
     })
   }
   return entradas
+}
+
+// Cuántas entradas de una página que ordena van con las que cumplen: las que empiezan en una de sus primeras `cumplen` filas.
+export function entradasQueCumplen(
+  entradas: readonly { ordenId: string }[],
+  filas: readonly { id: string }[],
+  cumplen: number,
+): number {
+  const ids = new Set(filas.slice(0, cumplen).map((fila) => fila.id))
+  return entradas.filter((entrada) => ids.has(entrada.ordenId)).length
 }
 
 // «3 cotizaciones de este vehículo» o «100+ cotizaciones de este vehículo»; con una sola, nada (no hay qué abrir).

@@ -2,7 +2,7 @@
 
 Cotizador configurable: fórmulas por origen (una activa, la que se cotiza) como grafo de nodos versionado, XCell con ⚙ de default global, tablas de referencia, snapshot por cotización, preventa/final, versiones, comentarios, adjuntos, reportes, plantilla de tarjeta y PDF, comprobantes.
 
-Dominio (motor, niveles, hoja, tarjeta): `docs/COTIZADOR.md`. Rutas, API, RPC y pantallas: `docs/MAPA.md`.
+Dominio: `docs/COTIZADOR.md`. Rutas, API, RPC y pantallas: `docs/MAPA.md`.
 
 ## Entra y sale
 
@@ -28,7 +28,7 @@ Reglas de las áreas:
 
 - Cada una vive en `features|entities|infra/<área>/` con sus entradas `areas/<área>/{index,client,composicion}.ts` (la composición empieza con `import 'server-only'`); una carpeta nueva se suma a un área o al núcleo en la guarda.
 - Las entradas de la raíz sólo llevan `export * from './areas/<x>/<mismo nombre>'`; un nombre repetido entre dos áreas es un error de `tsc`.
-- Un área importa lo suyo y el núcleo, **nunca otra área**; el núcleo no importa áreas; adentro nadie importa las entradas de la raíz. Cuentan `import type`, `import()` y los tests. Lo que dos áreas necesitan va al núcleo (lo vigila `scripts/guardas/areas-de-cotizaciones.test.ts`).
+- Un área importa lo suyo y el núcleo, **nunca otra área**; el núcleo no importa áreas; adentro nadie importa las entradas de la raíz. Cuentan `import type`, `import()` y los tests. Lo que dos áreas necesitan va al núcleo (lo vigila su test).
 - La composición del navegador del núcleo queda en la raíz (la nombran los `vi.mock`); la de un área, en `areas/<área>/composicion.client.ts`, la importa sólo su feature y ningún barril la reexporta.
 - Lo que un área llena en una pantalla del núcleo es un **hueco** (tipos sin código en `features/hoja/components/huecos.ts`), que `src/app` une por `pantallas/<área>-<pantalla>.ts`; un hueco vacío es un objeto sin componentes.
 
@@ -42,7 +42,7 @@ Reglas de las áreas:
 - Nadie escribe `cotizaciones`, `cotizaciones_revisiones`, `cotizaciones_aprobadas`, las tablas de referencia, comentarios, adjuntos, reportes ni favoritas directo: una escritura nueva es una RPC `security definer`, nunca un grant.
 - Una función que pueda devolver lo oculto (`valores|fuentes|totales|tipos_cambio`, el `diff`, `formulas.*`, las tablas de referencia) entra al inventario de `supabase/tests/cotizaciones-visibilidad.sql` y a la matriz por nivel de `cotizacion-hoja.sql`.
 - Un nodo nuevo = tipo en `nodos.ts` + caso en `referenciasDe()`, `validar_formula()`, `_diseno_auxiliares()`, `_nodos_en_par()` y el juego.
-- `_cotizaciones_lote_del_listado()` es espejo de `cotizaciones_listado()`: si cambia una ruta del listado (o la policy «cotizaciones: leer»), cambia la del lote; la clase nunca es columna de un índice (`enum_eq` no es leakproof).
+- `_cotizaciones_lote_del_listado()` es espejo de `cotizaciones_listado()`: si cambia una ruta del listado (o la policy «cotizaciones: leer»), cambia la del lote (`p_cumplen` no entra: la agrupada pregunta aparte); la clase nunca es columna de un índice (`enum_eq` no es leakproof).
 - La policy de `cotizaciones_aprobadas` espeja «cotizaciones: leer»: si una cambia, cambia la otra.
 - Un lugar de la forma 2 que nombre un dato entra a `_plantilla_cuadricula_datos()` y a su espejo `datosNombrados()` (si no, queda fuera de las reglas y de K4).
 - Algo nuevo que la tarjeta dibuje entra a la huella (`cotizacion_imagen_huella()`); un cambio en cómo se dibuja o se resuelve una celda sube `VERSION_DEL_DIBUJO`.

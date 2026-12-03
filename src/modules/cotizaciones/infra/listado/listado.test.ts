@@ -88,6 +88,11 @@ describe('getListadoDeCotizaciones: lo que le pide a la base', () => {
     })
   })
 
+  it('pasa el tramo de una página que ordena', async () => {
+    await getListadoDeCotizaciones({ mias: true, cumplen: false, cursor: null, tamano: 10 })
+    expect(llamadas[0]?.[1]).toMatchObject({ p_mias: true, p_cumplen: false })
+  })
+
   it('un id, una clase o un tamaño inválidos no llegan a la base', async () => {
     const pedidos = [
       { origenId: 'uno', cursor: null, tamano: 10 },

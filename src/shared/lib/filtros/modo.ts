@@ -23,11 +23,14 @@ function ordena(def: DefFiltro, valor: ValorDeFiltro): boolean {
   )
 }
 
-// Cuántos de los filtros puestos ordenan: el número del chip. La búsqueda no cuenta (filtra siempre).
+// Cuántos de los filtros puestos ordenan: el número del chip. La búsqueda no cuenta (filtra siempre); una elección en su valor por defecto, sólo si ese valor
+// quita filas (`porDefectoOrdena`).
 export function filtrosQueOrdenan(esquema: EsquemaDeFiltros, valores: ValoresDeFiltros): number {
   return esquema.filtros.filter((def) => {
     const valor = valores.porClave[def.clave]
-    return valor !== undefined && ordena(def, valor)
+    return valor === undefined
+      ? def.tipo === 'eleccion' && def.porDefectoOrdena === true
+      : ordena(def, valor)
   }).length
 }
 

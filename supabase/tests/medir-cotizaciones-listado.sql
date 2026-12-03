@@ -10,6 +10,7 @@
 --   - Teo («todos» en subasta_usa, «propios» en los otros dos, 50 propias): sin filtro, finales y el origen de «propios»;
 --   - el lead (4.17-4a, `p_lead`): las 5.005 del vehículo muy cotizado son de un lead ajeno (sin fila, fuera de toda cartera): la dueña, ese lead solo y con el vehículo; Ana, el lead
 --     1.001 de su cartera (también hacia atrás), el ajeno (ve 5) y el ajeno con «mías»; todos por `cotizaciones_lead_creado_idx`, una ruta y sin `mis_leads()`;
+--   - el resto de «Ordenar» (`p_cumplen` falso): de «mías», la dueña (salta las suyas), Ana (sólo su cartera) y Teo; de finales y de preventas, la dueña (la otra clase, por su ruta);
 --   - la lectura de la sección «Cotizaciones» de la ficha del lead (la del 4.17-4b, por PostgREST, `TAMANO_DE_VER_MAS` + 1, como el historial del vehículo): la dueña y el ajeno,
 --     Ana y el de su cartera, Ana y el ajeno, por el mismo índice.
 -- Por caso: 7 corridas de `EXPLAIN (ANALYZE, BUFFERS)` y la mediana de las 5 últimas (las 2 primeras calientan y planifican: tras el `vacuum` y el `analyze` el planificador lee la
@@ -145,7 +146,8 @@ end $$;
 -- la sección del lead por PostgREST, de a `TAMANO_DE_VER_MAS` + 1).
 create temp table _casos (caso text primary key, quien text not null, origen text, clase public.clase_cotizacion, mias boolean not null default false, vehiculo boolean not null default false,
                           profundidad int not null, atras boolean not null default false, tope_ms numeric not null, indices text[] not null, rutas int not null, cartera boolean not null,
-                          max_en_cartera int not null, lead text check (lead in ('cartera', 'ajeno')), forma text not null default 'listado' check (forma in ('listado', 'seccion')));
+                          max_en_cartera int not null, lead text check (lead in ('cartera', 'ajeno')), forma text not null default 'listado' check (forma in ('listado', 'seccion')),
+                          cumplen boolean, max_bloques int not null default 116);
 insert into _casos values
   ('dueña · todas', 'duena', null, null, false, false, 2000, false, 10, '{cotizaciones_listado_idx}', 1, false, 0),
   ('dueña · un origen', 'duena', 'planilla_usa', null, false, false, 2000, false, 10, '{cotizaciones_origen_creado_idx}', 1, false, 0),
@@ -175,6 +177,14 @@ insert into _casos values
   ('dueña · la sección de un lead', 'duena', null, null, false, false, 2000, false, 10, '{cotizaciones_lead_creado_idx}', 1, false, 0, 'ajeno', 'seccion'),
   ('Ana · la sección de un lead de su cartera', 'ana', null, null, false, false, 200, false, 50, '{cotizaciones_lead_creado_idx}', 1, false, 300, 'cartera', 'seccion'),
   ('Ana · la sección de un lead ajeno', 'ana', null, null, false, false, 2, false, 100, '{cotizaciones_lead_creado_idx}', 1, false, 5005, 'ajeno', 'seccion');
+insert into _casos values
+  -- El resto de «Ordenar»: la clase sola es la otra clase, por su ruta; «mías», la ruta de todas con un filtro que salta las propias (la dueña y Teo) o la cartera sola (Ana).
+  ('dueña · resto de mías', 'duena', null, null, true, false, 2000, true, 10, '{cotizaciones_listado_idx}', 1, false, 0, null, 'listado', false),
+  ('dueña · resto de mis preventas', 'duena', null, 'preventa', true, false, 2000, false, 10, '{cotizaciones_listado_idx}', 1, false, 0, null, 'listado', false),
+  ('dueña · resto de finales', 'duena', null, 'final', false, false, 2000, false, 10, '{cotizaciones_listado_idx}', 1, false, 0, null, 'listado', false),
+  ('dueña · resto de preventas', 'duena', null, 'preventa', false, false, 200, false, 10, '{cotizaciones_finales_idx}', 1, false, 0, null, 'listado', false),
+  ('Ana · resto de mías', 'ana', null, null, true, false, 500, true, 50, '{cotizaciones_lead_creado_idx}', 1, true, 1270, null, 'listado', false),
+  ('Teo · resto de mías', 'teo', null, null, true, false, 2000, false, 50, '{cotizaciones_origen_creado_idx}', 2, true, 0, null, 'listado', false);
 -- Contra HEAD (sin la función) sólo se miden las dos páginas de 4-14 con «lo de hoy».
 delete from _casos where current_setting('medir.contra_hoy') = '1' and caso not in ('Ana · todas', 'chica · todas');
 grant select on _casos to authenticated;
@@ -204,16 +214,16 @@ begin
         || ' order by creado_en desc, id desc limit ' || (p_n + 1);
   end if;
   if c.lead is not null then
-    return format('select * from public.cotizaciones_listado(%s, %L::uuid, %L::public.clase_cotizacion, %L, %L::uuid, %L::timestamptz, %L::uuid, %L, p_lead => %L::uuid)', p_n,
-                  (select o.origen from _o o where o.clave = c.origen), c.clase, c.mias, case when c.vehiculo then (select id from _v where i = 0) end, p_en, p_id, p_atras, v_lead);
+    return format('select * from public.cotizaciones_listado(%s, %L::uuid, %L::public.clase_cotizacion, %L, %L::uuid, %L::timestamptz, %L::uuid, %L, p_lead => %L::uuid, p_cumplen => %L)', p_n,
+                  (select o.origen from _o o where o.clave = c.origen), c.clase, c.mias, case when c.vehiculo then (select id from _v where i = 0) end, p_en, p_id, p_atras, v_lead, c.cumplen);
   end if;
   if p_hoy then
     return 'select id, numero, origen_id, lead_id, vehiculo_id, creado_por, clase, estado, titulo, total_base, moneda_mostrar, creado_en from public.cotizaciones'
         || case when p_en is null then '' else format(' where (creado_en, id) < (%L::timestamptz, %L::uuid)', p_en, p_id) end
         || ' order by creado_en desc, id desc limit ' || (p_n + 1);
   end if;
-  return format('select * from public.cotizaciones_listado(%s, %L::uuid, %L::public.clase_cotizacion, %L, %L::uuid, %L::timestamptz, %L::uuid, %L)', p_n,
-                (select o.origen from _o o where o.clave = c.origen), c.clase, c.mias, case when c.vehiculo then (select id from _v where i = 0) end, p_en, p_id, p_atras);
+  return format('select * from public.cotizaciones_listado(%s, %L::uuid, %L::public.clase_cotizacion, %L, %L::uuid, %L::timestamptz, %L::uuid, %L, p_cumplen => %L)', p_n,
+                (select o.origen from _o o where o.clave = c.origen), c.clase, c.mias, case when c.vehiculo then (select id from _v where i = 0) end, p_en, p_id, p_atras, c.cumplen);
 end $$;
 
 create function pg_temp.como(p_quien text) returns void language sql as $$
@@ -352,14 +362,14 @@ do $$
 declare
   r record; v_g record; v_fallas text := ''; v_ix text; v_mis int; v_d bigint; v_cartera int; v_holgura numeric; v_leidos text[]; v_indices text[]; v_hoy boolean := current_setting('medir.contra_hoy') = '1';
 begin
-  for r in select m.*, c.quien, c.tope_ms, c.indices, c.rutas, c.cartera, c.max_en_cartera, c.forma from _med m join _casos c using (caso) where m.pagina not like 'guarda%' order by m.fase, m.caso, m.pagina loop
+  for r in select m.*, c.quien, c.tope_ms, c.indices, c.rutas, c.cartera, c.max_en_cartera, c.max_bloques, c.forma from _med m join _casos c using (caso) where m.pagina not like 'guarda%' order by m.fase, m.caso, m.pagina loop
     raise notice 'medicion|% · % · % (ms)|%', r.fase, r.caso, r.pagina, round(r.ms, 2);
     raise notice 'medicion|% · % · % (bloques de cotizaciones)|%', r.fase, r.caso, r.pagina, round(r.total, 1);
     raise notice 'medicion|% · % · % (buffers)|%', r.fase, r.caso, r.pagina, r.buffers;
     if r.ms > r.tope_ms then v_fallas := v_fallas || format(E'\n  %s · %s · %s: %s ms, el tope es %s', r.fase, r.caso, r.pagina, round(r.ms, 1), r.tope_ms); end if;
     -- La dueña: ≤ 116 bloques de cotizaciones (101 filas, un bloque del heap por fila, ≤ 2 % de finales y ≤ 2 % de papelera descartadas: ⌈101 / 0,98²⌉ = 106, más 10 de índice).
     -- Los buffers totales van como nota: ≈ 160–240 son el costo fijo de mis_permisos() (4-77).
-    if r.quien = 'duena' and r.total > 116 then v_fallas := v_fallas || format(E'\n  %s · %s · %s: %s bloques de cotizaciones, el tope de la dueña es 116', r.fase, r.caso, r.pagina, r.total); end if;
+    if r.quien = 'duena' and r.total > r.max_bloques then v_fallas := v_fallas || format(E'\n  %s · %s · %s: %s bloques de cotizaciones, el tope es %s', r.fase, r.caso, r.pagina, r.total, r.max_bloques); end if;
     if r.seq > 0 then v_fallas := v_fallas || format(E'\n  %s · %s · %s recorre cotizaciones entera', r.fase, r.caso, r.pagina); end if;
     -- Los índices: los del caso existen y leen; ningún otro lee.
     foreach v_ix in array r.indices loop

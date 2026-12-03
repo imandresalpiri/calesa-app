@@ -54,6 +54,22 @@ describe('esquemaDelListado', () => {
   })
 })
 
+describe('pedidoDelListado con «Ordenar»', () => {
+  it('con «Ordenar» y un filtro puesto, ordena; sin filtros, sólo con una búsqueda o filtrando, no', () => {
+    expect(pedido({ modo: 'ordenar', cuales: 'mias' })).toEqual({
+      mias: true,
+      ordena: true,
+      cursor: null,
+      tamano: 50,
+    })
+    expect(pedido({ modo: 'ordenar', clase: 'final', q: 'García' }).ordena).toBe(true)
+    expect(pedido({ modo: 'ordenar' })).toEqual({ cursor: null, tamano: 50 })
+    expect(pedido({ modo: 'ordenar', q: 'García' })).not.toHaveProperty('ordena')
+    expect(pedido({ modo: 'otro', cuales: 'mias' })).not.toHaveProperty('ordena')
+    expect(pedido({ cuales: 'mias' })).not.toHaveProperty('ordena')
+  })
+})
+
 describe('pedidoDelListado', () => {
   it('sin nada en la URL no filtra: la primera página del tamaño pedido', () => {
     expect(pedido({})).toEqual({ cursor: null, tamano: 50 })

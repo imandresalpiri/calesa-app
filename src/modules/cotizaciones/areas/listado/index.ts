@@ -4,8 +4,9 @@
 // primaria; sus filtros y las filas con los nombres que la pantalla le suma. Los componentes salen por `pantallas/listado.ts`.
 export {
   leerAutoresDeCotizaciones,
+  leerListadoConOrden,
   leerListadoDeCotizaciones,
-  leerListadoPorVehiculo,
+  leerListadoPorVehiculoConOrden,
   leerModosDeCotizaciones,
   leerUnaDelListado,
 } from './composicion'
@@ -16,6 +17,7 @@ export {
   agruparDelListado,
   agruparLaPagina,
   cotizacionDeLaEntrada,
+  entradasQueCumplen,
   leerAgrupar,
 } from '../../entities/listado/grupos-del-listado'
 export type {
@@ -52,5 +54,6 @@ export type {
   ClaseDeCotizacion,
   EstadoDeCotizacion,
   FilaDelListado,
+  OrdenDelListado,
   PedidoDelListado,
 } from '../../entities/listado/listado'

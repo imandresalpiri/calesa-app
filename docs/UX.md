@@ -223,12 +223,13 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
 - **Cotizaciones** — `/cotizaciones` (`cotizaciones.*`):
   - «Vista y opciones»: **«Tabla | Tarjetas»** (en el celular, tarjetas; por defecto tarjetas; `?vista=` manda, elegir guarda
     `cotizaciones.vista`) y **«Agrupar por vehículo»** (encendido por defecto; `?agrupar=si|no` manda, relee desde la primera página y
-    guarda `cotizaciones.agrupar`). Las vistas guardadas recuerdan las dos.
+    guarda `cotizaciones.agrupar`). Las guarda la vista.
   - **Agrupada:** una fila por vehículo (su cabeza: la aprobada si se ve y coincide; si no, la más reciente que coincide) y las sin
-    vehículo sueltas; búsqueda y filtros valen por cotización. Con `?vehiculo=` no se agrupa; con `?q=`, por página.
+    vehículo sueltas; búsqueda y filtros valen por cotización. Con `?vehiculo=` no se agrupa; con `?q=`, por página. Con «Ordenar», un vehículo va arriba si
+    alguna suya cumple; conteo y modal son de todas.
   - «N cotizaciones de este vehículo» (tope «100+»; con una, no está) abre `?panel=cotizaciones-del-vehiculo&vehiculo=<id>` (ahí
     `?vehiculo=` no filtra): como «De este vehículo».
-  - Si la base recorre su tope sin llenar la página: «Seguir buscando».
+  - Si la base recorre su tope sin llenar la página: «Seguir buscando», en los dos modos.
   - En la tarjeta, **«Compartir»** es la acción principal (y no va en su «⋯»); su imagen abre `?visor=imagen-de-la-lista-<id>`. Su
     **título** (el suyo o el de su vehículo) enlaza a la ficha del vehículo con su permiso; el resto de la fila abre el resumen.
   - **Resumen** `?cotizacion=` (también sobre la ficha del lead y la del vehículo): «Abrir cotización», «Compartir cotización» (si el «⋯» lo
@@ -236,7 +237,7 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
     `vehiculos.ver`. Pestañas `?pestana=`: «Todo», «Adjuntos», «Revisiones», «Comentarios» y, con un vehículo que se ve, «De este vehículo»
     (`?pestana=vehiculo`); cada una se lee al elegirla y falla sola.
   - **Búsqueda** `?q=`: número («#12»), título, cliente, vehículo (título, VIN, lote) y autor; quien no ve un lead o un vehículo no
-    encuentra por él. Filtros: mías, clase. **Origen en pestañas** arriba, como en `/vehiculos`: «Todos» (por defecto) y una por origen con `cotizaciones.ver` (`?origen=`; uno ajeno o inexistente = «Todos» y se quita de la URL; cambiar de pestaña conserva `?q=` y los filtros; vacío, «Ver todos los orígenes»). `?vehiculo=` y `?lead=`, fuera del esquema: sin chip y «Limpiar» no los borra.
+    encuentra por él. Filtros: mías, clase. **Origen en pestañas**: «Todos» (por defecto) y una por origen con `cotizaciones.ver` (`?origen=`; uno ajeno se quita de la URL; cambiar conserva `?q=` y los filtros; lo guarda la vista; vacío, «Ver todos los orígenes»). `?vehiculo=` y `?lead=`, fuera del esquema: sin chip y «Limpiar» no los borra.
   - **«⋯»** (`accionesDeCotizacion()`): «Compartir cotización…» (`?panel=compartir&para=<id>`), «Aprobar» (`cotizaciones.aprobar`;
     apagada sin vehículo o inválida), «Marcar final…» (`cotizaciones.final.gestionar`, preventa; apagada sin vehículo o cliente),
     «Favorita», «Reportar…», moderar (`cotizaciones.moderar`) y, separada, «Enviar a la papelera». Diálogos en `?panel=…&para=<id>`.
@@ -287,8 +288,8 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
   - `/logistica/embarques`, `/logistica/aduana`, `/logistica/gastos` (`?ver=gastos|pagos`).
   - El ⚙ (con `flujos.configurar` o `logistica.catalogos.gestionar` en algún origen) lleva a `/configuracion/origenes/<id>/fases` del
     origen elegido o, si no lo configura, del primero que sí.
-- **Repuestos** — `/repuestos` (`repuestos.ver`): proyectos por cursor `numero` (`?q=`, `?estado=abiertos|cerrados|todos`, `?por=`,
-  `?cursor=`). «Nuevo proyecto» (`repuestos.editar`, `N`, `?panel=nuevo-proyecto`, `&vehiculo=` o `&lead=`; `?nuevo=proyecto` lo conserva
+- **Repuestos** — `/repuestos` (`repuestos.ver`): proyectos por cursor `numero` (`?q=`, `?estado=abiertos|cerrados|todos`, `?modo=`,
+  `?por=`, `?cursor=`). «Nuevo proyecto» (`repuestos.editar`, `N`, `?panel=nuevo-proyecto`, `&vehiculo=` o `&lead=`; `?nuevo=proyecto` lo conserva
   debajo de «Nuevo lead»).
   - `/repuestos/[id]`: sin ítems, «Eliminar proyecto» (con «Deshacer»). La barra de progreso suma los hitos (glosario). Pestañas
     `?pestana=items|cotizaciones|pagos|compras` (Cotizaciones pide `repuestos.cotizar`; Pagos y Compras, `repuestos.costos.ver`: sin la
@@ -432,10 +433,10 @@ RPC de cada módulo: su `CLAUDE.md`.
 - **Filtros:** el **botón de filtros** (sólo el ícono, a la izquierda del buscador: «Filtros» o «Filtros, N
   activos», con insignia); panel lateral si el listado mide 40 rem o más (si no, hoja inferior), chips activos y «limpiar»; vistas guardadas
   por usuario. Un formulario vuelve con `returnTo`.
-- **«Filtrar | Ordenar»** (arriba del panel; hoy sólo en la lista de `/leads`): «Ordenar» (`?modo=ordenar`, lo guarda la
-  vista) muestra primero los que cumplen todos los filtros y, bajo «No cumplen los filtros», el resto, cada grupo en su orden. La
-  búsqueda y el alcance («Míos», los tachados ocultos) siempre quitan. Quitar el chip «Ordenando por N filtros» vuelve a filtrar. Si ninguno
-  cumple, aviso y resto.
+- **«Filtrar | Ordenar»** (en `/leads`, `/cotizaciones` y los proyectos de `/repuestos`): «Ordenar» (`?modo=ordenar`, lo
+  guarda la vista) muestra primero los que cumplen todos los filtros y, bajo «No cumplen los filtros», el resto, cada uno en su orden. La
+  búsqueda y el alcance («Míos», los tachados ocultos, el origen, `?vehiculo=`, `?lead=`) siempre quitan. Quitar «Ordenando por N filtros»
+  vuelve a filtrar. Si ninguno cumple, aviso y resto.
 - **Barra pegajosa** (`<FilterShell>`): la página se desplaza; barra, chips, cabecera de tabla y panel quedan fijos, y la paginación al
   final. Si la barra pasa de un tercio del alto, no se pega. Tras bajar una pantalla, «Volver arriba» (flotante) sube y le da el foco.
 - **Patrón de lista** (`.claude/rules/ui.md`): nombre pegado, entero hasta 16 rem; una parada de Tab por fila, y el foco vuelve ahí al
@@ -452,11 +453,11 @@ RPC de cada módulo: su `CLAUDE.md`.
     guardadas y «Más» (exportar, importar, papelera), cada uno con su permiso; sin nada, no hay botón. Popover desde 768 px, hoja inferior
     debajo, sin URL; el botón dice lo activo. Sólo lo cierra lo que lleva a otra lista o pantalla. Sin red, lo que navega queda `inert`.
 - **Mínimo para buscar por nombre:** 3 letras o dígitos seguidos (el embudo, 2); un número (`5`, `#5`), desde un dígito. Bajo el mínimo lo
-  dice y **no escribe `?q=`, no pide nada ni deja chip**; un `?q=ab` por URL igual (`e2e/leads-listado-busqueda-minima.spec.ts`).
+  dice y **no escribe `?q=`, no pide nada ni deja chip**; un `?q=ab` por URL igual.
 - **Ítems por página** (leads, vehículos, repuestos; cotizaciones, hasta 50): 10, 25, 50 o 100, guardado en la cuenta (`listas.por_pagina`);
   `?por=` lo fija para esa página. Cambiarlo vuelve a la primera y conserva filtros y búsqueda. Ni el kanban ni las papeleras.
 - **Barra superior:**
-  - **«Nuevo»** (`?panel=crear`) no tiene botón en la barra: lo abre `Shift+N` (listado en la ayuda de atajos `?`) y ofrece, con `puede()` y en este orden: **Lead** (`leads.crear`, `?panel=nuevo-lead` donde se está) ·
+  - **«Nuevo»** (`?panel=crear`, sin botón en la barra: `Shift+N`) ofrece, con `puede()` y en este orden: **Lead** (`leads.crear`, `?panel=nuevo-lead` donde se está) ·
     **Vehículo** (`vehiculos.crear`) · **Cotización** (`cotizaciones.crear`) · **Proyecto de repuestos** (`repuestos.editar`) ·
     **Seguimiento** y **Recordatorio** (`leads.editar`: se busca un lead **de tu cartera**, nunca por teléfono, y abre su ficha) ·
     **Evento** y **Tarea** (sin permiso). En la agenda, sólo Evento, Tarea y Recordatorio (`?panel=nuevo-en-la-agenda`). Con una sola opción
@@ -1180,7 +1181,7 @@ nombran los grupos de una fórmula y el diseño. **Guarda al instante** (fuera d
 
 ### Repuestos: listado (estados propios)
 
-- **Estados:** sin «Anterior»; «200+». Vistas «Proyectos», «Cadena», «Stock» en «Vista y opciones» › «Qué ver» (no conservan filtros). ⚙
+- **Estados:** sin «Anterior»; «200+». «Ordenar» va por Estado, también «Abiertos»; «Todos», no. Vistas «Proyectos», «Cadena», «Stock» en «Vista y opciones» › «Qué ver» (no conservan filtros). ⚙
   «Configurar los repuestos» (`repuestos.configurar`) en las tres.
 - **Stock:** la fila abre el ítem con su panel de stock. «⋯» (`repuestos.editar`, también cerrado): «Reasignar a un proyecto» (abierto y
   distinto), «Vender suelto», «Devolver al proveedor», cada uno un drawer con URL.

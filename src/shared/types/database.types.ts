@@ -11976,6 +11976,7 @@ export type Database = {
       cotizaciones_buscar: {
         Args: {
           p_clase?: Database['public']['Enums']['clase_cotizacion']
+          p_cumplen?: boolean
           p_cursor_en?: string
           p_cursor_id?: string
           p_hacia_atras?: boolean
@@ -12031,6 +12032,7 @@ export type Database = {
       cotizaciones_listado: {
         Args: {
           p_clase?: Database['public']['Enums']['clase_cotizacion']
+          p_cumplen?: boolean
           p_cursor_en?: string
           p_cursor_id?: string
           p_hacia_atras?: boolean
@@ -12061,6 +12063,7 @@ export type Database = {
       cotizaciones_listado_por_vehiculo: {
         Args: {
           p_clase?: Database['public']['Enums']['clase_cotizacion']
+          p_cumplen?: boolean
           p_cursor_en?: string
           p_cursor_id?: string
           p_hacia_atras?: boolean

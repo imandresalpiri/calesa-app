@@ -135,6 +135,10 @@ create or replace function pg_temp.priv_lecturas(p uuid, v uuid, num text, l uui
     'por_numero', exists (select 1 from public.cotizaciones_buscar(num, 50) b where b.id = p),
     'por_titulo', exists (select 1 from public.cotizaciones_buscar('zqxprivadaqz', 50) b where b.id = p),
     'agrupada', exists (select 1 from public.cotizaciones_listado_por_vehiculo(100) g where g.vehiculo_id = v),
+    -- El resto de «Ordenar» por finales (una privada es preventa): la misma regla en las tres lecturas.
+    'resto', exists (select 1 from public.cotizaciones_listado(100, p_clase => 'final', p_vehiculo => v, p_cumplen => false) x where x.id = p),
+    'resto_por_numero', exists (select 1 from public.cotizaciones_buscar(num, 50, p_clase => 'final', p_cumplen => false) b where b.id = p),
+    'resto_agrupada', exists (select 1 from public.cotizaciones_listado_por_vehiculo(100, p_clase => 'final', p_cumplen => false) g where g.vehiculo_id = v),
     'de_este_vehiculo', exists (select 1 from public.cotizaciones_de_este_vehiculo(v, 50) d where d.id = p),
     'de_este_vehiculo_privada', (select d.privada from public.cotizaciones_de_este_vehiculo(v, 50) d where d.id = p and not d.fijada),
     'buscador_numero', exists (select 1 from public.buscador_cotizaciones(num, 10) b where b.id = p),
@@ -323,6 +327,8 @@ begin
     if r ? 'error' then raise exception 'P6: % no pudo leer: %', q.nombre, r; end if;
     if (r ->> 'tabla')::boolean is distinct from q.la_ve or (r ->> 'puede')::boolean is distinct from q.la_ve or (r ->> 'listado')::boolean is distinct from q.la_ve
        or (r ->> 'por_numero')::boolean is distinct from q.la_ve or (r ->> 'por_titulo')::boolean is distinct from q.la_ve
+       or (r ->> 'resto')::boolean is distinct from q.la_ve or (r ->> 'resto_por_numero')::boolean is distinct from q.la_ve
+       or (r ->> 'resto_agrupada')::boolean is distinct from q.la_ve
        or (r ->> 'agrupada')::boolean is distinct from q.la_ve or (r ->> 'de_este_vehiculo')::boolean is distinct from q.la_ve
        or (r ->> 'buscador_numero')::boolean is distinct from q.la_ve or (r ->> 'buscador_titulo')::boolean is distinct from q.la_ve then
       raise exception 'P6: % debía % verla y dio %', q.nombre, case when q.la_ve then '' else 'no' end, r;

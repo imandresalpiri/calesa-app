@@ -18,6 +18,8 @@
 --       con cada filtro y con cursor (adelante y atrás).
 --   L8. Modos: `cotizaciones_modos_de()` da el nombre del modo de lo que se ve, sin las que no se ven ni las de más de 100.
 --   L9. La forma: invocadoras, estables, `search_path` vacío; las ejecuta authenticated y no anon ni PUBLIC.
+--   L10. Los dos tramos de «Ordenar»: cada vehículo y cada suelta está en uno solo; arriba, los grupos con alguna que cumple (la cabeza es una que cumple; el
+--       conteo, todo el alcance); abajo, los que no tienen ninguna; el cursor en los dos sentidos y la `cortada` también valen en el resto.
 
 create temp sequence lpv_telefono;
 
@@ -94,11 +96,12 @@ $f$;
 
 -- Una página agrupada como esa persona: las filas en el orden en que llegan.
 create or replace function pg_temp.lpv_pagina(p_quien uuid, p_tamano integer, p_origen uuid default null, p_clase text default null, p_mias boolean default false,
-                                             p_lead uuid default null, p_en timestamptz default null, p_id uuid default null, p_atras boolean default false)
+                                             p_lead uuid default null, p_en timestamptz default null, p_id uuid default null, p_atras boolean default false,
+                                             p_cumplen boolean default null)
   returns jsonb language sql as $f$
   select pg_temp.lpv_corre(p_quien, format(
-    'select coalesce(jsonb_agg(to_jsonb(x) order by o), ''[]'') from public.cotizaciones_listado_por_vehiculo(%s, %L, %L, %L, %L, %L, %L, %L) with ordinality x (tipo, orden_en, orden_id, id, numero, origen_id, lead_id, vehiculo_id, creado_por, clase, estado, titulo, total_base, moneda_mostrar, creado_en, vence_el, vencida, grupo_n, o)',
-    p_tamano, p_origen, p_clase, p_mias, p_lead, p_en, p_id, p_atras));
+    'select coalesce(jsonb_agg(to_jsonb(x) order by o), ''[]'') from public.cotizaciones_listado_por_vehiculo(%s, %L, %L, %L, %L, %L, %L, %L, %L) with ordinality x (tipo, orden_en, orden_id, id, numero, origen_id, lead_id, vehiculo_id, creado_por, clase, estado, titulo, total_base, moneda_mostrar, creado_en, vence_el, vencida, grupo_n, o)',
+    p_tamano, p_origen, p_clase, p_mias, p_lead, p_en, p_id, p_atras, p_cumplen));
 $f$;
 
 -- Una entrada como texto: `g <orden> <cabeza> <n>` (el grupo), `s <id>` (la suelta) o `cortada`.
@@ -342,5 +345,110 @@ begin
         and x.proname in ('cotizaciones_listado_por_vehiculo', '_cotizaciones_lote_del_listado', 'cotizaciones_modos_de')) <> 3 then
     raise exception 'L9: falta una de las tres, o hay una sobrecarga';
   end if;
+end $$;
+rollback;
+
+-- Un tramo entero de a `p_tamano`, hacia adelante y después hacia atrás desde su última entrada: las entradas en su orden. Falla si hacia atrás no da lo mismo.
+create or replace function pg_temp.lpv_tramo(p_quien uuid, p_tamano integer, p_origen uuid, p_clase text, p_mias boolean, p_lead uuid, p_cumplen boolean)
+  returns jsonb language plpgsql as $f$
+declare v_todo jsonb := '[]'; p jsonb; v_en timestamptz; v_id uuid; v_vueltas integer := 0; v_atras text[] := '{}'; n integer;
+begin
+  loop
+    p := pg_temp.lpv_pagina(p_quien, p_tamano, p_origen, p_clase, p_mias, p_lead, v_en, v_id, false, p_cumplen);
+    if jsonb_typeof(p) <> 'array' then raise exception 'L10: la página falló: %', p; end if;
+    v_todo := v_todo || coalesce((select jsonb_agg(r order by o) from jsonb_array_elements(p) with ordinality x (r, o) where o <= p_tamano), '[]');
+    exit when jsonb_array_length(p) <= p_tamano;
+    v_en := (p -> (p_tamano - 1) ->> 'orden_en')::timestamptz; v_id := (p -> (p_tamano - 1) ->> 'orden_id')::uuid;
+    v_vueltas := v_vueltas + 1;
+    if v_vueltas > 200 then raise exception 'L10: el tramo no termina'; end if;
+  end loop;
+  n := jsonb_array_length(v_todo);
+  if n > 1 then
+    v_en := (v_todo -> (n - 1) ->> 'orden_en')::timestamptz; v_id := (v_todo -> (n - 1) ->> 'orden_id')::uuid;
+    loop
+      p := pg_temp.lpv_pagina(p_quien, p_tamano, p_origen, p_clase, p_mias, p_lead, v_en, v_id, true, p_cumplen);
+      v_atras := array(select r ->> 'orden_id' from jsonb_array_elements(p) with ordinality x (r, o) where o <= p_tamano order by o desc) || v_atras;
+      exit when jsonb_array_length(p) <= p_tamano;
+      v_en := (p -> (p_tamano - 1) ->> 'orden_en')::timestamptz; v_id := (p -> (p_tamano - 1) ->> 'orden_id')::uuid;
+    end loop;
+    perform pg_temp.lpv_igual('L10: el tramo hacia atrás', v_atras, array(select r ->> 'orden_id' from jsonb_array_elements(v_todo) with ordinality x (r, o) where o < n order by o));
+  end if;
+  return v_todo;
+end $f$;
+
+-- De cada grupo, su vehículo y su conteo (la cabeza y el lugar cambian con el tramo); de cada suelta, su id. Ordenadas: se comparan como conjunto, con repetidos.
+create or replace function pg_temp.lpv_entradas(p jsonb) returns text[] language sql as $f$
+  select coalesce(array_agg(y order by y), '{}')
+    from (select case when r ->> 'tipo' = 'grupo' then (r ->> 'vehiculo_id') || ' ' || (r ->> 'grupo_n') else r ->> 'id' end from jsonb_array_elements(p) r) z (y);
+$f$;
+
+-- @test listado por vehículo: los dos tramos de «Ordenar»: cada vehículo y suelta en uno solo, el mixto arriba con su conteo entero y encabezado por una que cumple (L10)
+begin;
+do $$
+declare
+  e jsonb := pg_temp.lpv_origen(); e2 jsonb := pg_temp.lpv_origen();
+  jefa uuid := pg_temp.lpv_persona(array['cotizaciones.ver:todos:' || (e ->> 'o'), 'cotizaciones.ver:todos:' || (e2 ->> 'o')]);
+  ana uuid := pg_temp.lpv_persona(array['cotizaciones.ver:propios:' || (e ->> 'o')]);
+  mixto uuid := pg_temp.lpv_vehiculo(e); de_ana uuid := pg_temp.lpv_vehiculo(e); lead uuid := pg_temp.lpv_lead(jefa); m1 uuid; m2 uuid; m3 uuid; a1 uuid; a2 uuid; sj uuid; sa uuid; w uuid;
+  k record; q uuid; o2 jsonb;
+begin
+  -- El mixto: una de la jefa y dos de Ana, la final de Ana es la aprobada. El de Ana: dos preventas suyas. Dos sueltas, una de cada una.
+  m1 := pg_temp.lpv_cot(jefa, e, mixto, 50); m2 := pg_temp.lpv_cot(ana, e, mixto, 40, 'final', lead); m3 := pg_temp.lpv_cot(ana, e, mixto, 30);
+  perform pg_temp.lpv_aprobar(m2);
+  a1 := pg_temp.lpv_cot(ana, e, de_ana, 20); a2 := pg_temp.lpv_cot(ana, e, de_ana, 10, 'preventa', lead);
+  sj := pg_temp.lpv_cot(jefa, e, null, 60); sa := pg_temp.lpv_cot(ana, e, null, 5);
+  -- Mías: el mixto arriba, en el lugar de la suya y encabezado por ella (la aprobada es de Ana y no cumple), con sus 3; el resto, el de Ana entero y su suelta.
+  perform pg_temp.lpv_igual('mías, cumplen', pg_temp.lpv_claves(pg_temp.lpv_pagina(jefa, 10, p_mias => true, p_cumplen => true)), array[format('g %s %s 3', m1, m1), 's ' || sj]);
+  perform pg_temp.lpv_igual('mías, resto', pg_temp.lpv_claves(pg_temp.lpv_pagina(jefa, 10, p_mias => true, p_cumplen => false)), array['s ' || sa, format('g %s %s 2', a2, a2)]);
+  -- Finales: el mixto encabezado por su aprobada, con sus 3; el resto no lo repite aunque tenga preventas.
+  perform pg_temp.lpv_igual('finales, cumplen', pg_temp.lpv_claves(pg_temp.lpv_pagina(jefa, 10, p_clase => 'final', p_cumplen => true)), array[format('g %s %s 3', m2, m2)]);
+  perform pg_temp.lpv_igual('finales, resto', pg_temp.lpv_claves(pg_temp.lpv_pagina(jefa, 10, p_clase => 'final', p_cumplen => false)),
+                           array['s ' || sa, format('g %s %s 2', a2, a2), 's ' || sj]);
+  -- La clase y «mías» a la vez: ninguna final es de la jefa, todo es resto (y ahí la aprobada vuelve a encabezar).
+  perform pg_temp.lpv_igual('mis finales, cumplen', pg_temp.lpv_claves(pg_temp.lpv_pagina(jefa, 10, p_clase => 'final', p_mias => true, p_cumplen => true)), '{}');
+  perform pg_temp.lpv_igual('mis finales, resto', pg_temp.lpv_claves(pg_temp.lpv_pagina(jefa, 10, p_clase => 'final', p_mias => true, p_cumplen => false)),
+                           pg_temp.lpv_claves(pg_temp.lpv_pagina(jefa, 10)));
+  -- El lead acota los dos tramos y el conteo: del mixto, sólo m2; del de Ana, sólo a2.
+  perform pg_temp.lpv_igual('lead y finales, cumplen', pg_temp.lpv_claves(pg_temp.lpv_pagina(jefa, 10, p_clase => 'final', p_lead => lead, p_cumplen => true)), array[format('g %s %s 1', m2, m2)]);
+  perform pg_temp.lpv_igual('lead y finales, resto', pg_temp.lpv_claves(pg_temp.lpv_pagina(jefa, 10, p_clase => 'final', p_lead => lead, p_cumplen => false)), array[format('g %s %s 1', a2, a2)]);
+  -- Sin filtros, no hay resto.
+  perform pg_temp.lpv_igual('sin filtros, resto', pg_temp.lpv_claves(pg_temp.lpv_pagina(jefa, 10, p_cumplen => false)), '{}');
+  -- Con más terreno, para cada quien, cada alcance y cada filtro: las entradas de los dos tramos son las de la lista sin filtros, cada una una vez y con el mismo conteo.
+  for i in 1 .. 14 loop
+    o2 := case when i % 4 = 0 then e2 else e end;
+    w := case when i % 5 <> 0 then pg_temp.lpv_vehiculo(o2) end;
+    perform pg_temp.lpv_cot(case when i % 3 = 0 then ana else jefa end, o2, w, 100 + i * 7, 'preventa', case when i % 2 = 0 then lead end);
+    if i % 2 = 0 and w is not null then
+      perform pg_temp.lpv_cot(case when i % 6 = 0 then jefa else ana end, o2, w, 90 + i * 11, case when i % 4 = 0 then 'final' else 'preventa' end, lead);
+    end if;
+  end loop;
+  foreach q in array array[jefa, ana] loop
+    for k in select * from (values (null::uuid, null::uuid), ((e ->> 'o')::uuid, null), (null, lead)) a (origen, de_lead),
+                           (values ('final', false), ('preventa', false), (null, true), ('final', true), ('preventa', true)) f (clase, mias) loop
+      perform pg_temp.lpv_igual(format('%s con clase %s y mías %s: los dos tramos', case when q = ana then 'Ana' else 'la jefa' end, k.clase, k.mias),
+        pg_temp.lpv_entradas(pg_temp.lpv_tramo(q, 3, k.origen, k.clase, k.mias, k.de_lead, true) || pg_temp.lpv_tramo(q, 3, k.origen, k.clase, k.mias, k.de_lead, false)),
+        pg_temp.lpv_entradas(pg_temp.lpv_tramo(q, 3, k.origen, null, false, k.de_lead, null)));
+      -- Arriba, las mismas entradas y cabezas que con «Filtrar» (sólo cambia el conteo).
+      perform pg_temp.lpv_igual(format('%s con clase %s y mías %s: los que cumplen', case when q = ana then 'Ana' else 'la jefa' end, k.clase, k.mias),
+        array(select r ->> 'id' from jsonb_array_elements(pg_temp.lpv_tramo(q, 3, k.origen, k.clase, k.mias, k.de_lead, true)) r),
+        array(select r ->> 'id' from jsonb_array_elements(pg_temp.lpv_tramo(q, 3, k.origen, k.clase, k.mias, k.de_lead, null)) r));
+    end loop;
+  end loop;
+end $$;
+rollback;
+
+-- @test listado por vehículo: en el resto de «mías», 2.100 propias más nuevas dan la cortada sin filas, y seguir desde su cursor llega a lo ajeno (L10)
+begin;
+do $$
+declare
+  e jsonb := pg_temp.lpv_origen(); v uuid := pg_temp.lpv_vehiculo(e); w uuid := pg_temp.lpv_vehiculo(e);
+  jefa uuid := pg_temp.lpv_persona(array['cotizaciones.ver:todos:' || (e ->> 'o')]); otra uuid := pg_temp.lpv_persona(array['cotizaciones.ver']); ajena uuid; suelta uuid; p jsonb;
+begin
+  perform pg_temp.lpv_cot(jefa, e, case when g % 2 = 0 then v end, g::numeric / 100) from generate_series(1, 2100) g;
+  ajena := pg_temp.lpv_cot(otra, e, w, 100); suelta := pg_temp.lpv_cot(otra, e, null, 200);
+  p := pg_temp.lpv_pagina(jefa, 10, p_mias => true, p_cumplen => false);
+  perform pg_temp.lpv_igual('el resto cortado', pg_temp.lpv_claves(p), array['cortada']);
+  p := pg_temp.lpv_pagina(jefa, 10, p_mias => true, p_en => (p -> 0 ->> 'orden_en')::timestamptz, p_id => (p -> 0 ->> 'orden_id')::uuid, p_cumplen => false);
+  perform pg_temp.lpv_igual('seguir buscando en el resto', pg_temp.lpv_claves(p), array[format('g %s %s 1', ajena, ajena), 's ' || suelta]);
 end $$;
 rollback;

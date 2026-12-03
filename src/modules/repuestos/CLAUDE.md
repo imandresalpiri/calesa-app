@@ -21,7 +21,8 @@ Abierto: `docs/PENDIENTES.md`.
   cambiar una exige cambiar la otra y el JSON.
 - `entities/cotizador/hoja-editable.ts`: lo de una `XCell` pasa a texto exacto (`montoDeCelda`); `pedidoDeGuardar` nunca manda totales ni sugerencias (↺ =
   `null`); el error de una línea llega a su celda por `details` + `hint`.
-- `entities/stock/reglas.ts`: espejo de las RPC del stock; los textos son los de la base y un test los compara con la migración.
+- `entities/stock/reglas.ts`: espejo de las RPC del stock (textos con test).
+- `entities/proyectos/pagina-ordenada.ts`: «Ordenar», cursor `c40` o `r40`.
 - `entities/compras/margen.ts`: sin aritmética de dinero (cuenta la base); margen nulo si hay ítems sin precio aunque llegue un número.
 - `infra/items/guardar.ts`: una celda es un `update` por columna versionado (`.eq('actualizado_en', …)`): cero filas nunca es éxito; `colaPorClave` evita
   que dos celdas del mismo ítem choquen.

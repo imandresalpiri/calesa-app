@@ -3,6 +3,7 @@
 import { z } from 'zod'
 import {
   cumpleElMinimo,
+  ordenaDeVerdad,
   type EsquemaDeFiltros,
   type MinimoDeBusqueda,
   type OpcionDeFiltro,
@@ -39,7 +40,7 @@ export function origenDelListado(
   return visibles.find((origen) => origen.id === texto)?.id
 }
 
-// «Clase» y «Cuáles» siempre.
+// «Clase» y «Cuáles» siempre; con «Ordenar» ponen primero a las que cumplen (`?modo=ordenar`).
 export function esquemaDelListado(): EsquemaDeFiltros {
   const clases: OpcionDeFiltro[] = [
     { valor: TODAS, etiqueta: 'Todas' },
@@ -47,6 +48,7 @@ export function esquemaDelListado(): EsquemaDeFiltros {
     { valor: 'final', etiqueta: ETIQUETA_DE_CLASE.final },
   ]
   return {
+    ordenable: true,
     busqueda: {
       clave: CLAVE_DE_BUSQUEDA,
       etiqueta: 'Buscar por número, título, cliente, vehículo o autor',
@@ -82,6 +84,7 @@ function eleccion(valores: ValoresDeFiltros, clave: string): string | null {
 }
 
 // Lo que pide la URL, ya leída con el esquema: el texto (sólo si alcanza el mínimo), el origen el que ya se validó, la clase una de las dos y «Mías» la única que no es el valor por defecto.
+// `ordena`, sólo con «Ordenar» y un filtro puesto.
 export function pedidoDelListado(
   valores: ValoresDeFiltros,
   // `vehiculo` y `lead` son el texto de `?vehiculo=` y `?lead=` tal como llegó: sólo vale un guid. No son filtros del esquema (ni chip, ni los borra «Limpiar»).
@@ -106,6 +109,7 @@ export function pedidoDelListado(
       ? { clase: clase satisfies ClaseDeCotizacion }
       : {}),
     ...(eleccion(valores, CLAVE_DE_CUALES) === MIAS ? { mias: true } : {}),
+    ...(ordenaDeVerdad(esquemaDelListado(), valores) ? { ordena: true } : {}),
     ...(vehiculo.success ? { vehiculoId: vehiculo.data } : {}),
     ...(lead.success ? { leadId: lead.data } : {}),
     cursor: resto.cursor,

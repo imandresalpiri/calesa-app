@@ -3,7 +3,10 @@
 import 'server-only'
 import { getAutoresDeCotizaciones } from '../../infra/listado/autores-del-listado'
 import { getListadoDeCotizaciones } from '../../infra/listado/listado'
-import { getListadoPorVehiculo } from '../../infra/listado/listado-por-vehiculo'
+import {
+  getListadoConOrden,
+  getListadoPorVehiculoConOrden,
+} from '../../infra/listado/listado-ordenado'
 import { getModosDeCotizaciones } from '../../infra/listado/modos-del-listado'
 import { getUnaDelListado } from '../../infra/listado/una-del-listado'
 
@@ -12,6 +15,8 @@ export const leerListadoDeCotizaciones = getListadoDeCotizaciones
 export const leerAutoresDeCotizaciones = getAutoresDeCotizaciones
 // Una cotización del listado por su id, para el resumen `?cotizacion=` cuando no está en la página (4.16-4b).
 export const leerUnaDelListado = getUnaDelListado
-// La lista agrupada por vehículo (T319): una página de grupos y sueltas por cursor, y el nombre del modo de las cotizaciones de una página.
-export const leerListadoPorVehiculo = getListadoPorVehiculo
+// La página de la lista con su modo (los filtros filtran u ordenan): sin agrupar o con búsqueda, y agrupada por vehículo (grupos y sueltas por cursor).
+export const leerListadoConOrden = getListadoConOrden
+export const leerListadoPorVehiculoConOrden = getListadoPorVehiculoConOrden
+// El nombre del modo de las cotizaciones de una página.
 export const leerModosDeCotizaciones = getModosDeCotizaciones

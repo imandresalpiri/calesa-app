@@ -46,8 +46,8 @@ function entradaDesde(e: Exclude<Leida, { tipo: 'cortada' }>): EntradaDelListado
     : { tipo: 'suelta', ordenEn: e.orden_en, ordenId: e.orden_id, cotizacion }
 }
 
-// La página con su cortada: «Seguir buscando» sigue en el mismo sentido desde donde quedó la base, y es también el paso a la página de ese lado.
-export function paginaAgrupadaDesde(
+// La página tal como se leyó, con la cortada aparte: dónde sigue «Seguir buscando», en el mismo sentido.
+function paginaAgrupadaDesde(
   leidas: readonly Leida[],
   tamano: number,
   cursor: Cursor | null,
@@ -62,17 +62,30 @@ export function paginaAgrupadaDesde(
     return { ...pagina, cortada: null }
   }
   const sentido = cursor?.sentido ?? 'siguiente'
-  const cortada = codificarCursor({ instante: corte.orden_en, id: corte.orden_id, sentido })
-  return sentido === 'siguiente'
-    ? { ...pagina, siguiente: cortada, cortada }
-    : { ...pagina, anterior: cortada, cortada }
+  return {
+    ...pagina,
+    cortada: codificarCursor({ instante: corte.orden_en, id: corte.orden_id, sentido }),
+  }
+}
+
+// La cortada es también el paso a la página de ese lado.
+export function conLaCortada<P extends PaginaAgrupada<FilaDelListado>>(
+  pagina: P,
+  cursor: Cursor | null,
+): P {
+  if (pagina.cortada === null) {
+    return pagina
+  }
+  return cursor?.sentido === 'anterior'
+    ? { ...pagina, anterior: pagina.cortada }
+    : { ...pagina, siguiente: pagina.cortada }
 }
 
 type PedidoValido = z.infer<typeof esquemaDelPedido>
 
 // Los filtros y el cursor de la RPC: un filtro vacío no se manda (la base lo toma nulo) y el instante del cursor va tal como lo devolvió la base (por `Date`
 // perdería los microsegundos).
-function filtrosDe({ origenId, clase, mias, leadId, cursor }: PedidoValido) {
+function filtrosDe({ origenId, clase, mias, leadId, cumplen, cursor }: PedidoValido) {
   return {
     p_origen: origenId ?? undefined,
     p_clase: clase ?? undefined,
@@ -81,10 +94,12 @@ function filtrosDe({ origenId, clase, mias, leadId, cursor }: PedidoValido) {
     p_cursor_en: cursor?.instante ?? undefined,
     p_cursor_id: cursor?.id ?? undefined,
     p_hacia_atras: cursor?.sentido === 'anterior',
+    p_cumplen: cumplen ?? undefined,
   }
 }
 
-export async function getListadoPorVehiculo(
+// Sin el paso de la cortada: lo que lee cada tramo de una página que ordena (`listado-ordenado.ts`).
+export async function leerEntradasPorVehiculo(
   pedido: PedidoDelListado,
 ): Promise<Resultado<PaginaAgrupada<FilaDelListado>>> {
   const valido = esquemaDelPedido.safeParse(pedido)
@@ -105,4 +120,11 @@ export async function getListadoPorVehiculo(
     return fallo('inesperado', 'No pudimos leer el listado. Recarga para volver a intentar.')
   }
   return ok(paginaAgrupadaDesde(leidas.data, valido.data.tamano, valido.data.cursor))
+}
+
+export async function getListadoPorVehiculo(
+  pedido: PedidoDelListado,
+): Promise<Resultado<PaginaAgrupada<FilaDelListado>>> {
+  const leida = await leerEntradasPorVehiculo(pedido)
+  return leida.ok ? ok(conLaCortada(leida.data, pedido.cursor)) : leida
 }
