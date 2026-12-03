@@ -31,11 +31,11 @@ anota aquí con una línea). Tope = lo que se dibuja o se lee de una vez; presup
 
 ## Al borde
 
-A menos del 5 % de su tope en la última medición (medido / tope):
+A menos del 5 % del tope (medido / tope):
 
 - JS en frío (KB gz): `/leads/[id]` 609,3 / 610 · `/vehiculos/[id]` 546,2 / 550 · `/cotizaciones/nuevo` 490,8 / 500 ·
   `/cotizaciones/[id]` 501,1 / 510 · `/cotizaciones` 404,2 / 410 · `/cotizaciones/papelera` 445,6 / 450 · `/logistica/vehiculo/[id]`
-  486,0 / 490 · `/logistica` 378,0 / 390 · `/vehiculos` 509,9 / 530 · del origen `/fases` 460,2 / 470, `/planilla` 511 / 520, `/hoja`
+  486,0 / 490 · `/logistica` 378,0 / 390 · `/logistica/fase/[fase]` 390,1 / 400 · `/vehiculos` 509,9 / 530 · del origen `/fases` 460,2 / 470, `/planilla` 511 / 520, `/hoja`
   427,1 / 430, `/tarjeta` 432 / 440, `/campos` 420,1 / 430, `/categorias` 420,8 / 430, `puesta-en-marcha/formula` 462,5 / 470.
 - Documento: `/perfil` 133,2 / 139 KB; la ficha del vehículo sobre `/perfil` 69,3 / 73 KB; `/cotizaciones/papelera` 488,5 / 490 KB.
 - Nodos y bytes: inventario con 100 filas 6.150 / 6.300 nodos; listado de leads con 100, 3.435 / 3.610; «De este vehículo» 5.327 /
@@ -371,7 +371,7 @@ paralelo, 250 ms entre teclas.
 
 ## JS en frío (con gzip, lo que el documento nombra)
 
-- Topes en `e2e/soporte/presupuestos.ts` (lo medido más un 5 % a la decena); `/cotizaciones/papelera`, en su spec; `/logistica/bandeja`,
+- Topes en `e2e/soporte/presupuestos.ts` (medido + 5 %, a la decena); `/cotizaciones/papelera`, en su spec; `/logistica/bandeja`,
   provisional. Documento crudo (HTML + RSC): `/perfil`, la ficha del lead y la del vehículo sobre `/perfil` (iguales con 1 o 1.000 de
   cada bloque; la resta sube cuando `/perfil` se aligera) y el RSC al abrir la ficha desde el listado.
 - Sin tope propio: `/agenda`, `/repuestos`, `/repuestos/[id]`, `/configuracion/*` fuera de `presupuestos.ts` y la guía.
