@@ -1102,7 +1102,8 @@ nombran los grupos de una fórmula y el diseño. **Guarda al instante** (fuera d
 - **Columnas:** nombre y número («N.º» con `leads.numero_global.ver`; si no, «Tu n.º»), teléfono, tipo, origen, «Último seguimiento»
   (privado ajeno, sólo cuándo), «Recordatorio» (el próximo de quien mira) y los campos «en la tabla». Son texto que abre, nunca botón: crear
   es del «⋯»; guardar desde ahí relee la página con filtros, cursor y foco.
-- **Tarjetas** (`/leads`, `?vista=tarjetas`): una por renglón, mismo alto, en dos partes (apiladas bajo 42 rem y al 200 %). **Izquierda:**
+- **Tarjetas** (`/leads`, `?vista=tarjetas`): una por renglón, mismo alto, en dos partes (apiladas bajo 42 rem y al 200 %), con el «⋯»
+  sobrepuesto arriba a la derecha, sin columna propia (apiladas, el nombre se corta antes de él). **Izquierda:**
   punto azul si no se abrió, nombre (enlace a la ficha), tipo, chip del dueño («Yo»), N.º, «Último visto»/«Visto», etiquetas, teléfono y,
   bajo una línea punteada, «ÚLTIMO SEGUIMIENTO · HACE 21 DÍAS» con su tipo y título (privado ajeno: sólo cuándo); al pie «Cambiar tipo»
   (guarda al elegir, con «Deshacer»; con `PT409` o sin red vuelve al anterior y avisa; cartera y `leads.editar`), tachar y favorito.
