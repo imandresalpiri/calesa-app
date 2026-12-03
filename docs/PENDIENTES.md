@@ -156,6 +156,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** `_cotizacion_cadena` devuelve `{"oculta": true}`: delata una privada ajena — saltarla.
 - **[—]** `medir-cotizaciones-de-este-vehiculo.sql` sin `analyze` tras sembrar.
 - **[—]** `medir-cotizacion-hoja.sql` cae: lee 38–39 bloques de `formulas` (TOAST).
+- **[—]** `medir-vehiculos-inventario-cierre.sql` cae la primera vez tras `-situacion`.
 - **[—]** `subasta_usa` tiene 39 ítems y el tope es 40 (`_diseno_maximo_de_items()`).
 
 ### Archivos y funciones sobre el tope
@@ -193,7 +194,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[4-74]** `schemas/edicion.ts` cuenta `notas` en UTF-16; `cotizar-guardada-guardar.spec.ts` con `waitForTimeout`.
 - **[—]** `como-se-ve-el-color.tsx` usa `_color_tinta_de_la_tarjeta()` y la tarjeta `auto` — alinear.
 - **[7-3]** El `aplicado_en` de `chat.participar` y `chat.moderar` no nombra sus RPC.
-- **[5a-42]** `medir-bajas.sql` cae si el disco tarda en `fsync` — juzgar con la ventana sana.
+- **[5a-42]** `medir-bajas.sql` cae si `fsync` tarda.
 - **[—]** `medir-importacion-volumen.sql` cae si la segunda pasada es más rápida — tope sólo por arriba.
 - **[—]** `medir-jobs.sql` usa `now() + 12 h`: de 12:00 a 15:00 de La Paz no mide.
 - **[—]** `fase_mover` con `orden` repetido deja la movida detrás.

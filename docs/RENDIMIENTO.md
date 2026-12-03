@@ -32,7 +32,7 @@ A menos del 5 % de su tope (medido / tope):
 
 - JS en frío (KB gz): `/leads/[id]` 610,9 / 620 · `/leads` 555,3 / 560 · `/vehiculos/[id]` 535,7 / 550 · `/cotizaciones/nuevo` 492 / 500 ·
   `/cotizaciones/[id]` 502,1 / 510 · `/cotizaciones` 409,9 / 420 · `/cotizaciones/papelera` 447 / 450 · `/logistica/vehiculo/[id]`
-  487,1 / 490 · `/logistica` 382,2 / 390, `/fase/[fase]` 391,5 / 400 · `/vehiculos` 512,3 / 530 · del origen `/fases` 464,6 / 470, `/planilla`
+  487,1 / 490 · `/logistica` 382,2 / 390, `/fase/[fase]` 391,5 / 400 · `/vehiculos` 514,1 / 530 · del origen `/fases` 464,6 / 470, `/planilla`
   513,4 / 520, `/hoja` 429 / 430, `/tarjeta` 433,7 / 440, `/campos` 421,7 / 430, `/categorias` 422,5 / 430, `puesta-en-marcha/formula` 467,5 / 470.
 - Documento: `/perfil` 133,2 / 139 KB; la ficha del vehículo sobre `/perfil` 69,3 / 73 KB; `/cotizaciones/papelera` 488,5 / 490 KB.
 - Nodos y bytes: inventario con 100 filas 6.150 / 6.300 nodos; listado de leads con 100, 3.435 / 3.610; «De este vehículo» 5.327 /
