@@ -203,3 +203,17 @@ for (const pantalla of LAPTOPS) {
     })
   })
 }
+
+test.describe('en una ventana de 1.050 px', () => {
+  test.use({ viewport: { width: 1050, height: 800 } })
+
+  test('A6: sin elegir vista abre en «Laptop» y cada celda va en su lugar', async ({
+    page,
+  }, info) => {
+    await abrirConLaAngosta(page, info, 'a61050')
+    await expect(lienzo(page)).toHaveAttribute('data-vista', '1280')
+    await seDibujaA(page, 'tc_oficial', 1)
+    await seDibujaA(page, 'paralelo', 4)
+    await capturar(page, info, 'lienzo-1050')
+  })
+})
