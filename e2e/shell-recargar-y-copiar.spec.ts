@@ -3,8 +3,7 @@ import { entrar } from './soporte/alta'
 import { limpiarChat, prepararChat, type TerrenoDelChat } from './soporte/chat'
 import { esMovil } from './soporte/inventario'
 
-// «Recargar la página» (a la izquierda del buscador, en la barra) y «Copiar el enlace de esta página» (flotante, a la izquierda del botón del chat; solo donde
-// el chat no está).
+// «Recargar la página» (a la izquierda del buscador, en la barra) y «Copiar enlace» (un acceso del menú del perfil: ya no hay botón flotante).
 test.describe.configure({ mode: 'serial' })
 
 let t: TerrenoDelChat
@@ -17,14 +16,14 @@ test.afterAll(async () => {
   await limpiarChat()
 })
 
+// El acceso del menú del perfil (su `title` es el nombre largo).
 const copiar = (page: Page): Locator =>
-  page.getByRole('button', { name: 'Copiar el enlace de esta página' })
+  page.getByRole('menuitem', { name: 'Copiar enlace', exact: true })
 
-// El botón del chat: un botón desde 768 px y un enlace a /chat en el celular.
-const chat = (page: Page): Locator =>
-  esMovil(page)
-    ? page.getByRole('link', { name: /^Chat/, exact: false }).filter({ visible: true })
-    : page.getByRole('button', { name: /^Chat/ })
+async function abrirElMenuDelPerfil(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /^Menú de / }).click()
+  await expect(copiar(page)).toBeVisible()
+}
 
 async function izquierdaDe(a: Locator, b: Locator): Promise<void> {
   const cajaA = await a.boundingBox()
@@ -104,15 +103,15 @@ test('E2E atrás sin historial en la pestaña: apagado y dice por qué', async (
   await nueva.close()
 })
 
-test('E2E copiar: queda a la izquierda del chat, copia la URL y avisa', async ({
+test('E2E copiar: sale del menú del perfil, copia la URL y avisa; no queda ningún botón flotante', async ({
   page,
   context,
 }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await entrar(page, t.ana.email)
-  await expect(copiar(page)).toBeVisible()
-  await expect(chat(page)).toBeVisible()
-  await izquierdaDe(copiar(page), chat(page))
+  await expect(page.getByRole('button', { name: 'Copiar el enlace de esta página' })).toHaveCount(0)
+  await abrirElMenuDelPerfil(page)
+  await expect(copiar(page)).toHaveAttribute('title', 'Copiar el enlace de esta página')
 
   await copiar(page).click()
   await expect(
@@ -130,6 +129,7 @@ test('E2E copiar: con el portapapeles bloqueado, un modal deja el enlace selecci
     })
   })
   await entrar(page, t.ana.email)
+  await abrirElMenuDelPerfil(page)
   await copiar(page).click()
   const modal = page.getByRole('dialog', { name: 'Copia el enlace de esta página' })
   await expect(modal).toBeVisible()
@@ -145,23 +145,8 @@ test('E2E copiar: con el portapapeles bloqueado, un modal deja el enlace selecci
   await expect(modal).toBeHidden()
 })
 
-test('E2E copiar: en /chat y sin permiso de chat queda solo, en el lugar del chat', async ({
-  page,
-}) => {
-  await entrar(page, t.ana.email)
-  await page.goto('/chat')
-  await expect(copiar(page)).toBeVisible()
-  await expect(page.getByRole('button', { name: /^Chat/ })).toHaveCount(0)
-  const enChat = await copiar(page).boundingBox()
-
-  await page.context().clearCookies()
-  await entrar(page, t.sofia.email, { fresco: true })
-  await expect(copiar(page)).toBeVisible()
-  await expect(
-    page.locator(
-      '[data-flotantes] a[href="/chat"], [data-flotantes] button:not([aria-label^="Copiar"])',
-    ),
-  ).toHaveCount(0)
-  const sinChat = await copiar(page).boundingBox()
-  expect(Math.round(sinChat?.x ?? -1)).toBe(Math.round(enChat?.x ?? -2))
+test('E2E sin permiso de chat, nada flota abajo a la derecha', async ({ page }) => {
+  await entrar(page, t.sofia.email)
+  await expect(page.locator('header').first()).toBeVisible()
+  await expect(page.locator('[data-flotantes] button, [data-flotantes] a')).toHaveCount(0)
 })

@@ -49,8 +49,8 @@ function altaDeLead(permisos: Permisos): ReactNode {
   ) : undefined
 }
 
-// «Nuevo»: sólo las claves de lo que quien mira puede crear (no `permisos.ts`: lo que el layout pasa viaja en todas las pantallas); sin nada que crear, no hay botón.
-// Con él, el modal de la acción rápida (se dibuja en un portal y no ocupa lugar en la barra): lo abren el «⋯» del menú lateral y `/perfil`.
+// «Nuevo»: sólo las claves de lo que quien mira puede crear (no `permisos.ts`: lo que el layout pasa viaja en todas las pantallas); sin nada que crear, no hay `Shift+N`.
+// Con él, el modal de la acción rápida (se dibuja en un portal y no ocupa lugar en la barra): lo abre la tarjeta «Acción rápida» de `/perfil`.
 function nuevoDeLaBarra(opciones: readonly ClaveDeNuevo[]): ReactNode {
   return opciones.length > 0 ? (
     <>

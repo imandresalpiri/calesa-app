@@ -2,7 +2,7 @@
 // o fija ignora lo que flota en la app. Sólo lee texto; las excepciones y el recorrido de `src/` viven en el test.
 //
 // - Abajo: una clase con `sticky` o `fixed` más un `bottom-*` deja libre el lugar de los flotantes (`deja-libre-lo-flotante`,
-//   `deja-libre-lo-flotante-por-dentro` o `--reserva-flotante-*`): nunca queda debajo del chat ni de «Copiar el enlace de esta página».
+//   `deja-libre-lo-flotante-por-dentro` o `--reserva-flotante-*`): nunca queda debajo del chat.
 // - Arriba: una clase con `sticky` más un `top-*` va a `--alto-de-la-barra` (o `--topbar`, la misma medida): nunca queda debajo de la barra superior.
 
 export type Hallazgo = { linea: number; motivo: string }

@@ -15,7 +15,7 @@ export const CLAVES_DE_NUEVO = [
   'tarea',
 ] as const
 
-// El `?panel=` del modal para elegir la acción rápida: lo abren el «⋯» del botón del menú lateral y la tarjeta «Acción rápida» de `/perfil`, y lo monta el marco.
+// El `?panel=` del modal para elegir la acción rápida: lo abre la tarjeta «Acción rápida» de `/perfil`, y lo monta el marco.
 export const PANEL_ACCION_RAPIDA = 'accion-rapida'
 
 export type ClaveDeNuevo = (typeof CLAVES_DE_NUEVO)[number]

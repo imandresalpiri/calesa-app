@@ -33,7 +33,7 @@ function etiquetaDe(noLeidos: number): string {
 }
 
 // La burbuja flotante: un botón que abre el panel desde 768 px y, en el celular (donde un panel taparía el pie y las listas), un enlace a `/chat`. El lugar (abajo a la derecha, por debajo de los
-// modales y, en el celular, más arriba que el toaster) lo da `<Flotantes>` del marco, que la deja a la derecha de «Copiar el enlace».
+// modales y, en el celular, más arriba que el toaster) lo da `<Flotantes>` del marco.
 export const BurbujaDelWidget = forwardRef<HTMLButtonElement, Props>(function BurbujaDelWidget(
   { noLeidos, abierto, alAlternar },
   ref,

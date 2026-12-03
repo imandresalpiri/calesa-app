@@ -159,16 +159,33 @@ export const tipoDelAlta = (page: Page, nombre: string): Locator =>
     .getByRole('group', { name: 'Tipo', exact: true })
     .getByRole('radio', { name: nombre, exact: true })
 
-// «Nuevo» de la barra superior (el botón y su modal) y la opción que se elige ahí.
+// «Nuevo» de la barra superior: ya no tiene botón (sólo su atajo `Shift+N`) y su modal es el mismo de siempre.
 export const botonNuevoDeLaBarra = (page: Page): Locator =>
   page.locator('header').getByRole('button', { name: 'Nuevo', exact: true })
 export const modalDeNuevo = (page: Page): Locator =>
   page.getByRole('dialog', { name: 'Nuevo', exact: true })
 
-// Abre «Nuevo» desde la barra. Se insiste mientras la página no hidrató: antes, el clic no abre nada.
+// Quita el foco de lo que lo tenga (un campo no deja pasar la tecla) y pulsa `Shift+N`.
+async function pulsarShiftN(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  })
+  await page.keyboard.press('Shift+N')
+}
+
+// Abre «Nuevo» con `Shift+N`. Se insiste mientras la página no hidrató: antes, la tecla no abre nada.
 export async function abrirNuevo(page: Page): Promise<void> {
   await expect(async () => {
-    await botonNuevoDeLaBarra(page).click()
+    await pulsarShiftN(page)
+    await expect(modalDeNuevo(page)).toBeVisible({ timeout: 1000 })
+  }).toPass()
+}
+
+// Dos `Shift+N` seguidos: el modal queda abierto (el segundo no lo cierra ni lo abre otra vez). Se insiste mientras la página no hidrató.
+export async function abrirNuevoDosVeces(page: Page): Promise<void> {
+  await expect(async () => {
+    await pulsarShiftN(page)
+    await pulsarShiftN(page)
     await expect(modalDeNuevo(page)).toBeVisible({ timeout: 1000 })
   }).toPass()
 }

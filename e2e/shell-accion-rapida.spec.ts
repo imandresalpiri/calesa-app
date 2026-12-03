@@ -15,7 +15,7 @@ import { sql } from './soporte/sql'
 import { expect, test, type Locator, type Page } from './soporte/prueba'
 
 // La acción rápida (`docs/UX.md` › «Menú lateral», T683): el botón de arriba del menú hace una de las acciones de «Nuevo» —por defecto, la primera que la
-// persona puede— y cada quien elige la suya (`menu.accion_rapida`), desde el «⋯» del botón o desde la tarjeta de `/perfil`.
+// persona puede— y cada quien elige la suya (`menu.accion_rapida`) sólo desde la tarjeta «Acción rápida» de `/perfil`: el menú lateral ya no tiene su «⋯».
 let personas: Record<'asesora' | 'cotizador', string>
 
 const ROLES: Record<keyof typeof personas, PermisoDePrueba[]> = {
@@ -106,10 +106,9 @@ async function menu(page: Page): Promise<Locator> {
 
 const modalDeLaAccion = (page: Page): Locator => page.getByRole('dialog', { name: 'Acción rápida' })
 
-async function abrirElModalDesdeElMenu(page: Page): Promise<void> {
-  const nav = await menu(page)
-  await nav.getByRole('button', { name: 'Opciones de la acción rápida', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Cambiar la acción rápida…' }).click()
+async function abrirElModalDesdeElPerfil(page: Page): Promise<void> {
+  await page.goto('/perfil')
+  await page.getByRole('button', { name: 'Editar Acción rápida' }).click()
   await expect(modalDeLaAccion(page)).toBeVisible()
   await expect(page).toHaveURL(/panel=accion-rapida/)
 }
@@ -120,6 +119,9 @@ test('E2E por defecto el botón es «Nuevo lead» y abre el alta', async ({ page
   const nav = await menu(page)
   const boton = nav.getByRole('button', { name: 'Nuevo lead' })
   await expect(boton).toBeVisible()
+  // Sin «⋯» al lado: se cambia sólo desde `/perfil`.
+  await expect(nav.getByRole('button', { name: 'Opciones de la acción rápida' })).toHaveCount(0)
+  await expect(nav.getByRole('button', { name: /^Más acciones/ })).toHaveCount(0)
   // Arriba de «Inicio».
   const cajaDelBoton = await boton.boundingBox()
   const cajaDeInicio = await nav.getByRole('link', { name: 'Inicio' }).boundingBox()
@@ -129,12 +131,9 @@ test('E2E por defecto el botón es «Nuevo lead» y abre el alta', async ({ page
   await expect(page).toHaveURL(/panel=nuevo-lead/)
 })
 
-test('E2E se cambia a «Cotizar» desde el «⋯» del botón y recargar la conserva', async ({
-  page,
-}) => {
+test('E2E se cambia a «Cotizar» desde /perfil y recargar la conserva', async ({ page }) => {
   await entrar(page, personas.asesora)
-  await page.goto('/leads')
-  await abrirElModalDesdeElMenu(page)
+  await abrirElModalDesdeElPerfil(page)
   const modal = modalDeLaAccion(page)
   // Las opciones de «Nuevo» que puede, en su orden, con «Nuevo lead» marcada.
   await expect(modal.getByRole('radio', { name: /^Nuevo lead/ })).toBeChecked()
@@ -143,7 +142,7 @@ test('E2E se cambia a «Cotizar» desde el «⋯» del botón y recargar la cons
   await modal.getByRole('button', { name: 'Listo' }).click()
   await expect(modal).toBeHidden()
 
-  await page.reload()
+  await page.goto('/leads')
   const nav = await menu(page)
   await expect(nav.getByRole('button', { name: 'Cotizar' })).toBeVisible()
   await expect(nav.getByRole('button', { name: 'Nuevo lead' })).toHaveCount(0)
@@ -189,7 +188,7 @@ test('E2E una guardada que ya no puede se ignora, sin borrarla, y el modal la mu
   await page.goto('/cotizaciones')
   const nav = await menu(page)
   await expect(nav.getByRole('button', { name: 'Cotizar' })).toBeVisible()
-  await abrirElModalDesdeElMenu(page)
+  await abrirElModalDesdeElPerfil(page)
   const modal = modalDeLaAccion(page)
   const perdida = modal.getByRole('radio', { name: /^Nuevo lead/ })
   await expect(perdida).toBeDisabled()
