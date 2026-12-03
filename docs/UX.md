@@ -599,7 +599,7 @@ alta de vehículo de ese origen (datos de muestra; «Traer de la subasta» apaga
 - **Diagrama** (`diferido()`, por defecto desde 768 px): cada fase **donde se la dejó** (una posición por flujo, para todos; sin mover, el
   acomodo automático).
   - **Mover:** arrastrar **no cambia el orden** (va por el «⋯»); con teclado, flechas (Shift, de a 10). **Ctrl/Cmd+Z** deshace (hasta 50).
-    «Ordenar solo» vuelve al acomodo automático.
+    «Ordenar solo» vuelve al automático.
   - **Crear:** doble clic en el vacío. **Vincular:** arrastrar el **asa de la fase** a otra caja crea la salida. **Flechas:** su etiqueta
     abre la salida; Supr la quita.
   - «Ver como lista» es la versión para lector. En el celular, sin asa ni arrastre.
@@ -610,11 +610,11 @@ alta de vehículo de ese origen (datos de muestra; «Traer de la subasta» apaga
 
 ### Flujos: el flujo de repuestos de un origen (estados propios)
 
-- **Selector:** dos enlaces sobre el editor; cambiar de flujo limpia `fase`, `seccion` y `panel` y no mueve nada.
+- **Selector:** dos enlaces sobre el editor; cambiar de flujo limpia `fase`, `seccion` y `panel`, sin mover nada.
 - **«Usa repuestos»** (`origenes.gestionar`; sin él, apagado con su motivo): guarda al instante. Con proyectos abiertos, apagarlo pide
   confirmar y dice cuántos («200+», `?panel=apagar-repuestos`); sin ellos, «Deshacer». `PT409`: «Recargar».
-- **Apagado:** no se crea un proyecto de sus vehículos, ni su ficha ni la logística ofrecen «Repuestos». Lo abierto sigue entero hasta
-  cerrarse (su pestaña, con «Este origen no usa repuestos» y sin «Nuevo proyecto»; en «Stock», mientras guarde); lo cerrado sale del listado.
+- **Apagado:** no se crea un proyecto de sus vehículos; ni su ficha ni la logística ofrecen «Repuestos». Lo abierto sigue entero hasta
+  cerrarse (su pestaña: «Este origen no usa repuestos», sin «Nuevo proyecto»; en «Stock», mientras guarde); lo cerrado sale del listado.
 
 ### Flujos: revisar (estados propios)
 
@@ -1180,14 +1180,15 @@ nombran los grupos de una fórmula y el diseño. **Guarda al instante** (fuera d
 - **Estados:** sin «Anterior»; «200+». «Ordenar» va por Estado, también «Abiertos»; «Todos», no. Las vistas («Vista y opciones» › «Qué
   ver») conservan el origen, no los filtros.
 - **Origen:** el selector de Logística (los que usan repuestos y se ven, y «Sin vehículo»); debajo, «Configurar el flujo de <origen>»
-  (`origenes.gestionar`). Con Live no se recuerda.
+  (`origenes.gestionar`). En Live no se recuerda.
 - **Stock:** la fila abre el ítem con su panel de stock. «⋯» (`repuestos.editar`, también cerrado): «Reasignar a un proyecto» (abierto y
   distinto), «Vender suelto», «Devolver al proveedor», cada uno un drawer con URL.
 - **Cadena:** sin fases, lo dice y ofrece configurarlo.
-- **Nuevo proyecto:** «De un vehículo» o, en «Sin vehículo», «Externo»; si quedará en otra pestaña, lo dice. Un `?vehiculo=` que no se ve
-  abre «Externo» y avisa. Con `leads.ver`, **«Cliente (lead)»** opcional (nunca por teléfono; con `leads.crear`, «Nuevo lead»); de un
-  vehículo viene su lead vinculado, sólo si se ve. Sin `leads.ver`, cliente y teléfono escritos, sólo en el externo. Un origen sin repuestos
-  o sin fases no deja crear: junto al vehículo, el motivo y cómo destrabarlo o a quién pedírselo.
+- **Nuevo proyecto:** «De un vehículo» (desde un origen) o «Externo (sin vehículo)» (desde «Sin vehículo», o si `?vehiculo=` no se ve,
+  con aviso). Vehículo y **«Cliente (lead)»** (opcional, `leads.ver`): listas de a 20 con buscador (↑↓, Enter). Vehículos con repuestos,
+  primero los de la pestaña; con proyecto, no se elige. Leads por nombre o número, nunca teléfono; de un vehículo viene el suyo. Sin
+  `leads.ver`, cliente y teléfono escritos (externo). «Crear proyecto», apagado con su motivo. Origen sin repuestos o sin fases: no
+  crea; dice cómo destrabarlo o a quién pedirlo.
 
 ### Repuestos: proyecto (estados propios)
 
@@ -1198,8 +1199,8 @@ nombran los grupos de una fórmula y el diseño. **Guarda al instante** (fuera d
   siguiente; pestañas y hoja siguen.
 - **Siguiente:** sin fase, «Mover a «X»» o «Elegir fase»; fase final, «Perdido» o cerrado, nada. Sin la clave de lo que toca: «Sigue: «X»»,
   sin botón.
-- **Ítems:** filtros en `?q=&fase=&tipo=&condicion=&pais=&via=&sin_precio=1` (`shallow`, `replace`). «⋯» de la tarjeta: **Imágenes** y
-  **Stock** (siempre), **Mover a…** (`repuestos.mover`, abierto, fuera de fase final), **Eliminar el ítem** (`repuestos.editar`). El drawer
+- **Ítems:** filtros en `?q=&fase=&tipo=&condicion=&pais=&via=&sin_precio=1` (`shallow`, `replace`). «⋯» de la tarjeta: **Imágenes**,
+  **Stock**, **Mover a…** (`repuestos.mover`, abierto, fuera de fase final), **Eliminar el ítem** (`repuestos.editar`). El drawer
   `?item=<id>` cierra con Esc y «atrás» (primero lo de encima) y el foco vuelve a la tarjeta. Un precio sin moneda lleva la primera activa.
 - **Panel del ítem (dos columnas):** cada grupo de la izquierda con «Editar <grupo>» (`?editar=<grupo>`); a la derecha, tarjetas de alto
   fijo; Documentos, Historial y Notas (`?seccion=<clave>`) no leen hasta abrirse.

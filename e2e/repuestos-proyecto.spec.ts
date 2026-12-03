@@ -127,14 +127,15 @@ test('la dueña crea un proyecto, carga dos ítems con el teclado en «Agregar �
   await modal.getByRole('button', { name: 'Listo' }).click()
   await expect(modal).toBeHidden()
 
-  // Recarga: los dos ítems y el precio siguen (el drawer sigue abierto: `?item=`).
+  // Recarga: el precio sigue (el drawer sigue abierto: `?item=`) y, al cerrarlo, los dos ítems: detrás del drawer modal las tarjetas no se buscan por rol.
   await page.reload()
+  const recargado = page.getByRole('dialog', { name: FARO, exact: true })
+  await expect(recargado.getByRole('region', { name: 'Cantidades y precios' })).toContainText(
+    /1\.?250/,
+  )
+  await page.keyboard.press('Escape')
+  await expect(recargado).toBeHidden()
   await expect(tarjetaDe(page, PARACHOQUES)).toBeVisible()
-  await expect(
-    page
-      .getByRole('dialog', { name: FARO, exact: true })
-      .getByRole('region', { name: 'Cantidades y precios' }),
-  ).toContainText(/1\.?250/)
 })
 
 test('cerrar el proyecto deja la hoja de lectura, reabrir la devuelve y un ítem se elimina con su confirmación', async ({

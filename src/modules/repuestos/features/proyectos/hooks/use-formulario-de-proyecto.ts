@@ -31,6 +31,8 @@ export type ElegidoInicial = Elegido
 type Args = {
   // El vehículo con que abre el formulario (`?vehiculo=`), ya resuelto por el servidor y visible para quien mira.
   vehiculoInicial: ElegidoInicial | null
+  // El de la URL no existe o quien mira no lo ve: abre como externo (el aviso lo dice).
+  vehiculoQueNoSeVe: boolean
   abierto: boolean
   // Con `leads.ver` el cliente es «Cliente (lead)»; sin él, el nombre y el teléfono escritos a mano (sólo en el externo).
   puedeVerLeads: boolean
@@ -83,14 +85,16 @@ function cambiosDelFormulario(
   }
 }
 
-// Con qué empieza: ya vinculado al vehículo con que se abrió o, si no, según la pestaña de origen.
+// Con qué empieza: ya vinculado al vehículo con que se abrió; externo si ese vehículo no se ve; si no, según la pestaña de origen.
 function formularioInicial(
   vehiculo: ElegidoInicial | null,
+  noSeVe: boolean,
   pestana: PestanaDelAlta,
 ): EstadoDelFormulario {
-  return vehiculo
-    ? conVehiculo({ ...FORMULARIO_VACIO, origen: 'vehiculo' }, vehiculo)
-    : { ...FORMULARIO_VACIO, origen: origenInicialDelProyecto(pestana) }
+  if (vehiculo) {
+    return conVehiculo({ ...FORMULARIO_VACIO, origen: 'vehiculo' }, vehiculo)
+  }
+  return { ...FORMULARIO_VACIO, origen: noSeVe ? 'externo' : origenInicialDelProyecto(pestana) }
 }
 
 type DelBorrador = {
@@ -119,6 +123,7 @@ function useBorradorDelProyecto({ abierto, pestana, valores, guardado, setValore
 // abrió. El lead propuesto por el vehículo no cuenta como escrito (`baseDelBorrador`).
 export function useFormularioDeProyecto({
   vehiculoInicial,
+  vehiculoQueNoSeVe,
   abierto,
   puedeVerLeads,
   leerLeadDelVehiculo,
@@ -127,7 +132,7 @@ export function useFormularioDeProyecto({
   alCrear,
 }: Args) {
   const [intento] = useState(() => crypto.randomUUID())
-  const [inicial] = useState(() => formularioInicial(vehiculoInicial, pestana))
+  const [inicial] = useState(() => formularioInicial(vehiculoInicial, vehiculoQueNoSeVe, pestana))
   const [valores, setValores] = useState<EstadoDelFormulario>(inicial)
   const [errores, setErrores] = useState<Record<string, string>>({})
   const [causa, setCausa] = useState<string | null>(null)

@@ -209,7 +209,8 @@ test('E2E «Nuevo proyecto» crea en la pestaña elegida y dice cuando queda en 
   // En la de A empieza «De un vehículo»; uno de B lo dice y, al guardar, la pestaña es la de B.
   await page.goto(`/repuestos?origen=${a.id}&panel=nuevo-proyecto`)
   await expect(nuevo.getByRole('radio', { name: 'De un vehículo' })).toBeChecked()
-  await nuevo.getByLabel('Vehículo', { exact: true }).fill(t.libreDeB)
+  await nuevo.getByRole('combobox', { name: 'Vehículo' }).fill(t.libreDeB)
+  await nuevo.getByRole('button', { name: 'Buscar en todos los orígenes' }).click()
   await nuevo.getByRole('option', { name: new RegExp(t.libreDeB) }).click()
   await expect(
     nuevo.getByText(`Ese vehículo es de ${b.nombre}: al guardar pasas a esa pestaña.`),

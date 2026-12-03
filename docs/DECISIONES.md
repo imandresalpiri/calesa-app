@@ -485,27 +485,28 @@ Qué se ve: `docs/UX.md` › «Logística: estados propios»; piezas y RPC: fich
 
 Qué se ve, en `docs/UX.md`; la base, en la ficha de `repuestos`.
 
-- **Sin INSERT directo de proyectos:** se crearía uno de un vehículo que no se ve.
-- **El proyecto guarda su flujo al crearse (`flujo_id`):** si su vehículo cambia de origen, va a la papelera o se purga, los ítems siguen en su fase; y vale para quien no ve el vehículo.
+- **Sin INSERT directo de proyectos:** crearía uno de un vehículo que no se ve.
+- **El proyecto guarda su flujo al crearse (`flujo_id`):** si su vehículo cambia de origen, va a la papelera o se purga, los ítems siguen en su fase; vale aun sin ver el vehículo.
 - **«Usa repuestos» apagado sólo frena crear:** lo abierto sigue entero hasta cerrarse.
-- **Un origen por vez (`?origen=`):** con fases distintas no hay tablero común. «Stock» suma el apagado con stock, que si no, no se vería; reasignar busca en todos.
+- **Un origen por vez (`?origen=`):** con fases distintas no hay tablero común. «Stock» suma el apagado con stock (no se vería); reasignar busca en todos.
 - **Nada se copia del lead al proyecto:** el teléfono quedaría sin enmascarar y el nombre a la vista de quien no ve el lead.
 - **«Nuevo lead» es el alta del shell:** una propia duplicaría la verificación y el borrador.
+- **El alta lee `vehiculos_inventario` por origen y une en el navegador:** una RPC propia repetiría RLS e índices.
 - **«Vender suelto» no registra precio.** Un total que no cabe en `numeric(18,2)` es error de la línea, no un recorte.
 - **`pago_registrar_proyecto` es gemela:** no toca la firma de `pago_registrar`.
 - **La cotización se numera con `identity`, con huecos:** no es comprobante.
 - **La hoja de una cotización no se mueve:** el aviso, bajo «Guardar» en alto reservado. Descartados: pie fijo con total (tapa en el celular) y tabla.
 - **Los pasos salen del flujo, no de nombres;** el hito va antes de su fase (lo pide para entrar). Descartados: kanban de ítems (arrastrar prohibido) y un asistente por ítem.
 - **La hoja nunca se desmonta** (`hidden`): sus filas vivas dan el progreso y lo escrito no se pierde. Se pega sólo la barra de pestañas.
-- **Panel del ítem en dos columnas:** apilado obligaría a bajar siete secciones.
+- **Panel del ítem en dos columnas:** apilado, habría que bajar siete secciones.
 - **Ítems en tarjetas, la fila en un drawer de abajo.** Descartados: tabla y drawer a la derecha (la fila necesita el ancho).
 - **Filtrar ítems con `shallow` y `replace`** (excepción a `ui.md`): en el navegador sobre ≤ 200 filas; si otra navegación pisa una letra, se acepta.
 - **La ayuda de columna va en `title`:** un `Popover` arrastra Base UI en frío y el `popover` nativo falla en Safari.
 - **«Abiertos» ordena aun siendo el valor por defecto:** si no, «Ordenar» no haría nada.
 - **Sin la fase del vehículo, sin insignia:** «Sin fase» mentiría.
-- **Tras un pago se vuelve a pedir la página:** las actions de pagos no revalidan.
-- **Un archivo por pago y por compra:** varios pedirían una tabla.
-- **«Agregar ítem» es un formulario corto, no una fila de hoja:** «Agregar y seguir» conserva sólo lo común de una tanda, no la cantidad. Sin aviso al agregar (tapa un campo en el celular; lo dice el contador). Descartado: pedir el precio en el alta.
+- **Tras un pago se repide la página:** las actions de pagos no revalidan.
+- **Un archivo por pago y compra:** varios pedirían una tabla.
+- **«Agregar ítem» es un formulario corto, no una hoja:** «Agregar y seguir» conserva sólo lo común de la tanda. Sin aviso (taparía un campo en el celular; lo dice el contador) ni precio.
 - **«Publicar cambios» de la fórmula de repuestos no usa la barra de cambios sin guardar**: publicar suma una versión.
 
 ## Agenda

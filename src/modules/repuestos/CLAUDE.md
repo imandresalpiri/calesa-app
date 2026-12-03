@@ -7,7 +7,7 @@ Abierto: `docs/PENDIENTES.md`.
 ## Entra y sale
 
 - Entra: `/repuestos` (`?origen=`, `?vista=stock|cadena`), `/repuestos/[id]`, `/repuestos/configuracion/*`; sale por sus entradas (`docs/MAPA.md`).
-- No importa ningún módulo: `vehiculos`, `leads`, `buscador` y `logistica` los compone `src/app/(app)/repuestos/` (render prop, hueco o props).
+- No importa ningún módulo: `vehiculos`, `leads`, `buscador` y `logistica` los compone `src/app/(app)/repuestos/` (render prop, hueco, props o `fuentes-del-alta.ts`).
 - Las actions **no salen por los barriles** y comprueban su permiso con `puede()` antes de la base.
 - Se parte por **área** como `logistica` (`nucleo`, `proyectos`, `items`, `stock`, `compras`, `cotizador`, `catalogos`, `flujo`):
   `features|entities|infra/<área>/`, `areas/<área>/{index,client,composicion}.ts`, `pantallas/<área>[-<pantalla>].ts`; las entradas de la raíz sólo hacen

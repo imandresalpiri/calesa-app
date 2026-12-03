@@ -23,9 +23,9 @@ export const REGISTRO: Record<string, RegistroDeDrawer> = {
     formulario: 'src/modules/logistica/features/dinero/components/drawer-de-anulacion.tsx',
     mecanismo: 'contexto',
   },
-  // «Nuevo proyecto» de `/repuestos` (8.09-1): `?panel=nuevo-proyecto`. Dice que tiene algo escrito con `useCambiosSinGuardar` en el mismo archivo.
+  // «Nuevo proyecto» de `/repuestos` (8.09-1): `?panel=nuevo-proyecto`. Su formulario dice que tiene algo escrito con `useCambiosSinGuardar` y lleva `<PieDelPanel>`.
   'src/modules/repuestos/features/proyectos/components/drawer-de-nuevo-proyecto.tsx': {
-    formulario: 'src/modules/repuestos/features/proyectos/components/drawer-de-nuevo-proyecto.tsx',
+    formulario: 'src/modules/repuestos/features/proyectos/components/formulario-de-proyecto.tsx',
     mecanismo: 'contexto',
   },
   // Las imágenes de un ítem de repuestos (8.09-3): `?panel=imagenes&item=<id>`.
@@ -58,17 +58,17 @@ export const REGISTRO: Record<string, RegistroDeDrawer> = {
     sinFormulario:
       'sólo es el marco del panel del ítem (8.13-2): no guarda nada tipeado; lo que cada área escriba en sus huecos va en modales que preguntan por sí solos',
   },
-  // Vista «Stock» de `/repuestos` (8.10-3): `?panel=vender-stock|devolver-stock&item=<id>`. Dice que tiene algo escrito con `useCambiosSinGuardar` en el mismo archivo.
+  // Vista «Stock» de `/repuestos` (8.10-3): `?panel=vender-stock|devolver-stock&item=<id>`. Su formulario dice que tiene algo escrito con `useCambiosSinGuardar` y lleva `<PieDelPanel>`.
   'src/modules/repuestos/features/stock/components/drawer-de-salida.tsx': {
     formulario: 'src/modules/repuestos/features/stock/components/drawer-de-salida.tsx',
     mecanismo: 'contexto',
   },
-  // Registrar y editar una compra de un proyecto de repuestos (8.11-3): `?panel=compra&compra=<id|nueva>`. Dice que tiene algo escrito con `useCambiosSinGuardar` en el mismo archivo.
+  // Registrar y editar una compra de un proyecto de repuestos (8.11-3): `?panel=compra&compra=<id|nueva>`. Su formulario dice que tiene algo escrito con `useCambiosSinGuardar` y lleva `<PieDelPanel>`.
   'src/modules/repuestos/features/compras/components/drawer-de-compra.tsx': {
     formulario: 'src/modules/repuestos/features/compras/components/drawer-de-compra.tsx',
     mecanismo: 'contexto',
   },
-  // Vista «Stock» de `/repuestos` (8.10-3): `?panel=reasignar-stock&item=<id>`. Dice que tiene algo escrito con `useCambiosSinGuardar` en el mismo archivo.
+  // Vista «Stock» de `/repuestos` (8.10-3): `?panel=reasignar-stock&item=<id>`. Su formulario dice que tiene algo escrito con `useCambiosSinGuardar` y lleva `<PieDelPanel>`.
   'src/modules/repuestos/features/stock/components/drawer-de-reasignar.tsx': {
     formulario: 'src/modules/repuestos/features/stock/components/drawer-de-reasignar.tsx',
     mecanismo: 'contexto',

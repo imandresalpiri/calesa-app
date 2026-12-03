@@ -77,9 +77,10 @@ test('la dueña crea un proyecto externo con N y lo ve en la lista; la búsqueda
     await expect(nuevo(page)).toBeVisible({ timeout: 1000 })
   }).toPass()
 
-  // Sin vehículo ni etiqueta, la base no se llama: el motivo va junto al campo.
-  await nuevo(page).getByRole('button', { name: 'Crear proyecto' }).click()
-  await expect(nuevo(page).getByText('Escribe qué vehículo es.')).toBeVisible()
+  // Sin decir qué vehículo es, «Crear proyecto» está apagado y dice por qué.
+  const crear = nuevo(page).getByRole('button', { name: 'Crear proyecto' })
+  await expect(crear).toBeDisabled()
+  await expect(crear).toHaveAccessibleDescription('Escribe qué vehículo es para crear el proyecto.')
 
   // Con `leads.ver`, el cliente es «Cliente (lead)» (opcional): el cliente escrito a mano de un proyecto viejo se prueba en `repuestos-proyecto-con-lead.spec.ts`.
   await nuevo(page).getByLabel('Vehículo', { exact: true }).fill(ETIQUETA)

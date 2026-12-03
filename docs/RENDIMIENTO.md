@@ -5,8 +5,7 @@ presupuesto no se sube para hacer pasar una medición: se explica o se arregla (
 anota aquí). Tope = lo que se dibuja o se lee de una vez; presupuesto = lo que asserta la medición.
 
 - **Dónde están los números:** tamaños de página en `src/shared/lib/paginacion.ts`; JS en frío y documentos en
-  `e2e/soporte/presupuestos.ts`; ms, buffers y bytes de cada medición en su `supabase/tests/medir-*.sql` o su spec. Aquí,
-  la ruta, el índice, la medición y los límites.
+  `e2e/soporte/presupuestos.ts`; ms, buffers y bytes de cada medición en su `supabase/tests/medir-*.sql` o su spec.
 
 ## Cómo se mide
 
@@ -22,7 +21,7 @@ anota aquí). Tope = lo que se dibuja o se lee de una vez; presupuesto = lo que 
 - Pantalla: `E2E_VOLUMEN=1 pnpm test:e2e` (volumen por SQL en `e2e/soporte/sql.ts`): pedidos, bytes y nodos, sin cronómetros (salvo
   «Compartir»). JS en frío: los `.js` gzip que nombra el documento (`e2e/presupuesto-js.spec.ts`).
 - Jobs y baja con transacciones de verdad (`medir-jobs.sql`, `medir-bajas.sql`; pausa el cron `equipo-bajas`); `pnpm db:carreras` para
-  los candados. Si cae por un `fsync` lento, se anota; el tope no se afloja.
+  los candados. Si cae por un `fsync` lento, se anota sin aflojar el tope.
 - Sin medición (no crecen): `eventos`, `tareas`, `conversaciones`, `mensajes`, `repuestos_*`, `artes_*`, `visitados`,
   `importaciones_leads` y las de configuración.
 
@@ -346,6 +345,7 @@ paralelo, 250 ms entre teclas.
   llamadas. **Límite sin assert:** un texto sin coincidencias recorre el flujo.
 - `repuestos_stock_listar()`: `repuestos_items_en_stock_idx`, 50 (máx. 100) + 1; **crece con el stock de otros flujos**. Movimientos de un
   ítem hasta `TOPE_DE_LO_CARGADO` sin «Ir a una fecha».
+- Alta: un `vehiculos_inventario()` por origen.
 - Compras de un proyecto 200 + 1; `repuestos_pendientes_de_vehiculo()` 50 (máx. 200) + 1. Cadena: una consulta por fase
   (≤ 30) **de un flujo**, `TAMANO_DE_COLUMNA + 1` por `repuestos_items_fase_id_idx`.
 - Proyectos abiertos de un origen ≤ 201 (`repuestos_proyectos_flujo_idx`); flujos, dos por origen más uno (`TOPE_DE_FLUJOS`).

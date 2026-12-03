@@ -11,8 +11,7 @@ export type LeadResueltoDeLaUrl = { id: string; titulo: string | null }
 
 type Props = {
   puedeEditar: boolean
-  puedeVerLeads: boolean
-  puedeCrearLeads: boolean
+  leads: PropsDelNuevoProyectoAbierto['leads']
   vehiculoDeLaUrl: VehiculoDeLaUrl | null
   leadDeLaUrl: LeadResueltoDeLaUrl | null
   // Si el origen del vehículo no deja crear: dónde puede destrabarlo quien mira (lo decide `page.tsx`).
@@ -28,8 +27,7 @@ const AVISO_DEL_VEHICULO = 'No encontramos ese vehículo o no tienes acceso.'
 // (el que dejó «Nuevo lead», o un enlace) lo elige el formulario cuando coincide con lo resuelto.
 export function NuevoProyecto({
   puedeEditar,
-  puedeVerLeads,
-  puedeCrearLeads,
+  leads,
   vehiculoDeLaUrl,
   leadDeLaUrl,
   dondePuedeDestrabar,
@@ -58,8 +56,7 @@ export function NuevoProyecto({
       apertura={panel.apertura}
       vehiculoInicial={vehiculoInicial}
       avisoDelVehiculo={pedido !== null && vehiculoInicial === null ? AVISO_DEL_VEHICULO : null}
-      puedeVerLeads={puedeVerLeads}
-      puedeCrearLeads={puedeCrearLeads}
+      leads={leads}
       dondePuedeDestrabar={dondePuedeDestrabar}
       pestana={pestana}
       dejarDebajo={panel.dejarDebajo}
