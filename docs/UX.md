@@ -36,7 +36,7 @@ Cada meta la hace cumplir su e2e, en escritorio y celular.
 2. Teléfono completo (400 ms) → `verificar_telefono`: mío, de otro (sólo quién) o sin dueño («Tomar lead»: se adopta al guardar). Existente
    o ajeno no deja seguir. Debajo, sin servidor, cómo se guardará y el país, que llena «País» si está vacío.
 3. Tarjetas según el **acomodo del alta** (de fábrica: Contacto, Notas, una por grupo de campos y Clasificación; tipo en segmentos, origen
-   en chips: el último de la persona). Cada requerido suma un paso: Configuración avisa desde el cuarto.
+   en chips: el último de la persona), lo de abajo después de lo de arriba. Cada requerido suma un paso: Configuración avisa desde el cuarto.
 4. «Crear lead» (o Enter) guarda lead y teléfonos extra en una transacción y abre **«Lead creado · <nombre>»**
    (`?panel=lead-creado&para=<id>`): «Anotar el primer seguimiento», «Ver la ficha» y «Crear otro lead». `Ctrl/Cmd+S` guarda y deja el alta
    vacía (aviso con «Abrir ficha»); `Ctrl/Cmd+Enter`, directo al primer seguimiento. Desde el «+» de cotizar: cierra y la hoja elige al
@@ -565,16 +565,21 @@ lead», que dice si el acomodo es de fábrica, propio o ilegible): «Nuevo lead�
 - **El lienzo:** el alta con datos de prueba, `inert`; cada tarjeta y cada control tiene «Elegir «X»». **La barra**: «Vista» (Escritorio, el
   ancho del modal; Celular, 412 px apilado; `?vista=`), «Agregar tarjeta» (apagado con «Hasta 20 tarjetas.»), «Restablecer» (apagado si ya
   es el de fábrica) y «Guardar» con su línea de estado. Una tarjeta vacía dice «Sin campos».
+- **Arriba y abajo:** una tarjeta «Abajo» va debajo de todas las de arriba; un control «Abajo», pegado al borde inferior de su tarjeta, con
+  lo que sobra en medio. El DOM, `Tab` y el celular siguen ese orden. En el lienzo, la pieza que dice su lado lleva su flecha («Va abajo»).
 - **Elegir:** `?pieza=tarjeta-<id>|campo-<clave>`. La tarjeta elegida lleva bordes de ancho y alto y su «⋯» («Quitar», sólo vacía: en el
   acto, con «Deshacer»).
 - **Mover:** la tarjeta, arrastrándola a un lugar libre (nada se corre; la marca dice si entra) o con Alt+flechas; Alt+Shift+flechas, su
   ancho y alto (hasta 6 filas). El control, a otro lugar u otra tarjeta; Alt+flechas lo corre y Alt+Shift+←/→ cambia su ancho (un tercio, la
-  mitad, entero). Cada movida se anuncia y la que no se hace dice por qué. En «Celular» se mueven sólo los controles.
+  mitad, entero). Cada movida se anuncia y la que no se hace dice por qué. En «Celular» se mueven sólo los controles. Mover no cambia el
+  «Va»: el control que sigue a su tarjeta sigue a la de llegada. Con Alt+flechas se corre entre los de su lado. La fila que se anuncia es la
+  del diseño, no la dibujada.
 - **Inspector:** un drawer al costado, no modal; cada cambio se aplica en el acto. Tarjeta: «Título» y «Descripción corta» (vacíos, el
-  automático), columna, fila, ancho, alto y el ancho de cada control. Control: su tarjeta y su ancho; teléfono y nombre no se quitan. Un
-  campo se apaga en «Campos», no aquí.
+  automático), columna, fila, ancho, alto, «Va» («Como el formulario», «Arriba», «Abajo»), «Campos, por defecto» («Arriba», «Abajo») y el
+  ancho de cada control. Control: su tarjeta, su ancho y «Va» («Como la tarjeta», «Arriba», «Abajo»); teléfono y nombre no se quitan. Un
+  lado que no se conoce dice «Elige arriba o abajo.» y guardar lo rechaza. Un campo se apaga en «Campos», no aquí.
 - **Guardar:** `PT409` dice quién lo cambió y que recargar pierde lo no guardado, que vuelve al volver a la pestaña.
-- **Restablecer** (`?panel=restablecer-acomodo`): vuelve el de fábrica para todos; un conflicto se dice dentro del diálogo.
+- **Restablecer** (`?panel=restablecer-acomodo`): vuelve el de fábrica para todos, con todo arriba; un conflicto se dice dentro del diálogo.
 - **Ilegible:** lo dice con «Restablecer el acomodo»; el lienzo arranca del de fábrica y el alta lo dibuja sin aviso. Un campo nuevo va con
   los de su grupo.
 - **Celular (< 1.024 px):** sin editor; el formulario a 412 px en sólo lectura.

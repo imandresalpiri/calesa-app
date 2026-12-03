@@ -1,6 +1,6 @@
-// Los controles dentro de las tarjetas del acomodo (docs/GLOSARIO.md › «Acomodo del alta»): van en orden, en flujo, cada uno con su ancho. Se
-// mueven dentro de su tarjeta (Alt+flechas) o a otra (arrastrando o con «Tarjeta» del inspector) y cambian de ancho (1/3, 1/2, Entera). Ninguno se
-// quita: qué campos hay se decide en «Campos». Puras.
+// Los controles dentro de las tarjetas del acomodo (docs/GLOSARIO.md › «Acomodo del alta»): van en orden, en flujo, cada uno con su ancho y de su lado
+// (moverlos no lo cambia: `alineacion.ts`). Se mueven dentro de su tarjeta (Alt+flechas) o a otra (arrastrando o con «Tarjeta» del inspector) y cambian de
+// ancho (1/3, 1/2, Entera). Ninguno se quita: qué campos hay se decide en «Campos». Puras.
 import {
   ANCHOS_DEL_CAMPO,
   ETIQUETA_DEL_ANCHO,
@@ -8,6 +8,7 @@ import {
   type AnchoDelCampo,
   type TarjetaDelAcomodo,
 } from './forma'
+import { alineacionDelCampo, camposEnSuOrden } from './alineacion'
 import { NADA, sinCambio, type Edicion, type NombresDelAcomodo } from './edicion'
 import type { Direccion } from '@/shared/lib/rejilla/rejilla'
 
@@ -27,7 +28,10 @@ export function dondeEstaElCampo(
   return null
 }
 
-// «Moviste «Correo» a «Contacto», en el lugar 2 de 3.»
+const mismasClaves = (a: readonly { clave: string }[], b: readonly { clave: string }[]) =>
+  a.length === b.length && a.every((c, i) => c.clave === b[i]?.clave)
+
+// «Moviste «Correo» a «Contacto», en el lugar 2 de 3.» El lugar es el que se lee: los de arriba primero.
 const anuncioDelCampo = (campo: string, tarjeta: string, lugar: number, de: number) =>
   `Moviste ${campo} a ${tarjeta}, en el lugar ${String(lugar)} de ${String(de)}.`
 
@@ -48,21 +52,23 @@ export function moverCampo(
   const indice = Math.max(0, Math.min(destino.indice, llegada.campos.length))
   if (llegada.id === origen.tarjeta.id && indice === origen.indice) return NADA
   const campos = [...llegada.campos.slice(0, indice), campo, ...llegada.campos.slice(indice)]
+  const conEl = { ...llegada, campos }
+  const enSuOrden = camposEnSuOrden(conEl)
+  // Pasar sobre los del otro lado no cambia lo que se lee.
+  if (llegada.id === origen.tarjeta.id && mismasClaves(enSuOrden, camposEnSuOrden(origen.tarjeta)))
+    return NADA
   return {
-    acomodo: {
-      ...a,
-      tarjetas: sin.map((t) => (t.id === llegada.id ? { ...t, campos } : t)),
-    },
+    acomodo: { ...a, tarjetas: sin.map((t) => (t.id === llegada.id ? conEl : t)) },
     anuncio: anuncioDelCampo(
       nombres.campo(clave),
       nombres.tarjeta(llegada.id),
-      indice + 1,
+      enSuOrden.findIndex((c) => c.clave === clave) + 1,
       campos.length,
     ),
   }
 }
 
-// Alt+↑ o Alt+← lo adelanta un lugar en su tarjeta; Alt+↓ o Alt+→ lo atrasa. Contra el borde, lo dice.
+// Alt+↑ o Alt+← lo adelanta un lugar entre los de su lado de la tarjeta; Alt+↓ o Alt+→ lo atrasa. Contra el borde, lo dice.
 export function moverCampoConTeclas(
   a: AcomodoDelAlta,
   clave: string,
@@ -70,16 +76,22 @@ export function moverCampoConTeclas(
   nombres: NombresDelAcomodo,
 ): Edicion {
   const origen = dondeEstaElCampo(a, clave)
-  if (origen === null) return NADA
+  const campo = origen?.tarjeta.campos[origen.indice]
+  if (origen === null || campo === undefined) return NADA
+  const t = origen.tarjeta
+  const lado = alineacionDelCampo(campo, t)
+  const deSuLado = t.campos.filter((c) => alineacionDelCampo(c, t) === lado)
   const antes = direccion === 'arriba' || direccion === 'izquierda'
-  const indice = origen.indice + (antes ? -1 : 1)
-  const nombre = nombres.campo(clave)
-  const tarjeta = nombres.tarjeta(origen.tarjeta.id)
-  if (indice < 0) return sinCambio(`${nombre} ya es el primero de ${tarjeta}.`)
-  if (indice >= origen.tarjeta.campos.length) {
-    return sinCambio(`${nombre} ya es el último de ${tarjeta}.`)
+  const vecino = deSuLado[deSuLado.indexOf(campo) + (antes ? -1 : 1)]
+  if (vecino === undefined) {
+    const entre =
+      deSuLado.length === t.campos.length
+        ? `de ${nombres.tarjeta(t.id)}`
+        : `de los que van ${lado} en ${nombres.tarjeta(t.id)}`
+    return sinCambio(`${nombres.campo(clave)} ya es el ${antes ? 'primero' : 'último'} ${entre}.`)
   }
-  return moverCampo(a, clave, { tarjeta: origen.tarjeta.id, indice }, nombres)
+  // El lugar del vecino sirve en los dos sentidos: contado sin el que se mueve, es justo antes o justo después de él.
+  return moverCampo(a, clave, { tarjeta: t.id, indice: t.campos.indexOf(vecino) }, nombres)
 }
 
 // «Correo» ocupa 1/2 de «Contacto». / «Correo» ocupa todo el ancho de «Contacto».

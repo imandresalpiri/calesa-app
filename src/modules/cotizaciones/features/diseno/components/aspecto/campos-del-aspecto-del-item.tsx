@@ -1,12 +1,13 @@
 'use client'
 
 import { Bloque } from '@/shared/ui/bloque'
+import { CampoVa, type PropsDeVa } from '@/shared/ui/rejilla/campo-va'
 import type { ItemDeDiseno } from '../../../../entities/diseno'
 import type { CambioDeAspectoDeItem } from '../../../../entities/diseno/edicion-del-aspecto'
 import { CamposDeEscala } from './campos-de-escala'
-import { CampoVa, type PropsDeVa } from './campo-va'
 import { camposDeTexto } from './campos-de-texto'
 import { CamposDelLugar, type PropsDelLugar } from './campos-del-lugar'
+import { COMO_LA_SECCION } from './etiquetas-del-aspecto'
 
 type Props = {
   // El prefijo de los nombres de sus campos (`<sección>__<nodo>`).
@@ -26,7 +27,7 @@ export function CamposDelAspectoDelItem({ base, item, lugar, va, ocupado, alPone
     <Bloque titulo="Aspecto" className="mt-2">
       <div className="grid min-w-0 gap-2">
         {lugar === null ? null : <CamposDelLugar {...lugar} />}
-        {va === null ? null : <CampoVa {...va} />}
+        {va === null ? null : <CampoVa {...va} como={COMO_LA_SECCION} />}
         <div className="grid min-w-0 gap-2 @md:grid-cols-2">
           <CamposDeEscala base={base} ocupado={ocupado} campos={camposDeTexto(item, alPoner)} />
         </div>

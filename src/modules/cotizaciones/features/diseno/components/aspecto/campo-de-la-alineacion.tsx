@@ -1,8 +1,9 @@
 'use client'
 
 import { Opciones } from '@/shared/ui/opciones'
+import { OPCIONES_DE_ALINEACION } from '@/shared/ui/rejilla/campo-va'
 import type { AlineacionDeSeccion } from '../../../../entities/diseno'
-import { OPCIONES_DE_ALINEACION, PIEZAS } from './etiquetas-del-aspecto'
+import { PIEZAS } from './etiquetas-del-aspecto'
 
 type Props = {
   valor: AlineacionDeSeccion
