@@ -1,5 +1,6 @@
-// La hoja con tres tipos de cambio en su sección «Cambio» (docs/UX.md › «Cotización: hoja (estados propios)»), en las dos formas que importan para su ancho: con
-// lugar libre al lado y con la fila llena (como la sembrada). Los tres son celdas de tipo de cambio y, para la rejilla, no tienen nada de especial.
+// La hoja con tres tipos de cambio en su sección «Cambio» (docs/UX.md › «Cotización: hoja (estados propios)»), en las formas que importan para su ancho: con
+// lugar libre al lado, con la fila llena (como la sembrada) y con una celda de una sola columna. Los tres son celdas de tipo de cambio y,
+// para la rejilla, no tienen nada de especial.
 import { literal, sql } from './sql'
 
 const json = (valor: unknown) => `$e2e$${JSON.stringify(valor)}$e2e$::jsonb`
@@ -81,15 +82,29 @@ const conLaFilaLlena = resto(
   false,
 )
 
-export type FormaDeLaHoja = 'lugar-libre' | 'ensanchada' | 'fila-llena'
+// Una celda de una sola columna (`tc_oficial`, con tres libres al lado) junto a dos de 4: la que más pide de la rejilla.
+const angosta = resto(
+  [
+    celda('tc_oficial', 1, { columna: 1, fila: 1 }),
+    celda('paralelo', 4, { columna: 5, fila: 1 }),
+    celda('dolar_unificado', 4, { columna: 9, fila: 1 }),
+  ],
+  true,
+)
+
+export type FormaDeLaHoja = 'lugar-libre' | 'ensanchada' | 'fila-llena' | 'angosta'
+
+const disenoDe = (forma: FormaDeLaHoja) => {
+  if (forma === 'fila-llena') return conLaFilaLlena
+  if (forma === 'angosta') return angosta
+  return conLugarLibre(forma === 'ensanchada' ? 6 : 4)
+}
 
 // Publica la versión 1 del origen con esa fórmula y el diseño de esa forma.
 export function publicarLaHojaConTiposDeCambio(origenId: string, forma: FormaDeLaHoja): void {
-  const diseno =
-    forma === 'fila-llena' ? conLaFilaLlena : conLugarLibre(forma === 'ensanchada' ? 6 : 4)
   sql(`
     do $f$
-    declare v_def jsonb := ${json(definicion)}; v_par jsonb := '{}'::jsonb; v_dis jsonb := ${json(diseno)};
+    declare v_def jsonb := ${json(definicion)}; v_par jsonb := '{}'::jsonb; v_dis jsonb := ${json(disenoDe(forma))};
     begin
       insert into public.formulas (origen_id, version, estado, definicion, params, diseno, visibilidad, nota, publicado_en)
       values (${literal(origenId)}::uuid, 1, 'publicada', v_def, v_par, v_dis, public._preparar_publicacion(v_def, v_par, v_dis, false), 'E2E T687', now());

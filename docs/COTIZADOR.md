@@ -266,7 +266,8 @@ ver_total_bs_por_defecto?, modos_visibles?}, secciones[], tarjeta_total: {nodo, 
   dos lados, dos grupos de filas (`gruposDeLasFilas()`): las de arriba, lo que sobra y las de abajo; el DOM y el Tab, en ese orden. La
   `posicion` guardada no cambia: la fila dibujada sale de `filaDibujada()`. Donde apila, o en par, no hay grupos.
 - **La rejilla** (`docs/GLOSARIO.md` › «Rejilla de la hoja»): `posicion: {columna 1–12, fila 1–200}`; **los huecos se respetan y nada se
-  corre solo**. Bajo el corte (`corteDeLaRejilla()`) apila en orden de lectura, el del DOM.
+  corre solo**. Desde 64 rem de hoja manda lo guardado; debajo, una sección que no llega a su
+  corte (`corteDeLaRejilla()`: 16 rem por pieza) apila en orden de lectura, el del DOM.
 - Un diseño sin `posicion` es de flujo y se lee en la rejilla con el mismo dibujo (`disenoEnRejilla()`, espejo `_diseno_en_rejilla()`);
   ninguna versión guardada se reescribe.
 - **`items`:** `celda` (`nodo`, `ancho`, `secundario?`, `ayuda?`, `nivel_ver?`, `nivel_editar?`; **el par porcentaje-monto es una sola

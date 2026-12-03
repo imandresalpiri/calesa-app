@@ -494,11 +494,11 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Barra de la fórmula** — `BarraDeLaFormulaDelOrigen`: la de Planilla, Hoja y Tarjeta. No: «toolbar».
 - **Estado de la edición** — `EstadoDeLaEdicion`: «Cambios sin guardar», «Borrador» o «Publicada vN».
 - **Aspecto** — `entities/aspecto-de-la-hoja.ts`: cómo se ve una pieza, en escalas cerradas (nunca px ni hex).
-- **Rejilla de la hoja** — `entities/rejilla-de-la-hoja.ts`: la **rejilla libre** de la hoja; bajo el **corte de la
-  rejilla** apila en **orden de lectura**.
+- **Rejilla de la hoja** — `entities/rejilla-de-la-hoja.ts`: su **rejilla libre**; bajo 64 rem de hoja y el **corte de
+  la rejilla** apila en orden de lectura.
 - **Rejilla libre** — `shared/lib/rejilla/`: 12 columnas y hasta 200 filas, cada pieza en su **posición**; nada se corre solo. La usan la
   hoja y el **acomodo del alta**.
-- **Alto (filas)** — `alto` (1 a 4): filas de la rejilla que ocupa.
+- **Alto (filas)** — `alto` (1 a 4): filas que ocupa.
 - **Posición (en la rejilla)** — `posicion: { columna, fila }`, `disenoEnRejilla()`: dónde empieza la pieza. No: «coordenadas».
 - **Lugar libre (de la rejilla)** — `lugarLibre()`: donde una pieza entra sin pisar otra.
 - **Orden de lectura** — `enOrdenDeLectura()`: por fila y columna, el del DOM; con **grupos de filas**, primero el de arriba. No: «orden declarado».

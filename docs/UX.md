@@ -1023,14 +1023,15 @@ cada pieza (sección, celda, ítem, cabecera, tarjeta del total) y se edita en e
 - **Quién entra:** como «Fórmula». Abre el borrador o la publicada; sin diseño lo dice (aquí no se crea).
 - **El lienzo:** cifras de prueba y el diseño en edición, visto por quien lo ve todo, `inert`; cada pieza tiene «Elegir «X»». Con un drawer
   abierto se reajusta al ancho que éste deja. **La barra**, sobre él (`flex-wrap`): el select «Vista: Laptop ▾» (Celular, Laptop, Grande,
-  Texto al 200 %, en `?vista=`; sin él, la de la ventana), «Sin lugar en la hoja (N)» y los avisos. Debajo, «+ Sección principal» y «+
+  Texto al 200 %, en `?vista=`; sin él, la de la ventana: Laptop desde 1.024 px; un drawer no la cambia), «Sin lugar en la hoja (N)» y los avisos. Debajo, «+ Sección principal» y «+
   Sección avanzada».
 - **Elegir:** `?pieza=`. La elegida lleva su «⋯» («Mover a la sección anterior/siguiente», «Quitar») y bordes de ancho y alto; el bloque
   «Avanzado» es una pieza sin «⋯». La que no sigue a su sección lleva en la esquina una flecha con su `title` («Va arriba», «Va abajo»).
 - **Mover:** arrastrar a un lugar libre de su sección o de otra; nada se corre, la marca dice qué pasaría y donde no entra no se mueve nada.
   Una sección avanzada se intercambia con otra de su lista. Teclado: Alt+flechas (mover), Alt+Shift+flechas (ancho y alto). Cada movida se
   anuncia y la que no se hace dice por qué. **El total** no va a una sección avanzada ni con nivel.
-- **Lugar:** 12 columnas, alto hasta 4 filas; crecer o elegir en el inspector nunca empuja ni achica a otra pieza (la opción que no entra,
+- **Lugar:** 12 columnas, alto hasta 4 filas; desde 64 rem de hoja cada pieza se ve en el lugar y el tamaño guardados (Laptop y Grande),
+  mida lo que mida su sección, y en una celda angosta la letra del valor baja si la cifra no entra. Crecer o elegir en el inspector nunca empuja ni achica a otra pieza (la opción que no entra,
   apagada con su motivo). En la vista que apila no se mueve ni se arrastra un borde (el anuncio lo dice). «Avanzado» sólo tiene
   «Fila»; una sección avanzada va a todo el ancho.
 - **Sumar:** el «+» de cada sección ofrece lo que cabe y va al primer lugar libre; tope 40 piezas. **Quitar:** en el acto, con «Deshacer».

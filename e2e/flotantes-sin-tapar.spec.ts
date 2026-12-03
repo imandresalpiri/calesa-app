@@ -101,6 +101,8 @@ for (const tamano of [
     await page.setViewportSize({ width: tamano.ancho, height: tamano.alto })
     const barra = await cambiarLaHoja(page)
     if (tamano.texto !== 'normal') await alDoscientos(page)
+    // La barra se pega abajo mientras se ve su editor: el texto grande alarga lo de arriba y puede dejar la hoja bajo el borde de la pantalla.
+    await page.locator('[data-lienzo-de-la-hoja]').scrollIntoViewIfNeeded()
     await expect(barra).toContainText('Tienes cambios sin guardar')
     await expect.poll(async () => seCruzan(await caja(barra), await caja(chat(page)))).toBe(false)
     await capturar(page, info, `hoja-${tamano.ancho}`)

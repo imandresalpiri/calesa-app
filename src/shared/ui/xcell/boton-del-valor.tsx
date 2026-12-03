@@ -1,6 +1,6 @@
 'use client'
 
-import type { KeyboardEvent, RefObject } from 'react'
+import type { CSSProperties, KeyboardEvent, RefObject } from 'react'
 import {
   BOTON_CHICO,
   BOTON_CHICO_BLOQUEADO,
@@ -19,6 +19,8 @@ type Props = {
   grande: boolean
   // Su lugar en la rejilla de la celda (`data-lugar`: `a` el primero que se ve, `b` el otro).
   lugar: Lugar
+  // Cuántos caracteres tiene su cifra (`--xcell-cifras`): con ellos la letra baja si en una celda angosta no entra.
+  estilo: CSSProperties
   // Su lugar entre los valores: 0 el primero que se ve (recibe el foco al volver de ↺ y es el que busca la hoja).
   parada: number
   moneda: string | undefined
@@ -68,6 +70,7 @@ export function BotonDelValor(props: Props) {
       data-vacio={datos.valor === null ? '' : undefined}
       data-blanco={props.blanco ? '' : undefined}
       data-lugar={props.lugar}
+      style={props.estilo}
       className={claseDelBoton(props.grande, props.soloEsteLado)}
       aria-labelledby={`${idDeLaEtiqueta} ${idDelBoton}`}
       aria-describedby={

@@ -2,21 +2,22 @@
 // va en clases y variables sobre los nodos que ya existen, ningún nodo nuevo. Tailwind no ve una clase armada con un trozo: cada una va escrita entera en su
 // tabla. Sin aspecto, cada función devuelve la clase de siempre, letra por letra (lo fija `clases-de-la-rejilla.test.ts`).
 //
-// Los ítems se miden contra su sección (el contenedor sin nombre más cercano) y las secciones contra `@container/secciones`. Bajo el primer corte todo
-// ocupa las 12 pistas y no hay hueco de columna: al 200 % los 11 huecos no caben (docs/LECCIONES.md › «Interfaz»).
+// Los ítems se miden contra su sección (el contenedor sin nombre más cercano) y, desde 64 rem, contra la hoja (`@container/secciones`), como las secciones.
+// Bajo 16 rem de sección (`3xs`) no hay hueco de columna: al 200 % los 11 huecos no caben (docs/LECCIONES.md › «Interfaz»).
 import {
   alineacionDeLaSeccion,
   type AspectoDeCabecera,
   type AspectoDeSeccion,
   type RepartoDeLaSeccion,
 } from '../../../entities/aspecto-de-la-hoja'
-import type { AnchoDeCelda, Enfasis, Letra } from '../../../entities/diseno'
+import type { Enfasis, Letra } from '../../../entities/diseno'
 import {
   altoSirve,
   COLUMNAS_DE_LA_REJILLA,
-  columnasDeLaCelda,
+  columnasDelItem,
   corteDe,
   SECCION_AUTOMATICA,
+  type AnchoDelItem,
   type Corte,
   type Posicion,
 } from '../../../entities/rejilla-de-la-hoja'
@@ -24,17 +25,19 @@ import {
   corteConPosicion,
   FILAS_DE_LA_REJILLA_DE_CELDAS,
   FILAS_DE_LA_REJILLA_DE_SECCIONES,
+  FILAS_DESDE_LA_HOJA,
   POSICION_DE_LA_SECCION,
   POSICION_DEL_ITEM,
+  POSICION_DESDE_LA_HOJA,
 } from './clases-de-la-posicion'
 
 // Los cortes a los que llega `corteDe()` (los demás nunca salen).
-type CorteUsado = 'lg' | '2xl' | '3xl' | '5xl' | '7xl'
+type CorteUsado = 'lg' | '2xl' | '3xl' | '5xl'
 type Filas = Readonly<Record<2 | 3 | 4, string>>
 
 export const COLUMNAS_DEL_ITEM: Readonly<Record<number, string>> = {
-  1: 'col-span-12 @7xl:col-span-1',
-  2: 'col-span-12 @7xl:col-span-2',
+  1: 'col-span-12 @5xl:col-span-1',
+  2: 'col-span-12 @5xl:col-span-2',
   3: 'col-span-12 @5xl:col-span-3',
   4: 'col-span-12 @3xl:col-span-4',
   5: 'col-span-12 @2xl:col-span-5',
@@ -51,14 +54,13 @@ export const FILAS_DEL_ITEM: Readonly<Record<CorteUsado, Filas>> = {
   '2xl': { 2: '@2xl:row-span-2', 3: '@2xl:row-span-3', 4: '@2xl:row-span-4' },
   '3xl': { 2: '@3xl:row-span-2', 3: '@3xl:row-span-3', 4: '@3xl:row-span-4' },
   '5xl': { 2: '@5xl:row-span-2', 3: '@5xl:row-span-3', 4: '@5xl:row-span-4' },
-  '7xl': { 2: '@7xl:row-span-2', 3: '@7xl:row-span-3', 4: '@7xl:row-span-4' },
 }
 
 // La sección «Automática» (sin ancho): la mitad desde 64 rem del contenedor de las secciones, como siempre.
 export const COLUMNAS_DE_LA_SECCION: Readonly<Record<number | 'AUTOMATICA', string>> = {
   AUTOMATICA: 'col-span-12 @5xl/secciones:col-span-6',
-  1: 'col-span-12 @7xl/secciones:col-span-1',
-  2: 'col-span-12 @7xl/secciones:col-span-2',
+  1: 'col-span-12 @5xl/secciones:col-span-1',
+  2: 'col-span-12 @5xl/secciones:col-span-2',
   3: 'col-span-12 @5xl/secciones:col-span-3',
   4: 'col-span-12 @3xl/secciones:col-span-4',
   5: 'col-span-12 @2xl/secciones:col-span-5',
@@ -91,19 +93,14 @@ export const FILAS_DE_LA_SECCION: Readonly<Record<CorteUsado, Filas>> = {
     3: '@5xl/secciones:row-span-3',
     4: '@5xl/secciones:row-span-4',
   },
-  '7xl': {
-    2: '@7xl/secciones:row-span-2',
-    3: '@7xl/secciones:row-span-3',
-    4: '@7xl/secciones:row-span-4',
-  },
 }
 
 // El relleno de una sección (o de la cabecera hecha caja), la separación entre sus celdas y la densidad de sus celdas (la XCell lee `--xcell-*`).
 export const RELLENO = { chico: 'p-2', medio: 'p-4', grande: 'p-6' } as const
 export const SEPARACION = {
-  chica: 'gap-y-2 @lg:gap-x-2',
-  media: 'gap-y-3 @lg:gap-x-3',
-  grande: 'gap-y-5 @lg:gap-x-5',
+  chica: 'gap-y-2 @3xs:gap-x-2',
+  media: 'gap-y-3 @3xs:gap-x-3',
+  grande: 'gap-y-5 @3xs:gap-x-5',
 } as const
 export const DENSIDAD = {
   comoda: '',
@@ -164,10 +161,12 @@ function filas(
 }
 
 // Lo que el lugar de un ítem lee: lo comparten el ítem de la hoja y el del diseño.
-export type LugarDelItem = (
-  | { tipo: 'celda'; ancho: AnchoDeCelda }
-  | { tipo: 'atajos' | 'variante' | 'interruptor' | 'subtotal' | 'total'; ancho?: number }
-) & { alto?: number; letra?: Letra; enfasis?: Enfasis; posicion?: Posicion }
+export type LugarDelItem = AnchoDelItem & {
+  alto?: number
+  letra?: Letra
+  enfasis?: Enfasis
+  posicion?: Posicion
+}
 
 // La posición de una pieza si su rejilla la dibuja (`corte`) y la pieza la trae; con más de una fila, lo de adentro estira para llenarlas.
 const enSuLugar = (
@@ -182,14 +181,14 @@ const enSuLugar = (
 // Un ítem en la rejilla de su sección: sus columnas (la celda, con nombre o en número; los demás, toda la fila si no dicen), sus filas desde el mismo corte
 // (lo de adentro estira para llenarlas), y su letra y énfasis. Con el corte de su rejilla, además su posición desde ese corte (`estiloDelItem()`).
 export function claseDelItem(item: LugarDelItem, corte?: CorteDeSuRejilla): string {
-  const columnas =
-    item.tipo === 'celda' ? columnasDeLaCelda(item.ancho) : (item.ancho ?? COLUMNAS_DE_LA_REJILLA)
+  const columnas = columnasDelItem(item)
   const conFilas = filas(FILAS_DEL_ITEM, columnas, item.alto)
   const lugar = enSuLugar(POSICION_DEL_ITEM, item, corte)
   return unir(
     COLUMNAS_DEL_ITEM[columnas] ?? COLUMNAS_DEL_ITEM[COLUMNAS_DE_LA_REJILLA],
     conFilas,
     lugar.clase,
+    lugar.clase !== undefined && POSICION_DESDE_LA_HOJA,
     (conFilas !== undefined || lugar.estira) && '[&>*]:h-full',
     deTexto(item),
   )
@@ -267,6 +266,7 @@ export const claseDeLaRejillaDeCeldas = (
   unir(
     `grid grid-cols-12 gap-x-0 ${SEPARACION[seccion.separacion ?? 'media']}`,
     corte !== undefined && FILAS_DE_LA_REJILLA_DE_CELDAS[corteConPosicion(corte)],
+    corte !== undefined && FILAS_DESDE_LA_HOJA,
     CELDAS[reparto],
   )
 
