@@ -1,7 +1,7 @@
 // Las acciones de un aviso viajan como datos, no como funciones: el servidor dice qué pasó (`ErrorApp.causa`), `entities/` de cada módulo
 // traduce esa causa a ofertas y la interfaz las dibuja (`<AccionesDelAviso>`, `avisarError(error, { acciones })`, las líneas del «⋯»).
 // Sin React: lo usan `entities/` (cero I/O) y los componentes.
-import { CLAVE_DE_PANEL } from './filtros/url'
+import { CLAVE_DE_PANEL } from './filtros/claves'
 
 // Lo que se puede hacer desde un aviso. `ir` y `panel` navegan; `reintentar`, `deshacer` y `recargar` las ejecuta quien dibuja el aviso
 // (`alReintentar`, `alDeshacer`, `alRecargar`); `recargar` sin manejador recarga la página.

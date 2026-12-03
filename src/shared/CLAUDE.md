@@ -1,6 +1,6 @@
 # shared
 
-Infraestructura sin reglas de negocio: clientes de Supabase, permisos, errores como valores, formato, configuración y los componentes que usan todos los módulos.
+Infraestructura sin reglas de negocio: clientes de Supabase, permisos, errores como valores, formato, configuración y componentes compartidos.
 
 ## Entra y sale
 
@@ -22,22 +22,22 @@ Infraestructura sin reglas de negocio: clientes de Supabase, permisos, errores c
 - Espejos de la base, con test: `claveDeCatalogo()` = `_catalogo_clave()` (`lib/catalogos/propios.ts`, contra PGlite); `nombreLimpio()` y
   `claveDeNombre()` = `_nombre_limpio()` y `_nombre_de_catalogo()` (`lib/catalogo/`); `lib/campos/rango.ts` = `_valor_fuera_de_rango` y
   `_campo_rango`; `lib/iconos.ts` = `_iconos_del_catalogo()`.
-- `lib/catalogos/propios.ts`: lo propio de un origen o compartido: `loQueUsaElOrigen()`, `tapadoPor()` (el propio que tapa a un
-  compartido), `loQueUsanLosOrigenes()`.
-- `lib/email/`: `enviarEmail()`, la única puerta del correo (`EMAIL_PROVEEDOR`: `mailpit`, `resend`, `cloudflare`; `pnpm email:probar`).
+- `lib/catalogos/propios.ts`: lo propio de un origen o compartido: `loQueUsaElOrigen()`, `tapadoPor()`, `loQueUsanLosOrigenes()`.
+- `lib/email/`: `enviarEmail()`, la única puerta del correo (`EMAIL_PROVEEDOR`; `pnpm email:probar`).
 - `config/esquemas.ts`: el entorno en Zod (`entornoPublico()`, `entornoDelServidor()`, `pnpm env:check`).
 - `ui/diferido.tsx`: `diferido()`, con el código pedido en un efecto y puesto con un `setState` (un `lazy` revela a ≥ 300 ms); con `aviso: 'aqui'`, `respaldo(props)` se dibuja bajo «Sin conexión» si el código no llega.
 - Diálogos por URL: `ui/modal.tsx`, `ui/confirmar.tsx`, `ui/drawer.tsx` (`desplazamiento="propio"`, `alto="ajustable"`, `alCostado`: no
   modal, tocar afuera no cierra). `useEnvioConVersion()`: envío con versión y conflicto («Recargar»).
-- `ui/modal-de-creado.tsx`: `<ModalDeCreado>` («Lead creado», «Vehículo creado»): salidas de menor a mayor (la última, con el foco) y
-  «Crear otro…».
+- `ui/modal-de-creado.tsx`: `<ModalDeCreado>`: salidas de menor a mayor (la última, con el foco) y «Crear otro…».
 - `ui/vuelta-del-foco.ts`: `abrirConVuelta()` y `useVueltaDelFoco()`: «atrás» devuelve el foco a quien abrió el panel (marca en
   `history.state` y en `sessionStorage`, porque `shallow: false` la borra); la usa `usePanelPorUrl()`.
 - `ui/bloque.tsx`: `<Bloque>`, una `<section>` a la vista con su `h3`, nunca plegable; el anidado (`h4`), sólo el panel de una fase.
 - `ui/lista/`: el patrón de toda lista (`UnaSolaVista`, `TablaDeLista`, `TarjetaDeLista`, `ConmutadorDeVista`) y `CajaDeLaLista` (la lista de
   un `<FilterShell>` que se desplaza por dentro; sus clases, en `caja-de-la-lista.estilos.ts`).
+- «Ordenar» con los filtros (`?modo=`): `ordenable` en el esquema, `ordenaDeVerdad()`, `leerPorTramos()` (`lib/filtros/tramos.ts`, sólo servidor) y `<SeparadorEnTabla>` o
+  `<SeparadorEnLista>`. `lib/filtros/modo.ts` lleva Zod: lo del marco importa las claves de `lib/filtros/claves.ts`.
 - Modo Live: `lib/modo-live.ts` (cookie `modo-live`), `ui/live.ts` (`useLive()`), `ui/proveedor-del-live.tsx` (`useConmutarElLive()`).
-  Qué oculta lo decide `equipo`; `shared` sólo sabe si está encendido.
+  Qué oculta lo decide `equipo`.
 - `lib/rejilla/` y `ui/rejilla/`: la rejilla libre de 12 columnas de la hoja y del acomodo del alta (`ui/rejilla/CLAUDE.md`).
 - `lib/acomodo/` y `ui/acomodo/`: el acomodo de un alta, su validación (espejo de `_acomodo_del_alta_motivo()`) y su editor
   (`ui/acomodo/CLAUDE.md`).
@@ -64,7 +64,7 @@ Infraestructura sin reglas de negocio: clientes de Supabase, permisos, errores c
 ## Ojo
 
 - `admin.ts` importa `server-only`; el lint sólo deja crearlo en los cuatro archivos que nombra `eslint.config.mjs`.
-- Ningún archivo se llama `resend.ts`: el lint prohíbe importar algo llamado `resend`.
+- Ningún archivo se llama `resend.ts`: lo prohíbe el lint.
 - `use-instalacion.ts` pone sus oyentes (`beforeinstallprompt`) al evaluarse el módulo, no en un efecto: el navegador avisa una sola vez.
 - Esc en un diálogo lo atiende Base UI (cierra el de arriba y detiene el evento): `<Modal>` no registra el atajo «cerrar».
 - Un `<Modal>` abierto desde un `<Drawer>` se dibuja dentro de los hijos del Drawer.
@@ -81,6 +81,6 @@ Infraestructura sin reglas de negocio: clientes de Supabase, permisos, errores c
 - `<EsqueletoDeFichaEnDosColumnas>`: el `loading.tsx` lo importa por su ruta, no por el barril.
 - Safari devuelve PNG si le pides WebP: `comprimirImagen()` reintenta en JPEG; la extensión sale de `extensionDe(blob.type)`.
 - Las `NEXT_PUBLIC_*` se leen con el nombre literal.
-- shadcn usa variables (`bg-primary`) que `globals.css` apunta a los tokens. Los `MENSAJE_*` de `errores.ts` también hablan de tú.
+- shadcn usa variables (`bg-primary`) que `globals.css` apunta a los tokens.
 - `vitest` no limpia entre pruebas: un test que monta diálogos usa `afterEach(cleanup)`.
-- La vuelta del foco se prueba con `probarLaVuelta()` (`ui/vuelta-del-foco.soporte.tsx`): cuatro por función que abre.
+- La vuelta del foco se prueba con `probarLaVuelta()` (`ui/vuelta-del-foco.soporte.tsx`).

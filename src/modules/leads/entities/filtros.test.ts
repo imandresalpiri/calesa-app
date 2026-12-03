@@ -80,6 +80,7 @@ describe('esquemaDeFiltrosDeLeads', () => {
       'tachados',
       'favoritos',
       'sin_seguimiento',
+      'ultimo_seguimiento',
       'tipo',
       'origen',
       'a.ciudad',
@@ -92,7 +93,7 @@ describe('esquemaDeFiltrosDeLeads', () => {
       esquema()
         .filtros.filter((f) => f.seccion === 'datos')
         .map((f) => f.clave),
-    ).toEqual(['sin_seguimiento', 'tipo', 'origen', 'a.ciudad', 'a.edad', 'a.ci', 'a.signo'])
+    ).toEqual(claves.slice(2))
     expect(esquema().busqueda?.etiqueta).toBe('Buscar por nombre o número')
     expect(esquema().filtros.find((f) => f.clave === 'a.edad')?.etiqueta).toBe('EDAD')
   })
@@ -109,6 +110,7 @@ describe('esquemaDeFiltrosDeLeads', () => {
       'tachados',
       'favoritos',
       'sin_seguimiento',
+      'ultimo_seguimiento',
       'tipo',
     ])
   })
@@ -131,7 +133,12 @@ describe('esquemaDeFiltrosDeLeads', () => {
       verTodos: false,
       etiquetas: [],
     })
-    expect(sin.filtros.map((f) => f.clave)).toEqual(['tachados', 'favoritos', 'sin_seguimiento'])
+    expect(sin.filtros.map((f) => f.clave)).toEqual([
+      'tachados',
+      'favoritos',
+      'sin_seguimiento',
+      'ultimo_seguimiento',
+    ])
   })
 
   it('sólo quien ve «todos» recibe la aclaración en un filtro privado', () => {

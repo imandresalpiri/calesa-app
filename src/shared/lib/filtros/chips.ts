@@ -3,12 +3,15 @@ import { formatearFecha } from '../fechas'
 import { formatearNumero } from '../formato'
 import type { DefFiltro, EsquemaDeFiltros, ValorDeFiltro, ValoresDeFiltros } from './esquema'
 import { cumpleElMinimo } from './minimo'
+import { CLAVE_DE_MODO, filtrosQueOrdenan, ordenaDeVerdad } from './modo'
 import { escribirFiltro } from './url'
 
 export type Chip = {
   // Estable entre renders: sirve de `key`.
   id: string
   texto: string
+  // Lo que lee un lector de pantalla si no es «Quitar el filtro <texto>» (empieza por el texto que se ve).
+  nombre?: string
   // Lo que hay que poner en la URL para quitar justo este chip.
   alQuitar: Record<string, string | null>
 }
@@ -73,12 +76,29 @@ function chipsDeUno(def: DefFiltro, valor: ValorDeFiltro, formato: Formato): Chi
   }
 }
 
+// «Ordenando por 2 filtros»: va primero y quitarlo vuelve a «Filtrar» (los filtros quedan).
+function chipDelModo(esquema: EsquemaDeFiltros, valores: ValoresDeFiltros): Chip[] {
+  if (!ordenaDeVerdad(esquema, valores)) {
+    return []
+  }
+  const cuantos = filtrosQueOrdenan(esquema, valores)
+  const texto = `Ordenando por ${cuantos === 1 ? '1 filtro' : `${String(cuantos)} filtros`}`
+  return [
+    {
+      id: CLAVE_DE_MODO,
+      texto,
+      nombre: `${texto}: volver a filtrar`,
+      alQuitar: { [CLAVE_DE_MODO]: null },
+    },
+  ]
+}
+
 export function chipsDe(
   esquema: EsquemaDeFiltros,
   valores: ValoresDeFiltros,
   formato: Formato = {},
 ): Chip[] {
-  const chips: Chip[] = []
+  const chips: Chip[] = chipDelModo(esquema, valores)
   if (
     esquema.busqueda &&
     valores.busqueda !== '' &&

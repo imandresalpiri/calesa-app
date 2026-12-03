@@ -28,6 +28,9 @@ const CLAVE_DE_ATRIBUTO = /^[a-z][a-z0-9_]{1,40}$/
 // Cada atributo de la tabla vuelve con este prefijo en su alias (`a_ciudad`).
 const PREFIJO_DE_ALIAS = 'a_'
 
+// Una página de un listado que ordena por sus filtros (`?modo=ordenar`): las primeras `cumplen` filas los cumplen todos.
+export type OrdenDelListado = { cumplen: number }
+
 // Una fila sin lo último ni lo próximo: la que arma quien no lee del listado (la ficha, un test).
 export { SIN_ULTIMO_CONTACTO }
 
