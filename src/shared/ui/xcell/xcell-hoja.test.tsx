@@ -98,6 +98,7 @@ const dibujos = vi.hoisted(() => ({ n: 0 }))
 vi.mock('./texto-de-valor', async (original) => {
   const real = await original<typeof TextoDeValorReal>()
   return {
+    ...real,
     TextoDeValor: (props: Parameters<typeof real.TextoDeValor>[0]) => {
       dibujos.n += 1
       return real.TextoDeValor(props)

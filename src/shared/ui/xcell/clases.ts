@@ -46,18 +46,19 @@ export const ACCIONES = `flex shrink-0 items-center gap-2 ${BLANCO_TACTIL}`
 // las tres. Los cortes van en rem: con el texto al 200 % la celda se apila sola. La entrada lleva el mismo lugar que el botón que reemplaza.
 export type Lugar = 'a' | 'b'
 
-// El valor, en la monoespaciada de los tokens (`--font-mono`) con cifras tabulares: nunca se corta (no se parte ni se achica). Su caja mide la línea de la
+// El valor, en la monoespaciada de los tokens (`--font-mono`) con cifras tabulares: nunca se corta ni se parte. Bajo 13 rem de celda, si la cifra no entra
+// en su letra, la letra baja hasta que entra (`--xcell-tope` en `xcell.css`, con sus `--xcell-cifras`); la que entra no cambia. Su caja mide la línea de la
 // celda (`--xcell-linea`) y centra el texto: el alto es el mismo en reposo, editando y sin valor («Sin valor», `data-vacio`, en la letra del texto).
-const CAJA_SIN_BORDE = `h-[var(--xcell-linea,44px)] inline-flex shrink-0 items-center justify-end rounded-sm text-right font-mono whitespace-nowrap tabular-nums data-[vacio]:font-sans data-[vacio]:font-normal data-[vacio]:text-(length:--text-sm)`
+const CAJA_SIN_BORDE = `h-[var(--xcell-linea,44px)] inline-flex shrink-0 items-center justify-end rounded-sm text-right font-mono whitespace-nowrap tabular-nums data-[vacio]:font-sans data-[vacio]:font-normal data-[vacio]:text-(length:--xcell-chica)`
 // El lado grande (el monto; en un par con el monto de secundario, el %) en 1,5 veces la letra de la hoja y negrita (`--xcell-letra-valor`); el chico, en
-// la letra de la hoja y de peso normal, como el «13.00 %» de V1.
+// la letra de la hoja y de peso normal, como el «13.00 %» de V1. Las dos letras (`--xcell-grande`, `--xcell-chica`) las arma `xcell.css`.
 const GRANDE =
-  'min-w-[6rem] text-[length:var(--xcell-letra-valor,calc(var(--text-sm)*1.5))] leading-[1.5] font-bold'
-const CHICO = 'min-w-[3.5rem] text-(length:--text-sm) leading-5 font-normal'
-const RELLENO = 'border-0 px-2 py-1'
+  'min-w-[var(--xcell-minimo,6rem)] text-(length:--xcell-grande) leading-[1.5] font-bold'
+const CHICO = 'min-w-[var(--xcell-minimo,3.5rem)] text-(length:--xcell-chica) leading-5 font-normal'
+const RELLENO = 'border-0 px-[var(--xcell-aire,calc(var(--spacing)*2))] py-1'
 // El lado bloqueado de un par cuyo otro lado se edita (4.13-3c, P3): su caja va apagada, como un campo deshabilitado (el fondo apagado y la tinta suave,
 // AA), con el borde discontinuo que, con la celda entera bloqueada, lleva la celda. El relleno pierde el píxel del borde: mide lo mismo que la otra caja.
-const DISCONTINUA = `border border-dashed border-[color:var(--tono-borde,var(--color-line-strong))] px-[7px] py-[3px] bg-(--color-surface-2) [--tono-tinta:var(--color-ink-soft)]`
+const DISCONTINUA = `border border-dashed border-[color:var(--tono-borde,var(--color-line-strong))] px-[calc(var(--xcell-aire,8px)-1px)] py-[3px] bg-(--color-surface-2) [--tono-tinta:var(--color-ink-soft)]`
 
 // El foco es un contorno EXTERIOR, en el `-ink` del color primario (≥ 3:1 sobre la superficie en claro y en oscuro; el primario a secas da 2,8:1 en oscuro);
 // el «modificado» es un anillo INTERIOR en la tinta: no se confunden y se ven a la vez. Los controles de una celda se separan 8 px: el contorno ocupa 4.

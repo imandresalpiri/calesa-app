@@ -85,6 +85,15 @@
     scale: var(--xcell-escala);
   }
 
+  /* La letra de cada lado, grande o chica: la de la hoja o, si la celda es angosta y la cifra no entra, la que entra (`--xcell-tope`, abajo). */
+  :where([data-xcell] > [data-lugar]) {
+    --xcell-grande: min(
+      var(--xcell-letra-valor, calc(var(--text-sm) * 1.5)),
+      var(--xcell-tope, 100vw)
+    );
+    --xcell-chica: min(var(--text-sm), var(--xcell-tope, 100vw));
+  }
+
   /* En fila: el valor que se lee primero en la columna 2, el otro en la 3 y las acciones al final. */
   :where([data-xcell] > [data-lugar='a']) {
     grid-column: 2;
@@ -138,6 +147,30 @@
 
     :where([data-xcell] > [data-lugar='b'], [data-xcell] > [data-acciones]) {
       grid-row: 3;
+    }
+
+    /* La letra con la que la cifra entra entera: un carácter de la monoespaciada mide 0,6 de su letra. Sólo baja la que no cabe. */
+    :where([data-xcell] > [data-lugar]) {
+      --xcell-tope: calc(
+        (100cqi - 2 * var(--xcell-aire, calc(var(--spacing) * 2))) / (var(--xcell-cifras, 16) * 0.6)
+      );
+    }
+  }
+
+  /* Angosta (bajo 8 rem: una celda de una columna, o de dos en media sección): el valor sin mínimo ni casi relleno, y en un par cada lado en
+     su fila, con las acciones abajo. */
+  @container xc (width < 8rem) {
+    :where([data-xcell] > [data-lugar]) {
+      --xcell-aire: 2px;
+      --xcell-minimo: 0px;
+    }
+
+    :where([data-xcell][data-par] > [data-lugar='b']) {
+      grid-column: 1 / -1;
+    }
+
+    :where([data-xcell][data-par] > [data-acciones]) {
+      grid-row: 4;
     }
   }
 }
