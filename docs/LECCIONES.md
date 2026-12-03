@@ -249,7 +249,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Espera de un pedido: `conRespuesta(page, coincide, accion, espera)` de `e2e/soporte/esperas.ts`, armada antes del clic.
 - Sin red: espera el texto del pendiente, no `requestfailed`.
 - Afirma el estado nuevo (base o `expect.poll`), nunca un toast, una lista leída una vez ni un `toHaveURL` que ya se cumplía; si la lista nueva es igual a la vieja, lo que sólo dice la nueva.
-- nuqs escribe la URL después de dibujar: espera la clave antes de `reload()` o «atrás».
+- nuqs escribe la URL tras dibujar (espera la clave antes de `reload()` o «atrás») y al buscar, dos veces: para tocar un enlace, entra con `?q=`.
 - Tras una action que revalida, una señal de la página nueva antes de abrir un panel por URL; un modal diferido se abre según la URL.
 - Cerrar un panel con `shallow: false`: espera que la URL ya no lo nombre antes de decidir por `page.url()`.
 - Popover u hoja: con la pantalla en su forma final (`abrirVistaYOpciones()` reabre; `elegirEnVistaYOpciones()` insiste hasta ver la opción:

@@ -105,22 +105,23 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 ## Errores conocidos
 
 - **[—]** e2e que esperan el servidor y no la hidratación caen bajo carga — `data-hidratado`.
-- **[—]** Elegir vehículo o cliente mientras la hoja guarda guarda lo de antes (la barra queda fuera de `[data-hoja]`).
+- **[—]** Elegir vehículo o cliente mientras la hoja guarda deja lo anterior (barra fuera de `[data-hoja]`).
 - **[—]** En una guardada, papelera o reactivar descarta lo tipeado; tras «Deshacer» da PT409 contra uno mismo.
 - **[—]** «Dadas de baja» dice «Por ahora el equipo eres tú…» con personas (`cabecera-equipo.tsx`).
 - **[—]** `SelectorDeNivel` repite la clave `todos`: la suma y la base ya la trae.
 - **[—]** `rbac_eliminar_rol` de un rol en `fases_roles` da el `23503` crudo.
 - **[—]** `declaracion_leer` con un id inexistente da `55000`, no `P0002`.
-- **[—]** El `23503` de `vehiculo_crear` con su fase borrada a la vez no se traduce a PT409.
+- **[—]** `vehiculo_crear` con su fase recién borrada da `23503`, no PT409.
+- **[—]** Un enlace tocado justo tras buscar se pierde (`useFiltros` escribe dos veces).
 - **[7-5]** La campana sin red pone «Sin conexión…»: una suscripción de fondo no avisa.
-- **[—]** Guardar una preferencia de lista no se reintenta si la red se corta.
-- **[—]** El aviso de versión no sale sin secciones (`SinDatosQueVer`).
-- **[—]** Un `22023` con `hint` de un nodo `valor` se pinta bajo «Valor nuevo» del ⚙.
-- **[—]** Descartar o publicar la fórmula muestra el mensaje de la base si no es PT409.
-- **[—]** La cabecera del proyecto de repuestos no se actualiza tras pasar a stock.
-- **[—]** Tras subir en «Documentos» y cerrar, la nota escrita enseguida puede perderse al releer.
+- **[—]** Una preferencia de lista no se reintenta si se corta la red.
+- **[—]** Sin secciones no sale el aviso de versión (`SinDatosQueVer`).
+- **[—]** El `22023` con `hint` de un nodo `valor` sale bajo «Valor nuevo» del ⚙.
+- **[—]** Descartar o publicar la fórmula muestra el error crudo si no es PT409.
+- **[—]** Pasar a stock no actualiza la cabecera del proyecto.
+- **[—]** Tras subir en «Documentos» y cerrar, releer puede perder la nota recién escrita.
 - **[—]** «Actividad reciente» del vehículo escribe el lead por id.
-- **[—]** La tabla de la ayuda con muchas columnas deja texto de una letra — ancho mínimo (`tabla-de-la-ayuda.tsx`).
+- **[—]** En la ayuda, una tabla ancha deja letras sueltas — ancho mínimo (`tabla-de-la-ayuda.tsx`).
 - **[—]** «Nuevo lead»: perdida la respuesta, una verificación tardía da «Ya existe… es tuyo» con el propio id y frena «Reintentar».
 - **[—]** Intermitentes bajo carga: `agenda:208`, `modales-con-salida:194`, `maquina.test.ts`, `edicion-de-la-tabla-en-la-ayuda`, `leads-ficha-*`,
   `repuestos-pago-y-compra-comprobante:90` (también solo: mide 175,86 y espera 176), `chat-menciones:87`, `cotizaciones-listado` (E2: hidratación), `presupuesto-js` de `/perfil` en `movil`, `cotizar-panel-del-cliente:251`.
