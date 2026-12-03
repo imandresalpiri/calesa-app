@@ -133,4 +133,14 @@ describe('aplicarCondicionesDeLeads: atributos y marcas', () => {
       `or=(ultimo_seguimiento_en.not.is.null,creado_en.gte.${creadosAntesDe})`,
     ])
   })
+
+  it('«Último seguimiento» compara la fecha de la fila', () => {
+    const borde = '2026-11-25T12:00:00.000Z'
+    expect(pedidosDe({ tipo: 'ultimo_seguimiento', desde: borde })).toEqual([
+      `ultimo_seguimiento_en=gte.${borde}`,
+    ])
+    expect(pedidosDe({ tipo: 'ultimo_seguimiento', antesDe: borde })).toEqual([
+      `ultimo_seguimiento_en=lt.${borde}`,
+    ])
+  })
 })
