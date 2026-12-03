@@ -155,6 +155,12 @@ const PANTALLAS: Pantalla[] = [
   {
     titulo: 'Repuestos › Flujo de los proyectos sin vehículo',
     url: () => '/repuestos/configuracion/flujo',
+    controles: (page) => [
+      [
+        page.getByRole('heading', { name: 'Flujo de los proyectos sin vehículo', level: 2 }),
+        'el rótulo del flujo',
+      ],
+    ],
   },
   {
     titulo: 'Equipo',

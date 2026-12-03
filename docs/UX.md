@@ -336,7 +336,7 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
   cambio» (`/monedas`: `?panel=moneda-base|monedas|leyenda`, `?tc=`, `?moneda=`, `?par=`; «En la barra», hasta 3), «Integraciones» y
   «Comprobantes» (`empresa.ajustes.gestionar`).
 - **Repuestos (config)** — `/repuestos/configuracion` (`repuestos.configurar`; la raíz da 308 a `/flujo`), por el ⚙ de `/repuestos`:
-  **Flujo de los proyectos sin vehículo**, **Cotizador** (`/cotizador`: «Publicar cambios» crea una versión) y **Catálogos** (`/catalogos`: tope 200).
+  **Flujo** («Flujo de los proyectos sin vehículo»), **Cotizador** (`/cotizador`: «Publicar cambios» crea una versión) y **Catálogos** (`/catalogos`: tope 200).
 - **Orígenes** — `/configuracion/origenes`: los orígenes que la persona abre (`origenes.gestionar`, `flujos.configurar` o
   `cotizaciones.configurar` en ese origen; tope 100); crear, activar, desactivar y eliminar, con `origenes.gestionar`.
   - **«Para todos los orígenes»** (con `cotizaciones.configurar` en alguno): **Colores** y **Vigencia** (`?panel=colores|vigencia`; la

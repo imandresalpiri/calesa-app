@@ -3,8 +3,8 @@ import { unParametro } from '@/shared/lib/rutas'
 import { EstadoSinPermiso } from '@/shared/ui/estados'
 import { EditorDelFlujo } from '../../../configuracion/_flujo/editor-del-flujo'
 import { abrirLaPestana } from '../abrir'
-import { ID_DE_LA_PESTANA_DEL_FLUJO } from '../pestanas'
 import { ocultoEnElLive } from '../../../_live/guarda'
+import { ID_DEL_ROTULO_DEL_FLUJO, RotuloDelFlujo } from './rotulo-del-flujo'
 
 export const metadata: Metadata = { title: 'Flujo de los proyectos sin vehículo' }
 
@@ -22,12 +22,15 @@ export default async function PaginaDelFlujoDeRepuestos({
     return <EstadoSinPermiso />
   }
   return (
-    <EditorDelFlujo
-      permisos={abierto.sesion.permisos}
-      fijo={{ ambito: 'repuestos' }}
-      seccionPedida={unParametro(parametros['seccion'])}
-      panelPedido={unParametro(parametros['panel'])}
-      rotuladaPor={ID_DE_LA_PESTANA_DEL_FLUJO}
-    />
+    <>
+      <RotuloDelFlujo />
+      <EditorDelFlujo
+        permisos={abierto.sesion.permisos}
+        fijo={{ ambito: 'repuestos' }}
+        seccionPedida={unParametro(parametros['seccion'])}
+        panelPedido={unParametro(parametros['panel'])}
+        rotuladaPor={ID_DEL_ROTULO_DEL_FLUJO}
+      />
+    </>
   )
 }
