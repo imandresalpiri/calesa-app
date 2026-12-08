@@ -46,14 +46,17 @@ type Props = {
   sinCierreAfuera?: boolean
   // En el celular (< `sm`) ocupa toda la pantalla, no una tarjeta con margen: para una lista que se recorre (las cotizaciones de un vehículo).
   completoEnCelular?: boolean
+  // El modal mide siempre lo mismo (hasta 48 rem de alto, o la pantalla) y el cuerpo se estira: para un visor que llena lo que sobra, haya pie o no.
+  altoFijo?: boolean
 }
 
 type Ancho = 'normal' | 'amplio' | 'grande' | 'extenso' | 'completa'
 
 // El tamaño del diálogo: el ancho elegido y, si se pide, toda la pantalla en el celular.
-function clasesDelModal(ancho: Ancho, completoEnCelular: boolean): string {
+function clasesDelModal(ancho: Ancho, completoEnCelular: boolean, altoFijo: boolean): string {
   return cn(
     'flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0 max-sm:top-4 max-sm:translate-y-0',
+    altoFijo && 'h-[min(calc(100dvh-2rem),48rem)]',
     completoEnCelular &&
       'max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:translate-x-0 max-sm:rounded-none',
     ancho === 'amplio' && 'sm:max-w-lg',
@@ -68,9 +71,11 @@ function clasesDelModal(ancho: Ancho, completoEnCelular: boolean): string {
 function CuerpoDelModal({
   descripcion,
   children,
+  estirado,
 }: {
   descripcion: string | undefined
   children: ReactNode
+  estirado: boolean
 }) {
   const cuerpo = useRef<HTMLDivElement>(null)
   const desborde = useDesbordeVertical(cuerpo)
@@ -81,7 +86,10 @@ function CuerpoDelModal({
           cuerpo y el navegador lo trae a la vista al enfocarlo. */}
       <div
         ref={cuerpo}
-        className="relative grid min-h-0 min-w-0 flex-1 content-start gap-4 overflow-y-auto px-4 pt-0.5 pb-4"
+        className={cn(
+          'relative grid min-h-0 min-w-0 flex-1 gap-4 overflow-y-auto px-4 pt-0.5 pb-4',
+          estirado ? 'content-stretch' : 'content-start',
+        )}
       >
         {descripcion ? <DialogDescription>{descripcion}</DialogDescription> : null}
         {children}
@@ -109,6 +117,7 @@ export function Modal({
   alTerminarDeCerrar,
   sinCierreAfuera = false,
   completoEnCelular = false,
+  altoFijo = false,
 }: Props) {
   // Esc lo atiende Base UI, que cierra sólo el diálogo de más arriba y detiene el evento: mientras
   // un diálogo está abierto, el atajo «cerrar» de la pila no lo ve (por eso el Modal no lo registra).
@@ -132,7 +141,7 @@ export function Modal({
         showCloseButton={false}
         initialFocus={focoInicial}
         finalFocus={focoAlCerrar}
-        className={clasesDelModal(ancho, completoEnCelular)}
+        className={clasesDelModal(ancho, completoEnCelular, altoFijo)}
       >
         <DialogHeader className={cn('shrink-0 p-4 pr-12', descripcion || children ? 'pb-2' : '')}>
           <DialogTitle className="leading-snug">{titulo}</DialogTitle>
@@ -140,7 +149,9 @@ export function Modal({
         {/* La descripción se desplaza con el cuerpo: con el texto al 200 % en el celular ocupaba hasta seis líneas fijas arriba y el cuerpo quedaba en
             una cuarta parte de la pantalla (cierre 5b, defecto 4.4). */}
         {descripcion || children ? (
-          <CuerpoDelModal descripcion={descripcion}>{children}</CuerpoDelModal>
+          <CuerpoDelModal descripcion={descripcion} estirado={altoFijo}>
+            {children}
+          </CuerpoDelModal>
         ) : null}
         {pie ? (
           <DialogFooter className="m-0 shrink-0 max-sm:flex-row max-sm:flex-wrap-reverse max-sm:p-3 sm:flex-wrap [&_button]:min-h-[44px] sm:[&_button]:min-h-8 max-sm:[&>button]:min-w-fit max-sm:[&>button]:flex-1">

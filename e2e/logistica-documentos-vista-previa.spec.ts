@@ -17,10 +17,11 @@ import {
 } from './soporte/documentos'
 import { fotos } from './soporte/fotos'
 import { capturar } from './soporte/recorrido'
+import { cajaDe, exigirLaFranja, nombreMostrado, vista } from './soporte/vista-previa-de-documentos'
 import { abrirSeccionDeLaUnidad } from './soporte/unidad'
 
 // Un documento se reconoce por su miniatura y se revisa en su vista previa (T574): la fila muestra la imagen o el icono de su tipo, tocarla abre un modal de tamaño fijo en `?documento=<id>` con
-// el archivo, las flechas y, en el pie, Aprobar, Rechazar con motivo y «Visible en el portal»; el «⋯» reúne las siete acciones y la bandeja de subida se mira antes de confirmar.
+// el archivo, las flechas, «Visible en el portal» junto al estado y, en el pie, Aprobar y Rechazar con motivo; el «⋯» reúne las siete acciones y la bandeja de subida se mira antes de confirmar.
 test.describe.configure({ mode: 'serial' })
 
 let proyecto = ''
@@ -62,21 +63,6 @@ async function abrirLosDocumentos(
 }
 
 const duena = () => correoDeLaDuena
-const vista = (page: Page) => page.getByRole('dialog', { name: 'Vista previa' })
-const nombreMostrado = (modal: Locator) =>
-  modal.locator('[data-vista-previa-del-documento] [title]').first()
-
-// El alto y el ancho del modal: no cambian entre una imagen, un PDF y un aviso.
-async function cajaDe(modal: Locator): Promise<{ width: number; height: number }> {
-  // Se mide con la animación de apertura terminada: a medio abrir el modal es más chico.
-  await modal.evaluate((el) =>
-    Promise.all(el.getAnimations().map((animacion) => animacion.finished)),
-  )
-  const caja = await modal.boundingBox()
-  if (!caja) throw new Error('El modal no tiene caja.')
-  return { width: Math.round(caja.width), height: Math.round(caja.height) }
-}
-
 test('E2E la fila muestra la miniatura de la imagen y el icono del PDF; tocarla abre la vista previa y Esc devuelve el foco', async ({
   page,
 }, info) => {
@@ -159,13 +145,12 @@ test('E2E desde el pie de la vista previa se aprueba uno y se rechaza otro con s
   const modal = vista(page)
   await expect(nombreMostrado(modal)).toHaveText('foto-1.png')
   const pie = modal.locator('[data-pie-de-la-vista-previa]')
-  await cajaDe(modal)
-  const alto = await pie.boundingBox()
+  const antes = await cajaDe(modal)
   await pie.getByRole('button', { name: 'Aprobar' }).click()
   await expect(modal.getByText('Aprobado', { exact: true })).toBeVisible()
-  await expect(pie.getByRole('button', { name: 'Aprobar' })).toHaveCount(0)
-  // El pie no cambió de alto al cambiar de estado.
-  expect((await pie.boundingBox())?.height).toBe(alto?.height)
+  // Sin nada que revisar no hay pie, y el modal mide lo mismo.
+  await expect(pie).toHaveCount(0)
+  expect(await cajaDe(modal)).toEqual(antes)
 
   // Rechazar el PDF: se llega a él por las flechas, sin saber el orden.
   for (let intento = 0; intento < 3; intento++) {
@@ -178,12 +163,15 @@ test('E2E desde el pie de la vista previa se aprueba uno y se rechaza otro con s
     ).click()
   }
   await expect(nombreMostrado(modal)).toHaveText('bl.pdf')
+  await expect(pie).toBeVisible()
+  const alto = await pie.boundingBox()
   await pie.getByRole('button', { name: 'Rechazar' }).click()
   const motivo = modal.getByLabel('Motivo del rechazo')
   await expect(motivo).toBeFocused()
   await capturar(page, info, 'rechazo-con-motivo')
   await expect(pie.getByRole('button', { name: 'Confirmar rechazo' })).toBeDisabled()
-  expect((await pie.boundingBox())?.height).toBe(alto?.height)
+  // En el celular el campo y sus botones se apilan; desde `sm` el pie ya tenía el alto.
+  if (info.project.name !== 'movil') expect((await pie.boundingBox())?.height).toBe(alto?.height)
   await motivo.fill('Falta la hoja de firmas')
   await pie.getByRole('button', { name: 'Confirmar rechazo' }).click()
   await expect(modal.getByText('Rechazado', { exact: true })).toBeVisible()
@@ -199,6 +187,41 @@ test('E2E desde el pie de la vista previa se aprueba uno y se rechaza otro con s
     estado: 'rechazado',
     motivo_rechazo: 'Falta la hoja de firmas',
   })
+})
+
+test('E2E «Visible en el portal» va junto al estado, no queda un pie vacío y sigue guardando', async ({
+  page,
+}, info) => {
+  const permiso = await admin()
+    .from('tipos_documento')
+    .update({ visible_portal_permitido: true })
+    .eq('id', terreno.tipoDeBl.id)
+  expect(permiso.error).toBeNull()
+  // `foto-1.png` quedó aprobado en la prueba anterior: sin nada que revisar.
+  const hueco = await abrirLosDocumentos(page, duena(), terreno.enA.id)
+  await hueco.getByRole('button', { name: 'Ver foto-1.png' }).click()
+  const modal = vista(page)
+  await expect(modal.locator('[data-imagen-con-zoom] img')).toBeVisible()
+  await expect(modal.locator('[data-pie-de-la-vista-previa]')).toHaveCount(0)
+  await expect(modal.locator('[data-slot=dialog-footer]')).toHaveCount(0)
+  await cajaDe(modal)
+
+  await exigirLaFranja(modal, info.project.name === 'movil')
+  await capturar(page, info, 'franja-bajo-el-visor')
+  const interruptor = modal.getByRole('switch', { name: 'Visible en el portal' })
+  await expect(interruptor).not.toBeChecked()
+  await interruptor.click()
+  await expect(interruptor).toBeChecked()
+  await expect
+    .poll(async () => {
+      const fila = await admin()
+        .from('documentos')
+        .select('visible_portal')
+        .eq('id', sembrados[0]?.id ?? '')
+        .single()
+      return fila.data?.visible_portal
+    })
+    .toBe(true)
 })
 
 test('E2E el «⋯» de una fila reúne las siete acciones y «Rechazar» abre la vista previa con el motivo enfocado', async ({
@@ -257,6 +280,10 @@ test('E2E quien sólo sube ve apagado lo que no puede, con su motivo, y el «⋯
   const modal = vista(page)
   await expect(modal.getByRole('button', { name: 'Aprobar' })).toBeDisabled()
   await expect(modal.getByText('Necesitas permiso para aprobar documentos.').first()).toBeVisible()
+  // Sin el permiso se lee el estado, sin interruptor.
+  await expect(modal.getByText('Visible en el portal: No')).toBeVisible()
+  await expect(modal.getByRole('switch')).toHaveCount(0)
+  await capturar(page, info, 'vista-previa-sin-permiso')
 })
 
 test('E2E la bandeja de subida muestra miniaturas y se mira antes de confirmar, sin aprobar ni subir', async ({

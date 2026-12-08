@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { formatearFecha } from '@/shared/lib/fechas'
 import { useRegional } from '@/shared/ui/regional'
 import type { DocumentoDeLaUnidad } from '../../../entities/documentos/documento'
@@ -35,41 +36,46 @@ export function EstadoYVencimiento({
   )
 }
 
-// «Subido por Ana el 3 mar 2027. Revisado por Luis el 4 mar 2027»: sin nombre un uuid nunca se muestra (D8).
+// «Subido por Ana el 3 mar 2027 · Revisado por Luis el 4 mar 2027», en una línea (entera en `title`): sin nombre un uuid nunca se muestra (D8).
 function Autoria({ documento, nombres }: { documento: DocumentoDeLaUnidad; nombres: Nombres }) {
   const { zonaHoraria } = useRegional()
   const subidoPor = nombreDe(documento.subidoPor, nombres)
   const revisadoPor = nombreDe(documento.revisadoPor, nombres)
   const fecha = (iso: string) => formatearFecha(iso, { zona: zonaHoraria })
+  const subido = `Subido${subidoPor ? ` por ${subidoPor}` : ''} el ${fecha(documento.creadoEn)}`
+  const texto = documento.revisadoEn
+    ? `${subido} · Revisado${revisadoPor ? ` por ${revisadoPor}` : ''} el ${fecha(documento.revisadoEn)}`
+    : subido
   return (
-    <p className="min-w-0 break-words">
-      Subido{subidoPor ? ` por ${subidoPor}` : ''} el {fecha(documento.creadoEn)}
-      {documento.revisadoEn
-        ? `. Revisado${revisadoPor ? ` por ${revisadoPor}` : ''} el ${fecha(documento.revisadoEn)}`
-        : ''}
+    <p className="min-w-0 truncate text-(length:--text-xs)" title={texto}>
+      {texto}
     </p>
   )
 }
 
-// Lo que acompaña al archivo en la vista previa: estado, vencimiento, peso, el motivo del rechazo, quién lo subió y revisó y la nota. Va en una zona de alto reservado: lo que cambia de un
-// documento a otro no mueve el modal.
+// La franja bajo el visor: a la izquierda estado, vencimiento y peso; a la derecha `portal` (en el celular, debajo). Después el motivo del rechazo, quién lo subió y revisó y la nota.
 export function DatosDelDocumento({
   documento,
   nombres,
   hoy,
+  portal,
 }: {
   documento: DocumentoDeLaUnidad
   nombres: Nombres
   hoy: string
+  portal: ReactNode
 }) {
   return (
     <div
-      className="grid min-h-[5.5rem] content-start gap-1.5 text-(length:--text-sm) text-(--color-ink-soft)"
+      className="grid shrink-0 grid-cols-[minmax(0,1fr)] gap-y-0 text-(length:--text-sm) text-(--color-ink-soft) sm:gap-y-1"
       data-datos-del-documento
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <EstadoYVencimiento documento={documento} hoy={hoy} />
-        {documento.bytes !== null ? <span>{formatearBytes(documento.bytes)}</span> : null}
+      <div className="flex min-w-0 flex-col sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:min-h-11 md:min-h-8">
+          <EstadoYVencimiento documento={documento} hoy={hoy} />
+          {documento.bytes !== null ? <span>{formatearBytes(documento.bytes)}</span> : null}
+        </div>
+        {portal}
       </div>
       {documento.estado === 'rechazado' && documento.motivoDeRechazo ? (
         <p className="text-destructive min-w-0 break-words">

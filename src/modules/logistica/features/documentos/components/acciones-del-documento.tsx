@@ -6,6 +6,7 @@ import { AvisoDeConflicto } from '@/shared/ui/aviso-de-conflicto'
 import { Button } from '@/shared/ui/button'
 import type { DocumentoDeLaUnidad, TipoDeDocumento } from '../../../entities/documentos/documento'
 import {
+  hayQueRevisar,
   motivoDeRechazoValido,
   quePuedeHacer,
   type Accion,
@@ -19,7 +20,7 @@ type Props = {
   documento: DocumentoDeLaUnidad
   tipo: TipoDeDocumento | null
   contexto: ContextoDeLaFila
-  // El pie de la vista previa (de alto fijo): el motivo del rechazo se escribe en la misma línea de los botones.
+  // El pie de la vista previa: el motivo del rechazo se escribe en la misma línea de los botones.
   enLinea?: boolean
   // Arranca con el campo del motivo abierto y enfocado (rechazar desde el «⋯»): sólo si se puede rechazar.
   rechazarAlAbrir?: boolean
@@ -65,9 +66,6 @@ function AvisosDeLaRevision({
 // El campo del motivo arranca abierto sólo si se pidió rechazar y se puede.
 const motivoInicial = (rechazarAlAbrir: boolean, puede: QuePuedeHacer): string | null =>
   rechazarAlAbrir && puede.rechazar.tipo === 'habilitada' ? '' : null
-
-const hayBotones = (puede: QuePuedeHacer): boolean =>
-  puede.aprobar.tipo !== 'oculta' || puede.rechazar.tipo !== 'oculta'
 
 type PropsDeLosBotones = {
   puede: QuePuedeHacer
@@ -131,7 +129,7 @@ export function AccionesDelDocumento({
   const idMotivo = `revisar-${documento.id}-motivo`
   const porQue = motivoApagado([puede.aprobar, puede.rechazar])
   const describe = porQue ? idMotivo : undefined
-  if (!hayBotones(puede) && !error && !conflicto) return null
+  if (!hayQueRevisar(puede) && !error && !conflicto) return null
 
   function confirmarRechazo() {
     const valido = motivoDeRechazoValido(motivo ?? '')
