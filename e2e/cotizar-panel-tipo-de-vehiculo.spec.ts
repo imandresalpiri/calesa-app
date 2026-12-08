@@ -251,13 +251,15 @@ test('E6: diez tipos van en una sola fila que se desplaza, con el elegido a la v
     await page.evaluate(() => (document.documentElement.style.fontSize = ''))
 
     // Elegir el primero y después el último: al volver a abrir, cada uno queda a la vista.
-    for (const [boton, tipo] of [
-      [primero, 'autos'],
-      [ultimo, 'maquinaria_agricola'],
+    for (const [boton, tipo, transporteDelTipo] of [
+      [primero, 'autos', '3.000'],
+      [ultimo, 'maquinaria_agricola', '1.200'],
     ] as const) {
       await boton.click()
       await expect(panel(page)).toBeHidden()
       await expect.poll(() => fila(id, "atributos->>'tipo_vehiculo'")).toBe(tipo)
+      // La hoja ya se volvió a abrir con el dato nuevo: antes de eso, un clic en la barra se pierde.
+      await expect(transporte(page)).toContainText(transporteDelTipo)
       await abrirElPanel(page)
       await expect(boton).toHaveAttribute('aria-pressed', 'true')
       await expect(boton).toBeInViewport({ ratio: 1 })
