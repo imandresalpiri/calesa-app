@@ -594,6 +594,8 @@ sólo con nodos del nivel «todos».
 celdas: [{id, fila, columna, abarca_columnas?, abarca_filas?, contenido, estilo?}]}`; topes 16 columnas, 1.600 px, 120 filas, 1.000 celdas
   y **24 KiB del texto del jsonb**. `ocultar_si`: `nunca`|`no_aplica`|`no_aplica_o_cero` o `condiciones`. Contenido: `texto` (nada interpola
   `{{`), `partes`, `dato`, `logo`, `foto_del_asesor`, `vacio`, `respaldo` (el primero con valor) y `condiciones`. Estilo sin hex.
+- **`logo` con `variante?`** (`'oscuro'` o el id de `logos_empresa`; sin ella, el Principal): la base valida sólo la forma. Una variante que no
+  está (o sin archivo) se dibuja con el Principal y el editor avisa; quitarla en Empresa no toca las plantillas (`logoDeLaCelda()`).
 - El asesor (`asesor_*`, foto) es **quien mira** (`leerAsesorQueMira()`), nunca quien la creó.
 - **`validar_plantilla(plantilla, def, diseno, visibilidad, tonos)`:** STABLE, invocadora, sin leer tablas; 22023 con regla en DETAIL y `donde`
   en HINT (nombra fila o celda, **nunca el nodo**); con `def` nulo, sólo la forma. Orden fijo que fija `casos-de-plantilla.json` (lo corren
@@ -655,7 +657,7 @@ Montos siempre con moneda; Geist TTF. Con una **Plantilla por defecto** de arte 
 La tarjeta de una guardada como WebP (≤ 1.600 px, miniatura 480) **para quien la pide**, **armada al pedirla y nunca guardada** (ni tabla ni
 bucket): la evita volver a dibujar la caché del navegador.
 
-- **La huella** `cotizacion_imagen_huella(id)`: md5 de lo que el dibujo lee (cliente y vehículo sólo si quien pide los ve).
+- **La huella** `cotizacion_imagen_huella(id)`: md5 de lo que el dibujo lee (cliente y vehículo sólo si quien pide los ve; `logos_empresa`).
 - **La ETag** (`etiquetaDeLaImagen()`): huella, usuario, `VERSION_DEL_DIBUJO`, ancho y la variante (`.s` sin moneda, `.c` cliente oculto).
 - **`GET /cotizaciones/<id>/imagen`** (`?ancho=480`, `?sin-moneda=1`): `If-None-Match` igual da 304; si no, `private, no-cache`. Con «Ver
   como», sin recálculo o incompleta (`ImagenArmada.completa`): `no-store` sin ETag. Si falla, 500 `no-store`: nunca una vieja.

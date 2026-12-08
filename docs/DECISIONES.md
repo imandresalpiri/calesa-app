@@ -305,6 +305,7 @@ El qué: `docs/COTIZADOR.md` › «El diseño de la hoja» y «Plantilla de tarj
 - **Compartir en el navegador:** la imagen copiada está lista en PNG antes del toque (Safari pierde el gesto si espera) y se pide al abrir, a la par de los datos (su armado es lo más largo). Tres vistas en una caja de alto fijo (descartadas pestañas y seis botones), fuera de la URL. Vista previa del PDF con el motor de artes (`<iframe>` no existe en el celular; pdf.js pesa cientos de KB). Avisos de a uno en un hueco fijo, nunca un toast (tapa el pie y se va).
 - **La vista por defecto de compartir la resuelve el servidor y se fija una vez por apertura.** Viaja con los datos de `…/compartir`: sin otra lectura ni un salto. La de la empresa se escribe por RPC con versión (es de todos); la de la persona es una preferencia más.
 - **«Actualizar datos del vehículo» es un ícono al pie, con el toque en un popover y lo que trajo en un aviso.** Consultar gasta cuota: el toque se queda. Toda consulta que escribe vuelve a leer, y hasta entonces la siguiente espera la versión que dejó la anterior: si no, «Reintentar» chocaría con un `PT409` propio.
+- **La variante del logo de una celda no se valida al publicar:** quitarla en Empresa rompería la publicada; va el Principal con aviso.
 
 ### Tablas de referencia
 
