@@ -715,8 +715,9 @@ cada tarjeta abre la suya en `?seccion=<tarjeta>`.
   relee los resúmenes.
 - **Subir documentos** (`?subir=documentos`, sobre Documentos): sin fallos se cierra solo; con fallos, «Reintentar los N que faltan».
 - **Documentos (la lista del drawer)**: **miniatura**, nombre, estado y vencimiento en texto y su «⋯». La fila abre la **vista previa**
-  (`?documento=<id>`, tamaño fijo): imagen con zoom o PDF, ← →, «2 de 7» y el pie fijo con Aprobar, Rechazar con motivo y «Visible en el
-  portal». Sin archivo no abre.
+  (`?documento=<id>`, tamaño fijo): imagen con zoom o PDF (llena lo que sobra), ← →, «2 de 7» y, debajo, una franja: estado y peso a la
+  izquierda, «Visible en el portal» a la derecha (sin `logistica.documentos.aprobar`, sólo «Visible en el portal: Sí/No»; en el celular,
+  apilados) y en una línea quién lo subió y revisó. Pie con Aprobar y Rechazar con motivo sólo si hay algo que revisar. Sin archivo no abre.
 - **«Qué falta» al costado** desde 56 rem; **más angosto o al 200 %**, una columna y la barra «Mover» (`flujos.mover`) que lo enfoca.
 - **«Qué falta»**, de alto fijo: **un renglón por destino** (salidas de la actual; sin fase, las iniciales) con su estado y **un botón**:
   «Mover» si está listo, «Ver qué falta» si no. Releer no cambia alto ni orden. **Sin red**, apagado.
