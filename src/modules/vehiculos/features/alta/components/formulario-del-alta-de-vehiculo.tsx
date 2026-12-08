@@ -15,12 +15,10 @@ type Props = {
   id: string
   estado: Estado
   fuentes: Fuentes
-  // Las tarjetas del acomodo del origen, colocadas (`aplicarElAcomodo()` en el modal, `ordenDelAlta()` en la hoja).
+  // Las tarjetas del acomodo del origen, colocadas (`aplicarElAcomodo()`).
   tarjetas: readonly TarjetaColocada<CampoDelAlta>[]
-  // Lo que va en el lugar de «Traer de la subasta» (`<AltaPorSubasta sinMarco>`); la hoja no lo coloca (lo abre aparte).
+  // Lo que va en el lugar de «Traer de la subasta» (`<AltaPorSubasta>`).
   subasta?: ReactNode
-  // En el modal, la rejilla de 12 desde 64 rem del formulario (`@container/alta`); en la hoja, una columna en el orden de lectura.
-  enRejilla: boolean
   alRecargar: () => void
 }
 
@@ -33,7 +31,6 @@ export function FormularioDelAltaDeVehiculo({
   fuentes,
   tarjetas,
   subasta,
-  enRejilla,
   alRecargar,
 }: Props) {
   const formulario = useRef<HTMLFormElement>(null)
@@ -71,7 +68,7 @@ export function FormularioDelAltaDeVehiculo({
       id={id}
       ref={formulario}
       noValidate
-      className={enRejilla ? '@container/alta grid min-w-0 gap-4' : 'grid min-w-0 gap-4'}
+      className="@container/alta grid min-w-0 gap-4"
       onSubmit={(evento) => {
         evento.preventDefault()
         void enviar()

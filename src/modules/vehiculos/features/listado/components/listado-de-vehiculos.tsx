@@ -46,7 +46,7 @@ import { ProveedorDeMarcasDeVisto } from '@/modules/equipo/client'
 import { resolverAcciones, SIN_ACCIONES } from '@/shared/lib/acciones-del-aviso'
 import { CLAVE_DE_PANEL } from '@/shared/lib/filtros/url'
 import { AccionesDelAviso } from '@/shared/ui/acciones-del-aviso'
-import { CLAVE_DE_ALTA, PANEL_DEL_VEHICULO } from '../../panel-para-cotizar/claves'
+import { PANEL_NUEVO_VEHICULO } from '../../panel-para-cotizar/claves'
 
 type Props = DatosDelOrigen & {
   // Las pestañas: los orígenes donde la persona ve vehículos.
@@ -173,12 +173,11 @@ function CuerpoDelListado({
   )
 }
 
-// La hoja de cotizar del origen con el panel del vehículo abierto en el alta a mano.
+// La hoja de cotizar del origen con el alta de vehículo abierta.
 function rutaDeAltaEnLaHoja(para: ParaCotizar): string {
   const [camino = '', consulta = ''] = para.ruta.split('?')
   const parametros = new URLSearchParams(consulta)
-  parametros.set(CLAVE_DE_PANEL, PANEL_DEL_VEHICULO)
-  parametros.set(CLAVE_DE_ALTA, 'mano')
+  parametros.set(CLAVE_DE_PANEL, PANEL_NUEVO_VEHICULO)
   return `${camino}?${parametros.toString()}`
 }
 

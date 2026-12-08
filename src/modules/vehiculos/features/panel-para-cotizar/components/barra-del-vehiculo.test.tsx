@@ -1,13 +1,18 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { NuqsTestingAdapter } from 'nuqs/adapters/testing'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { NuqsTestingAdapter, type UrlUpdateEvent } from 'nuqs/adapters/testing'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AltaDelPanel } from '../alta-del-panel'
 import { BarraDelVehiculo } from './barra-del-vehiculo'
 
 const panelMontado = vi.fn()
+const altaMontada = vi.fn()
 vi.mock('./diferidos', () => ({
   PanelDelVehiculoDiferido: (props: { alta: AltaDelPanel | null }) => {
     panelMontado(props)
+    return null
+  },
+  AltaAlCotizarDiferida: (props: { abierto: boolean }) => {
+    altaMontada(props)
     return null
   },
 }))
@@ -20,8 +25,9 @@ afterEach(() => {
 const ID = '00000000-0000-4000-8000-000000000001'
 
 function montar(props: Partial<Parameters<typeof BarraDelVehiculo>[0]> = {}, url = '?origen=o') {
+  const cambios: UrlUpdateEvent[] = []
   render(
-    <NuqsTestingAdapter searchParams={url}>
+    <NuqsTestingAdapter searchParams={url} onUrlUpdate={(cambio) => cambios.push(cambio)} hasMemory>
       <BarraDelVehiculo
         origenId="o"
         esSubasta
@@ -35,6 +41,7 @@ function montar(props: Partial<Parameters<typeof BarraDelVehiculo>[0]> = {}, url
       />
     </NuqsTestingAdapter>,
   )
+  return { cambios }
 }
 
 describe('BarraDelVehiculo', () => {
@@ -212,5 +219,61 @@ describe('BarraDelVehiculo › cambiar el vehículo de una guardada (T315)', () 
     montar({ elegido, modo: 'cambiar' })
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Elegir otro vehículo' })).toBeNull()
+  })
+})
+
+describe('BarraDelVehiculo › el alta de vehículo en su modal', () => {
+  const alta = {
+    origen: { id: 'o', tipo: 'manual' },
+    apibara: { activa: false, puedeConfigurar: false },
+  } as unknown as AltaDelPanel
+  type DelPanel = { alCrear: (pedido: { texto: string; traer: boolean }) => void }
+  type DelModal = { alCerrar: () => void }
+  const ultimo = <P,>(espia: typeof panelMontado) => espia.mock.calls.at(-1)?.[0] as P
+
+  it('crear desde el panel deja lo buscado en su entrada y suma la del modal; cerrarlo es «atrás»', async () => {
+    const atras = vi.spyOn(window.history, 'back').mockImplementation(() => undefined)
+    const { cambios } = montar({ alta }, '?origen=o&panel=vehiculo')
+    act(() => {
+      ultimo<DelPanel>(panelMontado).alCrear({ texto: ' 58540656 ', traer: true })
+    })
+    await waitFor(() =>
+      expect(cambios.at(-1)?.queryString).toBe('?origen=o&panel=nuevo-vehiculo&buscar=58540656'),
+    )
+    expect(cambios.at(-1)?.options.history).toBe('push')
+    expect(cambios.at(-2)?.queryString).toBe('?origen=o&panel=vehiculo&buscar=58540656')
+    expect(cambios.at(-2)?.options.history).toBe('replace')
+    expect(altaMontada).toHaveBeenLastCalledWith(
+      expect.objectContaining({ abierto: true, consultar: true }),
+    )
+    expect(panelMontado).toHaveBeenLastCalledWith(expect.objectContaining({ abierto: false }))
+    act(() => {
+      ultimo<DelModal>(altaMontada).alCerrar()
+    })
+    expect(atras).toHaveBeenCalledOnce()
+    atras.mockRestore()
+  })
+
+  it('abierto desde un enlace, cerrarlo reemplaza la entrada por la del panel', async () => {
+    const { cambios } = montar({ alta }, '?origen=o&panel=nuevo-vehiculo')
+    expect(altaMontada).toHaveBeenLastCalledWith(
+      expect.objectContaining({ abierto: true, consultar: false }),
+    )
+    act(() => {
+      ultimo<DelModal>(altaMontada).alCerrar()
+    })
+    await waitFor(() => expect(cambios.at(-1)?.queryString).toBe('?origen=o&panel=vehiculo'))
+    expect(cambios.at(-1)?.options.history).toBe('replace')
+  })
+
+  it('quien no puede crear desde esta hoja ve el panel, no el modal', () => {
+    for (const props of [{}, { alta, modo: 'ver_elegido' as const }]) {
+      montar(props, '?origen=o&panel=nuevo-vehiculo')
+      expect(altaMontada).not.toHaveBeenCalled()
+      expect(panelMontado).toHaveBeenLastCalledWith(
+        expect.objectContaining({ abierto: true, alCrear: null }),
+      )
+      cleanup()
+    }
   })
 })

@@ -45,6 +45,11 @@ type Args = {
   alGuardar: (guardado: Guardado) => void
   // Desde dónde se da de alta: el inventario (por defecto) o la hoja de cotizar (cada uno pide su permiso).
   contexto?: ContextoDeAlta
+  // Lo que llega puesto en un alta (lo buscado en el panel de la hoja de cotizar): es parte de los valores de partida, no algo escrito, y gana
+  // sobre el borrador. Estable entre dibujos.
+  precarga?: DatosDeSubasta | null
+  // Sin conexión no se envía ni queda esperando (la hoja de cotizar: nada se crea solo al volver la red).
+  exigeRed?: boolean
 }
 
 type Estado = {
@@ -110,19 +115,29 @@ function trasRechazo(antes: Estado, error: ErrorApp, porCampo?: Record<string, s
 
 // Lo que muestra el formulario al abrirse: lo guardado, o en un alta el valor por defecto de cada
 // campo del layout.
-function useValoresIniciales(fuentes: Fuentes, vehiculo: Vehiculo | null): ValoresDeFormulario {
-  return useMemo(
-    () =>
-      valoresIniciales({
-        comunes: fuentes.comunes,
-        campos: fuentes.campos,
-        vehiculo,
-        zona: fuentes.zona,
-        locale: fuentes.locale,
-      }),
-    [fuentes, vehiculo],
-  )
+function useValoresIniciales(
+  fuentes: Fuentes,
+  vehiculo: Vehiculo | null,
+  precarga: DatosDeSubasta | null,
+): ValoresDeFormulario {
+  return useMemo(() => {
+    const valores = valoresIniciales({
+      comunes: fuentes.comunes,
+      campos: fuentes.campos,
+      vehiculo,
+      zona: fuentes.zona,
+      locale: fuentes.locale,
+    })
+    return conPrecarga(valores, precarga, fuentes)
+  }, [fuentes, vehiculo, precarga])
 }
+
+const conPrecarga = (
+  valores: ValoresDeFormulario,
+  precarga: DatosDeSubasta | null,
+  { campos, zona, locale }: Fuentes,
+): ValoresDeFormulario =>
+  precarga ? conDatosDeSubasta(valores, precarga, campos, { zona, locale }) : valores
 
 // Escribir un campo (su motivo y el aviso ya no valen) y llenar con lo que trajo apibara (o, sin `raw`, sólo con lo que se pegó), encima de lo
 // que ya hay: queda editable, nada se guarda hasta que la persona lo confirme.
@@ -168,20 +183,34 @@ function pedidoDeAlta(estado: Estado, origenId: string, contexto: Args['contexto
   }
 }
 
-export function useFormularioDeVehiculo(args: Args) {
-  const { origenId, vehiculo, fuentes, activo, alGuardar, contexto } = args
-  const iniciales = useValoresIniciales(fuentes, vehiculo)
-  const [estado, setEstado] = useState(() => limpio(vehiculo?.id ?? nuevoId(), iniciales))
-  const ediciones = useVehiculos()
-  const borrador = useBorradorDeEstado({
+// El borrador de lo escrito, por vehículo (o por origen en un alta). Lo precargado gana sobre lo repuesto.
+function useBorradorDelFormulario(
+  { origenId, vehiculo, fuentes, activo, precarga = null }: Args,
+  valores: ValoresDeFormulario,
+  iniciales: ValoresDeFormulario,
+  setEstado: Dispatch<SetStateAction<Estado>>,
+) {
+  return useBorradorDeEstado({
     clave: vehiculo ? `vehiculo-${vehiculo.id}` : `vehiculo-nuevo-${origenId}`,
-    valores: estado.valores,
+    valores,
     guardado: iniciales,
     alReponer: (cambios) => {
-      setEstado((antes) => ({ ...antes, valores: { ...antes.valores, ...cambios } }))
+      setEstado((antes) => ({
+        ...antes,
+        valores: conPrecarga({ ...antes.valores, ...cambios }, precarga, fuentes),
+      }))
     },
     activo,
   })
+}
+
+export function useFormularioDeVehiculo(args: Args) {
+  const { origenId, vehiculo, fuentes, activo, alGuardar, contexto } = args
+  const { precarga = null, exigeRed = false } = args
+  const iniciales = useValoresIniciales(fuentes, vehiculo, precarga)
+  const [estado, setEstado] = useState(() => limpio(vehiculo?.id ?? nuevoId(), iniciales))
+  const ediciones = useVehiculos()
+  const borrador = useBorradorDelFormulario(args, estado.valores, iniciales, setEstado)
   const { cambiar, aplicarSubasta } = escriturasDe(setEstado, fuentes)
 
   function guardado(numero: number | null, envio: Envio) {
@@ -198,7 +227,7 @@ export function useFormularioDeVehiculo(args: Args) {
   }
 
   async function enviar(seguir: boolean, porAtajo = false): Promise<boolean> {
-    if (!activo || ediciones.enCurso) {
+    if (!activo || ediciones.enCurso || (exigeRed && !navigator.onLine)) {
       return false
     }
     const validacion = validarVehiculo(fuentes, estado.valores)

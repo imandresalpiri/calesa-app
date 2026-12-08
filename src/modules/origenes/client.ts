@@ -26,7 +26,7 @@ export type {
 export type { Categoria } from './entities/categoria'
 export type { DatoClaveResuelto } from './entities/datos-clave'
 
-// El layout activo de un origen, leído desde el navegador (el alta del panel del vehículo de la hoja de cotizar lo pide al abrirse).
+// El layout activo de un origen, leído desde el navegador (el alta de vehículo abierta desde la hoja de cotizar lo pide al abrirse).
 export {
   useLayoutActivo,
   type LayoutActivo,

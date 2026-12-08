@@ -49,7 +49,7 @@ test.describe.configure({ mode: 'serial' })
 // cuenta exacta era una trampa entre carriles: tras abrir la hoja el foco recorre el marco, así que cada entrada nueva de la navegación (o la campana) sumaba una
 // parada y el spec caía en el PR de otro paso, que no la había tocado (6.01, 7.07, 7.02, 7.09 y 8.09: de 1 a 3 h y una sesión cada vez). El camino de la asesora: Tab
 // y Enter a «Saltar al contenido», los Tab hasta «Nueva cotización» y su Enter; los Tab hasta la barra del vehículo y su Enter, Enter para traer el enlace, Ctrl+S
-// («Crear y elegir»), Enter en la barra, los Tab hasta el tipo y su Enter; los Tab hasta la barra del cliente y su Enter, los Tab hasta su lead y su Enter; los Tab
+// («Crear vehículo» en el modal del alta), Enter en la barra, los Tab hasta el tipo y su Enter; los Tab hasta la barra del cliente y su Enter, los Tab hasta su lead y su Enter; los Tab
 // hasta `remate` y su Enter, hasta `grua` y su Enter, Ctrl+S, los Tab hasta «Descargar PDF» y su Enter. La dueña: lo mismo con el vehículo buscado por nombre (los
 // Tab hasta su tarjeta y su Enter) en vez del enlace y el tipo. Lo medido el 2026-11-12 con la navegación de entonces: 60 teclas la asesora y 56 la dueña en
 // escritorio (54 y 50 en el celular, donde el menú no suma paradas antes del contenido), KLM ≈ 57 s y 41 s; cada parada más son 0,28 s. La cuenta sale en la anotación
@@ -156,9 +156,10 @@ test('E2E R1 la asesora, la tarea de oro 2 entera con un enlace de Copart: del l
   await expect(panelDelVehiculo(page).getByRole('searchbox')).toBeFocused()
   await teclado.escribir(ENLACE_DE_COPART)
   await teclado.pulsar('Enter')
-  await expect(panelDelVehiculo(page).getByLabel('Título (obligatorio)')).toHaveValue(titulo)
+  const alta = page.getByRole('dialog', { name: 'Nuevo vehículo' })
+  await expect(alta.getByLabel('Título (obligatorio)')).toHaveValue(titulo)
   await teclado.pulsar('ControlOrMeta+s')
-  await expect(panelDelVehiculo(page)).toBeHidden()
+  await expect(alta).toBeHidden()
   await expect(barraDelVehiculo(page)).toContainText(titulo)
   await expect(barraDelVehiculo(page)).toBeFocused()
   await teclado.pulsar('Enter')

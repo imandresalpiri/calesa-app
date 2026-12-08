@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { CampoDeLayout } from '@/modules/origenes/client'
 import type { CampoDeVehiculo } from '../../../entities/campo'
 import { primerEnlace } from '../../../entities/enlaces-por-alta'
+import type { ContextoDeAlta } from '../../../entities/permisos'
 import type { Fuentes } from '../../../entities/esquema'
 import { columnasDeEntrada, type DatosDeSubasta } from '../../../entities/subasta'
 import type { ResultadoDeFotos } from '../../../entities/subasta-fotos'
@@ -28,10 +29,12 @@ type Args = {
   guardado: GuardadoDeLinea | null
   // Los enlaces por alta del origen: con 1, lo pegado es una sola línea.
   tope: number
-  // Lo que arranca escrito en el pegado (el panel del vehículo de la hoja de cotizar trae lo que se tipeó en su buscador).
+  // Lo que arranca escrito en el pegado (desde la hoja de cotizar, lo que se tipeó en el buscador del panel).
   textoInicial?: string
   // Consulta una vez al montarse, con ese texto. Cada consulta gasta cuota de apibara: quien lo pide es quien acaba de decidir traer.
   consultarAlMontar?: boolean
+  // Desde dónde se dan de alta las líneas guardadas en lote (la hoja de cotizar pide su permiso).
+  contexto?: ContextoDeAlta
 }
 
 // Consulta una vez, al montarse, con lo que arrancó pegado. Un ref con la última `consultar` evita depender de su identidad (cambia en cada dibujo), y otro,
@@ -109,6 +112,7 @@ export function useAltaPorSubasta({
   tope,
   textoInicial = '',
   consultarAlMontar = false,
+  contexto,
 }: Args) {
   const { inicial, texto, soloElPrimero, escribir, fijarPegado } = usePegado(tope, textoInicial)
   const [sinLlenar, setSinLlenar] = useState<string[]>([])
@@ -120,6 +124,7 @@ export function useAltaPorSubasta({
     campos: campos as readonly CampoDeVehiculo[],
     fijarEstado,
     traerFotos,
+    ...(contexto ? { contexto } : {}),
   })
   const ocupado = consulta.consultando || lote.progreso !== null || estado.enCurso
 

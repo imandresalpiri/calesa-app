@@ -102,12 +102,10 @@ export const DRAWERS_DEL_NUCLEO: Record<string, RegistroDeDrawer> = {
     formulario: 'src/modules/vehiculos/features/vinculo/components/panel-agregar-vehiculo.tsx',
     mecanismo: 'contexto',
   },
-  // El panel del vehículo de la hoja de cotizar (4.14-2a) elige un vehículo; desde el 4.14-2c1 también lo da de alta en su propio cuerpo (`?alta=`): ese formulario es el del
-  // inventario y pregunta por su cuenta (`useCierreConCambios`). Desde el 4.14-2c3 «Elegido» elige el tipo de vehículo con un toque, que guarda al momento: no deja nada sin guardar.
+  // El panel del vehículo de la hoja de cotizar: el alta abre en su modal y «Elegido» elige el tipo de vehículo con un toque, que guarda al momento.
   'src/modules/vehiculos/features/panel-para-cotizar/components/panel-del-vehiculo.tsx': {
-    formulario:
-      'src/modules/vehiculos/features/panel-para-cotizar/components/alta-desde-el-panel.tsx',
-    mecanismo: 'propio',
+    sinFormulario:
+      'elige un vehículo; la búsqueda vive en la URL, el alta abre en su modal y lo de arriba es estado de la hoja',
   },
   // --- origenes
   // «Datos» de la página de un origen (`?panel=datos`): el formulario, diferido, dice que tiene cambios y pide preguntar al cerrar (no tiene borrador).
