@@ -1,11 +1,15 @@
 import type { Desborde, DesbordeVertical } from './use-desborde'
 
-// La pista de que una barra sigue hacia un lado: un degradado hacia el color de la página en el borde, sólo donde queda algo
-// escondido. No recibe el puntero (se puede tocar lo que hay debajo) ni lo lee el lector: la barra ya es una lista de enlaces.
+// La pista de que una barra sigue hacia un lado: un degradado hacia el color de su fondo (`fondo`: el de la página, o el de la tarjeta, modal o
+// drawer) en el borde, sólo donde queda algo escondido. No recibe el puntero (se puede tocar lo que hay debajo) ni lo lee el lector.
 // Va dentro de un contenedor `relative` que envuelve a la barra. `data-desborde` es para los e2e.
-export function PistaDeDesborde({ izquierda, derecha }: Desborde) {
-  const base =
-    'pointer-events-none absolute inset-y-0 w-8 from-(--color-paper) to-transparent transition-opacity motion-reduce:transition-none'
+export function PistaDeDesborde({
+  izquierda,
+  derecha,
+  fondo = 'pagina',
+}: Desborde & { fondo?: 'tarjeta' | 'pagina' }) {
+  const desde = fondo === 'pagina' ? 'from-(--color-paper)' : 'from-popover'
+  const base = `pointer-events-none absolute inset-y-0 w-8 ${desde} to-transparent transition-opacity motion-reduce:transition-none`
   return (
     <>
       <span

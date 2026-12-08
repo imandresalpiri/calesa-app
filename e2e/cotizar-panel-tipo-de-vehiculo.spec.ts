@@ -7,7 +7,7 @@ import {
   crearDuenaDePrueba,
 } from './soporte/base'
 import { celdaDeLaHoja, tipearEnLaHoja } from './soporte/cotizar-guardar'
-import { crearAsesoraDeLaSemilla } from './soporte/recorrido'
+import { crearAsesoraDeLaSemilla, sinScrollHorizontal } from './soporte/recorrido'
 import { literal, sql } from './soporte/sql'
 import { cargarVehiculos, vehiculoPorTitulo } from './soporte/vehiculos'
 
@@ -181,4 +181,107 @@ test('E5: lo tipeado en la hoja sigue después de elegir el tipo, con el aviso d
   await expect(transporte(page)).not.toContainText(ELIGE)
   await expect(celdaDeLaHoja(page, 'remate')).toContainText('9.500')
   expect(await page.getByText(RECUPERAMOS).count()).toBeLessThanOrEqual(1)
+})
+
+// Filas de más en la tabla de transporte que la fórmula publicada lleva congelada (la que lee la hoja), para llegar a diez tipos; devuelve cómo quitarlas. Una publicada no se
+// edita: se cambia sin triggers, en la base local y con un solo worker, y se deja como estaba.
+function sumarTipos(tipos: readonly string[]): () => void {
+  const ruta = "'{tablas,transporte_usa_bolivia}'"
+  const filas = JSON.stringify(tipos.map((tipo) => ({ tipo, oficina: 1000, cliente: 1200 })))
+  const publicada = `origen_id = ${literal(subasta)}::uuid and estado = 'publicada'`
+  const original = sql(`select params #> ${ruta} from public.formulas where ${publicada}`)
+  const poner = (valor: string) => {
+    sql(`
+      begin;
+      set local session_replication_role = replica;
+      update public.formulas set params = jsonb_set(params, ${ruta}, ${valor}) where ${publicada};
+      commit;`)
+  }
+  poner(`(params #> ${ruta}) || ${literal(filas)}::jsonb`)
+  return () => {
+    poner(`${literal(original)}::jsonb`)
+  }
+}
+
+test('E6: diez tipos van en una sola fila que se desplaza, con el elegido a la vista', async ({
+  page,
+}, info) => {
+  const extras = ['cuadriciclos_largos', 'maquinaria_agricola']
+  const todas = [...CLAVES, ...extras]
+  const quitar = sumarTipos(extras)
+  try {
+    const id = await vehiculoCon(info, 'fila', 'maquinaria_agricola')
+    await abrir(page, duena, id)
+    await abrirElPanel(page)
+    const botones = grupo(page).getByRole('button')
+    await expect(botones).toHaveText(todas)
+    const tira = grupo(page).locator('[data-fila-de-opciones]')
+    const primero = grupo(page).getByRole('button', { name: 'autos', exact: true })
+    const ultimo = grupo(page).getByRole('button', { name: 'maquinaria_agricola', exact: true })
+    const seDesplaza = () => tira.evaluate((n) => n.scrollWidth > n.clientWidth)
+    const unaSolaFila = async () => {
+      const alturas = await botones.evaluateAll((n) =>
+        n.map((b) => Math.round(b.getBoundingClientRect().y)),
+      )
+      expect(new Set(alturas).size).toBe(1)
+      expect(await seDesplaza()).toBe(true)
+    }
+
+    await unaSolaFila()
+    // Al abrir, el elegido (el último) queda a la vista y hay pista por la izquierda.
+    await expect(ultimo).toBeInViewport({ ratio: 1 })
+    await expect(grupo(page).locator('[data-desborde="izquierda"]')).toHaveAttribute(
+      'data-visible',
+      'true',
+    )
+
+    // Las flechas recorren la fila sin guardar y la desplazan hasta la enfocada.
+    await ultimo.focus()
+    await page.keyboard.press('Home')
+    await expect(primero).toBeFocused()
+    await expect(primero).toBeInViewport({ ratio: 1 })
+    await page.keyboard.press('ArrowLeft')
+    await expect(ultimo).toBeFocused()
+    await expect(ultimo).toBeInViewport({ ratio: 1 })
+    await expect(panel(page)).toBeVisible()
+
+    await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
+    await unaSolaFila()
+    await sinScrollHorizontal(page)
+    await page.evaluate(() => (document.documentElement.style.fontSize = ''))
+
+    // Elegir el primero y después el último: al volver a abrir, cada uno queda a la vista.
+    for (const [boton, tipo] of [
+      [primero, 'autos'],
+      [ultimo, 'maquinaria_agricola'],
+    ] as const) {
+      await boton.click()
+      await expect(panel(page)).toBeHidden()
+      await expect.poll(() => fila(id, "atributos->>'tipo_vehiculo'")).toBe(tipo)
+      await abrirElPanel(page)
+      await expect(boton).toHaveAttribute('aria-pressed', 'true')
+      await expect(boton).toBeInViewport({ ratio: 1 })
+    }
+  } finally {
+    quitar()
+  }
+})
+
+test('E7: sin permiso, la misma fila en sólo lectura, con el del vehículo a la vista', async ({
+  page,
+}, info) => {
+  const extras = ['cuadriciclos_largos', 'maquinaria_agricola']
+  const quitar = sumarTipos(extras)
+  try {
+    const id = await vehiculoCon(info, 'fila ajena', 'maquinaria_agricola')
+    await abrir(page, asesora, id)
+    await barra(page).click()
+    const tira = grupo(page).locator('[data-fila-de-opciones]')
+    await expect(tira.locator('span')).toHaveText([...CLAVES, ...extras])
+    await expect(grupo(page).getByRole('button')).toHaveCount(0)
+    expect(await tira.evaluate((n) => n.scrollWidth > n.clientWidth)).toBe(true)
+    await expect(tira.locator('[data-marcada="true"]')).toBeInViewport({ ratio: 1 })
+  } finally {
+    quitar()
+  }
 })

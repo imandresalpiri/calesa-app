@@ -16,6 +16,7 @@ import {
 import { respuestaDe } from '../../fotos/envio'
 import { guardarDatoDelVehiculo } from '../actions/guardar-dato-del-vehiculo'
 import { useOpcionesDelDato } from '../hooks/use-opciones-del-dato'
+import { FilaDeOpciones } from './fila-de-opciones'
 
 type Props = {
   vehiculoId: string
@@ -37,20 +38,27 @@ const avisoSinCoincidencia = (valor: string | null) =>
     ? 'El vehículo no tiene este dato: elige uno.'
     : `El vehículo dice «${valor}», que no está en la tabla: elige uno.`
 
-// Quien no puede editar el vehículo ve su dato y si la tabla lo tiene, sin elegir.
+// Quien no puede editar el vehículo ve su dato, si la tabla lo tiene y la misma fila de opciones, sin elegir.
 function SoloLectura({
   titulo,
+  opciones,
   valor,
-  enLaTabla,
+  marcada,
 }: {
   titulo: string
+  opciones: readonly string[]
   valor: string | null
-  enLaTabla: boolean
+  marcada: string | null
 }) {
-  const texto = valor === null ? 'sin dato' : `${valor}${enLaTabla ? '' : ' (no está en la tabla)'}`
+  const texto =
+    valor === null ? 'sin dato' : `${valor}${marcada === null ? ' (no está en la tabla)' : ''}`
   return (
     <>
       <p className="text-(length:--text-sm) text-(--color-ink)">{`${titulo}: ${texto}`}</p>
+      <FilaDeOpciones
+        opciones={opcionesADibujar(opciones, marcada, '').dibujadas}
+        marcada={marcada}
+      />
       <p className="text-(length:--text-sm) text-(--color-ink-soft)">
         Lo elige quien puede editar este vehículo.
       </p>
@@ -88,22 +96,14 @@ function BotonesDeOpciones(props: {
           className="h-11 w-full min-w-0 rounded-(--radius-md) border border-(--color-line) bg-(--color-surface) px-3 text-(length:--text-sm) md:h-9"
         />
       ) : null}
-      <div className="flex min-w-0 flex-wrap gap-2">
-        {dibujadas.map((opcion) => (
-          <button
-            key={opcion}
-            type="button"
-            aria-pressed={opcion === marcada}
-            disabled={guardando}
-            onClick={() => {
-              alElegir(opcion)
-            }}
-            className="flex min-h-11 max-w-full items-center rounded-(--radius-md) border border-(--color-line) bg-(--color-surface) px-3 text-left text-(length:--text-sm) break-all text-(--color-ink) transition hover:bg-(--color-surface-3) focus-visible:shadow-(--shadow-focus) focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-70 aria-pressed:border-(--color-primario) aria-pressed:bg-(--color-primario-soft) aria-pressed:font-medium md:min-h-9"
-          >
-            {opcion}
-          </button>
-        ))}
-      </div>
+      {/* `key`: con otra búsqueda es otra fila, que se mide desde el principio. */}
+      <FilaDeOpciones
+        key={busqueda}
+        opciones={dibujadas}
+        marcada={marcada}
+        guardando={guardando}
+        alElegir={alElegir}
+      />
       {hayMasQueElTope ? (
         <AvisoDeTope texto={`Se muestran ${String(TOPE_DE_OPCIONES)}. Escribe para acotar.`} />
       ) : null}
@@ -160,7 +160,7 @@ export function DatoDelElegido({
             alElegir={(opcion) => void elegir(opcion)}
           />
         ) : (
-          <SoloLectura titulo={titulo} valor={dato.valor} enLaTabla={marcada !== null} />
+          <SoloLectura titulo={titulo} opciones={opciones} valor={dato.valor} marcada={marcada} />
         )}
         {hayMas ? (
           <AvisoDeTope texto="Se muestran las opciones de las primeras 1.000 filas." />
