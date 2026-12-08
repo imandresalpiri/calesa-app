@@ -170,7 +170,9 @@ test('E2E A2 recargar con el alta de la subasta abierta muestra lo pegado y no v
   await expect(panel(page).getByText('Datos traídos de Copart · lote 58540656')).toBeVisible()
   expect(pedidos.filter((pedido) => pedido.accion === 'ficha')).toHaveLength(1)
   await page.reload()
-  await expect(panel(page).getByLabel('Enlaces, VIN o lotes')).toHaveValue(ENLACE_DE_COPART)
+  await expect(panel(page).getByLabel('Enlace de la subasta, VIN o lote')).toHaveValue(
+    ENLACE_DE_COPART,
+  )
   await expect(panel(page).getByRole('button', { name: 'Traer datos' })).toBeVisible()
   expect(pedidos.filter((pedido) => pedido.accion === 'ficha')).toHaveLength(1)
   await panel(page).getByRole('button', { name: 'Volver a la lista' }).click()

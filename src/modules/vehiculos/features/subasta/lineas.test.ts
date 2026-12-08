@@ -33,6 +33,15 @@ describe('lineasDePegado', () => {
     expect(lineas.map((linea) => linea.clave)).toEqual(['0', '1', '2', '3'])
   })
 
+  it('con un tope, recorta en él y cuenta las de más contra él', () => {
+    const texto = ['11111111', '22222222', '33333333', '44444444', '55555555'].join('\n')
+    const { lineas, recortadas } = lineasDePegado(texto, 3)
+    expect(lineas.map((linea) => linea.texto)).toEqual(['11111111', '22222222', '33333333'])
+    expect(recortadas).toBe(2)
+    expect(lineasDePegado(texto, 0).lineas).toHaveLength(1)
+    expect(lineasDePegado(texto, 99).lineas).toHaveLength(5)
+  })
+
   it('recorta lo que pasa de veinte y dice cuántas quedaron fuera', () => {
     const texto = Array.from({ length: 25 }, (_, n) => String(10_000_000 + n)).join('\n')
     const { lineas, recortadas } = lineasDePegado(texto)

@@ -9,7 +9,7 @@ edición (`?editar=<id>`) sigue en drawer. El alta de la hoja de cotizar es el m
 - `PanelesDeVehiculo` (inventario y ficha) monta los tres una vez por pantalla, diferidos con `useAbiertoAlgunaVez()`; la tecla `N` vive ahí
   (`use-nuevo-con-n.ts`), no en el modal. `AltaDelInventario` llega de la página: permiso, apibara, la preferencia de quien crea para ese origen,
   `paraCotizar` (armado en `src/app`: `vehiculos` no importa `cotizaciones`) y el creado que leyó el servidor tras recargar.
-- `useLecturaDelAlta()` lee en el navegador la fila de `vehiculos_alta_por_origen` (un minuto en memoria; `olvidarAltaDelOrigen()` la tira; si
+- `useLecturaDelAlta()` lee en el navegador la fila de `vehiculos_alta_por_origen` (acomodo, campo activo y enlaces por alta; un minuto en memoria; `olvidarAltaDelOrigen()` la tira; si
   falla, el de fábrica sin avisar). Mientras, `EsqueletoDelAlta` del tamaño del formulario de fábrica.
 - Crea con `crearVehiculo` (`vehiculo_crear`, `p_contexto`); edita con `guardarVehiculo`.
 
@@ -19,7 +19,8 @@ edición (`?editar=<id>`) sigue en drawer. El alta de la hoja de cotizar es el m
 - `components/formulario-del-alta-de-vehiculo.tsx` y `controles.ts`: un control por clave del acomodo (los comunes, los campos del layout, «Traer
   de la subasta»). El foco del campo activo, con `foco-del-alta.ts` de `shared/ui/acomodo` (`#pegado-de-subasta` para lo pegado), al llegar leído.
 - `hooks/use-al-guardar-del-alta.ts`: Enter y «Crear vehículo» → «Vehículo creado»; `Ctrl/Cmd+S` → cierra y avisa con «Abrir ficha»;
-  `Ctrl/Cmd+Enter` y un pegado de varias líneas → queda abierto en el campo activo. Lo que sigue a guardar sale por `use-tras-el-envio.ts`.
+  `Ctrl/Cmd+Enter` y, con más de un enlace por alta, un pegado de varias líneas → queda abierto en el campo activo. Enter en el campo de una
+  línea de «Traer de la subasta» (1 enlace por alta, `features/subasta/components/pegado-de-subasta.tsx`) trae y no crea. Lo que sigue a guardar sale por `use-tras-el-envio.ts`.
 - `hooks/vehiculo-creado-en-memoria.ts`: «Vehículo creado» se dibuja sin esperar al servidor; tras recargar, con lo que lee la página.
 
 ## No se rompe

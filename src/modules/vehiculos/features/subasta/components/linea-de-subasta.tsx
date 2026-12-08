@@ -15,6 +15,8 @@ type Props = {
   linea: Linea
   // Es la que está cargada en el formulario.
   usada: boolean
+  // Ofrece «Revisar y guardar» (más de 1 enlace por alta).
+  conRevisar: boolean
   ocupado: boolean
   // Quien puede ir a Integraciones (si la clave o la cuota frenan).
   puedeConfigurar: boolean
@@ -104,6 +106,7 @@ function dichoDe({ linea, usada }: Pick<Props, 'linea' | 'usada'>): Dicho {
 function Acciones({
   linea,
   usada,
+  conRevisar,
   ocupado,
   puedeConfigurar,
   alUsar,
@@ -112,6 +115,9 @@ function Acciones({
 }: Props) {
   const { estado } = linea
   if ((estado.tipo === 'lista' || estado.tipo === 'sin_guardar') && !usada) {
+    if (!conRevisar) {
+      return null
+    }
     return (
       <Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={alUsar}>
         Revisar y guardar

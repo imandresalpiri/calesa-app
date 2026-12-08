@@ -27,7 +27,7 @@ Inventario de vehículos por origen: listado, ficha, alta y edición, fotos, «R
 ## Tablas
 
 `vehiculos`, `vehiculos_imagenes`, `vehiculos_imagenes_version`, `vehiculos_interesados`, `vehiculos_vinculos`, `vehiculos_conservados`,
-`vehiculos_alta_por_origen` (acomodo, campo activo y enlaces por alta del alta, una fila por origen; sólo por sus RPC, cada uno con su versión), `apibara_consultas`
+`vehiculos_alta_por_origen` (acomodo, campo activo y enlaces por alta, una fila por origen; sólo por sus RPC, cada uno con su versión), `apibara_consultas`
 y `limpieza_corridas` (sólo `service_role`), `cola_gc_*` (cola de Storage de todos los buckets), `lotes_papelera` (compartida). `vehiculos`,
 `vehiculos_imagenes` y `vehiculos_interesados` son de sólo lectura para la app. Lectura `vehiculos_inventario()`. Job `situacion-al-cerrar`.
 

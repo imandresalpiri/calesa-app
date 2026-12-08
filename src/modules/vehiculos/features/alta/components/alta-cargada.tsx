@@ -74,11 +74,40 @@ function useFocoTrasSeguir(pedidoRef: RefObject<boolean>, enCurso: boolean, camp
   })
 }
 
+// «Traer de la subasta» en el lugar que le da el acomodo (sin su propio marco), con los enlaces por alta del origen.
+function SubastaDelAlta({
+  datos,
+  activos,
+  fuentes,
+  estado,
+  subasta,
+}: {
+  datos: Props
+  activos: readonly CampoDeLayout[]
+  fuentes: ReturnType<typeof useFuentesDelPanel>['fuentes']
+  estado: ReturnType<typeof useFormularioDeVehiculo>
+  subasta: ReturnType<typeof useGuardadoDeSubasta>
+}) {
+  return (
+    <AltaPorSubasta
+      origen={datos.origen}
+      campos={activos}
+      fuentes={fuentes}
+      estado={estado}
+      apibara={datos.apibara}
+      traerFotos={subasta.traerFotos}
+      guardado={subasta.guardado}
+      enlacesPorAlta={datos.alta.enlacesPorAlta}
+      sinMarco
+    />
+  )
+}
+
 // El alta de vehículo con todo lo suyo, una vez leído el acomodo del origen: el estado del formulario y su borrador, lo de la subasta, qué pasa
 // al guardar, el foco en el campo que abre activo y el cierre con cambios. Se monta en cada apertura (el cuerpo del modal se va al cerrarse):
 // arranca del borrador, con otro id.
 export function AltaCargada(props: Props) {
-  const { origen, campos, categorias, apibara, abierto, marco, etiqueta } = props
+  const { origen, campos, categorias, abierto, marco, etiqueta } = props
   const idFormulario = useId()
   const router = useRouter()
   const panel = usePanelDeVehiculo()
@@ -131,15 +160,12 @@ export function AltaCargada(props: Props) {
         enRejilla
         subasta={
           origen.tipo === 'subasta' ? (
-            <AltaPorSubasta
-              origen={origen}
-              campos={activos}
+            <SubastaDelAlta
+              datos={props}
+              activos={activos}
               fuentes={fuentes}
               estado={estado}
-              apibara={apibara}
-              traerFotos={subasta.traerFotos}
-              guardado={subasta.guardado}
-              sinMarco
+              subasta={subasta}
             />
           ) : null
         }
