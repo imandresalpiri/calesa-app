@@ -16,3 +16,9 @@ export const ModalDelCampoActivoDiferido = diferido(
   () => import('./modal-del-campo-activo').then((modulo) => modulo.ModalDelCampoActivo),
   { aviso: 'pantalla' },
 )
+
+// El modal de los enlaces por alta, igual: la tarjeta dibuja sólo texto.
+export const ModalDeEnlacesPorAltaDiferido = diferido(
+  () => import('./modal-de-enlaces-por-alta').then((modulo) => modulo.ModalDeEnlacesPorAlta),
+  { aviso: 'pantalla' },
+)

@@ -6,10 +6,11 @@ import type { ValorDeFormulario } from '@/shared/lib/campos'
 import { Aviso } from '@/shared/ui/aviso'
 import { Button } from '@/shared/ui/button'
 import { CampoDeFormulario } from '@/shared/ui/campos'
+import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { Textarea } from '@/shared/ui/textarea'
-import { MAXIMO_DE_LINEAS } from '../../../entities/apibara'
 import type { CategoriaDeVehiculo } from '../../../entities/campo'
+import { ayudaDelPegado } from '../../../entities/enlaces-por-alta'
 import {
   comunDeLaColumna,
   TRAER_DE_LA_SUBASTA,
@@ -18,11 +19,13 @@ import {
 import type { ClaveComun, TipoComun } from '../../../entities/comunes'
 import { campoDeAtributo, camposDeComunes } from '../../alta/controles'
 
-// Con qué se dibujan los controles fijos de la muestra: el tipo del origen, sus categorías y si la consulta de subastas está encendida.
+// Con qué se dibujan los controles fijos de la muestra: el tipo del origen, sus categorías, si la consulta de subastas está encendida y los enlaces
+// por alta guardados (con 1, el campo de una línea).
 export type MuestraDelAlta = {
   tipo: 'subasta' | 'manual'
   categorias: readonly CategoriaDeVehiculo[]
   apibara: boolean
+  enlacesPorAlta: number
 }
 
 const NADA = () => undefined
@@ -53,20 +56,28 @@ function valorDelComun(
   return DE_MUESTRA[clave] ?? ''
 }
 
-// «Traer de la subasta» como lo dibuja el alta: con la consulta encendida, el pegado y su botón; apagada, el aviso.
-function TraerDeMuestra({ apibara }: { apibara: boolean }) {
+// «Traer de la subasta» como lo dibuja el alta: con la consulta encendida, el campo para pegar (de una línea con 1 enlace por alta; si no, el de
+// varias con su ayuda) y su botón; apagada, el aviso.
+function TraerDeMuestra({ apibara, enlacesPorAlta }: { apibara: boolean; enlacesPorAlta: number }) {
   if (!apibara) {
     return <Aviso>La consulta de subastas está apagada: carga el vehículo a mano.</Aviso>
   }
   return (
     <div className="grid gap-3">
-      <div className="grid gap-1.5">
-        <Label htmlFor="muestra-pegado-de-subasta">Enlaces, VIN o lotes</Label>
-        <Textarea id="muestra-pegado-de-subasta" rows={3} value="" readOnly />
-        <p className="text-(length:--text-sm) text-(--color-ink-faint)">
-          Uno por línea, hasta {MAXIMO_DE_LINEAS}.
-        </p>
-      </div>
+      {enlacesPorAlta === 1 ? (
+        <div className="grid gap-1.5">
+          <Label htmlFor="muestra-pegado-de-subasta">Enlace de la subasta, VIN o lote</Label>
+          <Input id="muestra-pegado-de-subasta" className="h-11 md:h-9" value="" readOnly />
+        </div>
+      ) : (
+        <div className="grid gap-1.5">
+          <Label htmlFor="muestra-pegado-de-subasta">Enlaces, VIN o lotes</Label>
+          <Textarea id="muestra-pegado-de-subasta" rows={3} value="" readOnly />
+          <p className="text-(length:--text-sm) text-(--color-ink-faint)">
+            {ayudaDelPegado(enlacesPorAlta)}
+          </p>
+        </div>
+      )}
       <div>
         <Button type="button" variant="outline" disabled>
           Traer datos
@@ -97,7 +108,7 @@ export function ControlDeMuestra({ control, muestra }: Props) {
     )
   }
   if (control.clave === TRAER_DE_LA_SUBASTA) {
-    return <TraerDeMuestra apibara={muestra.apibara} />
+    return <TraerDeMuestra apibara={muestra.apibara} enlacesPorAlta={muestra.enlacesPorAlta} />
   }
   const comun = comunDeLaColumna(control.clave, muestra.tipo)
   const campo = comun ? camposDeComunes([comun], muestra.categorias, null)[0] : undefined

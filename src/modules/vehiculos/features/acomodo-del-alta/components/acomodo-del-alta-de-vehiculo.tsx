@@ -21,6 +21,8 @@ export type DatosDelAcomodo = {
   categorias: readonly CategoriaDeVehiculo[]
   // Si la consulta de subastas está encendida (en uno de subasta): sin ella, el bloque de la subasta es el aviso.
   apibara: boolean
+  // Los enlaces por alta guardados: la muestra de «Traer de la subasta» dibuja su forma.
+  enlacesPorAlta: number
   lectura: LecturaDelAcomodo
   actualizadoEn: string
 }
@@ -32,6 +34,7 @@ export function AcomodoDelAltaDeVehiculo({
   campos,
   categorias,
   apibara,
+  enlacesPorAlta,
   lectura,
   actualizadoEn,
 }: DatosDelAcomodo) {
@@ -50,8 +53,8 @@ export function AcomodoDelAltaDeVehiculo({
     [origen.id],
   )
   const muestra = useMemo(
-    () => ({ tipo: origen.tipo, categorias, apibara }),
-    [origen.tipo, categorias, apibara],
+    () => ({ tipo: origen.tipo, categorias, apibara, enlacesPorAlta }),
+    [origen.tipo, categorias, apibara, enlacesPorAlta],
   )
   return (
     <AcomodoEditable

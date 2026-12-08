@@ -32,7 +32,11 @@ const ALTA: AltaDelPanel = {
   campoActivoPropio: null,
 }
 // El acomodo y el campo activo del origen los lee `leerAltaDelOrigen()` al abrirse (su prueba es la de la lectura): aquí se dice qué devuelve.
-const DE_FABRICA: AltaParaCrear = { acomodo: { estado: 'fabrica' }, campoActivo: null }
+const DE_FABRICA: AltaParaCrear = {
+  acomodo: { estado: 'fabrica' },
+  campoActivo: null,
+  enlacesPorAlta: 1,
+}
 let altaLeida: Promise<Resultado<AltaParaCrear>> = Promise.resolve({ ok: true, data: DE_FABRICA })
 vi.mock('../../../composicion.client', async () => ({
   ...(await vi.importActual<Record<string, unknown>>('../../../composicion.client')),
