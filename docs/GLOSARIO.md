@@ -365,6 +365,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Lienzo** — `LienzoDeLaPlantilla`: la tarjeta a escala que se edita como un Excel.
 - **Barra del lienzo** — `BarraDelEditor`: la barra del editor de la tarjeta. No: «cinta».
 - **Panel de la tarjeta** — `DrawerDelPanel`: el cajón de lo elegido. No: «inspector».
+- **Muestra** — `MuestraDelLienzo`: lo elegido, dibujado chico arriba del panel.
 - **Información de la tarjeta** — `?panel=info-tarjeta`: de dónde nace lo que se edita.
 - **Rango (de la tarjeta)** — `Seleccion` de `celdas`: celdas elegidas juntas. No es el **Rango (de un campo)**.
 - **Referencia de la tarjeta** — `ReferenciaDeLaTarjeta`: con qué cifras se dibuja el lienzo.

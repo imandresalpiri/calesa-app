@@ -929,9 +929,11 @@ operaciones y sus topes: `docs/COTIZADOR.md`.
   - **Menú contextual** (clic derecho o Shift+F10): lo de la barra, con lo apagado y su motivo.
 - **El panel** (`?panel=columnas|celda`): al costado y no modal, sigue a lo elegido. Con algo a medio armar, cerrar pregunta.
   - **«Columnas»:** anchos, «Σ ancho N / 1.600 px», «Sumar columna», «Paleta» (sólo ver) y «Tamaño: n de 24 KiB».
-  - **Celda o rango:** «Contenido» (Texto | Dato | Logo | Foto del asesor | Vacío; «Insertar dato» pone una pastilla), «Cuál dato» (Uno | El primero con valor
-    | Según condiciones), «Cuál logo» (miniaturas; la oscura sin archivo, apagada con su motivo), «Color» (avisa si no se lee, nunca frena), «Formato» y «Bordes». **Una fila:** «Alto» y «Ocultar la fila» (Nunca |
-    Si no aplica | Si no aplica o vale 0 | Según condiciones).
+  - **Celda o rango:** arriba «B4 · Texto» y su muestra (alto fijo); «Contenido» (Texto | Dato | Logo | Foto del asesor | Vacío, grandes y con icono;
+    al 200 %, de a dos) con sólo lo de la elegida («Insertar dato» pone una pastilla), «Cuál dato» (Uno | El primero con valor | Según condiciones,
+    con su ejemplo), «Cuál logo» (miniaturas; la oscura sin archivo, apagada con su motivo), «Color» (avisa si no se lee, nunca frena), «Formato» y
+    «Bordes». Con contenidos distintos, «Varias» y ninguna marcada («Texto» reemplaza recién al escribir). **Una fila:** «Fila 3», su muestra, «Alto»
+    y «Ocultar la fila» (Nunca | Si no aplica | Si no aplica o vale 0 | Según condiciones).
   - **Listas y condiciones:** cada dato o rama con su «⋯»; cada condición, una frase. A medio armar, el motivo bajo su campo y la celda no
     cambia hasta completarla.
 - **Ocultas con esta referencia (N)** (bajo el lienzo): cada fila no dibujada con por qué y «Seleccionar la fila». Sin cotizaciones del
