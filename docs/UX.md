@@ -62,7 +62,7 @@ La hoja es **configurable por origen**; reglas y base, en `docs/COTIZADOR.md`; c
    - **Vehículo:** **«Título de la cotización»** (≤ 120; automático hasta que se escribe; vaciarlo lo vuelve automático). Busca por nombre,
      VIN o lote (desde 3) o trae un enlace de subasta (`apibara`); «+» a mano; los dos abren el alta en el panel y «Crear y elegir» no
      guarda la cotización. Pestañas «Últ. cotización» y «Cierre subasta»; del elegido, «Historial de cotizaciones» (`?ver=historial`) y
-     el tipo de vehículo entre las filas de la tabla (se guarda en el vehículo). Sin `vehiculos.ver` del origen, sólo el título. ↗ abre
+     el tipo de vehículo de la tabla, en una fila deslizable (se guarda en él). Sin `vehiculos.ver` del origen, sólo el título. ↗ abre
      el vehículo en otra pestaña sin elegir.
    - **Subasta cerrada** (glosario): un aviso con «Refrescar la subasta» (confirma: gasta cuota), «La ganamos» / «No la ganamos», «Elegir
      otro vehículo» y «Cotizar igual». No frena guardar.
