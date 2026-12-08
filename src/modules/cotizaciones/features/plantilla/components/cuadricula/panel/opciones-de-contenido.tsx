@@ -34,7 +34,7 @@ export function OpcionesDeContenido({
     <div
       role="radiogroup"
       aria-label="Contenido"
-      className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(calc(50%_-_0.25rem),max(4.5rem,calc((1rem_-_16px)*1000))),1fr))] gap-2"
+      className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(calc(50%_-_0.25rem),max(3.75rem,calc((1rem_-_16px)*1000))),1fr))] gap-2"
     >
       {OPCIONES.map(({ valor: opcion, Icono }) => (
         <button
