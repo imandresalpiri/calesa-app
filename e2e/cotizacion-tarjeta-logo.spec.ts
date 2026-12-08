@@ -262,7 +262,7 @@ test('E2E el editor ofrece el dato «Nombre de la empresa» y avisa, con «Abrir
 test('E2E el dato «Nombre de la empresa» de una celda sale en la vista previa y en el PDF', async ({
   page,
 }) => {
-  await publicarComoLaDuena(duena, origen, plantillaConElLogo(true))
+  await publicarComoLaDuena(duena, origen, plantillaConElLogo({ conElNombre: true }))
   await entrar(page, duena, { fresco: true })
   const t = await abrirLaGuardada(page)
   const nombre = nombreDeLaEmpresa()
