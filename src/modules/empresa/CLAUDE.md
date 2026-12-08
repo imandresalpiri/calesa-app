@@ -27,7 +27,7 @@ Sólo lectura para la app; todo se escribe por RPC con `actualizado_en` esperado
 `tipos_cambio_historial` (lo escribe `tipos_cambio_historial_trg`), `integraciones` (`config` lo no secreto; el secreto en Vault), `asistente_ia_usos`
 (sólo `asistente_ia_contar_uso()`), `enlaces_de_ayuda` (hasta 30), `enlaces_de_ayuda_personales` (hasta 20, RLS: sólo las propias) con
 `enlaces_de_ayuda_versiones` aparte (la cascada de un enlace quitado no la hace retroceder), `logos_empresa` (hasta 12; «Principal» y «Para fondo
-oscuro» reservados; `storage_refcount()` la suma). Las RPC de listas (enlaces, logos) devuelven la lista entera; errores 22023 con el campo, `tope` o
+oscuro» reservados; `storage_refcount()` la suma; `logo_variante_usos()` cuenta ventanas de cámara y tarjetas de cotización). Las RPC de listas (enlaces, logos) devuelven la lista entera; errores 22023 con el campo, `tope` o
 `archivo` en `hint`. `web.ajustes_acceso` es lo único que lee `anon`.
 
 ## No se rompe

@@ -139,29 +139,47 @@ export function textoDelLugarDeLogo(lista: ListaDeLogos, id: string): string {
   return logo ? `${logo.nombre}, ${String(i + 1)} de ${String(ids.length)}` : ''
 }
 
-// Dónde se usa una variante (`logo_variante_usos()`): hoy, las ventanas de cámara que la eligieron (con tope de 100).
-export type UsosDelLogo = { ventanasDeCamara: number }
+// Dónde se usa una variante (`logo_variante_usos()`): las ventanas de cámara que la eligieron y las tarjetas de cotización (fórmulas del origen con una celda de
+// logo que la nombra, en la publicada o el borrador), cada una con tope de 100.
+export type UsosDelLogo = { ventanasDeCamara: number; tarjetas: number }
 const TOPE_DE_USOS = 100
 
-const esquemaDeUsos = z.object({ ventanas_de_camara: z.number().int().min(0) })
+const esquemaDeUsos = z.object({
+  ventanas_de_camara: z.number().int().min(0),
+  tarjetas: z.number().int().min(0),
+})
 
 export function usosDelLogoDesde(data: unknown): UsosDelLogo | null {
   const leido = esquemaDeUsos.safeParse(data)
-  return leido.success ? { ventanasDeCamara: leido.data.ventanas_de_camara } : null
+  return leido.success
+    ? { ventanasDeCamara: leido.data.ventanas_de_camara, tarjetas: leido.data.tarjetas }
+    : null
 }
 
 export function hayUsos(usos: UsosDelLogo): boolean {
-  return usos.ventanasDeCamara > 0
+  return usos.ventanasDeCamara > 0 || usos.tarjetas > 0
 }
 
-// «La usa la ventana de cámara de 2 personas.» (o «de 100+ personas»).
+const conTope = (n: number) => (n > TOPE_DE_USOS ? `${String(TOPE_DE_USOS)}+` : String(n))
+
+// «La usa la ventana de cámara de 2 personas.» (o «de 100+ personas»); nada si ninguna ventana la usa.
 export function textoDeUsos(usos: UsosDelLogo): string | null {
-  if (!hayUsos(usos)) {
+  const n = usos.ventanasDeCamara
+  if (n === 0) {
     return null
   }
-  const n = usos.ventanasDeCamara
-  const cuantas = n > TOPE_DE_USOS ? `${String(TOPE_DE_USOS)}+` : String(n)
-  return `La usa la ventana de cámara de ${cuantas} ${n === 1 ? 'persona' : 'personas'}.`
+  return `La usa la ventana de cámara de ${conTope(n)} ${n === 1 ? 'persona' : 'personas'}.`
+}
+
+// «La usan 2 tarjetas de cotización: pasarán a usar el logo principal.» (o «100+»); nada si ninguna tarjeta la usa.
+export function textoDeTarjetas(usos: UsosDelLogo): string | null {
+  const n = usos.tarjetas
+  if (n === 0) {
+    return null
+  }
+  return n === 1
+    ? 'La usa 1 tarjeta de cotización: pasará a usar el logo principal.'
+    : `La usan ${conTope(n)} tarjetas de cotización: pasarán a usar el logo principal.`
 }
 
 // Lo que cruza el límite al crear, renombrar, ordenar y quitar. El nombre, recortado y sin pasar del largo; la base repite todo con el campo en el `hint`.
