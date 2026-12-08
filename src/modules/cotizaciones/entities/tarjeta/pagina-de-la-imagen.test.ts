@@ -9,6 +9,7 @@ const hoja = (titulo: string | null) =>
     venceEl: '2026-11-20',
   }) as unknown as Pick<HojaDeUnaGuardada, 'cotizacion' | 'venceEl'>
 const LOGO = { nombre: 'Importadora', url: 'https://almacen.test/marca/logo.png' }
+const VARIANTES = [{ id: 'oscuro', url: 'https://almacen.test/marca/oscuro.png' }]
 const VEHICULO = { titulo: 'Toyota Hilux 2020', lote: '4455', vin: null }
 
 describe('paginaDeLaImagen', () => {
@@ -23,6 +24,7 @@ describe('paginaDeLaImagen', () => {
         },
         empresa: 'Calesa',
         logo: LOGO,
+        variantesDelLogo: VARIANTES,
       }),
     ).toEqual({
       titulo: 'Hilux para Juan',
@@ -34,6 +36,7 @@ describe('paginaDeLaImagen', () => {
       guardadaEl: GUARDADA_EL,
       empresa: 'Calesa',
       logo: LOGO,
+      variantesDelLogo: VARIANTES,
     })
   })
 
@@ -44,6 +47,7 @@ describe('paginaDeLaImagen', () => {
         contexto: { cliente: null, vehiculo: VEHICULO, asesor: null },
         empresa: 'Calesa',
         logo: null,
+        variantesDelLogo: null,
       }).titulo,
     ).toBe('Toyota Hilux 2020')
     expect(
@@ -52,6 +56,7 @@ describe('paginaDeLaImagen', () => {
         contexto: { cliente: null, vehiculo: null, asesor: null },
         empresa: 'Calesa',
         logo: null,
+        variantesDelLogo: null,
       }).titulo,
     ).toBeNull()
   })

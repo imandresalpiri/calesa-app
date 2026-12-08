@@ -14,6 +14,12 @@ export const ArmadorDeCondicionesDiferido = diferido(
   { aviso: 'aqui' },
 )
 
+// «Cuál logo»: se pide al elegir «Logo» (o abrir el panel en una celda de logo); su lectura, al montarse.
+export const CampoDelLogoDiferido = diferido(
+  () => import('./campo-del-logo').then((m) => m.CampoDelLogo),
+  { aviso: 'aqui' },
+)
+
 export const CondicionesDeLaFilaDiferidas = diferido(
   () => import('./condiciones-de-la-fila').then((m) => m.CondicionesDeLaFila),
   { aviso: 'aqui' },

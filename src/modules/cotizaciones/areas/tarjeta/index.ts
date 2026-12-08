@@ -56,6 +56,9 @@ export {
   VERSION_DEL_DIBUJO,
 } from '../../entities/tarjeta/etiqueta-de-la-imagen'
 export type { ContextoDeQuienMira } from '../../entities/tarjeta/pagina-de-la-imagen'
+// `leerVariantesDelLogo()`: las variantes del logo con archivo (sin la Principal), para `variantesDelLogo` del contexto de la tarjeta; nulas si no se leyeron.
+export { leerVariantesDelLogo } from '../../features/tarjeta/variantes-del-logo'
+export type { VarianteDelLogoDeLaTarjeta } from '../../entities/variante-del-logo'
 // `Server-Timing` de la imagen y de las rutas de «Compartir»: `pasosDelArmado()` junta lo que anota cada paso y `cabeceraDeTiempos()` lo escribe.
 export {
   cabeceraDeTiempos,

@@ -47,8 +47,6 @@ function estiloDe(c: CeldaDibujada): CSSProperties {
   }
 }
 
-type Logo = { nombre: string; url: string } | null
-
 // Un texto con datos que lleva un monto, por tramos: cada monto con `<Monto>` (el Modo Live lo tapa) y nunca su texto entero, que dejaría la cifra a la vista.
 function TextoPorTramos({ tramos }: { tramos: readonly TramoDelTexto[] }) {
   return (
@@ -68,12 +66,10 @@ function TextoPorTramos({ tramos }: { tramos: readonly TramoDelTexto[] }) {
 
 function Contenido({
   celda,
-  logo,
   alFallarElLogo,
 }: {
   celda: CeldaDibujada
-  logo: Logo
-  alFallarElLogo: (() => void) | undefined
+  alFallarElLogo: ((url: string) => void) | undefined
 }) {
   const c = celda.contenido
   switch (c.tipo) {
@@ -96,14 +92,15 @@ function Contenido({
         </>
       )
     case 'logo':
-      // La caja interior: la celda menos `RELLENO_DE_LA_CELDA` por lado (el borde va adentro del relleno).
-      return logo === null ? null : (
+      // La caja interior: la celda menos `RELLENO_DE_LA_CELDA` por lado (el borde va adentro del relleno). La `key` es la URL: elegir otro logo vuelve a probar.
+      return (
         <LogoDeLaCelda
-          logo={logo}
+          key={c.url}
+          logo={{ nombre: c.nombre, url: c.url }}
           ancho={Math.max(0, celda.ancho - 2 * RELLENO_DE_LA_CELDA)}
           alto={Math.max(0, celda.alto - 2 * RELLENO_DE_LA_CELDA)}
           estilo={celda.estilo}
-          {...(alFallarElLogo ? { alFallar: alFallarElLogo } : {})}
+          {...(alFallarElLogo ? { alFallar: () => alFallarElLogo(c.url) } : {})}
         />
       )
     case 'foto_del_asesor':
@@ -114,16 +111,14 @@ function Contenido({
 }
 
 // Una celda de la tarjeta, con sus `data-*` para las pruebas (la fila, la columna, el nodo y qué muestra, la variable, el color, el total y el texto con datos).
-// Los montos van con `<Monto>`, también los de un texto con datos: el Modo Live los tapa. La celda logo dibuja sólo el logo, a la medida de la celda (`<LogoDeLaCelda>`); si no carga, `alFallarElLogo`. La foto del
+// Los montos van con `<Monto>`, también los de un texto con datos: el Modo Live los tapa. La celda logo dibuja sólo su logo (el elegido o el Principal, ya resuelto en la geometría), a la medida de la celda (`<LogoDeLaCelda>`); si no carga, `alFallarElLogo(url)`. La foto del
 // asesor, `<FotoDelAsesorDeLaCelda>` (sin foto, sus iniciales en un círculo).
 export function CeldaDeLaTarjeta({
   celda,
-  logo,
   alFallarElLogo,
 }: {
   celda: CeldaDibujada
-  logo: Logo
-  alFallarElLogo?: () => void
+  alFallarElLogo?: (url: string) => void
 }) {
   const m = celda.marca
   return (
@@ -138,7 +133,7 @@ export function CeldaDeLaTarjeta({
       {...(m.conDatos === true ? { 'data-texto-con-datos': '' } : {})}
       style={estiloDe(celda)}
     >
-      <Contenido celda={celda} logo={logo} alFallarElLogo={alFallarElLogo} />
+      <Contenido celda={celda} alFallarElLogo={alFallarElLogo} />
     </div>
   )
 }

@@ -6,6 +6,7 @@ import { useConsultaDeMedios } from '@/shared/ui/use-consulta-de-medios'
 import { lecturaEnCuadricula } from '../../../entities/plantilla/lectura-en-cuadricula'
 import type { PropsDelEditor } from '../../../entities/plantilla/props-del-editor'
 import type { ReferenciaDeLaTarjeta } from '../../../entities/referencia-de-la-tarjeta'
+import type { VarianteDelLogoDeLaTarjeta } from '../../../entities/variante-del-logo'
 import type { PropsDelLienzoDeLaPlantilla } from '../../../entities/vista-previa-de-la-plantilla'
 import { useLugarPedido } from '../hooks/use-lugar-pedido'
 import { usePanelDeLaTarjeta } from '../hooks/use-panel-de-la-tarjeta'
@@ -20,6 +21,8 @@ type Props = {
   Lienzo: ComponentType<PropsDelLienzoDeLaPlantilla>
   // `empresa.ajustes.gestionar` de quien mira: el aviso del logo que no se dibuja abre Empresa.
   puedeCambiarElLogo: boolean
+  // Las variantes del logo con archivo (nulas si no se leyeron): el aviso de la variante que ya no está y el esqueleto de «Cuál logo».
+  variantesDelLogo: readonly VarianteDelLogoDeLaTarjeta[] | null
 }
 
 // El editor se usa en una pantalla de al menos 1.024 px; por debajo, el aviso y la tarjeta en sólo lectura (y el código del editor no se pide).
@@ -44,7 +47,13 @@ function useClaveDelEditor(origen: string, esperada: string | null) {
 // El editor de la tarjeta con sus modales. El editor se remonta con una versión que no es la propia (`useClaveDelEditor`); los modales **no**: viven aquí, fuera de
 // esa `key`, para que «Recargar» tras un PT409 no los remonte y se conserve la nota escrita. Un rechazo de publicar con su `donde` («Ir a la celda») llega al editor
 // por `irA`. Antes de hidratar no se sabe el ancho: el esqueleto.
-export function PestanaDeLaTarjeta({ editor, referencia, Lienzo, puedeCambiarElLogo }: Props) {
+export function PestanaDeLaTarjeta({
+  editor,
+  referencia,
+  Lienzo,
+  puedeCambiarElLogo,
+  variantesDelLogo,
+}: Props) {
   const panel = usePanelDeLaTarjeta()
   const ancha = useConsultaDeMedios(ANCHO_DEL_EDITOR)
   const hidratada = useSyncExternalStore(
@@ -66,6 +75,9 @@ export function PestanaDeLaTarjeta({ editor, referencia, Lienzo, puedeCambiarElL
     () => lecturaEnCuadricula(editor.inicial, editor.contexto, editor.tonos),
     [editor.inicial, editor.contexto, editor.tonos],
   )
+  const irAlLugar = (donde: string) => {
+    setIrA((antes) => ({ donde, vez: (antes?.vez ?? 0) + 1 }))
+  }
   const acciones = (
     <AccionesDeLaPlantilla
       panel={panel}
@@ -73,9 +85,7 @@ export function PestanaDeLaTarjeta({ editor, referencia, Lienzo, puedeCambiarElL
       formulaDelOrigenId={editor.formulaDelOrigenId}
       esperada={editor.esperada}
       informacion={editor}
-      alIrA={(donde) => {
-        setIrA((antes) => ({ donde, vez: (antes?.vez ?? 0) + 1 }))
-      }}
+      alIrA={irAlLugar}
     />
   )
   if (!hidratada) return <Skeleton className="h-96 w-full rounded-(--radius-card)" />
@@ -107,6 +117,8 @@ export function PestanaDeLaTarjeta({ editor, referencia, Lienzo, puedeCambiarElL
         alPublicar={panel.abrirPublicar}
         alDescartar={panel.abrirDescartar}
         puedeCambiarElLogo={puedeCambiarElLogo}
+        variantesDelLogo={variantesDelLogo}
+        alIrA={irAlLugar}
       />
       {acciones}
     </>

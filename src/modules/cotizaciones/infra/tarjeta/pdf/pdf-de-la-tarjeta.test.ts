@@ -25,6 +25,8 @@ import type { LogoDeLaTarjeta } from '../logo-de-la-tarjeta'
 
 // El documento de la tarjeta (D15 de T310): la geometría de la tarjeta dibujada con el renderer real en una página A4 y leída con el lector de las pruebas.
 const CONTEXTO: ContextoDeLaCotizacion = { ...CONTEXTO_DE_PRUEBA, logo: null }
+const PRINCIPAL = CONTEXTO_DE_PRUEBA.logo.url
+const OSCURO = 'https://ejemplo.com/oscuro.png'
 
 const lecturaDe = (mas: Record<string, unknown> = {}): LecturaDeLaTarjeta => {
   const lectura = tarjetaDesde(crudaDeLaTarjeta(mas))
@@ -39,21 +41,22 @@ async function leer(
     lectura?: LecturaDeLaTarjeta
     calculo?: CalculoDeLaTarjeta
     locale?: string
-    logo?: LogoDeLaTarjeta
+    logos?: ReadonlyMap<string, LogoDeLaTarjeta>
+    contexto?: ContextoDeLaCotizacion
     foto?: LogoDeLaTarjeta
   } = {},
 ) {
   const geometria = geometriaDeLaTarjeta({
     lectura: entrada.lectura ?? lecturaDe(),
     calculo: entrada.calculo ?? calculoDePrueba(),
-    contexto: entrada.logo ? CONTEXTO_DE_PRUEBA : CONTEXTO,
+    contexto: entrada.contexto ?? (entrada.logos ? CONTEXTO_DE_PRUEBA : CONTEXTO),
     monedaBs: 'BOB',
     locale: entrada.locale ?? 'es-BO',
   })
   const bytes = await pdfDeLaTarjeta({
     geometria,
     numero: 12,
-    logo: entrada.logo ?? null,
+    logos: entrada.logos ?? new Map(),
     foto: entrada.foto ?? null,
     empresa: 'Importadora Prueba',
   })
@@ -155,9 +158,34 @@ describe('pdfDeLaTarjeta: el logo', () => {
       .png()
       .toBuffer()
     const sin = await leer()
-    const con = await leer({ logo: { datos, tipo: 'png', ancho: 400, alto: 100 } })
+    const con = await leer({
+      logos: new Map([[PRINCIPAL, { datos, tipo: 'png' as const, ancho: 400, alto: 100 }]]),
+    })
     expect(con.leido.imagenes).toBe(1)
     expect(con.lineas).toEqual(sin.lineas)
+  })
+
+  it('la celda que elige una variante dibuja la de su URL, no la Principal', async () => {
+    const datos = await sharp({
+      create: { width: 400, height: 100, channels: 3, background: { r: 15, g: 15, b: 15 } },
+    })
+      .png()
+      .toBuffer()
+    const definicion = crudaDeLaTarjeta().definicion
+    const celdas = definicion.celdas.map((c) =>
+      c.id === 'c_logo' ? { ...c, contenido: { tipo: 'logo', variante: 'oscuro' } } : c,
+    )
+    const conLaOscura = {
+      lectura: lecturaDe({ definicion: { ...definicion, celdas } }),
+      contexto: { ...CONTEXTO_DE_PRUEBA, variantesDelLogo: [{ id: 'oscuro', url: OSCURO }] },
+    }
+    const logo = { datos, tipo: 'png' as const, ancho: 400, alto: 100 }
+    expect((await leer({ ...conLaOscura, logos: new Map([[OSCURO, logo]]) })).leido.imagenes).toBe(
+      1,
+    )
+    expect(
+      (await leer({ ...conLaOscura, logos: new Map([[PRINCIPAL, logo]]) })).leido.imagenes,
+    ).toBe(0)
   })
 })
 

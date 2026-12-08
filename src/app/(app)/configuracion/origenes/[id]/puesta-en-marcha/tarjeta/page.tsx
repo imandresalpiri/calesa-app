@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { connection } from 'next/server'
 import { Suspense } from 'react'
-import { leerFormulasDelOrigen } from '@/modules/cotizaciones'
+import { leerFormulasDelOrigen, leerVariantesDelLogo } from '@/modules/cotizaciones'
 import { SeccionDeLaPlantilla } from '@/modules/cotizaciones/pantallas/plantilla'
 import { LienzoDeLaPlantillaDiferido } from '@/modules/cotizaciones/pantallas/tarjeta-plantilla'
 import { puede } from '@/shared/lib/permisos'
@@ -76,6 +76,7 @@ async function Tarjeta({ id }: { id: string }) {
           referencia={leerReferenciaDeLaTarjeta(id, sesion)}
           Lienzo={LienzoDeLaPlantillaDiferido}
           puedeCambiarElLogo={puede(sesion.permisos, 'empresa.ajustes.gestionar')}
+          variantesDelLogo={leerVariantesDelLogo()}
           sinPlanilla={<SinPlanilla origenId={id} formulaId={formula.id} />}
         />
       )}

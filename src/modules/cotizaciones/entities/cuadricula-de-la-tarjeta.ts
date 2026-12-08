@@ -170,7 +170,8 @@ export type ContenidoDeLaCelda =
   | TextoSimple
   | TextoConDatos
   | DatoDeLaCelda
-  | { readonly tipo: 'logo' }
+  // Un logo de la empresa: sin `variante`, el Principal; con ella, `oscuro` o el id de una variante de `logos_empresa` (`variante-del-logo.ts`).
+  | { readonly tipo: 'logo'; readonly variante?: string }
   // La foto de perfil del asesor (quien mira o comparte la tarjeta); sin foto, sus iniciales en un círculo.
   | { readonly tipo: 'foto_del_asesor' }
   | { readonly tipo: 'vacio' }

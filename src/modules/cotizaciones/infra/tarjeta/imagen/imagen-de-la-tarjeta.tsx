@@ -17,7 +17,7 @@ import type { LogoDeLaTarjeta } from '../logo-de-la-tarjeta'
 
 // La tarjeta de una cotización como imagen PNG (`ImageResponse` de `next/og`, en el servidor: no suma JS a ninguna pantalla), al ancho de la tarjeta en px: la
 // misma geometría que la vista previa y el PDF, pintada con posiciones absolutas (satori no tiene `grid` y todo `div` con más de un hijo lleva `display: flex`).
-// Geist de la tarjeta; el logo y la foto del asesor, los que ya bajaron y convirtieron `logoParaDibujar()` y `fotoParaDibujar()`, como `data:`, en el rectángulo de
+// Geist de la tarjeta; el logo y la foto del asesor, los que ya bajaron y convirtieron `logosParaDibujar()` (el de cada celda, por su URL) y `fotoParaDibujar()`, como `data:`, en el rectángulo de
 // `cajaDelLogo()`; sin foto, las iniciales en el círculo de `circuloDeLasIniciales()`. La usa la imagen de la tarjeta: si cambias cómo se dibuja, sube
 // `VERSION_DEL_DIBUJO` (`entities/tarjeta/etiqueta-de-la-imagen.ts`; si no, el navegador sigue con la que ya tiene).
 
@@ -151,14 +151,17 @@ function InicialesDeLaCelda({ celda, iniciales }: { celda: CeldaDibujada; inicia
 
 function Celda({
   celda,
-  logo,
+  logos,
   foto,
 }: {
   celda: CeldaDibujada
-  logo: LogoEnDatos | null
+  logos: ReadonlyMap<string, LogoEnDatos>
   foto: LogoEnDatos | null
 }) {
   const c = celda.contenido
+  // La imagen de la celda: el logo que elige (por su URL) o la foto del asesor; nula, nada (o las iniciales).
+  const imagen =
+    c.tipo === 'logo' ? (logos.get(c.url) ?? null) : c.tipo === 'foto_del_asesor' ? foto : null
   return (
     <div style={estiloDe(celda)}>
       {c.tipo === 'texto' && c.lineas.length > 0 ? (
@@ -168,10 +171,7 @@ function Celda({
       {c.tipo === 'monto' && c.segunda !== null ? (
         <div style={{ display: 'flex' }}>{c.segunda.texto}</div>
       ) : null}
-      {c.tipo === 'logo' && logo !== null ? <LogoDeLaCelda celda={celda} logo={logo} /> : null}
-      {c.tipo === 'foto_del_asesor' && foto !== null ? (
-        <LogoDeLaCelda celda={celda} logo={foto} />
-      ) : null}
+      {imagen !== null ? <LogoDeLaCelda celda={celda} logo={imagen} /> : null}
       {c.tipo === 'foto_del_asesor' && foto === null ? (
         <InicialesDeLaCelda celda={celda} iniciales={c.iniciales} />
       ) : null}
@@ -182,17 +182,23 @@ function Celda({
 // Los bytes del PNG de la tarjeta: `ancho × alto` px enteros (los de la geometría, hacia arriba).
 export async function pngDeLaTarjeta({
   geometria,
-  logo,
+  logos,
   foto,
 }: {
   geometria: Geometria
-  logo: LogoDeLaTarjeta | null
+  // Los logos que dibujan las celdas, por su URL; el que falta deja su celda vacía.
+  logos: ReadonlyMap<string, LogoDeLaTarjeta>
   // La foto del asesor; nula, las iniciales.
   foto: LogoDeLaTarjeta | null
 }): Promise<Uint8Array<ArrayBuffer>> {
   const ancho = Math.ceil(geometria.ancho)
   const alto = Math.ceil(geometria.alto)
-  const datos = enDatos(logo)
+  // Cada logo pasa a `data:` una vez, aunque lo dibujen varias celdas.
+  const datos = new Map<string, LogoEnDatos>()
+  for (const [url, logo] of logos) {
+    const enLinea = enDatos(logo)
+    if (enLinea) datos.set(url, enLinea)
+  }
   const deLaFoto = enDatos(foto)
   const respuesta = new ImageResponse(
     <div
@@ -206,7 +212,7 @@ export async function pngDeLaTarjeta({
       }}
     >
       {geometria.celdas.map((c) => (
-        <Celda key={c.id} celda={c} logo={datos} foto={deLaFoto} />
+        <Celda key={c.id} celda={c} logos={datos} foto={deLaFoto} />
       ))}
     </div>,
     { width: ancho, height: alto, fonts: await leerFuentes() },

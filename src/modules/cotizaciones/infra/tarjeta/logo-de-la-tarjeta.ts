@@ -1,5 +1,4 @@
 import 'server-only'
-import type { ContextoDeLaCotizacion } from '../../entities/tarjeta/contexto-de-la-cotizacion'
 
 // Una imagen para los dibujos del servidor de la tarjeta (el PDF y la imagen): el logo de la empresa y la foto del asesor. Se baja aquí con tope de bytes y de tiempo y llega como `Buffer`, nunca
 // como URL (react-pdf la bajaría sin espera ni tope y la guardaría en su caché de proceso), con sus medidas: los dos dibujos lo ubican en la celda con
@@ -146,14 +145,22 @@ export async function imagenParaDibujar({
   return null
 }
 
-// El logo de la empresa: nulo si la tarjeta no lo dibuja o la empresa no tiene uno (entonces no se baja nada).
-export function logoParaDibujar({
-  logo,
+// Los logos que dibujan las celdas (`urlsDeLosLogos()`: el Principal o la variante de cada una), cada URL una vez y todas a la vez, con el tope y la espera de
+// cada una. Por URL; la que no se pudo dibujar no está (su celda sale vacía). Sin URL, no se baja nada.
+export async function logosParaDibujar({
+  urls,
   ...espera
-}: Espera & { logo: ContextoDeLaCotizacion['logo'] }): Promise<LogoDeLaTarjeta | null> {
-  return logo === null
-    ? Promise.resolve(null)
-    : imagenParaDibujar({ url: logo.url, etiqueta: 'logo', ...espera })
+}: Espera & { urls: readonly string[] }): Promise<ReadonlyMap<string, LogoDeLaTarjeta>> {
+  const distintas = [...new Set(urls)].filter((u) => u !== '')
+  const bajados = await Promise.all(
+    distintas.map((url) => imagenParaDibujar({ url, etiqueta: 'logo', ...espera })),
+  )
+  const logos = new Map<string, LogoDeLaTarjeta>()
+  distintas.forEach((url, i) => {
+    const logo = bajados[i]
+    if (logo) logos.set(url, logo)
+  })
+  return logos
 }
 
 // La foto del asesor: nula si la tarjeta no la dibuja o el asesor no tiene una (entonces no se baja nada y la celda lleva sus iniciales).

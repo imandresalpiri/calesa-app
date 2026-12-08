@@ -493,7 +493,7 @@ Comprobantes: `src/modules/cotizaciones/areas/comprobantes/CLAUDE.md`.
 - **Datos de la empresa:** una tarjeta por tema; Íconos de la app, apagada sin logo; Compartir (`?panel=compartir`), la vista por defecto de
   la empresa.
 - **Logos** (glosario «Variante del logo»): «Principal» y «Para fondo oscuro» fijas; hasta 12 propias; quitar una dice cuántas ventanas de
-  cámara la usan. **Enlaces de ayuda:** hasta 30, sólo `https://`.
+  cámara y tarjetas la usan. **Enlaces de ayuda:** hasta 30, sólo `https://`.
 - **Monedas y tipos de cambio:** un grupo por **par de monedas**; la base no cambia con datos cargados, el por defecto no se desactiva y
   nada se borra.
 - **Integraciones** (apibara, Web pública, Avisos push, Asistente de IA): la clave nunca se muestra y se carga aparte; sin ella, apibara y
@@ -916,8 +916,8 @@ operaciones y sus topes: `docs/COTIZADOR.md`.
 - **Quién y origen:** como la fórmula; la pestaña va tras «Hoja». Sin fórmula publicada no hay editor, sólo «Ir a la fórmula».
 - **En la barra de la fórmula:** «Guardar borrador» (Ctrl/Cmd+S), «Publicar…» (los motivos de lo apagado, debajo del lienzo, para que el
   primer cambio no lo empuje), el «⋯» con «Descartar borrador…» y el ⓘ «Información de la tarjeta» (`?panel=info-tarjeta`).
-- **Avisos:** lo dicho al abrir (nada se guarda solo), «Con esto no se podría publicar: <motivo>» (no apaga guardar) y el logo que no se
-  dibujó.
+- **Avisos:** lo dicho al abrir (nada se guarda solo), «Con esto no se podría publicar: <motivo>» (no apaga guardar), el logo que no se
+  dibujó y el elegido que ya no existe («Ir a la celda»).
 - **La barra del lienzo** (`role="toolbar"`, con un renglón reservado para el motivo): Historial, Insertar ▾, Estilo, Filas y columnas ▾,
   Ver ▾, «Columnas» y «Celda» (o «Fila»). Lo apagado no pierde el foco y dice por qué.
 - **El lienzo** (`role="grid"`, un solo `tabindex=0` con `aria-activedescendant`): el mismo dibujo que el PDF; cada celda se nombra por lo
@@ -929,8 +929,8 @@ operaciones y sus topes: `docs/COTIZADOR.md`.
   - **Menú contextual** (clic derecho o Shift+F10): lo de la barra, con lo apagado y su motivo.
 - **El panel** (`?panel=columnas|celda`): al costado y no modal, sigue a lo elegido. Con algo a medio armar, cerrar pregunta.
   - **«Columnas»:** anchos, «Σ ancho N / 1.600 px», «Sumar columna», «Paleta» (sólo ver) y «Tamaño: n de 24 KiB».
-  - **Celda o rango:** «Contenido» (Texto | Dato | Logo | Vacío; «Insertar dato» pone una pastilla), «Cuál dato» (Uno | El primero con valor
-    | Según condiciones), «Color» (avisa si no se lee, nunca frena), «Formato» y «Bordes». **Una fila:** «Alto» y «Ocultar la fila» (Nunca |
+  - **Celda o rango:** «Contenido» (Texto | Dato | Logo | Foto del asesor | Vacío; «Insertar dato» pone una pastilla), «Cuál dato» (Uno | El primero con valor
+    | Según condiciones), «Cuál logo» (miniaturas; la oscura sin archivo, apagada con su motivo), «Color» (avisa si no se lee, nunca frena), «Formato» y «Bordes». **Una fila:** «Alto» y «Ocultar la fila» (Nunca |
     Si no aplica | Si no aplica o vale 0 | Según condiciones).
   - **Listas y condiciones:** cada dato o rama con su «⋯»; cada condición, una frase. A medio armar, el motivo bajo su campo y la celda no
     cambia hasta completarla.

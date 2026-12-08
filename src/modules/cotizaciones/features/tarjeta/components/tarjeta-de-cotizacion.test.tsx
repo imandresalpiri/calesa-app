@@ -32,8 +32,7 @@ function geometria(
   })
 }
 
-const dibujar = (g: Geometria = geometria()) =>
-  render(<TarjetaDeCotizacion geometria={g} logo={CONTEXTO_DE_PRUEBA.logo} />)
+const dibujar = (g: Geometria = geometria()) => render(<TarjetaDeCotizacion geometria={g} />)
 
 const celda = (c: HTMLElement, id: string) => c.querySelector<HTMLElement>(`[data-celda="${id}"]`)
 

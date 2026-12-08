@@ -17,7 +17,6 @@ type DeLaTarjeta = Omit<ReturnType<typeof useTarjetaRetocable>, 'ref'>
 type Props = {
   modo: ModoRetocar
   geometria: Geometria
-  logo: { nombre: string; url: string } | null
   plantilla: PlantillaEnCuadricula
 }
 
@@ -104,7 +103,7 @@ function CapaDeCeldas({
 
 // La tarjeta del borrador en el modo «Retocar»: la misma tarjeta (con las filas ocultas dibujadas y atenuadas), encima la capa de celdas, a la derecha el canal
 // de filas y, con algo elegido, el campo de la celda (encima de ella o bajo la tarjeta) o la fila elegida.
-export function TarjetaRetocable({ modo, geometria, logo, plantilla }: Props) {
+export function TarjetaRetocable({ modo, geometria, plantilla }: Props) {
   const { ref, ...t } = useTarjetaRetocable(modo, geometria, plantilla)
   const [bajoElPuntero, setBajoElPuntero] = useState<string | null>(null)
   const [conFoco, setConFoco] = useState<string | null>(null)
@@ -123,7 +122,7 @@ export function TarjetaRetocable({ modo, geometria, logo, plantilla }: Props) {
             setBajoElPuntero(null)
           }}
         >
-          <TarjetaDeCotizacion geometria={geometria} logo={logo} />
+          <TarjetaDeCotizacion geometria={geometria} />
           <CapaDeCeldas modo={modo} t={t} geometria={geometria} />
         </div>
         <CanalDeFilas

@@ -27,7 +27,8 @@ export type ContenidoDibujado =
   // `tramos`, sólo en un texto con datos que lleva un monto: el HTML lo dibuja por tramos con `<Monto>` (el Modo Live); el PDF, la imagen y «Copiar texto» leen `lineas`.
   | { tipo: 'texto'; lineas: string[]; tramos?: readonly TramoDelTexto[] }
   | ({ tipo: 'monto'; segunda: MontoDibujado | null } & MontoDibujado)
-  | { tipo: 'logo' }
+  // El logo de la celda, ya resuelto (`logoDeLaCelda()`): el nombre accesible y la URL (`''` en las cifras de ejemplo: la muestra punteada «Logo»).
+  | { tipo: 'logo'; nombre: string; url: string }
   // La foto del asesor: su URL (nula sin foto: el círculo con las iniciales; `''` en las cifras de ejemplo: la muestra punteada «Foto»), sus iniciales y su nombre.
   | { tipo: 'foto_del_asesor'; url: string | null; iniciales: string; nombre: string }
   | { tipo: 'vacio' }

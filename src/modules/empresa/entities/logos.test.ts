@@ -3,6 +3,7 @@ import {
   alTopeDeLogos,
   claveDelNombreDeLogo,
   conArchivo,
+  hayUsos,
   idsConElMovido,
   idsMoviendoUnLugar,
   listaDeLogosDesde,
@@ -11,7 +12,9 @@ import {
   nombresSugeridos,
   puedeMoverse,
   respuestaDeLogosDesde,
+  textoDeTarjetas,
   textoDeUsos,
+  usosDelLogoDesde,
   textoDelLugarDeLogo,
   type ListaDeLogos,
   type VarianteDelLogo,
@@ -108,15 +111,47 @@ describe('orden', () => {
 })
 
 describe('textoDeUsos', () => {
-  it('nada si no se usa', () => {
-    expect(textoDeUsos({ ventanasDeCamara: 0 })).toBeNull()
+  const ventanas = (n: number) => ({ ventanasDeCamara: n, tarjetas: 3 })
+  it('nada si ninguna ventana la usa', () => {
+    expect(textoDeUsos(ventanas(0))).toBeNull()
   })
   it('singular, plural y tope', () => {
-    expect(textoDeUsos({ ventanasDeCamara: 1 })).toBe('La usa la ventana de cámara de 1 persona.')
-    expect(textoDeUsos({ ventanasDeCamara: 2 })).toBe('La usa la ventana de cámara de 2 personas.')
-    expect(textoDeUsos({ ventanasDeCamara: 101 })).toBe(
-      'La usa la ventana de cámara de 100+ personas.',
+    expect(textoDeUsos(ventanas(1))).toBe('La usa la ventana de cámara de 1 persona.')
+    expect(textoDeUsos(ventanas(2))).toBe('La usa la ventana de cámara de 2 personas.')
+    expect(textoDeUsos(ventanas(101))).toBe('La usa la ventana de cámara de 100+ personas.')
+  })
+})
+
+describe('textoDeTarjetas', () => {
+  const tarjetas = (n: number) => ({ ventanasDeCamara: 2, tarjetas: n })
+  it('nada si ninguna tarjeta la usa', () => {
+    expect(textoDeTarjetas(tarjetas(0))).toBeNull()
+  })
+  it('singular, plural y tope', () => {
+    expect(textoDeTarjetas(tarjetas(1))).toBe(
+      'La usa 1 tarjeta de cotización: pasará a usar el logo principal.',
     )
+    expect(textoDeTarjetas(tarjetas(2))).toBe(
+      'La usan 2 tarjetas de cotización: pasarán a usar el logo principal.',
+    )
+    expect(textoDeTarjetas(tarjetas(101))).toBe(
+      'La usan 100+ tarjetas de cotización: pasarán a usar el logo principal.',
+    )
+  })
+})
+
+describe('usosDelLogoDesde y hayUsos', () => {
+  it('lee las dos cuentas; sin una, nulo', () => {
+    expect(usosDelLogoDesde({ ventanas_de_camara: 1, tarjetas: 2 })).toEqual({
+      ventanasDeCamara: 1,
+      tarjetas: 2,
+    })
+    expect(usosDelLogoDesde({ ventanas_de_camara: 1 })).toBeNull()
+  })
+  it('se usa si la usa una ventana o una tarjeta', () => {
+    expect(hayUsos({ ventanasDeCamara: 0, tarjetas: 0 })).toBe(false)
+    expect(hayUsos({ ventanasDeCamara: 0, tarjetas: 1 })).toBe(true)
+    expect(hayUsos({ ventanasDeCamara: 1, tarjetas: 0 })).toBe(true)
   })
 })
 

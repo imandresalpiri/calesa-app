@@ -23,6 +23,8 @@ export const CONTEXTO_DE_EJEMPLO: ContextoDeLaCotizacion = {
   // Sin url: la marca dibuja su glifo neutro y el interruptor «Logo» se nota.
   empresa: 'Tu empresa',
   logo: { nombre: 'Tu empresa', url: '' },
+  // Sin variantes: toda celda de logo es la muestra.
+  variantesDelLogo: null,
 }
 
 export const PORCENTAJE_DE_EJEMPLO = 0.05

@@ -335,7 +335,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Ajuste propio (del Live)** — fila de `live_ajustes_personas`: pisa lo de su rol.
 - **Marco del Live** — `[data-marco-del-live]`: borde y «EN VIVO» con el Live encendido.
 - **Ventana de cámara** — `VentanaDeCamara`: ventana flotante del Live; la cámara nunca se graba.
-- **Variante del logo** — `logos_empresa`: logo con nombre, además de los dos fijos.
+- **Variante del logo** — `logos_empresa`: logo con nombre, además de los dos fijos; la elige una celda de la tarjeta.
 - **Oculto en Modo Live** — `EstadoOcultoEnLive`: lo que se ve al abrir algo que el Live oculta.
 - **Tabla de referencia** — `tablas_referencia`, `_filas`: alimentan nodos tabla/tramo.
 - **Publicar una tabla de referencia** — `tabla_referencia_publicar()`: publica la N+1 de cada fórmula que la usa.

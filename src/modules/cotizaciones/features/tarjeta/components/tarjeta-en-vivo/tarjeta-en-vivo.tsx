@@ -47,7 +47,7 @@ export function TarjetaEnVivo({ lectura, calculo, monedaBs }: PropsDeLaTarjetaEn
       >
         <div className="relative origin-top-left" style={lienzo}>
           {geometria.celdas.map((c) => (
-            <CeldaDeLaTarjeta key={c.id} celda={c} logo={CONTEXTO_DE_EJEMPLO.logo} />
+            <CeldaDeLaTarjeta key={c.id} celda={c} />
           ))}
         </div>
       </div>

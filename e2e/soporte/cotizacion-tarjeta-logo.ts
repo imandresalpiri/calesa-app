@@ -1,12 +1,39 @@
-// Lo que prepara `e2e/cotizacion-tarjeta-logo.spec.ts`: los logos de prueba (un WebP real y un PNG, 4:1 y de un color que no es blanco, hechos con `sharp`), la
-// réplica de V1 con su celda logo alineada abajo a la derecha, la caja interior de esa celda en px de la tarjeta y lo que pinta la imagen de la tarjeta en ella.
-// Sólo para las pruebas.
+// Lo que prepara `e2e/cotizacion-tarjeta-logo.spec.ts`: los logos de prueba (un WebP real y un PNG, 4:1 y de un color que no es blanco, hechos con `sharp`), una
+// variante del logo rosa, la réplica de V1 con su celda logo alineada abajo a la derecha, la caja interior de esa celda en px de la tarjeta y lo que pinta la
+// imagen de la tarjeta en ella. Sólo para las pruebas.
+import { createHash, randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import sharp from 'sharp'
-import type { Locator } from '@playwright/test'
+import { expect, type Locator } from '@playwright/test'
+import { admin } from './base'
+import { literal, sql } from './sql'
 
 export const AZUL = { r: 0x1d, g: 0x4e, b: 0xd8 }
-const logo4a1 = () => sharp({ create: { width: 400, height: 100, channels: 3, background: AZUL } })
+// El de `ROSA` (`cotizar-pdf-logo.ts`), para la variante: se distingue del Principal azul en la imagen de la tarjeta.
+export const ROSA = { r: 0xc2, g: 0x18, b: 0x5b }
+const logo4a1 = (background = AZUL) =>
+  sharp({ create: { width: 400, height: 100, channels: 3, background } })
+
+// Un PNG 4:1 rosa, para una variante del logo.
+export const logoRosa = () => logo4a1(ROSA).png().toBuffer()
+
+// Una variante del logo (glosario «Variante del logo»): el objeto en `marca` por su hash, como `ponerElLogo()`, y su fila en `logos_empresa` por SQL, al final.
+export async function ponerUnaVariante(nombre: string, datos: Buffer, extension: 'png' | 'webp') {
+  const ruta = `logos/${createHash('sha256').update(datos).digest('hex')}.${extension}`
+  const subida = await admin()
+    .storage.from('marca')
+    .upload(ruta, datos, { contentType: `image/${extension}`, upsert: true })
+  expect(subida.error).toBeNull()
+  const id = randomUUID()
+  sql(`insert into public.logos_empresa (id, nombre, ruta, tipo, ancho, alto, orden)
+       select ${literal(id)}::uuid, ${literal(nombre)}, ${literal(ruta)}, ${literal(extension)}, 400, 100,
+              coalesce((select max(orden) + 1 from public.logos_empresa), 0)`)
+  return { id, ruta }
+}
+
+export function quitarLaVariante(id: string): void {
+  sql(`delete from public.logos_empresa where id = ${literal(id)}::uuid`)
+}
 
 export async function logosDePrueba() {
   return {
@@ -27,13 +54,20 @@ const REPLICA = JSON.parse(
 ) as Plantilla
 
 // La réplica con su celda `logo` (3 columnas × 2 filas) abajo a la derecha: lo que `<Marca>` no respetaba. Con `conElNombre`, la fecha pasa a ser el nombre de la
-// empresa.
-export function plantillaConElLogo(conElNombre = false): Plantilla {
+// empresa; con `variante`, la celda dibuja esa variante del logo.
+export function plantillaConElLogo({
+  conElNombre = false,
+  variante,
+}: { conElNombre?: boolean; variante?: string } = {}): Plantilla {
   return {
     ...REPLICA,
     celdas: REPLICA.celdas.map((c) => {
       if (c.id === 'logo')
-        return { ...c, estilo: { alinear: 'derecha', alinear_vertical: 'abajo' } }
+        return {
+          ...c,
+          contenido: variante === undefined ? { tipo: 'logo' } : { tipo: 'logo', variante },
+          estilo: { alinear: 'derecha', alinear_vertical: 'abajo' },
+        }
       if (conElNombre && c.id === 'fecha')
         return { ...c, contenido: { tipo: 'dato', variable: 'empresa_nombre' } }
       return c
@@ -74,3 +108,4 @@ export async function puntosDeLaCaja(imagen: Buffer, caja: Caja) {
 export const esBlanco = (c: { r: number; g: number; b: number }) =>
   c.r > 235 && c.g > 235 && c.b > 235
 export const esAzul = (c: { r: number; g: number; b: number }) => c.b > 150 && c.r < 90
+export const esRosa = (c: { r: number; g: number; b: number }) => c.r > 150 && c.g < 90 && c.b < 150

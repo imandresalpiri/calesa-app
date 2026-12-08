@@ -14,7 +14,8 @@ export type PropsDelDocumento = {
   geometria: Geometria
   // El número de la guardada: el título del PDF.
   numero: number | null
-  logo: LogoDeLaTarjeta | null
+  // Los logos que dibujan las celdas, por su URL (`logosParaDibujar()`); el que falta deja su celda vacía.
+  logos: ReadonlyMap<string, LogoDeLaTarjeta>
   // La foto del asesor (quien pide el PDF); nula, sus iniciales en un círculo.
   foto: LogoDeLaTarjeta | null
   // El nombre de la empresa: el autor del PDF.
@@ -160,15 +161,18 @@ function InicialesDeLaCelda({
 function Celda({
   celda,
   k,
-  logo,
+  logos,
   foto,
 }: {
   celda: CeldaDibujada
   k: number
-  logo: LogoDeLaTarjeta | null
+  logos: PropsDelDocumento['logos']
   foto: LogoDeLaTarjeta | null
 }) {
   const c = celda.contenido
+  // La imagen de la celda: el logo que elige (por su URL) o la foto del asesor; nula, nada (o las iniciales).
+  const imagen =
+    c.tipo === 'logo' ? (logos.get(c.url) ?? null) : c.tipo === 'foto_del_asesor' ? foto : null
   return (
     <View style={estiloDe(celda, k)}>
       {c.tipo === 'texto' && c.lineas.length > 0 ? (
@@ -182,12 +186,7 @@ function Celda({
           )}
         </>
       ) : null}
-      {c.tipo === 'logo' && logo !== null ? (
-        <LogoDeLaCelda celda={celda} k={k} logo={logo} />
-      ) : null}
-      {c.tipo === 'foto_del_asesor' && foto !== null ? (
-        <LogoDeLaCelda celda={celda} k={k} logo={foto} />
-      ) : null}
+      {imagen !== null ? <LogoDeLaCelda celda={celda} k={k} logo={imagen} /> : null}
       {c.tipo === 'foto_del_asesor' && foto === null ? (
         <InicialesDeLaCelda celda={celda} k={k} iniciales={c.iniciales} />
       ) : null}
@@ -201,7 +200,7 @@ function Celda({
 export function DocumentoDeLaTarjeta({
   geometria,
   numero,
-  logo,
+  logos,
   foto,
   empresa,
   hermana,
@@ -218,7 +217,7 @@ export function DocumentoDeLaTarjeta({
       creator={empresa}
     >
       {paginas.map((una, i) => (
-        <PaginaDeLaTarjeta key={String(i)} geometria={una} logo={logo} foto={foto} />
+        <PaginaDeLaTarjeta key={String(i)} geometria={una} logos={logos} foto={foto} />
       ))}
     </Document>
   )
@@ -227,11 +226,11 @@ export function DocumentoDeLaTarjeta({
 // Una tarjeta en su página A4, escalada entera (cada una con su escala: en par, una por cotización hermana).
 function PaginaDeLaTarjeta({
   geometria,
-  logo,
+  logos,
   foto,
 }: {
   geometria: Geometria
-  logo: PropsDelDocumento['logo']
+  logos: PropsDelDocumento['logos']
   foto: PropsDelDocumento['foto']
 }) {
   const k = escalaDelPdf(geometria)
@@ -240,7 +239,7 @@ function PaginaDeLaTarjeta({
     <Page size="A4" style={estilos.pagina}>
       <View style={{ position: 'relative', width: g.ancho, height: g.alto }} wrap={false}>
         {g.celdas.map((c) => (
-          <Celda key={c.id} celda={c} k={PT_POR_PX * k} logo={logo} foto={foto} />
+          <Celda key={c.id} celda={c} k={PT_POR_PX * k} logos={logos} foto={foto} />
         ))}
       </View>
     </Page>

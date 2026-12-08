@@ -1,8 +1,9 @@
 // Lo que muestra una celda de la tarjeta, resuelto en texto: un texto literal por renglones, un texto con datos (sus partes resueltas en un solo texto, y por
-// tramos si lleva un monto), un dato (`valor-del-dato.ts`), el logo, la foto del asesor (quien mira) o nada. Una lista de respaldo o unas condiciones se resuelven
+// tramos si lleva un monto), un dato (`valor-del-dato.ts`), el logo (el elegido en la celda o el Principal), la foto del asesor (quien mira) o nada. Una lista de respaldo o unas condiciones se resuelven
 // antes con la cotización (`condiciones-de-la-celda.ts`).
 import type { ParteDelTexto } from '../cuadricula-de-la-tarjeta'
 import type { ContenidoResuelto } from './condiciones-de-la-celda'
+import { logoDeLaCelda } from '../variante-del-logo'
 import { inicialesDe } from './contexto-de-la-cotizacion'
 import {
   datoDibujado,
@@ -56,8 +57,12 @@ export function contenidoDibujado(e: EntradaDelContenido, c: ContenidoResuelto):
       return 'partes' in c ? textoConDatosDibujado(e, c.partes) : textoDibujado(c.texto)
     case 'vacio':
       return { tipo: 'vacio' }
-    case 'logo':
-      return e.contexto.logo === null ? { tipo: 'vacio' } : { tipo: 'logo' }
+    case 'logo': {
+      const { logo } = logoDeLaCelda(e.contexto, c.variante)
+      return logo === null
+        ? { tipo: 'vacio' }
+        : { tipo: 'logo', nombre: logo.nombre, url: logo.url }
+    }
     case 'foto_del_asesor': {
       const asesor = e.contexto.asesor
       return asesor === null

@@ -6,6 +6,7 @@ import {
   contextoDeLaPagina,
   leerHojaDeUnaGuardada,
   leerListadoDeCotizaciones,
+  leerVariantesDelLogo,
   referenciaPlana,
   type ReferenciaDeLaTarjeta,
 } from '@/modules/cotizaciones'
@@ -34,12 +35,13 @@ async function leer(origenId: string, quien: QuienNombraAlCliente): Promise<Refe
   const lectura = await leerHojaDeUnaGuardada(fila.id, { live: (await getLive()).encendido })
   if (!lectura.ok) return NO_SE_LEYO
   const { hoja, inicial } = lectura.data
-  // Como el PDF de esa guardada: el cliente sólo con `leads.ver` y si quien mira lo ve, el vehículo si lo ve, el asesor (quien mira) y los ajustes (la zona y el logo).
-  const [cliente, vehiculo, asesor, ajustes] = await Promise.all([
+  // Como el PDF de esa guardada: el cliente sólo con `leads.ver` y si quien mira lo ve, el vehículo si lo ve, el asesor (quien mira) y los ajustes (la zona y el logo) con las variantes del logo.
+  const [cliente, vehiculo, asesor, ajustes, variantesDelLogo] = await Promise.all([
     oNulo(clienteDe(quien, hoja.cotizacion.leadId)),
     oNulo(vehiculoDe(hoja.cotizacion.vehiculoId)),
     asesorQueMira(),
     leerAjustes(),
+    leerVariantesDelLogo(),
   ])
   if (!ajustes.ok) return NO_SE_LEYO
   const { nombre, logoRuta, zonaHoraria } = ajustes.data.ajustes
@@ -55,6 +57,7 @@ async function leer(origenId: string, quien: QuienNombraAlCliente): Promise<Refe
       guardadaEl: hoja.cotizacion.actualizadoEn,
       empresa: nombre,
       logo: url === null ? null : { nombre, url },
+      variantesDelLogo,
     },
     { zona: zonaHoraria, hoy: hoja.cotizacion.actualizadoEn },
   )

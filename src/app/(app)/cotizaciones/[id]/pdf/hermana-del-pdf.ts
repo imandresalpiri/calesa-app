@@ -14,6 +14,7 @@ type Comun = {
   vehiculo: { titulo: string; lote: string | null; vin: string | null } | null
   empresa: string
   logo: { nombre: string; url: string } | null
+  variantesDelLogo: Parameters<typeof contextoDeLaPagina>[0]['variantesDelLogo']
   zona: string
 }
 
@@ -39,6 +40,7 @@ export async function hermanaDelPdf(hoja: HojaDeUnaGuardada, comun: Comun) {
       guardadaEl: otra.cotizacion.actualizadoEn,
       empresa: comun.empresa,
       logo: comun.logo,
+      variantesDelLogo: comun.variantesDelLogo,
     },
     { zona: comun.zona, hoy: otra.cotizacion.actualizadoEn },
   )

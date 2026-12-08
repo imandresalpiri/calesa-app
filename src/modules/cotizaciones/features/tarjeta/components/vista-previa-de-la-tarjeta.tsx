@@ -105,7 +105,7 @@ const cerrarElModo = (modo: ModoRetocar, intentarCerrar: () => void) => () => {
 // pregunta en el pie.
 export default function VistaPreviaDeLaTarjeta(props: Props) {
   const { modelo, plantilla, modo, cierre } = useVistaPrevia(props)
-  const { lectura, geometria, contexto } = modelo
+  const { lectura, geometria } = modelo
   const idDelDesactualizado = useId()
   const aviso = avisoDelTotal(props.estado, props.calculo.totales.usd)
   if (modo.retocando && geometria !== null && !geometria.porOmision && plantilla !== null) {
@@ -124,12 +124,7 @@ export default function VistaPreviaDeLaTarjeta(props: Props) {
           )
         }
       >
-        <CuerpoDelModoDiferido
-          modo={modo}
-          geometria={geometria}
-          logo={contexto.logo}
-          plantilla={plantilla}
-        />
+        <CuerpoDelModoDiferido modo={modo} geometria={geometria} plantilla={plantilla} />
       </Modal>
     )
   }

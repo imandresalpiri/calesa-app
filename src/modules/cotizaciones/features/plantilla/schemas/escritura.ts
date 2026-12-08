@@ -30,3 +30,6 @@ export const esquemaDeDescartar = z.object({
   formulaDelOrigenId: z.guid(),
   esperada: esquemaDeLaEsperada,
 })
+
+// Lo que manda «Cuál logo» al abrirse: el origen del editor (el permiso se pide en él).
+export const esquemaDeLeerLogos = z.object({ origenId: z.guid() })

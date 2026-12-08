@@ -12,6 +12,7 @@ import {
   recortarLaReferencia,
   type ReferenciaDeLaTarjeta,
 } from '../../../entities/referencia-de-la-tarjeta'
+import type { VarianteDelLogoDeLaTarjeta } from '../../../entities/variante-del-logo'
 import type { PropsDelLienzoDeLaPlantilla } from '../../../entities/vista-previa-de-la-plantilla'
 import { PestanaDeLaTarjeta } from './pestana-de-la-tarjeta'
 import { TarjetaEnElLive } from './tarjeta-en-el-live'
@@ -30,6 +31,9 @@ type Props = {
   Lienzo: ComponentType<PropsDelLienzoDeLaPlantilla>
   // `empresa.ajustes.gestionar` de quien mira (lo calcula la página con su sesión): el aviso del logo que no se dibuja abre Empresa.
   puedeCambiarElLogo: boolean
+  // Las variantes del logo con archivo (`leerVariantesDelLogo()` del área `tarjeta`, que nunca rechaza): la página la pide sin esperarla y aquí se espera con la
+  // referencia. Nulas si no se leyeron.
+  variantesDelLogo: Promise<readonly VarianteDelLogoDeLaTarjeta[] | null>
   // Lo que se dibuja si la planilla todavía no tiene una versión publicada, en vez del vacío con «Ir a la planilla» (la puesta en marcha deja seguir).
   sinPlanilla?: ReactNode
   // Con el Modo Live (Configuración de orígenes en «Sólo lectura»): la tarjeta se ve y no se edita.
@@ -45,12 +49,14 @@ export async function SeccionDeLaPlantilla({
   referencia,
   Lienzo,
   puedeCambiarElLogo,
+  variantesDelLogo,
   sinPlanilla,
   soloLectura = false,
 }: Props) {
-  const [lectura, deReferencia] = await Promise.all([
+  const [lectura, deReferencia, variantes] = await Promise.all([
     leerPlantillaDelOrigen(formula.id),
     referencia,
+    variantesDelLogo,
   ])
   const editor = propsDelEditor(datosO(lectura), origen)
   if (editor === null) {
@@ -91,6 +97,7 @@ export async function SeccionDeLaPlantilla({
       referencia={recortada}
       Lienzo={Lienzo}
       puedeCambiarElLogo={puedeCambiarElLogo}
+      variantesDelLogo={variantes}
     />
   )
 }

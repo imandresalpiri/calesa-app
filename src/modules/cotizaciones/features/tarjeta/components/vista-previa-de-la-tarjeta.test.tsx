@@ -41,6 +41,7 @@ const pagina: DatosDeLaPagina = {
   guardadaEl: null,
   empresa: null,
   logo: null,
+  variantesDelLogo: null,
   cotizacionId: null,
 }
 
