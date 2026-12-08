@@ -27,6 +27,8 @@ import {
   type LoQueSeComparte,
 } from '../../hooks/acciones-de-compartir'
 import type { EstadoDeLaDescarga } from '../../hooks/use-descarga-del-pdf'
+// Lo que va a la derecha del botón único: el «+» de cotizar encima, con su error y su motivo para el renglón.
+import type { AlLadoDelBoton as AlLado } from './boton-de-cotizar-encima'
 
 // El renglón del motivo, debajo: lo comparten el botón único y el «+».
 export const ID_DEL_MOTIVO = 'compartir-cotizacion-motivo'
@@ -141,9 +143,6 @@ function ElBoton(props: Props) {
     </Button>
   )
 }
-
-// Lo que va a la derecha del botón único (el «+» de cotizar encima): su botón, y su error y su motivo para el renglón.
-type AlLado = { boton: ReactNode; error: ReactNode | null; motivo: string | null }
 
 // El renglón es uno: el fallo del PDF, lo que dijo la base al «+», el motivo del botón único y el del «+», en ese orden; los dos primeros, como `alert`.
 function renglonDe(
