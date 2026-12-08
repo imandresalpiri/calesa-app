@@ -7521,6 +7521,9 @@ export type Database = {
           campo_activo: string | null
           campo_activo_actualizado_en: string
           campo_activo_actualizado_por: string | null
+          enlaces_por_alta: number
+          enlaces_por_alta_actualizado_en: string
+          enlaces_por_alta_actualizado_por: string | null
           origen_id: string
         }
         ComputedFields: never
@@ -7531,6 +7534,9 @@ export type Database = {
           campo_activo?: string | null
           campo_activo_actualizado_en?: string
           campo_activo_actualizado_por?: string | null
+          enlaces_por_alta?: number
+          enlaces_por_alta_actualizado_en?: string
+          enlaces_por_alta_actualizado_por?: string | null
           origen_id: string
         }
         Update: {
@@ -7540,6 +7546,9 @@ export type Database = {
           campo_activo?: string | null
           campo_activo_actualizado_en?: string
           campo_activo_actualizado_por?: string | null
+          enlaces_por_alta?: number
+          enlaces_por_alta_actualizado_en?: string
+          enlaces_por_alta_actualizado_por?: string | null
           origen_id?: string
         }
         Relationships: [
@@ -13850,6 +13859,10 @@ export type Database = {
       }
       vehiculo_alta_campo_activo_guardar: {
         Args: { p_actualizado_en_esperado: string; p_campo: string; p_origen: string }
+        Returns: string
+      }
+      vehiculo_alta_enlaces_guardar: {
+        Args: { p_actualizado_en_esperado: string; p_enlaces: number; p_origen: string }
         Returns: string
       }
       vehiculo_conservar: { Args: { p_conservar: boolean; p_vehiculo: string }; Returns: Json }
