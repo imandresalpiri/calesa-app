@@ -570,6 +570,7 @@ Lo de cada módulo, en su ficha (`src/modules/<módulo>/CLAUDE.md`); aquí, el p
 ## Tablero
 
 - **Inicio es la bandeja.** Widgets sólo en `/tablero`; fuera: widgets en Inicio, exportar una gráfica, comparar períodos.
+- **La disposición de Inicio se aplica en el navegador y guarda por una action que revalida `/`**: se ve sin red, y un `router.refresh()` lo descartaría el cierre del modal (cambia la URL). Lo de un bloque que el rol ya no deja ver se conserva: «Ver como» no borra nada.
 - **Definiciones de Inicio.** «Recordatorios de hoy» incluye los vencidos; «Sin seguimiento» = mi cartera, sin seguimiento y creado hace > 24 h: su enlace va sin `alcance` («míos»); «Personas sin rol» = activa, sin bloqueo y sin rol (un filtro de `equipo_lista()`, no un estado).
 - **La conversión cuenta por la clase del tipo de lead y por `cliente_desde`** (sólo el paso de prospecto a cliente: un alta como cliente no infla la tasa). Puede pasar de 1.
 - **Ranking por dueño vigente**: sin dueño o en baja cuenta en el total y no en el ranking.

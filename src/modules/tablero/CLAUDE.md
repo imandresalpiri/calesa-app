@@ -6,7 +6,7 @@ Abierto: **9-14a** (la dueña no actúa sobre un lead ajeno sin tenerlo; `docs/P
 
 ## Entra y sale
 
-- Entra: permisos del usuario, `?periodo=`, la preferencia `tablero.widgets` y el Modo Live (`live`).
+- Entra: permisos del usuario, `?periodo=`, las preferencias `tablero.widgets` e `inicio.bloques` y el Modo Live (`live`).
 - Sale: `<Bandeja>` para `/` (`pantallas/inicio.ts`) y `<PanelDelTablero>` para `/tablero` (`pantallas/tablero.ts`); `index.ts` no exporta nada.
 - Depende, por su entrada, de `leads`, `agenda`, `equipo`, `logistica`, `web` y `repuestos`.
 
@@ -19,6 +19,10 @@ Abierto: **9-14a** (la dueña no actúa sobre un lead ajeno sin tenerlo; `docs/P
   envuelve cada `<Suspense>`: un bloque que se rompe al dibujarse deja su marco con el error y «Reintentar», nunca la pantalla entera. «Ver todos» / «Ver todas»
   (`BloqueBandeja.verTodos`, `<VerTodasDelBloque>`) lo dibuja cada bloque sólo cuando llegó a su tope (`hayMas`) y quien mira puede abrir el destino
   (`ContextoDeBloque.permisos`); «Turnos de la web» abre el panel `?panel=turnos` de `web`. El título del bloque lo pone el marco, no el bloque.
+- «Personalizar» de Inicio (`features/bandeja/personalizar/`): `<RejillaDeInicio>` (cliente) dibuja el orden, el ancho y los apagados sobre
+  los cuerpos que mandó el servidor, que sólo monta (y lee) los prendidos; uno recién prendido muestra su esqueleto hasta que
+  `guardarBloquesDeInicio` revalida `/`. Las reglas, en `entities/disposicion-de-inicio.ts`; el modal y el arrastre van por `diferido()`.
+  «Doble» mide el ancho de la rejilla (`@container`), no el de la ventana. Con el Modo Live Inicio no dibuja la bandeja.
 - `entities/widgets.ts` — `WIDGETS_TABLERO` (permisos, grupo de RPC, tamaño). `entities/cifras.ts`: una tasa nula es «Sin datos», nunca «0 %»; un margen
   nulo, «Sin venta registrada».
 - `infra/queries/metricas.ts` — una RPC por grupo de widgets, ventana ≤ 366 días: `tablero_leads` y `tablero_cotizaciones` (`tablero.metricas.ver`),
@@ -28,7 +32,7 @@ Abierto: **9-14a** (la dueña no actúa sobre un lead ajeno sin tenerlo; `docs/P
   el Modo Live (que quita la moneda por CSS) no la deje en el nombre. Una gráfica (HTML y SVG de servidor) es `role="img"`. «Ver como tabla» (`graficas/ver-como-tabla.tsx`, el único
   cliente de un widget) abre un modal en `?panel=tabla&grafica=<clave del widget>` con la `<TablaEquivalente>` que dibujó el servidor y le pasa como hijo;
   sólo abre el widget cuya clave es la de la URL, y el modal (`modal-de-la-tabla.tsx`) va por `diferido()`.
-- «Personalizar» (`?panel=personalizar`): guarda al cambiar con `guardarPreferencia`; «Restablecer» manda `null`; sólo ofrece lo que
+- «Personalizar» del Tablero (`?panel=personalizar`): guarda al cambiar con `guardarPreferencia`; «Restablecer» manda `null`; sólo ofrece lo que
   `widgetsVisibles(permisos)` deja ver.
 - **Modo Live** (glosario): `/tablero` sale con «Inicio y Tablero» de sus ajustes y recibe `live` (`LiveDelTablero`, la forma de `EstadoDelLive` sin
   importar `equipo`). `widgetsVisibles(permisos, live)` deja sólo `WIDGETS_DEL_LIVE` (los cuatro `cotizaciones-*`) si sus ajustes muestran las

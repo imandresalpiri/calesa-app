@@ -41,6 +41,21 @@ export const esquemaWidgetsDelTablero = z.object({
 })
 export type WidgetsDelTablero = z.infer<typeof esquemaWidgetsDelTablero>
 
+export const CLAVE_DE_LOS_BLOQUES_DE_INICIO = 'inicio.bloques'
+
+// Los bloques de Inicio en el orden de la persona, cada uno con si lo ve y de qué ancho. Los límites sólo acotan lo que entra; qué claves
+// existen lo decide el catálogo de la bandeja al leerlas.
+export const esquemaBloquesDeInicio = z
+  .array(
+    z.object({
+      clave: z.string().max(60),
+      visible: z.boolean(),
+      ancho: z.enum(['normal', 'doble']),
+    }),
+  )
+  .max(60)
+export type BloquesDeInicio = z.infer<typeof esquemaBloquesDeInicio>
+
 export type Preferencias = {
   // null = automática: compacta en escritorio, cómoda en táctil.
   densidad: Densidad | null
@@ -51,6 +66,8 @@ export type Preferencias = {
   porPagina: TamanoDePagina | null
   // Cuáles widgets del tablero ve y en qué orden (`tablero.widgets`). null = nunca personalizó: el tablero como viene.
   widgetsDelTablero: WidgetsDelTablero | null
+  // Qué bloques de Inicio ve, en qué orden y de qué ancho (`inicio.bloques`). null = nunca personalizó: Inicio como viene.
+  bloquesDeInicio: BloquesDeInicio | null
   // «Vistos» (`vistos`): encendido, cuántos días y si se marca el último. Sin elegir, lo de fábrica (encendido, 7 días, con «último visto»).
   vistos: PreferenciaDeVistos
   // En qué zona ve las fechas de subasta (`zona_horaria`). null = la de la empresa.
@@ -154,6 +171,7 @@ export function preferenciasDesde(crudo: unknown): Preferencias {
     tema: elegido(esquemaTema, valores['tema']),
     porPagina: elegido(esquemaPorPagina, valores[CLAVE_DE_PREFERENCIA_POR_PAGINA]),
     widgetsDelTablero: elegido(esquemaWidgetsDelTablero, valores[CLAVE_WIDGETS_DEL_TABLERO]),
+    bloquesDeInicio: elegido(esquemaBloquesDeInicio, valores[CLAVE_DE_LOS_BLOQUES_DE_INICIO]),
     vistos: preferenciaDeVistosDesde(valores[CLAVE_DE_VISTOS]),
     zonaHoraria: elegido(esquemaZonaHoraria, valores[CLAVE_DE_ZONA_HORARIA]),
     vistaDeVehiculos: elegido(esquemaVistaDeLista, valores[CLAVE_DE_VISTA_DE_VEHICULOS]),
@@ -192,6 +210,10 @@ const esquemaDeClaveFija = z.discriminatedUnion('clave', [
     valor: esquemaWidgetsDelTablero.nullable(),
   }),
   z.object({ clave: z.literal(CLAVE_DE_VISTOS), valor: esquemaPreferenciaDeVistos.nullable() }),
+  z.object({
+    clave: z.literal(CLAVE_DE_LOS_BLOQUES_DE_INICIO),
+    valor: esquemaBloquesDeInicio.nullable(),
+  }),
   z.object({ clave: z.literal(CLAVE_DE_ZONA_HORARIA), valor: esquemaZonaHoraria.nullable() }),
   z.object({
     clave: z.literal(CLAVE_DE_VISTA_DE_VEHICULOS),

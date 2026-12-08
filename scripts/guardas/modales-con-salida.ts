@@ -19,6 +19,15 @@ export const MODALES: Record<string, RegistroDeModal> = {
     sinFormulario:
       'sólo muestra cómo quedaría la guía (título, resumen y texto); lo escrito vive en la página de la guía, que guarda su borrador y pregunta al salir',
   },
+  // --- tablero
+  'src/modules/tablero/features/bandeja/personalizar/panel-de-inicio.tsx': {
+    sinFormulario:
+      '«Personalizar» de Inicio: interruptores, orden y ancho, que se guardan al cambiar; nada tipeado que se pierda al cerrar',
+    tambien: [
+      'src/modules/tablero/features/bandeja/personalizar/lista-de-bloques.tsx',
+      'src/modules/tablero/features/bandeja/personalizar/fila-de-bloque.tsx',
+    ],
+  },
   // --- leads
   // El único `<Modal>` de «Nuevo lead»: el marco (siempre montado y cerrado hasta que se abre) y el formulario, que tiene su estado afuera
   // para no perderlo al cerrar, dibuja adentro; la pregunta de descartar la hacen el formulario y su pie.

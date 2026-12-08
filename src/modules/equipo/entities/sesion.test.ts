@@ -53,6 +53,7 @@ describe('sesionDesde', () => {
         tema: null,
         porPagina: null,
         widgetsDelTablero: null,
+        bloquesDeInicio: null,
         vistos: VISTOS_POR_DEFECTO,
         zonaHoraria: null,
         vistaDeVehiculos: null,

@@ -7,6 +7,7 @@ const SIN_ELEGIR = {
   tema: null,
   porPagina: null,
   widgetsDelTablero: null,
+  bloquesDeInicio: null,
   vistos: VISTOS_POR_DEFECTO,
   zonaHoraria: null,
   vistaDeVehiculos: null,
@@ -64,6 +65,21 @@ describe('preferenciasDesde', () => {
       expect(leidas.tema).toBe('dark')
     }
     expect(preferenciasDesde({ tema: 'dark' }).widgetsDelTablero).toBeNull()
+  })
+
+  it('«inicio.bloques» se lee si tiene la forma y, si no, vale lo de fábrica', () => {
+    const valida = [{ clave: 'tareas', visible: false, ancho: 'doble' }]
+    expect(preferenciasDesde({ 'inicio.bloques': valida }).bloquesDeInicio).toEqual(valida)
+    const malos = [
+      'texto',
+      { orden: [] },
+      [{ clave: 'tareas', visible: 'no', ancho: 'doble' }],
+      [{ clave: 'tareas', visible: true, ancho: 'triple' }],
+      Array(61).fill(valida[0]),
+    ]
+    for (const malo of malos) {
+      expect(preferenciasDesde({ 'inicio.bloques': malo }).bloquesDeInicio).toBeNull()
+    }
   })
 
   it('«ítems por página» sólo vale con uno de los cuatro tamaños, como número', () => {

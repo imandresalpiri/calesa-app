@@ -648,6 +648,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Superficie pública** — esquema `web`: lo que consume el repo de la web.
 - **Bandeja** — `/` / `<Bandeja>`: pantalla de inicio.
 - **Bloque de la bandeja** — `BLOQUES_BANDEJA`: pendientes del Inicio.
+- **Disposición de Inicio** — preferencia `inicio.bloques` / `disposicionDeInicio()`: qué bloques ve, en qué orden y su ancho (Normal o Doble).
 - **Ver todos / Ver todas (de un bloque de la bandeja)** — `<VerTodasDelBloque>`: a la lista completa. No: «Ver más».
 - **Sin seguimiento (filtro)** — `?sin_seguimiento=si`: sin seguimiento hace > 24 h. No: «abandonados».
 - **Último seguimiento (filtro)** — `?ultimo_seguimiento=7d|30d|mas_de_30d`: cuándo fue.
