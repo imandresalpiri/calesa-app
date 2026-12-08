@@ -122,7 +122,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** «Actividad reciente» del vehículo escribe el lead por id.
 - **[—]** En la ayuda, una tabla ancha deja letras sueltas — ancho mínimo (`tabla-de-la-ayuda.tsx`).
 - **[—]** «Nuevo lead»: perdida la respuesta, verificar tarde da «Ya existe… es tuyo» con el propio id y frena «Reintentar».
-- **[—]** Intermitentes bajo carga: `agenda:208`, `modales-con-salida:194`, `maquina.test.ts`, `edicion-de-la-tabla-en-la-ayuda`, `leads-ficha-*`,
+- **[—]** Intermitentes bajo carga: `agenda:208`, `modales-con-salida:194`, `maquina.test.ts`, `tarjeta-de-la-politica.test`, `edicion-de-la-tabla-en-la-ayuda`, `leads-ficha-*`,
   `repuestos-pago-y-compra-comprobante:90` (también solo: 175,86 y espera 176), `chat-menciones:87`, `cotizaciones-listado` (E2: hidratación), `presupuesto-js` de `/perfil` en `movil`, `cotizar-panel-del-cliente:251`.
 - **[—]** El aviso de la noche calla un job cortado.
 

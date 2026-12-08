@@ -161,7 +161,6 @@ test('E2E Repuestos sólo tiene Tipos de documento: otro catálogo se limpia y u
 }) => {
   await entrar(page, duena, { fresco: true })
   await page.goto('/repuestos/configuracion/flujo?panel=tipos-de-documento')
-  await expect(botonesDeLosCatalogos(page)).toHaveText(['Tipos de documento'])
   await expect(drawerDe(page, 'Tipos de documento')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Compartidos', level: 3 })).toBeVisible()
 
@@ -169,6 +168,7 @@ test('E2E Repuestos sólo tiene Tipos de documento: otro catálogo se limpia y u
   await expect(page).not.toHaveURL(/panel=/)
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
+  // Los botones se miran sin drawer: con uno abierto, lo de afuera sale del árbol accesible.
   await page.goto('/repuestos/configuracion/flujo?panel=xyz')
   await expect(botonesDeLosCatalogos(page)).toHaveText(['Tipos de documento'])
   await expect(page.getByRole('dialog')).toHaveCount(0)
