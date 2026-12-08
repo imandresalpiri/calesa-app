@@ -20,6 +20,9 @@ const guardar = (extra: Partial<GuardarLaPlantilla> = {}): GuardarLaPlantilla =>
     ...extra,
   }) as GuardarLaPlantilla
 
+// Ninguna celda con un logo elegido que ya no está.
+const SIN_LOGO_ELEGIDO = { celdasSinSuLogo: [], alIrA: vi.fn() }
+
 afterEach(cleanup)
 
 describe('AvisosDelEditor', () => {
@@ -32,6 +35,7 @@ describe('AvisosDelEditor', () => {
         hrefVer="?seccion=tarjeta&origen=o"
         logoRoto={false}
         puedeCambiarElLogo={false}
+        {...SIN_LOGO_ELEGIDO}
         guardar={guardar({
           conflicto: 'El borrador de esta plantilla cambió hace 2 min, mientras lo editabas.',
           recargar,
@@ -57,6 +61,8 @@ describe('AvisosDelEditor', () => {
         hrefVer="?"
         logoRoto
         puedeCambiarElLogo={false}
+        celdasSinSuLogo={['c_logo']}
+        alIrA={vi.fn()}
         guardar={guardar({ aviso: 'No se pudo guardar.' })}
       />,
     )
@@ -68,6 +74,7 @@ describe('AvisosDelEditor', () => {
       'Segundo',
       'Con esto no se podría publicar: La tarjeta no puede mostrar «fees»: no es del nivel «todos».',
       'El logo de la empresa no se pudo dibujar: súbelo de nuevo en Empresa. Para cambiar el logo, pídeselo a quien administra los roles.',
+      'El logo elegido ya no existe: va el principal. Ir a la celda',
       'No se pudo guardar.',
     ])
   })
@@ -80,12 +87,15 @@ describe('AvisosDelEditor', () => {
         hrefVer="?"
         logoRoto={false}
         puedeCambiarElLogo={false}
+        {...SIN_LOGO_ELEGIDO}
         guardar={guardar({ esperandoConexion: true })}
       />,
     )
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy()
   })
+})
 
+describe('AvisosDelEditor: los logos', () => {
   it('el logo que no se dibuja, con permiso: «Abrir Empresa» lleva a sus ajustes', () => {
     render(
       <AvisosDelEditor
@@ -94,6 +104,7 @@ describe('AvisosDelEditor', () => {
         hrefVer="?"
         logoRoto
         puedeCambiarElLogo
+        {...SIN_LOGO_ELEGIDO}
         guardar={guardar()}
       />,
     )
@@ -102,5 +113,37 @@ describe('AvisosDelEditor', () => {
       '/configuracion/empresa',
     )
     expect(screen.queryByText(/pídeselo/)).toBeNull()
+  })
+
+  it('el logo elegido que ya no existe: «Ir a la celda» elige la primera; sin celdas, no se dice', () => {
+    const alIr = vi.fn()
+    const { rerender } = render(
+      <AvisosDelEditor
+        deLaLectura={[]}
+        paraPublicar={null}
+        hrefVer="?"
+        logoRoto={false}
+        puedeCambiarElLogo={false}
+        celdasSinSuLogo={['c_2', 'c_5']}
+        alIrA={alIr}
+        guardar={guardar()}
+      />,
+    )
+    expect(screen.getByText('El logo elegido ya no existe: va el principal.')).toBeTruthy()
+    screen.getByRole('button', { name: 'Ir a la celda' }).click()
+    expect(alIr).toHaveBeenCalledWith('celdas.c_2')
+    rerender(
+      <AvisosDelEditor
+        deLaLectura={[]}
+        paraPublicar={null}
+        hrefVer="?"
+        logoRoto={false}
+        puedeCambiarElLogo={false}
+        celdasSinSuLogo={[]}
+        alIrA={alIr}
+        guardar={guardar()}
+      />,
+    )
+    expect(screen.queryByText(/El logo elegido ya no existe/)).toBeNull()
   })
 })

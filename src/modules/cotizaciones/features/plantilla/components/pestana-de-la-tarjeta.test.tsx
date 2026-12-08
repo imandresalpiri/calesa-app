@@ -93,6 +93,7 @@ function Pestana({ esperada }: { esperada: string }) {
         referencia={REFERENCIA}
         Lienzo={Lienzo}
         puedeCambiarElLogo={false}
+        variantesDelLogo={null}
       />
     </NuqsTestingAdapter>
   )

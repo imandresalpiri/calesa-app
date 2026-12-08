@@ -8,8 +8,13 @@ import type {
 } from '../../../../../entities/cuadricula-de-la-tarjeta'
 import { primerDato } from '../../../../../entities/plantilla/edicion/condiciones'
 import type { ContextoDePlantilla } from '../../../../../entities/plantilla/validar-plantilla'
+import type { LogosDelPanel } from './campo-del-logo'
 import { CampoDelTexto } from './campo-del-texto'
-import { ArmadorDeCondicionesDiferido, ListaDeRespaldoDiferida } from './diferidos'
+import {
+  ArmadorDeCondicionesDiferido,
+  CampoDelLogoDiferido,
+  ListaDeRespaldoDiferida,
+} from './diferidos'
 import { ElegirDato } from './elegir-dato'
 import { OpcionesEnFila } from './opciones-en-fila'
 
@@ -29,6 +34,8 @@ type Props = {
   // Ctrl+Z y Ctrl+Y dentro del campo del texto (el navegador no deshace lo que dibuja el modelo).
   alDeshacer: () => void
   alRehacer: () => void
+  // «Cuál logo» (con «Logo»): el origen y cuántas variantes propias dibuja la página.
+  logos: LogosDelPanel
 }
 
 const TIPOS = [
@@ -53,9 +60,11 @@ const cualDe = (c: ContenidoDeLaCelda | null): Cual =>
 const textoDe = (c: ContenidoDeLaCelda | null): TextoSimple | TextoConDatos =>
   c?.tipo === 'texto' ? c : { tipo: 'texto', texto: '' }
 
-// Elegir el tipo: Texto (con el texto de antes, y sus datos, si lo tenía), Logo, Foto del asesor o Vacío cambian la celda; Dato espera a que se elija uno.
+// Elegir el tipo: Texto (con el texto de antes, y sus datos, si lo tenía), Logo (con su variante, si ya era un logo), Foto del asesor o Vacío cambian la celda; Dato
+// espera a que se elija uno.
 function contenidoDelTipo(t: Tipo, actual: ContenidoDeLaCelda | null): ContenidoDeLaCelda | null {
   if (t === 'texto') return textoDe(actual)
+  if (t === 'logo' && actual?.tipo === 'logo') return actual
   return t === 'logo' || t === 'foto_del_asesor' || t === 'vacio' ? { tipo: t } : null
 }
 
@@ -112,7 +121,7 @@ function CampoDelDato({ contenido, clave, contexto, nombrados, alCambiar }: Prop
   )
 }
 
-// «Contenido» de lo elegido: Texto | Dato | Logo | Foto del asesor | Vacío. Elegir «Dato» muestra «Cuál dato» y no cambia la celda hasta elegir uno; un texto que
+// «Contenido» de lo elegido: Texto | Dato | Logo | Foto del asesor | Vacío. Con «Logo», «Cuál logo». Elegir «Dato» muestra «Cuál dato» y no cambia la celda hasta elegir uno; un texto que
 // empieza con «=» es texto.
 export function CampoDelContenido({
   contenido,
@@ -123,6 +132,7 @@ export function CampoDelContenido({
   alCambiar,
   alDeshacer,
   alRehacer,
+  logos,
 }: Props) {
   const tipoDeLaCelda = tipoDe(contenido)
   const [tipo, setTipo] = useState<Tipo>(tipoDeLaCelda)
@@ -159,6 +169,13 @@ export function CampoDelContenido({
           alCambiar={alCambiar}
           alDeshacer={alDeshacer}
           alRehacer={alRehacer}
+        />
+      ) : null}
+      {tipo === 'logo' ? (
+        <CampoDelLogoDiferido
+          logos={logos}
+          variante={contenido?.tipo === 'logo' ? contenido.variante : undefined}
+          alCambiar={alCambiar}
         />
       ) : null}
       {tipo === 'dato' ? (

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { leerVariantesDelLogo } from '@/modules/cotizaciones'
 import { SeccionDeLaPlantilla } from '@/modules/cotizaciones/pantallas/plantilla'
 import { LienzoDeLaPlantillaDiferido } from '@/modules/cotizaciones/pantallas/tarjeta-plantilla'
 import { puede } from '@/shared/lib/permisos'
@@ -40,6 +41,7 @@ export default async function PaginaDeLaTarjeta({
           referencia={leerReferenciaDeLaTarjeta(origenId, sesion)}
           Lienzo={LienzoDeLaPlantillaDiferido}
           puedeCambiarElLogo={puede(sesion.permisos, 'empresa.ajustes.gestionar')}
+          variantesDelLogo={leerVariantesDelLogo()}
           soloLectura={abierta.soloLectura}
         />
       ) : null}

@@ -10,6 +10,7 @@ import type { ContextoDePlantilla } from '../../../../../entities/plantilla/vali
 import type { EditorDeLaCuadricula } from '../../../hooks/use-editor-de-la-cuadricula'
 import { usePedidoAlPanel, type PedidoAlPanel } from '../../../hooks/use-pedido-al-panel'
 import type { PanelDeLaTarjeta } from '../../../hooks/use-panel-de-la-tarjeta'
+import type { LogosDelPanel } from './campo-del-logo'
 import { PanelDelEditor } from './panel-del-editor'
 
 type Props = {
@@ -22,6 +23,7 @@ type Props = {
   enfoque: RefObject<HTMLDivElement | null>
   pedido: PedidoAlPanel | null
   alAtender: () => void
+  logos: LogosDelPanel
 }
 
 // El panel del editor al costado del lienzo (`?panel=celda|columnas`): «Celda» o «Fila» según lo elegido y «Columnas». Desde 1.024 px va al costado y no es modal (elegir

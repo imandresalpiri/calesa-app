@@ -26,6 +26,7 @@ import { CampoDeBordes } from './campo-de-bordes'
 import { CampoDeNumero } from './campo-de-numero'
 import { CampoDelColor } from './campo-del-color'
 import { CampoDelContenido } from './campo-del-contenido'
+import type { LogosDelPanel } from './campo-del-logo'
 import { CampoDelFormato } from './campo-del-formato'
 import { SeccionDelPanel } from './seccion-del-panel'
 
@@ -38,6 +39,7 @@ type Props = {
   nombrados: ReadonlySet<string>
   enfoque: RefObject<HTMLDivElement | null>
   hacer: (accion: AccionDelEditor) => void
+  logos: LogosDelPanel
 }
 
 function SeccionDelColor(props: {
@@ -96,6 +98,26 @@ function SuFilaYSuColumna({ r, hacer }: { r: Rect; hacer: (accion: AccionDelEdit
   )
 }
 
+function AnchoDeLaColumna({
+  ancho,
+  alCambiar,
+}: {
+  ancho: number
+  alCambiar: (ancho: number) => void
+}) {
+  return (
+    <SeccionDelPanel titulo="Ancho">
+      <CampoDeNumero
+        etiqueta="Ancho de la columna"
+        valor={ancho}
+        minimo={ANCHO_DE_COLUMNA.minimo}
+        maximo={ANCHO_DE_COLUMNA.maximo}
+        alCambiar={alCambiar}
+      />
+    </SeccionDelPanel>
+  )
+}
+
 // Con una celda (o un rango, o columnas) elegida: su ruta, «Contenido», «Color», «Formato» y «Bordes», aplicados a todas; con una columna, además su ancho; con celdas,
 // «Seleccionar su fila» y «Seleccionar su columna».
 export function PanelDeLaCelda({
@@ -107,6 +129,7 @@ export function PanelDeLaCelda({
   nombrados,
   enfoque,
   hacer,
+  logos,
 }: Props) {
   const r = rangoDe(seleccion, mapa, plantilla)
   const celda = celdaEn(mapa, plantilla, { f: r.f0, k: r.k0 })?.celda ?? null
@@ -118,17 +141,12 @@ export function PanelDeLaCelda({
         {rutaDeLaSeleccion(seleccion, mapa, plantilla)}
       </p>
       {columna === undefined ? null : (
-        <SeccionDelPanel titulo="Ancho">
-          <CampoDeNumero
-            etiqueta="Ancho de la columna"
-            valor={columna.ancho}
-            minimo={ANCHO_DE_COLUMNA.minimo}
-            maximo={ANCHO_DE_COLUMNA.maximo}
-            alCambiar={(ancho) => {
-              hacer({ tipo: 'ancho', columna: r.k0, ancho })
-            }}
-          />
-        </SeccionDelPanel>
+        <AnchoDeLaColumna
+          ancho={columna.ancho}
+          alCambiar={(ancho) => {
+            hacer({ tipo: 'ancho', columna: r.k0, ancho })
+          }}
+        />
       )}
       <SeccionDelPanel titulo="Contenido">
         <CampoDelContenido
@@ -147,6 +165,7 @@ export function PanelDeLaCelda({
           alRehacer={() => {
             hacer({ tipo: 'rehacer' })
           }}
+          logos={logos}
         />
       </SeccionDelPanel>
       <SeccionDelColor

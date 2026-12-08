@@ -22,7 +22,7 @@ type Props = {
   ejemplo: boolean
   alElegirReferencia: (ejemplo: boolean) => void
   Lienzo: ComponentType<PropsDelLienzoDeLaPlantilla>
-  alFallarElLogo: () => void
+  alFallarElLogo: (url: string) => void
 }
 
 // La barra única y el lienzo: la tarjeta a escala que dibuja el área `tarjeta` (el hueco `Lienzo`), con la capa del editor encima y, debajo, las filas ocultas con esta
