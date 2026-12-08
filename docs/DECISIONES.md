@@ -463,6 +463,7 @@ Qué se ve: `docs/UX.md` › «Logística: estados propios»; piezas y RPC: fich
 - **Un objeto y N filas** (≤ 100), ids `md5(p_id || ':' || unidad)::uuid` (reintento idempotente); eliminar es suave y no se deshace; mime y bytes de `storage.objects.metadata`, no del cliente. Quien aprueba puede aprobar lo propio (sin cuatro ojos).
 - **Subir: el tipo antes que los archivos;** uno por vez, cortando ante un fallo que se repetiría.
 - **El PDF, en `<iframe>` y como icono:** descartado `pdfjs-dist` en la app por su peso.
+- **La vista previa mide siempre lo mismo (`altoFijo` del `<Modal>`) y el visor absorbe lo que sobra:** el pie existe sólo si hay que revisar y nada reserva alto vacío. Descartado un pie de alto reservado.
 
 ### Gastos y pagos
 

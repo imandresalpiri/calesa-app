@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   cambiosDeLaEdicion,
   FALTA_EL_MOTIVO,
+  hayQueRevisar,
   motivoDeRechazoValido,
   quePuedeHacer,
   SIN_PERMISO_PARA_APROBAR,
@@ -113,5 +114,16 @@ describe('cambiosDeLaEdicion', () => {
     })
     expect(cambiosDeLaEdicion(original, { ...original })).toBeNull()
     expect(cambiosDeLaEdicion({ ...original, nota: null }, { ...original, nota: '' })).toBeNull()
+  })
+})
+
+describe('hayQueRevisar', () => {
+  const claves = { aprobar: false, subir: true }
+  it('un aprobado no tiene nada que revisar; un subido o rechazado sí, aunque falte el permiso', () => {
+    const de = (estado: 'subido' | 'aprobado' | 'rechazado') =>
+      hayQueRevisar(quePuedeHacer({ estado, visiblePortal: false }, null, claves))
+    expect(de('aprobado')).toBe(false)
+    expect(de('subido')).toBe(true)
+    expect(de('rechazado')).toBe(true)
   })
 })

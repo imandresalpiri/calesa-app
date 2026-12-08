@@ -79,6 +79,11 @@ export function quePuedeHacer(
   }
 }
 
+/** ¿Corresponde «Aprobar» o «Rechazar»? Sin ninguno, la vista previa no tiene pie. */
+export function hayQueRevisar(puede: Pick<QuePuedeHacer, 'aprobar' | 'rechazar'>): boolean {
+  return puede.aprobar.tipo !== 'oculta' || puede.rechazar.tipo !== 'oculta'
+}
+
 /** Un documento visible en el portal cuyo tipo ya no lo permite: queda encendido y se dice (D13 de 6.05). */
 export function yaNoSeVeEnElPortal(
   documento: Pick<DocumentoDeLaUnidad, 'visiblePortal'>,

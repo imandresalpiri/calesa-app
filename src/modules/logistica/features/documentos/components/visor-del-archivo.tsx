@@ -15,9 +15,14 @@ export const NO_SE_PUDO_MOSTRAR = 'No pudimos mostrar este archivo.'
 export const SIN_VISOR_DE_PDF = 'Este navegador no muestra el PDF aquí.'
 export const SIN_ARCHIVO = 'Este documento aún no tiene archivo.'
 
-/** La caja del archivo en una vista previa: el mismo alto para una imagen, un PDF o un aviso. */
-export const CAJA_DE_LA_VISTA_PREVIA =
-  'h-[48dvh] overflow-hidden rounded-(--radius-md) border border-(--color-line) bg-(--color-surface-2) sm:h-[min(48dvh,28rem)]'
+const MARCO =
+  'overflow-hidden rounded-(--radius-md) border border-(--color-line) bg-(--color-surface-2)'
+
+/** La caja del archivo en la vista previa local: el mismo alto para una imagen, un PDF o un aviso. */
+export const CAJA_DE_LA_VISTA_PREVIA = `h-[48dvh] sm:h-[min(48dvh,28rem)] ${MARCO}`
+
+/** La de un documento: llena lo que sobra del modal de alto fijo. Lo de adentro va en `absolute inset-0`, para que una imagen grande no la estire. */
+export const CAJA_QUE_LLENA = `relative min-h-[min(14rem,40dvh)] flex-1 ${MARCO}`
 
 const CAJA = 'flex size-full flex-col items-center justify-center gap-3 p-4 text-center'
 

@@ -17,7 +17,7 @@ type Props = {
   alConfirmar: () => void
   alCancelar: () => void
   enCurso: boolean
-  // En una sola línea (el pie de la vista previa, de alto fijo): el campo y los dos botones juntos, sin etiqueta visible (su nombre es «Motivo del rechazo»).
+  // En una sola línea (el pie de la vista previa): el campo y los dos botones juntos, sin etiqueta visible (su nombre es «Motivo del rechazo»).
   enLinea?: boolean
   // Lleva el foco al campo al dibujarse (rechazar desde el «⋯» abre la vista previa con el motivo a mano).
   enfocar?: boolean

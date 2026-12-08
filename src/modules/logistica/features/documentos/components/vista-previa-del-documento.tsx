@@ -8,10 +8,12 @@ import { Modal } from '@/shared/ui/modal'
 import { useApertura } from '@/shared/ui/use-apertura'
 import { useUltimo } from '@/shared/ui/use-ultimo'
 import type { DocumentoDeLaUnidad, TipoDeDocumento } from '../../../entities/documentos/documento'
+import { hayQueRevisar, quePuedeHacer } from '../../../entities/documentos/revision'
 import type { ContextoDeLaFila } from './contexto-de-la-fila'
 import { DatosDelDocumento } from './datos-del-documento'
+import { InterruptorDelPortal } from './interruptor-del-portal'
 import { PieDeLaVistaPrevia } from './pie-de-la-vista-previa'
-import { CAJA_DE_LA_VISTA_PREVIA, VisorDelArchivo } from './visor-del-archivo'
+import { CAJA_QUE_LLENA, VisorDelArchivo } from './visor-del-archivo'
 
 export const DOCUMENTO_YA_NO_ESTA = 'Este documento ya no está.'
 
@@ -132,17 +134,19 @@ function BarraDeLaVista({
   )
 }
 
-// El archivo en una caja de alto fijo: lo mismo para una imagen, un PDF o un aviso.
+// El archivo en una caja que llena el alto del modal: lo mismo para una imagen, un PDF o un aviso.
 function CajaDelArchivo({ documento }: { documento: DocumentoDeLaUnidad | null }) {
   return (
-    <div className={CAJA_DE_LA_VISTA_PREVIA}>
-      {documento ? (
-        <VisorDelArchivo key={documento.id} documento={documento} />
-      ) : (
-        <div className="flex size-full items-center justify-center p-4 text-center text-(--color-ink-soft)">
-          <p role="status">{DOCUMENTO_YA_NO_ESTA}</p>
-        </div>
-      )}
+    <div className={CAJA_QUE_LLENA} data-caja-del-archivo>
+      <div className="absolute inset-0">
+        {documento ? (
+          <VisorDelArchivo key={documento.id} documento={documento} />
+        ) : (
+          <div className="flex size-full items-center justify-center p-4 text-center text-(--color-ink-soft)">
+            <p role="status">{DOCUMENTO_YA_NO_ESTA}</p>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
@@ -176,11 +180,12 @@ function Contenido({
       titulo="Vista previa"
       ancho="grande"
       completoEnCelular
+      altoFijo
       focoAlCerrar={focoDeQuienAbrio}
       focoInicial={rechazarAlAbrir ? enfocarElMotivo : undefined}
       alTerminarDeCerrar={alTerminarDeCerrar}
       pie={
-        documento ? (
+        documento && hayQueRevisar(quePuedeHacer(documento, tipo, contexto.claves)) ? (
           <PieDeLaVistaPrevia
             key={documento.id}
             documento={documento}
@@ -191,7 +196,7 @@ function Contenido({
         ) : null
       }
     >
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-3" data-vista-previa-del-documento>
+      <div className="flex min-w-0 flex-col gap-2 sm:gap-3" data-vista-previa-del-documento>
         <BarraDeLaVista
           nombre={documento ? (documento.nombre ?? 'Documento sin nombre') : 'Documento'}
           posicion={documento ? `${String(indice + 1)} de ${String(documentos.length)}` : null}
@@ -200,10 +205,20 @@ function Contenido({
         />
         <CajaDelArchivo documento={documento} />
         {documento ? (
-          <DatosDelDocumento documento={documento} nombres={nombres} hoy={hoy} />
-        ) : (
-          <div className="min-h-[5.5rem]" />
-        )}
+          <DatosDelDocumento
+            documento={documento}
+            nombres={nombres}
+            hoy={hoy}
+            portal={
+              <InterruptorDelPortal
+                key={documento.id}
+                documento={documento}
+                tipo={tipo}
+                contexto={contexto}
+              />
+            }
+          />
+        ) : null}
       </div>
     </Modal>
   )
@@ -212,8 +227,8 @@ function Contenido({
 const enfocarElMotivo = () =>
   document.querySelector<HTMLElement>('[data-campo="motivo-del-rechazo"] input') ?? true
 
-// La vista previa de un documento (`?documento=<id>`): el archivo en un modal de tamaño fijo, con flechas para pasar al anterior o al siguiente de la lista, y en el pie lo que se decide mirándolo (aprobar,
-// rechazar con su motivo, «Visible en el portal»). Cada apertura empieza de cero (`useApertura`) y, al irse, conserva el último documento que mostró.
+// La vista previa de un documento (`?documento=<id>`): el archivo en un modal de tamaño fijo, con flechas para pasar al anterior o al siguiente de la lista, debajo sus datos y «Visible en el portal» y,
+// mientras haya que revisarlo, un pie con «Aprobar» y «Rechazar». Cada apertura empieza de cero (`useApertura`) y, al irse, conserva el último documento que mostró.
 export function VistaPreviaDelDocumento({ id, ...resto }: Props) {
   const abierto = id !== null
   const apertura = useApertura(abierto)
