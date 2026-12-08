@@ -721,8 +721,11 @@ cada tarjeta abre la suya en `?seccion=<tarjeta>`.
   izquierda, «Visible en el portal» a la derecha (sin `logistica.documentos.aprobar`, sólo «Visible en el portal: Sí/No»; en el celular,
   apilados) y en una línea quién lo subió y revisó. Pie con Aprobar y Rechazar con motivo sólo si hay algo que revisar. Sin archivo no abre.
 - **«Qué falta» al costado** desde 56 rem; **más angosto o al 200 %**, una columna y la barra «Mover» (`flujos.mover`) que lo enfoca.
-- **«Qué falta»**, de alto fijo: **un renglón por destino** (salidas de la actual; sin fase, las iniciales) con su estado y **un botón**:
-  «Mover» si está listo, «Ver qué falta» si no. Releer no cambia alto ni orden. **Sin red**, apagado.
+- **«Qué falta»**, de alto fijo: arriba **«Ahora: ● <fase> · hace N días»** (la fecha en `title`) y **un renglón por destino** (salidas de la
+  actual; sin fase, las iniciales): el paso «<actual> → <destino>», la descripción de la fase (sin ella, «Pasa a «X».»), «Listo» o «Faltan 2:
+  BL, Factura +N» y **un botón** que dice la acción: «Pasar a X» («Marcar como X» si es la final) o «Ver qué falta (N)». Sin `flujos.mover`,
+  sin el de pasar. Si sobra lugar, debajo **el camino que sigue** (puntos, no se toca). En la fase final sin salidas, «Ya llegó al final del
+  flujo.». Releer no cambia alto ni orden. **Sin red**, apagado.
 - **«Ver qué falta»** (`?panel=que-falta&destino=<id>`; en un ítem, `?dialogo=`): un requisito por línea, **dicho con texto** (cumplido o
   falta, obligatorio u opcional), y **una acción por falta** (glosario «Acción del requisito»), las demás en su «⋯». Sin permiso: «Pedirlo»
   (`agenda.tareas.asignar`) o a quién pedírselo. Todo listo: «Mover a «X»». **En un drawer**, lo que sale dice «Abrir la unidad».

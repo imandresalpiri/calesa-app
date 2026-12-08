@@ -761,7 +761,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Vista de la tarjeta** — `VistaDeLaTarjeta`, `vistaActiva`, `?<tarjeta>=<hueco>`: cada hueco de una tarjeta que junta varios. No: «sección».
 - **Hueco (de la unidad)** — `HuecoDeLaUnidad` / `ORDEN_DE_HUECOS`: lo que un área de logística aporta a la unidad. No: «zona», «pestaña», «bloque».
 - **Fase vista** — `?fase_vista=`: la fase de la cadena que se detalla.
-- **Renglón de destino** — `renglonDeDestino()`: uno de «Qué falta».
+- **Renglón de destino** — `renglonDeDestino()`: uno de «Qué falta». Al pie, el **camino que sigue** (`caminoQueSigue()`).
 - **Filtro del historial** — `?historial_fase=`, `?historial_quien=` / `FiltroDelHistorial`: el Historial por fase y por quién movió.
 - **Despliegue en seco** — `pnpm despliegue:en-seco` / `scripts/despliegue/en-seco.sh`, `revisar-base.mjs`: su ensayo local. No: «deploy de prueba».
 - **Tarjeta de ajustes** — `<TarjetaDeAjustes>`, `<TarjetaEditable>`, `<TarjetaTocable>`, `?panel=<tarjeta>`: bloque de ajustes con sus valores y su
