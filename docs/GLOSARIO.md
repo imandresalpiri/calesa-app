@@ -483,7 +483,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Reconstruir lo guardado** — `_cotizacion_entradas_de()`: de `valores` y `fuentes` a lo tipeado.
 - **Huella de las tarifas (de la hoja abierta)** — `_cotizacion_huella_tarifas()`: `md5` de los tipos de cambio al abrir.
 - **Huella (de un guardado)** — `cotizaciones_revisiones.huella`: `md5` de lo que mandó quien guarda.
-- **Cargar a mano** — «+» del panel del vehículo: crea el vehículo con `vehiculo_crear()` al confirmar.
+- **Cargar a mano** — «+» del panel del vehículo: abre el modal del alta, que crea con `vehiculo_crear()`.
 - **Moneda base de la cotización** — `total_base`: sólo `USD` y `BOB`.
 - **Serie de comprobantes** — `comprobantes_ajustes.serie`, `comprobantes_contadores`: numeración sin huecos.
 - **Diseño de la hoja** — `formulas.diseno`, `validar_diseno()`: cómo se ve la hoja de un origen.
