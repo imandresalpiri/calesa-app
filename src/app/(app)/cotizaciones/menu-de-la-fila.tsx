@@ -31,7 +31,7 @@ type Props = {
   // Algo de esta fila está en vuelo (aprobar, enviar, la favorita): lo que se manda se apaga para no mandarlo dos veces.
   enCurso: { general: boolean; favorita: boolean }
   acciones: AccionesDeLaFila
-  // La tarjeta de la lista ya tiene «Compartir» como acción principal: su «⋯» no lo repite.
+  // El resumen y la tarjeta de una ficha ya tienen «Compartir» a la vista: su «⋯» no lo repite.
   sinCompartir?: boolean
   // En la barra del resumen, junto a «Abrir» y «Compartir»: con borde y de su alto (`MasAcciones conBorde`).
   conBorde?: boolean
@@ -141,7 +141,7 @@ const LINEAS: Readonly<Record<ClaveDeLaFila, Constructor>> = {
 const esDeLaFila = (clave: ClaveDeAccionDeCotizacion): clave is ClaveDeLaFila => clave in LINEAS
 
 // El «⋯» de una cotización del listado, en la fila de la tabla, en la tarjeta de la lista y en la barra del resumen: la lista de siempre (`accionesDeCotizacion()`), por bloques y con un separador
-// entre ellos. Lo que quien mira no puede hacer no está; lo que se sabe que la base rechazaría se ve apagado con su motivo. En la tarjeta y el resumen no se ofrece
+// entre ellos. Lo que quien mira no puede hacer no está; lo que se sabe que la base rechazaría se ve apagado con su motivo. En el resumen y en la tarjeta de una ficha no se ofrece
 // «Compartir cotización…» (`sinCompartir`: ya está a la vista). Sin nada que ofrecer no se dibuja.
 export function MenuDeLaFila(props: Props) {
   const { cotizacion, menu, sinCompartir = false, conBorde = false } = props

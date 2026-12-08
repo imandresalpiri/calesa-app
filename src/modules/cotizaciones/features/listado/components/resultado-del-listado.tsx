@@ -17,6 +17,7 @@ import type { PaginaAgrupada, PedidoDelGrupo } from '../../../entities/listado/g
 import { tituloDelModalDelGrupo } from '../../../entities/listado/grupos-del-listado'
 import { TOPE_DE_COINCIDENCIAS, type OrdenDelListado } from '../../../entities/listado/listado'
 import { useModalDelGrupo } from '../hooks/use-modal-del-grupo'
+import { useQuitarElVisorRetirado } from '../hooks/use-quitar-el-visor-retirado'
 import { ModalDelGrupoDiferido } from './grupo'
 import { SinFilas } from './sin-filas'
 import { TablaDeCotizaciones } from './tabla-de-cotizaciones'
@@ -165,6 +166,7 @@ export function ResultadoDelListado({
   orden,
 }: Props) {
   const grupos = useGrupoEnElModal({ pagina, filtrosDelGrupo, orden, huecos, alAbrir })
+  useQuitarElVisorRetirado()
   if (pagina.filas.length === 0) {
     return (
       <ListaConPie>

@@ -18,7 +18,7 @@ const ALT = 'Imagen de la tarjeta de la cotización n.º 12'
 
 const montar = (
   total: { valor: number } | null = { valor: 1234.5 },
-  { visor, lugar }: { visor?: string; lugar?: 'resumen' | 'lista' } = {},
+  { visor, lugar }: { visor?: string; lugar?: 'resumen' | 'ficha' } = {},
 ) =>
   render(
     <NuqsTestingAdapter searchParams={visor === undefined ? {} : { visor }}>
@@ -129,7 +129,7 @@ describe('<ImagenDeLaTarjeta>: el visor y el Modo Live', () => {
     )
     cleanup()
     visor.mockReset()
-    montar(undefined, { visor: `portada-${ID}`, lugar: 'lista' })
+    montar(undefined, { visor: `portada-${ID}`, lugar: 'ficha' })
     expect(visor).not.toHaveBeenCalled()
   })
 
@@ -163,5 +163,34 @@ describe('<ImagenDeLaTarjeta>: el visor y el Modo Live', () => {
     })
     expect(urlDe(await conTurno())).toBe(`/cotizaciones/${ID}/imagen?sin-moneda=1`)
     expect(screen.getByRole('button', { name: /en grande/ })).toHaveProperty('disabled', true)
+  })
+})
+
+describe('<ImagenDeLaTarjeta>: en la lista de cotizaciones', () => {
+  const montarEnLaLista = (compartir: (() => void) | null) =>
+    render(
+      <NuqsTestingAdapter searchParams={{ visor: `imagen-${ID}` }}>
+        <ImagenDeLaTarjeta cotizacionId={ID} numero={12} total={null} compartir={compartir} />
+      </NuqsTestingAdapter>,
+    )
+  const boton = () => screen.getByRole('button', { name: 'Compartir cotización #12' })
+
+  it('es el botón de compartir, también mientras carga o si falla, y no tiene visor', async () => {
+    const compartir = vi.fn()
+    montarEnLaLista(compartir)
+    expect(boton().getAttribute('title')).toBe('Compartir cotización #12')
+    fireEvent.click(boton())
+    fireEvent.error(await conTurno())
+    fireEvent.click(boton())
+    expect(compartir).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('button', { name: /en grande/ })).toBeNull()
+    expect(visor).not.toHaveBeenCalled()
+  })
+
+  it('sin qué compartir no es un botón', async () => {
+    montarEnLaLista(null)
+    await cargar()
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(visor).not.toHaveBeenCalled()
   })
 })

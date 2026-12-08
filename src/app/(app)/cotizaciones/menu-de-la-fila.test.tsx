@@ -153,8 +153,8 @@ describe('MenuDeLaFila', () => {
   })
 })
 
-describe('MenuDeLaFila en la tarjeta de la lista (T319)', () => {
-  it('con `sinCompartir` no repite «Compartir cotización…»; en la tabla va primero', async () => {
+describe('MenuDeLaFila con «Compartir» a la vista', () => {
+  it('con `sinCompartir` no repite «Compartir cotización…»; sin él va primero', async () => {
     await abrir({ sinCompartir: true })
     expect(lineas()).not.toContain('Compartir cotización…')
     expect(lineas()[0]).toBe('Aprobar')

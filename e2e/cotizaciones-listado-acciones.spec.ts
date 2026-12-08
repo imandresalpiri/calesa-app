@@ -169,14 +169,22 @@ test('E2E cada rol ve en el «⋯» sólo lo suyo: quien sólo ve, compartir, fa
   // Quien sólo ve cotizaciones: compartir, favorita y reportar; nada de aprobar, marcar final, moderar ni papelera.
   await entrar(page, terreno.t.soloVer, { fresco: true })
   let menu = await menuDe(page, terreno.numeroDeAna)
-  expect((await lineasDelMenu(menu)).toSorted()).toEqual(['Favorita', 'Reportar…'])
+  expect((await lineasDelMenu(menu)).toSorted()).toEqual([
+    'Compartir cotización…',
+    'Favorita',
+    'Reportar…',
+  ])
+  // Compartir va primero, y la fila o la tarjeta no lleva botón propio para eso.
+  await expect(menu.getByRole('menuitem').first()).toHaveText('Compartir cotización…')
   await cerrarElMenu(page)
+  await expect(filas(page).getByRole('button', { name: 'Compartir', exact: true })).toHaveCount(0)
 
   // Ana ve y edita lo suyo: puede mandar su cotización a la papelera y hacerla privada (la creó ella), pero no aprobar, marcar final ni moderar.
   await page.context().clearCookies()
   await entrar(page, terreno.t.ana, { fresco: true })
   menu = await menuDe(page, terreno.numeroDeAna)
   expect((await lineasDelMenu(menu)).toSorted()).toEqual([
+    'Compartir cotización…',
     'Enviar a la papelera',
     'Favorita',
     'Hacer privada',
@@ -189,6 +197,7 @@ test('E2E cada rol ve en el «⋯» sólo lo suyo: quien sólo ve, compartir, fa
   await entrar(page, terreno.moderadora, { fresco: true })
   menu = await menuDe(page, terreno.numeroDeAna)
   expect((await lineasDelMenu(menu)).toSorted()).toEqual([
+    'Compartir cotización…',
     'Enviar a la papelera',
     'Favorita',
     'Invalidar…',
@@ -197,5 +206,9 @@ test('E2E cada rol ve en el «⋯» sólo lo suyo: quien sólo ve, compartir, fa
   await cerrarElMenu(page)
   // En una final, moderar pide gestionar finales: no ofrece moderarla.
   menu = await menuDe(page, terreno.numeros[0])
-  expect((await lineasDelMenu(menu)).toSorted()).toEqual(['Favorita', 'Reportar…'])
+  expect((await lineasDelMenu(menu)).toSorted()).toEqual([
+    'Compartir cotización…',
+    'Favorita',
+    'Reportar…',
+  ])
 })

@@ -233,27 +233,29 @@ describe('ListadoDeCotizaciones: tarjetas, grupos y «Compartir» (T319)', () =>
     expect(document.querySelector('[data-despliegue-del-grupo]')).toBeNull()
   })
 
-  it('«Compartir» es la acción principal de la tarjeta si se ofrece, y el «⋯» se pide sin él', () => {
+  it('la tarjeta no lleva botón «Compartir»: se lo da a la imagen, y el «⋯» se pide entero', () => {
     const compartir = vi.fn()
-    const pedidos: unknown[] = []
+    const recibidos = new Map<number, unknown>()
+    const menu = vi.fn(() => <button>Menú</button>)
     render(
       <ListadoDeCotizaciones
         {...base}
         pagina={{ ...VACIA, filas: [sola(1), sola(2)] }}
         compartirDe={(una) => (una.numero === 1 ? compartir : null)}
-        menuDeFila={(una, opciones) => {
-          pedidos.push(opciones)
-          return <button>Menú de {una.numero}</button>
+        huecos={{
+          Imagen: (props) => {
+            recibidos.set(props.numero, props.compartir)
+            return <div />
+          },
         }}
+        menuDeFila={menu}
       />,
     )
-    const botones = screen.getAllByRole('button', { name: 'Compartir' })
-    expect(botones).toHaveLength(1)
-    fireEvent.click(botones[0] as HTMLElement)
+    expect(screen.queryByRole('button', { name: 'Compartir' })).toBeNull()
+    expect(recibidos.get(2)).toBeNull()
+    ;(recibidos.get(1) as () => void)()
     expect(compartir).toHaveBeenCalledTimes(1)
-    expect(
-      pedidos.every((opciones) => (opciones as { sinCompartir?: boolean }).sinCompartir === true),
-    ).toBe(true)
+    expect(menu.mock.calls.map((llamada: unknown[]) => llamada.length)).toEqual([1, 1])
   })
 
   it('«Vista y opciones» trae «Agrupar por vehículo», encendido como lo pide la página', async () => {

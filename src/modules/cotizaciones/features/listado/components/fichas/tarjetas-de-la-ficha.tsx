@@ -6,6 +6,7 @@ import { EsqueletoDeLasTarjetas } from '../../../fichas/components/esqueleto-de-
 import { FilaDeTarjetas } from '../../../fichas/components/fila-de-tarjetas'
 import { SinCotizaciones } from '../../../fichas/components/sin-cotizaciones'
 import type { PropsDeLasTarjetasDeLaFicha } from '../../../fichas/components/tipos'
+import { useQuitarElVisorRetirado } from '../../hooks/use-quitar-el-visor-retirado'
 import { useResumenDeCotizacion } from '../../hooks/use-resumen-de-cotizacion'
 import { TarjetaEnLaLista } from '../tarjeta-en-la-lista'
 import type { ImagenDeLaFila, MenuDeFila } from '../tipos'
@@ -21,7 +22,7 @@ const SIN_MENUS: UsarMenusDeLasTarjetas = () => ({ menuDeFila: undefined, dialog
 export type PropsDeTarjetasDeLaFicha = PropsDeLasTarjetasDeLaFicha & {
   // La imagen de la tarjeta (del área `tarjeta`, por hueco: el área no la importa).
   Imagen: ImagenDeLaFila
-  // «Compartir» de una cotización (abre su panel); nulo si no se ofrece (Modo Live).
+  // «Compartir» de una cotización (abre su panel); nulo si no se ofrece.
   compartir: ((id: string) => void) | null
   // El «⋯» de cada tarjeta (el mismo de la lista, sin «Compartir») y los diálogos de sus acciones: un hook de `src/app` (que une lo de cada área), de nivel superior y estable, que se
   // llama siempre. Recibe las tarjetas leídas y cómo releerlas tras un cambio. Sin él, sin «⋯».
@@ -45,6 +46,7 @@ export function TarjetasDeLaFicha({
   dialogos,
 }: PropsDeTarjetasDeLaFicha) {
   const resumen = useResumenDeCotizacion({ delServidor: true })
+  useQuitarElVisorRetirado()
   const menus = usarMenus(filas, lectura.alReleer ?? lectura.alReintentar)
   if (!lectura.leida) {
     return lectura.fallo ? (
@@ -72,6 +74,7 @@ export function TarjetasDeLaFicha({
             }}
             menu={menus.menuDeFila?.(fila, { sinCompartir: true })}
             compartir={compartir === null ? null : () => compartir(fila.id)}
+            compartirEn="boton"
             Imagen={Imagen}
             rutaDeClientes={null}
             sinCliente

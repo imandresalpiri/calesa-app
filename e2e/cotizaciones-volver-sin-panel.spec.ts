@@ -6,11 +6,12 @@ import {
   sembrarParaMarcar,
   type TerrenoDeLaFinal,
 } from './soporte/cotizaciones-final'
+import { compartirDesdeLaImagen } from './soporte/imagen-de-la-tarjeta'
 import { esMovil } from './soporte/inventario'
 import { expect, test, type Page } from './soporte/prueba'
 
-// Lo que se cerró en `/cotizaciones` queda cerrado: con el resumen (`?cotizacion=`), el visor de la imagen de la tarjeta (`?visor=`) o «Compartir»
-// (`?panel=compartir&para=`) abiertos y luego cerrados, ir a otra sección por el menú y volver a «Cotizaciones» por el menú abre la lista limpia (`docs/LECCIONES.md` › «Interfaz»: un panel abierto vive sólo en la URL).
+// Lo que se cerró en `/cotizaciones` queda cerrado: con el resumen (`?cotizacion=`) o «Compartir»
+// (`?panel=compartir&para=`, desde la imagen de la tarjeta) abiertos y luego cerrados, ir a otra sección por el menú y volver a «Cotizaciones» por el menú abre la lista limpia (`docs/LECCIONES.md` › «Interfaz»: un panel abierto vive sólo en la URL).
 test.describe.configure({ mode: 'serial' })
 
 let t: TerrenoDeLaFinal
@@ -73,31 +74,12 @@ test('E2E el resumen cerrado no se reabre al volver a Cotizaciones por el menú'
   await irYVolver(page)
 })
 
-test('E2E el visor de la imagen de la tarjeta cerrado no se reabre al volver por el menú', async ({
+test('E2E «Compartir» abierto desde la imagen y cerrado no se reabre al volver por el menú', async ({
   page,
 }) => {
   await abrirLaLista(page)
-  const visor = page.getByRole('dialog', { name: /^Imagen de la tarjeta de la cotización/ })
-  // La imagen abre su visor recién al hidratar: se insiste hasta que abre, sin volver a pulsar con el visor ya pedido.
-  await expect(async () => {
-    if (!page.url().includes(`visor=imagen-de-la-lista-${id}`))
-      await tarjetaDe(page)
-        .locator('[data-imagen-de-la-tarjeta]')
-        .click({ position: { x: 10, y: 10 } })
-    await expect(visor).toBeVisible({ timeout: 1000 })
-  }).toPass()
-  await page.keyboard.press('Escape')
-  await expect(visor).toBeHidden()
-  await expect.poll(() => new URL(page.url()).searchParams.has('visor')).toBe(false)
-  await irYVolver(page)
-})
-
-test('E2E «Compartir» cerrado no se reabre al volver por el menú', async ({ page }) => {
-  await abrirLaLista(page)
-  await tarjetaDe(page).getByRole('button', { name: 'Compartir', exact: true }).click()
-  await expect.poll(() => new URL(page.url()).searchParams.get('panel')).toBe('compartir')
-  const panel = page.getByRole('dialog', { name: 'Compartir cotización' })
-  await expect(panel).toBeVisible()
+  const imagen = tarjetaDe(page).getByRole('button', { name: /^Compartir cotización #\d+$/ })
+  const panel = await compartirDesdeLaImagen(page, imagen)
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()
   await expect.poll(() => new URL(page.url()).searchParams.has('panel')).toBe(false)

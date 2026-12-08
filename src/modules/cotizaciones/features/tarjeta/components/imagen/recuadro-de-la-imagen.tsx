@@ -1,5 +1,6 @@
 'use client'
 
+import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { Monto } from '@/shared/ui/monto'
 
@@ -12,6 +13,8 @@ type Props = {
   textoDelFallo?: string
   // La miniatura de una cabecera: sin respiro, con letra chica y, si falla, todo el recuadro es «Reintentar» (un botón no cabe en un marco de ~60 px).
   miniatura?: boolean
+  // La imagen entera es un botón que no depende de ella (compartir): el recuadro no tapa su clic; «Reintentar» sigue tomando el suyo.
+  dejaPasarElClic?: boolean
 }
 
 // Lo que ocupa el lugar de la imagen de la tarjeta mientras se arma o carga, o si falla: el total (con `<Monto>`, que respeta el Modo Live) y el estado. Va en el flujo del marco:
@@ -22,12 +25,18 @@ export function RecuadroDeLaImagen({
   alReintentar,
   textoDelFallo = 'No se pudo armar la imagen.',
   miniatura = false,
+  dejaPasarElClic = false,
 }: Props) {
   if (miniatura) {
     return <RecuadroDeMiniatura total={total} fallo={fallo} alReintentar={alReintentar} />
   }
   return (
-    <div className="relative z-10 grid content-center justify-items-center gap-2 bg-(--color-paper-dim) p-4 text-center [overflow-wrap:anywhere]">
+    <div
+      className={cn(
+        'relative z-10 grid content-center justify-items-center gap-2 bg-(--color-paper-dim) p-4 text-center [overflow-wrap:anywhere]',
+        dejaPasarElClic && 'pointer-events-none [&_button]:pointer-events-auto',
+      )}
+    >
       {total === null ? null : (
         <p className="text-(length:--text-lg) font-medium">
           <Monto

@@ -239,12 +239,11 @@ test('E2E desde la tarjeta de la lista se abre con su id; un id ajeno dice que n
 }) => {
   const numero = numeroDe(guardada)
   await entrar(page, asesora.email, { fresco: true })
-  // La lista nace en tarjetas: «Compartir» es su acción principal (el «⋯» de la tabla lo trae primero: `cotizaciones-tarjetas-y-grupos.spec.ts`).
+  // La lista nace en tarjetas: tocar la imagen comparte (el «⋯» lo trae primero: `cotizaciones-tarjetas-y-grupos.spec.ts`).
   await page.goto(`/cotizaciones?q=${numero}`)
   await page
-    .getByRole('button', { name: 'Compartir', exact: true })
+    .getByRole('button', { name: `Compartir cotización #${numero}`, exact: true })
     .filter({ visible: true })
-    .first()
     .click()
   await expect(page).toHaveURL(
     new RegExp(`[?&]panel=compartir&para=${guardada}|[?&]para=${guardada}.*panel=compartir`),
