@@ -59,6 +59,7 @@ export type PaginaDeLaTarjeta = {
   // El nombre de la empresa.
   empresa: string | null
   logo: ContextoDeLaCotizacion['logo']
+  variantesDelLogo: ContextoDeLaCotizacion['variantesDelLogo']
 }
 
 // El contexto con las fechas en la zona de la empresa (D8): la del último guardado o la de hoy, y el día del vencimiento.
@@ -79,5 +80,6 @@ export function contextoDeLaPagina(
         : formatearFecha(inicioDelDia(pagina.venceEl, { zona }), { zona }),
     empresa: pagina.empresa,
     logo: pagina.logo,
+    variantesDelLogo: pagina.variantesDelLogo,
   }
 }

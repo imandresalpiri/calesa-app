@@ -117,7 +117,11 @@ describe('geometriaDeLaTarjeta: el contenido y el estilo', () => {
     expect(textoDe(celda(geometria(calculoDePrueba({ modoTc: 'bcb' })), 'c_compra_tc'))).toBe(
       'Dólar BCB',
     )
-    expect(celda(g, 'c_logo').contenido).toEqual({ tipo: 'logo' })
+    expect(celda(g, 'c_logo').contenido).toEqual({
+      tipo: 'logo',
+      nombre: 'Calesa',
+      url: 'https://ejemplo.com/logo.png',
+    })
   })
 
   it('el monto del total sale de los totales y, con «Ver total Bs», lleva la segunda línea en moneda local; un monto nulo es «—»', () => {

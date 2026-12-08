@@ -3,6 +3,7 @@ import { CABECERA_DE_LO_QUE_FALTA } from '@/modules/artes'
 import {
   archivoDelPdf,
   contextoDeLaPagina,
+  leerVariantesDelLogo,
   leerHojaDeUnaGuardada,
   pdfDeUnaGuardada,
 } from '@/modules/cotizaciones'
@@ -108,11 +109,12 @@ async function elPdfDeHoy(
 ): Promise<Response> {
   const { hoja } = lectura
   // Los ajustes por `leerAjustes()`, que falla: un PDF que va al cliente no sale con el locale o la zona de fábrica.
-  const [cliente, vehiculo, asesor, ajustes] = await Promise.all([
+  const [cliente, vehiculo, asesor, ajustes, variantesDelLogo] = await Promise.all([
     oNulo(clienteDe(sesion, hoja.cotizacion.leadId)),
     oNulo(vehiculoDe(hoja.cotizacion.vehiculoId)),
     asesorQueMira(),
     leerAjustes(),
+    leerVariantesDelLogo(),
   ])
   if (!ajustes.ok) {
     return texto(NO_SE_PUDO, 500)
@@ -128,6 +130,7 @@ async function elPdfDeHoy(
     vehiculo,
     empresa: nombre,
     logo,
+    variantesDelLogo,
     zona: zonaHoraria,
   })
   const pdf = await pdfDeUnaGuardada({
@@ -146,6 +149,7 @@ async function elPdfDeHoy(
         guardadaEl: hoja.cotizacion.actualizadoEn,
         empresa: nombre,
         logo,
+        variantesDelLogo,
       },
       { zona: zonaHoraria, hoy: hoja.cotizacion.actualizadoEn },
     ),

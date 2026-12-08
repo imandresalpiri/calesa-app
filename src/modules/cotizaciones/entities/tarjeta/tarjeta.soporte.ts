@@ -156,6 +156,7 @@ export const CONTEXTO_DE_PRUEBA = {
   venceEl: null,
   empresa: 'Calesa',
   logo: { nombre: 'Calesa', url: 'https://ejemplo.com/logo.png' },
+  variantesDelLogo: null,
 }
 
 export { calculoDePrueba } from '../calculo-de-la-tarjeta.soporte'

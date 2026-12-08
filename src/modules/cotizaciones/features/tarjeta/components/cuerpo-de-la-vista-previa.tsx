@@ -121,7 +121,7 @@ export function CuerpoDeLaVistaPrevia({
         avisos={avisos}
         vencida={vencida ? (contexto.venceEl ?? '') : null}
       />
-      <TarjetaDeCotizacion geometria={geometria} logo={contexto.logo} />
+      <TarjetaDeCotizacion geometria={geometria} />
     </div>
   )
 }

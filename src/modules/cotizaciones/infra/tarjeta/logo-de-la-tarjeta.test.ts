@@ -3,6 +3,7 @@ import sharp from 'sharp'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { geometriaDeLaTarjeta } from '../../entities/tarjeta/geometria-de-la-tarjeta'
 import { tarjetaDesde } from '../../entities/tarjeta/lectura-de-la-tarjeta'
+import { urlsDeLosLogos } from '../../entities/tarjeta/logos-de-la-geometria'
 import {
   calculoDePrueba,
   CONTEXTO_DE_PRUEBA,
@@ -11,7 +12,7 @@ import {
 
 vi.mock('server-only', () => ({}))
 
-import { LADO_MAXIMO, fotoParaDibujar, logoParaDibujar } from './logo-de-la-tarjeta'
+import { LADO_MAXIMO, fotoParaDibujar, logosParaDibujar } from './logo-de-la-tarjeta'
 
 // El logo de los dibujos del servidor de la tarjeta (el PDF y la imagen): se baja con tope y espera; lo que react-pdf o satori no leen se convierte a PNG.
 const URL_DEL_LOGO = 'http://127.0.0.1:54721/storage/v1/object/public/marca/logos/abc.png'
@@ -55,10 +56,10 @@ afterEach(() => {
 const con = (bytes: Uint8Array<ArrayBuffer>, cabeceras: Record<string, string> = {}) => {
   responder = () => Promise.resolve(new Response(bytes, { status: 200, headers: cabeceras }))
 }
-const bajar = (mas: Partial<Parameters<typeof logoParaDibujar>[0]> = {}) =>
-  logoParaDibujar({ logo: LOGO, tope: TOPE, ...mas })
+const bajar = async (mas: Partial<Parameters<typeof logosParaDibujar>[0]> = {}) =>
+  (await logosParaDibujar({ urls: [LOGO.url], tope: TOPE, ...mas })).get(LOGO.url) ?? null
 
-describe('logoParaDibujar: qué logo dibujan el PDF y la imagen', () => {
+describe('logosParaDibujar: qué logo dibujan el PDF y la imagen', () => {
   it.each([
     ['PNG', PNG, 'png'],
     ['JPEG', JPEG, 'jpg'],
@@ -100,7 +101,7 @@ describe('logoParaDibujar: qué logo dibujan el PDF y la imagen', () => {
   })
 })
 
-describe('logoParaDibujar: un SVG que nombra otro archivo no se dibuja', () => {
+describe('logosParaDibujar: un SVG que nombra otro archivo no se dibuja', () => {
   it.each([
     ['<image> de otro lado', '<image href="http://127.0.0.1:9/otro.png" width="40" height="10"/>'],
     ['<image> de un archivo', '<image xlink:href="otro.png" width="40" height="10"/>'],
@@ -138,7 +139,7 @@ describe('logoParaDibujar: un SVG que nombra otro archivo no se dibuja', () => {
   })
 })
 
-describe('logoParaDibujar: un raster que no va tal cual se convierte a PNG', () => {
+describe('logosParaDibujar: un raster que no va tal cual se convierte a PNG', () => {
   it('un WebP se convierte a PNG con sus medidas', async () => {
     con(WEBP)
     const logo = await bajar()
@@ -168,7 +169,7 @@ describe('logoParaDibujar: un raster que no va tal cual se convierte a PNG', () 
   })
 })
 
-describe('logoParaDibujar: lo que pesa, tarda o falla no va, y no lanza', () => {
+describe('logosParaDibujar: lo que pesa, tarda o falla no va, y no lanza', () => {
   it('más pesado que el tope, por content-length, no se dibuja', async () => {
     con(PNG, { 'content-length': String(TOPE + 1) })
     expect(await bajar()).toBeNull()
@@ -212,7 +213,7 @@ describe('logoParaDibujar: lo que pesa, tarda o falla no va, y no lanza', () => 
 
   it('sin logo que pedir no baja nada: una tarjeta sin celda de logo no lo pide; la de por omisión, sí', async () => {
     con(PNG)
-    // Quien pide (`pdfDeUnaGuardada()`) pasa el logo sólo si la geometría tiene una celda de logo.
+    // Quien pide (`pdfDeUnaGuardada()`) pasa las URL de las celdas de logo de la geometría (`urlsDeLosLogos()`).
     const pedido = (cruda: unknown) => {
       const lectura = tarjetaDesde(cruda)
       if (lectura === null) {
@@ -225,22 +226,34 @@ describe('logoParaDibujar: lo que pesa, tarda o falla no va, y no lanza', () => 
         monedaBs: null,
         locale: 'es-BO',
       })
-      return g.celdas.some((c) => c.contenido.tipo === 'logo') ? LOGO : null
+      return urlsDeLosLogos([g])
     }
     const definicion = crudaDeLaTarjeta().definicion
     const sinLogo = { ...definicion, celdas: definicion.celdas.filter((c) => c.id !== 'c_logo') }
-    expect(
-      await logoParaDibujar({
-        logo: pedido(crudaDeLaTarjeta({ definicion: sinLogo })),
-        tope: TOPE,
-      }),
-    ).toBeNull()
-    expect(await logoParaDibujar({ logo: null, tope: TOPE })).toBeNull()
+    const ninguno = await logosParaDibujar({
+      urls: pedido(crudaDeLaTarjeta({ definicion: sinLogo })),
+      tope: TOPE,
+    })
+    expect(ninguno.size).toBe(0)
+    expect((await logosParaDibujar({ urls: [], tope: TOPE })).size).toBe(0)
     expect(llamadas).toEqual([])
-    expect(
-      (await logoParaDibujar({ logo: pedido({ estado: 'sin_plantilla' }), tope: TOPE }))?.tipo,
-    ).toBe('png')
+    const porOmision = await logosParaDibujar({
+      urls: pedido({ estado: 'sin_plantilla' }),
+      tope: TOPE,
+    })
+    expect(porOmision.get(URL_DEL_LOGO)?.tipo).toBe('png')
     expect(llamadas).toEqual([URL_DEL_LOGO])
+  })
+
+  it('cada URL distinta una vez, a la vez; la que falla no está y las demás sí', async () => {
+    const OTRA = URL_DEL_LOGO.replace('abc.png', 'def.png')
+    responder = (url) =>
+      Promise.resolve(
+        url === OTRA ? new Response('no', { status: 404 }) : new Response(PNG, { status: 200 }),
+      )
+    const logos = await logosParaDibujar({ urls: [URL_DEL_LOGO, OTRA, URL_DEL_LOGO], tope: TOPE })
+    expect([...logos.keys()]).toEqual([URL_DEL_LOGO])
+    expect([...llamadas].sort()).toEqual([URL_DEL_LOGO, OTRA].sort())
   })
 })
 

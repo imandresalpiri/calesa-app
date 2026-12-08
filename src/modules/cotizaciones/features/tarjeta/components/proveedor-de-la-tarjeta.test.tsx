@@ -62,6 +62,7 @@ describe('<ProveedorDeLaTarjeta>', () => {
         guardadaEl={null}
         empresa={null}
         logo={null}
+        variantesDelLogo={null}
         cotizacionId="00000000-0000-4000-8000-0000000000bb"
       >
         <Consumidor />
@@ -103,6 +104,7 @@ describe('<ProveedorDeLaTarjeta> y «Compartir»', () => {
       guardadaEl: null,
       empresa: null,
       logo: null,
+      variantesDelLogo: null,
     }
     render(
       <ProveedorDeLaTarjeta {...pagina} cotizacionId={null}>

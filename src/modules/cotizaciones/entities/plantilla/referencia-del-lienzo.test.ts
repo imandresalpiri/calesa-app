@@ -26,6 +26,7 @@ const LEIDA: ReferenciaLeida = {
     venceEl: null,
     empresa: null,
     logo: null,
+    variantesDelLogo: null,
   },
 }
 const SIN: ReferenciaDeLaTarjeta = { estado: 'sin_cotizacion' }

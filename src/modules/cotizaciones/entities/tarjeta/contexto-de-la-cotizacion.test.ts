@@ -21,6 +21,7 @@ const CONTEXTO: ContextoDeLaCotizacion = {
   venceEl: null,
   empresa: 'Calesa',
   logo: null,
+  variantesDelLogo: null,
 }
 
 describe('las variables de la tarjeta', () => {
@@ -76,6 +77,7 @@ describe('contextoDeLaPagina', () => {
       guardadaEl: '2026-11-07T02:00:00.123456+00:00',
       empresa: 'Calesa',
       logo: null,
+      variantesDelLogo: null,
     }
     const c = contextoDeLaPagina(pagina, { zona: 'America/La_Paz', hoy: '2026-11-18T12:00:00Z' })
     expect(c).toMatchObject({

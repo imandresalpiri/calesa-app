@@ -21,7 +21,7 @@ import { CeldaDeLaTarjeta } from './celda-de-la-tarjeta'
 
 const SIN_MARGEN: MargenDelLienzo = { arriba: 0, izquierda: 0 }
 
-// La geometría de la tarjeta con lo guardado de la referencia o, sin una, con las cifras de ejemplo, y el logo que dibuja.
+// La geometría de la tarjeta con lo guardado de la referencia o, sin una, con las cifras de ejemplo (cada celda de logo con el suyo, ya resuelto).
 function useGeometriaDelLienzo(
   lectura: PropsDelLienzoDeLaPlantilla['lectura'],
   referencia: PropsDelLienzoDeLaPlantilla['referencia'],
@@ -39,7 +39,6 @@ function useGeometriaDelLienzo(
         monedaBs: leida === null ? null : leida.monedaBs,
         locale,
       }),
-      logo: contexto.logo,
     }
   }, [lectura, leida, locale])
 }
@@ -49,7 +48,7 @@ function useGeometriaDelLienzo(
 // cifras de ejemplo. «Ajustar» achica la tarjeta para caber en su lugar (nunca agranda; el margen de la capa, a los dos lados, no cuenta); «100 %» la deja a escala 1
 // y el marco se desplaza de costado. La escala mide el contenedor del marco (`data-medida-del-lienzo`, con `contain: inline-size`), no el marco: la barra del marco
 // no cambia el ancho medido (`useEscalaDeLaTarjeta`). Encima, sin escalar, la capa del editor (cabeceras, asas y la grilla accesible): por eso la tarjeta dibujada va `aria-hidden` cuando hay
-// capa. Sin capa es la tarjeta en sólo lectura. Debajo, fuera del marco que se desplaza, lo que el editor ponga (las filas ocultas con esta referencia). Si el
+// capa. Sin capa es la tarjeta en sólo lectura. Debajo, fuera del marco que se desplaza, lo que el editor ponga (las filas ocultas con esta referencia). Si un
 // logo de la referencia no carga, `alFallarElLogo` (el editor lo avisa). No lee ni escribe.
 export function LienzoDeLaPlantilla({
   lectura,
@@ -60,7 +59,7 @@ export function LienzoDeLaPlantilla({
   debajo,
   alFallarElLogo,
 }: PropsDelLienzoDeLaPlantilla) {
-  const { geometria, logo } = useGeometriaDelLienzo(lectura, referencia)
+  const { geometria } = useGeometriaDelLienzo(lectura, referencia)
   const para = useMemo(() => paraEditar(geometria), [geometria])
   const derecha = margen.derecha ?? 0
   const { ref, escala: ajustada } = useEscalaDeLaTarjeta(
@@ -105,7 +104,6 @@ export function LienzoDeLaPlantilla({
                 <CeldaDeLaTarjeta
                   key={c.id}
                   celda={c}
-                  logo={logo}
                   {...(alFallarElLogo ? { alFallarElLogo } : {})}
                 />
               ))}

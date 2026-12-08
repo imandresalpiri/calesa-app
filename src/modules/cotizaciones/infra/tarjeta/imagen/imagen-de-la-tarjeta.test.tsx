@@ -32,7 +32,7 @@ describe('pngDeLaTarjeta', () => {
       locale: 'es-BO',
     })
     const { pngDeLaTarjeta } = await import('./imagen-de-la-tarjeta')
-    const png = await pngDeLaTarjeta({ geometria, logo: null, foto: null })
+    const png = await pngDeLaTarjeta({ geometria, logos: new Map(), foto: null })
     expect([...png.subarray(0, 8)]).toEqual(FIRMA_PNG)
     expect(medidas(png)).toEqual({
       ancho: Math.ceil(geometria.ancho),
@@ -75,7 +75,9 @@ describe('pngDeLaTarjeta', () => {
     const { pngDeLaTarjeta } = await import('./imagen-de-la-tarjeta')
     const png = await pngDeLaTarjeta({
       geometria,
-      logo: { datos, tipo: 'png', ancho: 400, alto: 100 },
+      logos: new Map([
+        [CONTEXTO_DE_PRUEBA.logo.url, { datos, tipo: 'png' as const, ancho: 400, alto: 100 }],
+      ]),
       foto: null,
     })
     const { data, info } = await sharp(png)
@@ -134,7 +136,7 @@ describe('pngDeLaTarjeta con la foto del asesor', () => {
     const conFoto = await pixeles(
       await pngDeLaTarjeta({
         geometria,
-        logo: null,
+        logos: new Map(),
         foto: { datos, tipo: 'png', ancho: 64, alto: 64 },
       }),
     )
@@ -148,7 +150,7 @@ describe('pngDeLaTarjeta con la foto del asesor', () => {
     expect(conFoto(cx, cy)[0]).toBeGreaterThan(180)
     expect(conFoto(cx, cy)[1]).toBeLessThan(80)
     // Sin foto, el borde del círculo (arriba, al centro) va en tinta y el centro no es rojo.
-    const sinFoto = await pixeles(await pngDeLaTarjeta({ geometria, logo: null, foto: null }))
+    const sinFoto = await pixeles(await pngDeLaTarjeta({ geometria, logos: new Map(), foto: null }))
     const [r, g] = sinFoto(cx, celda.y + 4 + circulo.y + 0.75)
     expect(r + g).toBeLessThan(300)
     expect(sinFoto(cx, cy)[0] - sinFoto(cx, cy)[1]).toBeLessThan(60)

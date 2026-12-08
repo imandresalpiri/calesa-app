@@ -11,7 +11,7 @@ import type { DatosDeLaPagina } from './vista-previa-de-la-tarjeta'
 type Props = DatosDeLaPagina & { children: ReactNode }
 
 // Enciende «Vista previa» en la hoja (4.18-2): llena el hueco `ContextoDeLaVistaPrevia` con una función que dibuja el modal con lo que la página sabe (título, cliente,
-// vehículo con lote y VIN, asesor, número, vencimiento, nombre y logo de la empresa y, en una guardada, su id para el PDF y sus retoques con si quien mira la puede retocar). Sólo importa la cáscara diferida: la tarjeta, su modelo y su lectura no viajan con la hoja. Sin este proveedor la hoja no dibuja el botón.
+// vehículo con lote y VIN, asesor, número, vencimiento, nombre, logo y variantes del logo de la empresa y, en una guardada, su id para el PDF y sus retoques con si quien mira la puede retocar). Sólo importa la cáscara diferida: la tarjeta, su modelo y su lectura no viajan con la hoja. Sin este proveedor la hoja no dibuja el botón.
 // En una guardada suma «Compartir» (`compartir` del hueco: lo dibuja la cabecera) y «Descargar PDF» al «⋯» de la cabecera (`<PdfDelMenu>`).
 export function ProveedorDeLaTarjeta({
   children,
@@ -25,6 +25,7 @@ export function ProveedorDeLaTarjeta({
   guardadaEl,
   empresa,
   logo,
+  variantesDelLogo,
   cotizacionId,
   retoque,
 }: Props) {
@@ -40,6 +41,7 @@ export function ProveedorDeLaTarjeta({
       guardadaEl,
       empresa,
       logo,
+      variantesDelLogo,
       cotizacionId,
       ...(titulo === undefined ? {} : { titulo }),
       ...(retoque === undefined ? {} : { retoque }),
@@ -55,6 +57,7 @@ export function ProveedorDeLaTarjeta({
       guardadaEl,
       empresa,
       logo,
+      variantesDelLogo,
       cotizacionId,
       retoque,
     ],

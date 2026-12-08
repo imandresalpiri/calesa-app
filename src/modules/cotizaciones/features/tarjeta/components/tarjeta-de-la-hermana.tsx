@@ -30,7 +30,7 @@ export function TarjetaDeLaHermana({
     retoques: suya?.retoques ?? null,
     opcion: suya ? undefined : hermana.opcion,
   })
-  const { estado, geometria, contexto } = modelo
+  const { estado, geometria } = modelo
   return (
     <section
       aria-label={`Tarjeta de ${hermana.opcion}`}
@@ -42,7 +42,7 @@ export function TarjetaDeLaHermana({
       ) : geometria === null ? (
         <EstadoError titulo="No se pudo leer la tarjeta." alReintentar={modelo.reintentar} />
       ) : (
-        <TarjetaDeCotizacion geometria={geometria} logo={contexto.logo} />
+        <TarjetaDeCotizacion geometria={geometria} />
       )}
     </section>
   )

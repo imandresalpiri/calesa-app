@@ -26,6 +26,7 @@ const pagina: PaginaDelModelo = {
   guardadaEl: '2026-10-11T14:00:00.000000+00:00',
   empresa: null,
   logo: null,
+  variantesDelLogo: null,
 }
 const entrada = {
   formulaId: '00000000-0000-4000-8000-0000000000aa',

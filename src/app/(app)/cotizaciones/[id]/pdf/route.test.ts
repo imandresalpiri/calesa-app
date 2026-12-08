@@ -22,12 +22,14 @@ const leerHoja = vi.fn()
 const leerAsesor = vi.fn()
 const pdf = vi.fn()
 // `contextoDeLaPagina()` devuelve lo que recibe: lo que se prueba es qué le pasa la ruta (el formato lo prueba su entidad).
+const VARIANTES = [{ id: 'oscuro', url: 'https://almacen.test/marca/logos/oscuro.png' }]
 vi.mock('@/modules/cotizaciones', () => ({
   archivoDelPdf: (n: number) => `cotizacion-${String(n)}.pdf`,
   leerHojaDeUnaGuardada: (id: string) => leerHoja(id),
   leerAsesorQueMira: () => leerAsesor(),
   pdfDeUnaGuardada: (entrada: unknown) => pdf(entrada),
   contextoDeLaPagina: (pagina: unknown, opciones: unknown) => ({ pagina, opciones }),
+  leerVariantesDelLogo: () => Promise.resolve(VARIANTES),
   // La regla del título que se muestra, en corto (la prueba de verdad es la de `entities/`): el título, el vehículo o el número; junto al número, sin el número.
   tituloDeLaCotizacion: (t: { titulo: string | null; vehiculo: string | null; numero: number }) =>
     t.titulo !== null
@@ -209,6 +211,7 @@ describe('GET /cotizaciones/[id]/pdf: el PDF', () => {
           venceEl: '2026-11-20',
           guardadaEl: GUARDADA_EL,
           logo: { nombre: 'Importadora Prueba', url: 'https://almacen.test/marca/logos/abc.png' },
+          variantesDelLogo: VARIANTES,
         },
         opciones: { zona: 'America/La_Paz', hoy: GUARDADA_EL },
       },

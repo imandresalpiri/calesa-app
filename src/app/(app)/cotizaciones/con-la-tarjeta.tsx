@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { ProveedorDeLaTarjeta } from '@/modules/cotizaciones/pantallas/tarjeta'
-import type { AsesorDeLaTarjeta } from '@/modules/cotizaciones'
+import { leerVariantesDelLogo, type AsesorDeLaTarjeta } from '@/modules/cotizaciones'
 import { getAjustes } from '@/modules/empresa'
 import { urlPublicaONull } from '@/shared/lib/almacen'
 
@@ -29,7 +29,7 @@ type Props = PropsDeLaTarjeta & {
 }
 
 // La pantalla de la hoja (`/cotizaciones/nuevo` y `/cotizaciones/[id]`) con «Vista previa» (4.18-2): el proveedor del área `tarjeta` con lo que sólo la página sabe (el asesor, el
-// vehículo, el nombre y el logo de la empresa). Sin él la hoja no dibuja el botón.
+// vehículo, el nombre, el logo y sus variantes). Sin él la hoja no dibuja el botón.
 export async function ConLaTarjeta({
   vehiculo,
   asesor,
@@ -43,7 +43,7 @@ export async function ConLaTarjeta({
   cotizacionId,
   children,
 }: Props) {
-  const ajustes = await getAjustes()
+  const [ajustes, variantesDelLogo] = await Promise.all([getAjustes(), leerVariantesDelLogo()])
   const url = urlPublicaONull('marca', ajustes.logoRuta)
   return (
     <ProveedorDeLaTarjeta
@@ -57,6 +57,7 @@ export async function ConLaTarjeta({
       cotizacionId={cotizacionId}
       empresa={ajustes.nombre}
       logo={url === null ? null : { nombre: ajustes.nombre, url }}
+      variantesDelLogo={variantesDelLogo}
       {...(titulo === undefined ? {} : { titulo })}
       {...(retoque === undefined ? {} : { retoque })}
     >

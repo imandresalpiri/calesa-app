@@ -16,6 +16,7 @@ import {
   geometriaDeLaTarjeta,
   type Geometria,
 } from '../../entities/tarjeta/geometria-de-la-tarjeta'
+import { urlsDeLosLogos } from '../../entities/tarjeta/logos-de-la-geometria'
 import { lecturaRetocada } from '../../entities/tarjeta/retoques/aplicar-retoques'
 import { conTiempo, type AnotarPaso } from '../../entities/tarjeta/tiempos-del-armado'
 import { getAsesorQueMira } from '../../infra/tarjeta/asesor-que-mira'
@@ -23,7 +24,7 @@ import { getAutorDeLaCotizacion } from '../../infra/tarjeta/autor-de-la-cotizaci
 import { getCotizacionVisible } from '../../infra/tarjeta/cotizacion-visible'
 import { getHuellaDeLaImagen } from '../../infra/tarjeta/huella-de-la-imagen'
 import { setRetoques } from '../../infra/tarjeta/retoques'
-import { fotoParaDibujar, logoParaDibujar } from '../../infra/tarjeta/logo-de-la-tarjeta'
+import { fotoParaDibujar, logosParaDibujar } from '../../infra/tarjeta/logo-de-la-tarjeta'
 import { getTarjeta } from '../../infra/tarjeta/tarjeta'
 import { getVehiculoDeLaCotizacion } from '../../infra/tarjeta/vehiculo-de-la-cotizacion'
 
@@ -49,7 +50,7 @@ export type EntradaDelPdf = {
   // Lo que leyó `leerHojaDeUnaGuardada()` con la sesión de quien pide.
   lectura: { hoja: HojaDeUnaGuardada; inicial: RecalculoInicial }
   // Lo de la cotización, ya armado por la ruta (`contextoDeLaPagina()`): la fecha del último guardado en la zona de la empresa, el número, el título, el asesor,
-  // el cliente si quien pide lo ve, el vehículo con lote y VIN, el vencimiento y el logo.
+  // el cliente si quien pide lo ve, el vehículo con lote y VIN, el vencimiento, el logo y sus variantes.
   contexto: ContextoDeLaCotizacion
   locale: string
   empresa: string
@@ -117,20 +118,20 @@ export async function paraCompartirDeUnaGuardada(
   })
 }
 
-// El logo y la foto del asesor, sólo si alguna de las tarjetas los dibuja, y a la vez, nunca uno tras otro: cada uno espera hasta 2 s. `completas`: llegó lo que
-// se esperaba (si uno no llegó, la tarjeta sale sin él y la imagen no se deja guardar en el navegador).
+// Los logos que dibujan las celdas (el Principal o la variante de cada una, cada URL una vez) y la foto del asesor, sólo si alguna de las tarjetas los dibuja, y a
+// la vez, nunca uno tras otro: cada uno espera hasta 2 s. `completas`: llegó lo que se esperaba (si uno no llegó, su celda sale vacía y la imagen no se deja
+// guardar en el navegador).
 async function imagenesParaDibujar(geometrias: readonly Geometria[], entrada: EntradaDelPdf) {
-  const lleva = (tipo: 'logo' | 'foto_del_asesor') =>
+  const lleva = (tipo: 'foto_del_asesor') =>
     geometrias.some((g) => g.celdas.some((c) => c.contenido.tipo === tipo))
-  const conLogo = lleva('logo') ? entrada.contexto.logo : null
+  const urls = urlsDeLosLogos(geometrias)
   const conFoto = lleva('foto_del_asesor') ? (entrada.contexto.asesor?.foto ?? null) : null
-  const [logo, foto] = await Promise.all([
-    logoParaDibujar({ logo: conLogo, tope: entrada.topeDelLogo }),
+  const [logos, foto] = await Promise.all([
+    logosParaDibujar({ urls, tope: entrada.topeDelLogo }),
     fotoParaDibujar({ foto: conFoto, tope: entrada.topeDelLogo }),
   ])
-  const falto = (pedida: unknown, llegada: unknown) =>
-    pedida !== null && pedida !== '' && llegada === null
-  return { logo, foto, completas: !falto(conLogo, logo) && !falto(conFoto, foto) }
+  const faltoLaFoto = conFoto !== null && conFoto !== '' && foto === null
+  return { logos, foto, completas: logos.size === urls.length && !faltoLaFoto }
 }
 
 // El PDF de una cotización guardada (4.18-3a): la geometría de lo guardado en A4. react-pdf se carga sólo aquí, con `import()` (C9). `sin_permiso` si la
@@ -150,7 +151,7 @@ export async function pdfDeUnaGuardada(
     hermana?.ok && entrada.hermana
       ? { geometria: hermana.data.geometria, antes: entrada.hermana.antes }
       : null
-  const { logo, foto } = await imagenesParaDibujar(
+  const { logos, foto } = await imagenesParaDibujar(
     deLaHermana ? [geometria, deLaHermana.geometria] : [geometria],
     entrada,
   )
@@ -159,7 +160,7 @@ export async function pdfDeUnaGuardada(
     const bytes = await pdfDeLaTarjeta({
       geometria,
       numero: hoja.cotizacion.numero,
-      logo,
+      logos,
       foto,
       empresa: entrada.empresa,
       ...(deLaHermana ? { hermana: deLaHermana } : {}),
@@ -186,13 +187,13 @@ export async function imagenDeUnaGuardada(
     return armada
   }
   const { geometria } = armada.data
-  const { logo, foto, completas } = await conTiempo(anotar, 'imagenes', () =>
+  const { logos, foto, completas } = await conTiempo(anotar, 'imagenes', () =>
     imagenesParaDibujar([geometria], entrada),
   )
   try {
     const bytes = await conTiempo(anotar, 'dibujo', async () => {
       const { pngDeLaTarjeta } = await import('../../infra/tarjeta/imagen/imagen-de-la-tarjeta')
-      return pngDeLaTarjeta({ geometria, logo, foto })
+      return pngDeLaTarjeta({ geometria, logos, foto })
     })
     return ok({
       bytes,

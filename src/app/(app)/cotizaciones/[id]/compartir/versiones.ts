@@ -32,6 +32,7 @@ export const contextoParaCompartir = (hoja: HojaDeUnaGuardada, comun: Comun) =>
       guardadaEl: hoja.cotizacion.actualizadoEn,
       empresa: null,
       logo: null,
+      variantesDelLogo: null,
     },
     { zona: comun.zona, hoy: hoja.cotizacion.actualizadoEn },
   )

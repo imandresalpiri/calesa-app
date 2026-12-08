@@ -11,16 +11,15 @@ import { TarjetaRetocable } from './tarjeta-retocable'
 type PropsDelCuerpo = {
   modo: ModoRetocar
   geometria: Geometria
-  logo: { nombre: string; url: string } | null
   plantilla: PlantillaEnCuadricula
 }
 
 // El cuerpo del modo «Retocar la tarjeta»: sus avisos, la tarjeta del borrador con sus controles y el campo de la celda o la fila elegida.
-export function CuerpoDelModo({ modo, geometria, logo, plantilla }: PropsDelCuerpo) {
+export function CuerpoDelModo({ modo, geometria, plantilla }: PropsDelCuerpo) {
   return (
     <div className="grid min-w-0 gap-3">
       <AvisosDelModo modo={modo} />
-      <TarjetaRetocable modo={modo} geometria={geometria} logo={logo} plantilla={plantilla} />
+      <TarjetaRetocable modo={modo} geometria={geometria} plantilla={plantilla} />
     </div>
   )
 }

@@ -18,6 +18,7 @@ const CONTEXTO: ContextoDeLaCotizacion = {
   venceEl: null,
   empresa: null,
   logo: null,
+  variantesDelLogo: null,
 }
 
 const calculo = (mas: Partial<CalculoDeLaTarjeta> = {}): CalculoDeLaTarjeta => ({
