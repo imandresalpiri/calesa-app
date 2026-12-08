@@ -5,10 +5,14 @@ import { ZONA_POR_DEFECTO } from '@/shared/lib/fechas'
 import { puede, type Permisos } from '@/shared/lib/permisos'
 import { EstadoVacio } from '@/shared/ui/estados'
 import { BLOQUES_BANDEJA } from '../../../entities/bandeja'
+import {
+  disposicionDeInicio,
+  type PreferenciaDeInicio,
+} from '../../../entities/disposicion-de-inicio'
 import { bloquesParaMontar } from '../bloques/registro'
+import { RejillaDeInicio } from '../personalizar/rejilla-de-inicio'
 import { EsqueletoDeBloque } from './esqueleto-de-bloque'
 import { LimiteDeBloque } from './limite-de-bloque'
-import { MarcoDeBloque } from './marco-de-bloque'
 import { MontajeDeBloque } from './montaje-de-bloque'
 
 // Lo que la bandeja puede mostrar (sale del catálogo, nunca de una lista aparte) y a quién pedir acceso.
@@ -21,13 +25,41 @@ type Props = {
   sinRol: boolean
   // La zona horaria de la empresa: de ella sale qué es «hoy».
   zona?: string
+  // Lo que la persona eligió en «Personalizar» (`inicio.bloques`); sin elegir, Inicio como viene.
+  preferencia?: PreferenciaDeInicio
 }
 
 // Inicio: la bandeja de trabajo. No es un tablero de métricas (eso es `/tablero`): es lo que hay
 // que hacer ahora, armado con los permisos de quien entra. Cada bloque lee por su cuenta tras su
-// `<Suspense>`: uno lento o caído no frena ni tumba a los demás.
-export function Bandeja({ nombre, permisos, sinRol, zona = ZONA_POR_DEFECTO }: Props) {
+// `<Suspense>`: uno lento o caído no frena ni tumba a los demás. Un bloque apagado no se monta: no se lee.
+export function Bandeja({
+  nombre,
+  permisos,
+  sinRol,
+  zona = ZONA_POR_DEFECTO,
+  preferencia = null,
+}: Props) {
   const bloques = bloquesParaMontar(permisos)
+  const prendidos = new Set(
+    disposicionDeInicio(
+      bloques.map((montaje) => montaje.bloque),
+      preferencia,
+    )
+      .filter((fila) => fila.visible)
+      .map((fila) => fila.clave),
+  )
+  const cuerpos = Object.fromEntries(
+    bloques
+      .filter((montaje) => prendidos.has(montaje.bloque.clave))
+      .map((montaje) => [
+        montaje.bloque.clave,
+        <LimiteDeBloque key={montaje.bloque.clave}>
+          <Suspense fallback={<EsqueletoDeBloque />}>
+            <MontajeDeBloque montaje={montaje} zona={zona} permisos={permisos} />
+          </Suspense>
+        </LimiteDeBloque>,
+      ]),
+  )
 
   return (
     <div className="grid gap-5">
@@ -64,17 +96,11 @@ export function Bandeja({ nombre, permisos, sinRol, zona = ZONA_POR_DEFECTO }: P
           )}
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {bloques.map((montaje) => (
-            <MarcoDeBloque key={montaje.bloque.clave} bloque={montaje.bloque}>
-              <LimiteDeBloque>
-                <Suspense fallback={<EsqueletoDeBloque />}>
-                  <MontajeDeBloque montaje={montaje} zona={zona} permisos={permisos} />
-                </Suspense>
-              </LimiteDeBloque>
-            </MarcoDeBloque>
-          ))}
-        </div>
+        <RejillaDeInicio
+          bloques={bloques.map(({ bloque }) => ({ clave: bloque.clave, titulo: bloque.titulo }))}
+          preferencia={preferencia}
+          cuerpos={cuerpos}
+        />
       )}
     </div>
   )

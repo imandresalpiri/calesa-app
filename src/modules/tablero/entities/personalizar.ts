@@ -6,7 +6,7 @@ export type Fila = { clave: string; oculto: boolean }
 export type DireccionDeMovimiento = 'subir' | 'bajar'
 
 // Cambia de lugar con la vecina. En un extremo, o con una clave que no está, devuelve la misma lista.
-export function moverFila<F extends Fila>(
+export function moverFila<F extends { clave: string }>(
   filas: readonly F[],
   clave: string,
   direccion: DireccionDeMovimiento,

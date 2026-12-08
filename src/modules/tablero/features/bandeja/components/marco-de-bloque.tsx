@@ -1,24 +1,31 @@
+import { cn } from 'cn'
 import type { ReactNode } from 'react'
-import type { BloqueBandeja } from '../../../entities/bandeja'
 
-// La `<section>` y el título de un bloque. Se ven mientras el cuerpo carga o falla.
+// La `<section>` y el título de un bloque. Se ven mientras el cuerpo carga o falla. `doble`: dos columnas, donde la rejilla las tiene.
 export function MarcoDeBloque({
-  bloque,
+  clave,
+  titulo,
+  doble = false,
   children,
 }: {
-  bloque: BloqueBandeja
+  clave: string
+  titulo: string
+  doble?: boolean
   children: ReactNode
 }) {
   return (
     <section
-      aria-labelledby={`bandeja-${bloque.clave}`}
-      className="flex flex-col rounded-(--radius-card) border border-(--color-line) bg-(--color-surface)"
+      aria-labelledby={`bandeja-${clave}`}
+      className={cn(
+        'flex min-w-0 flex-col rounded-(--radius-card) border border-(--color-line) bg-(--color-surface)',
+        doble && '@xl:col-span-2',
+      )}
     >
       <h2
-        id={`bandeja-${bloque.clave}`}
+        id={`bandeja-${clave}`}
         className="border-b border-(--color-line) px-4 py-3 text-(length:--text-base) font-medium text-(--color-ink)"
       >
-        {bloque.titulo}
+        {titulo}
       </h2>
       {children}
     </section>
