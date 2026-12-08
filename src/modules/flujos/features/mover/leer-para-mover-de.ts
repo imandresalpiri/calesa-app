@@ -49,6 +49,7 @@ export async function leerParaMoverDe(
     ok: true,
     data: {
       faseActualId: unidad.data.faseId,
+      faseActual: leidos.data.actual,
       fueraDeRegla: unidad.data.fueraDeRegla ? unidad.data.faltanEnSuFase : [],
       destinos,
       puedeMover:
