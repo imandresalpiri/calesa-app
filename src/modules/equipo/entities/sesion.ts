@@ -127,6 +127,7 @@ export function sesionSinPerfil(usuarioId: string, email: string): Sesion {
       tema: null,
       porPagina: null,
       widgetsDelTablero: null,
+      bloquesDeInicio: null,
       vistos: VISTOS_POR_DEFECTO,
       zonaHoraria: null,
       vistaDeVehiculos: null,

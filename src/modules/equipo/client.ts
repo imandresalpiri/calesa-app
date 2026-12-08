@@ -12,6 +12,8 @@ export type { ParamsDeVista, VistaGuardada } from './entities/vista'
 // Las preferencias de la persona que se guardan desde otra pantalla (`tablero.widgets`, `vehiculos.vista`, `cotizaciones.vista`, `embarques.vista`, `leads.vista`, `cotizaciones.agrupar`, `leads.embudo_de_la_ficha`, `logistica.ultimo_origen`, `repuestos.ultimo_origen`, `compartir.vista`): la acción valida con `esquemaPreferencia` y escribe sólo en la fila de quien
 // actúa (la RLS lo repite); aquí sólo se reexporta, como `completarRecordatorio` en `leads/client.ts`.
 export { guardarPreferencia } from './features/perfil/actions/guardar-preferencia'
+// Los bloques de Inicio de quien actúa (`inicio.bloques`): redibuja `/` con lo guardado.
+export { guardarBloquesDeInicio } from './features/perfil/actions/guardar-bloques-de-inicio'
 // La última pestaña abierta en un origen: la escribe la barra de pestañas al cambiar (sin aviso si falla).
 export { recordarLaPestana } from './features/perfil/actions/recordar-la-pestana'
 export {
@@ -25,6 +27,7 @@ export {
   CLAVE_DEL_ULTIMO_ORIGEN_DE_LOGISTICA,
   CLAVE_DEL_ULTIMO_ORIGEN_DE_REPUESTOS,
   CLAVE_WIDGETS_DEL_TABLERO,
+  type BloquesDeInicio,
   type WidgetsDelTablero,
 } from './entities/preferencias'
 // «Visto» y «último visto» de las listas (por persona y módulo): las marcas de una página, el registro al abrir y la preferencia.

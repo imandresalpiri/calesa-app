@@ -19,7 +19,7 @@ function esTema(valor: string | undefined): valor is Tema {
   return TEMAS.some((tema) => tema === valor)
 }
 
-// `widgetsDelTablero` no viaja a todo el árbol: sólo lo lee `/tablero`.
+// `widgetsDelTablero` y `bloquesDeInicio` no viajan a todo el árbol: sólo los leen `/tablero` e Inicio.
 // `menuPlegado` sí viaja: lo lee `<ProveedorDelMenuPlegado>`, que el menú lateral usa por `useMenuPlegado()`; `accionRapida`, `<ProveedorDeLaAccionRapida>` (`useAccionRapida()`).
 // `zonaHoraria` va a `ProveedorRegional` (lo arma el layout), no a este proveedor; `vistaDeVehiculos` la lee `/vehiculos`, y `vistaDeCotizaciones` y
 // `agruparCotizaciones`, `/cotizaciones`; `vistaDeEmbarques`, `/logistica/embarques`; `vistaDeLeads`, `/leads`; `embudoDeLaFicha`, la ficha del lead; `ultimoOrigenDeLogistica` y `ultimoOrigenDeRepuestos`, las páginas de Logística y de Repuestos en el servidor;
@@ -27,6 +27,7 @@ function esTema(valor: string | undefined): valor is Tema {
 type Props = Omit<
   Preferencias,
   | 'widgetsDelTablero'
+  | 'bloquesDeInicio'
   | 'zonaHoraria'
   | 'vistaDeVehiculos'
   | 'vistaDeCotizaciones'
