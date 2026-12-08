@@ -8,11 +8,18 @@ import {
 } from '../../../../../entities/cuadricula-de-la-tarjeta'
 import { estiloComun } from '../../../../../entities/plantilla/edicion/estilo'
 import {
+  contenidoDeLoElegido,
+  cuadriculaDeLaMuestra,
+  nombreDeLoElegido,
+  NOMBRES_DEL_TIPO,
+  tipoDelContenido,
+  VARIAS,
+} from '../../../../../entities/plantilla/edicion/lo-elegido'
+import {
   celdaEn,
   type MapaDeLaGrilla,
 } from '../../../../../entities/plantilla/edicion/mapa-de-la-grilla'
 import type { AccionDelEditor } from '../../../../../entities/plantilla/edicion/reductor'
-import { rutaDeLaSeleccion } from '../../../../../entities/plantilla/edicion/ruta-de-la-seleccion'
 import {
   rangoDe,
   seleccionarColumnas,
@@ -22,6 +29,7 @@ import {
 import type { Rect } from '../../../../../entities/plantilla/edicion/tipos'
 import type { TonoDelCatalogo } from '../../../../../entities/plantilla/lectura-de-la-plantilla'
 import type { ContextoDePlantilla } from '../../../../../entities/plantilla/validar-plantilla'
+import { CabezaDelPanel, type ConQueSeDibuja } from './cabeza-del-panel'
 import { CampoDeBordes } from './campo-de-bordes'
 import { CampoDeNumero } from './campo-de-numero'
 import { CampoDelColor } from './campo-del-color'
@@ -40,6 +48,7 @@ type Props = {
   enfoque: RefObject<HTMLDivElement | null>
   hacer: (accion: AccionDelEditor) => void
   logos: LogosDelPanel
+  dibujo: ConQueSeDibuja
 }
 
 function SeccionDelColor(props: {
@@ -99,16 +108,18 @@ function SuFilaYSuColumna({ r, hacer }: { r: Rect; hacer: (accion: AccionDelEdit
 }
 
 function AnchoDeLaColumna({
+  titulo,
   ancho,
   alCambiar,
 }: {
+  titulo: string
   ancho: number
   alCambiar: (ancho: number) => void
 }) {
   return (
-    <SeccionDelPanel titulo="Ancho">
+    <SeccionDelPanel titulo={titulo}>
       <CampoDeNumero
-        etiqueta="Ancho de la columna"
+        etiqueta="Ancho"
         valor={ancho}
         minimo={ANCHO_DE_COLUMNA.minimo}
         maximo={ANCHO_DE_COLUMNA.maximo}
@@ -118,56 +129,80 @@ function AnchoDeLaColumna({
   )
 }
 
-// Con una celda (o un rango, o columnas) elegida: su ruta, «Contenido», «Color», «Formato» y «Bordes», aplicados a todas; con una columna, además su ancho; con celdas,
-// «Seleccionar su fila» y «Seleccionar su columna».
-export function PanelDeLaCelda({
+// «Contenido» de lo elegido; lo que se elija vale para todas.
+function SeccionDelContenido({
   plantilla,
   mapa,
-  seleccion,
+  r,
   contexto,
-  tonos,
   nombrados,
   enfoque,
   hacer,
   logos,
-}: Props) {
+}: Omit<Props, 'seleccion' | 'tonos' | 'dibujo'> & { r: Rect }) {
+  const { varias, contenido } = contenidoDeLoElegido(plantilla, mapa, r)
+  const celda = celdaEn(mapa, plantilla, { f: r.f0, k: r.k0 })?.celda
+  return (
+    <SeccionDelPanel titulo="Contenido">
+      <CampoDelContenido
+        key={`${String(r.f0)}:${String(r.k0)}:${String(r.f1)}:${String(r.k1)}`}
+        contenido={contenido}
+        varias={varias}
+        clave={`texto:${celda?.id ?? `${String(r.f0)}:${String(r.k0)}`}`}
+        contexto={contexto}
+        nombrados={nombrados}
+        enfoque={enfoque}
+        alCambiar={(nuevo, clave) => {
+          hacer({ tipo: 'contenido', contenido: nuevo, ...(clave === undefined ? {} : { clave }) })
+        }}
+        alDeshacer={() => {
+          hacer({ tipo: 'deshacer' })
+        }}
+        alRehacer={() => {
+          hacer({ tipo: 'rehacer' })
+        }}
+        logos={logos}
+      />
+    </SeccionDelPanel>
+  )
+}
+
+// La línea de arriba («B4 · Texto») y la muestra de lo elegido.
+function CabezaDeLaCelda({
+  plantilla,
+  mapa,
+  seleccion,
+  r,
+  contexto,
+  tonos,
+  dibujo,
+}: Pick<Props, 'plantilla' | 'mapa' | 'seleccion' | 'contexto' | 'tonos' | 'dibujo'> & {
+  r: Rect
+}) {
+  const { varias, contenido } = contenidoDeLoElegido(plantilla, mapa, r)
+  const que = varias ? VARIAS : NOMBRES_DEL_TIPO[tipoDelContenido(contenido)]
+  return (
+    <CabezaDelPanel
+      titulo={`${nombreDeLoElegido(seleccion, r, mapa, plantilla)} · ${que}`}
+      recorte={varias ? null : cuadriculaDeLaMuestra(plantilla, mapa, r, false)}
+      contexto={contexto}
+      tonos={tonos}
+      dibujo={dibujo}
+    />
+  )
+}
+
+// Con una celda (o un rango, o columnas) elegida: qué es y su muestra, «Contenido», «Color», «Formato» y «Bordes», aplicados a todas; con una columna, además el grupo
+// de la columna con su ancho; con celdas, «Seleccionar su fila» y «Seleccionar su columna».
+export function PanelDeLaCelda(props: Props) {
+  const { plantilla, mapa, seleccion, tonos, hacer } = props
   const r = rangoDe(seleccion, mapa, plantilla)
-  const celda = celdaEn(mapa, plantilla, { f: r.f0, k: r.k0 })?.celda ?? null
   const comun = estiloComun(plantilla, r)
   const columna = seleccion.tipo === 'columnas' ? plantilla.columnas[r.k0] : undefined
   return (
     <div className="grid min-w-0 gap-4" data-panel-de-la-celda="">
-      <p className="font-medium [overflow-wrap:anywhere]" data-ruta-de-la-seleccion="">
-        {rutaDeLaSeleccion(seleccion, mapa, plantilla)}
-      </p>
-      {columna === undefined ? null : (
-        <AnchoDeLaColumna
-          ancho={columna.ancho}
-          alCambiar={(ancho) => {
-            hacer({ tipo: 'ancho', columna: r.k0, ancho })
-          }}
-        />
-      )}
-      <SeccionDelPanel titulo="Contenido">
-        <CampoDelContenido
-          key={`${String(r.f0)}:${String(r.k0)}`}
-          contenido={celda?.contenido ?? null}
-          clave={`texto:${celda?.id ?? `${String(r.f0)}:${String(r.k0)}`}`}
-          contexto={contexto}
-          nombrados={nombrados}
-          enfoque={enfoque}
-          alCambiar={(contenido, clave) => {
-            hacer({ tipo: 'contenido', contenido, ...(clave === undefined ? {} : { clave }) })
-          }}
-          alDeshacer={() => {
-            hacer({ tipo: 'deshacer' })
-          }}
-          alRehacer={() => {
-            hacer({ tipo: 'rehacer' })
-          }}
-          logos={logos}
-        />
-      </SeccionDelPanel>
+      <CabezaDeLaCelda {...props} r={r} />
+      <SeccionDelContenido {...props} r={r} />
       <SeccionDelColor
         fondo={comun.fondo ?? null}
         texto={comun.texto ?? null}
@@ -192,6 +227,15 @@ export function PanelDeLaCelda({
           }}
         />
       </SeccionDelPanel>
+      {columna === undefined ? null : (
+        <AnchoDeLaColumna
+          titulo={nombreDeLoElegido(seleccion, { ...r, k1: r.k0 }, mapa, plantilla)}
+          ancho={columna.ancho}
+          alCambiar={(ancho) => {
+            hacer({ tipo: 'ancho', columna: r.k0, ancho })
+          }}
+        />
+      )}
       {seleccion.tipo === 'celdas' ? <SuFilaYSuColumna r={r} hacer={hacer} /> : null}
     </div>
   )

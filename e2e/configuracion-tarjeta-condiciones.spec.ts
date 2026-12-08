@@ -244,7 +244,7 @@ test('E2E armar una lista de respaldo, unas condiciones y ocultar una fila segú
   await page.locator('[data-asa-de-fila="f_remate"] button').click()
   await expect(panel.locator('[data-panel-de-la-fila="f_remate"]')).toBeVisible()
   await panel.getByLabel('Ocultar la fila').selectOption('condiciones')
-  await expect(panel.getByLabel('El nodo que la decide')).toHaveCount(0)
+  await expect(panel.getByLabel('Dato que decide')).toHaveCount(0)
   const fila = panel.locator('[data-condiciones-de-la-fila]')
   await expect(fila.getByText('Sin terminar: la fila no cambia hasta completarla.')).toBeVisible()
   await fila.getByLabel('Lo que mira').selectOption('n:remate')

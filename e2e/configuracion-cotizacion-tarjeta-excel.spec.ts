@@ -185,7 +185,7 @@ test('E2E elegir un dato con su monto, un color con el aviso de contraste y ocul
   await page.locator('[data-asa-de-fila="f_chile"] button').click()
   await expect(panel.locator('[data-panel-de-la-fila="f_chile"]')).toBeVisible()
   await panel.getByLabel('Ocultar la fila').selectOption('no_aplica')
-  await panel.getByLabel('El nodo que la decide').selectOption('transporte_chile')
+  await panel.getByLabel('Dato que decide').selectOption('transporte_chile')
   const ocultas = page.locator('[data-ocultas-con-esta-referencia]')
   await expect(
     ocultas.getByRole('heading', { name: 'Ocultas con esta referencia (1)' }),
@@ -193,12 +193,48 @@ test('E2E elegir un dato con su monto, un color con el aviso de contraste y ocul
   await expect(ocultas.locator('[data-oculta="f_chile"]')).toContainText(
     /No aplica en esta cotización: la variante es /,
   )
+  // La muestra de la fila lo dice también: con esta referencia no se dibuja.
+  await expect(panel.locator('[data-muestra-del-panel]')).toHaveText('Oculta con esta referencia.')
   await capturar(page, info, 'ocultas')
   // Con las cifras de ejemplo no se oculta nada.
   await elegirLaReferencia(page, 'ejemplo')
   await expect(ocultas).toHaveCount(0)
   await elegirLaReferencia(page, 'cotizacion')
   await expect(ocultas).toBeVisible()
+})
+
+test('E2E el panel dice qué es la celda: «Dato» deja sólo sus campos, la muestra cambia y un rango distinto dice «Varias»', async ({
+  page,
+}, info) => {
+  await entrar(page, t().configuradora, { fresco: true })
+  await abrirElEditor(page, t().origen.id)
+  await elegir(page, 4, 0)
+  const panel = await abrirElPanel(page, 'Celda')
+  const linea = panel.locator('[data-ruta-de-la-seleccion]')
+  const muestra = panel.getByRole('group', { name: 'Muestra' })
+  const contenido = panel.getByRole('radiogroup', { name: 'Contenido' })
+  const campoDelTexto = panel.locator('[data-campo-del-texto]')
+  await expect(linea).toHaveText('A5 · Texto')
+  await expect(muestra).toHaveText('TOTAL')
+  await expect(campoDelTexto).toBeVisible()
+
+  // «Dato»: se va el campo del texto y aparece «Cuál dato»; la celda no cambia hasta elegir uno.
+  await contenido.getByRole('radio', { name: 'Dato' }).click()
+  await expect(panel.getByRole('radiogroup', { name: 'Cuál dato' })).toBeVisible()
+  await expect(campoDelTexto).toHaveCount(0)
+  await expect(muestra).toHaveText('TOTAL')
+  await panel.locator('[data-nodo-para-elegir="grua"]').click()
+  await expect(linea).toHaveText('A5 · Dato')
+  await expect(muestra).toContainText(/\d/)
+  await expect(muestra).not.toContainText('TOTAL')
+  await capturar(page, info, 'panel-con-su-muestra')
+
+  // Un rango con contenidos distintos: ninguna opción marcada.
+  await elegir(page, 4, 0)
+  await page.keyboard.press('Shift+ArrowRight')
+  await expect(linea).toHaveText('A5:B5 · Varias')
+  await expect(panel.locator('[data-muestra-del-panel]')).toHaveText('Varias')
+  await expect(contenido.getByRole('radio', { checked: true })).toHaveCount(0)
 })
 
 test('E2E guardar el borrador y publicarlo con nota: la forma 2 en la base', async ({

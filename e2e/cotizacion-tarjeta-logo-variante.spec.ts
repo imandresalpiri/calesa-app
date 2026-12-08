@@ -22,7 +22,7 @@ import { restaurarEmpresa, tomarInstantaneaDeEmpresa } from './soporte/empresa'
 import { borrarLeadsDePrueba, crearLead } from './soporte/leads'
 import { telefonoAlAzar } from './soporte/leads-alta'
 import { crearOrigenDePrueba, PREFIJO_CLAVE_E2E } from './soporte/origenes'
-import { abrirElPanel, cerrarElPanel } from './soporte/plantilla'
+import { abrirElPanel, cerrarElPanel, tarjetaDibujada } from './soporte/plantilla'
 import { capturar } from './soporte/recorrido'
 import { literal, sql } from './soporte/sql'
 import {
@@ -125,7 +125,10 @@ test('E2E elige en «Cuál logo» una variante, publica, y la vista previa, la i
     await principal.focus()
     await page.keyboard.press('ArrowRight')
     await expect(cual.getByRole('radio', { name: 'Rosa E2E' })).toBeChecked()
-    await expect(page.locator(`img[data-logo-de-la-celda][src*="${rosa.ruta}"]`)).toBeVisible()
+    // La dibujan la tarjeta del lienzo y la muestra del panel.
+    const elegida = `img[data-logo-de-la-celda][src*="${rosa.ruta}"]`
+    await expect(tarjetaDibujada(page).locator(elegida)).toBeVisible()
+    await expect(panel.locator(elegida)).toBeVisible()
     await capturar(page, info, 'cual-logo')
 
     await cerrarElPanel(page)

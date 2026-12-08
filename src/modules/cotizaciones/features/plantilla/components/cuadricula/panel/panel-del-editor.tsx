@@ -5,6 +5,7 @@ import type { TonoDelCatalogo } from '../../../../../entities/plantilla/lectura-
 import { panelDeLaSeleccion } from '../../../../../entities/plantilla/paneles-del-editor'
 import type { ContextoDePlantilla } from '../../../../../entities/plantilla/validar-plantilla'
 import type { EditorDeLaCuadricula } from '../../../hooks/use-editor-de-la-cuadricula'
+import type { ConQueSeDibuja } from './cabeza-del-panel'
 import type { LogosDelPanel } from './campo-del-logo'
 import { PanelDeLaCelda } from './panel-de-la-celda'
 import { PanelDeLaFila } from './panel-de-la-fila'
@@ -20,6 +21,7 @@ type Props = {
   ocupado: boolean
   enfoque: RefObject<HTMLDivElement | null>
   logos: LogosDelPanel
+  dibujo: ConQueSeDibuja
 }
 
 // El contenido del panel que se abre al costado del lienzo (`<DrawerDelPanel>`): «Columnas» (el resumen) o lo elegido: filas, la fila; celdas o columnas, la celda
@@ -33,6 +35,7 @@ export function PanelDelEditor({
   ocupado,
   enfoque,
   logos,
+  dibujo,
 }: Props) {
   const { estado, plantilla, mapa, hacer } = editor
   const sel = estado.seleccion
@@ -59,6 +62,9 @@ export function PanelDelEditor({
             contexto={contexto}
             nombrados={nombrados}
             hacer={hacer}
+            mapa={mapa}
+            tonos={tonos}
+            dibujo={dibujo}
           />
         ) : (
           <PanelDeLaCelda
@@ -71,6 +77,7 @@ export function PanelDelEditor({
             enfoque={enfoque}
             hacer={hacer}
             logos={logos}
+            dibujo={dibujo}
           />
         )}
       </fieldset>

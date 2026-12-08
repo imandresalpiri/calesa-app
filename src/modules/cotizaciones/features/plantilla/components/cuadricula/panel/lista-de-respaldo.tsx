@@ -68,9 +68,6 @@ export function ListaDeRespaldo({ contenido, contexto, nombrados, alCambiar }: P
   return (
     <div className="grid min-w-0 gap-2" data-lista-de-respaldo="">
       {completo ? null : <SinTerminar />}
-      <p className="text-(length:--text-xs) text-(--color-ink-soft)">
-        La celda muestra el primero que tenga valor.
-      </p>
       <ol className="grid min-w-0 gap-2">
         {datos.map((d, i) => (
           // Los datos no tienen id propio: su lugar es su clave (mover cierra el selector).

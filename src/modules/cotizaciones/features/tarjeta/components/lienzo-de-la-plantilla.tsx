@@ -5,7 +5,10 @@ import { COLOR_TINTA } from '@/shared/config/app'
 import { useRegional } from '@/shared/ui/regional'
 import { calculoDeLaReferencia } from '../../../entities/referencia-de-la-tarjeta'
 import { FONDO_AUTOMATICO } from '../../../entities/tarjeta/estilo-de-la-celda'
-import { geometriaDeLaTarjeta } from '../../../entities/tarjeta/geometria-de-la-tarjeta'
+import {
+  geometriaDeLaTarjeta,
+  type Geometria,
+} from '../../../entities/tarjeta/geometria-de-la-tarjeta'
 import { paraEditar } from '../../../entities/tarjeta/geometria-para-editar'
 import { lecturaDesdeLaPlana } from '../../../entities/tarjeta/lectura-de-la-tarjeta'
 import {
@@ -18,6 +21,7 @@ import type {
 } from '../../../entities/vista-previa-de-la-plantilla'
 import { useEscalaDeLaTarjeta } from '../hooks/use-escala-de-la-tarjeta'
 import { CeldaDeLaTarjeta } from './celda-de-la-tarjeta'
+import { MuestraDelLienzo } from './muestra-del-lienzo'
 
 const SIN_MARGEN: MargenDelLienzo = { arriba: 0, izquierda: 0 }
 
@@ -49,17 +53,24 @@ function useGeometriaDelLienzo(
 // y el marco se desplaza de costado. La escala mide el contenedor del marco (`data-medida-del-lienzo`, con `contain: inline-size`), no el marco: la barra del marco
 // no cambia el ancho medido (`useEscalaDeLaTarjeta`). Encima, sin escalar, la capa del editor (cabeceras, asas y la grilla accesible): por eso la tarjeta dibujada va `aria-hidden` cuando hay
 // capa. Sin capa es la tarjeta en sólo lectura. Debajo, fuera del marco que se desplaza, lo que el editor ponga (las filas ocultas con esta referencia). Si un
-// logo de la referencia no carga, `alFallarElLogo` (el editor lo avisa). No lee ni escribe.
-export function LienzoDeLaPlantilla({
-  lectura,
-  referencia,
+// logo de la referencia no carga, `alFallarElLogo` (el editor lo avisa). Con `muestra`, la del panel (`<MuestraDelLienzo>`). No lee ni escribe.
+export function LienzoDeLaPlantilla(props: PropsDelLienzoDeLaPlantilla) {
+  const { geometria } = useGeometriaDelLienzo(props.lectura, props.referencia)
+  return props.muestra === true ? (
+    <MuestraDelLienzo geometria={geometria} />
+  ) : (
+    <LienzoEntero {...props} geometria={geometria} />
+  )
+}
+
+function LienzoEntero({
+  geometria,
   escala: modo,
   margen = SIN_MARGEN,
   capa,
   debajo,
   alFallarElLogo,
-}: PropsDelLienzoDeLaPlantilla) {
-  const { geometria } = useGeometriaDelLienzo(lectura, referencia)
+}: PropsDelLienzoDeLaPlantilla & { geometria: Geometria }) {
   const para = useMemo(() => paraEditar(geometria), [geometria])
   const derecha = margen.derecha ?? 0
   const { ref, escala: ajustada } = useEscalaDeLaTarjeta(
