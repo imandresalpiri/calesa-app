@@ -1118,7 +1118,8 @@ nombran los grupos de una fórmula y el diseño. **Guarda al instante** (fuera d
   punto azul si no se abrió, nombre (enlace a la ficha), tipo, chip del dueño («Yo»), N.º, «Último visto»/«Visto», etiquetas, teléfono y,
   bajo una línea punteada, «ÚLTIMO SEGUIMIENTO · HACE 21 DÍAS» con su tipo y título (privado ajeno: sólo cuándo); al pie «Cambiar tipo»
   (guarda al elegir, con «Deshacer»; con `PT409` o sin red vuelve al anterior y avisa; cartera y `leads.editar`), tachar y favorito.
-  **Derecha**, de fondo según la urgencia (14 días o más, o nunca; 7 a 13; menos): los días sin contacto, las oportunidades abiertas (hasta
+  **Derecha**, de fondo según la urgencia (14 días o más, o nunca; 7 a 13; menos) y al ras del borde de la tarjeta (arriba, abajo y derecha;
+  apilada, abajo y los costados), con su texto a la izquierda: los días sin contacto, las oportunidades abiertas (hasta
   «9+») y **«+ Nuevo seguimiento»** («+ Primer contacto» sin seguimientos; `?panel=anotar-seguimiento&para=<id>`; cartera y `leads.editar`).
   Los campos «en la tabla» y el recordatorio, sólo en la tabla.
 - **Búsqueda:** nombre o número (`#124`), nunca teléfono; sobre un campo «solo la cartera», quien ve «todos» busca sólo en sus leads. Una
