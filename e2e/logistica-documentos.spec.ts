@@ -117,7 +117,7 @@ test('E2E aprobar el BL: la fila queda «Aprobado» y «Qué falta» cumple el r
   await expect(page.getByRole('heading', { name: terreno.enB.titulo })).toBeVisible()
   const renglon = page.locator('[data-destino]').filter({ hasText: terreno.c.nombre })
   await expect(renglon).toContainText('Falta 1')
-  await page.getByRole('button', { name: `Ver qué falta para «${terreno.c.nombre}»` }).click()
+  await page.getByRole('button', { name: `Ver qué falta (1) para «${terreno.c.nombre}»` }).click()
   const queFalta = page.getByRole('dialog', { name: `Qué falta para «${terreno.c.nombre}»` })
   await expect(queFalta.getByText('Falta', { exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
@@ -146,8 +146,8 @@ test('E2E aprobar el BL: la fila queda «Aprobado» y «Qué falta» cumple el r
   expect(fila.data?.[0]?.revisado_por).not.toBeNull()
 
   // Aprobar avisa a «Qué falta», que se relee sin esperar al foco. Cerrar el drawer de Documentos lo deja al alcance.
-  await expect(renglon).toContainText('Listo para mover')
+  await expect(renglon).toContainText('Listo')
   await page.keyboard.press('Escape')
   await expect(hueco).toBeHidden()
-  await expect(renglon.getByRole('button', { name: `Mover a «${terreno.c.nombre}»` })).toBeEnabled()
+  await expect(renglon.getByRole('button', { name: `Pasar a ${terreno.c.nombre}` })).toBeEnabled()
 })

@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { useUltimo } from '@/shared/ui/use-ultimo'
+import { caminoQueSigue } from '../../../entities/mover/camino-que-sigue'
 import {
   contenidoDelModal,
   DIALOGO_MOVER,
@@ -137,6 +138,7 @@ export function QueFalta({ unidad, paraMover, cadena }: Props) {
         unidad={unidad}
         paraMover={paraMover}
         lista={lista}
+        camino={cadena ? caminoQueSigue(cadena.cadena.nodos) : null}
         alElegir={(tipo, faseId) => {
           borrador.quitarConflicto()
           url.abrir(tipo, faseId)

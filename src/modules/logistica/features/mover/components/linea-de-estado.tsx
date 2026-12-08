@@ -1,6 +1,6 @@
 import { SIN_CONEXION_EN_QUE_FALTA } from '../../../entities/mover/textos'
 
-// La línea viva de «Qué falta»: «Actualizando…» o que no hay red. Ocupa su lugar aunque no diga nada: releer no mueve lo de abajo.
+// La línea viva de «Qué falta»: «Actualizando…» o que no hay red. Está siempre, aunque no diga nada (un lector la sigue desde antes de que hable).
 export function LineaDeEstado({
   id,
   enLinea,
@@ -14,7 +14,12 @@ export function LineaDeEstado({
     <p
       id={id}
       aria-live="polite"
-      className="min-h-5 text-(length:--text-sm) leading-5 text-(--color-ink-faint)"
+      className={
+        enLinea
+          ? 'shrink-0 text-(--color-ink-faint)'
+          : 'min-w-0 flex-1 truncate text-(--color-ink-faint)'
+      }
+      title={enLinea ? undefined : SIN_CONEXION_EN_QUE_FALTA}
     >
       {enLinea ? (actualizando ? 'Actualizando…' : '') : SIN_CONEXION_EN_QUE_FALTA}
     </p>
