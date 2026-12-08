@@ -30,6 +30,8 @@ type Props = {
 
 // La parte derecha de la tarjeta de un lead: cuánto hace que no se le contacta (número grande y qué es), sus oportunidades abiertas y el botón «+ Nuevo
 // seguimiento» (o «+ Primer contacto»), que abre el panel de anotar sobre este lead. Mide lo mismo con o sin botón.
+// Su fondo llega al borde de la tarjeta: los márgenes negativos comen el relleno de `<TarjetaDeLista>` (`p-3`) y las esquinas siguen su radio (menos el px del
+// borde). En dos partes toca arriba, abajo y la derecha; apilada, los costados y abajo, y repite la línea de «último visto», que si no quedaría tapada.
 export function ContactoDeTarjeta({
   dias,
   urgencia,
@@ -43,7 +45,9 @@ export function ContactoDeTarjeta({
     <div
       data-urgencia={urgencia}
       className={cn(
-        'flex min-w-0 flex-col items-center justify-center gap-1 rounded-(--radius-md) p-3 text-center',
+        'flex min-w-0 flex-col items-start justify-center gap-1 p-3',
+        '-mx-3 -mb-3 rounded-b-[calc(var(--radius-card)-1px)] @2xl:-mt-3 @2xl:ml-0 @2xl:rounded-tr-[calc(var(--radius-card)-1px)] @2xl:rounded-bl-none',
+        '@max-2xl:in-data-[visto=ultimo]:shadow-[inset_3px_0_0_var(--color-primario-ink)]',
         FONDO[urgencia],
       )}
     >

@@ -166,6 +166,52 @@ test('E2E el «⋯» flota en la esquina de arriba a la derecha de la tarjeta, s
   await expect(page.getByRole('menuitem', { name: 'Ver oportunidades' })).toBeVisible()
 })
 
+test('E2E el bloque de días sin contacto toca el borde de la tarjeta, en dos partes y apilado', async ({
+  page,
+}, info) => {
+  const lead = await leadDe(t.personas.berta, `Tarjeta Al Ras ${info.project.name}`)
+  const tarjeta = await verLaTarjeta(page, t.personas.berta, lead)
+  const bloque = tarjeta.locator('[data-urgencia]')
+
+  // Cuánto separa cada borde del bloque del de la tarjeta (el borde de la tarjeta mide 1 px).
+  const separacion = async () => {
+    const [caja, derecho] = await Promise.all([tarjeta.boundingBox(), bloque.boundingBox()])
+    if (!caja || !derecho) throw new Error('La tarjeta no se ve.')
+    return {
+      arriba: derecho.y - caja.y,
+      abajo: caja.y + caja.height - (derecho.y + derecho.height),
+      izquierda: derecho.x - caja.x,
+      derecha: caja.x + caja.width - (derecho.x + derecho.width),
+      // Apilado mide el ancho de la tarjeta; en dos partes, menos.
+      apilado: derecho.width > caja.width / 2,
+    }
+  }
+  const alRas = async () => {
+    const s = await separacion()
+    const bordes = s.apilado ? [s.izquierda, s.derecha, s.abajo] : [s.arriba, s.derecha, s.abajo]
+    for (const margen of bordes) expect(Math.abs(margen)).toBeLessThanOrEqual(1)
+    return s.apilado
+  }
+  expect(await alRas()).toBe(esMovil(page))
+  await capturar(page, info, 'tarjeta-de-lead-al-ras')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await capturar(page, info, 'tarjeta-de-lead-al-ras-oscuro')
+  await tarjeta.getByRole('button', { name: 'Primer contacto' }).focus()
+  await capturar(page, info, 'tarjeta-de-lead-al-ras-foco')
+
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%'
+  })
+  expect(await alRas()).toBe(true)
+  await capturar(page, info, 'tarjeta-de-lead-al-ras-200')
+
+  // Apilado, el fondo taparía la línea de «último visto» del costado: el bloque la repite.
+  await tarjeta.evaluate((el) => {
+    el.setAttribute('data-visto', 'ultimo')
+  })
+  await expect(bloque).toHaveCSS('box-shadow', /3px 0px 0px 0px inset/)
+})
+
 test('E2E un lead sin seguimientos dice «Nunca contactado» y ofrece «Primer contacto»', async ({
   page,
 }, info) => {
