@@ -207,3 +207,23 @@ export async function crearSinCotizaciones(proyecto: string): Promise<string> {
   })
   return email
 }
+
+// Toca la imagen de una tarjeta de la lista hasta que abre «Compartir»: responde recién al hidratar, y con el panel ya pedido no se vuelve a pulsar.
+export async function compartirDesdeLaImagen(page: Page, imagen: Locator): Promise<Locator> {
+  const panel = page.getByRole('dialog', { name: 'Compartir cotización' })
+  await expect(async () => {
+    if (new URL(page.url()).searchParams.get('panel') !== 'compartir')
+      await imagen.click({ position: { x: 10, y: 10 } })
+    await expect(panel).toBeVisible({ timeout: 1000 })
+  }).toPass()
+  return panel
+}
+
+// Borra las cotizaciones, los vehículos y los orígenes cuya clave empieza así.
+export function borrarLosOrigenesDeLaImagen(prefijo: string): void {
+  const mios = `select id from public.origenes where clave like ${literal(`${prefijo}%`)}`
+  sql(`
+    delete from public.cotizaciones where origen_id in (${mios});
+    delete from public.vehiculos where origen_id in (${mios});
+    delete from public.origenes where id in (${mios})`)
+}

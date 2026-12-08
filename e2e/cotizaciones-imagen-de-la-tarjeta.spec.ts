@@ -21,6 +21,8 @@ import {
 import { idDePersona, sembrarCotizaciones } from './soporte/cotizaciones-sembradas'
 import {
   anchoCargado,
+  borrarLosOrigenesDeLaImagen,
+  compartirDesdeLaImagen,
   crearSinCotizaciones,
   esperarLaListaAsentada,
   exigirElMismo404,
@@ -46,7 +48,7 @@ import {
 // La imagen de la tarjeta (`docs/COTIZADOR.md` › «La imagen de la tarjeta»): se arma al pedirla y para quien la pide, que es el asesor de la tarjeta. Ana (asesora)
 // crea; Luis (el dueño) la mira y la comparte: la vista previa, el texto de «Compartir», la imagen y el PDF dicen a Luis, con su WhatsApp, su cargo y su foto, y
 // Ana sigue como «Creado por». La lista pide sólo las miniaturas a la vista y de a cuatro; con la ETag de quien mira, 304; otro cargo u otra plantilla, otra ETag.
-// Con el Modo Live, la variante sin moneda con su visor y su ETag; la clave vieja del visor lo abre; lo que no se ve, el 404 del PDF. Un origen
+// Con el Modo Live, la variante sin moneda con su visor y su ETag; en la lista, la imagen abre «Compartir»; lo que no se ve, el 404 del PDF. Un origen
 // propio con la fórmula de la subasta y la réplica de V1 con las celdas del asesor: nunca la plantilla de la semilla.
 test.describe.configure({ mode: 'serial' })
 
@@ -73,13 +75,7 @@ const panelDeCompartir = (page: Page) => page.getByRole('dialog', { name: 'Compa
 const listaDelOrigen = (resto = '') => `/cotizaciones?origen=${origen}&agrupar=no${resto}`
 const etiquetaDe = (r: APIResponse) => r.headers()['etag'] ?? ''
 
-function borrarLoDeEsteSpec(): void {
-  const mios = `select id from public.origenes where clave like '${PREFIJO_CLAVE_E2E}${RAIZ}%'`
-  sql(`
-    delete from public.cotizaciones where origen_id in (${mios});
-    delete from public.vehiculos where origen_id in (${mios});
-    delete from public.origenes where id in (${mios})`)
-}
+const borrarLoDeEsteSpec = () => borrarLosOrigenesDeLaImagen(`${PREFIJO_CLAVE_E2E}${RAIZ}`)
 
 test.beforeAll(async ({}, info) => {
   info.setTimeout(180_000)
@@ -315,13 +311,19 @@ test('E2E otro cargo de quien mira u otra plantilla publicada dan otra ETag y ot
   expect(Buffer.compare(await conOtraPlantilla.body(), await conOtroCargo.body())).not.toBe(0)
 })
 
-// @sin-celular: la clave del visor vive en la URL y abre el mismo diálogo en cualquier ancho
-test('E2E la clave vieja del visor lo abre', async ({ page }) => {
+test('E2E en la lista, tocar la imagen abre «Compartir»; no hay visor y un enlace viejo a él se quita de la URL', async ({
+  page,
+}) => {
   await entrar(page, luis, { fresco: true })
-  await page.goto(listaDelOrigen(`&visor=portada-de-la-lista-${guardada}`))
-  await expect(page.getByRole('dialog', { name: textoDeLaImagen(guardada) })).toBeVisible({
-    timeout: 15_000,
-  })
+  const enLaUrl = (clave: string) => new URL(page.url()).searchParams.get(clave)
+  await page.goto(listaDelOrigen(`&visor=imagen-de-la-lista-${guardada}&foto=1`))
+  await expect.poll(() => enLaUrl('visor') ?? enLaUrl('foto')).toBeNull()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  const nombre = `Compartir cotización #${numeroDe(guardada)}`
+  await compartirDesdeLaImagen(page, page.getByRole('button', { name: nombre, exact: true }))
+  expect(enLaUrl('para')).toBe(guardada)
+  await expect(page.getByRole('dialog', { name: textoDeLaImagen(guardada) })).toHaveCount(0)
 })
 
 // @sin-celular: el 404 lo da el servidor en texto, igual para cualquier pantalla que pida la imagen

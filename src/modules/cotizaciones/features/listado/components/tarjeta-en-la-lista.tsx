@@ -27,10 +27,12 @@ type Props = {
   origen: OrigenDelListado | null
   abierta: boolean
   alAbrir: () => void
-  // El «⋯» sin «Compartir» (ya es la acción principal), sobre la imagen.
+  // El «⋯», sobre la imagen.
   menu: ReactNode
-  // «Compartir»: abre el panel de compartir; nulo sin la oferta o en Modo Live (no se dibuja).
+  // «Compartir»: abre el panel de compartir; nulo sin la oferta.
   compartir: (() => void) | null
+  // Dónde se ofrece: en la lista de cotizaciones, tocando la imagen (sin botón; el «⋯» lo trae); en una ficha, en el botón del pie y la imagen abre su visor.
+  compartirEn: 'imagen' | 'boton'
   Imagen?: ImagenDeLaFila | undefined
   // La ruta de las fichas de los clientes, si quien mira ve leads (el cliente va enlazado); si no, nulo.
   rutaDeClientes: string | null
@@ -64,24 +66,28 @@ function InsigniaDelOrigen({ origen }: { origen: OrigenDelListado | null }) {
   )
 }
 
-// Arriba: la imagen de la tarjeta (su clic abre el visor, no el resumen) con el «⋯» encima; sin el hueco, el marco vacío de la misma proporción.
+// Arriba: la imagen de la tarjeta (su clic comparte o abre el visor, no el resumen; sin nada que hacer, abre el resumen como el resto) con el «⋯» encima; sin el hueco,
+// el marco vacío de la misma proporción.
 function CabeceraDeLaTarjeta({
   cotizacion,
   menu,
   Imagen,
   casilla,
-}: Pick<Props, 'cotizacion' | 'menu' | 'Imagen' | 'casilla'>) {
+  compartir,
+  compartirEn,
+}: Pick<Props, 'cotizacion' | 'menu' | 'Imagen' | 'casilla' | 'compartir' | 'compartirEn'>) {
+  const enLaImagen = compartirEn === 'imagen'
   return (
     <div className="relative w-full">
       {Imagen ? (
-        <div data-no-abre="">
+        <div data-no-abre={enLaImagen && compartir === null ? undefined : ''}>
           <Imagen
             cotizacionId={cotizacion.id}
             numero={cotizacion.numero}
             total={{ valor: cotizacion.totalBase }}
             ancho={480}
             recorte="cubrir"
-            lugar="lista"
+            {...(enLaImagen ? { compartir } : { lugar: 'ficha' as const })}
           />
         </div>
       ) : (
@@ -151,8 +157,8 @@ function ClienteDeLaTarjeta({
 }
 
 // Una tarjeta de la lista de cotizaciones (`docs/GLOSARIO.md` › «Tarjeta de la lista»): la imagen de la tarjeta arriba con el «⋯» encima y, debajo, el título, «N.º n» con sus
-// insignias, el total con su modo, el cliente, el autor, la vigencia, la fila del conteo y «Compartir». Todas miden lo mismo sin `auto-rows-fr`: cada fila de la tarjeta tiene su alto fijo (el título dos líneas, cada dato una con «…», la del conteo reservada) y la
-// tarjeta se estira a su celda. Un clic en cualquier parte abre el resumen, salvo la imagen, el cliente, el conteo, «Compartir» y el «⋯» (`esClicPropio`).
+// insignias, el total con su modo, el cliente, el autor, la vigencia, la fila del conteo y, en una ficha, «Compartir». Todas miden lo mismo sin `auto-rows-fr`: cada fila de la tarjeta tiene su alto fijo (el título dos líneas, cada dato una con «…», la del conteo reservada) y la
+// tarjeta se estira a su celda. Un clic en cualquier parte abre el resumen, salvo la imagen (si comparte o abre su visor), el cliente, el conteo, «Compartir» y el «⋯» (`esClicPropio`).
 export function TarjetaEnLaLista(props: Props) {
   const { cotizacion, abierta, alAbrir, compartir, conteo } = props
   const { zonaHoraria } = useRegional()
@@ -197,7 +203,7 @@ export function TarjetaEnLaLista(props: Props) {
         </div>
         {/* El lugar del conteo se reserva sólo donde la lista lo usa (`conteo` dado, aunque vacío): en las fichas no hay fila y no queda un hueco antes de «Compartir». */}
         {conteo === undefined ? null : <div className="flex min-h-11 items-center">{conteo}</div>}
-        {compartir === null ? null : (
+        {compartir === null || props.compartirEn === 'imagen' ? null : (
           <Button data-no-abre="" className="min-h-11 w-full md:min-h-9" onClick={compartir}>
             Compartir
           </Button>

@@ -26,7 +26,7 @@ type Opciones = {
   conDialogoDeCompartir?: boolean
 }
 
-// Lo que el listado y el resumen de una ficha comparten de las acciones de una cotización: el «⋯» de cada fila (`menuDeFila`), «Compartir» de la barra del resumen (`compartirDe`, nulo sin
+// Lo que el listado y el resumen de una ficha comparten de las acciones de una cotización: el «⋯» de cada fila (`menuDeFila`), «Compartir» de la barra del resumen y de la imagen de la tarjeta de la lista (`compartirDe`, nulo sin
 // la oferta del «⋯»), el refresco tras aprobar desde «De este vehículo» y los diálogos del «⋯» montados una vez (compartir, marcar final, reportar y moderar:
 // `?panel=…&para=<id>`). `filas` son las cotizaciones sobre las que se ofrece algo; `menus`, lo que el servidor leyó de cada una.
 export function useMenusDeLasFilas(
@@ -43,7 +43,7 @@ export function useMenusDeLasFilas(
   const router = useRouter()
   const abrirCompartir = useAbrirCompartirDeLaFila()
   return {
-    // «Compartir» de la tarjeta: lo que ofrece su «⋯», con el mismo panel.
+    // «Compartir» fuera del «⋯»: lo que éste ofrece, con el mismo panel.
     compartirDe: (fila) =>
       menus[fila.id]?.ofertas.compartir === undefined
         ? null

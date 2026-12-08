@@ -108,12 +108,11 @@ export async function cerrarElMenu(page: Page): Promise<void> {
   await expect(page.getByRole('menu')).toBeHidden()
 }
 
-// Lo que el «⋯» ofrece, en el orden en que lo dibuja, sin «Compartir cotización…»: va primero en el de la tabla y no en el de la tarjeta de la lista, donde es su
-// acción principal (lo prueba `cotizaciones-tarjetas-y-grupos.spec.ts`); así lo demás se compara igual en las dos vistas.
+// Lo que el «⋯» ofrece, en el orden en que lo dibuja.
 export const lineasDelMenu = async (menu: Locator): Promise<string[]> =>
-  (await menu.getByRole('menuitem').allInnerTexts())
-    .concat(await menu.getByRole('menuitemcheckbox').allInnerTexts())
-    .filter((linea) => linea !== 'Compartir cotización…')
+  (await menu.getByRole('menuitem').allInnerTexts()).concat(
+    await menu.getByRole('menuitemcheckbox').allInnerTexts(),
+  )
 
 export const marcasEnLaBase = (id: string): string =>
   sql(`

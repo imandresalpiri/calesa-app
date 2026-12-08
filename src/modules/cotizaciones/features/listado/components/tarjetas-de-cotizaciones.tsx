@@ -69,8 +69,9 @@ export function TarjetasDeCotizaciones({
               alAbrir={() => {
                 alAbrir(cotizacion.id)
               }}
-              menu={menuDeFila?.(cotizacion, { sinCompartir: true })}
+              menu={menuDeFila?.(cotizacion)}
               compartir={compartirDe?.(cotizacion) ?? null}
+              compartirEn="imagen"
               Imagen={huecos?.Imagen}
               rutaDeClientes={rutaDeClientes}
               rutaDelVehiculo={rutaDelVehiculoDeLaFila(cotizacion, vehiculosVisibles)}

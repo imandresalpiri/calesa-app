@@ -8,13 +8,14 @@ import {
 import { idDePersona, sembrarCotizaciones } from './soporte/cotizaciones-sembradas'
 import { expect, test, type Page } from './soporte/prueba'
 import { capturar } from './soporte/recorrido'
+import { compartirDesdeLaImagen } from './soporte/imagen-de-la-tarjeta'
 import { literal, sql } from './soporte/sql'
 
 // La lista de cotizaciones en tarjetas y agrupada por vehículo (`docs/UX.md` › «Cotizaciones», T319 y T415): por defecto tarjetas y agrupada; un vehículo con cuatro
 // cotizaciones es una tarjeta con la imagen de la tarjeta de su aprobada (la miniatura) y «4 cotizaciones de este vehículo», que abre un modal (`?panel=cotizaciones-del-vehiculo&vehiculo=`)
-// con la aprobada primero, sus casillas y «Comparar» en el pie, de a 10 con «Ver más»; elegir una línea lo cierra y abre su resumen; la lista no despliega nada; una sin vehículo va suelta; «Compartir» de la tarjeta abre su panel y el «⋯» de la tarjeta no lo repite (en la tabla va primero, con la columna
-// «Título»); «Tabla | Tarjetas» y «Agrupar por vehículo» se recuerdan; «Mías» deja en el grupo sólo las suyas; las tarjetas miden lo mismo; la imagen abre el visor y
-// la tarjeta el resumen; en Modo Live «Compartir» sigue y la imagen va sin moneda. El terreno es el de `soporte/cotizaciones-final.ts` (sembrado sin triggers: la aprobada se rellena a mano).
+// con la aprobada primero, sus casillas y «Comparar» en el pie, de a 10 con «Ver más»; elegir una línea lo cierra y abre su resumen; la lista no despliega nada; una sin vehículo va suelta; tocar la imagen de la tarjeta abre «Compartir» (sin botón propio) y el «⋯» lo trae primero (como en la tabla, con la columna
+// «Título»); «Tabla | Tarjetas» y «Agrupar por vehículo» se recuerdan; «Mías» deja en el grupo sólo las suyas; las tarjetas miden lo mismo; en Modo Live la imagen sigue
+// compartiendo y va sin moneda. El terreno es el de `soporte/cotizaciones-final.ts` (sembrado sin triggers: la aprobada se rellena a mano).
 test.describe.configure({ mode: 'serial' })
 
 let t: TerrenoDeLaFinal
@@ -187,21 +188,28 @@ test('E2E en el celular el modal del vehículo ocupa toda la pantalla', async ({
   await capturar(page, info, 'modal-del-vehiculo-pantalla')
 })
 
-test('E2E «Compartir» de la tarjeta abre su panel y el «⋯» de la tarjeta no lo repite', async ({
+test('E2E tocar la imagen de la tarjeta abre «Compartir» y no el resumen; el resto de la tarjeta abre el resumen; el «⋯» lo trae primero', async ({
   page,
-}) => {
+}, info) => {
   await abrir(page, deLaPrueba())
   const tarjeta = tarjetaDe(page, suelta)
-  await tarjeta.getByRole('button', { name: 'Compartir', exact: true }).click()
-  await expect.poll(() => new URL(page.url()).searchParams.get('panel')).toBe('compartir')
+  await expect(tarjeta.getByRole('button', { name: 'Compartir', exact: true })).toHaveCount(0)
+  const imagen = tarjeta.getByRole('button', { name: /^Compartir cotización #\d+$/ })
+  await expect(imagen).toHaveAttribute('title', /^Compartir cotización #\d+$/)
+  await capturar(page, info, 'tarjetas-sin-boton-de-compartir')
+  const panel = await compartirDesdeLaImagen(page, imagen)
   expect(new URL(page.url()).searchParams.get('para')).toBe(suelta)
-  const panel = page.getByRole('dialog', { name: 'Compartir cotización' })
+  await expect(page).not.toHaveURL(/cotizacion=|visor=/)
   await expect(panel.getByRole('group', { name: 'Vista' })).toBeVisible()
+  await capturar(page, info, 'compartir-desde-la-imagen')
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()
   await tarjeta.getByRole('button', { name: /^Más acciones de N\.º \d+$/ }).click()
-  await expect(page.getByRole('menuitem').first()).toBeVisible()
-  await expect(page.getByRole('menuitem', { name: /Compartir cotización/ })).toHaveCount(0)
+  await expect(page.getByRole('menuitem').first()).toHaveText('Compartir cotización…')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toBeHidden()
+  await tarjeta.locator('[data-autor-de-la-cotizacion]').click()
+  await expect(page).toHaveURL(new RegExp(`cotizacion=${suelta}`))
 })
 
 // @sin-celular: la tabla sólo existe en escritorio; en el celular la lista siempre va en tarjetas
@@ -267,27 +275,7 @@ test('E2E todas las tarjetas miden lo mismo', async ({ page }, info) => {
   await capturar(page, info, 'tarjetas-al-200')
 })
 
-test('E2E el clic en la imagen no abre el resumen y el de la tarjeta sí; el visor de la tarjeta es suyo', async ({
-  page,
-}) => {
-  await abrir(page, deLaPrueba())
-  const tarjeta = tarjetaDe(page, suelta)
-  // La imagen abre su visor recién al hidratar (antes, el clic no hace nada): se insiste hasta que abre, sin volver a pulsar con
-  // el visor ya pedido. Abierto tapa la lista: se cierra antes del clic en la tarjeta.
-  const visor = page.getByRole('dialog', { name: /^Imagen de la tarjeta de la cotización/ })
-  await expect(async () => {
-    if (!page.url().includes(`visor=imagen-de-la-lista-${suelta}`))
-      await tarjeta.locator('[data-imagen-de-la-tarjeta]').click({ position: { x: 10, y: 10 } })
-    await expect(visor).toBeVisible({ timeout: 1000 })
-  }).toPass()
-  await expect(page).not.toHaveURL(/cotizacion=/)
-  await page.keyboard.press('Escape')
-  await expect(visor).toBeHidden()
-  await tarjeta.locator('[data-autor-de-la-cotizacion]').click()
-  await expect(page).toHaveURL(new RegExp(`cotizacion=${suelta}`))
-})
-
-test('E2E en Modo Live la tarjeta ofrece «Compartir» y la imagen va sin moneda', async ({
+test('E2E en Modo Live la imagen de la tarjeta comparte y va sin moneda', async ({
   page,
 }, info) => {
   await entrar(page, t.duena, { fresco: true })
@@ -298,7 +286,7 @@ test('E2E en Modo Live la tarjeta ofrece «Compartir» y la imagen va sin moneda
   await expect(page.locator('html')).toHaveClass(/\blive\b/)
   await expect(page.locator('article').first()).toBeVisible()
   await expect(
-    page.getByRole('button', { name: 'Compartir', exact: true }).filter({ visible: true }).first(),
+    page.getByRole('button', { name: /^Compartir cotización #\d+$/ }).first(),
   ).toBeVisible()
   await expect(
     page.locator('article').first().locator('img[data-imagen-moneda="sin"]'),
