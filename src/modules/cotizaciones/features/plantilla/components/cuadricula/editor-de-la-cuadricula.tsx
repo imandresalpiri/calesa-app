@@ -22,6 +22,7 @@ import type { PanelDeLaTarjeta } from '../../hooks/use-panel-de-la-tarjeta'
 import { AvisosDelEditor } from '../avisos-del-editor'
 import { MotivosDeLaPlantilla } from '../botones-de-la-plantilla'
 import { CabezaDelEditor } from './cabeza-del-editor'
+import type { ConQueSeDibuja } from './panel/cabeza-del-panel'
 import type { LogosDelPanel } from './panel/campo-del-logo'
 import { DrawerDelPanelDiferido } from './panel/diferidos'
 import { ZonaDelLienzo } from './zona-del-lienzo'
@@ -71,6 +72,12 @@ const logosDelPanel = (
 ): LogosDelPanel => ({
   origenId,
   propias: (variantes ?? []).filter((v) => v.id !== VARIANTE_OSCURA).length,
+})
+
+// La muestra del panel se dibuja con el lienzo y la referencia de la tarjeta.
+const dibujoDelPanel = (p: PropsDelEditorDeLaCuadricula): ConQueSeDibuja => ({
+  Lienzo: p.Lienzo,
+  referencia: referenciaUsada(p.referencia, p.ejemplo),
 })
 
 // Lo que el editor anuncia al lector de pantalla; la misma frase dos veces seguidas se distingue con un espacio de ancho cero.
@@ -159,6 +166,7 @@ export function EditorDeLaCuadricula(props: PropsDelEditorDeLaCuadricula) {
           pedido={lienzo.pedido}
           alAtender={lienzo.alAtenderElPedido}
           logos={logosDelPanel(origen.id, props.variantesDelLogo)}
+          dibujo={dibujoDelPanel(props)}
         />
       ) : null}
       <AnuncioDelEditor anuncio={editor.estado.anuncio} />
