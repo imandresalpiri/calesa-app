@@ -173,7 +173,9 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
   el destino (`/leads?sin_seguimiento=si`, `/configuracion/equipo?estado=sin_rol`; turnos: drawer `?panel=turnos`, hasta 200). Bloques:
   «Turnos de la web sin confirmar» (`leads.crear` o `web.cola.gestionar`), «Documentos por aprobar» (`logistica.documentos.aprobar`, de
   vehículos), «Repuestos por mover» (`repuestos.mover`), «Esperas que destraban vehículos» (`repuestos.ver`). Cada uno falla solo. Sin
-  bloques o sin rol, a quién pedirlo.
+  bloques o sin rol, a quién pedirlo. **«Personalizar»** (arriba a la derecha de la rejilla; modal `?panel=personalizar`): prender o apagar
+  cada bloque que el rol deja ver, ordenar (arrastrando, o «Subir»/«Bajar») y «Ancho: Normal | Doble» (con una sola columna, igual); guarda
+  al cambiar (sin red, al volver; si falla, «Reintentar») y «Restablecer». Todo apagado: «Apagaste todos los bloques». Con el Live, sin él.
 - **Leads** — `/leads` (`leads.ver`): «Míos» por defecto (`?alcance=`); filtros del layout (`a.<campo>`), `?sin_seguimiento=`,
   `?ultimo_seguimiento=`, tipo, origen, `?q=`, `?cursor=`, vistas guardadas; marcas `?tachados=`, `?favoritos=`, `?etiqueta=`;
   `?modo=ordenar` (exportar lo ignora). «Lista | Embudo»: `?vista=embudo&embudo=<id>` es el
