@@ -17,7 +17,8 @@ import type { useLaFuenteDelVehiculo } from '../../hooks/use-la-fuente-del-vehic
 import { AreaDeCompartir } from './area-de-compartir'
 import { AvisoDeCompartir } from './aviso-de-compartir'
 import { BarraDeCompartir } from './barra-de-compartir'
-import { BotonDeCompartir } from './boton-de-compartir'
+import { BotonDeCompartir, ID_DEL_MOTIVO } from './boton-de-compartir'
+import { useBotonDeCotizarEncima } from './boton-de-cotizar-encima'
 import { ContenidoDelArea } from './contenido-del-area'
 import { DibujanteDelArte } from './dibujante-del-arte'
 import { ErrorConReintentar } from './error-con-reintentar'
@@ -93,8 +94,17 @@ function IconoDeActualizar({ c }: { c: Estado }) {
   )
 }
 
-// El pie: «Creado por <autor>» (como V1) a la izquierda y, a la derecha, «Actualizar datos del vehículo» (el ícono) y el botón único con su motivo.
+// El pie: «Creado por <autor>» (como V1) a la izquierda y, a la derecha, «Actualizar datos del vehículo» (el ícono), el botón único con su motivo y el «+» de
+// cotizar encima (sólo de una cotización y sin el Modo Live).
 function PieDeCompartir({ c }: { c: Estado }) {
+  const mas = useBotonDeCotizarEncima({
+    // La de la última lectura: mientras se vuelve a leer (tras «Actualizar datos del vehículo») el «+» no se va.
+    encima: c.ultimosLeidos?.encima,
+    cotizacionId: c.fuente?.tipo === 'cotizacion' ? c.fuente.id : null,
+    live: c.live,
+    enLinea: c.enLinea,
+    idDelRenglon: ID_DEL_MOTIVO,
+  })
   return (
     <div className="grid w-full min-w-0 items-start gap-2 md:grid-cols-[minmax(0,1fr)_auto]">
       <p className="min-h-[1lh] text-(length:--text-sm) text-(--color-ink-soft) max-md:order-last">
@@ -110,6 +120,7 @@ function PieDeCompartir({ c }: { c: Estado }) {
             lo={c.loQueSeComparte}
             texto={c.texto.texto}
             descarga={c.descarga}
+            alLado={mas}
           />
         </div>
       </div>

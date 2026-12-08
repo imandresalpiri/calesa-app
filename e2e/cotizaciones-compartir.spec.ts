@@ -273,6 +273,10 @@ test('E2E con el Modo Live se comparte: se ve sin moneda y lo copiado va complet
   await cabeceraDeLaGuardada(page).getByRole('button', { name: 'Compartir', exact: true }).click()
   await expect(panel(page).getByText(`Creado por ${asesora.nombre}`)).toBeVisible()
   await expect(panel(page).getByText('Con el Modo Live no se comparte.')).toHaveCount(0)
+  // Sin el «+» de cotizar encima.
+  await expect(
+    panel(page).getByRole('button', { name: 'Crear nueva cotización encima de esta', exact: true }),
+  ).toHaveCount(0)
 
   // La imagen a la vista es la variante sin moneda.
   const imagen = panel(page).locator('img[data-compartir-imagen]')

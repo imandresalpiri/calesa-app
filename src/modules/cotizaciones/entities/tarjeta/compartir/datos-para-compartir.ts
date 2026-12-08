@@ -2,6 +2,7 @@
 // zona sin volver a pedir. Las cifras llegan ya escritas desde la geometría de la tarjeta de lo guardado (sólo lo del nivel «todos», `cotizacion_tarjeta`), con el
 // formato del PDF; nunca valores sueltos de lo guardado. El vehículo, sólo si quien pide lo ve. Las fotos, aparte y al pedirlas (`esquemaDeLasFotos`).
 import { z } from 'zod'
+import { esquemaDeLaEncima } from './encima-para-compartir'
 import { VISTAS } from './vistas'
 
 // Las fotos de un vehículo, como mucho (el tope de `vehiculos_imagenes`).
@@ -109,6 +110,8 @@ export const esquemaDeLosDatos = z.object({
     deLaPersona: z.enum(VISTAS).nullable(),
     deLaEmpresa: z.enum(VISTAS),
   }),
+  // El «+» (cotizar encima y abrir la nueva): de la cadena de la hoja que la ruta ya leyó (`encimaParaCompartir()`); nulo en un vehículo sin cotización.
+  encima: esquemaDeLaEncima.nullable(),
 })
 
 export type DatosParaCompartir = z.infer<typeof esquemaDeLosDatos>

@@ -2,15 +2,16 @@ import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ResultadoDeEncima } from '../../../entities/resultado-de-encima'
 
-const { ejecutar, push, refresh, avisarExito } = vi.hoisted(() => ({
+const { ejecutar, push, refresh, avisarExito, avisar } = vi.hoisted(() => ({
   ejecutar: vi.fn(),
   push: vi.fn(),
   refresh: vi.fn(),
   avisarExito: vi.fn(),
+  avisar: vi.fn(),
 }))
 vi.mock('next-safe-action/hooks', () => ({ useAction: () => ({ executeAsync: ejecutar }) }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh }) }))
-vi.mock('@/shared/ui/toasts', () => ({ avisarExito }))
+vi.mock('@/shared/ui/toasts', () => ({ avisarExito, avisar }))
 vi.mock('../actions/cotizar-encima', () => ({ cotizarEncima: {} }))
 vi.mock('../actions/cotizar-encima-en-par', () => ({ cotizarEncimaEnPar: {} }))
 
@@ -34,6 +35,7 @@ beforeEach(() => {
   push.mockReset()
   refresh.mockReset()
   avisarExito.mockReset()
+  avisar.mockReset()
 })
 
 describe('useCotizarEncima (C12)', () => {
@@ -134,5 +136,54 @@ describe('useCotizarEncima: la nueva y «Recargar»', () => {
     })
     expect(refresh).toHaveBeenCalledTimes(1)
     expect(result.current.resultado).toBeNull()
+  })
+})
+
+describe('useCotizarEncima: abrir la que ya hay (el «+» de «Compartir»)', () => {
+  const YA = '00000000-0000-4000-8000-0000000000dd'
+  const YA_HABIA = 'Ya había una cotización encima de esta: te llevé a ella.'
+
+  it('con `abrirLaQueYaHay`, un «ya tiene» con su id avisa y la abre, y el botón queda ocupado', async () => {
+    ejecutar.mockResolvedValueOnce(respuesta({ tipo: 'ya_tiene', id: YA }))
+    const { result } = renderHook(() =>
+      useCotizarEncima({ anterior: ANTERIOR, abrirLaQueYaHay: true }),
+    )
+    await act(async () => {
+      await result.current.cotizar()
+    })
+    expect(avisar).toHaveBeenCalledWith(YA_HABIA)
+    expect(push).toHaveBeenCalledWith(`/cotizaciones/${YA}`)
+    expect(result.current.enviando).toBe(true)
+    expect(result.current.resultado).toBeNull()
+  })
+
+  it('sin `abrirLaQueYaHay` (el aviso de la versión) o sin el id, lo dice y no navega', async () => {
+    for (const [abrirLaQueYaHay, id] of [
+      [false, YA],
+      [true, null],
+    ] as const) {
+      ejecutar.mockResolvedValueOnce(respuesta({ tipo: 'ya_tiene', id }))
+      const { result } = renderHook(() => useCotizarEncima({ anterior: ANTERIOR, abrirLaQueYaHay }))
+      await act(async () => {
+        await result.current.cotizar()
+      })
+      expect(result.current.resultado).toEqual({ tipo: 'ya_tiene', id })
+      expect(result.current.enviando).toBe(false)
+    }
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it('`abrir(id)` no pregunta a la base, abre de un toque y deja el botón ocupado', () => {
+    const { result } = renderHook(() =>
+      useCotizarEncima({ anterior: ANTERIOR, abrirLaQueYaHay: true }),
+    )
+    act(() => {
+      result.current.abrir(YA)
+      result.current.abrir(YA)
+    })
+    expect(ejecutar).not.toHaveBeenCalled()
+    expect(push).toHaveBeenCalledTimes(1)
+    expect(avisar).toHaveBeenCalledWith(YA_HABIA)
+    expect(result.current.enviando).toBe(true)
   })
 })

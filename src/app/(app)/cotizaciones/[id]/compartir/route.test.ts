@@ -17,6 +17,9 @@ const leerAsesor = vi.fn()
 const cifras = vi.fn()
 vi.mock('@/modules/cotizaciones', async () => ({
   ...(await vi.importActual<object>('@/modules/cotizaciones/entities/tarjeta/tiempos-del-armado')),
+  ...(await vi.importActual<object>(
+    '@/modules/cotizaciones/entities/tarjeta/compartir/encima-para-compartir',
+  )),
   leerHojaDeUnaGuardada: (id: string) => leerHoja(id),
   leerAutorDeLaCotizacion: (id: string) => leerAutor(id),
   leerAsesorQueMira: () => leerAsesor(),
@@ -70,6 +73,8 @@ const hoja = {
     leadId: null,
   },
   venceEl: '2026-11-20',
+  cadena: { anterior: null, encima: null, puedeCotizarEncima: true },
+  diseno: {},
 }
 const vehiculo = {
   id: VEHICULO,
@@ -190,6 +195,8 @@ describe('GET /cotizaciones/[id]/compartir', () => {
       situacion: SITUACION,
       // La de quien pide (su sesión) y la de la empresa (sus ajustes).
       vistaPorDefecto: { deLaPersona: 'pdf', deLaEmpresa: 'texto' },
+      // El «+»: de la cadena de la hoja ya leída, sin otra lectura.
+      encima: { tipo: 'crear', enPar: null },
     })
     // Las cifras salen de la tarjeta de lo guardado, con el locale de la empresa, sin el cliente y con quien comparte de asesor.
     expect(cifras).toHaveBeenCalledWith(
