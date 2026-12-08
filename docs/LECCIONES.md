@@ -233,7 +233,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Con un diálogo o `<Drawer>` abierto lo de afuera sale del árbol accesible (`toHaveCount(0)` pasa en falso): ciérralo y espera `toBeHidden()`.
 - Cientos de filas: por texto, no `*ByRole`; en el celular una fila de tabla es una tarjeta.
 - `exact: true` (o `level`) si un nombre contiene a otro («Guardar»; «Tipos de cambio» en «Monedas y tipos de cambio»).
-- Desplazamiento en una ficha con columnas: mide con los bloques ya llegados (`bloquesLlegaron()`) y con `expect.poll` (el salto es suave).
+- Desplazamiento en una ficha con columnas: mide tras `bloquesLlegaron()` y con `expect.poll` (el salto es suave).
 - `useALaVista()` en una columna que se desplaza usa la columna como raíz; `useIrAlLlegar()` observa todos sus bloques.
 - `leerAlMontar` (`useDeEsteVehiculo`): la lectura vieja al desmontarse no cuenta como en camino (`<Activity>` remonta).
 - Busca dentro de `main` o `#contenido`, nunca por `.fixed` ni clase genérica (el marco repite textos).
@@ -252,9 +252,9 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - nuqs escribe la URL tras dibujar (espera la clave antes de `reload()` o «atrás») y al buscar, dos veces: para tocar un enlace, entra con `?q=`.
 - Tras una action que revalida, una señal de la página nueva antes de abrir un panel por URL; un modal diferido se abre según la URL.
 - Cerrar un panel con `shallow: false`: espera que la URL ya no lo nombre antes de decidir por `page.url()`.
-- Popover u hoja: con la pantalla en su forma final (`abrirVistaYOpciones()` reabre; `elegirEnVistaYOpciones()` insiste hasta ver la opción:
-  un esqueleto con su propio panel lo desmonta al llegar lo real).
-- Cajas en un diálogo: al terminar la animación (`quieto()`); tras una transición, el valor final (`getComputedStyle(e).scale`).
+- Popover u hoja: con la pantalla en su forma final (`abrirVistaYOpciones()` reabre; `elegirEnVistaYOpciones()` insiste:
+  el panel de un esqueleto se desmonta al llegar lo real).
+- Cajas en un diálogo y clic en un menú animado: tras `quieto()` (si no, el reintento desplaza la página y lo cierra); tras una transición, el valor final (`getComputedStyle(e).scale`).
 - Centra el botón antes del clic (tras `scrollIntoViewIfNeeded` queda bajo la burbuja del chat).
 - `input type=date` no suelta el foco con `blur()`: reintenta y descarta.
 - React Flow: arrastra con la vista quieta (el `transform` de `.react-flow__viewport` igual varios cuadros; `quieto()` no ve el zoom de d3) y `page.mouse.move` a un punto fijo.
