@@ -202,6 +202,8 @@ begin
   perform pg_temp.lv_como(g);
   if (public.logo_variante_usos(a::text) ->> 'ventanas_de_camara')::integer <> 1 then raise exception 'los usos de la a no son 1'; end if;
   if (public.logo_variante_usos('oscuro') ->> 'ventanas_de_camara')::integer <> 0 then raise exception 'los usos de oscuro no son 0'; end if;
+  -- Ninguna tarjeta la elige: la clave `tarjetas` está y vale 0 (areas/tarjeta/logo-variante.sql cuenta las que sí).
+  if jsonb_path_query_first(public.logo_variante_usos(a::text), '$.tarjetas') is distinct from '0'::jsonb then raise exception 'las tarjetas de la a no son 0'; end if;
 
   -- Quitar con la versión vieja, PT409; con la de ahora, se va, devuelve su ruta y limpia sólo la ventana que la elegía.
   v := pg_temp.lv_falla(format('select public.logo_variante_quitar(%L, %L)', a, v_viejo));

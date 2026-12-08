@@ -14,6 +14,7 @@ import {
   type TamanoDeLetra,
 } from '../cuadricula-de-la-tarjeta'
 import { MAXIMO_DE_DECIMALES } from '../nodos'
+import { esVarianteDelLogo } from '../variante-del-logo'
 
 // Lo que devuelve `cotizacion_tarjeta(p_formula)` leído con Zod, en la forma que usa la geometría: la cuadrícula (la forma 2, ya convertida si era de la forma 1)
 // y sólo lo que nombra, del nivel «todos» (K4 de `supabase/tests/cotizacion-tarjeta.sql`). Todo lo que se busca por el id de un nodo, un grupo, un bucket, un
@@ -51,7 +52,10 @@ const esquemaDelContenido = z.union([
   textoConDatos,
   texto,
   esquemaDelDato,
-  z.object({ tipo: z.literal('logo') }),
+  z.object({
+    tipo: z.literal('logo'),
+    variante: z.string().refine(esVarianteDelLogo).optional(),
+  }),
   z.object({ tipo: z.literal('foto_del_asesor') }),
   vacio,
   z.object({ tipo: z.literal('respaldo'), datos: z.array(esquemaDelDato).min(1) }),

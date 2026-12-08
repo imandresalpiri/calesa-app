@@ -8682,6 +8682,179 @@
       "motivo": { "regla": "forma", "donde": "celdas[3].contenido" }
     },
     {
+      "nombre": "cuadrícula: un logo sin variante es el principal",
+      "formula": "mini",
+      "plantilla": {
+        "forma": 2,
+        "columnas": [{ "id": "a", "ancho": 100 }],
+        "filas": [{ "id": "f", "alto": 24, "ocultar_si": "nunca" }],
+        "celdas": [{ "id": "logo", "fila": "f", "columna": "a", "contenido": { "tipo": "logo" } }]
+      },
+      "valida": true
+    },
+    {
+      "nombre": "cuadrícula: el logo para fondo oscuro",
+      "formula": "mini",
+      "plantilla": {
+        "forma": 2,
+        "columnas": [{ "id": "a", "ancho": 100 }],
+        "filas": [{ "id": "f", "alto": 24, "ocultar_si": "nunca" }],
+        "celdas": [
+          {
+            "id": "logo",
+            "fila": "f",
+            "columna": "a",
+            "contenido": { "tipo": "logo", "variante": "oscuro" }
+          }
+        ]
+      },
+      "valida": true
+    },
+    {
+      "nombre": "cuadrícula: el logo de una variante, por su id",
+      "formula": "mini",
+      "plantilla": {
+        "forma": 2,
+        "columnas": [{ "id": "a", "ancho": 100 }],
+        "filas": [{ "id": "f", "alto": 24, "ocultar_si": "nunca" }],
+        "celdas": [
+          {
+            "id": "logo",
+            "fila": "f",
+            "columna": "a",
+            "contenido": { "tipo": "logo", "variante": "0f8b2c4e-1a2b-4c3d-8e9f-0a1b2c3d4e5f" }
+          }
+        ]
+      },
+      "valida": true
+    },
+    {
+      "nombre": "cuadrícula: la principal se nombra sin la variante",
+      "formula": "mini",
+      "plantilla": {
+        "forma": 2,
+        "columnas": [{ "id": "a", "ancho": 100 }],
+        "filas": [{ "id": "f", "alto": 24, "ocultar_si": "nunca" }],
+        "celdas": [
+          {
+            "id": "logo",
+            "fila": "f",
+            "columna": "a",
+            "contenido": { "tipo": "logo", "variante": "principal" }
+          }
+        ]
+      },
+      "motivo": { "regla": "forma", "donde": "celdas[0].contenido.variante" }
+    },
+    {
+      "nombre": "cuadrícula: una variante vacía",
+      "formula": "mini",
+      "plantilla": {
+        "forma": 2,
+        "columnas": [{ "id": "a", "ancho": 100 }],
+        "filas": [{ "id": "f", "alto": 24, "ocultar_si": "nunca" }],
+        "celdas": [
+          {
+            "id": "logo",
+            "fila": "f",
+            "columna": "a",
+            "contenido": { "tipo": "logo", "variante": "" }
+          }
+        ]
+      },
+      "motivo": { "regla": "forma", "donde": "celdas[0].contenido.variante" }
+    },
+    {
+      "nombre": "borde: la oscura en mayúsculas",
+      "formula": "mini",
+      "plantilla": {
+        "forma": 2,
+        "columnas": [{ "id": "a", "ancho": 100 }],
+        "filas": [{ "id": "f", "alto": 24, "ocultar_si": "nunca" }],
+        "celdas": [
+          {
+            "id": "logo",
+            "fila": "f",
+            "columna": "a",
+            "contenido": { "tipo": "logo", "variante": "OSCURO" }
+          }
+        ]
+      },
+      "motivo": { "regla": "forma", "donde": "celdas[0].contenido.variante" }
+    },
+    {
+      "nombre": "borde: el id de una variante en mayúsculas",
+      "formula": "mini",
+      "plantilla": {
+        "forma": 2,
+        "columnas": [{ "id": "a", "ancho": 100 }],
+        "filas": [{ "id": "f", "alto": 24, "ocultar_si": "nunca" }],
+        "celdas": [
+          {
+            "id": "logo",
+            "fila": "f",
+            "columna": "a",
+            "contenido": { "tipo": "logo", "variante": "0F8B2C4E-1A2B-4C3D-8E9F-0A1B2C3D4E5F" }
+          }
+        ]
+      },
+      "motivo": { "regla": "forma", "donde": "celdas[0].contenido.variante" }
+    },
+    {
+      "nombre": "cuadrícula: una variante que no es texto",
+      "formula": "mini",
+      "plantilla": {
+        "forma": 2,
+        "columnas": [{ "id": "a", "ancho": 100 }],
+        "filas": [{ "id": "f", "alto": 24, "ocultar_si": "nunca" }],
+        "celdas": [
+          {
+            "id": "logo",
+            "fila": "f",
+            "columna": "a",
+            "contenido": { "tipo": "logo", "variante": 7 }
+          }
+        ]
+      },
+      "motivo": { "regla": "forma", "donde": "celdas[0].contenido.variante" }
+    },
+    {
+      "nombre": "borde: una variante nula no es la principal",
+      "formula": "mini",
+      "plantilla": {
+        "forma": 2,
+        "columnas": [{ "id": "a", "ancho": 100 }],
+        "filas": [{ "id": "f", "alto": 24, "ocultar_si": "nunca" }],
+        "celdas": [
+          {
+            "id": "logo",
+            "fila": "f",
+            "columna": "a",
+            "contenido": { "tipo": "logo", "variante": null }
+          }
+        ]
+      },
+      "motivo": { "regla": "forma", "donde": "celdas[0].contenido.variante" }
+    },
+    {
+      "nombre": "cuadrícula: un logo con variante y una clave de más",
+      "formula": "mini",
+      "plantilla": {
+        "forma": 2,
+        "columnas": [{ "id": "a", "ancho": 100 }],
+        "filas": [{ "id": "f", "alto": 24, "ocultar_si": "nunca" }],
+        "celdas": [
+          {
+            "id": "logo",
+            "fila": "f",
+            "columna": "a",
+            "contenido": { "tipo": "logo", "variante": "oscuro", "texto": "x" }
+          }
+        ]
+      },
+      "motivo": { "regla": "forma", "donde": "celdas[0].contenido" }
+    },
+    {
       "nombre": "cuadrícula: una foto del asesor",
       "formula": "mini",
       "plantilla": {

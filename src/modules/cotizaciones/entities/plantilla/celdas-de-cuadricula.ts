@@ -1,5 +1,5 @@
 // Las celdas de la forma 2, espejo de la parte de `_plantilla_cuadricula_forma()` que las recorre: por celda, en este orden, la clave de más, `id`, `fila`,
-// `columna`, `abarca_columnas` (1 a 16), `abarca_filas` (1 a 120), `contenido` según su `tipo` y `estilo`. Cada `donde` es su ruta con índice
+// `columna`, `abarca_columnas` (1 a 16), `abarca_filas` (1 a 120), `contenido` según su `tipo` (el logo, con su `variante`) y `estilo`. Cada `donde` es su ruta con índice
 // (`celdas[3].estilo.tamano`). Un texto es `{tipo, texto}` (sin «{{»: nada interpola) o, si lleva datos, `{tipo, partes}` (`texto-con-datos-de-cuadricula.ts`); la
 // lista de respaldo y las condiciones, en `condiciones-de-cuadricula.ts`.
 import {
@@ -27,6 +27,7 @@ import {
   textoAdmitido,
 } from './condiciones-de-cuadricula'
 import { revisarPartes } from './texto-con-datos-de-cuadricula'
+import { esVarianteDelLogo } from '../variante-del-logo'
 
 const CLAVES_DE_UNA_CELDA = new Set([
   'id',
@@ -47,6 +48,7 @@ const TIPOS = [
   'condiciones',
 ] as const
 const SOLO_EL_TIPO = new Set(['tipo'])
+const DEL_LOGO = new Set(['tipo', 'variante'])
 const DEL_TEXTO = new Set(['tipo', 'texto'])
 const DEL_TEXTO_CON_DATOS = new Set(['tipo', 'partes'])
 const CLAVES_DEL_ESTILO = new Set([
@@ -72,6 +74,14 @@ function revisarTexto(c: Record<string, unknown>, donde: string): RechazoDePlant
   return textoAdmitido(campo(c, 'texto')) ? null : formaRota(`${donde}.texto`)
 }
 
+// Sólo la forma de la variante: una que ya no existe se dibuja con el Principal y el editor avisa. Primero la clave de más, después el valor.
+function revisarLogo(c: Record<string, unknown>, donde: string): RechazoDePlantilla | null {
+  if (conClaveDeMas(c, DEL_LOGO)) return formaRota(donde)
+  if (Object.hasOwn(c, 'variante') && !esVarianteDelLogo(c['variante']))
+    return formaRota(`${donde}.variante`)
+  return null
+}
+
 function revisarContenido(c: unknown, donde: string): RechazoDePlantilla | null {
   if (!esObjetoJsonb(c)) return formaRota(donde)
   const tipo = campo(c, 'tipo')
@@ -80,6 +90,7 @@ function revisarContenido(c: unknown, donde: string): RechazoDePlantilla | null 
   if (tipo === 'dato') return revisarDatoDeUnaCelda(c, donde)
   if (tipo === 'respaldo') return revisarRespaldo(c, donde)
   if (tipo === 'condiciones') return revisarCondiciones(c, donde)
+  if (tipo === 'logo') return revisarLogo(c, donde)
   return conClaveDeMas(c, SOLO_EL_TIPO) ? formaRota(donde) : null
 }
 
