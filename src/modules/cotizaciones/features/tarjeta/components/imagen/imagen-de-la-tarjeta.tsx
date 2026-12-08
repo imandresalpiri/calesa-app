@@ -91,10 +91,11 @@ export function ImagenDeLaTarjeta({
   const texto = `Imagen de la tarjeta de la cotización n.º ${String(numero)}`
 
   return (
+    // `isolate`: el recuadro (`z-10`) tapa a la imagen, nunca al «⋯» que quien la usa le pone encima.
     <div
       ref={observar}
       data-imagen-de-la-tarjeta={cotizacionId}
-      className="relative grid w-full overflow-hidden rounded-(--radius-card) border border-(--color-line) bg-(--color-paper-dim)"
+      className="relative isolate grid w-full overflow-hidden rounded-(--radius-card) border border-(--color-line) bg-(--color-paper-dim)"
       style={{ aspectRatio: String(proporcion) }}
     >
       <CapaDeLaImagen
