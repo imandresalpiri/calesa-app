@@ -454,6 +454,7 @@ Qué se ve: `docs/UX.md` › «Logística: estados propios»; piezas y RPC: fich
 - **Las lecturas de la cadena son `security definer`:** las policies preguntan por fila; la definer resuelve el alcance una vez por origen.
 - **Inexistente, en papelera o sin acceso: un texto y 42501 hint `acceso`**, nunca cadena vacía; quién movió (PT409) sólo tras el acceso.
 - **Mover sin actualización optimista;** `cambiar_fase` toma la unidad `for no key update`.
+- **«Estado» del ítem separa el paso de la cotización:** la fase «Por cotizar» y la cotización al cliente comparten palabras. La cotización sale de sus líneas (aceptada, o el último borrador), no del precio; toda fase final se trata igual, porque nada en la base distingue «Perdido».
 - **Acciones de «Qué falta» resueltas en la action de la lectura.** Descartados: `mis_permisos` en el navegador (JS y permisos expuestos) y un contexto desde la página.
 - **«Revisar» antes que «Subir»:** `por_revisar` cuenta lo subido que cumpliría al aprobarse; sin eso, quien sube vería «Subir» otra vez.
 - **Los teléfonos del cliente, por una RPC y no por la RLS de `leads`:** logística llama al cliente sin ver leads. `logistica_cliente_telefonos()` es una de las dos salidas del teléfono completo fuera de la cartera (la otra, la ficha por trabajo): la clave en el origen, la unidad visible y el vehículo en logística («Sin fase» no cuenta); si no, `null`, sin decir por qué. En el Live el nombre no se dibuja.
