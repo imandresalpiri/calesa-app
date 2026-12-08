@@ -211,7 +211,8 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
   `?ver=ficha`, `?visor=`; un `?seccion=` que no conoce o no ve se ignora.
   - **Cotizaciones del lead y del vehículo** (bloque): **fila de tarjetas** (glosario) de las **últimas 10** que se ven (en el vehículo, la
     aprobada primero) y «Ver más» (`/cotizaciones?lead=` o `?vehiculo=`); un clic abre el resumen (`?cotizacion=`). En el vehículo,
-    **«Aprobar esta»** (`cotizaciones.aprobar`) y casillas para **«Comparar»** 2 o 3.
+    **«Aprobar esta»** (`cotizaciones.aprobar`) y casillas para **«Comparar»** 2 o 3. Cada tarjeta lleva su botón «Compartir» y su imagen
+    abre `?visor=imagen-de-la-ficha-<id>`.
   - **De este vehículo** (bloque de la guardada y pestaña del resumen): las del mismo vehículo que se ven, la aprobada primero; de a 10
     hasta 100 («Ver todas en Cotizaciones»). Insignias «Aprobada», «Final», «Vencida», «Esta»; «Aprobar esta» (una inválida no, una vencida
     sí; «Deshacer» 10 s) y «Abrir» en las demás. Sin otras, no se dibuja. **«Comparar»**: de 2 a 3.
@@ -230,10 +231,11 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
   - «N cotizaciones de este vehículo» (tope «100+»; con una, no está) abre `?panel=cotizaciones-del-vehiculo&vehiculo=<id>` (ahí
     `?vehiculo=` no filtra): como «De este vehículo».
   - Si la base recorre su tope sin llenar la página: «Seguir buscando», en los dos modos.
-  - En la tarjeta, **«Compartir»** es la acción principal (y no va en su «⋯»); su imagen abre `?visor=imagen-de-la-lista-<id>`. Su
-    **título** (el suyo o el de su vehículo) enlaza a la ficha del vehículo con su permiso; el resto de la fila abre el resumen.
+  - En la tarjeta, **la imagen es el botón «Compartir cotización #N»** (`?panel=compartir&para=<id>`, también si no cargó); sin esa oferta
+    en el «⋯», no es botón. Su **título** (el suyo o el de su vehículo) enlaza a la ficha del vehículo con su permiso; el resto abre el
+    resumen.
   - **Resumen** `?cotizacion=` (también sobre la ficha del lead y la del vehículo): «Abrir cotización», «Compartir cotización» (si el «⋯» lo
-    ofrece; nunca en Modo Live) y el «⋯» sin «Compartir»; la miniatura abre `?visor=imagen-<id>`; título y vehículo enlazan con
+    ofrece) y el «⋯» sin «Compartir»; la miniatura abre `?visor=imagen-<id>`; título y vehículo enlazan con
     `vehiculos.ver`. Pestañas `?pestana=`: «Todo», «Adjuntos», «Revisiones», «Comentarios» y, con un vehículo que se ve, «De este vehículo»
     (`?pestana=vehiculo`); cada una se lee al elegirla y falla sola.
   - **Búsqueda** `?q=`: número («#12»), título, cliente, vehículo (título, VIN, lote) y autor; quien no ve un lead o un vehículo no
