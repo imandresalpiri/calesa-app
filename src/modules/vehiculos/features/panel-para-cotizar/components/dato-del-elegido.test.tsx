@@ -124,12 +124,41 @@ describe('DatoDelElegido: el dato del vehículo se elige entre las filas de la t
   })
 })
 
+describe('DatoDelElegido: la fila de opciones es un solo control', () => {
+  const tabulables = () =>
+    within(grupo())
+      .getAllByRole('button')
+      .map((b) => b.tabIndex)
+
+  it('una sola parada de Tab, en la marcada; las flechas la mueven sin guardar', async () => {
+    montar({ dato: { ...DATO, valor: 'motos' } })
+    const motos = await screen.findByRole('button', { name: 'motos' })
+    expect(tabulables()).toEqual([-1, 0])
+    motos.focus()
+    fireEvent.keyDown(motos, { key: 'ArrowRight' })
+    const autos = screen.getByRole('button', { name: 'autos' })
+    expect(document.activeElement).toBe(autos)
+    expect(tabulables()).toEqual([0, -1])
+    fireEvent.keyDown(autos, { key: 'End' })
+    expect(document.activeElement).toBe(motos)
+    expect(ejecutar).not.toHaveBeenCalled()
+  })
+
+  it('sin marcada, la parada es la primera', async () => {
+    montar()
+    await screen.findByRole('button', { name: 'autos' })
+    expect(tabulables()).toEqual([0, -1])
+  })
+})
+
 describe('DatoDelElegido: quién elige y qué pasa al elegir', () => {
   it('quien no puede editar ve sólo el texto, sin botones', async () => {
     montar({ editable: false, dato: { ...DATO, valor: 'autos' } })
     expect(await screen.findByText('Tipo de vehículo: autos')).toBeTruthy()
     expect(screen.getByText('Lo elige quien puede editar este vehículo.')).toBeTruthy()
     expect(within(grupo()).queryAllByRole('button')).toHaveLength(0)
+    expect(within(grupo()).getByText('autos').getAttribute('data-marcada')).toBe('true')
+    expect(within(grupo()).getByText('motos').getAttribute('data-marcada')).toBe('false')
     cleanup()
     montar({ editable: false, dato: { ...DATO, valor: 'AUTOMOBILE' } })
     expect(
