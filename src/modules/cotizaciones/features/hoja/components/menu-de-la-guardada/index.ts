@@ -1,5 +1,7 @@
+export { AnuncioDeCambios } from './anuncio-de-cambios'
 export type { AporteAlMenu, LineaDelMenu } from './contexto'
 export { MenuDeLaGuardada } from './menu-de-la-guardada'
 export { ProveedorDelMenuDeLaGuardada } from './proveedor-del-menu-de-la-guardada'
 export { useAporteAlMenu } from './use-aporte-al-menu'
+export { useHayCambiosEnLaGuardada } from './use-cambios-de-la-guardada'
 export { useRanuraDeGuardar } from './use-ranura-de-guardar'

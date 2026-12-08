@@ -5,8 +5,12 @@ import { useRouter } from 'next/navigation'
 import { useAction } from 'next-safe-action/hooks'
 import { useRef, useState } from 'react'
 import { enviarAccion } from '@/shared/lib/enviar-accion'
-import { avisarExito } from '@/shared/ui/toasts'
-import { avisoDeCreada, type ResultadoDeEncima } from '../../../entities/resultado-de-encima'
+import { avisar, avisarExito } from '@/shared/ui/toasts'
+import {
+  AVISO_YA_HABIA,
+  avisoDeCreada,
+  type ResultadoDeEncima,
+} from '../../../entities/resultado-de-encima'
 import { rutaDeLaCotizacion } from '../../../entities/ruta-de-la-hoja'
 import { cotizarEncima } from '../actions/cotizar-encima'
 import { cotizarEncimaEnPar } from '../actions/cotizar-encima-en-par'
@@ -27,12 +31,16 @@ function segundoId(intento: string): string {
 // otra respuesta (también un rechazo) lo olvida, y el próximo toque lleva uno nuevo. Con la nueva creada avisa —lo descartado también, porque la página cambia— y navega a ella; el
 // botón queda ocupado hasta que la navegación lo desmonte.
 // Con `enPar` (las dos hermanas en el orden de las opciones y la posición de la abierta: glosario «Cotizaciones hermanas»), crea el par nuevo en el acto.
+// Con `abrirLaQueYaHay` (el «+» de «Compartir»), si ya tenía una versión nueva que quien mira ve, la abre con `AVISO_YA_HABIA` en vez de decirlo; `abrir(id)` hace lo mismo
+// sin preguntar a la base (ya se sabía al abrir el panel). Las dos dejan el botón ocupado, como la creada.
 export function useCotizarEncima({
   anterior,
   enPar = null,
+  abrirLaQueYaHay = false,
 }: {
   anterior: string
   enPar?: { anteriores: [string, string]; cual: 0 | 1 } | null
+  abrirLaQueYaHay?: boolean
 }) {
   const router = useRouter()
   const ejecutar = useAction(cotizarEncima)
@@ -42,13 +50,26 @@ export function useCotizarEncima({
   const intento = useRef<string | null>(null)
   const ocupado = useRef(false)
 
-  const cotizar = async () => {
+  // Un toque a la vez: lo toma o dice que ya hay uno en vuelo.
+  const tomar = (): boolean => {
     if (ocupado.current) {
-      return
+      return false
     }
     ocupado.current = true
     setEnviando(true)
     setResultado(null)
+    return true
+  }
+
+  const irALaQueYaHay = (id: string) => {
+    avisar(AVISO_YA_HABIA)
+    router.push(rutaDeLaCotizacion(id) as Route)
+  }
+
+  const cotizar = async () => {
+    if (!tomar()) {
+      return
+    }
     intento.current ??= crypto.randomUUID()
     // El segundo id del par sale del primero: el mismo intento vuelve a mandar los mismos dos.
     const envio = await enviarAccion(
@@ -70,6 +91,10 @@ export function useCotizarEncima({
       router.push(rutaDeLaCotizacion(obtenido.id) as Route)
       return
     }
+    if (abrirLaQueYaHay && obtenido.tipo === 'ya_tiene' && obtenido.id !== null) {
+      irALaQueYaHay(obtenido.id)
+      return
+    }
     setResultado(obtenido)
     setEnviando(false)
     ocupado.current = false
@@ -81,5 +106,11 @@ export function useCotizarEncima({
     router.refresh()
   }
 
-  return { enviando, resultado, cotizar, recargar }
+  const abrir = (id: string) => {
+    if (tomar()) {
+      irALaQueYaHay(id)
+    }
+  }
+
+  return { enviando, resultado, cotizar, recargar, abrir }
 }

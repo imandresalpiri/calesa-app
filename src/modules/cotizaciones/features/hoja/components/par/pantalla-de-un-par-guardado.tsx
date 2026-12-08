@@ -23,6 +23,7 @@ import {
 import { otroLado, type LadoDelPar, type ParDeHoja } from '../../../../entities/hoja-en-par'
 import { tituloBaseDeLaHermana } from '../../../../entities/titulo-en-par'
 import { AvisoDeVersion } from '../../../encima/components/aviso-de-version'
+import { AnuncioDeCambios } from '../menu-de-la-guardada/anuncio-de-cambios'
 import { PrivadaDelMenu } from '../../../privada/components/privada-del-menu'
 import { useGuardadoDeUnPar } from '../../hooks/use-guardado-de-un-par'
 import type { AperturaDeHoja } from '../../hooks/use-hoja'
@@ -149,6 +150,7 @@ function Encima({
     <>
       <AvisoDeVersion hoja={hoja} hayCambios={hayCambios} />
       <PrivadaDelMenu hoja={hoja} personaId={personaId} hayCambios={hayCambios} />
+      <AnuncioDeCambios hayCambios={hayCambios} />
       {comunesDistintos ? (
         <p role="status" className="text-(length:--text-sm) text-(--color-ink-soft)">
           {AVISO_DE_LO_COMUN_DISTINTO}

@@ -1,4 +1,4 @@
-import { paraCompartirDeUnaGuardada } from '@/modules/cotizaciones'
+import { encimaParaCompartir, paraCompartirDeUnaGuardada } from '@/modules/cotizaciones'
 import { leerAjustes } from '@/modules/empresa'
 import { leerSubasta } from '@/modules/vehiculos'
 import { datosO } from '@/shared/lib/errores'
@@ -22,7 +22,8 @@ import { contextoParaCompartir, versionesParaCompartir } from './versiones'
 import { rutaOcultaEnElLive } from '../../../_live/guarda'
 
 // Lo que el panel «Compartir la cotización» necesita además del arte (`…/compartir/arte`): el título, el autor (quien la creó), el asesor (quien comparte), el
-// vehículo, la situación que avisa (`situacion-para-compartir.ts`) y las cifras de la tarjeta de **lo guardado** (sólo lo del nivel «todos»: `cotizacion_tarjeta`, K4). Con la sesión de quien
+// vehículo, la situación que avisa (`situacion-para-compartir.ts`), las cifras de la tarjeta de **lo guardado** (sólo lo del nivel «todos»: `cotizacion_tarjeta`, K4) y el «+» de
+// cotizar encima (de la cadena de la hoja ya leída: `encimaParaCompartir()`). Con la sesión de quien
 // pide (la RLS decide; nunca la secret key). Se pide una vez por apertura; también es el control de acceso del panel. Lo comparte quien ve la cotización, sin clave
 // propia (como el PDF).
 //
@@ -107,6 +108,7 @@ export async function GET(
       deLaPersona: sesion.preferencias.vistaDeCompartir,
       deLaEmpresa: ajustes.data.ajustes.vistaDeCompartir,
     },
+    encima: encimaParaCompartir(hoja),
   })
   return Response.json(enPar ? { ...datos, versiones: enPar.versiones } : datos, {
     headers: conLosTiempos(abierta.tiempos, SIN_GUARDAR),

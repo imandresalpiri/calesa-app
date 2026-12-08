@@ -49,6 +49,18 @@ vi.mock('@/modules/equipo/client', () => ({
   guardarPreferencia: vi.fn(),
 }))
 
+// El «+» de cotizar encima trae la action (del servidor) y el router: lo que hace tiene sus pruebas en `boton-de-cotizar-encima.test.tsx`.
+const cotizarEncima = vi.hoisted(() => vi.fn())
+vi.mock('../../../encima/hooks/use-cotizar-encima', () => ({
+  useCotizarEncima: () => ({
+    enviando: false,
+    resultado: null,
+    cotizar: cotizarEncima,
+    recargar: vi.fn(),
+    abrir: vi.fn(),
+  }),
+}))
+
 import { PanelDeCompartir } from './panel-de-compartir'
 import { ARTE_DE_PRUEBA, ID } from './panel-de-compartir.soporte'
 
@@ -249,9 +261,38 @@ describe('<PanelDeCompartir>: los avisos', () => {
   })
 })
 
+const MAS = 'Crear nueva cotización encima de esta'
+
+describe('<PanelDeCompartir>: el «+» de cotizar encima', () => {
+  it('va a la derecha del botón único, con su nombre y su título exactos; tocarlo cotiza encima', async () => {
+    abrir()
+    const mas = await screen.findByRole('button', { name: MAS })
+    expect(mas.getAttribute('title')).toBe(MAS)
+    const principal = document.getElementById('compartir-cotizacion-boton')
+    expect(principal).not.toBeNull()
+    // Después del botón único en el orden del documento (y del foco): a su derecha.
+    expect(principal?.compareDocumentPosition(mas)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    fireEvent.click(mas)
+    expect(cotizarEncima).toHaveBeenCalledTimes(1)
+  })
+
+  it('sin cotización (un vehículo sin ninguna) no se dibuja', async () => {
+    pedirLosDatos.mockResolvedValue({ ok: true, data: { ...DATOS_DE_PRUEBA, encima: null } })
+    abrir()
+    await screen.findByText('Creado por Ana Pérez')
+    expect(screen.queryByRole('button', { name: MAS })).toBeNull()
+  })
+})
+
 describe('<PanelDeCompartir> con el Modo Live', () => {
   beforeEach(() => {
     document.documentElement.classList.add(CLASE_LIVE)
+  })
+
+  it('el «+» de cotizar encima no se dibuja', async () => {
+    abrir()
+    await screen.findByText('Creado por Ana Pérez')
+    expect(screen.queryByRole('button', { name: MAS })).toBeNull()
   })
 
   it('el texto a la vista va sin moneda y de sólo lectura', async () => {

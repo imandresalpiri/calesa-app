@@ -5,14 +5,15 @@ import Link from 'next/link'
 import { Button } from '@/shared/ui/button'
 import { avisoDeVersion } from '../../../entities/aviso-de-version'
 import type { HojaDeUnaGuardada } from '../../../entities/hoja-de-una-guardada'
-import { textoDeEncima, type ResultadoDeEncima } from '../../../entities/resultado-de-encima'
+import {
+  CON_CAMBIOS,
+  textoDeEncima,
+  type ResultadoDeEncima,
+} from '../../../entities/resultado-de-encima'
 import { rutaDeLaCotizacion } from '../../../entities/ruta-de-la-hoja'
 import { encimaEnParDe } from '../../../entities/hermana'
 import { useAporteAlMenu } from '../../hoja/components/menu-de-la-guardada/use-aporte-al-menu'
 import { useCotizarEncima } from '../hooks/use-cotizar-encima'
-
-const CON_CAMBIOS =
-  'Guarda o descarta tus cambios antes de cotizar encima: la versión nueva lleva lo guardado.'
 
 type Props = {
   hoja: HojaDeUnaGuardada

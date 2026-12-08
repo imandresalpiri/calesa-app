@@ -3,6 +3,7 @@ import {
   tituloDeLaCotizacion,
   type AsesorDeLaTarjeta,
   type DatosParaCompartir,
+  type EncimaParaCompartir,
   type SituacionParaCompartir,
   type VehiculoParaCompartir,
 } from '@/modules/cotizaciones'
@@ -57,7 +58,7 @@ function vehiculoParaCompartir(
 }
 
 // Lo que el panel «Compartir» recibe, armado con lo que la ruta leyó (puro): el título que se muestra, el autor, el asesor (quien comparte, sin su foto), el vehículo (si quien pide lo ve, con la zona de su
-// patio y el cierre de su subasta), las cifras de la tarjeta de lo guardado, la zona y el locale de la empresa y en qué vista abre.
+// patio y el cierre de su subasta), las cifras de la tarjeta de lo guardado, la zona y el locale de la empresa, en qué vista abre y el «+» de cotizar encima.
 export function datosParaCompartir({
   cotizacion,
   vehiculo,
@@ -69,6 +70,7 @@ export function datosParaCompartir({
   situacion,
   vistaPorDefecto,
   puedeAgregarFotos = false,
+  encima = null,
 }: {
   // Nula en «Compartir» de un vehículo sin cotización: el título es el del vehículo y el número, 0.
   cotizacion: { numero: number; titulo: string | null } | null
@@ -82,6 +84,8 @@ export function datosParaCompartir({
   vistaPorDefecto: DatosParaCompartir['vistaPorDefecto']
   // Sólo lo calcula «Compartir» de un vehículo (el panel de una cotización no ofrece «Agregar fotos»).
   puedeAgregarFotos?: boolean
+  // Sólo de una cotización (`encimaParaCompartir(hoja)`); un vehículo sin ninguna no ofrece el «+».
+  encima?: EncimaParaCompartir | null
 }): DatosParaCompartir {
   return {
     numero: cotizacion?.numero ?? 0,
@@ -98,5 +102,6 @@ export function datosParaCompartir({
     locale: ajustes.locale,
     situacion,
     vistaPorDefecto,
+    encima,
   }
 }

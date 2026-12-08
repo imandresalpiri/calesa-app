@@ -46,6 +46,17 @@ vi.mock('@/shared/ui/toasts', async (original) => ({
   avisarError,
 }))
 
+// El «+» de cotizar encima trae la action (del servidor) y el router: tiene sus pruebas en `boton-de-cotizar-encima.test.tsx`.
+vi.mock('../../../encima/hooks/use-cotizar-encima', () => ({
+  useCotizarEncima: () => ({
+    enviando: false,
+    resultado: null,
+    cotizar: vi.fn(),
+    recargar: vi.fn(),
+    abrir: vi.fn(),
+  }),
+}))
+
 import { PanelDeCompartir } from './panel-de-compartir'
 import { ARTE_DE_PRUEBA, ID } from './panel-de-compartir.soporte'
 
