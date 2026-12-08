@@ -125,7 +125,7 @@ test('E2E «Ajustar»: arrastrar una fila y cambiar su alto deja el lienzo quiet
   await quietoYElige(page, 'Ajustar, tras la fila')
   await asa(page, 'f2').click()
   const panel = await abrirElPanel(page, 'Fila')
-  const alto = panel.getByLabel('Alto de la fila')
+  const alto = panel.getByLabel('Alto', { exact: true })
   await alto.fill('60')
   await alto.press('Enter')
   await expect(alto).toHaveValue('60')
