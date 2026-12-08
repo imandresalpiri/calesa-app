@@ -54,4 +54,7 @@ export type PropsDelLienzoDeLaPlantilla = {
   readonly debajo?: (g: GeometriaParaEditar) => ReactNode
   // Un logo no se pudo dibujar (la imagen de esa URL no cargó): el editor lo avisa.
   readonly alFallarElLogo?: (url: string) => void
+  // La muestra del panel: la cuadrícula recortada a lo elegido, achicada hasta entrar entera en su caja (que fija el alto), sin capa, sin margen y sin contar como
+  // «Tarjeta de la cotización».
+  readonly muestra?: boolean
 }
