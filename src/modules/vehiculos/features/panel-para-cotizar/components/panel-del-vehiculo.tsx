@@ -1,8 +1,6 @@
 'use client'
 
-import { parseAsString, useQueryStates } from 'nuqs'
-import { useMemo, useState, type ReactNode, type RefObject } from 'react'
-import { CLAVE_DE_CURSOR, CLAVE_DE_PANEL } from '@/shared/lib/filtros'
+import { useState, type ComponentProps, type ReactNode } from 'react'
 import { useAtajo } from '@/shared/ui/atajos'
 import { Drawer } from '@/shared/ui/drawer'
 import { PestanasConDesborde } from '@/shared/ui/pestanas-con-desborde'
@@ -13,11 +11,11 @@ import {
   type VehiculoElegido,
 } from '../../../entities/panel-para-cotizar'
 import type { AltaDelPanel } from '../alta-del-panel'
-import { CLAVE_DE_ALTA, CLAVE_DE_BUSQUEDA, CLAVE_DE_LISTA } from '../claves'
+import { useCrearDesdeElBuscador } from '../hooks/use-crear-desde-el-buscador'
+import { useElegirVehiculo } from '../hooks/use-elegir-vehiculo'
 import { useListaDelPanel } from '../hooks/use-lista-del-panel'
-import { useVistaDeAlta } from '../hooks/use-vista-de-alta'
+import type { PedidoDeAlta } from '../hooks/use-modal-del-alta'
 import { BuscadorDelPanel } from './buscador-del-panel'
-import { AltaDesdeElPanelDiferida } from './diferidos'
 import { ElegidoDelPanel } from './elegido-del-panel'
 import { ListaDelPanel } from './lista-del-panel'
 
@@ -29,10 +27,12 @@ type Props = {
   elegido: VehiculoElegido | null
   // Para dar de alta desde el panel («+», «Traer»); null = quien mira no puede crear vehículos en el origen.
   alta: AltaDelPanel | null
+  // Abre el modal del alta con lo buscado; sin él, el panel sólo busca y elige.
+  alCrear?: ((pedido: PedidoDeAlta) => void) | null
   claveDeLaUrl: string
   // El historial del elegido (lo arma la página; `vehiculos` no conoce `cotizaciones`): va dentro de «Elegido», debajo de su título. Sin elegido no se dibuja.
   historial?: ReactNode
-  focoAlCerrar?: RefObject<HTMLButtonElement | null>
+  focoAlCerrar?: ComponentProps<typeof Drawer>['focoAlCerrar']
   // El dato del elegido que se elige entre las filas de una tabla de la hoja (4.14-2c3); null = ninguno.
   paraElegir?: ParaElegirConLector | null
   // Lo que va arriba, antes del buscador (el campo del título de la cotización, que llena `src/app`); null = nada.
@@ -47,10 +47,8 @@ type Props = {
 }
 
 // El panel del vehículo de la hoja de cotizar (`?panel=vehiculo`): el elegido arriba y, en pestañas, los vehículos del origen por
-// «Últ. cotización» o «Cierre subasta», por cursor. Elegir o quitar escribe el vehículo de la hoja y quita el panel, su pestaña y su
-// página en una sola escritura de la URL, que va al servidor (la hoja se abre con el vehículo nuevo) y reemplaza la entrada de abrir el
-// panel: «atrás» vuelve a la hoja de antes con el panel cerrado. Por `nuqs` y no con el router: el panel lee su URL de `nuqs`, que no
-// se entera de un `router.replace`. Mientras está abierto, Ctrl+S no guarda la hoja que quedó detrás.
+// «Últ. cotización» o «Cierre subasta», por cursor. Elegir o quitar escribe el vehículo de la hoja y cierra el panel (`useElegirVehiculo`).
+// Mientras está abierto, Ctrl+S no guarda la hoja que quedó detrás.
 export function PanelDelVehiculo(props: Props) {
   const {
     abierto,
@@ -59,6 +57,7 @@ export function PanelDelVehiculo(props: Props) {
     esSubasta,
     elegido,
     alta,
+    alCrear = null,
     claveDeLaUrl,
     historial,
     focoAlCerrar,
@@ -68,36 +67,9 @@ export function PanelDelVehiculo(props: Props) {
     sinQuitar = false,
     motivo = null,
   } = props
-  const parsers = useMemo(
-    () =>
-      Object.fromEntries(
-        [
-          CLAVE_DE_PANEL,
-          CLAVE_DE_LISTA,
-          CLAVE_DE_BUSQUEDA,
-          CLAVE_DE_ALTA,
-          CLAVE_DE_CURSOR,
-          claveDeLaUrl,
-        ].map((clave) => [clave, parseAsString]),
-      ),
-    [claveDeLaUrl],
-  )
-  const [, escribir] = useQueryStates(parsers)
   // El último registro responde: el de la hoja queda tapado mientras el panel está abierto.
   useAtajo('guardar', () => undefined, abierto)
-  const ir = (id: string | null) => {
-    void escribir(
-      {
-        [CLAVE_DE_PANEL]: null,
-        [CLAVE_DE_LISTA]: null,
-        [CLAVE_DE_BUSQUEDA]: null,
-        [CLAVE_DE_ALTA]: null,
-        [CLAVE_DE_CURSOR]: null,
-        [claveDeLaUrl]: id,
-      },
-      { history: 'replace', shallow: false },
-    )
-  }
+  const ir = useElegirVehiculo(claveDeLaUrl)
   return (
     <Drawer abierto={abierto} alCerrar={alCerrar} titulo="Vehículo" focoAlCerrar={focoAlCerrar}>
       {!abierto ? null : soloElegido ? (
@@ -121,6 +93,7 @@ export function PanelDelVehiculo(props: Props) {
           esSubasta={esSubasta}
           elegido={elegido}
           alta={alta}
+          alCrear={alCrear}
           historial={historial}
           paraElegir={paraElegir}
           alElegir={ir}
@@ -166,6 +139,7 @@ function ContenidoDelPanel(props: {
   esSubasta: boolean
   elegido: VehiculoElegido | null
   alta: AltaDelPanel | null
+  alCrear: ((pedido: PedidoDeAlta) => void) | null
   historial: ReactNode
   paraElegir: ParaElegirConLector | null
   alElegir: (id: string | null) => void
@@ -174,34 +148,23 @@ function ContenidoDelPanel(props: {
 }) {
   const { origenId, esSubasta, elegido, alta, historial, paraElegir, alElegir, arriba, sinQuitar } =
     props
+  const { alCrear } = props
   const [desde] = useState(() => desdeDelCierre(new Date()))
   const { lista, pestana, texto, leido, leida, cambiarLista, cambiarTexto, irA, reintentar } =
     useListaDelPanel({ origenId, esSubasta, desde })
-  const vistaDeAlta = useVistaDeAlta({ alta, esSubasta, texto, leido, leida })
-  if (alta !== null && vistaDeAlta.vista !== null) {
-    return (
-      <AltaDesdeElPanelDiferida
-        alta={alta}
-        vista={vistaDeAlta.vista}
-        textoInicial={texto.trim()}
-        consultarAlMontar={vistaDeAlta.traerAlMontar}
-        alVolver={vistaDeAlta.volver}
-        alElegir={alElegir}
-      />
-    )
-  }
+  const crear = useCrearDesdeElBuscador({ alta, esSubasta, texto, leido, leida, alCrear })
   return (
     // Una sola columna que no crece con lo de adentro: al 200 % en el celular, las pestañas no ensanchan las tarjetas.
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
       {arriba}
       <BuscadorDelPanel
         textoDeUrl={texto}
-        aviso={leido.aviso ?? vistaDeAlta.avisoDelEnlace}
+        aviso={leido.aviso ?? crear.avisoDelEnlace}
         alCambiar={cambiarTexto}
-        alCargarAMano={alta === null ? null : vistaDeAlta.cargarAMano}
-        conTraer={vistaDeAlta.conTraer}
-        etiquetaDeTraer={vistaDeAlta.etiquetaDeTraer}
-        alTraer={vistaDeAlta.traerDe}
+        crear={crear.crear}
+        conTraer={crear.conTraer}
+        etiquetaDeTraer={crear.etiquetaDeTraer}
+        alTraer={crear.traerDe}
       />
       {elegido ? (
         <ElegidoDelPanel

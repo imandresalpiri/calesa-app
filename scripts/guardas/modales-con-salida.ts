@@ -109,9 +109,9 @@ export const MODALES: Record<string, RegistroDeModal> = {
       'un grupo de campos del ítem (`?editar=<grupo>`): cada celda guarda al pulsar Enter o al salir de ella (Esc la devuelve) y «Listo» sólo cierra; no hay borrador que se pierda',
   },
   // --- vehiculos
-  // El alta de vehículo del inventario (`?panel=nuevo`): el modal es el marco (montado y cerrado hasta que se abre); el formulario, que se monta en cada
+  // El alta de vehículo, del inventario (`?panel=nuevo`) y de la hoja de cotizar (`?panel=nuevo-vehiculo`): el modal es el marco (montado y cerrado hasta que se abre); el formulario, que se monta en cada
   // apertura y arranca del borrador, dibuja adentro, y la pregunta de descartar la hacen el formulario y su pie (dibujado en el pie del modal).
-  'src/modules/vehiculos/features/alta/components/alta-de-vehiculo.tsx': {
+  'src/modules/vehiculos/features/alta/components/modal-del-alta.tsx': {
     propio: true,
     tambien: [
       'src/modules/vehiculos/features/alta/components/alta-cargada.tsx',

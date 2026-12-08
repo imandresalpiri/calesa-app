@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from './soporte/prueba'
-import { entrar } from './soporte/alta'
+import { CONTRASENA, entrar } from './soporte/alta'
 import {
   COPART,
   ENLACE_DE_COPART,
@@ -19,15 +19,19 @@ import {
   darRolDePrueba,
   PREFIJO_ROL_E2E,
 } from './soporte/base'
-import { CONTRASENA } from './soporte/alta'
-import { limpiarGuardado, prepararGuardado } from './soporte/cotizar-guardar'
+import {
+  celdaDeLaHoja,
+  escribirEnLaHoja,
+  limpiarGuardado,
+  prepararGuardado,
+} from './soporte/cotizar-guardar'
 import { crearOrigenDeSubastaDeCotizar } from './soporte/cotizar-formula'
 import { literal, sql } from './soporte/sql'
 
 // Buscar, traer y crear el vehículo desde el panel de la hoja de cotizar (paso 4.14-2c1, `docs/UX.md` › «Cotizar»): un campo arriba del panel busca por nombre, VIN o
 // lote entre los vehículos del origen (desde 3 letras o números, sin pestañas mientras hay resultados) y elegir un resultado es elegir el vehículo de la hoja. Un enlace, un VIN o
-// un lote se pueden traer de la subasta (apibara se intercepta: ningún e2e llama a la real) y «+» carga a mano: los dos abren el alta del inventario dentro del panel y «Crear y
-// elegir» crea el vehículo y la hoja lo elige, sin guardar ninguna cotización (P1 del 4.14-2c: el vehículo se crea al confirmarlo en el panel).
+// un lote se pueden traer de la subasta (apibara se intercepta: ningún e2e llama a la real) y «+» carga a mano: los dos cierran el panel y abren el modal del alta del inventario
+// sobre la hoja (`?panel=nuevo-vehiculo`); «Crear vehículo» crea y la hoja lo elige, sin guardar ninguna cotización, y «Cancelar» o «atrás» vuelven al panel.
 test.describe.configure({ mode: 'serial' })
 
 let subasta = { id: '', nombre: '' }
@@ -73,8 +77,11 @@ test.afterAll(async () => {
 })
 
 const barra = (page: Page): Locator => page.getByRole('button', { name: /^Vehículo:/ })
-const panel = (page: Page): Locator => page.getByRole('dialog', { name: 'Vehículo' })
+const panel = (page: Page): Locator => page.getByRole('dialog', { name: 'Vehículo', exact: true })
 const campo = (page: Page): Locator => panel(page).getByRole('searchbox')
+const alta = (page: Page): Locator => page.getByRole('dialog', { name: 'Nuevo vehículo' })
+const crearEnElPanel = (page: Page): Locator =>
+  panel(page).getByRole('button', { name: 'Crear vehículo' })
 const tarjetas = (page: Page): Locator =>
   panel(page).getByRole('list', { name: 'Vehículos' }).getByRole('listitem')
 
@@ -151,7 +158,7 @@ test('E2E B2 un lote del inventario aparece en los resultados y también se pued
   await expect(panel(page).getByRole('button', { name: 'Traer el lote 71234567' })).toBeVisible()
   // Enter con un lote que ya está a la vista no consulta: cada consulta gasta cuota.
   await campo(page).press('Enter')
-  await expect(panel(page).getByRole('button', { name: 'Volver a la lista' })).toHaveCount(0)
+  await expect(alta(page)).toHaveCount(0)
   expect(pedidos.filter((pedido) => pedido.accion === 'ficha')).toEqual([])
   await tarjetas(page).first().getByRole('button').click()
   await expect(barra(page)).toContainText('Crea con lote')
@@ -167,20 +174,24 @@ test('E2E A2 recargar con el alta de la subasta abierta muestra lo pegado y no v
   await abrirElPanel(page, subasta.id)
   await campo(page).fill(ENLACE_DE_COPART)
   await campo(page).press('Enter')
-  await expect(panel(page).getByText('Datos traídos de Copart · lote 58540656')).toBeVisible()
+  await expect(alta(page).getByText('Datos traídos de Copart · lote 58540656')).toBeVisible()
+  await expect(panel(page)).toBeHidden()
   expect(pedidos.filter((pedido) => pedido.accion === 'ficha')).toHaveLength(1)
   await page.reload()
-  await expect(panel(page).getByLabel('Enlace de la subasta, VIN o lote')).toHaveValue(
+  await expect(alta(page).getByLabel('Enlace de la subasta, VIN o lote')).toHaveValue(
     ENLACE_DE_COPART,
   )
-  await expect(panel(page).getByRole('button', { name: 'Traer datos' })).toBeVisible()
+  await expect(alta(page).getByRole('button', { name: 'Traer datos' })).toBeVisible()
   expect(pedidos.filter((pedido) => pedido.accion === 'ficha')).toHaveLength(1)
-  await panel(page).getByRole('button', { name: 'Volver a la lista' }).click()
+  // Lo traído volvió del borrador: «Cancelar» pregunta antes de descartarlo.
+  await alta(page).getByRole('button', { name: 'Cancelar' }).click()
+  await alta(page).getByRole('button', { name: 'Descartar' }).click()
+  await expect(alta(page)).toBeHidden()
   await expect(campo(page)).toBeFocused()
   await expect(campo(page)).toHaveValue(ENLACE_DE_COPART)
 })
 
-test('E2E T1 un enlace de Copart se trae con Enter y «Crear y elegir» crea el vehículo sin guardar ninguna cotización', async ({
+test('E2E T1 un enlace de Copart se trae con Enter y el alta crea el vehículo sin guardar ninguna cotización', async ({
   page,
 }) => {
   test.setTimeout(120_000)
@@ -191,15 +202,15 @@ test('E2E T1 un enlace de Copart se trae con Enter y «Crear y elegir» crea el 
   await campo(page).fill(ENLACE_DE_COPART)
   await expect(panel(page).getByRole('button', { name: 'Traer el enlace de Copart' })).toBeVisible()
   await campo(page).press('Enter')
-  await expect(panel(page).getByText('Datos traídos de Copart · lote 58540656')).toBeVisible()
-  await expect(panel(page).getByLabel('Título (obligatorio)')).toHaveValue(
+  await expect(alta(page).getByText('Datos traídos de Copart · lote 58540656')).toBeVisible()
+  await expect(alta(page).getByLabel('Título (obligatorio)')).toHaveValue(
     String(COPART['title'] ?? '2024 FORD BRONCO BIG BEND'),
   )
   expect(pedidos.filter((pedido) => pedido.accion === 'ficha')).toHaveLength(1)
   await page.keyboard.press('Control+s')
-  await expect(panel(page)).toBeHidden()
+  await expect(alta(page)).toBeHidden()
   await expect(page).toHaveURL(/vehiculo=/)
-  await expect(page).not.toHaveURL(/alta=|buscar=/)
+  await expect(page).not.toHaveURL(/panel=|buscar=/)
   await expect(barra(page)).toContainText('2024 FORD BRONCO BIG BEND')
   expect(
     sql(
@@ -212,21 +223,63 @@ test('E2E T1 un enlace de Copart se trae con Enter y «Crear y elegir» crea el 
   })
 })
 
-test('E2E M1 «+» carga a mano: «Crear y elegir» crea el vehículo y la hoja lo elige', async ({
+test('E2E M1 «+» abre el modal del alta: «Crear vehículo» crea y la hoja lo elige', async ({
   page,
 }) => {
   const antes = cuantosDelOrigen(`titulo = 'Alta a mano 1'`)
   await abrirElPanel(page, subasta.id)
-  await panel(page).getByRole('button', { name: 'Cargar a mano' }).click()
-  await expect(panel(page).getByLabel('Título (obligatorio)')).toBeFocused()
-  await panel(page).getByLabel('Título (obligatorio)').fill('Alta a mano 1')
-  await panel(page).getByRole('button', { name: 'Crear y elegir' }).click()
+  await crearEnElPanel(page).click()
+  await expect(page).toHaveURL(/panel=nuevo-vehiculo/)
+  await expect(alta(page)).toBeVisible()
+  await expect(panel(page)).toBeHidden()
+  await alta(page).getByLabel('Título (obligatorio)').fill('Alta a mano 1')
+  await alta(page).getByRole('button', { name: 'Crear vehículo' }).click()
+  await expect(alta(page)).toBeHidden()
   await expect(panel(page)).toBeHidden()
   await expect(barra(page)).toContainText('Alta a mano 1')
+  await expect(barra(page)).toBeFocused()
   await expect(page).toHaveURL(/vehiculo=/)
+  await expect(page.getByRole('dialog', { name: /creado/ })).toHaveCount(0)
   expect(antes).toBe(0)
   expect(cuantosDelOrigen(`titulo = 'Alta a mano 1' and importado_apibara = false`)).toBe(1)
   expect(cotizacionesDe('Alta a mano 1')).toBe(0)
+})
+
+test('E2E V1 «atrás» y «Cancelar» vuelven al panel con lo buscado y la hoja conserva lo escrito', async ({
+  page,
+}) => {
+  await entrar(page, duena, { fresco: true })
+  await page.goto(`/cotizaciones/nuevo?origen=${subasta.id}&lead=${lead}`)
+  await (await escribirEnLaHoja(page, 'pub', '700')).press('Enter')
+  await barra(page).click()
+  const vin = '1FMDE5BH9RLA99999'
+  await campo(page).fill(vin)
+
+  await crearEnElPanel(page).click()
+  await expect(alta(page).getByLabel('VIN', { exact: true })).toHaveValue(vin)
+  await expect(alta(page).getByLabel('Enlace de la subasta, VIN o lote')).toHaveValue(vin)
+  await page.goBack()
+  await expect(alta(page)).toBeHidden()
+  await expect(campo(page)).toHaveValue(vin)
+
+  await crearEnElPanel(page).click()
+  await expect(alta(page).getByLabel('VIN', { exact: true })).toHaveValue(vin)
+  // Sin conexión no se crea, y lo dice.
+  await page.context().setOffline(true)
+  await expect(alta(page).getByRole('button', { name: 'Crear vehículo' })).toBeDisabled()
+  await expect(
+    alta(page).getByText('Sin conexión: se puede crear cuando vuelva la red.'),
+  ).toBeVisible()
+  await page.context().setOffline(false)
+  await alta(page).getByRole('button', { name: 'Cancelar' }).click()
+  await expect(alta(page)).toBeHidden()
+  await expect(campo(page)).toHaveValue(vin)
+
+  await page.keyboard.press('Escape')
+  await expect(panel(page)).toBeHidden()
+  await expect(barra(page)).toBeFocused()
+  await expect(celdaDeLaHoja(page, 'pub')).toContainText('700')
+  expect(cuantosDelOrigen(`vin = '${vin}'`)).toBe(0)
 })
 
 test('E2E A1 con apibara apagada no hay «Traer» y el enlace dice por qué', async ({ page }) => {
@@ -238,7 +291,7 @@ test('E2E A1 con apibara apagada no hay «Traer» y el enlace dice por qué', as
       panel(page).getByText('La consulta de subastas está apagada: carga el vehículo a mano.'),
     ).toBeVisible()
     await expect(panel(page).getByRole('button', { name: /^Traer/ })).toHaveCount(0)
-    await expect(panel(page).getByRole('button', { name: 'Cargar a mano' })).toBeVisible()
+    await expect(crearEnElPanel(page)).toBeVisible()
     await campo(page).fill('58540656')
     await expect(panel(page).getByRole('button', { name: /^Traer/ })).toHaveCount(0)
   } finally {
@@ -250,7 +303,7 @@ test('E2E P1 quien ve los vehículos y no los crea busca y elige, pero no tiene 
   page,
 }) => {
   await abrirElPanel(page, subasta.id, sinAlta)
-  await expect(panel(page).getByRole('button', { name: 'Cargar a mano' })).toHaveCount(0)
+  await expect(crearEnElPanel(page)).toHaveCount(0)
   await campo(page).fill('71234567')
   await expect(tarjetas(page)).toHaveCount(1)
   await expect(panel(page).getByRole('button', { name: /^Traer/ })).toHaveCount(0)
@@ -261,12 +314,12 @@ test('E2E P1 quien ve los vehículos y no los crea busca y elige, pero no tiene 
     ),
   ).toBeVisible()
   await campo(page).press('Enter')
-  await expect(panel(page).getByRole('button', { name: 'Volver a la lista' })).toHaveCount(0)
+  await expect(alta(page)).toHaveCount(0)
 })
 
 test('E2E D1 lo que viaja para el alta suma al documento de la hoja dentro del presupuesto', async ({
   page,
-}, info) => {
+}) => {
   const documento = async (quien: string): Promise<number> => {
     await page.context().clearCookies()
     await entrar(page, quien, { fresco: true })
@@ -277,10 +330,6 @@ test('E2E D1 lo que viaja para el alta suma al documento de la hoja dentro del p
   const conAlta = await documento(duena)
   const sinElAlta = await documento(sinAlta)
   const suma = conAlta - sinElAlta
-  info.annotations.push({
-    type: 'bytes del documento',
-    description: `con alta ${String(conAlta)}, sin alta ${String(sinElAlta)}, suma ${String(suma)}`,
-  })
   console.warn(`bytes del documento: con alta ${conAlta}, sin alta ${sinElAlta}, suma ${suma}`)
   expect(suma).toBeLessThanOrEqual(TOPE_DE_BYTES_DEL_LAYOUT)
 })

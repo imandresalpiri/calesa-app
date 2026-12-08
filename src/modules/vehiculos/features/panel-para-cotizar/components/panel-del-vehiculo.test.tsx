@@ -7,36 +7,8 @@ import type { AltaDelPanel } from '../alta-del-panel'
 import type { VehiculoDelPanel } from '../../../entities/panel-para-cotizar'
 import { PanelDelVehiculo } from './panel-del-vehiculo'
 
-const altaMontada = vi.fn()
 // La action del dato del vehículo importa el servidor: aquí no se elige ningún dato.
 vi.mock('../actions/guardar-dato-del-vehiculo', () => ({ guardarDatoDelVehiculo: {} }))
-vi.mock('./diferidos', () => ({
-  AltaDesdeElPanelDiferida: (props: {
-    vista: string
-    textoInicial: string
-    consultarAlMontar: boolean
-    alVolver: () => void
-    alElegir: (id: string) => void
-  }) => {
-    altaMontada(props)
-    return (
-      <div>
-        <p>Alta {props.vista}</p>
-        <button type="button" onClick={props.alVolver}>
-          Volver a la lista
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            props.alElegir(NUEVO)
-          }}
-        >
-          Crear y elegir
-        </button>
-      </div>
-    )
-  },
-}))
 vi.mock('next/navigation', () => ({
   usePathname: () => '/cotizaciones/nuevo',
   useSearchParams: () => new URLSearchParams('origen=o&lead=l&panel=vehiculo'),
@@ -44,7 +16,6 @@ vi.mock('next/navigation', () => ({
 
 const ELEGIDO = '00000000-0000-4000-8000-000000000001'
 const OTRO = '00000000-0000-4000-8000-000000000002'
-const NUEVO = '00000000-0000-4000-8000-000000000099'
 const vehiculo = (id: string, titulo: string): VehiculoDelPanel => ({
   id,
   numero: 3,

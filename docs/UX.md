@@ -60,8 +60,9 @@ La hoja es **configurable por origen**; reglas y base, en `docs/COTIZADOR.md`; c
    previa» (`?panel=vista-previa`) y, sólo en la nueva y a quien puede, «Privada». «Vista previa» va fuera del orden de Tab. **El vehículo**
    (`?panel=vehiculo`) es la tarjeta grande entre los pasos y la hoja: «Selecciona o crea un vehículo» o su foto, su título y el lote o VIN.
    - **Vehículo:** **«Título de la cotización»** (≤ 120; automático hasta que se escribe; vaciarlo lo vuelve automático). Busca por nombre,
-     VIN o lote (desde 3) o trae un enlace de subasta (`apibara`); «+» a mano; los dos abren el alta en el panel y «Crear y elegir» no
-     guarda la cotización. Pestañas «Últ. cotización» y «Cierre subasta»; del elegido, «Historial de cotizaciones» (`?ver=historial`) y
+     VIN o lote (desde 3) o trae un enlace de subasta (`apibara`). «+» («Crear vehículo») y «Traer» abren **el modal del alta** del origen
+     (`?panel=nuevo-vehiculo`), con lo buscado en su campo; «atrás» y «Cancelar» vuelven al panel. Lo creado queda elegido, con el foco en
+     la tarjeta del vehículo y sin guardar la cotización; sin red, «Crear vehículo» apagado con su motivo. Pestañas «Últ. cotización» y «Cierre subasta»; del elegido, «Historial de cotizaciones» (`?ver=historial`) y
      el tipo de vehículo de la tabla, en una fila deslizable (se guarda en él). Sin `vehiculos.ver` del origen, sólo el título. ↗ abre
      el vehículo en otra pestaña sin elegir.
    - **Subasta cerrada** (glosario): un aviso con «Refrescar la subasta» (confirma: gasta cuota), «La ganamos» / «No la ganamos», «Elegir
@@ -516,7 +517,7 @@ Comprobantes: `src/modules/cotizaciones/areas/comprobantes/CLAUDE.md`.
 - **Alta** (`?panel=nuevo`, «Nuevo» o `N`): un modal con las tarjetas del acomodo de su origen; foco en el campo que abre activo (persona →
   origen → fábrica). «Crear vehículo» (o Enter) abre **«Vehículo creado · <título>»**: «Ver la ficha», «Cotizar este vehículo»
   (`cotizaciones.crear`) y «Crear otro vehículo». `Ctrl/Cmd+S` crea y cierra («… #N creado» con «Abrir ficha»); `Ctrl/Cmd+Enter` y, con más
-  de un enlace por alta, un pegado de varias líneas lo dejan abierto. La edición va en drawer; desde la hoja de cotizar, el alta, en su panel.
+  de un enlace por alta, un pegado de varias líneas lo dejan abierto. La edición va en drawer. La hoja de cotizar abre este mismo modal (Flujo 2).
   - **Traer de la subasta con 1 enlace por alta** (el de fábrica): un campo de una línea, «Enlace de la subasta, VIN o lote», sin ayuda;
     pegar trae y Enter trae (no crea). Lo traído llena los campos y se crea con «Crear vehículo»: no hay «Revisar y guardar» ni línea
     «En el formulario». Pegar varias líneas trae la primera y avisa «Se usó sólo el primer enlace.». Lo que no llega al formulario

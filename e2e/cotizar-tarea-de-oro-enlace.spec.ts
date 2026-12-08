@@ -38,7 +38,7 @@ import { formatearNumero } from '../src/shared/lib/formato'
 // del inventario: lo que no cambia de una máquina a otra es lo pulsado; el reloj del robot es un tope generoso; la hora de una persona, KLM.
 test.describe.configure({ mode: 'serial' })
 
-// Las teclas de control: Tab y Enter a «Saltar al contenido», los Tab hasta la barra y su Enter, Enter para traer el enlace, Ctrl+S («Crear y elegir»), Enter en la barra (el foco
+// Las teclas de control: Tab y Enter a «Saltar al contenido», los Tab hasta la barra y su Enter, Enter para traer el enlace, Ctrl+S («Crear vehículo» en el modal del alta), Enter en la barra (el foco
 // vuelve a ella), los Tab hasta el tipo y su Enter, los Tab hasta `remate` y su Enter, hasta `grua` y su Enter, y Ctrl+S. Medido en la primera corrida verde (2026-10-30): 32,
 // con 2,5 s el robot y KLM 39,5 s en escritorio; determinista: una parada nueva en el camino lo rompe a propósito. 33 desde el 4.14-3b: la barra del cliente es una parada más entre la del vehículo y la hoja. 34 desde T565: «Privada», en los pasos de la hoja, es una parada antes del primer lado.
 const CONTROLES_CON_EL_ENLACE = 34
@@ -102,7 +102,8 @@ test.afterAll(async () => {
 })
 
 const barra = (page: Page): Locator => page.getByRole('button', { name: /^Vehículo:/ })
-const panel = (page: Page): Locator => page.getByRole('dialog', { name: 'Vehículo' })
+const panel = (page: Page): Locator => page.getByRole('dialog', { name: 'Vehículo', exact: true })
+const alta = (page: Page): Locator => page.getByRole('dialog', { name: 'Nuevo vehículo' })
 const valor = (page: Page, nodo: string) => celdaDeLaHoja(page, nodo).locator('[data-parada="0"]')
 
 test('tarea de oro 2 con un enlace de Copart: de la hoja vacía a la cotización guardada, sólo con el teclado', async ({
@@ -134,9 +135,9 @@ test('tarea de oro 2 con un enlace de Copart: de la hoja vacía a la cotización
   await expect(panel(page).getByRole('searchbox')).toBeFocused()
   await teclado.escribir(ENLACE_DE_COPART)
   await teclado.pulsar('Enter')
-  await expect(panel(page).getByLabel('Título (obligatorio)')).toHaveValue(titulo)
+  await expect(alta(page).getByLabel('Título (obligatorio)')).toHaveValue(titulo)
   await teclado.pulsar('ControlOrMeta+s')
-  await expect(panel(page)).toBeHidden()
+  await expect(alta(page)).toBeHidden()
   await expect(barra(page)).toContainText(titulo)
   await expect(barra(page)).toBeFocused()
 

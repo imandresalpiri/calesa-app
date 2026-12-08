@@ -1,21 +1,24 @@
 # vehiculos/features/alta
 
-El alta y la edición de un vehículo. El alta del inventario (`?panel=nuevo`) es un modal ancho con las tarjetas del acomodo de su origen
-(docs/GLOSARIO.md › «Acomodo del alta»), como «Nuevo lead»; lo que le sigue, «Vehículo creado» (`?panel=vehiculo-creado&para=<id>`). La
-edición (`?editar=<id>`) sigue en drawer. El alta de la hoja de cotizar es el mismo formulario dentro del panel de la hoja, sin «Vehículo creado».
+El alta y la edición de un vehículo. El alta es un modal ancho con las tarjetas del acomodo de su origen (docs/GLOSARIO.md › «Acomodo
+del alta»), como «Nuevo lead»: el mismo en el inventario (`?panel=nuevo`, le sigue «Vehículo creado», `?panel=vehiculo-creado&para=<id>`)
+y en la hoja de cotizar (`?panel=nuevo-vehiculo`, elige lo creado). La edición (`?editar=<id>`) sigue en drawer.
 
 ## Entra y sale
 
 - `PanelesDeVehiculo` (inventario y ficha) monta los tres una vez por pantalla, diferidos con `useAbiertoAlgunaVez()`; la tecla `N` vive ahí
   (`use-nuevo-con-n.ts`), no en el modal. `AltaDelInventario` llega de la página: permiso, apibara, la preferencia de quien crea para ese origen,
   `paraCotizar` (armado en `src/app`: `vehiculos` no importa `cotizaciones`) y el creado que leyó el servidor tras recargar.
+- La hoja de cotizar monta `ModalDelAlta` y `CuerpoDelAlta` desde `panel-para-cotizar/components/alta-al-cotizar.tsx`. Lo que cambia entre las
+  dos entradas viaja en `DestinoDelAlta`: qué hacen cerrar y guardar y, al cotizar, lo precargado, lo pegado a la subasta y que sin red no se crea.
 - `useLecturaDelAlta()` lee en el navegador la fila de `vehiculos_alta_por_origen` (acomodo, campo activo y enlaces por alta; un minuto en memoria; `olvidarAltaDelOrigen()` la tira; si
   falla, el de fábrica sin avisar). Mientras, `EsqueletoDelAlta` del tamaño del formulario de fábrica.
 - Crea con `crearVehiculo` (`vehiculo_crear`, `p_contexto`); edita con `guardarVehiculo`.
 
 ## Archivos clave
 
-- `components/alta-de-vehiculo.tsx`: el modal queda montado; el cuerpo (esqueleto o formulario) cambia adentro y el pie va al del modal (`EnElPie`).
+- `components/modal-del-alta.tsx`: el modal queda montado; `cuerpo-del-alta.tsx` (esqueleto o formulario) cambia adentro y el pie va al del modal
+  (`EnElPie`). `alta-de-vehiculo.tsx` es el del inventario.
 - `components/formulario-del-alta-de-vehiculo.tsx` y `controles.ts`: un control por clave del acomodo (los comunes, los campos del layout, «Traer
   de la subasta»). El foco del campo activo, con `foco-del-alta.ts` de `shared/ui/acomodo` (`#pegado-de-subasta` para lo pegado), al llegar leído.
 - `hooks/use-al-guardar-del-alta.ts`: Enter y «Crear vehículo» → «Vehículo creado»; `Ctrl/Cmd+S` → cierra y avisa con «Abrir ficha»;
