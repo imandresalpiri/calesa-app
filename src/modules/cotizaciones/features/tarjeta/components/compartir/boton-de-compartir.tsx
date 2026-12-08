@@ -8,6 +8,7 @@ import {
   Share2Icon,
   type LucideIcon,
 } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Button } from '@/shared/ui/button'
 import {
   DropdownMenu,
@@ -27,7 +28,8 @@ import {
 } from '../../hooks/acciones-de-compartir'
 import type { EstadoDeLaDescarga } from '../../hooks/use-descarga-del-pdf'
 
-const ID_DEL_MOTIVO = 'compartir-cotizacion-motivo'
+// El renglón del motivo, debajo: lo comparten el botón único y el «+».
+export const ID_DEL_MOTIVO = 'compartir-cotizacion-motivo'
 // El botón único: adonde va el foco tras «Compartir igual».
 export const ID_DEL_BOTON = 'compartir-cotizacion-boton'
 const BOTON = 'min-h-11 w-full md:min-h-8 md:w-auto md:min-w-[12rem]'
@@ -140,22 +142,43 @@ function ElBoton(props: Props) {
   )
 }
 
-// El botón único de «Compartir la cotización», según la vista: imagen → «Compartir» (su menú), texto → «Copiar texto», PDF → «Descargar PDF».
-// Apagado, su motivo va debajo en un renglón reservado (que aparezca no empuja nada); el fallo del PDF, también.
-export function BotonDeCompartir(props: Props) {
+// Lo que va a la derecha del botón único (el «+» de cotizar encima): su botón, y su error y su motivo para el renglón.
+type AlLado = { boton: ReactNode; error: ReactNode | null; motivo: string | null }
+
+// El renglón es uno: el fallo del PDF, lo que dijo la base al «+», el motivo del botón único y el del «+», en ese orden; los dos primeros, como `alert`.
+function renglonDe(
+  fallo: string | null,
+  motivo: string | null,
+  alLado: AlLado | null,
+): { contenido: ReactNode; alerta: boolean } {
+  const error = alLado?.error ?? null
+  return {
+    contenido: fallo ?? error ?? motivo ?? alLado?.motivo ?? null,
+    alerta: fallo !== null || error !== null,
+  }
+}
+
+// El botón único de «Compartir la cotización», según la vista: imagen → «Compartir» (su menú), texto → «Copiar texto», PDF → «Descargar PDF»; a su derecha, `alLado`.
+// Apagado, su motivo va debajo en un renglón reservado (que aparezca no empuja nada); el fallo del PDF, también (`renglonDe()`).
+export function BotonDeCompartir({ alLado = null, ...props }: Props & { alLado?: AlLado | null }) {
   const { estado } = props.descarga
   const fallo =
     props.vista === 'pdf' && estado.tipo === 'fallo' ? textoDelFalloDelPdf(estado.codigo) : null
-  const motivo = props.motivos.boton
+  const renglon = renglonDe(fallo, props.motivos.boton, alLado)
   return (
     <div className="grid w-full min-w-0 justify-items-stretch gap-1 md:justify-items-end">
-      <ElBoton {...props} />
+      <div className="flex w-full min-w-0 items-start gap-2 md:w-auto">
+        <div className="min-w-0 flex-1 md:flex-none">
+          <ElBoton {...props} />
+        </div>
+        {alLado?.boton}
+      </div>
       <p
         id={ID_DEL_MOTIVO}
-        role={fallo === null ? undefined : 'alert'}
+        role={renglon.alerta ? 'alert' : undefined}
         className="min-h-[1lh] text-(length:--text-sm) text-(--color-ink-faint) md:text-right"
       >
-        {fallo ?? motivo}
+        {renglon.contenido}
       </p>
     </div>
   )

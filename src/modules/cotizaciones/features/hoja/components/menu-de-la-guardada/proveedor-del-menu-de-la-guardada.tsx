@@ -2,7 +2,9 @@
 
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import {
+  ContextoDeAnunciarCambios,
   ContextoDeLaRanura,
+  ContextoDeLosCambios,
   ContextoDelMenuEstable,
   ContextoDelMenuVivo,
   type AporteAlMenu,
@@ -11,10 +13,11 @@ import {
 
 // El «⋯» de la cabecera de una guardada se arma con lo que suma cada uno desde donde vive (las áreas por los huecos, la vista previa, las revisiones, cotizar encima), sin que
 // el núcleo importe un área: cada uno registra sus líneas aquí y el menú las ordena. Los hijos llegan como `children`: un aporte nuevo vuelve a dibujar el menú y «Guardar»,
-// no a quien aporta. Sin este proveedor (la hoja nueva) nadie aporta y cada uno dibuja su botón como siempre.
+// no a quien aporta. Sin este proveedor (la hoja nueva) nadie aporta y cada uno dibuja su botón como siempre. También lleva si la hoja tiene cambios sin guardar (`ContextoDeLosCambios`).
 export function ProveedorDelMenuDeLaGuardada({ children }: { children: ReactNode }) {
   const [aportes, setAportes] = useState<ReadonlyMap<string, AporteAlMenu>>(() => new Map())
   const [ranura, setRanura] = useState<HTMLElement | null>(null)
+  const [hayCambios, setHayCambios] = useState(false)
   const botonRef = useRef<HTMLButtonElement>(null)
   const estable = useMemo<MenuEstable>(
     () => ({
@@ -43,7 +46,11 @@ export function ProveedorDelMenuDeLaGuardada({ children }: { children: ReactNode
   return (
     <ContextoDelMenuEstable value={estable}>
       <ContextoDeLaRanura value={setRanura}>
-        <ContextoDelMenuVivo value={vivo}>{children}</ContextoDelMenuVivo>
+        <ContextoDelMenuVivo value={vivo}>
+          <ContextoDeAnunciarCambios value={setHayCambios}>
+            <ContextoDeLosCambios value={hayCambios}>{children}</ContextoDeLosCambios>
+          </ContextoDeAnunciarCambios>
+        </ContextoDelMenuVivo>
       </ContextoDeLaRanura>
     </ContextoDelMenuEstable>
   )

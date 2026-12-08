@@ -113,6 +113,13 @@ export function textoDeEncima(resultado: ResultadoDeEncima): string | null {
   }
 }
 
+// Con lo tipeado y sin guardar (o un guardado pendiente), cotizar encima espera: la versión nueva lleva lo guardado (P1 a). Lo dicen el aviso de la versión y el «+» de «Compartir».
+export const CON_CAMBIOS =
+  'Guarda o descarta tus cambios antes de cotizar encima: la versión nueva lleva lo guardado.'
+
+// Cotizar encima de una que ya tiene una versión nueva que quien mira ve: no se crea otra, se abre ésa y se dice (el «+» de «Compartir»).
+export const AVISO_YA_HABIA = 'Ya había una cotización encima de esta: te llevé a ella.'
+
 // El aviso efímero de la nueva versión: lo descartado (datos tipeados que la fórmula de hoy ya no tiene) se dice, porque la página cambia y no queda dónde.
 export function avisoDeCreada(creada: Extract<ResultadoDeEncima, { tipo: 'creada' }>): string {
   const base = `Versión ${String(creada.version)} creada (n.º ${String(creada.numero)}).`

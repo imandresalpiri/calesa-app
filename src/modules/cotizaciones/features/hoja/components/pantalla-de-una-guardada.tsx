@@ -21,6 +21,7 @@ import { useTituloDeLaCotizacion } from '../hooks/use-titulo-de-la-cotizacion'
 import { useSoltarElVehiculo } from '../hooks/use-vehiculo-en-la-url'
 import type { AperturaDeHoja } from '../hooks/use-hoja'
 import { HojaDeCotizar } from './hoja-de-cotizar'
+import { AnuncioDeCambios } from './menu-de-la-guardada/anuncio-de-cambios'
 import { TotalGuardado } from './total-guardado'
 
 type PropsDeLaHoja = {
@@ -112,13 +113,14 @@ function useAperturaDeLaGuardada(hoja: HojaDeUnaGuardada, vehiculoNuevo: string 
   )
 }
 
-// Encima de la hoja: el aviso de la versión y la línea de la marca de privada del «⋯» (las dos esperan con cambios sin guardar).
+// Encima de la hoja: el aviso de la versión y la línea de la marca de privada del «⋯» (las dos esperan con cambios sin guardar), y el anuncio de esos cambios para «Compartir».
 function encimaDe(hoja: HojaDeUnaGuardada, personaId: string) {
   return function Encima(hayCambios: boolean) {
     return (
       <>
         <AvisoDeVersion hoja={hoja} hayCambios={hayCambios} />
         <PrivadaDelMenu hoja={hoja} personaId={personaId} hayCambios={hayCambios} />
+        <AnuncioDeCambios hayCambios={hayCambios} />
       </>
     )
   }

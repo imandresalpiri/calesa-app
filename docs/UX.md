@@ -939,9 +939,9 @@ operaciones y sus topes: `docs/COTIZADOR.md`.
 «Compartir la cotización» (`PanelDeCompartir`): `?panel=compartir` en el detalle y `?panel=compartir&para=<id>` en la lista, sus tarjetas,
 el resumen y la ficha del vehículo. Lo abre quien ve la cotización; nada de lo elegido va a la URL ni se guarda, salvo con la tuerca.
 
-- **Forma:** el aviso va sobre el borde de arriba de la caja de la vista (sin hueco propio); la línea del vehículo; el selector, «Vista»
+- **Forma:** el aviso sobre el borde de arriba de la caja (sin hueco propio); la línea del vehículo; el selector, «Vista»
   («Ver la imagen», «Ver el texto», «Ver el PDF») y su tuerca; **el área**, la misma caja en las tres; al pie, **un solo botón** con su
-  motivo debajo y, a su izquierda, «Actualizar datos del vehículo».
+  motivo debajo, «Actualizar datos del vehículo» a su izquierda y el «+» a su derecha.
 - **Abre en la vista por defecto** con la plantilla de arte por defecto de quien comparte en ese origen o, sin ella, «Tarjeta de la
   cotización»; sin red, un PDF abre en la imagen y el aviso lo dice. La tuerca la cambia y la guarda (si falla, «Reintentar»). **Actualizar
   datos del vehículo:** dice cuándo fue la última, confirma en un popover y avisa lo que trajo.
@@ -954,11 +954,13 @@ el resumen y la ficha del vehículo. Lo abre quien ve la cotización; nada de lo
 - **Avisos, de a uno** y en este orden: inválida o con reportes, subasta pasada, vencida, faltan datos a la plantilla. Todos con «Compartir
   igual»: nunca apagan el botón.
 - **Sin acceso** (no existe, papelera, no se ve): «No tienes acceso a esta cotización.» con «Cerrar».
+- **Cotizar encima** (el «+», «Crear nueva cotización encima de esta»): crea la versión nueva (de un par, este lado) y la abre, o abre la
+  que ya hay y lo avisa. Apagado, su motivo va en el `title` y el renglón (la nueva oculta, sin permiso, sin red, cambios sin guardar); si
+  falla, «Reintentar». No va en el Live.
 - **Desde el vehículo** («Compartir…» del «⋯»: `?panel=compartir-vehiculo&para=<vehículo>`, quien ve el vehículo): el mismo modal, con la
   aprobada o, si no hay, la más reciente que la persona ve, en «Ver la imagen». Sin ninguna, abre en **«Fotos del vehículo»** («Compartir
   vehículo»): el texto base sin las líneas de la cotización, sin la tarjeta ni plantillas que la piden y el PDF apagado con «Sin
-  cotización». Sin fotos ni cotización: «Agregar fotos» (con permiso). Sin acceso, lo dice con
-  «Cerrar».
+  cotización» (sin el «+»). Sin fotos ni cotización: «Agregar fotos» (con permiso). Sin acceso, lo dice con «Cerrar».
 - **Fotos del vehículo:** la foto en grande con su carrusel y la tira de casillas numeradas en el orden marcado, en la misma caja. «Elegir
   esta foto» marca la que se ve: una se comparte sola; con dos o más, el collage. Una que no carga no entra al collage. «Fotos (N)» de la
   línea del vehículo lleva aquí, no al visor.

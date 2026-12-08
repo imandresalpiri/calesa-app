@@ -59,6 +59,7 @@ export const DATOS_DE_PRUEBA = {
     asistente: { configurado: false, atajos: [] },
   },
   vistaPorDefecto: { deLaPersona: null, deLaEmpresa: 'imagen' },
+  encima: { tipo: 'crear', enPar: null },
 } as const satisfies DatosParaCompartir
 
 // Antes del cierre de `DATOS_DE_PRUEBA`.

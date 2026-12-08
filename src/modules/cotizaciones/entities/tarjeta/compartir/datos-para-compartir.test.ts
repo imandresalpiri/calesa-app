@@ -11,6 +11,12 @@ describe('esquemaDeLosDatos', () => {
     }
     expect(esquemaDeLosDatos.safeParse(conJs).success).toBe(false)
   })
+
+  it('el «+»: nulo en un vehículo sin cotización; sin el campo, no se acepta', () => {
+    expect(esquemaDeLosDatos.safeParse({ ...DATOS_DE_PRUEBA, encima: null }).success).toBe(true)
+    const { encima: _encima, ...sinEncima } = DATOS_DE_PRUEBA
+    expect(esquemaDeLosDatos.safeParse(sinEncima).success).toBe(false)
+  })
 })
 
 describe('enlaceParaCompartir', () => {

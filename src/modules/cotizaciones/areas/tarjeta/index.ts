@@ -9,7 +9,7 @@
 // plantilla de arte.
 //
 // `paraCompartirDeUnaGuardada({ lectura, contexto, locale })`: las cifras de «Compartir la cotización» (conceptos y total de la tarjeta de lo guardado, y el modo); lo
-// pide `GET /cotizaciones/[id]/compartir`, que suma el vehículo y arma `DatosParaCompartir`. `leerVehiculoDeLaCotizacion(id)`: el vehículo por clave primaria, para
+// pide `GET /cotizaciones/[id]/compartir`, que suma el vehículo y arma `DatosParaCompartir` (con `encimaParaCompartir(hoja)`, el «+» de cotizar encima). `leerVehiculoDeLaCotizacion(id)`: el vehículo por clave primaria, para
 // `GET /cotizaciones/[id]/compartir/fotos`.
 //
 // `imagenDeUnaGuardada(entrada)`: la misma tarjeta como PNG (`{ bytes, ancho, alto, completa }`), la base de la imagen.
@@ -38,6 +38,10 @@ export {
   type VehiculoParaCompartir,
 } from '../../entities/tarjeta/compartir/datos-para-compartir'
 export { cotizacionConQueAbre } from '../../entities/tarjeta/compartir/cotizacion-con-que-abre'
+export {
+  encimaParaCompartir,
+  type EncimaParaCompartir,
+} from '../../entities/tarjeta/compartir/encima-para-compartir'
 export { archivoDelPdf } from '../../entities/tarjeta/archivo-del-pdf'
 export {
   armarLaImagen,

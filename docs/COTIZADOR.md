@@ -497,7 +497,9 @@ de `fuentes` (`entradasDeLoGuardado()`) y su «Calculado» es lo de hoy.
 anterior, la publicada de la activa y las tarifas de hoy; **una viva por anterior** (`cotizaciones_encima_unica`). Orden: ver la anterior
 (antes que todo), permisos, lead, intento, candados lead → vehículo → anterior (se retoman si cambiaron), `ya_tiene_encima` (PT409), publicada
 `for share`, total. Se lleva (`_cotizacion_lo_que_se_lleva`) lo tipeado que sigue, **también lo oculto**, la variante y el modo si siguen,
-título, notas y retoques; `descartados` (`_cotizacion_descartados`) cuenta sólo lo visible que se pierde.
+título, notas y retoques; `descartados` (`_cotizacion_descartados`) cuenta sólo lo visible que se pierde. También se cotiza encima desde
+«Compartir la cotización» con el «+», para toda preventa o final con `puede_cotizar_encima` y sin el aviso de versión: el panel recibe
+`encima` en sus datos (`encimaParaCompartir()`, de la misma hoja).
 
 **La pantalla `/cotizaciones/[id]`** calcula por su cotización (`DeDondeCalcula`; nunca `p_origen` ni `p_abierta`); si el recálculo no da
 lo guardado (`difiereAlAbrir`), lo avisa. La versión viaja como el texto de la base (nunca `Date`: pierde µs). **Otro vehículo** en una preventa vive en `?vehiculo=`: `cotizacion_evaluar(p_cotizacion,

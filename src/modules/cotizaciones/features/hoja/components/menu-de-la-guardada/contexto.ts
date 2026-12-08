@@ -40,3 +40,9 @@ export const ContextoDeLaRanura = createContext<((elemento: HTMLElement | null) 
 )
 
 export const ContextoDelMenuVivo = createContext<MenuVivo>({ lineas: {}, ranura: null })
+
+// Si la hoja de la guardada tiene lo tipeado sin guardar (o un guardado pendiente). La hoja lo anuncia (`<AnuncioDeCambios>`) y lo lee el «+» de «Compartir», que se abre
+// desde la cabecera, fuera de la hoja (el modal es un portal: el contexto lo cruza). Va aparte del menú: anunciar no vuelve a dibujar el «⋯». Sin el proveedor (la lista, el
+// vehículo) no hay cambios.
+export const ContextoDeAnunciarCambios = createContext<((hay: boolean) => void) | null>(null)
+export const ContextoDeLosCambios = createContext(false)
