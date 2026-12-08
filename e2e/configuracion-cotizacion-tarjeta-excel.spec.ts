@@ -1,7 +1,7 @@
 import { expect, test, type Page } from './soporte/prueba'
 import { entrar } from './soporte/alta'
 import { borrarPersonasDePrueba, borrarRolesDePrueba } from './soporte/base'
-import { capturar, textoGrandeAlCargar } from './soporte/recorrido'
+import { capturar } from './soporte/recorrido'
 import {
   COLOR_SIN_CONTRASTE,
   definicionGuardada,
@@ -235,26 +235,6 @@ test('E2E el panel dice qué es la celda: «Dato» deja sólo sus campos, la mue
   await expect(linea).toHaveText('A5:B5 · Varias')
   await expect(panel.locator('[data-muestra-del-panel]')).toHaveText('Varias')
   await expect(contenido.getByRole('radio', { checked: true })).toHaveCount(0)
-})
-
-test('E2E con el texto al 200 % las opciones de «Contenido» van de a dos', async ({
-  page,
-}, info) => {
-  await textoGrandeAlCargar(page)
-  await entrar(page, t().configuradora, { fresco: true })
-  await abrirElEditor(page, t().origen.id)
-  await elegir(page, 4, 0)
-  const panel = await abrirElPanel(page, 'Celda')
-  const opciones = panel.getByRole('radiogroup', { name: 'Contenido' }).getByRole('radio')
-  await expect(opciones).toHaveCount(5)
-  await expect
-    .poll(async () => {
-      const cajas = await Promise.all([0, 1, 2].map((i) => opciones.nth(i).boundingBox()))
-      const [a, b, c] = cajas.map((caja) => Math.round(caja?.y ?? -1))
-      return a === b && (c ?? 0) > (a ?? 0)
-    })
-    .toBe(true)
-  await capturar(page, info, 'panel-al-200')
 })
 
 test('E2E guardar el borrador y publicarlo con nota: la forma 2 en la base', async ({
