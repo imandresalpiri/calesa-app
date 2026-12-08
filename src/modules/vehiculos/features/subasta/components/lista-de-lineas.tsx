@@ -4,6 +4,8 @@ import { LineaDeSubasta } from './linea-de-subasta'
 
 type Props = {
   lineas: readonly Linea[]
+  // Con más de 1 enlace por alta: cada línea traída se revisa aparte. Con 1, lo traído ya está en el formulario y su línea no se dibuja.
+  conRevisar: boolean
   // La clave de la línea que está cargada en el formulario.
   usada: string | null
   ocupado: boolean
@@ -33,9 +35,11 @@ function textoDelResumen(resumen: ReturnType<typeof resumirLineas>): string {
 }
 
 // El resultado por línea de lo pegado. Con más de una, además de revisar cada una se pueden guardar
-// todas las listas de una vez.
+// todas las listas de una vez. Sin «Revisar y guardar» (1 enlace por alta) se dibuja sólo lo que no
+// llegó al formulario: en cola, consultando, ya en el inventario o con problemas.
 export function ListaDeLineas({
-  lineas,
+  lineas: todas,
+  conRevisar,
   usada,
   ocupado,
   puedeConfigurar,
@@ -45,6 +49,7 @@ export function ListaDeLineas({
   alSeguirAMano,
   alGuardarListas,
 }: Props) {
+  const lineas = conRevisar ? todas : todas.filter((linea) => linea.estado.tipo !== 'lista')
   if (lineas.length === 0) {
     return null
   }
@@ -57,6 +62,7 @@ export function ListaDeLineas({
             key={linea.clave}
             linea={linea}
             usada={usada === linea.clave}
+            conRevisar={conRevisar}
             ocupado={ocupado}
             puedeConfigurar={puedeConfigurar}
             alUsar={() => {

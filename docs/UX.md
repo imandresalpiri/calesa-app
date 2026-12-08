@@ -511,8 +511,13 @@ Comprobantes: `src/modules/cotizaciones/areas/comprobantes/CLAUDE.md`.
     varias, y «Sin fase».
 - **Alta** (`?panel=nuevo`, «Nuevo» o `N`): un modal con las tarjetas del acomodo de su origen; foco en el campo que abre activo (persona →
   origen → fábrica). «Crear vehículo» (o Enter) abre **«Vehículo creado · <título>»**: «Ver la ficha», «Cotizar este vehículo»
-  (`cotizaciones.crear`) y «Crear otro vehículo». `Ctrl/Cmd+S` crea y cierra («… #N creado» con «Abrir ficha»); `Ctrl/Cmd+Enter` y un pegado
-  de varias líneas lo dejan abierto. La edición va en drawer; desde la hoja de cotizar, el alta, en su panel.
+  (`cotizaciones.crear`) y «Crear otro vehículo». `Ctrl/Cmd+S` crea y cierra («… #N creado» con «Abrir ficha»); `Ctrl/Cmd+Enter` y, con más
+  de un enlace por alta, un pegado de varias líneas lo dejan abierto. La edición va en drawer; desde la hoja de cotizar, el alta, en su panel.
+  - **Traer de la subasta con 1 enlace por alta** (el de fábrica): un campo de una línea, «Enlace de la subasta, VIN o lote», sin ayuda;
+    pegar trae y Enter trae (no crea). Lo traído llena los campos y se crea con «Crear vehículo»: no hay «Revisar y guardar» ni línea
+    «En el formulario». Pegar varias líneas trae la primera y avisa «Se usó sólo el primer enlace.». Lo que no llega al formulario
+    (consultando, fallida con «Reintentar»/«Seguir a mano»/«Ir a Integraciones», ya en el inventario con «Abrir») sigue en «Resultado por
+    línea». Con más de 1: «Enlaces, VIN o lotes», «Uno por línea, hasta N.» y «Revisar y guardar» por línea.
 - **Fotos:** sólo en «Editar imágenes» (`?panel=imagenes`): lo que no entra (no es foto, > 25 MB, repetida, pasa de 24) se dice antes de
   subir; reordenar con `Alt+←/→`.
 - **«⋯» del vehículo** (igual en fila, tarjeta y ficha; `accionesDeVehiculo()`): **«Ver ficha»** (sólo en la lista, para todo rol y origen:
@@ -584,10 +589,14 @@ lead», que dice si el acomodo es de fábrica, propio o ilegible): «Nuevo lead�
 ### Vehículos: alta por origen (estados propios)
 
 La pestaña «Alta» de un origen (`/configuracion/origenes/<id>/alta`, `origenes.gestionar`): el editor de «Leads: formulario de alta» con el
-alta de vehículo de ese origen (datos de muestra; «Traer de la subasta» apagado o su aviso) y la tarjeta «Campo que abre activo».
+alta de vehículo de ese origen (datos de muestra; «Traer de la subasta» apagado, con la forma de sus enlaces por alta, o su aviso) y las
+tarjetas «Campo que abre activo» y «Enlaces por alta».
 
 - **Campo que abre activo** (`?panel=campo-activo`, en todo ancho): «De fábrica (<campo>)» o un control del alta. `PT409`: «Ana cambió el
   campo que abre activo hace 3 min.» con «Recargar».
+- **Enlaces por alta** (`?panel=enlaces-por-alta`, sólo en un origen de subasta, en todo ancho): «1 (de fábrica)» o «Hasta N, uno por
+  línea»; un número de 1 a 20 («Escribe un número de 1 a 20.» junto al campo, sin enviar). `PT409`: «Ana cambió los enlaces por alta hace
+  3 min.» con «Recargar»; lo escrito queda.
 
 ### Flujos: configuración (estados propios)
 

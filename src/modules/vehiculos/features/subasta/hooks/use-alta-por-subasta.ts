@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CampoDeLayout } from '@/modules/origenes/client'
 import type { CampoDeVehiculo } from '../../../entities/campo'
+import { primerEnlace } from '../../../entities/enlaces-por-alta'
 import type { Fuentes } from '../../../entities/esquema'
 import { columnasDeEntrada, type DatosDeSubasta } from '../../../entities/subasta'
 import type { ResultadoDeFotos } from '../../../entities/subasta-fotos'
 import type { FormularioDeVehiculo } from '../../alta/hooks/use-formulario-de-vehiculo'
-import type { Linea } from '../lineas'
+import type { EstadoDeLinea, Linea } from '../lineas'
 import { useAltaDeLista } from './use-alta-de-lista'
 import { useConsultaDeSubasta } from './use-consulta-de-subasta'
 import type { GuardadoDeLinea } from './use-guardado-de-subasta'
@@ -25,6 +26,8 @@ type Args = {
   }) => Promise<ResultadoDeFotos>
   // Lo último que se guardó desde el formulario y de qué línea venía.
   guardado: GuardadoDeLinea | null
+  // Los enlaces por alta del origen: con 1, lo pegado es una sola línea.
+  tope: number
   // Lo que arranca escrito en el pegado (el panel del vehículo de la hoja de cotizar trae lo que se tipeó en su buscador).
   textoInicial?: string
   // Consulta una vez al montarse, con ese texto. Cada consulta gasta cuota de apibara: quien lo pide es quien acaba de decidir traer.
@@ -51,6 +54,47 @@ function useConsultaAlMontar(
   }, [pedido, texto])
 }
 
+// Lo escrito en el campo para pegar. Con 1 enlace por alta, lo que arranca escrito se queda en su primera línea, y un pegado de varias líneas
+// se avisa («Se usó sólo el primer enlace.») hasta que se tipea.
+function usePegado(tope: number, textoInicial: string) {
+  const [inicial] = useState(() =>
+    tope === 1 ? primerEnlace(textoInicial) : { texto: textoInicial, habiaMas: false },
+  )
+  const [texto, setTexto] = useState(inicial.texto)
+  const [soloElPrimero, setSoloElPrimero] = useState(inicial.habiaMas)
+  return {
+    inicial,
+    texto,
+    soloElPrimero,
+    // Lo tipeado apaga el aviso.
+    escribir: (nuevo: string) => {
+      setTexto(nuevo)
+      setSoloElPrimero(false)
+    },
+    // Lo pegado en el campo de una línea, con si traía más líneas.
+    fijarPegado: (pegado: string, habiaMas: boolean) => {
+      setTexto(pegado)
+      setSoloElPrimero(habiaMas)
+    },
+  }
+}
+
+// Lo que se guardó desde el formulario y venía de una línea: esa línea queda guardada.
+function useLineaGuardada(
+  guardado: GuardadoDeLinea | null,
+  fijarEstado: (clave: string, estado: EstadoDeLinea) => void,
+) {
+  useEffect(() => {
+    if (guardado?.clave) {
+      fijarEstado(guardado.clave, {
+        tipo: 'guardada',
+        vehiculoId: guardado.vehiculoId,
+        numero: guardado.numero,
+      })
+    }
+  }, [guardado, fijarEstado])
+}
+
 const SIN_DATOS: DatosDeSubasta = { columnas: {}, atributos: {}, sinCoincidencia: [] }
 
 // El alta desde apibara: lo pegado, la consulta, qué línea está en el formulario y el guardado en
@@ -62,12 +106,13 @@ export function useAltaPorSubasta({
   estado,
   traerFotos,
   guardado,
+  tope,
   textoInicial = '',
   consultarAlMontar = false,
 }: Args) {
-  const [texto, setTexto] = useState(textoInicial)
+  const { inicial, texto, soloElPrimero, escribir, fijarPegado } = usePegado(tope, textoInicial)
   const [sinLlenar, setSinLlenar] = useState<string[]>([])
-  const consulta = useConsultaDeSubasta({ origenId, campos })
+  const consulta = useConsultaDeSubasta({ origenId, campos, tope })
   const { fijarEstado } = consulta
   const lote = useAltaDeLista({
     origenId,
@@ -78,16 +123,7 @@ export function useAltaPorSubasta({
   })
   const ocupado = consulta.consultando || lote.progreso !== null || estado.enCurso
 
-  // Lo que se guardó desde el formulario y venía de una línea: esa línea queda guardada.
-  useEffect(() => {
-    if (guardado?.clave) {
-      fijarEstado(guardado.clave, {
-        tipo: 'guardada',
-        vehiculoId: guardado.vehiculoId,
-        numero: guardado.numero,
-      })
-    }
-  }, [guardado, fijarEstado])
+  useLineaGuardada(guardado, fijarEstado)
 
   // Pone la línea en el formulario. Con varias líneas, guardar una no cierra el panel: quedan las
   // demás (por eso la clave sólo viaja cuando son más de una).
@@ -111,11 +147,19 @@ export function useAltaPorSubasta({
       usar(una, 1)
     }
   }
-  useConsultaAlMontar(consultar, textoInicial, consultarAlMontar)
+  useConsultaAlMontar(consultar, inicial.texto, consultarAlMontar)
 
   return {
     texto,
-    setTexto,
+    setTexto: escribir,
+    soloElPrimero,
+    // Lo pegado en el campo de una línea: queda escrito y se consulta en el acto (una vez: cada consulta gasta cuota de apibara).
+    pegarUno: (pegado: string, habiaMas: boolean) => {
+      fijarPegado(pegado, habiaMas)
+      if (pegado.trim() !== '' && !ocupado) {
+        void consultar(pegado)
+      }
+    },
     sinLlenar,
     consulta,
     lote,

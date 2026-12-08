@@ -706,7 +706,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Refrescar** — `refrescarSubasta` / `vehiculo_subasta_refrescar()`: volver a preguntar a apibara.
 - **Actualizar los datos** — `<ActualizarLosDatos>`, `useActualizarLosDatos()`, `?panel=actualizar-datos`: reconsulta apibara y sus fotos.
 - **Editar imágenes** — `<PanelDeImagenes>`, `?panel=imagenes`: las fotos del vehículo en un drawer, desde el «⋯».
-- **Línea pegada** — `Linea` / `lineasDePegado()`: renglón pegado para alta desde apibara (enlace, VIN o lote); hasta 20.
+- **Línea pegada** — `Linea` / `lineasDePegado()`: renglón pegado para alta desde apibara (enlace, VIN o lote); hasta los enlaces por alta del origen (con 1, el campo es de una línea).
+- **Enlaces por alta** — `vehiculos_alta_por_origen.enlaces_por_alta` / `enlacesPorAlta`, `vehiculo_alta_enlaces_guardar()`: cuántos enlaces, VIN o lotes trae de una vez el alta de vehículo de un origen de subasta (1 de fábrica, hasta 20); con 1, lo traído llena el formulario y se crea con «Crear vehículo».
 - **Fotos de la subasta** — `fotosDeSubasta()` / `<BotonTraerFotos>`: las primeras 24 imágenes de la respuesta.
 - **Cuota de apibara** — `UsoDeApibara`: consultas hechas y restantes en el período; agotada (429), calla hasta que vence.
 - **Limpieza automática** — `limpieza_automatica_correr()`, `ajustes_empresa.limpieza_automatica`: de madrugada, a la papelera los importados sin ancla.

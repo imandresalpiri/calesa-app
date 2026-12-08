@@ -39,10 +39,11 @@ export type Linea = {
 export type Pegado = { lineas: Linea[]; recortadas: number }
 
 // Lo pegado como líneas: las que no se entienden quedan fallidas, con su motivo, y no consultan.
-// Más de `MAXIMO_DE_LINEAS` se recortan y se dice cuántas.
-export function lineasDePegado(texto: string): Pegado {
+// Más del tope (los enlaces por alta del origen, acotados a 1..`MAXIMO_DE_LINEAS`) se recortan y se dice cuántas.
+export function lineasDePegado(texto: string, tope: number = MAXIMO_DE_LINEAS): Pegado {
+  const maximo = Math.min(MAXIMO_DE_LINEAS, Math.max(1, Math.trunc(tope)))
   const todas = lineasDe(texto)
-  const lineas = todas.slice(0, MAXIMO_DE_LINEAS).map((linea, indice): Linea => {
+  const lineas = todas.slice(0, maximo).map((linea, indice): Linea => {
     const leida = interpretarLinea(linea)
     return leida.ok
       ? {
@@ -58,7 +59,7 @@ export function lineasDePegado(texto: string): Pegado {
           estado: { tipo: 'fallida', codigo: null, mensaje: leida.motivo },
         }
   })
-  return { lineas, recortadas: Math.max(0, todas.length - MAXIMO_DE_LINEAS) }
+  return { lineas, recortadas: Math.max(0, todas.length - maximo) }
 }
 
 export type AccionDeLineas =

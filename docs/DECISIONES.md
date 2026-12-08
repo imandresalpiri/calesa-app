@@ -140,6 +140,9 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`; aquí, el porqué.
 - **Un solo «⋯» del vehículo, con «Cotizar vehículo» primero.** Sin poder editar ese vehículo, apagadas con el motivo; sin la clave en el origen, ocultas (un lector no ve un «⋯» lleno de apagadas).
 - **«Ver ficha» abre el «⋯» de la lista, sola y antes de «Cotizar vehículo»,** en todo origen y para todo rol; en la ficha no va. Es un enlace real (abre en otra pestaña), no un `router.push`.
 - **Los paneles del «⋯» de la lista se leen en el servidor al abrirse**: el bruto de la subasta no cruza, la galería se redibuja sola y ninguna fila suma hooks ni nodos.
+- **Los enlaces por alta son un tope de interfaz, con versión propia en la fila del alta del origen**: la cuota de apibara se cuida por línea y
+  cortando la cola (429), no en la base; la edge function no lo lee y `buscarRepetidos` sigue con su tope absoluto de 20. Van en una columna
+  propia (no dentro del acomodo): un acomodo de fábrica no los pierde y no chocan con quien acomoda.
 - **«Actualizar los datos» es «Refrescar» con confirmación y las fotos que faltan**; su `<Modal>` es propio porque `<Confirmar>` fija «Cancelar».
 - **Los avisos llevan rutas resueltas por `src/app`** (`vehiculos` no conoce `logistica` ni `repuestos`); «Ver el proyecto de repuestos» sólo en la ficha: sin otra lectura por página.
 - **La zona de una subasta sale del estado del patio** («hora del patio»); sin estado, nunca una inventada.

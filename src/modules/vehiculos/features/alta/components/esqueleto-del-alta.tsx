@@ -11,15 +11,14 @@ import { TRAER_DE_LA_SUBASTA, type CampoDelAlta } from '../../../entities/modelo
 import { useControlesDelAlta } from '../hooks/use-controles-del-alta'
 import { useFuentesDelPanel } from '../hooks/use-fuentes-del-panel'
 
-// La forma del bloque de la subasta mientras se lee el acomodo: la etiqueta, lo pegado (tres renglones), la ayuda y «Traer datos»; apagada, su
-// aviso.
+// La forma del bloque de la subasta mientras se lee el acomodo: la etiqueta, el campo de una línea (la forma de 1 enlace por alta, la de fábrica: un
+// origen con más salta al llegar, como uno con acomodo propio) y «Traer datos»; apagada, su aviso.
 function EsqueletoDeLaSubasta({ apibara }: { apibara: boolean }) {
   return apibara ? (
     <div className="grid gap-3">
       <div className="grid gap-1.5">
-        <Skeleton className="h-(--text-sm) w-32" />
-        <Skeleton className="h-[4.75rem] w-full" />
-        <Skeleton className="h-5 w-40" />
+        <Skeleton className="h-(--text-sm) w-48" />
+        <Skeleton className="h-11 w-full md:h-9" />
       </div>
       <Skeleton className="h-11 w-28 md:h-8" />
     </div>

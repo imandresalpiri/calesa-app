@@ -116,6 +116,7 @@ function AltaCargada(props: Props & { layout: LayoutActivo; leida: AltaParaCrear
           apibara={apibara}
           traerFotos={subasta.traerFotos}
           guardado={subasta.guardado}
+          enlacesPorAlta={leida.enlacesPorAlta}
           textoInicial={textoInicial}
           consultarAlMontar={consultarAlMontar}
         />

@@ -6,16 +6,14 @@ import type { CampoDeLayout, OrigenResumen } from '@/modules/origenes/client'
 import { NOMBRE_DE_PLATAFORMA, plataformasConocidas } from '@/shared/lib/apibara'
 import { Aviso } from '@/shared/ui/aviso'
 import { Bloque } from '@/shared/ui/bloque'
-import { Button } from '@/shared/ui/button'
-import { Label } from '@/shared/ui/label'
-import { Textarea } from '@/shared/ui/textarea'
-import { MAXIMO_DE_LINEAS, type DisponibilidadDeApibara } from '../../../entities/apibara'
+import type { DisponibilidadDeApibara } from '../../../entities/apibara'
 import type { Fuentes } from '../../../entities/esquema'
 import { fotosDeSubasta, type ResultadoDeFotos } from '../../../entities/subasta-fotos'
 import type { FormularioDeVehiculo } from '../../alta/hooks/use-formulario-de-vehiculo'
 import { useAltaPorSubasta } from '../hooks/use-alta-por-subasta'
 import type { GuardadoDeLinea } from '../hooks/use-guardado-de-subasta'
 import { ListaDeLineas } from './lista-de-lineas'
+import { PegadoDeSubasta } from './pegado-de-subasta'
 import { RUTA_DE_INTEGRACIONES } from '../ruta'
 import { NOTA_DE_SUBASTA, TITULO_DE_SUBASTA } from '../../../entities/modelo-del-alta'
 
@@ -33,6 +31,8 @@ type Props = {
   }) => Promise<ResultadoDeFotos>
   // Lo último que se dio de alta desde el formulario, y de qué línea venía.
   guardado: GuardadoDeLinea | null
+  // Los enlaces por alta del origen (docs/GLOSARIO.md): con 1, un campo de una línea y lo traído va directo al formulario.
+  enlacesPorAlta: number
   // Lo que arranca pegado y si se consulta al montarse (el panel del vehículo de la hoja de cotizar; el inventario no pasa ninguno).
   textoInicial?: string
   consultarAlMontar?: boolean
@@ -82,64 +82,10 @@ function ApibaraApagada({ puedeConfigurar }: { puedeConfigurar: boolean }) {
   )
 }
 
-type PropsDelPegado = {
-  texto: string
-  alCambiar: (texto: string) => void
-  ocupado: boolean
-  consultando: boolean
-  recortadas: number
-  alConsultar: () => void
-}
-
-// Donde se pega lo que se quiere traer: uno por línea.
-function PegadoDeSubasta({
-  texto,
-  alCambiar,
-  ocupado,
-  consultando,
-  recortadas,
-  alConsultar,
-}: PropsDelPegado) {
-  return (
-    <>
-      <div className="grid gap-1.5">
-        <Label htmlFor="pegado-de-subasta">Enlaces, VIN o lotes</Label>
-        <Textarea
-          id="pegado-de-subasta"
-          value={texto}
-          rows={3}
-          disabled={ocupado}
-          aria-describedby="ayuda-de-pegado"
-          onChange={(evento) => {
-            alCambiar(evento.target.value)
-          }}
-        />
-        <p id="ayuda-de-pegado" className="text-(length:--text-sm) text-(--color-ink-faint)">
-          Uno por línea, hasta {MAXIMO_DE_LINEAS}.
-        </p>
-      </div>
-      <div>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={ocupado || texto.trim() === ''}
-          onClick={alConsultar}
-        >
-          {consultando ? 'Consultando…' : 'Traer datos'}
-        </Button>
-      </div>
-      {recortadas > 0 ? (
-        <Aviso tono="aviso">
-          Se consultaron las primeras {MAXIMO_DE_LINEAS}; quedaron fuera {recortadas}.
-        </Aviso>
-      ) : null}
-    </>
-  )
-}
-
 // El comienzo del alta en un origen de subasta: pegar un enlace de Copart o IAAI, un VIN o un lote
-// (o varios, uno por línea) y que apibara llene la ficha. Nada se guarda hasta confirmarlo, y si
-// apibara está apagada o falla, el formulario de abajo sigue siendo el de siempre.
+// (o varios, uno por línea, si los enlaces por alta del origen son más de 1) y que apibara llene la
+// ficha. Nada se guarda hasta confirmarlo, y si apibara está apagada o falla, el formulario de abajo
+// sigue siendo el de siempre.
 export function AltaPorSubasta({
   origen,
   campos,
@@ -148,10 +94,12 @@ export function AltaPorSubasta({
   apibara,
   traerFotos,
   guardado,
+  enlacesPorAlta,
   textoInicial,
   consultarAlMontar,
   sinMarco = false,
 }: Props) {
+  const tope = enlacesPorAlta
   const alta = useAltaPorSubasta({
     origenId: origen.id,
     campos,
@@ -159,6 +107,7 @@ export function AltaPorSubasta({
     estado,
     traerFotos,
     guardado,
+    tope,
     ...(textoInicial === undefined ? {} : { textoInicial }),
     ...(consultarAlMontar === undefined ? {} : { consultarAlMontar }),
   })
@@ -170,15 +119,19 @@ export function AltaPorSubasta({
   const cuerpo = (
     <div className="grid gap-3">
       <PegadoDeSubasta
+        tope={tope}
         texto={alta.texto}
         alCambiar={alta.setTexto}
         ocupado={alta.ocupado}
         consultando={consulta.consultando}
         recortadas={consulta.recortadas}
+        soloElPrimero={alta.soloElPrimero}
         alConsultar={() => void alta.consultar()}
+        alPegarUno={alta.pegarUno}
       />
       <ListaDeLineas
         lineas={consulta.lineas}
+        conRevisar={tope > 1}
         usada={estado.subasta?.clave ?? null}
         ocupado={alta.ocupado}
         puedeConfigurar={apibara.puedeConfigurar}

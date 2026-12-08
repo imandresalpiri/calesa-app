@@ -16,6 +16,7 @@ import {
   type EstadoDeApibara,
   type VehiculoDeSubasta,
 } from './soporte/apibara'
+import { fijarEnlacesPorAlta } from './soporte/enlaces-por-alta'
 import { aLaVista, descartarAviso, entrar } from './soporte/inventario'
 
 // @sin-celular-archivo: igual en pasos y elementos en escritorio y celular, y su JS del celular lo ejecuta otra prueba que se queda (scripts/comparar-anchos.mjs, 5a-fix-3)
@@ -49,7 +50,27 @@ async function abrirAlta(page: Page): Promise<Locator> {
   return panel
 }
 
+// Con 1 enlace por alta (el de fábrica): el campo de una línea, y Enter trae (no crea).
+const unEnlace = (panel: Locator) => panel.getByLabel('Enlace de la subasta, VIN o lote')
+
 async function pegar(panel: Locator, texto: string): Promise<void> {
+  await unEnlace(panel).fill(texto)
+  await unEnlace(panel).press('Enter')
+}
+
+// Pega como el portapapeles (el navegador juntaría las líneas en un `<input>`): el campo toma la primera y trae.
+async function pegarDelPortapapeles(panel: Locator, texto: string): Promise<void> {
+  await unEnlace(panel).evaluate((campo, pegado) => {
+    const datos = new DataTransfer()
+    datos.setData('text/plain', pegado)
+    campo.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData: datos, bubbles: true, cancelable: true }),
+    )
+  }, texto)
+}
+
+// Con más de 1: el de varias líneas y «Traer datos».
+async function pegarVarias(panel: Locator, texto: string): Promise<void> {
   await panel.getByLabel('Enlaces, VIN o lotes').fill(texto)
   await panel.getByRole('button', { name: 'Traer datos' }).click()
 }
@@ -72,8 +93,10 @@ test('un enlace de Copart llena la ficha, que se edita antes de guardar, y trae 
   const panel = await abrirAlta(page)
   await pegar(panel, ENLACE_DE_COPART)
 
-  // La ficha queda llena y editable; nada se guardó todavía.
+  // La ficha queda llena y editable; nada se guardó todavía (Enter trajo, no creó), y no hay paso de revisión.
   await expect(panel.getByText('Datos traídos de Copart · lote 58540656')).toBeVisible()
+  await expect(panel.getByText('Uno por línea', { exact: false })).toHaveCount(0)
+  await expect(panel.getByRole('button', { name: 'Revisar y guardar' })).toHaveCount(0)
   await expect(panel.getByText('Se traen 14 fotos al guardar.')).toBeVisible()
   await expect(panel.getByLabel('Título (obligatorio)')).toHaveValue('2024 FORD BRONCO BIG BEND')
   await expect(panel.getByLabel('Marca', { exact: true })).toHaveValue('FORD')
@@ -128,6 +151,7 @@ test('varias líneas: resultado por línea, una que falla, otra que ya está y l
   page,
 }) => {
   test.setTimeout(150_000)
+  fijarEnlacesPorAlta(subasta.id, 20)
   await entrar(page, duena)
   const segundo = otroCopart({
     title: '2019 TEST SEGUNDO',
@@ -141,7 +165,7 @@ test('varias líneas: resultado por línea, una que falla, otra que ya está y l
     return fallo('no_encontrado')
   })
   const panel = await abrirAlta(page)
-  await pegar(panel, ['45312823', '11111111', 'hola', '58540656', '66666666'].join('\n'))
+  await pegarVarias(panel, ['45312823', '11111111', 'hola', '58540656', '66666666'].join('\n'))
 
   const lista = panel.getByRole('list', { name: 'Resultado por línea' })
   await expect(lista.getByText('2011 LEXUS ES 350')).toBeVisible()
@@ -182,6 +206,8 @@ test('varias líneas: resultado por línea, una que falla, otra que ya está y l
   expect(otro?.titulo).toBe('2019 TEST SEGUNDO')
   // La repetida y la que falló no entraron.
   expect(await vehiculoPorLote(subasta.id, '11111111')).toBeNull()
+  // Lo que sigue vuelve al de fábrica (el archivo es serial).
+  fijarEnlacesPorAlta(subasta.id, 1)
 })
 
 test('con apibara apagada el alta sigue a mano', async ({ page }) => {
@@ -191,7 +217,7 @@ test('con apibara apagada el alta sigue a mano', async ({ page }) => {
   await expect(
     panel.getByText('La consulta de subastas está apagada: carga el vehículo a mano.'),
   ).toBeVisible()
-  await expect(panel.getByLabel('Enlaces, VIN o lotes')).toHaveCount(0)
+  await expect(unEnlace(panel)).toHaveCount(0)
   await expect(panel.getByRole('link', { name: 'Ir a Integraciones' })).toHaveAttribute(
     'href',
     '/configuracion/empresa/integraciones',
@@ -214,12 +240,16 @@ test('cuota agotada: se dice claro, no se reintenta y se sigue a mano sin perder
   await entrar(page, duena)
   await simularApibara(page, () => fallo('cuota'))
   const panel = await abrirAlta(page)
-  await pegar(panel, ENLACE_DE_COPART)
+  // Se pegan dos líneas en el campo de una: trae sólo la primera y lo dice.
+  await pegarDelPortapapeles(panel, `${ENLACE_DE_COPART}\n12345678`)
+  await expect(unEnlace(panel)).toHaveValue(ENLACE_DE_COPART)
+  await expect(panel.getByText('Se usó sólo el primer enlace.')).toBeVisible()
 
   const lista = panel.getByRole('list', { name: 'Resultado por línea' })
   await expect(
     lista.getByText('Se agotó la cuota de consultas de este período. Puedes seguir a mano.'),
   ).toBeVisible()
+  await expect(lista.getByRole('listitem')).toHaveCount(1)
   // Reintentar sólo gastaría otra consulta.
   await expect(lista.getByRole('button', { name: 'Reintentar' })).toHaveCount(0)
   await expect(lista.getByRole('link', { name: 'Ir a Integraciones' })).toBeVisible()
@@ -268,8 +298,9 @@ test('un corte del momento se reintenta; una clave rechazada lleva a Integracion
     lista.getByText('La consulta tardó demasiado en responder. Vuelve a intentar o sigue a mano.'),
   ).toBeVisible()
   await lista.getByRole('button', { name: 'Reintentar' }).click()
-  // Una sola línea y bien: llena la ficha.
+  // Una sola línea y bien: llena la ficha, sin paso de revisión.
   await expect(panel.getByLabel('Título (obligatorio)')).toHaveValue('2020 TEST REINTENTO')
+  await expect(panel.getByRole('button', { name: 'Revisar y guardar' })).toHaveCount(0)
   expect(intentos).toBe(2)
 
   await pegar(panel, '88888888')

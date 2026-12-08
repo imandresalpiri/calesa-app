@@ -8,6 +8,8 @@ const fila = (acomodo: unknown) => ({
   acomodo_actualizado_en: '2026-12-01 22:47:43.123456+00',
   campo_activo: 'vin',
   campo_activo_actualizado_en: '2026-12-01 22:47:43.5+00',
+  enlaces_por_alta: 3,
+  enlaces_por_alta_actualizado_en: '2026-12-08 15:35:18.25+00',
 })
 const tarjeta = (campos: { clave: string; ancho: 'entera' }[]) => ({
   id: 'grupo-principales',
@@ -28,7 +30,17 @@ describe('altaDelOrigenDesde', () => {
       acomodoActualizadoEn: '2026-12-01 22:47:43.123456+00',
       campoActivo: 'vin',
       campoActivoActualizadoEn: '2026-12-01 22:47:43.5+00',
+      enlacesPorAlta: 3,
+      enlacesPorAltaActualizadoEn: '2026-12-08 15:35:18.25+00',
     })
+  })
+
+  it('unos enlaces por alta fuera de rango o ilegibles se leen como 1, sin descartar la fila', () => {
+    for (const enlaces of [0, 21, 2.5, 'tres', null]) {
+      expect(altaDelOrigenDesde({ ...fila(null), enlaces_por_alta: enlaces })?.enlacesPorAlta).toBe(
+        1,
+      )
+    }
   })
 
   it('un acomodo con el título es propio; sin el título, ilegible', () => {
@@ -42,5 +54,8 @@ describe('altaDelOrigenDesde', () => {
   it('una fila que no se entiende es nula', () => {
     expect(altaDelOrigenDesde(undefined)).toBeNull()
     expect(altaDelOrigenDesde({ origen_id: ORIGEN })).toBeNull()
+    expect(
+      altaDelOrigenDesde({ ...fila(null), enlaces_por_alta_actualizado_en: undefined }),
+    ).toBeNull()
   })
 })
