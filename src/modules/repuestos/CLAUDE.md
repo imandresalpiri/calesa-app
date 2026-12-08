@@ -1,6 +1,6 @@
 # repuestos
 
-Proyectos de repuestos por vehículo (o externos), ítems que recorren el flujo de su origen con el mismo motor, imágenes, stock, compras con permiso de costos y un cotizador propio con configuración versionada.
+Proyectos de repuestos (por vehículo o externos), sus ítems en el flujo del origen, imágenes, stock, compras (costos) y cotizador versionado.
 
 Abierto: `docs/PENDIENTES.md`.
 
@@ -27,12 +27,13 @@ Abierto: `docs/PENDIENTES.md`.
 - `infra/items/guardar.ts`: una celda es un `update` por columna versionado (`.eq('actualizado_en', …)`): cero filas nunca es éxito; `colaPorClave` evita
   que dos celdas del mismo ítem choquen.
 - `infra/compras/comprobante.client.ts`: bucket privado `comprobantes`, `<proyecto>/<sha-256>.<ext>`, sin comprimir.
-- La `XCell` de la hoja y del panel del ítem va densa: su contenedor lleva `XCELL_COMPACTA`. «Agregar ítem» es un formulario corto (`formulario-de-alta.tsx`, reglas en `entities/items/alta.ts`).
+- `XCell` de la hoja y del panel: densa (`XCELL_COMPACTA`). «Agregar ítem»: `formulario-de-alta.tsx` y `entities/items/alta.ts`.
+- «Estado del ítem»: «Paso» es de `logistica`; «Cotización al cliente», del área `cotizador`; `src/app` los une y sin clave no lee cotizaciones (vacío no es «Por cotizar»).
 - Carreras del stock: `scripts/carreras/repuestos-stock.mjs`.
 
 ## Tablas
 
-`repuestos_catalogos` (los cuatro catálogos), `repuestos_proyectos`, `repuestos_items`,
+`repuestos_catalogos`, `repuestos_proyectos`, `repuestos_items`,
 `repuestos_items_imagenes`, `repuestos_stock_movimientos`, `repuestos_compras`, `repuestos_cotizador_config`, `repuestos_tramos_logistica`,
 `repuestos_cajas`, `repuestos_cotizaciones`, `repuestos_cotizaciones_lineas`.
 

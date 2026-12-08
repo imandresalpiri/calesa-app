@@ -3,6 +3,7 @@ import type { HuecoDeLaUnidad } from '../entities/nucleo/hueco'
 import {
   HuecoDeHistorialDiferido,
   HuecoDeNotasDiferido,
+  HuecoDelPasoDiferido,
   HuecoQueFaltaDiferido,
 } from '../features/mover/components/diferidos'
 
@@ -13,7 +14,7 @@ export const HUECOS_DE_MOVER_EN_LA_UNIDAD: readonly HuecoDeLaUnidad[] = [
     // Ver el panel basta para ver lo que falta; mover lo decide cada botón con `flujos.mover` y la base.
     permisos: ['logistica.ver'],
     regla: null,
-    repuesto: { permisos: ['repuestos.ver'], regla: null, componente: HuecoQueFaltaDiferido },
+    repuesto: { permisos: ['repuestos.ver'], regla: null, componente: HuecoDelPasoDiferido },
     componente: HuecoQueFaltaDiferido,
   },
   {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, type ComponentType } from 'react'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { useUltimo } from '@/shared/ui/use-ultimo'
 import {
@@ -12,6 +12,7 @@ import {
 } from '../../../entities/mover/dialogo-de-que-falta'
 import { queMostrarDeLaFase } from '../../../entities/mover/fase-vista'
 import { listaDeDestinos } from '../../../entities/mover/ganada'
+import { pasoSinAcciones } from '../../../entities/mover/paso-del-item'
 import type { UnidadAbierta } from '../../../entities/nucleo/unidad'
 import { useDestinoInicialDelMover } from '../../nucleo/destino-inicial'
 import type { QueFalta as Leido } from '../actions/leer-que-falta'
@@ -22,7 +23,7 @@ import { useModoGanada } from '../hooks/use-modo-ganada'
 import type { useParaMover } from '../hooks/use-para-mover'
 import type { useCadenaDeLaPagina } from './cadena/proveedor-de-la-cadena'
 import { ModalDeQueFaltaDiferido } from './diferidos-de-que-falta'
-import { ListaDeDestinos, type ListaDeQueFalta } from './lista-de-destinos'
+import { ListaDeDestinos, type ListaDeQueFalta, type PropsDeLaLista } from './lista-de-destinos'
 import { PedirloDeQueFalta } from './pedirlo-de-que-falta'
 import { renglonDe } from './renglon-de'
 
@@ -33,6 +34,8 @@ type Props = {
   paraMover: ReturnType<typeof useParaMover>
   // Nula fuera de la página de la unidad.
   cadena: Cadena
+  // Cómo se dibuja lo que está a la vista: la lista de destinos de un vehículo o el renglón «Paso» de un ítem.
+  Lista?: ComponentType<PropsDeLaLista>
 }
 
 // Lo que el modal muestra, según la URL y la fase que se toca en la cadena. El mismo objeto mientras nada de eso cambia (se conserva mientras el modal se va).
@@ -101,7 +104,7 @@ function usePedibles(dato: Leido | null, cadena: Cadena) {
 
 // La lista de la lectura (en «La ganamos», `?ganada=si`, sólo un vehículo: las fases que no son la subasta), el borrador con que se mueve y el modal de la URL, que a veces
 // se abre solo.
-function useEstadoDeQueFalta(unidad: UnidadAbierta, dato: Leido | null) {
+function useEstadoDeQueFalta(unidad: UnidadAbierta, dato: Leido | null, quieto: boolean) {
   const modoGanada = useModoGanada()
   const lista = dato ? listaDe(unidad, dato, modoGanada.activo) : null
   const borrador = useBorradorDeMover(lista?.vista.anotaGanada ? modoGanada : null)
@@ -110,7 +113,7 @@ function useEstadoDeQueFalta(unidad: UnidadAbierta, dato: Leido | null) {
   useAbrirSolo(
     loQueSeAbreSolo(
       unidad.id,
-      lista,
+      quieto ? null : lista,
       dato?.puedeMover ?? false,
       alEntrar !== null && alEntrar === url.destino ? alEntrar : null,
     ),
@@ -122,18 +125,19 @@ function useEstadoDeQueFalta(unidad: UnidadAbierta, dato: Leido | null) {
   return { modoGanada, lista, borrador, url }
 }
 
-// «Qué falta» con su lectura: los renglones a la vista y, en la URL, el modal con lo demás.
-export function QueFalta({ unidad, paraMover, cadena }: Props) {
+// «Qué falta» con su lectura: los renglones a la vista y, en la URL, el modal con lo demás. Un ítem en su fase final o de un proyecto cerrado no abre el modal, ni siquiera por URL.
+export function QueFalta({ unidad, paraMover, cadena, Lista = ListaDeDestinos }: Props) {
   const dato = paraMover.lectura.tipo === 'listo' ? paraMover.lectura.dato : null
-  const { modoGanada, lista, borrador, url } = useEstadoDeQueFalta(unidad, dato)
+  const quieto = unidad.delPaso !== undefined && pasoSinAcciones(unidad.delPaso) !== null
+  const { modoGanada, lista, borrador, url } = useEstadoDeQueFalta(unidad, dato, quieto)
   const contenido = useContenidoDelModal(url, cadena, dato)
-  const abierto = contenido !== null && !url.apartado
+  const abierto = contenido !== null && !url.apartado && !quieto
   const montado = useAbiertoAlgunaVez(abierto)
   const ultimo = useUltimo(contenido)
   const pedibles = usePedibles(dato, cadena)
   return (
     <>
-      <ListaDeDestinos
+      <Lista
         unidad={unidad}
         paraMover={paraMover}
         lista={lista}

@@ -1,6 +1,5 @@
 'use client'
 
-import { MOTIVO_SIN_PERMISO_DE_MOVER_UN_REPUESTO } from '@/modules/flujos/client'
 import { useEnLinea } from '@/shared/ui/use-en-linea'
 import { useId } from 'react'
 import {
@@ -22,7 +21,7 @@ import { RenglonDeUnDestino } from './renglon-de-un-destino'
 
 export type ListaDeQueFalta = ReturnType<typeof listaDeDestinos<QueFalta['destinos'][number]>>
 
-type Props = {
+export type PropsDeLaLista = {
   unidad: UnidadAbierta
   paraMover: ReturnType<typeof useParaMover>
   // Nula mientras la lectura no está.
@@ -34,7 +33,7 @@ type Props = {
 const NOTA = 'text-(length:--text-sm) text-(--color-ink-soft)'
 
 // Lo que se ve de «Qué falta»: la línea de estado, lo que pasa con la fase actual y un renglón por destino. En «La ganamos», sólo las fases que no son la subasta.
-export function ListaDeDestinos({ unidad, paraMover, lista, alElegir, alGanar }: Props) {
+export function ListaDeDestinos({ unidad, paraMover, lista, alElegir, alGanar }: PropsDeLaLista) {
   const { lectura, actualizando, releer, reintentar } = paraMover
   const enLinea = useEnLinea()
   const idSinConexion = useId()
@@ -51,9 +50,6 @@ export function ListaDeDestinos({ unidad, paraMover, lista, alElegir, alGanar }:
       {dato.faseActualId === null ? <p className={NOTA}>{SIN_FASE}</p> : null}
       {dato.fueraDeRegla.length > 0 ? <FueraDeRegla faltan={dato.fueraDeRegla} /> : null}
       <LineaDeGanada modo={modo} ofrecer={ofrecer} alGanar={alGanar} />
-      {!dato.puedeMover && unidad.tipo === 'repuesto' && vista.destinos.length > 0 ? (
-        <p className={NOTA}>{MOTIVO_SIN_PERMISO_DE_MOVER_UN_REPUESTO}</p>
-      ) : null}
       {vista.diceSinDestinos ? <p className={NOTA}>{SIN_DESTINOS}</p> : null}
       {vista.destinos.length > 0 ? (
         <ul className="grid gap-2" aria-label="A dónde puede pasar">

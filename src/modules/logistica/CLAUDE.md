@@ -1,8 +1,8 @@
 # logistica
 
-Operación diaria sobre el flujo: cadena por fase, mover con vista previa, documentos con aprobación y vencimiento, transporte (embarques y contenedores como entidades, con sus vehículos), declaraciones aduaneras, gastos y pagos, notas, alertas por demora y margen contra la cotización final.
+Operación diaria sobre el flujo: cadena por fase, mover con vista previa, documentos con aprobación y vencimiento, transporte (embarques y contenedores), declaraciones aduaneras, gastos y pagos, notas, alertas por demora y margen contra la cotización final.
 
-La tarea de oro la prueba `e2e/logistica-tarea-de-oro.spec.ts`. Lo abierto, en `docs/PENDIENTES.md`.
+Tarea de oro: `e2e/logistica-tarea-de-oro.spec.ts`. Lo abierto: `docs/PENDIENTES.md`.
 
 ## Entra y sale
 
@@ -22,9 +22,9 @@ La tarea de oro la prueba `e2e/logistica-tarea-de-oro.spec.ts`. Lo abierto, en `
 - **Tarjetas** (`docs/GLOSARIO.md` › «Tarjeta de la unidad»): `TARJETA_DEL_HUECO` es un `Record` (una clave nueva exige tarjeta); «Qué falta» va al costado, sin tarjeta. La tarjeta monta sus huecos sólo al abrir `?hueco=<tarjeta>` y deja desde el primer render un ancla `data-bloque-del-hueco` por hueco (`abrirHueco` la encuentra). Su resumen lo lee el servidor con tope y lo arma una función pura `entities/<área>/resumen.ts`; si falla, `resumenQueNoSeLeyo` y la tarjeta se abre igual.
 - Cada hueco va en su `LimiteDelHueco` y su `diferido()` con `aviso: 'aqui'`. La página de la unidad cambia de disposición sólo por CSS (`@container/unidad`): el mismo DOM en todo ancho. `useEnLaPagina()` dice si un área está en la página o en un drawer.
 - `pantallas/unidad-esqueletos.ts` es sólo para `loading.tsx`: el barril de `unidad-pagina` bajaría su chunk dos veces.
-- Las claves de URL y los `data-*` que comparten las áreas viven en `entities/nucleo/paneles-de-la-unidad.ts`.
-- **Barra:** `src/app/(app)/logistica/barra-de-logistica.tsx` en cada página, no en el layout (un layout no recibe `?origen=`). Sin `?origen=`, el último origen (`logistica.ultimo_origen`), sin redirigir; la unidad marca el de su vehículo y no lo guarda. Cada pestaña es un `EnlaceDeLogistica` (una regla y un permiso en el origen).
-- **Ítem de repuesto:** el panel abre una `UnidadAbierta` con su `flujoId` (`esUnidadDeVehiculo` estrecha); sólo `mover` y el núcleo la tipan. Un hueco sin variante `repuesto` no se dibuja para un ítem. En el panel de un ítem, un hueco se abre con `?seccion=` (`CLAVE_DE_SECCION_DEL_ITEM`): un `?panel=` lo cerraría.
+- Claves de URL y `data-*` entre áreas: `entities/nucleo/paneles-de-la-unidad.ts`.
+- **Barra:** `src/app/(app)/logistica/barra-de-logistica.tsx` en cada página, no en el layout (un layout no recibe `?origen=`). Sin `?origen=`, el último origen (`logistica.ultimo_origen`), sin redirigir; la unidad marca el de su vehículo y no lo guarda. Cada pestaña es un `EnlaceDeLogistica`.
+- **Ítem de repuesto:** el panel abre una `UnidadAbierta` con su `flujoId` (`esUnidadDeVehiculo` estrecha); sólo `mover` y el núcleo la tipan. Un hueco sin variante `repuesto` no se dibuja para un ítem. En el panel de un ítem, un hueco se abre con `?seccion=` (`CLAVE_DE_SECCION_DEL_ITEM`): un `?panel=` lo cerraría. Su «Qué falta» es el renglón «Paso» (`PasoDelRepuesto`, datos en `delPaso`).
 
 ## No se rompe
 
@@ -34,7 +34,7 @@ La tarea de oro la prueba `e2e/logistica-tarea-de-oro.spec.ts`. Lo abierto, en `
 - Una subasta no ganada no cuenta (cadena, demoradas, «Por aprobar», `alertas_demora`): `vehiculos_cadena_idx` es parcial y toda consulta que lo usa lleva el literal `situacion <> 'no_ganada'` (`supabase/tests/areas/situacion/cuenta.sql`).
 - «Qué falta»: las acciones de cada requisito se resuelven en el servidor (`resolverAccionesDeQueFalta`): ni permisos ni reglas viajan al navegador; `accionesADibujar` filtra sólo lo que sabe el DOM.
 - Mover envía `faseEsperada = unidad.faseId`; un ítem no ofrece «Pedirlo».
-- «Qué falta»: alto fijo y **un** modal que se aparta ante otra capa (en un ítem, `?dialogo=`).
+- «Qué falta»: alto fijo (en un ítem, del renglón) y **un** modal que se aparta ante otra capa (en un ítem, `?dialogo=`).
 - Un documento no se aprueba en la fila de la bandeja: se aprueba mirando el archivo. Editar y eliminar: a quien aprueba o sube; decide la base.
 - Se sube por hash (`<unidad>/<sha>.<ext>`) y recién entonces `registrarDocumentos`. Las URL de las miniaturas se piden juntas (`urlsDeLasMiniaturas`): la fila nunca pide una.
 - `monto_base`, «pagada» y «faltan» de la aduana (pagada: todos sus vehículos con un gasto vivo de tributos; un comprobante no es un pago) y el estado de embarques y contenedores los calcula la base.

@@ -2,12 +2,19 @@
 
 import { diferido } from '@/shared/ui/diferido'
 import { EsqueletoDelHueco } from '../../nucleo/components/esqueleto-del-hueco'
+import { EsqueletoDelPaso } from './esqueleto-del-paso'
 import { EsqueletoDeQueFalta } from './estado-de-la-lectura'
 
 // El hueco «Qué falta» se pide al hidratar el panel (nace abierto), no al dibujar la página: el panel de la unidad no carga su código hasta que se abre. Un hueco recibe sólo `{ unidad }`.
 export const HuecoQueFaltaDiferido = diferido(
   () => import('./hueco-que-falta').then((modulo) => modulo.HuecoQueFalta),
   { aviso: 'aqui', esqueleto: <EsqueletoDeQueFalta /> },
+)
+
+// El de un ítem de repuesto: el renglón «Paso» de su panel, con el mismo modal.
+export const HuecoDelPasoDiferido = diferido(
+  () => import('./hueco-del-paso').then((modulo) => modulo.HuecoDelPaso),
+  { aviso: 'aqui', esqueleto: <EsqueletoDelPaso /> },
 )
 
 // «Notas» e «Historial»: su código se pide al abrirse su tarjeta (su drawer monta el hijo entonces) y la lista se lee entonces.

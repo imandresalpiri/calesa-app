@@ -98,10 +98,10 @@ test('con sólo repuestos.ver, mover el ítem está apagado y dice por qué', as
   await page.goto(`/repuestos/${proyectoDeRepuestos}?item=${item}`)
   const panel = page.getByRole('dialog', { name: REPUESTO, exact: true })
   await expect(panel.getByRole('heading', { name: REPUESTO })).toBeVisible()
-  // «En tránsito» sale a dos destinos («Recibido» y «Perdido»): el motivo se dice una vez y ningún renglón ofrece «Mover».
-  await expect(panel.getByRole('button', { name: 'Ver qué falta para «Recibido»' })).toBeVisible()
+  // «En tránsito» sale a dos destinos («Recibido» y «Perdido»): se dice el que sigue, el motivo una vez y nada ofrece pasar.
+  await expect(panel.getByText('Sigue: Recibido · no falta nada')).toBeVisible()
   await expect(panel.getByText('No tienes permiso para mover repuestos.')).toHaveCount(1)
-  await expect(panel.getByRole('button', { name: /^Mover a «/ })).toHaveCount(0)
+  await expect(panel.getByRole('button', { name: /^Pasar a / })).toHaveCount(0)
 })
 
 test('la dueña pasa el ítem a «Recibido» desde la Cadena y el vehículo ya puede pasar de fase', async ({
@@ -115,7 +115,7 @@ test('la dueña pasa el ítem a «Recibido» desde la Cadena y el vehículo ya p
   await columna.getByRole('link', { name: REPUESTO }).click()
   const panel = page.getByRole('dialog', { name: 'Repuesto' })
   await expect(panel.getByRole('heading', { name: REPUESTO })).toBeVisible()
-  await panel.getByRole('button', { name: 'Mover a «Recibido»' }).click()
+  await panel.getByRole('button', { name: 'Pasar a Recibido' }).click()
   // «Recibido» no pide nada: en su modal el botón nace habilitado.
   const mover = page.getByRole('dialog', { name: 'Mover a «Recibido»' })
   await expect(mover.getByRole('button', { name: 'Recibir' })).toBeEnabled()
