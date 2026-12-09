@@ -87,21 +87,21 @@ test('T3 Ana, sin el permiso, no tiene «Tablero» en el menú y la ruta se lo d
   await page.context().clearCookies()
   await entrar(page, t.ana, { fresco: true })
   await page.goto('/')
-  await expect(page.getByRole('link', { name: 'Tablero', exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: /^Menú de / }).click()
+  await expect(page.getByRole('menuitem', { name: 'Mi perfil' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Tablero' })).toHaveCount(0)
 
   await page.goto('/tablero')
   await expect(page.getByText('No tienes permiso para ver esto')).toBeVisible()
   await expect(page.getByRole('group')).toHaveCount(0)
 })
 
-test('T4 la dueña llega al tablero desde el menú', async ({ page, isMobile }) => {
+test('T4 la dueña llega al tablero desde el menú del perfil', async ({ page }) => {
   await page.context().clearCookies()
   await entrar(page, t.duena, { fresco: true })
   await page.goto('/')
-  if (isMobile) {
-    await page.getByRole('button', { name: 'Abrir el menú' }).click()
-  }
-  await page.getByRole('link', { name: 'Tablero', exact: true }).click()
+  await page.getByRole('button', { name: /^Menú de / }).click()
+  await page.getByRole('menuitem', { name: 'Tablero' }).click()
   await expect(page).toHaveURL(/\/tablero$/)
   await expect(cifra(page, 'Leads creados')).toBeVisible()
 })

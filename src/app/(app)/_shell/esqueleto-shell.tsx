@@ -28,7 +28,7 @@ export function EsqueletoShell() {
           <Skeleton className="ml-auto size-8 rounded-(--radius-pill)" />
         </div>
         <div className="flex-1 p-4 md:p-6">
-          <EsqueletoBandeja />
+          <EsqueletoBandeja sinTitulo />
         </div>
       </div>
     </div>
