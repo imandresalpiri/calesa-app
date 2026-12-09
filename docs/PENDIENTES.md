@@ -296,7 +296,6 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** La barra del vehículo de la hoja desborda al 200 % — `flex-wrap`.
 - **[4-47]** La ayuda de una tabla corta en 1.000 filas sin enlace; una congelada sin copia sale con claves.
 - **[—]** `LugarDelAjuste` no recuerda la última celda; tras publicar el foco cae al `body`.
-- **[—]** «Qué falta» deja un hueco arriba del primer destino.
 - **[—]** «y otros que no puedes ver» de «Transporte» baja la ruta en el celular.
 - **[—]** El margen sin gastos dice «Real USD 0,00» — «Sin gastos».
 - **[—]** `logistica_bandeja` con «propios» recorre la fase — partir de `_logistica_lo_propio`.

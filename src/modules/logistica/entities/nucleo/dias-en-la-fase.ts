@@ -21,3 +21,14 @@ export function textoDeDiasEnLaFase(
   if (dias === 0) return 'Entró hoy a esta fase'
   return `Desde hace ${dias} ${dias === 1 ? 'día' : 'días'} en esta fase`
 }
+
+/** Lo mismo, corto, para «Ahora: <fase> · …»: «desde hoy», «hace 1 día», «hace 6 días». Nada si no se sabe. */
+export function textoDeHaceCuanto(
+  faseDesde: string | null,
+  ahora: Date = new Date(),
+): string | null {
+  const dias = diasEnLaFase(faseDesde, ahora)
+  if (dias === null) return null
+  if (dias === 0) return 'desde hoy'
+  return `hace ${dias} ${dias === 1 ? 'día' : 'días'}`
+}

@@ -15,8 +15,10 @@ const destinos = [
   { orden: 50, nombre: 'Perdido' },
 ]
 
-const renglon = (faltan: number, puedeMover = true, impedido = false) =>
-  renglonDeDestino({ vista: { faltan, impedido }, puedeMover })
+const renglon = (faltan: number, puedeMover = true, impedido = false) => {
+  const nombres = Array.from({ length: faltan }, (_, i) => `Dato ${String(i + 1)}`)
+  return renglonDeDestino({ vista: { faltan: nombres, impedido }, puedeMover })
+}
 
 describe('destinoQueSigue', () => {
   it('es la salida hacia adelante más cercana, aunque otra vaya hacia atrás y esté primero', () => {

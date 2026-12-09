@@ -5,13 +5,13 @@ import { BuscadorDelPanel } from './buscador-del-panel'
 afterEach(cleanup)
 
 function montar(props: Partial<Parameters<typeof BuscadorDelPanel>[0]> = {}) {
-  const acciones = { alCambiar: vi.fn(), alCargarAMano: vi.fn(), alTraer: vi.fn() }
+  const acciones = { alCambiar: vi.fn(), alCrear: vi.fn(), alTraer: vi.fn() }
   render(
     <BuscadorDelPanel
       textoDeUrl=""
       aviso={null}
       alCambiar={acciones.alCambiar}
-      alCargarAMano={acciones.alCargarAMano}
+      crear={{ etiqueta: 'Crear vehículo', abrir: acciones.alCrear }}
       conTraer={false}
       etiquetaDeTraer={null}
       alTraer={acciones.alTraer}
@@ -39,13 +39,14 @@ describe('BuscadorDelPanel', () => {
     expect(campo.getAttribute('aria-describedby')).toBe(aviso.id)
   })
 
-  it('sin alta no hay «+» ni «Traer»; con alta, «+» abre «Cargar a mano»', () => {
-    montar({ alCargarAMano: null })
-    expect(screen.queryByRole('button', { name: 'Cargar a mano' })).toBeNull()
+  it('sin alta no hay «+» ni «Traer»; con alta, «+» («Crear vehículo») pasa lo tipeado', () => {
+    montar({ crear: null })
+    expect(screen.queryByRole('button', { name: 'Crear vehículo' })).toBeNull()
     cleanup()
-    const { alCargarAMano } = montar()
-    fireEvent.click(screen.getByRole('button', { name: 'Cargar a mano' }))
-    expect(alCargarAMano).toHaveBeenCalledOnce()
+    const { alCrear } = montar()
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Bronco' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Crear vehículo' }))
+    expect(alCrear).toHaveBeenCalledWith('Bronco')
   })
 
   it('«Traer» sólo aparece con algo que traer, y trae lo tipeado', () => {
@@ -82,7 +83,7 @@ describe('BuscadorDelPanel', () => {
           textoDeUrl=""
           aviso={null}
           alCambiar={vi.fn()}
-          alCargarAMano={null}
+          crear={null}
           conTraer={false}
           etiquetaDeTraer={null}
           alTraer={vi.fn()}

@@ -11,7 +11,7 @@ export type LayoutLeido =
   | { estado: 'listo'; layout: LayoutActivo }
   | { estado: 'error'; error: ErrorApp }
 
-// El layout activo de un origen leído desde el navegador, al montarse (el alta del panel del vehículo de la hoja de cotizar: la hoja no lo carga en cada apertura, P2 del 4.14-2c). Cada respuesta
+// El layout activo de un origen leído desde el navegador, al montarse (el alta de vehículo abierta desde la hoja de cotizar: la hoja no lo carga en cada apertura, P2 del 4.14-2c). Cada respuesta
 // guarda el pedido que la trajo, así que un reintento vuelve a "cargando" y una respuesta vieja no se muestra.
 export function useLayoutActivo(origenId: string) {
   const [intento, setIntento] = useState(0)

@@ -195,7 +195,7 @@ test('una salida con nota obligatoria: el ítem queda «Perdido», sin botón, y
   const panel = await abrirItem(page, C)
   // «Perdido» no es el que sigue: va en el «⋯» del paso.
   await panel.getByRole('button', { name: 'Otros destinos' }).click()
-  await page.getByRole('menuitem', { name: 'Pasar a Perdido' }).click()
+  await page.getByRole('menuitem', { name: 'Marcar como Perdido' }).click()
   const mover = page.getByRole('dialog', { name: 'Mover a «Perdido»' })
   await mover.getByLabel('Nota interna (obligatoria)').fill('Se rompió en el depósito.')
   await mover.getByRole('button', { name: ACCION_PERDIDO, exact: true }).click()

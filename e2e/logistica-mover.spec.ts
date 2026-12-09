@@ -50,10 +50,10 @@ const destino = (page: Page, nombre: string) =>
 const dialogoDeMover = (page: Page, nombre: string) =>
   page.getByRole('dialog', { name: `Mover a «${nombre}»` })
 
-// El renglón de un destino listo ofrece «Mover», que abre su modal.
+// El renglón de un destino listo ofrece «Pasar a <destino>», que abre su modal.
 async function abrirMover(page: Page, nombre: string) {
   await destino(page, nombre)
-    .getByRole('button', { name: `Mover a «${nombre}»` })
+    .getByRole('button', { name: `Pasar a ${nombre}`, exact: true })
     .click()
   const dialogo = dialogoDeMover(page, nombre)
   await expect(dialogo).toBeVisible()
@@ -65,8 +65,8 @@ test('E2E mover · con la nota obligatoria el botón está apagado y dice por qu
 }) => {
   await entrar(page, terreno.primera.correo, { fresco: true })
   await page.goto(`/logistica/vehiculo/${terreno.enA.id}`)
-  // «Qué falta» está a la vista y dice a dónde puede ir: a un destino que sólo pide la nota, «Listo para mover».
-  await expect(destino(page, terreno.b.nombre)).toContainText('Listo para mover')
+  // «Qué falta» está a la vista y dice a dónde puede ir: a un destino que sólo pide la nota, «Listo».
+  await expect(destino(page, terreno.b.nombre)).toContainText('Listo')
   const dialogo = await abrirMover(page, terreno.b.nombre)
   const mover = dialogo.getByRole('button', { name: `Mover a «${terreno.b.nombre}»` })
   await expect(mover).toBeDisabled()
@@ -82,13 +82,13 @@ test('E2E mover · con la nota obligatoria el botón está apagado y dice por qu
   await expect(page.locator('tbody tr, li > article')).toHaveCount(2)
 })
 
-test('E2E mover · con un requisito bloqueante sin aprobar el modal dice cuál falta; al aprobarlo aparece «Mover»', async ({
+test('E2E mover · con un requisito bloqueante sin aprobar el modal dice cuál falta; al aprobarlo aparece el botón de mover', async ({
   page,
 }) => {
   await entrar(page, terreno.primera.correo)
   await page.goto(`/logistica/vehiculo/${terreno.enB.id}`)
   await expect(destino(page, terreno.c.nombre)).toContainText('Falta 1')
-  await page.getByRole('button', { name: `Ver qué falta para «${terreno.c.nombre}»` }).click()
+  await page.getByRole('button', { name: `Ver qué falta (1) para «${terreno.c.nombre}»` }).click()
   const dialogo = page.getByRole('dialog', { name: `Qué falta para «${terreno.c.nombre}»` })
   const requisito = dialogo.locator('[data-requisito]').filter({ hasText: terreno.tipoDeBl.nombre })
   await expect(requisito.getByText('Falta', { exact: true })).toBeVisible()

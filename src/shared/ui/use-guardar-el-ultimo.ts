@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useRef, useState } from 'react'
-import { useReintentoAlVolver } from '@/shared/ui/use-reintento-al-volver'
+import { useReintentoAlVolver } from './use-reintento-al-volver'
 
 type Envio<Valor> = { valor: Valor }
 

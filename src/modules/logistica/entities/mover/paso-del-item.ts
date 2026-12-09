@@ -28,11 +28,17 @@ export function pasoSinAcciones({
   return esFinal ? ULTIMO_PASO : null
 }
 
+// En el paso sólo va cuánto falta (los nombres, en el modal); lo demás, lo que dice el renglón del destino.
+function detalleDe(renglon: RenglonDeDestino): string {
+  if (renglon.tipo !== 'faltan') {
+    return renglon.texto.charAt(0).toLowerCase() + renglon.texto.slice(1)
+  }
+  return renglon.cuantos === 1 ? 'falta 1' : `faltan ${String(renglon.cuantos)}`
+}
+
 /** «Listo:» (delante de su botón) o «Sigue: En tránsito · falta 1». */
 export function textoDeLoQueSigue(destino: string, renglon: RenglonDeDestino): string {
-  if (renglon.tipo === 'listo') return 'Listo:'
-  const detalle = renglon.texto.charAt(0).toLowerCase() + renglon.texto.slice(1)
-  return `Sigue: ${destino} · ${detalle}`
+  return renglon.tipo === 'listo' ? 'Listo:' : `Sigue: ${destino} · ${detalleDe(renglon)}`
 }
 
 export type BotonDelPaso = 'pasar' | 'ver' | 'reintentar'
@@ -41,10 +47,6 @@ export type BotonDelPaso = 'pasar' | 'ver' | 'reintentar'
 export function botonDelPaso(renglon: RenglonDeDestino): BotonDelPaso | null {
   if (renglon.tipo === 'sin_permiso') return null
   return renglon.boton === 'mover' ? 'pasar' : renglon.boton
-}
-
-export function textoDePasarA(destino: string): string {
-  return `Pasar a ${destino}`
 }
 
 export function flujoSinConfigurar(sinVehiculo: boolean): string {

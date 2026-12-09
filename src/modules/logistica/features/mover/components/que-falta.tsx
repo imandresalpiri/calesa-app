@@ -3,6 +3,7 @@
 import { useMemo, type ComponentType } from 'react'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { useUltimo } from '@/shared/ui/use-ultimo'
+import { caminoQueSigue } from '../../../entities/mover/camino-que-sigue'
 import {
   contenidoDelModal,
   DIALOGO_MOVER,
@@ -125,10 +126,15 @@ function useEstadoDeQueFalta(unidad: UnidadAbierta, dato: Leido | null, quieto: 
   return { modoGanada, lista, borrador, url }
 }
 
-// «Qué falta» con su lectura: los renglones a la vista y, en la URL, el modal con lo demás. Un ítem en su fase final o de un proyecto cerrado no abre el modal, ni siquiera por URL.
+// Un ítem en su fase final o de un proyecto cerrado: su paso no ofrece nada.
+function estaQuieto({ delPaso }: UnidadAbierta): boolean {
+  return delPaso !== undefined && pasoSinAcciones(delPaso) !== null
+}
+
+// «Qué falta» con su lectura: los renglones a la vista y, en la URL, el modal con lo demás. Quieto, el modal no abre, ni siquiera por URL.
 export function QueFalta({ unidad, paraMover, cadena, Lista = ListaDeDestinos }: Props) {
   const dato = paraMover.lectura.tipo === 'listo' ? paraMover.lectura.dato : null
-  const quieto = unidad.delPaso !== undefined && pasoSinAcciones(unidad.delPaso) !== null
+  const quieto = estaQuieto(unidad)
   const { modoGanada, lista, borrador, url } = useEstadoDeQueFalta(unidad, dato, quieto)
   const contenido = useContenidoDelModal(url, cadena, dato)
   const abierto = contenido !== null && !url.apartado && !quieto
@@ -141,6 +147,7 @@ export function QueFalta({ unidad, paraMover, cadena, Lista = ListaDeDestinos }:
         unidad={unidad}
         paraMover={paraMover}
         lista={lista}
+        camino={cadena ? caminoQueSigue(cadena.cadena.nodos) : null}
         alElegir={(tipo, faseId) => {
           borrador.quitarConflicto()
           url.abrir(tipo, faseId)

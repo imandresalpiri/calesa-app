@@ -134,7 +134,7 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`; aquí, el porqué.
 - **«Cierre más próximo» y «Ordenar» van siempre por `vehiculos_inventario()`**: PostgREST no ordena por tramos, y un solo predicado parte exacto a los que cumplen del resto. Un filtro rechazado es un error con «Recarga».
 - **Al ordenar, las tarjetas son dos rejillas**: en una sola, la línea mediría lo que una tarjeta. «No ganadas» pone arriba las no ganadas.
 - **El alta exige el permiso de su contexto** (suelta o desde cotizar): límite de flujo, no de seguridad dura. Descartado crear el vehículo al guardar la cotización: la hoja lo necesita elegido antes.
-- **El alta de vehículo es un modal en tarjetas, con su acomodo y su campo activo por origen**, como «Nuevo lead»: cada origen tiene otros campos. Van en una tabla propia con dos versiones, no en `origenes`: no chocan entre sí ni con sus datos. La edición sigue en drawer (abre sobre la lista o la ficha) y el alta de la hoja en su panel: un modal sobre la hoja la taparía.
+- **El alta de vehículo es un modal en tarjetas, con su acomodo y su campo activo por origen**, como «Nuevo lead»: cada origen tiene otros campos. Van en una tabla propia con dos versiones, no en `origenes`: no chocan entre sí ni con sus datos. La edición sigue en drawer (abre sobre la lista o la ficha). La hoja de cotizar abre ese mismo modal con su panel cerrado: un alta de decenas de campos no cabe en un panel, y al crear se vuelve a la hoja con el vehículo elegido. Sólo ahí se apaga «Crear» sin red: lo creado se elige en el acto.
 - **Fotos hechas en el navegador**, sin optimizador; Storage se borra por cola con ≥ 24 h. Las de subasta, sin job en segundo plano (se reabre con reportes de fotos perdidas).
 - **Vitrina: una sola definición de lo público** (`interno.vitrina_vehiculos`); despublicar apaga el destacado. Desde la lista se abre el panel completo de la ficha.
 - **Un solo «⋯» del vehículo, con «Cotizar vehículo» primero.** Sin poder editar ese vehículo, apagadas con el motivo; sin la clave en el origen, ocultas (un lector no ve un «⋯» lleno de apagadas).
@@ -444,6 +444,7 @@ Qué se ve: `docs/UX.md` › «Logística: estados propios»; piezas y RPC: fich
 - **Resúmenes en el servidor, «Qué falta» en el navegador:** llevarlo al servidor alarga el TTFB sin acortar la tarea de oro.
 - **`?hueco=`, `?fase_vista=` e `?historial_*` con `shallow`** (excepción a `ui.md`): un repintado releería los siete resúmenes. En un drawer, `?seccion=` y `?subir=`: `?panel=` cerraría el de afuera.
 - **«Qué falta»: renglones fijos y un solo modal** que se aparta ante otra capa: nada salta ni se apila.
+- **El botón del renglón dice el destino, no la acción de la salida** (que queda en el modal): «a dónde pasa» se entiende sin conocer el flujo. Una fase final **con** salidas las sigue ofreciendo: esconderlas dejaría sin cómo moverla.
 - **El historial se filtra por `a_fase_id` y `usuario_id`:** la fase de destino distingue cada cambio; un `tipo` sería migrar datos.
 - **«La ganamos» es el mover de siempre:** `vehiculo_subasta_ganada` envuelve `cambiar_fase` en una transacción; `cambiar_fase` no se toca.
 - **La cadena es una gráfica y no un kanban:** con cientos de miles, una columna con «Ver más» no da un número útil.
@@ -571,6 +572,7 @@ Lo de cada módulo, en su ficha (`src/modules/<módulo>/CLAUDE.md`); aquí, el p
 ## Tablero
 
 - **Inicio es la bandeja.** Widgets sólo en `/tablero`; fuera: widgets en Inicio, exportar una gráfica, comparar períodos.
+- **La disposición de Inicio se aplica en el navegador y guarda por una action que revalida `/`**: se ve sin red, y un `router.refresh()` lo descartaría el cierre del modal (cambia la URL). Lo de un bloque que el rol ya no deja ver se conserva: «Ver como» no borra nada.
 - **Definiciones de Inicio.** «Recordatorios de hoy» incluye los vencidos; «Sin seguimiento» = mi cartera, sin seguimiento y creado hace > 24 h: su enlace va sin `alcance` («míos»); «Personas sin rol» = activa, sin bloqueo y sin rol (un filtro de `equipo_lista()`, no un estado).
 - **La conversión cuenta por la clase del tipo de lead y por `cliente_desde`** (sólo el paso de prospecto a cliente: un alta como cliente no infla la tasa). Puede pasar de 1.
 - **Ranking por dueño vigente**: sin dueño o en baja cuenta en el total y no en el ranking.

@@ -1,5 +1,6 @@
 'use client'
 
+import { useId } from 'react'
 import { Button } from '@/shared/ui/button'
 import { ConfirmarDescarte } from '@/shared/ui/confirmar-descarte'
 import type { CierreConCambios } from '@/shared/ui/use-cierre-con-cambios'
@@ -13,21 +14,38 @@ type Props = {
   // acomodo: todavía no hay nada escrito y «Cancelar» cierra.
   salida: CierreConCambios | null
   alCancelar: () => void
+  // Por qué no se puede crear ahora (sin conexión, en la hoja de cotizar): el botón se apaga y lo dice al lado.
+  motivo?: string | null
 }
 
 // El pie del alta de vehículo: «Cancelar» y el único botón, «Crear vehículo» (el envío del formulario: también Enter en un campo), que abre
 // «Vehículo creado». `Ctrl/Cmd+S` crea y cierra con un aviso; `Ctrl/Cmd+Enter` crea y deja el alta vacía para el siguiente. Mientras se lee el
 // acomodo, el botón espera apagado: el pie no salta al llegar el formulario.
-export function PieDelAlta({ etiqueta, idFormulario, enCurso, salida, alCancelar }: Props) {
+export function PieDelAlta(props: Props) {
+  const { etiqueta, idFormulario, enCurso, salida, alCancelar, motivo = null } = props
+  const idMotivo = useId()
   if (salida?.confirmando) {
     return <ConfirmarDescarte alSeguir={salida.seguir} alDescartar={salida.descartar} />
   }
   return (
     <div className="flex flex-wrap justify-end gap-2 max-sm:w-full max-sm:[&>button]:min-w-fit max-sm:[&>button]:flex-1">
+      {motivo ? (
+        <p
+          id={idMotivo}
+          className="text-muted-foreground w-full text-sm sm:me-auto sm:w-auto sm:self-center"
+        >
+          {motivo}
+        </p>
+      ) : null}
       <Button variant="ghost" onClick={salida?.intentarCerrar ?? alCancelar} disabled={enCurso}>
         Cancelar
       </Button>
-      <Button type="submit" form={idFormulario} disabled={enCurso || salida === null}>
+      <Button
+        type="submit"
+        form={idFormulario}
+        disabled={enCurso || salida === null || motivo !== null}
+        aria-describedby={motivo ? idMotivo : undefined}
+      >
         {enCurso ? 'Creando…' : etiqueta}
       </Button>
     </div>

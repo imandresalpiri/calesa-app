@@ -60,8 +60,9 @@ La hoja es **configurable por origen**; reglas y base, en `docs/COTIZADOR.md`; c
    previa» (`?panel=vista-previa`) y, sólo en la nueva y a quien puede, «Privada». «Vista previa» va fuera del orden de Tab. **El vehículo**
    (`?panel=vehiculo`) es la tarjeta grande entre los pasos y la hoja: «Selecciona o crea un vehículo» o su foto, su título y el lote o VIN.
    - **Vehículo:** **«Título de la cotización»** (≤ 120; automático hasta que se escribe; vaciarlo lo vuelve automático). Busca por nombre,
-     VIN o lote (desde 3) o trae un enlace de subasta (`apibara`); «+» a mano; los dos abren el alta en el panel y «Crear y elegir» no
-     guarda la cotización. Pestañas «Últ. cotización» y «Cierre subasta»; del elegido, «Historial de cotizaciones» (`?ver=historial`) y
+     VIN o lote (desde 3) o trae un enlace de subasta (`apibara`). «+» («Crear vehículo») y «Traer» abren **el modal del alta** del origen
+     (`?panel=nuevo-vehiculo`), con lo buscado en su campo; «atrás» y «Cancelar» vuelven al panel. Lo creado queda elegido, con el foco en
+     la tarjeta del vehículo y sin guardar la cotización; sin red, «Crear vehículo» apagado con su motivo. Pestañas «Últ. cotización» y «Cierre subasta»; del elegido, «Historial de cotizaciones» (`?ver=historial`) y
      el tipo de vehículo de la tabla, en una fila deslizable (se guarda en él). Sin `vehiculos.ver` del origen, sólo el título. ↗ abre
      el vehículo en otra pestaña sin elegir.
    - **Subasta cerrada** (glosario): un aviso con «Refrescar la subasta» (confirma: gasta cuota), «La ganamos» / «No la ganamos», «Elegir
@@ -173,7 +174,9 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
   el destino (`/leads?sin_seguimiento=si`, `/configuracion/equipo?estado=sin_rol`; turnos: drawer `?panel=turnos`, hasta 200). Bloques:
   «Turnos de la web sin confirmar» (`leads.crear` o `web.cola.gestionar`), «Documentos por aprobar» (`logistica.documentos.aprobar`, de
   vehículos), «Repuestos por mover» (`repuestos.mover`), «Esperas que destraban vehículos» (`repuestos.ver`). Cada uno falla solo. Sin
-  bloques o sin rol, a quién pedirlo.
+  bloques o sin rol, a quién pedirlo. **«Personalizar»** (arriba a la derecha de la rejilla; modal `?panel=personalizar`): prender o apagar
+  cada bloque que el rol deja ver, ordenar (arrastrando, o «Subir»/«Bajar») y «Ancho: Normal | Doble» (con una sola columna, igual); guarda
+  al cambiar (sin red, al volver; si falla, «Reintentar») y «Restablecer». Todo apagado: «Apagaste todos los bloques». Con el Live, sin él.
 - **Leads** — `/leads` (`leads.ver`): «Míos» por defecto (`?alcance=`); filtros del layout (`a.<campo>`), `?sin_seguimiento=`,
   `?ultimo_seguimiento=`, tipo, origen, `?q=`, `?cursor=`, vistas guardadas; marcas `?tachados=`, `?favoritos=`, `?etiqueta=`;
   `?modo=ordenar` (exportar lo ignora). «Lista | Embudo»: `?vista=embudo&embudo=<id>` es el
@@ -514,7 +517,7 @@ Comprobantes: `src/modules/cotizaciones/areas/comprobantes/CLAUDE.md`.
 - **Alta** (`?panel=nuevo`, «Nuevo» o `N`): un modal con las tarjetas del acomodo de su origen; foco en el campo que abre activo (persona →
   origen → fábrica). «Crear vehículo» (o Enter) abre **«Vehículo creado · <título>»**: «Ver la ficha», «Cotizar este vehículo»
   (`cotizaciones.crear`) y «Crear otro vehículo». `Ctrl/Cmd+S` crea y cierra («… #N creado» con «Abrir ficha»); `Ctrl/Cmd+Enter` y, con más
-  de un enlace por alta, un pegado de varias líneas lo dejan abierto. La edición va en drawer; desde la hoja de cotizar, el alta, en su panel.
+  de un enlace por alta, un pegado de varias líneas lo dejan abierto. La edición va en drawer. La hoja de cotizar abre este mismo modal (Flujo 2).
   - **Traer de la subasta con 1 enlace por alta** (el de fábrica): un campo de una línea, «Enlace de la subasta, VIN o lote», sin ayuda;
     pegar trae y Enter trae (no crea). Lo traído llena los campos y se crea con «Crear vehículo»: no hay «Revisar y guardar» ni línea
     «En el formulario». Pegar varias líneas trae la primera y avisa «Se usó sólo el primer enlace.». Lo que no llega al formulario
@@ -721,8 +724,11 @@ cada tarjeta abre la suya en `?seccion=<tarjeta>`.
   izquierda, «Visible en el portal» a la derecha (sin `logistica.documentos.aprobar`, sólo «Visible en el portal: Sí/No»; en el celular,
   apilados) y en una línea quién lo subió y revisó. Pie con Aprobar y Rechazar con motivo sólo si hay algo que revisar. Sin archivo no abre.
 - **«Qué falta» al costado** desde 56 rem; **más angosto o al 200 %**, una columna y la barra «Mover» (`flujos.mover`) que lo enfoca.
-- **«Qué falta»**, de alto fijo: **un renglón por destino** (salidas de la actual; sin fase, las iniciales) con su estado y **un botón**:
-  «Mover» si está listo, «Ver qué falta» si no. Releer no cambia alto ni orden. **Sin red**, apagado.
+- **«Qué falta»** (en un ítem, el renglón «Paso» de su panel), de alto fijo: arriba **«Ahora: ● <fase> · hace N días»** (la fecha en `title`) y **un renglón por destino** (salidas de la
+  actual; sin fase, las iniciales): el paso «<actual> → <destino>», la descripción de la fase (sin ella, «Pasa a «X».»), «Listo» o «Faltan 2:
+  BL, Factura +N» y **un botón** que dice la acción: «Pasar a X» («Marcar como X» si es la final) o «Ver qué falta (N)». Sin `flujos.mover`,
+  sin el de pasar. Si sobra lugar, debajo **el camino que sigue** (puntos, no se toca). En la fase final sin salidas, «Ya llegó al final del
+  flujo.». Releer no cambia alto ni orden. **Sin red**, apagado.
 - **«Ver qué falta»** (`?panel=que-falta&destino=<id>`; en un ítem, `?dialogo=`): un requisito por línea, **dicho con texto** (cumplido o
   falta, obligatorio u opcional), y **una acción por falta** (glosario «Acción del requisito»), las demás en su «⋯». Sin permiso: «Pedirlo»
   (`agenda.tareas.asignar`) o a quién pedírselo. Todo listo: «Mover a «X»». **En un drawer**, lo que sale dice «Abrir la unidad».
@@ -1222,8 +1228,9 @@ nombran los grupos de una fórmula y el diseño. **Guarda al instante** (fuera d
 - **Panel del ítem (dos columnas):** cada grupo de la izquierda con «Editar <grupo>» (`?editar=<grupo>`); a la derecha, tarjetas de alto
   fijo; Documentos, Historial y Notas (`?seccion=<clave>`) no leen hasta abrirse.
   - **Estado:** dos renglones con rótulo y alto fijo, cada uno con una acción.
-  - «Paso»: la fase y lo que sigue («Sigue: «X» · falta N» con «Ver qué falta», o «Listo:» con «Pasar a X»); las otras salidas, en «⋯». Fase
-    final, «Último paso»; cerrado, «Proyecto cerrado»; sin fases de entrada, «no está configurado» («Configurar el flujo» a quien puede).
+  - «Paso»: la fase y lo que sigue («Sigue: «X» · falta N» con «Ver qué falta», o «Listo:» con «Pasar a X», «Marcar como X» si es la final);
+    las otras salidas, en «⋯». Fase final, «Último paso»; cerrado, «Proyecto cerrado»; sin fases de entrada, «no está configurado»
+    («Configurar el flujo» a quien puede).
   - «Cotización al cliente»: «Por cotizar», «Cotizado en #N» o «Aceptada», con «Nueva cotización» (abre la pestaña Cotizaciones; no en fase
     final ni cerrado) o «Ver cotización #N».
   - Sin `repuestos.mover` o `repuestos.cotizar`: sin ese botón y a quién pedirlo («Ver qué falta» queda: sólo lee). Sin red, apagados con

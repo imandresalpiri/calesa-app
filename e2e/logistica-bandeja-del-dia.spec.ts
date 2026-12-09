@@ -70,7 +70,7 @@ test('E2E los grupos con su número y la acción de cada fila', async ({ page },
   await expect(page).toHaveURL(new RegExp(`/logistica/vehiculo/${terreno.conBl.id}$`))
   await expect(page.getByRole('heading', { name: terreno.conBl.titulo })).toBeVisible()
   await expect(
-    page.getByRole('button', { name: /^(Mover a|Ver qué falta para) «Embarcado/ }),
+    page.getByRole('button', { name: /^(Pasar a |Ver qué falta( \(\d+\))? para «)Embarcado/ }),
   ).toBeVisible()
 
   // «Revisar» abre el bloque de documentos de entrada.

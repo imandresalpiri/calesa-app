@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, type ReactNode } from 'react'
+import { useRef, type ReactNode, type RefObject } from 'react'
 import { CLAVE_DE_CURSOR } from '@/shared/lib/filtros'
 import { Button } from '@/shared/ui/button'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
@@ -8,9 +8,10 @@ import { usePanelPorUrl } from '@/shared/ui/use-panel-por-url'
 import type { ParaElegirConLector } from '../../../entities/dato-para-elegir'
 import type { VehiculoElegido } from '../../../entities/panel-para-cotizar'
 import type { AltaDelPanel } from '../alta-del-panel'
-import { CLAVE_DE_ALTA, CLAVE_DE_BUSQUEDA, CLAVE_DE_LISTA, PANEL_DEL_VEHICULO } from '../claves'
+import { CLAVE_DE_BUSQUEDA, CLAVE_DE_LISTA, PANEL_DEL_VEHICULO } from '../claves'
+import { useModalDelAlta } from '../hooks/use-modal-del-alta'
 import { ContenidoDeLaBarra, SIN_VER } from './contenido-de-la-barra'
-import { PanelDelVehiculoDiferido } from './diferidos'
+import { AltaAlCotizarDiferida, PanelDelVehiculoDiferido } from './diferidos'
 
 // Qué deja hacer la barra: `elegir` (la hoja nueva: buscar, elegir, quitar), `cambiar` (lo mismo sin «Quitar»: una preventa guardada, que no se queda sin vehículo),
 // `ver_elegido` (el panel abre con lo de arriba y el elegido en sólo lectura: una final que se puede guardar) o `solo_mostrar` (la barra no es un botón y no hay panel:
@@ -90,18 +91,88 @@ function AvisoDelElegido({ texto, alElegir }: { texto: string; alElegir: () => v
   )
 }
 
-// La tarjeta del vehículo de arriba de la hoja de cotizar («BarraDelVehiculo»): una sola parada de Tab que abre el panel del vehículo (`?panel=vehiculo`). Va fuera de
-// la hoja (`[data-hoja]`) y del componente que se vuelve a montar al cambiar de vehículo: elegir otro no la desmonta y el foco vuelve a ella.
-export function BarraDelVehiculo(props: Props) {
-  const { origenId, esSubasta, elegido, alta, puedeVer, claveDeLaUrl, cotizado, historial } = props
-  const { paraElegir, modo, arriba, motivo, aviso } = opcionesDe(props)
+// El panel y el modal del alta que sale de él (`?panel=nuevo-vehiculo`). El panel se cierra al abrir el modal; una URL que pide el alta a quien
+// desde esta hoja no puede darla abre el panel.
+function usePanelYAlta({ alta, puedeVer, modo = 'elegir' }: Props) {
+  const puedeCrear = alta !== null && puedeVer && (modo === 'elegir' || modo === 'cambiar')
   const panel = usePanelPorUrl(PANEL_DEL_VEHICULO, [
     CLAVE_DE_LISTA,
     CLAVE_DE_BUSQUEDA,
-    CLAVE_DE_ALTA,
     CLAVE_DE_CURSOR,
   ])
-  const montado = useAbiertoAlgunaVez(panel.abierto)
+  const modal = useModalDelAlta()
+  const altaAbierta = modal.abierto && puedeCrear
+  const panelAbierto = panel.abierto || (modal.abierto && !puedeCrear)
+  return {
+    panel,
+    modal,
+    puedeCrear,
+    altaAbierta,
+    panelAbierto,
+    panelMontado: useAbiertoAlgunaVez(panelAbierto),
+    altaMontada: useAbiertoAlgunaVez(altaAbierta),
+  }
+}
+
+// El panel y el modal del alta de la barra, cada uno desde que se abre por primera vez.
+function DialogosDeLaBarra({
+  barra,
+  estado,
+  boton,
+}: {
+  barra: Props
+  estado: ReturnType<typeof usePanelYAlta>
+  boton: RefObject<HTMLButtonElement | null>
+}) {
+  const { origenId, esSubasta, elegido, alta, puedeVer, claveDeLaUrl, historial } = barra
+  const { paraElegir, modo, arriba, motivo } = opcionesDe(barra)
+  const { panel, modal, puedeCrear, altaAbierta, panelAbierto } = estado
+  return (
+    <>
+      {estado.panelMontado ? (
+        <PanelDelVehiculoDiferido
+          abierto={panelAbierto}
+          alCerrar={panel.cerrar}
+          origenId={origenId}
+          esSubasta={esSubasta}
+          elegido={puedeVer ? elegido : null}
+          alta={alta}
+          alCrear={puedeCrear ? modal.abrir : null}
+          claveDeLaUrl={claveDeLaUrl}
+          historial={historial}
+          paraElegir={paraElegir}
+          // Al pasar al alta, el foco lo toma el modal.
+          focoAlCerrar={() => (altaAbierta ? false : (boton.current ?? true))}
+          arriba={arriba}
+          // Sin ver los vehículos, o en una final: sólo lo de arriba y el elegido, sin buscar ni elegir.
+          soloElegido={!puedeVer || modo === 'ver_elegido'}
+          sinQuitar={modo === 'cambiar'}
+          motivo={motivo}
+        />
+      ) : null}
+      {estado.altaMontada && alta !== null ? (
+        <AltaAlCotizarDiferida
+          abierto={altaAbierta}
+          alta={alta}
+          consultar={modal.consultar}
+          alConsultado={modal.consultado}
+          alCerrar={modal.cerrar}
+          // De vuelta al panel, el foco lo toma él; si el alta eligió un vehículo, vuelve a la tarjeta.
+          focoAlCerrar={() => (panelAbierto ? false : (boton.current ?? true))}
+          claveDeLaUrl={claveDeLaUrl}
+        />
+      ) : null}
+    </>
+  )
+}
+
+// La tarjeta del vehículo de arriba de la hoja de cotizar («BarraDelVehiculo»): una sola parada de Tab que abre el panel del vehículo (`?panel=vehiculo`). Va fuera de
+// la hoja (`[data-hoja]`) y del componente que se vuelve a montar al cambiar de vehículo: elegir otro no la desmonta y el foco vuelve a ella.
+export function BarraDelVehiculo(props: Props) {
+  const { elegido, alta, puedeVer, cotizado } = props
+  const { modo, arriba, aviso } = opcionesDe(props)
+  const estado = usePanelYAlta(props)
+  const { panel } = estado
   const boton = useRef<HTMLButtonElement>(null)
   const contenido = (
     <ContenidoDeLaBarra
@@ -141,25 +212,7 @@ export function BarraDelVehiculo(props: Props) {
         {contenido}
       </button>
       {aviso === null ? null : <AvisoDelElegido texto={aviso} alElegir={panel.abrir} />}
-      {montado ? (
-        <PanelDelVehiculoDiferido
-          abierto={panel.abierto}
-          alCerrar={panel.cerrar}
-          origenId={origenId}
-          esSubasta={esSubasta}
-          elegido={puedeVer ? elegido : null}
-          alta={alta}
-          claveDeLaUrl={claveDeLaUrl}
-          historial={historial}
-          paraElegir={paraElegir}
-          focoAlCerrar={boton}
-          arriba={arriba}
-          // Sin ver los vehículos, o en una final: sólo lo de arriba y el elegido, sin buscar ni elegir.
-          soloElegido={!puedeVer || modo === 'ver_elegido'}
-          sinQuitar={modo === 'cambiar'}
-          motivo={motivo}
-        />
-      ) : null}
+      <DialogosDeLaBarra barra={props} estado={estado} boton={boton} />
     </div>
   )
 }

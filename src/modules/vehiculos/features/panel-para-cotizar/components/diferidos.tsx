@@ -8,9 +8,9 @@ export const PanelDelVehiculoDiferido = diferido(() =>
   import('./panel-del-vehiculo').then((modulo) => modulo.PanelDelVehiculo),
 )
 
-// El alta de adentro del panel (`?alta=`) se pide recién al abrirla: ni el formulario del vehículo ni el pegado de la subasta van con el panel.
-export const AltaDesdeElPanelDiferida = diferido(() =>
-  import('./alta-desde-el-panel').then((modulo) => modulo.AltaDesdeElPanel),
+// El modal del alta (`?panel=nuevo-vehiculo`) se pide recién al abrirlo: ni el formulario del vehículo ni el pegado de la subasta van con la hoja.
+export const AltaAlCotizarDiferida = diferido(() =>
+  import('./alta-al-cotizar').then((modulo) => modulo.AltaAlCotizar),
 )
 
 // El aviso de la subasta cerrada de la hoja (va en la carga en frío de `/cotizaciones/nuevo`, al borde de su presupuesto de JS): su código se pide sólo

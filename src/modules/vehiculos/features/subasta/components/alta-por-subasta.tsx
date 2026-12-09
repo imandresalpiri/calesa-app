@@ -5,17 +5,16 @@ import Link from 'next/link'
 import type { CampoDeLayout, OrigenResumen } from '@/modules/origenes/client'
 import { NOMBRE_DE_PLATAFORMA, plataformasConocidas } from '@/shared/lib/apibara'
 import { Aviso } from '@/shared/ui/aviso'
-import { Bloque } from '@/shared/ui/bloque'
 import type { DisponibilidadDeApibara } from '../../../entities/apibara'
 import type { Fuentes } from '../../../entities/esquema'
 import { fotosDeSubasta, type ResultadoDeFotos } from '../../../entities/subasta-fotos'
 import type { FormularioDeVehiculo } from '../../alta/hooks/use-formulario-de-vehiculo'
+import type { ContextoDeAlta } from '../../../entities/permisos'
 import { useAltaPorSubasta } from '../hooks/use-alta-por-subasta'
 import type { GuardadoDeLinea } from '../hooks/use-guardado-de-subasta'
 import { ListaDeLineas } from './lista-de-lineas'
 import { PegadoDeSubasta } from './pegado-de-subasta'
 import { RUTA_DE_INTEGRACIONES } from '../ruta'
-import { NOTA_DE_SUBASTA, TITULO_DE_SUBASTA } from '../../../entities/modelo-del-alta'
 
 type Props = {
   origen: OrigenResumen
@@ -33,11 +32,11 @@ type Props = {
   guardado: GuardadoDeLinea | null
   // Los enlaces por alta del origen (docs/GLOSARIO.md): con 1, un campo de una línea y lo traído va directo al formulario.
   enlacesPorAlta: number
-  // Lo que arranca pegado y si se consulta al montarse (el panel del vehículo de la hoja de cotizar; el inventario no pasa ninguno).
+  // Lo que arranca pegado, si se consulta al montarse y desde dónde se guarda la lista (el alta abierta desde la hoja de cotizar; el
+  // inventario no pasa ninguno).
   textoInicial?: string
   consultarAlMontar?: boolean
-  // Dentro de una tarjeta del alta («Traer de la subasta», con su título y su nota): sin su propio `<Bloque>`, que sería una tarjeta dentro de otra.
-  sinMarco?: boolean
+  contexto?: ContextoDeAlta
 }
 
 // Lo que se avisa tras cargar una ficha: de dónde salió y cuántas fotos se traen al guardar.
@@ -85,7 +84,7 @@ function ApibaraApagada({ puedeConfigurar }: { puedeConfigurar: boolean }) {
 // El comienzo del alta en un origen de subasta: pegar un enlace de Copart o IAAI, un VIN o un lote
 // (o varios, uno por línea, si los enlaces por alta del origen son más de 1) y que apibara llene la
 // ficha. Nada se guarda hasta confirmarlo, y si apibara está apagada o falla, el formulario de abajo
-// sigue siendo el de siempre.
+// sigue siendo el de siempre. Sin marco propio: va dentro de la tarjeta «Traer de la subasta» del alta, que pone el título y la nota.
 export function AltaPorSubasta({
   origen,
   campos,
@@ -97,7 +96,7 @@ export function AltaPorSubasta({
   enlacesPorAlta,
   textoInicial,
   consultarAlMontar,
-  sinMarco = false,
+  contexto,
 }: Props) {
   const tope = enlacesPorAlta
   const alta = useAltaPorSubasta({
@@ -110,13 +109,14 @@ export function AltaPorSubasta({
     tope,
     ...(textoInicial === undefined ? {} : { textoInicial }),
     ...(consultarAlMontar === undefined ? {} : { consultarAlMontar }),
+    ...(contexto === undefined ? {} : { contexto }),
   })
   const { consulta, lote } = alta
 
   if (!apibara.activa) {
     return <ApibaraApagada puedeConfigurar={apibara.puedeConfigurar} />
   }
-  const cuerpo = (
+  return (
     <div className="grid gap-3">
       <PegadoDeSubasta
         tope={tope}
@@ -145,13 +145,5 @@ export function AltaPorSubasta({
         <DatosTraidos raw={estado.subasta.raw} sinLlenar={alta.sinLlenar} />
       ) : null}
     </div>
-  )
-  if (sinMarco) {
-    return cuerpo
-  }
-  return (
-    <Bloque titulo={TITULO_DE_SUBASTA} descripcion={NOTA_DE_SUBASTA}>
-      {cuerpo}
-    </Bloque>
   )
 }

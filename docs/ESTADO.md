@@ -4,7 +4,7 @@
 > un verde que dejó de serlo). Qué existe en el código lo dice `docs/MAPA.md`; lo que falta, `docs/PENDIENTES.md`; cómo se trabaja,
 > `docs/FLUJO.md`. Las versiones anteriores: `git log -p docs/ESTADO.md`.
 
-**Última actualización:** 2026-12-02
+**Última actualización:** 2026-12-08
 **Estado:** **terminado (fases 0 a 9) y listo para desplegar.** Desplegar es de la persona (`docs/DESPLIEGUE.md`). Desde aquí el proyecto
 recibe actualizaciones sueltas: una rama, un PR que se integra solo con el CI en verde.
 
@@ -36,7 +36,7 @@ recibe actualizaciones sueltas: una rama, un PR que se integra solo con el CI en
 - **Repuestos:** se elige el origen arriba, como en Logística, con «Sin vehículo» al final; proyectos (su estado quita u ordena) guiados por pasos (las fases del flujo de su origen, que se configura en la pestaña Fases o se apaga, y sus hitos, con el siguiente de cada ítem) y con su cliente como lead, ítems en tarjetas con buscador, filtros y su fila de hoja de cálculo en un drawer, compras, stock, cotizador propio y pagos.
 - **Agenda, chat, notificaciones y buscador:** la agenda como libreta del día con sus pendientes (semana y mes a un clic, eventos con su lead), canales y grupos con realtime y menciones con «#» (recordatorios, eventos, tareas y proyectos de repuestos, entre otros), la campana y el push (sin claves VAPID todavía), la paleta `Ctrl/Cmd+K`.
 - **Web y portal:** el contenido de la web pública por el esquema `web`, la cola con rueda y turnos, el portal del cliente por `api/portal/*`.
-- **Actividad, datos y tablero:** `/actividad` con el diff recortado por cartera y su purga, `/datos` (exportar e importar todo con `importar-csv`), el barrido de huérfanos de Storage en todos los buckets, `/tablero` con widgets por persona, Inicio con sus bloques, la PWA.
+- **Actividad, datos y tablero:** `/actividad` con el diff recortado por cartera y su purga, `/datos` (exportar e importar todo con `importar-csv`), el barrido de huérfanos de Storage en todos los buckets, `/tablero` con widgets por persona, Inicio con sus bloques (cada persona elige cuáles, en qué orden y de qué ancho), la PWA.
 - **Tareas de oro** (KLM, en `escritorio` y `movil`): registrar 18,3 s de 25; cotizar 60,4 s de 90; mover 1 en 13,9 s de 15 (desde la cadena: fase → vehículo → destino → nota) y el
   contenedor de 8 en 14,6 de 60; «Contacté» en 1 toque y el portal en 8 s de 30.
 

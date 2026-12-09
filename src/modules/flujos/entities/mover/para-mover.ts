@@ -26,7 +26,13 @@ export type DestinoDeMover = {
   notaDeLaTransicion: boolean
   // Es una fase de subasta (`fases.es_subasta`): «La ganamos» no la ofrece.
   esSubasta: boolean
+  // Lo que la configuración dice de la fase (`fases.descripcion`); nulo si no tiene.
+  descripcion: string | null
+  esFinal: boolean
 }
+
+/** La fase en la que está la unidad, para decir dónde está y desde dónde sale. */
+export type FaseActualParaMover = { nombre: string; color: string; esFinal: boolean }
 
 export type DestinoConVista = DestinoDeMover & {
   vista: VistaPrevia | null
@@ -54,6 +60,8 @@ export type UnidadParaMover = {
 
 export type ParaMover = {
   faseActualId: string | null
+  // Nula sin fase.
+  faseActual: FaseActualParaMover | null
   fueraDeRegla: RequisitoVista[]
   destinos: DestinoConVista[]
   puedeMover: boolean
@@ -141,6 +149,8 @@ const esquemaDeDestino = z.object({
   color: z.string(),
   orden: z.number(),
   es_subasta: z.boolean(),
+  es_final: z.boolean(),
+  descripcion: z.string().nullable(),
 })
 
 const esquemaDeSalida = z.object({
@@ -163,6 +173,8 @@ export function destinosDeSalidas(filas: unknown): Resultado<DestinoDeMover[]> {
         accion: s.accion,
         notaDeLaTransicion: s.nota_obligatoria,
         esSubasta: s.destino.es_subasta,
+        descripcion: s.destino.descripcion?.trim() || null,
+        esFinal: s.destino.es_final,
       }))
       .sort((a, b) => a.orden - b.orden),
   )
@@ -182,9 +194,26 @@ export function destinosIniciales(filas: unknown): Resultado<DestinoDeMover[]> {
         accion: null,
         notaDeLaTransicion: false,
         esSubasta: f.es_subasta,
+        descripcion: f.descripcion?.trim() || null,
+        esFinal: f.es_final,
       }))
       .sort((a, b) => a.orden - b.orden),
   )
+}
+
+const esquemaDeFaseActual = z.object({
+  nombre: z.string(),
+  color: z.string(),
+  es_final: z.boolean(),
+})
+
+/** La fila de la fase actual (`null` = no está entre las que se leen: no se dice su nombre). */
+export function faseActualDesde(fila: unknown): Resultado<FaseActualParaMover | null> {
+  if (fila === null) return ok(null)
+  const leida = esquemaDeFaseActual.safeParse(fila)
+  if (!leida.success) return fallo('inesperado', MENSAJE_INESPERADO)
+  const { nombre, color, es_final: esFinal } = leida.data
+  return ok({ nombre, color, esFinal })
 }
 
 export const MOTIVO_SIN_PERMISO_DE_MOVER = 'No tienes permiso para mover unidades de este origen.'

@@ -5,10 +5,8 @@ import { useRouter } from 'next/navigation'
 import { concordar, type OrigenResumen } from '@/modules/origenes/client'
 import { RUTAS } from '@/shared/lib/rutas'
 import { avisarExito } from '@/shared/ui/toasts'
-import type { useGuardadoDeSubasta } from '../../subasta/hooks/use-guardado-de-subasta'
-import type { Guardado } from './use-formulario-de-vehiculo'
+import type { DestinoDelAlta } from '../components/alta-cargada'
 import type { usePanelDeVehiculo } from './use-panel-de-vehiculo'
-import type { TrasElEnvio } from './use-tras-el-envio'
 import { recordarVehiculoCreado } from './vehiculo-creado-en-memoria'
 
 const mayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1)
@@ -30,10 +28,6 @@ export function avisarCreado(
 type Args = {
   origen: Pick<OrigenResumen, 'genero' | 'sustantivo'>
   panel: Pick<ReturnType<typeof usePanelDeVehiculo>, 'abrirCreado' | 'cerrarYVolverAlPrincipio'>
-  subasta: Pick<ReturnType<typeof useGuardadoDeSubasta>, 'despuesDeGuardar'>
-  despues: TrasElEnvio['despues']
-  // El alta queda abierta y vacía: el foco vuelve al campo que abre activo cuando los campos dejan de estar deshabilitados.
-  pedirFoco: () => void
   // El alta se cierra porque se abre «Vehículo creado»: el foco no vuelve a quien la abrió (lo toma el que se abre).
   pasarAOtroPanel: () => void
 }
@@ -45,20 +39,16 @@ type Args = {
 export function useAlGuardarDelAlta({
   origen,
   panel,
-  subasta,
-  despues,
-  pedirFoco,
   pasarAOtroPanel,
-}: Args) {
+}: Args): DestinoDelAlta['alGuardar'] {
   const router = useRouter()
-  return (datos: Guardado) => {
+  return (datos, { despues, pedirFoco }) => {
     const { id, numero } = datos
     const conFicha = () => {
       avisarCreado(origen, numero, () => {
         router.push(`${RUTAS.vehiculos}/${id}` as Route)
       })
     }
-    subasta.despuesDeGuardar(datos)
     if (datos.seguir || datos.subasta?.clave) {
       despues(conFicha)
       if (datos.seguir) {

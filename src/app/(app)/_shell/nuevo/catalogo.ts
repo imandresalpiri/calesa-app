@@ -45,10 +45,7 @@ export const CATALOGO_DE_NUEVO: Record<ClaveDeNuevo, OpcionDeNuevo> = {
     titulo: 'Vehículo',
     descripcion: 'Tu rol lo da de alta al cotizar: abre la hoja con el vehículo nuevo.',
     accionRapida: 'Nuevo vehículo',
-    destino: {
-      tipo: 'ruta',
-      ruta: `${RUTAS.nuevaCotizacion}?panel=vehiculo&alta=mano`,
-    },
+    destino: { tipo: 'ruta', ruta: `${RUTAS.nuevaCotizacion}?panel=nuevo-vehiculo` },
   },
   cotizacion: {
     clave: 'cotizacion',

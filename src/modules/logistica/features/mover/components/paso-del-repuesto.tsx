@@ -16,10 +16,9 @@ import {
   PIDE_QUE_LO_MUEVAN,
   pasoSinAcciones,
   textoDeLoQueSigue,
-  textoDePasarA,
   type BotonDelPaso,
 } from '../../../entities/mover/paso-del-item'
-import { textoDeVerQueFalta } from '../../../entities/mover/renglon-de-destino'
+import { nombreDeVerQueFalta, textoDePasar } from '../../../entities/mover/renglon-de-destino'
 import {
   HAY_MAS_DESTINOS,
   SIN_CONEXION_EN_QUE_FALTA,
@@ -55,10 +54,12 @@ function SinDestinos({ texto, href }: { texto: string; href: string | null }) {
   )
 }
 
-const ETIQUETA_EN_EL_MENU: Record<BotonDelPaso, (nombre: string) => string> = {
-  pasar: textoDePasarA,
-  ver: textoDeVerQueFalta,
-  reintentar: (nombre) => `Reintentar «${nombre}»`,
+// El nombre de cada botón, con las palabras de «Qué falta» de un vehículo: lo que se lee en el «⋯» y el nombre accesible del que está a la vista.
+function nombreDelBoton(boton: BotonDelPaso, destino: Destino, puedeMover: boolean): string {
+  if (boton === 'pasar') return textoDePasar(destino.nombre, destino.esFinal)
+  if (boton === 'reintentar') return `Reintentar «${destino.nombre}»`
+  const renglon = renglonDe(destino, puedeMover)
+  return nombreDeVerQueFalta(destino.nombre, renglon.tipo === 'faltan' ? renglon.cuantos : 0)
 }
 
 type Acciones = {
@@ -76,7 +77,7 @@ function otrasSalidas(
     return {
       tipo: 'accion',
       clave: destino.faseId,
-      etiqueta: ETIQUETA_EN_EL_MENU[boton](destino.nombre),
+      etiqueta: nombreDelBoton(boton, destino, puedeMover),
       despuesDeCerrar: true,
       alElegir: () => {
         alTocar(boton, destino)
@@ -89,20 +90,23 @@ function BotonQueSigue({
   boton,
   destino,
   enLinea,
+  puedeMover,
   idDeLaNota,
   alTocar,
 }: Acciones & {
   boton: BotonDelPaso
   destino: Destino
   enLinea: boolean
+  puedeMover: boolean
   idDeLaNota: string
 }) {
-  const textos: Record<BotonDelPaso, { texto: string; nombre: string }> = {
-    pasar: { texto: textoDePasarA(destino.nombre), nombre: textoDePasarA(destino.nombre) },
-    ver: { texto: 'Ver qué falta', nombre: textoDeVerQueFalta(destino.nombre) },
-    reintentar: { texto: 'Reintentar', nombre: `Reintentar «${destino.nombre}»` },
+  const nombre = nombreDelBoton(boton, destino, puedeMover)
+  const textos: Record<BotonDelPaso, string> = {
+    pasar: nombre,
+    ver: 'Ver qué falta',
+    reintentar: 'Reintentar',
   }
-  const { texto, nombre } = textos[boton]
+  const texto = textos[boton]
   return (
     <Button
       type="button"
@@ -200,6 +204,7 @@ function LoQueSigue({
             boton={boton}
             destino={sigue}
             enLinea={enLinea}
+            puedeMover={puedeMover}
             idDeLaNota={idDeLaNota}
             alTocar={alTocar}
           />

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { cookieDelMenuPlegado } from '@/shared/lib/menu-plegado'
 import { ContextoDelMenuPlegado, type MenuPlegado } from '../hooks/use-menu-plegado'
-import { useGuardarElUltimo } from '../hooks/use-guardar-el-ultimo'
+import { useGuardarElUltimo } from '@/shared/ui/use-guardar-el-ultimo'
 
 type Props = {
   // Lo que dejó la persona (leído en el servidor: la barra se dibuja ya como la dejó). null = nunca eligió: desplegado.

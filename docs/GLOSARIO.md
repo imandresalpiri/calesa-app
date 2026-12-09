@@ -484,7 +484,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Reconstruir lo guardado** — `_cotizacion_entradas_de()`: de `valores` y `fuentes` a lo tipeado.
 - **Huella de las tarifas (de la hoja abierta)** — `_cotizacion_huella_tarifas()`: `md5` de los tipos de cambio al abrir.
 - **Huella (de un guardado)** — `cotizaciones_revisiones.huella`: `md5` de lo que mandó quien guarda.
-- **Cargar a mano** — «+» del panel del vehículo: crea el vehículo con `vehiculo_crear()` al confirmar.
+- **Cargar a mano** — «+» del panel del vehículo: abre el modal del alta, que crea con `vehiculo_crear()`.
 - **Moneda base de la cotización** — `total_base`: sólo `USD` y `BOB`.
 - **Serie de comprobantes** — `comprobantes_ajustes.serie`, `comprobantes_contadores`: numeración sin huecos.
 - **Diseño de la hoja** — `formulas.diseno`, `validar_diseno()`: cómo se ve la hoja de un origen.
@@ -648,6 +648,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Superficie pública** — esquema `web`: lo que consume el repo de la web.
 - **Bandeja** — `/` / `<Bandeja>`: pantalla de inicio.
 - **Bloque de la bandeja** — `BLOQUES_BANDEJA`: pendientes del Inicio.
+- **Disposición de Inicio** — preferencia `inicio.bloques` / `disposicionDeInicio()`: qué bloques ve, en qué orden y su ancho (Normal o Doble).
 - **Ver todos / Ver todas (de un bloque de la bandeja)** — `<VerTodasDelBloque>`: a la lista completa. No: «Ver más».
 - **Sin seguimiento (filtro)** — `?sin_seguimiento=si`: sin seguimiento hace > 24 h. No: «abandonados».
 - **Último seguimiento (filtro)** — `?ultimo_seguimiento=7d|30d|mas_de_30d`: cuándo fue.
@@ -762,7 +763,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Vista de la tarjeta** — `VistaDeLaTarjeta`, `vistaActiva`, `?<tarjeta>=<hueco>`: cada hueco de una tarjeta que junta varios. No: «sección».
 - **Hueco (de la unidad)** — `HuecoDeLaUnidad` / `ORDEN_DE_HUECOS`: lo que un área de logística aporta a la unidad. No: «zona», «pestaña», «bloque».
 - **Fase vista** — `?fase_vista=`: la fase de la cadena que se detalla.
-- **Renglón de destino** — `renglonDeDestino()`: uno de «Qué falta».
+- **Renglón de destino** — `renglonDeDestino()`: uno de «Qué falta». Al pie, el **camino que sigue** (`caminoQueSigue()`).
 - **Filtro del historial** — `?historial_fase=`, `?historial_quien=` / `FiltroDelHistorial`: el Historial por fase y por quién movió.
 - **Despliegue en seco** — `pnpm despliegue:en-seco` / `scripts/despliegue/en-seco.sh`, `revisar-base.mjs`: su ensayo local. No: «deploy de prueba».
 - **Tarjeta de ajustes** — `<TarjetaDeAjustes>`, `<TarjetaEditable>`, `<TarjetaTocable>`, `?panel=<tarjeta>`: bloque de ajustes con sus valores y su

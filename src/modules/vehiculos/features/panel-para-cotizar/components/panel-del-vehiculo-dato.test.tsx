@@ -23,7 +23,6 @@ vi.mock('./dato-del-elegido', () => ({
     )
   },
 }))
-vi.mock('./diferidos', () => ({ AltaDesdeElPanelDiferida: () => null }))
 vi.mock('next/navigation', () => ({
   usePathname: () => '/cotizaciones/nuevo',
   useSearchParams: () => new URLSearchParams('origen=o&lead=l&panel=vehiculo'),

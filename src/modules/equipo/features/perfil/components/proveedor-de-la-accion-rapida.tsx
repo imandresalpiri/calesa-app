@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import type { ClaveDeNuevo } from '@/shared/lib/claves-de-nuevo'
 import { ContextoDeLaAccionRapida, type AccionRapidaGuardada } from '../hooks/use-accion-rapida'
-import { useGuardarElUltimo } from '../hooks/use-guardar-el-ultimo'
+import { useGuardarElUltimo } from '@/shared/ui/use-guardar-el-ultimo'
 
 type Props = {
   // Lo que dejó la persona (leído en el servidor: el botón se dibuja ya como lo dejó). null = nunca eligió.

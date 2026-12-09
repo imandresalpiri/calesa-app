@@ -5,6 +5,7 @@ import { validarVehiculo, type Fuentes } from '../../../entities/esquema'
 import { conDatosDeSubasta, valoresIniciales } from '../../../entities/formulario'
 import type { ResultadoDeFotos } from '../../../entities/subasta-fotos'
 import type { CampoDeVehiculo } from '../../../entities/campo'
+import type { ContextoDeAlta } from '../../../entities/permisos'
 import { useVehiculos } from '../../alta/hooks/use-vehiculos'
 import type { EstadoDeLinea, Linea } from '../lineas'
 
@@ -19,6 +20,7 @@ type Args = {
     raw: unknown
     nombre?: string
   }) => Promise<ResultadoDeFotos>
+  contexto?: ContextoDeAlta
 }
 
 type Guardable = Linea & { estado: Extract<EstadoDeLinea, { tipo: 'lista' | 'sin_guardar' }> }
@@ -29,7 +31,8 @@ const esGuardable = (linea: Linea): linea is Guardable =>
 // «Guardar N sin revisar»: da de alta cada línea lista, una a una, con el mismo esquema que valida
 // el formulario. Lo que no pasa (falta un dato obligatorio, un VIN que apareció mientras tanto)
 // queda marcado con su motivo y se revisa en el formulario; lo guardado trae sus fotos al final.
-export function useAltaDeLista({ origenId, fuentes, campos, fijarEstado, traerFotos }: Args) {
+export function useAltaDeLista(args: Args) {
+  const { origenId, fuentes, campos, fijarEstado, traerFotos, contexto } = args
   const ediciones = useVehiculos()
   const [progreso, setProgreso] = useState<{ hechas: number; total: number } | null>(null)
   // Un id por línea: si el guardado se reintenta, no duplica lo que ya llegó a la base.
@@ -61,6 +64,7 @@ export function useAltaDeLista({ origenId, fuentes, campos, fijarEstado, traerFo
       origenId,
       valores,
       consulta: ficha.consulta,
+      ...(contexto ? { contexto } : {}),
     })
     if (resultado.ok) {
       fijarEstado(linea.clave, { tipo: 'guardada', vehiculoId: id, numero: resultado.data.numero })

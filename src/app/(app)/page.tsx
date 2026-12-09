@@ -32,6 +32,7 @@ export default async function PaginaInicio() {
         nombre={nombreVisible(sesion).split(' ')[0] ?? ''}
         permisos={sesion.permisos}
         sinRol={sinRol(sesion)}
+        preferencia={sesion.preferencias.bloquesDeInicio}
         // Si no se pueden leer los ajustes: la zona por defecto (como el exportador de leads).
         zona={ajustes.ok ? ajustes.data.ajustes.zonaHoraria : ZONA_POR_DEFECTO}
       />

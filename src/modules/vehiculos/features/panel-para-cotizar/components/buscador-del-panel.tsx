@@ -12,8 +12,8 @@ type Props = {
   // Lo que el texto no alcanza a decir (el mínimo, un enlace que no es de una subasta o que no se puede traer): va debajo, enlazado al campo.
   aviso: string | null
   alCambiar: (texto: string) => void
-  // «+», «Cargar a mano»: sólo si quien mira puede dar de alta en el origen.
-  alCargarAMano: (() => void) | null
+  // «+», «Crear vehículo», con lo tipeado: sólo si quien mira puede dar de alta en el origen.
+  crear: { etiqueta: string; abrir: (texto: string) => void } | null
   // Si desde este origen se puede traer de la subasta (el campo lo dice en su etiqueta).
   conTraer: boolean
   // El botón de lo que el texto trae («Traer el lote 58540656»); null = nada que traer.
@@ -29,7 +29,7 @@ const IGUAL = (texto: string) => texto
 // de la URL le quita el foco a media palabra. Al montarse toma el foco: el panel abre ahí, y al volver del alta también; salvo que otro campo del mismo
 // diálogo ya lo tenga (lo de arriba del panel que pidió el foco: no se lo quita).
 export function BuscadorDelPanel(props: Props) {
-  const { textoDeUrl, aviso, alCambiar, alCargarAMano, conTraer, etiquetaDeTraer, alTraer } = props
+  const { textoDeUrl, aviso, alCambiar, crear, conTraer, etiquetaDeTraer, alTraer } = props
   const id = useId()
   const idDelAviso = useId()
   const campo = useRef<HTMLInputElement>(null)
@@ -71,14 +71,15 @@ export function BuscadorDelPanel(props: Props) {
             }
           }}
         />
-        {alCargarAMano ? (
+        {crear ? (
           <Button
             type="button"
             variant="outline"
-            aria-label="Cargar a mano"
-            title="Cargar a mano"
+            aria-label={crear.etiqueta}
+            title={crear.etiqueta}
+            aria-haspopup="dialog"
             className="h-[44px] w-[44px] shrink-0 p-0 md:h-9 md:w-9"
-            onClick={alCargarAMano}
+            onClick={() => crear.abrir(texto)}
           >
             <PlusIcon aria-hidden="true" />
           </Button>
@@ -95,9 +96,7 @@ export function BuscadorDelPanel(props: Props) {
             type="button"
             variant="outline"
             className="h-11 max-w-full md:h-9"
-            onClick={() => {
-              alTraer(texto, false)
-            }}
+            onClick={() => alTraer(texto, false)}
           >
             <span className="truncate">{etiquetaDeTraer}</span>
           </Button>

@@ -190,8 +190,7 @@ test('con sólo el alta de vehículos desde la hoja, «Vehículo» abre la hoja 
   await opciones(page)
     .getByRole('button', { name: /^Vehículo/ })
     .click()
-  await expect(page).toHaveURL(/\/cotizaciones\/nuevo\?.*panel=vehiculo/)
-  await expect(page).toHaveURL(/alta=mano/)
+  await expect(page).toHaveURL(/\/cotizaciones\/nuevo\?.*panel=nuevo-vehiculo/)
 })
 
 test('Evento y Cotización llevan a su pantalla y se cierra el modal', async ({ page }) => {
