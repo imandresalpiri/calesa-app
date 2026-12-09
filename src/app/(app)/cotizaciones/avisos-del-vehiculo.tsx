@@ -39,8 +39,8 @@ async function subastaCerrada(
 }
 
 // Los avisos del vehículo de la hoja (docs/GLOSARIO.md › «Avisos del vehículo»): van en el hueco de la tarjeta, dentro de su propio `<Suspense fallback={null}>`, así
-// no frenan la hoja y lo que llega tarde no mueve nada. Con vehículo se dibujan aunque no haya ninguno: el modal abierto sigue (dice que ya no quedan) y una URL que lo
-// pide sin avisos se limpia. «La ganamos» lleva al mover de logística en su modo: `vehiculos` no conoce `logistica`, el enlace lo arma esta página.
+// no frenan la hoja y lo que llega tarde no mueve nada. Se dibujan aunque no haya ninguno (ni vehículo): el modal abierto sigue (dice que ya no quedan) y una URL que
+// lo pide sin avisos avisa y se limpia. «La ganamos» lleva al mover de logística en su modo: `vehiculos` no conoce `logistica`, el enlace lo arma esta página.
 export async function AvisosDelVehiculoDeLaHoja({
   elegido,
   origen,
@@ -53,7 +53,6 @@ export async function AvisosDelVehiculoDeLaHoja({
     ...(subasta === null ? [] : [{ tipo: 'subasta_cerrada' as const, datos: subasta }]),
   ]
   const id = elegido?.vehiculo.id ?? null
-  if (id === null && avisos.length === 0) return null
   return (
     <AvisosDelVehiculo
       key={id ?? 'sin-vehiculo'}
