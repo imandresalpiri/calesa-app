@@ -95,6 +95,8 @@ function juguete() {
       // Dos tramos (siguió tras una tarea en segundo plano): minutos y turnos se suman; costo y modelos, el último.
       final(1_500_000, 5, 35, { opus: 2.5, sonnet: 2.5 }),
       usoDeBash('c', 'git status', '2026-11-16T10:14:00Z'),
+      usoDeBash('t', 'pnpm typecheck', '2026-11-16T11:00:00Z'),
+      resultadoDe('t', '2026-11-16T11:10:00Z'),
       final(300_000, 6, 5, { opus: 3, sonnet: 3 }),
     ].join('\n'),
   )
@@ -147,7 +149,9 @@ it('lo que más se repitió: los comandos normalizados y los más lentos por sus
   const r = correr('--estado', est, '--cola', cola, 'T1', 'T2')
   expect(r).toContain('- 3× `pnpm test`')
   expect(r).toContain('- 1× `git status`')
-  expect(r).toMatch(/Los más lentos:\n\n- 2 min `pnpm test`\n- 30 s `pnpm test`\n\n### Tareas/)
+  expect(r).toMatch(
+    /Los más lentos:\n\n- tope \(pasó a segundo plano\) `pnpm typecheck`\n- 2 min `pnpm test`\n- 30 s `pnpm test`\n\n### Tareas/,
+  )
 })
 
 it('lo puro: el log, las duraciones, los comandos y el tope de 6 KB', () => {
