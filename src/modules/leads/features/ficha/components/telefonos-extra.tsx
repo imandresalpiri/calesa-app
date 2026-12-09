@@ -4,7 +4,7 @@ import { cn } from 'cn'
 import { PlusIcon } from 'lucide-react'
 import type { Route } from 'next'
 import Link from 'next/link'
-import { useRef, type ComponentType, type RefObject } from 'react'
+import { useLayoutEffect, useRef, type ComponentType, type RefObject } from 'react'
 import { RUTAS } from '@/shared/lib/rutas'
 import { Button } from '@/shared/ui/button'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
@@ -41,8 +41,6 @@ export type AltaEnElLugar = {
   extras: readonly TelefonoExtra[]
   guardar: ReturnType<typeof useTelefonosExtra>['guardar']
   alCerrar: () => void
-  // «Agregar teléfono»: el foco vuelve ahí al terminar.
-  boton: RefObject<HTMLButtonElement | null>
   alEscribir: (hayAlgo: boolean) => void
 }
 
@@ -70,6 +68,20 @@ function MotivoDelTope({ motivo, puedeConfigurar }: { motivo: string; puedeConfi
   )
 }
 
+// Al irse el formulario escrito en el lugar (se agregó o se canceló), el foco vuelve a «Agregar teléfono» si quedó sin dueño. En el mismo
+// cambio en que el botón reaparece: más tarde el diálogo ya se lo habría llevado.
+function useFocoAlTerminar(abierto: boolean, boton: RefObject<HTMLButtonElement | null>) {
+  const estaba = useRef(abierto)
+  useLayoutEffect(() => {
+    const activo = document.activeElement
+    const sinDueno = activo === document.body || activo?.getAttribute('role') === 'dialog'
+    if (estaba.current && !abierto && sinDueno) {
+      boton.current?.focus()
+    }
+    estaba.current = abierto
+  }, [abierto, boton])
+}
+
 // «Agregar teléfono» y lo que abre.
 function AgregarTelefono({
   lead,
@@ -82,7 +94,8 @@ function AgregarTelefono({
   const abierto = !telefonos.topeAlcanzado && apertura.abierto
   const montar = useAbiertoAlgunaVez(abierto)
   const aperturaDelModal = useApertura(abierto)
-  const delAlta = { lead, extras: telefonos.extras, guardar: telefonos.guardar, boton }
+  useFocoAlTerminar(Boolean(enElLugar) && abierto, boton)
+  const delAlta = { lead, extras: telefonos.extras, guardar: telefonos.guardar }
   return (
     <li>
       <div className={cn('flex flex-wrap items-center gap-x-2', enElLugar && abierto && 'hidden')}>
@@ -114,6 +127,7 @@ function AgregarTelefono({
         <ModalDeExtraDiferido
           key={aperturaDelModal}
           {...delAlta}
+          boton={boton}
           abierto={abierto}
           alCerrar={apertura.cerrar}
         />

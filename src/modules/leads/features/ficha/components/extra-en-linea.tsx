@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, type KeyboardEvent, type RefObject } from 'react'
+import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { enfocarPrimerError } from '@/shared/lib/formularios'
 import { AvisosDelFormulario } from '@/shared/ui/avisos-del-formulario'
 import { Button } from '@/shared/ui/button'
 import { Campo } from '@/shared/ui/campo'
@@ -13,21 +14,6 @@ type Formulario = ReturnType<typeof useFormularioDeExtra>
 
 const TELEFONO = 'lead-extra-nuevo-telefono'
 const ETIQUETA = 'lead-extra-nuevo-etiqueta'
-
-// Al irse (se agregó o se canceló), el foco vuelve a «Agregar teléfono» si quedó sin dueño.
-function useFocoAlIrse(boton: RefObject<HTMLButtonElement | null>) {
-  useEffect(
-    () => () => {
-      requestAnimationFrame(() => {
-        const activo = document.activeElement
-        if (activo === document.body || activo?.getAttribute('role') === 'dialog') {
-          boton.current?.focus()
-        }
-      })
-    },
-    [boton],
-  )
-}
 
 function Campos({ formulario }: { formulario: Formulario }) {
   return (
@@ -69,10 +55,15 @@ function Campos({ formulario }: { formulario: Formulario }) {
 // las mismas reglas que el modal de la ficha (`useFormularioDeExtra()`) y se guarda al momento. Enter agrega y Esc cancela, sin tocar el
 // formulario del lead.
 export function ExtraEnLinea(props: AltaEnElLugar) {
-  const { lead, extras, guardar, alCerrar, boton, alEscribir } = props
+  const { lead, extras, guardar, alCerrar, alEscribir } = props
   const formulario = useFormularioDeExtra({ lead, extras, guardar, alCerrar, abierto: true })
   const { enCurso, hayCambios } = formulario
-  useFocoAlIrse(boton)
+  const grupo = useRef<HTMLDivElement>(null)
+  async function agregar() {
+    if (!(await formulario.enviar())) {
+      enfocarPrimerError(grupo.current)
+    }
+  }
   useEffect(() => {
     alEscribir(hayCambios)
     return () => {
@@ -88,12 +79,18 @@ export function ExtraEnLinea(props: AltaEnElLugar) {
     }
     if (evento.key === 'Enter' && evento.target instanceof HTMLInputElement) {
       evento.preventDefault()
-      void formulario.enviar()
+      void agregar()
     }
   }
 
   return (
-    <div role="group" aria-label="Agregar teléfono" className="grid gap-3" onKeyDown={alTeclear}>
+    <div
+      ref={grupo}
+      role="group"
+      aria-label="Agregar teléfono"
+      className="grid gap-3"
+      onKeyDown={alTeclear}
+    >
       <AvisosDelFormulario
         enLinea={formulario.enLinea}
         esperandoConexion={formulario.esperandoConexion}
@@ -110,7 +107,7 @@ export function ExtraEnLinea(props: AltaEnElLugar) {
           size="sm"
           className="min-h-11 md:min-h-8"
           disabled={enCurso || formulario.sinPoderEnviar}
-          onClick={() => void formulario.enviar()}
+          onClick={() => void agregar()}
         >
           {enCurso ? 'Agregando…' : 'Agregar'}
         </Button>

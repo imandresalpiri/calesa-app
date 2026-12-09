@@ -6,7 +6,8 @@ import { fallo, type ErrorApp, type Resultado } from './errores'
 // Cuántos cuadros espera (≈ medio segundo) a que haya un campo con error y se pueda enfocar.
 const CUADROS_PARA_ENFOCAR = 30
 
-export function enfocarPrimerError(formulario: HTMLFormElement | null): void {
+// `formulario` es el <form> o, si va dentro de otro (que no admite anidarlos), la caja que lo reemplaza.
+export function enfocarPrimerError(formulario: HTMLElement | null): void {
   if (!formulario) {
     return
   }
