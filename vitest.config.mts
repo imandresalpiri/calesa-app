@@ -19,7 +19,7 @@ const corrida = nombreDeCorrida(new Date(), process.pid)
 // (con carga ≈ 22–40 en 8 núcleos `pnpm test` tardaba 11–35 min). Fuera de él (o con un solo carril) Vitest usa los núcleos de siempre.
 function trabajadoresDelCarril(): number | undefined {
   if (!process.cwd().includes('/.orquestador/worktrees/')) return undefined
-  let paralelo = Number(process.env.PARALELO)
+  let paralelo = Number(process.env['PARALELO'])
   if (!Number.isInteger(paralelo) || paralelo < 1) {
     const config = readFileSync('./scripts/orquestador/config.env', 'utf8')
     paralelo = Number(/^PARALELO=(\d+)/m.exec(config)?.[1])
