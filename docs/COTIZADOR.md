@@ -273,7 +273,8 @@ ver_total_bs_por_defecto?, modos_visibles?}, secciones[], tarjeta_total: {nodo, 
 - **`items`:** `celda` (`nodo`, `ancho`, `secundario?`, `ayuda?`, `nivel_ver?`, `nivel_editar?`; **el par porcentaje-monto es una sola
   celda** con `secundario`; el candado se deriva y siempre dice su motivo); `atajos` (un `tabla` sobrescribible, su `columna`, hasta 12
   `filas`); `variante` (obligatoria si hay variante); `interruptor` (`efecto` `habilita`|`muestra`; toda bandera que condiciona o pide un
-  dato tiene el suyo); `subtotal`; `total` (la tarjeta del total como pieza, sin `nodo`; sin ella va sola sobre «Avanzado»).
+  dato tiene el suyo); `subtotal`; `total` (la tarjeta del total como pieza, sin `nodo`; sin ella va sola sobre «Avanzado»); `vehiculo` (la tarjeta del vehículo,
+  `docs/GLOSARIO.md` › «Lugar del vehículo»; sin `nodo`; sin ella va arriba de las secciones).
 - **`ayuda`:** de 1 a 8 bloques (`docs/GLOSARIO.md` › «Bloque de la ayuda»): `titulo`, `texto` (sólo saltos y `**negrita**`), `enlaces` (1 a 5,
   `https://`) y hasta 3 `tabla` (`{tabla, columnas?: [{columna, llena?}], resaltar?}`). La forma vieja `{texto, enlaces?}`|`{tabla}` se lee
   como bloques (`ayudaEnBloques()`, espejo `_diseno_bloques_de_la_ayuda()`).
@@ -286,7 +287,7 @@ ver_total_bs_por_defecto?, modos_visibles?}, secciones[], tarjeta_total: {nodo, 
 **Primero `forma`** (el Zod; también la de la posición y la de cada bloque); **después `demasiados_items`** (≤ 40 sumando secciones,
 `MAXIMO_DE_ITEMS_DEL_DISENO`, `_diseno_maximo_de_items()`: el borrador lo admite, publicar no); **después las reglas cruzadas** (lista en
 `entities/motivos-de-diseno.ts`; `donde` = nodo, sección, modo, grupo o `cabecera`), en pasadas de orden fijo que fija el juego común: modos,
-lo que la cabecera trae por defecto, secciones con la pieza `total` y **la geometría** (`validar-diseno-rejilla.ts`:
+lo que la cabecera trae por defecto, secciones con las piezas `total` y `vehiculo` y **la geometría** (`validar-diseno-rejilla.ts`:
 `pieza_fuera_de_la_rejilla`, `piezas_se_pisan`), tarjeta, atajos, cobertura, `tono_inexistente` y la ayuda (`revisarAyudas()`, espejo
 `_diseno_ayudas()`). No obvias:
 

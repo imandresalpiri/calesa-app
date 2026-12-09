@@ -32,7 +32,6 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Densidad** — `useDensidad()` / `--fila` (`compacta` | `comoda`): altura de las filas.
 - **Aviso de acceso** — `?aviso=clave` / `AVISOS`: por qué alguien llegó redirigido a una pantalla de acceso.
 - **Aviso con acciones** — `AccionesDeUnAviso` / `resolverAcciones()`: aviso con 1 a 3 salidas, filtradas por permiso.
-- **Subasta cerrada (aviso al cotizar)** — `subastaCerrada()`: un aviso del vehículo; su subasta ya pasó; no bloquea.
 - **Causa (de un error)** — `ErrorApp.causa`: clave de la regla que frenó (viaja en `hint`).
 - **Canje** — `/auth/callback` / `canjearAcceso()`: convertir el código de Google o un enlace en una sesión.
 - **Primer registro** — `ajustes_acceso().primer_registro`: la primera cuenta nace con el rol dueño.
@@ -334,7 +333,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Snapshot** — `cotizaciones.valores`, `fuentes`, `tipos_cambio`: todo lo que el cálculo usó.
 - **XCell** — `src/shared/ui/xcell`: celda numérica editable del cotizador.
 - **Modo Live** — `useLive()`, cookie `modo-live`: oculta símbolos y códigos de moneda (los números se ven) y lo que apagan los Ajustes
-  del Live; el servidor no lo dibuja. Lo compartido sale completo.
+  del Live.
 - **Ajustes del Live** — `live_ajustes_roles`, `live_ajustes_personas`, `combinarAjustesDelLive()`: qué puede y ve alguien en el Live; persona › rol principal › defecto.
 - **Ajuste propio (del Live)** — fila de `live_ajustes_personas`: pisa lo de su rol.
 - **Marco del Live** — `[data-marco-del-live]`: borde y «EN VIVO» con el Live encendido.
@@ -384,8 +383,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **PDF de la cotización** — `/cotizaciones/<id>/pdf`: lo guardado en A4 o la **Plantilla por defecto**. No es el **Compartir** de un lead.
 - **Compartir la cotización** — `PanelDeCompartir`, `?panel=compartir`: mandarle la cotización a un cliente (imagen, texto o PDF). No es el
   **Compartir** de un lead ni **Compartir los tipos de cambio**.
-- **Compartir el vehículo** — `?panel=compartir-vehiculo&para=<vehículo>`: el mismo `PanelDeCompartir` abierto desde el «⋯» de un vehículo; con una
-  cotización visible abre con la aprobada o la más reciente (`cotizacionConQueAbre()`), sin ella en las fotos y sin las líneas de la cotización.
+- **Compartir el vehículo** — `?panel=compartir-vehiculo&para=<vehículo>`, `cotizacionConQueAbre()`: el mismo `PanelDeCompartir` abierto desde
+  el «⋯» de un vehículo.
   No es **Compartir la cotización** (`?panel=compartir&para=<cotización>`: el `para` es de otra cosa).
 - **Vista por defecto de compartir** — `VistaDeCompartir`, `vistaAlAbrir()`: en qué vista (imagen, texto o PDF) abre **Compartir la
   cotización**: la de la persona (`compartir.vista`, la tuerca o `/perfil`), si no la de la empresa (`ajustes_empresa.compartir_vista`,
@@ -424,9 +423,10 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Pasos de la hoja** — `<PasosDeLaHoja>`: las tarjetas «Hoja · Preventa», «Cliente», «Vista previa» y, a quien puede, «Privada».
 - **Estado de la cotización** — `?panel=estado-de-la-cotizacion`: el modal del paso «Hoja»: preventa y lo que falta, o final.
 - **Ranura de los pasos** — `<RanuraDeLosPasos>`: el final de la fila de pasos, donde la hoja nueva pone «Privada» por un portal.
-- **Tarjeta del vehículo** — `<BarraDelVehiculo>`: caja de alto fijo en su lugar de la hoja; abre `?panel=vehiculo`.
+- **Tarjeta del vehículo** — `<BarraDelVehiculo>`: va en el **lugar del vehículo**; abre `?panel=vehiculo`.
 - **Lugar del vehículo** — ítem `vehiculo`, `<LugarDelVehiculo>`: dónde va la tarjeta del vehículo en la hoja; sin la pieza, suelta arriba.
-- **Avisos del vehículo** — `<AvisosDelVehiculo>`, `?panel=avisos-del-vehiculo`: botón de la tarjeta y su modal («Subasta cerrada», «No se puede usar»).
+- **Avisos del vehículo** — `<AvisosDelVehiculo>`, `?panel=avisos-del-vehiculo`: botón de la tarjeta y su modal: «Subasta cerrada»
+  (`subastaCerrada()`), «No se puede usar». No bloquean.
 - **Ranura de la cabecera** — `<RanuraDeLaCabecera>`: la cabecera de la hoja, junto a las pestañas de origen; hasta hidratar, la **cabecera quieta**.
 - **Grupo (de la hoja)** — `definicion.grupos[]`: filas con bucket, plazo y color. No es un grupo de campos.
 - **Plazo de pago** — atributo del grupo: cuándo se paga, como texto.
@@ -717,7 +717,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Actualizar los datos** — `<ActualizarLosDatos>`, `useActualizarLosDatos()`, `?panel=actualizar-datos`: reconsulta apibara y sus fotos.
 - **Editar imágenes** — `<PanelDeImagenes>`, `?panel=imagenes`: las fotos del vehículo en un drawer, desde el «⋯».
 - **Línea pegada** — `Linea` / `lineasDePegado()`: renglón pegado para alta desde apibara (enlace, VIN o lote); hasta los enlaces por alta del origen (con 1, el campo es de una línea).
-- **Enlaces por alta** — `vehiculos_alta_por_origen.enlaces_por_alta` / `enlacesPorAlta`, `vehiculo_alta_enlaces_guardar()`: cuántos enlaces, VIN o lotes trae de una vez el alta de vehículo de un origen de subasta (1 de fábrica, hasta 20); con 1, lo traído llena el formulario y se crea con «Crear vehículo».
+- **Enlaces por alta** — `vehiculos_alta_por_origen.enlaces_por_alta` / `enlacesPorAlta`, `vehiculo_alta_enlaces_guardar()`: cuántos enlaces, VIN o lotes trae de una vez el alta de vehículo de un origen de subasta (1 de fábrica, hasta 20).
 - **Fotos de la subasta** — `fotosDeSubasta()` / `<BotonTraerFotos>`: las primeras 24 imágenes de la respuesta.
 - **Cuota de apibara** — `UsoDeApibara`: consultas hechas y restantes en el período; agotada (429), calla hasta que vence.
 - **Limpieza automática** — `limpieza_automatica_correr()`, `ajustes_empresa.limpieza_automatica`: de madrugada, a la papelera los importados sin ancla.

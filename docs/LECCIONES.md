@@ -135,11 +135,10 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Cada lectura en su `composicion-<x>.client.ts`: una pantalla en frío paga todo lo que reexporta un `composicion.client.ts`.
 - Cada superficie, su `diferidos.tsx`: un `diferido()` de nivel superior es efecto de módulo.
 - Antes de importar `<Badge>` u otra utilidad de `shared` en frío, mide con `presupuesto-js` (`<Badge>` trae Base UI, +8,5 KB).
-- Componente de otra área: por su `pantallas/<área>-<pantalla>.ts`, nunca de un barril con Client Components de otra pantalla.
+- Componente de otra área: por su `pantallas/<área>-<pantalla>.ts` (sin prefijo es núcleo y no importa áreas), nunca de un barril con Client Components de otra pantalla.
 - `loading.tsx`: sólo el archivo del esqueleto, nunca la pantalla ni un barril; el de un segmento con hijos viaja en todas sus páginas.
 - Al navegador, sólo lo que dibuja (`contextoParaElNavegador()`) y las acciones ya calculadas, nunca `permisos.ts` ni las reglas.
 - Composición que cruza módulos: en un archivo de `features/`, nunca en una entrada (`boundaries`).
-- Archivo de `pantallas/` con el prefijo de su área (sin prefijo es núcleo y no importa áreas).
 - Algo de otro módulo lo compone `src/app` por `pantallas/` (render prop), nunca el barril `client` ajeno; supabase-js, por `import()` al usarse.
 - Lo que llega a un `composicion.client.ts` (supabase-js) sale de `client.ts` por `diferido()`: Turbopack no lo quita aunque no se use.
 
@@ -147,10 +146,10 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 
 - Dos escrituras seguidas de un lienzo: en cola, cada una con la versión que devolvió la anterior (si no, PT409 contra uno mismo).
 - Texto al 200 %: los media queries siguen en px; columna lateral `minmax(0, 24rem)` y, en 12 pistas que colapsan, `gap-x-0 @lg:gap-x-3`.
-- Barra o pie pegado abajo: `deja-libre-lo-flotante` (`-por-dentro` si sale del relleno con `-mx-4`); lo pegajoso de arriba, `top-(--alto-de-la-barra)`, nunca una cifra (`scripts/guardas/flotantes-sin-tapar.test.ts`). Un `sticky` se sube con su `bottom`, no con su margen.
+- Barra o pie pegado abajo: `deja-libre-lo-flotante` (`-por-dentro` si sale del relleno con `-mx-4`); lo pegajoso de arriba, `top-(--alto-de-la-barra)`, nunca una cifra. Un `sticky` se sube con su `bottom`, no con su margen.
 - `TableCell`/`TableHead` son `whitespace-nowrap`: texto que se parte, `whitespace-normal`.
 - Contenedores con nombre (`@container/hoja`); una consulta nunca mira al propio contenedor (va en un envoltorio aparte).
-- Portal: hasta hidratar, el lugar muestra una copia quieta (`inert`) escondida por CSS (`peer-empty`) en el mismo cuadro.
+- Portal: hasta hidratar, el lugar muestra una copia quieta (`inert`) escondida por CSS (`peer-empty`) en el mismo cuadro. Lo de fuera de una `key` dibujado dentro: un contenedor estable que se mueve; su `focusout` (sin `relatedTarget`) precede al `ResizeObserver`.
 - Estilo según el desplazamiento: `container-type: scroll-state`, nunca `animation-timeline` (traba `quieto()`).
 - Lo que se desplaza de costado no ensancha la página: `min-w-0` en la raíz y `relative` en el `overflow-x-auto` con un `sr-only`.
 - nuqs: para que el servidor relea, `shallow: false`, nunca `router.refresh()` (`usePedidoAlServidor`); la URL que lee un panel con nuqs se escribe con nuqs.
@@ -383,7 +382,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Fuente de react-pdf leída del disco: cada ruta la suma a `outputFileTracingIncludes`.
 - Plantilla de la tarjeta: valídala contra la visibilidad compilada (`_compilar_visibilidad()`), nunca «todo del nivel todos».
 - Una guarda que sigue los imports de un `'use client'` corta en un `'use server'`.
-- Hoja en «Laptop» (editor): un lienzo con cortes en rem mide en rem (`conLaLetra`): en px, con la letra a 20 px apila. Un mando a tamaño real va fuera de la pieza, nunca sobre su centro. Se prueba lo dibujado (`grid-column-end`) con anchos 1 y 2, sin `?vista=` y a 20 px (CDP `Page.setFontSizes`), y el arrastre desde el centro, también elegida (`e2e/configuracion-hoja-laptop.spec.ts`). Todo gesto que no se hace dice por qué.
+- Hoja en «Laptop» (editor): un lienzo con cortes en rem mide en rem (`conLaLetra`): en px, con la letra a 20 px apila. Un mando a tamaño real va fuera de la pieza, nunca sobre su centro. Se prueba lo dibujado (`grid-column-end`) con anchos 1 y 2, sin `?vista=` y a 20 px (CDP `Page.setFontSizes`), y el arrastre desde el centro, también elegida (`e2e/configuracion-hoja-laptop.spec.ts`).
 
 ### vehiculos
 

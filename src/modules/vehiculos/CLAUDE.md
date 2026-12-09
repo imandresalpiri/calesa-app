@@ -1,6 +1,6 @@
 # vehiculos
 
-Inventario de vehículos por origen: listado, ficha, alta y edición, fotos, «Relacionados», vínculo a un lead, vitrina, papelera, subastas (apibara) y la limpieza automática de lo importado que nadie compró.
+Inventario de vehículos por origen: listado, ficha, alta y edición, fotos, «Relacionados», vínculo a un lead, vitrina, papelera, subastas (apibara) y la limpieza automática.
 
 ## Entra y sale
 
@@ -19,6 +19,7 @@ Inventario de vehículos por origen: listado, ficha, alta y edición, fotos, «R
 
 - `entities/filtros.ts` (`Condicion[]` neutras que `infra/` traduce), `comunes.ts` (único lugar con etiquetas fijas), `esquema.ts`
   (`validarVehiculo()`: formulario, action e importación de `datos`).
+- `entities/avisos-del-vehiculo.ts`: los de la tarjeta de la hoja (botón y modal); los de la papelera, `avisos-de-vehiculo.ts`.
 - `entities/acciones-de-vehiculo.ts` y `ofertas-del-menu-de-vehiculo.ts`: el «⋯» de la fila, la tarjeta y la ficha; «Ver ficha», sólo en la lista.
 - `src/app/(app)/vehiculos/[id]/bloques.ts`: los bloques de la ficha por permiso. `CLAVE_DE_EDICION` vive en `features/alta/claves.ts`,
   fuera de un `'use client'`.
@@ -65,7 +66,6 @@ y `limpieza_corridas` (sólo `service_role`), `cola_gc_*` (cola de Storage de to
   la hoja, sólo si la búsqueda volvió vacía (gasta cuota).
 - **El alta dice su contexto** (`p_contexto`, `PERMISO_DE_ALTA`): `suelto` (`vehiculos.crear`) o `cotizar` (`vehiculos.crear.desde_cotizar`); queda en
   `creado_desde`.
-- Subasta en la lista: nombre, cuenta regresiva y «Costo estimado» (`jerarquia-de-la-subasta.ts`).
 - Tarjeta de la lista: cada `dd` se corta y `dt`/`dd` van directo en la grilla (tope de nodos).
 
 ## Ojo
