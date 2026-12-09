@@ -87,7 +87,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Espejo TS de una regla SQL (también un regex: ASCII, sin `\S` ni `u`): pruébalo contra la función en PGlite (`char_length` cuenta puntos de código, `collate "C"` no es `localeCompare`, `btrim` sólo quita U+0020).
 - `Math.round` en SQL: `floor(v) + (v - floor(v) >= 0.5)`, nunca `round(float8)` (redondea al par).
 - Id derivado acortado: FNV-1a de 32 bits espejado en TS y SQL, nunca `md5` (TS no lo tiene síncrono).
-- Centinela de fugas: que no sea parte de una palabra que la respuesta trae sola («cent» en «centro»).
+- Centinela de fugas: que no sea parte de una palabra que la respuesta trae sola («cent» en «centro») ni un número que cabe en un UUID al azar («79199»): compara el campo, no el texto.
 
 ## PostgREST, tipos y capa de datos
 
@@ -338,6 +338,9 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Prueba con un tope de reloj (`menos de un segundo`, 1 s de `findBy*`): cae con la máquina cargada; mide trabajo (qué se llamó), no recorre el repo entero (un guion se prueba sobre uno reducido) ni hace un `expect` por vuelta de un bucle de miles; si el tope queda, con margen y su motivo. (kit)
 - `supabase migration new` lee la entrada estándar y en una sesión sin terminal se queda esperando: `< /dev/null`. (kit)
 - Guion que borra o empuja: una opción desconocida (`--help`) falla con el uso, nunca corre de verdad. (kit)
+- Subagentes de una sesión autónoma: en primer plano (`run_in_background: false`; varios en un mensaje corren a la vez); en segundo plano pueden cortarse al cerrar el turno y dejar su trabajo a medias. (kit)
+- Un subagente no hereda las reglas del prompt de la tarea: el brief repite las que lo tocan (lo temporal en `$TMPDIR`, nunca `/tmp`; sin commits). (kit)
+- Un Bash en primer plano se corta a los 600 s y sigue en segundo plano: con la máquina cargada, `pnpm test`, `typecheck`, `db:reset` y un `git commit` (lefthook corre el typecheck) van con `run_in_background`. (kit)
 
 ## Por módulo
 

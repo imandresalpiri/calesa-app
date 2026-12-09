@@ -86,7 +86,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** e2e que no esperan la hidratación caen bajo carga (`data-hidratado`); `configuracion-200-capturas.spec.ts` no espera su `diferido()`.
 - **[—]** Intermitentes bajo carga: `agenda:208`, `modales-con-salida:194`, `maquina.test.ts`, `tarjeta-de-la-politica.test`,
   `edicion-de-la-tabla-en-la-ayuda`, `leads-ficha-*`,
-  `repuestos-pago-y-compra-comprobante:90` (también solo), `chat-menciones:87`, `cotizaciones-listado` (E2), `presupuesto-js` de `/perfil`
+  `repuestos-pago-y-compra-comprobante:90` (también solo), `artes-pdf:95` (noche, PR ajeno y local; #850), `chat-menciones:87`, `cotizaciones-listado` (E2), `presupuesto-js` de `/perfil`
   en `movil`, `cotizar-panel-del-cliente:251`.
 - **[—]** Hoja: elegir cliente mientras guarda deja lo anterior (barra fuera de `[data-hoja]`); en una guardada, papelera o reactivar
   descarta lo tipeado y tras «Deshacer» da PT409 contra uno mismo.
@@ -157,15 +157,19 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 ### Flujo
 
 - **[—]** Cola: los arreglos esperan a que termine una tarea (2–4 h: ¿un carril reservado?); `por_arreglar` no se limpia si el PR se integra
-  antes; un issue con `Closes #n` de un PR integrado queda omitido (`mergedAt`); `orquestador.sh` vacía el `TMPDIR` en una retoma.
+  antes; un issue con `Closes #n` de un PR integrado queda omitido (`mergedAt`); `orquestador.sh` vacía el `TMPDIR` en una retoma; sin
+  el paquete `yaml` en la carpeta principal, `spec-issue.mjs` no lee ningún issue y la cola queda quieta sin AVISO (`cola-github.sh`).
 - **[—]** Avisos: el «Final del log» puede llegar vacío (`actions/jobs/<job>/logs`); `ES_INFRA` sin «address already in use»; un e2e que
-  pasa al reintentar no avisa (urgente si suma 2 en 24 h); el de la noche calla un job cortado.
+  pasa al reintentar no avisa (urgente si suma 2 en 24 h); el de la noche calla un job cortado; `demo.yml` en rojo seguido no avisa;
+  un bloque de e2e que cae por el runner se relanza una vez por tarea, no por punta del PR (`sin-sesion.sh`).
 - **[—]** Hooks: los de Bash leen como comando lo citado y los heredocs; `bloquear-esperas.sh` no ve otras esperas (`tasks/<id>.output`,
   `echo esperando`); `bloquear-peligrosos.sh` no frena escribir en `/tmp` ni ve un agregar escondido (`dependencias-aprobadas.txt` en el CI).
 - **[—]** Prompts: `tarea.md` no pide Edit (se edita con heredoc o `sed -i`) y `planificar.md` no prohíbe el e2e completo en local; el plan
-  entero va en el prompt (que lo lea de `plan.md`); que `plantilla-tarea.md` parta una tarea con modal, editor y configuración (US$45–85).
+  entero va en el prompt (que lo lea de `plan.md`); que `plantilla-tarea.md` parta una tarea con modal, editor y configuración (US$45–85);
+  la receta del recorrido con capturas (una config temporal de Playwright) no está en el repo: va a `.claude/rules/e2e.md` o a un guion.
 - **[—]** Guardas que faltan: un término o título repetido en `docs/GLOSARIO.md`; una migración que redefine lo que `main` redefinió (`db:revisar`);
-  una cambiada tras `db:types` cae en «Base» (`db:types` en el `Stop` hook); `limpiar-ramas.mjs` corre con una opción desconocida (`--help`).
+  una cambiada tras `db:types` cae en «Base» (`db:types` en el `Stop` hook); `limpiar-ramas.mjs` corre con una opción desconocida (`--help`);
+  unir sin sesión el choque de un registro de `scripts/guardas/*` donde los dos lados sólo agregan (`ES_UNIBLE`).
 - **[—]** Docs: pasan su tope en la tanda y la poda cae en el cierre (`modo siempre` para el que la rama toca); traer el flujo del kit repega
   las lecciones `(kit)` que ya están. Probar `AUTOCOMPACT_SESION` en 300000 y comparar el costo.
 
