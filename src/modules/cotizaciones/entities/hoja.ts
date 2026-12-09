@@ -131,6 +131,12 @@ export type SeccionDeHoja = AspectoDeSeccion & {
   items: ItemDeHoja[]
 }
 export type NodoDeTarjeta = { nodo: string; etiqueta: string; formato: Formato; decimales?: number }
+// La ayuda del total (glosario): su texto; con nodos aparte, también lo que suma, y `parcial` si algún concepto no se lista.
+export type AyudaDelTotal = { texto: string; suma?: NodoDeTarjeta[]; parcial?: boolean }
+export type TarjetaDeTotal = NodoDeTarjeta & {
+  secundarios: NodoDeTarjeta[]
+  ayuda?: AyudaDelTotal
+}
 
 // El diseño de una versión de la fórmula recortado al nivel de quien mira: lo que dibuja la hoja, sea la de cotizar o la de una guardada.
 export type DisenoDeHoja = {
@@ -148,7 +154,7 @@ export type DisenoDeHoja = {
     modosVisibles: string[] | null
   }
   secciones: SeccionDeHoja[]
-  tarjetaTotal: NodoDeTarjeta & { secundarios: NodoDeTarjeta[] }
+  tarjetaTotal: TarjetaDeTotal
   tonos: Tono[]
   // La variante en par (`hoja-en-par.ts`); sin la clave, la hoja de siempre.
   par?: ParDeHoja

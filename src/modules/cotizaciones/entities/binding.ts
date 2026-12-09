@@ -11,6 +11,7 @@ import { textoDelFaltante } from './textos-de-faltantes'
 export { SE_ELIGE_EN_EL_PANEL, textoDelFaltante } from './textos-de-faltantes'
 export {
   secundariosDelResumen,
+  sumaDelResumen,
   totalDelResumen,
   valorDeSubtotal,
   type SecundarioDelResumen,
