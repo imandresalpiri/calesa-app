@@ -8,16 +8,17 @@ Leads (prospectos y clientes) con teléfono principal único y enmascarado salvo
   por props o promesas (rutas del «⋯» a otros módulos: `MARCADOR_DE_LEAD` en `leads/rutas-del-menu.ts` de la app).
 - `leerLeadParaEnlazar(id)` nunca trae el teléfono; `ok(null)` si no existe, está en la papelera o el limbo, o no se ve.
   `leerClienteElegido`: `ok(null)` sólo si no se ve.
-- El alta del shell («Nuevo lead»): `features/alta/CLAUDE.md`; su acomodo: `features/acomodo-del-alta/`.
+- «Nuevo lead» (shell): `features/alta/CLAUDE.md`; acomodo: `features/acomodo-del-alta/`. «Editar lead» usa ambos
+  (lee `ajustes_leads`: `lead_alta_contexto()` pide `leads.crear`).
 
 ## Archivos clave
 
 - Espejos de la SQL, probados en PGlite: `entities/campo.ts` (`CLAVES_RESERVADAS_DE_LEAD` ↔ `_lead_clave_reservada()`), `entities/telefono.ts`,
   `entities/documento.ts` (lista blanca ↔ `_seguimiento_detalle()`), `validarMensajeDelPortal()` ↔ `_portal_mensaje_normalizar`.
-- `entities/acciones-de-lead.ts`: la lista única del «⋯»; `entities/avisos-de-lead.ts`: la causa del bloqueo, como acciones del aviso.
+- `entities/acciones-de-lead.ts`: la lista única del «⋯»; `entities/avisos-de-lead.ts`: la causa del bloqueo, como acciones.
 - `entities/tarjeta-de-lead.ts`: la tarjeta de `/leads`; sus abiertas, dueño y pista (`pista-de-etapas.ts`), por `leads_de_la_pagina(ids)`
   (una por página: `infra/queries/tarjetas.ts`).
-- `useTrasElEnvio()`: lo que sigue a guardar sale tras el envío. `entities/paises/` sólo con `import()`.
+- `useTrasElEnvio()`: lo que sigue a guardar. `entities/paises/` sólo con `import()`.
 
 ## Tablas
 
@@ -45,7 +46,7 @@ RPC invocadoras. `leads_catalogos()`: una llamada para los catálogos.
   (`telefonos_extra_maximo`) lo aplica sólo «agregar». Con `telefonos_extra_como_principal` un extra es único entre vivos: lo valida
   `_lead_verificar` con un candado por número, siempre después del de la fila del lead. Extras: `leads.telefonos_extra.editar` + cartera; el
   principal, `leads.editar`. Un lead no cambia de país al cambiar un teléfono.
-- **Marcas:** de quien mira, `poner(valor)` y nunca alternar, sin versión, sin tocar `leads`. Embudos personales.
+- **Marcas:** de quien mira, `poner(valor)`, no alternar, sin versión ni tocar `leads`. Embudos personales.
 - **Una abierta y viva por lead y embudo:** `_oportunidad_abierta_unica` (22023, `hint` `embudo_id`, el id de la abierta en `detail`) en
   `oportunidad_crear`, `oportunidad_mover` (al reabrir) y `oportunidad_restaurar`. Candados: lead → embudo → oportunidad → (lead, embudo).
 - **Un origen o tipo de lead con leads se desactiva, no se elimina.** Siempre queda un tipo activo de cada clase; la clase no cambia. **Se razona
@@ -65,7 +66,7 @@ RPC invocadoras. `leads_catalogos()`: una llamada para los catálogos.
   nombra las dos copias.
 - **Números:** `escribirNumeros()` en las listas (el global si llegó, si no el propio); la ficha, el propio a la vista y el global en
   «Información del lead». Nadie pregunta por el permiso del global: la base lo manda o no.
-- **Datos principales:** se leen con `principalesVigentes()`, que salta uno borrado o apagado.
+- **Datos principales:** `principalesVigentes()` salta uno borrado o apagado.
 - **Recordatorios:** el job `recordatorios-notificar` avisa una vez por hora fijada. La `ruta` nombra el lead sólo si su dueño aún lo tiene vivo en
   la cartera; si no, `/agenda?recordatorio=<id>`. Cambiar la hora reemplaza el aviso abierto. Leer: copiada en `_chat_mencion_visible`.
 - **La cartera avisa** (`lead_compartido`, `lead_transferido`; `sin_cambios` no avisa): ningún aviso lleva teléfono, número ni nombre del lead
@@ -73,10 +74,10 @@ RPC invocadoras. `leads_catalogos()`: una llamada para los catálogos.
 
 ## Ojo
 
-- Un resultado de RPC se pone sólo dentro de lo cargado (`ponerEnLaVentana()`).
+- Un resultado de RPC va dentro de lo cargado (`ponerEnLaVentana()`).
 - `?modo=ordenar`: `gruposDeCondiciones()` separa el alcance (quita) de los filtros (ordenan). Una condición nueva lleva su contrario, con nulos, en
   `infra/queries/complemento.ts` (`leads-filtros-como-orden-postgrest.spec.ts`).
 - Búsqueda y campos van por `leads_candidatos()` (`security definer`): `condicionesDeLaPagina()` **quita** lo que ya cumplen (repetirlo cambia el
   plan). `_leads_vista_crear()` define `leads_vista` y `leads_cartera_vista`: nada de `drop view` a mano. `atributos_lead()` lleva `COST 20000`.
-- «Escribirle por chat»: el enlace sólo con `chat.participar` y `dueno_id`; decide `chat_directa`.
-- Los e2e que insertan leads con el cliente de servicio llenan los requeridos (`soporte/leads.ts`).
+- «Escribirle por chat»: con `chat.participar` y `dueno_id`; decide `chat_directa`.
+- Un e2e que inserta leads con la clave de servicio llena los requeridos (`soporte/leads.ts`).

@@ -98,16 +98,14 @@ test('con el panel cerrado los avisos vuelven a su lugar de siempre', async ({ p
   )
 })
 
-test('editar el lead, con el pie dentro del cuerpo: el aviso no tapa «Cancelar» ni «Guardar»', async ({
-  page,
-}, info) => {
+test('editar el lead: el aviso no tapa «Cancelar» ni «Guardar cambios»', async ({ page }, info) => {
   await entrar(page, r.ana.email)
   await irAFicha(page, r.dos.id)
   const { alta, aviso } = await altaConAviso(page, `Edita ${info.project.name}`)
   await page.keyboard.press('Escape')
   await expect(alta).toHaveCount(0)
   const panel = await abrirEdicion(page)
-  const pie = panel.locator('[data-pie-de-panel]')
+  const pie = pieDelAlta(panel)
   await expect(pie).toBeVisible()
   await avisoNoTapaElPie(aviso, pie)
   await capturar(page, info, 'editar-aviso-claro')

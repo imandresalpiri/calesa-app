@@ -58,7 +58,7 @@ type Panel = {
 
 const PANELES: Panel[] = [
   {
-    nombre: 'Editar el lead (pie dentro del cuerpo)',
+    nombre: 'Editar el lead (modal de tarjetas)',
     ir: (page) => irAFicha(page, r.dos.id),
     abrir: (page) => abrirEdicion(page),
     escribir: (panel) => panel.getByLabel('Nombre').fill('Otro nombre escrito'),
@@ -66,7 +66,7 @@ const PANELES: Panel[] = [
   {
     nombre: 'Cambiar teléfono (pie dentro del cuerpo)',
     ir: (page) => irAFicha(page, r.dos.id),
-    // «Cambiar el principal» vive en el panel de edición.
+    // «Cambiar el principal» vive en el modal de edición.
     abrir: (page) => abrirCambioDeTelefono(page),
     escribir: (panel) => panel.getByLabel('Teléfono nuevo').fill(`+${nacional()}`),
   },

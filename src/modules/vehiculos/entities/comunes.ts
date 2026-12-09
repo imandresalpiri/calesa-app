@@ -1,18 +1,13 @@
 // Los datos comunes de todo vehículo: son columnas de `vehiculos`, no campos del layout (por eso
 // `origenes` las tiene como claves reservadas). No hay fila que les ponga etiqueta: éste es el
-// único lugar donde un campo del vehículo se nombra con texto fijo. La ficha y el formulario los
-// dibujan en dos bloques, delante de los grupos del layout.
+// único lugar donde un campo del vehículo se nombra con texto fijo. La ficha los dibuja en dos
+// bloques, delante de los grupos del layout; el alta y la edición, donde dice el acomodo del origen.
 import type { ValorMostrado } from '@/shared/lib/campos'
 import { formatearNumero } from '@/shared/lib/formato'
 import type { CategoriaDeVehiculo } from './campo'
 import type { Vehiculo } from './vehiculo'
 
 export type BloqueComun = 'principales' | 'precio'
-
-export const BLOQUES_COMUNES: readonly { clave: BloqueComun; titulo: string }[] = [
-  { clave: 'principales', titulo: 'Datos principales' },
-  { clave: 'precio', titulo: 'Precio' },
-]
 
 export type ClaveComun =
   | 'titulo'

@@ -31,17 +31,20 @@ function RotularEnLinea(props: {
   const { extra, alCerrar } = props
   const rotulo = useRotularExtra(props)
   return (
-    <form
-      noValidate
+    <div
+      role="group"
+      aria-label="Rotular el teléfono"
       className="flex flex-wrap items-end gap-2"
-      onSubmit={(evento) => {
-        evento.preventDefault()
-        void rotulo.enviar()
-      }}
       onKeyDown={(evento) => {
         if (evento.key === 'Escape') {
+          evento.preventDefault()
           evento.stopPropagation()
           alCerrar()
+        }
+        // Sin `<form>` propio: esta fila también se dibuja dentro del formulario de «Editar lead», y Enter confirma la etiqueta sin enviarlo.
+        if (evento.key === 'Enter' && evento.target instanceof HTMLInputElement) {
+          evento.preventDefault()
+          void rotulo.enviar()
         }
       }}
     >
@@ -60,7 +63,13 @@ function RotularEnLinea(props: {
           disabled={rotulo.enCurso}
         />
       </div>
-      <Button type="submit" size="sm" className="min-h-11 md:min-h-8" disabled={rotulo.enCurso}>
+      <Button
+        type="button"
+        size="sm"
+        className="min-h-11 md:min-h-8"
+        disabled={rotulo.enCurso}
+        onClick={() => void rotulo.enviar()}
+      >
         Guardar
       </Button>
       <Button
@@ -73,7 +82,7 @@ function RotularEnLinea(props: {
       >
         Cancelar
       </Button>
-    </form>
+    </div>
   )
 }
 
@@ -103,6 +112,7 @@ export function FilaDeExtra({ extra, codigoDePais, llamable, acciones }: Props) 
       {acciones ? (
         <>
           <Button
+            type="button"
             variant="ghost"
             size="sm"
             className="min-h-11 md:min-h-7"
@@ -114,6 +124,7 @@ export function FilaDeExtra({ extra, codigoDePais, llamable, acciones }: Props) 
             {extra.etiqueta ? 'Rotular' : 'Poner etiqueta'}
           </Button>
           <Button
+            type="button"
             variant="ghost"
             size="sm"
             className="min-h-11 md:min-h-7"

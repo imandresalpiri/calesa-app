@@ -4,6 +4,7 @@ import { telefonoAlAzar } from './soporte/leads-alta'
 import { limpiarListado, prepararListado, type TerrenoDelListado } from './soporte/leads-listado'
 import {
   abrirEdicion,
+  elegirEnElMenuDeLaFicha,
   irAFicha,
   nuevoLead,
   panelDeEdicion,
@@ -40,7 +41,7 @@ async function fichaDeBerta(page: Page, corto: string) {
   return lead
 }
 
-test('el panel pide sus catálogos al abrirse: antes no, sin red dice que no pudo y «Reintentar» lo abre', async ({
+test('el modal de edición pide sus catálogos al abrirse: antes no, sin red dice que no pudo y «Reintentar» lo abre', async ({
   page,
 }, info) => {
   const pedidos: string[] = []
@@ -61,7 +62,8 @@ test('el panel pide sus catálogos al abrirse: antes no, sin red dice que no pud
       await ruta.continue()
     }
   })
-  const panel = await abrirEdicion(page)
+  const panel = panelDeEdicion(page)
+  await elegirEnElMenuDeLaFicha(page, 'Editar lead', panel)
   await expect(panel.getByText('No se pudo cargar el formulario.')).toBeVisible()
   await expect(panel.getByLabel('Nombre')).toHaveCount(0)
 
@@ -77,7 +79,7 @@ test('el panel pide sus catálogos al abrirse: antes no, sin red dice que no pud
   expect(pedidos.length).toBe(leidos + 1)
 })
 
-test('un ?panel=editar-lead en la URL abre el panel al llegar, con sus catálogos', async ({
+test('un ?panel=editar-lead en la URL abre el modal al llegar, con sus catálogos', async ({
   page,
 }, info) => {
   const lead = await fichaDeBerta(page, `Directo ${info.project.name}`)

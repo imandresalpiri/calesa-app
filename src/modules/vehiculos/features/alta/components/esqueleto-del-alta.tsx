@@ -52,12 +52,18 @@ type Props = {
   origen: OrigenResumen
   campos: readonly CampoDeLayout[]
   categorias: readonly Categoria[]
+  // Los controles que no se dibujan (en la edición, «Traer de la subasta»).
+  ocultos?: readonly string[]
 }
 
 // El alta de vehículo mientras lee el acomodo de su origen: las tarjetas de fábrica en su lugar, con sus títulos y un bloque por control.
 // Mide lo mismo que el formulario de fábrica (`ui.md` › «Sin saltos de interfaz»): un origen que no cambió el acomodo no salta al llegar.
-export function EsqueletoDelAlta({ modelo, apibara, origen, campos, categorias }: Props) {
-  const tarjetas = useMemo(() => aplicarElAcomodo({ estado: 'fabrica' }, modelo), [modelo])
+export function EsqueletoDelAlta(props: Props) {
+  const { modelo, apibara, origen, campos, categorias, ocultos } = props
+  const tarjetas = useMemo(
+    () => aplicarElAcomodo({ estado: 'fabrica' }, modelo, ocultos ? { ocultos } : {}),
+    [modelo, ocultos],
+  )
   const { fuentes } = useFuentesDelPanel({ origen, campos, categorias, vehiculo: null })
   const campoDe = useControlesDelAlta(fuentes)
   return (

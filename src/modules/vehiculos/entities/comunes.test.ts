@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BLOQUES_COMUNES,
   camposComunes,
   etiquetaDeComun,
   loteALaVista,
@@ -84,11 +83,7 @@ describe('camposComunes', () => {
     expect(manuales[0]).toBe('titulo')
   })
 
-  it('cada uno cae en un bloque que existe, y sólo el título es requerido', () => {
-    const bloques = BLOQUES_COMUNES.map((bloque) => bloque.clave)
-    for (const uno of camposComunes('subasta')) {
-      expect(bloques).toContain(uno.bloque)
-    }
+  it('sólo el título es requerido', () => {
     expect(
       camposComunes('subasta')
         .filter((uno) => uno.requerido)

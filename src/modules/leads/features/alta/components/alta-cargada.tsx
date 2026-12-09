@@ -15,7 +15,7 @@ import { useSoltarTrasElEnvio, useTrasElEnvio } from '../hooks/use-tras-el-envio
 import { useAltaDeLead, type AltaDeLead, type Despues } from '../hooks/use-alta-de-lead'
 import { usePanelDeAlta } from '../hooks/use-panel-de-alta'
 import { FormularioDelAlta } from './formulario-del-alta'
-import { EnElMarco, useAjustesDelMarco, usePasoAOtroPanel } from './marco-del-alta'
+import { EnElMarco, useAjustesDelMarco, usePasoAOtroPanel } from './modal-de-tarjetas'
 import { PieDelAlta } from './pie-del-alta'
 
 export type PermisosDelAlta = {

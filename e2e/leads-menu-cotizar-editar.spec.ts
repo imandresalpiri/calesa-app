@@ -1,9 +1,10 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './soporte/prueba'
+import { seccion } from './soporte/inventario'
 import { CONTRASENA, entrar } from './soporte/alta'
 import { PREFIJO_ROL_E2E, correoDePrueba, crearPersona, darRolDePrueba } from './soporte/base'
 import { borrarLeadsDePrueba } from './soporte/leads'
-import { irAFicha, nuevoLead } from './soporte/leads-ficha'
+import { irAFicha, leadEnLaBase, nuevoLead } from './soporte/leads-ficha'
 import { completoCon, nacional } from './soporte/leads-ficha-telefonos'
 import {
   irALeads,
@@ -156,13 +157,28 @@ test('«Editar lead» desde la fila abre el panel de edición del lead sin salir
   const menu = await abrirMenuDelLead(page, nombre(corto))
   await menu.getByRole('menuitem', { name: 'Editar lead' }).click()
   await expect(page).toHaveURL(new RegExp(`panel=editar-lead&para=${lead.id}`))
-  const panel = page.getByRole('dialog', { name: `Editar ${nombre(corto)}` })
-  await expect(panel).toBeVisible()
-  await expect(panel.getByRole('button', { name: 'Guardar' })).toBeVisible()
+  const panel = page.getByRole('dialog', { name: `Editar lead · ${nombre(corto)}` })
+  await expect(panel.getByRole('button', { name: 'Guardar cambios' })).toBeEnabled()
+  for (const tarjeta of ['Contacto', 'Clasificación']) {
+    await expect(seccion(panel, tarjeta)).toBeVisible()
+  }
+  await expect(panel.getByLabel('Nombre')).toBeFocused()
   await capturar(page, info, 'menu-del-lead-editar-fila')
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()
   await expect(page).toHaveURL(/\/leads$/)
+
+  // Enter en un campo de una línea guarda, cierra y avisa, sin salir de la lista.
+  const otra = await abrirMenuDelLead(page, nombre(corto))
+  await otra.getByRole('menuitem', { name: 'Editar lead' }).click()
+  const nuevo = nombre(`${corto} guardado`)
+  await expect(panel.getByRole('button', { name: 'Guardar cambios' })).toBeEnabled()
+  await panel.getByLabel('Nombre').fill(nuevo)
+  await panel.getByLabel('Nombre').press('Enter')
+  await expect(page.getByText('Cambios guardados')).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page).toHaveURL(/\/leads$/)
+  expect((await leadEnLaBase(lead.id)).nombre).toBe(nuevo)
 })
 
 test('con sólo los teléfonos extra, el «⋯» dice «Editar teléfonos» y abre el panel en modo teléfonos', async ({

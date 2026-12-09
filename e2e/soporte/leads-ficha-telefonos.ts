@@ -35,11 +35,14 @@ export async function fichaDeBerta(
   return { ...lead, nac }
 }
 
-// «Agregar teléfono» es un modal con su URL dentro del panel de edición (`?panel=editar-lead&extra=nuevo`): la ficha muestra los teléfonos
-// sólo para leer.
-export const modalDeExtra = (page: Page) => page.getByRole('dialog', { name: 'Agregar teléfono' })
+// «Agregar teléfono» tiene su URL (`?panel=editar-lead&extra=nuevo`): en «Editar lead» se escribe en su tarjeta; en el drawer de los
+// teléfonos es un modal. La ficha muestra los teléfonos sólo para leer.
+export const modalDeExtra = (page: Page) =>
+  page
+    .getByRole('group', { name: 'Agregar teléfono' })
+    .or(page.getByRole('dialog', { name: 'Agregar teléfono' }))
 
-// El panel que administra los teléfonos: la edición («Editar …») o, sin `leads.editar`, el modo teléfonos («Teléfonos de …»).
+// Donde se administran los teléfonos: el modal de edición («Editar lead · …») o, sin `leads.editar`, el drawer («Teléfonos de …»).
 export const panelConTelefonos = (page: Page) =>
   page.getByRole('dialog', { name: /^(Editar|Teléfonos de) / })
 

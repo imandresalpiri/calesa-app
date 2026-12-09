@@ -18,13 +18,16 @@ import {
   NO_DISPONIBLE,
   abrirEdicion,
   alGuardarFicha,
+  botonGuardarCambios,
   editarDelMenuDeLaFicha,
   cuerpoDeAccion,
   edicionesRegistradas,
+  elegirEnLaEdicion,
   irAFicha,
   leadEnLaBase,
   meterSeguimiento,
   nuevoLead,
+  opcionDeLaEdicion,
   revocarCartera,
   tituloDeLaFicha,
   versionDe,
@@ -65,20 +68,26 @@ test('edita los fijos y un dato propio, y sólo viaja lo que cambió', async ({ 
   const corto = `Edita ${info.project.name}`
   const lead = await fichaDeBerta(page, corto, { e2e_color: 'rojo' })
   const panel = await abrirEdicion(page)
-  // En el celular el panel ocupa toda la pantalla y «Guardar» queda siempre a la vista. Se mide el panel con su formulario y quieto: el
-  // primero que se ve puede ser el del esqueleto, mientras llegan los catálogos, y el del formulario entra después con su animación.
+  // El modal de «Nuevo lead», con sus tarjetas, lo guardado y el foco en el primer campo del acomodo.
+  await expect(panel).toHaveAccessibleName(`Editar lead · ${lead.nombre}`)
+  for (const tarjeta of ['Contacto', 'Otros datos', 'Clasificación']) {
+    await expect(seccion(panel, tarjeta)).toBeVisible()
+  }
+  await expect(panel.getByLabel('Nombre')).toHaveValue(lead.nombre)
+  await expect(panel.getByLabel('Nombre')).toBeFocused()
+  await expect(panel.getByLabel('Color E2E')).toHaveValue('rojo')
+  await expect(opcionDeLaEdicion(panel, 'Tipo', 'Prospecto')).toBeChecked()
+  // En el celular el modal ocupa la pantalla como el del alta (con su margen) y «Guardar cambios» queda siempre a la vista.
   if (esMovil(page)) {
-    await expect(panel.getByLabel('Nombre')).toBeVisible()
     await quieto(panel)
     expect((await panel.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(
-      (page.viewportSize()?.width ?? 0) - 1,
+      (page.viewportSize()?.width ?? 0) - 33,
     )
-    await expect(page.getByRole('button', { name: 'Guardar', exact: true })).toBeInViewport()
+    await expect(botonGuardarCambios(page)).toBeInViewport()
   }
   const nuevoNombre = nombre(`${corto} editado`)
   await panel.getByLabel('Nombre').fill(nuevoNombre)
-  await panel.getByLabel('Tipo').selectOption({ label: 'Cliente' })
-  await expect(seccion(panel, 'Otros datos')).toBeVisible()
+  await elegirEnLaEdicion(panel, 'Tipo', 'Cliente')
   await panel.getByLabel('Color E2E').fill('verde')
 
   const peticion = alGuardarFicha(page)
@@ -104,7 +113,7 @@ test('guardar sin cambiar nada cierra y no mueve la versión', async ({ page }, 
   const lead = await fichaDeBerta(page, `SinCambios ${info.project.name}`)
   const antes = await versionDe(lead.id)
   const panel = await abrirEdicion(page)
-  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await botonGuardarCambios(page).click()
   await expect(panel).toBeHidden()
   expect(await versionDe(lead.id)).toBe(antes)
 })
@@ -132,7 +141,7 @@ test('dos personas editan: la segunda ve de quién es el cambio y conserva lo qu
   await expect(otra.getByText('Cambios guardados')).toBeVisible()
 
   // Berta guarda con la versión vieja.
-  await panel.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await botonGuardarCambios(page).click()
   await expect(panel.getByText(/Dalia Alta cambió este lead/)).toBeVisible()
   await expect(panel.getByText('No se guardó nada.')).toBeVisible()
   // Lo que tipeó sigue ahí, y la base conserva lo de la dueña.
@@ -159,7 +168,7 @@ test('un seguimiento que entra mientras se edita no da conflicto', async ({ page
   await meterSeguimiento(lead.id, await idDePersona(t.personas.berta))
   expect(await versionDe(lead.id)).toBe(antes)
 
-  await panel.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await botonGuardarCambios(page).click()
   await expect(page.getByText('Cambios guardados')).toBeVisible()
   await expect(panel.getByText(/cambió este lead/)).toHaveCount(0)
   expect((await leadEnLaBase(lead.id)).nombre).toBe(
@@ -181,15 +190,15 @@ test('un requerido nuevo vacío en un lead viejo se marca antes de guardar, con 
     await irAFicha(page, lead.id)
     const panel = await abrirEdicion(page)
     // Lo único que se cambia es el tipo.
-    await panel.getByLabel('Tipo').selectOption({ label: 'Cliente' })
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await elegirEnLaEdicion(panel, 'Tipo', 'Cliente')
+    await botonGuardarCambios(page).click()
     const campo = panel.getByLabel('Color E2E')
     await expect(campo).toBeVisible()
     await expect(campo).toBeFocused()
     await expect(campo).toHaveAttribute('aria-invalid', 'true')
     expect((await leadEnLaBase(lead.id)).tipo_lead_id).toBe((await tipoDeFabrica('prospecto')).id)
     await campo.fill('amarillo')
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await botonGuardarCambios(page).click()
     await expect(page.getByText('Cambios guardados')).toBeVisible()
     expect(await leadEnLaBase(lead.id)).toMatchObject({
       tipo_lead_id: (await tipoDeFabrica('cliente')).id,
@@ -224,10 +233,12 @@ test('un origen y un campo desactivados con dato se conservan', async ({ page },
     await expect(page.getByText('violeta')).toHaveCount(0)
 
     const panel = await abrirEdicion(page)
-    await expect(panel.getByLabel('Origen del lead')).toHaveValue(origen?.id ?? '')
+    await expect(
+      opcionDeLaEdicion(panel, 'Origen del lead', 'Apagado E2E (inactivo)'),
+    ).toBeChecked()
     await expect(panel.getByLabel('Color E2E')).toHaveCount(0)
     await panel.getByLabel('Nombre').fill(nombre(`Apagados editado ${info.project.name}`))
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await botonGuardarCambios(page).click()
     await expect(page.getByText('Cambios guardados')).toBeVisible()
     const guardado = await leadEnLaBase(lead.id)
     expect(guardado.origen_lead_id).toBe(origen?.id)
@@ -243,20 +254,29 @@ test('un origen y un campo desactivados con dato se conservan', async ({ page },
 })
 
 // @sin-celular: igual en pasos y elementos en escritorio y celular, y su JS del celular lo ejecuta otra prueba que se queda (scripts/comparar-anchos.mjs, 5a-fix-3)
-test('cerrar con cambios sin guardar los conserva como borrador', async ({ page }, info) => {
-  await fichaDeBerta(page, `Borrador ${info.project.name}`)
+test('salir con cambios pregunta; recargar los repone y «Descartar» los tira', async ({
+  page,
+}, info) => {
+  const lead = await fichaDeBerta(page, `Borrador ${info.project.name}`)
   const panel = await abrirEdicion(page)
   const escrito = nombre(`Borrador escrito ${info.project.name}`)
   await panel.getByLabel('Nombre').fill(escrito)
   await panel.getByRole('button', { name: 'Cancelar' }).click()
-  await expect(panel).toBeHidden()
-  const reabierto = await abrirEdicion(page)
+  await expect(panel.getByText('Tienes cambios sin guardar.')).toBeVisible()
+  await panel.getByRole('button', { name: 'Seguir editando' }).click()
+  await expect(panel.getByLabel('Nombre')).toHaveValue(escrito)
+
+  await page.reload()
   await expect(page.getByText('Recuperamos lo que habías escrito')).toBeVisible()
-  await expect(reabierto.getByLabel('Nombre')).toHaveValue(escrito)
+  await expect(panel.getByLabel('Nombre')).toHaveValue(escrito)
+  await page.keyboard.press('Escape')
+  await panel.getByRole('button', { name: 'Descartar' }).click()
+  await expect(panel).toBeHidden()
+  await expect((await abrirEdicion(page)).getByLabel('Nombre')).toHaveValue(lead.nombre)
 })
 
 // @sin-celular: igual en pasos y elementos en escritorio y celular, y su JS del celular lo ejecuta otra prueba que se queda (scripts/comparar-anchos.mjs, 5a-fix-3)
-test('se cae la conexión al guardar: lo escrito queda y sale una sola vez al volver', async ({
+test('sin conexión «Guardar cambios» está apagado con su motivo y lo escrito sale al volver', async ({
   page,
 }, info) => {
   const lead = await fichaDeBerta(page, `SinRed ${info.project.name}`)
@@ -266,17 +286,17 @@ test('se cae la conexión al guardar: lo escrito queda y sale una sola vez al vo
   const antes = await edicionesRegistradas(lead.id)
 
   await page.context().setOffline(true)
-  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
-  // «No hay conexión» sale de la red y está antes del clic; el aviso de abajo sale del envío fallido, que es lo que el reintento necesita.
-  await expect(panel.getByText(/se va a guardar solo cuando vuelva/)).toBeVisible()
+  await expect(botonGuardarCambios(page)).toBeDisabled()
+  await expect(panel.getByText(/Sin conexión: se puede guardar/)).toBeVisible()
+  await page.keyboard.press('Control+s')
   await expect(panel.getByLabel('Nombre')).toHaveValue(escrito)
   expect((await leadEnLaBase(lead.id)).nombre).toBe(lead.nombre)
 
   await page.context().setOffline(false)
+  await botonGuardarCambios(page).click()
   await expect(page.getByText('Cambios guardados')).toBeVisible()
   await expect(panel).toBeHidden()
   expect((await leadEnLaBase(lead.id)).nombre).toBe(escrito)
-  // Una sola edición registrada: reintentar no duplicó nada.
   expect(await edicionesRegistradas(lead.id)).toBe(antes + 1)
 })
 
@@ -289,7 +309,7 @@ test('se revoca el acceso con la ficha abierta: guardar lo dice y la ficha deja 
   await panel.getByLabel('Nombre').fill(nombre(`Revocado editado ${info.project.name}`))
   // Le quitan el lead (y no queda nadie: pasa al limbo, que para ella es lo mismo que no tenerlo).
   await revocarCartera(lead.id, await idDePersona(t.personas.berta))
-  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await botonGuardarCambios(page).click()
   await expect(page.getByText(NO_DISPONIBLE).first()).toBeVisible()
   expect((await leadEnLaBase(lead.id)).nombre).toBe(lead.nombre)
 })

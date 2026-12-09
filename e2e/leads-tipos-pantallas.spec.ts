@@ -11,7 +11,14 @@ import {
 import { admin } from './soporte/base'
 import { borrarLeadsDePrueba, exigir } from './soporte/leads'
 import { leadsConTelefono, telefonoAlAzar } from './soporte/leads-alta'
-import { abrirEdicion, irAFicha, nuevoLead, versionDe } from './soporte/leads-ficha'
+import {
+  abrirEdicion,
+  elegirEnLaEdicion,
+  irAFicha,
+  nuevoLead,
+  opcionDeLaEdicion,
+  versionDe,
+} from './soporte/leads-ficha'
 import {
   delLead,
   irALeads,
@@ -154,12 +161,11 @@ test('la ficha conserva un tipo apagado («(inactivo)») y deja cambiarlo a uno 
     await expect(page.getByText(`${mayorista.nombre} (inactivo)`).first()).toBeVisible()
 
     const panel = await abrirEdicion(page)
-    const tipo = panel.getByLabel('Tipo')
-    await expect(tipo.locator('option:checked')).toHaveText(`${mayorista.nombre} (inactivo)`)
+    await expect(opcionDeLaEdicion(panel, 'Tipo', `${mayorista.nombre} (inactivo)`)).toBeChecked()
     const prospecto = await tipoDeFabrica('prospecto')
-    await tipo.selectOption({ label: prospecto.nombre })
+    await elegirEnLaEdicion(panel, 'Tipo', prospecto.nombre)
     const antes = await versionDe(lead.id)
-    await panel.getByRole('button', { name: 'Guardar' }).click()
+    await panel.getByRole('button', { name: 'Guardar cambios' }).click()
     await expect(panel).toBeHidden()
     await expect.poll(() => versionDe(lead.id)).not.toBe(antes)
     const { data, error } = await admin()

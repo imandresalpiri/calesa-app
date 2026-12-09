@@ -198,7 +198,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Más acciones («⋯»)** — `<MasAcciones>`, `accionesDeLead()`, `accionesDeVehiculo()`: el menú de fila, tarjeta o ficha.
 - **Acción principal del «⋯»** — `principal` de `AccionDeMenu`: la primera línea del «⋯», en negrita; una por menú.
 - **«Cotizar lead»** — `cotizar` de `accionesDeLead()`: la hoja de cotizar con el lead elegido.
-- **«Editar lead»** — `editar` de `accionesDeLead()`, `?panel=editar-lead`: la edición del lead desde su «⋯».
+- **«Editar lead»** — `editar` de `accionesDeLead()`, `?panel=editar-lead`: el modal de «Nuevo lead» con lo guardado.
 - **Esquina de acciones** — `<EsquinaDeAcciones>`: el lugar del «⋯» en una tarjeta de la lista.
 - **Condiciones (de una cotización de repuestos)** — su último bloque: notas y la configuración del cálculo.
 - **Filtro descartado** — `filtrosDescartados()`: filtro de la URL sobre un campo que ya no está.

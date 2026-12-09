@@ -101,9 +101,9 @@ test('quien tiene al lead en su cartera ve el vínculo y edita el vehículo que 
     .first()
     .click()
   await page.getByRole('menuitem', { name: 'Editar', exact: true }).click()
-  const panel = page.getByRole('dialog', { name: `Editar ${VINCULADO}` })
+  const panel = page.getByRole('dialog', { name: new RegExp(`^Editar .+ · ${VINCULADO}$`) })
   await panel.getByLabel('Marca').fill('Hyundai')
-  await panel.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await panel.getByRole('button', { name: 'Guardar cambios' }).click()
   await expect(page.getByText('Cambios guardados')).toBeVisible()
   expect((await vehiculoPorTitulo(VINCULADO))?.marca).toBe('Hyundai')
 

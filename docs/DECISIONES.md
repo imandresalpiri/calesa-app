@@ -220,6 +220,11 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`; aquí, el porqué.
 - **Plantillas: null = la de fábrica**; guardar el texto de fábrica tal cual manda null, para que le llegue un cambio futuro.
 - **El mensaje del portal rechaza toda `{…}` desconocida**: una errata no sale literal; decide la base, TS es su espejo.
 - **Importar CSV no nombra a nadie**; deshacer: sólo lo intacto, 24 h, quien importó.
+- **En «Editar lead», «Agregar teléfono» se escribe en su tarjeta y no en un modal**: sería un modal sobre otro, y no es un `<form>` porque
+  vive dentro del del lead.
+- **La edición no tiene «Otros datos» propio**: `completarElAcomodo()` ya coloca todo campo activo y todo control fijo que el acomodo no
+  nombre, así que nada editable queda afuera.
+- **Sin conexión, «Guardar cambios» de la edición se apaga**; lo que ya salió y no llegó se reintenta al volver.
 
 ## Cotizaciones
 

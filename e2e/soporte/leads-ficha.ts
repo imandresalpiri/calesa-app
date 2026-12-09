@@ -245,11 +245,31 @@ export async function abrirInformacion(page: Page): Promise<Locator> {
 export const filaDeInformacion = (modal: Locator, etiqueta: string): Locator =>
   modal.locator(`dt:text-is("${etiqueta}") + dd`)
 
-// Abre el panel de edición con «Editar lead» del «⋯» y espera a que esté.
+// Abre el modal de edición con «Editar lead» del «⋯» y espera a que esté su formulario (el código y los catálogos llegan al abrirlo).
 export async function abrirEdicion(page: Page): Promise<Locator> {
   const panel = panelDeEdicion(page)
   await elegirEnElMenuDeLaFicha(page, 'Editar lead', panel)
+  await expect(botonGuardarCambios(page)).toBeEnabled()
   return panel
+}
+
+export const botonGuardarCambios = (page: Page): Locator =>
+  panelDeEdicion(page).getByRole('button', { name: 'Guardar cambios' })
+
+// El tipo y el origen del lead son opciones a la vista, como en «Nuevo lead».
+export const opcionDeLaEdicion = (
+  panel: Locator,
+  grupo: 'Tipo' | 'Origen del lead',
+  nombre: string,
+): Locator => panel.getByRole('group', { name: grupo }).getByRole('radio', { name: nombre })
+
+export async function elegirEnLaEdicion(
+  panel: Locator,
+  grupo: 'Tipo' | 'Origen del lead',
+  nombre: string,
+): Promise<void> {
+  await panel.getByRole('group', { name: grupo }).getByText(nombre, { exact: true }).click()
+  await expect(opcionDeLaEdicion(panel, grupo, nombre)).toBeChecked()
 }
 
 // El texto de lo que no se ve, igual para todos los casos.
@@ -340,7 +360,7 @@ export async function constanciasDe(leadId: string, accion: string): Promise<num
 export const panelDeTelefono = (page: Page): Locator =>
   page.getByRole('dialog', { name: 'Cambiar teléfono principal' })
 
-// «Cambiar el principal» vive en el bloque de teléfonos del panel de edición (la ficha los muestra sólo para leer).
+// «Cambiar el principal» vive junto a los teléfonos del modal de edición (la ficha los muestra sólo para leer).
 export const botonCambiar = (page: Page): Locator =>
   page.getByRole('button', { name: 'Cambiar el principal' })
 
