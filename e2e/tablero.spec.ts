@@ -87,7 +87,6 @@ test('T3 Ana, sin el permiso, no tiene «Tablero» en el menú y la ruta se lo d
   await page.context().clearCookies()
   await entrar(page, t.ana, { fresco: true })
   await page.goto('/')
-  await expect(page.getByRole('link', { name: 'Ver el tablero' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Tablero', exact: true })).toHaveCount(0)
 
   await page.goto('/tablero')
@@ -95,11 +94,14 @@ test('T3 Ana, sin el permiso, no tiene «Tablero» en el menú y la ruta se lo d
   await expect(page.getByRole('group')).toHaveCount(0)
 })
 
-test('T4 la dueña llega al tablero desde Inicio', async ({ page }) => {
+test('T4 la dueña llega al tablero desde el menú', async ({ page, isMobile }) => {
   await page.context().clearCookies()
   await entrar(page, t.duena, { fresco: true })
   await page.goto('/')
-  await page.getByRole('link', { name: 'Ver el tablero' }).click()
+  if (isMobile) {
+    await page.getByRole('button', { name: 'Abrir el menú' }).click()
+  }
+  await page.getByRole('link', { name: 'Tablero', exact: true }).click()
   await expect(page).toHaveURL(/\/tablero$/)
   await expect(cifra(page, 'Leads creados')).toBeVisible()
 })
