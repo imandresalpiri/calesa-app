@@ -1,6 +1,6 @@
 /*
  * La geometría de la XCell (`clases.ts` dice el porqué de cada medida): la rejilla de una fila y alto fijo, sus variables, el lugar de cada hijo, el
- * tope de la letra de la cifra, el rótulo flotante y el globo del aviso. Va acá y no en clases porque es igual en toda celda: en clases viajaba repetida en cada una
+ * tope de la letra de la cifra, el rótulo flotante, el rótulo en el borde de la edición y el globo del aviso. Va acá y no en clases porque es igual en toda celda: en clases viajaba repetida en cada una
  * (la hoja tiene decenas) y pasaba el presupuesto de bytes del documento. Cada hijo se reconoce por un atributo (`data-rotulo`, `data-nota`,
  * `data-lugar`, `data-acciones`).
  *
@@ -66,8 +66,9 @@
     outline-offset: 2px;
   }
 
-  /* El «modificado»: un anillo interior de la celda en su tinta. No se confunde con el foco (exterior y de otro color) y se ven a la vez. */
-  :where([data-xcell][data-estado~='modificado']) {
+  /* El «modificado»: un anillo interior de la celda en su tinta. No se confunde con el foco (exterior y de otro color) y se ven a la vez. Editando no va:
+     el borde de la entrada cae en el mismo lugar. */
+  :where([data-xcell][data-estado~='modificado']:not(:has(> input))) {
     box-shadow: inset 0 0 0 2px var(--tono-tinta, var(--color-ink));
   }
 
@@ -93,10 +94,61 @@
     transform-origin: 0 0;
   }
 
-  /* Flota con una entrada abierta o una línea de nota. */
-  :where([data-xcell]:has(input, [data-nota]) > [data-rotulo]) {
+  /* Flota con una línea de nota: arriba de la línea, en tres cuartos. */
+  :where([data-xcell]:has(> [data-nota]):not(:has(> input)) > [data-rotulo]) {
     translate: 0 var(--xcell-sube);
     scale: var(--xcell-escala);
+  }
+
+  /* Editando, toda la celda es el campo (`ENTRADA_*` en `clases.ts`, como en la v1): el rótulo sube al borde de arriba y lo corta como un `legend` (su
+     centro, sobre la línea de 2 px: la sube el relleno y media fila; el fondo de la celda tapa la línea detrás del texto) y el punto de lo sugerido va
+     con él. Quedan encima de la entrada (`z-index` 2 contra 1, locales a la celda: `container-type` crea el contexto) igual que las acciones y el otro
+     lado del par, que siguen a la vista y tocables. */
+  :where(
+    [data-xcell]:has(> input) > [data-rotulo],
+    [data-xcell]:has(> input) > [title='Sugerido'],
+    [data-xcell]:has(> input) > [data-acciones],
+    [data-xcell]:has(> input) > button[data-lugar]
+  ) {
+    position: relative;
+    z-index: 2;
+  }
+
+  :where(
+    [data-xcell]:has(> input) > [data-rotulo],
+    [data-xcell]:has(> input) > [title='Sugerido']
+  ) {
+    translate: 0 calc(-1 * (var(--xcell-relleno, calc(var(--spacing) * 2)) + var(--xcell-fila) / 2));
+  }
+
+  /* La leyenda mide su texto (`justify-self: start`) sin pasar de su columna (un texto sin cortes mide todo su largo) y corta el texto donde lo cortaba
+     en reposo: el relleno que tapa la línea sale de sus márgenes, así lo que aporta al ancho de la columna es lo mismo. */
+  :where([data-xcell]:has(> input) > [data-rotulo]) {
+    justify-self: start;
+    max-width: calc(100% - var(--xcell-inicio, 8px) + 8px);
+    transform-origin: 0 50%;
+    scale: var(--xcell-escala);
+    padding-inline: 4px;
+    margin-inline: calc(var(--xcell-inicio, 8px) - 4px) -4px;
+    background: var(--tono-fondo, var(--color-surface));
+  }
+
+  :where([data-xcell]:has(> input) > [title='Sugerido']) {
+    box-shadow: 0 0 0 4px var(--tono-fondo, var(--color-surface));
+  }
+
+  /* Editando, la columna del lado que se edita guarda lo que medía su botón (`--xcell-abierta`, lo mide la celda al abrir): nada se corre, y una celda
+     que mide su contenido (la compacta, en una tabla `w-max`) no cambia de ancho. */
+  :where([data-xcell]:has(> input[data-lugar='a'])) {
+    grid-template-columns: minmax(0, 1fr) var(--xcell-abierta, auto) auto;
+  }
+
+  :where([data-xcell][data-par]:has(> input[data-lugar='a'])) {
+    grid-template-columns: minmax(0, 1fr) var(--xcell-abierta, auto) auto auto;
+  }
+
+  :where([data-xcell][data-par]:has(> input[data-lugar='b'])) {
+    grid-template-columns: minmax(0, 1fr) auto var(--xcell-abierta, auto) auto;
   }
 
   /* La letra de cada lado, grande o chica: la de la hoja o, si la cifra no entra en lo que le dejan el rótulo y las acciones, la que entra (`--xcell-tope`,

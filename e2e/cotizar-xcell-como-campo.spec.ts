@@ -24,10 +24,11 @@ import { borrarLeadsDePrueba, crearLead } from './soporte/leads'
 import { telefonoAlAzar } from './soporte/leads-alta'
 import { sql } from './soporte/sql'
 import { cargarVehiculos, vehiculoPorTitulo } from './soporte/vehiculos'
+import { rotuloEnElBorde } from './soporte/xcell-cajas'
 import { contraste } from '../src/shared/lib/color'
 
 // La XCell funciona como un campo (`src/shared/ui/xcell/CLAUDE.md` › «Teclado y toque», `docs/UX.md` › «Flujo 2 — Cotizar», 3): tocar cualquier parte la
-// edita, el rótulo flota y nada de la hoja salta (el alto de cada celda y su lugar no cambian al abrir, cancelar, confirmar, con el aviso de lo tipeado ni
+// edita, la entrada ocupa toda la celda con el rótulo en su borde (como en la v1) y nada de la hoja salta (el alto de cada celda y su lugar no cambian al abrir, cancelar, confirmar, con el aviso de lo tipeado ni
 // con una celda pisada). La bloqueada no entra en edición: tocarla en cualquier parte enfoca su candado y su globo dice el motivo; su monto se lee (AA).
 // El error de la base (rango, obligatorio) va por el mismo camino que el aviso de lo tipeado (la línea de la nota): lo mide el banco (`xcell-geometria`).
 test.describe.configure({ mode: 'serial' })
@@ -105,7 +106,7 @@ async function tocarHastaAbrir(celda: Locator, donde: Locator): Promise<Locator>
   return entrada
 }
 
-test('E2E tocar el rótulo o el fondo edita, el rótulo flota y ninguna celda cambia de alto ni de lugar', async ({
+test('E2E tocar el rótulo o el fondo edita en toda la celda, con el rótulo en el borde, y ninguna celda cambia de alto ni de lugar', async ({
   page,
 }) => {
   await abrirLaHoja(page, duena, urlDeLaSubasta(subasta, lead, vehiculo))
@@ -116,9 +117,18 @@ test('E2E tocar el rótulo o el fondo edita, el rótulo flota y ninguna celda ca
   const entrada = await tocarHastaAbrir(remate, rotulo(remate))
   // Abre como el clic en el valor: con todo seleccionado.
   await expect(entrada).toHaveAttribute('data-seleccion', 'todo')
-  await expect
-    .poll(() => rotulo(remate).evaluate((e) => getComputedStyle(e).scale), 'el rótulo flota')
-    .toBe('0.75')
+  // Toda la celda es el campo: la caja de la entrada es la de la celda y el rótulo corta su borde de arriba.
+  const [deLaEntrada, deLaCelda] = await Promise.all([
+    entrada.boundingBox(),
+    xcell(remate).boundingBox(),
+  ])
+  for (const k of ['x', 'y', 'width', 'height'] as const) {
+    expect(
+      Math.abs((deLaEntrada?.[k] ?? -1) - (deLaCelda?.[k] ?? -9)),
+      `${k} de la entrada`,
+    ).toBeLessThanOrEqual(0.5)
+  }
+  await rotuloEnElBorde(xcell(remate))
   expect(await cajas(page), 'editando').toEqual(antes)
   // Tocar el rótulo con la edición abierta no la cierra ni la vuelve a abrir.
   await rotulo(remate).click()
@@ -147,7 +157,7 @@ test('E2E tocar el rótulo o el fondo edita, el rótulo flota y ninguna celda ca
   await tipearEnLaHoja(page, 'transferencia', PISADA)
   await alDia(page)
   await expect(calculado(transferencia)).toContainText(CALCULADA)
-  // Pisada, el rótulo flota para dejar la línea de «Calculado» dentro de la celda.
+  // Pisada (sin editar), el rótulo flota para dejar la línea de «Calculado» dentro de la celda.
   await expect
     .poll(() => rotulo(transferencia).evaluate((e) => getComputedStyle(e).scale))
     .toBe('0.75')

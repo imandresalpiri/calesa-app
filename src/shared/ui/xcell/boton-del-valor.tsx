@@ -38,12 +38,11 @@ type Props = {
   // Al cerrar con Enter o Esc este botón se monta de nuevo y, si es el lado marcado, recibe el foco una vez.
   volverARef: RefObject<Lado | null>
   principalRef: RefObject<HTMLElement | null>
-  alAbrir: (lado: Lado) => void
+  // Abrir la edición de este lado: el botón se mide al abrir (`medida-de-xcell.ts`).
+  alAbrir: (lado: Lado, boton: HTMLElement) => void
   // Tocar (con el puntero) este lado bloqueado: muestra el motivo de su candado. Con Enter o Espacio no: el lector ya lo lee en la descripción.
   alBloqueado: (lado: Lado) => void
   alTeclear: (lado: Lado, evento: KeyboardEvent<HTMLButtonElement>) => void
-  // Lo que mide el botón al abrirse la edición: la entrada toma ese ancho y abrir no mueve nada.
-  alMedir: (ancho: number) => void
 }
 
 // El lado grande, en la monoespaciada y en negrita; el chico, en la letra de la hoja y gris. Bloqueado sólo este lado, en la tinta suave.
@@ -97,11 +96,9 @@ export function BotonDelValor(props: Props) {
           if (evento.detail > 0) props.alBloqueado(lado)
           return
         }
-        props.alMedir(evento.currentTarget.offsetWidth)
-        alAbrir(lado)
+        alAbrir(lado, evento.currentTarget)
       }}
       onKeyDown={(evento) => {
-        props.alMedir(evento.currentTarget.offsetWidth)
         alTeclear(lado, evento)
       }}
     >

@@ -4,13 +4,15 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import type { TeclaDeCierre } from './entrada-de-xcell'
 import {
-  abreConSuCaracter,
+  comoAbreLaTecla,
   hayCambio,
   leerTipeado,
   textoParaEditar,
   type FormatoDeXCell,
   type Lado,
+  type Seleccion,
 } from './estado'
+import { medirLaEdicion, type MedidaDeLaEdicion } from './medida-de-xcell'
 
 export type { Lado }
 
@@ -28,7 +30,9 @@ export type Edicion = {
   abierto: string
   // El aviso de lo escrito que no se leyó como número (`null` mientras se lee bien).
   aviso: string | null
-  seleccion: 'todo' | 'final'
+  seleccion: Seleccion
+  // Lo que se midió del botón al abrir (`medida-de-xcell.ts`): la cifra de la entrada queda donde estaba. Nula si no se pudo medir.
+  medida: MedidaDeLaEdicion | null
 }
 
 type Entrada = {
@@ -52,14 +56,23 @@ export function useEdicion({ ladoDe, bloqueado, locale, onCommit }: Entrada) {
     setEdicion(null)
   }
 
-  function abrir(lado: Lado, escrito: string | null, seleccion: 'todo' | 'final') {
+  // `boton` es el del valor que se abre: se mide una vez, acá, mientras sigue montado.
+  function abrir(lado: Lado, escrito: string | null, seleccion: Seleccion, boton: HTMLElement) {
     if (bloqueado(lado)) {
       return
     }
     const l = ladoDe(lado)
     const completo = textoParaEditar(l.valor, l.formato, locale)
     abierta.current = true
-    setEdicion({ lado, texto: escrito ?? completo, abierto: completo, aviso: null, seleccion })
+    const medida = medirLaEdicion(boton)
+    setEdicion({
+      lado,
+      texto: escrito ?? completo,
+      abierto: completo,
+      aviso: null,
+      seleccion,
+      medida,
+    })
   }
 
   function terminar() {
@@ -118,21 +131,13 @@ export function useEdicion({ ladoDe, bloqueado, locale, onCommit }: Entrada) {
   }
 
   function alTeclearEnElValor(lado: Lado, evento: KeyboardEvent<HTMLButtonElement>) {
-    if (bloqueado(lado)) {
+    const como = comoAbreLaTecla(evento.key, evento.ctrlKey, evento.metaKey, evento.altKey)
+    if (bloqueado(lado) || como === null) {
       return
     }
-    const { key, ctrlKey, metaKey, altKey } = evento
-    if (abreConSuCaracter(key, ctrlKey, metaKey, altKey)) {
-      // Sin `preventDefault` el navegador inserta el carácter otra vez en la entrada que se monta («55»).
-      evento.preventDefault()
-      abrir(lado, key, 'final')
-    } else if (key === 'F2') {
-      evento.preventDefault()
-      abrir(lado, null, 'todo')
-    } else if (key === 'Backspace' || key === 'Delete') {
-      evento.preventDefault()
-      abrir(lado, '', 'final')
-    }
+    // Sin `preventDefault` el navegador inserta el carácter otra vez en la entrada que se monta («55»).
+    evento.preventDefault()
+    abrir(lado, como.escrito, como.seleccion, evento.currentTarget)
   }
 
   return { edicion, volverARef, abrir, alCerrar, alPerderElFoco, alEscribir, alTeclearEnElValor }

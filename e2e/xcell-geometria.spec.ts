@@ -1,13 +1,21 @@
 import { expect, test, type Page, type TestInfo } from './soporte/prueba'
 import { abrirBanco, BANCO_DE_XCELL, RUTA_DEL_BANCO_DE_XCELL } from './soporte/banco'
 import { capturar, sinScrollHorizontal, sinTextoCortado } from './soporte/recorrido'
-import { altos, problemasDeCaja, rotuloFlota } from './soporte/xcell-cajas'
+import {
+  accionesFueraDeLaLinea,
+  altos,
+  entradaIgualALaCelda,
+  haceHex,
+  problemasDeCaja,
+  rotuloEnElBorde,
+  unSoloAlto,
+} from './soporte/xcell-cajas'
 import { contraste } from '../src/shared/lib/color'
 
 // La XCell sola (4.12-1), vestida con los estilos reales de la app, en claro y en oscuro, con el texto al 100 y al 200 %, a 412 y a 1.280 px
 // (los dos proyectos). Se afirma lo medible: la etiqueta se parte y no se corta, ninguna caja se encima ni se sale, el orden visual es el
-// del DOM, los objetivos táctiles miden 44 px, la entrada ocupa la caja del valor, el valor no lleva caja en reposo, el «modificado» no se
-// confunde con el foco, y los tonos llegan en los dos temas con contraste AA. Las capturas son para lo que se juzga mirando. El banco no es una ruta: `e2e/soporte/banco.ts`.
+// del DOM, los objetivos táctiles miden 44 px, todas las celdas miden un mismo alto de una línea en todo estado, la entrada ocupa toda la celda
+// sin mover nada, el valor no lleva caja en reposo, el «modificado» no se confunde con el foco, y los tonos llegan en los dos temas con contraste AA. Las capturas son para lo que se juzga mirando. El banco no es una ruta: `e2e/soporte/banco.ts`.
 
 type Tema = 'claro' | 'oscuro'
 type Zoom = '100' | '200'
@@ -22,11 +30,6 @@ const abrir = (page: Page, opciones: Parameters<typeof abrirBanco>[3]) =>
   abrirBanco(page, BANCO_DE_XCELL, RUTA_DEL_BANCO_DE_XCELL, opciones)
 
 const enElCelular = (page: Page) => (page.viewportSize()?.width ?? 1280) < 768
-
-const haceHex = (rgb: string): string => {
-  const [rojo = 0, verde = 0, azul = 0] = (rgb.match(/[\d.]+/g) ?? []).map(Number)
-  return `#${[rojo, verde, azul].map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`
-}
 
 // En el celular, todo lo que se toca mide 44 px en px (con el texto al 200 % también: no crece con rem pero tampoco achica).
 async function objetivosTactiles(page: Page): Promise<void> {
@@ -85,38 +88,6 @@ async function tonosYContraste(page: Page, tema: Tema): Promise<void> {
       `contraste del tono ${tono}`,
     ).toBeGreaterThanOrEqual(4.5)
   }
-}
-
-// La entrada que reemplaza al valor ocupa su misma caja (sin salto), es transparente, sin borde propio y con la tinta del tono, y en el
-// celular mide 44 px. Queda abierta.
-async function entradaIgualAlBoton(page: Page, caso: string, parada: number): Promise<void> {
-  const boton = page.locator(`[data-caso="${caso}"] [data-parada="${String(parada)}"]`)
-  await boton.focus()
-  const antes = await boton.boundingBox()
-  await page.keyboard.press('Enter')
-  const entrada = page.locator(`[data-caso="${caso}"] input`)
-  await expect(entrada).toBeVisible()
-  const despues = await entrada.boundingBox()
-  for (const k of ['x', 'y', 'width', 'height'] as const) {
-    expect(
-      Math.abs((despues?.[k] ?? -1) - (antes?.[k] ?? -9)),
-      `${caso}: ${k} de la entrada`,
-    ).toBeLessThanOrEqual(0.5)
-  }
-  const estilo = await entrada.evaluate((e) => {
-    const s = getComputedStyle(e)
-    const celda = e.closest('[data-xcell]')
-    return {
-      fondo: s.backgroundColor,
-      borde: s.borderTopWidth,
-      tinta: s.color,
-      tintaDeLaCelda: celda ? getComputedStyle(celda).color : '',
-    }
-  })
-  expect(estilo.fondo, `${caso}: fondo de la entrada`).toBe('rgba(0, 0, 0, 0)')
-  expect(estilo.borde, `${caso}: borde de la entrada`).toBe('0px')
-  expect(estilo.tinta, `${caso}: tinta de la entrada`).toBe(estilo.tintaDeLaCelda)
-  if (enElCelular(page)) expect(Math.round(despues?.height ?? 0)).toBeGreaterThanOrEqual(44)
 }
 
 // El «modificado» es un anillo INTERIOR de la celda; el foco, un contorno EXTERIOR de la celda y de otro color: se ven los dos a la vez y no se
@@ -217,31 +188,61 @@ for (const { tema, zoom } of COMBINACIONES) {
     await capturarTramos(page, info, `${tema}-${zoom}`)
     await accionesConFoco(page, info, `${tema}-${zoom}`)
     const antes = await altos(page)
-    await entradaIgualAlBoton(page, 'normal', 0)
-    await rotuloFlota(page, 'normal')
+    unSoloAlto(antes, 'en reposo')
+    expect(await accionesFueraDeLaLinea(page)).toEqual([])
+    await entradaIgualALaCelda(page, 'normal', 0)
     expect(await altos(page), 'editando').toEqual(antes)
+    await page.locator('[data-caso="normal"]').scrollIntoViewIfNeeded()
+    await capturar(page, info, `${tema}-${zoom}-editando`)
     await page.keyboard.press('Escape')
     expect(await altos(page), 'tras cancelar').toEqual(antes)
-    await entradaIgualAlBoton(page, 'normal', 0)
+    await entradaIgualALaCelda(page, 'normal', 0)
     await page.keyboard.type('98765,4')
     await page.keyboard.press('Enter')
     await expect(page.locator('[data-caso="normal"] input')).toHaveCount(0)
     expect(await altos(page), 'tras confirmar').toEqual(antes)
-    await entradaIgualAlBoton(page, 'par-modificado', 1)
+    await entradaIgualALaCelda(page, 'par-modificado', 1)
     await page.keyboard.type('abc')
     await page.keyboard.press('Enter')
     await expect(page.locator('[data-caso="par-modificado"] [role="alert"]')).toBeVisible()
     expect(await altos(page), 'con el aviso de lo tipeado').toEqual(antes)
-    await rotuloFlota(page, 'par-modificado')
+    await rotuloEnElBorde(page.locator('[data-caso="par-modificado"] [data-xcell]'))
     expect(await problemasDeCaja(page)).toEqual([])
     await page.locator('[data-caso="par-modificado"]').scrollIntoViewIfNeeded()
     await capturar(page, info, `${tema}-${zoom}-editando-con-error`)
-    await entradaIgualAlBoton(page, 'error', 0)
+    await entradaIgualALaCelda(page, 'todas-las-acciones', 0)
+    expect(await altos(page), 'editando la más cargada').toEqual(antes)
+    expect(await problemasDeCaja(page)).toEqual([])
+    await page.locator('[data-caso="todas-las-acciones"]').scrollIntoViewIfNeeded()
+    await capturar(page, info, `${tema}-${zoom}-editando-todas-las-acciones`)
+    await entradaIgualALaCelda(page, 'error', 0)
     expect(await altos(page), 'editando con el error').toEqual(antes)
     await sinScrollHorizontal(page)
     await ladoBloqueadoSinCaja(page)
   })
 }
+
+// Un tamaño más chico: con el relleno mínimo y la letra muy chica de una sección, la celda es más baja que con el relleno de siempre (la de V1) y sigue
+// de un solo alto con y sin acciones, en una línea, y con la edición en toda la celda.
+test('con el relleno mínimo y la letra muy chica la celda es más baja y de un solo alto', async ({
+  page,
+}) => {
+  await abrir(page, {})
+  const comoda = await altos(page)
+  await abrir(page, { aspecto: 'minimo' })
+  const minima = await altos(page)
+  unSoloAlto(minima, 'con el relleno mínimo')
+  for (const caso of ['normal', 'todas-las-acciones']) {
+    expect(minima[caso], `${caso}: más baja que con el relleno de siempre`).toBeLessThan(
+      comoda[caso] ?? 0,
+    )
+  }
+  expect(await problemasDeCaja(page)).toEqual([])
+  expect(await accionesFueraDeLaLinea(page)).toEqual([])
+  await objetivosTactiles(page)
+  await entradaIgualALaCelda(page, 'todas-las-acciones', 0)
+  expect(await altos(page), 'editando').toEqual(minima)
+})
 
 // 4.13-3c (P3): con un solo lado del par bloqueado, ese lado va sin caja (ni borde ni fondo propios: lo dice su candado); con la celda entera
 // bloqueada, la celda lleva el borde discontinuo.

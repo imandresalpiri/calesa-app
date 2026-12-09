@@ -13,6 +13,7 @@ import {
   estadosDe,
   notaDe,
   notasDe,
+  type Acciones,
   type Candados,
   type FormatoDeXCell,
   type NotasDeXCell,
@@ -21,7 +22,7 @@ import { LadoDeXCell } from './lado-de-xcell'
 import { CalculadoDeXCell, NotaDeXCell } from './nota-de-xcell'
 import { textoPlanoDeValor } from './texto-de-valor'
 import { useToqueDeLaCelda } from './toque-de-xcell'
-import { useEdicion, type DatosDeLado, type Lado } from './use-edicion'
+import { useEdicion, type DatosDeLado, type Edicion, type Lado } from './use-edicion'
 
 export type XCellProps = {
   // El id del nodo de la fórmula: es lo que `onCommit` y `onReset` devuelven.
@@ -152,14 +153,21 @@ function notasDeLaCelda(
 }
 
 // Lo que la fila le descuenta al ancho de la cifra (`xcell.css`, `--xcell-tope`): cuántas acciones dibuja y, en un par, los caracteres de cada lado (el
-// que se ve primero y el otro). Variables en el `style` de la raíz: ningún nodo más por celda.
+// que se ve primero y el otro). Con una edición abierta, lo que ocupaba su lado (`--xcell-abierta`: la columna del lado `b` de un par lo guarda). Variables
+// en el `style` de la raíz: ningún nodo más por celda.
 function estiloDeLaFila(
   props: XCellProps,
   orden: Lado[],
   regional: ReturnType<typeof useRegional>,
-  acciones: number,
+  fila: { notas: NotasDeXCell; acciones: Acciones; edicion: { edicion: Edicion | null } },
 ): CSSProperties {
-  const estilo: Record<string, string> = { '--xcell-n-acciones': String(acciones) }
+  const estilo: Record<string, string> = {
+    '--xcell-n-acciones': String(cuantasAcciones({ ...fila.notas, acciones: fila.acciones })),
+  }
+  const medida = fila.edicion.edicion?.medida
+  if (medida !== null && medida !== undefined) {
+    estilo['--xcell-abierta'] = `${String(medida.columna)}px`
+  }
   const [primero, segundo] = orden
   if (primero !== undefined && segundo !== undefined) {
     const cifras = (lado: Lado) =>
@@ -227,7 +235,7 @@ function XCellBase(props: XCellProps) {
       data-par={hayPar ? '' : undefined}
       data-aviso={notas.aviso?.nota.texto}
       className={RAIZ}
-      style={estiloDeLaFila(props, orden, regional, cuantasAcciones({ ...notas, acciones }))}
+      style={estiloDeLaFila(props, orden, regional, { notas, acciones, edicion })}
       onKeyDown={(evento) => {
         teclasDeLaCelda(evento, principalRef.current)
       }}

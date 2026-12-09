@@ -150,6 +150,26 @@ export function abreConSuCaracter(tecla: string, ctrl: boolean, meta: boolean, a
   return tecla.length === 1 && tecla !== ' ' && !ctrl && !meta && !alt
 }
 
+// Cómo queda el texto al abrir: todo seleccionado (Enter, F2 o un clic) o el cursor al final (se abrió tipeando).
+export type Seleccion = 'todo' | 'final'
+
+// Cómo abre la edición una tecla en el valor: un carácter, con él y el cursor al final; F2, con todo seleccionado; Retroceso o Supr, vacía. `null`: no
+// abre (Enter y Espacio los resuelve el clic del botón).
+export function comoAbreLaTecla(
+  tecla: string,
+  ctrl: boolean,
+  meta: boolean,
+  alt: boolean,
+): { escrito: string | null; seleccion: Seleccion } | null {
+  if (abreConSuCaracter(tecla, ctrl, meta, alt)) {
+    return { escrito: tecla, seleccion: 'final' }
+  }
+  if (tecla === 'F2') {
+    return { escrito: null, seleccion: 'todo' }
+  }
+  return tecla === 'Backspace' || tecla === 'Delete' ? { escrito: '', seleccion: 'final' } : null
+}
+
 // El aviso de lo tipeado o el error de la base: siempre escrito bajo la celda.
 export type Nota = { texto: string; esError: boolean }
 

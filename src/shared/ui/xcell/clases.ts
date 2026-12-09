@@ -1,5 +1,5 @@
-// Las clases de la celda. El botón del valor y la entrada que lo reemplaza comparten su caja (grande o chica): mismo tamaño, relleno, letra y alto de
-// línea, así abrir la edición no mueve nada. Los colores salen de `--tono-*` (lo escribe `<EstiloDeTonos>`) y, sin tono, de los tokens neutros.
+// Las clases de la celda. La entrada que reemplaza al botón del valor lleva su letra (grande o chica) y cubre toda la celda: abrir la edición no mueve
+// nada. Los colores salen de `--tono-*` (lo escribe `<EstiloDeTonos>`) y, sin tono, de los tokens neutros.
 export const TINTA = 'text-[color:var(--tono-tinta,var(--color-ink))]'
 
 // 44 px EN PX con el dedo (no `size-11`, que es rem y crece con el texto), y compacto sólo con puntero fino desde 768 px.
@@ -27,8 +27,8 @@ const APAGADO = 'group-data-[estado~=deshabilitado]/xc:opacity-60'
 // dejan lugar, el rótulo se achica hasta nada (el texto sigue en `title` y en el nombre del grupo) en vez de quedar debajo del valor.
 
 // El rótulo, en 1,3 veces la letra de la hoja (`--xcell-letra-rotulo`) y con el peso heredado. Se corta con «…» y el texto completo va en `title` (y es
-// el nombre del grupo para el lector). Flota con una entrada abierta o una línea de nota: sube a la parte de arriba de la línea y queda en tres cuartos
-// (`--xcell-sube`, `--xcell-escala`). La transición sólo con movimiento permitido y nunca `transition-all`.
+// el nombre del grupo para el lector). Flota con una línea de nota: sube a la parte de arriba de la línea y queda en tres cuartos (`--xcell-sube`,
+// `--xcell-escala`); con la entrada abierta sube al borde de la celda (`xcell.css`). La transición sólo con movimiento permitido y nunca `transition-all`.
 export const ETIQUETA = `self-center truncate leading-[1.25] text-[length:var(--xcell-letra-rotulo,calc(var(--text-sm)*1.3))] ${APAGADO}`
 
 // Las acciones, detrás del valor, en la última columna. Se separan como los valores (`--xcell-hueco`: 8 px; 4 en una celda angosta): el contorno del foco
@@ -47,13 +47,14 @@ export type Lugar = 'a' | 'b'
 const CAJA_SIN_BORDE = `h-[var(--xcell-linea,44px)] inline-flex shrink-0 items-center justify-end rounded-sm text-right font-mono whitespace-nowrap tabular-nums data-[vacio]:font-sans data-[vacio]:font-normal data-[vacio]:text-(length:--xcell-chica)`
 // El lado grande (el monto; en un par con el monto de secundario, el %) en 1,5 veces la letra de la hoja y negrita (`--xcell-letra-valor`); el chico, en
 // la letra de la hoja y de peso normal, como el «13.00 %» de V1. Las dos letras (`--xcell-grande`, `--xcell-chica`) las arma `xcell.css`.
-const GRANDE =
-  'min-w-[var(--xcell-minimo,6rem)] text-(length:--xcell-grande) leading-[1.5] font-bold'
-const CHICO = 'min-w-[var(--xcell-minimo,3.5rem)] text-(length:--xcell-chica) leading-5 font-normal'
+const LETRA_GRANDE = 'text-(length:--xcell-grande) leading-[1.5] font-bold'
+const LETRA_CHICA = 'text-(length:--xcell-chica) leading-5 font-normal'
+const GRANDE = `min-w-[var(--xcell-minimo,6rem)] ${LETRA_GRANDE}`
+const CHICO = `min-w-[var(--xcell-minimo,3.5rem)] ${LETRA_CHICA}`
 const RELLENO = 'border-0 px-[var(--xcell-aire,calc(var(--spacing)*2))] py-1'
 // El foco de una acción es un contorno EXTERIOR, en el `-ink` del color primario (≥ 3:1 sobre la superficie en claro y en oscuro; el primario a secas da
-// 2,8:1 en oscuro). El de un valor lo dibuja la celda entera (`xcell.css`), y el «modificado» es un anillo INTERIOR de la celda en la tinta: no se
-// confunden y se ven a la vez. Los controles de una celda se separan 8 px: el contorno ocupa 4.
+// 2,8:1 en oscuro). El de un valor lo dibuja la celda entera (`xcell.css`); el de la entrada abierta, su borde (`ENTRADA_*`); y el «modificado» es un
+// anillo INTERIOR de la celda en la tinta: no se confunden y se ven a la vez. Los controles de una celda se separan 8 px: el contorno ocupa 4.
 export const FOCO =
   'outline-offset-2 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-(--color-primario-ink)'
 
@@ -71,10 +72,14 @@ export const BOTON_GRANDE_BLOQUEADO = `${CAJA_SIN_BORDE} ${GRANDE} ${RELLENO} bg
 export const BOTON_CHICO = `${CAJA_SIN_BORDE} ${CHICO} ${RELLENO} bg-transparent ${BOTON_SIN_TINTA} ${TINTA_CHICA}`
 export const BOTON_CHICO_BLOQUEADO = `${CAJA_SIN_BORDE} ${CHICO} ${RELLENO} bg-transparent ${BOTON_SIN_TINTA} ${TINTA_CHICA}`
 
-// Transparente, sin borde propio ni el fondo de `<Input>` (que trae `dark:bg-input/30` y `aria-invalid:border-destructive`). La de cada lado lleva la letra
-// de su botón: abrir la edición no cambia el tamaño.
-export const ENTRADA_GRANDE = `${CAJA_SIN_BORDE} ${GRANDE} ${RELLENO} ${FOCO} ${TINTA} bg-transparent`
-export const ENTRADA_CHICA = `${CAJA_SIN_BORDE} ${CHICO} ${RELLENO} ${FOCO} ${TINTA} bg-transparent`
+// Al editar, toda la celda es el campo, como en la v1: la entrada cubre la caja de la celda (`-inset-px` y 2 px más de ancho y de alto: tapa su borde de
+// 1 px; `col-auto row-auto` hace que la ubique la caja de la celda y no la columna del valor), transparente, con un borde de 2 px en el `-ink` del primario
+// (el indicador del foco, ≥ 3:1) y la cifra a la derecha, en la letra de su lado. El rótulo sube a ese borde y las acciones y el otro lado del par quedan
+// encima, a la vista y tocables (`xcell.css`). El relleno izquierdo es el inicio del rótulo; el derecho lo mide la celda al abrir (`medida-de-xcell.ts`,
+// en `style`) para que la cifra quede donde estaba en el botón y, sin medida, deja el lugar de las acciones. Sin borde ni anillo del aviso: lo dice la nota.
+const ENTRADA_CAJA = `absolute -inset-px z-[1] col-auto row-auto m-0 h-[calc(100%+2px)] w-[calc(100%+2px)] min-w-0 rounded-md border-2 border-solid border-(--color-primario-ink) bg-transparent py-0 ps-[calc(var(--xcell-relleno,calc(var(--spacing)*2))+var(--xcell-inicio,8px))] pe-[calc(var(--xcell-relleno,calc(var(--spacing)*2))+var(--xcell-n-acciones,0)*(var(--xcell-blanco,44px)+var(--xcell-hueco,8px)))] text-right font-mono whitespace-nowrap tabular-nums outline-none ${TINTA}`
+export const ENTRADA_GRANDE = `${ENTRADA_CAJA} ${LETRA_GRANDE}`
+export const ENTRADA_CHICA = `${ENTRADA_CAJA} ${LETRA_CHICA}`
 export const ENTRADA = ENTRADA_GRANDE
 
 export const BOTON_DE_ACCION = `${BLANCO_TACTIL} inline-flex min-w-[44px] md:pointer-fine:min-w-8 cursor-pointer items-center justify-center rounded-sm ${FOCO} ${TINTA} hover:bg-black/5 dark:hover:bg-white/10`

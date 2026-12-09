@@ -3,6 +3,7 @@ import {
   accionesDe,
   abreConSuCaracter,
   candadosDe,
+  comoAbreLaTecla,
   cuantasAcciones,
   estadosDe,
   hayCambio,
@@ -152,6 +153,31 @@ describe('abreConSuCaracter', () => {
     expect(abreConSuCaracter('s', true, false, false)).toBe(false)
     expect(abreConSuCaracter('s', false, true, false)).toBe(false)
     expect(abreConSuCaracter('s', false, false, true)).toBe(false)
+  })
+})
+
+describe('comoAbreLaTecla', () => {
+  it('un carácter abre con él y el cursor al final', () => {
+    expect(comoAbreLaTecla('5', false, false, false)).toEqual({ escrito: '5', seleccion: 'final' })
+  })
+
+  it('F2 abre con todo seleccionado; Retroceso y Supr, vacía', () => {
+    expect(comoAbreLaTecla('F2', false, false, false)).toEqual({ escrito: null, seleccion: 'todo' })
+    expect(comoAbreLaTecla('Backspace', false, false, false)).toEqual({
+      escrito: '',
+      seleccion: 'final',
+    })
+    expect(comoAbreLaTecla('Delete', false, false, false)).toEqual({
+      escrito: '',
+      seleccion: 'final',
+    })
+  })
+
+  it('Enter, Espacio, Tab, las flechas y los atajos no abren', () => {
+    for (const tecla of ['Enter', ' ', 'Tab', 'ArrowRight', 'Escape']) {
+      expect(comoAbreLaTecla(tecla, false, false, false)).toBeNull()
+    }
+    expect(comoAbreLaTecla('c', true, false, false)).toBeNull()
   })
 })
 
