@@ -4,8 +4,9 @@
 // `/vehiculos` 505 KB. Medido en el cierre 5b, con el `index.ts` de cada módulo sin componentes (una pantalla paga lo que
 // reexporta lo que importa): `/leads` 498,6 KB, `/perfil` 413,0 KB, `/vehiculos` 467,7 KB (antes 565,4, 443,3 y 520,0).
 export const PRESUPUESTO_DE_JS_EN_KB: Readonly<Record<string, number>> = {
-  // Sin el resumen del lead (la fila lleva a la ficha), 526,5 KB en 36 chunks (antes, con el drawer en frío, 530,3): el tope no se baja.
-  '/leads': 560,
+  // Sin el resumen del lead (la fila lleva a la ficha), 526,5 KB en 36 chunks (antes, con el drawer en frío, 530,3): el tope no se baja. Con la pista de
+  // etapas de la tarjeta (T838), 560,6 KB en 35 chunks: regla del 5 %, lo medido más un 5 % a la decena.
+  '/leads': 590,
   '/perfil': 440,
   // El «Nuevo» de la barra que abre también el de la agenda (T37) lo llevó a 500,3 KB en 33 chunks: regla del 5 %, lo medido más un 5 % a la decena.
   '/vehiculos': 530,
