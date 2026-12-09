@@ -104,13 +104,20 @@ test('«¿Cómo te saludamos?» guarda al escribir y cambia el saludo de la barr
   await expect(saludo).toHaveText(/, Pau$/)
   await expect(campo).toHaveValue('Pau')
 
+  // Si recargar o cerrar la pestaña preguntaría (el `beforeunload` de lo que está sin guardar).
+  const preguntaAlSalir = () =>
+    page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })))
+  expect(await preguntaAlSalir()).toBe(false)
+
   await context.setOffline(true)
   await campo.fill('Pauli')
   await expect(saludo).toHaveText(/, Pauli$/)
   await expect(page.getByText('tu nombre de saludo se guardará al volver')).toBeVisible()
   expect(saludoGuardado()).toBe('Pau')
+  expect(await preguntaAlSalir()).toBe(true)
   await context.setOffline(false)
   await expect.poll(saludoGuardado).toBe('Pauli')
+  await expect.poll(preguntaAlSalir).toBe(false)
 
   // Vacío: vuelve el del perfil y se borra la elección.
   await campo.fill('')
