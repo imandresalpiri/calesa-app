@@ -10,6 +10,7 @@ import type { VehiculoElegido } from '../../../entities/panel-para-cotizar'
 import type { AltaDelPanel } from '../alta-del-panel'
 import { CLAVE_DE_BUSQUEDA, CLAVE_DE_LISTA, PANEL_DEL_VEHICULO } from '../claves'
 import { useModalDelAlta } from '../hooks/use-modal-del-alta'
+import { CAJA_DE_LA_TARJETA, CLASE_DE_LA_BARRA } from './clases-de-la-tarjeta'
 import { ContenidoDeLaBarra, SIN_VER } from './contenido-de-la-barra'
 import { AltaAlCotizarDiferida, PanelDelVehiculoDiferido } from './diferidos'
 
@@ -51,12 +52,9 @@ type Props = {
   motivoSinCambiar?: string | null
   // Un aviso sobre el vehículo pedido, bajo la barra, con «Elegir otro vehículo» que abre el panel (lo escribe `src/app`: «No se puede usar ese vehículo.»). null = nada.
   avisoDelElegido?: string | null
+  // El botón de los avisos del vehículo, a la derecha de la barra y dentro de su caja de alto fijo (lo arma `src/app` cuando llegan). null = nada.
+  avisos?: ReactNode
 }
-
-// La tarjeta de la captura de la v1: a todo el ancho de la hoja, con el acento muy suave de fondo y de borde; 64 px de alto siempre (con y sin vehículo, con y sin título), así
-// elegir uno no la mueve ni mueve la hoja.
-const CLASE_DE_LA_BARRA =
-  '@container flex min-h-16 w-full min-w-0 items-center gap-3 rounded-(--radius-card) border border-(--color-primario)/30 bg-(--color-primario-soft) px-3 py-2 text-left text-(length:--text-sm)'
 
 // Lo opcional, con su valor por omisión.
 function opcionesDe(props: Props) {
@@ -66,6 +64,7 @@ function opcionesDe(props: Props) {
     arriba: props.arribaDelPanel ?? null,
     motivo: props.motivoSinCambiar ?? null,
     aviso: props.avisoDelElegido ?? null,
+    avisos: props.avisos ?? null,
   }
 }
 
@@ -166,11 +165,12 @@ function DialogosDeLaBarra({
   )
 }
 
-// La tarjeta del vehículo de arriba de la hoja de cotizar («BarraDelVehiculo»): una sola parada de Tab que abre el panel del vehículo (`?panel=vehiculo`). Va fuera de
-// la hoja (`[data-hoja]`) y del componente que se vuelve a montar al cambiar de vehículo: elegir otro no la desmonta y el foco vuelve a ella.
+// La tarjeta del vehículo de la hoja de cotizar (`data-tarjeta-del-vehiculo`, docs/GLOSARIO.md › «Tarjeta del vehículo»): la barra, una sola parada de Tab que abre el
+// panel del vehículo (`?panel=vehiculo`), y a su derecha los avisos. `src/app` la pone fuera del componente que se vuelve a montar al cambiar de vehículo y la baja a su
+// lugar en la hoja por un portal estable: elegir otro no la desmonta y el foco vuelve a ella.
 export function BarraDelVehiculo(props: Props) {
   const { elegido, alta, puedeVer, cotizado } = props
-  const { modo, arriba, aviso } = opcionesDe(props)
+  const { modo, arriba, aviso, avisos } = opcionesDe(props)
   const estado = usePanelYAlta(props)
   const { panel } = estado
   const boton = useRef<HTMLButtonElement>(null)
@@ -188,29 +188,39 @@ export function BarraDelVehiculo(props: Props) {
   )
   // Sin ver los vehículos del origen y sin nada que escribir arriba, no hay panel que abrir.
   if (!puedeVer && arriba === null && modo !== 'solo_mostrar') {
-    return <p className="text-(length:--text-sm) text-(--color-ink-soft)">{SIN_VER}</p>
+    return (
+      <div data-tarjeta-del-vehiculo="" className={`${CAJA_DE_LA_TARJETA} items-center`}>
+        <p className="text-(length:--text-sm) text-(--color-ink-soft)">{SIN_VER}</p>
+      </div>
+    )
   }
   if (modo === 'solo_mostrar') {
     return (
-      <div data-barra-del-vehiculo="" className={`${CLASE_DE_LA_BARRA} min-w-0`}>
-        {contenido}
+      <div data-tarjeta-del-vehiculo="" className={CAJA_DE_LA_TARJETA}>
+        <div data-barra-del-vehiculo="" className={CLASE_DE_LA_BARRA}>
+          {contenido}
+        </div>
+        {avisos}
       </div>
     )
   }
   return (
     <div className="min-w-0">
-      <button
-        ref={boton}
-        type="button"
-        data-barra-del-vehiculo=""
-        aria-haspopup="dialog"
-        onClick={() => {
-          panel.abrir()
-        }}
-        className={`${CLASE_DE_LA_BARRA} transition hover:border-(--color-primario) focus-visible:shadow-(--shadow-focus) focus-visible:outline-none`}
-      >
-        {contenido}
-      </button>
+      <div data-tarjeta-del-vehiculo="" className={CAJA_DE_LA_TARJETA}>
+        <button
+          ref={boton}
+          type="button"
+          data-barra-del-vehiculo=""
+          aria-haspopup="dialog"
+          onClick={() => {
+            panel.abrir()
+          }}
+          className={`${CLASE_DE_LA_BARRA} transition hover:border-(--color-primario) focus-visible:shadow-(--shadow-focus) focus-visible:outline-none`}
+        >
+          {contenido}
+        </button>
+        {avisos}
+      </div>
       {aviso === null ? null : <AvisoDelElegido texto={aviso} alElegir={panel.abrir} />}
       <DialogosDeLaBarra barra={props} estado={estado} boton={boton} />
     </div>

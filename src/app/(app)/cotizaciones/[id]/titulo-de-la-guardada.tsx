@@ -7,7 +7,7 @@ import {
   type CambioPermitido,
   type ParDeHoja,
 } from '@/modules/cotizaciones'
-import { ProveedorDelTitulo } from '@/modules/cotizaciones/pantallas/cotizacion'
+import { AlLugarDelVehiculo, ProveedorDelTitulo } from '@/modules/cotizaciones/pantallas/cotizacion'
 import { elegidoDesde, type Vehiculo } from '@/modules/vehiculos'
 import type { ModoDeLaBarra } from '@/modules/vehiculos/pantallas/cotizar'
 import { puede, type Permisos } from '@/shared/lib/permisos'
@@ -77,10 +77,9 @@ export function ConElTituloDeLaGuardada({
   )
 }
 
-// La barra del vehículo de la cabecera (en lugar de «Vehículo: X»): el título grande y el vehículo de la hoja debajo; con `puede_guardar`, abre el panel con el campo del
-// título y, en una preventa, el de cotizar para elegir otro (T315). Bajo la barra, el aviso de subasta cerrada del vehículo recién elegido (no del guardado: la guardada no
-// paga esas lecturas al abrirse). `diferido()` no dibuja nada en el servidor: el contenedor reserva desde el HTML el alto de la barra de una línea, así la hoja no salta al
-// llegar (ni un clic cae donde ya no está lo que se apuntó).
+// La tarjeta del vehículo de una guardada (en lugar de «Vehículo: X»): el título grande y el vehículo de la hoja debajo; con `puede_guardar`, abre el panel con el campo del
+// título y, en una preventa, el de cotizar para elegir otro (T315). Baja a su lugar en la hoja (`AlLugarDelVehiculo`, docs/GLOSARIO.md › «Lugar del vehículo»), que la
+// reserva desde el HTML; en la cabecera queda el aviso de subasta cerrada del vehículo recién elegido (no del guardado: la guardada no paga esas lecturas al abrirse).
 export function barraDeLaCabecera(
   hoja: Guardada,
   vehiculo: Vehiculo | null,
@@ -90,24 +89,26 @@ export function barraDeLaCabecera(
   const { cotizacion } = hoja
   const { cambio, nuevo, origen, alta, rechazado } = delVehiculo
   return (
-    <div className="grid min-h-14 min-w-0 gap-2">
-      <BarraDeLaGuardadaDiferida
-        origenId={cotizacion.origenId}
-        esSubasta={origen?.tipo === 'subasta'}
-        claveDeLaUrl={CLAVE_DE_VEHICULO}
-        numero={cotizacion.numero}
-        elegido={vehiculo === null ? null : elegidoDesde(vehiculo)}
-        conVehiculo={cotizacion.vehiculoId !== null || nuevo !== null}
-        puedeVer={puede(permisos, 'vehiculos.ver', cotizacion.origenId)}
-        puedeGuardar={hoja.puedeGuardar}
-        modo={MODO[cambio]}
-        motivoSinCambiar={cambio === 'final' ? MOTIVO_DE_LA_FINAL : null}
-        avisoDelElegido={rechazado ? NO_SE_PUEDE_USAR : null}
-        alta={alta}
-      />
+    <>
+      <AlLugarDelVehiculo>
+        <BarraDeLaGuardadaDiferida
+          origenId={cotizacion.origenId}
+          esSubasta={origen?.tipo === 'subasta'}
+          claveDeLaUrl={CLAVE_DE_VEHICULO}
+          numero={cotizacion.numero}
+          elegido={vehiculo === null ? null : elegidoDesde(vehiculo)}
+          conVehiculo={cotizacion.vehiculoId !== null || nuevo !== null}
+          puedeVer={puede(permisos, 'vehiculos.ver', cotizacion.origenId)}
+          puedeGuardar={hoja.puedeGuardar}
+          modo={MODO[cambio]}
+          motivoSinCambiar={cambio === 'final' ? MOTIVO_DE_LA_FINAL : null}
+          avisoDelElegido={rechazado ? NO_SE_PUEDE_USAR : null}
+          alta={alta}
+        />
+      </AlLugarDelVehiculo>
       {origen === null ? null : (
         <AvisoDeSubastaDeLaHoja elegido={nuevo} origen={origen} permisos={permisos} />
       )}
-    </div>
+    </>
   )
 }

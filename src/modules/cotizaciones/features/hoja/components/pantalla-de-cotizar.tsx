@@ -13,6 +13,7 @@ import { useGuardado } from '../hooks/use-guardado'
 import { useSoltarLoAbierto } from '../hooks/urls-de-la-hoja'
 import { useTituloDeLaCotizacion } from '../hooks/use-titulo-de-la-cotizacion'
 import { useMarcaDeLaNueva } from '../../privada/hooks/use-marca-de-la-nueva'
+import { ConElLugarDelVehiculo } from './con-el-lugar-del-vehiculo'
 import { CotizacionGuardada } from './cotizacion-guardada'
 import { HojaDeCotizar } from './hoja-de-cotizar'
 
@@ -97,16 +98,18 @@ export function PantallaDeCotizar({ leadId, personaId, seEligen, ...props }: Pro
   const privada = useMarcaDeLaNueva(guardado.ocupado)
   if (guardado.estado.tipo === 'guardada') {
     return (
-      <CotizacionGuardada
-        cotizacion={guardado.estado.cotizacion}
-        decimales={hoja.hoja.tarjetaTotal.decimales}
-        fueReenvio={guardado.estado.fueReenvio}
-        // Sin pedir la página: la hoja vuelve vacía con la abierta que ya tiene. Pedirla traería otra y la volvería a montar a medio tipear.
-        alCotizarOtra={() => {
-          borrarElBorrador()
-          guardado.reiniciar()
-        }}
-      />
+      <ConElLugarDelVehiculo>
+        <CotizacionGuardada
+          cotizacion={guardado.estado.cotizacion}
+          decimales={hoja.hoja.tarjetaTotal.decimales}
+          fueReenvio={guardado.estado.fueReenvio}
+          // Sin pedir la página: la hoja vuelve vacía con la abierta que ya tiene. Pedirla traería otra y la volvería a montar a medio tipear.
+          alCotizarOtra={() => {
+            borrarElBorrador()
+            guardado.reiniciar()
+          }}
+        />
+      </ConElLugarDelVehiculo>
     )
   }
   return (

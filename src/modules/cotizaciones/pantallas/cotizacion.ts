@@ -10,8 +10,9 @@ export { EnlaceALaHermana } from '../features/hoja/components/par/enlace-a-la-he
 // El título de la cotización (T307): su proveedor (sobre la cabecera y la hoja) y el campo, arriba del panel del vehículo de la barra de la cabecera.
 export { CampoDelTituloDiferido, ProveedorDelTitulo } from '../features/hoja/components/titulo'
 // La ranura de la cabecera (glosario: «Ranura de la cabecera»): su proveedor envuelve las barras y la hoja, y la ranura va en la fila de las barras del vehículo y del cliente,
-// con la cabecera quieta que muestra antes de hidratar.
+// con la cabecera quieta que muestra antes de hidratar. `AlLugarDelVehiculo` baja la tarjeta del vehículo a su lugar en la hoja (glosario: «Lugar del vehículo»).
 export {
+  AlLugarDelVehiculo,
   CabeceraQuieta,
   ProveedorDeLaRanuraDeLaCabecera,
   RanuraDeLaCabecera,

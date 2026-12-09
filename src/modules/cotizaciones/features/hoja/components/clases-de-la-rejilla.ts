@@ -126,6 +126,10 @@ export const ENFASIS = { normal: '', fuerte: 'font-semibold' } as const
 export const CONTENEDOR_DE_SECCIONES = '@container/secciones min-w-0'
 export const REJILLA_DE_SECCIONES =
   'grid grid-cols-12 items-start gap-x-0 gap-y-4 @lg/secciones:gap-x-4'
+// La tarjeta del vehículo (`entities/lugar-del-vehiculo.ts`): su pieza, y la sección que sólo la trae, se ven desde 64 rem de secciones; debajo (la vista
+// apilada) va su lugar suelto, primero, que con la pieza en el diseño se esconde desde ahí. Sólo esconden: no pisan el `display` de lo que esconden.
+export const SOLO_FUERA_DE_LA_VISTA_APILADA = '@max-5xl/secciones:hidden'
+export const SOLO_EN_LA_VISTA_APILADA = '@5xl/secciones:hidden'
 
 // Desde qué corte dibuja posiciones una rejilla (`entities/posiciones-de-la-hoja.ts`); sin él, el flujo de siempre.
 type CorteDeSuRejilla = Corte | 'siempre' | undefined

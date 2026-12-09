@@ -3,6 +3,7 @@ export {
   BarraDelVehiculo,
   type ModoDeLaBarra,
 } from '../features/panel-para-cotizar/components/barra-del-vehiculo'
+export { TarjetaDelVehiculoQuieta } from '../features/panel-para-cotizar/components/tarjeta-del-vehiculo-quieta'
 export { PANEL_DEL_VEHICULO } from '../features/panel-para-cotizar/claves'
 export { AvisoDeSubastaCerradaDiferido as AvisoDeSubastaCerrada } from '../features/panel-para-cotizar/components/diferidos'
 export type { AltaDelPanel } from '../features/panel-para-cotizar/alta-del-panel'

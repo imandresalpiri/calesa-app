@@ -15,6 +15,7 @@ import { useGuardadoEnPar } from '../../hooks/use-guardado-en-par'
 import { useSoltarLoAbierto } from '../../hooks/urls-de-la-hoja'
 import { useTituloDeLaCotizacion } from '../../hooks/use-titulo-de-la-cotizacion'
 import { useMarcaDeLaNueva } from '../../../privada/hooks/use-marca-de-la-nueva'
+import { ConElLugarDelVehiculo } from '../con-el-lugar-del-vehiculo'
 import { HermanasGuardadas } from './hermanas-guardadas'
 import { HojaEnPar } from './hoja-en-par'
 
@@ -114,15 +115,17 @@ export function PantallaDeCotizarEnPar({ leadId, personaId, seEligen, ...props }
   const guardada = guardado.estado.tipo === 'guardada' ? guardado.estado : null
   if (guardada) {
     return (
-      <HermanasGuardadas
-        cotizacion={guardada.cotizacion}
-        par={hoja.hoja.par}
-        fueReenvio={guardada.fueReenvio}
-        alCotizarOtra={() => {
-          borrarElBorrador()
-          guardado.reiniciar()
-        }}
-      />
+      <ConElLugarDelVehiculo>
+        <HermanasGuardadas
+          cotizacion={guardada.cotizacion}
+          par={hoja.hoja.par}
+          fueReenvio={guardada.fueReenvio}
+          alCotizarOtra={() => {
+            borrarElBorrador()
+            guardado.reiniciar()
+          }}
+        />
+      </ConElLugarDelVehiculo>
     )
   }
   return (

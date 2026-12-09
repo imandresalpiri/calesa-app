@@ -187,7 +187,8 @@ test('E2E C5: los pasos son tarjetas «Hoja · Preventa», «Cliente», «Vista 
   await expect(paso('hoja')).toHaveText(/^Hoja · (Preventa|Final)$/)
   await expect(paso('cliente')).toBeVisible()
   await expect(paso('vista_previa')).toHaveText('Vista previa')
-  // «Vehículo» no es un paso: su tarjeta va aparte, arriba de la hoja; y no hay «Oficina».
+  // «Vehículo» no es un paso: su tarjeta va en la hoja, suelta y primera (sin la pieza en el diseño); y no hay «Oficina».
+  await expect(page.locator('[data-hoja] [data-vehiculo-suelto]')).toBeVisible()
   await expect(
     pasos.locator(
       '[data-paso]:not([data-paso="hoja"], [data-paso="cliente"], [data-paso="privada"], [data-paso="vista_previa"])',

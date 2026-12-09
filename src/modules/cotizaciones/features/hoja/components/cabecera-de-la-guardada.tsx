@@ -34,7 +34,8 @@ type Props = {
   // Lo que quien mira ve del cliente y del vehículo: el que no se ve no se nombra.
   cliente: string | null
   vehiculo: string | null
-  // La barra del vehículo con el título de la cotización (T307), ya armada por la página (`vehiculos` y `cotizaciones` no se conocen): reemplaza «Vehículo: X».
+  // La tarjeta del vehículo con el título de la cotización (T307), ya armada por la página (`vehiculos` y `cotizaciones` no se conocen): reemplaza «Vehículo: X». Baja a su
+  // lugar en la hoja por un portal (docs/GLOSARIO.md › «Lugar del vehículo»): aquí no ocupa nada.
   barra?: ReactNode
   // Si quien mira la puede guardar (`puede_guardar` de la base): así va el lugar de «Guardar»; si no, que es de sólo lectura (P13).
   guardable: boolean
@@ -120,7 +121,7 @@ export function CabeceraDeLaGuardada({
         estado={estado}
         estadoConTab
       />
-      {barra === undefined ? null : <div className="min-w-0">{barra}</div>}
+      {barra}
     </header>
   )
 }

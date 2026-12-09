@@ -43,7 +43,17 @@ describe('CabeceraDeHoja y la ranura de la cabecera', () => {
   it('con proveedor y la ranura sin montar no se dibuja en ningún lado', () => {
     render(
       <ContextoDeLaRanuraDeLaCabecera
-        value={{ poner: vi.fn(), elemento: null, ponerPasos: vi.fn(), pasos: null }}
+        value={{
+          poner: vi.fn(),
+          elemento: null,
+          ponerPasos: vi.fn(),
+          pasos: null,
+          ponerLugarDelVehiculo: vi.fn(() => vi.fn()),
+          lugaresDelVehiculo: new Set(),
+          reservaDelVehiculo: null,
+          anotarFocoDelVehiculo: vi.fn(),
+          tomarFocoDelVehiculo: vi.fn(() => null),
+        }}
       >
         <Cabecera />
       </ContextoDeLaRanuraDeLaCabecera>,

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { connection } from 'next/server'
-import { Suspense } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { z } from 'zod'
 import { RegistrarVisita } from '@/modules/buscador/pantallas/visita'
 import {
@@ -17,6 +17,7 @@ import {
 } from '@/modules/cotizaciones/pantallas/cotizacion'
 import { origenVisibleEnElLive, requerirSesion, type EstadoDelLive } from '@/modules/equipo'
 import { RegistrarVisto } from '@/modules/equipo/pantallas/visto-de-la-ficha'
+import { TarjetaDelVehiculoQuieta } from '@/modules/vehiculos/pantallas/cotizar'
 import type { Permisos } from '@/shared/lib/permisos'
 import { EstadoOcultoEnLive, EstadoVacio } from '@/shared/ui/estados'
 import { ConProveedorDeLaHoja } from '../con-proveedor-de-la-hoja'
@@ -150,6 +151,25 @@ function reservaDeLaCabecera(hoja: HojaDeUnaGuardada) {
   )
 }
 
+// El «⋯» de la guardada y la ranura de la cabecera, con la reserva del lugar del vehículo en la hoja: la tarjeta quieta con el vehículo de la barra.
+function ProveedoresDeLaGuardada({
+  vehiculo,
+  children,
+}: {
+  vehiculo: string | null
+  children: ReactNode
+}) {
+  return (
+    <ProveedorDelMenuDeLaGuardada>
+      <ProveedorDeLaRanuraDeLaCabecera
+        reservaDelVehiculo={<TarjetaDelVehiculoQuieta texto={vehiculo} />}
+      >
+        {children}
+      </ProveedorDeLaRanuraDeLaCabecera>
+    </ProveedorDelMenuDeLaGuardada>
+  )
+}
+
 // La guardada que dibuja la pantalla, con el Modo Live de quien mira (su ayuda sin lo que esconde) y el vehículo que nombra la URL. Nula sin permiso; otro fallo sube al
 // `error.tsx` de la pantalla, que ofrece «Reintentar».
 async function leerLaGuardada(id: string, live: boolean, vehiculo: string | null) {
@@ -192,53 +212,51 @@ async function Cotizacion({
       <RegistrarVisita tipo="cotizacion" id={hoja.cotizacion.id} />
       <RegistrarVisto modulo="cotizaciones" tipo="cotizacion" id={hoja.cotizacion.id} />
       <VolverALaFicha parametros={url} />
-      <ProveedorDelMenuDeLaGuardada>
-        <ProveedorDeLaRanuraDeLaCabecera>
-          <ConElTituloDeLaGuardada
-            hoja={hoja}
-            personaId={sesion.usuarioId}
-            vehiculo={deLaHoja}
-            par={hoja.diseno.par}
+      <ProveedoresDeLaGuardada vehiculo={deLaHoja?.titulo ?? null}>
+        <ConElTituloDeLaGuardada
+          hoja={hoja}
+          personaId={sesion.usuarioId}
+          vehiculo={deLaHoja}
+          par={hoja.diseno.par}
+        >
+          <ConProveedorDeLaHoja
+            origenId={hoja.cotizacion.origenId}
+            cotizacionId={hoja.cotizacion.id}
+            permisos={sesion.permisos}
+            tarjeta={tarjetaDeLaGuardada(hoja, { cliente, vehiculo, asesor })}
           >
-            <ConProveedorDeLaHoja
-              origenId={hoja.cotizacion.origenId}
-              cotizacionId={hoja.cotizacion.id}
-              permisos={sesion.permisos}
-              tarjeta={tarjetaDeLaGuardada(hoja, { cliente, vehiculo, asesor })}
-            >
-              <CabeceraDeLaGuardada
-                id={hoja.cotizacion.id}
-                numero={hoja.cotizacion.numero}
-                clase={hoja.cotizacion.clase}
-                actualizadoEn={hoja.cotizacion.actualizadoEn}
-                version={hoja.cotizacion.version}
-                cadena={hoja.cadena}
-                venceEl={hoja.venceEl}
-                vencida={hoja.vencida}
-                origen={hoja.diseno.origen.nombre}
-                cliente={cliente?.nombre ?? null}
-                vehiculo={vehiculo?.titulo ?? null}
-                barra={barraDeLaCabecera(hoja, deLaHoja, delVehiculo, sesion.permisos)}
-                guardable={hoja.puedeGuardar}
-                reservaDeLaCabecera={reservaDeLaCabecera(hoja)}
-                acciones={dibujarHuecos(HUECOS_DE_LA_GUARDADA, 'Acciones', props)}
-                insignias={dibujarHuecos(HUECOS_DE_LA_GUARDADA, 'Insignias', props)}
-                privada={hoja.cotizacion.privada === true}
-                estado={<EstadoDeEstaGuardada hoja={hoja} permisos={sesion.permisos} />}
-              />
-              <LaHermana hoja={hoja} delPar={delPar} />
-              {dibujarHuecos(HUECOS_DE_LA_GUARDADA, 'BajoLaCabecera', props)}
-              <HojaDeLaGuardada
-                lectura={lectura}
-                delPar={delPar}
-                personaId={sesion.usuarioId}
-                cambio={delVehiculo.cambio}
-                valoresDelVehiculo={valoresDelVehiculoDe(hoja.diseno, deLaHoja)}
-              />
-            </ConProveedorDeLaHoja>
-          </ConElTituloDeLaGuardada>
-        </ProveedorDeLaRanuraDeLaCabecera>
-      </ProveedorDelMenuDeLaGuardada>
+            <CabeceraDeLaGuardada
+              id={hoja.cotizacion.id}
+              numero={hoja.cotizacion.numero}
+              clase={hoja.cotizacion.clase}
+              actualizadoEn={hoja.cotizacion.actualizadoEn}
+              version={hoja.cotizacion.version}
+              cadena={hoja.cadena}
+              venceEl={hoja.venceEl}
+              vencida={hoja.vencida}
+              origen={hoja.diseno.origen.nombre}
+              cliente={cliente?.nombre ?? null}
+              vehiculo={vehiculo?.titulo ?? null}
+              barra={barraDeLaCabecera(hoja, deLaHoja, delVehiculo, sesion.permisos)}
+              guardable={hoja.puedeGuardar}
+              reservaDeLaCabecera={reservaDeLaCabecera(hoja)}
+              acciones={dibujarHuecos(HUECOS_DE_LA_GUARDADA, 'Acciones', props)}
+              insignias={dibujarHuecos(HUECOS_DE_LA_GUARDADA, 'Insignias', props)}
+              privada={hoja.cotizacion.privada === true}
+              estado={<EstadoDeEstaGuardada hoja={hoja} permisos={sesion.permisos} />}
+            />
+            <LaHermana hoja={hoja} delPar={delPar} />
+            {dibujarHuecos(HUECOS_DE_LA_GUARDADA, 'BajoLaCabecera', props)}
+            <HojaDeLaGuardada
+              lectura={lectura}
+              delPar={delPar}
+              personaId={sesion.usuarioId}
+              cambio={delVehiculo.cambio}
+              valoresDelVehiculo={valoresDelVehiculoDe(hoja.diseno, deLaHoja)}
+            />
+          </ConProveedorDeLaHoja>
+        </ConElTituloDeLaGuardada>
+      </ProveedoresDeLaGuardada>
       {dibujarHuecos(HUECOS_DE_LA_GUARDADA, 'Debajo', props)}
     </>
   )

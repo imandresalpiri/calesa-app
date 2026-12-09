@@ -6,6 +6,7 @@ import { Button, buttonVariants } from '@/shared/ui/button'
 import { MontoConDecimales } from '@/shared/ui/monto-con-decimales'
 import type { CotizacionGuardada as Guardada } from '../../../entities/guardado'
 import { rutaDeLaCotizacion, rutaDelPdf } from '../../../entities/ruta-de-la-hoja'
+import { useFocoEnLoGuardado } from '../hooks/use-foco-en-lo-guardado'
 
 type Props = {
   cotizacion: Guardada
@@ -19,6 +20,7 @@ type Props = {
 // Lo que se ve al guardar (P1): el número y el total de **lo guardado** (la respuesta de la base, no lo tipeado), «Cotizar otra», «Abrir la cotización» (su página, 4.15-3) y
 // «Descargar PDF» (4.18-3b, P6 del 4.18-3). El número es un identificador: va sin separador de miles.
 export function CotizacionGuardada({ cotizacion, decimales, fueReenvio, alCotizarOtra }: Props) {
+  const titulo = useFocoEnLoGuardado()
   return (
     <section
       aria-labelledby="cotizacion-guardada"
@@ -26,8 +28,10 @@ export function CotizacionGuardada({ cotizacion, decimales, fueReenvio, alCotiza
       className="grid gap-3 rounded-(--radius-card) border border-(--color-line-strong) bg-(--color-surface) p-4"
     >
       <h2
+        ref={titulo}
         id="cotizacion-guardada"
-        className="text-(length:--text-lg) font-semibold text-(--color-ink)"
+        tabIndex={-1}
+        className="text-(length:--text-lg) font-semibold text-(--color-ink) outline-none"
       >
         Cotización n.º {String(cotizacion.numero)} guardada
       </h2>

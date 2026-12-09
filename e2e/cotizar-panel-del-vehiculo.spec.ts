@@ -225,11 +225,14 @@ test('E2E con el panel abierto, Ctrl+S no guarda la hoja de detrás', async ({ p
   expect(guardados.pedidos.map((pedido) => pedido.entradas.inputs)).toEqual([{ pub: 200 }])
 })
 
-test('E2E la barra va fuera de la hoja; el panel cabe en su presupuesto de nodos y bytes', async ({
+test('E2E la tarjeta del vehículo va dentro de la hoja; el panel cabe en su presupuesto de nodos y bytes', async ({
   page,
 }) => {
   await abrirLaHoja(page, subasta.id)
-  await expect(page.locator('[data-hoja]').filter({ has: barra(page) })).toHaveCount(0)
+  // Sin la pieza en el diseño, suelta y primera arriba de las secciones (docs/GLOSARIO.md › «Lugar del vehículo»).
+  await expect(
+    page.locator('[data-hoja] [data-vehiculo-suelto]').filter({ has: barra(page) }),
+  ).toHaveCount(1)
   const respuesta = page.waitForResponse((r) => new URL(r.url()).pathname === '/rest/v1/vehiculos')
   await barra(page).click()
   const bytes = (await (await respuesta).body()).length
