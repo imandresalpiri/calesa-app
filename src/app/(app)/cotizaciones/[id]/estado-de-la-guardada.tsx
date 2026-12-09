@@ -1,21 +1,14 @@
 import { Suspense } from 'react'
-import { leerPaginaDeActividad } from '@/modules/actividad'
+import { leerActividadReciente } from '@/modules/actividad'
 import type { HojaDeUnaGuardada } from '@/modules/cotizaciones'
 import { EstadoDeLaGuardada } from '@/modules/cotizaciones/pantallas/final-cotizacion'
 import { puede, type Permisos } from '@/shared/lib/permisos'
 
 // Quién marcó final la cotización y cuándo, de la actividad (`cotizacion.final`): sólo con `actividad.ver`, si su fila se ve y sigue guardada. Sin eso, nada.
 async function marcaDeFinal(cotizacionId: string) {
-  const pagina = await leerPaginaDeActividad({
-    actor: null,
-    tabla: 'cotizaciones',
-    registro: cotizacionId,
-    antesId: null,
-    hasta: null,
-  })
-  const fila = pagina.ok
-    ? pagina.data.filas.find((f) => f.visible && f.accion === 'cotizacion.final')
-    : undefined
+  // Filtrada por la acción: cada guardado posterior deja su fila y la de marcarla quedaría lejos de las primeras.
+  const pagina = await leerActividadReciente('cotizaciones', cotizacionId, 'cotizacion.final')
+  const fila = pagina.ok ? pagina.data.filas.find((f) => f.visible) : undefined
   return fila === undefined ? null : { por: fila.actorNombre, el: fila.creadoEn }
 }
 

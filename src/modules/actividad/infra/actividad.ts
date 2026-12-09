@@ -12,6 +12,6 @@ export async function getPersonasDeLaActividad() {
   return leerPersonas(await createClient())
 }
 
-export async function getActividadReciente(tabla: string, registro: string) {
-  return leerReciente(await createClient(), tabla, registro)
+export async function getActividadReciente(tabla: string, registro: string, accion?: string) {
+  return leerReciente(await createClient(), tabla, registro, accion)
 }

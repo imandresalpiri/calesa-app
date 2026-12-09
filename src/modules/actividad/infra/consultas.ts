@@ -43,16 +43,18 @@ export async function leerPagina(
 }
 
 // Los últimos cambios de un registro («Actividad reciente»): la primera página de su ruta (`actividad_registro_id_idx`), de a
-// `TAMANO_DE_ACTIVIDAD_RECIENTE`; la base lee uno más para `hay_mas`.
+// `TAMANO_DE_ACTIVIDAD_RECIENTE`; la base lee uno más para `hay_mas`. Con `accion`, los últimos de esa acción (la misma ruta, filtrada).
 export async function leerReciente(
   cliente: Cliente,
   tabla: string,
   registro: string,
+  accion?: string,
 ): Promise<Resultado<PaginaDeActividad>> {
   const { data, error } = await cliente.rpc('actividad_listar', {
     p_tamano: TAMANO_DE_ACTIVIDAD_RECIENTE,
     p_tabla: tabla,
     p_registro: registro,
+    ...(accion === undefined ? {} : { p_accion: accion }),
   })
   if (error) {
     return { ok: false, error: errorDePostgrest(error) }
