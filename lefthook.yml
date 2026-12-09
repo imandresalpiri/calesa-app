@@ -12,7 +12,13 @@ pre-commit:
       stage_fixed: true
     - name: typecheck
       glob: '*.{ts,tsx,mts}'
-      run: pnpm typecheck
+      # Las sesiones del orquestador no lo corren: con tres carriles a la vez cada commit tardaba minutos (hasta el tope de 600 s de
+      # Bash); lo cubren `scripts/flujo/verificar.sh` y el CI. En un commit a mano sigue.
+      run: |
+        case "$PWD" in
+          */.orquestador/worktrees/*) echo 'typecheck omitido en el orquestador (lo corre verificar.sh)' ;;
+          *) pnpm typecheck ;;
+        esac
     - name: mapa
       # docs/MAPA.md no se versiona y va en .prettierignore. El peso de los docs sólo avisa aquí: en el cierre de la tanda se baja de a poco
       # y un commit no puede esperar a que estén todos bajo su tope (verificar.sh y el CI sí fallan).

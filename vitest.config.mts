@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { availableParallelism } from 'node:os'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tsconfigPaths from 'vite-tsconfig-paths'
@@ -12,6 +14,20 @@ const { isAgent } = createRequire(createRequire(import.meta.url).resolve('vitest
   'std-env',
 ) as { isAgent: boolean }
 const corrida = nombreDeCorrida(new Date(), process.pid)
+
+// En un worktree del orquestador corren `PARALELO` carriles a la vez: cada Vitest usa su parte de los núcleos para no ahogar a los otros
+// (con carga ≈ 22–40 en 8 núcleos `pnpm test` tardaba 11–35 min). Fuera de él (o con un solo carril) Vitest usa los núcleos de siempre.
+function trabajadoresDelCarril(): number | undefined {
+  if (!process.cwd().includes('/.orquestador/worktrees/')) return undefined
+  let paralelo = Number(process.env['PARALELO'])
+  if (!Number.isInteger(paralelo) || paralelo < 1) {
+    const config = readFileSync('./scripts/orquestador/config.env', 'utf8')
+    paralelo = Number(/^PARALELO=(\d+)/m.exec(config)?.[1])
+  }
+  if (!Number.isInteger(paralelo) || paralelo <= 1) return undefined
+  return Math.max(1, Math.floor(availableParallelism() / paralelo))
+}
+const maxWorkers = trabajadoresDelCarril()
 
 export default defineConfig({
   plugins: [tsconfigPaths(), react()],
@@ -33,6 +49,7 @@ export default defineConfig({
       '.orquestador/**',
     ],
     passWithNoTests: true,
+    ...(maxWorkers ? { maxWorkers } : {}),
     // En el runner de CI (2 vCPU) una prueba de componente con jsdom rozaba los 5 s de fábrica (en calesa-app cayó seis veces con
     // 5,3–5,6 s), y cada rojo de main contagia a los PR que salen de él. En local pasa igual con tres carriles a la vez (carga ≈ 25):
     // un tope, el mismo en los dos lados.

@@ -14,6 +14,8 @@ import { pathToFileURL } from 'node:url'
 import { leerSesion, UMBRAL_CONTEXTO } from './resumen-sesion.mjs'
 
 export const TOPE = 6000
+/** Segundos a los que la herramienta Bash corta un comando en primer plano y lo pasa a segundo plano. */
+export const TOPE_DE_BASH = 600
 
 /**
  * @typedef {import('./resumen-sesion.mjs').Sesion} Sesion
@@ -135,6 +137,7 @@ function repetidos(tareas) {
       '',
       ...lentos.map((b) => {
         const s = b.segundos ?? 0
+        if (s >= TOPE_DE_BASH) return `- tope (pasó a segundo plano) \`${b.comando}\``
         return `- ${s < 60 ? `${Math.round(s)} s` : duracion(s / 60)} \`${b.comando}\``
       }),
     )

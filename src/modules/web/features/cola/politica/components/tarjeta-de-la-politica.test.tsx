@@ -49,6 +49,9 @@ describe('TarjetaDeLaPolitica', () => {
   it('tocar la tarjeta abre el modal con sus campos', async () => {
     dibujar()
     fireEvent.click(screen.getByRole('region', { name: 'Política de la cola' }))
-    expect(await screen.findByRole('dialog', { name: 'Política de la cola' })).toBeTruthy()
+    // Con la máquina cargada abrirlo pasaba los 5 s de `asyncUtilTimeout`: el tope sube a 12 s, bajo el `testTimeout` de 15 s.
+    expect(
+      await screen.findByRole('dialog', { name: 'Política de la cola' }, { timeout: 12_000 }),
+    ).toBeTruthy()
   })
 })
