@@ -158,6 +158,8 @@ test('el alta del extra vive en la URL: recargar la reabre y «atrás» la cierr
   const lead = await fichaDeBerta(t, page, `URL ${info.project.name}`)
   // «Atrás» cierra el alta del extra y deja la edición abierta (se abrió antes); otro «atrás» la cierra.
   await abrirAgregarTelefono(page)
+  // El alta se dibuja antes de que la URL termine de escribirse: un «atrás» en ese instante saltaría una entrada.
+  await expect(page).toHaveURL(/panel=editar-lead&extra=nuevo/)
   await page.goBack()
   await expect(modalDeExtra(page)).toHaveCount(0)
   await expect(panelConTelefonos(page)).toBeVisible()

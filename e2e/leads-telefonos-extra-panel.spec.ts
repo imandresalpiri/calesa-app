@@ -123,6 +123,9 @@ test('la ficha sólo lee los teléfonos: «Editar» abre el panel y ahí se agre
   await expect(page.getByText('Teléfono agregado.')).toBeVisible()
   await expect(modal).toHaveCount(0)
   expect(await extrasDeLead(antes)).toMatchObject([{ etiqueta: 'Oficina' }])
+  // El extra ya está en la lista del modal: la lectura que lo trajo (`router.refresh()`) terminó. Una que sigue en vuelo al cancelar
+  // devuelve la URL del modal ya cerrado y lo reabre.
+  await expect(panel.getByText('Oficina', { exact: true }).first()).toBeVisible()
   await panel.getByRole('button', { name: 'Cancelar' }).click()
   await expect(panelDeEdicion(page)).toBeHidden()
   await expect((await abrirVerMas(page)).getByText('Oficina', { exact: true })).toBeVisible()
