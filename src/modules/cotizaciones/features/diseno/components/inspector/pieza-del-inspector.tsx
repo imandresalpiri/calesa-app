@@ -2,7 +2,7 @@
 
 import { Aviso } from '@/shared/ui/aviso'
 import { Button } from '@/shared/ui/button'
-import { esItemConNodo, type ClaveDePieza } from '../../../../entities/diseno'
+import { esItemConNodo, type ClaveDePieza, type ItemSinNodo } from '../../../../entities/diseno'
 import {
   claveDeLaUbicacion,
   ubicarLaPieza,
@@ -17,6 +17,7 @@ import { InspectorDeLaSeccion } from './inspector-de-la-seccion'
 import { InspectorDeLaVariante } from './inspector-de-la-variante'
 import { InspectorDelInterruptor } from './inspector-del-interruptor'
 import { InspectorDelTotal } from './inspector-del-total'
+import { InspectorDelVehiculo } from './inspector-del-vehiculo'
 
 export const PIEZA_QUE_YA_NO_ESTA = 'Esta pieza ya no está en la hoja.'
 export const FILA_QUE_YA_NO_ESTA_EN_LA_FORMULA = 'Esta fila ya no está en la fórmula.'
@@ -25,7 +26,7 @@ type Props = {
   pieza: PiezaDeLaHoja
   apoyo: ApoyoDelInspector
   alQuitar: (clave: ClaveDePieza) => void
-  alUbicarElTotal: () => void
+  alUbicar: (pieza: ItemSinNodo['tipo']) => void
 }
 
 // Una pieza cuya fila ya no está en la fórmula (`nodo_inexistente`): lo dice con «Quitar la pieza».
@@ -65,10 +66,20 @@ const YaNoEsta = () => (
 )
 
 // Los campos de la pieza elegida, según lo que es.
-export function PiezaDelInspector({ pieza, apoyo, alQuitar, alUbicarElTotal }: Props) {
+export function PiezaDelInspector({ pieza, apoyo, alQuitar, alUbicar }: Props) {
   const { trabajo, definicion } = apoyo.editor
   if (pieza.pieza === 'cabecera') return <InspectorDeLaCabecera apoyo={apoyo} />
-  if (pieza.pieza === 'total') return <InspectorDelTotal apoyo={apoyo} alUbicar={alUbicarElTotal} />
+  if (pieza.pieza === 'total' || pieza.pieza === 'vehiculo') {
+    const unica = pieza.pieza
+    const ubicar = () => {
+      alUbicar(unica)
+    }
+    return unica === 'total' ? (
+      <InspectorDelTotal apoyo={apoyo} alUbicar={ubicar} />
+    ) : (
+      <InspectorDelVehiculo apoyo={apoyo} alUbicar={ubicar} />
+    )
+  }
   if (pieza.pieza === 'bloque-avanzado') return <DelBloque apoyo={apoyo} />
   if (pieza.pieza === 'seccion') {
     const seccion = trabajo.secciones.find((s) => s.id === pieza.seccion)

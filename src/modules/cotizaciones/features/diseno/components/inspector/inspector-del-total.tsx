@@ -1,12 +1,11 @@
 'use client'
 
 import { useMemo } from 'react'
-import { Button } from '@/shared/ui/button'
 import { Checkbox } from '@/shared/ui/checkbox'
 import { CampoSeleccion } from '@/shared/ui/campo-seleccion'
 import type { ClaveDePieza } from '../../../../entities/diseno'
 import { apartesPosibles, totalesPosibles } from '../../../../entities/diseno/edicion-de-la-tarjeta'
-import { admiteElTotal, dondeVaElTotal } from '../../../../entities/diseno/total-de-la-hoja'
+import { dondeVaElTotal } from '../../../../entities/diseno/total-de-la-hoja'
 import { CamposDelAspectoDelItem } from '../aspecto'
 import {
   errorDelAspecto,
@@ -14,13 +13,12 @@ import {
   vaEnElInspector,
   type ApoyoDelInspector,
 } from './apoyo-del-inspector'
+import { UbicarEnLaHoja } from './ubicar-en-la-hoja'
 
 export const TEXTO_DE_LA_TARJETA =
   'Lo que muestra la tarjeta del resumen y el PDF. Repite lo que la hoja ya dibuja.'
 export const SIN_LUGAR_PARA_EL_TOTAL =
   'Va al costado de la hoja. «Ubicar en la hoja» la pone al final de la primera sección principal sin nivel.'
-export const SIN_SECCION_PARA_EL_TOTAL =
-  'Ninguna sección la admite: suma una sección principal que vean todos.'
 
 // Qué nodo es el total y qué se muestra junto a él. Un secundario elegido que ya no es «aparte» (un diseño de antes) se muestra igual, para poder quitarlo.
 function CamposDeLaTarjeta({ apoyo }: { apoyo: ApoyoDelInspector }) {
@@ -71,27 +69,6 @@ function CamposDeLaTarjeta({ apoyo }: { apoyo: ApoyoDelInspector }) {
   )
 }
 
-// Sin la pieza en una sección (un diseño de antes), «Ubicar en la hoja»; apagado si ninguna sección la admite.
-function UbicarEnLaHoja({ apoyo, alUbicar }: { apoyo: ApoyoDelInspector; alUbicar: () => void }) {
-  const hayDonde = apoyo.editor.trabajo.secciones.some(admiteElTotal)
-  return (
-    <div className="grid min-w-0 gap-2 rounded-(--radius-md) bg-(--color-surface-2) p-3">
-      <p className="text-(length:--text-sm) text-(--color-ink-soft)">
-        {hayDonde ? SIN_LUGAR_PARA_EL_TOTAL : SIN_SECCION_PARA_EL_TOTAL}
-      </p>
-      <Button
-        type="button"
-        variant="outline"
-        className="justify-self-start"
-        disabled={apoyo.editor.ocupado || !hayDonde}
-        onClick={alUbicar}
-      >
-        Ubicar en la hoja
-      </Button>
-    </div>
-  )
-}
-
 // La tarjeta del total elegida: qué es el total y qué va junto a él; dónde está (o «Ubicar en la hoja», si todavía no está en una sección) y, ya en una sección,
 // su aspecto (su lugar en la rejilla, también con el arrastre, los bordes o Alt+flechas).
 export function InspectorDelTotal({
@@ -114,7 +91,7 @@ export function InspectorDelTotal({
       <p className="text-(length:--text-sm) text-(--color-ink-faint)">{TEXTO_DE_LA_TARJETA}</p>
       <CamposDeLaTarjeta apoyo={apoyo} />
       {clave === null || item === undefined ? (
-        <UbicarEnLaHoja apoyo={apoyo} alUbicar={alUbicar} />
+        <UbicarEnLaHoja apoyo={apoyo} sinLugar={SIN_LUGAR_PARA_EL_TOTAL} alUbicar={alUbicar} />
       ) : (
         <CamposDelAspectoDelItem
           base={`${clave.seccion}__total`}

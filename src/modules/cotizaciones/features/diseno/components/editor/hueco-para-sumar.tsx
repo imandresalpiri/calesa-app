@@ -57,8 +57,8 @@ type PropsDelMenu = {
   alSumar: (tipo: TipoParaSumar, nodo: string | null) => void
 }
 
-// El «+» del lienzo: abre los tipos de pieza (apagados con su motivo: el tope de 40, la tarjeta del total ya ubicada o una sección que no la admite) y, elegido
-// uno, las filas de la fórmula que puede dibujar. La tarjeta del total no elige fila: se suma en el acto.
+// El «+» del lienzo: abre los tipos de pieza (apagados con su motivo: el tope de 40, la tarjeta del total o la del vehículo ya ubicada, o una sección que no la
+// admite) y, elegido uno, las filas de la fórmula que puede dibujar. Las tarjetas del total y del vehículo no eligen fila: se suman en el acto.
 export function MenuParaSumar({ etiqueta, disparador, ofertas, ocupado, alSumar }: PropsDelMenu) {
   const [abierto, setAbierto] = useState(false)
   const [tipo, setTipo] = useState<OfertaParaSumar | null>(null)
@@ -89,7 +89,7 @@ export function MenuParaSumar({ etiqueta, disparador, ofertas, ocupado, alSumar 
           <Tipos
             ofertas={lista}
             alElegir={(o) => {
-              if (o.tipo === 'total') sumar('total', null)
+              if (o.tipo === 'total' || o.tipo === 'vehiculo') sumar(o.tipo, null)
               else setTipo(o)
             }}
           />

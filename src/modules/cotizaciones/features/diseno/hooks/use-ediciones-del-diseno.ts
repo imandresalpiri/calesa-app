@@ -1,7 +1,13 @@
 'use client'
 
 import { useMemo } from 'react'
-import type { ClaveDePieza, Diseno, Posicion, SeccionDeDiseno } from '../../../entities/diseno'
+import type {
+  ClaveDePieza,
+  Diseno,
+  ItemSinNodo,
+  Posicion,
+  SeccionDeDiseno,
+} from '../../../entities/diseno'
 import type { PorDefecto } from '../../../entities/cabecera-por-defecto'
 import {
   ponerModo,
@@ -27,6 +33,7 @@ import {
 import { ponerSeccion } from '../../../entities/diseno/edicion-del-diseno'
 import { moverEnSuEspacio } from '../../../entities/diseno/mover-en-la-rejilla'
 import type { PiezaDeLaHoja } from '../../../entities/diseno/pieza-de-la-hoja'
+import { ubicarElVehiculo } from '../../../entities/diseno/pieza-del-vehiculo'
 import { ponerTamano, type TamanoPedido } from '../../../entities/diseno/tamano-en-la-rejilla'
 import { ponerNiveles, type CambioDeNiveles } from '../../../entities/diseno/niveles'
 import { ubicarElTotal } from '../../../entities/diseno/total-de-la-hoja'
@@ -36,7 +43,7 @@ import { edicionesDeLaAyuda } from './ediciones-de-la-ayuda'
 export type EdicionesDelDiseno = ReturnType<typeof edicionesDelDiseno>
 
 // Las operaciones puras de piezas, secciones, cabecera, tarjeta y aspecto, atadas a `aplicar` del editor: ningún componente llama a una operación pura directo.
-// Una pieza se nombra por su `ClaveDePieza` (su sección y su nodo, o la tarjeta del total); su lugar y su tamaño en la rejilla, por su `PiezaDeLaHoja`.
+// Una pieza se nombra por su `ClaveDePieza` (su sección y su nodo, o la tarjeta del total o del vehículo); su lugar y su tamaño en la rejilla, por su `PiezaDeLaHoja`.
 function edicionesDelDiseno(
   aplicar: (cambio: (d: Diseno) => Diseno) => void,
   definicion: Definicion,
@@ -92,9 +99,9 @@ function edicionesDelDiseno(
     alternarSecundario: (nodo: string) => {
       aplicar((d) => alternarSecundario(d, nodo))
     },
-    // «Ubicar en la hoja» de un diseño sin la pieza del total.
-    ubicarElTotal: () => {
-      aplicar(ubicarElTotal)
+    // «Ubicar en la hoja» de un diseño sin la pieza del total o sin la del vehículo.
+    ubicar: (pieza: ItemSinNodo['tipo']) => {
+      aplicar(pieza === 'total' ? ubicarElTotal : ubicarElVehiculo)
     },
     ponerAspectoDeSeccion: (seccion: string, cambios: CambioDeAspectoDeSeccion) => {
       aplicar((d) => ponerAspectoDeSeccion(d, seccion, cambios))

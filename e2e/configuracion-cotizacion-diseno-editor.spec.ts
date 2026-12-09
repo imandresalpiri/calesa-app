@@ -203,11 +203,13 @@ test('E5: quita una celda con «Deshacer» a mano y la vuelve a sumar desde «Si
   await expect(page.getByText('Quitaste «Aduana».')).toBeVisible()
   await expect(boton(page, 'aduana')).toHaveCount(0)
 
-  // «Sin lugar en la hoja (1)» es un botón de la barra que abre su drawer (`?panel=sin-lugar`); «Agregar» elige la pieza y deja su inspector en el lugar del drawer.
-  await page.getByRole('button', { name: 'Sin lugar en la hoja (1)', exact: true }).click()
+  // «Sin lugar en la hoja (2)» es un botón de la barra que abre su drawer (`?panel=sin-lugar`): la tarjeta del vehículo, que este diseño no ubica (no frena
+  // publicar), y «Aduana». «Agregar» elige la pieza y deja su inspector en el lugar del drawer.
+  await page.getByRole('button', { name: 'Sin lugar en la hoja (2)', exact: true }).click()
   await expect(page).toHaveURL(/panel=sin-lugar/)
-  const drawer = page.getByRole('dialog', { name: 'Sin lugar en la hoja (1)' })
+  const drawer = page.getByRole('dialog', { name: 'Sin lugar en la hoja (2)' })
   const sinLugar = drawer.locator('[data-sin-lugar]')
+  await expect(sinLugar.locator('li').first()).toHaveAttribute('data-vehiculo-sin-lugar', '')
   await expect(sinLugar).toContainText('Aduana')
   await sinLugar.getByRole('button', { name: 'Agregar «Aduana»', exact: true }).click()
   await expect(drawer).toBeHidden()

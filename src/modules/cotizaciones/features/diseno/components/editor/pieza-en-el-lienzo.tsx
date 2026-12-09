@@ -22,6 +22,7 @@ import { filaDibujada } from '../../../../entities/posiciones-de-la-hoja'
 import { estiloDelItem } from '../../../hoja/components/clases-de-la-posicion'
 import { claseDelItem } from '../../../hoja/components/clases-de-la-rejilla'
 import { ItemDeHoja } from '../../../hoja/components/item-de-hoja'
+import { MuestraDelVehiculo } from '../../../hoja/components/ranura-de-la-cabecera/muestra-del-vehiculo'
 import { TotalDeHoja } from '../../../hoja/components/total-de-hoja'
 import type { DatosDeLoQueSeArrastra } from '../../hooks/ids-del-lienzo'
 import type { ApoyoDelLienzo } from '../../hooks/use-apoyo-del-lienzo'
@@ -52,12 +53,10 @@ function Dibujo({ pieza, contexto }: { pieza: PiezaDelLienzo; contexto: Contexto
       </p>
     )
   }
-  // La tarjeta del total se ve a todo ancho de la vista (en la hoja, el celular la deja al pie): aquí se elige y se mueve.
-  return dibujo.tipo === 'total' ? (
-    <TotalDeHoja item={dibujo} contexto={contexto} />
-  ) : (
-    <ItemDeHoja item={dibujo} contexto={contexto} acciones={ACCIONES_QUIETAS} />
-  )
+  // La tarjeta del total se ve a todo ancho de la vista (en la hoja, el celular la deja al pie): aquí se elige y se mueve. La del vehículo, su muestra quieta.
+  if (dibujo.tipo === 'total') return <TotalDeHoja item={dibujo} contexto={contexto} />
+  if (dibujo.tipo === 'vehiculo') return <MuestraDelVehiculo />
+  return <ItemDeHoja item={dibujo} contexto={contexto} acciones={ACCIONES_QUIETAS} />
 }
 
 // Dónde va cada mando de la pieza elegida: a tamaño real sobre un lienzo achicado es más grande que una celda angosta, así que va fuera de ella y su centro queda
