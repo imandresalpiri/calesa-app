@@ -2,6 +2,7 @@
 
 import { ArrowRightLeftIcon } from 'lucide-react'
 import { useState } from 'react'
+import { cn } from '@/shared/lib/utils'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,11 +25,15 @@ type Props = {
   alMover: (etapaId: string, motivo: string | null) => Promise<boolean>
   // Ir a una etapa perdida pregunta el motivo: lo hace un modal con su URL, que monta quien tiene las oportunidades.
   alPedirMotivo: (etapa: EtapaGuardada) => void
+  // Para mostrarlo sólo en un ancho (la tarjeta de `/leads`, bajo 36 rem) y sin el ícono (un nodo menos por tarjeta).
+  className?: string
+  sinIcono?: boolean
 }
 
 // «Mover a…»: un menú con las etapas de su embudo (sin arrastrar: se opera con el teclado y con el
 // dedo, y el porqué de un rechazo se dice). Ir a una perdida pregunta el motivo (`?panel=mover-oportunidad`).
-export function MenuMoverA({ id, titulo, etapas, actual, enCurso, alMover, alPedirMotivo }: Props) {
+export function MenuMoverA(props: Props) {
+  const { id, titulo, etapas, actual, enCurso, alMover, alPedirMotivo } = props
   const [abierta, setAbierta] = useState<EtapaGuardada | null>(null)
   return (
     <>
@@ -45,9 +50,12 @@ export function MenuMoverA({ id, titulo, etapas, actual, enCurso, alMover, alPed
           disabled={enCurso}
           data-mover-a={id}
           aria-label={`Mover «${titulo}» a otra etapa`}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-(--radius-md) border border-(--color-line) px-2.5 text-(length:--text-sm) whitespace-nowrap outline-none hover:bg-(--color-surface-3) focus-visible:shadow-(--shadow-focus) disabled:opacity-50 md:min-h-8"
+          className={cn(
+            'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-(--radius-md) border border-(--color-line) px-2.5 text-(length:--text-sm) whitespace-nowrap outline-none hover:bg-(--color-surface-3) focus-visible:shadow-(--shadow-focus) disabled:opacity-50 md:min-h-8',
+            props.className,
+          )}
         >
-          <ArrowRightLeftIcon aria-hidden className="size-3.5" />
+          {props.sinIcono ? null : <ArrowRightLeftIcon aria-hidden className="size-3.5" />}
           Mover a…
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-56">
