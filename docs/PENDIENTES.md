@@ -248,6 +248,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 ## Pulido de interfaz
 
 - **[—]** Al 200 %, «Quitar» del elegido pisa ↗.
+- **[—]** Recargado `&extra=nuevo`, dos «atrás» seguidos dejan el modal.
 - **[—]** Con «Ver como», lo pegajoso fuera de los listados queda bajo el aviso (no lee `--alto-del-aviso`).
 - **[—]** El esqueleto de Aduana, Embarques y Gastos no dibuja la línea de introducción: al llegar, la lista baja una línea.
 - **[—]** En el embudo, «Vista y opciones» abierto sobre el esqueleto se cierra solo al llegar el tablero (otro panel).
