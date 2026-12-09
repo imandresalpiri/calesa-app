@@ -155,9 +155,9 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** Sembrar 10 % de privadas en las mediciones de cotizaciones (sin `Seq Scan`, ≤ 50 ms).
 - **[—]** `_cotizacion_cadena` devuelve `{"oculta": true}`: delata una privada ajena — saltarla.
 - **[—]** `medir-cotizaciones-de-este-vehiculo.sql` sin `analyze` tras sembrar.
-- **[—]** `medir-cotizacion-hoja.sql` cae: lee 38–39 bloques de `formulas` (TOAST).
+- **[—]** Pasan su tope en `main`: `medir-cotizacion-hoja.sql` a veces (38–41 bloques de `formulas`, TOAST), `-hoja-guardada.sql` (16.220 B de 14.230) y `medir-validar-diseno.sql` (+2–4 % en ms).
 - **[—]** `medir-vehiculos-inventario-cierre.sql` cae la primera vez tras `-situacion`.
-- **[—]** `subasta_usa` tiene 39 ítems y el tope es 40 (`_diseno_maximo_de_items()`).
+- **[—]** `subasta_usa` tiene 40 ítems, justo el tope (`_diseno_maximo_de_items()`).
 
 ### Archivos y funciones sobre el tope
 
