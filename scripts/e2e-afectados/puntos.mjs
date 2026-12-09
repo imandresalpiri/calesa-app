@@ -33,7 +33,7 @@ export const PUNTOS = {
 
 // Cuántos de los specs que corren entraron por cada clase.
 export const conteoPorClase = (elegidos, porClase) => {
-  const n = { url: 0, migración: 0, lista: 0 }
+  const n = { url: 0, migración: 0, lista: 0, semilla: 0, defecto: 0 }
   for (const [spec, hechas] of porClase)
     if (elegidos.has(spec)) for (const clase of Object.keys(hechas)) n[clase] += 1
   return n

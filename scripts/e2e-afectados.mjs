@@ -13,7 +13,10 @@
 //   5. lo que `src/` no deja ver, antes de lo de un compartido y dentro del tope (la salida dice cuáles quedaron fuera): los que escriben una
 //      URL o un parámetro que la rama quita (`src/shared/lib/rutas.ts`, un `page.tsx`, un `searchParams`); los de lo que una migración
 //      crea o redefine (los que nombran sus funciones y tablas y los de su módulo); y, donde la rama agrega un texto, los de esa pantalla
-//      que comparan una lista exacta (`toHaveText([…])`, `toEqual([…])`).
+//      que comparan una lista exacta (`toHaveText([…])`, `toEqual([…])`); los de lo que cambia la semilla (`supabase/seed.sql`,
+//      `supabase/semillas/`, `scripts/semilla-cotizador*`: los que nombran la tabla de la fila cambiada o escriben su literal); y los de un
+//      valor por defecto que una pantalla abre (la vista inicial de un editor): los de sus pantallas que escriben el literal cambiado
+//      (criterio en `e2e-afectados/semilla.mjs`).
 // Un texto que la rama quita (o pasa al «⋯») no se descarta por común: los specs de las pantallas tocadas que lo nombran entran antes del tope.
 // Mejor sobrar que faltar, con tope: pasados TOPE specs corren los más ligados y se dice cuáles quedaron fuera.
 //
@@ -129,7 +132,7 @@ export function resumen(e, base, tope = TOPE) {
   }
   if (e.specs.length > tope)
     lineas.push(
-      `pasa de ${String(tope)}: entraron ${String(e.porRegla.texto)} por un texto que se fue, ${String(e.porRegla.presupuesto)} por el presupuesto de una pantalla tocada y ${String(e.porRegla.puntos)} por los puntos y ${String(e.reservadas)} más por la reserva de las clases (entre los que corren, por clase: ${String(e.porClase.url)} por una URL quitada, ${String(e.porClase['migración'])} por una migración y ${String(e.porClase.lista)} por una lista exacta)`,
+      `pasa de ${String(tope)}: entraron ${String(e.porRegla.texto)} por un texto que se fue, ${String(e.porRegla.presupuesto)} por el presupuesto de una pantalla tocada y ${String(e.porRegla.puntos)} por los puntos y ${String(e.reservadas)} más por la reserva de las clases (entre los que corren, por clase: ${String(e.porClase.url)} por una URL quitada, ${String(e.porClase['migración'])} por una migración y ${String(e.porClase.lista)} por una lista exacta, ${String(e.porClase.semilla)} por la semilla y ${String(e.porClase.defecto)} por un valor por defecto)`,
     )
   if (e.fuera.length > 0)
     lineas.push(
