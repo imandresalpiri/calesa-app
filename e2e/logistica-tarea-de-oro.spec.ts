@@ -126,8 +126,8 @@ test('E2E R1 logística mueve una unidad desde la cadena en ≤ 15 s', async ({ 
   await capturar(page, info, 'lista-de-la-fase')
   await g.tocar(vehiculo)
   await expect(page.getByRole('heading', { name: terreno.enA.titulo })).toBeVisible()
-  // El renglón listo ofrece «Mover»; su modal nace con el foco en la nota.
-  await g.tocar(page.getByRole('button', { name: `Mover a «${terreno.b.nombre}»` }))
+  // El renglón listo ofrece «Pasar a <destino>»; su modal nace con el foco en la nota.
+  await g.tocar(page.getByRole('button', { name: `Pasar a ${terreno.b.nombre}` }))
   await expect(page.getByLabel('Nota interna (obligatoria)')).toBeFocused()
   await g.teclear('Zarpó.')
   await capturar(page, info, 'unidad-con-destino')
@@ -152,7 +152,7 @@ test('E2E R2 sin el documento bloqueante no hay «Mover» y dice cuál falta', a
   await page.goto(`/logistica/vehiculo/${terreno.enB.id}`)
   const renglon = page.locator('[data-destino]').filter({ hasText: terreno.c.nombre })
   await expect(renglon).toContainText('Falta 1')
-  await page.getByRole('button', { name: `Ver qué falta para «${terreno.c.nombre}»` }).click()
+  await page.getByRole('button', { name: `Ver qué falta (1) para «${terreno.c.nombre}»` }).click()
   const dialogo = page.getByRole('dialog', { name: `Qué falta para «${terreno.c.nombre}»` })
   const requisito = dialogo.locator('[data-requisito]').filter({ hasText: terreno.tipoDeBl.nombre })
   await expect(requisito.getByText('Falta', { exact: true })).toBeVisible()
@@ -168,14 +168,14 @@ test('E2E R3 si la dueña movió antes, logística lee su nombre y no se mueve n
 }) => {
   await entrar(page, terreno.primera.correo)
   await page.goto(`/logistica/vehiculo/${conflicto.id}`)
-  await page.getByRole('button', { name: `Mover a «${terreno.b.nombre}»` }).click()
+  await page.getByRole('button', { name: `Pasar a ${terreno.b.nombre}` }).click()
   await page.getByLabel('Nota interna (obligatoria)').fill('Lo muevo yo.')
 
   const contexto = await browser.newContext({ baseURL: new URL(page.url()).origin })
   const otra = await contexto.newPage()
   await entrar(otra, duena.correo, { fresco: true })
   await otra.goto(`/logistica/vehiculo/${conflicto.id}`)
-  await otra.getByRole('button', { name: `Mover a «${terreno.b.nombre}»` }).click()
+  await otra.getByRole('button', { name: `Pasar a ${terreno.b.nombre}` }).click()
   await otra.getByLabel('Nota interna (obligatoria)').fill('Ya zarpó.')
   await otra.getByLabel('Nota interna (obligatoria)').press('Control+Enter')
   await expect(otra.getByText(/pasó a «/)).toBeVisible()

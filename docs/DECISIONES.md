@@ -444,6 +444,7 @@ Qué se ve: `docs/UX.md` › «Logística: estados propios»; piezas y RPC: fich
 - **Resúmenes en el servidor, «Qué falta» en el navegador:** llevarlo al servidor alarga el TTFB sin acortar la tarea de oro.
 - **`?hueco=`, `?fase_vista=` e `?historial_*` con `shallow`** (excepción a `ui.md`): un repintado releería los siete resúmenes. En un drawer, `?seccion=` y `?subir=`: `?panel=` cerraría el de afuera.
 - **«Qué falta»: renglones fijos y un solo modal** que se aparta ante otra capa: nada salta ni se apila.
+- **El botón del renglón dice el destino, no la acción de la salida** (que queda en el modal): «a dónde pasa» se entiende sin conocer el flujo. Una fase final **con** salidas las sigue ofreciendo: esconderlas dejaría sin cómo moverla.
 - **El historial se filtra por `a_fase_id` y `usuario_id`:** la fase de destino distingue cada cambio; un `tipo` sería migrar datos.
 - **«La ganamos» es el mover de siempre:** `vehiculo_subasta_ganada` envuelve `cambiar_fase` en una transacción; `cambiar_fase` no se toca.
 - **La cadena es una gráfica y no un kanban:** con cientos de miles, una columna con «Ver más» no da un número útil.

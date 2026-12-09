@@ -1,7 +1,7 @@
 // Lo que `mover` necesita de afuera, dicho como interfaz. La implementación (Supabase) vive en `infra/mover/` y la une `areas/mover/composicion.ts`.
 import type { ErrorApp, Resultado } from '@/shared/lib/errores'
 import type { FlujoDeOrigen } from './flujo-de-origen'
-import type { DestinoDeMover, UnidadParaMover } from './para-mover'
+import type { DestinoDeMover, FaseActualParaMover, UnidadParaMover } from './para-mover'
 import type { UnidadAMover } from './unidad-a-mover'
 import type { FilaDelLote, VistaPrevia, VistaPreviaDeUnaUnidad } from './vista-previa'
 
@@ -16,16 +16,23 @@ export type ResultadoDeMover<T> = { ok: true; data: T } | FalloDeMover
 export type AmbitoDeDestinos =
   { tipo: 'vehiculo'; origenId: string } | { tipo: 'repuesto'; flujoId: string }
 
+export type DestinosLeidos = {
+  destinos: DestinoDeMover[]
+  hayMas: boolean
+  actual: FaseActualParaMover | null
+}
+
 // Las cuatro RPC de mover y las lecturas que las acompañan (6.02). Una unidad es un vehículo o un ítem de repuesto (8.13-1); el lote es sólo de vehículos.
 export type RepositorioDeMover = {
   // Vehículo: `logistica_unidad` (dónde está, si está fuera de regla y quién la movió por última vez). Repuesto: `repuestos_items` bajo la RLS, sin fuera de regla ni quién la movió.
   leerUnidad: (unidad: UnidadAMover) => Promise<Resultado<UnidadParaMover>>
   // Las salidas de la fase (o las fases iniciales activas del origen si no tiene fase), hasta `tope + 1`: `hayMas` dice si llegó. Las de un ítem salen del flujo de repuestos de su proyecto.
+  // `actual` es la fase de la que salen (nula sin fase).
   leerDestinos: (pedido: {
     ambito: AmbitoDeDestinos
     faseId: string | null
     tope: number
-  }) => Promise<Resultado<{ destinos: DestinoDeMover[]; hayMas: boolean }>>
+  }) => Promise<Resultado<DestinosLeidos>>
   previsualizar: (pedido: {
     unidad: UnidadAMover
     faseDestino: string

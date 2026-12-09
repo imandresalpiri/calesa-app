@@ -201,7 +201,7 @@ test('E2E R8 el repuesto que llega a «Recibido» cumple la espera del vehículo
   const { espera, personas } = terreno()
   await entrar(page, personas.duena, { fresco: true })
   await page.goto(`/logistica/vehiculo/${espera.vehiculo}`)
-  await page.getByRole('button', { name: 'Ver qué falta para «Listo»' }).click()
+  await page.getByRole('button', { name: 'Ver qué falta (1) para «Listo»' }).click()
   const queFalta = page.getByRole('dialog', { name: 'Qué falta para «Listo»' })
   await expect(queFalta.locator('[data-requisito="falta"]')).toContainText('«Recibido»')
   await expect(queFalta.getByRole('button', { name: 'Mover a «Listo»' })).toHaveCount(0)
@@ -213,7 +213,7 @@ test('E2E R8 el repuesto que llega a «Recibido» cumple la espera del vehículo
   await columna.getByRole('link', { name: REPUESTO_DE_LA_ESPERA }).click()
   const panel = page.getByRole('dialog', { name: 'Repuesto' })
   await expect(panel.getByRole('heading', { name: REPUESTO_DE_LA_ESPERA })).toBeVisible()
-  await panel.getByRole('button', { name: 'Mover a «Recibido»' }).click()
+  await panel.getByRole('button', { name: 'Marcar como Recibido' }).click()
   await page
     .getByRole('dialog', { name: 'Mover a «Recibido»' })
     .getByRole('button', { name: 'Recibir' })
@@ -221,5 +221,5 @@ test('E2E R8 el repuesto que llega a «Recibido» cumple la espera del vehículo
   await expect(page.getByText(`${REPUESTO_DE_LA_ESPERA} pasó a «Recibido».`)).toBeVisible()
 
   await page.goto(`/logistica/vehiculo/${espera.vehiculo}`)
-  await expect(page.getByRole('button', { name: 'Mover a «Listo»' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Pasar a Listo' })).toBeEnabled()
 })

@@ -3,13 +3,12 @@ import { Button } from '@/shared/ui/button'
 import { Skeleton } from '@/shared/ui/skeleton'
 import type { LecturaParaMover } from '../hooks/use-para-mover'
 
-// «Qué falta» mientras llega (su código o su lectura): la línea de estado y dos renglones, del mismo alto que lo que viene.
+// «Qué falta» mientras llega (su código o su lectura): la línea de «Ahora» y un renglón, del mismo alto que lo que viene.
 export function EsqueletoDeQueFalta() {
   return (
     <div role="status" aria-busy="true" aria-label="Cargando lo que falta" className="grid gap-2">
-      <div className="h-5" />
-      <Skeleton className="h-16" />
-      <Skeleton className="h-16" />
+      <Skeleton className="h-5 w-2/3" />
+      <Skeleton className="h-42 md:h-40" />
     </div>
   )
 }

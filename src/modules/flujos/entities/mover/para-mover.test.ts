@@ -3,6 +3,7 @@ import type { Permisos } from '@/shared/lib/permisos'
 import {
   destinosDeSalidas,
   destinosIniciales,
+  faseActualDesde,
   puedeMoverEn,
   puedeMoverUnRepuesto,
   unidadDeRepuestoParaMover,
@@ -91,6 +92,8 @@ describe('los destinos dicen si son la subasta', () => {
     color: '#123456',
     orden,
     es_subasta: esSubasta,
+    es_final: false,
+    descripcion: null,
   })
 
   it('las salidas, en el orden de las fases, con esSubasta', () => {
@@ -109,5 +112,36 @@ describe('los destinos dicen si son la subasta', () => {
     expect(leidos.ok && leidos.data[0]?.esSubasta).toBe(true)
     const { es_subasta: _sin, ...sinMarca } = fase('1', 10, true)
     expect(destinosIniciales([sinMarca]).ok).toBe(false)
+  })
+})
+
+describe('lo que «Qué falta» dice de las fases', () => {
+  const fase = {
+    id: FASE,
+    nombre: 'Entregado',
+    color: '#123456',
+    orden: 1,
+    es_subasta: false,
+    es_final: true,
+  }
+
+  it('la descripción en blanco cuenta como que no tiene', () => {
+    const leidos = destinosIniciales([
+      { ...fase, descripcion: '   ' },
+      { ...fase, orden: 2, descripcion: ' En manos del cliente. ' },
+    ])
+    expect(leidos.ok && leidos.data.map((d) => [d.descripcion, d.esFinal])).toEqual([
+      [null, true],
+      ['En manos del cliente.', true],
+    ])
+  })
+
+  it('la fase actual: su nombre, su color y si es la final; sin fila, nada', () => {
+    expect(faseActualDesde(fase)).toEqual({
+      ok: true,
+      data: { nombre: 'Entregado', color: '#123456', esFinal: true },
+    })
+    expect(faseActualDesde(null)).toEqual({ ok: true, data: null })
+    expect(faseActualDesde({ nombre: 'X' }).ok).toBe(false)
   })
 })
