@@ -20,7 +20,8 @@ import { expect, test, type Page } from './soporte/prueba'
 // «Marcar final» en una cotización guardada (paso 4.25-2, `docs/UX.md` › «Cotización guardada»): su línea del «⋯» de la cabecera la ve, en una preventa, quien
 // gestiona finales en su origen; abre un `<Confirmar>` en `?panel=marcar-final` que dice qué pasa. Al entrar la cabecera dice «Final», la línea ya no está, sale el
 // aviso y la URL queda sin panel; en la base, el vehículo queda con el lead, el lead pasa a cliente y la otra preventa va a la papelera. Si la base lo rechaza, el
-// diálogo lo dice y sigue abierto. Sin vehículo, la línea está apagada con su motivo. El terreno lo arma `soporte/cotizaciones-final.ts`.
+// diálogo lo dice y sigue abierto. Sin vehículo, la línea está apagada con su motivo. El paso «Hoja» abre el estado de la cotización, con la misma «Marcar final…».
+// El terreno lo arma `soporte/cotizaciones-final.ts`.
 test.describe.configure({ mode: 'serial' })
 
 let t: TerrenoDeLaFinal
@@ -121,4 +122,23 @@ test('E5 recargar con la URL abre el diálogo y «atrás» lo cierra sin marcar'
   await expect(dialogo(page)).toBeHidden()
   await expect(page).not.toHaveURL(/panel=/)
   expect(estadoDeLaFinal({ id, vehiculoId: vehiculoId ?? '' }).clase).toBe('preventa')
+})
+
+test('E6 «Hoja · Preventa» de la guardada ofrece «Marcar final…»; marcada, «Hoja · Final» dice quién la marcó', async ({
+  page,
+}) => {
+  const { ids } = await sembrarParaMarcar(t, 'E6')
+  await abrir(page, t.duena, ids[0] ?? '')
+  const estado = page.getByRole('dialog', { name: 'Estado de la cotización' })
+  await page.getByRole('button', { name: 'Hoja · Preventa' }).click()
+  await expect(estado.locator('[data-cumplido="si"]')).toHaveCount(3)
+  await estado.getByRole('button', { name: MARCAR }).click()
+  await expect(page).toHaveURL(/panel=marcar-final/)
+  await expect(dialogo(page)).toContainText('Marcar como final la cotización n.º')
+  await dialogo(page).getByRole('button', { name: 'Marcar final' }).click()
+  await expect(page.getByText(/Marcaste la n\.º \d+ como final\./)).toBeVisible()
+  await page.getByRole('button', { name: 'Hoja · Final' }).click()
+  await expect(estado.getByText('Es final.')).toBeVisible()
+  await expect(estado.getByText(/ la marcó final el /)).toBeVisible()
+  await expect(estado.getByText('El vehículo queda con su lead.')).toBeVisible()
 })
