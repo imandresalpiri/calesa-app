@@ -1,6 +1,5 @@
 'use client'
 
-import { PlusIcon } from 'lucide-react'
 import type { EtapaGuardada } from '../../../entities/embudo'
 import type { FilaDeLead } from '../../../entities/listado'
 import {
@@ -21,7 +20,8 @@ type Props = {
   marcar: Pick<ParaMarcar, 'edicion' | 'alAccion'>
 }
 
-// Una línea, del mismo alto con pista o sin ella: ninguna tarjeta mide distinto. Un clic acá no abre la ficha (`data-no-abre`).
+// Una línea, del mismo alto con pista o sin ella: ninguna tarjeta mide distinto. Un clic acá no abre la ficha (`data-no-abre`). «+ Oportunidad»
+// va en texto, sin icono: son 3 nodos menos en cada tarjeta sin abierta (`e2e/leads-escala.spec.ts`).
 const FILA =
   'flex min-h-[44px] min-w-0 items-center gap-2 overflow-hidden text-(length:--text-sm) whitespace-nowrap md:min-h-8'
 
@@ -38,10 +38,9 @@ function SinOportunidad({ lead, marcar }: Props) {
             alAccion('oportunidad', lead.id)
           }}
           aria-label={`Nueva oportunidad para ${lead.nombre}`}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-(--radius-md) px-2 text-(--color-ink) outline-none hover:bg-(--color-surface-3) focus-visible:shadow-(--shadow-focus) md:min-h-8"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-(--radius-md) px-2 text-(--color-ink) outline-none hover:bg-(--color-surface-3) focus-visible:shadow-(--shadow-focus) md:min-h-8"
         >
-          <PlusIcon aria-hidden className="size-3.5" />
-          Oportunidad
+          + Oportunidad
         </button>
       ) : null}
     </div>
