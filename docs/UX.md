@@ -201,7 +201,7 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
 - **Vehículos** — `/vehiculos` (`vehiculos.*`): pestaña por origen (`?origen=`); filtros en URL (`q`, `subasta`, `orden`, `fase`,
   `categoria`, `anio.min`, `a.<campo>`…, `modo`), `?cursor=`, vistas guardadas; fila y tarjeta enlazan a `/vehiculos/<id>`. Alta `?panel=nuevo`
   (modal; con sólo el alta de cotizar, «Cotizar un vehículo nuevo») y «Vehículo creado» (`?panel=vehiculo-creado&para=<id>`); `?editar=`
-  (drawer), `?vitrina=si|no`, `?limpieza=si|no`; el «⋯» de la ficha, con sus paneles sobre la lista
+  (modal), `?vitrina=si|no`, `?limpieza=si|no`; el «⋯» de la ficha, con sus paneles sobre la lista
   (`?panel=imagenes|vitrina|actualizar-datos&para=<id>`); «Sacar de la web» de un toque con «Deshacer». «Tabla | Tarjetas» en escritorio
   (`vehiculos.vista`); `/vehiculos/papelera`.
   - **Tarjetas de la lista:** del mismo alto (al ordenar, por grupo); foto con carrusel y, en subasta, «Lote N»; **filas de datos fijas** («—» si falta). En
@@ -524,7 +524,9 @@ Comprobantes: `src/modules/cotizaciones/areas/comprobantes/CLAUDE.md`.
 - **Alta** (`?panel=nuevo`, «Nuevo» o `N`): un modal con las tarjetas del acomodo de su origen; foco en el campo que abre activo (persona →
   origen → fábrica). «Crear vehículo» (o Enter) abre **«Vehículo creado · <título>»**: «Ver la ficha», «Cotizar este vehículo»
   (`cotizaciones.crear`) y «Crear otro vehículo». `Ctrl/Cmd+S` crea y cierra («… #N creado» con «Abrir ficha»); `Ctrl/Cmd+Enter` y, con más
-  de un enlace por alta, un pegado de varias líneas lo dejan abierto. La edición va en drawer. La hoja de cotizar abre este mismo modal (Flujo 2).
+  de un enlace por alta, un pegado de varias líneas lo dejan abierto. La hoja de cotizar abre este mismo modal (Flujo 2).
+- **Editar** (`?editar=<id>`): el mismo modal, «Editar <sustantivo> · <título>», con lo guardado, foco en el primer campo del acomodo y sin
+  «Traer de la subasta». «Guardar cambios» (Enter o `Ctrl/Cmd+S`) cierra y avisa «Cambios guardados»; sin conexión, apagado con su motivo.
   - **Traer de la subasta con 1 enlace por alta** (el de fábrica): un campo de una línea, «Enlace de la subasta, VIN o lote», sin ayuda;
     pegar trae y Enter trae (no crea). Lo traído llena los campos y se crea con «Crear vehículo»: no hay «Revisar y guardar» ni línea
     «En el formulario». Pegar varias líneas trae la primera y avisa «Se usó sólo el primer enlace.». Lo que no llega al formulario
@@ -1164,8 +1166,11 @@ nombran los grupos de una fórmula y el diseño. **Guarda al instante** (fuera d
 - **Datos:** las notas primero, hasta 6 líneas (vacías: «Sin notas» y, con la edición, «Agregar notas»); debajo, los datos principales de la
   ficha en su orden (un campo borrado o apagado no se rellena). El «País» sale del campo o del teléfono; fuera de la cartera, enmascarados.
   «Ver más» = `?ver=datos` (sólo lectura). El ⓘ abre «Información del lead» (`?panel=informacion-del-lead`): dueño, N.º global (sólo si
-  llegó), creado y creado por. **Editar** sólo con `leads.editar` y **en la cartera**; `Ctrl/Cmd+S` guarda y cierra; un seguimiento nuevo,
-  compartir o transferir no dan conflicto.
+  llegó), creado y creado por. **Editar** sólo con `leads.editar` y **en la cartera**; un seguimiento nuevo, compartir o transferir no dan
+  conflicto.
+- **«Editar lead»** (`?panel=editar-lead`): el modal de «Nuevo lead» con su acomodo, «Editar lead · <nombre>», lo guardado y el foco en el
+  primer campo. «Guardar cambios» (Enter o `Ctrl/Cmd+S`) cierra y avisa «Cambios guardados»; apagado, con su motivo, sin conexión o con un
+  extra escrito sin agregar. Salir con cambios pregunta en el pie.
 - **Quién lo tiene:** nunca correo ni teléfono. «Compartir» y «Transferir» (`?panel=compartir-lead|transferir-lead`) para el dueño o quien
   tiene el permiso en «todos»; nunca sobre quien mira. «Quitar acceso» con «Deshacer»; «Salir de este lead» confirma; al dueño se le
   transfiere.
@@ -1186,8 +1191,9 @@ nombran los grupos de una fórmula y el diseño. **Guarda al instante** (fuera d
   200). Por lote, **nunca teléfono ni privados**. Restaurar no reabre el portal; un lead cuyo teléfono tomó otro no se restaura. Vehículo
   vinculado, pagos o portal vigente impiden purgar.
 - **Importar:** «País» vacío sale del teléfono. **Deshacer importación** (24 h) sólo cuenta, nunca nombra.
-- **Teléfonos:** se editan en el panel de edición. Extras: cartera y `leads.telefonos_extra.editar` (`?extra=nuevo`; hasta el máximo de la
-  empresa, 6 de fábrica). Principal: cartera y `leads.editar`; «Cambiar el principal» (`?panel=cambiar-telefono`, apagado con algo escrito)
+- **Teléfonos:** se editan en «Editar lead» o, sin `leads.editar`, en el drawer «Teléfonos de <nombre>». Extras: cartera y
+  `leads.telefonos_extra.editar` (`?extra=nuevo`: en el modal se escribe en su tarjeta, en la ficha y el drawer abre un modal; se guardan al
+  momento; hasta el máximo de la empresa, 6 de fábrica). Principal: cartera y `leads.editar`; «Cambiar el principal» (`?panel=cambiar-telefono`, apagado con algo escrito)
   deja el actual como extra «Anterior». Se verifican al tipear, no al guardar; con «Los teléfonos extra cuentan como el principal», uno de
   otro lead bloquea; sin ella, avisa. Pasado el máximo, con `leads.configurar`, «Cambiar el máximo».
 
