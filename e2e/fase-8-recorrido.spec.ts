@@ -213,7 +213,7 @@ test('E2E R8 el repuesto que llega a «Recibido» cumple la espera del vehículo
   await columna.getByRole('link', { name: REPUESTO_DE_LA_ESPERA }).click()
   const panel = page.getByRole('dialog', { name: 'Repuesto' })
   await expect(panel.getByRole('heading', { name: REPUESTO_DE_LA_ESPERA })).toBeVisible()
-  await panel.getByRole('button', { name: 'Mover a «Recibido»' }).click()
+  await panel.getByRole('button', { name: 'Pasar a Recibido' }).click()
   await page
     .getByRole('dialog', { name: 'Mover a «Recibido»' })
     .getByRole('button', { name: 'Recibir' })
