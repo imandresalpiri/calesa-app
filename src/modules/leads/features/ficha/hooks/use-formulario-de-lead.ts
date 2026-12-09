@@ -23,16 +23,21 @@ type Args = {
   // Los tipos de lead, también los apagados (uno apagado que el lead ya tiene se conserva).
   tipos: readonly TipoDeLeadEnCatalogo[]
   zona: string
-  // Cierra el panel: lo guardado (o lo que no tenía cambios) ya está.
+  // El modal está abierto: cerrado, `Ctrl/Cmd+S` no guarda.
+  abierto: boolean
+  // Hay algo a medio hacer que se perdería al guardar y cerrar (un teléfono extra escrito y sin agregar).
+  enEspera: boolean
+  // Cierra el modal: lo guardado (o lo que no tenía cambios) ya está.
   alGuardar: (sinCambios: boolean) => void
   // El lead dejó de verse (se revocó el acceso, se fue a la papelera): vuelve a leerlo el servidor.
   alPerderElLead: () => void
 }
 
-// El estado de editar la ficha de un lead: valida con el layout antes de enviar y pinta los motivos
+// El estado de editar un lead: valida con el layout antes de enviar y pinta los motivos
 // junto a cada campo, guarda un borrador de lo escrito, muestra el conflicto si otra persona lo
-// cambió y, si se cae la conexión, conserva todo y reintenta al volver. Sólo viaja lo que cambió.
-// El borrador de lo escrito (por lead): al volver a abrir el panel lo escrito reaparece, hasta que se guarda o se descarta.
+// cambió y, si el envío no llega al servidor, conserva todo y reintenta al volver. Sin conexión no se envía («Guardar cambios» está
+// apagado). Sólo viaja lo que cambió.
+// El borrador de lo escrito (por lead): al volver a abrir el modal lo escrito reaparece, hasta que se guarda o se descarta.
 function useBorradorDeLaFicha(
   ficha: LeadDeFicha,
   estado: ReturnType<typeof limpio>,
@@ -56,6 +61,8 @@ export function useFormularioDeLead({
   origenes,
   tipos,
   zona,
+  abierto,
+  enEspera: aMedias,
   alGuardar,
   alPerderElLead,
 }: Args) {
@@ -69,7 +76,7 @@ export function useFormularioDeLead({
   const borrador = useBorradorDeLaFicha(ficha, estado, iniciales, setEstado)
 
   async function enviar(): Promise<boolean> {
-    if (guardando.enCurso) {
+    if (guardando.enCurso || aMedias || !navigator.onLine) {
       return false
     }
     const validacion = validarEdicion({
@@ -116,7 +123,7 @@ export function useFormularioDeLead({
   // Al volver la conexión sale solo lo que quedó esperando, una vez: guardar lo ya guardado no es
   // un conflicto, así que no duplica ni choca consigo mismo.
   const enLinea = useReintentoAlVolver(estado.pendiente, () => enviar())
-  useAtajo('guardar', () => void enviar())
+  useAtajo('guardar', () => void enviar(), abierto)
 
   return {
     valores: estado.valores,

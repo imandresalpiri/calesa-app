@@ -31,9 +31,10 @@ export const DRAWERS_DEL_NUCLEO: Record<string, RegistroDeDrawer> = {
     sinFormulario: 'sólo muestra quién hizo qué y cuándo y lo que cambió, leído al abrirse',
   },
   // --- leads
-  'src/modules/leads/features/ficha/components/panel-de-edicion.tsx': {
-    formulario: 'src/modules/leads/features/ficha/components/contenido-de-la-edicion.tsx',
-    mecanismo: 'contexto',
+  // «Editar teléfonos» (quien sólo tiene `leads.telefonos_extra.editar`); «Editar lead» es un modal (`modales-con-salida.ts`).
+  'src/modules/leads/features/ficha/components/drawer-de-telefonos.tsx': {
+    sinFormulario:
+      'sólo los teléfonos del lead: cada extra se guarda al momento y se agrega en su modal, que pregunta por su cuenta',
   },
   'src/modules/leads/features/ficha/components/panel-de-telefono.tsx': {
     formulario: 'src/modules/leads/features/ficha/components/panel-de-telefono.tsx',
@@ -54,12 +55,6 @@ export const DRAWERS_DEL_NUCLEO: Record<string, RegistroDeDrawer> = {
   'src/modules/leads/features/seguimientos/components/drawer-de-todos.tsx': {
     sinFormulario:
       'muestra la línea de tiempo o los recordatorios; lo que se escribe va en sus modales, que guardan su borrador',
-  },
-  // El panel de edición de la ficha de un lead (9i) es `PanelDeEdicion`, ya registrado; éste sólo es el panel que dice que los catálogos o la
-  // ficha llegan, no llegaron o ya no se ven, sin formulario (lo usa la ficha).
-  'src/modules/leads/features/ficha/components/panel-sin-formulario.tsx': {
-    sinFormulario:
-      'sólo dice que la ficha está llegando, que no se pudo leer o que el lead ya no se ve; el formulario es PanelDeEdicion, que pregunta por su cuenta',
   },
   // El panel del cliente de la hoja de cotizar (4.14-3b): elige un lead; lo único que se escribe es el texto de la búsqueda, que vive en la URL.
   'src/modules/leads/features/panel-para-cotizar/components/panel-del-cliente.tsx': {
