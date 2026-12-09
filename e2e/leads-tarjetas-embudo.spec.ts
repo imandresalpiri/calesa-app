@@ -66,12 +66,6 @@ const segunda = (embudo: EmbudoDePrueba) => {
   return e
 }
 
-async function centro(lugar: Locator) {
-  const caja = await lugar.boundingBox()
-  if (!caja) throw new Error('No se ve.')
-  return { x: caja.x + caja.width / 2, y: caja.y + caja.height / 2 }
-}
-
 // @sin-celular: en el celular la manija no se arrastra (la tarjeta mide menos de 36 rem): mueve con «Mover a…», que cubre la prueba de las alturas
 test('E2E arrastrar el punto a otra etapa la mueve sin salir de la lista, y «Deshacer» la devuelve', async ({
   page,
@@ -84,11 +78,13 @@ test('E2E arrastrar el punto a otra etapa la mueve sin salir de la lista, y «De
   await expect(tarjeta.locator('[data-actual]')).toHaveAttribute('data-etapa', inicial)
   await capturar(page, info, 'pista-antes-de-arrastrar')
 
-  const desde = await centro(tarjeta.locator('[data-actual] > span'))
-  const hasta = await centro(punto(tarjeta, destino.id))
-  await page.mouse.move(desde.x, desde.y)
+  // Tomar el punto actual y pasar por encima del destino (el segundo paso da el movimiento que el arrastre necesita), y soltar. `force`: la
+  // manija sigue al puntero y queda encima del destino.
+  await tarjeta.locator('[data-actual] > span').hover()
   await page.mouse.down()
-  await page.mouse.move(hasta.x, hasta.y, { steps: 8 })
+  const meta = punto(tarjeta, destino.id)
+  await meta.hover({ position: { x: 8, y: 10 }, force: true })
+  await meta.hover({ position: { x: 10, y: 10 }, force: true })
   await page.mouse.up()
 
   await expect(tarjeta.locator('[data-actual]')).toHaveAttribute('data-etapa', destino.id)
