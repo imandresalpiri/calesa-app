@@ -715,8 +715,9 @@ cada tarjeta abre la suya en `?seccion=<tarjeta>`.
 - **Cadena** (alto fijo): las pasadas, la actual centrada y las que faltan por el camino principal, punteadas; sin fase, las iniciales. Un
   solo Tab, ← → Inicio Fin; Enter **elige** (`?fase_vista=`) y abre en el modal: de una pasada, cuándo, quién y nota; si no, sus requisitos.
 - **Tarjetas** (Documentos · Transporte · Repuestos · Aduana · **Dinero** · Notas · Historial; cada una con su permiso y su regla): **alto
-  fijo**, hasta tres líneas de resumen (Dinero, sin sumar montos), un renglón de aviso y su «⋯». Lo que traba mover marca la tarjeta que lo
-  resuelve. Tocarla abre su hueco (`?hueco=<tarjeta>`); Dinero, en **pestañas** (`?dinero=gastos|pagos|margen`). Cerrar un hueco con cambios
+  fijo**, hasta tres líneas de resumen (Dinero, sin sumar montos), un renglón de aviso y su «⋯». En laptop (con «Qué falta» al costado, bajo
+  1600 px) son compactas, del alto de su contenido y en **tres columnas** desde 60 rem: las siete entran sin desplazar; una línea sola puede
+  ocupar dos. Lo que traba mover marca la tarjeta que lo resuelve. Tocarla abre su hueco (`?hueco=<tarjeta>`); Dinero, en **pestañas** (`?dinero=gastos|pagos|margen`). Cerrar un hueco con cambios
   relee los resúmenes.
 - **Subir documentos** (`?subir=documentos`, sobre Documentos): sin fallos se cierra solo; con fallos, «Reintentar los N que faltan».
 - **Documentos (la lista del drawer)**: **miniatura**, nombre, estado y vencimiento en texto y su «⋯». La fila abre la **vista previa**

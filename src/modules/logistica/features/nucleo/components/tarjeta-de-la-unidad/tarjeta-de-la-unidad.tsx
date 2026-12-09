@@ -71,7 +71,7 @@ function useRefrescarAlCerrar(unidadId: string, abiertaEnLaUrl: boolean) {
   }, [abiertaEnLaUrl, router])
 }
 
-// Una tarjeta de la unidad (`docs/GLOSARIO.md` › «Tarjeta de la unidad»): alto fijo, su título, lo que dice (del servidor) y su «⋯»; tocarla hace la principal y abre sus huecos
+// Una tarjeta de la unidad (`docs/GLOSARIO.md` › «Tarjeta de la unidad»): alto fijo (en laptop, el de su contenido), su título, lo que dice (del servidor) y su «⋯»; tocarla hace la principal y abre sus huecos
 // en un drawer al costado (`?hueco=<tarjeta>`). El atajo de una falta («Subir», «Revisar», «Registrar pago») pide su hueco con `abrirHueco` y la tarjeta que lo contiene abre su
 // drawer; el hueco, ya montado, atiende el resto.
 export function TarjetaDeLaUnidad({
@@ -103,7 +103,7 @@ export function TarjetaDeLaUnidad({
       <section
         aria-labelledby={idDelTitulo}
         data-tarjeta={clave}
-        className="relative grid h-36 min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-1 overflow-hidden rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) p-3 has-data-aviso:border-(--color-aviso) has-[[data-slot=toque-de-la-tarjeta]:hover]:bg-(--color-surface-2)"
+        className="unidad-en-laptop:h-auto unidad-en-laptop:gap-0 unidad-en-laptop:p-2 relative grid h-36 min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-1 overflow-hidden rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) p-3 has-data-aviso:border-(--color-aviso) has-[[data-slot=toque-de-la-tarjeta]:hover]:bg-(--color-surface-2)"
       >
         <ToqueDeLaTarjeta
           etiqueta={etiqueta}
@@ -124,7 +124,7 @@ export function TarjetaDeLaUnidad({
         />
         <h3
           id={idDelTitulo}
-          className="pointer-events-none relative truncate pe-10 text-(length:--text-base) font-medium text-(--color-ink)"
+          className="unidad-en-laptop:h-7 unidad-en-laptop:leading-7 pointer-events-none relative truncate pe-10 text-(length:--text-base) font-medium text-(--color-ink)"
         >
           {titulo}
         </h3>

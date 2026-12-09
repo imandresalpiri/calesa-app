@@ -10,7 +10,7 @@ import { esMovil } from './soporte/inventario'
 import { borrarMover, sembrarMover, type TerrenoDeMover } from './soporte/mover'
 import { capturar } from './soporte/recorrido'
 import { sql } from './soporte/sql'
-import { sinDesplazarLaPagina } from './soporte/unidad'
+import { altosPorFila, medidasDeLasTarjetas, sinDesplazarLaPagina } from './soporte/unidad'
 
 // La página de la unidad (`/logistica/vehiculo/<id>`, `docs/UX.md` › «Logística: estados propios»): la cabecera baja que abre la ficha, la cadena de fases cuyo detalle abre en el modal
 // de «Qué falta» (`?fase_vista=`) y las tarjetas que abren sus huecos en un drawer (`?hueco=<tarjeta>`), con el Historial filtrado en la base (`?historial_fase=`, `?historial_quien=`).
@@ -296,4 +296,50 @@ test('E2E celular · una columna: cabecera, cadena, «Qué falta» y tarjetas, c
   await expect(page.getByRole('button', { name: 'Mover', exact: true })).toBeVisible()
   await expect(nodo(page, terreno.b, 'actual')).toBeInViewport()
   await capturar(page, info, 'celular')
+})
+
+// El último: enciende repuestos y aduana en el origen para tener las siete tarjetas.
+test('E2E escritorio · en laptop las siete tarjetas entran sin desplazar la página ni su columna', async ({
+  page,
+}, info) => {
+  test.skip(esMovil(page), 'Laptop: en el celular la columna se desplaza.')
+  sql(`
+    update origenes set usa_repuestos = true
+     where id = (select origen_id from vehiculos where id = '${terreno.enB.id}');
+    insert into flujos_reglas (flujo_id, regla, activa)
+    select flujo_id, 'aduana', true from fases where id = '${terreno.b.id}'
+    on conflict (flujo_id, regla) do update set activa = true;
+    insert into notas (vehiculo_id, cuerpo, autor_id)
+    select '${terreno.enB.id}', repeat('Llamar a la naviera por el BL antes del viernes. ', 8), id
+      from auth.users where email = '${duena}'
+  `)
+  await entrar(page, duena, { fresco: true })
+  for (const { width, height } of [
+    { width: 1366, height: 768 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize({ width, height })
+    await abrirLaUnidad(page, terreno.enB.id)
+    await expect(page.locator('[data-tarjeta]')).toHaveCount(7)
+    await expect(tarjeta(page, 'notas')).toContainText('Llamar a la naviera')
+    const cajas = await medidasDeLasTarjetas(page)
+    expect(cajas.at(-1)?.fin, 'la última tarjeta termina en la ventana').toBeLessThanOrEqual(height)
+    expect(await sinDesplazarLaPagina(page)).toBe(true)
+    expect(
+      await tarjetas(page).evaluate((el) => el.scrollHeight <= el.clientHeight),
+      'la columna de tarjetas no se desplaza',
+    ).toBe(true)
+    const porFila = altosPorFila(cajas)
+    expect(porFila.map((f) => f.length)).toEqual([3, 3, 1])
+    for (const altos of porFila) expect(new Set(altos).size, 'una fila, un alto').toBe(1)
+    expect((await queFalta(page).boundingBox())?.width).toBe(384)
+    await capturar(page, info, `laptop-${String(width)}`)
+  }
+
+  // Desde 1600 px, como siempre: dos columnas de 9 rem.
+  await page.setViewportSize({ width: 1600, height: 900 })
+  const grandes = await medidasDeLasTarjetas(page)
+  expect(altosPorFila(grandes).map((f) => f.length)).toEqual([2, 2, 2, 1])
+  expect(new Set(grandes.map((c) => c.alto))).toEqual(new Set([144]))
+  await capturar(page, info, 'escritorio-1600')
 })
