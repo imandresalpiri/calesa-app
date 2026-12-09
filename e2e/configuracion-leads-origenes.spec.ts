@@ -18,7 +18,7 @@ import {
 import { borrarLeadsDePrueba, crearLead } from './soporte/leads'
 import { abrirConN, dialogo } from './soporte/alta'
 import { telefonoAlAzar } from './soporte/leads-alta'
-import { abrirEdicion, irAFicha, leadEnLaBase } from './soporte/leads-ficha'
+import { abrirEdicion, irAFicha, leadEnLaBase, opcionDeLaEdicion } from './soporte/leads-ficha'
 import {
   PREFIJO_DE_ORIGEN_E2E,
   abrirOrigenes,
@@ -218,11 +218,15 @@ test('desactivar: el alta no lo ofrece, la ficha lo conserva y se puede editar; 
   await irAFicha(page, leadId)
   await expect(page.getByText(`${uno} (inactivo)`).first()).toBeVisible()
   const panel = await abrirEdicion(page)
-  await expect(panel.getByLabel('Origen del lead')).toHaveValue(origen?.id ?? '')
-  const ofrecidos = await panel.getByLabel('Origen del lead').locator('option').allTextContents()
-  expect(ofrecidos.filter((texto) => texto.includes('(inactivo)'))).toEqual([`${uno} (inactivo)`])
+  const suyo = opcionDeLaEdicion(panel, 'Origen del lead', `${uno} (inactivo)`)
+  await expect(suyo).toBeChecked()
+  await expect(
+    panel
+      .getByRole('group', { name: 'Origen del lead' })
+      .getByRole('radio', { name: /\(inactivo\)/ }),
+  ).toHaveCount(1)
   await panel.getByLabel('Nombre').fill(`E2E Lead editado ${proyecto}`)
-  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await panel.getByRole('button', { name: 'Guardar cambios' }).click()
   await expect(page.getByText('Cambios guardados')).toBeVisible()
   expect((await leadEnLaBase(leadId)).origen_lead_id).toBe(origen?.id)
 

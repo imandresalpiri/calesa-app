@@ -8,6 +8,7 @@ import {
   esperarFichaHidratada,
   extrasDeLead,
   irAFicha,
+  panelDeEdicion,
   tituloDeLaFicha,
 } from './soporte/leads-ficha'
 import { abrirAgregarTelefono, modalDeExtra, nacional } from './soporte/leads-ficha-telefonos'
@@ -37,8 +38,8 @@ import {
   volcarArbol,
 } from './soporte/recorrido'
 
-// El recorrido de la IA (9d-3), segunda parte: los cuatro modales (teléfono extra, recordatorio,
-// portal y seguimiento) desde la ficha, el drawer y la fila; el conflicto con dos navegadores a la vez;
+// El recorrido de la IA (9d-3), segunda parte: el teléfono extra y los modales de recordatorio, portal
+// y seguimiento desde la ficha, el drawer y la fila; el conflicto con dos navegadores a la vez;
 // D y E (avisos y red) están en `leads-recorrido-avisos.spec.ts`. Capturas con `E2E_CAPTURAS`.
 test.describe.configure({ mode: 'serial' })
 
@@ -82,15 +83,17 @@ test('la ficha con todos sus bloques cabe en el celular, y su modal también (la
     page.getByRole('navigation', { name: 'Índice de la ficha' }).getByRole('link'),
   ).toHaveCount(4)
   await irAFicha(page, r.uno.id)
-  const modal = await abrirAgregarTelefono(page)
-  await quieto(modal)
-  await dentroDeLaPantalla(page, modal)
-  await recibeElClic(modal.getByRole('button', { name: 'Cerrar' }))
+  // El teléfono extra se escribe dentro del modal de edición: la ✕ es la de ese modal.
+  const extra = await abrirAgregarTelefono(page)
+  const edicion = panelDeEdicion(page)
+  await quieto(edicion)
+  await dentroDeLaPantalla(page, edicion)
+  await recibeElClic(edicion.getByRole('button', { name: 'Cerrar' }))
   await page.keyboard.press('Escape')
-  await expect(modal).toHaveCount(0)
+  await expect(extra).toHaveCount(0)
 })
 
-test('C · teléfono extra desde la ficha: validación, descarte y guardar una sola vez', async ({
+test('C · teléfono extra desde la edición: validación y guardar una sola vez', async ({
   page,
 }, info) => {
   await entrar(page, r.ana.email)
@@ -100,25 +103,22 @@ test('C · teléfono extra desde la ficha: validación, descarte y guardar una s
   await capturar(page, info, 'ficha-datos')
 
   const modal = await abrirAgregarTelefono(page)
-  await pieUsable(page, modal, 'Agregar')
+  // Mientras sale, el botón cambia de texto («Agregando…»).
+  const agregar = modal.getByRole('button', { name: /^Agrega/ })
+  await agregar.scrollIntoViewIfNeeded()
+  await recibeElClic(agregar)
+  await tactil(page, agregar)
   const campo = modal.getByLabel('Teléfono extra')
   await campo.fill('12')
-  await modal.getByRole('button', { name: 'Agregar', exact: true }).click()
+  await agregar.click()
   await expect(campo).toBeFocused()
   await expect(campo).toHaveAttribute('aria-invalid', 'true')
   await volcarArbol(modal, info, 'extra-invalido')
   await capturar(page, info, 'extra-invalido')
 
-  await page.keyboard.press('Escape')
-  await expect(modal.getByText('Tienes cambios sin guardar.')).toBeVisible()
-  await modal.getByRole('button', { name: 'Seguir editando' }).click()
-  await expect(campo).toHaveValue('12')
-
   // Mientras se envía, «Agregar» queda apagado: un segundo clic no manda otro pedido.
   const enviadas = await demorarAcciones(page, 1500)
   await campo.fill(nacional())
-  // Mientras sale, el botón cambia de texto: se lo busca por lo que es, el envío del formulario.
-  const agregar = modal.locator('button[type=submit]')
   await agregar.click()
   await expect(agregar).toBeDisabled()
   info.annotations.push({
@@ -253,7 +253,7 @@ test('C · conflicto: la dueña guarda el lead mientras la asesora lo edita; la 
   await duena.keyboard.press('Control+s')
   await expect(duena.getByText('Cambios guardados')).toBeVisible()
 
-  await panel.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await panel.getByRole('button', { name: 'Guardar cambios' }).click()
   await expect(panel.getByText(/cambió este lead/)).toBeVisible()
   await expect(panel.getByLabel('Nombre')).toHaveValue(
     nombre(`Conflicto de Ana ${info.project.name}`),
