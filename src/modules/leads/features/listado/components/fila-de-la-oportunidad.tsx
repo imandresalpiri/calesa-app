@@ -59,7 +59,7 @@ export function FilaDeLaOportunidad({ lead, marcar }: Props) {
   }
   const etapas = pistas.embudos.find((e) => e.id === pista.embudoId)?.etapas ?? null
   const motivo = motivoParaNoMoverLaPista({ enCartera: lead.enCartera, puedeEditar, etapas })
-  const enCurso = pistas.ocupada === pista.id
+  const enCurso = pistas.ocupada(pista.id)
   const alElegir = (etapa: EtapaGuardada) => {
     elegir(pistas, { lead, pista, etapa, etapas: etapas ?? [] })
   }

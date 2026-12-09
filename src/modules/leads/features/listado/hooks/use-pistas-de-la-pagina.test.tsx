@@ -80,7 +80,7 @@ describe('usePistasDeLaPagina: mover', () => {
       enVuelo = hook.result.current.moverA({ lead, pista, etapa: etapa(2), motivo: null, etapas })
     })
     expect(hook.result.current.datosDe(lead)?.pista?.etapaId).toBe(etapa(2).id)
-    expect(hook.result.current.ocupada).toBe('o1')
+    expect(hook.result.current.ocupada('o1')).toBe(true)
     expect(ejecutar).toHaveBeenCalledWith({
       id: 'o1',
       etapaEsperada: etapa(1).id,
@@ -91,13 +91,13 @@ describe('usePistasDeLaPagina: mover', () => {
       resolver(bien())
       await enVuelo
     })
-    expect(hook.result.current.ocupada).toBeNull()
+    expect(hook.result.current.ocupada('o1')).toBe(false)
     expect(leerTarjeta).toHaveBeenCalledWith('l1')
     expect(hook.result.current.datosDe(lead)?.pista?.etapaNombre).toBe('Etapa 2')
     expect(hook.result.current.anuncio).toBe('«Hilux» pasó a «Etapa 2».')
   })
 
-  it('un error vuelve atrás y avisa, sin releer', async () => {
+  it('un error vuelve atrás, avisa y relee', async () => {
     ejecutar.mockResolvedValueOnce({
       data: { ok: false, error: { codigo: 'permiso', mensaje: 'No.' } },
     })
@@ -105,7 +105,7 @@ describe('usePistasDeLaPagina: mover', () => {
     expect(await mover(hook)).toBe(false)
     expect(hook.result.current.datosDe(fila(tarjeta(pista)))?.pista?.etapaId).toBe(etapa(1).id)
     expect(avisarError).toHaveBeenCalledWith({ codigo: 'permiso', mensaje: 'No.' }, {})
-    expect(leerTarjeta).not.toHaveBeenCalled()
+    expect(leerTarjeta).toHaveBeenCalledWith('l1')
     expect(avisarConDeshacer).not.toHaveBeenCalled()
   })
 
@@ -130,7 +130,9 @@ describe('usePistasDeLaPagina: mover', () => {
       {},
     )
   })
+})
 
+describe('usePistasDeLaPagina: «Deshacer» y varias a la vez', () => {
   it('«Deshacer» la lleva de vuelta con la etapa nueva como esperada', async () => {
     ejecutar.mockResolvedValue(bien())
     const hook = montar()
@@ -147,6 +149,53 @@ describe('usePistasDeLaPagina: mover', () => {
       etapa: etapa(1).id,
       motivoPerdida: null,
     })
+  })
+
+  it('un «Deshacer» que falla deja la movida a la vista, no lo de antes', async () => {
+    ejecutar.mockResolvedValueOnce(bien()).mockRejectedValueOnce(new Error('sin red'))
+    leerTarjeta.mockResolvedValue({ ok: false, error: { codigo: 'inesperado', mensaje: 'x' } })
+    const hook = montar()
+    await mover(hook)
+    const [, deshacer] = avisarConDeshacer.mock.calls[0] as [string, () => void]
+    await act(async () => {
+      deshacer()
+      await new Promise((r) => setTimeout(r, 0))
+    })
+    expect(hook.result.current.datosDe(fila(null))?.pista?.etapaId).toBe(etapa(2).id)
+  })
+
+  it('dos tarjetas en vuelo: la que termina no libera a la otra', async () => {
+    let primera: (v: unknown) => void = () => undefined
+    ejecutar
+      .mockReturnValueOnce(new Promise((r) => (primera = r)))
+      .mockReturnValueOnce(new Promise(() => undefined))
+    const hook = montar()
+    const otra = { ...pista, id: 'o2' }
+    let enVuelo: Promise<boolean> = Promise.resolve(false)
+    act(() => {
+      enVuelo = hook.result.current.moverA({
+        lead: fila(null),
+        pista,
+        etapa: etapa(2),
+        motivo: null,
+        etapas,
+      })
+      void hook.result.current.moverA({
+        lead: { ...fila(null), id: 'l2' } as FilaDeLead,
+        pista: otra,
+        etapa: etapa(2),
+        motivo: null,
+        etapas,
+      })
+    })
+    expect(hook.result.current.ocupada('o1')).toBe(true)
+    expect(hook.result.current.ocupada('o2')).toBe(true)
+    await act(async () => {
+      primera(bien())
+      await enVuelo
+    })
+    expect(hook.result.current.ocupada('o1')).toBe(false)
+    expect(hook.result.current.ocupada('o2')).toBe(true)
   })
 })
 

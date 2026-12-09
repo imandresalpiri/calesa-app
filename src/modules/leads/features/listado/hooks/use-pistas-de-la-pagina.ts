@@ -81,18 +81,33 @@ export type MovidaDeLaPista = {
 
 // Lo de la tarjeta de cada lead de la página y mover su pista. Mover se ve al instante y usa la misma action que la ficha (con la etapa que
 // se tenía en pantalla); si sale bien, ofrece «Deshacer» (de vuelta, con la etapa nueva como esperada) y relee esa tarjeta
-// (`leads_de_la_pagina([id])`), sin recargar la página; si falla, vuelve y avisa (ante un `PT409`, también relee).
+// (`leads_de_la_pagina([id])`), sin recargar la página; si falla, vuelve a lo que se veía, avisa y relee. Cada oportunidad en vuelo queda
+// ocupada hasta que vuelve la suya (varias tarjetas pueden mover a la vez).
 export function usePistasDeLaPagina(filas: readonly FilaDeLead[]) {
   const tarjetas = useTarjetasLocales(filas)
-  const [ocupada, setOcupada] = useState<string | null>(null)
+  const [ocupadas, setOcupadas] = useState<ReadonlySet<string>>(() => new Set())
   const [anuncio, setAnuncio] = useState('')
   const mover = useAction(moverOportunidad)
 
-  // Mueve y dice si se movió. Si falla, la tarjeta vuelve a lo que tenía.
-  async function enviar({ lead, pista, etapa, motivo }: Omit<MovidaDeLaPista, 'etapas'>) {
-    const antes = tarjetas.datosDe(lead)
+  function ocupar(id: string, enVuelo: boolean) {
+    setOcupadas((antes) => {
+      const despues = new Set(antes)
+      if (enVuelo) {
+        despues.add(id)
+      } else {
+        despues.delete(id)
+      }
+      return despues
+    })
+  }
+
+  // Mueve y dice si se movió. `antes` es lo que se ve (por defecto, lo de este render); si falla, la tarjeta vuelve a eso y se relee.
+  async function enviar(
+    { lead, pista, etapa, motivo }: Omit<MovidaDeLaPista, 'etapas'>,
+    antes = tarjetas.datosDe(lead),
+  ) {
     tarjetas.pedir(lead.id)
-    setOcupada(pista.id)
+    ocupar(pista.id, true)
     if (antes) {
       tarjetas.poner(lead.id, { ...antes, pista: pistaEnLaEtapa(pista, etapa) })
     }
@@ -105,13 +120,11 @@ export function usePistasDeLaPagina(filas: readonly FilaDeLead[]) {
       }),
       MENSAJE_DE_VALIDACION,
     )
-    setOcupada(null)
+    ocupar(pista.id, false)
     if (!envio.ok) {
       tarjetas.poner(lead.id, antes)
       avisarError(envio.error, accionesDelRechazo(lead.id, envio))
-      if (envio.error.codigo === 'conflicto') {
-        void tarjetas.releer(lead.id)
-      }
+      void tarjetas.releer(lead.id)
       return false
     }
     void tarjetas.releer(lead.id)
@@ -120,15 +133,21 @@ export function usePistasDeLaPagina(filas: readonly FilaDeLead[]) {
 
   async function moverA(movida: MovidaDeLaPista) {
     const { lead, pista, etapa, etapas } = movida
-    if (!(await enviar(movida))) {
+    const antes = tarjetas.datosDe(lead)
+    if (!(await enviar(movida, antes))) {
       return false
     }
     const texto = textoDeMovida(pista.titulo, etapa.nombre)
     setAnuncio(texto)
     const original = etapas.find((e) => e.id === pista.etapaId)
+    const enLaNueva = pistaEnLaEtapa(pista, etapa)
+    // «Deshacer» parte de lo que quedó a la vista (la movida), no de lo de antes: si falla, vuelve ahí.
     avisarConDeshacer(texto, () => {
       if (original) {
-        void enviar({ lead, pista: pistaEnLaEtapa(pista, etapa), etapa: original, motivo: null })
+        void enviar(
+          { lead, pista: enLaNueva, etapa: original, motivo: null },
+          antes ? { ...antes, pista: enLaNueva } : null,
+        )
       }
     })
     return true
@@ -138,7 +157,7 @@ export function usePistasDeLaPagina(filas: readonly FilaDeLead[]) {
     datosDe: tarjetas.datosDe,
     releer: tarjetas.releer,
     moverA,
-    ocupada,
+    ocupada: (id: string) => ocupadas.has(id),
     anuncio,
     anunciar: setAnuncio,
   }
