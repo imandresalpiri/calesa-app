@@ -168,6 +168,7 @@ la tanda (`cierre: tanda`), que los deja todos bajo el suyo. Lo que pasa del top
   `scripts/orquestador/plantillas/aplastar-migraciones.md`), o antes de un despliegue grande, `pnpm db:aplastar` las funde en una
   base nueva y comprueba que deja la misma base (esquema, ACL, policies, triggers, catálogo, jobs, buckets). Va en su propio PR. Lo
   que hay que hacer después en un proyecto remoto: `docs/DESPLIEGUE.md` › «Tras aplastar las migraciones».
+- **La semilla del cotizador** la escribe `pnpm semilla:cotizador` desde la demo (sólo lee; `--comprobar` dice si difiere): no se edita a mano.
 - Producción (variables, secretos, Vercel) es de la persona; la base remota del proyecto (`db push`, `--include-seed`, `db reset
 --linked`) la cambia también la sesión: `docs/DESPLIEGUE.md` › «La base remota».
 

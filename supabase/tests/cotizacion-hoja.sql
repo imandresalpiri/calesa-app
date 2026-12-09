@@ -202,10 +202,12 @@ begin
     if jsonb_array_length(r -> 'cabecera' -> 'modos') <> jsonb_array_length(f.diseno -> 'cabecera' -> 'modos') then raise exception '%: los modos', v_clave; end if;
   end loop;
 
-  -- subasta_usa a mano: los dos modos, la tarjeta, los tres tonos exactos, y el par y los candados de «Compra».
+  -- subasta_usa a mano: los tres modos, la tarjeta, los tres tonos exactos, y el par y los candados de «Compra».
   select x.id into o from public.origenes x where x.clave = 'subasta_usa';
   r := pg_temp.ch_corre(duena, format('select public.cotizacion_hoja(%L)', o));
-  if r -> 'cabecera' -> 'modos' is distinct from '[{"clave": "paralelo", "nombre": "Paralelo"}, {"clave": "unificado", "nombre": "Unificado"}]'::jsonb then raise exception 'los modos: %', r -> 'cabecera'; end if;
+  if r -> 'cabecera' -> 'modos' is distinct from '[{"clave": "paralelo", "nombre": "Paralelo"}, {"clave": "unificado", "nombre": "Unificado"}, {"clave": "aduana", "nombre": "Aduana"}]'::jsonb then
+    raise exception 'los modos: %', r -> 'cabecera';
+  end if;
   -- Su ayuda (`areas/cotizaciones/ayuda-del-total.sql`) va aparte: aquí, que lo que suma es el `de` del total entero.
   if (r -> 'tarjeta_total') - 'ayuda' is distinct from '{"nodo": "total", "etiqueta": "TOTAL", "formato": "usd", "secundarios": [{"nodo": "garantia", "etiqueta": "Garantía de participación", "formato": "usd"}]}'::jsonb then
     raise exception 'la tarjeta: %', r -> 'tarjeta_total';
@@ -241,6 +243,7 @@ end $$;
 rollback;
 
 -- @test cotizacion_hoja: una asesora sin el nivel «costos» no recibe «Avanzado», ni sus celdas, ni la ayuda ni los atajos que sólo leen esas celdas; sí el total y la garantía
+-- Con la hoja sembrada de planilla_usa: la de subasta_usa (la de la demo) no tiene secciones de un nivel.
 begin;
 do $$
 declare
@@ -248,7 +251,7 @@ declare
   a constant uuid := '00000000-0000-0000-0000-000000000f11';
   o uuid; f public.formulas; r jsonb; v_ocultos text[]; v_etiquetas text[];
 begin
-  select x.id into o from public.origenes x where x.clave = 'subasta_usa';
+  select x.id into o from public.origenes x where x.clave = 'planilla_usa';
   select * into f from public.formulas x where x.origen_id = o and x.estado = 'publicada';
   perform pg_temp.ch_persona(a, pg_temp.ch_conc('cotizaciones.ver', 'cotizaciones.crear', 'cotizaciones.editar', 'leads.ver'));
   r := pg_temp.ch_corre(a, format('select public.cotizacion_hoja(%L)', o));
@@ -256,7 +259,7 @@ begin
   select array_agg(e.key) into v_ocultos from jsonb_each(f.visibilidad) e where e.value ->> 'ver' = 'costos';
   select array_agg(n ->> 'etiqueta') into v_etiquetas from jsonb_array_elements(f.definicion -> 'nodos') n where n ->> 'id' = any (v_ocultos);
   if cardinality(v_ocultos) < 10 then raise exception 'la fórmula sembrada debía tener nodos de «costos»: %', v_ocultos; end if;
-  if (select array_agg(s ->> 'id') from jsonb_array_elements(r -> 'secciones') s) is distinct from array['hoja', 'cambio', 'compra', 'logistica', 'aduana', 'garantia'] then
+  if (select array_agg(s ->> 'id') from jsonb_array_elements(r -> 'secciones') s) is distinct from array['hoja', 'compra', 'logistica', 'aduana', 'garantia'] then
     raise exception 'las secciones de la asesora: %', (select array_agg(s ->> 'id') from jsonb_array_elements(r -> 'secciones') s);
   end if;
   if exists (select 1 from unnest(pg_temp.ch_textos(r)) t where t = any (v_ocultos) or t = any (v_etiquetas) or t in ('cif', 'impuestos', 'poliza', 'Componentes CIF', 'Impuestos', 'Póliza')) then

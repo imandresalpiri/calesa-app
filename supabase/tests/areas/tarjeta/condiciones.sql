@@ -1,7 +1,7 @@
 -- Las condiciones de la tarjeta (glosario: «Lista de respaldo», «Condiciones de la tarjeta») por el camino de guardar y publicar la plantilla, y lo que
 -- `cotizacion_tarjeta()` entrega de ellas. docs/COTIZADOR.md › «Plantilla de tarjeta (PDF)». El juego entero de la forma y de las reglas va en plantilla-validar.sql
 -- (T1, casos-de-plantilla.json); lo oculto por nivel, en K4 de cotizacion-tarjeta.sql.
--- No depende de otro archivo (`SOLO=areas/tarjeta/condiciones.sql`): la fórmula es una copia de la v1 sembrada de subasta_usa en un origen propio. Cada bloque abre
+-- No depende de otro archivo (`SOLO=areas/tarjeta/condiciones.sql`): la fórmula es una copia de la v1 sembrada de subasta_usa (con sus avanzadas del nivel «costos») en un origen propio. Cada bloque abre
 -- su transacción y la revierte.
 --
 -- Qué asegura:
@@ -45,17 +45,20 @@ begin
   return jsonb_build_object('ok', v);
 end $f$;
 
--- Un origen propio con la v1 sembrada de subasta_usa publicada (su variante `variante`, sus banderas y sus nodos de costos): {o, f}.
+-- Un origen propio con la v1 sembrada de subasta_usa publicada (su variante `variante` y sus banderas) y sus secciones avanzadas («cif», con
+-- «seguro», y la de «fob») del nivel «costos»: la hoja sembrada no tiene niveles. La visibilidad, la que calcula publicar: {o, f}.
 create or replace function pg_temp.cn_origen(p_clave text) returns jsonb language plpgsql as $f$
-declare o uuid; f uuid;
+declare o uuid; f uuid; x public.formulas; v_diseno jsonb;
 begin
   insert into public.origenes (clave, nombre) values (p_clave, 'CN ' || p_clave) returning id into o;
+  select y.* into x from public.formulas y join public.origenes s on s.id = y.origen_id where s.clave = 'subasta_usa' and y.version = 1;
+  if x.id is null then raise exception 'no está la v1 de subasta_usa'; end if;
+  select jsonb_set(x.diseno, '{secciones}', jsonb_agg(case when z ->> 'presentacion' = 'avanzado'
+                                                           then z || '{"nivel_ver": "costos", "nivel_editar": "costos"}' else z end order by n))
+    into v_diseno from jsonb_array_elements(x.diseno -> 'secciones') with ordinality t(z, n);
   insert into public.formulas (origen_id, version, estado, definicion, params, diseno, visibilidad, publicado_en)
-  select o, 1, 'publicada', x.definicion, x.params, x.diseno, x.visibilidad, now()
-    from public.formulas x join public.origenes s on s.id = x.origen_id
-   where s.clave = 'subasta_usa' and x.version = 1
+  values (o, 1, 'publicada', x.definicion, x.params, v_diseno, public._preparar_publicacion(x.definicion, x.params, v_diseno, false), now())
   returning id into f;
-  if f is null then raise exception 'no está la v1 de subasta_usa'; end if;
   return jsonb_build_object('o', o, 'f', f);
 end $f$;
 

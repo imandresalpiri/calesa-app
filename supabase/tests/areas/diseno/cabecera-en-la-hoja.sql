@@ -136,8 +136,10 @@ begin
      or jsonb_path_query_first(r, '$.cabecera.modos_visibles') is distinct from '["unificado"]'::jsonb then
     raise exception 'la cabecera con lo de por defecto: %', r -> 'cabecera';
   end if;
-  -- Los modos siguen siendo todos: la visibilidad es sólo del encabezado.
-  if jsonb_array_length(jsonb_path_query_first(r, '$.cabecera.modos')) <> 2 then raise exception 'la hoja perdió un modo: %', r -> 'cabecera'; end if;
+  -- Los modos siguen siendo todos los de la semilla: la visibilidad es sólo del encabezado.
+  if jsonb_array_length(jsonb_path_query_first(r, '$.cabecera.modos')) <> jsonb_array_length(s.diseno #> '{cabecera,modos}') then
+    raise exception 'la hoja perdió un modo: %', r -> 'cabecera';
+  end if;
 end $$;
 rollback;
 
@@ -148,7 +150,8 @@ declare
   q constant uuid := '00000000-0000-4000-8000-00000000ce05';
   a constant uuid := '00000000-0000-4000-8000-00000000ce06';
   o uuid := pg_temp.ceh_origen('ceh_enlaces');
-  s public.formulas := pg_temp.ceh_semilla('subasta_usa');
+  -- planilla_usa: su «fob» está en una sección del nivel «costos» (la hoja sembrada de subasta_usa no tiene niveles).
+  s public.formulas := pg_temp.ceh_semilla('planilla_usa');
   d jsonb;
   r jsonb;
 begin

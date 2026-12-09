@@ -74,7 +74,7 @@ test('de fábrica: «Todos» sólo se lee, «Costos» se renombra y retira pero 
   await expect(page.getByRole('menuitem', { name: 'Renombrar', exact: true })).toBeEnabled()
   await expect(page.getByRole('menuitem', { name: 'Retirar', exact: true })).toBeEnabled()
   await expect(page.getByRole('menuitem', { name: 'Eliminar', exact: true })).toBeDisabled()
-  await expect(page.getByText(/Está en \d+ celdas? de \d+ orígenes?/)).toBeVisible()
+  await expect(page.getByText(/Está en \d+ celdas? de \d+ (?:origen|orígenes)/)).toBeVisible()
   await capturar(page, info, 'niveles-de-fabrica-menu')
   await page.keyboard.press('Escape')
   await sinScrollHorizontal(page)

@@ -52,12 +52,12 @@ const conAspecto = (d: unknown) =>
 const TITULO =
   'text-(length:--text-xs) font-semibold tracking-wide text-(--color-ink-soft) uppercase'
 
-// Los diseños de antes: los de las tres semillas y los válidos del juego sin aspecto (los de las celdas con ancho en número entran aparte).
+// Los diseños de antes: los de las semillas y los válidos del juego sin aspecto (los de las celdas con ancho en número entran aparte; la
+// hoja sembrada de subasta_usa, la de la demo, ya lleva aspecto).
 const viejos: [string, Diseno][] = [
-  ...(Object.keys(SEMILLAS) as Clave[]).map((c): [string, Diseno] => [
-    `semilla ${c}`,
-    esquemaDiseno.parse(sembrada(c).diseno),
-  ]),
+  ...(Object.keys(SEMILLAS) as Clave[])
+    .filter((c) => !conAspecto(sembrada(c).diseno))
+    .map((c): [string, Diseno] => [`semilla ${c}`, esquemaDiseno.parse(sembrada(c).diseno)]),
   ...juegoDisenos.casos
     .filter((c) => c.valida && !conAspecto(c.diseno))
     .map((c): [string, Diseno] => [c.nombre, esquemaDiseno.parse(c.diseno)]),

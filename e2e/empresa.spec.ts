@@ -156,19 +156,19 @@ test('edita un tipo de cambio y aparece en la barra superior y en el historial',
   const enLaBarra = page.getByRole('button', { name: 'Tipos de cambio' })
   await expect(enLaBarra).toContainText('11,68')
 
-  // Tocar el tipo de cambio abre su panel, con el valor listo para cambiar.
-  await page.getByRole('button', { name: /^Editar Oficial/ }).click()
+  // Tocar el tipo de cambio abre su panel, con el valor listo para cambiar: Aduana, el por defecto, va en la barra.
+  await page.getByRole('button', { name: /^Editar Aduana/ }).click()
   const panel = page.getByRole('dialog')
-  await expect(panel.getByRole('heading', { name: 'Oficial' })).toBeVisible()
+  await expect(panel.getByRole('heading', { name: 'Aduana' })).toBeVisible()
   await panel.getByLabel(/^Valor/).fill('7,13')
   await panel.getByRole('button', { name: 'Guardar' }).click()
-  await expect(page.getByText('Tipo de cambio «Oficial» guardado')).toBeVisible()
+  await expect(page.getByText('Tipo de cambio «Aduana» guardado')).toBeVisible()
 
   // El historial del panel dice de cuánto a cuánto y quién.
   const cambio = panel.getByRole('listitem').filter({ hasText: '7,13' }).first()
   await expect(cambio).toContainText('11,68')
   await expect(cambio).toContainText(DUENA)
-  expect(await ultimoCambioDe('oficial')).toMatchObject({
+  expect(await ultimoCambioDe('aduana')).toMatchObject({
     valor_anterior: 11.68,
     valor_nuevo: 7.13,
   })

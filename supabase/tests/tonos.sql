@@ -1,4 +1,4 @@
--- El catálogo de colores de la empresa (nombre técnico heredado: `tonos`): la semilla, el contraste AA contra `color.ts`, crear y guardar por hex
+-- El catálogo de colores de la empresa (nombre técnico heredado: `tonos`): los sembrados, el contraste AA contra `color.ts`, crear y guardar por hex
 -- (la hoja se deriva en la base: `_color_derivar`, probado contra TS en `areas/diseno/colores.sql`), eliminar por RPC, y que un color que una versión de
 -- una fórmula nombra no se elimine. Corre después de `humo.sql`: la dueña es
 -- `…0001`; `…00b1` es una persona sin `cotizaciones.configurar`.
@@ -15,22 +15,20 @@ exception when others then
   end if;
 end $$;
 
--- @test tonos: la semilla es la del corpus (calculada con los tokens), su hex es su fondo claro y pasa AA en claro y en oscuro
+-- @test tonos: los colores sembrados (los de la demo, `semillas/cotizador-comun.sql`) son los que da su hex (`_color_derivar`, como al guardarlos) y pasan AA en claro y en oscuro
 do $$
-declare t jsonb; r record;
+declare r record; v jsonb;
 begin
-  for t in select x from _corpus_de_contraste c, jsonb_array_elements(c.doc -> 'tonos') x loop
-    select * into r from public.tonos where clave = t ->> 'clave';
-    if not found then raise exception 'falta el tono de fábrica «%»', t ->> 'clave'; end if;
-    if (r.nombre, r.claro_fondo, r.claro_borde, r.claro_tinta, r.oscuro_fondo, r.oscuro_borde, r.oscuro_tinta) is distinct from
-       (t ->> 'nombre', t -> 'claro' ->> 'fondo', t -> 'claro' ->> 'borde', t -> 'claro' ->> 'tinta',
-        t -> 'oscuro' ->> 'fondo', t -> 'oscuro' ->> 'borde', t -> 'oscuro' ->> 'tinta') then
-      raise exception 'el tono «%» no es el del corpus: %', r.clave, to_jsonb(r);
+  for r in select * from public.tonos loop
+    v := public._color_derivar(r.hex);
+    if (r.claro_fondo, r.claro_borde, r.claro_tinta, r.oscuro_fondo, r.oscuro_borde, r.oscuro_tinta) is distinct from
+       (v #>> '{claro,fondo}', v #>> '{claro,borde}', v #>> '{claro,tinta}', v #>> '{oscuro,fondo}', v #>> '{oscuro,borde}', v #>> '{oscuro,tinta}') then
+      raise exception 'el color «%» no es el que da su hex: % contra %', r.clave, to_jsonb(r), v;
     end if;
-    if r.hex is distinct from t -> 'claro' ->> 'fondo' then raise exception 'el hex de «%» no es su fondo claro: %', r.clave, r.hex; end if;
     if public._color_contraste(r.claro_tinta, r.claro_fondo) < 4.5 or public._color_contraste(r.oscuro_tinta, r.oscuro_fondo) < 4.5 then
       raise exception 'el tono «%» no pasa AA', r.clave; end if;
   end loop;
+  -- Los de fábrica (los de la migración, con su id) siguen: las fórmulas sembradas los nombran.
   if (select count(*) from public.tonos where clave in ('amarillo', 'verde', 'naranja')) <> 3 then raise exception 'faltan tonos de fábrica'; end if;
   if public._tonos_tope() <> 48 then raise exception 'el tope: %', public._tonos_tope(); end if;
 end $$;

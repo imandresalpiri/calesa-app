@@ -96,9 +96,12 @@ const enLaBarraDe = (page: Page, nombre: string) =>
 
 async function ponerEnLaBarra(page: Page, nombre: string, enLaBarra: boolean) {
   const interruptor = enLaBarraDe(page, nombre)
+  const guardado = page.getByText(`Tipo de cambio «${nombre}» guardado`)
+  // El aviso del cambio anterior del mismo tipo se va antes: si no, serían dos iguales.
+  await expect(guardado).toHaveCount(0, { timeout: 10_000 })
   await expect(interruptor).toBeEnabled()
   await interruptor.click()
-  await expect(page.getByText(`Tipo de cambio «${nombre}» guardado`)).toBeVisible()
+  await expect(guardado).toBeVisible()
   await expect(interruptor).toBeChecked({ checked: enLaBarra })
   await expect(interruptor).toBeEnabled()
 }
@@ -127,15 +130,17 @@ test('los tipos de cambio van a la izquierda de la barra, pegados a la derecha d
   expect(tipos!.x + tipos!.width).toBeLessThanOrEqual(buscar!.x + 1)
 })
 
-test('la empresa marca oficial y paralelo y la barra muestra los dos', async ({
+test('la empresa marca aduana y paralelo y la barra muestra los dos', async ({
   page,
   isMobile,
 }, info) => {
   await entrar(page, duena)
   await page.goto('/configuracion/empresa/monedas')
-  // La semilla deja el oficial, como la migración en una base con datos: nada cambió al desplegar.
-  await expect(enLaBarraDe(page, 'Oficial')).toBeChecked()
+  // La semilla deja Aduana y Paralelo: se quita Paralelo y la barra queda con Aduana.
+  await expect(enLaBarraDe(page, 'Aduana')).toBeChecked()
+  await ponerEnLaBarra(page, 'Paralelo', false)
   await expect(barra(page)).toContainText('11,68')
+  await expect(barra(page)).not.toContainText('12,20')
 
   await ponerEnLaBarra(page, 'Paralelo', true)
   await expect(enLaBarraDe(page, 'Paralelo')).toBeChecked()
@@ -166,19 +171,20 @@ test('la empresa marca oficial y paralelo y la barra muestra los dos', async ({
     })
   }
 
-  // Sin ninguno marcado, la barra vuelve al por defecto: nunca queda vacía.
-  await ponerEnLaBarra(page, 'Oficial', false)
+  // Sin ninguno marcado, la barra vuelve al por defecto (Aduana): nunca queda vacía.
+  await ponerEnLaBarra(page, 'Aduana', false)
   await ponerEnLaBarra(page, 'Paralelo', false)
   await expect(barra(page)).toContainText('11,68')
   await expect(barra(page)).not.toContainText('12,20')
-  await expect(enLaBarraDe(page, 'Oficial')).not.toBeChecked()
+  await expect(enLaBarraDe(page, 'Aduana')).not.toBeChecked()
 })
 
 test('quien puede cambia un valor en el popover y ve su nombre', async ({ page }, info) => {
   await entrar(page, cambista)
   const popover = await abrirElPopover(page)
-  await popover.getByRole('button', { name: 'Cambiar el valor de Oficial' }).click()
-  const campo = popover.getByLabel('Valor de Oficial: 1 USD en BOB')
+  // Aduana, el por defecto: lo que la barra muestra sin ninguno marcado.
+  await popover.getByRole('button', { name: 'Cambiar el valor de Aduana' }).click()
+  const campo = popover.getByLabel('Valor de Aduana: 1 USD en BOB')
   await expect(campo).toBeFocused()
 
   // Lo que no es un valor se dice junto al campo y no se envía.
@@ -189,11 +195,11 @@ test('quien puede cambia un valor en el popover y ve su nombre', async ({ page }
 
   await campo.fill('12,35')
   await campo.press('Enter')
-  await expect(page.getByText('Tipo de cambio «Oficial» guardado')).toBeVisible()
-  const oficial = popover.getByRole('listitem').filter({ hasText: 'Oficial' })
-  await expect(oficial).toContainText('12,35')
-  await expect(oficial).toContainText(`${CAMBISTA} · `)
-  await expect(oficial).toContainText(/ahora|hace \d+ minutos?/)
+  await expect(page.getByText('Tipo de cambio «Aduana» guardado')).toBeVisible()
+  const aduana = popover.getByRole('listitem').filter({ hasText: 'Aduana' })
+  await expect(aduana).toContainText('12,35')
+  await expect(aduana).toContainText(`${CAMBISTA} · `)
+  await expect(aduana).toContainText(/ahora|hace \d+ minutos?/)
   // La barra se pone al día sola (la revalidación de siempre).
   await expect(barra(page)).toContainText('12,35')
 })
@@ -202,7 +208,7 @@ test('quien no puede los ve sin el lápiz', async ({ page }) => {
   await entrar(page, asesora)
   const popover = await abrirElPopover(page)
   // El último cambio sí se ve: quién y cuándo.
-  await expect(popover.getByRole('listitem').filter({ hasText: 'Oficial' })).toContainText(CAMBISTA)
+  await expect(popover.getByRole('listitem').filter({ hasText: 'Aduana' })).toContainText(CAMBISTA)
   await expect(popover.getByRole('button', { name: /^Cambiar el valor de/ })).toHaveCount(0)
   await expect(popover.getByRole('link', { name: 'Configurar los tipos de cambio' })).toHaveCount(0)
 })

@@ -74,4 +74,4 @@ Reglas de las áreas:
 - `casos-de-conversion.json` lo genera su test con `ACTUALIZAR_CASOS=1`; Prettier no lo toca.
 - `fuentes[id]` pinta la XCell (`override` → anillo, `sugerido` → punto): nunca derivarlo comparando números.
 - `comprobantes_contadores` es tabla, no sequence: la numeración no puede tener huecos.
-- Cambiar una fórmula del seed = cambiar su caso del juego (`semilla.test.ts`) y su diseño.
+- `pnpm semilla:cotizador` escribe la semilla desde la demo; regenerarla mueve las cifras de `semilla*.test.ts`.

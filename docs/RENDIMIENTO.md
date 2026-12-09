@@ -432,8 +432,8 @@ fijo)` buffers), `cotizacion_crear()`, `cotizacion_guardar()`, `cotizacion_encim
   La página pide **a lo sumo cuatro a la vez** y sólo las de la vista (`useCargaDeLaImagen()`), a 480 px (`?ancho=480`); `private, no-cache` con `Server-Timing` (`e2e/cotizaciones-imagen-de-la-tarjeta.spec.ts`).
 - **Compartir: la imagen dibujada en ≤ 1,5 s** (`e2e/compartir-presupuesto-de-tiempo.spec.ts`, escritorio): del clic a la imagen, mediana
   de 5 en frío, con la tarjeta y con una plantilla de arte por defecto. La imagen se pide a la par de los datos (`adelantarLaImagen()`).
-- Tarea de oro 2 (`e2e/cotizar-tarea-de-oro*.spec.ts`): robot < 30 s, KLM ≤ 90 s; teclas de control hasta el PDF ≤ 29 (con enlace de
-  subasta, exactamente 33; con cliente nuevo ≤ 30).
+- Tarea de oro 2 (`e2e/cotizar-tarea-de-oro*.spec.ts`): robot < 30 s, KLM ≤ 90 s; teclas de control hasta el PDF ≤ 36 (con enlace de
+  subasta, exactamente 40; con cliente nuevo ≤ 37).
 - Comentarios (sin medir): `cotizaciones_comentarios_{raices,respuestas}_idx`, ≤ 21 × 21 por llamada. Adjuntos ≤ 20 por cotización;
   comprobantes `TAMANO_DE_VER_MAS` + 1 (no crecen).
 

@@ -10,7 +10,13 @@ import {
 } from './soporte/base'
 import { ocultoDeUnaFormulaSembrada } from './soporte/cotizar-formula'
 import { guardarLaHojaAbierta } from './soporte/cotizar-pdf'
-import { abrirLaHoja, cotizarEnLaSubasta, urlDeLaSubasta } from './soporte/cotizar-vista-previa'
+import {
+  abrirLaHoja,
+  borrarVehiculosYSusCotizaciones,
+  cargarUnVehiculoEnLaPlanilla,
+  cotizarEnLaSubasta,
+  urlDeLaSubasta,
+} from './soporte/cotizar-vista-previa'
 import { borrarFotosDe } from './soporte/fotos'
 import { encenderElLive, apartarLaVentanaDelLive } from './soporte/live'
 import { borrarLeadsDePrueba, crearLead } from './soporte/leads'
@@ -36,6 +42,7 @@ let duena = ''
 let lead = ''
 let subasta = ''
 let vehiculo = ''
+let planilla = { origen: '', vehiculo: '' }
 let titulo = ''
 let guardada = ''
 let cierre = ''
@@ -89,6 +96,7 @@ test.beforeAll(async ({}, info) => {
     subasta_en = ${literal(cierre)}::timestamptz - interval '1 hour', subasta_fin_en = ${literal(cierre)}::timestamptz
     where id = ${literal(vehiculo)}::uuid`)
   await sembrarFotos(vehiculo, 2)
+  planilla = await cargarUnVehiculoEnLaPlanilla(`Compartir Corolla ${proyecto}`)
 })
 
 test.afterAll(async () => {
@@ -97,6 +105,7 @@ test.afterAll(async () => {
     sql(`delete from public.cotizaciones where vehiculo_id = ${literal(vehiculo)}::uuid`)
     sql(`delete from public.vehiculos where id = ${literal(vehiculo)}::uuid`)
   }
+  borrarVehiculosYSusCotizaciones([planilla.vehiculo])
   await borrarLeadsDePrueba()
   await borrarPersonasDePrueba()
   await borrarRolesDePrueba()
@@ -299,12 +308,19 @@ test('E2E con el Modo Live se comparte: se ve sin moneda y lo copiado va complet
 test('E2E lo que un nivel esconde no viaja: ni Ana ni la dueña (que ve «costos») reciben una etiqueta de un nivel', async ({
   page,
 }) => {
-  const oculto = ocultoDeUnaFormulaSembrada('subasta_usa', 'costos')
-  expect(oculto.etiquetas.length, 'la subasta tiene celdas de costos').toBeGreaterThan(0)
+  // Una cotización de la planilla: su hoja sembrada tiene secciones de «costos».
+  const oculto = ocultoDeUnaFormulaSembrada('planilla_usa', 'costos')
+  expect(oculto.etiquetas.length, 'la planilla tiene celdas de costos').toBeGreaterThan(0)
+  await cotizarEnLaSubasta(
+    page,
+    asesora.email,
+    urlDeLaSubasta(planilla.origen, lead, planilla.vehiculo),
+  )
+  const deLaPlanilla = await guardarLaHojaAbierta(page)
   for (const quien of [asesora.email, duena]) {
     await page.context().clearCookies()
     await entrar(page, quien, { fresco: true })
-    const respuesta = await page.request.get(`/cotizaciones/${guardada}/compartir`)
+    const respuesta = await page.request.get(`/cotizaciones/${deLaPlanilla}/compartir`)
     expect(respuesta.status()).toBe(200)
     const cuerpo = await respuesta.text()
     for (const etiqueta of oculto.etiquetas) {

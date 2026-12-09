@@ -32,6 +32,7 @@
     "preinstall": "npx only-allow pnpm",
     "db:sembrar-volumen": "bash scripts/candado.sh db:sembrar-volumen -- node scripts/sembrar-volumen.mjs",
     "db:medir:volumen": "bash scripts/candado.sh db:medir:volumen -- node scripts/medir-listado.mjs --volumen",
+    "semilla:cotizador": "node scripts/semilla-cotizador.mjs",
     "test:kit": "node --test scripts/lib/*.test.mjs scripts/proyecto/*.test.mjs scripts/orquestador/*.test.mjs",
     "contrato:generar": "bash scripts/candado.sh contrato:generar -- tsx scripts/contratos/contrato.ts generar",
     "contrato:probar": "bash scripts/candado.sh contrato:probar -- tsx scripts/contratos/contrato.ts probar",

@@ -149,11 +149,15 @@ test('E2E con la transferencia pisada, otro remate deja el monto y recalcula el 
 test('E2E pisar el FOB de «Avanzado» recalcula lo que depende de él y el total', async ({
   page,
 }) => {
-  await abrir(page, '&panel=avanzado')
-  await expect(page.getByRole('dialog', { name: 'Avanzado' })).toBeVisible()
-  // Valor tabla 20.000 por el factor 0,328 del 2020: el FOB da 6.560 y el seguro (2 % del FOB), 131,20.
+  await abrir(page)
+  // Valor tabla 20.000 por el factor 0,328 del 2020: el FOB da 6.560 y el seguro (2 % del FOB), 131,20. El valor tabla va en la hoja; el FOB y el seguro, en «Avanzado».
   await tipearEnLaHoja(page, 'valor_tabla', '20000')
   await alDia(page)
+  await page
+    .locator('[data-avanzado]')
+    .getByRole('button', { name: /^Avanzado/ })
+    .click()
+  await expect(page.getByRole('dialog', { name: 'Avanzado' })).toBeVisible()
   const seguro = celdaDeLaHoja(page, 'seguro')
   await expect(monto(seguro)).toContainText('131,20')
   const antes = (await totalDeLaHoja(page).textContent()) ?? ''

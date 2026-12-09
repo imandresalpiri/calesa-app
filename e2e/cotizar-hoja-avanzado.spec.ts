@@ -34,8 +34,8 @@ import {
 import { sql } from './soporte/sql'
 
 // «Avanzado» de la hoja de cotizar (paso 4.13-4a, `docs/COTIZADOR.md` › «El diseño de la hoja (D7)»): las secciones `avanzado` van juntas en un modal con su URL (`?panel=avanzado`), detrás de
-// un botón que ocupa el lugar de la primera. Dos orígenes: la subasta sembrada (el orden y el aviso de lo que falta) y la fórmula de prueba con su sección de «costos» como `avanzado`
-// (lo que se tipea y se guarda desde el modal; ahí hay un lead y una dueña).
+// un botón que ocupa el lugar de la primera. Tres orígenes: la planilla sembrada (el orden y el aviso de lo que falta), la subasta sembrada (abrir y cerrar el modal) y la fórmula de
+// prueba con su sección de «costos» como `avanzado` (lo que se tipea y se guarda desde el modal; ahí hay un lead y una dueña).
 test.describe.configure({ mode: 'serial' })
 
 let origen = { id: '', nombre: '' }
@@ -83,24 +83,24 @@ async function abrir(page: Page, destino: string): Promise<void> {
   await expect(page.locator('[data-hoja]')).toBeVisible()
 }
 
-test('la subasta: «Avanzado» ocupa el lugar de «Componentes CIF», lista sus secciones y lo abre con su URL', async ({
+test('la planilla: «Avanzado» ocupa el lugar de «Componentes CIF», lista sus secciones y lo abre con su URL', async ({
   page,
 }) => {
-  const orden = ordenConAvanzado('subasta_usa')
+  const orden = ordenConAvanzado('planilla_usa', [])
   expect(orden.avanzado.secciones).toEqual(['cif', 'impuestos', 'poliza'])
-  await abrir(page, `/cotizaciones/nuevo?origen=${subasta}`)
+  await abrir(page, `/cotizaciones/nuevo?origen=${planilla}`)
   // La hoja no dibuja las avanzadas: sus secciones y nodos son los principales, en el orden declarado.
   expect(await lista(page.locator('[data-hoja]'), 'data-seccion')).toEqual(orden.hoja.secciones)
   expect(await lista(page.locator('[data-hoja]'), 'data-nodo')).toEqual(orden.hoja.nodos)
   // Los títulos que esconde son su descripción (y, si algo falta, «Hay datos por revisar.» detrás).
   await expect(boton(page)).toHaveAccessibleDescription(/^Componentes CIF · Impuestos · Póliza/)
-  // El botón va justo después de la última principal que lo antecede (aduana); la garantía, que viene después, no se dibuja con su interruptor apagado: es el último lugar.
+  // El botón va justo después de la última principal que lo antecede (aduana) y antes de la garantía, que viene después.
   const dom = await page
     .locator('[data-hoja] [data-seccion], [data-hoja] [data-avanzado]')
     .evaluateAll((es) => es.map((e) => e.getAttribute('data-seccion') ?? 'avanzado'))
   const lugar = dom.indexOf('avanzado')
   expect(dom[lugar - 1]).toBe(orden.botonDespuesDe)
-  expect(dom[lugar + 1]).toBeUndefined()
+  expect(dom.slice(lugar + 1)).toEqual(['garantia'])
 
   await boton(page).click()
   await expect(dialogo(page)).toBeVisible()
@@ -146,8 +146,8 @@ test('Esc y la ✕ lo cierran, también abierto por la URL, y el foco vuelve al 
 test('«Avanzado» dice «Hay datos por revisar.» con texto mientras falta un dato de lo que esconde, y deja de decirlo al llenarlo', async ({
   page,
 }) => {
-  // En la subasta `valor_tabla` nace vacío: ése es el estado al abrir la hoja.
-  await abrir(page, `/cotizaciones/nuevo?origen=${subasta}`)
+  // En la planilla `valor_tabla` («Componentes CIF») nace vacío: ése es el estado al abrir la hoja.
+  await abrir(page, `/cotizaciones/nuevo?origen=${planilla}`)
   await expect(boton(page)).toContainText('Hay datos por revisar.')
   await expect(boton(page)).toHaveAccessibleDescription(/Hay datos por revisar\./)
   // En la fórmula de prueba falta `x_celda` y también el valor que busca `x_tabla` (sin año, que viene del vehículo): el aviso sigue hasta que se llenan las dos.

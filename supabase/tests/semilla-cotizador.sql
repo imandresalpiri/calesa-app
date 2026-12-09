@@ -1,8 +1,9 @@
--- La semilla del cotizador (paso 4.08, prompt 3; `supabase/seed.sql` y `supabase/semillas/cotizador-*.sql`; docs/COTIZADOR.md).
+-- La semilla del cotizador (`supabase/semillas/cotizador-*.sql`, la configuración de la demo que genera `pnpm semilla:cotizador`; docs/COTIZADOR.md).
 -- Corre ANTES que `humo.sql`: mira la base tal como la deja el seed (la v1 de cada fórmula, los tipos de cambio sin tocar) y el humo la modifica
 -- (publica la v2 de subasta_usa con el ⚙, cambia el oficial). Por eso cada bloque que necesita una persona la crea dentro de una transacción
 -- que se revierte: el humo exige que su dueña sea la primera cuenta de la base.
--- Las cifras de las anclas están hechas a mano: las capturas 02 y 09 del cotizador anterior y la planilla Excel de la empresa.
+-- Las cifras de las anclas están hechas a mano: las capturas 02 y 09 del cotizador anterior (con los modos de la hoja de subasta_usa de la demo) y la
+-- planilla Excel de la empresa.
 
 create or replace function pg_temp.motivo(p_sql text) returns text language plpgsql as $$
 declare v_e text; v_d text; v_h text; v_m text;
@@ -37,7 +38,7 @@ $$;
 
 create or replace function pg_temp.origen(p_clave text) returns uuid language sql as $$ select id from public.origenes where clave = p_clave $$;
 
--- @test semilla: los cuatro tipos de cambio son los de las capturas, y el oficial es el único por defecto
+-- @test semilla: los cuatro tipos de cambio son los de las capturas; la aduana es el único por defecto y el paralelo y la aduana van en la barra
 do $$
 declare v_n int;
 begin
@@ -47,7 +48,10 @@ begin
   if (select valor from public.tipos_cambio where clave = 'paralelo') <> 12.20 then raise exception 'el paralelo no es 12,20'; end if;
   if (select valor from public.tipos_cambio where clave = 'unificado') <> 12.20 then raise exception 'el unificado no es 12,20'; end if;
   if (select valor from public.tipos_cambio where clave = 'aduana') <> 11.68 then raise exception 'la aduana no es 11,68'; end if;
-  if (select array_agg(clave order by clave) from public.tipos_cambio where es_default) is distinct from array['oficial'] then raise exception 'el oficial no es el único por defecto'; end if;
+  if (select array_agg(clave order by clave) from public.tipos_cambio where es_default) is distinct from array['aduana'] then raise exception 'la aduana no es la única por defecto'; end if;
+  if (select array_agg(clave order by clave) from public.tipos_cambio where en_la_barra) is distinct from array['aduana', 'paralelo'] then
+    raise exception 'en la barra no van el paralelo y la aduana: %', (select array_agg(clave order by clave) from public.tipos_cambio where en_la_barra);
+  end if;
   -- Todo tipo de cambio que un nodo de una fórmula sembrada nombra existe y está activo.
   if exists (
     select 1 from public.formulas f cross join lateral jsonb_array_elements(f.definicion -> 'nodos') n
@@ -55,9 +59,9 @@ begin
   ) then raise exception 'una fórmula sembrada nombra un tipo de cambio que no existe'; end if;
 end $$;
 
--- @test semilla: tres orígenes con su flujo, sus fases, su plantilla v1 y una sola versión publicada con diseño y visibilidad
+-- @test semilla: tres orígenes con su flujo, sus fases, su fórmula del origen activa con una sola versión publicada (la 1, con diseño y visibilidad) y su tarjeta v1 válida
 do $$
-declare o text; v_n int;
+declare o text; v_n int; r record;
 begin
   if (select array_agg(clave order by orden, clave) from public.origenes) is distinct from array['subasta_usa', 'oficina', 'planilla_usa'] then
     raise exception 'los orígenes sembrados no son subasta_usa, oficina y planilla_usa: %', (select array_agg(clave order by orden, clave) from public.origenes);
@@ -70,13 +74,18 @@ begin
     select count(*) into v_n from public.fases fa join public.flujos f on f.id = fa.flujo_id where f.origen_id = pg_temp.origen(o);
     if v_n < 3 then raise exception '% no tiene sus fases (%)', o, v_n; end if;
     if (select count(*) from public.fases fa join public.flujos f on f.id = fa.flujo_id where f.origen_id = pg_temp.origen(o) and fa.es_inicial) <> 1 then raise exception '% no tiene una fase inicial', o; end if;
-    if not exists (select 1 from public.plantillas_tarjeta p where p.origen_id = pg_temp.origen(o) and p.estado = 'publicada' and p.version = 1) then raise exception '% no tiene su plantilla de tarjeta v1', o; end if;
     select count(*) into v_n from public.formulas where origen_id = pg_temp.origen(o);
     if v_n <> 1 then raise exception '% tiene % fórmulas, debía tener 1', o, v_n; end if;
-    if not exists (select 1 from public.formulas f where f.origen_id = pg_temp.origen(o) and f.estado = 'publicada' and f.version = 1
-                      and f.diseno is not null and f.visibilidad is not null and f.nota = 'Fórmula inicial') then
-      raise exception '% no tiene su v1 publicada con diseño y visibilidad', o;
-    end if;
+    -- La versión 1 publicada, de la fórmula del origen activa (la única), con diseño y visibilidad; la tarjeta v1 publicada es de esa misma
+    -- fórmula del origen y vale contra ella como al publicarla.
+    select f.definicion as def, f.diseno, f.visibilidad, p.definicion as pla into r
+      from public.formulas_del_origen d
+      join public.formulas f on f.formula_del_origen_id = d.id and f.estado = 'publicada' and f.version = 1 and f.diseno is not null and f.visibilidad is not null
+      join public.plantillas_tarjeta p on p.formula_del_origen_id = d.id and p.estado = 'publicada' and p.version = 1
+     where d.origen_id = pg_temp.origen(o) and d.activa;
+    if not found then raise exception '% no tiene su v1 publicada con diseño y visibilidad y su tarjeta v1 en la fórmula del origen activa', o; end if;
+    if (select count(*) from public.formulas_del_origen where origen_id = pg_temp.origen(o)) <> 1 then raise exception '% no tiene una sola fórmula del origen', o; end if;
+    perform public.validar_plantilla(r.pla, r.def, r.diseno, r.visibilidad, array(select t.clave from public.tonos t));
   end loop;
   -- Los dos de subasta tienen las mismas fases (el mismo negocio).
   if (select array_agg(fa.nombre order by fa.orden) from public.fases fa join public.flujos f on f.id = fa.flujo_id where f.origen_id = pg_temp.origen('planilla_usa'))
@@ -125,31 +134,42 @@ begin
   end loop;
 end $$;
 
--- @test semilla: la visibilidad, calculada a mano: «Avanzado» es del nivel costos, el total y lo aparte los ve todo el mundo
+-- @test semilla: la visibilidad, calculada a mano: en planilla_usa «Avanzado» es del nivel costos; en subasta_usa (la demo le quitó el nivel) todo es de todos
 do $$
 declare o text; v_vis jsonb;
+  -- Los nodos de la calculadora de la póliza (CIF, impuestos y póliza) y los de la hoja principal.
+  v_poliza text[] := array['valor_tabla', 'factor_dp', 'fob', 'seguro', 'seguro_pct', 'flete', 'gasto_puerto', 'gasto_taller', 'utilidad', 'cif',
+                           'ga', 'ga_pct', 'iva', 'iva_pct', 'ice', 'ice_pct', 'total_impuesto', 'factura_taller', 'almacenaje', 'total_gastos',
+                           'agencia', 'gas_sao', 'factura_venta', 'almacenaje_salida'];
+  v_principal text[] := array['variante', 'cuenta_especial_usa', 'remate', 'fees', 'transferencia', 'cuenta_especial', 'grua', 'transporte_bolivia',
+                              'transporte_chile', 'comision', 'documentacion', 'export', 'nacionalizacion', 'garantia'];
 begin
   for o in select unnest(array['subasta_usa', 'planilla_usa']) loop
     select visibilidad into v_vis from public.formulas where origen_id = pg_temp.origen(o) and estado = 'publicada';
-    -- Los nodos de las tres secciones «avanzado» (CIF, impuestos y póliza): ver y editar con costos.
-    if (select count(*) from unnest(array['valor_tabla', 'factor_dp', 'fob', 'seguro', 'seguro_pct', 'flete', 'gasto_puerto', 'gasto_taller', 'utilidad', 'cif',
-                                          'ga', 'ga_pct', 'iva', 'iva_pct', 'ice', 'ice_pct', 'total_impuesto', 'factura_taller', 'almacenaje', 'total_gastos',
-                                          'agencia', 'gas_sao', 'factura_venta', 'almacenaje_salida']) k
-                 where v_vis -> k = '{"ver": "costos", "editar": "costos"}'::jsonb) <> 24 then
-      raise exception '%: la calculadora de póliza no es toda de costos: %', o, v_vis;
-    end if;
     -- Lo de la hoja principal, de todos.
-    if (select count(*) from unnest(array['variante', 'cuenta_especial_usa', 'remate', 'fees', 'transferencia', 'cuenta_especial', 'grua', 'transporte_bolivia',
-                                          'transporte_chile', 'comision', 'documentacion', 'export', 'nacionalizacion', 'garantia'] ) k
-                 where v_vis -> k = '{"ver": "todos", "editar": "todos"}'::jsonb) <> 14 then
+    if (select count(*) from unnest(v_principal) k where v_vis -> k = '{"ver": "todos", "editar": "todos"}'::jsonb) <> 14 then
       raise exception '%: la hoja principal no es de todos: %', o, v_vis;
     end if;
-    if v_vis -> 'total' is distinct from '{"ver": "todos", "editar": null}'::jsonb then raise exception '%: el total no es {todos, sin editar}', o; end if;
     if v_vis ? 'anio' then raise exception '%: un nodo que no se dibuja viaja', o; end if;
   end loop;
+  -- planilla_usa: las tres secciones «avanzado» ven y editan con costos; el total y lo aparte, de todos (el total sin editar).
+  select visibilidad into v_vis from public.formulas where origen_id = pg_temp.origen('planilla_usa') and estado = 'publicada';
+  if (select count(*) from unnest(v_poliza) k where v_vis -> k = '{"ver": "costos", "editar": "costos"}'::jsonb) <> 24 then
+    raise exception 'planilla_usa: la calculadora de póliza no es toda de costos: %', v_vis;
+  end if;
+  if v_vis -> 'total' is distinct from '{"ver": "todos", "editar": null}'::jsonb then raise exception 'planilla_usa: el total no es {todos, sin editar}'; end if;
+  -- subasta_usa: ninguna sección lleva nivel, así que la calculadora de la póliza también es de todos; el total es una pieza `subtotal` de
+  -- la hoja principal (por eso se edita: su candado lo pone el motor, no el nivel). Nada de costos.
   select visibilidad into v_vis from public.formulas where origen_id = pg_temp.origen('subasta_usa') and estado = 'publicada';
-  if v_vis -> 'mostrar_garantia' is distinct from '{"ver": "todos", "editar": "todos"}'::jsonb or v_vis -> 'tc_unificado' is distinct from '{"ver": "todos", "editar": "todos"}'::jsonb then
-    raise exception 'subasta_usa: el interruptor de la garantía o el unificado no son de todos';
+  if (select count(*) from unnest(v_poliza) k where v_vis -> k = '{"ver": "todos", "editar": "todos"}'::jsonb) <> 24 then
+    raise exception 'subasta_usa: la calculadora de póliza no es toda de todos: %', v_vis;
+  end if;
+  if exists (select 1 from jsonb_each(v_vis) e where e.value ->> 'ver' <> 'todos' or e.value ->> 'editar' <> 'todos') then
+    raise exception 'subasta_usa: un nodo no es de todos: %', v_vis;
+  end if;
+  if v_vis -> 'mostrar_garantia' is distinct from '{"ver": "todos", "editar": "todos"}'::jsonb or v_vis -> 'tc_unificado' is distinct from '{"ver": "todos", "editar": "todos"}'::jsonb
+     or v_vis -> 'total' is distinct from '{"ver": "todos", "editar": "todos"}'::jsonb then
+    raise exception 'subasta_usa: el interruptor de la garantía, el unificado o el total no son de todos';
   end if;
   -- oficina no tiene niveles.
   select visibilidad into v_vis from public.formulas where origen_id = pg_temp.origen('oficina') and estado = 'publicada';
@@ -215,7 +235,7 @@ begin
   delete from public.origenes where id = o;
 end $$;
 
--- @test semilla: la v1 de subasta_usa reproduce las capturas 02 y 09 con cotizacion_evaluar y el modo Unificado del diseño sembrado
+-- @test semilla: la v1 de subasta_usa reproduce las capturas 02 y 09 con cotizacion_evaluar en los tres modos de la hoja sembrada (Paralelo, Unificado y Aduana)
 begin;
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'semilla@ejemplo.com');
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', true);
@@ -225,17 +245,26 @@ declare
 begin
   insert into public.vehiculos (origen_id, titulo, anio, atributos) values (o, 'Semilla', 2025, '{"tipo_vehiculo": "autos"}') returning id into v_veh;
 
-  -- Captura 02: todo en cero, la póliza (1.201) tipeada. 1.200 × 12,2 + 1.201 × 11,68 = 28.667,68 Bs; ÷ 12,2 = 2.349,8098… → $2.350.
+  -- Captura 02: todo en cero, la póliza (1.201) tipeada; lo del exterior (compra y logística) suma 1.200.
+  -- Unificado: los dos baldes al unificado y el total en él. (1.200 + 1.201) × 12,2 = 29.292,2 Bs; ÷ 12,2 = 2.401 → $2.401.
   r := public.cotizacion_evaluar('{"overrides": {"transporte_bolivia": 0, "nacionalizacion": 1201}}', null, o, v_veh, pg_temp.modo(o, 'unificado'));
-  perform pg_temp.cerca(r #> '{totales,bs}', 28667.68, 'captura 02, Bs');
-  perform pg_temp.cerca(r #> '{totales,usd}', 2349.809836065574, 'captura 02, USD');
+  perform pg_temp.cerca(r #> '{totales,bs}', 29292.2, 'captura 02, Bs');
+  perform pg_temp.cerca(r #> '{totales,usd}', 2401, 'captura 02, USD');
   perform pg_temp.cerca(r #> '{totales,suma_usd}', 2401, 'captura 02, suma en USD');
-  if round((r #>> '{totales,usd}')::numeric) <> 2350 then raise exception 'la captura 02 no muestra $2.350'; end if;
+  if round((r #>> '{totales,usd}')::numeric) <> 2401 then raise exception 'la captura 02 no muestra $2.401'; end if;
   if r -> 'faltantes' <> '[]'::jsonb then raise exception 'captura 02: faltan datos: %', r -> 'faltantes'; end if;
 
-  -- El mismo modo en Paralelo (el otro modo del diseño): todo al paralelo menos la aduana, que va al oficial: (1.200 × 12,2 + 1.201 × 11,68) ÷ 12,2.
+  -- Paralelo: el exterior al paralelo y la aduana al oficial, el total en el paralelo. 1.200 × 12,2 + 1.201 × 11,68 = 28.667,68 Bs;
+  -- ÷ 12,2 = 2.349,8098… → $2.350 (la captura 02 del cotizador anterior).
   r := public.cotizacion_evaluar('{"overrides": {"transporte_bolivia": 0, "nacionalizacion": 1201}}', null, o, v_veh, pg_temp.modo(o, 'paralelo'));
   perform pg_temp.cerca(r #> '{totales,bs}', 28667.68, 'captura 02 en paralelo, Bs');
+  perform pg_temp.cerca(r #> '{totales,usd}', 2349.809836065574, 'captura 02 en paralelo, USD');
+
+  -- Aduana: los dos baldes al oficial y el total en él. (1.200 + 1.201) × 11,68 = 28.043,68 Bs; ÷ 11,68 = 2.401 → $2.401.
+  r := public.cotizacion_evaluar('{"overrides": {"transporte_bolivia": 0, "nacionalizacion": 1201}}', null, o, v_veh, pg_temp.modo(o, 'aduana'));
+  perform pg_temp.cerca(r #> '{totales,bs}', 28043.68, 'captura 02 en aduana, Bs');
+  perform pg_temp.cerca(r #> '{totales,usd}', 2401, 'captura 02 en aduana, USD');
+  if r -> 'faltantes' <> '[]'::jsonb then raise exception 'captura 02 en aduana: faltan datos: %', r -> 'faltantes'; end if;
 
   -- Captura 02 con la póliza calculada por la calculadora de «Avanzado»: CIF 1.155, GA 57,75, IVA 181,18485, ICE 181,9125, nacionalización 1.200,84735.
   r := public.cotizacion_evaluar('{"inputs": {"valor_tabla": 0}, "overrides": {"transporte_bolivia": 0}}', null, o, v_veh, pg_temp.modo(o, 'unificado'));
@@ -244,10 +273,12 @@ begin
   perform pg_temp.cerca(r #> '{valores,iva}', 181.18485, 'IVA');
   perform pg_temp.cerca(r #> '{valores,ice}', 181.9125, 'ICE');
   perform pg_temp.cerca(r #> '{valores,nacionalizacion}', 1200.84735, 'nacionalización');
-  perform pg_temp.cerca(r #> '{totales,bs}', 28665.897048, 'captura 02 calculada, Bs');
-  perform pg_temp.cerca(r #> '{totales,usd}', 2349.6636925, 'captura 02 calculada, USD');
+  -- En Unificado: (1.200 + 1.200,84735) × 12,2 = 29.290,33767 Bs; ÷ 12,2 = 2.400,84735.
+  perform pg_temp.cerca(r #> '{totales,bs}', 29290.33767, 'captura 02 calculada, Bs');
+  perform pg_temp.cerca(r #> '{totales,usd}', 2400.84735, 'captura 02 calculada, USD');
 
-  -- Captura 09: un 4Runner híbrido, el unificado sobrescrito a 12. (53.610,4 × 12 + 19.871 × 11,68) ÷ 12 = 72.951,5067 → $72.952; garantía 5.925.
+  -- Captura 09: un 4Runner híbrido en Unificado, el unificado sobrescrito a 12. Compra 46.420,4 + logística 7.190 = 53.610,4 del exterior;
+  -- (53.610,4 + 19.871) × 12 = 881.776,8 Bs; ÷ 12 = 73.481,4 → $73.481. La garantía (5.925) va aparte, fuera del total.
   -- El transporte de 3.700 sale de la fila sembrada de las vagonetas grandes.
   update public.vehiculos set atributos = '{"tipo_vehiculo": "vagonetas_grandes"}' where id = v_veh;
   r := public.cotizacion_evaluar(
@@ -256,10 +287,10 @@ begin
   perform pg_temp.cerca(r #> '{valores,transporte_bolivia}', 3700, 'transporte de la fila sembrada');
   perform pg_temp.cerca(r #> '{totales,grupos,compra,usd}', 46420.4, 'captura 09, compra');
   perform pg_temp.cerca(r #> '{totales,grupos,logistica,usd}', 7190, 'captura 09, logística');
-  perform pg_temp.cerca(r #> '{totales,bs}', 875418.08, 'captura 09, Bs');
-  perform pg_temp.cerca(r #> '{totales,usd}', 72951.50666666667, 'captura 09, USD');
+  perform pg_temp.cerca(r #> '{totales,bs}', 881776.8, 'captura 09, Bs');
+  perform pg_temp.cerca(r #> '{totales,usd}', 73481.4, 'captura 09, USD');
   perform pg_temp.cerca(r #> '{valores,garantia}', 5925, 'captura 09, garantía');
-  if round((r #>> '{totales,usd}')::numeric) <> 72952 then raise exception 'la captura 09 no muestra $72.952'; end if;
+  if round((r #>> '{totales,usd}')::numeric) <> 73481 then raise exception 'la captura 09 no muestra $73.481'; end if;
   if r -> 'faltantes' <> '[]'::jsonb then raise exception 'captura 09: faltan datos: %', r -> 'faltantes'; end if;
 end $$;
 rollback;

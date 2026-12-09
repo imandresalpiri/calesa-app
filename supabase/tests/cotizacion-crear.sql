@@ -326,8 +326,10 @@ begin
   update public.tipos_cambio set valor = valor * 1.5 where clave = 'unificado';
   select valor into v_unif from public.tipos_cambio where clave = 'unificado';
   select valor into v_ofic from public.tipos_cambio where clave = 'oficial';
-  -- La cuenta de la captura 02 con las tarifas de hoy (el humo ya cambió el oficial): 1.200 al unificado y 1.201 de la póliza al oficial, y el total en dólares es eso ÷ el unificado.
-  v_bs := round(1200 * v_unif + 1201 * v_ofic, 2);
+  -- La cuenta de la captura 02 con las tarifas de hoy en el modo Unificado de la hoja sembrada: 1.200 del exterior y 1.201 de la póliza, los
+  -- dos al unificado, y el total en dólares es eso ÷ el unificado (2.401). El oficial no entra: si el modo se ignorara, la aduana iría a él.
+  v_bs := round((1200 + 1201) * v_unif, 2);
+  if v_ofic = v_unif then raise exception 'el oficial y el unificado no se distinguen'; end if;
 
   -- Modo Unificado: el modo queda guardado y la tarifa, congelada.
   r := pg_temp.cc_corre(a, pg_temp.cc_sql(gen_random_uuid(), o, l, v_entradas, v, null, 'unificado'));
@@ -341,7 +343,7 @@ begin
     raise exception 'cambiar la tarifa de la empresa movió una cotización guardada';
   end if;
   update public.tipos_cambio set valor = v_unif where clave = 'unificado';
-  -- Paralelo, el otro modo de la hoja; sin modo, los de la fórmula; y uno que la hoja no ofrece, rechazado.
+  -- Paralelo, otro modo de la hoja; sin modo, los de la fórmula; y uno que la hoja no ofrece, rechazado.
   r := pg_temp.cc_corre(a, pg_temp.cc_sql(gen_random_uuid(), o, l, v_entradas, v, null, 'paralelo'));
   if r ? 'error' or (select modo_tc from public.cotizaciones where id = (r -> 'cotizacion' ->> 'id')::uuid) <> 'paralelo' then raise exception 'el modo paralelo no se guardó: %', r; end if;
   r := pg_temp.cc_corre(a, pg_temp.cc_sql(gen_random_uuid(), o, l, v_entradas, v, null, null));

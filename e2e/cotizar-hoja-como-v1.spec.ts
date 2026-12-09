@@ -112,6 +112,7 @@ test('E2E C1: la dueña cambia la configuración por defecto desde el ⚙ de la 
   // El modo por defecto queda visible: su casilla, marcada y apagada.
   await expect(visibles.getByRole('checkbox', { name: 'Unificado' })).toBeDisabled()
   await visibles.getByRole('checkbox', { name: 'Paralelo' }).click()
+  await visibles.getByRole('checkbox', { name: 'Aduana' }).click()
   await abierto.getByRole('checkbox', { name: 'Mostrar el total en BOB por defecto' }).click()
   await expect(
     abierto.getByRole('checkbox', { name: 'Aplicar también a esta cotización' }),
@@ -123,7 +124,7 @@ test('E2E C1: la dueña cambia la configuración por defecto desde el ⚙ de la 
     page.locator('[data-sonner-toast]').filter({ hasText: 'y la aplicaste a esta cotización' }),
   ).toBeVisible()
   expect(cabeceraPublicada()).toBe('2|unificado|true|["unificado"]')
-  // La hoja abierta cambió como si la persona eligiera: «Unificado» y «Ver total» encendido. Sigue en su versión (la 1, sin la lista de visibles): los dos modos.
+  // La hoja abierta cambió como si la persona eligiera: «Unificado» y «Ver total» encendido. Sigue en su versión (la 1, sin la lista de visibles): los tres modos.
   await expect(modos(page).getByRole('radio', { name: 'Unificado' })).toBeChecked()
   await expect(verTotal(page)).toHaveAttribute('aria-checked', 'true')
   // Una cotización nueva (otra pestaña: sin el borrador de ésta) nace con eso, y el encabezado no muestra el modo oculto.

@@ -8,7 +8,7 @@ import {
   tipearEnLaHoja,
 } from './soporte/cotizar-guardar'
 import { apagarElLive, encenderElLive } from './soporte/live'
-import { capturar } from './soporte/recorrido'
+import { capturar, quieto } from './soporte/recorrido'
 import { sql } from './soporte/sql'
 
 // La hoja de cotizar con el aspecto de las capturas de V1 (`docs/UX.md` › «Flujo 2 — Cotizar», 3 y 4; `docs/DECISIONES.md` › «La hoja con el aspecto de V1»):
@@ -133,9 +133,9 @@ test('los chips son píldoras con la elegida rellena; el interruptor va sin caja
     )
     .toBe(0)
 
-  // Los años del modal, igual: el pulsado relleno.
-  await abrirAvanzado(page)
-  const anio = dialogo(page)
+  // Los años de los atajos (en la hoja de la subasta, bajo su celda), igual: el pulsado relleno.
+  const anio = page
+    .locator('[data-hoja]')
     .getByRole('list', { name: /^Atajos de / })
     .getByRole('button')
     .first()
@@ -167,11 +167,11 @@ test('«Avanzado»: el botón a lo ancho y el modal con sus secciones sin marco,
 }, info) => {
   await abrir(page)
   const boton = page.locator('[data-avanzado]')
-  // A todo el ancho de las secciones (con el menú de 180 px, desde 1280 px «Compra» ya va en media columna).
+  // A todo el ancho de las secciones.
   const ancho = (await page.locator('[data-secciones]').boundingBox())?.width ?? 0
   expect(Math.abs(((await boton.boundingBox())?.width ?? 0) - ancho)).toBeLessThanOrEqual(1)
   await abrirAvanzado(page)
-  for (const seccion of ['cif', 'poliza']) {
+  for (const seccion of ['cif', 'seccion_3']) {
     const marco = dialogo(page).locator(`[data-seccion="${seccion}"]`)
     await expect(marco).toBeVisible()
     expect(await enPx(marco, 'border-top-width')).toBe(0)
@@ -227,13 +227,19 @@ test('editar en el lugar: la caja no se mueve; Enter confirma, Tab confirma y pa
   await expect(lado(page, 'remate', 0)).toContainText('4.300')
 })
 
-test('el alto: la celda mide 56 px en el escritorio; en el celular, cada botón, candado y chip mide 44 × 44', async ({
+test('el alto: la celda mide 56 px en el escritorio (menos en una sección compacta); en el celular, cada botón, candado y chip mide 44 × 44', async ({
   page,
 }, info) => {
   await abrir(page)
   if (info.project.name !== 'movil') {
+    // La hoja de la subasta (la de la demo) es «compacta»: su mínimo es 40 px. «Extras», en el modal, va sin densidad: 56.
+    const compacta = (await xcell(page, 'remate').boundingBox())?.height ?? 0
+    expect(compacta).toBeGreaterThanOrEqual(40)
+    expect(compacta).toBeLessThan(54)
+    await abrirAvanzado(page)
+    await quieto(dialogo(page))
     expect(
-      Math.abs(((await xcell(page, 'remate').boundingBox())?.height ?? 0) - 56),
+      Math.abs(((await xcell(page, 'fob').boundingBox())?.height ?? 0) - 56),
     ).toBeLessThanOrEqual(2)
     return
   }

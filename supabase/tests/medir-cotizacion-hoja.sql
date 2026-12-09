@@ -52,8 +52,9 @@ declare
   f0 public.formulas; v_o uuid; v_t uuid; v_s jsonb; v_clave text; v_vis jsonb; v_id uuid;
 begin
   if (select count(*) from _o) <> 2 then raise exception 'esperaba subasta_usa y planilla_usa con su fórmula publicada'; end if;
-  -- La copia con la tabla del factor DP viva: 1.000 filas con un texto de relleno, para que no quepan en un par de páginas.
-  select f.* into f0 from public.formulas f join _o on f.id = _o.formula where _o.clave = 'subasta_usa';
+  -- La copia con la tabla del factor DP viva: 1.000 filas con un texto de relleno, para que no quepan en un par de páginas. Sale de `planilla_usa`, donde el factor DP
+  -- (su celda y sus atajos) va en una sección de «costos»: la asesora sin ese nivel no recibe la tabla (en la hoja de la subasta lo ve todo el que cotiza).
+  select f.* into f0 from public.formulas f join _o on f.id = _o.formula where _o.clave = 'planilla_usa';
   insert into public.origenes (clave, nombre) values ('medir_hoja_viva', 'Medir hoja viva') returning id into v_o;
   insert into public.formulas (origen_id, version, estado, definicion, params, diseno, visibilidad)
   values (v_o, 1, 'publicada', f0.definicion, f0.params #- '{tablas,depreciacion}', f0.diseno, f0.visibilidad) returning id into v_id;
@@ -80,6 +81,7 @@ begin
   raise notice 'nota|Nodos de las sintéticas: % y %|', (select ids from _o where clave = 'chica'), (select ids from _o where clave = 'grande');
 end $$;
 -- Las capturas con todo el aspecto: un origen con la misma fórmula y su diseño con aspecto en la cabecera, en cada sección y en cada ítem (los tonos de la semilla).
+-- En la rejilla, cada pieza con su tamaño nuevo pasa a una fila propia (4 filas por pieza, lo más alto que se le pone): así no se pisa con otra.
 do $$
 declare f0 public.formulas; v_o uuid; v_id uuid; d jsonb; s jsonb; it jsonb; i int; k int;
 begin
@@ -88,8 +90,10 @@ begin
   for i in 0 .. jsonb_array_length(d -> 'secciones') - 1 loop
     s := (d -> 'secciones' -> i) || jsonb_build_object('ancho', 4 + i % 9, 'alto', 1 + i % 4, 'relleno', 'chico', 'separacion', 'grande', 'densidad', 'compacta',
                                                        'letra', 'chica', 'enfasis', 'fuerte', 'tono', (array['amarillo', 'naranja', 'verde'])[1 + i % 3]);
+    if s ? 'posicion' then s := s || jsonb_build_object('posicion', jsonb_build_object('fila', 1 + 4 * i, 'columna', 1)); end if;
     for k in 0 .. jsonb_array_length(s -> 'items') - 1 loop
       it := (s -> 'items' -> k) || jsonb_build_object('ancho', 1 + (i + k) % 12, 'alto', 1 + k % 4, 'letra', 'grande', 'enfasis', 'fuerte');
+      if it ? 'posicion' then it := it || jsonb_build_object('posicion', jsonb_build_object('fila', 1 + 4 * k, 'columna', 1)); end if;
       s := jsonb_set(s, array['items', k::text], it);
     end loop;
     d := jsonb_set(d, array['secciones', i::text], s);

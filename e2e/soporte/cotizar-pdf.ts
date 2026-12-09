@@ -93,8 +93,8 @@ export type Snapshot = {
 }
 
 // Lo guardado de una cotización con lo de SU versión de la fórmula que pide la cuenta, y la etiqueta del total de la plantilla publicada de su origen. De una
-// cuadrícula (las semillas de USA) se leen con la disposición de la conversión: el primer texto de la fila `total` y el texto de la fila `a_<nodo>` (columna
-// `grupo`) o `n_<nodo>` (columna `concepto`).
+// cuadrícula (las semillas de USA) se leen con la disposición de la conversión: el texto de la fila `total` en la columna `concepto` (si no hay, el primero: la
+// leyenda va en otra) y el texto de la fila `a_<nodo>` (columna `grupo`) o `n_<nodo>` (columna `concepto`).
 export function snapshotDe(id: string): Snapshot {
   return JSON.parse(
     sql(`
@@ -105,7 +105,8 @@ export function snapshotDe(id: string): Snapshot {
         'locale', (select locale from public.ajustes_empresa where id = 1),
         'etiquetaDelTotal', coalesce(pl.d -> 'total' ->> 'etiqueta',
           (select x.c -> 'contenido' ->> 'texto' from jsonb_array_elements(pl.d -> 'celdas') with ordinality x (c, o)
-            where x.c ->> 'fila' = 'total' and x.c -> 'contenido' ? 'texto' order by x.o limit 1), 'Total'),
+            where x.c ->> 'fila' = 'total' and x.c -> 'contenido' ? 'texto'
+            order by x.c ->> 'columna' = 'concepto' desc, x.o limit 1), 'Total'),
         'etiquetas', coalesce(pl.d -> 'etiquetas',
           (select jsonb_object_agg(substr(x.c ->> 'fila', 3), x.c -> 'contenido' ->> 'texto')
              from jsonb_array_elements(pl.d -> 'celdas') x (c)
@@ -167,14 +168,15 @@ export function montosPorGrupo(lineas: string[], s: Snapshot): Map<string, strin
 }
 
 // El total impreso: el primer monto que sigue a la etiqueta del total en su renglón (la leyenda, a su lado, puede sumarse al final) o, si el monto quedó en
-// otro renglón, el de los renglones vecinos (primero los de abajo).
+// otro renglón, el de los renglones vecinos (primero los de abajo). Con «Ver total en moneda local» la fila del total de la semilla mide tres renglones (la
+// leyenda en dos y el monto en Bs) y el de dólares queda dos arriba de la etiqueta.
 export function totalImpreso(lineas: string[], s: Snapshot): string | null {
   const etiqueta = s.etiquetaDelTotal
   const i = lineas.findIndex((l) => l.startsWith(etiqueta))
   if (i < 0) return null
   const enSuRenglon = MONTO.exec(` ${(lineas[i] ?? '').slice(etiqueta.length)}`)?.[1]
   if (enSuRenglon !== undefined) return enSuRenglon
-  for (const vecino of [i + 1, i + 2, i - 1]) {
+  for (const vecino of [i + 1, i + 2, i - 1, i - 2]) {
     const monto = MONTO.exec(lineas[vecino] ?? '')?.[1]
     if (monto !== undefined) return monto
   }

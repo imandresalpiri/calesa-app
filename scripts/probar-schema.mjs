@@ -10,6 +10,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { pruebasEnOrden } from './lib/pruebas-de-la-base.mjs'
 import { cargarDatos } from './lib/datos-de-prueba.mjs'
+import { comprobarSemillaDelCotizador } from './semilla-cotizador/comprobar.mjs'
 
 const base = process.argv[2] ?? 'supabase'
 const db = new PGlite({ extensions: { pg_trgm, citext, unaccent, pgcrypto } })
@@ -146,6 +147,11 @@ for (const f of lista) {
   }
 }
 console.log(`✓ ${ok} archivos aplicados`)
+// La semilla del cotizador sale de la demo (`pnpm semilla:cotizador`): exportar esta base recién sembrada tiene que dar los mismos archivos.
+await comprobarSemillaDelCotizador(db, path.resolve(base, '..')).then(
+  () => console.log('✓ la semilla del cotizador se exporta igual'),
+  (e) => ((process.exitCode = 1), console.error(`✗ semilla del cotizador: ${e.message}`)),
+)
 
 // Los datos que una prueba lee del repo, por archivo (las clases de dato, en `scripts/lib/datos-de-prueba.mjs`). Una prueba que vuelve a
 // ejecutar el texto de una migración de datos (`{ ruta, texto: true }`) se borra con ella al aplastar: `pnpm db:aplastar`.

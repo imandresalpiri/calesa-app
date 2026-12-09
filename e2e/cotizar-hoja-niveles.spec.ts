@@ -243,14 +243,15 @@ test('lo que se ve y no se edita lleva su motivo; con el nivel se edita', async 
   await expect(page.locator('[data-total]')).toContainText('65,00')
 })
 
-test('en la fórmula sembrada de la subasta, quien ve «todos» no recibe ninguno de los nodos de las secciones de «costos»', async ({
+// La hoja sembrada con secciones de «costos» es la de la planilla: la de la subasta no tiene niveles.
+test('en la fórmula sembrada de la planilla, quien ve «todos» no recibe ninguno de los nodos de las secciones de «costos»', async ({
   page,
 }, info) => {
-  const oculto = ocultoDeUnaFormulaSembrada('subasta_usa', 'costos')
+  const oculto = ocultoDeUnaFormulaSembrada('planilla_usa', 'costos')
   expect(oculto.ids.length).toBeGreaterThan(10)
   const buscado: Oculto = { ids: oculto.ids, etiquetas: oculto.etiquetas, numeros: [] }
-  const url = `/cotizaciones/nuevo?origen=${sql("select id from public.origenes where clave = 'subasta_usa'")}`
-  const orden = ordenConAvanzado('subasta_usa')
+  const url = `/cotizaciones/nuevo?origen=${sql("select id from public.origenes where clave = 'planilla_usa'")}`
+  const orden = ordenConAvanzado('planilla_usa', [])
   expect(orden.avanzado.secciones).toEqual(['cif', 'impuestos', 'poliza'])
 
   const sin = await verComo(page, todos, url, { celda: 'remate' })
@@ -259,7 +260,7 @@ test('en la fórmula sembrada de la subasta, quien ve «todos» no recibe ningun
   await expect(page.locator('[data-avanzado]')).toHaveCount(0)
   expect(hallazgos(sin, buscado)).toEqual({ dom: [], rsc: [], recalculo: [] })
   expect(sin.nodos.some((n) => oculto.ids.includes(n ?? ''))).toBe(false)
-  await capturar(page, info, 'cotizar-subasta-todos')
+  await capturar(page, info, 'cotizar-planilla-todos')
 
   const con = await verComo(page, costos, url, { celda: 'remate', avanzado: true })
   // El DOM trae la hoja y, detrás, el diálogo de «Avanzado» (va en un portal, al final).
@@ -269,5 +270,5 @@ test('en la fórmula sembrada de la subasta, quien ve «todos» no recibe ningun
   expect(h.dom.length).toBeGreaterThan(0)
   expect(h.rsc.length).toBeGreaterThan(0)
   expect(h.recalculo.length).toBeGreaterThan(0)
-  await capturar(page, info, 'cotizar-subasta-costos')
+  await capturar(page, info, 'cotizar-planilla-costos')
 })

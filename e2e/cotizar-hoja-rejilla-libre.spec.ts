@@ -21,13 +21,13 @@ import { sql } from './soporte/sql'
 
 // La hoja de cotizar en la rejilla libre (docs/UX.md › «Flujo 2 — Cotizar», 3; docs/GLOSARIO.md › «Posición (en la rejilla)» y «Orden de lectura»), en los dos
 // proyectos: el hueco que deja el editor (`configuracion-hoja-rejilla-libre.spec.ts`, el mismo diseño de `soporte/hoja-en-rejilla.ts`) se respeta a 1.920 px; a
-// 412 px las piezas se apilan en orden de lectura y, al 200 %, nada se encima ni desplaza la página de costado; la subasta sembrada (un diseño de antes, que se
+// 412 px las piezas se apilan en orden de lectura y, al 200 %, nada se encima ni desplaza la página de costado; la planilla sembrada (un diseño de antes, que se
 // convierte al leerlo) dibuja «Avanzado» entre «Aduana» y «Garantía», con sus secciones de 6 columnas de a dos por fila.
 test.describe.configure({ mode: 'serial' })
 
 let duena = ''
 let hoja = { id: '', nombre: '' }
-let subasta = ''
+let planilla = ''
 
 test.beforeAll(async ({}, info) => {
   const proyecto = info.project.name
@@ -38,7 +38,7 @@ test.beforeAll(async ({}, info) => {
   await crearDuenaDePrueba({ email: duena, contrasena: CONTRASENA, nombre: 'Hilda Hueco' })
   hoja = await crearOrigenDeCotizar(proyecto, 'hrejilla', false)
   publicarLaHojaEnLaRejilla(hoja.id, PRECIO_CON_EL_HUECO)
-  subasta = sql("select id from public.origenes where clave = 'subasta_usa'")
+  planilla = sql("select id from public.origenes where clave = 'planilla_usa'")
 })
 
 test.afterAll(async () => {
@@ -148,14 +148,13 @@ test('R5: a 412 px las piezas se apilan en orden de lectura y, al 200 %, nada se
   await capturar(page, info, 'celular-200')
 })
 
-test('R6: la subasta sembrada, un diseño de antes, a 1.920 px: «Avanzado» entre «Aduana» y «Garantía» y las secciones de 6 columnas de a dos; a 412 px, apiladas', async ({
+test('R6: la planilla sembrada, un diseño de antes, a 1.920 px: «Avanzado» entre «Aduana» y «Garantía» y las secciones de 6 columnas de a dos; a 412 px, apiladas', async ({
   page,
 }, info) => {
   await page.setViewportSize(ESCRITORIO)
-  await abrir(page, subasta)
-  await celdaDeLaHoja(page, 'mostrar_garantia').getByRole('switch').click()
+  await abrir(page, planilla)
   await expect(seccion(page, 'garantia')).toBeVisible()
-  const orden = ['hoja', 'cambio', 'compra', 'logistica', 'aduana', 'avanzado', 'garantia']
+  const orden = ['hoja', 'compra', 'logistica', 'aduana', 'avanzado', 'garantia']
   const lugares = await cajasDe(lugaresDeLaHoja(page))
   expect(lugares.map((c) => c.nombre)).toEqual(orden)
   const rejilla = await cajaDe(secciones(page).locator(':scope > div'))
@@ -169,19 +168,19 @@ test('R6: la subasta sembrada, un diseño de antes, a 1.920 px: «Avanzado» ent
   for (const c of lugares.filter((l) => l.nombre !== 'avanzado')) {
     expect(Math.abs(c.ancho / rejilla.ancho - 0.5), c.nombre).toBeLessThan(0.03)
   }
-  for (const nombre of ['cambio', 'logistica']) expect(de(nombre).x).toBeGreaterThan(mitad)
-  for (const nombre of ['hoja', 'compra', 'aduana', 'garantia']) {
+  for (const nombre of ['compra', 'aduana']) expect(de(nombre).x).toBeGreaterThan(mitad)
+  for (const nombre of ['hoja', 'logistica', 'garantia']) {
     expect(Math.abs(de(nombre).x - rejilla.x), nombre).toBeLessThan(2)
   }
   expect(Math.abs(de('avanzado').ancho - rejilla.ancho)).toBeLessThan(2)
   expect(apiladas([de('aduana'), de('avanzado'), de('garantia')])).toBe(true)
   expect(encimadas(lugares)).toEqual([])
-  await capturar(page, info, 'subasta-1920')
+  await capturar(page, info, 'planilla-1920')
 
   await page.setViewportSize(CELULAR)
   await expect.poll(async () => apiladas(await cajasDe(lugaresDeLaHoja(page)))).toBe(true)
   expect((await cajasDe(lugaresDeLaHoja(page))).map((c) => c.nombre)).toEqual(orden)
-  await capturar(page, info, 'subasta-412')
+  await capturar(page, info, 'planilla-412')
 })
 
 test('R7: la celda de tipo de cambio ensanchada en el editor sale más ancha que su vecina de 4 columnas, a 1.920 px', async ({

@@ -165,7 +165,7 @@ for (const clave of ['subasta_usa', 'planilla_usa']) {
       await sinTextoCortado(regionDelTotal(page))
       expect(await celdasFueraDeSuSeccion(hoja(page))).toEqual([])
       // La hoja dibuja las secciones principales; las avanzadas están detrás del botón «Avanzado» (`cotizar-hoja-avanzado.spec.ts` mira su modal).
-      const orden = ordenConAvanzado(clave, clave === 'subasta_usa' ? ['garantia'] : []).hoja
+      const orden = ordenConAvanzado(clave, []).hoja
       expect(await lista(page, 'data-seccion')).toEqual(orden.secciones)
       expect(await lista(page, 'data-nodo')).toEqual(orden.nodos)
       expect(await lista(page, 'data-atajos')).toEqual(orden.atajos)

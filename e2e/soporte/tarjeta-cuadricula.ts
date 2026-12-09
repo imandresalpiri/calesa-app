@@ -49,20 +49,27 @@ export async function publicarComoLaDuena(
   if (publicado.error) throw new Error(`No se publicó la plantilla: ${publicado.error.message}`)
 }
 
-// La N+1 de la fórmula del origen con la comisión en una sección de «costos»: deja de ser del nivel «todos».
+// La N+1 de la fórmula del origen con la comisión en una sección de «costos»: deja de ser del nivel «todos». La hoja de la subasta va en la rejilla: la
+// sección nueva ocupa la fila 3 entera (la 2 es «Avanzado») y la comisión, su primera fila.
 export function publicarConLaComisionEnCostos(origenId: string): void {
   sql(`
     do $f$
-    declare v1 public.formulas; v_secciones jsonb; v_diseno jsonb;
+    declare v1 public.formulas; v_secciones jsonb; v_diseno jsonb; v_rejilla boolean; v_restringida jsonb;
     begin
       select * into v1 from public.formulas where origen_id = ${literal(origenId)}::uuid and estado = 'publicada';
-      v_secciones := (select jsonb_agg(case when s ->> 'id' = 'logistica'
-                                            then jsonb_set(s, '{items}', (select jsonb_agg(i order by n) from jsonb_array_elements(s -> 'items') with ordinality x (i, n)
-                                                                          where i ->> 'nodo' is distinct from 'comision'))
-                                            else s end order by o)
+      v_rejilla := jsonb_path_exists(v1.diseno, 'lax $.secciones[*].posicion');
+      v_restringida := jsonb_build_object('id', 'restringida', 'titulo', 'Restringida', 'presentacion', 'principal', 'nivel_ver', 'costos', 'nivel_editar', 'costos',
+                                          'items', jsonb_build_array(case when v_rejilla
+                                                                          then jsonb_build_object('tipo', 'celda', 'nodo', 'comision', 'ancho', 12,
+                                                                                                  'posicion', jsonb_build_object('fila', 1, 'columna', 1))
+                                                                          else jsonb_build_object('tipo', 'celda', 'nodo', 'comision', 'ancho', 'completo') end));
+      if v_rejilla then
+        v_restringida := v_restringida || jsonb_build_object('ancho', 12, 'posicion', jsonb_build_object('fila', 3, 'columna', 1));
+      end if;
+      v_secciones := (select jsonb_agg(jsonb_set(s, '{items}', coalesce((select jsonb_agg(i order by n) from jsonb_array_elements(s -> 'items') with ordinality x (i, n)
+                                                                         where i ->> 'nodo' is distinct from 'comision'), '[]'::jsonb)) order by o)
                         from jsonb_array_elements(v1.diseno -> 'secciones') with ordinality y (s, o))
-                  || jsonb_build_array(jsonb_build_object('id', 'restringida', 'titulo', 'Restringida', 'presentacion', 'principal', 'nivel_ver', 'costos',
-                                                          'nivel_editar', 'costos', 'items', jsonb_build_array(jsonb_build_object('tipo', 'celda', 'nodo', 'comision', 'ancho', 'completo'))));
+                  || jsonb_build_array(v_restringida);
       v_diseno := jsonb_set(v1.diseno, '{secciones}', v_secciones);
       update public.formulas set estado = 'archivada' where id = v1.id;
       insert into public.formulas (origen_id, version, estado, definicion, params, diseno, visibilidad, nota, publicado_en)

@@ -232,6 +232,7 @@ Sólo el porqué; el cómo, en `docs/COTIZADOR.md` y las fichas de `cotizaciones
 
 ### Estructura y reglas de base
 
+- **La semilla del cotizador sale de la demo** (`pnpm semilla:cotizador`, sólo lee): sin Storage (el logo, el de fábrica), con sus ids y su publicada activa como v1. Lo que no valide se arregla en `arreglos.mjs`, nunca aflojando un `validar_*`.
 - **Áreas y núcleo.** Un área no importa otra y el núcleo no importa áreas (`areas-de-cotizaciones.test.ts`): lo que cruza áreas va por huecos o se compone en `src/app`.
 - **Lo que no se ve no viaja.** Grant por columna; las lecturas recortan por nivel sin ser oráculo; un detector sobre `pg_proc` exige registrar toda función que lea contenido. Niveles: sólo estrechan, ver restringido con editar abierto se rechaza, la fórmula sólo viaja con `cotizaciones.configurar`.
 - **Buscar: una función aparte, invocadora, una ruta por fuente.** Bajo la RLS el `ilike` sobre `cotizaciones` no usa índice: cada fuente nombra hasta 50 ids (`acotada`) y lee por su índice; el título, por un ayudante definer que sólo nombra lo que quien busca ve. Por autor, las ajenas sólo donde se ve «todos».
