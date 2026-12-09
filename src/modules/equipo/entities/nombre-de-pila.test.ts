@@ -13,6 +13,11 @@ describe('nombreDeSaludoDelPerfil', () => {
     ['MARIANELARODRIGUEZ', 'Marianela'],
     // Gana el prefijo más largo.
     ['maximilianorojas', 'Maximiliano'],
+    // Junto a un nombre corto («mar», «sol», «yamil») están sus formas largas: no se cortan.
+    ['marielenaquispe', 'Marielena'],
+    ['solangegutierrez', 'Solange'],
+    ['yamilethcondori', 'Yamileth'],
+    ['marlonvillarroel', 'Marlon'],
     // Hasta 12 letras se toma la palabra entera, esté o no en la lista.
     ['Xiomaraluz', 'Xiomaraluz'],
   ])('«%s» → «%s»', (nombre, saludo) => {
