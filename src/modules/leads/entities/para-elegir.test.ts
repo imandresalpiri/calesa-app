@@ -16,7 +16,15 @@ describe('leads para elegir', () => {
     ])
     expect(leads?.map((l) => l.numeros.numero)).toEqual([12, null])
     expect(
-      conAsesores(leads ?? [], new Map([[OTRO, { oportunidadesAbiertas: 0, duenoNombre: 'Eva' }]])),
+      conAsesores(
+        leads ?? [],
+        new Map([
+          [
+            OTRO,
+            { oportunidadesAbiertas: 0, duenoNombre: 'Eva', pista: null, embudosConAbierta: 0 },
+          ],
+        ]),
+      ),
     ).toMatchObject([
       { id: ID, asesor: null },
       { id: OTRO, asesor: 'Eva' },

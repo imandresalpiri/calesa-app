@@ -92,11 +92,76 @@ describe('quien tiene el lead', () => {
 describe('lo que trae la base por página', () => {
   const id = '3f2b1c9e-6a4d-4e8b-9c1a-2d7e5f0a8b13'
 
-  it('arma un mapa por lead', () => {
+  const oportunidad = '7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f'
+  const embudo = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d'
+  const etapa = '9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8d7e6f'
+  const pista = {
+    id: oportunidad,
+    titulo: 'Hilux',
+    embudo_id: embudo,
+    embudo_nombre: 'Ventas',
+    etapa_id: etapa,
+    etapa_nombre: 'Cotizado',
+  }
+
+  it('arma un mapa por lead, sin pista', () => {
     const mapa = datosDeTarjetaDesde([
-      { lead_id: id, oportunidades_abiertas: 2, dueno_nombre: 'Ana' },
+      {
+        lead_id: id,
+        oportunidades_abiertas: 0,
+        dueno_nombre: 'Ana',
+        pista: null,
+        embudos_con_abierta: 0,
+      },
     ])
-    expect(mapa.get(id)).toEqual({ oportunidadesAbiertas: 2, duenoNombre: 'Ana' })
+    expect(mapa.get(id)).toEqual({
+      oportunidadesAbiertas: 0,
+      duenoNombre: 'Ana',
+      pista: null,
+      embudosConAbierta: 0,
+    })
+  })
+
+  it('con pista, en camelCase', () => {
+    const mapa = datosDeTarjetaDesde([
+      {
+        lead_id: id,
+        oportunidades_abiertas: 2,
+        dueno_nombre: 'Ana',
+        pista,
+        embudos_con_abierta: 2,
+      },
+    ])
+    expect(mapa.get(id)).toEqual({
+      oportunidadesAbiertas: 2,
+      duenoNombre: 'Ana',
+      pista: {
+        id: oportunidad,
+        titulo: 'Hilux',
+        embudoId: embudo,
+        embudoNombre: 'Ventas',
+        etapaId: etapa,
+        etapaNombre: 'Cotizado',
+      },
+      embudosConAbierta: 2,
+    })
+  })
+
+  it('una pista rota se pierde sola y la fila se queda; sin conteo de embudos, 0', () => {
+    const mapa = datosDeTarjetaDesde([
+      {
+        lead_id: id,
+        oportunidades_abiertas: 1,
+        dueno_nombre: 'Ana',
+        pista: { ...pista, etapa_id: 'no-es-un-id' },
+        embudos_con_abierta: null,
+      },
+    ])
+    expect(mapa.get(id)).toMatchObject({
+      oportunidadesAbiertas: 1,
+      pista: null,
+      embudosConAbierta: 0,
+    })
   })
 
   it('una forma rota da un mapa vacío', () => {

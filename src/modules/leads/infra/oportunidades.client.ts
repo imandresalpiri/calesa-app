@@ -3,12 +3,13 @@
 import { errorDePostgrest, fallo, ok } from '@/shared/lib/errores'
 import { TAMANO_DE_VER_MAS } from '@/shared/lib/paginacion'
 import { createClient } from '@/shared/lib/supabase/browser'
-import { oportunidadesDelLeadDesde } from '../entities/oportunidad'
+import { OPORTUNIDADES_VISIBLES_DEL_LEAD, oportunidadesDelLeadDesde } from '../entities/oportunidad'
 import { LEIDAS_PARA_EL_AVISO } from '../entities/oportunidad-rapida'
 import { abiertasPorEmbudoDesde } from '../entities/oportunidad-unica'
 import type {
   LectorDelAvisoDeOportunidades,
   LectorDeMasOportunidades,
+  LectorDeOportunidadesDelLead,
 } from '../entities/repositorios-de-oportunidades'
 
 export const leerMasOportunidades: LectorDeMasOportunidades = async ({ leadId, antes }) => {
@@ -35,6 +36,22 @@ export const leerOportunidadesDelAviso: LectorDelAvisoDeOportunidades = async (l
   const { data, error } = await createClient().rpc('lead_oportunidades', {
     p_lead: leadId,
     p_tamano: LEIDAS_PARA_EL_AVISO,
+  })
+  if (error) {
+    return { ok: false, error: errorDePostgrest(error) }
+  }
+  const pagina = oportunidadesDelLeadDesde(data)
+  return pagina
+    ? ok({ ...pagina, abiertasPorEmbudo: abiertasPorEmbudoDesde(data) })
+    : fallo('inesperado', 'No pudimos leer las oportunidades.')
+}
+
+// El bloque «Oportunidades» del modal de embudos del lead (`/leads` › Tarjetas): la misma primera página que lee la ficha en el servidor
+// (`getOportunidadesDelLead`), con `abiertas_por_embudo`, leída al abrir el modal.
+export const leerOportunidadesDelBloque: LectorDeOportunidadesDelLead = async (leadId) => {
+  const { data, error } = await createClient().rpc('lead_oportunidades', {
+    p_lead: leadId,
+    p_tamano: OPORTUNIDADES_VISIBLES_DEL_LEAD,
   })
   if (error) {
     return { ok: false, error: errorDePostgrest(error) }
