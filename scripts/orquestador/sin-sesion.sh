@@ -111,10 +111,10 @@ caidos_ajenos() {
       grep -oE 'e2e/[A-Za-z0-9_./-]+\.spec\.ts' <<<"$log" | grep -qxF -f <(printf '%s\n' "$propios") && return 1
       # Y uno que sólo cae en esta rama también: sin señal de main u otro PR, va la sesión.
       local hay=""
-      for spec in $(grep -oE 'e2e/[A-Za-z0-9_./-]+\.spec\.ts' <<<"$log" | sort -u); do
+      while read -r spec; do
         hay=1
         spec_cae_fuera "$pr" "$spec" "$run" || return 1
-      done
+      done < <(grep -oE 'e2e/[A-Za-z0-9_./-]+\.spec\.ts' <<<"$log" | sort -u)
       [ -n "$hay" ] || return 1
       CAIDOS_QUE="$CAIDOS_QUE, $nombre (e2e que cae también fuera de la rama)"
       CAIDOS_E2E=1
