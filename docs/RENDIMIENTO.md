@@ -29,7 +29,7 @@ anota aquí). Tope = lo que se dibuja o se lee de una vez; presupuesto = lo que 
 
 A menos del 5 % de su tope (medido / tope):
 
-- JS en frío (KB gz): `/leads/[id]` 610,9 / 620 · `/leads` 555,3 / 560 · `/vehiculos/[id]` 535,7 / 550 · `/cotizaciones/nuevo` 492 / 500 ·
+- JS en frío (KB gz): `/leads/[id]` 610,9 / 620 · `/leads` 560,6 / 590 · `/vehiculos/[id]` 535,7 / 550 · `/cotizaciones/nuevo` 492 / 500 ·
   `/cotizaciones/[id]` 502,1 / 510 · `/cotizaciones` 409,9 / 420 · `/cotizaciones/papelera` 447 / 450 · `/logistica/vehiculo/[id]`
   487,1 / 490 · `/logistica` 382,2 / 390, `/fase/[fase]` 391,5 / 400 · `/vehiculos` 514,1 / 530 · del origen `/fases` 464,6 / 470, `/planilla`
   513,4 / 520, `/hoja` 429 / 430, `/tarjeta` 433,7 / 440, `/campos` 421,7 / 430, `/categorias` 422,5 / 430, `puesta-en-marcha/formula` 467,5 / 470.
@@ -132,9 +132,9 @@ Mide `medir-escala.sql` salvo que se diga otro.
 - La cartera corta («la chica», o «todos» con `leads_cartera_corta()` ≤ 5.000) va por `leads_cartera_vista` e
   `leads_asesores_listado_idx (usuario_id, lead_creado_en desc, lead_id desc) include (tipo_acceso, revocado_en) where revocado_en is null`
   (`fuenteDelListado()`): ≤ 3.000 descartes con 62.000 y 212.000.
-- Tarjetas de `/leads`: `leads_de_la_pagina(ids)`, una llamada por página (hasta `MAXIMO_DE_PAGINA_DE_LEADS` ids), las oportunidades abiertas por
-  `oportunidades_lead_abiertas_idx` con `limit 10` por lead y el dueño por `leads_asesores`. Sólo se dibuja la vista
-  elegida (`<UnaSolaVista>`). La tarjeta del celular pesa ~55 nodos (`e2e/leads-escala.spec.ts`).
+- Tarjetas de `/leads`: `leads_de_la_pagina(ids)`, una llamada por página: las abiertas de quien mira por `oportunidades_lead_abiertas_idx`
+  (`limit 10` por lead, con la pista y los embudos) y el dueño por `leads_asesores`; 100 ids, ≈ 51 ms (`medir-leads-de-la-pagina`).
+  Sólo la vista elegida (`<UnaSolaVista>`); la tarjeta del celular, ~58 nodos (`leads-escala`).
 - Último seguimiento y próximo recordatorio (`medir-leads-ultimo-contacto.sql`): subconsultas `limit 1` por `seguimientos_lead_fecha_idx`
   y `recordatorios_lead_pendientes_idx`; el costo por fila no cambia con 40 seguimientos por lead.
 - «Míos» por lo más reciente (`leerMios`, `medir-cartera-reciente.sql`): `leads_asesores_reciente_idx`, sin `Sort`. **Límite aceptado:**

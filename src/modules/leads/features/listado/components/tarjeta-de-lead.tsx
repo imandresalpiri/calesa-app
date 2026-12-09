@@ -23,6 +23,8 @@ import { MenuDeLaFila } from './menu-de-la-fila'
 import { MarcasDelPie } from './pie-de-la-tarjeta'
 import { SeguimientoDeTarjeta } from './seguimiento-de-tarjeta'
 import { telefonoDeLista } from './telefono-de-lista'
+import { FilaDeLaOportunidad } from './fila-de-la-oportunidad'
+import { usePistas } from './pistas-del-listado'
 import type { DatosDeLaLista, ParaMarcar } from './tipos'
 import { rutaDeLaFicha } from './tipos'
 import type { ParaUltimoContacto } from './ultimo-contacto'
@@ -91,6 +93,7 @@ export function TarjetaDeLead(props: Props) {
   const puedeEditar = marcar.edicion.editar && lead.enCartera
   const puedeAnotar = marcar.alAccion !== null && lead.enCartera
   const alAccion = marcar.alAccion
+  const pistas = usePistas()
   return (
     <TarjetaDeLista
       idDeVisto={lead.id}
@@ -126,6 +129,7 @@ export function TarjetaDeLead(props: Props) {
           <div className="border-t border-dashed border-(--color-line-strong) pt-2">
             <SeguimientoDeTarjeta lead={lead} contexto={contexto} />
           </div>
+          <FilaDeLaOportunidad lead={lead} marcar={marcar} />
           <div className="flex min-h-[44px] flex-wrap items-center gap-1 md:min-h-8">
             {puedeEditar ? <CambiarTipo lead={lead} tipos={tipos} cambio={cambio} /> : null}
             <span className="ml-auto flex items-center gap-1">
@@ -136,7 +140,7 @@ export function TarjetaDeLead(props: Props) {
         <ContactoDeTarjeta
           dias={dias}
           urgencia={urgenciaDeContacto(dias)}
-          oportunidades={lead.tarjeta?.oportunidadesAbiertas ?? null}
+          oportunidades={pistas.datosDe(lead)?.oportunidadesAbiertas ?? null}
           primerContacto={lead.ultimoSeguimientoEn === null}
           alAnotar={
             puedeAnotar && alAccion !== null

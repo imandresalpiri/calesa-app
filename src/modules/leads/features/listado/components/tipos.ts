@@ -4,6 +4,7 @@ import type { TipoDeLeadEnCatalogo } from '../../../entities/catalogos'
 import type { OrigenDeLead } from '../../../entities/alta'
 import type { OrigenConEstado } from '../../../entities/ficha'
 import type { CampoDeLead } from '../../../entities/campo'
+import type { Embudo } from '../../../entities/embudo'
 import type { Etiqueta } from '../../../entities/etiqueta'
 import type { FilaDeLead, OrdenDelListado } from '../../../entities/listado'
 import { rutaDelLead } from '../../../entities/ruta-por-lead'
@@ -25,6 +26,8 @@ export type DatosDeLaLista = {
   numeroBuscado?: number | null
   // Los filtros ordenan (`?modo=ordenar`): después de esa cantidad de filas va «No cumplen los filtros». Nulo si filtran.
   orden?: OrdenDelListado | null
+  // Los embudos de quien mira con sus etapas: dibujan la pista de etapas de cada tarjeta. Vacío si no se pudieron leer.
+  embudos: readonly Embudo[]
 }
 
 // Lo que necesita el «⋯» de cada fila: la lista de etiquetas (con crear), abrir «Gestionar», qué

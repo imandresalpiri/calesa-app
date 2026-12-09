@@ -1122,7 +1122,12 @@ nombran los grupos de una fórmula y el diseño. **Guarda al instante** (fuera d
 - **Tarjetas** (`/leads`, `?vista=tarjetas`): una por renglón, mismo alto, en dos partes (apiladas bajo 42 rem y al 200 %), con el «⋯»
   sobrepuesto arriba a la derecha, sin columna propia (apiladas, el nombre se corta antes de él). **Izquierda:**
   punto azul si no se abrió, nombre (enlace a la ficha), tipo, chip del dueño («Yo»), N.º, «Último visto»/«Visto», etiquetas, teléfono y,
-  bajo una línea punteada, «ÚLTIMO SEGUIMIENTO · HACE 21 DÍAS» con su tipo y título (privado ajeno: sólo cuándo); al pie «Cambiar tipo»
+  bajo una línea punteada, «ÚLTIMO SEGUIMIENTO · HACE 21 DÍAS» con su tipo y título (privado ajeno: sólo cuándo); debajo, en una fila de alto
+  fijo, la **pista de etapas** de su abierta (la del embudo por defecto o la más reciente): embudo (desde 28 rem), puntos, etapa y «+N embudos ▸»
+  (`?panel=embudos-del-lead&para=<id>`: el bloque «Oportunidades» en un modal, con «Abrir ficha»; «Nueva», «Editar» y perder van a la ficha). Se
+  mueve arrastrando el punto, con ←/→ y Enter (Esc cancela; se anuncia) o, bajo 36 rem, con «Mover a…», sin salir de la lista y con «Deshacer»;
+  una perdida pide el motivo (`?panel=mover-oportunidad`). Sin cartera o sin `leads.editar`, de sólo lectura con el motivo en `title`. Sin
+  abierta: «Sin oportunidad abierta» y «+ Oportunidad». Al pie «Cambiar tipo»
   (guarda al elegir, con «Deshacer»; con `PT409` o sin red vuelve al anterior y avisa; cartera y `leads.editar`), tachar y favorito.
   **Derecha**, de fondo según la urgencia (14 días o más, o nunca; 7 a 13; menos) y al ras del borde de la tarjeta (arriba, abajo y derecha;
   apilada, abajo y los costados), con su texto a la izquierda: los días sin contacto, las oportunidades abiertas (hasta

@@ -222,6 +222,11 @@ export const MEDICIONES_CON_VOLUMEN = [
     'mediana de 5 de 7 corridas',
   ],
   [
+    'supabase/tests/medir-leads-de-la-pagina.sql',
+    'Lo que la tarjeta de /leads pide por página (leads_de_la_pagina(): abiertas, dueño, pista de etapas y embudos con una abierta) con el máximo de ids, cada lead con 12 abiertas de Ana, 12 cerradas y 12 de la dueña, un lead con 1.000 abiertas y 20.000 de fondo, como authenticated y con el plan genérico: la consulta por oportunidades_lead_abiertas_idx sin Seq Scan ni Sort de más de 10 filas, los bloques de oportunidades que no crecen con las abiertas de un lead, ≤ 30 ms (Ana y la dueña); la guarda sin el índice',
+    'mediana de 5 de 7 corridas',
+  ],
+  [
     'supabase/tests/medir-relacionados.sql',
     'Los relacionados de un vehículo y de un lead (vehiculo_relacionados(), lead_relacionados() y sus páginas «Ver todos») con un vehículo de 5.000 interesados y 2.000 cotizaciones sobre 300 leads, y un lead de 1.000 vinculados, 1.000 interesados y 2.000 cotizaciones, como Ana («propios») y la dueña con el plan genérico: el plan de cada consulta por su índice, sin Sort ni Seq Scan; los bloques leídos no crecen con N (5.000 contra 300); ≤ 20 ms por llamada',
     'mediana de 5 de 7 corridas',

@@ -31,3 +31,6 @@ export type ContadorDeLeads = (
 export type LectorDeTarjetas = (
   ids: readonly string[],
 ) => Promise<Resultado<Map<string, DatosDeTarjeta>>>
+
+// Lo de la tarjeta de un solo lead, releído en el navegador tras mover su pista; nulo si ya no se ve.
+export type LectorDeTarjetaDelLead = (id: string) => Promise<Resultado<DatosDeTarjeta | null>>

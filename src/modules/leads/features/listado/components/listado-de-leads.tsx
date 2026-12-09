@@ -35,6 +35,7 @@ import { AvisoDePrivados } from './aviso-de-privados'
 import { AvisoDeTachadosOcultos } from './aviso-de-tachados-ocultos'
 import { BotonNuevoLead } from './boton-nuevo-lead'
 import { PieDeFiltros } from './pie-de-filtros'
+import { PistasDelListado } from './pistas-del-listado'
 import { ResultadoDelListado } from './resultado-del-listado'
 import { useOpcionesDelListado } from './opciones-del-listado'
 import type { DatosDeLaLista, ParaMarcar } from './tipos'
@@ -182,7 +183,8 @@ function PanelesDeLasFilas(
   )
 }
 
-// La lista con las marcas de «visto» de su página (una lectura). Ninguno se abre acá: lo registra la ficha (`RegistrarVisto`).
+// La lista con las marcas de «visto» de su página (una lectura; ninguno se abre acá: lo registra la ficha, `RegistrarVisto`) y las pistas de
+// etapas de sus tarjetas.
 function ResultadoConVistos(props: ComponentProps<typeof ResultadoDelListado>) {
   return (
     <ProveedorDeMarcasDeVisto
@@ -191,7 +193,9 @@ function ResultadoConVistos(props: ComponentProps<typeof ResultadoDelListado>) {
       ids={props.pagina.filas.map((fila) => fila.id)}
       abierto={null}
     >
-      <ResultadoDelListado {...props} />
+      <PistasDelListado filas={props.pagina.filas} embudos={props.embudos}>
+        <ResultadoDelListado {...props} />
+      </PistasDelListado>
     </ProveedorDeMarcasDeVisto>
   )
 }

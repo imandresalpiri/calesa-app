@@ -280,6 +280,8 @@ export const CLAVE_DE_OPORTUNIDAD = 'oportunidad'
 export const PANEL_MOVER_OPORTUNIDAD = 'mover-oportunidad'
 // No `etapa`: en el celular `?etapa=` es la pestaña elegida del tablero (`CLAVE_DE_ETAPA`) y el modal la pisaría.
 export const CLAVE_DE_ETAPA_A_MOVER = 'destino'
+// Los embudos de un lead desde su tarjeta de `/leads` (`?panel=embudos-del-lead&para=<leadId>`): el bloque «Oportunidades» de la ficha en un modal.
+export const PANEL_EMBUDOS_DEL_LEAD = 'embudos-del-lead'
 export const MENSAJE_DE_OPORTUNIDAD_A_MOVER_NO_DISPONIBLE =
   'Esa oportunidad ya no está en la lista.'
 

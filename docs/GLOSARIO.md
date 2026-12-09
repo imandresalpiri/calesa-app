@@ -264,6 +264,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Vista de embudo** — `/leads?vista=embudo`: kanban de tus oportunidades.
 - **Embudo filtrado por lead** — `&lead=<id>`, `embudo_tablero_del_lead()`: tus oportunidades de un lead.
 - **Embudo del lead** — `<OportunidadesDelLead>`: el bloque «Oportunidades» de la ficha.
+- **Pista de etapas** — `<PistaDeEtapas>`, `leads_de_la_pagina().pista`: en la tarjeta de `/leads`, la abierta del lead sobre las etapas de su embudo; se arrastra.
+- **Embudos del lead** — `?panel=embudos-del-lead&para=<id>`: desde «+N embudos» de la tarjeta, el bloque «Oportunidades» del lead en un modal.
 - **Portal del cliente** — `accesos_portal` / `web.portal_*`: lo que el cliente ve en la web con código y clave.
 - **Mensaje del portal** — `ajustes_leads.portal_mensaje`: texto para WhatsApp al dar acceso.
 - **Ajustes de leads** — `ajustes_leads`: fila única con las plantillas de leads.

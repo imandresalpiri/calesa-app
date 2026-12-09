@@ -21,6 +21,7 @@ import { unParametro } from '@/shared/lib/rutas'
 import {
   contarLeadsHasta,
   leerCatalogosDeLead,
+  leerEmbudos,
   leerEtiquetas,
   leerLayoutDeLeads,
   leerTarjetasDeLaPagina,
@@ -30,6 +31,7 @@ import type { OrigenConEstado } from '../../entities/ficha'
 import type { TipoDeSeguimientoEnCatalogo } from '../../entities/ultimo-contacto'
 import { CLAVE_DE_ALCANCE, alcanceDelListado, type ModoDelListado } from '../../entities/alcance'
 import type { CampoDeLead } from '../../entities/campo'
+import type { Embudo } from '../../entities/embudo'
 import type { Etiqueta } from '../../entities/etiqueta'
 import { esquemaDeFiltrosDeLeads, interpretarBusqueda } from '../../entities/filtros'
 import { filtrosDescartados, type FiltroDescartado } from '../../entities/filtros-descartados'
@@ -84,6 +86,9 @@ export type DatosDelListado = {
   // Los tipos de seguimiento (también los apagados) y el instante en que se leyó la página: dicen «hace 3 días» en cada fila.
   tiposDeSeguimiento: TipoDeSeguimientoEnCatalogo[]
   ahora: string
+  // Los embudos de quien mira con sus etapas en orden: dibujan la pista de etapas de cada tarjeta. Si no se pudieron leer, vacío: la pista
+  // va como texto, sin puntos.
+  embudos: Embudo[]
 }
 
 type Entrada = {
@@ -138,7 +143,8 @@ function permisosDelListado(permisos: Permisos) {
   }
 }
 
-// Lo de la tarjeta (oportunidades abiertas y dueño): una llamada con los ids de la página. Si falla, la página se dibuja igual, sin eso.
+// Lo de la tarjeta (oportunidades abiertas, dueño, la pista de etapas y en cuántos embudos tiene una abierta): una llamada con los ids de la
+// página. Si falla, la página se dibuja igual, sin eso.
 async function conLoDeLaTarjeta(pagina: Pagina<FilaDeLead>): Promise<Pagina<FilaDeLead>> {
   const tarjetas = await leerTarjetasDeLaPagina(pagina.filas.map((fila) => fila.id))
   if (!tarjetas.ok) {
@@ -202,7 +208,7 @@ export async function leerListadoDeLeads(entrada: Entrada): Promise<Resultado<Da
     return condicionesDe
   }
   const tamano = tamanoDeEstaPagina(parametros, preferenciaDePagina)
-  const [leida, ocultos] = await Promise.all([
+  const [leida, ocultos, embudos] = await Promise.all([
     leerPaginaDeLeads({
       ordena,
       condicionesDe: (tramo) => condicionesDe.data(valores, tramo),
@@ -213,6 +219,7 @@ export async function leerListadoDeLeads(entrada: Entrada): Promise<Resultado<Da
     ocultaTachados(valores)
       ? contarLeadsHasta(condicionesDe.data(soloTachados(valores, ordena)), TOPE_DE_OCULTOS)
       : null,
+    leerEmbudos(),
   ])
   if (!leida.ok) {
     return leida
@@ -240,6 +247,7 @@ export async function leerListadoDeLeads(entrada: Entrada): Promise<Resultado<Da
       ...permisosDelListado(permisos),
       tiposDeSeguimiento: catalogos.tiposDeSeguimiento,
       ahora: new Date().toISOString(),
+      embudos: embudos.ok ? embudos.data : [],
     },
   }
 }
