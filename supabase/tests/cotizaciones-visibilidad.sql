@@ -1293,13 +1293,15 @@ end $$;
 rollback;
 
 -- @test visibilidad: cotizacion_evaluar devuelve sólo lo que se ve (con el total y lo aparte), no sirve de oráculo y sólo deja elegir los modos de la hoja a quien no configura
--- Con la fórmula sembrada de `subasta_usa` y su visibilidad compilada: los nodos de «Avanzado» son del nivel «costos» y `nacionalizacion`, el total y la garantía son de todos.
+-- Con la fórmula sembrada de `planilla_usa` y su visibilidad compilada: los nodos de «Avanzado» son del nivel «costos» y `nacionalizacion`, el total y la garantía son de todos.
+-- Los modos, con la de `subasta_usa` (la única sembrada con modos en la hoja).
 begin;
 do $$
 declare
   sin constant uuid := '00000000-0000-0000-0000-000000000e01'; con constant uuid := '00000000-0000-0000-0000-000000000e02'; cfg constant uuid := '00000000-0000-0000-0000-000000000e03';
   solo_crear constant uuid := '00000000-0000-0000-0000-000000000e04'; sin_crear constant uuid := '00000000-0000-0000-0000-000000000e05';
-  o uuid := (select id from public.origenes where clave = 'subasta_usa'); f uuid := (select id from public.formulas where origen_id = o and estado = 'publicada');
+  o uuid := (select id from public.origenes where clave = 'planilla_usa'); f uuid := (select id from public.formulas where origen_id = o and estado = 'publicada');
+  om uuid := (select id from public.origenes where clave = 'subasta_usa'); fm uuid := (select id from public.formulas where origen_id = om and estado = 'publicada');
   v_vis jsonb; v_costos text[]; v_todos text[]; r jsonb; r2 jsonb; v_q text; v_libre jsonb; v_unificado jsonb; v_msg text;
 begin
   select visibilidad into v_vis from public.formulas where id = f;
@@ -1311,8 +1313,9 @@ begin
   perform pg_temp.cv_persona(solo_crear, jsonb_build_array(jsonb_build_object('clave', 'cotizaciones.crear')));
   perform pg_temp.cv_persona(sin_crear, jsonb_build_array(jsonb_build_object('clave', 'cotizaciones.ver')));
   v_unificado := (select jsonb_build_object('buckets', (select jsonb_object_agg(b ->> 'bucket', b ->> 'nodo') from jsonb_array_elements(m -> 'buckets') b), 'total_en', m ->> 'total_en')
-                    from public.formulas x, jsonb_array_elements(x.diseno -> 'cabecera' -> 'modos') m where x.id = f and m ->> 'clave' = 'unificado');
-  v_libre := '{"buckets": {"exterior": "tc_oficial", "aduana": "tc_oficial"}, "total_en": "tc_oficial"}';
+                    from public.formulas x, jsonb_array_elements(x.diseno -> 'cabecera' -> 'modos') m where x.id = fm and m ->> 'clave' = 'unificado');
+  -- Uno que ningún modo de la hoja tiene (todo al oficial es el modo «Aduana»).
+  v_libre := '{"buckets": {"exterior": "tc_oficial", "aduana": "tc_paralelo"}, "total_en": "tc_unificado"}';
   if v_unificado is null then raise exception 'la fórmula sembrada debía traer el modo unificado'; end if;
 
   -- 1. Sin el nivel: ninguna clave de «costos» en valores, estados ni fuentes; el total y lo aparte, sí; ningún subtotal delata un nodo oculto (los grupos de la semilla no los llevan).
@@ -1348,12 +1351,12 @@ begin
   r := pg_temp.cv_corre(sin, format('select public.cotizacion_evaluar(%L, null, %L)', '{"overrides": {"fob": "x"}}', o));
   r2 := pg_temp.cv_corre(sin, format('select public.cotizacion_evaluar(%L, null, %L)', '{"overrides": {"zz_no_existe": "x"}}', o));
   if r ->> 'error' is null or replace(r::text, 'fob', 'zz_no_existe') is distinct from r2::text then raise exception 'la forma de un override oculto se distingue: % contra %', r, r2; end if;
-  -- 4. El modo: quien no configura sólo elige uno de los de la hoja; quien configura, cualquiera.
-  r := pg_temp.cv_corre(sin, format('select public.cotizacion_evaluar(%L, null, %L, null, %L)', '{"inputs": {"remate": 14200}}', o, v_unificado));
+  -- 4. El modo (en subasta_usa): quien no configura sólo elige uno de los de la hoja; quien configura, cualquiera.
+  r := pg_temp.cv_corre(sin, format('select public.cotizacion_evaluar(%L, null, %L, null, %L)', '{"inputs": {"remate": 14200}}', om, v_unificado));
   if r ? 'error' then raise exception 'un modo de la hoja se rechaza: %', r; end if;
-  r := pg_temp.cv_corre(sin, format('select public.cotizacion_evaluar(%L, null, %L, null, %L)', '{"inputs": {"remate": 14200}}', o, v_libre));
+  r := pg_temp.cv_corre(sin, format('select public.cotizacion_evaluar(%L, null, %L, null, %L)', '{"inputs": {"remate": 14200}}', om, v_libre));
   if r ->> 'error' is null or position('modo' in lower(r ->> 'mensaje')) = 0 then raise exception 'un modo libre se acepta: %', r; end if;
-  r := pg_temp.cv_corre(cfg, format('select public.cotizacion_evaluar(%L, null, %L, null, %L)', '{"inputs": {"remate": 14200}}', o, v_libre));
+  r := pg_temp.cv_corre(cfg, format('select public.cotizacion_evaluar(%L, null, %L, null, %L)', '{"inputs": {"remate": 14200}}', om, v_libre));
   if r ? 'error' then raise exception 'quien configura puede elegir cualquier modo: %', r; end if;
   -- 5. Con crear y sin ver (4-32): no evalúa por origen ni con la hoja ni sin ella; cotizar pide también cotizaciones.ver del origen.
   r := pg_temp.cv_corre(solo_crear, format('select public.cotizacion_evaluar(%L, null, %L)', '{}', o));

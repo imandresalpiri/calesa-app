@@ -142,7 +142,8 @@ begin
                                             from jsonb_array_elements((select n -> 'opciones' from jsonb_array_elements(fo.definicion -> 'nodos') n where n ->> 'id' = 'variante')) x)) then
     raise exception 'la variante: %', r -> 'variante';
   end if;
-  if r -> 'colores' <> (select jsonb_agg(jsonb_build_object('clave', t.clave, 'hex', t.hex) order by t.clave) from public.tonos t where t.clave in ('amarillo', 'naranja', 'verde')) then
+  -- Los tres de sus grupos y el azul de la nota del pie (`c3`).
+  if r -> 'colores' <> (select jsonb_agg(jsonb_build_object('clave', t.clave, 'hex', t.hex) order by t.clave) from public.tonos t where t.clave in ('amarillo', 'azul', 'naranja', 'verde')) then
     raise exception 'los colores: %', r -> 'colores';
   end if;
   if r -> 'total' <> '{"nodo": "total"}' or r -> 'modos' <> '[]' then raise exception 'el total o los modos: % %', r -> 'total', r -> 'modos'; end if;
@@ -353,14 +354,16 @@ begin
          'paralelo', jsonb_build_object('exterior', jsonb_build_object('nombre', pg_temp.ct_nombre_tc('paralelo'), 'nodo', 'tc_paralelo'),
                                         'aduana', jsonb_build_object('nombre', pg_temp.ct_nombre_tc('oficial'), 'nodo', 'tc_oficial')),
          'unificado', jsonb_build_object('exterior', jsonb_build_object('nombre', pg_temp.ct_nombre_tc('unificado'), 'nodo', 'tc_unificado'),
-                                         'aduana', jsonb_build_object('nombre', pg_temp.ct_nombre_tc('oficial'), 'nodo', 'tc_oficial')))) then
+                                         'aduana', jsonb_build_object('nombre', pg_temp.ct_nombre_tc('unificado'), 'nodo', 'tc_unificado')),
+         'aduana', jsonb_build_object('exterior', jsonb_build_object('nombre', pg_temp.ct_nombre_tc('oficial'), 'nodo', 'tc_oficial'),
+                                      'aduana', jsonb_build_object('nombre', pg_temp.ct_nombre_tc('oficial'), 'nodo', 'tc_oficial')))) then
     raise exception 'los tipos de cambio: %', r -> 'tipos_de_cambio';
   end if;
   update public.tipos_cambio set activo = false where clave = 'unificado';
   r := pg_temp.ct_tarjeta(duena, f);
   if r ->> 'estado' is distinct from 'lista' then raise exception 'con uno inactivo no está lista: %', r; end if;
-  if r #> '{tipos_de_cambio,modos,unificado,exterior,nombre}' is distinct from 'null'::jsonb
-     or r #>> '{tipos_de_cambio,modos,unificado,aduana,nombre}' is distinct from pg_temp.ct_nombre_tc('oficial') then
+  if r #> '{tipos_de_cambio,modos,unificado,exterior,nombre}' is distinct from 'null'::jsonb or r #> '{tipos_de_cambio,modos,unificado,aduana,nombre}' is distinct from 'null'::jsonb
+     or r #>> '{tipos_de_cambio,modos,paralelo,aduana,nombre}' is distinct from pg_temp.ct_nombre_tc('oficial') then
     raise exception 'uno inactivo: %', r -> 'tipos_de_cambio';
   end if;
   perform pg_temp.ct_publicar(o, jsonb_set(pg_temp.ct_v1('subasta_usa'), '{columnas,tipo_cambio}', 'false'));
@@ -432,7 +435,7 @@ begin
      -- Un grupo que sólo nombra un `plazo` no lleva su bucket: ninguna celda `tc_*` validó su tipo de cambio.
      or r #> '{grupos,0,bucket}' is distinct from 'null'::jsonb
      or r -> 'tipos_de_cambio' <> '{"buckets": {}, "modos": {}}'
-     or r -> 'modos' <> '[{"clave": "paralelo", "nombre": "Paralelo"}, {"clave": "unificado", "nombre": "Unificado"}]'
+     or r -> 'modos' <> '[{"clave": "paralelo", "nombre": "Paralelo"}, {"clave": "unificado", "nombre": "Unificado"}, {"clave": "aduana", "nombre": "Aduana"}]'
      or r #>> '{variante,nodo}' is distinct from 'variante' then
     raise exception 'el porcentaje, el plazo, los modos o la variante: %', r;
   end if;

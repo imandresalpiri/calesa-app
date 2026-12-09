@@ -1,7 +1,8 @@
 -- Seed: lo que un despliegue nuevo necesita para arrancar. Sin usuarios (el primero que se
--- registra es el dueño). Catálogo de permisos (FIJO POR CÓDIGO), rol dueño, monedas, tipos de cambio y tres
--- orígenes de ejemplo con su flujo. Las fórmulas del cotizador (con su diseño y su visibilidad) y las estadísticas
--- iniciales viven en `supabase/semillas/` y corren después, en el orden de `config.toml` (`[db.seed] sql_paths`).
+-- registra es el dueño). Catálogo de permisos (FIJO POR CÓDIGO), rol dueño, monedas y tres orígenes de ejemplo (con los
+-- ids de la demo) con su flujo. El cotizador (tipos de cambio, colores, niveles y, por origen, su fórmula, su hoja, su tarjeta
+-- y sus tablas) es el de la demo: `supabase/semillas/cotizador-*.sql`, que genera `pnpm semilla:cotizador` y no se edita a mano.
+-- Esos archivos y las estadísticas iniciales corren después, en el orden de `config.toml` (`[db.seed] sql_paths`).
 
 -- ---------------------------------------------------------------------------
 -- Empresa
@@ -12,17 +13,6 @@ insert into public.monedas (codigo, nombre, simbolo, decimales, orden) values
   ('USD', 'Dólar estadounidense', '$', 2, 0),
   ('BOB', 'Boliviano', 'Bs', 2, 1)
 on conflict do nothing;
--- Los de las capturas del cotizador actual («Of 11,68 · Par 12,20», el unificado en 12,2). La aduana se paga al
--- oficial, y nace con su valor para que un modo «Aduana» tenga de dónde leerlo. Sólo el oficial es el por defecto (uno por par de monedas).
-insert into public.tipos_cambio (clave, nombre, moneda_de, moneda_a, valor, es_default, orden) values
-  ('oficial', 'Oficial', 'USD', 'BOB', 11.68, true, 0),
-  ('paralelo', 'Paralelo', 'USD', 'BOB', 12.20, false, 1),
-  ('unificado', 'Unificado', 'USD', 'BOB', 12.20, false, 2),
-  ('aduana', 'Aduana', 'USD', 'BOB', 11.68, false, 3)
-on conflict do nothing;
--- El oficial va en la barra superior, como deja la migración de «En la barra» en una base con datos. Aparte del insert: `semilla-lectura.ts`
--- (cotizaciones) lee esas tuplas con su forma.
-update public.tipos_cambio set en_la_barra = true where clave = 'oficial';
 insert into public.integraciones (clave, activa, config) values
   ('apibara', false, '{"plataformas": ["copart", "iaai"], "endpoint": "https://apibara.tech/api/v1/vehicle-auction"}'),
   ('push_web', false, '{}'),
@@ -164,11 +154,12 @@ insert into public.repuestos_catalogos (catalogo, nombre, orden) values ('condic
 -- ---------------------------------------------------------------------------
 -- Tres orígenes de ejemplo (los triggers crean flujo, reglas y campos). `planilla_usa` es el del Excel de cotización: compra en subasta como
 -- `subasta_usa` (mismo tipo, mismas fases) con su propia fórmula; va último en el orden para que `subasta_usa` siga siendo el primero de su tipo.
+-- Con los ids de la demo, los mismos que su `semillas/cotizador-<origen>.sql` (que falla si no coinciden): una URL guardada sirve en las dos.
 -- ---------------------------------------------------------------------------
-insert into public.origenes (clave, nombre, sustantivo, genero, tipo, color, orden, apibara_plataformas) values
-  ('subasta_usa', 'Subasta EE. UU.', 'vehículo', 'm', 'subasta', '#465fff', 0, '{copart,iaai}'),
-  ('oficina', 'Oficina', 'vehículo', 'm', 'manual', '#027a48', 1, '{}'),
-  ('planilla_usa', 'Planilla EE. UU.', 'vehículo', 'm', 'subasta', '#7a5af8', 2, '{copart,iaai}')
+insert into public.origenes (id, clave, nombre, sustantivo, genero, tipo, color, orden, apibara_plataformas) values
+  ('a9230b48-d093-471f-9e44-ecaf6ee854f8', 'subasta_usa', 'Subasta EE. UU.', 'vehículo', 'm', 'subasta', '#465fff', 0, '{copart,iaai}'),
+  ('a2454782-ea1d-4e36-83d5-073af073638d', 'oficina', 'Oficina', 'vehículo', 'm', 'manual', '#027a48', 1, '{}'),
+  ('d8d59cca-d8d7-4f0e-bf2f-4d7a8ef413c1', 'planilla_usa', 'Planilla EE. UU.', 'vehículo', 'm', 'subasta', '#7a5af8', 2, '{copart,iaai}')
 on conflict (clave) do nothing;
 
 -- Flujo de ejemplo para los orígenes de subasta (fases con transiciones lineales)
@@ -233,14 +224,6 @@ begin
     insert into public.fases_requisitos (fase_id, tipo, bloqueante, clave_dato, orden) values (f2, 'dato', true, 'repuesto.precio', 0), (f3, 'dato', false, 'repuesto.tracking', 0);
   end loop;
 end $$;
-
--- Plantilla de tarjeta v1 (mínima) para cada origen, con la forma del 4.18-1 (docs/COTIZADOR.md › «Plantilla de tarjeta»): sin grupos, que es la que vale para una
--- fórmula sin grupos. Cada `semillas/cotizador-<origen>.sql` le pone la suya después de publicar su fórmula.
-insert into public.plantillas_tarjeta (origen_id, version, estado, definicion, nota, publicado_en)
-select o.id, 1, 'publicada',
-  '{"grupos": [], "total": {"etiqueta": "Total"}, "logo": true, "columnas": {"leyenda": true, "tipo_cambio": true, "plazo": true}}'::jsonb,
-  'Plantilla inicial', now()
-from public.origenes o where not exists (select 1 from public.plantillas_tarjeta p where p.origen_id = o.id);
 
 -- Chat global
 insert into public.conversaciones (tipo, nombre, es_global) select 'grupo', 'Equipo', true where not exists (select 1 from public.conversaciones where es_global);

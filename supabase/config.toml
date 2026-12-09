@@ -20,6 +20,7 @@ enabled = true
 # cambio), y al final las estadísticas. `scripts/probar-schema.mjs` lee esta lista.
 sql_paths = [
   "./seed.sql",
+  "./semillas/cotizador-comun.sql",
   "./semillas/cotizador-subasta-usa.sql",
   "./semillas/cotizador-oficina.sql",
   "./semillas/cotizador-planilla-usa.sql",

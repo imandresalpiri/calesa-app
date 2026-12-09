@@ -1,8 +1,8 @@
 -- La ayuda de una celda en el Modo Live en la base (docs/GLOSARIO.md › «Ayuda en el Live», docs/COTIZADOR.md › «La ayuda en el Live»): la forma de lo que un
 -- bloque esconde (`oculto_en_live`, `columnas_ocultas_en_live`, `filas_ocultas_en_live`, `titulo_en_live`; qué diseño da cada marca lo cubre el corpus), lo
 -- que `cotizacion_hoja()` manda de eso (el lugar de cada tabla y sus columnas ocultas, nunca sus filas) y la tabla que `cotizacion_tabla(…, p_nodo, p_bloque)`
--- devuelve para la hoja del Live: sin las filas ni las columnas ocultas, con el título del Live, viva o congelada. Sobre la semilla `subasta_usa` publicada en
--- un origen propio, con tablas propias: la celda «Flete» es del nivel «costos».
+-- devuelve para la hoja del Live: sin las filas ni las columnas ocultas, con el título del Live, viva o congelada. Sobre la semilla `planilla_usa` publicada en
+-- un origen propio, con tablas propias: la celda «Flete» es del nivel «costos» (la de `subasta_usa`, la de la demo, no tiene niveles).
 -- Corre en PGlite (`pnpm db:probar`, después de la lista fija); cada bloque arma su terreno dentro de su transacción y la revierte.
 
 create or replace function pg_temp.ael_como(p_quien uuid) returns void language plpgsql as $f$
@@ -62,7 +62,7 @@ create or replace function pg_temp.ael_filas() returns jsonb language sql as $f$
 $f$;
 
 -- El origen `p_clave` con quien lo configura (`q`, con «costos») y la asesora (`a`, sin «costos»); las tablas `ael_tarifas` y `ael_muchas` (1.001 filas) y la
--- semilla `subasta_usa` guardada y publicada por `q` con esta ayuda en «Remate» (bloques: 0 título, 1 texto oculto, 2 las tarifas con lo que esconden, 3 las
+-- semilla `planilla_usa` guardada y publicada por `q` con esta ayuda en «Remate» (bloques: 0 título, 1 texto oculto, 2 las tarifas con lo que esconden, 3 las
 -- muchas con una fila oculta) y la de «Flete» (sin nada oculto: la ayuda de antes del Live). Devuelve {o, f}.
 create or replace function pg_temp.ael_terreno(p_clave text) returns jsonb language plpgsql as $f$
 declare
@@ -83,7 +83,7 @@ begin
   perform pg_temp.ael_persona('00000000-0000-4000-8000-00000000ae12', o, array['cotizaciones.ver', 'cotizaciones.crear']);
   perform pg_temp.ael_tabla(o, 'ael_tarifas', array['destino', 'cliente', 'oficina'], pg_temp.ael_filas());
   perform pg_temp.ael_tabla(o, 'ael_muchas', array['n'], (select jsonb_agg(jsonb_build_object('n', g) order by g) from generate_series(1, 1001) g));
-  select f.* into s from public.formulas f join public.origenes x on x.id = f.origen_id where x.clave = 'subasta_usa' and f.estado = 'publicada';
+  select f.* into s from public.formulas f join public.origenes x on x.id = f.origen_id where x.clave = 'planilla_usa' and f.estado = 'publicada';
   d := s.diseno;
   for i in 0 .. jsonb_array_length(d -> 'secciones') - 1 loop
     for k in 0 .. jsonb_array_length(d -> 'secciones' -> i -> 'items') - 1 loop

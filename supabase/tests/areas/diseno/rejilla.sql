@@ -1,6 +1,6 @@
 -- La hoja en una rejilla libre (docs/COTIZADOR.md › «El diseño de la hoja»; docs/GLOSARIO.md › «Posición (en la rejilla)»): la conversión de un diseño de
--- flujo (`_diseno_en_rejilla()`, espejo de `disenoEnRejilla()`) contra el juego que genera TS, que es idempotente, que la hoja sembrada trae sus posiciones
--- y su bloque «Avanzado» sin que se reescriba ninguna versión, y la geometría por las RPC de siempre: guardar el borrador sólo revisa la forma y publicar,
+-- flujo (`_diseno_en_rejilla()`, espejo de `disenoEnRejilla()`) contra el juego que genera TS, que es idempotente, que la hoja sembrada de flujo (planilla_usa)
+-- trae sus posiciones y su bloque «Avanzado» sin que se reescriba ninguna versión, y la geometría por las RPC de siempre: guardar el borrador sólo revisa la forma y publicar,
 -- la rejilla. Las reglas, su orden y su `donde` los cubre el juego compartido (`validar-diseno.sql`); acá, el camino de cada RPC.
 -- `scripts/probar-schema.mjs` carga antes el juego en una tabla temporal (la base no lee archivos del repo):
 --   _juego_de_rejilla ← src/modules/cotizaciones/entities/casos-de-rejilla.json (lo genera diseno-en-rejilla.test.ts con ACTUALIZAR_CASOS_DE_REJILLA=1)
@@ -40,8 +40,9 @@ begin
   end loop;
 end $f$;
 
+-- La publicada de planilla_usa: un diseño de flujo, con secciones del nivel «costos» (el de subasta_usa ya viene en la rejilla de la demo).
 create or replace function pg_temp.rj_semilla() returns public.formulas language sql as $f$
-  select f.* from public.formulas f join public.origenes o on o.id = f.origen_id where o.clave = 'subasta_usa' and f.estado = 'publicada'
+  select f.* from public.formulas f join public.origenes o on o.id = f.origen_id where o.clave = 'planilla_usa' and f.estado = 'publicada'
 $f$;
 
 -- El diseño en la rejilla con la posición de una pieza cambiada (una sección por su id o un ítem por su nodo).
@@ -100,12 +101,12 @@ begin
   end loop;
 end $$;
 
--- @test rejilla: la hoja de la subasta sembrada trae la posición de cada sección y la fila del bloque «Avanzado», y las avanzadas apiladas
+-- @test rejilla: la hoja de la planilla sembrada (de flujo) trae la posición de cada sección y la fila del bloque «Avanzado», y las avanzadas apiladas
 begin;
 do $$
 declare
   q constant uuid := '00000000-0000-4000-8000-00000000b701';
-  o uuid := (select x.id from public.origenes x where x.clave = 'subasta_usa');
+  o uuid := (select x.id from public.origenes x where x.clave = 'planilla_usa');
   r jsonb; v_lugares text[]; v_avanzadas text[];
 begin
   perform pg_temp.rj_persona(q, o, array['cotizaciones.ver', 'cotizaciones.crear', 'cotizaciones.nivel.costos.ver']);
@@ -113,10 +114,10 @@ begin
   if r ? 'error' then raise exception 'la hoja: %', r; end if;
   select array_agg((x ->> 'id') || ' ' || (x -> 'posicion' ->> 'columna') || ',' || (x -> 'posicion' ->> 'fila'))
     into v_lugares from jsonb_path_query(r, 'strict $.secciones[*] ? (@.presentacion != "avanzado")') x;
-  if v_lugares is distinct from array['hoja 1,1', 'cambio 7,1', 'compra 1,2', 'logistica 7,2', 'aduana 1,3', 'garantia 1,5'] then
+  if v_lugares is distinct from array['hoja 1,1', 'compra 7,1', 'logistica 1,2', 'aduana 7,2', 'garantia 1,4'] then
     raise exception 'las principales de la semilla: %', v_lugares;
   end if;
-  if r -> 'avanzado' is distinct from '{"fila": 4}'::jsonb then raise exception 'el bloque «Avanzado» de la semilla: %', r -> 'avanzado'; end if;
+  if r -> 'avanzado' is distinct from '{"fila": 3}'::jsonb then raise exception 'el bloque «Avanzado» de la semilla: %', r -> 'avanzado'; end if;
   select array_agg((x ->> 'id') || ' ' || (x -> 'posicion' ->> 'columna') || ',' || (x -> 'posicion' ->> 'fila'))
     into v_avanzadas from jsonb_path_query(r, 'strict $.secciones[*] ? (@.presentacion == "avanzado")') x;
   if v_avanzadas is distinct from array['cif 1,1', 'impuestos 1,2', 'poliza 1,3'] then raise exception 'las avanzadas de la semilla: %', v_avanzadas; end if;
@@ -128,12 +129,14 @@ begin
 end $$;
 rollback;
 
--- @test rejilla: ninguna versión sembrada se reescribe: su diseño sigue sin posición ni bloque
+-- @test rejilla: ninguna versión sembrada de flujo (planilla_usa y oficina) se reescribe: su diseño sigue sin posición ni bloque
 do $$
+declare v_de_flujo public.formulas[] := array(select f from public.formulas f join public.origenes o on o.id = f.origen_id
+                                                where o.clave in ('planilla_usa', 'oficina') and f.estado = 'publicada');
 begin
-  if (select count(*) from public.formulas where estado = 'publicada') < 3 then raise exception 'no están las publicadas de la semilla'; end if;
-  if exists (select 1 from public.formulas where diseno ? 'avanzado' or jsonb_path_exists(diseno, 'lax $.secciones[*].posicion')
-                or jsonb_path_exists(diseno, 'lax $.secciones[*].items[*].posicion')) then
+  if cardinality(v_de_flujo) <> 2 then raise exception 'no están las publicadas de flujo de la semilla: %', cardinality(v_de_flujo); end if;
+  if exists (select 1 from unnest(v_de_flujo) f where f.diseno ? 'avanzado' or jsonb_path_exists(f.diseno, 'lax $.secciones[*].posicion')
+                or jsonb_path_exists(f.diseno, 'lax $.secciones[*].items[*].posicion')) then
     raise exception 'un diseño guardado trae posiciones: se reescribió';
   end if;
 end $$;
@@ -170,7 +173,7 @@ declare s public.formulas := pg_temp.rj_semilla(); v text;
 begin
   v := pg_temp.rj_rechazo(s, pg_temp.rj_con_posicion(s.diseno, 'fees', '{"columna": 9, "fila": 5}'));
   if v is distinct from 'pieza_fuera_de_la_rejilla@fees' then raise exception 'la pieza en la columna 9: %', v; end if;
-  v := pg_temp.rj_rechazo(s, pg_temp.rj_con_posicion(s.diseno, 'garantia', '{"columna": 1, "fila": 4}'));
+  v := pg_temp.rj_rechazo(s, pg_temp.rj_con_posicion(s.diseno, 'garantia', '{"columna": 1, "fila": 3}'));
   if v is distinct from 'piezas_se_pisan@garantia' then raise exception 'la principal en la fila del bloque: %', v; end if;
   -- Un hueco se respeta: la misma sección más abajo, con filas vacías en el medio, vale.
   v := pg_temp.rj_rechazo(s, pg_temp.rj_con_posicion(s.diseno, 'garantia', '{"columna": 1, "fila": 9}'));

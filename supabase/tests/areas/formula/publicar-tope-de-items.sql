@@ -3,7 +3,7 @@
 -- su orden y su `donde` los cubre el juego compartido (`validar-diseno.sql` y `validar-diseno.test.ts`); acá, el camino de la RPC.
 -- Corre en PGlite (`pnpm db:probar`, después de la lista fija); arma su terreno dentro de su transacción y la revierte: no se apoya en otro archivo.
 
--- @test fórmula: publicar un diseño de 41 ítems da demasiados_items en la última sección; sin los dos de más se publica
+-- @test fórmula: publicar un diseño de 41 ítems da demasiados_items en la última sección; sin los de más se publica
 begin;
 do $$
 declare
@@ -19,7 +19,7 @@ declare
   v_detalle text;
   v_pista text;
 begin
-  -- La publicada de la semilla con más ítems (`subasta_usa`, 39): la base, que ya pasa la regla.
+  -- La publicada de la semilla con más ítems (`subasta_usa`, 40: justo el tope): la base, que ya pasa la regla.
   select f.* into s from public.formulas f
    where f.estado = 'publicada' and f.diseno is not null
    order by (select sum(jsonb_array_length(x -> 'items')) from jsonb_array_elements(f.diseno -> 'secciones') x) desc, f.id
@@ -27,7 +27,7 @@ begin
   if s.id is null then raise exception 'la semilla no trae una fórmula publicada con diseño'; end if;
   select sum(jsonb_array_length(x -> 'items')) into v_items from jsonb_array_elements(s.diseno -> 'secciones') x;
   if v_max <> 40 then raise exception 'el tope es %, no 40', v_max; end if;
-  if v_items > v_max - 1 then raise exception 'la semilla más grande ya tiene % ítems', v_items; end if;
+  if v_items > v_max then raise exception 'la semilla más grande ya tiene % ítems', v_items; end if;
 
   -- La última sección crece con copias de su primer ítem hasta pasar el tope (los repetidos no importan: el tope va antes que `nodo_repetido`).
   v_ultima := jsonb_array_length(s.diseno -> 'secciones') - 1;

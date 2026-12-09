@@ -1,8 +1,8 @@
 -- La ayuda en bloques en la hoja (docs/COTIZADOR.md › «La lectura que abre la hoja», «El diseño de la hoja (D7)»): lo que `cotizacion_hoja()` manda de cada
 -- bloque según quien mira (lo que llena sólo hacia un nodo que se ve, el id de la viva sólo a quien configura, una tabla sólo si quien mira puede leerla),
 -- cómo casa una fila con la hoja (`casa`, sólo si todo el `match` se resuelve con lo que se ve) y las columnas que `cotizacion_tabla()` suma por la ayuda de
--- una celda que se ve. La guardada usa la misma `_cotizacion_hoja()` con `p_edita` falso. Sobre la semilla `subasta_usa` publicada en un origen propio,
--- con tablas propias: la sección «Componentes CIF» es del nivel «costos».
+-- una celda que se ve. La guardada usa la misma `_cotizacion_hoja()` con `p_edita` falso. Sobre la semilla `planilla_usa` publicada en un origen propio,
+-- con tablas propias: la sección «Componentes CIF» es del nivel «costos» (la de `subasta_usa`, la de la demo, no tiene niveles).
 -- Corre en PGlite (`pnpm db:probar`, después de la lista fija); cada bloque arma su terreno dentro de su transacción y la revierte.
 
 create or replace function pg_temp.aeh_como(p_quien uuid) returns void language plpgsql as $f$
@@ -58,7 +58,7 @@ begin
 end $f$;
 
 -- El origen `p_clave` con la persona que lo configura (`q`, con «costos»), la asesora (`a`, sin «costos») y quien ve «costos» sin configurar (`c`); sus
--- tablas (`aeh_tarifas` a, b, c; `aeh_solo_cfg`, que no lee nadie; y las de la semilla que nombra la prueba, con sus filas) y la semilla `subasta_usa`
+-- tablas (`aeh_tarifas` a, b, c; `aeh_solo_cfg`, que no lee nadie; y las de la semilla que nombra la prueba, con sus filas) y la semilla `planilla_usa`
 -- publicada con cada ayuda de `p_ayudas` (nodo → ayuda) puesta en la celda de ese nodo. Devuelve {o, f, t1, t2}.
 create or replace function pg_temp.aeh_terreno(p_clave text, p_ayudas jsonb) returns jsonb language plpgsql as $f$
 declare
@@ -71,10 +71,10 @@ begin
   perform pg_temp.aeh_persona('00000000-0000-4000-8000-00000000ae03', o, array['cotizaciones.ver', 'cotizaciones.crear', 'cotizaciones.nivel.costos.ver']);
   t1 := pg_temp.aeh_tabla(o, 'aeh_tarifas', array['a', 'b', 'c'], '[{"a": "x", "b": "1", "c": "2"}, {"a": "y", "b": "3", "c": "4"}]');
   t2 := pg_temp.aeh_tabla(o, 'aeh_solo_cfg', array['z'], '[{"z": "9"}]');
-  select f.* into s from public.formulas f join public.origenes x on x.id = f.origen_id where x.clave = 'subasta_usa' and f.estado = 'publicada';
+  select f.* into s from public.formulas f join public.origenes x on x.id = f.origen_id where x.clave = 'planilla_usa' and f.estado = 'publicada';
   insert into public.tablas_referencia (origen_id, clave, nombre, columnas)
   select o, t.clave, t.nombre, t.columnas from public.tablas_referencia t join public.origenes x on x.id = t.origen_id
-   where x.clave = 'subasta_usa' and t.clave in ('transporte_usa_bolivia', 'depreciacion') and t.activa;
+   where x.clave = 'planilla_usa' and t.clave in ('transporte_usa_bolivia', 'depreciacion') and t.activa;
   d := s.diseno;
   for i in 0 .. jsonb_array_length(d -> 'secciones') - 1 loop
     for k in 0 .. jsonb_array_length(d -> 'secciones' -> i -> 'items') - 1 loop

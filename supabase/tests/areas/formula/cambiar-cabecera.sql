@@ -189,12 +189,12 @@ declare
   v2 uuid;
 begin
   -- Un diseño sin las claves: lo efectivo es el primer modo, falso y todos.
-  r := pg_temp.ccab_corre(q, pg_temp.ccab_sql(o, 'paralelo', false, array['paralelo', 'unificado'], v1));
+  r := pg_temp.ccab_corre(q, pg_temp.ccab_sql(o, 'paralelo', false, array['paralelo', 'unificado', 'aduana'], v1));
   if r is distinct from '22023:-@cabecera La cabecera ya tiene esos valores.' then raise exception 'los mismos efectivos dieron «%»', r; end if;
   if (select count(*) from public.formulas where origen_id = o) <> 1 then raise exception 'con los mismos valores se publicó algo'; end if;
   -- Con las claves escritas, los mismos.
-  v2 := pg_temp.ccab_corre(q, pg_temp.ccab_sql(o, 'paralelo', true, array['paralelo', 'unificado'], v1))::uuid;
-  r := pg_temp.ccab_corre(q, pg_temp.ccab_sql(o, 'paralelo', true, array['paralelo', 'unificado'], v2));
+  v2 := pg_temp.ccab_corre(q, pg_temp.ccab_sql(o, 'paralelo', true, array['paralelo', 'unificado', 'aduana'], v1))::uuid;
+  r := pg_temp.ccab_corre(q, pg_temp.ccab_sql(o, 'paralelo', true, array['paralelo', 'unificado', 'aduana'], v2));
   if r is distinct from '22023:-@cabecera La cabecera ya tiene esos valores.' then raise exception 'los mismos escritos dieron «%»', r; end if;
 end $$;
 rollback;
@@ -208,11 +208,11 @@ declare
   o uuid := pg_temp.ccab_origen_de(v1);
   r text;
 begin
-  r := pg_temp.ccab_corre(q, pg_temp.ccab_sql(o, 'aduana', false, array['paralelo', 'unificado'], v1));
+  r := pg_temp.ccab_corre(q, pg_temp.ccab_sql(o, 'sin_modo', false, array['paralelo', 'unificado'], v1));
   if r not like '22023:modo_por_defecto_inexistente@cabecera %' then raise exception 'un modo inexistente dio «%»', r; end if;
   r := pg_temp.ccab_corre(q, pg_temp.ccab_sql(o, 'unificado', false, array['paralelo'], v1));
   if r not like '22023:modo_por_defecto_oculto@cabecera %' then raise exception 'el modo por defecto oculto dio «%»', r; end if;
-  r := pg_temp.ccab_corre(q, pg_temp.ccab_sql(o, 'paralelo', false, array['paralelo', 'aduana'], v1));
+  r := pg_temp.ccab_corre(q, pg_temp.ccab_sql(o, 'paralelo', false, array['paralelo', 'sin_modo'], v1));
   if r not like '22023:modo_visible_inexistente@cabecera %' then raise exception 'un visible inexistente dio «%»', r; end if;
   r := pg_temp.ccab_corre(q, pg_temp.ccab_sql(o, 'paralelo', true, array['paralelo', 'unificado'], v1));
   if r not like '22023:ver_total_bs_por_defecto_no_ofrecido@cabecera %' then raise exception '«Ver total» sin ofrecer dio «%»', r; end if;

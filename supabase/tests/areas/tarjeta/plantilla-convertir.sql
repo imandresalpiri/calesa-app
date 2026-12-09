@@ -26,7 +26,7 @@ begin
 end $$;
 rollback;
 
--- @test plantilla-convertir T2: la plantilla v1 de cada origen (la de su semilla o la mínima de seed.sql) vale contra la v1 de su fórmula: la de forma 1 se convierte y lo convertido valida como cuadrícula; la de forma 2 (USA) valida tal cual, con el tope
+-- @test plantilla-convertir T2: la plantilla v1 de cada origen (la de su semilla) vale contra la v1 de su fórmula: la de forma 1 se convierte y lo convertido valida como cuadrícula; la de forma 2 (USA) valida tal cual, con el tope
 begin;
 do $$
 declare r record; v_conv jsonb; v_n int := 0; v_cuadriculas text[] := '{}';
@@ -48,8 +48,8 @@ begin
     exception when sqlstate '22023' then
       raise exception 'la conversión de la plantilla de % no valida: % @ %', r.clave, sqlerrm, (select 1);
     end;
-    if r.clave = 'subasta_usa' and (jsonb_array_length(v_conv -> 'columnas') <> 6 or not exists (select 1 from jsonb_array_elements(v_conv -> 'filas') f where f ->> 'id' = 'titulo')) then
-      raise exception 'subasta_usa: esperaba sus seis columnas y la fila del título: %', v_conv -> 'columnas';
+    if r.clave = 'subasta_usa' and (jsonb_array_length(v_conv -> 'columnas') <> 6 or not exists (select 1 from jsonb_array_elements(v_conv -> 'filas') f where f ->> 'id' = 'vehiculo')) then
+      raise exception 'subasta_usa: esperaba sus seis columnas y la fila del vehículo: %', v_conv -> 'columnas';
     end if;
   end loop;
   if v_n < 3 then raise exception 'sólo % orígenes con plantilla y fórmula v1', v_n; end if;
@@ -59,7 +59,8 @@ begin
 end $$;
 rollback;
 
--- @test plantilla-convertir T5: la forma 1 de cada tarjeta de USA (el fixture), convertida con la v1 sembrada de su fórmula, es la forma 2 sembrada salvo la leyenda de la transferencia, que allí es «Comisión giro » y su porcentaje
+-- @test plantilla-convertir T5: la forma 1 de la tarjeta de planilla_usa (el fixture), convertida con la v1 sembrada de su fórmula, es la forma 2 sembrada salvo la leyenda de la transferencia, que allí es «Comisión giro » y su porcentaje
+-- (la de subasta_usa es la que la demo rehízo a mano sobre la cuadrícula: ya no es una conversión, y T2 la valida tal cual)
 begin;
 do $$
 declare r record; v_conv jsonb; v_leyenda jsonb; v_i int; v_n int := 0;
@@ -67,7 +68,7 @@ begin
   for r in select o.clave, x.doc -> o.clave as v1, p.definicion as pla, f.definicion as def, f.diseno, f.visibilidad
              from public.origenes o join public.plantillas_tarjeta p on p.origen_id = o.id and p.version = 1
              join public.formulas f on f.origen_id = o.id and f.version = 1 cross join pg_temp._plantillas_v1_de_las_semillas x
-            where o.clave in ('subasta_usa', 'planilla_usa') loop
+            where o.clave = 'planilla_usa' loop
     v_n := v_n + 1;
     if r.v1 is null or r.v1 ? 'forma' then raise exception 'el fixture no trae la forma 1 de %', r.clave; end if;
     v_conv := public._plantilla_convertir(r.v1, r.def, r.diseno, r.visibilidad, array(select t.clave from public.tonos t));
@@ -83,7 +84,7 @@ begin
         (select string_agg(k, ', ') from jsonb_object_keys(r.pla) k where v_conv -> k is distinct from r.pla -> k);
     end if;
   end loop;
-  if v_n <> 2 then raise exception 'esperaba las dos tarjetas de USA, hubo %', v_n; end if;
+  if v_n <> 1 then raise exception 'esperaba la tarjeta de planilla_usa, hubo %', v_n; end if;
 end $$;
 rollback;
 

@@ -293,12 +293,19 @@ begin
      where o.clave = v_clave;
     if v_r is distinct from 'válida' then raise exception 'la plantilla v1 de % no valida contra su fórmula: %', v_clave, v_r; end if;
   end loop;
-  -- Sus tres grupos con su tono: el título de cada uno (la celda de la columna `grupo` de su primera fila) con el fondo de su color.
+  -- Sus tres grupos con su tono: el título de cada uno (la celda de la columna `grupo` de su primera fila) con el fondo de su color. En la de
+  -- planilla_usa: la de subasta_usa (la de la demo) no tiene columna de grupo, pinta cada fila con el color del suyo.
   if (select jsonb_agg(jsonb_build_array(c ->> 'id', c -> 'contenido' ->> 'texto', c -> 'estilo' ->> 'fondo') order by x.n)
         from public.plantillas_tarjeta p join public.origenes o on o.id = p.origen_id, jsonb_array_elements(p.definicion -> 'celdas') with ordinality x (c, n)
-       where o.clave = 'subasta_usa' and p.version = 1 and c ->> 'columna' = 'grupo' and left(c ->> 'fila', 2) = 'n_')
+       where o.clave = 'planilla_usa' and p.version = 1 and c ->> 'columna' = 'grupo' and left(c ->> 'fila', 2) = 'n_')
      is distinct from '[["c_n_remate_grupo", "Compra", "verde"], ["c_n_grua_grupo", "Logística", "amarillo"], ["c_n_nacionalizacion_grupo", "Aduana", "naranja"]]' then
-    raise exception 'la plantilla de subasta_usa no lleva sus tres grupos con su tono';
+    raise exception 'la plantilla de planilla_usa no lleva sus tres grupos con su tono';
+  end if;
+  if (select array_agg(distinct c -> 'estilo' ->> 'fondo' order by c -> 'estilo' ->> 'fondo')
+        from public.plantillas_tarjeta p join public.origenes o on o.id = p.origen_id, jsonb_array_elements(p.definicion -> 'celdas') c
+       where o.clave = 'subasta_usa' and p.version = 1 and left(c ->> 'fila', 2) = 'n_' and c ->> 'id' like 'c_n_%')
+     is distinct from array['amarillo', 'naranja', 'verde'] then
+    raise exception 'la plantilla de subasta_usa no pinta sus filas con los tres colores de sus grupos';
   end if;
   foreach v_f in array array['public.validar_plantilla(jsonb, jsonb, jsonb, jsonb, text[])', 'public._plantilla_forma(jsonb)', 'public._plantilla_nodos(jsonb, jsonb, jsonb, jsonb)'] loop
     if not has_function_privilege('authenticated', v_f, 'execute') or not has_function_privilege('service_role', v_f, 'execute')
