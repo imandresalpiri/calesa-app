@@ -14,7 +14,7 @@ import { capturar, textoGrandeAlCargar } from './soporte/recorrido'
 import { literal, sql } from './soporte/sql'
 
 // La hoja de cotizar con la forma de V1 (T312, `docs/UX.md` › «Flujo 2 — Cotizar»): el ⚙ de la cabecera («Configuración por defecto de <Origen>», que publica la N+1
-// con `formula_cambiar_cabecera()`), los enlaces de la ayuda, la línea del «Avanzado» y los pasos de la hoja. Sobre una copia de la subasta en un origen de prueba (sus
+// con `formula_cambiar_cabecera()`), los enlaces de la ayuda, la línea del «Avanzado», los pasos de la hoja (su relleno y el estado de la cotización) y la ayuda del total. Sobre una copia de la subasta en un origen de prueba (sus
 // modos «Paralelo» y «Unificado», «Ver total» en BOB): lo que se publica no toca la semilla. El conflicto (PT409) lo prueban `cambiar-cabecera.sql` y el test del hook.
 test.describe.configure({ mode: 'serial' })
 
@@ -229,4 +229,70 @@ test('E2E C6: en el celular los pasos miden 44 px; al 200 % no se salen de su fi
   expect(desborde.derecha).toBeLessThanOrEqual(desborde.visible + 1)
   expect(desborde.propio).toBeLessThanOrEqual(1)
   await capturar(page, info, 'pasos-200')
+})
+
+test('E2E C7: las cuatro tarjetas de los pasos llevan el mismo relleno mediano y miden lo mismo', async ({
+  page,
+}) => {
+  const pasos = page.getByRole('navigation', { name: 'Pasos de la hoja' })
+  await abrir(page, duena)
+  await expect(pasos.locator('[data-paso="privada"]')).toBeVisible()
+  const cajas = await pasos.locator('[data-paso]').evaluateAll((ps) =>
+    ps.map((p) => {
+      const estilo = getComputedStyle(p)
+      return {
+        relleno: `${estilo.paddingTop} ${estilo.paddingRight} ${estilo.paddingBottom} ${estilo.paddingLeft}`,
+        minimo: estilo.minHeight,
+        alto: Math.round(p.getBoundingClientRect().height),
+      }
+    }),
+  )
+  expect(cajas).toHaveLength(4)
+  for (const caja of cajas) {
+    expect(caja).toEqual({ relleno: '0px 10px 0px 10px', minimo: '48px', alto: 48 })
+  }
+})
+
+test('E2E C8: «Hoja · Preventa» abre un modal que explica la preventa y dice lo que falta; «atrás» lo cierra', async ({
+  page,
+}, info) => {
+  await abrir(page, ana)
+  await page.getByRole('button', { name: 'Hoja · Preventa' }).click()
+  await expect(page).toHaveURL(/[?&]panel=estado-de-la-cotizacion/)
+  const modal = page.getByRole('dialog', { name: 'Estado de la cotización' })
+  await expect(
+    modal.getByText(
+      'Es una preventa: una cotización que todavía puede cambiar. Para hacerla final, guárdala y márcala final.',
+    ),
+  ).toBeVisible()
+  // La URL trae el cliente y no el vehículo; Ana no gestiona finales: se le dice a quién pedirlo, sin botón.
+  const requisito = (clave: string) => modal.locator(`[data-requisito="${clave}"]`)
+  await expect(requisito('vehiculo')).toHaveText('VehículoFalta')
+  await expect(requisito('cliente')).toHaveText('ClienteListo')
+  await expect(requisito('permiso')).toHaveText('Permiso para marcar finalesFalta')
+  await expect(
+    modal.getByText('Para marcarla final, pídeselo a quien administra los roles.'),
+  ).toBeVisible()
+  await expect(modal.getByRole('button', { name: 'Marcar final…' })).toHaveCount(0)
+  await capturar(page, info, 'estado-preventa')
+  await page.goBack()
+  await expect(modal).toBeHidden()
+})
+
+test('E2E C9: la ayuda del total no ocupa la tarjeta: su «?» la abre en un modal y «atrás» lo cierra', async ({
+  page,
+}, info) => {
+  const ayuda = sql(
+    `select n ->> 'descripcion' from public.formulas f, jsonb_array_elements(f.definicion -> 'nodos') n where f.origen_id = ${literal(origen.id)}::uuid and f.estado = 'publicada' and n ->> 'id' = f.diseno -> 'tarjeta_total' ->> 'nodo'`,
+  )
+  expect(ayuda).not.toBe('')
+  await abrir(page, ana)
+  await expect(page.locator('[data-total-de-la-hoja]')).not.toContainText(ayuda)
+  await page.getByRole('button', { name: 'Qué incluye el total' }).click()
+  await expect(page).toHaveURL(/[?&]panel=ayuda-del-total/)
+  const modal = page.getByRole('dialog', { name: 'El total' })
+  await expect(modal.getByText(ayuda)).toBeVisible()
+  await capturar(page, info, 'ayuda-del-total')
+  await page.goBack()
+  await expect(modal).toBeHidden()
 })

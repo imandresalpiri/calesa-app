@@ -20,6 +20,7 @@ import { totalSuelto } from '../../../entities/presentacion-de-la-hoja'
 import { useDelTotal } from '../hooks/use-del-total'
 import type { Guardado } from '../hooks/use-nucleo-del-guardado'
 import { useHoja, type AperturaDeHoja } from '../hooks/use-hoja'
+import { AyudaDelTotalDeLaHoja } from './ayuda-del-total'
 import { CierreDeLaHoja, hayCierre } from './cierre-de-la-hoja'
 import { ColumnaDeLaHoja } from './columna-de-la-hoja'
 import { ContextoDelTotal } from './contexto-del-total'
@@ -210,6 +211,7 @@ export function HojaDeCotizar(props: Props) {
         />
       </div>
       <VistaPreviaDeLaHojaViva hoja={hoja} h={h} {...props.deLoGuardado} hayCambios={hayCambios} />
+      <AyudaDelTotalDeLaHoja tarjeta={hoja.tarjetaTotal} respuesta={contexto.respuesta} />
     </ContextoDelTotal>
   )
 }

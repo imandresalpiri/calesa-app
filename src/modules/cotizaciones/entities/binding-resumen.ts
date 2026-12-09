@@ -45,5 +45,20 @@ export function secundariosDelResumen(
   })
 }
 
+export type ConceptoDeLaSuma = NodoDeTarjeta & { valor: number | null }
+
+// Lo que el total suma, para su ayuda: sin lo que hoy no suma (fuera de su variante o apagado). Sin cálculo, o sin valor, el concepto va sin número.
+export function sumaDelResumen(
+  suma: readonly NodoDeTarjeta[],
+  respuesta: RespuestaDeRecalculo | null,
+): ConceptoDeLaSuma[] {
+  return suma.flatMap((s) => {
+    const estado = respuesta?.estados.get(s.nodo)
+    return estado === undefined || estado === 'activo'
+      ? [{ ...s, valor: numeroDe(respuesta?.valores.get(s.nodo)) }]
+      : []
+  })
+}
+
 export const valorDeSubtotal = (nodo: string, respuesta: RespuestaDeRecalculo | null) =>
   numeroDe(respuesta?.valores.get(nodo))

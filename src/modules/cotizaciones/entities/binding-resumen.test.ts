@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   secundariosDelResumen,
+  sumaDelResumen,
   totalDelResumen,
   valorDeSubtotal,
   type ContextoDeHoja,
@@ -73,6 +74,23 @@ describe('el resumen', () => {
       ),
     ).toEqual([])
     expect(secundariosDelResumen(tarjeta, null)).toEqual([])
+  })
+
+  it('lo que el total suma omite lo que hoy no suma y deja sin número lo que no tiene valor', () => {
+    const suma = ['remate', 'grua', 'flete'].map((nodo) => ({
+      nodo,
+      etiqueta: nodo,
+      formato: 'usd' as const,
+    }))
+    const respuesta = respuestaDePrueba({
+      valores: { remate: 100, grua: 0 },
+      estados: { remate: 'activo', grua: 'condicion_apagada', flete: 'activo' },
+    })
+    expect(sumaDelResumen(suma, respuesta).map((s) => [s.nodo, s.valor])).toEqual([
+      ['remate', 100],
+      ['flete', null],
+    ])
+    expect(sumaDelResumen(suma, null).map((s) => s.valor)).toEqual([null, null, null])
   })
 
   it('el valor de un subtotal es el de la respuesta o nada', () => {

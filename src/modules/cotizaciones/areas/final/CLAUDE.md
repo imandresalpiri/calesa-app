@@ -6,7 +6,7 @@ El área `final` de `cotizaciones`: marcar la cotización final de un vehículo.
 
 Una **final** es la cotización elegida de un vehículo: a lo sumo una activa por vehículo (`cotizaciones_final_por_vehiculo`). Marcarla vincula el vehículo
 al lead de la cotización, manda a la papelera las demás del vehículo (la final anterior, que baja a preventa, y las preventas) y pasa el lead a la clase
-cliente. Crear una final directo con `cotizacion_crear` hace lo mismo. `client.ts` e `index.ts` vacíos: nada sale del área fuera de la guardada.
+cliente. Crear una final directo con `cotizacion_crear` hace lo mismo. `client.ts` e `index.ts` vacíos: lo del área sale por sus `pantallas/`.
 
 ## En la pantalla
 
@@ -20,6 +20,11 @@ cliente. Crear una final directo con `cotizacion_crear` hace lo mismo. `client.t
   `marcarLaFinal()` (función, no hook) cierra la URL, avisa y recién vuelve: al entrar la página se redibuja sin la línea y el diálogo se desmonta. Si no
   entra, el diálogo dice el motivo; el 23505 del índice (otra final se confirmó antes) es «Otra cotización de este vehículo ya es la final. Recarga para
   verla.».
+
+**El estado de la cotización** (`?panel=estado-de-la-cotizacion`): el modal que abre el paso «Hoja» de la nueva (`pantallas/final-cotizar.ts` →
+`EstadoDeLaNueva`) y de la guardada (`EstadoDeLaGuardada`). Qué dice lo deciden en el servidor `estadoDeUnaNueva()` y `estadoDeUnaGuardada()`
+(`entities/final/estado.ts`, con todos sus textos en `TEXTOS_DEL_ESTADO`); «Marcar final…» cambia el panel a `marcar-final` y se apaga con cambios
+sin guardar. Quién y cuándo la marcó lo lee la página de la actividad (`[id]/estado-de-la-guardada.tsx`, sólo con `actividad.ver`).
 
 **En el listado** (`pantallas/final-listado.ts`): «Marcar final…» del «⋯» de cada fila abre el mismo `<Confirmar>` en `?panel=marcar-final&para=<id>`
 (`<DialogoDeMarcarFinalDeLaFila>`, `useAbrirMarcarFinalDeLaFila()`); apagado, con el motivo de `motivoParaNoMarcar()` (falta el vehículo o el cliente). Al entrar,
@@ -52,8 +57,8 @@ Orden de candados, uno solo para marcar y para crear una final: **lead → vehí
 
 ## Pruebas
 
-- La pantalla: `entities/final/acceso.test.ts`, `features/final/actions/marcar-final.test.ts`, `features/final/components/marcar-final.test.tsx` y
-  `e2e/cotizaciones-final-marcar.spec.ts` (en `escritorio` y `movil`).
+- La pantalla: `entities/final/{acceso,estado}.test.ts`, `features/final/actions/marcar-final.test.ts`,
+  `features/final/components/{marcar-final,modal-de-estado}.test.tsx` y `e2e/cotizaciones-final-marcar.spec.ts` (en `escritorio` y `movil`).
 - `supabase/tests/areas/final/`: `marcar.sql`, `marcar-candados.sql` (el orden en el cuerpo, el ayudante, los privilegios), `ancla-y-desvincular.sql`,
   `crear.sql` (crear la final deja lo mismo que crear la preventa y marcarla) y `crear-candados.sql`; una sola: `SOLO=areas/final/<x>.sql pnpm db:probar`.
 - Carreras de marcar (`carreras.mjs`, `carreras-de-candados.mjs`) y de crear una final (`carreras-crear.mjs`, `carreras-crear-candados.mjs`), con

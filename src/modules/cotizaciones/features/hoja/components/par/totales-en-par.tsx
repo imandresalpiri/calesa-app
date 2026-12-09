@@ -7,7 +7,8 @@ import { rotuloEnPar, type ParDeHoja } from '../../../../entities/hoja-en-par'
 import { MONEDA_DEL_PRIMER_RESULTADO } from '../../../../entities/primer-resultado'
 import type { EstadoDeRecalculo } from '../../../../entities/recalculo'
 import { AvisoDeFallo, AvisosDelTotal } from '../partes-del-total'
-import { CIFRA_DEL_TOTAL, ETIQUETA_DEL_TOTAL, TARJETA_EN_LA_SECCION } from '../clases-del-total'
+import { CIFRA_DEL_TOTAL, TARJETA_EN_LA_SECCION } from '../clases-del-total'
+import { RotuloDelTotal } from '../rotulo-del-total'
 import { TotalEnMonedaLocal } from '../total-en-moneda-local'
 
 type Columna = { contexto: ContextoDeHoja; estado: EstadoDeRecalculo; alReintentar: () => void }
@@ -35,7 +36,10 @@ export function TotalesEnPar({
         return (
           <div key={opcion.clave} className="grid min-w-0 content-start gap-1">
             <div data-tarjeta-del-total="" className={TARJETA_EN_LA_SECCION}>
-              <span className={ETIQUETA_DEL_TOTAL}>{rotuloEnPar(tarjeta.etiqueta, opcion)}</span>
+              <RotuloDelTotal
+                etiqueta={rotuloEnPar(tarjeta.etiqueta, opcion)}
+                conAyuda={tarjeta.ayuda !== undefined}
+              />
               <strong data-total="" data-opcion={opcion.clave} className={CIFRA_DEL_TOTAL}>
                 {total.tipo === 'valor' ? (
                   <MontoConDecimales

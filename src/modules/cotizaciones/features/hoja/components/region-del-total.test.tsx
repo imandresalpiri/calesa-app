@@ -1,4 +1,5 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
+import { NuqsTestingAdapter } from 'nuqs/adapters/testing'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ContextoDeHoja } from '../../../entities/binding'
 import { indiceDeHoja, entradasIniciales } from '../../../entities/entradas'
@@ -20,6 +21,7 @@ const del = (cambios: Partial<DelTotal> = {}): DelTotal => ({
   alRecargar: vi.fn(),
   monedaDelTotalBs: null,
   secundarios: [],
+  conAyuda: false,
   totalGuardado: null,
   pisadas: null,
   avisoDelVehiculo: null,
@@ -27,6 +29,24 @@ const del = (cambios: Partial<DelTotal> = {}): DelTotal => ({
 })
 
 afterEach(cleanup)
+
+describe('RegionDelTotal: la ayuda del total', () => {
+  it('con ayuda, la tarjeta lleva «Qué incluye el total» junto al rótulo; sin ella, ningún botón', () => {
+    const con = (conAyuda: boolean) => (
+      <NuqsTestingAdapter searchParams="">
+        <ContextoDelTotal value={del({ conAyuda })}>
+          <RegionDelTotal etiqueta="Total" decimales={undefined} contexto={contexto} />
+        </ContextoDelTotal>
+      </NuqsTestingAdapter>
+    )
+    const { rerender } = render(con(false))
+    expect(screen.queryByRole('button', { name: 'Qué incluye el total' })).toBeNull()
+    rerender(con(true))
+    const boton = screen.getByRole('button', { name: 'Qué incluye el total' })
+    expect(boton).toHaveAttribute('title', 'Qué incluye el total')
+    expect(boton.closest('[data-tarjeta-del-total]')).not.toBeNull()
+  })
+})
 
 describe('RegionDelTotal', () => {
   it('sin ContextoDelTotal (el editor), sólo la tarjeta', () => {

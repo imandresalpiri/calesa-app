@@ -29,6 +29,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** Una plantilla de la forma 1 que no convierte (`{{` en un texto, > 120 filas) pasa a `sin_plantilla` sin aviso.
 - **[—]** El ⚙ de los años no va junto a sus chips (`item-de-hoja.tsx`).
 - **[—]** Los modos de tipo de cambio se editan en «Hoja», no en la planilla de la fórmula.
+- **[—]** La `descripcion` del total (la «Ayuda del total») no se edita desde la app: la trae la fórmula.
 - **[—]** «Decimales» de los totales que no son celda quedan en 2 — ¿los de la celda?
 - **[—]** El % que absorbe la B de una fila (`=pub*4%`) sin «Decimales» propios — ¿los elige el panel de la fila?
 - **[—]** Editor de la tarjeta: alto de una fila arrastrando su borde (sólo el campo «Alto»).

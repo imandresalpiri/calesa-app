@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 
-// La tarjeta de un paso de arriba de la hoja de cotizar («Hoja · Preventa», «Cliente», «Vista previa», «Privada»): todas iguales, de un mismo alto mínimo (56 px, también
-// el de un dedo) y de un ancho que pone la grilla de la fila, no su contenido: lo que cambia dentro (un nombre, un interruptor) no mueve nada.
+// La tarjeta de un paso de arriba de la hoja de cotizar («Hoja · Preventa», «Cliente», «Vista previa», «Privada»): todas iguales, de relleno mediano, de un mismo alto
+// mínimo (48 px: alcanza para un dedo) y de un ancho que pone la grilla de la fila, no su contenido: lo que cambia dentro (un nombre, un interruptor) no mueve nada.
 export const CLASE_DE_LA_TARJETA_DE_PASO =
-  'flex min-h-14 w-full min-w-0 items-center gap-2.5 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) px-3 text-left text-(length:--text-sm) font-medium text-(--color-ink)'
+  'flex min-h-12 w-full min-w-0 items-center gap-2.5 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) px-2.5 text-left text-(length:--text-sm) font-medium text-(--color-ink)'
 
 // El punto de estado de la izquierda: de acento = hecho o activo; gris = falta. Decorativo: el estado lo dice el texto de la tarjeta.
 export function PuntoDeEstado({ hecho }: { hecho: boolean }) {

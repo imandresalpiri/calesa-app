@@ -242,6 +242,16 @@ const esquemaDeNodoDeTarjeta = z.object({
   formato: z.enum(FORMATOS),
   ...decimales,
 })
+// La ayuda del total (glosario): su texto y, si la base los manda, lo que suma y si esa lista es parcial.
+const esquemaDeAyudaDelTotal = z.object({
+  texto: z.string().min(1),
+  suma: z.array(esquemaDeNodoDeTarjeta).optional(),
+  parcial: z.boolean().optional(),
+})
+const esquemaDeTarjetaDelTotal = esquemaDeNodoDeTarjeta.extend({
+  secundarios: z.array(esquemaDeNodoDeTarjeta),
+  ayuda: esquemaDeAyudaDelTotal.optional(),
+})
 const esquemaOrigen = z.object({ id: z.guid(), nombre: z.string().min(1) })
 const esquemaOpcionDelPar = z.object({ clave: esquemaId, etiqueta: z.string().min(1) })
 
@@ -264,7 +274,7 @@ export const esquemaDeDiseno = z.object({
     ...aspectoComun,
   }),
   secciones: z.array(esquemaSeccion),
-  tarjeta_total: esquemaDeNodoDeTarjeta.extend({ secundarios: z.array(esquemaDeNodoDeTarjeta) }),
+  tarjeta_total: esquemaDeTarjetaDelTotal,
   tonos: z.array(esquemaTono),
   // La variante en par: viaja a todo el que abre la hoja (sus etiquetas son configuración); en una guardada, `opcion` es la de esa cotización.
   par: z

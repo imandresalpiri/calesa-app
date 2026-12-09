@@ -57,8 +57,12 @@ La hoja es **configurable por origen**; reglas y base, en `docs/COTIZADOR.md`; c
      queda visible) y «Aplicar también a esta cotización» (apagada con motivo). Un conflicto ofrece «Volver a leer» sin perder lo elegido.
 2. **Pasos:** **fila 2**, tarjetas iguales (4 columnas desde 42 rem de ancho, 2 desde 20 y 1 debajo), cada una con su punto de estado (de
    acento = hecho o activo, gris = falta): «Hoja · Preventa» (o «· Final»), «Cliente» (con lead, su nombre; `?panel=cliente`), «Vista
-   previa» (`?panel=vista-previa`) y, sólo en la nueva y a quien puede, «Privada». «Vista previa» va fuera del orden de Tab. **El vehículo**
+   previa» (`?panel=vista-previa`) y, sólo en la nueva y a quien puede, «Privada». **El vehículo**
    (`?panel=vehiculo`) es la tarjeta grande entre los pasos y la hoja: «Selecciona o crea un vehículo» o su foto, su título y el lote o VIN.
+   - **«Hoja»** abre el **estado de la cotización** (`?panel=estado-de-la-cotizacion`). Preventa: qué es y, de vehículo, cliente y permiso de
+     marcar final, «Listo» o «Falta» (sin el permiso, a quién pedirlo). En una guardada, además «Marcar final…» (apagada con motivo, también
+     con cambios sin guardar). Final: «Es final», quién la marcó y cuándo (con `actividad.ver`, mientras la actividad lo guarde) y que el
+     vehículo queda con su lead. En la nueva, «Hoja» y «Vista previa» van fuera del orden de Tab: con el teclado, al final del cierre.
    - **Vehículo:** **«Título de la cotización»** (≤ 120; automático hasta que se escribe; vaciarlo lo vuelve automático). Busca por nombre,
      VIN o lote (desde 3) o trae un enlace de subasta (`apibara`). «+» («Crear vehículo») y «Traer» abren **el modal del alta** del origen
      (`?panel=nuevo-vehiculo`), con lo buscado en su campo; «atrás» y «Cancelar» vuelven al panel. Lo creado queda elegido, con el foco en
@@ -91,8 +95,10 @@ La hoja es **configurable por origen**; reglas y base, en `docs/COTIZADOR.md`; c
    - **Editar la tabla desde la ayuda** (hoja nueva, quien configura el origen): una fila a la vez, quitar y «+ Añadir fila»; > 2.000 filas,
      en la configuración. «Guardar» la publica y la hoja vuelve con la versión nueva y lo tipeado; si otra persona publicó, quién y cuándo
      con «Recargar», y lo editado queda. En una guardada, «Editar en la configuración».
-4. **El total y «Guardar»:** el total en la **tarjeta del total** (sin la pieza, arriba de «Avanzado»); debajo, en una línea de alto fijo,
-   sus avisos, el total guardado, lo pisado y el total en moneda local. «Guardar» bajo «Avanzado» con su motivo (en una guardada, en la
+4. **El total y «Guardar»:** el total en la **tarjeta del total** (sin la pieza, arriba de «Avanzado»). La tarjeta no explica el total: el
+   «?» junto a su nombre abre «El total» (`?panel=ayuda-del-total`) con la descripción de la fórmula y, con conceptos aparte, qué suma y qué va
+   aparte (en par, sólo el texto); sin descripción no hay «?». Debajo, en una línea de alto fijo, sus avisos, el total guardado, lo pisado y el
+   total en moneda local. «Guardar» bajo «Avanzado» con su motivo (en una guardada, en la
    cabecera); `Ctrl/Cmd+S`. «Vista previa» abre la tarjeta escalada al modal con «Copiar texto» y, guardada, «Descargar PDF» y «Retocar»;
    los avisos de trabajo van fuera de la tarjeta.
 
@@ -257,6 +263,7 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
   versión; estados en «Flujo 2 — Cotizar».
   - **La tarjeta del vehículo:** quien guarda abre el panel con «Título de la cotización» y, en preventa, elige otro; en una final y el
     «Cliente» siempre, sólo lectura.
+  - «Hoja · Preventa» o «· Final» abre el estado de la cotización («Flujo 2 — Cotizar», paso 2).
   - A la vista: «Aprobar» (sin confirmar, «Deshacer» 10 s) o «Aprobada», **«Guardar»** y **«Compartir»** (`?panel=compartir`, también con
     el Modo Live). El «⋯» es el del listado más «Vista previa» (`?panel=vista-previa`; su pie lleva **«Retocar»**: «Cotización: retocar
     la tarjeta (estados propios)»), «Descargar PDF» (con un arte por defecto para PDF en el origen, baja ese arte), «Revisiones»,

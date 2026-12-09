@@ -20,6 +20,7 @@ import { totalSuelto } from '../../../../entities/presentacion-de-la-hoja'
 import { useDelTotal } from '../../hooks/use-del-total'
 import type { HermanaEnLaVistaPrevia } from '../huecos'
 import { useHojaEnPar, type ColumnaDeLaHoja } from '../../hooks/use-hoja-en-par'
+import { AyudaDelTotalDeLaHoja } from '../ayuda-del-total'
 import { CierreDeLaHoja, hayCierre } from '../cierre-de-la-hoja'
 import { ColumnaDeLaHoja as Columna } from '../columna-de-la-hoja'
 import { ContextoDelTotal } from '../contexto-del-total'
@@ -247,6 +248,7 @@ export function HojaEnPar(props: PropsDeLaHojaEnPar) {
           props={props}
           hayCambios={hayCambios}
         />
+        <AyudaDelTotalDeLaHoja tarjeta={hoja.tarjetaTotal} respuesta={null} enPar />
       </ContextoDelTotal>
     </ContextoDelPar.Provider>
   )

@@ -420,6 +420,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Modo por defecto** — `diseno.cabecera.modo_por_defecto`: con el que abre una cotización nueva.
 - **Modos visibles** — `diseno.cabecera.modos_visibles`: los que se dibujan en el encabezado.
 - **Pasos de la hoja** — `<PasosDeLaHoja>`: las tarjetas «Hoja · Preventa», «Cliente», «Vista previa» y, a quien puede, «Privada».
+- **Estado de la cotización** — `?panel=estado-de-la-cotizacion`: el modal del paso «Hoja»: preventa y lo que falta, o final.
 - **Ranura de los pasos** — `<RanuraDeLosPasos>`: el final de la fila de pasos, donde la hoja nueva pone «Privada» por un portal.
 - **Tarjeta del vehículo** — `<BarraDelVehiculo>`: la tarjeta antes de la hoja; abre `?panel=vehiculo`.
 - **Ranura de la cabecera** — `<RanuraDeLaCabecera>`: la cabecera de la hoja, junto a las pestañas de origen; hasta hidratar, la **cabecera quieta**.
@@ -541,6 +542,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Secundario (de una celda)** — `secundario`: el % junto al valor.
 - **Subtotal (de la hoja)** — ítem `subtotal`: un cálculo como franja.
 - **Tarjeta del total** — `diseno.tarjeta_total`, `TotalDeHoja`: el total de la hoja; una sola.
+- **Ayuda del total** — `tarjeta_total.ayuda`, `?panel=ayuda-del-total`: la `descripcion` del total y lo que suma, en un modal.
 - **Contexto del diseño** — `ContextoDeDiseno`: niveles y colores para `validar_diseno()`.
 - **Visibilidad (de un nodo)** — `formulas.visibilidad`: `{nodo: {ver, editar}}` por nivel.
 - **Flujo** — `flujos`: las fases de un origen, de logística o de repuestos.

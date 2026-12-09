@@ -23,7 +23,8 @@ export function useDelTotal({
 }): DelTotal {
   const { estado, reintentar, verTotalBs } = h
   const monedaDelTotalBs = verTotalBs ? hoja.cabecera.monedaBs : null
-  const { secundarios } = hoja.tarjetaTotal
+  const { secundarios, ayuda } = hoja.tarjetaTotal
+  const conAyuda = ayuda !== undefined
   return useMemo(
     () => ({
       estado,
@@ -31,6 +32,7 @@ export function useDelTotal({
       alRecargar: recargar,
       monedaDelTotalBs,
       secundarios,
+      conAyuda,
       totalGuardado,
       pisadas,
       avisoDelVehiculo: vehiculoSoltado ? 'No se puede usar ese vehículo.' : null,
@@ -41,6 +43,7 @@ export function useDelTotal({
       recargar,
       monedaDelTotalBs,
       secundarios,
+      conAyuda,
       totalGuardado,
       pisadas,
       vehiculoSoltado,

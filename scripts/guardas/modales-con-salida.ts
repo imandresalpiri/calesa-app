@@ -242,9 +242,16 @@ export const MODALES: Record<string, RegistroDeModal> = {
       'src/modules/cotizaciones/features/tarjeta/components/compartir/linea-del-vehiculo.tsx',
     ],
   },
+  'src/modules/cotizaciones/features/final/components/modal-de-estado.tsx': {
+    sinFormulario:
+      'dice si la cotización es preventa o final y qué le falta; «Marcar final…» cambia de panel y no hay nada tipeado',
+  },
   'src/modules/cotizaciones/features/hoja/components/modal-de-avanzado.tsx': {
     sinFormulario:
       'dibuja celdas tipeables de la hoja, que confirman en la hoja y su borrador; cerrar o «atrás» las desmonta sin confirmar: un número abierto se confirma al perder el foco, lo demás se descarta, y Esc con una celda abierta cancela sólo la celda',
+  },
+  'src/modules/cotizaciones/features/hoja/components/modal-de-ayuda-del-total.tsx': {
+    sinFormulario: 'explica el total de la hoja: texto y montos de sólo lectura',
   },
   // --- empresa
   'src/modules/empresa/features/tipos-cambio/components/modal-de-monedas.tsx': {

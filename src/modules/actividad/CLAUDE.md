@@ -15,7 +15,8 @@ Auditoría inmutable de 14 días: qué cambió, quién, cuándo y el diff, con p
   `/actividad/reciente`), `<ActividadRecienteAlAcercarse tabla registroId zona diasDeActividad>` (la misma región, con las filas leídas desde el
   navegador la primera vez que el bloque está a 200 px de la vista —`leerActividadReciente` de `composicion.client.ts`— y su código por `diferido()`:
   no pesan en el documento; la monta la ficha del vehículo, que ya comprobó `actividad.ver`) y `EsqueletoDeActividadReciente` (el mismo alto). Las dos
-  dibujan `FilasDeActividadReciente` dentro de `MarcoDeActividadReciente`. `index.ts` también da `rutaDeActividadDe(tabla, id)`.
+  dibujan `FilasDeActividadReciente` dentro de `MarcoDeActividadReciente`. `index.ts` también da `rutaDeActividadDe(tabla, id)` y
+  `leerActividadReciente(tabla, id, accion?)` (los últimos de un registro, de una acción si se la nombra).
 - Depende de `equipo` (`actividad.ver`) y `empresa` (zona y `actividad_dias`).
 
 ## Archivos clave

@@ -206,8 +206,15 @@ begin
   select x.id into o from public.origenes x where x.clave = 'subasta_usa';
   r := pg_temp.ch_corre(duena, format('select public.cotizacion_hoja(%L)', o));
   if r -> 'cabecera' -> 'modos' is distinct from '[{"clave": "paralelo", "nombre": "Paralelo"}, {"clave": "unificado", "nombre": "Unificado"}]'::jsonb then raise exception 'los modos: %', r -> 'cabecera'; end if;
-  if r -> 'tarjeta_total' is distinct from '{"nodo": "total", "etiqueta": "TOTAL", "formato": "usd", "secundarios": [{"nodo": "garantia", "etiqueta": "Garantía de participación", "formato": "usd"}]}'::jsonb then
+  -- Su ayuda (`areas/cotizaciones/ayuda-del-total.sql`) va aparte: aquí, que lo que suma es el `de` del total entero.
+  if (r -> 'tarjeta_total') - 'ayuda' is distinct from '{"nodo": "total", "etiqueta": "TOTAL", "formato": "usd", "secundarios": [{"nodo": "garantia", "etiqueta": "Garantía de participación", "formato": "usd"}]}'::jsonb then
     raise exception 'la tarjeta: %', r -> 'tarjeta_total';
+  end if;
+  select * into f from public.formulas x where x.origen_id = o and x.estado = 'publicada';
+  select n into it from jsonb_array_elements(f.definicion -> 'nodos') n where n ->> 'id' = 'total';
+  if r -> 'tarjeta_total' -> 'ayuda' ->> 'texto' is distinct from it ->> 'descripcion' or r -> 'tarjeta_total' -> 'ayuda' -> 'parcial' is distinct from 'false'::jsonb
+     or (select jsonb_agg(s ->> 'nodo' order by k) from jsonb_array_elements(r -> 'tarjeta_total' -> 'ayuda' -> 'suma') with ordinality x (s, k)) is distinct from it -> 'de' then
+    raise exception 'la ayuda de la tarjeta: %', r -> 'tarjeta_total';
   end if;
   select jsonb_agg(jsonb_build_object('clave', t.clave, 'claro', jsonb_build_object('fondo', t.claro_fondo, 'borde', t.claro_borde, 'tinta', t.claro_tinta),
                                       'oscuro', jsonb_build_object('fondo', t.oscuro_fondo, 'borde', t.oscuro_borde, 'tinta', t.oscuro_tinta)) order by t.clave) into v_t
@@ -794,7 +801,7 @@ begin
   it := pg_temp.ch_item(r, 'celda', 'fees');
   if it -> 'decimales' is distinct from '0'::jsonb or it -> 'secundario' -> 'decimales' is distinct from '1'::jsonb then raise exception 'fees y su porcentaje: %', it; end if;
   if pg_temp.ch_item(r, 'subtotal', 'cif') -> 'decimales' is distinct from '2'::jsonb then raise exception 'el subtotal: %', pg_temp.ch_item(r, 'subtotal', 'cif'); end if;
-  if r -> 'tarjeta_total' is distinct from '{"nodo": "total", "etiqueta": "TOTAL", "formato": "usd", "decimales": 3,
+  if (r -> 'tarjeta_total') - 'ayuda' is distinct from '{"nodo": "total", "etiqueta": "TOTAL", "formato": "usd", "decimales": 3,
                                              "secundarios": [{"nodo": "garantia", "etiqueta": "Garantía de participación", "formato": "usd", "decimales": 4}]}'::jsonb then
     raise exception 'la tarjeta del total: %', r -> 'tarjeta_total';
   end if;

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { CLAVE_DE_LEAD } from '@/modules/cotizaciones'
 import { PasosDeLaHoja, RanuraDeLaCabecera } from '@/modules/cotizaciones/pantallas/cotizar'
+import { EstadoDeLaNueva } from '@/modules/cotizaciones/pantallas/final-cotizar'
 import { barraDelClienteEnElLive, type EstadoDelLive } from '@/modules/equipo'
 import { type ClienteElegido } from '@/modules/leads'
 import { BarraDelCliente } from '@/modules/leads/pantallas/cotizar'
@@ -83,6 +84,14 @@ export function BarrasDeLaHoja({
       </div>
       <PasosDeLaHoja
         clase="preventa"
+        estado={
+          <EstadoDeLaNueva
+            permisos={sesion.permisos}
+            origenId={origen.id}
+            vehiculo={elegido !== null}
+            cliente={cliente !== null}
+          />
+        }
         cliente={
           <BarraDelClienteDeLaHoja
             cliente={cliente}

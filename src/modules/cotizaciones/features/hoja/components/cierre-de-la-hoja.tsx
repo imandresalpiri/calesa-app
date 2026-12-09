@@ -5,7 +5,7 @@ import type { VistaDelGuardado } from '../hooks/use-nucleo-del-guardado'
 import { AvisoDelGuardado } from './aviso-de-guardado'
 import { BotonGuardar, type BotonDeGuardar } from './boton-guardar'
 import { useRanuraDeGuardar } from './menu-de-la-guardada/use-ranura-de-guardar'
-import { VistaPreviaConElTeclado } from './vista-previa-con-el-teclado'
+import { PasosConElTeclado } from './pasos-con-el-teclado'
 
 export const TEXTO_DE_SOLO_LECTURA = 'Sólo lectura: no puedes guardar esta cotización.'
 
@@ -25,7 +25,7 @@ export type PropsDelCierre = {
 // El cierre de la hoja (`data-cierre-de-la-hoja`), a todo el ancho y justo debajo de «Avanzado» (o al final, sin él): «Guardar» con su motivo y lo que falta elegir
 // y, en una región viva, lo que dijo el último guardado (`AvisoDelGuardado`: el conflicto con «Recargar», sin red, «Cambios guardados.»). En una guardada «Guardar»
 // sube a la cabecera y aquí queda la región viva; quien sólo la ve lee P13 en la cabecera (no aquí: con el proveedor del «⋯» lo dibuja `CabeceraDeLaGuardada`).
-// En la hoja nueva cierra con «Vista previa» para el teclado (`VistaPreviaConElTeclado`, se ve al enfocarla). Sin «Guardar» ni sólo lectura no hay cierre (lo decide
+// En la hoja nueva cierra con «Vista previa» y «Estado de la cotización» para el teclado (`PasosConElTeclado`, se ven al enfocarlos). Sin «Guardar» ni sólo lectura no hay cierre (lo decide
 // quien lo arma: `hayCierre()`).
 export function CierreDeLaHoja({ boton, soloLectura, guardado, ...aviso }: PropsDelCierre) {
   const enLaGuardada = useRanuraDeGuardar() !== undefined
@@ -41,7 +41,7 @@ export function CierreDeLaHoja({ boton, soloLectura, guardado, ...aviso }: Props
           <AvisoDelGuardado guardado={guardado} alReintentar={boton.alGuardar} {...aviso} />
         )}
       </div>
-      {enLaGuardada ? null : <VistaPreviaConElTeclado />}
+      {enLaGuardada ? null : <PasosConElTeclado />}
     </div>
   )
 }
