@@ -14,8 +14,10 @@ type Props = {
   marca: ReactNode
   navegacion: ReactNode
   menuUsuario: ReactNode
+  // El saludo (`<SaludoDeLaBarra>` de `equipo`), a la derecha de «Recargar la página»: él decide si entra.
+  saludo?: ReactNode
   // El hueco de la barra superior para el tipo de cambio del día (`<TiposCambioVigentes>` de
-  // `empresa`), a la derecha de «Recargar la página». Sin tipos de cambio vigentes no ocupa lugar.
+  // `empresa`), a la derecha del saludo. Sin tipos de cambio vigentes no ocupa lugar.
   tipoCambio?: ReactNode
   // El drawer de «Nuevo lead» y la tecla N: sólo para quien puede dar de alta leads. No dibuja nada en la barra.
   altaDeLead?: ReactNode
@@ -43,6 +45,7 @@ export function Marco({
   marca,
   navegacion,
   menuUsuario,
+  saludo,
   tipoCambio,
   altaDeLead,
   nuevo,
@@ -85,8 +88,9 @@ export function Marco({
           </MenuMovil>
           <AtrasYAdelante />
           <RecargarLaPagina />
+          {saludo}
           {tipoCambio ? (
-            // Pegado a la derecha de «Recargar la página». Sólo si entra: con el texto al 200 % la barra mide menos de 24 rem y el tipo de cambio queda en el menú.
+            // Pegado a la derecha del saludo (o de «Recargar la página»). Sólo si entra: con el texto al 200 % la barra mide menos de 24 rem y el tipo de cambio queda en el menú.
             <div data-hueco="tipo-cambio" className="hidden min-w-0 @min-[24rem]:block">
               {tipoCambio}
             </div>

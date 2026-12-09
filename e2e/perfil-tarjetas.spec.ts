@@ -5,7 +5,8 @@ import { borrarPersonasDePrueba, correoDePrueba, crearDuenaDePrueba } from './so
 import { editarTarjeta } from './soporte/empresa'
 import { literal, sql } from './soporte/sql'
 
-// `/perfil` son tarjetas con lo guardado a la vista y un modal por tarjeta (`?panel=`): Tú, Preferencias, Turnos de la web, Tu ficha en la web y Notificaciones.
+// `/perfil` son tarjetas con lo guardado a la vista y un modal por tarjeta (`?panel=`): Tú, ¿Cómo te saludamos? (se edita en la tarjeta), Preferencias, Turnos de la
+// web, Tu ficha en la web y Notificaciones.
 // Aquí lo que no prueban los specs de cada parte: el `PT409` del modal «Tú», el `?panel=` y el ancla `#notificaciones` por la URL, las preferencias que se
 // aplican al elegirlas y que a 1440×900 la página entra entera.
 test.describe.configure({ mode: 'serial' })
@@ -29,7 +30,13 @@ const nombreGuardado = () =>
 test('las tarjetas muestran lo guardado y no hay plegables', async ({ page }) => {
   await entrar(page, duena, { fresco: true })
   await page.goto('/perfil')
-  for (const titulo of ['Tú', 'Preferencias', 'Turnos de la web', 'Notificaciones']) {
+  for (const titulo of [
+    'Tú',
+    '¿Cómo te saludamos?',
+    'Preferencias',
+    'Turnos de la web',
+    'Notificaciones',
+  ]) {
     await expect(page.getByRole('region', { name: titulo, exact: true })).toBeVisible()
   }
   const tu = page.getByRole('region', { name: 'Tú', exact: true })
@@ -68,6 +75,47 @@ test('«Tú» guarda el nombre; si otra pestaña guardó antes, «Recargar» con
   await expect(page.getByRole('region', { name: 'Tú', exact: true })).toContainText('Paula Nueva')
   expect(nombreGuardado()).toBe('Paula Nueva')
   sql(`update public.perfiles set nombre = ${literal(NOMBRE)} where email = ${literal(duena)}`)
+})
+
+const saludoGuardado = () =>
+  sql(
+    `select pu.valor #>> '{}' from public.preferencias_usuario pu join public.perfiles p on p.id = pu.usuario_id where p.email = ${literal(duena)} and pu.clave = 'saludo.nombre'`,
+  )
+
+test('«¿Cómo te saludamos?» guarda al escribir y cambia el saludo de la barra; sin red, al volver', async ({
+  page,
+  context,
+}) => {
+  await entrar(page, duena, { fresco: true })
+  await page.goto('/perfil')
+  const saludo = page.locator('header [data-hueco="saludo"] p')
+  // Sin elegir, la primera palabra del nombre del perfil.
+  await expect(saludo).toHaveText(/^(Buen día|Buenas tardes|Buenas noches), Paula$/)
+  const campo = page
+    .getByRole('region', { name: '¿Cómo te saludamos?' })
+    .getByLabel('Nombre de saludo')
+  await expect(campo).toHaveAttribute('placeholder', 'Paula')
+  await expect(campo).toHaveAttribute('maxlength', '20')
+
+  await campo.fill('Pau')
+  await expect(saludo).toHaveText(/, Pau$/)
+  await expect.poll(saludoGuardado).toBe('Pau')
+  await page.reload()
+  await expect(saludo).toHaveText(/, Pau$/)
+  await expect(campo).toHaveValue('Pau')
+
+  await context.setOffline(true)
+  await campo.fill('Pauli')
+  await expect(saludo).toHaveText(/, Pauli$/)
+  await expect(page.getByText('tu nombre de saludo se guardará al volver')).toBeVisible()
+  expect(saludoGuardado()).toBe('Pau')
+  await context.setOffline(false)
+  await expect.poll(saludoGuardado).toBe('Pauli')
+
+  // Vacío: vuelve el del perfil y se borra la elección.
+  await campo.fill('')
+  await expect(saludo).toHaveText(/, Paula$/)
+  await expect.poll(saludoGuardado).toBe('')
 })
 
 test('?panel=preferencias abre su modal y elegir se aplica y se guarda al instante', async ({

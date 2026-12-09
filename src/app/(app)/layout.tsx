@@ -4,7 +4,9 @@ import {
   BannerPerspectiva,
   ProveedorPerspectiva,
   ProveedorPreferencias,
+  SaludoDeLaBarra,
   cerrarSesion,
+  nombreDeSaludoDelPerfil,
   nombreVisible,
   puede,
   requerirSesion,
@@ -57,6 +59,19 @@ function nuevoDeLaBarra(opciones: readonly ClaveDeNuevo[]): ReactNode {
       <NuevoDeLaBarraSuperior opciones={opciones} />
       <ElegirLaAccionRapida opciones={opciones} />
     </>
+  ) : undefined
+}
+
+// Los que la empresa eligió para la barra (hasta 3; sin ninguno, el por defecto). Sin tipos de cambio vigentes el hueco no ocupa lugar.
+function tiposDeCambioDeLaBarra(
+  tipos: Awaited<ReturnType<typeof getTiposCambioDeLaBarra>>,
+  permisos: Permisos,
+): ReactNode {
+  return tipos.length > 0 ? (
+    <TiposCambioVigentes
+      tipos={tipos}
+      puedeGestionar={puede(permisos, 'empresa.tipos_cambio.gestionar')}
+    />
   ) : undefined
 }
 
@@ -161,15 +176,9 @@ async function Shell({ children }: { children: ReactNode }) {
                       ocultasEnElLive={accionesOcultasEnElLive(sesion.live)}
                     />
                   }
-                  // Los que la empresa eligió para la barra (hasta 3; sin ninguno, el por defecto). Sin tipos de cambio vigentes el hueco no ocupa lugar.
-                  tipoCambio={
-                    tiposCambio.length > 0 ? (
-                      <TiposCambioVigentes
-                        tipos={tiposCambio}
-                        puedeGestionar={puede(sesion.permisos, 'empresa.tipos_cambio.gestionar')}
-                      />
-                    ) : undefined
-                  }
+                  // Saluda a quien mira (con «Ver como» también: no al rol que imita).
+                  saludo={<SaludoDeLaBarra automatico={nombreDeSaludoDelPerfil(sesion.nombre)} />}
+                  tipoCambio={tiposDeCambioDeLaBarra(tiposCambio, sesion.permisos)}
                   altaDeLead={altaDeLead(sesion.permisos)}
                   nuevo={nuevoDeLaBarra(opcionesNuevo)}
                   aviso={<BannerPerspectiva />}

@@ -83,7 +83,8 @@ decisión cambia, se edita o se quita su viñeta. Las reglas de construcción es
 
 ## Equipo
 
-Detalle: ficha de `equipo`; pantallas del Live: `docs/UX.md`.
+- **El saludo nunca corta un nombre.** Una primera palabra de más de 12 letras se reconoce contra una lista fija (en el servidor: no viaja) y, sin coincidencia, se saluda sin nombre; el correo no sirve de reemplazo.
+  Detalle: ficha de `equipo`; pantallas del Live: `docs/UX.md`.
 
 - **«Visto» en su tabla, no en `visitados`** (la lista corta del buscador): crece por módulo y persona, con techo de 20.000 filas en la RPC (el id no se valida contra su tabla) y purga por la retención de cada persona.
 - **Dónde no se marca «visto».** Notificaciones (su «leída» ya lo es), aduana (su fila es una declaración), Inicio, papeleras, listas de configuración, la fila del embarque (sí sus vehículos) y los pendientes de la agenda (son cosas por hacer).
@@ -571,7 +572,7 @@ Lo de cada módulo, en su ficha (`src/modules/<módulo>/CLAUDE.md`); aquí, el p
 
 ## Tablero
 
-- **Inicio es la bandeja.** Widgets sólo en `/tablero`; fuera: widgets en Inicio, exportar una gráfica, comparar períodos.
+- **Inicio es la bandeja.** Sólo los bloques: el saludo va en la barra y a `/tablero` se llega por el menú. Widgets sólo en `/tablero`; fuera: widgets en Inicio, exportar una gráfica, comparar períodos.
 - **La disposición de Inicio se aplica en el navegador y guarda por una action que revalida `/`**: se ve sin red, y un `router.refresh()` lo descartaría el cierre del modal (cambia la URL). Lo de un bloque que el rol ya no deja ver se conserva: «Ver como» no borra nada.
 - **Definiciones de Inicio.** «Recordatorios de hoy» incluye los vencidos; «Sin seguimiento» = mi cartera, sin seguimiento y creado hace > 24 h: su enlace va sin `alcance` («míos»); «Personas sin rol» = activa, sin bloqueo y sin rol (un filtro de `equipo_lista()`, no un estado).
 - **La conversión cuenta por la clase del tipo de lead y por `cliente_desde`** (sólo el paso de prospecto a cliente: un alta como cliente no infla la tasa). Puede pasar de 1.
