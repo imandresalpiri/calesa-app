@@ -12,9 +12,9 @@ anota aquí). Tope = lo que se dibuja o se lee de una vez; presupuesto = lo que 
 - `pnpm db:medir` (`scripts/medir-listado.mjs`): cada `medir-*.sql` en una transacción que se
   revierte, como `authenticated`, plan genérico (`force_generic_plan`), `EXPLAIN (ANALYZE, BUFFERS)`, mediana de 5 de 7; asserta la forma
   del plan (índice nombrado, sin recorrer la tabla, lo descartado). `MEDIR_SOLO=<archivo>` corre uno.
-- `pnpm db:sembrar-volumen` (62.000 leads, `-- --leads 200000` → 212.000; 10.000 vehículos, 50.000 cotizaciones) y `pnpm db:medir:volumen` (`medir-escala.sql`, la
-  dueña con «todos», Ana con «propios» y las demás); después, `pnpm db:reset`. Lo que siembra en su transacción hace
-  `vacuum` antes y después; lo que siembra cotizaciones vacía la tabla con `truncate … cascade` adentro.
+- `pnpm db:sembrar-volumen` (62.000 leads, `-- --leads 200000` → 212.000; 10.000 vehículos, 50.000 cotizaciones) y
+  `pnpm db:medir:volumen` (`medir-escala.sql`: la dueña con «todos», Ana con «propios»…); después, `pnpm db:reset`. Lo que siembra
+  en su transacción hace `vacuum` antes y después.
 - Buffers por relación (`pg_stat_get_xact_blocks_fetched`), nunca totales: el autovacuum los mueve.
 - «No crece con N» = con 250.000 ≤ máx(1,5 × t; t + 3 ms) y buffers ≤ 1,2 × + 20 de los de 50.000. Cada guarda, con una
   versión mala que debe caer.
@@ -42,8 +42,8 @@ A menos del 5 % de su tope (medido / tope):
 
 - Ficha: los últimos 3 (`PRIMEROS_DE_SEGUIMIENTOS`, `lead_seguimientos(p_tamano := 3)`, uno de más para «Ver todos»); «Ver todos»
   (`?todos=seguimientos`) por `TAMANO_DE_VER_MAS` hasta `TOPE_DE_LO_CARGADO` y luego «Ir a una fecha».
-- Índices: `seguimientos_lead_autor_idx (lead_id, usuario_id, ocurrido_en desc, id desc)` y `seguimientos_lead_publicos_idx` (parcial).
-  «Recargar» tras un conflicto: primera página + `lead_seguimiento(p_lead, p_id)` por la PK.
+- Índices: `seguimientos_lead_autor_idx` y `seguimientos_lead_publicos_idx` (parcial). «Recargar» tras un conflicto: primera página +
+  `lead_seguimiento(p_lead, p_id)` por la PK.
 - Nada al llegar; 1 pedido al abrir; `content-visibility` por ítem. Mide `db:medir` (1 y 501) y `e2e/leads-rapido-volumen.spec.ts` (20.000).
 
 ## Recordatorios de un lead
@@ -51,9 +51,8 @@ A menos del 5 % de su tope (medido / tope):
 - Ficha: los 3 pendientes más próximos (`PRIMEROS_DE_RECORDATORIOS`, `lead_recordatorios(p_lead, false, null, null, 3)`); «Ver todos»
   (`?todos=recordatorios`) como seguimientos, por lista; «Completados» se lee al abrirse; por id, `recordatorios_vista`. Cada cambio hace
   `router.refresh()` (por el aviso de vencidos, que `lead_ficha()` cuenta hasta 21).
-- Índices (parciales): `recordatorios_lead_pendientes_idx (usuario_id, lead_id, recordar_en, id)` y
-  `recordatorios_lead_completados_idx (usuario_id, lead_id, completado_en desc, id desc)`; ningún plan descarta filas. Mide como
-  seguimientos.
+- Índices (parciales): `recordatorios_lead_pendientes_idx` y `recordatorios_lead_completados_idx`; ningún plan descarta filas. Mide
+  como seguimientos.
 
 ## Actividad
 
@@ -100,12 +99,12 @@ A menos del 5 % de su tope (medido / tope):
 
 - `chat_conversaciones()`: 20 por «Ver más» (máx. 50), cursor `(ultimo_mensaje_en, id)`, desde `conversaciones_miembros_usuario_idx`;
   no leídos ≤ 100 entradas de `mensajes_hilo_idx` por fila. `chat_no_leidos()` corta en 100; una al montar y otra por ráfaga (≥ 250 ms).
-- Hilo, en el navegador: 21 por `mensajes_hilo_idx (conversacion_id, creado_en desc, id desc)`, tope 500 con `<IrAUnaFecha>`; ≤ 500
+- Hilo, en el navegador: 21 por `mensajes_hilo_idx`, tope 500 con `<IrAUnaFecha>`; ≤ 500
   burbujas. La cita, aparte por `mensajes_pkey` (≤ 21 ids).
 - Selector `#`: `chat_menciones_buscar`, 5 por clase (máx. 20), tope de recorrido de 2.000 por `recordatorios_usuario_vivos_idx`,
   `eventos_inicio_idx`, `tareas_creado_idx` y `repuestos_proyectos_numero_key`; más allá no se encuentra. Son 2.000 **visibles**: sin
-  `agenda.ver_todo` se recorren los ajenos con su policy hasta juntarlas. Chips de esas clases: por PK, una lectura por clase y tanda de 100, más una
-  `chat_menciones_eliminadas` por tanda si falta alguno.
+  `agenda.ver_todo` se recorren los ajenos con su policy hasta juntarlas. Chips: por PK, una lectura por clase y tanda de 100, más una
+  `chat_menciones_eliminadas` si falta alguno.
 
 ## Inicio: la bandeja
 
@@ -129,22 +128,21 @@ Mide `medir-escala.sql` salvo que se diga otro.
 - «Ordenar»: ≤ 2 lecturas, los que cumplen y el resto (de la vista, sin índice propio; ≤ 46 ms con 62.000).
   **Límite aceptado:** un campo privado que cumple casi toda la cartera: `atributos_lead()` por cada uno que salta (≈ 1 s con
   7.000).
-- La cartera corta («la chica», o «todos» con `leads_cartera_corta()` ≤ 5.000) va por `leads_cartera_vista` e
-  `leads_asesores_listado_idx (usuario_id, lead_creado_en desc, lead_id desc) include (tipo_acceso, revocado_en) where revocado_en is null`
-  (`fuenteDelListado()`): ≤ 3.000 descartes con 62.000 y 212.000.
+- La cartera corta («la chica», o «todos» con `leads_cartera_corta()` ≤ 5.000) va por `leads_cartera_vista` y
+  `leads_asesores_listado_idx` (parcial, `fuenteDelListado()`): ≤ 3.000 descartes con 62.000 y 212.000.
 - Tarjetas de `/leads`: `leads_de_la_pagina(ids)`, una llamada por página: las abiertas de quien mira por `oportunidades_lead_abiertas_idx`
   (`limit 10` por lead, con la pista y los embudos) y el dueño por `leads_asesores`; 100 ids, ≈ 51 ms (`medir-leads-de-la-pagina`).
   Sólo la vista elegida (`<UnaSolaVista>`); la tarjeta del celular, ~58 nodos (`leads-escala`).
-- Último seguimiento y próximo recordatorio (`medir-leads-ultimo-contacto.sql`): subconsultas `limit 1` por `seguimientos_lead_fecha_idx`
-  y `recordatorios_lead_pendientes_idx`; el costo por fila no cambia con 40 seguimientos por lead.
+- Último seguimiento y próximo recordatorio (`medir-leads-ultimo-contacto.sql`): `limit 1` por `seguimientos_lead_fecha_idx` y
+  `recordatorios_lead_pendientes_idx`; no crece con 40 seguimientos por lead.
 - «Míos» por lo más reciente (`leerMios`, `medir-cartera-reciente.sql`): `leads_asesores_reciente_idx`, sin `Sort`. **Límite aceptado:**
   con miles de leads y ninguno de una clase, la pestaña recorre la cartera.
-- Nombre y filtros en dos pasos: `leads_candidatos(p_filtros)` (definer, `{ ids, completa, hasta }`, 300 candidatos; etapa W ≤ 4.000
+- Nombre y filtros en dos pasos: `leads_candidatos(p_filtros)` (definer, 300 candidatos; etapa W ≤ 4.000
   filas, 10.000 en un campo público con «todos»; etapa I por `leads_busqueda_idx`, GIN con `fastupdate = on` y
   `gin_pending_list_limit = 256`) y `leads_vista_por_ids(p_leads)` (invocador, SQL, `stable`, sin `strict`: se inlinea).
   `condicionesDeLaPagina()` no repite en el paso 2 lo del paso 1. Berta lee ≤ 40 bloques del heap buscando un nombre ajeno (sin
   oráculo).
-- Mínimo del nombre: 3 letras o dígitos (`_leads_candidatos_indexable()`); con menos, 0 pedidos.
+- Mínimo del nombre: 3 letras o dígitos (`_leads_candidatos_indexable()`); si no, 0 pedidos.
 - Teléfonos extra: ≤ 20 por lead (`telefonos_extra_maximo`); `_lead_verificar()` busca por `leads_telefonos_telefono_idx` sólo si el
   número no es principal de nadie. Choques (`telefonos_extra_choques()`, `medir-telefonos-choques.sql`): cursor sobre
   `leads_telefonos_pkey` de a 20 (máx. 50), ≤ 10.000 filas por llamada («Seguir buscando»).
@@ -152,14 +150,13 @@ Mide `medir-escala.sql` salvo que se diga otro.
   ~1.000.000 de leads, volver a medir (`-- --leads 1000000`). `#n`: `leads_ids_del_numero()`, ≤ 100 ids, ≤ 5 ms;
   `tiene_permiso('leads.numero_global.ver')` una vez por consulta.
 - Ficha por trabajo (`lead_ficha_por_trabajo()`): `exists` por `vehiculos_lead_id_idx` o `repuestos_proyectos_lead_id_idx`.
-- Ficha: «más de 100 vehículos» (`vehiculos_lead_id_idx`); `leerVehiculosDelLead` con `cache()`. Oportunidades: 10 en el servidor, cursor
+- Ficha: «más de 100 vehículos» (`vehiculos_lead_id_idx`), con `cache()`. Oportunidades: 10 en el servidor, cursor
   de a 20 por `oportunidades_lead_abiertas_idx` y `…_cerradas_idx` (`medir-lead-oportunidades.sql`).
 - Papelera: `LOTES_POR_PAGINA`, `PRIMEROS_DEL_LOTE` y «Mostrar los N» (≤ 200), `lotes_papelera_tipo_idx`, 400 ms. «Quién lo tiene» y
   candidatos de cartera (`limit 500`) 50 ms; `leads_catalogos()` 30; etiquetas 50 por persona, «En N leads» hasta 1.001, 300 ms.
 - Alta: `lead_alta_contexto` y `leads_campos` desde el navegador al abrir, catálogos al tope de 100 (`_origenes_lead_tope()`,
-  `_tipos_lead_tope()`, `_tipos_seguimiento_tope()`); ningún documento los lleva. El acomodo viaja con el contexto (tope 32 KB, unos
-  2 KB típicos). «¿Algún lead lo usa?», un `exists` por rango. «Lead
-  creado» no lee nada; tras recargar, una fila por `leads_pkey`.
+  `_tipos_lead_tope()`, `_tipos_seguimiento_tope()`); ningún documento los lleva. El acomodo viaja con el contexto (tope 32 KB).
+  «¿Algún lead lo usa?», un `exists` por rango. «Lead creado» no lee nada; tras recargar, una fila por `leads_pkey`.
 - Exportar: lotes de 500, hasta 5.000, 5 por hora. Importar: vista previa `FILAS_DE_VISTA_PREVIA`, lotes `FILAS_POR_LOTE`, 500 por
   archivo; `medir-importacion-volumen.sql` (el tiempo por fila no crece con `actividad`) y `medir-importacion.sql` (`db:medir`, base
   recién reseteada). `_lead_crear` busca la adopción sólo con `adoptar` (`actividad_intento_adopcion_idx`).
@@ -182,8 +179,7 @@ Mide `medir-escala.sql` salvo que se diga otro.
 - Límites sin assert: R3 crece con la cartera; un filtro sin coincidencias recorre lo creado; con la limpieza apagada se leen las no
   ganadas intercaladas.
 - Alta del vehículo (`?panel=nuevo`, la hoja de cotizar): la fila de `vehiculos_alta_por_origen` por su PK desde el navegador al abrir,
-  un minuto en memoria. El acomodo, tope 32 KB. «Vehículo creado» no lee nada; tras recargar, una lectura del
-  vehículo por su id.
+  un minuto en memoria; el acomodo, tope 32 KB. «Vehículo creado» no lee nada; tras recargar, el vehículo por su id.
 - Panel del vehículo de la hoja (`TAMANO_DE_VER_MAS` + 1): «Últ. cotización» por `vehiculos_cotizado_idx`, «Cierre subasta» por
   `vehiculos_cierre_subasta_idx`, historial por `cotizaciones_vehiculo_creado_idx` (`medir-panel-*.sql`, `medir-historial-del-vehiculo.sql`).
 - Dato del vehículo en la hoja: una `cotizacion_tabla` por tabla, recordada 5 min (`memoriaDeLectura()`); ≤ `TOPE_DE_OPCIONES` opciones.
@@ -195,11 +191,12 @@ Mide `medir-escala.sql` salvo que se diga otro.
   no envolver cada cambio en otro `<span>`. Los nombres de un cambio de vehículo, una lectura por página.
   «Ir a una fecha» (`medir-cotizacion-revisiones-fecha.sql`) por `cotizaciones_revisiones_cotizacion_creado_idx`; supone que el id crece
   con `creado_en` (`docs/PENDIENTES.md`).
-- «Compartir la cotización»: ≤ 24 miniaturas de 480 px y la completa sólo de lo marcado; las plantillas, de a una.
+- «Compartir la cotización»: ≤ 24 miniaturas de 480 px, la completa sólo de lo marcado; las plantillas, de a una.
 - Papeleras de vehículos y cotizaciones: como la de leads, 200 ms. «Le queda alguna en la papelera»: una sonda `limit 1` por lote
   (`cotizaciones_lote_papelera_idx`), nunca un `exists`. `e2e/cotizaciones-papelera.spec.ts`: igual (± 2 %) con lotes de 21 que de 200.
   «Más de 1.000» archivos por borrar (`cola_gc_storage_edad_idx`).
-- Requisitos de una fase: `requisito_impacto()` y `flujo_fuera_de_regla()` ≤ 1.000 unidades por fase (`revisadas`), cortan en `tope + 1` (50, máx. 100); exentos.
+- Requisitos de una fase: `requisito_impacto()` y `flujo_fuera_de_regla()` ≤ 1.000 unidades por fase (`revisadas`), cortan en
+  `tope + 1` (50, máx. 100); exentos.
 - Equipo: `TOPE_DEL_EQUIPO` (`equipo_lista()` lee 101), etapa W de 2.000 e I por trigram (`perfiles_vigentes_orden_idx`,
   `perfiles_estado_orden_idx`, `perfiles_busqueda_idx`; `unaccent` declarada `immutable`: `reindex` si cambia); < 3.500 nodos
   (`e2e/equipo-tope.spec.ts`); `medir-equipo.sql`.
@@ -227,12 +224,11 @@ Mide `medir-jobs.sql`; los presupuestos son 10 a 30 veces lo típico.
 ## Storage
 
 Se borra sólo por la cola: `_encolar_para_limpiar()` encola si `storage_refcount()` da 0 y `storage-gc` (cada hora) borra lo encolado hace
-≥ 24 h (`_gracia_de_storage()`; 100 por ronda, 5 rondas). El **barrido de huérfanos** (`storage_gc_encolar_huerfanos()`: una ventana de
-10.000 nombres por bucket, cursor en `cola_gc_barrido`) recorre los diez buckets en cada `storage_gc_reclamar()` (`_storage_gc_barrer()`),
-del que lleva más tiempo sin barrer al más nuevo; pasados 2 s corta y lo que faltó va primero en la llamada siguiente. Un bucket tomado por
-otra pasada se salta (`skip locked`); uno sin rama (creado a mano en la nube) no se barre y deja un `warning`. Una **miniatura sin foto**
-cuenta como huérfana. El navegador quita lo suyo al momento (`quitarSiHuerfano()`). «Imágenes» = jpeg, png y webp.
-Qué ahorrar: `docs/PENDIENTES.md` › «Storage».
+≥ 24 h (`_gracia_de_storage()`; 100 por ronda, 5 rondas). El **barrido de huérfanos** (`storage_gc_encolar_huerfanos()`: 10.000 nombres
+por bucket, cursor en `cola_gc_barrido`) recorre los diez buckets en cada `storage_gc_reclamar()`, del más atrasado al más nuevo; a los
+2 s corta y lo que faltó va primero la vez siguiente. Un bucket tomado se salta (`skip locked`); uno sin rama no se barre y deja un
+`warning`. Una **miniatura sin foto** es huérfana. El navegador quita lo suyo al momento (`quitarSiHuerfano()`). «Imágenes» = jpeg, png
+y webp. Qué ahorrar: `docs/PENDIENTES.md` › «Storage».
 
 - `vehiculos` (pública, 5 MB, imágenes): fotos WebP ≤ 1600 px y miniatura de 480 (`vehiculos_imagenes.ruta`, `ruta_miniatura`), ≤ 24 por
   vehículo. Borrar una foto encola las dos; purgar el vehículo, todo; lo no guardado, el barrido.
@@ -243,24 +239,23 @@ Qué ahorrar: `docs/PENDIENTES.md` › «Storage».
 - `repuestos` (pública, 5 MB, imágenes): WebP ≤ 1600 sin miniatura (`repuestos_items_imagenes.ruta`), ≤ 8 por ítem. Borrar la fila
   encola; lo de un `agregarImagenes` fallido, el barrido. La imagen de un ítem eliminado (suave) tiene fila: queda.
 - `documentos` (privada, 25 MB, pdf, imágenes, mp4, doc, docx): de logística, sin comprimir (`documentos.ruta`; el refcount cuenta las
-  filas vivas), un objeto para ≤ 100 filas. Eliminar (suave) encola el archivo: se va a las 24 h y la fila queda. Lo de un
-  `documento_registrar` fallido, el barrido. El barrido no toca un archivo con fila, aunque esté eliminada.
+  filas vivas), un objeto para ≤ 100 filas. Eliminar (suave) encola el archivo y la fila queda; el barrido no toca un archivo con fila.
 - `comprobantes` (privada, 10 MB, pdf e imágenes): de `gastos`, `pagos` y `repuestos_compras` (`comprobante_ruta`; el refcount cuenta las
   eliminadas), sin comprimir, subidos al elegirlos. Nada encola: lo cancelado o reemplazado (sin fila que lo nombre), el barrido; lo de una
   fila eliminada (suave) queda.
 - `avatares` (pública, 2 MB, imágenes): 512 px y miniatura de 96 (`perfiles.avatar_ruta`, `avatar_miniatura_ruta`). El viejo lo quita el
-  navegador y su miniatura, el trigger; lo de una red caída y la miniatura sin foto, el barrido.
+  navegador y su miniatura, el trigger; lo demás, el barrido.
 - `marca` (pública, 2 MB, imágenes y svg): logos (`ajustes_empresa.logo_ruta`, `logo_oscuro_ruta`, `logos_empresa.ruta`) e iconos
   (`ajustes_empresa.iconos`), ≤ 1024 px en su formato (más grande, a PNG). El navegador quita lo viejo; lo que no alcanzó, el barrido.
 - `web` (pública, 5 MB, imágenes): guías (`web_guias.portada_ruta`, `cuerpo_doc`) y testimonios (`web_testimonios.foto_ruta`), WebP
   ≤ 1600 px. Las de una guía nunca guardada, el barrido.
 - `importaciones` (privada, 50 MB, csv): el CSV convertido (`importaciones.archivo_ruta`). `importar-csv` lo borra al terminar o fallar; lo
-  que quede cuenta (refcount y barrido) hasta que vence el detalle de su importación (`_vida_del_detalle_de_importacion()`, 30 días, la
-  misma de `importaciones_filas_purgar()`) y después lo barre.
+  que quede cuenta (refcount y barrido) hasta que vence el detalle de su importación (`_vida_del_detalle_de_importacion()`, 30 días) y
+  después lo barre.
 
-Mide `supabase/tests/medir-jobs.sql` (ahí los topes): las pasadas de `vehiculos` y `web` que encolan y las que ya encontraron todo encolado
-(por `vehiculos_imagenes_miniatura_idx` y el índice `(bucket_id, name)`, sin recorrer `vehiculos_imagenes`), `reclamar(100)` con 8 buckets
-atrasados y con la cola lenta, que corta y sigue por los que faltaron.
+Mide `medir-jobs.sql` (ahí los topes): las pasadas de `vehiculos` y `web`, encolando o con todo ya encolado (por
+`vehiculos_imagenes_miniatura_idx` y `(bucket_id, name)`, sin recorrer `vehiculos_imagenes`), y `reclamar(100)` con 8 buckets atrasados
+y con la cola lenta.
 
 Bytes y huérfanos por bucket en la nube: la consulta de `docs/DESPLIEGUE.md` › «Storage por bucket».
 
@@ -307,9 +302,8 @@ abrirse).
 
 - Todo por cursor, con tope y sin total (`1.000+`). Sesión, orígenes y flujos una vez por pedido (`origenDeLaPagina`, `cache()`).
   «Dónde está»: `logistica_donde_esta()`, 10 + 1; un texto corto no llama a la base.
-- **Gráfica:** `logistica_cadena_resumen()`, `limit tope + 1` por fase sobre
-  `vehiculos_cadena_idx (origen_id, fase_id, fase_desde, id) where eliminado_en is null and situacion <> 'no_ganada'` (cada consulta lleva
-  el literal y el `order by` del índice); con «propios», desde `_logistica_lo_propio` (≤ 10.001 ids).
+- **Gráfica:** `logistica_cadena_resumen()`, `limit tope + 1` por fase sobre `vehiculos_cadena_idx` (parcial: cada consulta lleva su
+  `where` literal y su `order by`); con «propios», desde `_logistica_lo_propio` (≤ 10.001 ids).
 - **Lista de una fase:** `logistica_cadena_columna()`, `TAMANO_DE_LA_FASE` por `(fase_desde, id)`; nada por fila. Lote de mover ≤ 200
   (`TOPE_DEL_LOTE`) en una llamada.
 - **Bandeja del día:** `logistica_bandeja_grupo()`, `p_origen` obligatorio, un índice por grupo; `PRIMERAS_DE_LA_BANDEJA` con conteo hasta
@@ -319,8 +313,7 @@ abrirse).
   (`TOPE_DE_PASADAS` + 1 por `historial_fases_vehiculo_idx`) y un resumen acotado por tarjeta tras su `Suspense` (50 + 1; la última nota
   por `notas_vehiculo_vivas_idx`), y los teléfonos del cliente tras su `Suspense` (`logistica_cliente_telefonos()`: el vehículo y el lead
   por su PK, los extras, ≤ 20, por `leads_telefonos_unico`). **Ninguna tarjeta lee en el navegador**
-  (`e2e/logistica-unidad-cadena-y-tarjetas.spec.ts`): sólo «Qué falta» y los drawers, por cursor hasta `TOPE_DE_LO_CARGADO`. Cada parte
-  desplaza dentro de su marco.
+  (`e2e/logistica-unidad-cadena-y-tarjetas.spec.ts`): sólo «Qué falta» y los drawers, por cursor hasta `TOPE_DE_LO_CARGADO`.
 - Miniatura de un documento sólo si pesa ≤ **1,5 MB** (`TOPE_DE_PESO_DE_LA_MINIATURA`); URLs en una `createSignedUrls` por lista.
 - Filtros del historial: `historial_fases_vehiculo_fase_idx` y `…_quien_idx` (parciales; `medir-historial-de-fases.sql`).
 
@@ -362,7 +355,7 @@ paralelo, 250 ms entre teclas.
   Action. Usos de una imagen: `artes_imagen_usos` hasta 101.
 - Editor: ≤ 300 capas y 100 grupos por página, 200 nodos por trazo, 512 KiB (cliente y base); historial de 100 pasos.
 - PDF de un arte: 20 páginas (`MAXIMO_DE_PAGINAS`), pedido ≤ 600 KB, 500 líneas por página (`MAXIMO_DE_LINEAS_POR_PAGINA`, mirado al
-  armar la geometría: sin él el dibujo no termina); ≤ 100 imágenes y 20 fotos, de a 4, ≤ 10 MB y 4 s cada una, lado ≤ 2 × el de la hoja.
+  armar la geometría); ≤ 100 imágenes y 20 fotos, de a 4, ≤ 10 MB y 4 s cada una, lado ≤ 2 × el de la hoja.
   react-pdf, fontkit y `sharp` sólo con `import()` en el servidor; `pdfjs-dist` sólo en `e2e/`.
 
 ## Tablero: métricas
@@ -379,8 +372,8 @@ paralelo, 250 ms entre teclas.
 - El marco no importa `lib/filtros` sino `lib/filtros/claves.ts`: el barril lleva Zod (31 KB).
 - La hoja no lleva `diseno.ts` ni su Zod (las constantes en `rejilla-de-la-hoja.ts`); dnd-kit sólo en los `diferido()` de «Hoja»,
   «Tarjeta» y el editor del acomodo del alta; `@xyflow/react` sólo en el del diagrama.
-- **Trampa:** con `loading.tsx` importando el barril de pantallas, un Client Component nuevo baja dos chunks casi iguales:
-  `pantallas/esqueleto-de-hoja.ts` y `pantallas/agenda-esqueletos.ts`.
+- Un `loading.tsx` importa su esqueleto (`pantallas/esqueleto-de-hoja.ts`, `pantallas/agenda-esqueletos.ts`), nunca el barril de
+  pantallas: bajaría dos chunks casi iguales.
 - El marco viaja en toda pantalla: en frío sólo sus botones; el cliente de Supabase, Realtime, popovers y paneles, con `diferido()`. El
   Live: en frío sólo su CSS. «Vista y opciones»: sólo el botón (viaja con `FilterShell`).
 
@@ -410,9 +403,8 @@ fijo)` buffers), `cotizacion_crear()`, `cotizacion_guardar()`, `cotizacion_encim
   (`p_cumplen` falso) de una clase es la otra, por su índice; el de «mías» salta las propias. **Límite:** quien hizo casi todas.
 - Agrupado por vehículo (`medir-cotizaciones-listado-por-vehiculo.sql`): lotes de `_cotizaciones_lote_del_listado()` desde 4 × la página
   hasta 2.020 (`cortada`); la cabeza por `cotizaciones_pkey` y `cotizaciones_aprobadas_pkey` en laterales con `limit`. «Ordenar»: el
-  resto pregunta por lote si el vehículo tiene una que cumple (`cotizaciones_vehiculo_creado_idx`); **límite:** uno muy cotizado se recorre
-  entero. Aprobada
-  (`medir-cotizaciones-aprobadas.sql`): tres lecturas de ≤ 100 ids por página; `_aprobada_reponer()` no crece.
+  resto pregunta por lote si el vehículo tiene una que cumple (`cotizaciones_vehiculo_creado_idx`); **límite:** uno muy cotizado se
+  recorre entero. Aprobada (`medir-cotizaciones-aprobadas.sql`): tres lecturas de ≤ 100 ids por página; `_aprobada_reponer()` no crece.
 - Pantalla del listado (`e2e/cotizaciones-listado.spec.ts`): ≤ 39.500 B y ≤ 2.200 nodos, iguales tras diez «Siguiente»; el resumen no
   relee la página; nombres en tres lecturas por PK de ≤ 100 ids; pestañas del resumen al elegirlas hasta `TOPE_DE_LO_CARGADO`.
 - Límites sin assert del listado: los buffers fijos de `mis_permisos()` y los `count(*)` de `origenes_resumen()` (`docs/PENDIENTES.md`); un

@@ -5,309 +5,221 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 
 ## Para desplegar (sólo la persona)
 
-- **[—]** Producción: variables, secretos, el primer `db push` y la lista de `docs/DESPLIEGUE.md`.
+- **[—]** Producción: la lista de `docs/DESPLIEGUE.md`; antes del primer `db push`, purgar `actividad` (sus índices sin `concurrently` bloquean).
 - **[9-6]** Dos corridas más de `db:carreras` por `workflow_dispatch` (van 3 de 5) para pasarlas al job `base`.
 - **[9-11]** Un dispatch con un spec que cae debe dejar en `e2e-fallos/` los cinco archivos de `scripts/ci/volcar-base.sh`.
 - **[5a-4b]** El e2e completo con los dos proyectos tarda ≈ 95 min (assert de 25) — va en los 8 bloques del CI.
-- **[—]** iPhone real: una foto HEIC desde Safari se ve y queda WebP (`capture` de `<ZonaDeArchivos>`).
-- **[—]** Push a un teléfono real: claves VAPID en Vercel y en `push` (`docs/DESPLIEGUE.md` › «6. VAPID»).
-- **[—]** Los contratos de `env:check produccion` sin verificar contra la nube — la primera corrida con credenciales.
-- **[—]** Índices de `actividad` sin `concurrently` bloquean con volumen — purgar la tabla antes del `db push`.
-- **[—]** Qué IP ve `/api/portal/ingresar` tras la reescritura — si es la del sitio, cabecera firmada.
-- **[—]** `main` sin ruleset «Require merge queue» (`docs/FLUJO.md` › «GitHub») — la persona; que `estado.sh` lo diga.
+- **[—]** Con un teléfono real: una foto HEIC de Safari queda WebP; push (`docs/DESPLIEGUE.md` › «6. VAPID»).
+- **[—]** Sin verificar contra la nube: `env:check produccion` y qué IP ve `/api/portal/ingresar` tras la reescritura (si es la del sitio, cabecera firmada).
+- **[—]** `main` sin ruleset «Require merge queue» (`docs/FLUJO.md` › «GitHub») — que `estado.sh` lo diga.
 
 ## Decisiones de producto que esperan a la persona
 
 ### Sitio web
 
-- **[—]** `calesa-web` no dibuja `guia-galeria`, `guia-boton` ni `guia-video` (`web/entities/contenido/doc-bloques.ts`).
+- **[—]** `calesa-web` no dibuja `guia-galeria`, `guia-boton` ni `guia-video`.
 
 ### Cotizaciones
 
-- **[—]** El dato del vehículo de una tabla no se elige en una guardada (`cotizacion_tabla`) — uno por cotización.
-- **[—]** Quien no ve el vehículo no puede recalcular («No se pudo recalcular») — no depender de él o decir por qué.
+- **[—]** El dato del vehículo de una tabla no se elige en una guardada (`cotizacion_tabla`): uno por cotización.
+- **[—]** Quien no ve el vehículo no puede recalcular — no depender de él o decir por qué.
 - **[—]** Una plantilla de la forma 1 que no convierte (`{{` en un texto, > 120 filas) pasa a `sin_plantilla` sin aviso.
-- **[—]** El ⚙ de los años no va junto a sus chips (`item-de-hoja.tsx`).
-- **[—]** Los modos de tipo de cambio se editan en «Hoja», no en la planilla de la fórmula.
-- **[—]** La `descripcion` del total (la «Ayuda del total») no se edita desde la app: la trae la fórmula.
-- **[—]** «Decimales» de los totales que no son celda quedan en 2 — ¿los de la celda?
-- **[—]** El % que absorbe la B de una fila (`=pub*4%`) sin «Decimales» propios — ¿los elige el panel de la fila?
-- **[—]** Editor de la tarjeta: alto de una fila arrastrando su borde (sólo el campo «Alto»).
-- **[—]** Una bandera leída sólo por la `prueba` de un `elegir` o un término de `Y`/`O` no pide interruptor al publicar.
-- **[—]** Primera publicación de un origen (esperadas nulas): el borrador puede nacer sobre una v1 publicada entre medio.
+- **[—]** «Hoja»: el ⚙ de los años no va junto a sus chips (`item-de-hoja.tsx`); ahí, no en la planilla, se editan los modos de tipo de cambio.
+- **[—]** La «Ayuda del total» (`descripcion`) no se edita en la app: la trae la fórmula. «Decimales»: los totales que no son celda quedan
+  en 2; el % que absorbe la B de una fila (`=pub*4%`) no tiene propios.
+- **[—]** Publicar: una bandera leída sólo por la `prueba` de un `elegir` o un término de `Y`/`O` no pide interruptor; `formula_publicar()` no
+  revisa la tabla ni las columnas de un BUSCARV ni la tarjeta contra la versión nueva.
+- **[—]** Primera publicación de un origen: el borrador puede nacer sobre una v1 publicada entre medio.
 - **[—]** Tablas de referencia: reactivar (su clave queda tomada), renombrar y copiar una compartida con sus filas.
-- **[—]** `formula_publicar()` no revisa la tabla ni las columnas de un BUSCARV (sólo al compilar).
-- **[—]** Filtro «Favoritas» e insignia, quién reportó, tiempo real en comentarios y motivo del bloqueo en la papelera.
+- **[—]** Filtro «Favoritas» e insignia, quién reportó, comentarios en tiempo real, motivo del bloqueo en la papelera; alto de una fila de la
+  tarjeta arrastrando su borde.
 
 ### Leads y web
 
-- **[9-14a]** Marcar final o editar exige el lead en cartera (`en_cartera`), también a la dueña — recomendado dejarlo.
+- **[9-14a]** Marcar final o editar exige el lead en cartera (`en_cartera`), también a la dueña — mejor dejarlo.
 - **[—]** Con `web.cola.participar` sin `leads.crear` ni `web.cola.gestionar` recibe turnos que Inicio no muestra — dejarlo.
-- **[—]** Ordenar leads por la fecha del último seguimiento o recordatorio — cursor, índice y medición.
-- **[—]** Vincular una solicitud web ya contactada (`web_confirmar_contacto` sólo en `asignada`/`vencida`) — RPC.
-
-### Modo Live
-
-- **[—]** «Sólo nombres» no abre `/leads` y con el Live Inicio no trae la bandeja (`docs/DECISIONES.md` › «Equipo»).
+- **[—]** Ordenar leads por el último seguimiento o recordatorio — cursor, índice y medición.
+- **[—]** Vincular una solicitud web ya contactada (`web_confirmar_contacto` sólo en `asignada`/`vencida`).
+- **[—]** Live: «Sólo nombres» no abre `/leads` y con el Live Inicio no trae la bandeja (`docs/DECISIONES.md` › «Equipo»).
 
 ### Logística
 
-- **[—]** «Documentos por aprobar» de Inicio sin los de repuestos (`_bandeja_por_aprobar`) — sumarlos y medir.
-- **[—]** Bloque «Subastas sin resolver» en Inicio.
-- **[—]** Avisos sin salida: eliminar una fase no enlaza lo que la frena; «súbelo por partes» y títulos sin paso siguiente.
-- **[—]** Publicar en la vitrina mueve la versión de la ficha — columna `vitrina_actualizado_en` en `vehiculo_vitrina`.
+- **[—]** Inicio: «Documentos por aprobar» sin los de repuestos (`_bandeja_por_aprobar`); falta «Subastas sin resolver».
+- **[—]** Avisos sin salida: eliminar una fase no enlaza lo que la frena; «súbelo por partes»; títulos sin paso siguiente.
+- **[—]** Publicar en la vitrina mueve la versión de la ficha — `vitrina_actualizado_en` en `vehiculo_vitrina`.
 - **[6-4]** Se pide un requisito con su regla apagada (`transporte.*`…) — que `revisar_flujo()` avise o la RPC rechace.
-- **[—]** «Qué falta» no marca un requisito ya pedido (dos tareas).
-- **[—]** «Pedirlo» en un ítem de repuesto: falta vincular tarea e ítem.
-- **[—]** Acciones en la franja «fuera de regla» de «Qué falta».
-- **[—]** Prorratear un gasto por valor del vehículo (va en partes iguales).
-- **[—]** Borrar una nota propia por RPC `security definer` que frene cambiar una de cambio de fase.
-- **[—]** Vincular un pago a un lead: sin interfaz (`p_lead` nulo).
-- **[—]** `categoria_gasto_eliminar` sin pantalla — quitarla u ofrecer «Eliminar» sin gastos.
-- **[—]** Pasar un catálogo de logística de propio a compartido o al revés.
-- **[—]** `/logistica/gastos` sin filtro por vehículo ni proveedor (`gastos_listar`).
-- **[—]** Eliminar un embarque o contenedor vacío (FK `restrict`) — RPC que exija vacío, en el «⋯».
-- **[—]** `embarque_guardar`, `contenedor_guardar` y `transporte_asignar` sin tope total de unidades.
-- **[—]** La actividad de un transporte nombra embarque y contenedor por id.
+- **[—]** «Qué falta» no marca lo ya pedido ni da acciones en «fuera de regla»; «Pedirlo» en un ítem de repuesto no vincula tarea e ítem.
+- **[—]** Prorratear un gasto por valor del vehículo (va en partes iguales); vincular un pago a un lead (sin interfaz: `p_lead` nulo).
+- **[—]** Borrar una nota propia (RPC que frene una de cambio de fase); `categoria_gasto_eliminar` sin pantalla; pasar un catálogo de propio a compartido.
+- **[—]** `/logistica/gastos` sin filtro por vehículo ni proveedor (`gastos_listar`) y abre la unidad en un drawer — a `/logistica/vehiculo/[id]`.
+- **[—]** Un embarque o contenedor vacío no se elimina (FK `restrict`); `embarque_guardar`, `contenedor_guardar` y `transporte_asignar` sin tope de unidades.
+- **[—]** Por id: la actividad de un transporte nombra embarque y contenedor; la del vehículo, el lead.
 
 ### Repuestos
 
 - **[8-13a]** Un ítem no dice «fuera de regla» ni quién lo movió; las esperas no cruzan con la fase del vehículo.
 - **[8-13b]** Transporte propio de un ítem sin vehículo: falta el formulario (`transporte_guardar(p_repuesto)` existe).
-- **[—]** El cliente de un proyecto no se cambia — ¿RPC con versión para `lead_id`?
-- **[—]** «Cliente» dice «—» si sólo hay lead; buscar no halla el título del vehículo (`repuestos_proyectos_listar`).
-- **[—]** «Compra registrada» no es un paso (¿requisito `repuesto.compra`?).
-- **[—]** `repuesto.precio` en «Qué falta» no abre `?pestana=cotizaciones`.
+- **[—]** El cliente de un proyecto no se cambia; «Cliente» dice «—» si sólo hay lead y buscar no halla el vehículo (`repuestos_proyectos_listar`).
+- **[—]** «Compra registrada» no es un paso (¿`repuesto.compra`?); `repuesto.precio` en «Qué falta» no abre `?pestana=cotizaciones`.
 
-### Artes
+### Artes y chat
 
-- **[—]** En una plantilla de la empresa «Biblioteca» ofrece imágenes personales que `_artes_validar_imagenes()` rechaza.
-- **[—]** Las variantes fijas del logo entran cuadradas: `leerLogos()` no trae sus medidas.
-- **[—]** El PDF no dibuja sombras ni borde de texto (react-pdf).
-
-### Chat
-
-- **[—]** Miembros de un grupo: `chat_grupo_miembros` sin pantalla.
+- **[—]** En una plantilla de la empresa «Biblioteca» ofrece imágenes personales que `_artes_validar_imagenes()` rechaza; las variantes fijas
+  del logo entran cuadradas (`leerLogos()` no trae sus medidas); el PDF no dibuja sombras ni borde de texto.
+- **[—]** Miembros de un grupo del chat: `chat_grupo_miembros` sin pantalla.
 
 ## Seguridad y dinero
 
-- **[—]** `_gasto_validar` mira `< 0` y acepta `NaN` en la moneda base — el corte de `_pago_validar`.
-- **[—]** `pago_registrar_proyecto` no mira la regla `pagos` del flujo del proyecto (`_dinero_regla_activa`).
-- **[—]** Un pago sin confirmar de un proyecto cerrado se corrige o elimina — ¿lo congela el cierre?
-- **[—]** La policy UPDATE de `repuestos_proyectos` no pide `repuestos.ver` ni mira cerrado o eliminado.
+- **[—]** `_gasto_validar` acepta `NaN` en la moneda base (el corte de `_pago_validar`); `pago_registrar_proyecto` no mira la regla `pagos` del
+  flujo del proyecto (`_dinero_regla_activa`).
+- **[—]** Un pago sin confirmar de un proyecto cerrado se corrige o elimina; la policy UPDATE de `repuestos_proyectos` no pide `repuestos.ver`
+  ni mira si está cerrado o eliminado.
 - **[—]** `lead_campo_impacto` lee valores de leads ajenos con «propios» — contar con `_lead_visible_para`.
+- **[—]** `_cotizacion_cadena` devuelve `{"oculta": true}`: delata una privada ajena — saltarla.
 - **[—]** Anular el último pago no toma los ítems que entran a una fase con `proyecto.pago_cliente` — carrera sin probar.
-- **[—]** `cotizacion_evaluar` con la hoja abierta: una tarifa confirmada después cambia el cálculo — comparar la huella.
-- **[—]** Un pago confirmado con `confirmado_en` nulo no entra al «Margen del mes» — `check` con relleno.
-- **[—]** Gastos y pagos en otra moneda sin `tipo_cambio_id` (`23502` al corregir) — revisar antes de datos reales.
-- **[—]** `formula_publicar()` no valida la tarjeta publicada contra la versión nueva.
+- **[—]** `cotizacion_evaluar` con la hoja abierta: una tarifa confirmada después cambia el cálculo (comparar la huella).
+- **[—]** Antes de datos reales: un pago confirmado con `confirmado_en` nulo no entra al «Margen del mes» (`check` con relleno); gastos y pagos en otra
+  moneda sin `tipo_cambio_id` dan `23502` al corregir.
 
 ## Errores conocidos
 
-- **[—]** e2e que no esperan la hidratación caen bajo carga — `data-hidratado`.
-- **[—]** Elegir cliente mientras la hoja guarda deja lo anterior (su barra, fuera de `[data-hoja]`).
-- **[—]** En una guardada, papelera o reactivar descarta lo tipeado; tras «Deshacer» da PT409 contra uno mismo.
-- **[—]** «Dadas de baja» dice «Por ahora el equipo eres tú…» con personas (`cabecera-equipo.tsx`).
-- **[—]** `SelectorDeNivel` repite la clave `todos`: la suma y la base ya la trae.
-- **[—]** `rbac_eliminar_rol` de un rol en `fases_roles` da el `23503` crudo.
-- **[—]** `declaracion_leer` con id inexistente da `55000`, no `P0002`.
-- **[—]** `vehiculo_crear` con su fase recién borrada da `23503`, no PT409.
+- **[—]** e2e que no esperan la hidratación caen bajo carga (`data-hidratado`); `configuracion-200-capturas.spec.ts` no espera su `diferido()`.
+- **[—]** Intermitentes bajo carga: `agenda:208`, `modales-con-salida:194`, `maquina.test.ts`, `tarjeta-de-la-politica.test`,
+  `edicion-de-la-tabla-en-la-ayuda`, `leads-ficha-*`,
+  `repuestos-pago-y-compra-comprobante:90` (también solo), `artes-pdf:95` (noche, PR ajeno y local; #850), `chat-menciones:87`, `cotizaciones-listado` (E2), `presupuesto-js` de `/perfil`
+  en `movil`, `cotizar-panel-del-cliente:251`.
+- **[—]** Hoja: elegir cliente mientras guarda deja lo anterior (barra fuera de `[data-hoja]`); en una guardada, papelera o reactivar
+  descarta lo tipeado y tras «Deshacer» da PT409 contra uno mismo.
+- **[—]** «Dadas de baja» dice «Por ahora el equipo eres tú…» con personas; `SelectorDeNivel` repite la clave `todos` (la base ya la trae).
+- **[—]** Errores crudos: `rbac_eliminar_rol` de un rol en `fases_roles` (`23503`); `declaracion_leer` con id inexistente (`55000`);
+  `vehiculo_crear` con su fase recién borrada (`23503`); descartar o publicar la fórmula, si no es PT409; el `PT409` de un tipo de
+  cambio (`conflictoDeValor()`); el `22023` con `hint` de un nodo `valor`, bajo «Valor nuevo» del ⚙.
 - **[—]** Un enlace tocado justo tras buscar se pierde (`useFiltros` escribe dos veces).
 - **[7-5]** La campana sin red pone «Sin conexión…»: una suscripción de fondo no avisa.
-- **[—]** Una preferencia de lista no se reintenta si se corta la red.
-- **[—]** Sin secciones no sale el aviso de versión (`SinDatosQueVer`).
-- **[—]** El `22023` con `hint` de un nodo `valor` sale bajo «Valor nuevo» del ⚙.
-- **[—]** Descartar o publicar la fórmula muestra el error crudo si no es PT409.
-- **[—]** Pasar a stock no actualiza la cabecera del proyecto.
-- **[—]** Tras subir en «Documentos» y cerrar, releer puede perder la nota escrita.
-- **[—]** «Actividad reciente» del vehículo escribe el lead por id.
-- **[—]** En la ayuda, una tabla ancha deja letras sueltas — ancho mínimo (`tabla-de-la-ayuda.tsx`).
-- **[—]** «Nuevo lead»: perdida la respuesta, verificar tarde da «Ya existe… es tuyo» con el propio id y frena «Reintentar».
-- **[—]** Intermitentes bajo carga: `agenda:208`, `modales-con-salida:194`, `maquina.test.ts`, `tarjeta-de-la-politica.test`, `edicion-de-la-tabla-en-la-ayuda`, `leads-ficha-*`,
-  `repuestos-pago-y-compra-comprobante:90` (también solo: 175,86 y espera 176), `chat-menciones:87`, `cotizaciones-listado` (E2: hidratación), `presupuesto-js` de `/perfil` en `movil`, `cotizar-panel-del-cliente:251`.
-- **[—]** El aviso de la noche calla un job cortado.
+- **[—]** Una preferencia de lista no se reintenta si se corta la red; sin secciones no sale el aviso de versión (`SinDatosQueVer`).
+- **[—]** Pasar a stock no actualiza la cabecera del proyecto; tras subir en «Documentos» y cerrar, releer puede perder la nota escrita.
+- **[—]** En la ayuda, una tabla ancha deja letras sueltas — ancho mínimo.
+- **[—]** «Nuevo lead»: perdida la respuesta, verificar tarde da «Ya existe… es tuyo» y frena «Reintentar».
 
 ## Deuda técnica
 
 ### Rendimiento y escala
 
-- **[—]** `listas-por-pagina-volumen` cae en leads (59 KB y 6.164 nodos) e inventario (66,5 KB) — aligerar.
-- **[—]** Retirar `vehiculo_interesados()` y `lead_telefonos_leer()` (sin uso) y sus sondas.
-- **[—]** `origenes_resumen()` cuenta con `count(*)` — `conteoCorto()` o quitar el número.
-- **[—]** `contarLeadsHasta` con 5.001 hace `Seq Scan on leads` (≈ 3 s) — bajo 50 ms en `db:medir:volumen`.
+- **[—]** `listas-por-pagina-volumen` cae en leads (59 KB, 6.164 nodos) e inventario (66,5 KB) — aligerar.
+- **[—]** Conteos: `origenes_resumen()` usa `count(*)` (`conteoCorto()` o sin número); `contarLeadsHasta` con 5.001 hace `Seq Scan on leads` (≈ 3 s).
 - **[4-77]** La policy de `cotizaciones` paga ≈ 200 buffers fijos (`mis_permisos()`) — sin medir la causa.
-- **[—]** Las listas del panel del vehículo leen `from('vehiculos')` para «propios» — rutas tipo `vehiculos_inventario()`.
-- **[—]** `cotizaciones.vehiculo_id` sin índice para su `on delete set null`.
+- **[—]** Las listas del panel del vehículo leen `from('vehiculos')` para «propios» — como `vehiculos_inventario()`.
+- **[—]** `cotizaciones.vehiculo_id` sin índice completo para su `on delete set null` (los dos son parciales).
 - **[4-14]** La página profunda del historial de un vehículo muy cotizado ordena — sin assert.
 - **[4-65]** La pestaña de una clase de lead ajena recorre la cartera (≈ 400 ms con 80.000).
-- **[—]** La baja de 200.000 leads tarda 15 s (ningún update de `cartera` es HOT) — aceptado.
-- **[—]** `leerCatalogosDeTransporte` lee 200 de todos los orígenes y descarta `hayMas`.
-- **[—]** Cada página de Logística lee el flujo de cada origen (`leerOrigenesDeLaCadena`).
-- **[—]** Medir `gastos_listar` y `pagos_listar` con ≈ 50.000 filas.
+- **[—]** Logística: `leerCatalogosDeTransporte` lee 200 de todos los orígenes y descarta `hayMas`; cada página lee el flujo de cada origen;
+  `logistica_bandeja` con «propios» recorre la fase y pasados 10.001 no dice que cortó (`_logistica_lo_propio`).
+- **[—]** Sin medir con volumen: `gastos_listar` y `pagos_listar` (≈ 50.000), «Leads sin seguimiento» de Inicio; con poco, las papeleras de
+  vehículos y leads; 10 % de privadas en las de cotizaciones (sin `Seq Scan`, ≤ 50 ms).
 - **[8-13c]** Índice `(fase_id, fase_desde, id)` en `repuestos_items` si llegan a miles.
-- **[—]** La planilla de la fórmula tarda ≈ 2 s con 2.000 filas — `textoVigente()` por lote.
-- **[—]** El job de la papelera toma los 50 lotes más viejos: 50 sin purgar frenan a los nuevos.
-- **[—]** `vehiculos_papelera_listar()` y `leads_papelera_listar()` sin medir con poco volumen.
-- **[—]** `limpieza_avisar()` sin tope de filas revisadas.
-- **[—]** «Leads sin seguimiento» de Inicio sin medir con volumen.
+- **[—]** La planilla de la fórmula tarda ≈ 2 s con 2.000 filas (`textoVigente()` por lote); vincular un vehículo o cambiar un recordatorio relee
+  todos los bloques del lead.
+- **[—]** El job de la papelera toma los 50 lotes más viejos (50 sin purgar frenan a los nuevos); `limpieza_avisar()` sin tope de filas.
 - **[4-73]** Presupuestos al borde (`docs/ESTADO.md` › «Al borde») — lo nuevo con `diferido()`.
-- **[—]** Vincular un vehículo o cambiar un recordatorio relee todos los bloques del lead.
-- **[—]** Sembrar 10 % de privadas en las mediciones de cotizaciones (sin `Seq Scan`, ≤ 50 ms).
-- **[—]** `_cotizacion_cadena` devuelve `{"oculta": true}`: delata una privada ajena — saltarla.
-- **[—]** `medir-cotizaciones-de-este-vehiculo.sql` sin `analyze` tras sembrar.
-- **[—]** Pasan su tope en `main`: `medir-cotizacion-hoja.sql` a veces (38–41 bloques de `formulas`, TOAST), `-hoja-guardada.sql` (16.220 B de 14.230) y `medir-validar-diseno.sql` (+2–4 % en ms).
-- **[—]** `medir-vehiculos-inventario-cierre.sql` cae la primera vez tras `-situacion`.
+- **[—]** Mediciones: pasan su tope en `main` `medir-cotizacion-hoja.sql` (a veces: TOAST de `formulas`), `-hoja-guardada.sql` y
+  `medir-validar-diseno.sql`; caen `medir-vehiculos-inventario-cierre.sql` la primera vez tras `-situacion`, `medir-importacion-volumen.sql` si
+  la segunda pasada es más rápida y `medir-bajas.sql` (5a-42) si `fsync` tarda; `medir-jobs.sql` (`now() + 12 h`) no mide de 12 a 15 h;
+  `medir-cotizaciones-de-este-vehiculo.sql` sin `analyze`; `medir-cotizacion-crear.sql` y `-guardar.sql` sin caso en par.
 - **[—]** `subasta_usa` tiene 40 ítems, justo el tope (`_diseno_maximo_de_items()`).
 
 ### Archivos y funciones sobre el tope
 
-- **[—]** `vehiculos/entities/vitrina.ts` (358) y `leads/entities/oportunidad.ts` (307).
-- **[—]** `e2e/leads-ficha-edicion.spec.ts` (329) y `e2e/soporte/cotizar-formula.ts` (332).
-- **[—]** `supabase/tests/`: `cotizaciones-visibilidad` 1.968, `cotizacion-hoja` 809 y otros siete.
-- **[—]** `scripts/carreras.mjs` 457 y `eslint.config.mjs` 400.
-- **[—]** Funciones SQL de más de 80 líneas (`cotizacion_guardar`, `_cotizacion_hoja`…) — al tocarlas.
+- **[—]** `vehiculos/entities/vitrina.ts` (358), `leads/entities/oportunidad.ts` (309), `e2e/leads-ficha-edicion.spec.ts` (349),
+  `e2e/soporte/cotizar-formula.ts` (332), `scripts/carreras.mjs` (459) y `eslint.config.mjs` (400).
+- **[—]** `supabase/tests/`: `cotizaciones-visibilidad` 1.968, `cotizacion-hoja` 809 y otros siete; funciones SQL de más de 80 líneas, al tocarlas.
 
 ### Limpieza y código
 
-- **[—]** `useGuardarElUltimo`: si falla uno, no sale el que esperaba.
-- **[—]** Artes: `unidadesQueSeMueven()` repite `unidadesDe()`; la variante `'principal'` del logo en tres archivos.
-- **[—]** `use-guardar-leyenda.ts` (empresa) sin importadores: quitarlo.
-- **[—]** Textos: «con las demás desplegables» y «resumen plegable».
-- **[—]** `seccion-del-texto-base.tsx` cita «Texto base»; el término es «Texto base del origen».
-- **[—]** `e2e/soporte/presupuestos.ts`: comentarios con historia.
-- **[—]** El lienzo de la hoja no dibuja la variante en par (`hojaDeLaVistaPrevia()`).
-- **[—]** La rejilla de la hoja (`entities/diseno/*-en-la-rejilla.ts`, `anuncios-*`, `use-arrastre-de-la-hoja.ts`): unirla con la de `shared/`.
-- **[—]** En la vista previa de las hermanas «Copiar texto» copia una sola.
-- **[—]** `medir-cotizacion-crear.sql` y `-guardar.sql` sin caso en par.
-- **[—]** `cotizaciones.moneda_mostrar` y `.plantilla_id` sin uso — quitarlas.
-- **[—]** `crear_lead(p_seguimiento, p_recordatorio)` y `tiposDeSeguimiento` del contexto del alta sin uso — quitarlos.
+- **[—]** Sin uso: `use-guardar-leyenda.ts`, `cotizaciones.moneda_mostrar` y `.plantilla_id`, `crear_lead(p_seguimiento, p_recordatorio)`,
+  `tiposDeSeguimiento` del contexto del alta, `vehiculo_interesados()` y `lead_telefonos_leer()` con sus sondas.
+- **[—]** Textos: «con las demás desplegables», «resumen plegable» y «Texto base» (es «Texto base del origen») en `seccion-del-texto-base.tsx`;
+  el comentario de `contenido-de-tipos-cambio.tsx` contradice a `docs/UX.md` (el Live no conserva el lápiz); `e2e/soporte/presupuestos.ts` con historia.
+- **[—]** Repetidos a unir: `FILAS_POR_PEDIDO`, `valorTipeado`, `diasParaLaPurga` y la subida por hash, a `shared`; `_catalogo_clave()` y
+  `_nombre_de_catalogo()` con sus espejos; los arrastres dnd-kit (`use-asa-de-fila.ts`, `shared/ui/campos/arrastre/`); la rejilla de la hoja
+  con la de `shared/`; `ver-comprobante.ts`; las guardas de áreas; los registros de `<Confirmar>`, `<Drawer>` y RPC paginadas; en artes,
+  `unidadesQueSeMueven()` con `unidadesDe()` y la variante `'principal'` del logo.
+- **[—]** `useGuardarElUltimo`: si falla uno, no sale el que esperaba; `XCell` sin `emptyLabel`; repuestos llama `subirPorHash` desde el hook.
+- **[—]** El lienzo de la hoja no dibuja la variante en par (`hojaDeLaVistaPrevia()`); en la vista previa de las hermanas «Copiar texto» copia una sola.
 - **[—]** `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` en `esquemaDelServidor`: son de `esquemaDeLasFunciones`.
-- **[—]** Copias a `shared`: `FILAS_POR_PEDIDO`, `valorTipeado`, `diasParaLaPurga`, la subida por hash…
-- **[—]** Dos claves de catálogo: `_catalogo_clave()`/`claveDeCatalogo` y `_nombre_de_catalogo()`/`claveDeNombre`.
-- **[—]** Dos arrastres dnd-kit (`use-asa-de-fila.ts`, `shared/ui/campos/arrastre/`) — `shared/ui/orden`.
-- **[—]** `configuracion-200-capturas.spec.ts` captura sin esperar su `diferido()`.
-- **[—]** `ver-comprobante.ts` repetido en repuestos y logística; `XCell` sin `emptyLabel`.
-- **[—]** Guardas de áreas en cinco copias; registros de `<Confirmar>`, `<Drawer>` y RPC paginadas partidos.
-- **[—]** Repuestos llama `subirPorHash` desde el hook — a `infra/`.
 - **[—]** La importación lee «2.125» como 2125 en un `numero` de 3 decimales.
-- **[—]** Las ramas `p_repuesto` de logística sólo con filas sembradas; el e2e de compras sin comprobante.
+- **[—]** Las ramas `p_repuesto` de logística se prueban sólo con filas sembradas; el e2e de compras, sin comprobante.
 - **[4-95]** El `creado_en` de una revisión es `now()`: «Ir a una fecha» puede errar — `clock_timestamp()`.
 - **[4-74]** `schemas/edicion.ts` cuenta `notas` en UTF-16; `cotizar-guardada-guardar.spec.ts` con `waitForTimeout`.
 - **[—]** `como-se-ve-el-color.tsx` usa `_color_tinta_de_la_tarjeta()` y la tarjeta `auto` — alinear.
 - **[7-3]** El `aplicado_en` de `chat.participar` y `chat.moderar` no nombra sus RPC.
-- **[5a-42]** `medir-bajas.sql` cae si `fsync` tarda.
-- **[—]** `medir-importacion-volumen.sql` cae si la segunda pasada es más rápida — tope sólo por arriba.
-- **[—]** `medir-jobs.sql` usa `now() + 12 h`: de 12:00 a 15:00 de La Paz no mide.
-- **[—]** `fase_mover` con `orden` repetido deja la movida detrás.
-- **[—]** `scripts/demo/sembrar.mjs` sin repuestos, eventos, tareas ni otras fases.
-- **[—]** `bloquear-peligrosos.sh` no ve un agregar escondido — guarda de CI con `dependencias-aprobadas.txt`.
-- **[—]** El comentario de `contenido-de-tipos-cambio.tsx` contradice a `docs/UX.md` y al e2e: el Live no conserva el lápiz.
+- **[—]** `fase_mover` con `orden` repetido deja la movida detrás; `scripts/demo/sembrar.mjs` sin repuestos, eventos, tareas ni otras fases.
 
 ### Flujo
 
-- **[—]** Los arreglos esperan a que termine una tarea (2–4 h) — ¿un carril reservado?
-- **[—]** Un término o título repetido en `docs/GLOSARIO.md` — que `mapa.sh --check` falle.
-- **[—]** El «Final del log» puede llegar vacío — `actions/jobs/<job>/logs`; `ES_INFRA` sin «address already in use».
-- **[—]** `por_arreglar` no se limpia si el PR se integra antes.
-- **[—]** `bloquear-esperas.sh` no ve otras esperas (`tasks/<id>.output`, `echo esperando`) y rechaza de más.
-- **[—]** Las sesiones editan con heredoc o `sed -i` — que `prompts/tarea.md` pida Edit.
-- **[—]** El plan entero va en el prompt — a `estado/<ID>/plan.md`.
-- **[—]** Traer el flujo del kit repega las lecciones `(kit)` que ya están.
-- **[—]** Probar `AUTOCOMPACT_SESION` en ≈ 200k (300000) y comparar el costo.
-- **[—]** Un issue con `Closes #n` de un PR integrado queda omitido — `mergedAt` en `cola-github.sh`.
-- **[—]** Los hooks de Bash leen como comando lo citado y los heredocs.
-- **[—]** `orquestador.sh` vacía el `TMPDIR` también en una retoma.
-- **[—]** `prompts/planificar.md` no prohíbe el e2e completo en local.
-- **[—]** Un e2e que pasa al reintentar no avisa — urgente si suma 2 en 24 h.
-- **[—]** Una migración que redefine lo que `main` redefinió pasa (`docs/LECCIONES.md` › «Migraciones») — `db:revisar`.
-- **[—]** Una migración cambiada tras `db:types` cae en «Base» — `db:types` en el `Stop` hook.
-- **[—]** Las sesiones escriben en `/tmp` contra el prompt — que `bloquear-peligrosos.sh` lo rechace.
-- **[—]** `limpiar-ramas.mjs` ignora una opción desconocida (`--help` borra de verdad) — que falle con el uso.
-- **[—]** Los docs pasan su tope durante la tanda y la poda cae en el cierre — `modo siempre` para el doc que la rama toca.
-- **[—]** Una tarea con modal, editor y configuración cuesta US$45–85 — que `plantilla-tarea.md` pida partirla en dos.
+- **[—]** Cola: los arreglos esperan a que termine una tarea (2–4 h: ¿un carril reservado?); `por_arreglar` no se limpia si el PR se integra
+  antes; un issue con `Closes #n` de un PR integrado queda omitido (`mergedAt`); `orquestador.sh` vacía el `TMPDIR` en una retoma; sin
+  el paquete `yaml` en la carpeta principal, `spec-issue.mjs` no lee ningún issue y la cola queda quieta sin AVISO (`cola-github.sh`).
+- **[—]** Avisos: el «Final del log» puede llegar vacío (`actions/jobs/<job>/logs`); `ES_INFRA` sin «address already in use»; un e2e que
+  pasa al reintentar no avisa (urgente si suma 2 en 24 h); el de la noche calla un job cortado; `demo.yml` en rojo seguido no avisa;
+  un bloque de e2e que cae por el runner se relanza una vez por tarea, no por punta del PR (`sin-sesion.sh`).
+- **[—]** Hooks: los de Bash leen como comando lo citado y los heredocs; `bloquear-esperas.sh` no ve otras esperas (`tasks/<id>.output`,
+  `echo esperando`); `bloquear-peligrosos.sh` no frena escribir en `/tmp` ni ve un agregar escondido (`dependencias-aprobadas.txt` en el CI).
+- **[—]** Prompts: `tarea.md` no pide Edit (se edita con heredoc o `sed -i`) y `planificar.md` no prohíbe el e2e completo en local; el plan
+  entero va en el prompt (que lo lea de `plan.md`); que `plantilla-tarea.md` parta una tarea con modal, editor y configuración (US$45–85);
+  la receta del recorrido con capturas (una config temporal de Playwright) no está en el repo: va a `.claude/rules/e2e.md` o a un guion.
+- **[—]** Guardas que faltan: un término o título repetido en `docs/GLOSARIO.md`; una migración que redefine lo que `main` redefinió (`db:revisar`);
+  una cambiada tras `db:types` cae en «Base» (`db:types` en el `Stop` hook); `limpiar-ramas.mjs` corre con una opción desconocida (`--help`);
+  unir sin sesión el choque de un registro de `scripts/guardas/*` donde los dos lados sólo agregan (`ES_UNIBLE`).
+- **[—]** Docs: pasan su tope en la tanda y la poda cae en el cierre (`modo siempre` para el que la rama toca); traer el flujo del kit repega
+  las lecciones `(kit)` que ya están. Probar `AUTOCOMPACT_SESION` en 300000 y comparar el costo.
 
 ### Límites aceptados
 
-- **[—]** Una fase rara del filtro «Fase» recorre el origen.
-- **[—]** Una no ganada en una fase de subasta no inicial queda retenida de la limpieza.
-- **[—]** Un aviso de limpieza no se repite tras «Conservar»; con `aviso_dias` > 90, dos veces.
-- **[—]** Tablero: «Finales» cuenta por cohorte de creación.
+- **[—]** Una fase rara del filtro «Fase» recorre el origen; la baja de 200.000 leads tarda 15 s (ningún update de `cartera` es HOT).
+- **[—]** Limpieza: retiene una no ganada en una fase de subasta no inicial; su aviso no se repite tras «Conservar» (con `aviso_dias` > 90, dos veces).
+- **[—]** «Finales» del tablero cuenta por cohorte de creación; «De este vehículo» puede quedar con título y sin filas.
 - **[—]** `cambiar_fase` acepta `p_fase_esperada` nulo; despublicar no revoca la URL; «Ver como» no acota filas.
-- **[—]** `storage-gc`, `apibara` e `importar-csv` fuera de lint; `lead_dormido_meses` sin interfaz.
-- **[—]** Restaurar un lead mira sólo su teléfono principal.
-- **[—]** «De este vehículo» puede quedar con título y sin filas.
+- **[—]** `storage-gc`, `apibara` e `importar-csv` fuera de lint; `lead_dormido_meses` sin interfaz; restaurar un lead mira sólo su teléfono principal.
 
 ### Storage (`docs/RENDIMIENTO.md` › «Storage»)
 
 - **[—]** `importaciones`: un error repetido reintenta 24 h.
-- **[—]** Subir de nuevo un archivo idéntico a un huérfano por borrar reusa el objeto (`subirPorHash` tolera «ya existe»): la fila puede nombrar
-  un archivo que ya no está.
-- **[—]** Decide la persona: purgar tras un plazo los comprobantes eliminados y lo de ítems de repuestos eliminados.
-- **[—]** Bajar topes: `vehiculos`, `repuestos` a 2 MB; `cotizaciones`, `importaciones` a 10; `avatares` a 1 (guarda contra originales). Fotos de
-  `comprobantes` a WebP.
+- **[—]** Un archivo idéntico a un huérfano por borrar reusa el objeto: la fila puede nombrar uno que ya no está.
+- **[—]** Decide la persona: purgar tras un plazo los comprobantes y los ítems de repuestos eliminados.
+- **[—]** Bajar topes: `vehiculos`, `repuestos` a 2 MB; `cotizaciones`, `importaciones` a 10; `avatares` a 1 (guarda contra originales);
+  fotos de `comprobantes` a WebP.
 
 ## Pulido de interfaz
 
-- **[—]** Al 200 %, «Quitar» del elegido pisa ↗.
-- **[—]** Recargado `&extra=nuevo`, dos «atrás» seguidos dejan el modal.
-- **[—]** Con «Ver como», lo pegajoso fuera de los listados queda bajo el aviso (no lee `--alto-del-aviso`).
-- **[—]** El esqueleto de Aduana, Embarques y Gastos no dibuja la línea de introducción: al llegar, la lista baja una línea.
-- **[—]** En el embudo, «Vista y opciones» abierto sobre el esqueleto se cierra solo al llegar el tablero (otro panel).
-- **[—]** Acordeón exceptuado en `sin-acordeones.test.ts` (`archivadas.tsx`) — a drawer o modal.
-- **[—]** La guarda de acordeones no ve una sección dentro de otra — lo cubre `/revisar`.
-- **[—]** «Textos» de artes: los botones de variables empujan el campo y «Guardar».
-- **[—]** Barra de artes en sólo lectura a 1024 px corta el motivo.
-- **[—]** «Capas» de artes: filas de 36 px y cada una suma al Tab tres paradas.
-- **[—]** «?» de artes: los atajos pasan 900 px y abren al fondo.
-- **[—]** A 1280 px desborda `/logistica/aduana` y «Revisar qué falta» se corta.
-- **[—]** «Los primeros.» de embarques no dice el orden (ETA).
-- **[—]** La tarjeta del asistente de IA desborda 74 px a 1440×900.
-- **[—]** «Ayuda» por la URL deja el foco en «Elegir mis enlaces».
-- **[—]** El desglose del margen sin «Reintentar»; sin `logistica.margen.ver` no dice por qué.
-- **[—]** Al 200 % la tarjeta Dinero corta «Pago sin confirmar».
-- **[—]** Diagrama del flujo: una caja tapa la etiqueta de una flecha; minimapa sin tokens; con 7 fases corta.
-- **[—]** «Subir» y «Bajar» de las fases a la vista y no en el «⋯» — decidir.
-- **[—]** «Editado a mano» de una guardada entra tarde y empuja (`pisadas/`).
-- **[—]** Ayuda en el celular: la tabla con edición parte el año.
-- **[—]** Drawer «Navieras» con dos columnas «Estado» (`columnaDeUso="Estado"`).
-- **[—]** Planilla de la fórmula a 1280 px con la tarjeta: C y Ejemplo quedan fuera.
-- **[—]** Barra de fórmula en el celular al 200 % tapa la cuadrícula.
-- **[—]** El tirador de los bordes (`--color-accent`) casi no se ve.
-- **[—]** Hoja: el modal «Avanzado» apila con los 16 rem por pieza.
-- **[—]** `<ListaDeCatalogo>` en un drawer elige tabla por la pantalla — `@container`.
-- **[—]** En el celular al 200 % el «⋯» de la fase queda sobre la ✕.
-- **[—]** Celular: cada paso de la puesta en marcha ocupa media pantalla.
-- **[—]** La cabecera del resumen de una cotización llena el celular al 200 %.
-- **[—]** La imagen grande del resumen puede verse un instante vacía — `img.decode()`.
-- **[—]** En el celular «+ Nuevo» tapa «Buscar» — sólo la lupa.
-- **[—]** `<Opciones>`: el radio `sr-only` sin `relative` cae bajo otra etiqueta.
-- **[—]** Los flotantes de compartir y chat tapan controles al pie en el celular (`data-pie-de-panel`).
-- **[—]** El selector de embudo no se cierra al elegir (`cerrarAlElegir`).
-- **[—]** «Compartir la cotización» abierto en el texto o el PDF deja el foco en «Ver la imagen».
-- **[—]** El motivo de una sub-sección apagada de Configuración ocupa cinco renglones.
-- **[—]** «Cotizar» de «Cotizaciones de este vehículo» sin borde (`buttonVariants()` sin `cn()`).
-- **[—]** Tras sumar un teléfono el foco va a «Nombre».
-- **[—]** De «Nuevo lead» a «Nuevo proyecto» se apilan dos avisos.
-- **[—]** Con «Ver como» la franja desplaza la unidad (`--alto-del-detalle`).
-- **[—]** Con sólo no ganadas el inventario dice el vacío de primera vez.
-- **[—]** «Nueva oportunidad…» del «⋯» no ofrece vehículo.
-- **[—]** El aviso de escritorio tapa al 200 % la última fila de una lista.
-- **[R7]** Blancos táctiles bajo 44 px (`Tabs`, `Switch`, `Checkbox`…) — vaciar `BLANCOS_CONOCIDOS`.
-- **[R7]** R7 sólo es dura en `RUTAS_DE_LAS_FASES_5_A_9` — ampliarla a toda la app.
-- **[—]** La barra del vehículo de la hoja desborda al 200 % — `flex-wrap`.
+- **[—]** Al 200 %: «Quitar» del elegido pisa ↗; la tarjeta Dinero corta «Pago sin confirmar»; la barra del vehículo de la hoja desborda; el pie
+  de Identidad y Ajustes ocupa medio panel; en escritorio el tipo de cambio de la barra no se dibuja; la vitrina y el «⋯» tapan la flecha del
+  carrusel; el aviso de escritorio tapa la última fila de una lista; el modal «Avanzado» de la hoja apila (16 rem por pieza).
+- **[—]** Celular al 200 %: la barra de fórmula tapa la cuadrícula, el «⋯» de la fase pisa la ✕ y la cabecera del resumen lo llena.
+- **[—]** Celular: un paso de la puesta en marcha ocupa media pantalla; «+ Nuevo» tapa «Buscar»; los flotantes de compartir y chat tapan
+  controles al pie (`data-pie-de-panel`); la ayuda con edición parte el año; «y otros que no puedes ver» de «Transporte» baja la ruta.
+- **[—]** Foco: «Ayuda» por la URL lo deja en «Elegir mis enlaces»; «Compartir la cotización» en el texto o el PDF, en «Ver la imagen»; tras
+  sumar un teléfono va a «Nombre»; tras publicar, al `body` (`LugarDelAjuste` no recuerda la celda).
+- **[—]** Saltos al llegar: el esqueleto de Aduana, Embarques y Gastos sin la línea de introducción; «Vista y opciones» del embudo abierto sobre
+  el esqueleto se cierra; «Editado a mano» de una guardada entra tarde; la imagen grande del resumen, un instante vacía (`img.decode()`).
+- **[—]** Con «Ver como», lo pegajoso fuera de los listados queda bajo el aviso (`--alto-del-aviso`) y la franja desplaza la unidad
+  (`--alto-del-detalle`). Recargado `&extra=nuevo`, dos «atrás» seguidos dejan el modal.
+- **[—]** Acordeón exceptuado en `sin-acordeones.test.ts` (`archivadas.tsx`) — a drawer o modal; la guarda no ve una sección dentro de otra.
+- **[—]** Artes: en «Textos» los botones de variables empujan el campo y «Guardar»; la barra en sólo lectura a 1024 px corta el motivo; «Capas»
+  con filas de 36 px y tres paradas de Tab cada una; los atajos del «?» pasan 900 px y abren al fondo.
+- **[—]** A 1280 px desborda `/logistica/aduana` y «Revisar qué falta» se corta; la planilla de la fórmula con la tarjeta deja fuera C y Ejemplo.
+- **[—]** «Los primeros.» de embarques no dice el orden (ETA); la tarjeta del asistente de IA desborda 74 px a 1440×900.
+- **[—]** Margen: el desglose sin «Reintentar» ni, sin `logistica.margen.ver`, por qué; sin gastos dice «Real USD 0,00» («Sin gastos»).
+- **[—]** Diagrama del flujo: una caja tapa la etiqueta de una flecha; minimapa sin tokens; con 7 fases corta. ¿«Subir» y «Bajar» de las fases
+  a la vista o en el «⋯»?
+- **[—]** «Navieras» con dos columnas «Estado» (`columnaDeUso`); el tirador de los bordes casi no se ve; `<ListaDeCatalogo>` en un drawer
+  elige tabla por la pantalla (`@container`); en `<Opciones>` el radio `sr-only` sin `relative` cae bajo otra etiqueta.
+- **[—]** El selector de embudo no se cierra al elegir (`cerrarAlElegir`); «Nueva oportunidad…» del «⋯» no ofrece vehículo.
+- **[—]** El motivo de una sub-sección apagada de Configuración ocupa cinco renglones; «Cotizar» de «Cotizaciones de este vehículo» sin borde
+  (`buttonVariants()` sin `cn()`).
+- **[—]** De «Nuevo lead» a «Nuevo proyecto» se apilan dos avisos; con sólo no ganadas el inventario dice el vacío de primera vez.
+- **[R7]** Blancos táctiles bajo 44 px (`Tabs`, `Switch`…) — vaciar `BLANCOS_CONOCIDOS`; R7 dura sólo en `RUTAS_DE_LAS_FASES_5_A_9`: a toda la app.
 - **[4-47]** La ayuda de una tabla corta en 1.000 filas sin enlace; una congelada sin copia sale con claves.
-- **[—]** `LugarDelAjuste` no recuerda la última celda; tras publicar el foco cae al `body`.
-- **[—]** «y otros que no puedes ver» de «Transporte» baja la ruta en el celular.
-- **[—]** El margen sin gastos dice «Real USD 0,00» — «Sin gastos».
-- **[—]** `logistica_bandeja` con «propios» recorre la fase — partir de `_logistica_lo_propio`.
-- **[—]** Con más de 10.001 propios la bandeja no dice que `_logistica_lo_propio` cortó.
-- **[—]** `/logistica/gastos` abre la unidad en `drawer-de-la-unidad.tsx` — a `/logistica/vehiculo/[id]`.
-- **[—]** Al 200 % el pie de Identidad y Ajustes ocupa medio panel.
-- **[—]** Las 200 compras con `<AvisoDeTope>` sin camino a lo antiguo.
-- **[—]** En un campo privado los avisos cuentan sólo tu cartera (`resumenDeImpacto`).
-- **[—]** En escritorio al 200 % el tipo de cambio de la barra no se dibuja.
-- **[—]** El `PT409` de un tipo de cambio dice el texto de la base — `conflictoDeValor()`.
-- **[—]** Al 200 % la vitrina y el «⋯» tapan la flecha del carrusel.
+- **[—]** Las 200 compras con `<AvisoDeTope>` sin camino a lo antiguo; en un campo privado los avisos cuentan sólo tu cartera.
 
 ## Decisión de la persona
 

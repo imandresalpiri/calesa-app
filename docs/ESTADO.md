@@ -4,7 +4,7 @@
 > un verde que dejó de serlo). Qué existe en el código lo dice `docs/MAPA.md`; lo que falta, `docs/PENDIENTES.md`; cómo se trabaja,
 > `docs/FLUJO.md`. Las versiones anteriores: `git log -p docs/ESTADO.md`.
 
-**Última actualización:** 2026-12-08
+**Última actualización:** 2026-12-09
 **Estado:** **terminado (fases 0 a 9) y listo para desplegar.** Desplegar es de la persona (`docs/DESPLIEGUE.md`). Desde aquí el proyecto
 recibe actualizaciones sueltas: una rama, un PR que se integra solo con el CI en verde.
 
@@ -43,7 +43,7 @@ recibe actualizaciones sueltas: una rama, un PR que se integra solo con el CI en
 ## Verdes
 
 - `lint`, `typecheck`, `test` (17.500+ pruebas), `db:probar`, `db:lint`, `db:carreras` y `mapa.sh --check`.
-- **e2e completo:** el de escritorio, verde en el CI sobre `9747f46e` (2026-12-02). El de la noche (los dos proyectos), verde por última vez sobre `15247bea` (2026-11-29); la noche del 2026-12-02, sobre `9747f46e`, cayó en cinco specs de `movil`, que pasan en `movil` sobre `fc0117ac` (local).
+- **e2e completo:** el de escritorio, verde en el CI sobre `a154b040` (2026-12-09). El de la noche (los dos proyectos), verde por última vez sobre `abe7a8f5` (2026-12-07); la noche del 2026-12-08, sobre `87a11c1b`, cayó en `artes-pdf.spec.ts:95` (escritorio, issue #850).
 - **CI:** Nivel 1, «Base» si cambia código, los e2e dirigidos (o el completo de escritorio en 8 bloques) y `Listo · todo en verde`.
 - **Base:** una sola migración (`20261209103355_base.sql`), aplastada con la huella de la base idéntica (`pnpm db:aplastar`).
 - **Despliegue:** el ensayo en seco en `listo` (`pnpm despliegue:en-seco`).
@@ -51,10 +51,10 @@ recibe actualizaciones sueltas: una rama, un PR que se integra solo con el CI en
 ## Al borde
 
 - Presupuestos: `docs/RENDIMIENTO.md` › «Al borde».
-- Docs pegados a su tope (`scripts/docs-topes.txt`): `GLOSARIO.md`, `RENDIMIENTO.md`, `LECCIONES.md` y las fichas de `shared` y `vehiculos`: antes de sumar, se poda.
+- Docs pegados a su tope (`scripts/docs-topes.txt`): `GLOSARIO.md`, `DECISIONES.md`, `RENDIMIENTO.md`, `LECCIONES.md` y las fichas de `shared` y `vehiculos`: antes de sumar, se poda.
 - El e2e completo con los dos proyectos tarda ≈ 95 min de reloj (5a-4b): en CI va en 8 bloques (el de escritorio de un PR, ≈ 13 min).
 
 ## Siguiente
 
-- **Para la persona:** producción y `docs/DESPLIEGUE.md` › «Lo que sólo una persona comprueba»; después, lo de producto de `docs/PENDIENTES.md`.
+- **Para la persona:** producción y `docs/DESPLIEGUE.md` › «Lo que sólo una persona comprueba» (la demo no se publica sola hasta que el repo tenga `VERCEL_TOKEN`, `VERCEL_TEAM_ID` y `VERCEL_PROJECT_ID`: el job «demo» cae en cada push); después, lo de producto de `docs/PENDIENTES.md`.
 - **Para una sesión:** lo que la persona pida, o lo de `docs/PENDIENTES.md` › «Seguridad y dinero» primero.
