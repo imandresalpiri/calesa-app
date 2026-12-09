@@ -32,7 +32,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Densidad** — `useDensidad()` / `--fila` (`compacta` | `comoda`): altura de las filas.
 - **Aviso de acceso** — `?aviso=clave` / `AVISOS`: por qué alguien llegó redirigido a una pantalla de acceso.
 - **Aviso con acciones** — `AccionesDeUnAviso` / `resolverAcciones()`: aviso con 1 a 3 salidas, filtradas por permiso.
-- **Subasta cerrada (aviso al cotizar)** — `subastaCerrada()`: el vehículo sigue en subasta ya pasada; no bloquea.
+- **Subasta cerrada (aviso al cotizar)** — `subastaCerrada()`: un aviso del vehículo; su subasta ya pasó; no bloquea.
 - **Causa (de un error)** — `ErrorApp.causa`: clave de la regla que frenó (viaja en `hint`).
 - **Canje** — `/auth/callback` / `canjearAcceso()`: convertir el código de Google o un enlace en una sesión.
 - **Primer registro** — `ajustes_acceso().primer_registro`: la primera cuenta nace con el rol dueño.
@@ -424,8 +424,9 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Pasos de la hoja** — `<PasosDeLaHoja>`: las tarjetas «Hoja · Preventa», «Cliente», «Vista previa» y, a quien puede, «Privada».
 - **Estado de la cotización** — `?panel=estado-de-la-cotizacion`: el modal del paso «Hoja»: preventa y lo que falta, o final.
 - **Ranura de los pasos** — `<RanuraDeLosPasos>`: el final de la fila de pasos, donde la hoja nueva pone «Privada» por un portal.
-- **Tarjeta del vehículo** — `<BarraDelVehiculo>`: la tarjeta antes de la hoja; abre `?panel=vehiculo`.
+- **Tarjeta del vehículo** — `<BarraDelVehiculo>`: caja de alto fijo en su lugar de la hoja; abre `?panel=vehiculo`.
 - **Lugar del vehículo** — ítem `vehiculo`, `<LugarDelVehiculo>`: dónde va la tarjeta del vehículo en la hoja; sin la pieza, suelta arriba.
+- **Avisos del vehículo** — `<AvisosDelVehiculo>`, `?panel=avisos-del-vehiculo`: botón de la tarjeta y su modal («Subasta cerrada», «No se puede usar»).
 - **Ranura de la cabecera** — `<RanuraDeLaCabecera>`: la cabecera de la hoja, junto a las pestañas de origen; hasta hidratar, la **cabecera quieta**.
 - **Grupo (de la hoja)** — `definicion.grupos[]`: filas con bucket, plazo y color. No es un grupo de campos.
 - **Plazo de pago** — atributo del grupo: cuándo se paga, como texto.

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { CLAVE_DE_LEAD } from '@/modules/cotizaciones'
 import {
   AlLugarDelVehiculo,
@@ -12,7 +12,7 @@ import { BarraDelCliente } from '@/modules/leads/pantallas/cotizar'
 import type { OrigenResumen } from '@/modules/origenes'
 import { elegidoDesde } from '@/modules/vehiculos'
 import { puede, type Permisos } from '@/shared/lib/permisos'
-import { AvisoDeSubastaDeLaHoja } from '../aviso-de-subasta'
+import { AvisosDelVehiculoDeLaHoja } from '../avisos-del-vehiculo'
 import type { VehiculoDeLaUrl } from '../vehiculo-de-la-hoja'
 import { BarraConHistorial } from './barra-con-historial'
 import type { leerLoDeLaHoja, paraElegirDe } from './lecturas-de-la-hoja'
@@ -46,9 +46,9 @@ function BarraDelClienteDeLaHoja({
 
 // Lo de arriba de la hoja de cotizar, en dos filas que no se vuelven a montar al elegir (`docs/UX.md` › «Cotizar»): (1) las barras, `data-cabecera-de-la-hoja`: las
 // pestañas de origen y, por la ranura de la cabecera (los modos de tipo de cambio, «Ver total en moneda local» y el ⚙ de la hoja, que llegan por un portal), lo que es de la
-// hoja entera; (2) los pasos, tarjetas del mismo ancho y alto: «Hoja · Preventa», «Cliente», «Vista previa» y, a quien puede, «Privada». La tarjeta del vehículo baja a su
-// lugar en la hoja por un portal estable (`AlLugarDelVehiculo`, docs/GLOSARIO.md › «Lugar del vehículo»), y debajo de los pasos va el aviso de subasta cerrada. Todo fuera
-// del componente con `key`, así elegir otro vehículo o cliente no las vuelve a montar.
+// hoja entera; (2) los pasos, tarjetas del mismo ancho y alto: «Hoja · Preventa», «Cliente», «Vista previa» y, a quien puede, «Privada». La tarjeta del vehículo, con sus
+// avisos en su hueco, baja a su lugar en la hoja por un portal estable (`AlLugarDelVehiculo`, docs/GLOSARIO.md › «Lugar del vehículo»). Todo fuera del componente con `key`,
+// así elegir otro vehículo o cliente no las vuelve a montar.
 // Cada tarjeta dice «Obligatorio» si el rol de quien mira no puede guardar sin ese vínculo en este origen. `reservaDeLaCabecera`: la cabecera quieta que la ranura muestra
 // antes de hidratar.
 export function BarrasDeLaHoja({
@@ -117,9 +117,17 @@ export function BarrasDeLaHoja({
           abierta={abierta}
           obligatorio={obligatorios.vehiculo}
           pideElTitulo={pideElTitulo}
+          avisos={
+            <Suspense fallback={null}>
+              <AvisosDelVehiculoDeLaHoja
+                elegido={elegido}
+                origen={origen}
+                permisos={sesion.permisos}
+              />
+            </Suspense>
+          }
         />
       </AlLugarDelVehiculo>
-      <AvisoDeSubastaDeLaHoja elegido={elegido} origen={origen} permisos={sesion.permisos} />
     </>
   )
 }

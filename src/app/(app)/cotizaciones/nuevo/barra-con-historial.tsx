@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { type contarCotizacionesDelVehiculo, CLAVE_DE_VEHICULO } from '@/modules/cotizaciones'
 import { HistorialDelVehiculo } from '@/modules/cotizaciones/pantallas/cotizar'
 import type { AltaDelPanel, ParaElegir } from '@/modules/vehiculos/pantallas/cotizar'
@@ -17,6 +18,7 @@ export function BarraConHistorial({
   abierta,
   obligatorio,
   pideElTitulo,
+  avisos,
 }: {
   origen: { id: string; tipo: string }
   elegido: VehiculoElegido | null
@@ -29,6 +31,8 @@ export function BarraConHistorial({
   obligatorio: boolean
   // Lo que falta para guardar es el título: sin vehículo ni título, la tarjeta invita a elegir uno o escribirlo.
   pideElTitulo: boolean
+  // Los avisos del vehículo, a la derecha de la barra (`AvisosDelVehiculoDeLaHoja`, en su `Suspense`).
+  avisos: ReactNode
 }) {
   const cotizado = elegido && conteo?.ok ? conteo.data : null
   // El «n» de la insignia ya escrito («2», «20+»); con 0, sin insignia. La barra va en la carga en frío de la hoja y recibe el texto, no el conteo.
@@ -46,6 +50,7 @@ export function BarraConHistorial({
       abierta={abierta}
       obligatorio={obligatorio}
       pideElTitulo={pideElTitulo}
+      avisos={avisos}
       historial={
         elegido ? (
           <HistorialDelVehiculo key={elegido.id} vehiculoId={elegido.id} conteo={cotizado} />

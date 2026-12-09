@@ -208,15 +208,20 @@ test('E2E quien no ve el vehículo de antes lee «un vehículo que no puedes ver
   )
 })
 
-test('E2E un vehículo que no se puede usar lo dice bajo la barra y «Elegir otro vehículo» abre el panel', async ({
+test('E2E un vehículo que no se puede usar lo dice el modal de sus avisos y «Elegir otro vehículo» abre el panel', async ({
   page,
 }, info) => {
   await entrar(page, duena, { fresco: true })
   await page.goto(`/cotizaciones/${cotizaciones.b1}?vehiculo=${vehiculos.papelera}`)
-  await expect(page.getByText('No se puede usar ese vehículo.', { exact: true })).toBeVisible()
   await expect(barraDelVehiculo(page)).toContainText(titulos.b)
+  const tarjeta = page.locator('[data-tarjeta-del-vehiculo]')
+  await tarjeta.getByRole('button', { name: 'No se puede usar', exact: true }).click()
+  const avisos = page.getByRole('dialog', { name: 'Avisos del vehículo' })
+  await expect(avisos.getByText('No se puede usar ese vehículo.', { exact: true })).toBeVisible()
+  await expect(page).toHaveURL(/panel=avisos-del-vehiculo/)
   await capturar(page, info, 'vehiculo-no-usable')
-  await page.getByRole('button', { name: 'Elegir otro vehículo' }).click()
+  await avisos.getByRole('button', { name: 'Elegir otro vehículo' }).click()
+  await expect(avisos).toBeHidden()
   await expect(panelDelVehiculo(page).getByRole('searchbox')).toBeVisible()
 })
 

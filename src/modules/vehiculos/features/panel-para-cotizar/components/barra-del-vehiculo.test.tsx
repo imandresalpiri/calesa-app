@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { NuqsTestingAdapter, type UrlUpdateEvent } from 'nuqs/adapters/testing'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AltaDelPanel } from '../alta-del-panel'
@@ -207,18 +207,15 @@ describe('BarraDelVehiculo › cambiar el vehículo de una guardada (T315)', () 
     )
   })
 
-  it('el aviso del elegido va bajo la barra con «Elegir otro vehículo», que abre el panel', () => {
-    montar({ elegido, modo: 'cambiar', avisoDelElegido: 'No se puede usar ese vehículo.' })
-    expect(screen.getByRole('alert').textContent).toBe('No se puede usar ese vehículo.')
-    expect(panelMontado).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Elegir otro vehículo' }))
-    expect(panelMontado).toHaveBeenLastCalledWith(expect.objectContaining({ abierto: true }))
-  })
-
-  it('sin aviso, ni el texto ni el botón', () => {
-    montar({ elegido, modo: 'cambiar' })
-    expect(screen.queryByRole('alert')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Elegir otro vehículo' })).toBeNull()
+  it('los avisos van a la derecha de la barra, dentro de la caja de la tarjeta, también si sólo se muestra', () => {
+    const avisos = <button type="button">Subasta cerrada</button>
+    for (const modo of ['cambiar', 'solo_mostrar'] as const) {
+      montar({ elegido, modo, avisos })
+      const caja = document.querySelector('[data-tarjeta-del-vehiculo]')
+      expect(caja?.lastElementChild?.textContent).toBe('Subasta cerrada')
+      expect(caja?.querySelector('[data-barra-del-vehiculo] button')).toBeNull()
+      cleanup()
+    }
   })
 })
 

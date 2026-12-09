@@ -18,8 +18,14 @@ function textoDelBoton(consultando: boolean, actualizando: boolean): string {
 }
 
 // «Refrescar la subasta» del aviso, con sus pasos en el mismo lugar: el toque que pide confirmar (gasta cuota), la consulta, el fallo y el «sigue cerrada» si
-// la consulta no la trajo viva.
-export function RefrescarDelAviso({ datos }: { datos: DatosDelAviso }) {
+// la consulta no la trajo viva. `sinRed`: el id del motivo que la apaga sin conexión; null con red.
+export function RefrescarDelAviso({
+  datos,
+  sinRed = null,
+}: {
+  datos: DatosDelAviso
+  sinRed?: string | null
+}) {
   const { fase, actualizando, pedir, cancelar, consultar } = useRefrescoDelAviso(datos)
   const ocupado = fase.tipo === 'consultando' || actualizando
   return (
@@ -37,7 +43,8 @@ export function RefrescarDelAviso({ datos }: { datos: DatosDelAviso }) {
           variant="outline"
           size="sm"
           className={CLASE_DE_BOTON}
-          disabled={ocupado}
+          disabled={ocupado || sinRed !== null}
+          aria-describedby={sinRed ?? undefined}
           onClick={pedir}
         >
           <RefreshCwIcon

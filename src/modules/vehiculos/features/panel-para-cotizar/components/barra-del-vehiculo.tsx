@@ -2,7 +2,6 @@
 
 import { useRef, type ReactNode, type RefObject } from 'react'
 import { CLAVE_DE_CURSOR } from '@/shared/lib/filtros'
-import { Button } from '@/shared/ui/button'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { usePanelPorUrl } from '@/shared/ui/use-panel-por-url'
 import type { ParaElegirConLector } from '../../../entities/dato-para-elegir'
@@ -50,9 +49,7 @@ type Props = {
   textoSinVehiculo?: string | null
   // Por qué el panel de `ver_elegido` no deja elegir otro (lo escribe `src/app`: «Una cotización final no cambia de vehículo.»); va bajo lo de arriba. null = nada.
   motivoSinCambiar?: string | null
-  // Un aviso sobre el vehículo pedido, bajo la barra, con «Elegir otro vehículo» que abre el panel (lo escribe `src/app`: «No se puede usar ese vehículo.»). null = nada.
-  avisoDelElegido?: string | null
-  // El botón de los avisos del vehículo, a la derecha de la barra y dentro de su caja de alto fijo (lo arma `src/app` cuando llegan). null = nada.
+  // El botón de los avisos del vehículo (`AvisosDelVehiculo`), a la derecha de la barra y dentro de su caja de alto fijo: lo arma `src/app` cuando llegan. null = nada.
   avisos?: ReactNode
 }
 
@@ -63,31 +60,8 @@ function opcionesDe(props: Props) {
     modo: props.modo ?? 'elegir',
     arriba: props.arribaDelPanel ?? null,
     motivo: props.motivoSinCambiar ?? null,
-    aviso: props.avisoDelElegido ?? null,
     avisos: props.avisos ?? null,
   }
-}
-
-// El aviso de bajo la barra y su salida: abrir el panel para elegir otro. En el celular el botón va a lo ancho, a 44 px.
-function AvisoDelElegido({ texto, alElegir }: { texto: string; alElegir: () => void }) {
-  return (
-    <div className="mt-2 grid min-w-0 gap-2 md:flex md:items-center md:gap-3">
-      <p
-        role="alert"
-        className="min-w-0 text-(length:--text-sm) font-medium text-(--color-peligro-ink)"
-      >
-        {texto}
-      </p>
-      <Button
-        type="button"
-        variant="outline"
-        className="h-11 w-full md:h-9 md:w-auto"
-        onClick={alElegir}
-      >
-        Elegir otro vehículo
-      </Button>
-    </div>
-  )
 }
 
 // El panel y el modal del alta que sale de él (`?panel=nuevo-vehiculo`). El panel se cierra al abrir el modal; una URL que pide el alta a quien
@@ -170,7 +144,7 @@ function DialogosDeLaBarra({
 // lugar en la hoja por un portal estable: elegir otro no la desmonta y el foco vuelve a ella.
 export function BarraDelVehiculo(props: Props) {
   const { elegido, alta, puedeVer, cotizado } = props
-  const { modo, arriba, aviso, avisos } = opcionesDe(props)
+  const { modo, arriba, avisos } = opcionesDe(props)
   const estado = usePanelYAlta(props)
   const { panel } = estado
   const boton = useRef<HTMLButtonElement>(null)
@@ -221,7 +195,6 @@ export function BarraDelVehiculo(props: Props) {
         </button>
         {avisos}
       </div>
-      {aviso === null ? null : <AvisoDelElegido texto={aviso} alElegir={panel.abrir} />}
       <DialogosDeLaBarra barra={props} estado={estado} boton={boton} />
     </div>
   )

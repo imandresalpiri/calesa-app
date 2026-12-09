@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import {
   CLAVE_DE_VEHICULO,
   MOTIVO_DE_LA_FINAL,
@@ -11,7 +11,7 @@ import { AlLugarDelVehiculo, ProveedorDelTitulo } from '@/modules/cotizaciones/p
 import { elegidoDesde, type Vehiculo } from '@/modules/vehiculos'
 import type { ModoDeLaBarra } from '@/modules/vehiculos/pantallas/cotizar'
 import { puede, type Permisos } from '@/shared/lib/permisos'
-import { AvisoDeSubastaDeLaHoja } from '../aviso-de-subasta'
+import { AvisosDelVehiculoDeLaHoja } from '../avisos-del-vehiculo'
 import { BarraDeLaGuardadaDiferida } from './diferidos'
 import type { LoDelVehiculo } from './vehiculo-de-la-guardada'
 
@@ -34,8 +34,6 @@ const MODO: Readonly<Record<CambioPermitido, ModoDeLaBarra>> = {
   final: 'ver_elegido',
   no: 'solo_mostrar',
 }
-
-const NO_SE_PUEDE_USAR = 'No se puede usar ese vehículo.'
 
 // El título de una guardada (T307) sobre la cabecera y la hoja: lo guardado, sin `key` (remontaría la hoja y su guardado): con la versión nueva (tras guardar o
 // «Recargar») el proveedor vuelve a lo guardado y su borrador va por versión. El automático es el título del vehículo **de la hoja** (el elegido para cambiarlo, T315, o el
@@ -79,7 +77,8 @@ export function ConElTituloDeLaGuardada({
 
 // La tarjeta del vehículo de una guardada (en lugar de «Vehículo: X»): el título grande y el vehículo de la hoja debajo; con `puede_guardar`, abre el panel con el campo del
 // título y, en una preventa, el de cotizar para elegir otro (T315). Baja a su lugar en la hoja (`AlLugarDelVehiculo`, docs/GLOSARIO.md › «Lugar del vehículo»), que la
-// reserva desde el HTML; en la cabecera queda el aviso de subasta cerrada del vehículo recién elegido (no del guardado: la guardada no paga esas lecturas al abrirse).
+// reserva desde el HTML. Sus avisos son los del vehículo recién elegido (no del guardado: la guardada no paga esas lecturas al abrirse) o, si el que pide la URL no se
+// puede usar, «No se puede usar».
 export function barraDeLaCabecera(
   hoja: Guardada,
   vehiculo: Vehiculo | null,
@@ -89,26 +88,30 @@ export function barraDeLaCabecera(
   const { cotizacion } = hoja
   const { cambio, nuevo, origen, alta, rechazado } = delVehiculo
   return (
-    <>
-      <AlLugarDelVehiculo>
-        <BarraDeLaGuardadaDiferida
-          origenId={cotizacion.origenId}
-          esSubasta={origen?.tipo === 'subasta'}
-          claveDeLaUrl={CLAVE_DE_VEHICULO}
-          numero={cotizacion.numero}
-          elegido={vehiculo === null ? null : elegidoDesde(vehiculo)}
-          conVehiculo={cotizacion.vehiculoId !== null || nuevo !== null}
-          puedeVer={puede(permisos, 'vehiculos.ver', cotizacion.origenId)}
-          puedeGuardar={hoja.puedeGuardar}
-          modo={MODO[cambio]}
-          motivoSinCambiar={cambio === 'final' ? MOTIVO_DE_LA_FINAL : null}
-          avisoDelElegido={rechazado ? NO_SE_PUEDE_USAR : null}
-          alta={alta}
-        />
-      </AlLugarDelVehiculo>
-      {origen === null ? null : (
-        <AvisoDeSubastaDeLaHoja elegido={nuevo} origen={origen} permisos={permisos} />
-      )}
-    </>
+    <AlLugarDelVehiculo>
+      <BarraDeLaGuardadaDiferida
+        origenId={cotizacion.origenId}
+        esSubasta={origen?.tipo === 'subasta'}
+        claveDeLaUrl={CLAVE_DE_VEHICULO}
+        numero={cotizacion.numero}
+        elegido={vehiculo === null ? null : elegidoDesde(vehiculo)}
+        conVehiculo={cotizacion.vehiculoId !== null || nuevo !== null}
+        puedeVer={puede(permisos, 'vehiculos.ver', cotizacion.origenId)}
+        puedeGuardar={hoja.puedeGuardar}
+        modo={MODO[cambio]}
+        motivoSinCambiar={cambio === 'final' ? MOTIVO_DE_LA_FINAL : null}
+        alta={alta}
+        avisos={
+          <Suspense fallback={null}>
+            <AvisosDelVehiculoDeLaHoja
+              elegido={nuevo}
+              origen={origen}
+              permisos={permisos}
+              rechazado={rechazado}
+            />
+          </Suspense>
+        }
+      />
+    </AlLugarDelVehiculo>
   )
 }
