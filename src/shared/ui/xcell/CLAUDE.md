@@ -42,12 +42,13 @@ Props primitivas (la lista, en `xcell.tsx`). Lo que no se ve en el tipo:
 
 - **La geometría vive en `xcell.css`** (una vez por página, `:where()`: una clase la pisa); cada hijo se reconoce por un atributo
   (`data-rotulo`, `data-nota`, `data-lugar`, `data-acciones`).
-- **Alto fijo:** depende de la letra, el puntero y el ancho, **nunca del estado** (`e2e/xcell-geometria.spec.ts` lo mide).
+- **Una línea de alto fijo:** rótulo · valor(es) · acciones. El alto depende de la letra, el relleno y el puntero, **nunca del estado, del
+  ancho ni de las acciones** (`e2e/xcell-geometria.spec.ts` lo mide).
 - `container-type` crea un contexto de apilamiento: la raíz sube (`z-10`) con foco o puntero para que su globo no quede debajo.
 - Aviso, error y «Calculado» van en una línea cortada con «…»; el texto entero, en `title`, la descripción y el globo (`data-aviso`).
 - La marca «Editado a mano» es un `<span role="img">` sin parada, nunca un chip (ensancharía la celda). «Calculado» no es un aviso
   (sin `role=alert`) ni sólo un `title` (no se vería en el celular).
-- Estados (`data-estado`, suman): `normal` · `sugerido` · `modificado` (anillo **interior**; el foco es un contorno exterior) ·
+- Estados (`data-estado`, suman): `normal` · `sugerido` · `modificado` (anillo **interior** de la celda; el foco, su contorno exterior) ·
   `deshabilitado` (sólo con todos los lados bloqueados; el rótulo baja de opacidad, **nunca el valor**; `aria-disabled`, no `disabled`).
   Ningún estado es sólo color.
 - **Aviso y candados** (`notasDe()`): el aviso o el `error` va escrito (`role=alert`) y describe a todos los lados. El motivo de un candado
@@ -56,9 +57,11 @@ Props primitivas (la lista, en `xcell.tsx`). Lo que no se ve en el tipo:
 - **El tono:** la celda sólo pone `data-tono` y lee `--tono-fondo|borde|tinta`; `cssDeTonos()` valida con Zod (`_tono_clave()`,
   `#rrggbb`) y descarta el tono entero si algo falla. Una clave desconocida cae a los neutros.
 - **Modo Live:** el valor pasa por `<Monto>`; la entrada es `type="text"` sin símbolo y encender el modo no la toca.
-- **El valor nunca se corta** (`font-mono`, `tabular-nums`); el rótulo sí, con «…». La entrada toma el ancho medido del botón. Bajo 13 rem,
-  si la cifra no entra su letra baja hasta que entra (`--xcell-cifras` en el botón y la entrada); bajo 8, un par va en cuatro filas.
-- `XCELL_COMPACTA` (fila `flex`) pone `--xcell-contenedor: normal`: en un `<table class="w-max">` un `container-type` la colapsa a 0.
+- **El valor nunca se corta** (`font-mono`, `tabular-nums`) y no tiene caja en reposo. Sin lugar, primero «…» en el rótulo y después baja la
+  letra de la cifra (`--xcell-tope`: `--xcell-cifras`, `--xcell-n-acciones`); las acciones nunca bajan de línea.
+- **Editar, como en la v1:** la entrada cubre la celda (`ENTRADA_*`, borde de 2 px), el rótulo sube a su borde (un `legend`) y las acciones y
+  el otro lado quedan encima. Al abrir se mide el botón una vez (`medida-de-xcell.ts`): la cifra no se mueve y la columna `b` guarda su ancho.
+- `XCELL_COMPACTA` (la misma rejilla, sin alto mínimo) pone `--xcell-contenedor: normal`: en un `<table class="w-max">` un `container-type` la colapsa a 0.
 
 ## Qué emite y quién valida
 
@@ -71,7 +74,7 @@ Props primitivas (la lista, en `xcell.tsx`). Lo que no se ve en el tipo:
 ## Teclado y toque
 
 - **Toda la celda es el campo** (`useToqueDeLaCelda()`): un clic en el rótulo o el fondo abre la edición en el primer lado libre
-  (`ladoDelToque()`, `data-blanco`). Con la edición abierta, el `mousedown` ahí se frena. **Una bloqueada** tocada enfoca su candado; Enter
+  (`ladoDelToque()`, `data-blanco`). Con la edición abierta, el `mousedown` en el rótulo se frena. **Una bloqueada** tocada enfoca su candado; Enter
   o Espacio en un lado bloqueado no mueve el foco.
 - **Una parada de `Tab` por valor** (dos en un par); acciones y candado llevan `tabIndex -1` y se alcanzan con `→` / `←`; `Esc` vuelve
   al valor. Las flechas son de la celda, nunca entre celdas.

@@ -247,7 +247,11 @@ function casosDe(modo: string | null): Caso[] {
   )
 }
 
-function Hoja({ casos }: { casos: Caso[] }) {
+// `?aspecto=minimo`: el relleno mínimo y la letra muy chica de una sección de la hoja (`CELDAS_AL_MINIMO` y `LETRA['muy-chica']` de
+// `clases-de-la-rejilla.ts`: las clases están escritas ahí y la hoja de estilos de la app las trae).
+const ASPECTO_MINIMO = '[--xcell-relleno:2px] [--xcell-alto:0px] [--text-sm:var(--text-2xs)]'
+
+function Hoja({ casos, aspecto }: { casos: Caso[]; aspecto: string | null }) {
   const [valores, setValores] = useState<Record<string, number | null>>({})
   const [quitados, setQuitados] = useState<Record<string, true>>({})
   const alCommit = useCallback((id: string, valor: number | null) => {
@@ -267,6 +271,7 @@ function Hoja({ casos }: { casos: Caso[] }) {
 
   return (
     <main
+      className={aspecto === 'minimo' ? ASPECTO_MINIMO : undefined}
       style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 18rem), 1fr))',
@@ -303,12 +308,12 @@ window.__ayudas = []
 window.__ajustes = []
 const destino = document.getElementById('banco')
 if (destino) {
-  const modo = new URLSearchParams(window.location.search).get('modo')
+  const busqueda = new URLSearchParams(window.location.search)
   createRoot(destino).render(
     <>
       <SimbolosDeXCell />
       <EstiloDeTonos tonos={TONOS} />
-      <Hoja casos={casosDe(modo)} />
+      <Hoja casos={casosDe(busqueda.get('modo'))} aspecto={busqueda.get('aspecto')} />
     </>,
   )
 }

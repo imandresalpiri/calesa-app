@@ -29,6 +29,8 @@ export const etiquetaDelLugar = (o: OpcionDelLugar): string =>
   o.motivo === null ? String(o.valor) : `${String(o.valor)} — ${o.motivo}`
 
 const ETIQUETAS = {
+  minimo: 'Mínimo',
+  'muy-chica': 'Muy chica',
   chico: 'Chico',
   chica: 'Chica',
   medio: 'Medio',

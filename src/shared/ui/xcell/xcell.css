@@ -1,6 +1,6 @@
 /*
- * La geometría de la XCell (`clases.ts` dice el porqué de cada medida): la rejilla de alto fijo, sus variables, el lugar de cada hijo en las tres
- * disposiciones, el rótulo flotante y el globo del aviso. Va acá y no en clases porque es igual en toda celda: en clases viajaba repetida en cada una
+ * La geometría de la XCell (`clases.ts` dice el porqué de cada medida): la rejilla de una fila y alto fijo, sus variables, el lugar de cada hijo, el
+ * tope de la letra de la cifra, el rótulo flotante, el rótulo en el borde de la edición y el globo del aviso. Va acá y no en clases porque es igual en toda celda: en clases viajaba repetida en cada una
  * (la hoja tiene decenas) y pasaba el presupuesto de bytes del documento. Cada hijo se reconoce por un atributo (`data-rotulo`, `data-nota`,
  * `data-lugar`, `data-acciones`).
  *
@@ -9,13 +9,12 @@
  */
 @layer components {
   :where([data-xcell]) {
-    @apply relative min-h-[var(--xcell-alto,56px)] flex-wrap content-center items-center justify-end gap-x-2 gap-y-[var(--xcell-separacion,calc(var(--spacing)*1.5))] rounded-md border border-[color:var(--tono-borde,var(--color-line-strong))] bg-[color:var(--tono-fondo,var(--color-surface))] p-[var(--xcell-relleno,calc(var(--spacing)*2))] text-sm text-[color:var(--tono-tinta,var(--color-ink))] focus-within:z-10 hover:z-10;
-    display: var(--xcell-display, grid);
+    @apply relative min-h-[var(--xcell-alto,56px)] content-center items-center justify-end rounded-md border border-[color:var(--tono-borde,var(--color-line-strong))] bg-[color:var(--tono-fondo,var(--color-surface))] p-[var(--xcell-relleno,calc(var(--spacing)*2))] text-sm text-[color:var(--tono-tinta,var(--color-ink))] focus-within:z-10 hover:z-10;
+    display: grid;
     container-name: xc;
     container-type: var(--xcell-contenedor, inline-size);
     grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-rows: var(--xcell-fila);
-    grid-auto-rows: var(--xcell-linea);
     cursor: text;
     --xcell-linea: max(
       44px,
@@ -27,9 +26,12 @@
       calc(var(--xcell-alto, 56px) - 2 * var(--xcell-relleno, calc(var(--spacing) * 2)) - 2px),
       calc(var(--xcell-l-rotulo) * 0.75 + 1rem + 2px)
     );
-    --xcell-sube: calc((var(--xcell-l-rotulo) - var(--xcell-fila)) / 2 * var(--xcell-flota, 1));
-    --xcell-escala: calc(1 - var(--xcell-flota, 1) / 4);
+    --xcell-sube: calc((var(--xcell-l-rotulo) - var(--xcell-fila)) / 2);
+    --xcell-escala: 0.75;
     --xcell-inicio: var(--xcell-sangria, 8px);
+    --xcell-blanco: 44px;
+    --xcell-hueco: calc(var(--spacing) * 2);
+    --xcell-reserva: 1.5rem;
 
     @variant md {
       @variant pointer-fine {
@@ -37,6 +39,7 @@
           32px,
           calc(var(--xcell-letra-valor, calc(var(--text-sm) * 1.5)) * 1.5 + 8px)
         );
+        --xcell-blanco: calc(var(--spacing) * 8);
       }
     }
   }
@@ -55,6 +58,18 @@
     --tono-fondo: var(--color-surface-2);
     --tono-borde: var(--color-line-strong);
     --tono-tinta: var(--color-ink-soft);
+  }
+
+  /* El foco de un valor es el contorno exterior de la celda, en el `-ink` del color primario (≥ 3:1); el valor no lleva caja propia. */
+  :where([data-xcell]:has(> button[data-lugar]:focus-visible)) {
+    outline: 2px solid var(--color-primario-ink);
+    outline-offset: 2px;
+  }
+
+  /* El «modificado»: un anillo interior de la celda en su tinta. No se confunde con el foco (exterior y de otro color) y se ven a la vez. Editando no va:
+     el borde de la entrada cae en el mismo lugar. */
+  :where([data-xcell][data-estado~='modificado']:not(:has(> input))) {
+    box-shadow: inset 0 0 0 2px var(--tono-tinta, var(--color-ink));
   }
 
   /* El globo de la raíz: el aviso entero, al enfocar o tocar la celda (salvo con su candado enfocado, que tiene el suyo). */
@@ -79,13 +94,65 @@
     transform-origin: 0 0;
   }
 
-  /* Flota con una entrada abierta o una línea de nota. */
-  :where([data-xcell]:has(input, [data-nota]) > [data-rotulo]) {
+  /* Flota con una línea de nota: arriba de la línea, en tres cuartos. */
+  :where([data-xcell]:has(> [data-nota]):not(:has(> input)) > [data-rotulo]) {
     translate: 0 var(--xcell-sube);
     scale: var(--xcell-escala);
   }
 
-  /* La letra de cada lado, grande o chica: la de la hoja o, si la celda es angosta y la cifra no entra, la que entra (`--xcell-tope`, abajo). */
+  /* Editando, toda la celda es el campo (`ENTRADA_*` en `clases.ts`, como en la v1): el rótulo sube al borde de arriba y lo corta como un `legend` (su
+     centro, sobre la línea de 2 px: la sube el relleno y media fila; el fondo de la celda tapa la línea detrás del texto) y el punto de lo sugerido va
+     con él. Quedan encima de la entrada (`z-index` 2 contra 1, locales a la celda: `container-type` crea el contexto) igual que las acciones y el otro
+     lado del par, que siguen a la vista y tocables. */
+  :where(
+    [data-xcell]:has(> input) > [data-rotulo],
+    [data-xcell]:has(> input) > [title='Sugerido'],
+    [data-xcell]:has(> input) > [data-acciones],
+    [data-xcell]:has(> input) > button[data-lugar]
+  ) {
+    position: relative;
+    z-index: 2;
+  }
+
+  :where(
+    [data-xcell]:has(> input) > [data-rotulo],
+    [data-xcell]:has(> input) > [title='Sugerido']
+  ) {
+    translate: 0 calc(-1 * (var(--xcell-relleno, calc(var(--spacing) * 2)) + var(--xcell-fila) / 2));
+  }
+
+  /* La leyenda mide su texto (`justify-self: start`) sin pasar de su columna (un texto sin cortes mide todo su largo) y corta el texto donde lo cortaba
+     en reposo: el relleno que tapa la línea sale de sus márgenes, así lo que aporta al ancho de la columna es lo mismo. */
+  :where([data-xcell]:has(> input) > [data-rotulo]) {
+    justify-self: start;
+    max-width: calc(100% - var(--xcell-inicio, 8px) + 8px);
+    transform-origin: 0 50%;
+    scale: var(--xcell-escala);
+    padding-inline: 4px;
+    margin-inline: calc(var(--xcell-inicio, 8px) - 4px) -4px;
+    background: var(--tono-fondo, var(--color-surface));
+  }
+
+  :where([data-xcell]:has(> input) > [title='Sugerido']) {
+    box-shadow: 0 0 0 4px var(--tono-fondo, var(--color-surface));
+  }
+
+  /* Editando, la columna del lado que se edita guarda lo que medía su botón (`--xcell-abierta`, lo mide la celda al abrir): nada se corre, y una celda
+     que mide su contenido (la compacta, en una tabla `w-max`) no cambia de ancho. */
+  :where([data-xcell]:has(> input[data-lugar='a'])) {
+    grid-template-columns: minmax(0, 1fr) var(--xcell-abierta, auto) auto;
+  }
+
+  :where([data-xcell][data-par]:has(> input[data-lugar='a'])) {
+    grid-template-columns: minmax(0, 1fr) var(--xcell-abierta, auto) auto auto;
+  }
+
+  :where([data-xcell][data-par]:has(> input[data-lugar='b'])) {
+    grid-template-columns: minmax(0, 1fr) auto var(--xcell-abierta, auto) auto;
+  }
+
+  /* La letra de cada lado, grande o chica: la de la hoja o, si la cifra no entra en lo que le dejan el rótulo y las acciones, la que entra (`--xcell-tope`,
+     abajo). */
   :where([data-xcell] > [data-lugar]) {
     --xcell-grande: min(
       var(--xcell-letra-valor, calc(var(--text-sm) * 1.5)),
@@ -94,7 +161,13 @@
     --xcell-chica: min(var(--text-sm), var(--xcell-tope, 100vw));
   }
 
-  /* En fila: el valor que se lee primero en la columna 2, el otro en la 3 y las acciones al final. */
+  /* Una sola fila: el rótulo (y la nota) en la columna 1, el valor que se lee primero en la 2, el otro en la 3 y las acciones al final. Nada baja de línea
+     por falta de ancho: primero se corta el rótulo con «…» (`minmax(0, 1fr)`) y después baja la letra de la cifra (`--xcell-tope`, abajo). Lo que separa
+     las columnas es el margen de cada una (`--xcell-hueco`), no el `gap` de la raíz: así lo achica la consulta de una celda angosta, que no llega a la raíz. */
+  :where([data-xcell] > [data-lugar], [data-xcell] > [data-acciones]) {
+    margin-inline-start: var(--xcell-hueco);
+  }
+
   :where([data-xcell] > [data-lugar='a']) {
     grid-column: 2;
     grid-row: 1;
@@ -113,64 +186,72 @@
     justify-self: end;
   }
 
-  /* Apilada (un par bajo 26 rem, una simple bajo 16): el primero junto al rótulo, a lo ancho; abajo el otro y las acciones. */
-  @container xc (width < 26rem) {
-    :where([data-xcell][data-par] > [data-lugar='a']) {
-      grid-column: 2 / -1;
-    }
-
-    :where([data-xcell][data-par] > [data-lugar='b'], [data-xcell][data-par] > [data-acciones]) {
-      grid-row: 2;
-    }
-  }
-
-  @container xc (width < 16rem) {
-    :where([data-xcell] > [data-lugar='a']) {
-      grid-column: 2 / -1;
-    }
-
-    :where([data-xcell] > [data-lugar='b'], [data-xcell] > [data-acciones]) {
-      grid-row: 2;
-    }
-  }
-
-  /* Alta (bajo 13 rem: el texto al 200 % en el celular): el rótulo y la nota solos arriba, el valor entero en su fila y abajo el resto. */
-  @container xc (width < 13rem) {
-    :where([data-xcell] > [data-rotulo], [data-xcell] > [data-nota]) {
-      grid-column: 1 / -1;
-    }
-
-    :where([data-xcell] > [data-lugar='a']) {
-      grid-column: 1 / -1;
-      grid-row: 2;
-    }
-
-    :where([data-xcell] > [data-lugar='b'], [data-xcell] > [data-acciones]) {
-      grid-row: 3;
-    }
-
-    /* La letra con la que la cifra entra entera: un carácter de la monoespaciada mide 0,6 de su letra. Sólo baja la que no cabe. */
+  /* La letra con la que la cifra entra entera, siempre que la celda sea contenedor (la compacta no: sin tope, como antes). Lo que queda para las cifras
+     (`--xcell-libre`) es el ancho de la celda menos el inicio del rótulo, lo que se guarda para su «…» (`--xcell-reserva`), los dos huecos de la fila y lo
+     que ocupan las acciones (`--xcell-n-acciones`, que escribe la raíz: un blanco táctil cada una y un hueco entre dos). Un carácter de la monoespaciada mide 0,6 de su letra: el tope es
+     la letra con la que `--xcell-cifras` caracteres caben en ese ancho, menos el aire de los dos lados; la que entra no cambia. En un par cuentan las
+     cifras de los dos lados (`--xcell-cifras-a`, `--xcell-cifras-b`). El mínimo de cada caja no pasa de lo que cabe ni baja del blanco táctil. */
+  @container xc (width >= 0px) {
     :where([data-xcell] > [data-lugar]) {
-      --xcell-tope: calc(
-        (100cqi - 2 * var(--xcell-aire, calc(var(--spacing) * 2))) / (var(--xcell-cifras, 16) * 0.6)
+      --xcell-libre: calc(
+        100cqi - var(--xcell-inicio, 8px) - var(--xcell-reserva) - 2 * var(--xcell-hueco) -
+          var(--xcell-n-acciones, 0) * var(--xcell-blanco, 44px) -
+          max(0, var(--xcell-n-acciones, 0) - 1) * var(--xcell-hueco)
       );
+      --xcell-cabe: var(--xcell-libre);
+      --xcell-tope: max(
+        0.375rem,
+        calc(
+          (var(--xcell-cabe) - 2 * var(--xcell-aire, calc(var(--spacing) * 2))) /
+            (var(--xcell-cifras, 16) * 0.6)
+        )
+      );
+      --xcell-minimo: clamp(var(--xcell-blanco), var(--xcell-cabe), 6rem);
     }
-  }
 
-  /* Angosta (bajo 8 rem: una celda de una columna, o de dos en media sección): el valor sin mínimo ni casi relleno, y en un par cada lado en
-     su fila, con las acciones abajo. */
-  @container xc (width < 8rem) {
-    :where([data-xcell] > [data-lugar]) {
-      --xcell-aire: 2px;
-      --xcell-minimo: 0px;
+    /* El par: con las dos cifras en una misma letra (`--xcell-juntas`) entran justo; el chico toma esa letra si la suya no entra y el grande, lo que le deja
+       el chico (nunca menos que el chico). */
+    :where([data-xcell][data-par] > [data-lugar]) {
+      --xcell-juntas: calc(
+        (
+            var(--xcell-libre) - var(--xcell-hueco) - 4 *
+              var(--xcell-aire, calc(var(--spacing) * 2))
+          ) /
+          ((var(--xcell-cifras-a, 8) + var(--xcell-cifras-b, 6)) * 0.6)
+      );
     }
 
     :where([data-xcell][data-par] > [data-lugar='b']) {
-      grid-column: 1 / -1;
+      --xcell-cabe: calc(
+        var(--xcell-juntas) * var(--xcell-cifras, 6) * 0.6 + 2 *
+          var(--xcell-aire, calc(var(--spacing) * 2))
+      );
+      --xcell-minimo: clamp(var(--xcell-blanco), var(--xcell-cabe), 3.5rem);
     }
 
-    :where([data-xcell][data-par] > [data-acciones]) {
-      grid-row: 4;
+    :where([data-xcell][data-par] > [data-lugar='a']) {
+      --xcell-ancho-b: max(
+        clamp(
+          var(--xcell-blanco),
+          var(--xcell-juntas) * var(--xcell-cifras-b, 6) * 0.6 + 2 *
+            var(--xcell-aire, calc(var(--spacing) * 2)),
+          3.5rem
+        ),
+        var(--xcell-cifras-b, 6) * 0.6 * min(var(--text-sm), var(--xcell-juntas)) + 2 *
+          var(--xcell-aire, calc(var(--spacing) * 2))
+      );
+      --xcell-cabe: calc(var(--xcell-libre) - var(--xcell-hueco) - var(--xcell-ancho-b));
+    }
+  }
+
+  /* Angosta (bajo 13 rem: una celda de media sección o el texto al 200 % en el celular): el valor sin otro mínimo que el blanco táctil, casi sin aire, los huecos de 4 px (lo justo
+     para que el contorno del foco no toque al vecino) y 1 rem para el «…» del rótulo. Sólo el ancho: el alto no cambia. */
+  @container xc (width < 13rem) {
+    :where([data-xcell] > *) {
+      --xcell-minimo: var(--xcell-blanco);
+      --xcell-aire: 2px;
+      --xcell-hueco: 4px;
+      --xcell-reserva: 1rem;
     }
   }
 }

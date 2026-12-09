@@ -16,8 +16,8 @@ type Props = {
   alEscribir: (texto: string) => void
   alCerrar: (tecla: TeclaDeCierre, evento: KeyboardEvent<HTMLInputElement>) => void
   alPerderElFoco: () => void
-  // El ancho del botón que reemplaza (en px); nulo si no se midió.
-  ancho: number | null
+  // El relleno derecho (en px) con el que la cifra queda donde estaba en el botón (`medida-de-xcell.ts`); nulo si no se midió (lo da el CSS).
+  fin: number | null
   // La letra del botón que reemplaza.
   grande: boolean
   // El lugar en la rejilla de la celda del botón que reemplaza (`data-lugar`).
@@ -74,7 +74,7 @@ export function EntradaDeXCell(props: Props) {
       data-seleccion={seleccion}
       data-lugar={props.lugar}
       className={props.grande ? ENTRADA_GRANDE : ENTRADA_CHICA}
-      style={props.ancho === null ? props.estilo : { ...props.estilo, width: props.ancho }}
+      style={props.fin === null ? props.estilo : { ...props.estilo, paddingInlineEnd: props.fin }}
       value={texto}
       onChange={(evento: ChangeEvent<HTMLInputElement>) => {
         alEscribir(evento.target.value)

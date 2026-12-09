@@ -139,7 +139,7 @@ describe('el aspecto en clases', () => {
       tono: 'verde',
     } as const
     expect(claseDelMarcoDeLaSeccion(s)).toBe(
-      '@container grid min-w-0 content-start gap-3 rounded-(--radius-card) border border-[color:var(--tono-borde,var(--color-line))] bg-(--color-surface) p-6 [--xcell-relleno:calc(var(--spacing)*1)] [--xcell-separacion:calc(var(--spacing)*0.5)] [--xcell-alto:40px] [--text-sm:var(--text-base)] font-semibold',
+      '@container grid min-w-0 content-start gap-3 rounded-(--radius-card) border border-[color:var(--tono-borde,var(--color-line))] bg-(--color-surface) p-6 [--xcell-relleno:calc(var(--spacing)*1)] [--xcell-alto:40px] [--text-sm:var(--text-base)] font-semibold',
     )
     expect(claseDeLaRejillaDeCeldas(s)).toBe('grid grid-cols-12 gap-x-0 gap-y-2 @3xs:gap-x-2')
     expect(claseDelTitulo(s)).toBe(
@@ -149,7 +149,7 @@ describe('el aspecto en clases', () => {
     expect(claseDelTitulo({ letra: 'chica' })).toBe(TITULO)
     // Sin marco (el modal «Avanzado»): sin borde, fondo ni relleno; la densidad y la letra quedan.
     expect(claseDelMarcoDeLaSeccion(s, { sinMarco: true })).toBe(
-      '@container grid min-w-0 content-start gap-3 [--xcell-relleno:calc(var(--spacing)*1)] [--xcell-separacion:calc(var(--spacing)*0.5)] [--xcell-alto:40px] [--text-sm:var(--text-base)] font-semibold',
+      '@container grid min-w-0 content-start gap-3 [--xcell-relleno:calc(var(--spacing)*1)] [--xcell-alto:40px] [--text-sm:var(--text-base)] font-semibold',
     )
   })
 
@@ -162,6 +162,26 @@ describe('el aspecto en clases', () => {
     )
     expect(claseDeLaCabecera({ relleno: 'chico', enfasis: 'fuerte' })).toBe(
       'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) px-2 py-0.5 font-semibold',
+    )
+  })
+})
+
+describe('el tamaño más chico', () => {
+  it('el tamaño más chico: el relleno mínimo lleva sus celdas al mínimo en lugar de la densidad, y la letra muy chica no achica el título', () => {
+    const s = { relleno: 'minimo', densidad: 'compacta', letra: 'muy-chica' } as const
+    expect(claseDelMarcoDeLaSeccion(s)).toBe(
+      '@container grid min-w-0 content-start gap-3 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) p-1 [--xcell-relleno:2px] [--xcell-alto:0px] [--text-sm:var(--text-2xs)]',
+    )
+    // Sin marco (el modal «Avanzado») tampoco va la densidad: las celdas siguen al mínimo.
+    expect(claseDelMarcoDeLaSeccion(s, { sinMarco: true })).toBe(
+      '@container grid min-w-0 content-start gap-3 [--xcell-relleno:2px] [--xcell-alto:0px] [--text-sm:var(--text-2xs)]',
+    )
+    expect(claseDelTitulo(s)).toBe(TITULO)
+    expect(claseDelItem({ tipo: 'interruptor', ancho: 6, letra: 'muy-chica' })).toBe(
+      'col-span-12 @lg:col-span-6 [--text-sm:var(--text-2xs)]',
+    )
+    expect(claseDeLaCabecera({ relleno: 'minimo', letra: 'muy-chica' })).toBe(
+      'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) px-1 py-0 [--text-sm:var(--text-2xs)]',
     )
   })
 })

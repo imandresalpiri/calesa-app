@@ -148,10 +148,10 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Texto al 200 %: los media queries siguen en px; columna lateral `minmax(0, 24rem)` y, en 12 pistas que colapsan, `gap-x-0 @lg:gap-x-3`.
 - Barra o pie pegado abajo: `deja-libre-lo-flotante` (`-por-dentro` si sale del relleno con `-mx-4`); lo pegajoso de arriba, `top-(--alto-de-la-barra)`, nunca una cifra. Un `sticky` se sube con su `bottom`, no con su margen.
 - `TableCell`/`TableHead` son `whitespace-nowrap`: texto que se parte, `whitespace-normal`.
-- Contenedores con nombre (`@container/hoja`); una consulta nunca mira al propio contenedor (va en un envoltorio aparte).
+- Contenedores con nombre (`@container/hoja`); una consulta nunca mira al propio contenedor (va en un envoltorio aparte o en los hijos: márgenes, no `gap`).
 - Portal: hasta hidratar, el lugar muestra una copia quieta (`inert`) escondida por CSS (`peer-empty`) en el mismo cuadro. Lo de fuera de una `key` dibujado dentro: un contenedor estable que se mueve; su `focusout` (sin `relatedTarget`) precede al `ResizeObserver`.
 - Estilo según el desplazamiento: `container-type: scroll-state`, nunca `animation-timeline` (traba `quieto()`).
-- Lo que se desplaza de costado no ensancha la página: `min-w-0` en la raíz y `relative` en el `overflow-x-auto` con un `sr-only`.
+- Lo que se desplaza de costado no ensancha la página: `min-w-0` en la raíz y `relative` en todo desplazable con un `sr-only` (si no, enfocarlo no lo trae a la vista).
 - nuqs: para que el servidor relea, `shallow: false`, nunca `router.refresh()` (`usePedidoAlServidor`); la URL que lee un panel con nuqs se escribe con nuqs.
 - `history.state` se respalda en `sessionStorage` (Next lo pisa con `shallow: false`).
 - Panel, modal o visor abierto: sólo en la URL, nunca desde un efecto que depende de un contador o estado propio (`<Activity>` vuelve a correr los efectos al volver y reabre lo cerrado); si hace falta, cada pedido se atiende una vez (un ref con los atendidos).
@@ -176,13 +176,12 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Ancla desde un menú `⋯`: enfoca después de que el menú se cierre (devuelve el foco a su botón).
 - Título del servidor destino de un ancla: queda en el servidor; la isla diferida pone lo suyo con `createPortal` en una ranura.
 - Foco al montar: nunca se lo quita a lo ya enfocado en su zona (`ZonaDelHilo`).
-- Foco al montar en un drawer tras ocultar el campo enfocado: se repone en el cuadro siguiente (Base UI lleva el foco al contenedor un cuadro después).
+- Foco al montar en un drawer tras ocultar el campo enfocado: se repone un cuadro después (Base UI lo lleva antes al contenedor).
 - Barra `sticky bottom-0` que aparece al tipear: desplaza para dejar el campo a la vista (`BarraDeCambiosSinGuardar`).
 - `DropdownMenuSubTrigger`: `openOnHover={false}`.
 - `autocomplete="off"` en un `type="password"`: sólo a mano (Chrome lo ignora y Playwright no lo reproduce).
 - Escala al ancho del contenedor (`useEscalaDeLaTarjeta`): mide un nodo `contain: inline-size` redondeando hacia abajo y con `scrollbar-gutter: stable`, o entra en ciclo.
 - Columna que se desplaza por dentro: ajusta el `scrollLeft` de la barra, nunca `scrollIntoView`; la columna va `relative` por sus `sr-only`.
-- Un `sr-only` pide un ancestro `relative` dentro del cuerpo que se desplaza, o no se trae a la vista al enfocarlo.
 - `sticky` contra la ventana: ningún ancestro con `overflow` (salvo `clip`) ni una grilla, que lo pega sólo en su fila.
 - Modal cerrado sigue montado: un secreto se borra al cerrar (`useModalDeSecreto`).
 - Modal con formulario abierto desde otro: su `submit` sube por React; el `onSubmit` de afuera sale si `evento.target !== evento.currentTarget`.
@@ -190,7 +189,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Cabecera de tarjeta: `basis` en rem en el título (al 200 % se parte en dos líneas).
 - Una regla de interfaz que se rompe sin que nada falle vuelve: lleva su guarda en el Nivel 1, con las excepciones y su motivo dentro de la guarda (`scripts/guardas/sin-acordeones.test.ts`). (kit)
 - Alto reservado (`.claude/rules/ui.md`) sólo para lo que cambia: lo que llega con la página y no cambia no reserva su tope.
-- Alto fijo con texto: sale de la letra (`max(44px, letra × 1,5 + relleno)`), nunca un px literal.
+- Alto fijo con texto: sale de la letra (`max(44px, letra × 1,5 + relleno)`), nunca un px literal. En un `calc()`, `0px` y nunca `auto` (lo invalida).
 - `container-type` crea contexto de apilamiento (`relative focus-within:z-10 hover:z-10`) y en una caja medida por su contenido (`w-max`) colapsa a 0 (`XCELL_COMPACTA`).
 - Clase larga repetida se paga por instancia: lo común, a `@layer components` con `:where()`.
 - Bajo CSS `zoom`: divide por `caja.width / estilo.width` antes de buscar la celda (`medir-la-rejilla.ts`).

@@ -567,6 +567,7 @@ Cada `input`, `constante`, `tipo_cambio`, nodo sobrescribible y cálculo con cel
 (N+1); «Aplicar también a esta cotización» es el único puente a la abierta. La celda no valida rango ni permisos (`src/shared/ui/xcell/CLAUDE.md`):
 **la hoja traduce** (editar el % quita el override del monto; ↺ quita los dos). `secundario.como` decide cuál lado se lee primero
 (`secondaryProminent`). Lo pisado sale de lo escrito (`ladoPisado()` de `entities/binding-pisado.ts`). «Cotizar encima» sale con `puede_cotizar_encima`, no con `puede()`.
+Cada celda es una línea del alto de una fila, con o sin acciones y en todo estado, y se edita en toda su caja, como en la v1.
 
 ### La hoja dibujada y el recálculo
 

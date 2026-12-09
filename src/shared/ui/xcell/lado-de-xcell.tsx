@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type CSSProperties, type RefObject } from 'react'
+import type { CSSProperties, RefObject } from 'react'
 import { useRegional } from '../regional'
 import { BotonDelValor } from './boton-del-valor'
 import type { Lugar } from './clases'
@@ -36,8 +36,6 @@ type Props = {
 // Un lado de la celda: la entrada si se está editando ese lado y, si no, el botón con su valor.
 export function LadoDeXCell(props: Props) {
   const { lado, datos, etiqueta, edicion: e } = props
-  // El ancho del botón al abrirse: la entrada lo toma (el valor no tiene un ancho fijo: nunca se corta).
-  const [ancho, setAncho] = useState<number | null>(null)
   // Su lugar en la rejilla de la celda (el primero que se ve o el otro): el botón y la entrada que lo reemplaza van en el mismo.
   const lugar: Lugar = props.parada === 0 ? 'a' : 'b'
   // Con el Modo Live se ve sin la moneda: la cifra con ella es el tope, y encenderlo no cambia la letra.
@@ -46,7 +44,7 @@ export function LadoDeXCell(props: Props) {
   if (e.edicion?.lado === lado) {
     return (
       <EntradaDeXCell
-        ancho={ancho}
+        fin={e.edicion.medida?.fin ?? null}
         grande={props.grande}
         lugar={lugar}
         estilo={estilo}
@@ -79,12 +77,11 @@ export function LadoDeXCell(props: Props) {
       conAtajo={props.conAtajo}
       volverARef={e.volverARef}
       principalRef={props.principalRef}
-      alAbrir={(l) => {
-        e.abrir(l, null, 'todo')
+      alAbrir={(l, boton) => {
+        e.abrir(l, null, 'todo', boton)
       }}
       alBloqueado={props.alBloqueado}
       alTeclear={e.alTeclearEnElValor}
-      alMedir={setAncho}
     />
   )
 }

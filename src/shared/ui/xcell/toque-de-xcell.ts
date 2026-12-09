@@ -1,7 +1,7 @@
 'use client'
 
 // Toda la celda es el campo: un clic o un toque en el rótulo, en el fondo o en la línea de la nota abre la edición como el clic en el valor. No hay un
-// interactivo dentro de otro: la raíz no es un botón; delega en el botón del valor (`.click()`: mide su ancho y abre con todo seleccionado). Lo que ya es un
+// interactivo dentro de otro: la raíz no es un botón; delega en el botón del valor (`.click()`: se mide y abre con todo seleccionado). Lo que ya es un
 // control (los valores, las acciones, el candado) se ocupa solo: ⚙, ayuda y ↺ nunca abren.
 import type { MouseEvent } from 'react'
 import type { Lado } from './use-edicion'

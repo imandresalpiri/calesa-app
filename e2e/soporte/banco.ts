@@ -63,6 +63,8 @@ export type OpcionesDelBanco = {
   zoom?: '100' | '200'
   live?: boolean
   modo?: '300'
+  // Las celdas como en una sección con el relleno mínimo y la letra muy chica (`clases-de-la-rejilla.ts`).
+  aspecto?: 'minimo'
 }
 
 // Abre el banco en `page`: la ruta, el tema, el Modo Live y el tamaño del texto. Devuelve cuando la hoja ya se dibujó.
@@ -89,7 +91,10 @@ export async function abrirBanco(
   if (opciones.zoom === '200') {
     await textoGrandeAlCargar(page)
   }
-  await page.goto(`${ruta}${opciones.modo ? `?modo=${opciones.modo}` : ''}`)
+  const busqueda = new URLSearchParams()
+  if (opciones.modo) busqueda.set('modo', opciones.modo)
+  if (opciones.aspecto) busqueda.set('aspecto', opciones.aspecto)
+  await page.goto(`${ruta}${busqueda.size > 0 ? `?${busqueda.toString()}` : ''}`)
   await page.locator('[data-xcell]').first().waitFor()
 }
 
