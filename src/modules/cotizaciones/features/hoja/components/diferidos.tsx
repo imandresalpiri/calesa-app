@@ -11,3 +11,8 @@ export const ModalDeAvanzadoDiferido = diferido(() =>
 export const AyudaEnBloquesDiferida = diferido(() =>
   import('./ayuda').then((modulo) => modulo.AyudaEnBloques),
 )
+
+// «El total» (la ayuda de la tarjeta) se pide la primera vez que se abre (`useAbiertoAlgunaVez()`).
+export const ModalDeAyudaDelTotalDiferido = diferido(() =>
+  import('./modal-de-ayuda-del-total').then((modulo) => modulo.ModalDeAyudaDelTotal),
+)

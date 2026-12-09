@@ -4,24 +4,27 @@ import { use, type ReactNode } from 'react'
 import { MontoConDecimales } from '@/shared/ui/monto-con-decimales'
 import { totalDelResumen, type ContextoDeHoja } from '../../../entities/binding'
 import { MONEDA_DEL_PRIMER_RESULTADO } from '../../../entities/primer-resultado'
-import { CIFRA_DEL_TOTAL, ETIQUETA_DEL_TOTAL, TARJETA_EN_LA_SECCION } from './clases-del-total'
+import { CIFRA_DEL_TOTAL, TARJETA_EN_LA_SECCION } from './clases-del-total'
 import { ContextoDelTotal } from './contexto-del-total'
 import { AvisoDeFallo, AvisosDelTotal, SecundariosDelTotal } from './partes-del-total'
+import { RotuloDelTotal } from './rotulo-del-total'
 
 // La tarjeta del total: su rótulo y el total de la hoja (`totalDelResumen()`) por `<Monto>` (respeta el Modo Live), con los «Decimales» de su nodo.
 export function TarjetaDelTotal({
   etiqueta,
   decimales,
   contexto,
+  conAyuda = false,
 }: {
   etiqueta: string
   decimales: number | undefined
   contexto: ContextoDeHoja
+  conAyuda?: boolean
 }) {
   const total = totalDelResumen(contexto)
   return (
     <div data-tarjeta-del-total="" className={TARJETA_EN_LA_SECCION}>
-      <span className={ETIQUETA_DEL_TOTAL}>{etiqueta}</span>
+      <RotuloDelTotal etiqueta={etiqueta} conAyuda={conAyuda} />
       <strong data-total="" className={CIFRA_DEL_TOTAL}>
         {total.tipo === 'valor' ? (
           <MontoConDecimales
@@ -59,7 +62,7 @@ export function RegionDelTotal({
       totales ?? <TarjetaDelTotal etiqueta={etiqueta} decimales={decimales} contexto={contexto} />
     )
   }
-  const { estado } = del
+  const { estado, conAyuda } = del
   const ocupado = estado.tipo === 'esperando' || estado.tipo === 'recalculando'
   return (
     <div
@@ -68,7 +71,14 @@ export function RegionDelTotal({
       aria-busy={ocupado}
       className="grid min-w-0 content-start gap-2"
     >
-      {totales ?? <TarjetaDelTotal etiqueta={etiqueta} decimales={decimales} contexto={contexto} />}
+      {totales ?? (
+        <TarjetaDelTotal
+          etiqueta={etiqueta}
+          decimales={decimales}
+          contexto={contexto}
+          conAyuda={conAyuda}
+        />
+      )}
       <div role="status" className="grid min-h-[1lh] gap-1 text-(length:--text-sm)">
         {totales === null ? (
           <>

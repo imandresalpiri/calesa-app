@@ -14,6 +14,8 @@ export type DelTotal = {
   // La moneda local del total con «Ver total en moneda local» encendido; nula, no se dibuja.
   monedaDelTotalBs: string | null
   secundarios: HojaLista['tarjetaTotal']['secundarios']
+  // El total tiene ayuda (glosario: «Ayuda del total»): la tarjeta lleva su «?».
+  conAyuda: boolean
   // El total con que se guardó (`<TotalGuardado>`, C11), lo pisado (`ListaDePisadasDiferida`) y lo que se dice del vehículo de la URL que no se pudo usar.
   totalGuardado: ReactNode
   pisadas: ReactNode
