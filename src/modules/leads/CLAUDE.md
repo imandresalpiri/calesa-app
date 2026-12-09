@@ -15,8 +15,8 @@ Leads (prospectos y clientes) con teléfono principal único y enmascarado salvo
 - Espejos de la SQL, probados en PGlite: `entities/campo.ts` (`CLAVES_RESERVADAS_DE_LEAD` ↔ `_lead_clave_reservada()`), `entities/telefono.ts`,
   `entities/documento.ts` (lista blanca ↔ `_seguimiento_detalle()`), `validarMensajeDelPortal()` ↔ `_portal_mensaje_normalizar`.
 - `entities/acciones-de-lead.ts`: la lista única del «⋯»; `entities/avisos-de-lead.ts`: la causa del bloqueo, como acciones del aviso.
-- `entities/tarjeta-de-lead.ts`: lo que dice la tarjeta de `/leads`; sus oportunidades y su dueño llegan por `leads_de_la_pagina(ids)`, una llamada por
-  página (`infra/queries/tarjetas.ts`).
+- `entities/tarjeta-de-lead.ts`: la tarjeta de `/leads`; sus abiertas, dueño y pista (`pista-de-etapas.ts`), por `leads_de_la_pagina(ids)`
+  (una por página: `infra/queries/tarjetas.ts`).
 - `useTrasElEnvio()`: lo que sigue a guardar sale tras el envío. `entities/paises/` sólo con `import()`.
 
 ## Tablas
