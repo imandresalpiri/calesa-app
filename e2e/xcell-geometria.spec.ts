@@ -6,8 +6,8 @@ import { contraste } from '../src/shared/lib/color'
 
 // La XCell sola (4.12-1), vestida con los estilos reales de la app, en claro y en oscuro, con el texto al 100 y al 200 %, a 412 y a 1.280 px
 // (los dos proyectos). Se afirma lo medible: la etiqueta se parte y no se corta, ninguna caja se encima ni se sale, el orden visual es el
-// del DOM, los objetivos táctiles miden 44 px, la entrada ocupa la caja del valor, el «modificado» no se confunde con el foco, y los tonos
-// llegan en los dos temas con contraste AA. Las capturas son para lo que se juzga mirando. El banco no es una ruta: `e2e/soporte/banco.ts`.
+// del DOM, los objetivos táctiles miden 44 px, la entrada ocupa la caja del valor, el valor no lleva caja en reposo, el «modificado» no se
+// confunde con el foco, y los tonos llegan en los dos temas con contraste AA. Las capturas son para lo que se juzga mirando. El banco no es una ruta: `e2e/soporte/banco.ts`.
 
 type Tema = 'claro' | 'oscuro'
 type Zoom = '100' | '200'
@@ -119,10 +119,11 @@ async function entradaIgualAlBoton(page: Page, caso: string, parada: number): Pr
   if (enElCelular(page)) expect(Math.round(despues?.height ?? 0)).toBeGreaterThanOrEqual(44)
 }
 
-// El «modificado» es un anillo INTERIOR; el foco, un contorno EXTERIOR de otro color: se ven los dos a la vez y no se confunden.
+// El «modificado» es un anillo INTERIOR de la celda; el foco, un contorno EXTERIOR de la celda y de otro color: se ven los dos a la vez y no se
+// confunden. El valor no lleva caja propia, tampoco con el foco.
 async function anilloDistintoDelFoco(page: Page): Promise<void> {
-  const leer = (caso: string) =>
-    page.locator(`[data-caso="${caso}"] [data-parada="0"]`).evaluate((e) => {
+  const leer = (caso: string, selector: string) =>
+    page.locator(`[data-caso="${caso}"] ${selector}`).evaluate((e) => {
       const s = getComputedStyle(e)
       return {
         sombra: s.boxShadow,
@@ -132,17 +133,24 @@ async function anilloDistintoDelFoco(page: Page): Promise<void> {
         color: s.outlineColor,
       }
     })
-  expect((await leer('normal')).sombra).not.toContain('inset')
-  expect((await leer('sugerido')).sombra).not.toContain('inset')
-  const reposo = await leer('modificado')
-  expect(reposo.sombra, 'el modificado lleva su anillo interior').toContain('inset')
+  const celda = (caso: string) => leer(caso, '[data-xcell]')
+  const valor = (caso: string) => leer(caso, '[data-parada="0"]')
+  expect((await celda('normal')).sombra).not.toContain('inset')
+  expect((await celda('sugerido')).sombra).not.toContain('inset')
+  const reposo = await celda('modificado')
+  expect(reposo.sombra, 'el modificado lleva su anillo interior en la celda').toContain('inset')
   expect(reposo.estilo).toBe('none')
-  // Con el foco por teclado (:focus-visible): el contorno de afuera aparece y el anillo de adentro sigue.
+  expect((await valor('modificado')).sombra, 'el valor no lleva anillo').toBe('none')
+  // Con el foco por teclado (:focus-visible): el contorno de afuera aparece en la celda y el anillo de adentro sigue.
   await page.locator('[data-caso="sugerido"] [data-parada="0"]').focus()
   await page.keyboard.press('Tab')
-  const conFoco = await leer('modificado')
+  const conFoco = await celda('modificado')
   expect(conFoco).toMatchObject({ estilo: 'solid', ancho: '2px', separacion: '2px' })
   expect(conFoco.sombra, 'el anillo interior sigue con el foco').toContain('inset')
+  expect(await valor('modificado'), 'el valor enfocado no lleva caja').toMatchObject({
+    sombra: 'none',
+    estilo: 'none',
+  })
   const primario = await page.evaluate(() =>
     getComputedStyle(document.documentElement).getPropertyValue('--color-primario-ink').trim(),
   )
@@ -231,21 +239,25 @@ for (const { tema, zoom } of COMBINACIONES) {
     await entradaIgualAlBoton(page, 'error', 0)
     expect(await altos(page), 'editando con el error').toEqual(antes)
     await sinScrollHorizontal(page)
-    await ladoBloqueadoDiscontinuo(page)
+    await ladoBloqueadoSinCaja(page)
   })
 }
 
-// 4.13-3c (P3): con un solo lado del par bloqueado, el borde discontinuo es del botón de ese lado y no de la celda; con la celda entera bloqueada, al revés.
-async function ladoBloqueadoDiscontinuo(page: Page): Promise<void> {
+// 4.13-3c (P3): con un solo lado del par bloqueado, ese lado va sin caja (ni borde ni fondo propios: lo dice su candado); con la celda entera
+// bloqueada, la celda lleva el borde discontinuo.
+async function ladoBloqueadoSinCaja(page: Page): Promise<void> {
   const estilo = (caso: string, selector: string) =>
-    page
-      .locator(`[data-caso="${caso}"] ${selector}`)
-      .evaluate((e) => getComputedStyle(e).borderTopStyle)
-  expect(await estilo('par-con-un-lado-bloqueado', '[data-parada="0"]')).toBe('dashed')
-  expect(await estilo('par-con-un-lado-bloqueado', '[data-parada="1"]')).not.toBe('dashed')
-  expect(await estilo('par-con-un-lado-bloqueado', '[data-xcell]')).not.toBe('dashed')
-  expect(await estilo('deshabilitado-con-acciones', '[data-xcell]')).toBe('dashed')
-  expect(await estilo('deshabilitado-con-acciones', '[data-parada="0"]')).not.toBe('dashed')
+    page.locator(`[data-caso="${caso}"] ${selector}`).evaluate((e) => {
+      const s = getComputedStyle(e)
+      return { borde: s.borderTopStyle, ancho: s.borderTopWidth, fondo: s.backgroundColor }
+    })
+  expect(await estilo('par-con-un-lado-bloqueado', '[data-parada="0"]')).toMatchObject({
+    ancho: '0px',
+    fondo: 'rgba(0, 0, 0, 0)',
+  })
+  expect((await estilo('par-con-un-lado-bloqueado', '[data-xcell]')).borde).not.toBe('dashed')
+  expect((await estilo('deshabilitado-con-acciones', '[data-xcell]')).borde).toBe('dashed')
+  expect((await estilo('deshabilitado-con-acciones', '[data-parada="0"]')).ancho).toBe('0px')
 }
 
 // Lo que el navegador le entrega a un lector de pantalla: el árbol de accesibilidad de verdad (CDP), no `ariaSnapshot()`, que se arma

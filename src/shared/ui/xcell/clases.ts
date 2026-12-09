@@ -51,25 +51,25 @@ const GRANDE =
   'min-w-[var(--xcell-minimo,6rem)] text-(length:--xcell-grande) leading-[1.5] font-bold'
 const CHICO = 'min-w-[var(--xcell-minimo,3.5rem)] text-(length:--xcell-chica) leading-5 font-normal'
 const RELLENO = 'border-0 px-[var(--xcell-aire,calc(var(--spacing)*2))] py-1'
-// El lado bloqueado de un par cuyo otro lado se edita (4.13-3c, P3): su caja va apagada, como un campo deshabilitado (el fondo apagado y la tinta suave,
-// AA), con el borde discontinuo que, con la celda entera bloqueada, lleva la celda. El relleno pierde el píxel del borde: mide lo mismo que la otra caja.
-const DISCONTINUA = `border border-dashed border-[color:var(--tono-borde,var(--color-line-strong))] px-[calc(var(--xcell-aire,8px)-1px)] py-[3px] bg-(--color-surface-2) [--tono-tinta:var(--color-ink-soft)]`
-
-// El foco es un contorno EXTERIOR, en el `-ink` del color primario (≥ 3:1 sobre la superficie en claro y en oscuro; el primario a secas da 2,8:1 en oscuro);
-// el «modificado» es un anillo INTERIOR en la tinta: no se confunden y se ven a la vez. Los controles de una celda se separan 8 px: el contorno ocupa 4.
+// El foco de una acción es un contorno EXTERIOR, en el `-ink` del color primario (≥ 3:1 sobre la superficie en claro y en oscuro; el primario a secas da
+// 2,8:1 en oscuro). El de un valor lo dibuja la celda entera (`xcell.css`), y el «modificado» es un anillo INTERIOR de la celda en la tinta: no se
+// confunden y se ven a la vez. Los controles de una celda se separan 8 px: el contorno ocupa 4.
 export const FOCO =
   'outline-offset-2 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-(--color-primario-ink)'
 
-// Al pasar el puntero se ilumina el valor que se toca o, sobre el resto de la celda, el que abriría un toque en el fondo (`data-blanco`). Un lado
-// bloqueado no se ilumina: no hay efecto que invite a tocarlo.
-const BOTON_SIN_TINTA = `${FOCO} cursor-text not-aria-disabled:hover:bg-black/5 dark:not-aria-disabled:hover:bg-white/10 data-blanco:group-hover/xc:group-not-has-[button:hover]/xc:bg-black/5 dark:data-blanco:group-hover/xc:group-not-has-[button:hover]/xc:bg-white/10 group-data-[estado~=modificado]/xc:ring-2 group-data-[estado~=modificado]/xc:ring-inset group-data-[estado~=modificado]/xc:ring-[color:var(--tono-tinta,var(--color-ink))] aria-disabled:cursor-not-allowed`
+// En reposo el valor es texto sobre el fondo de la celda: sin borde, anillo ni contorno propios (el foco y el «modificado» son de la celda). Con el foco
+// de teclado se subraya en el color del foco: en un par dice cuál de los dos lados lo tiene. Al pasar el puntero se ilumina el valor que se toca o, sobre
+// el resto de la celda, el que abriría un toque en el fondo (`data-blanco`). Un lado bloqueado no se ilumina: no hay efecto que invite a tocarlo.
+const BOTON_SIN_TINTA = `cursor-text focus-visible:outline-none focus-visible:underline focus-visible:decoration-2 focus-visible:underline-offset-4 focus-visible:decoration-(--color-primario-ink) not-aria-disabled:hover:bg-black/5 dark:not-aria-disabled:hover:bg-white/10 data-blanco:group-hover/xc:group-not-has-[button:hover]/xc:bg-black/5 dark:data-blanco:group-hover/xc:group-not-has-[button:hover]/xc:bg-white/10 aria-disabled:cursor-not-allowed`
 // El lado chico, en gris: sin tono, la tinta suave; con tono, la tinta del tono (un gris sobre un fondo de color no garantiza AA).
 const TINTA_CHICA = 'text-[color:var(--tono-tinta,var(--color-ink-soft))]'
 
 export const BOTON_DEL_VALOR = `${CAJA_SIN_BORDE} ${GRANDE} ${RELLENO} bg-transparent ${BOTON_SIN_TINTA} ${TINTA}`
-export const BOTON_GRANDE_BLOQUEADO = `${CAJA_SIN_BORDE} ${GRANDE} ${DISCONTINUA} ${BOTON_SIN_TINTA} ${TINTA}`
+// El lado bloqueado de un par cuyo otro lado se edita (4.13-3c, P3): sin caja, como el otro, y en la tinta del lado chico (la suave sin tono, AA); el
+// candado de las acciones dice por qué. El borde discontinuo es sólo de la celda entera bloqueada.
+export const BOTON_GRANDE_BLOQUEADO = `${CAJA_SIN_BORDE} ${GRANDE} ${RELLENO} bg-transparent ${BOTON_SIN_TINTA} ${TINTA_CHICA}`
 export const BOTON_CHICO = `${CAJA_SIN_BORDE} ${CHICO} ${RELLENO} bg-transparent ${BOTON_SIN_TINTA} ${TINTA_CHICA}`
-export const BOTON_CHICO_BLOQUEADO = `${CAJA_SIN_BORDE} ${CHICO} ${DISCONTINUA} ${BOTON_SIN_TINTA} ${TINTA_CHICA}`
+export const BOTON_CHICO_BLOQUEADO = `${CAJA_SIN_BORDE} ${CHICO} ${RELLENO} bg-transparent ${BOTON_SIN_TINTA} ${TINTA_CHICA}`
 
 // Transparente, sin borde propio ni el fondo de `<Input>` (que trae `dark:bg-input/30` y `aria-invalid:border-destructive`). La de cada lado lleva la letra
 // de su botón: abrir la edición no cambia el tamaño.

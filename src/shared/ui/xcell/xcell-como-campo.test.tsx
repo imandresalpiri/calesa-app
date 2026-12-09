@@ -175,10 +175,13 @@ describe('inactiva o bloqueada, apagada', () => {
     )
   })
 
-  it('un solo lado bloqueado: sólo su caja va apagada y no se ilumina al pasar el puntero', () => {
+  it('un solo lado bloqueado: sin caja, en la tinta suave y no se ilumina al pasar el puntero', () => {
     const c = celda({ ...PAR, disabledReason: MOTIVO })
-    expect(c.parada(0)?.className).toContain('bg-(--color-surface-2)')
-    expect(c.parada(0)?.className).toContain('not-aria-disabled:hover:')
-    expect(c.parada(1)?.className).not.toContain('bg-(--color-surface-2)')
+    const bloqueado = c.parada(0)?.className ?? ''
+    expect(bloqueado).not.toMatch(/(^|\s)border(-dashed)?(\s|$)|bg-\(--color-surface-2\)/)
+    expect(bloqueado).toContain('bg-transparent')
+    expect(bloqueado).toContain('text-[color:var(--tono-tinta,var(--color-ink-soft))]')
+    expect(bloqueado).toContain('not-aria-disabled:hover:')
+    expect(c.parada(1)?.className).toContain('bg-transparent')
   })
 })

@@ -32,7 +32,7 @@ type Props = {
   bloqueada: boolean
   // El lado que abre un toque en el fondo de la celda: se ilumina al pasar el puntero por ella (`data-blanco`).
   blanco: boolean
-  // Bloqueado sólo este lado del par: la caja lleva el borde discontinuo (con la celda entera bloqueada lo lleva la celda).
+  // Bloqueado sólo este lado del par: va en la tinta suave (con la celda entera bloqueada, la celda va apagada y con borde discontinuo).
   soloEsteLado: boolean
   conAtajo: boolean
   // Al cerrar con Enter o Esc este botón se monta de nuevo y, si es el lado marcado, recibe el foco una vez.
@@ -46,7 +46,7 @@ type Props = {
   alMedir: (ancho: number) => void
 }
 
-// El lado grande, en la monoespaciada y en negrita; el chico, en la letra de la hoja y gris. Bloqueado sólo este lado, con el borde discontinuo.
+// El lado grande, en la monoespaciada y en negrita; el chico, en la letra de la hoja y gris. Bloqueado sólo este lado, en la tinta suave.
 const claseDelBoton = (grande: boolean, soloEsteLado: boolean) =>
   grande
     ? soloEsteLado
