@@ -42,7 +42,8 @@ test.describe.configure({ mode: 'serial' })
 const TOPE_DE_NODOS = 525
 // La dueña con ⚙ (4.20-3b): 532 al abrir (21 ⚙) y 557 usada (22: la garantía suma el suyo); más un 5 %, 585. Con la celda en una fila, los pasos y el ⚙ de la
 // cabecera (T312): 516 al abrir y 540 usada; sin ⚙, 446 y 467. Con un cálculo pisado (T521): 528 al abrir y 575 usada. Sin el resumen (T565): 517 al abrir y 564 usada.
-const TOPE_DE_NODOS_CON_AJUSTE = 585
+// Con la tarjeta del vehículo dentro de la hoja (T833: sus 24 nodos ya cuentan), 541 al abrir y 588 usada; sin ⚙, 472 y 516: 600, el techo (regla del 5 %).
+const TOPE_DE_NODOS_CON_AJUSTE = 600
 // Cada ⚙ son tres nodos (el botón, su `svg` y su `use`: `src/shared/ui/xcell/CLAUDE.md` › «Nodos por celda»).
 const NODOS_POR_AJUSTE = 3
 // El ⚙ de la cabecera (T312) son seis: el botón, su `svg` y sus cuatro trazos (en la ranura de la cabecera va junto a los modos, sin una fila propia).
