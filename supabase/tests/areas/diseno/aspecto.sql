@@ -123,6 +123,9 @@ begin
       ('alineación «centro» en un ítem', jsonb_set(d, '{secciones,1,items,0,alineacion}', '"centro"'), 'compra'),
       ('letra «muy_chica» en un ítem', jsonb_set(d, '{secciones,1,items,0,letra}', '"muy_chica"'), 'compra'),
       ('relleno «minima» en una sección', jsonb_set(d, '{secciones,1,relleno}', '"minima"'), 'compra'),
+      -- Cada valor nuevo, sólo en su escala.
+      ('relleno «muy-chica» en una sección', jsonb_set(d, '{secciones,1,relleno}', '"muy-chica"'), 'compra'),
+      ('letra «minimo» en la cabecera', jsonb_set(d, '{cabecera,letra}', '"minimo"'), null),
       ('ancho en la cabecera', jsonb_set(d, '{cabecera,ancho}', '6'), null)
     ) as m(nombre, diseno, donde)
   loop
