@@ -74,4 +74,4 @@ Reglas de las áreas:
 - `casos-de-conversion.json` lo genera su test con `ACTUALIZAR_CASOS=1`; Prettier no lo toca.
 - `fuentes[id]` pinta la XCell (`override` → anillo, `sugerido` → punto): nunca derivarlo comparando números.
 - `comprobantes_contadores` es tabla, no sequence: la numeración no puede tener huecos.
-- La semilla del cotizador sale de la demo (`pnpm semilla:cotizador`): no se edita a mano.
+- `pnpm semilla:cotizador` escribe la semilla desde la demo; regenerarla mueve las cifras de `semilla*.test.ts`.
