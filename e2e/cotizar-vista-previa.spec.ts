@@ -27,11 +27,13 @@ import {
   abrirLaVistaPrevia,
   alDia,
   anotar,
+  borrarVehiculosYSusCotizaciones,
+  cargarUnVehiculoEnLaPlanilla,
   cerrarLaVistaPrevia,
+  coloresDeLosGrupos,
   desvioDeLaCombinada,
   dialogo,
   etiquetasDeLasFilas,
-  grupos,
   hoja,
   regionDelTotal,
   tarjeta,
@@ -50,7 +52,8 @@ import { formatearFecha } from '../src/shared/lib/fechas'
 test.describe.configure({ mode: 'serial' })
 
 // Los topes de la tarjeta de `subasta_usa` con todo encendido (garantía y total en Bs), con la plantilla sembrada convertida a la cuadrícula: medidos con la dueña
-// (123 nodos y 17.808 bytes de `cotizacion_tarjeta`) y fijados en lo medido más un 5 % (C11). La respuesta lleva la cuadrícula entera: es un modal en un portal.
+// (123 nodos y 17.808 bytes de `cotizacion_tarjeta`) y fijados en lo medido más un 5 % (C11); con la tarjeta de la demo (T843), 112 nodos y 18.531 bytes. La respuesta
+// lleva la cuadrícula entera (es un modal en un portal) y no cambia con los interruptores: se mide en la primera apertura.
 const TOPE_DE_NODOS_DE_LA_TARJETA = 130
 const TOPE_DE_BYTES_DE_LA_RESPUESTA = 18_700
 
@@ -62,6 +65,7 @@ let asesora = { email: '', nombre: '' }
 let leadDeLaAsesora = ''
 let subasta = ''
 let vehiculo = ''
+let planilla = { origen: '', vehiculo: '' }
 let vehiculoDe2019 = ''
 const TITULO_DEL_VEHICULO = 'Vista previa Hilux'
 
@@ -85,6 +89,7 @@ test.beforeAll(async ({}, info) => {
   ])
   vehiculo = (await vehiculoPorTitulo(`${TITULO_DEL_VEHICULO} ${proyecto}`))?.id ?? ''
   expect(vehiculo, 'el vehículo de la subasta').not.toBe('')
+  planilla = await cargarUnVehiculoEnLaPlanilla(`Vista previa Corolla ${proyecto}`)
   // Un origen con la tabla viva, sin plantilla: lo que cambia entre guardar y abrir es una fila de su tabla (E8).
   origenVivo = await crearOrigenDeCotizar(proyecto, 'vpviva', true)
   publicarConTablaViva(origenVivo.id, 100)
@@ -92,10 +97,7 @@ test.beforeAll(async ({}, info) => {
 })
 
 test.afterAll(async () => {
-  if (vehiculo !== '') {
-    sql(`delete from public.cotizaciones where vehiculo_id = ${literal(vehiculo)}::uuid`)
-    sql(`delete from public.vehiculos where id = ${literal(vehiculo)}::uuid`)
-  }
+  borrarVehiculosYSusCotizaciones([vehiculo, planilla.vehiculo])
   await limpiarGuardado()
   await borrarLeadsDePrueba()
   await borrarRolesDePrueba()
@@ -115,16 +117,13 @@ test('E2E la vista previa abre con su URL y dibuja el encabezado, el vehículo, 
   await expect(variable(t, 'titulo_opcion')).toHaveText(
     'COTIZACIÓN VEHÍCULOS A GASOLINA EEUU - BOL',
   )
-  // «Asesor:» y el nombre van en dos celdas (un texto no mezcla texto y variables).
-  await expect(t.getByText('Asesor:', { exact: true })).toBeVisible()
+  // El asesor es quien mira: su nombre va en la fila del vehículo.
   await expect(variable(t, 'asesor_nombre')).toHaveText(asesora.nombre)
   // 4-55: la tarjeta titula con el vehículo y el encabezado con la variante.
   await expect(variable(t, 'vehiculo_titulo')).toHaveText(`${TITULO_DEL_VEHICULO} ${proyecto}`)
-  expect(await grupos(t)).toEqual([
-    ['Compra', 'verde'],
-    ['Logística', 'amarillo'],
-    ['Aduana', 'naranja'],
-  ])
+  // Las filas de cada grupo van pintadas con su color, y ninguna con el de otro grupo.
+  const colores = { compra: ['verde'], logistica: ['amarillo'], aduana: ['naranja'] }
+  expect(await coloresDeLosGrupos(t, subasta)).toEqual(colores)
   expect(await textoDe(total(t))).toBe(totalDelResumen)
   await expect(t).toContainText('cotización referencial')
   await cerrarLaVistaPrevia(page)
@@ -164,7 +163,7 @@ test('E2E el tipo de cambio y el plazo van una vez por grupo y, con otro modo, d
   await alDia(page)
   t = await abrirLaVistaPrevia(page)
   await expect(celdaDeTc('remate')).toContainText(nombreDe('unificado'))
-  await expect(celdaDeTc('nacionalizacion')).toContainText(nombreDe('oficial'))
+  await expect(celdaDeTc('nacionalizacion')).toContainText(nombreDe('unificado'))
 })
 
 test('E2E «Mostrar garantía» y «Ver total en moneda local» suman lo suyo a la tarjeta, y apagados no sale', async ({
@@ -172,6 +171,8 @@ test('E2E «Mostrar garantía» y «Ver total en moneda local» suman lo suyo a 
 }, info) => {
   await cotizarEnLaSubasta(page, duena, urlDeLaSubasta(subasta, leadDeLaDuena, vehiculo))
   const garantia = 'GARANTÍA PARA LA PARTICIPACIÓN'
+  // La respuesta de la primera apertura: la plantilla lleva la cuadrícula entera y la siguiente sale de lo recordado.
+  const respuesta = page.waitForResponse((r) => r.url().includes('/rpc/cotizacion_tarjeta'))
   let t = await abrirLaVistaPrevia(page)
   await expect(t).not.toContainText(garantia)
   await expect(t.locator('[data-total-bs-de-la-tarjeta]')).toHaveCount(0)
@@ -186,6 +187,9 @@ test('E2E «Mostrar garantía» y «Ver total en moneda local» suman lo suyo a 
   const nodos = await t.evaluate((e) => e.querySelectorAll('*').length + 1)
   anotar(info, 'nodos de la tarjeta de subasta_usa, todo encendido', nodos)
   expect(nodos).toBeLessThanOrEqual(TOPE_DE_NODOS_DE_LA_TARJETA)
+  const bytes = (await (await respuesta).body()).length
+  anotar(info, 'bytes de cotizacion_tarjeta (la dueña)', bytes)
+  expect(bytes).toBeLessThanOrEqual(TOPE_DE_BYTES_DE_LA_RESPUESTA)
   await cerrarLaVistaPrevia(page)
   await celdaDeLaHoja(page, 'mostrar_garantia').getByRole('switch').click()
   await page.getByRole('switch', { name: 'Ver total en moneda local' }).click()
@@ -214,25 +218,24 @@ test('E2E el Modo Live del pie del modal deja los montos de la tarjeta sin moned
   await expect(total(t).locator('[data-monto-valor]')).toBeVisible()
 })
 
+// La planilla: su hoja tiene secciones de «costos».
+const enLaPlanilla = (lead: string) => urlDeLaSubasta(planilla.origen, lead, planilla.vehiculo)
+
 test('E2E quien ve «costos» ve en la tarjeta lo mismo que quien no, y ninguna celda que sólo ella ve en la hoja', async ({
   page,
-}, info) => {
-  const oculto = ocultoDeUnaFormulaSembrada('subasta_usa', 'costos')
-  expect(oculto.etiquetas.length, 'la subasta tiene celdas de costos').toBeGreaterThan(0)
-  await cotizarEnLaSubasta(page, asesora.email, urlDeLaSubasta(subasta, leadDeLaAsesora, vehiculo))
+}) => {
+  const oculto = ocultoDeUnaFormulaSembrada('planilla_usa', 'costos')
+  expect(oculto.etiquetas.length, 'la planilla tiene celdas de costos').toBeGreaterThan(0)
+  await cotizarEnLaSubasta(page, asesora.email, enLaPlanilla(leadDeLaAsesora))
   const deLaAsesora = await etiquetasDeLasFilas(await abrirLaVistaPrevia(page))
-  await cotizarEnLaSubasta(page, duena, urlDeLaSubasta(subasta, leadDeLaDuena, vehiculo))
+  await cotizarEnLaSubasta(page, duena, enLaPlanilla(leadDeLaDuena))
   // Las celdas que sólo ella ve existen en su hoja (los impuestos, en «Avanzado»)…
   await page.locator('[data-avanzado]').getByRole('button').click()
   const avanzado = page.getByRole('dialog', { name: 'Avanzado' })
   await expect(avanzado).toContainText('Impuestos')
   await page.keyboard.press('Escape')
   await expect(avanzado).toBeHidden()
-  const respuesta = page.waitForResponse((r) => r.url().includes('/rpc/cotizacion_tarjeta'))
   const t = await abrirLaVistaPrevia(page)
-  const bytes = (await (await respuesta).body()).length
-  anotar(info, 'bytes de cotizacion_tarjeta (la dueña)', bytes)
-  expect(bytes).toBeLessThanOrEqual(TOPE_DE_BYTES_DE_LA_RESPUESTA)
   // …y no están en su tarjeta, que lleva las mismas filas que la de la asesora.
   expect(await etiquetasDeLasFilas(t)).toEqual(deLaAsesora)
   for (const etiqueta of oculto.etiquetas) {

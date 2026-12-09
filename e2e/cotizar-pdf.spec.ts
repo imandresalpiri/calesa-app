@@ -41,6 +41,8 @@ import {
   alDia,
   anotar,
   cotizarEnLaSubasta,
+  borrarVehiculosYSusCotizaciones,
+  cargarUnVehiculoEnLaPlanilla,
   urlDeLaSubasta,
 } from './soporte/cotizar-vista-previa'
 import {
@@ -57,7 +59,7 @@ import { tomarInstantaneaDeEmpresa, restaurarEmpresa } from './soporte/empresa'
 import { borrarLeadsDePrueba, crearLead } from './soporte/leads'
 import { telefonoAlAzar } from './soporte/leads-alta'
 import { crearAsesoraDeLaSemilla } from './soporte/recorrido'
-import { literal, sql } from './soporte/sql'
+import { sql } from './soporte/sql'
 import { cargarVehiculos, vehiculoPorTitulo } from './soporte/vehiculos'
 import { formatearMonto } from '../src/shared/lib/formato'
 
@@ -78,6 +80,7 @@ let leadDeLaAsesora = ''
 let sinClave = ''
 let subasta = ''
 let vehiculo = ''
+let planilla = { origen: '', vehiculo: '' }
 let vehiculoDe2019 = ''
 let deLaSubasta = ''
 
@@ -108,16 +111,14 @@ test.beforeAll(async ({}, info) => {
   await cargarVehiculos(subasta, [{ titulo, anio: 2020, atributos: { tipo_vehiculo: 'autos' } }])
   vehiculo = (await vehiculoPorTitulo(titulo))?.id ?? ''
   expect(vehiculo, 'el vehículo de la subasta').not.toBe('')
+  planilla = await cargarUnVehiculoEnLaPlanilla(`PDF Corolla ${proyecto}`)
   origenVivo = await crearOrigenDeCotizar(proyecto, 'pdfviva', true)
   publicarConTablaViva(origenVivo.id, 100)
   vehiculoDe2019 = crearVehiculoDePrueba(origenVivo.id, `PDF 2019 ${proyecto}`, 2019)
 })
 
 test.afterAll(async () => {
-  if (vehiculo !== '') {
-    sql(`delete from public.cotizaciones where vehiculo_id = ${literal(vehiculo)}::uuid`)
-    sql(`delete from public.vehiculos where id = ${literal(vehiculo)}::uuid`)
-  }
+  borrarVehiculosYSusCotizaciones([vehiculo, planilla.vehiculo])
   await limpiarGuardado()
   await borrarLeadsDePrueba()
   await borrarRolesDePrueba()
@@ -223,9 +224,14 @@ test('E2E si lo de hoy no es lo guardado, el PDF lleva lo guardado', async ({ pa
 test('E2E la asesora y la dueña, que ve «costos», descargan las mismas líneas (cada una, de asesora), sin ninguna celda de un nivel', async ({
   page,
 }) => {
-  const oculto = ocultoDeUnaFormulaSembrada('subasta_usa', 'costos')
-  expect(oculto.etiquetas.length, 'la subasta tiene celdas de costos').toBeGreaterThan(0)
-  await cotizarEnLaSubasta(page, asesora.email, enLaSubasta(leadDeLaAsesora))
+  // La planilla: su hoja sembrada tiene secciones de «costos» (la de la subasta no tiene niveles) y su tarjeta dice «Asesor:».
+  const oculto = ocultoDeUnaFormulaSembrada('planilla_usa', 'costos')
+  expect(oculto.etiquetas.length, 'la planilla tiene celdas de costos').toBeGreaterThan(0)
+  await cotizarEnLaSubasta(
+    page,
+    asesora.email,
+    urlDeLaSubasta(planilla.origen, leadDeLaAsesora, planilla.vehiculo),
+  )
   const id = await guardarLaHojaAbierta(page)
   const deLaAsesora = (await leerElPdf(page, id)).lineas
   await abrirLaHoja(page, duena, `/cotizaciones/${id}`)

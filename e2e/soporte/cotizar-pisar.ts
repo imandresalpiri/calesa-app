@@ -46,11 +46,10 @@ export async function crearOrigenConLaTransferenciaDeCostos(proyecto: string): P
     begin
       select * into v1 from public.formulas where origen_id = ${literal(origen.id)}::uuid and estado = 'publicada';
       v_diseno := jsonb_set(v1.diseno, '{secciones}', (
-        select jsonb_agg(case when s ->> 'id' = 'compra'
-                              then jsonb_set(s, '{items}', (select jsonb_agg(case when i ->> 'nodo' = 'transferencia'
-                                                                                  then i || '{"nivel_editar": "costos"}'::jsonb else i end order by n)
-                                                            from jsonb_array_elements(s -> 'items') with ordinality x (i, n)))
-                              else s end order by o)
+        select jsonb_agg(jsonb_set(s, '{items}', coalesce((select jsonb_agg(case when i ->> 'nodo' = 'transferencia'
+                                                                                 then i || '{"nivel_editar": "costos"}'::jsonb else i end order by n)
+                                                           from jsonb_array_elements(s -> 'items') with ordinality x (i, n)), '[]'::jsonb))
+                         order by o)
           from jsonb_array_elements(v1.diseno -> 'secciones') with ordinality y (s, o)));
       update public.formulas set estado = 'archivada' where id = v1.id;
       insert into public.formulas (origen_id, version, estado, definicion, params, diseno, visibilidad, nota, publicado_en)

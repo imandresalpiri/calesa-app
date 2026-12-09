@@ -128,12 +128,15 @@ test('E2E E1 en la hoja nueva «Copiar texto» deja la tarjeta como texto, con e
   expect(totalDeLaTarjeta).toMatch(/\d/)
   const texto = await copiarElTexto(page)
   const lineas = texto.split('\n')
-  // El texto sale de la geometría (D19 de T310): primero el título de la opción y después la fecha con el título de la cotización (automático: el del vehículo).
-  expect(lineas[0]).toBe('COTIZACIÓN VEHÍCULOS A GASOLINA EEUU - BOL')
-  expect(lineas[1]?.endsWith(` · ${TITULO_DEL_VEHICULO} ${info.project.name}`)).toBe(true)
-  expect(lineas).toContain(`Asesor: ${asesora.nombre}`)
-  expect(lineas.filter((l) => l === `${TITULO_DEL_VEHICULO} ${info.project.name}`)).toHaveLength(1)
-  expect(lineas).toContain('Compra')
+  // El texto sale de la geometría (D19 de T310). En la tarjeta de la semilla (la de la demo): arriba la fecha, el título de la opción y el asesor (quien mira);
+  // después el título del vehículo, una sola vez, con las cabeceras; y cada concepto con su monto.
+  const [, opcion, asesor] = (lineas[0] ?? '').split(' · ')
+  expect(opcion).toBe('COTIZACIÓN VEHÍCULOS A GASOLINA EEUU - BOL')
+  expect(asesor).toBe(asesora.nombre)
+  const titulo = `${TITULO_DEL_VEHICULO} ${info.project.name}`
+  expect(lineas.filter((l) => l.startsWith(`${titulo} · `))).toHaveLength(1)
+  expect(texto.split(titulo)).toHaveLength(2)
+  expect(lineas.some((l) => /^Remate \(costo aprox\.\): USD\s\d/.test(l))).toBe(true)
   const lineaDelTotal = lineas.find((l) => l.startsWith('TOTAL DÓLARES: ')) ?? ''
   expect(sinBlancos(lineaDelTotal)).toBe(`TOTALDÓLARES:${totalDeLaTarjeta}`)
   expect(texto).toContain('cotización referencial')

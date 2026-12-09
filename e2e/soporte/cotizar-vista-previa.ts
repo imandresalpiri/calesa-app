@@ -3,7 +3,8 @@ import { cabeceraDeLaGuardada, elegirEnElMenu } from './menu-de-la-guardada'
 import { expect, type Locator, type Page, type TestInfo } from '@playwright/test'
 import { entrar } from './alta'
 import { esperarElTotal, regionDelTotal, tipearEnLaHoja } from './cotizar-guardar'
-import { sql } from './sql'
+import { literal, sql } from './sql'
+import { cargarVehiculos, vehiculoPorTitulo } from './vehiculos'
 
 export const zona = () => sql('select zona_horaria from public.ajustes_empresa')
 export const hoja = (page: Page) => page.locator('[data-hoja]')
@@ -66,6 +67,51 @@ export async function abrirLaVistaPrevia(page: Page): Promise<Locator> {
 export async function cerrarLaVistaPrevia(page: Page) {
   await page.keyboard.press('Escape')
   await expect(dialogo(page)).toBeHidden()
+}
+
+// La planilla de la semilla con un vehículo de prueba: su hoja tiene secciones de «costos» (la de la subasta, no).
+export async function cargarUnVehiculoEnLaPlanilla(
+  titulo: string,
+): Promise<{ origen: string; vehiculo: string }> {
+  const origen = sql("select id from public.origenes where clave = 'planilla_usa'")
+  await cargarVehiculos(origen, [{ titulo, anio: 2020, atributos: { tipo_vehiculo: 'autos' } }])
+  const vehiculo = (await vehiculoPorTitulo(titulo))?.id ?? ''
+  expect(vehiculo, 'el vehículo de la planilla').not.toBe('')
+  return { origen, vehiculo }
+}
+
+// Borra unos vehículos de prueba con sus cotizaciones (los vacíos, que no se llegaron a crear, no).
+export function borrarVehiculosYSusCotizaciones(ids: readonly string[]): void {
+  for (const id of ids.filter((v) => v !== '')) {
+    sql(`delete from public.cotizaciones where vehiculo_id = ${literal(id)}::uuid`)
+    sql(`delete from public.vehiculos where id = ${literal(id)}::uuid`)
+  }
+}
+
+// Los colores con que la tarjeta pinta cada grupo: los de las filas de sus nodos (`n_<nodo>`), con el grupo de cada nodo en la última versión de la
+// fórmula del origen. La tarjeta de la subasta pinta las filas de cada grupo.
+export async function coloresDeLosGrupos(
+  t: Locator,
+  origen: string,
+): Promise<Record<string, string[]>> {
+  const grupoDe = JSON.parse(
+    sql(`select coalesce(jsonb_object_agg(n ->> 'id', n ->> 'grupo'), '{}') from public.formulas f
+           cross join jsonb_array_elements(f.definicion -> 'nodos') n
+          where f.id = (select id from public.formulas where origen_id = ${literal(origen)}::uuid order by version desc limit 1)
+            and n ? 'grupo'`),
+  ) as Record<string, string>
+  const filas = await t
+    .locator('[data-fila^="n_"][data-columna="concepto"]')
+    .evaluateAll((es) =>
+      es.map((e) => [e.getAttribute('data-fila') ?? '', e.getAttribute('data-color') ?? '']),
+    )
+  const colores: Record<string, string[]> = {}
+  for (const [fila = '', color = ''] of filas) {
+    const grupo = grupoDe[fila.slice('n_'.length)] ?? `sin grupo: ${fila}`
+    const delGrupo = colores[grupo] ?? []
+    if (!delGrupo.includes(color)) colores[grupo] = [...delGrupo, color]
+  }
+  return colores
 }
 
 // La hoja de la subasta de la semilla con un lead y un vehículo de prueba.

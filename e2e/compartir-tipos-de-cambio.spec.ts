@@ -31,7 +31,7 @@ const PNG = [0x89, 0x50, 0x4e, 0x47]
 let duena = ''
 let asesora = ''
 let antes: InstantaneaDeEmpresa
-let idOficial = ''
+let idAduana = ''
 let idParalelo = ''
 
 async function idDelTipo(clave: string): Promise<string> {
@@ -59,6 +59,14 @@ test.beforeAll(async ({}, info) => {
   if (error) {
     throw new Error(`No se pudo escribir la leyenda: ${error.message}`)
   }
+  // En la barra, sólo Aduana (el por defecto): la semilla trae también Paralelo, que acá es la casilla que se suma.
+  const barra = await admin()
+    .from('tipos_cambio')
+    .update({ en_la_barra: false })
+    .eq('clave', 'paralelo')
+  if (barra.error) {
+    throw new Error(`No se pudo sacar Paralelo de la barra: ${barra.error.message}`)
+  }
   const proyecto = info.project.name
   duena = correoDePrueba(`duena-compartir-${proyecto}`)
   asesora = correoDePrueba(`asesora-compartir-${proyecto}`)
@@ -70,7 +78,7 @@ test.beforeAll(async ({}, info) => {
     rol: { nombre: `${PREFIJO_ROL_E2E}Asesora ${proyecto}`, clave: `e2e_asesora_comp_${proyecto}` },
     permisos: ['leads.ver'],
   })
-  idOficial = await idDelTipo('oficial')
+  idAduana = await idDelTipo('aduana')
   idParalelo = await idDelTipo('paralelo')
 })
 
@@ -101,7 +109,7 @@ async function abrirCompartir(page: Page) {
     .getByRole('button', { name: 'Tipos de cambio' })
     .click()
   const popover = page.getByRole('dialog', { name: 'Tipos de cambio' })
-  await expect(popover.getByRole('listitem').filter({ hasText: 'Oficial' })).toBeVisible()
+  await expect(popover.getByRole('listitem').filter({ hasText: 'Aduana' })).toBeVisible()
   await popover.getByRole('button', { name: 'Compartir', exact: true }).click()
   await expect(popover.getByRole('heading', { name: 'Compartir tipos de cambio' })).toBeVisible()
   return popover
@@ -117,20 +125,20 @@ test('el panel trae lo de la barra y quitar o sumar una casilla cambia el texto'
   const popover = await abrirCompartir(page)
   const texto = popover.getByLabel('Texto', { exact: true })
 
-  // Por defecto, los de la barra (la semilla deja el oficial): el texto trae el momento, el tipo y la leyenda, sin el nombre de la empresa.
-  await expect(popover.getByRole('checkbox', { name: /Oficial/ })).toBeChecked()
+  // Por defecto, los de la barra (Aduana): el texto trae el momento, el tipo y la leyenda, sin el nombre de la empresa.
+  await expect(popover.getByRole('checkbox', { name: /Aduana/ })).toBeChecked()
   await expect(popover.getByRole('checkbox', { name: /Paralelo/ })).not.toBeChecked()
   await expect(texto).toHaveValue(/^Tipos de cambio · \d{1,2} \w+ \d{4}, \d{2}:\d{2} /)
   await expect(texto).not.toHaveValue(/Mi importadora/)
-  await expect(texto).toHaveValue(/Oficial: 1 USD = Bs\s11,68/)
+  await expect(texto).toHaveValue(/Aduana: 1 USD = Bs\s11,68/)
   await expect(texto).toHaveValue(new RegExp(`${LEYENDA}$`))
   await expect(texto).not.toHaveValue(/Paralelo/)
 
   // Sumar una casilla la trae al texto; quitar otra la saca. Sólo para este envío: la barra no cambia.
   await popover.getByRole('checkbox', { name: /Paralelo/ }).click()
   await expect(texto).toHaveValue(/Paralelo: 1 USD = Bs\s12,20/)
-  await popover.getByRole('checkbox', { name: /Oficial/ }).click()
-  await expect(texto).not.toHaveValue(/Oficial/)
+  await popover.getByRole('checkbox', { name: /Aduana/ }).click()
+  await expect(texto).not.toHaveValue(/Aduana/)
   await expect(texto).toHaveValue(/Paralelo/)
   await expect(
     popover.getByRole('img', { name: 'Vista previa de la imagen que se comparte' }),
@@ -143,7 +151,7 @@ test('el panel trae lo de la barra y quitar o sumar una casilla cambia el texto'
   const copiado = await page.evaluate(() => navigator.clipboard.readText())
   expect(copiado).toContain('Paralelo: 1 USD = Bs')
   expect(copiado).toContain(LEYENDA)
-  expect(copiado).not.toContain('Oficial')
+  expect(copiado).not.toContain('Aduana')
 
   // «Copiar imagen» deja un PNG.
   await popover.getByRole('button', { name: 'Copiar imagen' }).click()
@@ -162,7 +170,7 @@ test('el panel trae lo de la barra y quitar o sumar una casilla cambia el texto'
 
   // Volver deja la lista; las casillas del próximo «Compartir» vuelven a los de la barra.
   await popover.getByRole('button', { name: 'Volver a los tipos de cambio' }).click()
-  await expect(popover.getByRole('listitem').filter({ hasText: 'Oficial' })).toBeVisible()
+  await expect(popover.getByRole('listitem').filter({ hasText: 'Aduana' })).toBeVisible()
 })
 
 test('«Descargar» baja el PNG', async ({ page }) => {
@@ -180,7 +188,7 @@ test('la ruta de la imagen da image/png con sesión y rechaza sin ella', async (
   baseURL,
 }) => {
   await entrar(page, asesora)
-  const ids = `${idOficial},${idParalelo}`
+  const ids = `${idAduana},${idParalelo}`
   const con = await page.request.get(`/tipos-de-cambio/imagen?ids=${ids}`)
   expect(con.status()).toBe(200)
   expect(con.headers()['content-type']).toBe('image/png')
@@ -225,7 +233,7 @@ test('si la imagen falla se dice con «Reintentar» y el texto sigue disponible'
   const popover = await abrirCompartir(page)
   await expect(popover.getByText('No se pudo armar la imagen.')).toBeVisible()
   // El texto no depende de la imagen.
-  await expect(popover.getByLabel('Texto', { exact: true })).toHaveValue(/Oficial/)
+  await expect(popover.getByLabel('Texto', { exact: true })).toHaveValue(/Aduana/)
   await expect(popover.getByRole('button', { name: 'Copiar texto' })).toBeEnabled()
   await expect(popover.getByRole('button', { name: 'Descargar' })).toBeDisabled()
 
@@ -245,7 +253,7 @@ test('sin conexión se dice y se puede reintentar', async ({ page }) => {
   await expect(popover.getByText('No hay conexión. Vuelve a intentar cuando vuelva.')).toBeVisible()
   await page.unroute('**/tipos-de-cambio/texto**')
   await popover.getByRole('button', { name: 'Reintentar' }).click()
-  await expect(popover.getByLabel('Texto', { exact: true })).toHaveValue(/Oficial/)
+  await expect(popover.getByLabel('Texto', { exact: true })).toHaveValue(/Aduana/)
 })
 
 test('con el Modo Live se comparte: la vista previa sin moneda y lo copiado completo', async ({
@@ -261,7 +269,7 @@ test('con el Modo Live se comparte: la vista previa sin moneda y lo copiado comp
   })
   const popover = await abrirCompartir(page)
   const texto = popover.getByLabel('Texto', { exact: true })
-  await expect(texto).toHaveValue(/Oficial: 1 USD = 11,68/)
+  await expect(texto).toHaveValue(/Aduana: 1 USD = 11,68/)
   await expect(texto).not.toHaveValue(/Bs/)
   await expect(
     popover.getByRole('img', { name: 'Vista previa de la imagen que se comparte' }),
@@ -270,7 +278,7 @@ test('con el Modo Live se comparte: la vista previa sin moneda y lo copiado comp
   await popover.getByRole('button', { name: 'Copiar texto' }).click()
   await expect(page.getByText('Texto copiado')).toBeVisible()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
-    /Oficial: 1 USD = Bs\s11,68/,
+    /Aduana: 1 USD = Bs\s11,68/,
   )
   await page.keyboard.press('Escape')
   await apagarElLive(page)
@@ -305,7 +313,7 @@ test('en el celular «Compartir» abre el menú del sistema con la imagen y el t
   )
   expect(llamadas).toHaveLength(1)
   expect(llamadas[0]?.archivos).toBe(1)
-  expect(llamadas[0]?.texto).toContain('Oficial: 1 USD = Bs')
+  expect(llamadas[0]?.texto).toContain('Aduana: 1 USD = Bs')
   expect(llamadas[0]?.texto).toContain(LEYENDA)
 })
 

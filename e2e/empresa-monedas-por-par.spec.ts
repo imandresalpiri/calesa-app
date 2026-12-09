@@ -56,18 +56,18 @@ test('E2E la base arriba, los tipos de cambio por par y el tope de «En la barra
 
   // Un grupo por par, con una tarjeta por tipo de cambio: nombre, ★ y el valor.
   await expect(page.getByRole('heading', { name: 'USD a BOB', exact: true })).toBeVisible()
-  const oficial = tarjeta(page, 'Oficial')
-  await expect(oficial).toContainText('★ Por defecto')
-  await expect(oficial).toContainText('11,68')
-  await expect(enLaBarra(page, 'Oficial')).toBeChecked()
+  // La semilla: Aduana es el por defecto y va en la barra con Paralelo.
+  const aduana = tarjeta(page, 'Aduana')
+  await expect(aduana).toContainText('★ Por defecto')
+  await expect(aduana).toContainText('11,68')
+  await expect(enLaBarra(page, 'Aduana')).toBeChecked()
+  await expect(enLaBarra(page, 'Paralelo')).toBeChecked()
 
   // El tope de 3: con tres marcados el cuarto queda apagado.
-  for (const nombre of ['Paralelo', 'Unificado']) {
-    await enLaBarra(page, nombre).click()
-    await expect(page.getByText(`Tipo de cambio «${nombre}» guardado`)).toBeVisible()
-    await expect(enLaBarra(page, nombre)).toBeChecked()
-  }
-  await expect(enLaBarra(page, 'Aduana')).toBeDisabled()
+  await enLaBarra(page, 'Unificado').click()
+  await expect(page.getByText('Tipo de cambio «Unificado» guardado')).toBeVisible()
+  await expect(enLaBarra(page, 'Unificado')).toBeChecked()
+  await expect(enLaBarra(page, 'Oficial')).toBeDisabled()
 
   // «Tipo de cambio» del par lo abre con las dos monedas ya elegidas.
   await page.getByRole('button', { name: 'Nuevo tipo de cambio de USD a BOB' }).click()

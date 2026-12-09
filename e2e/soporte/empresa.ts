@@ -1,6 +1,7 @@
 // Lo que los e2e de Configuración › Empresa miran y restauran en la base del Supabase LOCAL. La
 // empresa es una fila única y los tipos de cambio vienen sembrados: lo que un e2e les cambia se
-// deja como en `supabase/seed.sql`.
+// deja como en la semilla (`supabase/seed.sql` y `supabase/semillas/`).
+import { readFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { admin, entorno } from './base'
@@ -203,54 +204,39 @@ export async function restaurarEmpresa(instantanea?: InstantaneaDeEmpresa): Prom
   await descartarLoSubidoALaMarca(instantanea)
 }
 
-// Los de supabase/seed.sql (los de las capturas del cotizador): el oficial es el único por defecto y el único en la barra superior.
-const TIPOS_DE_CAMBIO_DEL_SEED = [
-  {
-    clave: 'paralelo',
-    nombre: 'Paralelo',
-    valor: 12.2,
-    es_default: false,
-    orden: 1,
-    en_la_barra: false,
-  },
-  {
-    clave: 'unificado',
-    nombre: 'Unificado',
-    valor: 12.2,
-    es_default: false,
-    orden: 2,
-    en_la_barra: false,
-  },
-  {
-    clave: 'aduana',
-    nombre: 'Aduana',
-    valor: 11.68,
-    es_default: false,
-    orden: 3,
-    en_la_barra: false,
-  },
-  {
-    clave: 'oficial',
-    nombre: 'Oficial',
-    valor: 11.68,
-    es_default: true,
-    orden: 0,
-    en_la_barra: true,
-  },
-] as const
+// Los de la semilla del cotizador (`supabase/semillas/cotizador-comun.sql`, que sale de la demo con `pnpm semilla:cotizador`), leídos del archivo:
+// si la demo cambia un valor o el por defecto, la semilla regenerada lo trae y esto también. Va al final el por defecto: entre dos monedas
+// sólo cabe uno.
+type TipoDeCambioSembrado = {
+  clave: string
+  nombre: string
+  moneda_de: string
+  moneda_a: string
+  valor: number
+  es_default: boolean
+  activo: boolean
+  orden: number
+  en_la_barra: boolean
+}
+function tiposDeCambioDelSeed(): TipoDeCambioSembrado[] {
+  const archivo = readFileSync('supabase/semillas/cotizador-comun.sql', 'utf8')
+  const bloque = /v_tipos_cambio := \$j\$([\s\S]*?)\$j\$;/.exec(archivo)?.[1]
+  if (bloque === undefined) throw new Error('cotizador-comun.sql: no hay «v_tipos_cambio»')
+  return (JSON.parse(bloque) as (TipoDeCambioSembrado & { id: string })[])
+    .map(({ id: _id, ...t }) => t)
+    .sort((a, b) => Number(a.es_default) - Number(b.es_default))
+}
 
 async function dejarTiposDeCambioComoElSeed(): Promise<void> {
   const cliente = admin()
+  const sembrados = tiposDeCambioDelSeed()
   const sobrantes = await cliente
     .from('tipos_cambio')
     .delete()
-    .not('clave', 'in', `(${TIPOS_DE_CAMBIO_DEL_SEED.map((t) => t.clave).join(',')})`)
+    .not('clave', 'in', `(${sembrados.map((t) => t.clave).join(',')})`)
   exigir(sobrantes.error, 'los tipos de cambio')
-  // Primero los que no son por defecto y al final el oficial: entre dos monedas sólo cabe uno por defecto.
-  for (const t of TIPOS_DE_CAMBIO_DEL_SEED) {
-    const fila = await cliente
-      .from('tipos_cambio')
-      .upsert({ ...t, moneda_de: 'USD', moneda_a: 'BOB', activo: true }, { onConflict: 'clave' })
+  for (const t of sembrados) {
+    const fila = await cliente.from('tipos_cambio').upsert(t, { onConflict: 'clave' })
     exigir(fila.error, `el tipo de cambio ${t.clave}`)
   }
   const historial = await cliente
