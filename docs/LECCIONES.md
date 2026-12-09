@@ -151,7 +151,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Contenedores con nombre (`@container/hoja`); una consulta nunca mira al propio contenedor (va en un envoltorio aparte o en los hijos: márgenes, no `gap`).
 - Portal: hasta hidratar, el lugar muestra una copia quieta (`inert`) escondida por CSS (`peer-empty`) en el mismo cuadro. Lo de fuera de una `key` dibujado dentro: un contenedor estable que se mueve; su `focusout` (sin `relatedTarget`) precede al `ResizeObserver`.
 - Estilo según el desplazamiento: `container-type: scroll-state`, nunca `animation-timeline` (traba `quieto()`).
-- Lo que se desplaza de costado no ensancha la página: `min-w-0` en la raíz y `relative` en el `overflow-x-auto` con un `sr-only` (sin él, enfocarlo no lo trae a la vista).
+- Lo que se desplaza de costado no ensancha la página: `min-w-0` en la raíz y `relative` en todo desplazable con un `sr-only` (si no, enfocarlo no lo trae a la vista).
 - nuqs: para que el servidor relea, `shallow: false`, nunca `router.refresh()` (`usePedidoAlServidor`); la URL que lee un panel con nuqs se escribe con nuqs.
 - `history.state` se respalda en `sessionStorage` (Next lo pisa con `shallow: false`).
 - Panel, modal o visor abierto: sólo en la URL, nunca desde un efecto que depende de un contador o estado propio (`<Activity>` vuelve a correr los efectos al volver y reabre lo cerrado); si hace falta, cada pedido se atiende una vez (un ref con los atendidos).
