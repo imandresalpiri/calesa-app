@@ -23,6 +23,7 @@ const SIN_ELEGIR = {
   vistaDeCompartir: null,
   campoActivoDelAlta: null,
   campoActivoDeVehiculos: {},
+  nombreDeSaludo: null,
 }
 
 describe('preferenciasDesde', () => {
