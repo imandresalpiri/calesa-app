@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation'
 import { useMemo, useRef, type ReactNode } from 'react'
-import { EstadoSinPermiso } from '@/shared/ui/estados'
 import { EstiloDeTonos, SimbolosDeXCell } from '@/shared/ui/xcell'
 import type { RecalculoInicial } from '../../../entities/apertura'
 import type { CalculoDeLaTarjeta } from '../../../entities/calculo-de-la-tarjeta'
@@ -26,6 +25,7 @@ import { ColumnaDeLaHoja } from './columna-de-la-hoja'
 import { ContextoDelTotal } from './contexto-del-total'
 import { ListaDePisadasDiferida } from './pisadas'
 import { RegionDelTotal } from './region-del-total'
+import { SinDatosQueVer } from './sin-datos-que-ver'
 import { VistaPreviaDeLaHojaViva } from './vista-previa-de-la-hoja'
 
 type Props = {
@@ -75,16 +75,6 @@ const eleccionesDelAviso = (
   (edicion?.panelDelTitulo === undefined
     ? undefined
     : eleccionesDeUnaGuardada(edicion.panelDelTitulo, { cambiaVehiculo: edicion.cambiaVehiculo }))
-
-// Puede cotizar en el origen pero su rol no ve ningún dato de la hoja (`cotizaciones.ver`): no hay nada que dibujar ni un total que dar.
-function SinDatosQueVer() {
-  return (
-    <EstadoSinPermiso
-      titulo="No puedes ver esta hoja"
-      descripcion="Tu rol puede cotizar en este origen, pero no ve los datos de su hoja. Pídeselo a quien administra los roles."
-    />
-  )
-}
 
 // Lo que ven las celdas: el índice, lo tipeado, la última respuesta, los campos que se eligen en el panel del vehículo, y los datos del vehículo y el origen para la ayuda.
 function useContextoDeLaHoja(

@@ -30,6 +30,18 @@ describe('a qué pieza apunta un rechazo', () => {
     )
   })
 
+  it('las del vehículo van a la tarjeta del vehículo', () => {
+    for (const regla of [
+      'vehiculo_repetido',
+      'vehiculo_en_avanzado',
+      'vehiculo_con_nivel',
+    ] as const) {
+      expect(lugarDelRechazo(d, { regla, donde: 'costos' }), regla).toEqual(
+        pieza({ pieza: 'vehiculo' }),
+      )
+    }
+  })
+
   it('las del total y la tarjeta van a la tarjeta del total; las de los modos, a la cabecera', () => {
     expect(lugarDelRechazo(d, { regla: 'total_con_nivel', donde: 'costos' })).toEqual(
       pieza({ pieza: 'total' }),

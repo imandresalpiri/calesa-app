@@ -17,7 +17,7 @@ import type { TonoDelCatalogo } from '../aspecto'
 import { BarraDeGuardado } from '../barra-de-guardado'
 import { EstadoDeLaHojaEnLaBarra } from '../estado-de-la-hoja-en-la-barra'
 import type { ApoyoDelInspector } from '../inspector/apoyo-del-inspector'
-import { useFilasSinLugar } from '../inspector/sin-lugar-en-la-hoja'
+import { useSinLugar } from '../inspector/sin-lugar-en-la-hoja'
 import { BarraDeLaHoja } from './barra-de-la-hoja'
 import { LienzoDeLaHoja } from './lienzo-de-la-hoja'
 import { PanelesDeLaHoja } from './paneles-de-la-hoja'
@@ -53,7 +53,7 @@ export function EditorDeLaHoja({ origen, recargando, alRecargar, ...lo }: Props)
   const { editor, elegida, panel } = hoja
   const { guardado } = editor
   const vista = useVistaDelEditor()
-  const sinLugar = useFilasSinLugar(editor)
+  const sinLugar = useSinLugar(editor)
   const caja = useRef<HTMLDivElement>(null)
   const reserva = useReservaParaElDrawer(caja, elegida !== null || panel.sinLugar)
   const avisos = cantidadDeAvisosDelDiseno(editor.rechazo !== null, editor.avisos.length)
@@ -77,7 +77,7 @@ export function EditorDeLaHoja({ origen, recargando, alRecargar, ...lo }: Props)
       <BarraDeLaHoja
         vista={vista.vista}
         alElegirLaVista={vista.elegir}
-        sinLugar={sinLugar.length}
+        sinLugar={sinLugar.cuantos}
         sinLugarAbierto={panel.sinLugar}
         alAbrirSinLugar={hoja.abrirSinLugar}
         avisos={avisos}

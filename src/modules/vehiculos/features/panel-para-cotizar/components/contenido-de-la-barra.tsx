@@ -45,14 +45,15 @@ function ConElegido({
     .filter((t) => t !== null)
     .join(' · ')
   const principal = titulo ?? elegido.titulo
+  const apoyo = titulo === null ? referenciaDelVehiculo(elegido) : debajo
   return (
     <>
       <span className={TEXTOS}>
         <span className={PRINCIPAL} title={principal}>
           {principal}
         </span>
-        <span className={`${APOYO} tabular-nums`}>
-          {titulo === null ? referenciaDelVehiculo(elegido) : debajo}
+        <span className={`${APOYO} tabular-nums`} title={apoyo}>
+          {apoyo}
         </span>
       </span>
       {cotizado === null ? null : (
@@ -77,7 +78,10 @@ function SinElegido({
     <>
       {titulo === null ? (
         <span className={TEXTOS}>
-          <span className={`${PRINCIPAL} ${texto === null ? 'text-(--color-ink-soft)' : ''}`}>
+          <span
+            className={`${PRINCIPAL} ${texto === null ? 'text-(--color-ink-soft)' : ''}`}
+            title={texto ?? undefined}
+          >
             {texto}
           </span>
         </span>
@@ -86,7 +90,11 @@ function SinElegido({
           <span className={PRINCIPAL} title={titulo}>
             {titulo}
           </span>
-          {texto === null ? null : <span className={APOYO}>{texto}</span>}
+          {texto === null ? null : (
+            <span className={APOYO} title={texto}>
+              {texto}
+            </span>
+          )}
         </span>
       )}
       {etiqueta}

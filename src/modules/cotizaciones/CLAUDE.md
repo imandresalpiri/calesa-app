@@ -7,7 +7,7 @@ Dominio: `docs/COTIZADOR.md`. Rutas, API, RPC y pantallas: `docs/MAPA.md`.
 ## Entra y sale
 
 - Entra: `/cotizaciones`, `/cotizaciones/nuevo?origen=&lead=&vehiculo=`, `/cotizaciones/[id]` (y `pdf`, `imagen`, `compartir`), `/cotizaciones/comparar`, las pestañas Planilla · Hoja · Tarjeta de `/configuracion/origenes/[id]/` (`?formula=`; sin él, la fórmula de trabajo) y el bloque «Cotizaciones» de la matriz de Roles. Los orígenes entran por props desde `src/app`.
-- Sale: `index.ts` (`recalcularAlAbrir()`, `rutaDeLaHoja()`, `contarCotizacionesDelVehiculo()`, `datosDelVehiculoDeLaHoja()`, `leerAprobadasDeVehiculos()`…), `client.ts` (`useLectorDeOpciones()`, `useTituloDeLaCotizacion()`…) y `pantallas/<área>-<pantalla>.ts`.
+- Sale: `index.ts`, `client.ts` y `pantallas/<área>-<pantalla>.ts`.
 - Desde un vehículo: `?panel=compartir-vehiculo&para=<id>` (`FuenteDeCompartir`).
 - Depende de `leads`, `vehiculos`, `empresa`, `equipo` y `artes` (sólo `@/modules/artes/client`, al compartir).
 
@@ -65,10 +65,10 @@ Reglas de las áreas:
 - Quien suma al «⋯» de la guardada (`useAporteAlMenu()`) no lee las líneas: se dibujaría en bucle.
 - «Compartir» pide la imagen al abrirse (`adelantarLaImagen()`): la toma sólo la primera lectura; «Reintentar» y releer piden otra.
 - Los diálogos del listado van dentro del Drawer del resumen mientras está abierto: montados fuera, abrirlos lo cerraría.
-- La ranura de la cabecera reserva su lugar con `CabeceraQuieta`: un alto reservado no alcanza.
+- La ranura de la cabecera y el lugar del vehículo reservan con una copia quieta (`CabeceraQuieta`, `TarjetaDelVehiculoQuieta`, sin los `data-` de la tarjeta: los e2e la tomarían por ella): un alto reservado no alcanza. La tarjeta baja por `AlLugarDelVehiculo`, un contenedor que se mueve: no se vuelve a montar.
 - La hoja del lienzo (`hojaDeLaVistaPrevia()`) no usa `LugaresDeLaHoja`: leería `?ayuda=` y `?panel=` y chocaría con la pestaña.
 - Las `key` de los editores de la hoja y de la plantilla no llevan la versión que acaban de guardar; los modales de publicar y descartar viven fuera de esa `key` («Recargar» tras un PT409 no pierde la nota).
-- `diseno` replica la lectura y escritura de `formula`: un área no importa otra.
+- `diseno` replica la lectura y escritura de `formula`.
 - Componentes y hooks se llaman «color»; tabla, RPC, actions, schemas e infra conservan «tono».
 - Lo que va a un `jsonb` o `text` pasa por `revisarTextoParaLaBase()` (un `\u0000`, un surrogate suelto o más de 8 niveles no los lee la base).
 - `casos-de-conversion.json` lo genera su test con `ACTUALIZAR_CASOS=1`; Prettier no lo toca.

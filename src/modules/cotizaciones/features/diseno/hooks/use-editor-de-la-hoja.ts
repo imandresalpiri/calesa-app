@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import type { Tono } from '@/shared/ui/xcell'
 import type { TablaDelCatalogoDelOrigen } from '../../../entities/catalogo-de-tablas'
-import type { ClaveDePieza, Diseno } from '../../../entities/diseno'
+import type { ClaveDePieza, Diseno, ItemSinNodo } from '../../../entities/diseno'
 import type { DisenoParaEditar, NivelDelDiseno } from '../../../entities/diseno/edicion-del-diseno'
 import { itemParaSumar } from '../../../entities/diseno/ofertas-para-sumar'
 import {
@@ -34,7 +34,7 @@ type Args = {
 }
 
 // El editor de la hoja entero: el diseño de trabajo y sus ediciones, la pieza elegida (`?pieza=`), el panel abierto (`?panel=`), lo que el lienzo anuncia y lo que el inspector hace fuera
-// de la pieza («Agregar» una fila sin lugar, quitar una pieza cuya fila ya no está, «Ubicar en la hoja» la tarjeta del total).
+// de la pieza («Agregar» una fila sin lugar o la tarjeta del vehículo, quitar una pieza cuya fila ya no está, «Ubicar en la hoja» la tarjeta del total o la del vehículo).
 export function useEditorDeLaHoja({
   origen,
   leida,
@@ -103,9 +103,16 @@ export function useEditorDeLaHoja({
       editor.quitar(clave)
       if (mismaPieza(elegida, piezaDelItemDeLaHoja(clave))) elegir(null)
     },
-    ubicarElTotal: () => {
-      ediciones.ubicarElTotal()
-      enfocarLaPieza(textoDeLaPieza({ pieza: 'total' }))
+    // «Ubicar en la hoja» del inspector: la pieza va a su lugar y el foco la sigue.
+    ubicar: (pieza: ItemSinNodo['tipo']) => {
+      ediciones.ubicar(pieza)
+      enfocarLaPieza(textoDeLaPieza({ pieza }))
+    },
+    // «Agregar» de la tarjeta del vehículo en «Sin lugar en la hoja»: la ubica y queda elegida.
+    agregarElVehiculo: () => {
+      ediciones.ubicar('vehiculo')
+      elegir({ pieza: 'vehiculo' })
+      enfocarLaPieza(textoDeLaPieza({ pieza: 'vehiculo' }))
     },
   }
 }

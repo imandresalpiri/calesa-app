@@ -1,6 +1,6 @@
 'use client'
 
-import type { ClaveDePieza } from '../../../../entities/diseno'
+import type { ClaveDePieza, ItemSinNodo } from '../../../../entities/diseno'
 import { textoDeLaPieza, type PiezaDeLaHoja } from '../../../../entities/diseno/pieza-de-la-hoja'
 import type { ApoyoDelInspector } from './apoyo-del-inspector'
 import { AvisoDeNivel } from './aviso-de-nivel'
@@ -12,12 +12,12 @@ type Props = {
   elegida: PiezaDeLaHoja
   apoyo: ApoyoDelInspector
   alQuitar: (clave: ClaveDePieza) => void
-  alUbicarElTotal: () => void
+  alUbicar: (pieza: ItemSinNodo['tipo']) => void
 }
 
 // El inspector de la hoja (docs/GLOSARIO.md): el cuerpo del drawer de la pieza elegida (su título, la ✕ y Esc son los del drawer): el aviso del nivel si se movió y
 // sus campos.
-export function InspectorDeLaHoja({ elegida, apoyo, alQuitar, alUbicarElTotal }: Props) {
+export function InspectorDeLaHoja({ elegida, apoyo, alQuitar, alUbicar }: Props) {
   return (
     <aside
       aria-label={ETIQUETA_DEL_INSPECTOR}
@@ -31,7 +31,7 @@ export function InspectorDeLaHoja({ elegida, apoyo, alQuitar, alUbicarElTotal }:
         pieza={elegida}
         apoyo={apoyo}
         alQuitar={alQuitar}
-        alUbicarElTotal={alUbicarElTotal}
+        alUbicar={alUbicar}
       />
     </aside>
   )

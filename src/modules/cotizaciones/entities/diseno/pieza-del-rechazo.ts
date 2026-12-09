@@ -1,7 +1,7 @@
 // A qué pieza del lienzo apunta un rechazo de `validarDiseno()` (el editor de la hoja la marca con su mensaje y «Publicar…» lleva ahí). `donde` es un id de
 // sección o de nodo según la regla, y los dos comparten el espacio de nombres: por eso cada regla dice qué nombra, en un registro exhaustivo (una regla nueva
-// no compila sin su lugar). Las del total apuntan a la tarjeta del total aunque `donde` sea su sección: es la pieza que se mueve.
-import type { Diseno, ItemDeDiseno, SeccionDeDiseno } from '../diseno'
+// no compila sin su lugar). Las del total y las del vehículo apuntan a su tarjeta aunque `donde` sea su sección: es la pieza que se mueve.
+import { esItemConNodo, type Diseno, type ItemDeDiseno, type SeccionDeDiseno } from '../diseno'
 import type { RechazoDeDiseno, ReglaDeDiseno } from '../motivos-de-diseno'
 import { primeraPiezaQueNoCabe } from '../validar-diseno-rejilla'
 import { piezaDelItemDeLaHoja, type PiezaDeLaHoja } from './pieza-de-la-hoja'
@@ -13,6 +13,7 @@ type QueNombra =
   | 'seccion_o_nodo'
   | 'atajos'
   | 'total'
+  | 'vehiculo'
   | 'tarjeta'
   | 'cabecera'
   | 'sin_lugar'
@@ -39,6 +40,9 @@ const QUE_NOMBRA: Record<ReglaDeDiseno, QueNombra> = {
   total_repetido: 'total',
   total_en_avanzado: 'total',
   total_con_nivel: 'total',
+  vehiculo_repetido: 'vehiculo',
+  vehiculo_en_avanzado: 'vehiculo',
+  vehiculo_con_nivel: 'vehiculo',
   pieza_fuera_de_la_rejilla: 'rejilla',
   piezas_se_pisan: 'rejilla',
   nodo_inexistente: 'nodo',
@@ -72,6 +76,7 @@ export type LugarEnLaHoja =
 
 const pieza = (p: PiezaDeLaHoja): LugarEnLaHoja => ({ tipo: 'pieza', pieza: p })
 const TOTAL = pieza({ pieza: 'total' })
+const VEHICULO = pieza({ pieza: 'vehiculo' })
 const CABECERA = pieza({ pieza: 'cabecera' })
 
 const items = (d: Diseno): ItemDeDiseno[] => d.secciones.flatMap((s) => s.items)
@@ -84,7 +89,7 @@ function delNodo(d: Diseno, nodo: string | undefined): LugarEnLaHoja | null {
   if (nodo === undefined) return null
   const todos = items(d)
   const dibujo =
-    todos.find((it) => it.tipo !== 'total' && it.tipo !== 'atajos' && it.nodo === nodo) ??
+    todos.find((it) => esItemConNodo(it) && it.tipo !== 'atajos' && it.nodo === nodo) ??
     todos.find((it) => it.tipo === 'atajos' && it.nodo === nodo)
   if (dibujo !== undefined) return pieza(piezaDelItemDeLaHoja(dibujo))
   const tarjeta = d.tarjeta_total
@@ -140,6 +145,7 @@ const RESOLVER: Record<QueNombra, (d: Diseno, r: Rechazo) => LugarEnLaHoja | nul
   seccion_o_nodo: (d, r) => deSeccionONodo(d, r.donde),
   atajos: (_d, r) => (r.donde === undefined ? null : pieza({ pieza: 'atajos', nodo: r.donde })),
   total: () => TOTAL,
+  vehiculo: () => VEHICULO,
   tarjeta: () => TOTAL,
   cabecera: () => CABECERA,
   sin_lugar: (_d, r) => (r.donde === undefined ? null : { tipo: 'sin_lugar', nodo: r.donde }),

@@ -1,14 +1,14 @@
 'use client'
 
-import type { FilaSinLugar } from '../../../../entities/diseno/sin-lugar'
 import type { useEditorDeLaHoja } from '../../hooks/use-editor-de-la-hoja'
+import type { SinLugar } from '../inspector/sin-lugar-en-la-hoja'
 import { DrawerDelInspector } from './drawer-del-inspector'
 import { DrawerSinLugar } from './drawer-sin-lugar'
 import { ModalDeAvisosDelDiseno } from './modal-de-avisos-del-diseno'
 
 type Props = {
   hoja: ReturnType<typeof useEditorDeLaHoja>
-  sinLugar: readonly FilaSinLugar[]
+  sinLugar: SinLugar
 }
 
 // Lo que el editor abre aparte del lienzo, siempre montado y cerrado (así se desliza): el inspector de la pieza elegida y «Sin lugar en la hoja» (drawers al costado, uno a
@@ -22,14 +22,15 @@ export function PanelesDeLaHoja({ hoja, sinLugar }: Props) {
         apoyo={hoja.apoyo}
         elegir={hoja.elegir}
         alQuitar={hoja.quitar}
-        alUbicarElTotal={hoja.ubicarElTotal}
+        alUbicar={hoja.ubicar}
       />
       <DrawerSinLugar
         abierto={panel.sinLugar}
         alCerrar={panel.cerrar}
-        filas={sinLugar}
+        sinLugar={sinLugar}
         editor={editor}
         alAgregar={hoja.agregar}
+        alAgregarElVehiculo={hoja.agregarElVehiculo}
       />
       <ModalDeAvisosDelDiseno
         abierto={panel.avisos}

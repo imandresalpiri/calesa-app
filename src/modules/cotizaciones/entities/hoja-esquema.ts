@@ -209,6 +209,12 @@ const esquemaTotal = z.object({
   ...anchoDeItem,
 })
 
+// La tarjeta del vehículo donde el diseño la ubica (viaja a todos: la ve quien cotiza): sólo su lugar y su aspecto.
+const esquemaVehiculo = z.object({
+  tipo: z.literal('vehiculo'),
+  ...anchoDeItem,
+})
+
 export const esquemaItem = z.discriminatedUnion('tipo', [
   esquemaCelda,
   esquemaAtajos,
@@ -216,6 +222,7 @@ export const esquemaItem = z.discriminatedUnion('tipo', [
   esquemaInterruptor,
   esquemaSubtotal,
   esquemaTotal,
+  esquemaVehiculo,
 ])
 
 const esquemaSeccion = z.object({

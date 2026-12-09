@@ -20,8 +20,8 @@ function porcentajeDe(nodos: NodosPorId, nodo: Nodo | undefined): Nodo | undefin
 
 // ¿El ítem puede ser de un nivel restringido? Atajos no se dibujan con valor y no entran en la regla. El lugar no cuenta.
 export function itemAdmiteNivel(item: ItemSinPosicion, nodos: NodosPorId): boolean {
-  // La tarjeta del total la ven todos (`total_con_nivel`), como la variante.
-  if (item.tipo === 'variante' || item.tipo === 'total') return false
+  // La tarjeta del total la ven todos (`total_con_nivel`), como la variante; la del vehículo, quien cotiza (`vehiculo_con_nivel`).
+  if (item.tipo === 'variante' || item.tipo === 'total' || item.tipo === 'vehiculo') return false
   if (item.tipo === 'atajos') return true
   const nodo = nodos.get(item.nodo)
   if (sinNivel(nodo)) return false

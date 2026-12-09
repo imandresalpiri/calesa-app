@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { tituloDeLaCotizacion, useTituloDeLaCotizacion } from '@/modules/cotizaciones/client'
 import { CampoDelTituloDiferido } from '@/modules/cotizaciones/pantallas/cotizacion'
 import type { VehiculoElegido } from '@/modules/vehiculos'
@@ -27,10 +28,10 @@ type Props = {
   modo: ModoDeLaBarra
   // En una final: «Una cotización final no cambia de vehículo.».
   motivoSinCambiar: string | null
-  // El vehículo pedido no se pudo usar: «No se puede usar ese vehículo.», con «Elegir otro vehículo».
-  avisoDelElegido: string | null
   // Para dar de alta desde el panel, como en cotizar; nulo = sólo busca y elige.
   alta: AltaDelPanel | null
+  // Los avisos del vehículo (`AvisosDelVehiculoDeLaHoja`, en su `Suspense`): a la derecha de la barra.
+  avisos: ReactNode
 }
 
 // La barra del vehículo en la cabecera de una guardada (T307): el título grande (el que se escribe, si quien mira la puede guardar) y el vehículo debajo. En una preventa que
@@ -48,8 +49,8 @@ export function BarraDeLaGuardada({
   puedeGuardar,
   modo,
   motivoSinCambiar,
-  avisoDelElegido,
   alta,
+  avisos,
 }: Props) {
   const titulo = useTituloDeLaCotizacion()
   // Sin título ni vehículo (una vieja que nadie guardó), «Cotización n.º N».
@@ -71,7 +72,7 @@ export function BarraDeLaGuardada({
       textoSinVehiculo={conVehiculo ? null : 'Sin vehículo'}
       modo={modo}
       motivoSinCambiar={motivoSinCambiar}
-      avisoDelElegido={avisoDelElegido}
+      avisos={avisos}
       arribaDelPanel={puedeGuardar ? <CampoDelTituloDiferido /> : null}
     />
   )

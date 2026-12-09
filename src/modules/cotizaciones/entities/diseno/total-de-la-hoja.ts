@@ -3,9 +3,13 @@
 import { NIVEL_TODOS, type Diseno, type Posicion, type SeccionDeDiseno } from '../diseno'
 import { sumarItem } from './insercion-del-diseno'
 
+// Una sección principal que ven todos: donde van las piezas sin nodo (las tarjetas del total y del vehículo).
+export const esPrincipalSinNivel = (
+  s: Pick<SeccionDeDiseno, 'presentacion' | 'nivel_ver'>,
+): boolean => s.presentacion === 'principal' && (s.nivel_ver ?? NIVEL_TODOS) === NIVEL_TODOS
+
 // La sección donde la base la acepta: principal y que la ven todos (`total_en_avanzado`, `total_con_nivel`).
-export const admiteElTotal = (s: Pick<SeccionDeDiseno, 'presentacion' | 'nivel_ver'>): boolean =>
-  s.presentacion === 'principal' && (s.nivel_ver ?? NIVEL_TODOS) === NIVEL_TODOS
+export const admiteElTotal = esPrincipalSinNivel
 
 export const MOTIVO_DEL_TOTAL_EN_AVANZADO = 'La tarjeta del total no va en una sección avanzada.'
 export const MOTIVO_DEL_TOTAL_CON_NIVEL =

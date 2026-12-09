@@ -116,7 +116,7 @@ describe('la sección con piezas arriba y abajo: dos grupos de filas', () => {
     const s = seccionDe(h)
     const grupos = rejillaDeLosItems(s, { enPar })?.grupos ?? null
     return piezasEnSuOrden(s.items, s, grupos, (it) => it).map((it) =>
-      it.tipo === 'total' ? [] : [it.nodo, filaDibujada(it, s, grupos)],
+      it.tipo === 'total' || it.tipo === 'vehiculo' ? [] : [it.nodo, filaDibujada(it, s, grupos)],
     )
   }
 

@@ -152,7 +152,7 @@ export function useApoyoDelLienzo({
     },
     ofertas: (seccion) => ofertasParaSumar(definicion, trabajo, seccion),
     sumar: (seccion, despues, tipo, nodo) => {
-      if (tipo === 'total') sumarPieza(seccion, despues, { tipo: 'total' })
+      if (tipo === 'total' || tipo === 'vehiculo') sumarPieza(seccion, despues, { tipo })
       else if (nodo !== null) sumarPieza(seccion, despues, itemParaSumar(definicion, tipo, nodo))
     },
     quitarSeccion: (id) => {

@@ -6,6 +6,7 @@ import { Button, buttonVariants } from '@/shared/ui/button'
 import type { CotizacionGuardada } from '../../../../entities/guardado'
 import type { ParDeHoja } from '../../../../entities/hoja-en-par'
 import { rutaDeLaCotizacion } from '../../../../entities/ruta-de-la-hoja'
+import { useFocoEnLoGuardado } from '../../hooks/use-foco-en-lo-guardado'
 
 // Lo guardado de una hoja en par (glosario: «Cotizaciones hermanas»): las dos, cada una con su número y su opción, y un enlace a cada una.
 export function HermanasGuardadas({
@@ -21,6 +22,7 @@ export function HermanasGuardadas({
 }) {
   const hermana = cotizacion.hermana
   const [a, b] = par.opciones
+  const titulo = useFocoEnLoGuardado()
   return (
     <section
       aria-labelledby="hermanas-guardadas"
@@ -28,8 +30,10 @@ export function HermanasGuardadas({
       className="grid gap-3 rounded-(--radius-card) border border-(--color-line-strong) bg-(--color-surface) p-4"
     >
       <h2
+        ref={titulo}
         id="hermanas-guardadas"
-        className="text-(length:--text-lg) font-semibold text-(--color-ink)"
+        tabIndex={-1}
+        className="text-(length:--text-lg) font-semibold text-(--color-ink) outline-none"
       >
         {hermana
           ? `Se guardaron las dos: n.º ${String(cotizacion.numero)} (${a.etiqueta}) y n.º ${String(hermana.numero)} (${b.etiqueta}).`

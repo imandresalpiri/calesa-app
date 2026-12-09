@@ -2,7 +2,7 @@ import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { ContextoDeHoja } from '../../../entities/binding'
 import { entradasIniciales, indiceDeHoja } from '../../../entities/entradas'
-import type { SeccionDeHoja as Seccion } from '../../../entities/hoja'
+import { nodoDelItemDeHoja, type SeccionDeHoja as Seccion } from '../../../entities/hoja'
 import { hojaDePrueba } from '../../../entities/hoja-de-prueba.soporte'
 import type { AccionesDeHoja } from '../hooks/use-hoja'
 import { COLUMNAS_DE_LA_SECCION } from './clases-de-la-rejilla'
@@ -99,8 +99,8 @@ describe('SeccionDeHoja', () => {
     expect(rejilla?.getAttribute('style')).toBe('--filas-de-la-seccion: auto 2.5rem auto;')
     const items = [...(rejilla?.children ?? [])]
     expect(items.map((i) => i.getAttribute('data-nodo') ?? i.getAttribute('data-atajos'))).toEqual([
-      segundo.nodo,
-      primero.nodo,
+      nodoDelItemDeHoja(segundo),
+      nodoDelItemDeHoja(primero),
     ])
     expect(items[0]?.getAttribute('style')).toBe(
       '--pieza-columna: 1; --pieza-fila: 1; --pieza-alto: 1; --pieza-ancho: 12;',

@@ -71,7 +71,7 @@ export function revisarGeometriaDeLaSeccion(
   return r === undefined ? undefined : fallo(r, { donde: s.id, pieza: 'seccion' })
 }
 
-// `donde` es el nodo del ítem; la tarjeta del total no tiene nodo y nombra su sección.
+// `donde` es el nodo del ítem; las tarjetas del total y del vehículo no tienen nodo y nombran su sección.
 export function revisarGeometriaDelItem(
   ocupacion: Ocupacion,
   s: SeccionDeDiseno,
@@ -80,8 +80,9 @@ export function revisarGeometriaDelItem(
 ): FalloDeDiseno | undefined {
   const r = ocupar(ocupacion, piezaDelItem(it), m)
   if (r === undefined) return undefined
-  return it.tipo === 'total'
-    ? fallo(r, { donde: s.id, pieza: 'total' })
+  if (it.tipo === 'total') return fallo(r, { donde: s.id, pieza: 'total' })
+  return it.tipo === 'vehiculo'
+    ? fallo(r, { donde: s.id, pieza: 'vehiculo' })
     : fallo(r, { donde: it.nodo })
 }
 

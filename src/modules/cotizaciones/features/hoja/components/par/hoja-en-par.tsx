@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation'
 import { useMemo, useRef, type ReactNode } from 'react'
-import { EstadoSinPermiso } from '@/shared/ui/estados'
 import { EstiloDeTonos, SimbolosDeXCell } from '@/shared/ui/xcell'
 import type { RecalculoInicial } from '../../../../entities/apertura'
 import { seccionSeDibuja, type ContextoDeHoja } from '../../../../entities/binding'
@@ -25,6 +24,7 @@ import { CierreDeLaHoja, hayCierre } from '../cierre-de-la-hoja'
 import { ColumnaDeLaHoja as Columna } from '../columna-de-la-hoja'
 import { ContextoDelTotal } from '../contexto-del-total'
 import { RegionDelTotal } from '../region-del-total'
+import { SinDatosQueVer } from '../sin-datos-que-ver'
 import { ContextoDelPar, type HojaDelPar } from './contexto-del-par'
 import { TotalesEnPar } from './totales-en-par'
 import { VistaPreviaDelPar } from './vista-previa-del-par'
@@ -113,16 +113,6 @@ function useLaHojaDelPar(p: PropsDeLaHojaEnPar) {
     privada: p.privada?.valor === true,
   })
   return { raiz, vista, h, columnas, ca, cb, delPar, boton, hayCambios }
-}
-
-// Puede cotizar en el origen pero su rol no ve ningún dato de la hoja.
-function SinDatosQueVer() {
-  return (
-    <EstadoSinPermiso
-      titulo="No puedes ver esta hoja"
-      descripcion="Tu rol puede cotizar en este origen, pero no ve los datos de su hoja. Pídeselo a quien administra los roles."
-    />
-  )
 }
 
 // «Dos versiones: …», sobre la hoja.

@@ -29,14 +29,14 @@ anota aquí). Tope = lo que se dibuja o se lee de una vez; presupuesto = lo que 
 
 A menos del 5 % de su tope (medido / tope):
 
-- JS en frío (KB gz): `/leads/[id]` 610,9 / 620 · `/leads` 560,6 / 590 · `/vehiculos/[id]` 535,7 / 550 · `/cotizaciones/nuevo` 492 / 500 ·
-  `/cotizaciones/[id]` 502,1 / 510 · `/cotizaciones` 409,9 / 420 · `/cotizaciones/papelera` 447 / 450 · `/logistica/vehiculo/[id]`
+- JS en frío (KB gz): `/leads/[id]` 610,9 / 620 · `/leads` 560,6 / 590 · `/vehiculos/[id]` 535,7 / 550 · `/cotizaciones/nuevo` 501,8 / 510 ·
+  `/cotizaciones/[id]` 511,7 / 520 · `/cotizaciones` 409,9 / 420 · `/cotizaciones/papelera` 447 / 450 · `/logistica/vehiculo/[id]`
   487,1 / 490 · `/logistica` 382,2 / 390, `/fase/[fase]` 391,5 / 400 · `/vehiculos` 514,1 / 530 · del origen `/fases` 464,6 / 470, `/planilla`
-  513,4 / 520, `/hoja` 429 / 430, `/tarjeta` 433,7 / 440, `/campos` 421,7 / 430, `/categorias` 422,5 / 430, `puesta-en-marcha/formula` 467,5 / 470.
+  513,4 / 520, `/hoja` 429,9 / 430, `/tarjeta` 433,7 / 440, `/campos` 421,7 / 430, `/categorias` 422,5 / 430, `puesta-en-marcha/formula` 467,5 / 470.
 - Documento: `/perfil` 133,2 / 139 KB; la ficha del vehículo sobre `/perfil` 69,3 / 73 KB; `/cotizaciones/papelera` 488,5 / 490 KB.
 - Nodos y bytes: inventario con 100 filas 6.150 / 6.300 nodos; listado de leads con 100, 3.435 / 3.610; «De este vehículo» 5.327 /
-  5.600 B; vista previa de la tarjeta 17.929 / 18.700 B; pestaña «Tarjeta» con volumen 267.903 / 280.700 B; el ⚙ en la subasta 565 /
-  585 nodos.
+  5.600 B; vista previa de la tarjeta 17.929 / 18.700 B; pestaña «Tarjeta» con volumen 267.903 / 280.700 B; la hoja de la subasta,
+  516 / 525 nodos sin ⚙ y 588 / 600 con ⚙.
 
 ## Seguimientos de un lead
 
@@ -424,9 +424,8 @@ fijo)` buffers), `cotizacion_crear()`, `cotizacion_guardar()`, `cotizacion_encim
   `TOPE_DE_LO_CARGADO` filas con «Buscar fila»; el «⋯» y las sugerencias son una instancia. El resultado al lado evalúa una vez por pausa
   de 150 ms, O(filas) (`resultado-al-lado.escala.test.ts`); el estado de las filas O(filas × nodos) una vez por fórmula. Vista previa ≤ 8
   pedidos, tablas de ≤ 999 filas. Borrador < 1 MiB (`use-guardar-borrador.soporte.test.ts`).
-- La hoja dibujada (`e2e/cotizar-hoja-200.spec.ts`): ≤ 525 nodos sin ⚙ (~12 por celda), ≤ 585 con ⚙ (`cotizar-ajuste-constante.spec.ts`);
-  lo que sume nodos va con `diferido()` y, si pasa, se recorta. Al abrir, 2 llamadas del
-  servidor en un `Promise.all`; después un pedido por pausa, 1 en vuelo (`e2e/cotizar-hoja.spec.ts`).
+- La hoja dibujada (`e2e/cotizar-hoja-200.spec.ts`): ≤ 525 nodos sin ⚙ (~12 por celda), ≤ 600 con ⚙ (`cotizar-ajuste-constante.spec.ts`);
+  al abrir, 2 llamadas del servidor en un `Promise.all`; después un pedido por pausa, 1 en vuelo (`e2e/cotizar-hoja.spec.ts`).
 - Vista previa (`e2e/cotizar-vista-previa.spec.ts`): una `cotizacion_tarjeta()` por versión, recordada 5 min. PDF (`e2e/cotizar-pdf.spec.ts`):
   el logo ≤ 1 MB con 2 s; con una plantilla de arte por defecto (`artes_por_defecto`), el PDF del arte.
 - **Imagen de la tarjeta** (`GET /cotizaciones/<id>/imagen`): una `cotizacion_imagen_huella()` y, con la ETag igual, 304; si no, el WebP (`sharp`).

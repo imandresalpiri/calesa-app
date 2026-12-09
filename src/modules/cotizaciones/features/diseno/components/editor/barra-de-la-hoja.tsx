@@ -10,7 +10,7 @@ import { SelectorDeLaVista } from './selector-de-la-vista'
 type Props = {
   vista: AnchoDeLaVistaPrevia
   alElegirLaVista: (vista: AnchoDeLaVistaPrevia) => void
-  // Cuántas filas de la fórmula no tienen pieza (0: el botón no se dibuja) y si su drawer está abierto.
+  // Cuántas filas de la fórmula no tienen pieza, más la tarjeta del vehículo si no está en una sección (0: el botón no se dibuja), y si su drawer está abierto.
   sinLugar: number
   sinLugarAbierto: boolean
   alAbrirSinLugar: () => void

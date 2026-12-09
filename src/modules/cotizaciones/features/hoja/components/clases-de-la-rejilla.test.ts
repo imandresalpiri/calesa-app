@@ -13,6 +13,8 @@ import {
   COLUMNAS_DEL_ITEM,
   FILAS_DE_LA_SECCION,
   FILAS_DEL_ITEM,
+  SOLO_EN_LA_VISTA_APILADA,
+  SOLO_FUERA_DE_LA_VISTA_APILADA,
 } from './clases-de-la-rejilla'
 
 // Las clases de antes del aspecto, congeladas: un diseño sin aspecto se dibuja letra por letra igual.
@@ -161,6 +163,14 @@ describe('el aspecto en clases', () => {
     expect(claseDeLaCabecera({ relleno: 'chico', enfasis: 'fuerte' })).toBe(
       'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) px-2 py-0.5 font-semibold',
     )
+  })
+})
+
+describe('la vista apilada', () => {
+  it('la pieza del vehículo y su lugar suelto se reparten el mismo corte de las secciones, el de 64 rem', () => {
+    expect(SOLO_FUERA_DE_LA_VISTA_APILADA).toBe('@max-5xl/secciones:hidden')
+    expect(SOLO_EN_LA_VISTA_APILADA).toBe('@5xl/secciones:hidden')
+    expect(COLUMNAS_DE_LA_SECCION.AUTOMATICA).toContain('@5xl/secciones:')
   })
 })
 

@@ -15,8 +15,8 @@ import { cerrarElMenuDelPerfil, itemDelLive } from './soporte/live'
 import { capturar, tactil } from './soporte/recorrido'
 
 // La hoja de cotizar compacta (`docs/UX.md` › «Cotizar»; `docs/DECISIONES.md` › «La hoja sin el resumen de la derecha»): la cabecera de la hoja (los modos y «Ver total
-// en moneda local») va en la fila de las pestañas de origen (glosario: «Ranura de la cabecera»), debajo la fila de pasos (tarjetas iguales) y la tarjeta del vehículo, el total encima de «Avanzado», «Guardar» debajo y a todo
-// el ancho, el Modo Live sólo en el menú del perfil de arriba, y nada salta al hidratar ni al recalcular. El origen de prueba tiene dos modos y una sección avanzada.
+// en moneda local») va en la fila de las pestañas de origen (glosario: «Ranura de la cabecera»), debajo la fila de pasos (tarjetas iguales) y la hoja con la tarjeta del vehículo primera
+// (glosario: «Lugar del vehículo»), el total encima de «Avanzado», «Guardar» debajo y a todo el ancho, el Modo Live sólo en el menú del perfil de arriba, y nada salta al hidratar ni al recalcular. El origen de prueba tiene dos modos y una sección avanzada.
 
 test.describe.configure({ mode: 'serial' })
 
@@ -37,6 +37,7 @@ test.afterAll(async () => {
 const MEDIDOS = [
   '[data-cabecera-de-la-hoja]',
   '[data-pasos-de-la-hoja]',
+  '[data-lugar-del-vehiculo]',
   '[data-barra-del-vehiculo]',
   '[data-hoja]',
   '[data-avanzado]',
@@ -90,7 +91,7 @@ const caja = async (lugar: Locator) => {
   return c ?? { x: 0, y: 0, width: 0, height: 0 }
 }
 
-test('arriba de la hoja: la fila de las barras (pestañas y cabecera), la de pasos en tarjetas iguales y la tarjeta del vehículo a todo el ancho, con blancos de 44 px', async ({
+test('arriba de la hoja: la fila de las barras (pestañas y cabecera) y la de pasos en tarjetas iguales; la tarjeta del vehículo, primera en la hoja y a su ancho; blancos de 44 px', async ({
   page,
 }, info) => {
   if (!esMovil(page)) await page.setViewportSize({ width: 1440, height: 900 })
@@ -111,14 +112,16 @@ test('arriba de la hoja: la fila de las barras (pestañas y cabecera), la de pas
     expect(Math.abs(t.alto - (tarjetas[0]?.alto ?? 0))).toBeLessThanOrEqual(1)
     expect(t.alto).toBeGreaterThanOrEqual(44)
   }
-  const vehiculo = await caja(page.locator('[data-barra-del-vehiculo]'))
+  const vehiculo = await caja(page.locator('[data-hoja] [data-tarjeta-del-vehiculo]'))
   const hoja = await caja(page.locator('[data-hoja]'))
   const filaDePasos = await caja(pasos)
-  // De arriba abajo: las barras, los pasos, el vehículo y la hoja; el vehículo a todo el ancho de la hoja.
+  const rejilla = await caja(page.locator('[data-vehiculo-suelto] + div'))
+  // De arriba abajo: las barras, los pasos y la hoja; adentro, la tarjeta del vehículo primera y al ancho de las secciones.
   expect(filaDePasos.y).toBeGreaterThanOrEqual(pestanas.y + pestanas.height - 1)
-  expect(vehiculo.y).toBeGreaterThanOrEqual(filaDePasos.y + filaDePasos.height - 1)
-  expect(hoja.y).toBeGreaterThanOrEqual(vehiculo.y + vehiculo.height - 1)
-  expect(Math.abs(vehiculo.width - filaDePasos.width)).toBeLessThanOrEqual(2)
+  expect(hoja.y).toBeGreaterThanOrEqual(filaDePasos.y + filaDePasos.height - 1)
+  expect(vehiculo.y).toBeGreaterThanOrEqual(hoja.y)
+  expect(rejilla.y).toBeGreaterThanOrEqual(vehiculo.y + vehiculo.height - 1)
+  expect(Math.abs(vehiculo.width - rejilla.width)).toBeLessThanOrEqual(2)
   if (esMovil(page)) {
     for (const objetivo of await ranura(page).locator('label').all()) {
       await tactil(page, objetivo)

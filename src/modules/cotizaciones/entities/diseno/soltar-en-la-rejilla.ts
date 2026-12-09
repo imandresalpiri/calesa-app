@@ -21,6 +21,7 @@ import {
 } from './mover-en-la-rejilla'
 import { mismaPieza, ubicarLaPieza, type PiezaDeLaHoja } from './pieza-de-la-hoja'
 import { motivoParaElTotal } from './total-de-la-hoja'
+import { motivoParaElVehiculo } from './pieza-del-vehiculo'
 
 export type Caida =
   | { espacio: 'seccion'; seccion: string; posicion: Posicion }
@@ -37,7 +38,10 @@ export function soltarEn(d: Diseno, p: PiezaDeLaHoja, caida: Caida): Movida {
   const noVa: Movida = { ok: false, motivo: 'no_esta' }
   switch (caida.espacio) {
     case 'seccion':
-      return p.pieza === 'nodo' || p.pieza === 'atajos' || p.pieza === 'total'
+      return p.pieza === 'nodo' ||
+        p.pieza === 'atajos' ||
+        p.pieza === 'total' ||
+        p.pieza === 'vehiculo'
         ? moverPiezaA(d, p, { seccion: caida.seccion, posicion: caida.posicion })
         : noVa
     case 'principales':
@@ -65,8 +69,8 @@ function tamanoDe(d: Diseno, p: PiezaDeLaHoja): Tamano | null {
   return u === null ? null : { ancho: anchoEfectivoDelItem(u.item), alto: altoEfectivo(u.item) }
 }
 
-// Lo que dice la marca: `libre` (se mueve al soltar), `pisa` (ahí hay otra), `se_sale` (no entra) o `no_admite` (la tarjeta del total en una sección que no
-// la acepta). `apilada` la pone el lienzo, que es quien sabe si la vista apila (`EN_LA_VISTA_APILADA`).
+// Lo que dice la marca: `libre` (se mueve al soltar), `pisa` (ahí hay otra), `se_sale` (no entra) o `no_admite` (la tarjeta del total o la del vehículo en
+// una sección que no la acepta). `apilada` la pone el lienzo, que es quien sabe si la vista apila (`EN_LA_VISTA_APILADA`).
 export type { EstadoDeLaMarca }
 
 // La marca: su estado, su texto y, en una rejilla, el lugar y el tamaño que ocuparía la pieza (para dibujar su recuadro).
@@ -90,7 +94,7 @@ const posicionDe = (p: PiezaDeLaHoja, caida: Caida): Posicion | null => {
 
 type Cuadro = { posicion: Posicion | null; tamano: Tamano }
 
-// La marca de lo que no se mueve: lo que pisa, lo que no entra o la tarjeta del total donde no va.
+// La marca de lo que no se mueve: lo que pisa, lo que no entra o la tarjeta del total o la del vehículo donde no va.
 function marcaDelMotivo(
   { diseno, nombre }: HojaDelTexto,
   p: PiezaDeLaHoja,
@@ -106,8 +110,9 @@ function marcaDelMotivo(
       return posicion === null
         ? null
         : { estado: 'se_sale', texto: noEntra(nombre(p), posicion, tamano), lugar }
-    case 'total': {
-      const motivo = caida.espacio === 'seccion' ? motivoDelTotalEn(diseno, caida.seccion) : null
+    case 'no_admite': {
+      const motivo =
+        caida.espacio === 'seccion' ? motivoDeLaPiezaEn(diseno, caida.seccion, p) : null
       return motivo === null ? null : { estado: 'no_admite', texto: motivo, lugar }
     }
     case 'extremo':
@@ -141,13 +146,16 @@ export function marcaDeLaCaida(
   }
 }
 
-const motivoDelTotalEn = (d: Diseno, seccion: string): string | null => {
+// Por qué la tarjeta del total o la del vehículo no va en esa sección (nulo si va o si `p` es otra pieza).
+const motivoDeLaPiezaEn = (d: Diseno, seccion: string, p: PiezaDeLaHoja): string | null => {
   const s = d.secciones.find((x) => x.id === seccion)
-  return s === undefined ? null : motivoParaElTotal(s)
+  if (s === undefined) return null
+  if (p.pieza === 'vehiculo') return motivoParaElVehiculo(s)
+  return p.pieza === 'total' ? motivoParaElTotal(s) : null
 }
 
 // Lo que se intentó al soltar, para decir por qué no se movió (`porQueNoSeMovio()`).
 export const intentoDeLaCaida = (d: Diseno, p: PiezaDeLaHoja, caida: Caida): Intento => ({
   destino: posicionDe(p, caida),
-  motivoDelTotal: caida.espacio === 'seccion' ? motivoDelTotalEn(d, caida.seccion) : null,
+  motivoDeLaPieza: caida.espacio === 'seccion' ? motivoDeLaPiezaEn(d, caida.seccion, p) : null,
 })

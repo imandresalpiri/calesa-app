@@ -8,3 +8,5 @@ export const PANEL_NUEVO_VEHICULO = 'nuevo-vehiculo'
 // La pausa al tipear antes de escribir `?buscar=`: la de los listados (`DEMORA_AL_TIPEAR_MS` de `src/shared/ui/filtros/use-filtros.ts`, privada; un
 // export ahí cambia `src/shared`) y como en `lista-equipo.tsx`, que también la escribe en su sitio.
 export const PAUSA_AL_TIPEAR_MS = 300
+// `?panel=avisos-del-vehiculo`: el modal de los avisos del vehículo, que abre el botón de la tarjeta (docs/GLOSARIO.md › «Avisos del vehículo»).
+export const PANEL_DE_AVISOS = 'avisos-del-vehiculo'

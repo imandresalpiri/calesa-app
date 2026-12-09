@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Drawer } from '@/shared/ui/drawer'
-import type { ClaveDePieza } from '../../../../entities/diseno'
+import type { ClaveDePieza, ItemSinNodo } from '../../../../entities/diseno'
 import { textoDeLaPieza, type PiezaDeLaHoja } from '../../../../entities/diseno/pieza-de-la-hoja'
 import { enfocarLaPieza } from '../../hooks/use-apoyo-del-lienzo'
 import type { ApoyoDelInspector } from '../inspector/apoyo-del-inspector'
@@ -14,7 +14,7 @@ type Props = {
   apoyo: ApoyoDelInspector
   elegir: (pieza: PiezaDeLaHoja | null) => void
   alQuitar: (clave: ClaveDePieza) => void
-  alUbicarElTotal: () => void
+  alUbicar: (pieza: ItemSinNodo['tipo']) => void
 }
 
 // La última pieza elegida: el drawer se va con su animación mostrando todavía lo que mostraba, no un cuerpo vacío.
@@ -29,7 +29,7 @@ function useUltimaElegida(elegida: PiezaDeLaHoja | null): PiezaDeLaHoja | null {
 // El inspector de la pieza elegida en un drawer al costado (`?pieza=`), como el panel del editor de la tarjeta: elegir una pieza lo abre, cerrarlo (✕, Esc) suelta la pieza y
 // devuelve el foco a ella. No es modal: el lienzo sigue a la mano y elegir otra pieza cambia lo que muestra. Con el rótulo a medio escribir, cerrar pregunta en el mismo
 // drawer (`CamposDelNodo`, con `useCambiosSinGuardar()`).
-export function DrawerDelInspector({ elegida, apoyo, elegir, alQuitar, alUbicarElTotal }: Props) {
+export function DrawerDelInspector({ elegida, apoyo, elegir, alQuitar, alUbicar }: Props) {
   const mostrada = useUltimaElegida(elegida)
   const { trabajo, nombresDeNodos } = apoyo.editor
   return (
@@ -49,7 +49,7 @@ export function DrawerDelInspector({ elegida, apoyo, elegir, alQuitar, alUbicarE
           elegida={mostrada}
           apoyo={apoyo}
           alQuitar={alQuitar}
-          alUbicarElTotal={alUbicarElTotal}
+          alUbicar={alUbicar}
         />
       )}
     </Drawer>

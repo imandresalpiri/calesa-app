@@ -105,7 +105,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 ## Errores conocidos
 
 - **[—]** e2e que no esperan la hidratación caen bajo carga — `data-hidratado`.
-- **[—]** Elegir vehículo o cliente mientras la hoja guarda deja lo anterior (barra fuera de `[data-hoja]`).
+- **[—]** Elegir cliente mientras la hoja guarda deja lo anterior (su barra, fuera de `[data-hoja]`).
 - **[—]** En una guardada, papelera o reactivar descarta lo tipeado; tras «Deshacer» da PT409 contra uno mismo.
 - **[—]** «Dadas de baja» dice «Por ahora el equipo eres tú…» con personas (`cabecera-equipo.tsx`).
 - **[—]** `SelectorDeNivel` repite la clave `todos`: la suma y la base ya la trae.

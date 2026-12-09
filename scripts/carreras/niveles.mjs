@@ -1,5 +1,5 @@
 // Las carreras de los niveles de acceso (paso 4.09, prompts 1 y 2): dos `nivel_crear` con la misma clave, eliminar un nivel mientras otra persona publica un diseño que
-// lo nombra (en los dos órdenes, también con la tarjeta del total como pieza), eliminar contra retirar y renombrar, y restaurar contra retirar y contra eliminar (4-12). Cada una abre una transacción de A y deja a B esperando un lock (el arnés de
+// lo nombra (en los dos órdenes, también con las tarjetas del total y del vehículo como piezas), eliminar contra retirar y renombrar, y restaurar contra retirar y contra eliminar (4-12). Cada una abre una transacción de A y deja a B esperando un lock (el arnés de
 // `scripts/carreras.mjs`): si B no espera, la carrera no se probó. Trabaja en niveles y orígenes propios (prefijo «Carreras»).
 // Después de cada una vale el invariante: ninguna versión publicada o archivada nombra un nivel que no existe.
 import { PERSONAS, PREFIJO, comoPersona } from './terreno.mjs'
@@ -44,7 +44,7 @@ const disenoCon = (clave) => ({
   tarjeta_total: { nodo: 'total', secundarios: [] },
 })
 // La tarjeta del total como pieza (`{ tipo: 'total' }`) en una sección que nombra el nivel `clave` sólo para editar: la pieza la ven todos, así que la
-// sección no lleva nivel de ver.
+// sección no lleva nivel de ver. La del vehículo (`{ tipo: 'vehiculo' }`), en la sección abierta.
 const disenoConLaPieza = (clave) => ({
   cabecera: { modos: [], ver_total_bs: false },
   secciones: [
@@ -54,7 +54,11 @@ const disenoConLaPieza = (clave) => ({
       nivel_editar: clave,
       items: [{ tipo: 'total', ancho: 6, enfasis: 'fuerte' }, celda('a'), celda('b')],
     },
-    { id: 'abierta', presentacion: 'principal', items: [celda('c'), celda('d')] },
+    {
+      id: 'abierta',
+      presentacion: 'principal',
+      items: [{ tipo: 'vehiculo', ancho: 12 }, celda('c'), celda('d')],
+    },
   ],
   tarjeta_total: { nodo: 'total', secundarios: [] },
 })
@@ -119,12 +123,14 @@ const permisos = async (db, clave) =>
     (await db.query(`select count(*) as n from public.permisos where nivel_clave = $1`, [clave]))
       .rows[0].n,
   )
-// La versión publicada del origen trae la pieza del total.
+// La versión publicada del origen trae las piezas del total y del vehículo.
 const publicadaConLaPieza = async (db, origen) =>
   (
     await db.query(
       `select exists (select 1 from public.formulas f, jsonb_array_elements(f.diseno -> 'secciones') s, jsonb_array_elements(s -> 'items') i
-                       where f.origen_id = $1 and f.estado = 'publicada' and i ->> 'tipo' = 'total') as r`,
+                       where f.origen_id = $1 and f.estado = 'publicada' and i ->> 'tipo' = 'total')
+              and exists (select 1 from public.formulas f, jsonb_array_elements(f.diseno -> 'secciones') s, jsonb_array_elements(s -> 'items') i
+                           where f.origen_id = $1 and f.estado = 'publicada' and i ->> 'tipo' = 'vehiculo') as r`,
       [origen],
     )
   ).rows[0].r === true

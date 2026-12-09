@@ -17,6 +17,7 @@ import {
 import { nombrarEnLaHoja } from '../../../../entities/diseno/anuncios-de-la-rejilla'
 import { seccionesDelLienzo } from '../../../../entities/diseno/lienzo-de-la-hoja'
 import type { PiezaDeLaHoja } from '../../../../entities/diseno/pieza-de-la-hoja'
+import { dondeVaElVehiculo } from '../../../../entities/diseno/pieza-del-vehiculo'
 import { dondeVaElTotal } from '../../../../entities/diseno/total-de-la-hoja'
 import { entradasIniciales, indiceDeHoja } from '../../../../entities/entradas'
 import { idsDelLienzo } from '../../hooks/ids-del-lienzo'
@@ -24,7 +25,11 @@ import { useApoyoDelLienzo } from '../../hooks/use-apoyo-del-lienzo'
 import { useArrastreDeLaHoja } from '../../hooks/use-arrastre-de-la-hoja'
 import type { EditorDelDiseno } from '../../hooks/use-editor-del-diseno'
 import { MarcoEscalado } from '@/shared/ui/rejilla/marco-escalado'
-import { CabeceraDelLienzo, TotalSueltoDelLienzo } from './piezas-fijas-del-lienzo'
+import {
+  CabeceraDelLienzo,
+  TotalSueltoDelLienzo,
+  VehiculoSueltoDelLienzo,
+} from './piezas-fijas-del-lienzo'
 import { SeccionesDelLienzo } from './secciones-del-lienzo'
 
 type Props = {
@@ -75,8 +80,8 @@ const AIRE = 'py-[max(1rem,calc(2.5rem/var(--zoom-del-lienzo,1)_-_4rem))]'
 
 // El lienzo del editor de la hoja: la hoja dibujada con los componentes de `/cotizaciones/nuevo` a la vista elegida (escalada para entrar), con cifras de prueba.
 // Cada pieza se elige con un clic y se mueve arrastrándola a un lugar libre (de su sección o de otra); cada sección y el bloque «Avanzado», igual en la rejilla
-// de las secciones. La cabecera se elige; la tarjeta del total suelta, en el bloque, sólo si todavía no está en una sección (un diseño de antes: su inspector la
-// ubica). «+ Sección principal» y «+ Sección avanzada» van arriba, fuera del lienzo (`sumar-seccion.tsx`).
+// de las secciones. La cabecera se elige; la tarjeta del total suelta, en el bloque, y la del vehículo suelta, arriba de las secciones, sólo si todavía no
+// están en una sección (un diseño de antes: su inspector las ubica). «+ Sección principal» y «+ Sección avanzada» van arriba, fuera del lienzo (`sumar-seccion.tsx`).
 export function LienzoDeLaHoja({
   origen,
   editor,
@@ -130,6 +135,7 @@ export function LienzoDeLaHoja({
         <SimbolosDeXCell />
         <EstiloDeTonos tonos={hoja.tonos} />
         <CabeceraDelLienzo hoja={hoja} contexto={contexto} apoyo={apoyo} />
+        {dondeVaElVehiculo(trabajo) === null ? <VehiculoSueltoDelLienzo apoyo={apoyo} /> : null}
         <DndContext {...arrastre.contexto}>
           <SeccionesDelLienzo
             secciones={secciones}

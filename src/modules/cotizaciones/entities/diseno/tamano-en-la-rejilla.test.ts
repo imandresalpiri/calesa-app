@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Diseno } from '../diseno'
+import { esItemConNodo, type Diseno } from '../diseno'
 import { celda, disenoDe, disenoDeRejillaDePrueba, seccion } from './diseno-de-prueba.soporte'
 import { textoDeLaPieza } from './pieza-de-la-hoja'
 import { opcionesDelLugar, ponerTamano, tamanoQueEntra } from './tamano-en-la-rejilla'
@@ -11,7 +11,7 @@ const enComillas = (p: Parameters<typeof textoDeLaPieza>[0]) => `«${textoDeLaPi
 const extra = { pieza: 'seccion', seccion: 'extra' } as const
 
 const itemDe = (d: Diseno, nodo: string) =>
-  d.secciones.flatMap((s) => s.items).find((it) => it.tipo !== 'total' && it.nodo === nodo)
+  d.secciones.flatMap((s) => s.items).find((it) => esItemConNodo(it) && it.nodo === nodo)
 
 describe('el tamaño de una pieza en la rejilla', () => {
   it('crecer se topa con la vecina, el borde o el tope de filas; achicar siempre entra', () => {

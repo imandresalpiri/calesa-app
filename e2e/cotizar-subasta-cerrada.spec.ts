@@ -23,9 +23,10 @@ import { crearOrigenDeSubastaDeCotizar } from './soporte/cotizar-formula'
 import { limpiarGuardado, prepararGuardado } from './soporte/cotizar-guardar'
 import { literal, sql } from './soporte/sql'
 
-// El aviso de la hoja de cotizar cuando la subasta del vehículo elegido ya cerró (`docs/UX.md` › «Cotizar»): dice cuándo cerró y su situación real y ofrece
-// «Refrescar la subasta» (pide un toque: gasta cuota), «La ganamos» / «No la ganamos», «Elegir otro vehículo» y «Cotizar igual». No bloquea. En el panel del
-// vehículo, la fila de una subasta cerrada se marca. apibara se intercepta: ningún e2e llama a la real.
+// La subasta cerrada del vehículo elegido, uno de los avisos del vehículo (`docs/UX.md` › «Cotizar», docs/GLOSARIO.md › «Avisos del vehículo»): un botón de la
+// tarjeta abre su modal (`?panel=avisos-del-vehiculo`), donde el renglón dice cuándo cerró y su situación real, con una acción a la vista («Refrescar la subasta»:
+// pide un toque, gasta cuota) y las demás en su «⋯» («La ganamos» / «No la ganamos», «Elegir otro vehículo»); «Cotizar igual», al pie, deja el botón neutro. No
+// bloquea ni mueve la hoja. En el panel del vehículo, la fila de una subasta cerrada se marca. apibara se intercepta: ningún e2e llama a la real.
 test.describe.configure({ mode: 'serial' })
 
 const AUCTION = COPART['auction'] as Record<string, unknown>
@@ -152,7 +153,30 @@ test.afterAll(async () => {
   await borrarRolesDePrueba()
 })
 
-const aviso = (page: Page): Locator => page.getByRole('region', { name: 'Subasta cerrada' })
+const tarjetaDe = (page: Page): Locator => page.locator('[data-tarjeta-del-vehiculo]')
+const botonDeAvisos = (page: Page): Locator => tarjetaDe(page).locator('[data-avisos-del-vehiculo]')
+const modal = (page: Page): Locator => page.getByRole('dialog', { name: 'Avisos del vehículo' })
+const aviso = (page: Page): Locator => modal(page).locator('[data-aviso="subasta-cerrada"]')
+
+async function abrirLosAvisos(page: Page): Promise<void> {
+  await botonDeAvisos(page).click()
+  await expect(page).toHaveURL(/panel=avisos-del-vehiculo/)
+  await expect(aviso(page)).toBeVisible()
+}
+
+async function abrirMas(page: Page): Promise<Locator> {
+  await aviso(page).getByRole('button', { name: 'Más acciones: Subasta cerrada' }).click()
+  const menu = page.getByRole('menu')
+  await expect(menu).toBeVisible()
+  return menu
+}
+
+// Dónde está la tarjeta y dónde empieza la hoja: llegue o no un aviso, no cambia.
+async function cajas(page: Page) {
+  const tarjeta = await tarjetaDe(page).boundingBox()
+  const hoja = await page.locator('[data-hoja]').boundingBox()
+  return { tarjeta, hoja: hoja && { x: hoja.x, y: hoja.y, width: hoja.width } }
+}
 
 async function abrir(page: Page, clave: string, quien = duena): Promise<void> {
   await entrar(page, quien, { fresco: true })
@@ -163,43 +187,51 @@ async function abrir(page: Page, clave: string, quien = duena): Promise<void> {
 const situacionDe = (clave: string): string =>
   sql(`select situacion from public.vehiculos where id = ${literal(vehiculos[clave] ?? '')}::uuid`)
 
-test('E2E el aviso dice cuándo cerró y su situación, y ofrece cada salida', async ({ page }) => {
-  await abrir(page, 'cerrada')
+test('E2E el botón de la tarjeta abre los avisos: cuándo cerró, su situación y cada salida, sin mover la hoja', async ({
+  page,
+}) => {
+  await abrir(page, 'viva')
+  await expect(tarjetaDe(page)).toBeVisible()
+  await expect(botonDeAvisos(page)).toHaveCount(0)
+  const sinAvisos = await cajas(page)
+  await page.goto(`/cotizaciones/nuevo?origen=${origen.id}&vehiculo=${vehiculos['cerrada'] ?? ''}`)
+  await expect(botonDeAvisos(page)).toHaveText('Subasta cerrada')
+  expect(await cajas(page)).toEqual(sinAvisos)
+  await abrirLosAvisos(page)
   await expect(aviso(page)).toContainText('La subasta de este vehículo cerró el')
   await expect(aviso(page)).toContainText('Situación: Sin resolver.')
-  for (const nombre of [
-    'Refrescar la subasta',
-    'No la ganamos',
-    'Elegir otro vehículo',
-    'Cotizar igual',
-  ]) {
-    await expect(aviso(page).getByRole('button', { name: nombre })).toBeVisible()
-  }
-  await expect(aviso(page).getByRole('link', { name: 'La ganamos' })).toHaveAttribute(
+  await expect(aviso(page).getByRole('button', { name: 'Refrescar la subasta' })).toBeVisible()
+  const menu = await abrirMas(page)
+  await expect(menu.getByRole('menuitem')).toHaveCount(3)
+  await expect(menu.getByRole('menuitem', { name: 'La ganamos', exact: true })).toHaveAttribute(
     'href',
     new RegExp(`/logistica/vehiculo/${vehiculos['cerrada'] ?? ''}\\?ganada=si`),
   )
-  // No bloquea: la hoja sigue ahí con su botón de guardar.
-  await expect(page.locator('[data-hoja]')).toBeVisible()
-  // «Cotizar igual» lo cierra para esta hoja.
-  await aviso(page).getByRole('button', { name: 'Cotizar igual' }).click()
-  await expect(aviso(page)).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
+  // «Cotizar igual» lo cierra y deja el botón neutro, con cuántos hay; la hoja no se movió.
+  await modal(page).getByRole('button', { name: 'Cotizar igual' }).click()
+  await expect(modal(page)).toBeHidden()
+  await expect(botonDeAvisos(page)).toHaveText('Avisos: 1')
+  await expect(botonDeAvisos(page)).toHaveAttribute('data-avisos-del-vehiculo', 'neutro')
+  expect(await cajas(page)).toEqual(sinAvisos)
 })
 
 test('E2E sin fecha el aviso lo dice sin fecha; uno vivo o ya ganado no avisa', async ({
   page,
 }) => {
   await abrir(page, 'sinfecha')
+  await abrirLosAvisos(page)
   await expect(aviso(page)).toContainText('La subasta de este vehículo ya cerró.')
   await page.goto(`/cotizaciones/nuevo?origen=${origen.id}&vehiculo=${vehiculos['viva'] ?? ''}`)
-  await expect(page.locator('[data-hoja]')).toBeVisible()
-  await expect(aviso(page)).toHaveCount(0)
+  await expect(tarjetaDe(page)).toBeVisible()
+  await expect(botonDeAvisos(page)).toHaveCount(0)
   await page.goto(`/cotizaciones/nuevo?origen=${origen.id}&vehiculo=${vehiculos['ganado'] ?? ''}`)
-  await expect(page.locator('[data-hoja]')).toBeVisible()
-  await expect(aviso(page)).toHaveCount(0)
+  await expect(tarjetaDe(page)).toBeVisible()
+  await expect(botonDeAvisos(page)).toHaveCount(0)
 })
 
-test('E2E refrescar pide confirmar, dice el fallo con «Reintentar» y, si vuelve viva, el aviso se va', async ({
+test('E2E refrescar pide confirmar en el renglón, dice el fallo con «Reintentar» y, si vuelve viva, el aviso se va', async ({
   page,
 }) => {
   const cerrada: Respuesta = ficha(
@@ -221,6 +253,8 @@ test('E2E refrescar pide confirmar, dice el fallo con «Reintentar» y, si vuelv
   let respuesta: Respuesta = fallo('proveedor')
   await abrir(page, 'cerrada')
   const pedidos = await simularApibara(page, () => respuesta)
+  const antes = await cajas(page)
+  await abrirLosAvisos(page)
 
   await aviso(page).getByRole('button', { name: 'Refrescar la subasta' }).click()
   await expect(aviso(page)).toContainText('gasta cuota')
@@ -246,37 +280,42 @@ test('E2E refrescar pide confirmar, dice el fallo con «Reintentar» y, si vuelv
   await aviso(page).getByRole('button', { name: 'Refrescar la subasta' }).click()
   await aviso(page).getByRole('button', { name: 'Sí, refrescar' }).click()
   await expect(aviso(page)).toContainText('Consultada: la subasta sigue cerrada.')
-  await expect(aviso(page)).toBeVisible()
 
-  // Vuelve viva: la base la pasa a «En subasta» y el aviso desaparece.
+  // Vuelve viva: la base la pasa a «En subasta», el aviso se va y el modal lo dice; sin avisos, el botón tampoco está y la hoja no se movió.
   respuesta = viva
   await aviso(page).getByRole('button', { name: 'Refrescar la subasta' }).click()
   await aviso(page).getByRole('button', { name: 'Sí, refrescar' }).click()
+  await expect(modal(page)).toContainText('El vehículo ya no tiene avisos.')
   await expect(aviso(page)).toHaveCount(0)
   expect(situacionDe('cerrada')).toBe('en_subasta')
+  await page.keyboard.press('Escape')
+  await expect(modal(page)).toBeHidden()
+  await expect(botonDeAvisos(page)).toHaveCount(0)
+  expect(await cajas(page)).toEqual(antes)
 })
 
 test('E2E «No la ganamos» deja la situación en el aviso y la quita de las salidas', async ({
   page,
 }) => {
   await abrir(page, 'resolver')
-  await aviso(page).getByRole('button', { name: 'No la ganamos' }).click()
+  await abrirLosAvisos(page)
+  await (await abrirMas(page)).getByRole('menuitem', { name: 'No la ganamos' }).click()
   await expect(page.getByText('La marcaste como no ganada')).toBeVisible()
   await expect(aviso(page)).toContainText('Situación: No ganada.')
   expect(situacionDe('resolver')).toBe('no_ganada')
-  await expect(aviso(page).getByRole('button', { name: 'No la ganamos' })).toHaveCount(0)
-  await expect(aviso(page).getByRole('button', { name: 'Elegir otro vehículo' })).toBeVisible()
+  await expect((await abrirMas(page)).getByRole('menuitem')).toHaveText(['Elegir otro vehículo'])
 })
 
 test('E2E «Elegir otro vehículo» abre el panel en «Cierre subasta» y marca la que cerró', async ({
   page,
 }) => {
   await abrir(page, 'sinfecha')
-  await aviso(page).getByRole('button', { name: 'Elegir otro vehículo' }).click()
+  await abrirLosAvisos(page)
+  await (await abrirMas(page)).getByRole('menuitem', { name: 'Elegir otro vehículo' }).click()
+  await expect(modal(page)).toBeHidden()
   const panel = page.getByRole('dialog', { name: 'Vehículo' })
   await expect(panel).toBeVisible()
-  await expect(page).toHaveURL(/panel=vehiculo/)
-  await expect(page).toHaveURL(/lista=cierre/)
+  await expect(page).toHaveURL(/panel=vehiculo&.*lista=cierre/)
   await expect(panel.getByRole('tab', { name: 'Cierre subasta' })).toHaveAttribute(
     'aria-selected',
     'true',
@@ -294,11 +333,12 @@ test('E2E sin permiso para refrescar ni resolver no hay esos botones y dice a qu
   page,
 }) => {
   await abrir(page, 'permisos', sinPoder)
+  await abrirLosAvisos(page)
   await expect(aviso(page)).toContainText('La subasta de este vehículo cerró el')
   await expect(aviso(page)).toContainText('pídeselo a quien administra los roles')
   await expect(aviso(page).getByRole('button', { name: 'Refrescar la subasta' })).toHaveCount(0)
-  await expect(aviso(page).getByRole('button', { name: 'No la ganamos' })).toHaveCount(0)
+  await expect(aviso(page).getByRole('button', { name: /^Más acciones/ })).toHaveCount(0)
   await expect(aviso(page).getByRole('link', { name: 'La ganamos' })).toHaveCount(0)
   await expect(aviso(page).getByRole('button', { name: 'Elegir otro vehículo' })).toBeVisible()
-  await expect(aviso(page).getByRole('button', { name: 'Cotizar igual' })).toBeVisible()
+  await expect(modal(page).getByRole('button', { name: 'Cotizar igual' })).toBeVisible()
 })

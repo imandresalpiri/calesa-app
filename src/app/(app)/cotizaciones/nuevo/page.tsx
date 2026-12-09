@@ -22,6 +22,7 @@ import { HUECOS_DE_FORMULA_EN_LA_HOJA } from '@/modules/cotizaciones/pantallas/f
 import { ProveedorDeLaEdicionDeLaTabla } from '@/modules/cotizaciones/pantallas/tablas-hoja'
 import { requerirSesion, type EstadoDelLive } from '@/modules/equipo'
 import { getOrigenes, type OrigenResumen } from '@/modules/origenes'
+import { TarjetaDelVehiculoQuieta } from '@/modules/vehiculos/pantallas/cotizar'
 import { datosO } from '@/shared/lib/errores'
 import { puede } from '@/shared/lib/permisos'
 import { unParametro } from '@/shared/lib/rutas'
@@ -228,7 +229,9 @@ async function HojaDelOrigen({
       elegido={elegido}
       tope={topeDelTitulo(apertura.hoja)}
     >
-      <ProveedorDeLaRanuraDeLaCabecera>
+      <ProveedorDeLaRanuraDeLaCabecera
+        reservaDelVehiculo={<TarjetaDelVehiculoQuieta texto={elegido?.vehiculo.titulo ?? null} />}
+      >
         <ConProveedorDeLaHoja
           origenId={origen.id}
           cotizacionId={null}

@@ -57,8 +57,8 @@ La hoja es **configurable por origen**; reglas y base, en `docs/COTIZADOR.md`; c
      queda visible) y «Aplicar también a esta cotización» (apagada con motivo). Un conflicto ofrece «Volver a leer» sin perder lo elegido.
 2. **Pasos:** **fila 2**, tarjetas iguales (4 columnas desde 42 rem de ancho, 2 desde 20 y 1 debajo), cada una con su punto de estado (de
    acento = hecho o activo, gris = falta): «Hoja · Preventa» (o «· Final»), «Cliente» (con lead, su nombre; `?panel=cliente`), «Vista
-   previa» (`?panel=vista-previa`) y, sólo en la nueva y a quien puede, «Privada». **El vehículo**
-   (`?panel=vehiculo`) es la tarjeta grande entre los pasos y la hoja: «Selecciona o crea un vehículo» o su foto, su título y el lote o VIN.
+   previa» (`?panel=vista-previa`) y, sólo en la nueva y a quien puede, «Privada». **El vehículo** (`?panel=vehiculo`) es una tarjeta
+   en su lugar de la hoja (sin la pieza, arriba; apilada, primera): «Selecciona o crea un vehículo» o su foto, su título y el lote.
    - **«Hoja»** abre el **estado de la cotización** (`?panel=estado-de-la-cotizacion`). Preventa: qué es y, de vehículo, cliente y permiso de
      marcar final, «Listo» o «Falta» (sin el permiso, a quién pedirlo). En una guardada, además «Marcar final…» (apagada con motivo, también
      con cambios sin guardar). Final: «Es final», quién la marcó y cuándo (con `actividad.ver`, mientras la actividad lo guarde) y que el
@@ -69,8 +69,8 @@ La hoja es **configurable por origen**; reglas y base, en `docs/COTIZADOR.md`; c
      la tarjeta del vehículo y sin guardar la cotización; sin red, «Crear vehículo» apagado con su motivo. Pestañas «Últ. cotización» y «Cierre subasta»; del elegido, «Historial de cotizaciones» (`?ver=historial`) y
      el tipo de vehículo de la tabla, en una fila deslizable (se guarda en él). Sin `vehiculos.ver` del origen, sólo el título. ↗ abre
      el vehículo en otra pestaña sin elegir.
-   - **Subasta cerrada** (glosario): un aviso con «Refrescar la subasta» (confirma: gasta cuota), «La ganamos» / «No la ganamos», «Elegir
-     otro vehículo» y «Cotizar igual». No frena guardar.
+   - **Avisos del vehículo** (glosario): un botón en la tarjeta («Subasta cerrada», «No se puede usar») abre su modal: un renglón por aviso,
+     una acción a la vista (refrescar confirma: gasta cuota) y las demás en su «⋯»; «Cotizar igual», al pie, lo deja neutro. No frena guardar.
    - **Cliente:** desde 3 letras o `#n`, entre los leads que quien cotiza ve; sin buscar, «míos» por `reciente_en`; «+» abre «Nuevo lead» y
      elige al creado.
    - **Lead y vehículo son obligatorios salvo con las claves del rol en ese origen** (`cotizaciones.crear.sin_lead`, `.sin_vehiculo`; la
@@ -419,16 +419,14 @@ RPC de cada módulo: su `CLAUDE.md`.
   A la vista sólo los interruptores que guardan al instante (y el campo del nombre de saludo), los enlaces del texto y las acciones de la página («Nuevo …», «Invitar»).
 - **Ancho en Configuración y Perfil:** sin tope (tampoco el esqueleto); tarjetas en columnas de ≈ 20 rem; ancho legible sólo el texto
   corrido y los formularios.
-- **Cargando**: cada
-  página de `(app)` con su `loading.tsx` de la forma de lo que dibuja (`scripts/guardas/estados-de-ruta.test.ts`).
+- **Cargando**: cada página de `(app)` con su `loading.tsx` de la forma de lo que dibuja (`scripts/guardas/estados-de-ruta.test.ts`).
 - **Atrás, adelante, recargar y copiar el enlace** (toda pantalla con sesión): «Ir atrás», «Ir adelante» (el historial del navegador) y
   «Recargar la página», a la izquierda de la barra, con el saludo y los tipos de cambio a su derecha (bajo 28 rem no hay
   saludo y los tipos van al pie del menú); sin página a donde ir, apagado con `title` (sin Navigation API, «Ir adelante» queda encendido y sin efecto). «Copiar enlace»,
   en el menú del usuario. **Flotantes y pegajosos:** lo flotante publica su lugar (`--reserva-flotante-derecha`,
   `-abajo`) y el marco el alto de la barra (`--alto-de-la-barra`): lo pegado abajo lo deja libre (`deja-libre-lo-flotante`) y lo pegajoso de
   arriba va a `top-(--alto-de-la-barra)` (guarda `flotantes-sin-tapar`).
-- **Destructivas:** papelera (vehículos, cotizaciones, leads) con «Deshacer» 10 s; purga y baja de usuario, diálogo que nombra el objeto;
-  masivas irreversibles, confirmación tipeada.
+- **Destructivas** (`.claude/rules/ui.md`): la papelera (vehículos, cotizaciones, leads) con «Deshacer» 10 s.
 - **Fotos:** toda foto abre el visor (`?visor=`: ← →, Esc, «3 de 12», miniaturas) en la tocada.
 - **Vistos** (`/perfil` › «Vistos»): en las listas de vehículos, leads, cotizaciones, repuestos, logística y los chips de la agenda, lo no
   abierto en **negrita** y lo último visto con borde de acento y un ojo, con texto para el lector. Sin saber qué se abrió, sin negritas.
@@ -442,8 +440,7 @@ RPC de cada módulo: su `CLAUDE.md`.
 - **Atajos:** `Ctrl/Cmd+K` buscar · `N` nuevo de la pantalla (si no hay, un lead) · `Shift+N` «Nuevo» · `Ctrl/Cmd+S` guardar (alta de
   vehículo: y cerrar; «Nuevo lead»: y otro) · `Ctrl/Cmd+Enter` guardar y seguir · `Ctrl/Cmd+B` plegar el menú · `Esc` cerrar o volver · `?`
   «Atajos de teclado». `Shift+N` y `?` no se disparan mientras se escribe.
-- **Filtros:** el **botón de filtros** (sólo el ícono, a la izquierda del buscador: «Filtros, N
-  activos», con insignia); panel lateral si el listado mide 40 rem o más (si no, hoja inferior), chips activos y «limpiar»; vistas guardadas
+- **Filtros:** el **botón de filtros** (sólo el ícono, a la izquierda del buscador: «Filtros, N activos», con insignia); panel lateral si el listado mide 40 rem o más (si no, hoja inferior), chips activos y «limpiar»; vistas guardadas
   por usuario. Un formulario vuelve con `returnTo`.
 - **«Filtrar | Ordenar»** (en `/leads`, `/vehiculos`, `/cotizaciones` y los proyectos de `/repuestos`): «Ordenar» (`?modo=ordenar`, lo
   guarda la vista) muestra primero los que cumplen todos y, bajo «No cumplen los filtros», el resto, cada uno en su orden. La
@@ -1051,8 +1048,7 @@ Configuración › Orígenes › «Para todos los orígenes» › Vigencia (`?pa
 ### Cotización: hoja (estados propios)
 
 Configuración › Orígenes › un origen › Hoja (`/configuracion/origenes/<id>/hoja?formula=<fórmula>`): la hoja en un lienzo donde se elige
-cada pieza (sección, celda, ítem, cabecera, tarjeta del total) y se edita en el inspector, un drawer. Las filas sin lugar se suman desde
-«Sin lugar en la hoja», otro.
+cada pieza (sección, celda, ítem, cabecera, tarjetas del total y del vehículo) y se edita en el inspector, un drawer.
 
 - **Quién entra:** como «Fórmula». Abre el borrador o la publicada; sin diseño lo dice (aquí no se crea).
 - **El lienzo:** cifras de prueba y el diseño en edición, visto por quien lo ve todo, `inert`; cada pieza tiene «Elegir «X»». Con un drawer
@@ -1064,7 +1060,7 @@ cada pieza (sección, celda, ítem, cabecera, tarjeta del total) y se edita en e
   `title` («Va arriba», «Va abajo»).
 - **Mover:** arrastrar a un lugar libre de su sección o de otra; nada se corre, la marca dice qué pasaría y donde no entra no se mueve nada.
   Una sección avanzada se intercambia con otra de su lista. Teclado: Alt+flechas (mover), Alt+Shift+flechas (ancho y alto). Cada movida se
-  anuncia y la que no se hace dice por qué. **El total** no va a una sección avanzada ni con nivel.
+  anuncia y la que no se hace dice por qué. **El total** y **el vehículo** no van a una sección avanzada ni con nivel.
 - **Lugar:** 12 columnas, alto hasta 4 filas; desde 64 rem de hoja cada pieza se ve en el lugar y el tamaño guardados (Laptop y Grande),
   mida lo que mida su sección, y en una celda angosta la letra del valor baja si no entra. Crecer nunca empuja ni achica a otra pieza (la opción
   que no entra, apagada con su motivo). En la vista que apila no se mueve ni se arrastra un borde (lo dice). «Avanzado» sólo tiene
@@ -1074,7 +1070,7 @@ cada pieza (sección, celda, ítem, cabecera, tarjeta del total) y se edita en e
   el rótulo a medio escribir, pregunta. Contiene: sección (título, Principal | Avanzado y, en una principal, «Piezas, por defecto: Arriba |
   Abajo»; quién ve y edita), celda (rótulo y formato editan la fila de la fórmula; niveles; **«Ayuda»**: hasta 8 bloques Título, Texto,
   Enlaces o Tabla, 3 tablas, cada uno con «En el Modo Live»), atajos, interruptor, cabecera (modos de tipo de cambio y «Ver total en moneda
-  local») y tarjeta del total (qué nodos y qué «aparte»; una vez, en una sección principal sin nivel). Variante y subtotal no
+  local»), tarjetas del total (qué nodos y qué «aparte») y del vehículo, una vez cada una. Variante y subtotal no
   cambian de fila. En «Aspecto», toda pieza de una sección principal lleva «Va: Como la sección | Arriba | Abajo».
 - **En el Modo Live (un bloque de la ayuda):** «Se ve en el Live» en un título, un texto o unos enlaces; en una tabla, «Columnas que se ven»
   (con todas apagadas no se dibuja), «Título en el Live» (vacío, el mismo) y «Filas que se ven», en un área de alto fijo. Con más de 50,
@@ -1084,7 +1080,7 @@ cada pieza (sección, celda, ítem, cabecera, tarjeta del total) y se edita en e
   «(retirado)». Con `equipo.roles.gestionar`, «+ Nuevo nivel». Un rechazo de la base marca la pieza.
 - **Aspecto:** escalas y color del catálogo («+ Nuevo color», `?color=nuevo`); el valor por defecto no se escribe. Un color fuera del
   catálogo publicar lo rechaza; sin catálogo, sin colores.
-- **Sin lugar en la hoja (N):** el botón de la barra abre su drawer (`?panel=sin-lugar`); «Agregar» suma la fila y elige la pieza (nunca dos a la vez).
+- **Sin lugar en la hoja (N):** el botón de la barra abre su drawer (`?panel=sin-lugar`); «Agregar» suma la fila (o la tarjeta del vehículo) y la elige.
 - **Avisos** (no frenan guardar): un botón con su número (sin avisos no está) abre `?panel=avisos-del-diseno`: lo deducible restando sin un
   nivel y «Revisa el diseño: <regla de la base>», con «Ir a la pieza».
 - **Guardar el borrador:** `PT409` pierde lo no guardado; ningún otro fallo. **Publicar…** (`?panel=publicar-formula`) apagado con cambios

@@ -4,6 +4,10 @@ import { esquemaDefinicion } from '../formula'
 import { celda, disenoDe, formulaDePrueba, seccion } from './diseno-de-prueba.soporte'
 import { MOTIVO_DEL_TOPE_DE_PIEZAS } from './insercion-del-diseno'
 import { itemParaSumar, ofertasParaSumar } from './ofertas-para-sumar'
+import {
+  MOTIVO_DEL_VEHICULO_FUERA_DE_LUGAR,
+  MOTIVO_DEL_VEHICULO_REPETIDO,
+} from './pieza-del-vehiculo'
 import { MOTIVO_DEL_TOTAL_EN_AVANZADO, MOTIVO_DEL_TOTAL_REPETIDO } from './total-de-la-hoja'
 
 const PRINCIPAL = { presentacion: 'principal' } as const
@@ -47,7 +51,7 @@ const conTabla = esquemaDefinicion.parse({
 describe('lo que ofrece el «+» de una sección', () => {
   it('cada tipo con las filas que puede dibujar y no están en la hoja', () => {
     const d = disenoDe([seccion('s', [celda('a'), celda('b')])])
-    const [celdas, variante, atajos, interruptor, subtotal, total] = ofertasParaSumar(
+    const [celdas, variante, atajos, interruptor, subtotal, total, vehiculo] = ofertasParaSumar(
       formulaDePrueba,
       d,
       PRINCIPAL,
@@ -60,6 +64,12 @@ describe('lo que ofrece el «+» de una sección', () => {
     expect(total).toEqual({
       tipo: 'total',
       etiqueta: 'Tarjeta del total',
+      candidatos: [],
+      motivo: null,
+    })
+    expect(vehiculo).toEqual({
+      tipo: 'vehiculo',
+      etiqueta: 'Tarjeta del vehículo',
       candidatos: [],
       motivo: null,
     })
@@ -81,6 +91,22 @@ describe('lo que ofrece el «+» de una sección', () => {
     const ubicado = disenoDe([seccion('s', [celda('a'), { tipo: 'total' }])])
     expect(ofertasParaSumar(formulaDePrueba, ubicado, PRINCIPAL)[5]?.motivo).toBe(
       MOTIVO_DEL_TOTAL_REPETIDO,
+    )
+  })
+
+  it('la tarjeta del vehículo, con su motivo si ya está o la sección no la admite', () => {
+    const d = disenoDe([seccion('s', [celda('a')])])
+    for (const s of [
+      { presentacion: 'avanzado' as const },
+      { ...PRINCIPAL, nivel_ver: 'costos' },
+    ]) {
+      expect(ofertasParaSumar(formulaDePrueba, d, s)[6]?.motivo).toBe(
+        MOTIVO_DEL_VEHICULO_FUERA_DE_LUGAR,
+      )
+    }
+    const ubicado = disenoDe([seccion('s', [celda('a'), { tipo: 'vehiculo' }])])
+    expect(ofertasParaSumar(formulaDePrueba, ubicado, PRINCIPAL)[6]?.motivo).toBe(
+      MOTIVO_DEL_VEHICULO_REPETIDO,
     )
   })
 
@@ -121,5 +147,6 @@ describe('la pieza que se suma', () => {
       nodo: 'total',
     })
     expect(itemParaSumar(conTabla, 'total', '')).toEqual({ tipo: 'total' })
+    expect(itemParaSumar(conTabla, 'vehiculo', '')).toEqual({ tipo: 'vehiculo' })
   })
 })
