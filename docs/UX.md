@@ -81,8 +81,9 @@ La hoja es **configurable por origen**; reglas y base, en `docs/COTIZADOR.md`; c
    - **Con una variante en par** (glosario): lo que cambia según la opción va en dos celdas lado a lado, lo común una vez y dos totales;
      «Guardar» crea las dos **cotizaciones hermanas**.
 3. **La hoja:** piezas en su lugar de la rejilla; DOM, `Tab` y vista apilada en orden de lectura. Cada monto es una **XCell**
-   (`src/shared/ui/xcell/CLAUDE.md`) de alto fijo, con acciones candado · ⚙ · ? · ↺; una apagada dice su motivo al tocarla. **Una celda que
-   quien mira no puede ver no se dibuja ni llega**; la que no puede editar lleva candado. «Avanzado» abre un modal. **Recalcula en la base**
+   (`src/shared/ui/xcell/CLAUDE.md`) de una línea: rótulo · valor · candado · ⚙ · ? · ↺ (sin lugar, «…» en el rótulo y menos letra en la cifra);
+   al editar, toda la celda es el campo, con el rótulo en su borde. Una apagada dice su motivo al tocarla. **Una celda que quien mira no puede
+   ver no se dibuja ni llega**. «Avanzado» abre un modal. **Recalcula en la base**
    150 ms después de la última tecla.
    - **El ⚙** (`?ajuste=celda&nodo=`): el valor por defecto de las nuevas (publica la versión siguiente; la hoja sigue en la suya);
      «Aplicar también a esta cotización». El de una celda de tipo de cambio lo cambia para toda la empresa (las guardadas conservan el

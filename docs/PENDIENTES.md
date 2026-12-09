@@ -276,7 +276,6 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** Hoja: el modal «Avanzado» apila con los 16 rem por pieza.
 - **[—]** `<ListaDeCatalogo>` en un drawer elige tabla por la pantalla — `@container`.
 - **[—]** En el celular al 200 % el «⋯» de la fase queda sobre la ✕.
-- **[—]** Una XCell `mitad` o `tercio` angosta baja sus acciones (88 px).
 - **[—]** Celular: cada paso de la puesta en marcha ocupa media pantalla.
 - **[—]** La cabecera del resumen de una cotización llena el celular al 200 %.
 - **[—]** La imagen grande del resumen puede verse un instante vacía — `img.decode()`.

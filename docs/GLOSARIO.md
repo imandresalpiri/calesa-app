@@ -513,13 +513,13 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Lugar libre (de la rejilla)** — `lugarLibre()`: donde una pieza entra sin pisar otra.
 - **Orden de lectura** — `enOrdenDeLectura()`: por fila y columna, el del DOM; con **grupos de filas**, primero el de arriba. No: «orden declarado».
 - **Bloque del avanzado** — `avanzado: { fila }`: la fila con el total suelto y «Avanzado».
-- **Relleno** — `relleno` (`chico` | `medio` | `grande`): espacio interior.
+- **Relleno** — `relleno` (`minimo` | `chico` | `medio` | `grande`): espacio interior; el mínimo lleva sus celdas al mínimo.
 - **Separación** — `separacion` (`chica` | `media` | `grande`): espacio entre celdas.
 - **Alineación (de la sección)** — `alineacion` (`arriba` | `abajo`): dónde se pegan sus piezas si es más alta que ellas; una
   pieza puede llevar la suya («Va»). También en el acomodo del alta.
 - **Grupos de filas** — `gruposDeLasFilas()`: las piezas de arriba y las de abajo, con lo que sobra en medio.
-- **Densidad (de una sección)** — `densidad`: relleno de sus celdas. No es la **Densidad** de la persona.
-- **Letra** — `letra` (`chica` | `normal` | `grande`): tamaño del texto de una pieza.
+- **Densidad (de una sección)** — `densidad`: relleno de sus celdas (no con el relleno mínimo). No es la **Densidad** de la persona.
+- **Letra** — `letra` (`muy-chica` | `chica` | `normal` | `grande`): tamaño del texto de una pieza.
 - **Énfasis** — `enfasis` (`normal` | `fuerte`): peso de valores y chips.
 - **Dato del vehículo (de una celda)** — `dato_del_vehiculo`: qué columna de la tabla casa con qué campo.
 - **Nivel de acceso** — `cotizaciones_niveles`, `cotizaciones.nivel.<clave>.ver|editar`: quién ve y edita una celda.
