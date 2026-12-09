@@ -46,6 +46,8 @@ type Props = {
   insignias?: ReactNode
   // Si es privada (glosario: «Cotización privada»): su insignia va tras la vigencia, antes de las de las áreas.
   privada?: boolean
+  // El modal del estado de la cotización, ya armado por la página: «Hoja · Preventa» (o «· Final») lo abre.
+  estado?: ReactNode
 }
 
 // La cabecera de una cotización guardada: «Cotización n.º N», su clase, hasta cuándo vale (o «Vencida»), las insignias de las áreas («Aprobar» o «Aprobada», «Reportada»…),
@@ -73,6 +75,7 @@ export function CabeceraDeLaGuardada({
   acciones,
   insignias,
   privada = false,
+  estado,
 }: Props) {
   const { zonaHoraria } = useRegional()
   return (
@@ -111,7 +114,12 @@ export function CabeceraDeLaGuardada({
           <RanuraDeLaCabecera reserva={reservaDeLaCabecera} />
         </div>
       </div>
-      <PasosDeLaHoja clase={clase} cliente={<TarjetaDelClienteDeSoloLectura nombre={cliente} />} />
+      <PasosDeLaHoja
+        clase={clase}
+        cliente={<TarjetaDelClienteDeSoloLectura nombre={cliente} />}
+        estado={estado}
+        estadoConTab
+      />
       {barra === undefined ? null : <div className="min-w-0">{barra}</div>}
     </header>
   )

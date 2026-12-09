@@ -10,6 +10,15 @@ describe('pasosDeLaHoja', () => {
     ])
   })
 
+  it('con el estado de la cotización, «Hoja» abre su panel', () => {
+    const [hoja] = pasosDeLaHoja({
+      clase: 'preventa',
+      vistaPrevia: null,
+      estado: 'estado-de-la-cotizacion',
+    })
+    expect(hoja?.panel).toBe('estado-de-la-cotizacion')
+  })
+
   it('una final lo dice en la hoja', () => {
     expect(pasosDeLaHoja({ clase: 'final', vistaPrevia: null }).map((p) => p.etiqueta)).toEqual([
       'Hoja · Final',

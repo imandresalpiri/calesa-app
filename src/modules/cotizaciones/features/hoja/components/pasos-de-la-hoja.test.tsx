@@ -11,16 +11,20 @@ function montar({
   clase = 'preventa',
   cliente = <TarjetaDelClienteDeSoloLectura nombre={null} />,
   privada = null,
+  estado,
+  estadoConTab,
 }: {
   vistaPrevia?: boolean
   clase?: 'preventa' | 'final'
   cliente?: ReactNode
   privada?: ReactNode
+  estado?: ReactNode
+  estadoConTab?: boolean
 } = {}) {
   const cambios = vi.fn<(e: UrlUpdateEvent) => void>()
   const nav = (
     <ProveedorDeLaRanuraDeLaCabecera>
-      <PasosDeLaHoja clase={clase} cliente={cliente} />
+      <PasosDeLaHoja clase={clase} cliente={cliente} estado={estado} estadoConTab={estadoConTab} />
       <PasoDePrivada privada={privada} />
     </ProveedorDeLaRanuraDeLaCabecera>
   )
@@ -59,6 +63,25 @@ describe('PasosDeLaHoja', () => {
   it('una final dice «Hoja · Final»', () => {
     montar({ clase: 'final' })
     expect(pasos()[0]).toBe('Hoja · Final')
+  })
+
+  it('con el modal del estado, «Hoja» es el paso en que se está y lo abre por la URL', async () => {
+    const cambios = montar({ estado: <span>el modal</span> })
+    const hoja = screen.getByRole('button', { name: 'Hoja · Preventa' })
+    expect(hoja.getAttribute('aria-current')).toBe('step')
+    expect(hoja.tabIndex).toBe(-1)
+    expect(screen.getByText('el modal')).toBeDefined()
+    fireEvent.click(hoja)
+    await waitFor(() => {
+      expect(cambios.mock.calls.at(-1)?.[0].searchParams.get('panel')).toBe(
+        'estado-de-la-cotizacion',
+      )
+    })
+  })
+
+  it('en una guardada, «Hoja» va en el orden de Tab', () => {
+    montar({ clase: 'final', estado: null, estadoConTab: true })
+    expect(screen.getByRole('button', { name: 'Hoja · Final' }).tabIndex).toBe(0)
   })
 
   it('«Vista previa» abre su panel por la URL', async () => {

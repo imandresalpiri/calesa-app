@@ -33,6 +33,7 @@ import {
   type Quien,
   type QuienDaDeAlta,
 } from '../vehiculo-de-la-hoja'
+import { EstadoDeEstaGuardada } from './estado-de-la-guardada'
 import { HUECOS_DE_LA_GUARDADA, dibujarHuecos } from './huecos-de-la-guardada'
 import { HojaDeLaGuardada, LaHermana } from './hoja-de-la-guardada'
 import { esHermanaSola, leerElParDeLaGuardada } from './par-de-la-guardada'
@@ -223,6 +224,7 @@ async function Cotizacion({
                 acciones={dibujarHuecos(HUECOS_DE_LA_GUARDADA, 'Acciones', props)}
                 insignias={dibujarHuecos(HUECOS_DE_LA_GUARDADA, 'Insignias', props)}
                 privada={hoja.cotizacion.privada === true}
+                estado={<EstadoDeEstaGuardada hoja={hoja} permisos={sesion.permisos} />}
               />
               <LaHermana hoja={hoja} delPar={delPar} />
               {dibujarHuecos(HUECOS_DE_LA_GUARDADA, 'BajoLaCabecera', props)}
