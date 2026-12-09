@@ -536,7 +536,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Planilla EE. UU.** — `origenes.clave = 'planilla_usa'`: origen de ejemplo.
 - **Tipo de cambio unificado y aduana** — claves `unificado`, `aduana` de `tipos_cambio`.
 - **Transporte (tabla por ruta)** — `transporte_usa_bolivia`, `transporte_usa_chile`: tarifa por tipo.
-- **Semilla del cotizador** — `supabase/semillas/cotizador-*.sql`: fórmulas v1 de ejemplo.
+- **Semilla del cotizador** — `supabase/semillas/cotizador-*.sql`: el cotizador de la demo; lo escribe `pnpm semilla:cotizador`.
 - **Avanzado** — `presentacion: 'avanzado'`: sección en un modal aparte.
 - **Sección (de la hoja)** — `diseno.secciones[]`: bloque de ítems con título y nivel.
 - **Celda (de la hoja)** — ítem `celda`: la `XCell` de un nodo.

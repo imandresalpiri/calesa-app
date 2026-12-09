@@ -3,7 +3,8 @@
 La fórmula de un origen vive en `formulas.definicion` y `formulas.params` (jsonb) y se versiona entera. Dos candados con las mismas reglas
 impiden publicar una rota: `validar.ts` (`src/modules/cotizaciones/entities/`) y `validar_formula()`, con el juego común
 `entities/casos-de-formula.json` y el corpus `supabase/tests/corpus-de-formula.json`. La evalúan `entities/motor.ts` y `evaluar_formula()`.
-La pantalla: `docs/UX.md`.
+La pantalla: `docs/UX.md`. La semilla (`supabase/semillas/cotizador-*.sql`) es el cotizador de la demo —la fórmula activa de cada origen con su
+hoja, su tarjeta y sus tablas; los tipos de cambio, los colores y los niveles—: la escribe `pnpm semilla:cotizador` y no se edita a mano.
 
 ## Forma
 
