@@ -3,6 +3,7 @@ import {
   accionesDe,
   abreConSuCaracter,
   candadosDe,
+  cuantasAcciones,
   estadosDe,
   hayCambio,
   leerTipeado,
@@ -284,5 +285,24 @@ describe('candadosDe y notasDe (4.13-3c)', () => {
       principal: 'xc0',
       secundario: 'xc1',
     })
+  })
+})
+
+describe('cuantasAcciones', () => {
+  const ninguna = { alAyudar: null, alAjustar: null, restablecer: null }
+  const f = () => undefined
+
+  it('sin marca, candados ni botones es 0', () => {
+    expect(cuantasAcciones({ marca: undefined, candados: [], acciones: ninguna })).toBe(0)
+  })
+
+  it('cuenta la marca, cada candado, el ⚙, la ayuda y ↺ que se dibujan', () => {
+    const todas = { alAyudar: f, alAjustar: f, restablecer: 'Volver al sugerido' }
+    expect(cuantasAcciones({ marca: 'xm', candados: [], acciones: ninguna })).toBe(1)
+    expect(cuantasAcciones({ marca: undefined, candados: [1, 2], acciones: ninguna })).toBe(2)
+    expect(
+      cuantasAcciones({ marca: undefined, candados: [], acciones: { ...ninguna, alAyudar: f } }),
+    ).toBe(1)
+    expect(cuantasAcciones({ marca: 'xm', candados: [1], acciones: todas })).toBe(5)
   })
 })

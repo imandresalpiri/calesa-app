@@ -104,8 +104,7 @@ export const SEPARACION = {
 } as const
 export const DENSIDAD = {
   comoda: '',
-  compacta:
-    '[--xcell-relleno:calc(var(--spacing)*1)] [--xcell-separacion:calc(var(--spacing)*0.5)] [--xcell-alto:40px]',
+  compacta: '[--xcell-relleno:calc(var(--spacing)*1)] [--xcell-alto:40px]',
 } as const
 // Con el relleno mínimo las celdas también van al mínimo: 2 px de relleno y sin alto mínimo (la línea de la letra manda). Va en lugar de la densidad
 // (las dos escriben las mismas variables y ganaría el orden de la hoja de estilos). El alto es `0px`, nunca `auto`: dentro del `calc()` de la fila de la

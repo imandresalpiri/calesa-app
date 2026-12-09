@@ -139,7 +139,7 @@ describe('el aspecto en clases', () => {
       tono: 'verde',
     } as const
     expect(claseDelMarcoDeLaSeccion(s)).toBe(
-      '@container grid min-w-0 content-start gap-3 rounded-(--radius-card) border border-[color:var(--tono-borde,var(--color-line))] bg-(--color-surface) p-6 [--xcell-relleno:calc(var(--spacing)*1)] [--xcell-separacion:calc(var(--spacing)*0.5)] [--xcell-alto:40px] [--text-sm:var(--text-base)] font-semibold',
+      '@container grid min-w-0 content-start gap-3 rounded-(--radius-card) border border-[color:var(--tono-borde,var(--color-line))] bg-(--color-surface) p-6 [--xcell-relleno:calc(var(--spacing)*1)] [--xcell-alto:40px] [--text-sm:var(--text-base)] font-semibold',
     )
     expect(claseDeLaRejillaDeCeldas(s)).toBe('grid grid-cols-12 gap-x-0 gap-y-2 @3xs:gap-x-2')
     expect(claseDelTitulo(s)).toBe(
@@ -149,7 +149,7 @@ describe('el aspecto en clases', () => {
     expect(claseDelTitulo({ letra: 'chica' })).toBe(TITULO)
     // Sin marco (el modal «Avanzado»): sin borde, fondo ni relleno; la densidad y la letra quedan.
     expect(claseDelMarcoDeLaSeccion(s, { sinMarco: true })).toBe(
-      '@container grid min-w-0 content-start gap-3 [--xcell-relleno:calc(var(--spacing)*1)] [--xcell-separacion:calc(var(--spacing)*0.5)] [--xcell-alto:40px] [--text-sm:var(--text-base)] font-semibold',
+      '@container grid min-w-0 content-start gap-3 [--xcell-relleno:calc(var(--spacing)*1)] [--xcell-alto:40px] [--text-sm:var(--text-base)] font-semibold',
     )
   })
 

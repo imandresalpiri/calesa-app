@@ -2,13 +2,14 @@
 
 // La celda de la hoja de cotizar (`docs/COTIZADOR.md` › «Binding con la XCell»). Dibuja y maneja UNA celda a partir de props: no lee la base y
 // no calcula nada, dice «esta celda pasó a N» (`onCommit`) o «volver» (`onReset`) y la base recalcula (4.13). Ver `CLAUDE.md` de esta carpeta.
-import { Fragment, memo, useId, useRef, type KeyboardEvent } from 'react'
+import { Fragment, memo, useId, useRef, type CSSProperties, type KeyboardEvent } from 'react'
 import { useRegional } from '../regional'
 import { AccionesDeXCell, PARADA_DE_ACCIONES_DESDE, RotuloDeXCell } from './cabecera-de-xcell'
 import { RAIZ } from './clases'
 import {
   accionesDe,
   candadosDe,
+  cuantasAcciones,
   estadosDe,
   notaDe,
   notasDe,
@@ -18,6 +19,7 @@ import {
 } from './estado'
 import { LadoDeXCell } from './lado-de-xcell'
 import { CalculadoDeXCell, NotaDeXCell } from './nota-de-xcell'
+import { textoPlanoDeValor } from './texto-de-valor'
 import { useToqueDeLaCelda } from './toque-de-xcell'
 import { useEdicion, type DatosDeLado, type Lado } from './use-edicion'
 
@@ -149,9 +151,31 @@ function notasDeLaCelda(
   })
 }
 
+// Lo que la fila le descuenta al ancho de la cifra (`xcell.css`, `--xcell-tope`): cuántas acciones dibuja y, en un par, los caracteres de cada lado (el
+// que se ve primero y el otro). Variables en el `style` de la raíz: ningún nodo más por celda.
+function estiloDeLaFila(
+  props: XCellProps,
+  orden: Lado[],
+  regional: ReturnType<typeof useRegional>,
+  acciones: number,
+): CSSProperties {
+  const estilo: Record<string, string> = { '--xcell-n-acciones': String(acciones) }
+  const [primero, segundo] = orden
+  if (primero !== undefined && segundo !== undefined) {
+    const cifras = (lado: Lado) =>
+      String(
+        textoPlanoDeValor({ ...datosDeLado(props, lado), moneda: props.currency }, regional, false)
+          .length,
+      )
+    estilo['--xcell-cifras-a'] = cifras(primero)
+    estilo['--xcell-cifras-b'] = cifras(segundo)
+  }
+  return estilo as CSSProperties
+}
+
 function XCellBase(props: XCellProps) {
   const { id, label, currency, suggested, overridden, onReset } = props
-  const { locale } = useRegional()
+  const regional = useRegional()
   const uid = useId()
   const principalRef = useRef<HTMLElement | null>(null)
 
@@ -164,7 +188,7 @@ function XCellBase(props: XCellProps) {
   const edicion = useEdicion({
     ladoDe: (lado) => datosDeLado(props, lado),
     bloqueado,
-    locale,
+    locale: regional.locale,
     onCommit: props.onCommit,
   })
   const notas = notasDeLaCelda(uid, props, edicion.edicion?.aviso, candados)
@@ -203,6 +227,7 @@ function XCellBase(props: XCellProps) {
       data-par={hayPar ? '' : undefined}
       data-aviso={notas.aviso?.nota.texto}
       className={RAIZ}
+      style={estiloDeLaFila(props, orden, regional, cuantasAcciones({ ...notas, acciones }))}
       onKeyDown={(evento) => {
         teclasDeLaCelda(evento, principalRef.current)
       }}

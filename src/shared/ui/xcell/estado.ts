@@ -83,6 +83,23 @@ function aDondeVuelve(e: EntradaDeAcciones): string {
   return e.handEdited === true ? 'Volver al calculado' : 'Volver al sugerido'
 }
 
+// Cuántas cosas dibuja la fila de acciones: la marca «Editado a mano», un candado por motivo, el ⚙, la ayuda y ↺. Es lo que la celda le descuenta al ancho
+// del valor (`--xcell-n-acciones` en `xcell.css`): las acciones nunca bajan de línea, así que si no entra todo baja la letra de la cifra.
+export function cuantasAcciones(e: {
+  marca: string | undefined
+  candados: readonly unknown[]
+  acciones: Pick<Acciones, 'alAyudar' | 'alAjustar' | 'restablecer'>
+}): number {
+  const { acciones } = e
+  return (
+    (e.marca === undefined ? 0 : 1) +
+    e.candados.length +
+    (acciones.alAjustar === null ? 0 : 1) +
+    (acciones.alAyudar === null ? 0 : 1) +
+    (acciones.restablecer === null ? 0 : 1)
+  )
+}
+
 export type Tipeado = { ok: true; valor: number | null } | { ok: false; aviso: string }
 
 // Lo que se escribe, con el lector de toda la app (`leerNumeroTipeado`, 4-25) y el locale de la empresa: en es-BO «1.234» es 1234 y «1.5» no se
