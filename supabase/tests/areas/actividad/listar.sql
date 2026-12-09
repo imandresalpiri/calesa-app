@@ -100,11 +100,12 @@ begin
   v_fila := (select x from jsonb_array_elements(v_resp -> 'filas') x where (x ->> 'id')::bigint = v_cambio);
   if v_fila is null or (v_fila ->> 'visible')::boolean or v_fila -> 'campos' <> '[]'::jsonb then raise exception 'T2: la página de D: %', v_fila; end if;
   -- T3: la página de D (no ve el lead) no trae un solo valor ni las columnas de la frase.
-  if v_resp::text ~ '(ACT lista|secreto|79199|\m9182[0-9]{5}\M)' then raise exception 'T3: la página trajo un valor: %', v_resp; end if;
+  -- Un número se busca entero y entre `\m…\M`: un trozo suelto aparece a veces dentro de un uuid de la respuesta.
+  if v_resp::text ~ '(ACT lista|secreto|\m(591)?79199[0-9]{3}\M|\m9182[0-9]{5}\M)' then raise exception 'T3: la página trajo un valor: %', v_resp; end if;
   if v_fila ?| array['registro_titulo', 'registro_destino', 'primer_cambio'] then raise exception 'T3: una fila no visible trajo la frase: %', v_fila; end if;
   -- A ve el lead: su nombre y el primer cambio (el nombre), nunca el campo de sólo cartera, un número ni el teléfono.
   v_resp := pg_temp.act_como(a, format('select public.actividad_listar(p_tabla => %L)', 'leads'));
-  if v_resp::text ~ '(secreto|79199|\m9182[0-9]{5}\M)' then raise exception 'T3: la página de A trajo un valor oculto: %', v_resp; end if;
+  if v_resp::text ~ '(secreto|\m(591)?79199[0-9]{3}\M|\m9182[0-9]{5}\M)' then raise exception 'T3: la página de A trajo un valor oculto: %', v_resp; end if;
   v_fila := (select x from jsonb_array_elements(v_resp -> 'filas') x where (x ->> 'id')::bigint = v_cambio);
   if v_fila ->> 'registro_titulo' is distinct from 'ACT lista'
      or v_fila -> 'primer_cambio' <> jsonb_build_object('campo', 'nombre', 'antes', 'ACT lista', 'despues', 'ACT lista 2', 'moneda_antes', null, 'moneda_despues', null) then
@@ -238,6 +239,6 @@ begin
     raise exception 'T9: E vio la frase del gasto: %', v_resp; end if;
   -- A (sin vehiculos.ver) no ve el vehículo: nada de la frase.
   v_resp := pg_temp.act_como(a, format('select public.actividad_listar(p_tabla => %L, p_registro => %L)', 'vehiculos', v));
-  if v_resp::text ~ '(act v1|10000|12000)' then raise exception 'T9: A vio la frase del vehículo: %', v_resp; end if;
+  if v_resp::text ~ '(act v1|\m(10000|12000)\M)' then raise exception 'T9: A vio la frase del vehículo: %', v_resp; end if;
 end $$;
 rollback;

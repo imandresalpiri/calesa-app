@@ -6,6 +6,7 @@ export function AvisoDeLaTarjeta({ texto }: { texto: string }) {
   return (
     <Badge
       data-aviso=""
+      title={texto}
       className="max-w-full truncate bg-(--color-aviso-soft) text-(--color-aviso-ink)"
     >
       {texto}

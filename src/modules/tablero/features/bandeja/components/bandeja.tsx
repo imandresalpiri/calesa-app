@@ -1,8 +1,7 @@
 import { UserRoundXIcon } from 'lucide-react'
-import Link from 'next/link'
 import { Suspense } from 'react'
 import { ZONA_POR_DEFECTO } from '@/shared/lib/fechas'
-import { puede, type Permisos } from '@/shared/lib/permisos'
+import type { Permisos } from '@/shared/lib/permisos'
 import { EstadoVacio } from '@/shared/ui/estados'
 import { BLOQUES_BANDEJA } from '../../../entities/bandeja'
 import {
@@ -19,7 +18,6 @@ import { MontajeDeBloque } from './montaje-de-bloque'
 const DESCRIPCION_SIN_BLOQUES = `Acá aparecen ${BLOQUES_BANDEJA.map((bloque) => bloque.titulo.toLowerCase()).join(', ')}, según lo que permite tu rol, y el tuyo no incluye ninguno todavía. Si te falta acceso, pídeselo a quien administra el equipo.`
 
 type Props = {
-  nombre: string
   permisos: Permisos
   // La persona entró pero nadie le asignó un rol todavía.
   sinRol: boolean
@@ -32,13 +30,7 @@ type Props = {
 // Inicio: la bandeja de trabajo. No es un tablero de métricas (eso es `/tablero`): es lo que hay
 // que hacer ahora, armado con los permisos de quien entra. Cada bloque lee por su cuenta tras su
 // `<Suspense>`: uno lento o caído no frena ni tumba a los demás. Un bloque apagado no se monta: no se lee.
-export function Bandeja({
-  nombre,
-  permisos,
-  sinRol,
-  zona = ZONA_POR_DEFECTO,
-  preferencia = null,
-}: Props) {
+export function Bandeja({ permisos, sinRol, zona = ZONA_POR_DEFECTO, preferencia = null }: Props) {
   const bloques = bloquesParaMontar(permisos)
   const prendidos = new Set(
     disposicionDeInicio(
@@ -63,22 +55,8 @@ export function Bandeja({
 
   return (
     <div className="grid gap-5">
-      <header className="grid gap-1">
-        <h1 className="text-(length:--text-xl) font-semibold text-(--color-ink)">Hola, {nombre}</h1>
-        {bloques.length > 0 ? (
-          <p className="text-(length:--text-sm) text-(--color-ink-soft)">
-            Lo que hay para hacer hoy, según lo que tu rol te permite.
-          </p>
-        ) : null}
-        {puede(permisos, 'tablero.metricas.ver') ? (
-          <Link
-            href="/tablero"
-            className="w-fit text-(length:--text-sm) text-(--color-primario) underline underline-offset-2"
-          >
-            Ver el tablero
-          </Link>
-        ) : null}
-      </header>
+      {/* El título de la página, para el lector: a la vista sólo van los bloques (el saludo está en la barra). */}
+      <h1 className="sr-only">Inicio</h1>
 
       {bloques.length === 0 ? (
         <div className="rounded-(--radius-card) border border-(--color-line) bg-(--color-surface)">

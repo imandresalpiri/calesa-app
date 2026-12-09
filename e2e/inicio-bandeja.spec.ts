@@ -74,6 +74,10 @@ test('la dueña ve a la persona recién invitada en «Personas sin rol» y la ab
 test('los bloques de repuestos se dibujan sin tumbar a los demás', async ({ page }) => {
   await entrar(page, t.personas.duena)
   await page.goto('/')
+  // Sólo los bloques: ni el mensaje de arriba ni su botón. El título queda para el lector.
+  await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeAttached()
+  await expect(page.getByRole('main').getByText(/^Hola/)).toHaveCount(0)
+  await expect(page.getByRole('main').getByRole('link', { name: 'Ver el tablero' })).toHaveCount(0)
   // La base compartida puede traer ítems de otro spec: el bloque se dibuja (fila o vacío) y no cae a su error.
   const bloque = page.getByRole('region', { name: 'Esperas que destraban vehículos' })
   await expect(bloque).toBeVisible()

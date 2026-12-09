@@ -176,7 +176,7 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
 
 - **Acceso** — `/ingreso`, `/registro`, `/recuperar` (sin sesión): `?returnTo=`, `?aviso=`; `/registro` sólo con registro abierto o sin
   equipo; `/auth/nueva-contrasena` tras el enlace del correo.
-- **Inicio** — `/` (todos): bloques por permiso; cada contador lleva a la lista filtrada; «Ver todos» sólo en el tope (5) y si puede abrir
+- **Inicio** — `/` (todos): sólo los bloques, por permiso (el `h1` «Inicio», para el lector); cada contador lleva a la lista filtrada; «Ver todos» sólo en el tope (5) y si puede abrir
   el destino (`/leads?sin_seguimiento=si`, `/configuracion/equipo?estado=sin_rol`; turnos: drawer `?panel=turnos`, hasta 200). Bloques:
   «Turnos de la web sin confirmar» (`leads.crear` o `web.cola.gestionar`), «Documentos por aprobar» (`logistica.documentos.aprobar`, de
   vehículos), «Repuestos por mover» (`repuestos.mover`), «Esperas que destraban vehículos» (`repuestos.ver`). Cada uno falla solo. Sin
@@ -322,6 +322,7 @@ elegida que ya no puede hacer se ignora (no se borra) y el modal la muestra apag
   - **Tú** (`?panel=tu`): el correo no se cambia aquí. **Preferencias** (`?panel=preferencias`, también «Compartir abre en» y, con
     `leads.crear`, «Nuevo lead abre en»): guardan al elegir. «Nuevo vehículo abre en» (quien da de alta vehículos;
     `?panel=nuevo-vehiculo-abre-en`): un select por origen con «Guardar».
+  - **¿Cómo te saludamos?:** un campo (≤ 20) en la tarjeta, que guarda al escribir; vacío, el nombre del perfil.
   - **Turnos de la web:** «Disponible para recibir turnos», interruptor (apagado, la ruleta no le reparte; el pegajoso sí); deshabilitado si
     su rol no los recibe. **Tu ficha en la web** (`?panel=ficha`): la usa lo que comparte.
   - **Notificaciones** (`?panel=notificaciones`; `#notificaciones` lo abre): el push de este navegador y uno por tipo (no apaga la campana);
@@ -415,14 +416,14 @@ Valen para toda pantalla, junto con `.claude/rules/ui.md` (no se repite aquí); 
 RPC de cada módulo: su `CLAUDE.md`.
 
 - **El «⋯» en Configuración y Perfil** (`.claude/rules/ui.md`): sin permiso, la acción apagada con su motivo; sin acciones, ni «⋯» ni clic.
-  A la vista sólo los interruptores que guardan al instante, los enlaces del texto y las acciones de la página («Nuevo …», «Invitar»).
+  A la vista sólo los interruptores que guardan al instante (y el campo del nombre de saludo), los enlaces del texto y las acciones de la página («Nuevo …», «Invitar»).
 - **Ancho en Configuración y Perfil:** sin tope (tampoco el esqueleto); tarjetas en columnas de ≈ 20 rem; ancho legible sólo el texto
   corrido y los formularios.
 - **Cargando**: cada
   página de `(app)` con su `loading.tsx` de la forma de lo que dibuja (`scripts/guardas/estados-de-ruta.test.ts`).
 - **Atrás, adelante, recargar y copiar el enlace** (toda pantalla con sesión): «Ir atrás», «Ir adelante» (el historial del navegador) y
-  «Recargar la página», a la izquierda de la barra, con los tipos de cambio pegados a su derecha (bajo 28 rem, al pie
-  del menú); sin página a donde ir, apagado con `title` (sin Navigation API, «Ir adelante» queda encendido y sin efecto). «Copiar enlace»,
+  «Recargar la página», a la izquierda de la barra, con el saludo y los tipos de cambio a su derecha (bajo 28 rem no hay
+  saludo y los tipos van al pie del menú); sin página a donde ir, apagado con `title` (sin Navigation API, «Ir adelante» queda encendido y sin efecto). «Copiar enlace»,
   en el menú del usuario. **Flotantes y pegajosos:** lo flotante publica su lugar (`--reserva-flotante-derecha`,
   `-abajo`) y el marco el alto de la barra (`--alto-de-la-barra`): lo pegado abajo lo deja libre (`deja-libre-lo-flotante`) y lo pegajoso de
   arriba va a `top-(--alto-de-la-barra)` (guarda `flotantes-sin-tapar`).
@@ -472,7 +473,10 @@ RPC de cada módulo: su `CLAUDE.md`.
     **Seguimiento** y **Recordatorio** (`leads.editar`: se busca un lead **de tu cartera**, nunca por teléfono, y abre su ficha) ·
     **Evento** y **Tarea** (sin permiso). En la agenda, sólo Evento, Tarea y Recordatorio (`?panel=nuevo-en-la-agenda`). Con una sola opción
     abre directo; sin nada, `Shift+N` no abre nada. `N` es el «nuevo» de la pantalla o, si no hay, un lead.
-  - **Orden de la barra** (izquierda a derecha): «Ir atrás», «Ir adelante», «Recargar la página», tipos de cambio · «Buscar», campana, avatar.
+  - **Orden de la barra** (izquierda a derecha): «Ir atrás», «Ir adelante», «Recargar la página», saludo, tipos de cambio · «Buscar», campana, avatar.
+  - **Saludo** (texto, no es botón): «Buen día» (05:00–11:59), «Buenas tardes» (12:00–18:59) o «Buenas noches», por la hora del
+    dispositivo, con el nombre de saludo (sin uno que se reconozca, sin nombre). Una línea con `title`; si no queda lugar, no se
+    dibuja antes que empujar un botón. Con «Ver como» y en Live, igual.
   - **Tipos de cambio:** los elegidos «En la barra» (hasta 3; sin ninguno, el por defecto), según el ancho. Al abrirlo, los vigentes con
     quién y cuándo cambió y el lápiz para quien los gestiona (en Live, sin moneda ni lápiz). «Compartir» (toda persona) arma imagen y texto
     de los elegidos.
@@ -724,8 +728,9 @@ cada tarjeta abre la suya en `?seccion=<tarjeta>`.
 - **Cadena** (alto fijo): las pasadas, la actual centrada y las que faltan por el camino principal, punteadas; sin fase, las iniciales. Un
   solo Tab, ← → Inicio Fin; Enter **elige** (`?fase_vista=`) y abre en el modal: de una pasada, cuándo, quién y nota; si no, sus requisitos.
 - **Tarjetas** (Documentos · Transporte · Repuestos · Aduana · **Dinero** · Notas · Historial; cada una con su permiso y su regla): **alto
-  fijo**, hasta tres líneas de resumen (Dinero, sin sumar montos), un renglón de aviso y su «⋯». Lo que traba mover marca la tarjeta que lo
-  resuelve. Tocarla abre su hueco (`?hueco=<tarjeta>`); Dinero, en **pestañas** (`?dinero=gastos|pagos|margen`). Cerrar un hueco con cambios
+  fijo**, hasta tres líneas de resumen (Dinero, sin sumar montos), un renglón de aviso y su «⋯». En laptop (con «Qué falta» al costado, bajo
+  1600 px) son compactas, del alto de su contenido y en **tres columnas** desde 60 rem: las siete entran sin desplazar; una línea sola puede
+  ocupar dos. Lo que traba mover marca la tarjeta que lo resuelve. Tocarla abre su hueco (`?hueco=<tarjeta>`); Dinero, en **pestañas** (`?dinero=gastos|pagos|margen`). Cerrar un hueco con cambios
   relee los resúmenes.
 - **Subir documentos** (`?subir=documentos`, sobre Documentos): sin fallos se cierra solo; con fallos, «Reintentar los N que faltan».
 - **Documentos (la lista del drawer)**: **miniatura**, nombre, estado y vencimiento en texto y su «⋯». La fila abre la **vista previa**

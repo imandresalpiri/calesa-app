@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { connection } from 'next/server'
 import { leerAjustes } from '@/modules/empresa'
-import { nombreVisible, requerirSesion, sinRol } from '@/modules/equipo'
+import { requerirSesion, sinRol } from '@/modules/equipo'
 import { ZONA_POR_DEFECTO } from '@/shared/lib/fechas'
 import { puede } from '@/shared/lib/permisos'
 import { Bandeja, bloqueVisible } from '@/modules/tablero/pantallas/inicio'
@@ -29,7 +29,6 @@ export default async function PaginaInicio() {
   return (
     <>
       <Bandeja
-        nombre={nombreVisible(sesion).split(' ')[0] ?? ''}
         permisos={sesion.permisos}
         sinRol={sinRol(sesion)}
         preferencia={sesion.preferencias.bloquesDeInicio}

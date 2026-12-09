@@ -18,6 +18,7 @@ import {
 import { VISTAS_DE_COMPARTIR, type VistaDeCompartir } from '@/shared/lib/vista-de-compartir'
 import { VISTAS_DE_LISTA, type VistaDeLista } from '@/shared/lib/vista-de-lista'
 import type { Densidad } from '@/shared/ui/densidad'
+import { CLAVE_DEL_NOMBRE_DE_SALUDO, LARGO_DEL_NOMBRE_DE_SALUDO } from './saludo'
 import {
   CLAVE_DE_VISTOS,
   esquemaPreferenciaDeVistos,
@@ -104,6 +105,8 @@ export type Preferencias = {
   // de un control del alta. Un origen que falta = lo del origen. Que siga en su alta lo decide `vehiculos` al abrirla (uno que ya no está se
   // salta, sin borrarlo; la de un origen borrado sobra y no molesta).
   campoActivoDeVehiculos: Readonly<Record<string, string>>
+  // Con qué nombre la saluda la barra superior (`saludo.nombre`, docs/GLOSARIO.md › «Nombre de saludo»). null = el que sale de su perfil.
+  nombreDeSaludo: string | null
 }
 
 export const CLAVE_DE_VISTA_DE_VEHICULOS = 'vehiculos.vista'
@@ -139,6 +142,7 @@ const esquemaVistaDeCompartir = z.enum(VISTAS_DE_COMPARTIR)
 const esquemaTema = z.enum(TEMAS)
 const esquemaAccionRapida = z.enum(CLAVES_DE_NUEVO)
 const esquemaCampoActivoDelAlta = z.string().regex(FORMA_DE_CLAVE_DE_CAMPO)
+const esquemaNombreDeSaludo = z.string().trim().min(1).max(LARGO_DEL_NOMBRE_DE_SALUDO)
 const esquemaOrigenDeRepuestos = z.union([z.guid(), z.literal(ORIGEN_SIN_VEHICULO)])
 // Un número de la lista del selector: ni «50» como texto, ni 7, ni 1000.
 const esquemaPorPagina = z.custom<TamanoDePagina>(esTamanoDePagina)
@@ -193,6 +197,7 @@ export function preferenciasDesde(crudo: unknown): Preferencias {
       valores[CLAVE_DEL_CAMPO_ACTIVO_DEL_ALTA],
     ),
     campoActivoDeVehiculos: camposActivosDeVehiculos(valores),
+    nombreDeSaludo: elegido(esquemaNombreDeSaludo, valores[CLAVE_DEL_NOMBRE_DE_SALUDO]),
   }
 }
 
@@ -247,6 +252,10 @@ const esquemaDeClaveFija = z.discriminatedUnion('clave', [
   z.object({
     clave: z.literal(CLAVE_DEL_CAMPO_ACTIVO_DEL_ALTA),
     valor: esquemaCampoActivoDelAlta.nullable(),
+  }),
+  z.object({
+    clave: z.literal(CLAVE_DEL_NOMBRE_DE_SALUDO),
+    valor: esquemaNombreDeSaludo.nullable(),
   }),
 ])
 

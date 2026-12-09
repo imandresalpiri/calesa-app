@@ -9,6 +9,8 @@ import { ProveedorDensidad, type Densidad } from '@/shared/ui/densidad'
 import { ProveedorPorPagina, type ResultadoDeGuardar } from '@/shared/ui/por-pagina'
 import { avisarError } from '@/shared/ui/toasts'
 import { TEMAS, type Preferencias, type Tema } from '../../../entities/preferencias'
+import { ProveedorDelSaludo } from '../../saludo/components/proveedor-del-saludo'
+import { useGuardarElNombreDeSaludo } from '../../saludo/hooks/use-guardar-el-nombre-de-saludo'
 import { ProveedorDeVistos } from '../../vistos/components/proveedor-de-vistos'
 import { guardarPreferencia } from '../actions/guardar-preferencia'
 import { useGuardarLoDelMenu } from '../hooks/use-guardar-lo-del-menu'
@@ -20,7 +22,8 @@ function esTema(valor: string | undefined): valor is Tema {
 }
 
 // `widgetsDelTablero` y `bloquesDeInicio` no viajan a todo el árbol: sólo los leen `/tablero` e Inicio.
-// `menuPlegado` sí viaja: lo lee `<ProveedorDelMenuPlegado>`, que el menú lateral usa por `useMenuPlegado()`; `accionRapida`, `<ProveedorDeLaAccionRapida>` (`useAccionRapida()`).
+// `menuPlegado` sí viaja: lo lee `<ProveedorDelMenuPlegado>`, que el menú lateral usa por `useMenuPlegado()`; `accionRapida`, `<ProveedorDeLaAccionRapida>` (`useAccionRapida()`);
+// `nombreDeSaludo`, `<ProveedorDelSaludo>` (la barra y la tarjeta de `/perfil`).
 // `zonaHoraria` va a `ProveedorRegional` (lo arma el layout), no a este proveedor; `vistaDeVehiculos` la lee `/vehiculos`, y `vistaDeCotizaciones` y
 // `agruparCotizaciones`, `/cotizaciones`; `vistaDeEmbarques`, `/logistica/embarques`; `vistaDeLeads`, `/leads`; `embudoDeLaFicha`, la ficha del lead; `ultimoOrigenDeLogistica` y `ultimoOrigenDeRepuestos`, las páginas de Logística y de Repuestos en el servidor;
 // `vistaDeCompartir`, la ruta de los datos de «Compartir la cotización».
@@ -52,6 +55,7 @@ export function ProveedorPreferencias({
   vistos,
   menuPlegado,
   accionRapida,
+  nombreDeSaludo,
   children,
 }: Props) {
   const { execute } = useAction(guardarPreferencia, {
@@ -80,6 +84,7 @@ export function ProveedorPreferencias({
     [executeAsync],
   )
   const { guardarMenu, guardarAccionRapida } = useGuardarLoDelMenu()
+  const guardarElSaludo = useGuardarElNombreDeSaludo()
   const guardar = useRef(execute)
   useEffect(() => {
     guardar.current = execute
@@ -114,7 +119,9 @@ export function ProveedorPreferencias({
         <ProveedorDeVistos preferencia={vistos}>
           <ProveedorDelMenuPlegado inicial={menuPlegado} alGuardar={guardarMenu}>
             <ProveedorDeLaAccionRapida inicial={accionRapida} alGuardar={guardarAccionRapida}>
-              {children}
+              <ProveedorDelSaludo inicial={nombreDeSaludo} alGuardar={guardarElSaludo}>
+                {children}
+              </ProveedorDelSaludo>
             </ProveedorDeLaAccionRapida>
           </ProveedorDelMenuPlegado>
         </ProveedorDeVistos>

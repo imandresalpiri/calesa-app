@@ -123,7 +123,13 @@ export function TarjetasDeLaUnidad({ unidad, permisos, huecos, pasadas, claveDeL
               <ContenidoDeLaTarjeta clave={tarjeta.clave} unidad={unidad} huecos={tarjeta.huecos} />
             }
           >
-            <Suspense fallback={<EsqueletoDelResumen />}>
+            <Suspense
+              fallback={
+                <EsqueletoDelResumen
+                  lineas={tarjeta.clave === 'dinero' && tarjeta.huecos.length > 2 ? 3 : 2}
+                />
+              }
+            >
               <ResumenDelServidor
                 tarjeta={tarjeta.clave}
                 titulo={tarjeta.titulo}

@@ -9,6 +9,9 @@ export { nombreVisible } from './entities/sesion'
 export { puede } from '@/shared/lib/permisos'
 export { cerrarSesion } from './features/auth/actions/cerrar-sesion'
 export { ProveedorPreferencias } from './features/perfil/components/proveedor-preferencias'
+// El saludo de la barra superior y el nombre que sale del perfil de quien no eligió otro.
+export { SaludoDeLaBarra } from './features/saludo/components/saludo-de-la-barra'
+export { nombreDeSaludoDelPerfil } from './entities/nombre-de-pila'
 export { BannerPerspectiva } from './features/perspectiva/components/banner-perspectiva'
 export { ProveedorPerspectiva } from './features/perspectiva/components/proveedor-perspectiva'
 // La ventana de cámara del Modo Live (docs/GLOSARIO.md › «Ventana de cámara»): lo que el hueco del layout lee (con el Live encendido) y la puerta que la

@@ -3,7 +3,8 @@ import { entrar } from './soporte/alta'
 import { limpiarChat, prepararChat, type TerrenoDelChat } from './soporte/chat'
 import { esMovil } from './soporte/inventario'
 
-// «Recargar la página» (a la izquierda del buscador, en la barra) y «Copiar enlace» (un acceso del menú del perfil: ya no hay botón flotante).
+// «Recargar la página» (a la izquierda del buscador, en la barra), el saludo a su derecha y «Copiar enlace» (un acceso del menú del perfil: ya no
+// hay botón flotante).
 test.describe.configure({ mode: 'serial' })
 
 let t: TerrenoDelChat
@@ -101,6 +102,44 @@ test('E2E atrás sin historial en la pestaña: apagado y dice por qué', async (
   await expect(atras).toBeDisabled()
   await expect(atras).toHaveAttribute('title', 'No hay página anterior')
   await nueva.close()
+})
+
+// El reloj del navegador, hoy a esa hora de la zona de los e2e (America/La_Paz, UTC−4 todo el año).
+function hoyALas(hora: string): Date {
+  const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/La_Paz' }).format(new Date())
+  return new Date(`${hoy}T${hora}:00-04:00`)
+}
+
+test('E2E saludo: a la derecha de «Recargar», según la hora del dispositivo, y cambia solo al cruzarla', async ({
+  page,
+}) => {
+  await entrar(page, t.ana.email)
+  const [primero = ''] = t.ana.nombre.split(' ')
+  await page.clock.install({ time: hoyALas('18:59') })
+  await page.goto('/')
+  const barra = page.locator('header').first()
+  const hueco = barra.locator('[data-hueco="saludo"]')
+  if (esMovil(page)) {
+    // Bajo 28 rem de barra no se dibuja.
+    await expect(hueco).toBeHidden()
+    return
+  }
+  const saludo = hueco.locator('p')
+  await expect(saludo).toHaveText(`Buenas tardes, ${primero}`)
+  await expect(saludo).toHaveAttribute('title', `Buenas tardes, ${primero}`)
+  // Entero: a este ancho no se recorta.
+  expect(
+    await saludo.locator('span').evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeLessThanOrEqual(0)
+  const recargar = barra.getByRole('button', { name: 'Recargar la página' })
+  await izquierdaDe(recargar, saludo)
+  await izquierdaDe(saludo, barra.locator('[data-hueco="tipo-cambio"]'))
+
+  const anchoDeTarde = (await saludo.boundingBox())?.width
+  await page.clock.fastForward('02:00')
+  await expect(saludo).toHaveText(`Buenas noches, ${primero}`)
+  // El lugar estaba reservado: nada se corre.
+  expect((await saludo.boundingBox())?.width).toBe(anchoDeTarde)
 })
 
 test('E2E copiar: sale del menú del perfil, copia la URL y avisa; no queda ningún botón flotante', async ({
