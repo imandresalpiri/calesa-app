@@ -52,3 +52,16 @@ export async function abrirSeccionDeLaUnidad(page: Page, clave: string): Promise
 /** ¿La página (la ventana) se desplaza en vertical? Falso cuando todo cabe en la pantalla. */
 export const sinDesplazarLaPagina = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)
+
+/** Dónde empieza, cuánto mide y dónde termina cada tarjeta de la unidad, en su orden. */
+export const medidasDeLasTarjetas = (page: Page) =>
+  page.locator('[data-tarjeta]').evaluateAll((ts) =>
+    ts.map((t) => {
+      const c = t.getBoundingClientRect()
+      return { y: Math.round(c.y), alto: Math.round(c.height), fin: c.bottom }
+    }),
+  )
+
+/** Los altos de las tarjetas, agrupados por fila. */
+export const altosPorFila = (cajas: readonly { y: number; alto: number }[]) =>
+  [...new Set(cajas.map((c) => c.y))].map((y) => cajas.filter((c) => c.y === y).map((c) => c.alto))

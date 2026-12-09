@@ -442,6 +442,7 @@ Qué se ve: `docs/UX.md` › «Logística: estados propios»; piezas y RPC: fich
   - un flujo ilegible deja el origen con reglas nulas: mostrar de más se revierte y la base exige regla y permiso;
   - ninguna lista mezcla orígenes, salvo «Buscar en todos los orígenes» de «Dónde está»: buscar una patente sin saber su origen es una tarea real;
   - el transporte de repuestos (sin origen) no sale en Embarques.
+- **En laptop las tarjetas miden su contenido** (`unidad-en-laptop`, tres columnas desde 60 rem **de la unidad**: su columna sola no llega a 60 y en dos no entran a 1366×768). No saltan porque cada esqueleto reserva las líneas que dirá su resumen.
 - **Tarjetas de alto fijo, no pestañas:** todo de un vistazo a 1440×900 (una pestaña escondería cuatro de cinco). La forma es CSS de contenedor y el alto lo pone `src/app`, que sabe cuánto ocupa el marco. Descartados: `useAlMenos` (salta al hidratar) y resúmenes leídos en el navegador (siete viajes).
 - **`TARJETA_DEL_HUECO` es un mapa del núcleo**, no de cada área: el `Record` exige tarjeta a toda clave nueva.
 - **Resúmenes en el servidor, «Qué falta» en el navegador:** llevarlo al servidor alarga el TTFB sin acortar la tarea de oro.

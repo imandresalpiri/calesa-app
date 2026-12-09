@@ -18,6 +18,15 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* La unidad de logística en laptop (sus dos columnas, bajo 1600 px): las tarjetas compactas. Fuera del contenedor `unidad` (un drawer) no aplica. */
+@custom-variant unidad-en-laptop {
+  @media (width < 1600px) {
+    @container unidad (width >= 56rem) {
+      @slot;
+    }
+  }
+}
+
 /*
  * Puente shadcn → tokens. Los componentes de src/shared/ui hablan en las variables semánticas de
  * shadcn (`bg-primary`, `text-muted-foreground`, `border-input`…); acá cada una apunta a un token.
