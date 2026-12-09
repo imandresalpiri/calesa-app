@@ -3,7 +3,12 @@
 import { PlusIcon } from 'lucide-react'
 import type { EtapaGuardada } from '../../../entities/embudo'
 import type { FilaDeLead } from '../../../entities/listado'
-import { motivoParaNoMoverLaPista, type PistaDeLaTarjeta } from '../../../entities/pista-de-etapas'
+import {
+  motivoParaNoMoverLaPista,
+  otrosEmbudos,
+  textoDeOtrosEmbudos,
+  type PistaDeLaTarjeta,
+} from '../../../entities/pista-de-etapas'
 import { MenuMoverA } from '../../oportunidades/components/menu-mover-a'
 import { PistaDeEtapas } from '../../oportunidades/components/pista-de-etapas'
 import { usePistas } from './pistas-del-listado'
@@ -78,6 +83,7 @@ export function FilaDeLaOportunidad({ lead, marcar }: Props) {
       <span className="min-w-0 flex-none truncate font-medium text-(--color-ink)">
         {pista.etapaNombre}
       </span>
+      <OtrosEmbudos lead={lead} />
       {motivo === null && etapas ? (
         <MenuMoverA
           id={pista.id}
@@ -99,6 +105,32 @@ export function FilaDeLaOportunidad({ lead, marcar }: Props) {
         />
       ) : null}
     </div>
+  )
+}
+
+// «+N embudos ▸»: en cuántos embudos más tiene una abierta (sólo en la cartera: afuera el modal no tendría nada que mostrar). Abre sus embudos en un
+// modal; el foco vuelve acá al cerrarlo.
+function OtrosEmbudos({ lead }: { lead: FilaDeLead }) {
+  const pistas = usePistas()
+  const datos = pistas.datosDe(lead)
+  const texto = lead.enCartera
+    ? textoDeOtrosEmbudos(otrosEmbudos(datos?.embudosConAbierta ?? 0, datos?.pista ?? null))
+    : null
+  if (texto === null) {
+    return null
+  }
+  return (
+    <button
+      type="button"
+      data-embudos-del-lead={lead.id}
+      aria-label={`${texto}: ver las oportunidades de ${lead.nombre}`}
+      onClick={() => {
+        pistas.abrirEmbudos(lead.id)
+      }}
+      className="inline-flex min-h-11 shrink-0 items-center rounded-(--radius-md) px-1.5 text-(--color-ink-soft) outline-none hover:bg-(--color-surface-3) hover:text-(--color-ink) focus-visible:shadow-(--shadow-focus) md:min-h-8"
+    >
+      {`${texto} ▸`}
+    </button>
   )
 }
 

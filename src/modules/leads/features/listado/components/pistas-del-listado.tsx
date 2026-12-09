@@ -5,8 +5,10 @@ import type { Embudo, EtapaGuardada } from '../../../entities/embudo'
 import type { FilaDeLead } from '../../../entities/listado'
 import { INSTRUCCIONES_DE_LA_PISTA, type PistaDeLaTarjeta } from '../../../entities/pista-de-etapas'
 import { MovidaConMotivo } from '../../oportunidades/components/movida-con-motivo'
+import { usePanelDeEmbudosDelLead } from '../../oportunidades/hooks/use-panel-de-embudos-del-lead'
 import { usePanelDeMovida } from '../../oportunidades/hooks/use-panel-de-movida'
 import { usePistasDeLaPagina, type PistasDeLaPagina } from '../hooks/use-pistas-de-la-pagina'
+import { EmbudosDelLeadDeLaLista } from './embudos-del-lead-de-la-lista'
 
 type Pistas = Omit<PistasDeLaPagina, 'anuncio'> & {
   embudos: readonly Embudo[]
@@ -14,6 +16,8 @@ type Pistas = Omit<PistasDeLaPagina, 'anuncio'> & {
   instrucciones: string
   // Ir a una etapa perdida pregunta el motivo (`?panel=mover-oportunidad`), con el modal montado una vez para la lista.
   pedirMotivo: (pista: PistaDeLaTarjeta, etapa: EtapaGuardada) => void
+  // «+N embudos»: el modal con los embudos del lead (`?panel=embudos-del-lead&para=<leadId>`).
+  abrirEmbudos: (leadId: string) => void
 }
 
 const ContextoDePistas = createContext<Pistas | null>(null)
@@ -30,10 +34,12 @@ export function usePistas(): Pistas {
 type Props = { filas: readonly FilaDeLead[]; embudos: readonly Embudo[]; children: ReactNode }
 
 // Las pistas de etapas de las tarjetas de la página y lo que se monta una vez para todas: la región que anuncia (una sola, no una por
-// tarjeta), el texto de instrucciones y el modal del motivo de una perdida, que busca la oportunidad entre las pistas de la página.
+// tarjeta), el texto de instrucciones, el modal del motivo de una perdida, que busca la oportunidad entre las pistas de la página, y el de los
+// embudos de un lead.
 export function PistasDelListado({ filas, embudos, children }: Props) {
   const { anuncio, ...pistas } = usePistasDeLaPagina(filas)
   const panel = usePanelDeMovida()
+  const embudosDelLead = usePanelDeEmbudosDelLead()
   const instrucciones = useId()
 
   // La fila y la pista de una oportunidad de la página, con las etapas de su embudo.
@@ -55,6 +61,7 @@ export function PistasDelListado({ filas, embudos, children }: Props) {
     pedirMotivo: (pista, etapa) => {
       panel.pedir(pista, etapa)
     },
+    abrirEmbudos: embudosDelLead.abrir,
   }
   return (
     <ContextoDePistas value={valor}>
@@ -83,6 +90,12 @@ export function PistasDelListado({ filas, embudos, children }: Props) {
           const etapa = hallada?.etapas.find((e) => e.id === etapaId)
           return hallada && etapa ? pistas.moverA({ ...hallada, etapa, motivo }) : false
         }}
+      />
+      <EmbudosDelLeadDeLaLista
+        panel={embudosDelLead}
+        filas={filas}
+        embudos={embudos}
+        pistas={pistas}
       />
     </ContextoDePistas>
   )

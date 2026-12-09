@@ -20,3 +20,8 @@ export const TableroDelLeadDiferido = diferido(
   () => import('./tablero-del-lead').then((modulo) => modulo.TableroDelLeadConArrastre),
   { esqueleto: <EsqueletoDelTablero />, aviso: 'aqui' },
 )
+
+// Los embudos de un lead desde su tarjeta de `/leads` (`?panel=embudos-del-lead`): se pide al abrirlo; con él, el bloque «Oportunidades» y su tablero.
+export const ModalDeEmbudosDelLeadDiferido = diferido(() =>
+  import('./modal-de-embudos-del-lead').then((modulo) => modulo.ModalDeEmbudosDelLead),
+)
