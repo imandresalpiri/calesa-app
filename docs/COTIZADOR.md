@@ -468,6 +468,9 @@ abierta_en, abierta, cabecera, secciones, tarjeta_total, tonos}` (más `par` con
   no ofrece «Ver total Bs» y guarda falso.
 - Un ítem viaja si su nodo es visible; una sección, si le queda alguno. **Nunca viajan** `de`, `texto`, `match` (salvo `dato_del_vehiculo`),
   `sobre`, `sugerido_de`, `descripcion`, los grupos ni los `buckets`/`total_en` de un modo.
+- **`tarjeta_total.ayuda`** = `{texto, suma?, parcial?}` (glosario: «Ayuda del total»), la única `descripcion` que viaja: la del nodo del total
+  (sin ella no hay `ayuda`). `suma` (los conceptos con nombre de su `de` que quien mira ve) y `parcial` (hay más que no se listan: lo oculto o
+  una auxiliar del compilador) sólo si la tarjeta tiene `secundarios`, el total es una `suma` y no hay par.
 - **`dato_del_vehiculo`** (`_hoja_datos_del_vehiculo()`): qué columna de una `tabla` visible casa con qué dato del vehículo.
 - **Una celda:** `nodo`, `etiqueta`, `tipo_nodo`, `formato`, `ancho`, `tono`, `editable` (`_nodos_visibles()` **y** acepta valor),
   `motivo` (`se_calcula`, `del_vehiculo`, `nivel` con el nombre, `no_se_edita`), `ajustes` (constante con `configurar`; tc con
