@@ -12,9 +12,10 @@ Autenticación, perfiles, roles y permisos (RBAC puro), invitaciones, bloqueo, b
 
 - `entities/sesion.ts` — `Sesion` desde `mi_sesion()` (permisos **efectivos** y el Live combinado).
 - `entities/preferencias.ts` — última escritura gana, sin versión; cada clave con su `check` en `preferencias_usuario`
-  (`supabase/tests/areas/equipo/preferencia*.sql`). En `ProveedorPreferencias` viajan sólo `vistos`, `menu.plegado` (copia en la
-  cookie `menu-plegado` para la cáscara) y `menu.accion_rapida` (`ClaveDeNuevo`; la vigente la calcula `accionRapidaEfectiva()` de `shared`;
-  ambas se guardan con `useGuardarElUltimo`: una en vuelo, la última gana, reintento al volver la red); las demás (`inicio.bloques` —la escribe
+  (`supabase/tests/areas/equipo/preferencia*.sql`). En `ProveedorPreferencias` viajan sólo `vistos`, `saludo.nombre` (`features/saludo/`;
+  sin él, `nombre-de-pila.ts`, sólo en el servidor), `menu.plegado` (cookie
+  `menu-plegado` para la cáscara) y `menu.accion_rapida` (`ClaveDeNuevo`; la vigente la calcula `accionRapidaEfectiva()` de `shared`;
+  los tres últimos, con `useGuardarElUltimo`: una en vuelo, gana la última, reintento con la red); las demás (`inicio.bloques` —la escribe
   `guardarBloquesDeInicio`, que revalida `/`—, `*.vista`, `*.ultimo_origen`, `origenes.ultima_pestana`) las lee su página
   en el servidor (`compartir.vista`, la ruta de los datos de «Compartir la cotización» y `/perfil`; `leads.alta.campo_activo`, `/perfil`, que
   compone el selector de `leads` en la ranura `campoActivo` de Preferencias; `vehiculos.alta.campo_activo.<origen>`, una por origen, en
@@ -68,7 +69,7 @@ minuto. RPC: `mi_sesion(p_perspectiva)`, `tiene_permiso`, `origenes_con_alcance`
 - Una cuenta bloqueada o dada de baja nunca se queda adentro: al ingresar, al canjear un enlace y en cada pantalla (`requerirSesion()`).
 - El ingreso no revela si un correo existe; el texto de un aviso sale del catálogo, no de la URL.
 - Vista guardada = parámetros de URL, de fila propia, sin RPC ni versión; mismo nombre reemplaza; tope 20 por pantalla.
-- La lista para `tablero` «Sin rol» es el mismo filtro de `equipo_lista()` (`rutaDeLasPersonasSinRol()`).
+- `tablero` «Sin rol» usa el filtro de `equipo_lista()` (`rutaDeLasPersonasSinRol()`).
 
 ## Ojo
 
@@ -77,7 +78,7 @@ minuto. RPC: `mi_sesion(p_perspectiva)`, `tiene_permiso`, `origenes_con_alcance`
 - La invitación vence con `otp_expiry` (1 h local, 24 h en la nube); abierto el enlace sin contraseña, Auth sólo deja uno de recuperación.
 - `equipo.roles.ver` se cumple sólo en `niveles_con_uso()`; `equipo.usuarios.ver`, en la policy de `equipo_bajas` y en `equipo_lista()`.
 - Las policies llaman `(select tiene_permiso('…'))` como InitPlan: no cambies su firma; nombrar una columna de la fila la corre por fila.
-- `_bajas_en_curso()` sólo responde a una cuenta activa o a los jobs (apagada o bloqueada recibe `{}`).
+- `_bajas_en_curso()` sólo responde a una cuenta activa o a los jobs.
 - Una persona bloqueada no lee `perfiles`: su estado sale de `mi_sesion()`. `perfiles.rol` no existe a propósito.
-- Lo que el popover de la ventana de cámara dibuja en un portal llega a la barra por el árbol de React: el arrastre lo ignora.
+- Lo que el popover de la ventana de cámara dibuja en un portal llega a la barra por React: el arrastre lo ignora.
 - `DropdownMenuLabel` sólo vale dentro de un grupo. Correos de Auth: `token_hash` (`supabase/templates/`; en la nube, a mano).

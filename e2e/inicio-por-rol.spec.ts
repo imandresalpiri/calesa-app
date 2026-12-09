@@ -38,7 +38,9 @@ test.describe('asesor', () => {
     await ir(page, t.correo.asesor)
     await expect(titulos(page)).toHaveText(DE_LA_ASESORA)
     await sinBloquesCaidos(page)
-    await expect(page.getByRole('link', { name: 'Ver el tablero' })).toHaveCount(0)
+    // Inicio son sólo los bloques: ni mensaje ni botón arriba, tampoco para quien puede ver el tablero.
+    await expect(page.getByText('Lo que hay para hacer hoy', { exact: false })).toHaveCount(0)
+    await expect(page.locator('main').getByRole('link', { name: 'Ver el tablero' })).toHaveCount(0)
 
     const recordatorios = page.getByRole('region', { name: BLOQUES.recordatorios })
     await expect(recordatorios.getByText(`Recordar inicio por rol ${t.proyecto}`)).toBeVisible()
@@ -86,14 +88,14 @@ test.describe('repuestos', () => {
 })
 
 test.describe('dueña', () => {
-  test('ve todos los bloques por su suma de permisos y «Ver el tablero»', async ({ page }) => {
+  test('ve todos los bloques por su suma de permisos, sin nada encima', async ({ page }) => {
     await ir(page, t.correo.duena)
     await expect(titulos(page)).toHaveText(DE_LA_DUENA)
     await sinBloquesCaidos(page)
     const personas = page.getByRole('region', { name: BLOQUES.sinRol })
     await expect(personas.getByRole('link', { name: NOMBRE_SIN_ROL })).toBeVisible()
-    await page.getByRole('link', { name: 'Ver el tablero' }).click()
-    await expect(page).toHaveURL(/\/tablero/)
+    await expect(page.getByText('Lo que hay para hacer hoy', { exact: false })).toHaveCount(0)
+    await expect(page.locator('main').getByRole('link', { name: 'Ver el tablero' })).toHaveCount(0)
   })
 })
 
@@ -102,7 +104,6 @@ test.describe('RRHH', () => {
     await ir(page, t.correo.rrhh)
     await expect(titulos(page)).toHaveText([BLOQUES.sinRol])
     await sinBloquesCaidos(page)
-    await expect(page.getByRole('link', { name: 'Ver el tablero' })).toHaveCount(0)
     const personaId = await idDePersona(t.correo.sinRol)
     await page
       .getByRole('region', { name: BLOQUES.sinRol })

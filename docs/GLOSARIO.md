@@ -23,6 +23,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Perfil** — `perfiles` / `/perfil`: lo que cada persona edita de sí misma.
 - **Preferencia** — `preferencias_usuario` / `Preferencias`: elección de interfaz por persona, igual en todos sus dispositivos.
 - **Menú plegado** — `Preferencias.menuPlegado`, `<LateralPlegable>`: el menú lateral en íconos. No: «colapsado», «mini».
+- **Saludo** — `Saludo`, `<SaludoDeLaBarra>`: «Buen día», «Buenas tardes» o «Buenas noches» según la hora del dispositivo, en la barra.
+- **Nombre de saludo** — `saludo.nombre`, `nombreDeSaludo`: con qué nombre saluda; sin elegir, el de pila del perfil. No: «apodo».
 - **Última pestaña del origen** — `PestanasRecordadas`, `recordarLaPestana()`: la última pestaña abierta en cada origen.
 - **Zona de quien mira** — `preferencias_usuario.zona_horaria`: zona en que cada persona ve las fechas de subasta.
 - **Cuenta regresiva del cierre** — `cuentaDelCierre()`: lo que le falta a una subasta viva para cerrar.

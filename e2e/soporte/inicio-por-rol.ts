@@ -75,7 +75,7 @@ export const titulos = (page: Page) => page.locator('main section > h2')
 export async function ir(page: Page, correo: string): Promise<void> {
   await entrar(page, correo, { fresco: true })
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1, name: /^Hola, / })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeAttached()
 }
 
 export const sinBloquesCaidos = (page: Page) =>

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { leerVistaDeCompartir } from '@/modules/empresa'
-import { requerirSesion } from '@/modules/equipo'
+import { nombreDeSaludoDelPerfil, requerirSesion } from '@/modules/equipo'
 import { TarjetasDelPerfil } from '@/modules/equipo/pantallas/perfil'
 import { leerCampoActivoDelPerfil, textoDelCampoActivoDelPerfil } from '@/modules/leads'
 import { CampoActivoDelPerfil } from '@/modules/leads/pantallas/perfil'
@@ -22,8 +22,8 @@ import { opcionesDeNuevo } from '../_shell/nuevo/opciones'
 
 export const metadata: Metadata = { title: 'Mi perfil' }
 
-// El perfil propio: cualquiera con sesión lo edita, no pide ningún permiso. Siete tarjetas con lo guardado a la vista (Tú, Preferencias, Acción rápida, Turnos de la web,
-// Tu ficha en la web, Notificaciones y Ayuda); lo que se edita se abre en un modal (`?panel=`). Con `leads.crear`, Preferencias suma el campo que
+// El perfil propio: cualquiera con sesión lo edita, no pide ningún permiso. Ocho tarjetas con lo guardado a la vista (Tú, ¿Cómo te saludamos?, Preferencias, Acción
+// rápida, Turnos de la web, Tu ficha en la web, Notificaciones y Ayuda); lo que se edita se abre en un modal (`?panel=`), salvo el saludo, que guarda al escribir. Con `leads.crear`, Preferencias suma el campo que
 // abre activo en «Nuevo lead», y quien da de alta vehículos, «Nuevo vehículo abre en»: lo compone esta página (`equipo` no conoce `leads` ni
 // `vehiculos`).
 export default async function PaginaPerfil() {
@@ -49,6 +49,7 @@ export default async function PaginaPerfil() {
           avatarRuta={sesion.avatarRuta}
           avatarUrl={urlPublicaONull('avatares', sesion.avatarRuta)}
           actualizadoEn={sesion.perfilActualizadoEn}
+          saludoAutomatico={nombreDeSaludoDelPerfil(sesion.nombre)}
           zonaElegida={sesion.preferencias.zonaHoraria}
           accionesRapidas={opcionesDeNuevo(sesion.permisos).map((clave) => ({
             clave,

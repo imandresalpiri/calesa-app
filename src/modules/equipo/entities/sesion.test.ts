@@ -69,6 +69,7 @@ describe('sesionDesde', () => {
         vistaDeCompartir: null,
         campoActivoDelAlta: null,
         campoActivoDeVehiculos: {},
+        nombreDeSaludo: null,
       },
       // Sin la cookie `modo-live`: apagado.
       live: { encendido: false, puedeEncender: true },

@@ -69,7 +69,7 @@ test('la primera persona que se registra nace dueña y ve su menú', async ({ pa
   // El enlace de confirmación la deja adentro, en el inicio.
   await page.goto(await enlaceDelCorreo(email))
   await expect(page).toHaveURL('/')
-  await expect(page.getByRole('heading', { name: 'Hola, Dalia' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeAttached()
   expect(await rolesDe(email)).toEqual(['dueno'])
 
   // Como dueña tiene todos los permisos: la bandeja trae bloques de ventas y de logística.

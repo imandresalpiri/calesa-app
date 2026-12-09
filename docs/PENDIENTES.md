@@ -169,6 +169,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 
 ### Limpieza y código
 
+- **[—]** `useGuardarElUltimo`: si falla uno, no sale el que esperaba.
 - **[—]** Artes: `unidadesQueSeMueven()` repite `unidadesDe()`; la variante `'principal'` del logo en tres archivos.
 - **[—]** `use-guardar-leyenda.ts` (empresa) sin importadores: quitarlo.
 - **[—]** Textos: «con las demás desplegables» y «resumen plegable».

@@ -22,6 +22,7 @@ import {
   textoDelTema,
   textoDeVistos,
 } from '../../../entities/resumen-de-preferencias'
+import { TarjetaDelSaludo } from '../../saludo/components/tarjeta-del-saludo'
 import { usePreferenciaDeVistos } from '../../vistos/components/proveedor-de-vistos'
 import { useAccionRapida } from '../hooks/use-accion-rapida'
 import { usePanelesDelPerfil } from '../hooks/use-paneles-del-perfil'
@@ -44,6 +45,8 @@ type Props = Pick<
   nuevoVehiculo?: NuevoVehiculoEnElPerfil | undefined
   // Lo que puede hacer el botón de arriba del menú (las opciones de «Nuevo» de quien mira, con lo que dice cada una), en el orden de «Nuevo». Vacío: no hay tarjeta.
   accionesRapidas: readonly AccionRapidaDelPerfil[]
+  // El nombre que sale del perfil para el saludo de la barra (`null`: no sale ninguno).
+  saludoAutomatico: string | null
 }
 
 export type AccionRapidaDelPerfil = { clave: ClaveDeNuevo; rotulo: string }
@@ -150,7 +153,7 @@ function TarjetaDeLaAccionRapida({ acciones }: { acciones: readonly AccionRapida
   )
 }
 
-// Las tarjetas «Tú» (nombre y foto) y «Preferencias» de `/perfil`: lo guardado a la vista y «Editar» abre su modal (`?panel=tu|preferencias`), que se pide
+// Las tarjetas «Tú» (nombre y foto), «¿Cómo te saludamos?» (se edita en la tarjeta) y «Preferencias» de `/perfil`: lo guardado a la vista y «Editar» abre su modal (`?panel=tu|preferencias`), que se pide
 // recién entonces. Cada una va dentro del tablero de la página (`<TarjetasDeAjustes>`).
 export function TarjetasDelPerfil({
   zonaElegida,
@@ -158,6 +161,7 @@ export function TarjetasDelPerfil({
   campoActivo,
   nuevoVehiculo,
   accionesRapidas,
+  saludoAutomatico,
   ...tu
 }: Props) {
   const paneles = usePanelesDelPerfil()
@@ -182,6 +186,7 @@ export function TarjetasDelPerfil({
           </div>
         </div>
       </TarjetaEditable>
+      <TarjetaDelSaludo automatico={saludoAutomatico} />
       {nuevoVehiculo ? (
         <PreferenciasConNuevoVehiculo {...preferencias} nuevoVehiculo={nuevoVehiculo} />
       ) : (

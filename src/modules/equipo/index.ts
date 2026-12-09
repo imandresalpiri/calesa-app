@@ -14,6 +14,8 @@ export {
   requerirSesionDeEnlace,
 } from './features/auth/sesion'
 export { nombreVisible, sinRol, type Sesion } from './entities/sesion'
+// El nombre con el que saluda la barra a quien no eligió otro (lo muestra la tarjeta «¿Cómo te saludamos?» de `/perfil`).
+export { nombreDeSaludoDelPerfil } from './entities/nombre-de-pila'
 // El Modo Live de la sesión: qué área se oculta, qué origen y cómo se ve un cliente (`Sesion.live`).
 export {
   barraDelClienteEnElLive,
