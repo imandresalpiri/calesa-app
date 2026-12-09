@@ -30,6 +30,15 @@ import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { e2eAfectados, esFuenteDeSrc, TOPE } from './e2e-afectados/eleccion.mjs'
+import {
+  CODIGO_AMBOS,
+  CODIGO_REPETIDO,
+  CODIGO_RESTO,
+  comandoDeCorrida,
+  planDeCorrida,
+  repetidosDeLaRama,
+} from './e2e-afectados/repeticion.mjs'
+import { REPETICIONES } from './e2e-dirigidos.mjs'
 
 /** Las líneas agregadas y quitadas por archivo de un `git diff --unified=0` (un borrado, con su ruta de antes). */
 export function cambiosDelDiff(diff) {
@@ -69,13 +78,31 @@ export function baseDeComparacion(git, pedida) {
 }
 
 /** El resumen para la sesión: qué corre y por qué, qué se ignoró y qué quedó fuera del tope. */
-export function resumen(e, base, tope = TOPE) {
+/** @param {{ repetir: string[], resto: string[], fueraDelTope: string[] }} [plan] */
+export function resumen(
+  e,
+  base,
+  tope = TOPE,
+  plan = /** @type {{ repetir: string[], resto: string[], fueraDelTope: string[] }} */ ({
+    repetir: [],
+    resto: [],
+    fueraDelTope: [],
+  }),
+) {
   const lista = (xs, n = 6) =>
     xs.slice(0, n).join(', ') + (xs.length > n ? ` y ${String(xs.length - n)} más` : '')
   const nombre = (s) => s.replace(/^e2e\//, '')
+  const total = plan.repetir.length + plan.resto.length
   const lineas = [
-    `e2e afectados contra ${base.slice(0, 12)} (la base del merge con main): ${String(e.specs.length)} specs`,
+    `e2e afectados contra ${base.slice(0, 12)} (la base del merge con main): ${String(total)} specs`,
   ]
+  if (plan.repetir.length > 0)
+    lineas.push(
+      `· la rama agrega o cambia ${lista(plan.repetir.map(nombre), 10)}: se repiten ${String(REPETICIONES)} veces, sin reintento (escritorio, como el CI)` +
+        (plan.fueraDelTope.length > 0
+          ? `; ${String(plan.fueraDelTope.length)} de ellos quedaron fuera del tope y entran igual`
+          : ''),
+    )
   if (e.dirigidos.length > 0)
     lineas.push(`· dirigidos (${String(e.dirigidos.length)}): ${lista(e.dirigidos.map(nombre))}`)
   const comoSeDice = {
@@ -141,21 +168,38 @@ export function resumen(e, base, tope = TOPE) {
   if (e.huerfanos.length > 0) lineas.push(`sin spec que los nombre: ${lista(e.huerfanos)}`)
   if (e.ci.modo === 'completo')
     lineas.push(`el CI correrá el completo de escritorio (${e.ci.motivo})`)
-  if (e.specs.length === 0) {
+  if (total === 0) {
     lineas.push('ningún e2e que correr')
     return lineas
   }
   lineas.push(`proyectos: ${e.interfaz ? 'escritorio y movil (toca interfaz)' : 'escritorio'}`)
-  lineas.push(`pnpm test:e2e ${comandoDe(e).join(' ')}`)
+  if (plan.repetir.length > 0)
+    lineas.push(
+      `pnpm exec playwright test ${plan.repetir.join(' ')} --project=escritorio --repeat-each=${String(REPETICIONES)} --retries=0`,
+    )
+  if (plan.resto.length > 0)
+    lineas.push(`pnpm test:e2e ${[...plan.resto, ...proyectosDe(e)].join(' ')}`)
   return lineas
 }
 
-const comandoDe = (e) => [
-  ...e.specs,
+const proyectosDe = (e) => [
   '--project',
   'escritorio',
   ...(e.interfaz ? ['--project', 'movil'] : []),
 ]
+
+// Lo que cayó al repetir, de la última carpeta de `e2e-fallos/` (la escribe `e2e/soporte/reporter-de-fallos.ts` en la corrida que cayó).
+function caidosDeRepeticion(repetir) {
+  try {
+    const ultima = readdirSync('e2e-fallos').sort().at(-1)
+    if (!ultima) return []
+    return readFileSync(join('e2e-fallos', ultima, 'caidos.txt'), 'utf8')
+      .split('\n')
+      .filter((l) => repetir.some((s) => l.startsWith(`${s}:`)))
+  } catch {
+    return []
+  }
+}
 
 function archivosDe(carpeta) {
   return readdirSync(carpeta, { withFileTypes: true }).flatMap((d) =>
@@ -193,25 +237,67 @@ function principal(argv) {
   )
   for (const a of nuevos.filter((n) => n.startsWith('src/')))
     cambios[a] = { agregadas: (leer(a) ?? '').split('\n'), quitadas: [] }
+  const specs = readdirSync('e2e')
+    .filter((f) => f.endsWith('.spec.ts'))
+    .map((f) => `e2e/${f}`)
   const eleccion = e2eAfectados({
     archivos,
     cambios,
-    specs: readdirSync('e2e')
-      .filter((f) => f.endsWith('.spec.ts'))
-      .map((f) => `e2e/${f}`),
+    specs,
     soportes: readdirSync('e2e/soporte').map((f) => `e2e/soporte/${f}`),
     fuentes: archivosDe('src').filter(esFuenteDeSrc),
     leer,
     tope,
   })
+  // Los specs que la rama agrega o cambia: se repiten como el CI. Los de `git diff` contra la base y los archivos nuevos sin commitear.
+  const nuevosE2e = nuevos.filter((n) => n.startsWith('e2e/'))
+  const estadoDeE2e = [
+    ...git('diff', '--name-status', base, '--', 'e2e/').split('\n').filter(Boolean),
+    ...nuevosE2e.map((n) => `A\t${n}`),
+  ].join('\n')
+  const plan = planDeCorrida(eleccion.specs, repetidosDeLaRama(estadoDeE2e, specs))
+  const total = plan.repetir.length + plan.resto.length
   console.log(
     argv.includes('--json')
-      ? JSON.stringify({ base, ...eleccion })
-      : resumen(eleccion, base, tope).join('\n'),
+      ? JSON.stringify({
+          base,
+          ...eleccion,
+          repetir: plan.repetir,
+          resto: plan.resto,
+          fueraDelTope: plan.fueraDelTope,
+        })
+      : resumen(eleccion, base, tope, plan).join('\n'),
   )
-  if (!argv.includes('--correr') || eleccion.specs.length === 0) return
-  const corrida = spawnSync('pnpm', ['test:e2e', ...comandoDe(eleccion)], { stdio: 'inherit' })
-  process.exitCode = corrida.status ?? 1
+  if (!argv.includes('--correr') || total === 0) return
+  // La app se compila una vez (`pnpm test:e2e` la compila cada vez) y los dos grupos corren en un solo candado. Con `pnpm exec`:
+  // el PATH lleva `node_modules/.bin` (`next`, `playwright`), como en `pnpm test:e2e`.
+  const build = spawnSync('pnpm', ['exec', 'bash', 'scripts/compilar-e2e.sh'], { stdio: 'inherit' })
+  if (build.status !== 0) {
+    process.exitCode = build.status ?? 1
+    return
+  }
+  const { args, env } = comandoDeCorrida({
+    repetir: plan.repetir,
+    resto: plan.resto,
+    interfaz: eleccion.interfaz,
+  })
+  const corrida = spawnSync('pnpm', ['exec', 'bash', ...args], {
+    stdio: 'inherit',
+    env: { ...process.env, ...env },
+  })
+  const codigo = corrida.status ?? 1
+  const cayeronRepetidos = codigo === CODIGO_REPETIDO || codigo === CODIGO_AMBOS
+  const cayeronResto = codigo === CODIGO_RESTO || codigo === CODIGO_AMBOS
+  if (cayeronRepetidos) {
+    const nombres = plan.repetir.map((s) => s.replace(/^e2e\//, '')).join(', ')
+    console.log(
+      `cae al repetir: es de la rama, no intermitente. Se arregla antes de publicar y no se anota en PENDIENTES como intermitente: ${nombres}`,
+    )
+    for (const l of caidosDeRepeticion(plan.repetir)) console.log(`  ${l}`)
+  }
+  if (cayeronResto) console.log('cayeron otros e2e afectados: ver arriba y e2e-fallos/')
+  // Los códigos propios del guion (81–83) salen como 1: el de `pnpm test:e2e` y Playwright.
+  process.exitCode = [CODIGO_REPETIDO, CODIGO_RESTO, CODIGO_AMBOS].includes(codigo) ? 1 : codigo
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

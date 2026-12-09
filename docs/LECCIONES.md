@@ -281,7 +281,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Inestable: reprodúcela (CDP `Emulation.setCPUThrottlingRate`, latencia en `page.route`) antes de darla por arreglada.
 - Spec `serial`: tras la primera caída las demás «did not run»; córrelas por separado.
 - Lo que depende de la hora: texto exacto en su propio elemento y `page.clock` fijo.
-- Spec que cae en la corrida y pasa solo, con la pantalla tocada por la rama: no es «inestable»; córrelo con `--repeat-each=3 --retries=0` (una intermitente que entra a `main` vuelve como urgente). (kit)
+- Spec que cae en la corrida y pasa solo, con la pantalla tocada por la rama: no es «inestable»; `e2e-afectados --correr` ya lo repite con `--repeat-each=3 --retries=0` (una intermitente que entra a `main` vuelve como urgente). (kit)
 - Un e2e de tiempo: mediana de 5 en frío (un contexto por muestra) tras una de calentamiento; dos versiones, intercaladas en la misma sesión.
 
 ## Vitest

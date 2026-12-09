@@ -573,3 +573,4 @@ Niveles y e2e afectados: `.claude/rules/e2e.md`; CI: `docs/FLUJO.md`; demo, base
 - **`deno check` fuera del CI**: meter las funciones Deno en lint y typecheck pide una dependencia nueva.
 - **Una URL vieja como dato en un test de `shared` no es un enlace**: no prueba una redirección y se queda.
 - **`verificar.sh` pasa shellcheck a todo `.sh` que la rama toca**, también fuera de los dos globs del CI: si no, nadie lo revisaría.
+- **Los e2e de la rama se repiten en local como en el CI, con una sola compilación y un candado:** `e2e-afectados --correr` corre los que la rama agrega o cambia con `--repeat-each=3 --retries=0` y el resto como antes. No llama dos veces a `pnpm test:e2e`, que compilaría la app cada vez. Un spec renombrado cuenta como nuevo (el CI lo deja fuera) y un spec de la rama que el tope deja fuera entra igual.
