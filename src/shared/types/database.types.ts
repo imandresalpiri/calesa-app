@@ -12779,8 +12779,10 @@ export type Database = {
         Args: { p_leads: string[] }
         Returns: {
           dueno_nombre: string
+          embudos_con_abierta: number
           lead_id: string
           oportunidades_abiertas: number
+          pista: Json
         }[]
       }
       leads_exportacion_registrar: {
