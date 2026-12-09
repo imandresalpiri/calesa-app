@@ -98,8 +98,8 @@ test('con sólo repuestos.ver, mover el ítem está apagado y dice por qué', as
   await page.goto(`/repuestos/${proyectoDeRepuestos}?item=${item}`)
   const panel = page.getByRole('dialog', { name: REPUESTO, exact: true })
   await expect(panel.getByRole('heading', { name: REPUESTO })).toBeVisible()
-  // «En tránsito» sale a dos destinos («Recibido» y «Perdido»): el motivo se dice una vez y ningún renglón ofrece pasar.
-  await expect(panel.getByRole('button', { name: 'Ver qué falta para «Recibido»' })).toBeVisible()
+  // «En tránsito» sale a dos destinos («Recibido» y «Perdido»): se dice el que sigue, el motivo una vez y nada ofrece pasar.
+  await expect(panel.getByText('Sigue: Recibido · no falta nada')).toBeVisible()
   await expect(panel.getByText('No tienes permiso para mover repuestos.')).toHaveCount(1)
   await expect(panel.getByRole('button', { name: /^(Pasar a|Marcar como) / })).toHaveCount(0)
 })

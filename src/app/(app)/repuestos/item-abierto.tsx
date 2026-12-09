@@ -10,19 +10,23 @@ import {
 } from '@/modules/logistica/pantallas/unidad-item'
 import {
   leerCatalogosDeRepuestos,
+  leerCotizacionDelItem,
   leerItem,
   leerItemDelPanel,
   motivoParaNoEscribirCompras,
   rutaDeLasImagenesDelItem,
+  rutaParaConfigurarElFlujo,
   tarjetasDelItem,
   type ClaveDeTarjeta,
   type ItemDelPanel,
+  type LecturaDeLaCotizacionDelItem,
 } from '@/modules/repuestos'
 import {
   ComprasDelItemProveedorDiferido,
   ProveedorDelItemDiferido,
   TarjetaDeComprasDelItemDiferida,
 } from '@/modules/repuestos/pantallas/compras-del-panel'
+import { CotizacionDelItemDiferida } from '@/modules/repuestos/pantallas/cotizador-del-panel'
 import {
   ColumnaDelItemDiferida,
   ItemEnDosColumnasDiferido,
@@ -65,6 +69,42 @@ async function leerLoDelItem(id: string, cerrado: boolean): Promise<LecturaDelIt
   return { fila, catalogos, monedas: monedas.monedas.filter((m) => m.activa), cerrado }
 }
 
+// La cotización en que va el ítem, sólo para quien puede leer cotizaciones (la RLS pide una de las dos claves): sin ellas, una lectura vacía diría «Por cotizar» sin saberlo.
+function leerSuCotizacion(
+  item: ItemDelPanel,
+  permisos: Permisos,
+): Promise<LecturaDeLaCotizacionDelItem> {
+  if (!puede(permisos, 'repuestos.cotizar') && !puede(permisos, 'repuestos.costos.ver')) {
+    return Promise.resolve({ tipo: 'sin_acceso' })
+  }
+  return leerCotizacionDelItem(item.proyecto.id, item.id)
+}
+
+// Lo que `logistica` necesita del ítem para dibujar la unidad y su renglón «Paso».
+function unidadDelItem(item: ItemDelPanel, permisos: Permisos): UnidadAbierta {
+  const { proyecto, fase } = item
+  return {
+    tipo: 'repuesto',
+    id: item.id,
+    origenId: null,
+    flujoId: proyecto.flujoId,
+    titulo: item.descripcion,
+    faseId: item.faseId,
+    faseDesde: item.faseDesde,
+    situacion: 'fase',
+    proyecto: { id: proyecto.id, vehiculoId: proyecto.vehiculoId },
+    delPaso: {
+      orden: fase?.orden ?? null,
+      esFinal: fase?.esFinal ?? false,
+      cerrado: proyecto.cerrado,
+      flujo: {
+        sinVehiculo: proyecto.flujoOrigenId === null,
+        href: rutaParaConfigurarElFlujo(permisos, { origenId: proyecto.flujoOrigenId }),
+      },
+    },
+  }
+}
+
 type Props = {
   id: string
   destino?: string | null
@@ -93,18 +133,11 @@ export async function ItemAbierto({
   if (item === null) {
     return <ItemNoDisponible />
   }
-  const lectura = enLaHoja ? null : await leerLoDelItem(id, item.proyecto.cerrado)
-  const unidad: UnidadAbierta = {
-    tipo: 'repuesto',
-    id: item.id,
-    origenId: null,
-    flujoId: item.proyecto.flujoId,
-    titulo: item.descripcion,
-    faseId: item.faseId,
-    faseDesde: item.faseDesde,
-    situacion: 'fase',
-    proyecto: { id: item.proyecto.id, vehiculoId: item.proyecto.vehiculoId },
-  }
+  const [lectura, cotizacion] = await Promise.all([
+    enLaHoja ? null : leerLoDelItem(id, item.proyecto.cerrado),
+    leerSuCotizacion(item, permisos),
+  ])
+  const unidad = unidadDelItem(item, permisos)
   const { huecos, aviso } = huecosDeLaUnidad(HUECOS_DE_LA_UNIDAD, {
     unidad,
     permisos,
@@ -127,11 +160,12 @@ export async function ItemAbierto({
     <ItemEnDosColumnasDiferido
       itemId={item.id}
       izquierda={
-        <ColumnaDelItemDiferida
-          fase={item.fase}
+        <ColumnaIzquierda
+          item={item}
+          permisos={permisos}
           queFalta={<QueFaltaDelItem unidad={unidad} huecos={huecos} destinoInicial={destino} />}
-          proveedor={costosVer ? <ProveedorDelItemDiferido /> : null}
-          {...(lectura === null ? {} : { lectura })}
+          cotizacion={cotizacion}
+          lectura={lectura}
         />
       }
       derecha={derecha}
@@ -157,6 +191,36 @@ export async function ItemAbierto({
         panel
       )}
     </div>
+  )
+}
+
+type PropsDeLaIzquierda = {
+  item: ItemDelPanel
+  permisos: Permisos
+  queFalta: ReactNode
+  cotizacion: LecturaDeLaCotizacionDelItem
+  // Sólo en la Cadena: la hoja ya tiene lo vivo del ítem.
+  lectura: LecturaDelItem | null
+}
+
+// La columna de los grupos, con los dos renglones de «Estado»: el paso (de `logistica`) y la cotización al cliente.
+function ColumnaIzquierda({ item, permisos, queFalta, cotizacion, lectura }: PropsDeLaIzquierda) {
+  return (
+    <ColumnaDelItemDiferida
+      fase={item.fase}
+      queFalta={queFalta}
+      cotizacion={
+        <CotizacionDelItemDiferida
+          lectura={cotizacion}
+          proyectoId={item.proyecto.id}
+          hrefNueva={rutaDelPanel(item.proyecto.id, 'cotizaciones')}
+          puedeCotizar={puede(permisos, 'repuestos.cotizar')}
+          soloLectura={item.proyecto.cerrado || (item.fase?.esFinal ?? false)}
+        />
+      }
+      proveedor={puede(permisos, 'repuestos.costos.ver') ? <ProveedorDelItemDiferido /> : null}
+      {...(lectura === null ? {} : { lectura })}
+    />
   )
 }
 

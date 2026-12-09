@@ -17,7 +17,7 @@ import { queEsElItem } from '../../../entities/items/que-es'
 import type { FilaDeItem } from '../../../entities/nucleo/item'
 import type { ContextoDeLaHoja } from './contexto-de-la-hoja'
 import { useItemAbiertoEnLaHoja } from './contexto-del-item-abierto'
-import { FaseDelItemInsignia } from './fase-del-item'
+import { EstadoDelItem } from './estado-del-item'
 import { GrupoDelItemEditable } from './grupo-del-item'
 import { PortadaDelItem } from './portada-del-item'
 
@@ -32,8 +32,9 @@ export type LecturaDelItem = {
 type Props = {
   // La fase como la leyó el servidor (el panel se relee al mover): se usa si la fila no está.
   fase: { nombre: string; color: string } | null
-  // «Qué falta» del ítem (lo dibuja `logistica`, ya con su `?destino=`).
+  // Lo que sigue del ítem («Qué falta», lo dibuja `logistica`, ya con su `?destino=`) y cómo va su cotización al cliente.
   queFalta: ReactNode
+  cotizacion: ReactNode
   // «Proveedor: …» de la última compra, sólo con `repuestos.costos.ver`; nulo, no hay grupo.
   proveedor: ReactNode
   // Sin panel de la hoja (la Cadena), lo que leyó el servidor.
@@ -61,7 +62,6 @@ type Datos = {
   contexto: ContextoDeLaHoja
   conflicto: string | null
   alRecargar: () => void
-  paso: ReactNode
 }
 
 // Lo que dibuja la columna: lo vivo de la hoja si hay panel de la hoja; si no, lo que leyó el servidor, de sólo lectura.
@@ -77,7 +77,6 @@ function useDatos(lectura: LecturaDelItem | undefined): Datos | null {
       contexto: delPanel.contexto,
       conflicto: delPanel.conflicto,
       alRecargar: delPanel.alRecargar,
-      paso: delPanel.paso,
     }
   }
   if (lectura === undefined || soloLectura === null) return null
@@ -86,7 +85,6 @@ function useDatos(lectura: LecturaDelItem | undefined): Datos | null {
     contexto: soloLectura,
     conflicto: null,
     alRecargar: NADA,
-    paso: null,
   }
 }
 
@@ -177,10 +175,10 @@ const TEXTO_DEL_GRUPO: Record<
   notas: ({ fila }) => <Notas fila={fila} />,
 }
 
-// La columna izquierda del panel del ítem, en orden de uso: qué es, su estado y lo que le falta para pasar (con el botón del siguiente), cantidades y precios, origen y envío, el proveedor de su
+// La columna izquierda del panel del ítem, en orden de uso: qué es, su estado (el paso en que va y su cotización al cliente), cantidades y precios, origen y envío, el proveedor de su
 // última compra y las notas del ítem. Cada grupo se lee como texto y, con permiso, se edita en su modal. Desde 36 rem de ancho, cantidades con origen y proveedor con notas van de a dos, para que entre
-// sin desplazar. Sin la fila del ítem (no está en la hoja), sólo el estado y lo que falta.
-export function ColumnaDelItem({ fase, queFalta, proveedor, lectura }: Props) {
+// sin desplazar. Sin la fila del ítem (no está en la hoja), sólo el estado.
+export function ColumnaDelItem({ fase, queFalta, cotizacion, proveedor, lectura }: Props) {
   const datos = useDatos(lectura)
   const fila = datos?.fila ?? null
   const edita = gruposQueSeEditan(datos?.contexto.editable ?? false)
@@ -206,16 +204,7 @@ export function ColumnaDelItem({ fase, queFalta, proveedor, lectura }: Props) {
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 @xl:grid-cols-2">
         <div className="min-w-0 @xl:col-span-2">{grupo('que-es')}</div>
         <div className="min-w-0 @xl:col-span-2">
-          <TarjetaDeAjustes
-            titulo="Estado"
-            densidad="compacta"
-            estado={<FaseDelItemInsignia fase={fila?.fase ?? fase} />}
-          >
-            {datos?.paso ? (
-              <div className="flex min-w-0 flex-wrap items-center">{datos.paso}</div>
-            ) : null}
-            {queFalta}
-          </TarjetaDeAjustes>
+          <EstadoDelItem fase={fila?.fase ?? fase} queFalta={queFalta} cotizacion={cotizacion} />
         </div>
         {grupo('cantidades')}
         {grupo('origen')}

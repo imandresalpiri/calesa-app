@@ -10,6 +10,7 @@ import {
   crearPersona,
   darRolDePrueba,
 } from './soporte/base'
+import { capturar } from './soporte/recorrido'
 import { abrirItem, agregarItems } from './soporte/repuestos-tarjetas'
 import { sql } from './soporte/sql'
 
@@ -186,17 +187,64 @@ test('una tarjeta de la derecha abre su drawer y su «⋯» pone la acción prin
   expect((await notas.boundingBox())?.height, 'la tarjeta de notas mantiene su alto').toBe(alto)
 })
 
-test('«Qué falta» está en el estado: se mueve a «Comprado» y el ítem pasa', async ({ page }) => {
+test('«Estado» dice el paso y la cotización al cliente, cada uno con su acción', async ({
+  page,
+}, info) => {
   await entrar(page, duena, { fresco: true })
+  // Sin precio, «Comprado» pide uno: el paso dice cuánto falta y deja verlo.
+  sql(`update repuestos_items set precio_cliente = null where id = '${item}'`)
   await page.goto(`/repuestos/${proyecto}?item=${item}`)
   const panel = page.getByRole('dialog', { name: REPUESTO, exact: true })
   const estado = panel.getByRole('region', { name: 'Estado' })
-  await expect(estado.locator('[data-ahora]')).toContainText('Por cotizar')
-  await estado.getByRole('button', { name: 'Pasar a Comprado' }).click()
+  await expect(estado.locator('dt')).toHaveText(['Paso', 'Cotización al cliente'])
+  const paso = estado.locator('dd').first()
+  const cotizacion = estado.locator('dd').last()
+  await expect(paso.getByText('Por cotizar', { exact: true })).toBeVisible()
+  await expect(paso.getByText('Sigue: Comprado · falta 1')).toBeVisible()
+  await expect(cotizacion.getByRole('link', { name: 'Nueva cotización' })).toBeVisible()
+  await capturar(page, info, 'estado-falta')
+  await paso.getByRole('button', { name: 'Ver qué falta (1) para «Comprado»' }).click()
+  const falta = page.getByRole('dialog', { name: 'Qué falta para «Comprado»' })
+  await expect(falta).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(falta).toBeHidden()
+
+  await expect(cotizacion.getByText('Por cotizar', { exact: true })).toBeVisible()
+  await cotizacion.getByRole('link', { name: 'Nueva cotización' }).click()
+  await expect(page).toHaveURL(new RegExp(`/repuestos/${proyecto}\\?pestana=cotizaciones$`))
+  await expect(page.getByRole('button', { name: 'Nueva cotización' })).toBeVisible()
+
+  // Con el ítem en una cotización del proyecto, el renglón la nombra y lleva a ella.
+  sql(
+    `with c as (insert into repuestos_cotizaciones (proyecto_id, moneda, config_snapshot) values ('${proyecto}', 'USD', '{}') returning id)
+     insert into repuestos_cotizaciones_lineas (cotizacion_id, item_id, descripcion, bloque) select id, '${item}', '${REPUESTO}', 'importado' from c`,
+  )
+  const [cotizada, numero] = sql(
+    `select id, numero from repuestos_cotizaciones where proyecto_id = '${proyecto}'`,
+  ).split('|')
+  await page.goto(`/repuestos/${proyecto}?item=${item}`)
+  await expect(cotizacion.getByText(`Cotizado en #${numero ?? ''}`)).toBeVisible()
+  await capturar(page, info, 'estado-cotizado')
+  await expect(
+    cotizacion.getByRole('link', { name: `Ver cotización #${numero ?? ''}` }),
+  ).toHaveAttribute('href', `/repuestos/${proyecto}/cotizaciones/${cotizada ?? ''}`)
+  sql(`delete from repuestos_cotizaciones where proyecto_id = '${proyecto}'`)
+  sql(`update repuestos_items set precio_cliente = 150 where id = '${item}'`)
+})
+
+test('listo, el paso nombra a dónde pasa y el ítem pasa a «Comprado»', async ({ page }, info) => {
+  await entrar(page, duena, { fresco: true })
+  await page.goto(`/repuestos/${proyecto}?item=${item}`)
+  const panel = page.getByRole('dialog', { name: REPUESTO, exact: true })
+  const paso = panel.getByRole('region', { name: 'Estado' }).locator('dd').first()
+  await expect(paso.getByText('Listo:')).toBeVisible()
+  await capturar(page, info, 'estado-listo')
+  await paso.getByRole('button', { name: 'Pasar a Comprado' }).click()
   const mover = page.getByRole('dialog', { name: 'Mover a «Comprado»' })
   await mover.getByRole('button', { name: 'Comprar', exact: true }).click()
   await expect(page.getByText(`${REPUESTO} pasó a «Comprado».`)).toBeVisible()
-  await expect(estado.getByText('Comprado').first()).toBeVisible()
+  await expect(paso.getByText('Comprado', { exact: true })).toBeVisible()
+  await expect(paso.getByRole('button', { name: 'Pasar a En tránsito' })).toBeVisible()
   expect(
     sql(
       `select f.nombre from repuestos_items i join fases f on f.id = i.fase_id where i.id = '${item}'`,
@@ -204,9 +252,24 @@ test('«Qué falta» está en el estado: se mueve a «Comprado» y el ítem pasa
   ).toBe('Comprado')
 })
 
-test('con sólo repuestos.ver el panel se lee: sin «Editar» ni «Mover», con su motivo', async ({
+test('en la fase final es el último paso y no ofrece acciones', async ({ page }, info) => {
+  const recibido = `(select f.id from fases f join flujos fl on fl.id = f.flujo_id where fl.ambito = 'repuestos' and fl.origen_repuestos_id is null and f.nombre = 'Recibido')`
+  sql(`update repuestos_items set fase_id = ${recibido}, fase_desde = now() where id = '${item}'`)
+  await entrar(page, duena, { fresco: true })
+  await page.goto(`/repuestos/${proyecto}?item=${item}`)
+  const estado = page
+    .getByRole('dialog', { name: REPUESTO, exact: true })
+    .getByRole('region', { name: 'Estado' })
+  await expect(estado.getByText('Último paso')).toBeVisible()
+  await capturar(page, info, 'estado-ultimo')
+  await expect(estado.getByText('Por cotizar', { exact: true })).toBeVisible()
+  await expect(estado.getByRole('button')).toHaveCount(0)
+  await expect(estado.getByRole('link')).toHaveCount(0)
+})
+
+test('con sólo repuestos.ver el panel se lee: sin «Editar» ni «Pasar a», y a quién pedirlo', async ({
   page,
-}) => {
+}, info) => {
   const porCotizar = `(select f.id from fases f join flujos fl on fl.id = f.flujo_id where fl.ambito = 'repuestos' and fl.origen_repuestos_id is null and f.es_inicial limit 1)`
   sql(`update repuestos_items set fase_id = ${porCotizar}, fase_desde = now() where id = '${item}'`)
   await entrar(page, lectora, { fresco: true })
@@ -217,7 +280,10 @@ test('con sólo repuestos.ver el panel se lee: sin «Editar» ni «Mover», con 
   // Sin `repuestos.costos.ver` no hay Compras ni Proveedor.
   await expect(panel.getByRole('region', { name: 'Compras' })).toHaveCount(0)
   await expect(panel.getByRole('region', { name: 'Proveedor' })).toHaveCount(0)
-  await expect(panel.getByRole('button', { name: 'Ver qué falta para «Comprado»' })).toBeVisible()
+  await expect(panel.getByText('Sigue: Comprado · no falta nada')).toBeVisible()
   await expect(panel.getByRole('button', { name: /^(Pasar a|Marcar como) / })).toHaveCount(0)
   await expect(panel.getByText('No tienes permiso para mover repuestos.')).toBeVisible()
+  await expect(panel.getByText('Pídela a quien cotiza repuestos.')).toBeVisible()
+  await capturar(page, info, 'estado-lectora')
+  await expect(panel.getByRole('link', { name: 'Nueva cotización' })).toHaveCount(0)
 })

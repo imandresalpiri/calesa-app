@@ -23,7 +23,8 @@ import { RenglonDeUnDestino } from './renglon-de-un-destino'
 
 export type ListaDeQueFalta = ReturnType<typeof listaDeDestinos<QueFalta['destinos'][number]>>
 
-type Props = {
+// Lo que recibe quien dibuja lo leído de «Qué falta»: la lista de un vehículo o el renglón «Paso» de un ítem de repuesto.
+export type PropsDeLaLista = {
   unidad: UnidadAbierta
   paraMover: ReturnType<typeof useParaMover>
   // Nula mientras la lectura no está.
@@ -36,7 +37,14 @@ type Props = {
 
 // Lo que se ve de «Qué falta»: dónde está, lo que pasa con la fase actual, un renglón por destino y, si sobra lugar, el camino que sigue. En «La ganamos», sólo las fases que
 // no son la subasta.
-export function ListaDeDestinos({ unidad, paraMover, lista, camino, alElegir, alGanar }: Props) {
+export function ListaDeDestinos({
+  unidad,
+  paraMover,
+  lista,
+  camino,
+  alElegir,
+  alGanar,
+}: PropsDeLaLista) {
   const { lectura, actualizando, releer, reintentar } = paraMover
   const enLinea = useEnLinea()
   const idSinConexion = useId()
@@ -62,7 +70,7 @@ export function ListaDeDestinos({ unidad, paraMover, lista, camino, alElegir, al
         enLinea={enLinea}
         actualizando={actualizando}
       />
-      <AvisosDeLaLista unidad={unidad} dato={dato} lista={lista} alGanar={alGanar} />
+      <AvisosDeLaLista dato={dato} lista={lista} alGanar={alGanar} />
       {vista.destinos.length > 0 ? (
         <ul className="grid grid-cols-[minmax(0,1fr)] gap-2" aria-label="A dónde puede pasar">
           {vista.destinos.map((destino) => (

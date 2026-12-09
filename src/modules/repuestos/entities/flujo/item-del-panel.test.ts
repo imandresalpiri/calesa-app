@@ -10,8 +10,15 @@ const fila = {
   stock_cantidad: 1,
   fase_id: G(2),
   fase_desde: '2026-11-01T10:00:00Z',
-  fase: { id: G(2), nombre: 'En tránsito', color: '#0a0' },
-  proyecto: { id: G(3), numero: 7, vehiculo_id: G(4), flujo_id: G(5), cerrado_en: null },
+  fase: { id: G(2), nombre: 'En tránsito', color: '#0a0', orden: 30, es_final: false },
+  proyecto: {
+    id: G(3),
+    numero: 7,
+    vehiculo_id: G(4),
+    flujo_id: G(5),
+    cerrado_en: null,
+    flujo: { origen_repuestos_id: G(6) },
+  },
 }
 
 describe('el ítem del panel', () => {
@@ -23,10 +30,17 @@ describe('el ítem del panel', () => {
         descripcion: 'Faro izquierdo',
         faseId: G(2),
         faseDesde: '2026-11-01T10:00:00Z',
-        fase: { nombre: 'En tránsito', color: '#0a0' },
+        fase: { nombre: 'En tránsito', color: '#0a0', orden: 30, esFinal: false },
         cantidad: 3,
         stockCantidad: 1,
-        proyecto: { id: G(3), numero: 7, vehiculoId: G(4), flujoId: G(5), cerrado: false },
+        proyecto: {
+          id: G(3),
+          numero: 7,
+          vehiculoId: G(4),
+          flujoId: G(5),
+          flujoOrigenId: G(6),
+          cerrado: false,
+        },
       },
     })
   })

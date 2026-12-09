@@ -9,6 +9,10 @@ import {
   filasDeCotizacionDesde,
   type FilaDeCotizacion,
 } from '../../entities/cotizador/cotizacion'
+import {
+  cotizacionDelItemDesde,
+  type LecturaDeLaCotizacionDelItem,
+} from '../../entities/cotizador/cotizacion-del-item'
 import { TOPE_DE_LINEAS } from '../../entities/cotizador/formula'
 import {
   COLUMNAS_DE_LA_COTIZACION,
@@ -19,6 +23,26 @@ import {
 } from '../../entities/cotizador/hoja-de-lectura'
 
 const NO_SE_LEYO = 'No se pudo cargar la cotización.'
+
+// La cotización en que va un ítem (`entities/cotizador/cotizacion-del-item.ts`): de las vivas de su proyecto que lo llevan en una línea, la aceptada (el enum ordena `aceptada` después de `borrador`)
+// o el borrador más nuevo. Por `repuestos_cotizaciones_proyecto_id_idx` y, en las líneas, `…_lineas_cotizacion_id_idx`: no crece con la tabla. Quien no puede leer cotizaciones no la pide.
+export async function leerCotizacionDelItem(
+  proyectoId: string,
+  itemId: string,
+): Promise<LecturaDeLaCotizacionDelItem> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('repuestos_cotizaciones')
+    .select('id, numero, estado, lineas:repuestos_cotizaciones_lineas!inner()')
+    .eq('proyecto_id', proyectoId)
+    .eq('lineas.item_id', itemId)
+    .neq('estado', 'anulada')
+    .order('estado', { ascending: false })
+    .order('numero', { ascending: false })
+    .limit(1)
+  const cotizacion = error ? undefined : cotizacionDelItemDesde(data)
+  return cotizacion === undefined ? { tipo: 'error' } : { tipo: 'leida', cotizacion }
+}
 
 // Las cotizaciones de un proyecto para la pestaña «Cotizaciones» (8.12-3, C3), con el cliente de quien mira: la RLS decide (`repuestos.cotizar` o
 // `repuestos.costos.ver`). `limit 51` (el tope más uno) sobre `repuestos_cotizaciones_proyecto_id_idx`: ordena sólo las de un proyecto, así que no

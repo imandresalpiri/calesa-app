@@ -8,7 +8,7 @@ export type ItemDelPanel = {
   faseId: string | null
   // ISO: cuándo entró a su fase; nulo si no tiene.
   faseDesde: string | null
-  fase: { nombre: string; color: string } | null
+  fase: { nombre: string; color: string; orden: number; esFinal: boolean } | null
   // La cantidad pedida y lo que de ella está en el stock: el bloque «Stock» del panel.
   cantidad: number
   stockCantidad: number
@@ -18,13 +18,15 @@ export type ItemDelPanel = {
     numero: number
     vehiculoId: string | null
     flujoId: string
+    // El origen de ese flujo; nulo en el de los proyectos sin vehículo (dónde se configura).
+    flujoOrigenId: string | null
     cerrado: boolean
   }
 }
 
 /** Las columnas que pide el panel, con la fase y el proyecto embebidos (una lectura, sin N+1). */
 export const COLUMNAS_DEL_ITEM_DEL_PANEL =
-  'id, descripcion, cantidad, stock_cantidad, fase_id, fase_desde, fase:fases(id, nombre, color), proyecto:repuestos_proyectos(id, numero, vehiculo_id, flujo_id, cerrado_en)'
+  'id, descripcion, cantidad, stock_cantidad, fase_id, fase_desde, fase:fases(id, nombre, color, orden, es_final), proyecto:repuestos_proyectos(id, numero, vehiculo_id, flujo_id, cerrado_en, flujo:flujos(origen_repuestos_id))'
 
 const esquemaDeFila = z.object({
   id: z.guid(),
@@ -33,7 +35,15 @@ const esquemaDeFila = z.object({
   stock_cantidad: z.number().int(),
   fase_id: z.guid().nullable(),
   fase_desde: z.string().nullable(),
-  fase: z.object({ id: z.guid(), nombre: z.string(), color: z.string() }).nullable(),
+  fase: z
+    .object({
+      id: z.guid(),
+      nombre: z.string(),
+      color: z.string(),
+      orden: z.number(),
+      es_final: z.boolean(),
+    })
+    .nullable(),
   // Nulo si la RLS no deja ver el proyecto: entonces el ítem tampoco se muestra.
   proyecto: z
     .object({
@@ -42,6 +52,7 @@ const esquemaDeFila = z.object({
       vehiculo_id: z.guid().nullable(),
       flujo_id: z.guid(),
       cerrado_en: z.string().nullable(),
+      flujo: z.object({ origen_repuestos_id: z.guid().nullable() }),
     })
     .nullable(),
 })
@@ -58,7 +69,10 @@ export function itemDelPanelDesde(fila: unknown): Resultado<ItemDelPanel | null>
     descripcion,
     faseId: fase_id,
     faseDesde: fase_desde,
-    fase: fase === null ? null : { nombre: fase.nombre, color: fase.color },
+    fase:
+      fase === null
+        ? null
+        : { nombre: fase.nombre, color: fase.color, orden: fase.orden, esFinal: fase.es_final },
     cantidad,
     stockCantidad: stock_cantidad,
     proyecto: {
@@ -66,6 +80,7 @@ export function itemDelPanelDesde(fila: unknown): Resultado<ItemDelPanel | null>
       numero: proyecto.numero,
       vehiculoId: proyecto.vehiculo_id,
       flujoId: proyecto.flujo_id,
+      flujoOrigenId: proyecto.flujo.origen_repuestos_id,
       cerrado: proyecto.cerrado_en !== null,
     },
   })

@@ -754,6 +754,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Ficha del cliente por trabajo** — `logistica.cliente.ver`, `repuestos.cliente.ver`, `lead_ficha_por_trabajo()`, `<FichaDelClientePorTrabajo>`:
   `/leads/<id>` en sólo lectura mientras dura el trabajo en logística o en repuestos. No es «compartir».
 - **Panel del ítem** — `?item=<id>`: el ítem **en dos columnas**: **grupos** a la izquierda, **tarjetas** a la derecha. No: «hoja del ítem».
+- **Estado del ítem** — `EstadoDelItem`: dos renglones, **«Paso»** (fase del flujo y lo que sigue) y **«Cotización al cliente»**.
 - **Grupo (del ítem)** — `GRUPOS_DEL_ITEM`, `?editar=<grupo>`: sección izquierda del panel del ítem, editada en su **modal**. No: «sección», «tarjeta».
 - **Tarjeta (del ítem)** — `TARJETAS_DEL_ITEM`: sección derecha del panel del ítem; abre su modal o drawer. No: «bloque».
 - **Cadena de la unidad** — `CadenaDeLaUnidad` / `cadenaDeLaUnidad()`: fases **pasadas**, **actual** y las que **faltan**. No es «la Cadena» de un origen.

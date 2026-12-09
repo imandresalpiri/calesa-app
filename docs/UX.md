@@ -724,7 +724,7 @@ cada tarjeta abre la suya en `?seccion=<tarjeta>`.
   izquierda, «Visible en el portal» a la derecha (sin `logistica.documentos.aprobar`, sólo «Visible en el portal: Sí/No»; en el celular,
   apilados) y en una línea quién lo subió y revisó. Pie con Aprobar y Rechazar con motivo sólo si hay algo que revisar. Sin archivo no abre.
 - **«Qué falta» al costado** desde 56 rem; **más angosto o al 200 %**, una columna y la barra «Mover» (`flujos.mover`) que lo enfoca.
-- **«Qué falta»**, de alto fijo: arriba **«Ahora: ● <fase> · hace N días»** (la fecha en `title`) y **un renglón por destino** (salidas de la
+- **«Qué falta»** (en un ítem, el renglón «Paso» de su panel), de alto fijo: arriba **«Ahora: ● <fase> · hace N días»** (la fecha en `title`) y **un renglón por destino** (salidas de la
   actual; sin fase, las iniciales): el paso «<actual> → <destino>», la descripción de la fase (sin ella, «Pasa a «X».»), «Listo» o «Faltan 2:
   BL, Factura +N» y **un botón** que dice la acción: «Pasar a X» («Marcar como X» si es la final) o «Ver qué falta (N)». Sin `flujos.mover`,
   sin el de pasar. Si sobra lugar, debajo **el camino que sigue** (puntos, no se toca). En la fase final sin salidas, «Ya llegó al final del
@@ -1220,15 +1220,23 @@ nombran los grupos de una fórmula y el diseño. **Guarda al instante** (fuera d
 - **Entrar:** inexistente, eliminado o sin acceso se dicen igual.
 - **Pasos:** flujo sin fases (a quien lo configura, «Configurar el flujo»), ilegible o truncado: una línea lo dice, sin botones del
   siguiente; pestañas y hoja siguen.
-- **Siguiente:** sin fase, «Mover a «X»» o «Elegir fase»; fase final, «Perdido» o cerrado, nada. Sin la clave de lo que toca: «Sigue: «X»»,
+- **Siguiente** (la tarjeta): sin fase, «Mover a «X»» o «Elegir fase»; fase final, «Perdido» o cerrado, nada. Sin la clave de lo que toca: «Sigue: «X»»,
   sin botón.
 - **Ítems:** filtros en `?q=&fase=&tipo=&condicion=&pais=&via=&sin_precio=1` (`shallow`, `replace`). «⋯» de la tarjeta: **Imágenes**,
   **Stock**, **Mover a…** (`repuestos.mover`, abierto, fuera de fase final), **Eliminar el ítem** (`repuestos.editar`). El drawer
   `?item=<id>` cierra con Esc y «atrás» (primero lo de encima) y el foco vuelve a la tarjeta. Un precio sin moneda lleva la primera activa.
 - **Panel del ítem (dos columnas):** cada grupo de la izquierda con «Editar <grupo>» (`?editar=<grupo>`); a la derecha, tarjetas de alto
   fijo; Documentos, Historial y Notas (`?seccion=<clave>`) no leen hasta abrirse.
-- **Sólo lectura** (sin `repuestos.editar`, cerrado o la Cadena): sin editar, agregar ni eliminar; mover apagado con motivo. Sin
-  `repuestos.costos.ver`, tampoco Proveedor.
+  - **Estado:** dos renglones con rótulo y alto fijo, cada uno con una acción.
+  - «Paso»: la fase y lo que sigue («Sigue: «X» · falta N» con «Ver qué falta», o «Listo:» con «Pasar a X», «Marcar como X» si es la final);
+    las otras salidas, en «⋯». Fase final, «Último paso»; cerrado, «Proyecto cerrado»; sin fases de entrada, «no está configurado»
+    («Configurar el flujo» a quien puede).
+  - «Cotización al cliente»: «Por cotizar», «Cotizado en #N» o «Aceptada», con «Nueva cotización» (abre la pestaña Cotizaciones; no en fase
+    final ni cerrado) o «Ver cotización #N».
+  - Sin `repuestos.mover` o `repuestos.cotizar`: sin ese botón y a quién pedirlo («Ver qué falta» queda: sólo lee). Sin red, apagados con
+    su motivo.
+- **Sólo lectura** (sin `repuestos.editar`, cerrado o la Cadena): sin editar, agregar ni eliminar. Sin `repuestos.costos.ver`, tampoco
+  Proveedor.
 - **Agregar ítem** (`?panel=nuevo-item`): drawer al costado con **una sola sección**: Descripción (obligatoria, con el foco), Cantidad y, si
   el catálogo tiene valores activos, Tipo de pieza, Condición, País de origen y Vía de transporte; lo demás, en el panel del ítem. «Agregar
   ítem» (Enter) agrega y cierra; «Agregar y seguir» (Ctrl/Cmd+Enter) deja el formulario con el foco en la descripción y conserva tipo,

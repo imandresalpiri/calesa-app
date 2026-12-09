@@ -13,7 +13,7 @@ import type { HuecoDeLaHoja } from './hueco-de-la-hoja'
 
 type Props = {
   abierto: boolean
-  // El hueco de la hoja: su `item` (cerrar y las secciones que dibujó el servidor) y `pasoDeFila` (el botón del siguiente de ese ítem, que pone `src/app`).
+  // El hueco de la hoja: su `item` (cerrar y las secciones que dibujó el servidor).
   hueco: HuecoDeLaHoja
   // El ítem de `?item=` entre las filas vivas de la hoja; nulo si no está (otro proyecto por URL, o más allá del tope): el panel muestra sólo lo que lee el servidor.
   fila: FilaDeItem | null
@@ -38,7 +38,7 @@ function contenidoDelServidor(
 }
 
 // El panel del ítem en `/repuestos/[id]` (`?item=<id>`): un drawer de abajo con el ítem en dos columnas (izquierda lo del ítem, derecha sus tarjetas), que dibuja el servidor. Lo vivo de la hoja
-// (la fila, el guardado, el conflicto, el botón del siguiente) llega a la columna izquierda por contexto: lo editado se ve sin releer. El título es qué es el ítem («Tipo · Condición» o su
+// (la fila, el guardado, el conflicto) llega a la columna izquierda por contexto: lo editado se ve sin releer. El título es qué es el ítem («Tipo · Condición» o su
 // descripción). Alto: 60 % de la ventana en escritorio, con asa para agrandarlo; pantalla completa en el celular.
 export function PanelDelItemEnLaHoja({
   abierto,
@@ -62,7 +62,6 @@ export function PanelDelItemEnLaHoja({
     cerrado,
     conflicto,
     alRecargar,
-    paso: vista === null ? null : (hueco.pasoDeFila?.(vista) ?? null),
   }
   return (
     <Drawer

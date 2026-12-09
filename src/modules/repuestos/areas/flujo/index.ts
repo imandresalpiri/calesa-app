@@ -29,6 +29,7 @@ export {
   CLAVE_DE_ORIGEN_DE_LA_CADENA,
   claveDelFlujo,
   flujoPorConfigurar,
+  rutaParaConfigurarElFlujo,
   type FlujoVisible,
 } from '../../entities/flujo/flujo-del-proyecto'
 export {

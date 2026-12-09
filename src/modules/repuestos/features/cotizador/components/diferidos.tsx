@@ -2,6 +2,7 @@
 
 import { diferido } from '@/shared/ui/diferido'
 import { Skeleton } from '@/shared/ui/skeleton'
+import { EsqueletoDeLaCotizacionDelItem } from './esqueleto-de-la-cotizacion-del-item'
 
 // Mientras llega el código de un panel: unas líneas en su lugar.
 function EsqueletoDelPanel() {
@@ -40,4 +41,10 @@ export const ConfirmarAceptarDiferido = diferido(
 export const ConfirmarAnularDiferido = diferido(
   () => import('./confirmar-anular').then((modulo) => modulo.ConfirmarAnular),
   { aviso: 'pantalla' },
+)
+
+// El renglón «Cotización al cliente» del panel de un ítem: se pide al abrir el panel, no viaja con la hoja.
+export const CotizacionDelItemDiferida = diferido(
+  () => import('./cotizacion-del-item').then((modulo) => modulo.CotizacionDelItem),
+  { aviso: 'aqui', esqueleto: <EsqueletoDeLaCotizacionDelItem /> },
 )

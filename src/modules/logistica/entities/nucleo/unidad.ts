@@ -25,6 +25,18 @@ export type Unidad = {
 export type UnidadAbierta = Omit<Unidad, 'origenId'> & {
   origenId: string | null
   proyecto?: { id: string; vehiculoId: string | null }
+  delPaso?: DatosDelPasoDelItem
+}
+
+/** Lo que el renglón «Paso» de un ítem sabe antes de leer a dónde puede pasar. */
+export type DatosDelPasoDelItem = {
+  // El orden de su fase en el flujo (de ahí sale cuál sigue); nulo sin fase.
+  orden: number | null
+  esFinal: boolean
+  // El proyecto está cerrado.
+  cerrado: boolean
+  // Para «no está configurado»: si es el de los proyectos sin vehículo y a dónde se configura (nulo si quien mira no puede).
+  flujo: { sinVehiculo: boolean; href: string | null }
 }
 
 /** La unidad abierta es un vehículo (y entonces tiene origen): donde sólo hay vehículos, estrecha a `Unidad`. */
