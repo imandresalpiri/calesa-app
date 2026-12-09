@@ -16,8 +16,9 @@ abre activo**, guarda con un solo botón («Crear lead») y sigue con **«Lead c
 
 ## Archivos clave
 
-- `components/marco-del-alta.tsx` — el único `<Modal ancho="extenso">`, siempre montado; el formulario dibuja en sus ranuras (`EnElMarco`) y le
-  dice qué cierra Esc, el campo activo y si está guardando (`useAjustesDelMarco`). `usePasoAOtroPanel()`: el foco no vuelve al cerrar.
+- `components/modal-de-tarjetas.tsx` — el único `<Modal ancho="extenso">` de «Nuevo lead» y «Editar lead»; el formulario dibuja en sus ranuras
+  (`EnElMarco`) y le dice qué cierra Esc, el campo activo y si está guardando (`useAjustesDelMarco`). `usePasoAOtroPanel()`: el foco no vuelve
+  al cerrar. `components/marco-del-alta.tsx` lo monta para el alta, siempre.
 - `components/alta-cargada.tsx` — el estado (`useAltaDeLead`), los atajos, el cierre con cambios y el foco (`hooks/foco-del-alta.ts`).
 - `components/formulario-del-alta.tsx` — las tarjetas de `aplicarElAcomodo()` (lo guardado, al día con el layout: `entities/completar-el-acomodo.ts`)
   en `<RejillaDelAlta>`: un `<Bloque>` cada una, en `@container/alta`, cada una en su lugar de la rejilla de 12 desde 64 rem y en una columna debajo;
@@ -37,5 +38,5 @@ abre activo**, guarda con un solo botón («Crear lead») y sigue con **«Lead c
 - «Lead creado» reemplaza la entrada del alta, e ir a la ficha reemplaza la suya: «atrás» vuelve a donde se estaba. Una sola
   `useVueltaDelFoco('panel')` para los dos.
 - Sólo se navega tras guardar con `navigator.onLine`; sin red, `Ctrl/Cmd+Enter` abre «Lead creado».
-- Lo que importa el shell (`alta-de-lead.tsx`, `marco-del-alta.tsx`, `use-panel-de-alta.ts`, `entities/lead-creado.ts`) no trae zod ni
+- Lo que importa el shell (`alta-de-lead.tsx`, `marco-del-alta.tsx`, `modal-de-tarjetas.tsx`, `use-panel-de-alta.ts`, `entities/lead-creado.ts`) no trae zod ni
   entidades pesadas: viaja en el JS de todas las pantallas (`e2e/presupuesto-js.spec.ts`).

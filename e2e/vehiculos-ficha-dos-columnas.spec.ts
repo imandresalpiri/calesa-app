@@ -216,7 +216,7 @@ test('E2E ficha en dos columnas · cada URL abre lo suyo y una sección que no e
   await expect(page.getByRole('heading', { name: titulo, level: 1 })).toBeInViewport()
   // Con un panel abierto, lo de atrás sale del árbol de accesibilidad: se espera lo que abre la URL.
   for (const [busqueda, nombre] of [
-    [`?editar=${id}`, `Editar ${titulo}`],
+    [`?editar=${id}`, new RegExp(`^Editar .+ · ${titulo}$`)],
     ['?panel=vitrina', 'Publicar en la web'],
     ['?panel=desvincular', undefined],
     ['?panel=marcar-interesado', 'Marcar un interesado'],

@@ -4,16 +4,20 @@ import { useRouter } from 'next/navigation'
 import { z } from 'zod'
 import { ok } from '@/shared/lib/errores'
 import { Button } from '@/shared/ui/button'
-import { useRegional } from '@/shared/ui/regional'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { useLecturaAlMontar } from '@/shared/ui/use-lectura-al-montar'
-import { leerCatalogosDeEdicion, leerFichaDelLead } from '../../../composicion.client'
-import { MENSAJE_DE_LEAD_NO_DISPONIBLE } from '../../../entities/ficha'
-import { PanelDeEdicion } from './panel-de-edicion'
-import { PanelSinFormulario } from './panel-sin-formulario'
+import {
+  leerCatalogosDeEdicion,
+  leerFichaDelLead,
+  type CatalogosDeEdicion,
+} from '../../../composicion.client'
+import { MENSAJE_DE_LEAD_NO_DISPONIBLE, type LeadDeFicha } from '../../../entities/ficha'
+import { EsperaDelAlta } from '../../alta/components/espera-del-alta'
+import { DrawerDeTelefonos } from './drawer-de-telefonos'
+import { ModalDeEdicion } from './modal-de-edicion'
 
 export type PermisosDeEdicionFueraDeLaFicha = {
-  // Como si el lead estuviera en la cartera: el panel los combina con la del lead leído.
+  // Como si el lead estuviera en la cartera: se combinan con la del lead leído.
   editar: boolean
   telefonos: boolean
   // `leads.configurar`: el enlace «Cambiar el máximo» de los teléfonos.
@@ -22,7 +26,7 @@ export type PermisosDeEdicionFueraDeLaFicha = {
 
 type Props = {
   leadId: string
-  // Mientras llega la ficha, el panel se llama «Editar lead».
+  // Mientras llega la ficha, el modal se llama «Editar lead» (el drawer de los teléfonos, «Editar teléfonos»).
   abierto: boolean
   alCerrar: () => void
   permisos: PermisosDeEdicionFueraDeLaFicha
@@ -46,27 +50,32 @@ async function leerLoDelPanel(leadId: string) {
   return ok(ficha.data === null ? null : { ficha: ficha.data, catalogos: catalogos.data })
 }
 
-function Cargando() {
-  return (
-    <div aria-busy="true" aria-label="Cargando el lead" className="grid gap-3">
-      <Skeleton className="h-9 w-full" />
-      <Skeleton className="h-9 w-full" />
-      <Skeleton className="h-28 w-full" />
-    </div>
-  )
-}
+const MENSAJE_DE_FALLO = 'No se pudo cargar el lead.'
+const CARGANDO = 'Cargando el lead'
 
-function SinLead({ fallo, alReintentar }: { fallo: boolean; alReintentar: () => void }) {
+type Estado = { leyendo: boolean; fallo: boolean; reintentar: () => void }
+
+// Lo del drawer de los teléfonos cuando no hay lead que mostrar.
+function SinLeadEnElDrawer({ leyendo, fallo, reintentar }: Estado) {
+  if (leyendo) {
+    return (
+      <div aria-busy="true" aria-label={CARGANDO} className="grid gap-3">
+        <Skeleton className="h-9 w-full" />
+        <Skeleton className="h-9 w-full" />
+        <Skeleton className="h-28 w-full" />
+      </div>
+    )
+  }
   return (
     <div role="alert" className="grid gap-3">
       <p className="text-(length:--text-sm) text-(--color-ink)">
-        {fallo ? 'No se pudo cargar el lead.' : MENSAJE_DE_LEAD_NO_DISPONIBLE}
+        {fallo ? MENSAJE_DE_FALLO : MENSAJE_DE_LEAD_NO_DISPONIBLE}
       </p>
       {fallo ? (
         <Button
           type="button"
           variant="outline"
-          onClick={alReintentar}
+          onClick={reintentar}
           className="min-h-11 w-fit md:min-h-9"
         >
           Reintentar
@@ -76,39 +85,61 @@ function SinLead({ fallo, alReintentar }: { fallo: boolean; alReintentar: () => 
   )
 }
 
-// El panel de edición de la ficha abierto desde el «⋯» de la lista o del kanban (`?panel=editar-lead&para=<id>`): lee el lead al abrirse
-// (un pedido, con los catálogos) y dibuja el mismo panel, en modo teléfonos para quien sólo los administra. Se monta de nuevo en cada
-// apertura (`key`): cada una arranca de lo guardado. Un lead que ya no se ve, ajeno o fuera de la cartera lo dice en el panel, igual que uno
-// que no existe. Al guardar, la acción vuelve a leer la lista (`revalidatePath`); si quien edita lo pierde, el panel se cierra y la lista se relee.
-export function EdicionFueraDeLaFicha({ leadId, abierto, alCerrar, permisos }: Props) {
+type PropsDelModal = Omit<Props, 'leadId'> & {
+  leido: { ficha: LeadDeFicha; catalogos: CatalogosDeEdicion } | null
+  // La ficha, si se puede editar (está en la cartera).
+  ficha: LeadDeFicha | null
+  estado: Estado
+}
+
+function ModalFueraDeLaFicha({ abierto, alCerrar, permisos, leido, ficha, estado }: PropsDelModal) {
   const router = useRouter()
-  const { zonaHoraria } = useRegional()
+  return (
+    <ModalDeEdicion
+      ficha={ficha}
+      catalogos={leido?.catalogos ?? null}
+      abierto={abierto}
+      alCerrar={alCerrar}
+      puedeEditarExtras={permisos.telefonos && ficha !== null}
+      puedeConfigurar={permisos.configurar}
+      fueraDeLaFicha={{ alRecargar: estado.reintentar, alPerderElLead: router.refresh }}
+    >
+      <EsperaDelAlta
+        fallo={!estado.leyendo}
+        motivo={estado.fallo ? MENSAJE_DE_FALLO : MENSAJE_DE_LEAD_NO_DISPONIBLE}
+        alReintentar={estado.fallo ? estado.reintentar : undefined}
+        cargando={CARGANDO}
+      />
+    </ModalDeEdicion>
+  )
+}
+
+// «Editar lead» / «Editar teléfonos» abiertos desde el «⋯» de la lista o del kanban (`?panel=editar-lead&para=<id>`): lee el lead al abrirse
+// (un pedido, con los catálogos) y dibuja lo mismo que la ficha, el modal o, para quien sólo administra los extras, el drawer de teléfonos. Se
+// monta de nuevo en cada apertura (`key`): cada una arranca de lo guardado. Un lead que ya no se ve, ajeno o fuera de la cartera lo dice ahí,
+// igual que uno que no existe. Al guardar, la acción vuelve a leer la lista (`revalidatePath`); si quien edita lo pierde, se cierra y la lista
+// se relee.
+export function EdicionFueraDeLaFicha({ leadId, ...resto }: Props) {
   const { lectura, reintentar } = useLecturaAlMontar(() => leerLoDelPanel(leadId), leadId)
   const leido = lectura.estado === 'leido' ? lectura.dato : null
-  const puedeEditar = leido !== null && permisos.editar && leido.ficha.enCartera
-  const puedeEditarExtras = leido !== null && permisos.telefonos && leido.ficha.enCartera
-  if (leido === null || !(puedeEditar || puedeEditarExtras)) {
-    return (
-      <PanelSinFormulario nombre="lead" abierto={abierto} alCerrar={alCerrar}>
-        {lectura.estado === 'leyendo' ? (
-          <Cargando />
-        ) : (
-          <SinLead fallo={lectura.estado === 'fallo'} alReintentar={reintentar} />
-        )}
-      </PanelSinFormulario>
-    )
+  // Sin la cartera no se edita, aunque el permiso esté.
+  const ficha = leido?.ficha.enCartera ? leido.ficha : null
+  const estado: Estado = {
+    leyendo: lectura.estado === 'leyendo',
+    fallo: lectura.estado === 'fallo',
+    reintentar,
+  }
+  if (resto.permisos.editar) {
+    return <ModalFueraDeLaFicha {...resto} leido={leido} ficha={ficha} estado={estado} />
   }
   return (
-    <PanelDeEdicion
-      ficha={leido.ficha}
-      campos={leido.catalogos.campos}
-      origenes={leido.catalogos.origenes}
-      tipos={leido.catalogos.tipos}
-      zona={zonaHoraria}
-      puedeEditar={puedeEditar}
-      puedeEditarExtras={puedeEditarExtras}
-      puedeConfigurar={permisos.configurar}
-      fueraDeLaFicha={{ alRecargar: reintentar, alPerderElLead: router.refresh }}
-    />
+    <DrawerDeTelefonos
+      ficha={ficha}
+      abierto={resto.abierto}
+      alCerrar={resto.alCerrar}
+      puedeConfigurar={resto.permisos.configurar}
+    >
+      <SinLeadEnElDrawer {...estado} />
+    </DrawerDeTelefonos>
   )
 }

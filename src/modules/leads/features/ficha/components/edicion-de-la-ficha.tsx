@@ -1,90 +1,67 @@
 'use client'
 
-import { Button } from '@/shared/ui/button'
-import { useRegional } from '@/shared/ui/regional'
-import { Skeleton } from '@/shared/ui/skeleton'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { useApertura } from '@/shared/ui/use-apertura'
 import { useLecturaAlMontar } from '@/shared/ui/use-lectura-al-montar'
 import { leerCatalogosDeEdicion } from '../../../composicion.client'
 import type { LeadDeFicha } from '../../../entities/ficha'
+import { EsperaDelAlta } from '../../alta/components/espera-del-alta'
 import { usePanelDeLead } from '../hooks/use-panel-de-lead'
-import { PanelDeEdicion } from './panel-de-edicion'
-import { PanelSinFormulario } from './panel-sin-formulario'
+import { DrawerDeTelefonos } from './drawer-de-telefonos'
+import { ModalDeEdicion } from './modal-de-edicion'
 
 type Props = {
   ficha: LeadDeFicha
-  // Cartera y `leads.editar`: todo el formulario.
+  // Cartera y `leads.editar`: el modal con todo el formulario.
   puedeEditar: boolean
-  // Cartera y `leads.telefonos_extra.editar`: los extras del panel se administran. Sin `puedeEditar`, el panel abre sólo con los
-  // teléfonos; sin ninguno de los dos, no se abre aunque la URL lo pida.
+  // Cartera y `leads.telefonos_extra.editar`: los extras se administran. Sin `puedeEditar`, se abre el drawer con sólo los teléfonos; sin
+  // ninguno de los dos, no se abre nada aunque la URL lo pida.
   puedeEditarExtras: boolean
   puedeConfigurar: boolean
-  // Cartera y `leads.editar`: «Cambiar el principal» en el bloque de teléfonos del panel.
+  // Cartera y `leads.editar`: «Cambiar el principal» junto al teléfono.
   puedeCambiarTelefono: boolean
 }
 
 type PropsDelLector = Props & { abierto: boolean; alCerrar: () => void }
 
-// Lee el layout y los catálogos de lead y, con ellos, dibuja el panel de edición. Se monta de nuevo en cada apertura (`key`): cada una
-// arranca de lo guardado y con los catálogos al día.
-function LectorDeCatalogos({
-  ficha,
-  puedeEditar,
-  puedeEditarExtras,
-  puedeConfigurar,
-  puedeCambiarTelefono,
-  abierto,
-  alCerrar,
-}: PropsDelLector) {
-  const { zonaHoraria } = useRegional()
-  const { lectura, reintentar } = useLecturaAlMontar(leerCatalogosDeEdicion, ficha.id)
-  if (lectura.estado === 'leido') {
-    return (
-      <PanelDeEdicion
-        ficha={ficha}
-        campos={lectura.dato.campos}
-        origenes={lectura.dato.origenes}
-        tipos={lectura.dato.tipos}
-        zona={zonaHoraria}
-        puedeEditar={puedeEditar}
-        puedeEditarExtras={puedeEditarExtras}
-        puedeConfigurar={puedeConfigurar}
-        puedeCambiarTelefono={puedeCambiarTelefono}
-      />
-    )
-  }
+// Lee el layout, los catálogos y el acomodo y, con ellos, dibuja el modal. Se monta de nuevo en cada apertura (`key`): cada una arranca de
+// lo guardado y con los catálogos al día.
+function LectorDeCatalogos(props: PropsDelLector) {
+  const { lectura, reintentar } = useLecturaAlMontar(leerCatalogosDeEdicion, props.ficha.id)
   return (
-    <PanelSinFormulario nombre={ficha.nombre} abierto={abierto} alCerrar={alCerrar}>
-      {lectura.estado === 'leyendo' ? (
-        <div aria-busy="true" aria-label="Cargando el formulario" className="grid gap-3">
-          <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-28 w-full" />
-        </div>
-      ) : (
-        <div role="alert" className="grid gap-3">
-          <p className="text-(length:--text-sm) text-(--color-ink)">
-            No se pudo cargar el formulario.
-          </p>
-          <Button type="button" variant="outline" onClick={reintentar} className="w-fit">
-            Reintentar
-          </Button>
-        </div>
-      )}
-    </PanelSinFormulario>
+    <ModalDeEdicion
+      ficha={props.ficha}
+      catalogos={lectura.estado === 'leido' ? lectura.dato : null}
+      abierto={props.abierto}
+      alCerrar={props.alCerrar}
+      puedeEditarExtras={props.puedeEditarExtras}
+      puedeConfigurar={props.puedeConfigurar}
+      puedeCambiarTelefono={props.puedeCambiarTelefono}
+    >
+      <EsperaDelAlta fallo={lectura.estado === 'fallo'} alReintentar={reintentar} />
+    </ModalDeEdicion>
   )
 }
 
-// El panel de edición de la ficha (`?panel=editar-lead`). La ficha no manda sus catálogos (el layout completo y 100 orígenes y 100 tipos
-// pesaban en el documento de cada visita): se piden al abrirlo, y su código también llega al abrirlo. Un `?panel=editar-lead` en la URL al
-// llegar lo abre igual, con su esqueleto mientras llega.
+// «Editar lead» desde la ficha (`?panel=editar-lead`). La ficha no manda sus catálogos (el layout completo y 100 orígenes y 100 tipos pesaban
+// en el documento de cada visita): se piden al abrirlo, y el código del formulario también llega al abrirlo. Un `?panel=editar-lead` en la URL
+// al llegar lo abre igual, con su esqueleto mientras llega.
 export function EdicionDeLaFicha(props: Props) {
   const panel = usePanelDeLead()
   const apertura = useApertura(panel.abierto)
   const visto = useAbiertoAlgunaVez(panel.abierto)
   if (!visto || !(props.puedeEditar || props.puedeEditarExtras)) {
     return null
+  }
+  if (!props.puedeEditar) {
+    return (
+      <DrawerDeTelefonos
+        ficha={props.ficha}
+        abierto={panel.abierto}
+        alCerrar={panel.cerrar}
+        puedeConfigurar={props.puedeConfigurar}
+      />
+    )
   }
   return (
     <LectorDeCatalogos key={apertura} {...props} abierto={panel.abierto} alCerrar={panel.cerrar} />

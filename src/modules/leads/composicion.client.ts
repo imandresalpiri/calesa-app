@@ -4,7 +4,10 @@ export { leerLeadRapido } from './infra/lead-rapido.client'
 export { leerLeadCreado } from './infra/lead-creado.client'
 export { leerFichaDelLead } from './infra/ficha.client'
 export { leerChoques } from './infra/choques.client'
-export { leerCatalogosDeEdicion } from './infra/catalogos-de-edicion.client'
+export {
+  leerCatalogosDeEdicion,
+  type CatalogosDeEdicion,
+} from './infra/catalogos-de-edicion.client'
 export {
   alOlvidarDatosDelAlta,
   datosDelAltaEnMemoria,

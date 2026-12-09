@@ -44,7 +44,7 @@ test.afterAll(async () => {
 const agregarEn = (dialogo: ReturnType<typeof panelDeEdicion>) =>
   dialogo.getByRole('button', { name: 'Agregar teléfono' })
 
-test('en el panel de edición agrega, quita y deshace un extra, y guardar el formulario no choca', async ({
+test('en el modal de edición agrega, quita y deshace un extra, y guardar el formulario no choca', async ({
   page,
 }, info) => {
   const lead = await fichaDeBerta(t, page, `Panel extras ${info.project.name}`)
@@ -53,10 +53,11 @@ test('en el panel de edición agrega, quita y deshace un extra, y guardar el for
   const panel = await abrirEdicion(page)
   await capturar(page, info, 'panel-con-telefonos-extra')
 
-  // «Agregar teléfono» abre su modal sin cerrar el panel: va en `?extra=nuevo`.
+  // «Agregar teléfono» se escribe en su tarjeta, sin otro modal: va en `?extra=nuevo`.
   await agregarEn(panel).click()
   await expect(page).toHaveURL(/extra=nuevo/)
   await expect(page).toHaveURL(/panel=editar-lead/)
+  await expect(page.getByRole('dialog')).toHaveCount(1)
   const modal = modalDeExtra(page)
   await expect(modal.getByLabel('Teléfono extra')).toBeFocused()
   await modal.getByLabel('Teléfono extra').fill(casa)
@@ -88,7 +89,7 @@ test('en el panel de edición agrega, quita y deshace un extra, y guardar el for
 
   // Guardar el formulario con lo de los extras ya hecho: sin conflicto.
   await panel.getByLabel('Nombre', { exact: true }).fill(`${lead.nombre} editado`)
-  await panel.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await panel.getByRole('button', { name: 'Guardar cambios' }).click()
   await expect(panelDeEdicion(page)).toBeHidden()
   await expect(
     page.getByRole('heading', { name: `${lead.nombre} editado`, level: 1 }),
@@ -122,20 +123,22 @@ test('la ficha sólo lee los teléfonos: «Editar» abre el panel y ahí se agre
   await expect(page.getByText('Teléfono agregado.')).toBeVisible()
   await expect(modal).toHaveCount(0)
   expect(await extrasDeLead(antes)).toMatchObject([{ etiqueta: 'Oficina' }])
+  // El extra ya está en la lista del modal: la lectura que lo trajo (`router.refresh()`) terminó. Una que sigue en vuelo al cancelar
+  // devuelve la URL del modal ya cerrado y lo reabre.
+  await expect(panel.getByText('Oficina', { exact: true }).first()).toBeVisible()
   await panel.getByRole('button', { name: 'Cancelar' }).click()
   await expect(panelDeEdicion(page)).toBeHidden()
   await expect((await abrirVerMas(page)).getByText('Oficina', { exact: true })).toBeVisible()
 
-  // La URL del panel de edición con el modal del extra los abre a los dos.
+  // La URL del modal de edición con el alta del extra abre las dos cosas: Esc cierra la del extra y queda el modal.
   await irAFicha(page, antes, '?panel=editar-lead&extra=nuevo')
-  // El modal del extra va encima del panel (que mientras tanto queda fuera del árbol de accesibilidad): Esc lo cierra y queda el panel.
-  await expect(modalDeExtra(page)).toBeVisible()
+  await expect(modalDeExtra(page).getByLabel('Teléfono extra')).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(modalDeExtra(page)).toHaveCount(0)
-  await expect(page.getByRole('dialog', { name: `Editar ${nombre(PROPIO_BERTA)}` })).toBeVisible()
+  const panelDeNuevo = page.getByRole('dialog', { name: `Editar lead · ${nombre(PROPIO_BERTA)}` })
+  await expect(panelDeNuevo).toBeVisible()
 
   // Se deja como estaba.
-  const panelDeNuevo = page.getByRole('dialog', { name: `Editar ${nombre(PROPIO_BERTA)}` })
   await panelDeNuevo.getByRole('button', { name: 'Quitar' }).click()
   await expect(page.getByText('Teléfono quitado.')).toBeVisible()
   expect(await extrasDeLead(antes)).toEqual([])
@@ -164,10 +167,12 @@ test('con la regla encendida el principal de otro lead bloquea y ofrece «Ver es
   await expect(enlace).toHaveAttribute('href', `/leads/${otro.id}`)
   await capturar(page, info, 'extra-bloqueado-por-la-regla')
   expect(await extrasDeLead(lead.id)).toEqual([])
-  // Con algo escrito, cerrar pregunta antes de descartar.
+  // Con un número escrito sin agregar, «Guardar cambios» espera; «Cancelar» del extra lo suelta.
+  await expect(panel.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled()
+  await expect(panel.getByText('Agrega o cancela el teléfono extra que escribiste.')).toBeVisible()
   await modal.getByRole('button', { name: 'Cancelar' }).click()
-  await modal.getByRole('button', { name: 'Descartar' }).click()
   await expect(modalDeExtra(page)).toHaveCount(0)
+  await expect(panel.getByRole('button', { name: 'Guardar cambios' })).toBeEnabled()
 
   // Apagada: como hoy, avisa sin bloquear.
   await fijarAjustesDeTelefonos(6, false)

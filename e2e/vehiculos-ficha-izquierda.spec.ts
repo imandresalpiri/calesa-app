@@ -100,7 +100,9 @@ test('E2E ficha izquierda · el «⋯» y la vitrina sobre la foto, sin «Editar
   await page.getByRole('button', { name: menu }).first().click()
   await page.getByRole('menuitem', { name: 'Editar', exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`[?&]editar=${principal.id}`))
-  await expect(page.getByRole('dialog', { name: `Editar ${principal.titulo}` })).toBeVisible()
+  await expect(
+    page.getByRole('dialog', { name: new RegExp(`^Editar .+ · ${principal.titulo}$`) }),
+  ).toBeVisible()
   await alaFicha(page, principal)
   await page.getByRole('button', { name: `Publicar «${principal.titulo}» en la web` }).click()
   await expect(page).toHaveURL(/[?&]panel=vitrina/)

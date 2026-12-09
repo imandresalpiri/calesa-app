@@ -167,7 +167,7 @@ test('dos personas editan el mismo vehículo: la segunda se entera de quién lo 
   await entrar(page, duena)
   await irAlOrigen(page, corea)
   await editarDesdeLaLista(page, 'Kia Seltos 2022')
-  const panel = page.getByRole('dialog', { name: 'Editar Kia Seltos 2022' })
+  const panel = page.getByRole('dialog', { name: /^Editar .+ · Kia Seltos 2022$/ })
   await expect(panel.getByLabel('Marca')).toHaveValue('Kia')
 
   // Sara abre el mismo vehículo desde su ficha, lo cambia y guarda.
@@ -178,9 +178,9 @@ test('dos personas editan el mismo vehículo: la segunda se entera de quién lo 
   // «Editar» está en el «⋯» de la ficha, sobre la foto.
   await deSara.getByRole('button', { name: 'Más acciones de Kia Seltos 2022' }).first().click()
   await deSara.getByRole('menuitem', { name: 'Editar', exact: true }).click()
-  const panelDeSara = deSara.getByRole('dialog', { name: 'Editar Kia Seltos 2022' })
+  const panelDeSara = deSara.getByRole('dialog', { name: /^Editar .+ · Kia Seltos 2022$/ })
   await panelDeSara.getByLabel('Modelo').fill('Seltos EX')
-  await panelDeSara.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await panelDeSara.getByRole('button', { name: 'Guardar cambios' }).click()
   await expect(deSara.getByText('Cambios guardados')).toBeVisible()
   await expect(panelDeSara).toBeHidden()
 
@@ -203,7 +203,7 @@ test('dos personas editan el mismo vehículo: la segunda se entera de quién lo 
   await expect(panel.getByLabel('Marca')).toHaveValue('Kia')
   await expect(aviso).toBeHidden()
   await panel.getByLabel('Marca').fill('KIA Motors')
-  await panel.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await panel.getByRole('button', { name: 'Guardar cambios' }).click()
   await expect(page.getByText('Cambios guardados')).toBeVisible()
   expect(await vehiculoPorTitulo('Kia Seltos 2022')).toMatchObject({
     marca: 'KIA Motors',
@@ -270,6 +270,6 @@ test('un origen desactivado se sigue viendo, y «Nuevo» sale apagado con el mot
   await expect(page.getByRole('dialog')).toBeHidden()
   // Lo que ya tiene se sigue editando.
   await editarDesdeLaLista(page, 'Luxgen U6')
-  await expect(page.getByRole('dialog', { name: 'Editar Luxgen U6' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: /^Editar .+ · Luxgen U6$/ })).toBeVisible()
   await cambiarOrigen(taiwan.id, { activo: true })
 })

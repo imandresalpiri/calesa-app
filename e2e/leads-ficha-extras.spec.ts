@@ -49,7 +49,7 @@ test('agrega, rotula, quita y deshace un extra, sin mover la versión', async ({
   const version = await versionDe(lead.id)
   const casa = nacional()
 
-  // Esc sin nada escrito cierra; con algo escrito pregunta en el mismo modal, y un segundo Esc vuelve.
+  // Se escribe en su tarjeta: Esc o «Cancelar» sueltan lo escrito sin preguntar, y el foco vuelve al botón.
   let modal = await abrirAgregarTelefono(page)
   await expect(page).toHaveURL(/panel=editar-lead&extra=nuevo/)
   await page.keyboard.press('Escape')
@@ -58,14 +58,14 @@ test('agrega, rotula, quita y deshace un extra, sin mover la versión', async ({
   modal = await abrirAgregarTelefono(page)
   await modal.getByLabel('Teléfono extra').fill(casa)
   await page.keyboard.press('Escape')
-  await expect(modal.getByText('Tienes cambios sin guardar.')).toBeVisible()
-  await expect(modal.getByRole('button', { name: 'Seguir editando' })).toBeFocused()
-  await page.keyboard.press('Escape')
-  await expect(modal.getByLabel('Teléfono extra')).toHaveValue(casa)
+  await expect(modal).toHaveCount(0)
+  await expect(botonAgregarTelefono(page)).toBeFocused()
+  modal = await abrirAgregarTelefono(page)
+  await modal.getByLabel('Teléfono extra').fill(casa)
   await modal.getByRole('button', { name: 'Cancelar' }).click()
-  await modal.getByRole('button', { name: 'Descartar' }).click()
   await expect(modal).toHaveCount(0)
   await expect(page).not.toHaveURL(/extra=/)
+  await expect(panelConTelefonos(page)).toBeVisible()
   expect(await extrasDeLead(lead.id)).toEqual([])
 
   // Cada apertura empieza vacía; Enter confirma, cierra y devuelve el foco al botón.
@@ -152,18 +152,29 @@ test('con el máximo de extras no se agrega otro, y la ficha lo dice', async ({ 
 })
 
 // @sin-celular: igual en pasos y elementos en escritorio y celular, y su JS del celular lo ejecuta otra prueba que se queda (scripts/comparar-anchos.mjs, 5a-fix-3)
-test('el modal vive en la URL: recargar lo reabre y «atrás» lo cierra', async ({ page }, info) => {
+test('el alta del extra vive en la URL: recargar la reabre y «atrás» la cierra', async ({
+  page,
+}, info) => {
   const lead = await fichaDeBerta(t, page, `URL ${info.project.name}`)
+  // «Atrás» cierra el alta del extra y deja la edición abierta (se abrió antes); otro «atrás» la cierra.
   await abrirAgregarTelefono(page)
-  await page.reload()
-  await expect(modalDeExtra(page).getByLabel('Teléfono extra')).toBeVisible()
-  // «Atrás» cierra el modal y deja la edición abierta (se abrió antes); otro «atrás» la cierra.
+  // El alta se dibuja antes de que la URL termine de escribirse: un «atrás» en ese instante saltaría una entrada.
+  await expect(page).toHaveURL(/panel=editar-lead&extra=nuevo/)
   await page.goBack()
   await expect(modalDeExtra(page)).toHaveCount(0)
   await expect(panelConTelefonos(page)).toBeVisible()
   await page.goBack()
   await expect(panelConTelefonos(page)).toHaveCount(0)
   await expect(tituloDeLaFicha(page, lead.nombre)).toBeVisible()
+  // Recargar reabre las dos cosas desde la URL.
+  await irAFicha(page, lead.id)
+  await abrirAgregarTelefono(page)
+  await expect(page).toHaveURL(/panel=editar-lead&extra=nuevo/)
+  await page.reload()
+  await expect(modalDeExtra(page).getByLabel('Teléfono extra')).toBeVisible()
+  await page.goBack()
+  await expect(modalDeExtra(page)).toHaveCount(0)
+  await expect(panelConTelefonos(page)).toBeVisible()
 })
 
 // @sin-celular: igual en pasos y elementos en escritorio y celular, y su JS del celular lo ejecuta otra prueba que se queda (scripts/comparar-anchos.mjs, 5a-fix-3)

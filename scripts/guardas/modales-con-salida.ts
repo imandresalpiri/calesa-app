@@ -29,12 +29,13 @@ export const MODALES: Record<string, RegistroDeModal> = {
     ],
   },
   // --- leads
-  // El único `<Modal>` de «Nuevo lead»: el marco (siempre montado y cerrado hasta que se abre) y el formulario, que tiene su estado afuera
-  // para no perderlo al cerrar, dibuja adentro; la pregunta de descartar la hacen el formulario y su pie.
-  'src/modules/leads/features/alta/components/marco-del-alta.tsx': {
+  // El único `<Modal>` de «Nuevo lead» y de «Editar lead»: el marco; el formulario (en el alta tiene su estado afuera, para no perderlo al
+  // cerrar) dibuja adentro, y la pregunta de descartar la hacen el formulario y su pie.
+  'src/modules/leads/features/alta/components/modal-de-tarjetas.tsx': {
     propio: true,
     tambien: [
       'src/modules/leads/features/alta/components/alta-cargada.tsx',
+      'src/modules/leads/features/ficha/components/edicion-cargada.tsx',
       'src/modules/leads/features/alta/components/pie-del-alta.tsx',
     ],
   },
@@ -70,7 +71,7 @@ export const MODALES: Record<string, RegistroDeModal> = {
   },
   'src/modules/leads/features/ficha/components/modal-de-datos-del-lead.tsx': {
     sinFormulario:
-      '«Ver más» de la ficha: los datos del lead de sólo lectura; «Editar» abre el panel de edición (con su propio aviso de cambios)',
+      '«Ver más» de la ficha: los datos del lead de sólo lectura; «Editar» abre el modal de edición (con su propio aviso de cambios)',
     tambien: ['src/modules/leads/features/ficha/components/telefonos-de-la-ficha.tsx'],
   },
   'src/modules/leads/features/oportunidades/components/modal-de-embudos-del-lead.tsx': {
@@ -114,12 +115,13 @@ export const MODALES: Record<string, RegistroDeModal> = {
       'un grupo de campos del ítem (`?editar=<grupo>`): cada celda guarda al pulsar Enter o al salir de ella (Esc la devuelve) y «Listo» sólo cierra; no hay borrador que se pierda',
   },
   // --- vehiculos
-  // El alta de vehículo, del inventario (`?panel=nuevo`) y de la hoja de cotizar (`?panel=nuevo-vehiculo`): el modal es el marco (montado y cerrado hasta que se abre); el formulario, que se monta en cada
+  // El alta de vehículo, del inventario (`?panel=nuevo`) y de la hoja de cotizar (`?panel=nuevo-vehiculo`), y su edición (`?editar=<id>`): el modal es el marco (montado y cerrado hasta que se abre); el formulario, que se monta en cada
   // apertura y arranca del borrador, dibuja adentro, y la pregunta de descartar la hacen el formulario y su pie (dibujado en el pie del modal).
   'src/modules/vehiculos/features/alta/components/modal-del-alta.tsx': {
     propio: true,
     tambien: [
       'src/modules/vehiculos/features/alta/components/alta-cargada.tsx',
+      'src/modules/vehiculos/features/alta/components/edicion-cargada.tsx',
       'src/modules/vehiculos/features/alta/components/pie-del-alta.tsx',
     ],
   },

@@ -3,7 +3,6 @@
 import { Bloque } from '@/shared/ui/bloque'
 import type { LeadDeTelefonos } from '../../../entities/telefonos'
 import { useAgregarExtraEnPanel } from '../hooks/use-agregar-extra-en-panel'
-import { CambiarElPrincipal } from './cambiar-el-principal'
 import { NumeroDeTelefono } from './numero-de-telefono'
 import { TelefonosExtra } from './telefonos-extra'
 
@@ -13,20 +12,11 @@ type Props = {
   puedeConfigurar: boolean
   // Después de agregar, rotular o quitar uno (sin esto, la ficha se relee).
   alCambiar?: () => void
-  // «Cambiar el principal» (cartera y `leads.editar`, en la ficha): apagado mientras el formulario tiene cambios. Nulo, no se ofrece.
-  cambiarElPrincipal: { hayCambios: boolean; alCambiar: () => void } | null
 }
 
-// Los teléfonos dentro del panel de edición: el principal (con «Cambiar el principal») y los extras, con el mismo componente y las mismas
-// reglas que el bloque de la ficha. Va **fuera** del `<form>` del panel (rotular una fila es un `<form>`, y un formulario no se anida en
-// otro) y se guarda al momento, sin esperar a «Guardar».
-export function TelefonosDelPanel({
-  lead,
-  puedeEditarExtras,
-  puedeConfigurar,
-  alCambiar,
-  cambiarElPrincipal,
-}: Props) {
+// Los teléfonos dentro del drawer de «Editar teléfonos»: el principal y los extras, con el mismo componente y las mismas reglas que el bloque
+// de la ficha. Se guardan al momento.
+export function TelefonosDelPanel({ lead, puedeEditarExtras, puedeConfigurar, alCambiar }: Props) {
   const apertura = useAgregarExtraEnPanel()
   return (
     <Bloque titulo="Teléfonos">
@@ -38,7 +28,6 @@ export function TelefonosDelPanel({
             llamable={lead.enCartera}
           />
           <span className="text-(length:--text-xs) text-(--color-ink-soft)">Principal</span>
-          {cambiarElPrincipal ? <CambiarElPrincipal {...cambiarElPrincipal} /> : null}
         </li>
         <TelefonosExtra
           lead={lead}
@@ -50,7 +39,7 @@ export function TelefonosDelPanel({
       </ul>
       {puedeEditarExtras ? (
         <p className="mt-3 text-(length:--text-xs) text-(--color-ink-soft)">
-          Los extras se guardan al momento, sin esperar a «Guardar».
+          Los extras se guardan al momento.
         </p>
       ) : null}
     </Bloque>

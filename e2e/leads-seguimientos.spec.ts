@@ -119,7 +119,7 @@ test('un seguimiento anotado en otra pestaña no le da conflicto a quien edita l
   await otra.close()
 
   await panel.getByLabel('Nombre').fill(`${lead.nombre} editado`)
-  await panel.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await panel.getByRole('button', { name: 'Guardar cambios' }).click()
   await expect(panel).toBeHidden()
   await expect(tituloDeLaFicha(page, `${lead.nombre} editado`)).toBeVisible()
 })

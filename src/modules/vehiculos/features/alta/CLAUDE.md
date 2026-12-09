@@ -2,7 +2,7 @@
 
 El alta y la edición de un vehículo. El alta es un modal ancho con las tarjetas del acomodo de su origen (docs/GLOSARIO.md › «Acomodo
 del alta»), como «Nuevo lead»: el mismo en el inventario (`?panel=nuevo`, le sigue «Vehículo creado», `?panel=vehiculo-creado&para=<id>`)
-y en la hoja de cotizar (`?panel=nuevo-vehiculo`, elige lo creado). La edición (`?editar=<id>`) sigue en drawer.
+y en la hoja de cotizar (`?panel=nuevo-vehiculo`, elige lo creado). La edición (`?editar=<id>`) es ese modal y ese formulario con lo guardado.
 
 ## Entra y sale
 
@@ -13,7 +13,8 @@ y en la hoja de cotizar (`?panel=nuevo-vehiculo`, elige lo creado). La edición 
   dos entradas viaja en `DestinoDelAlta`: qué hacen cerrar y guardar y, al cotizar, lo precargado, lo pegado a la subasta y que sin red no se crea.
 - `useLecturaDelAlta()` lee en el navegador la fila de `vehiculos_alta_por_origen` (acomodo, campo activo y enlaces por alta; un minuto en memoria; `olvidarAltaDelOrigen()` la tira; si
   falla, el de fábrica sin avisar). Mientras, `EsqueletoDelAlta` del tamaño del formulario de fábrica.
-- Crea con `crearVehiculo` (`vehiculo_crear`, `p_contexto`); edita con `guardarVehiculo`.
+- Crea con `crearVehiculo` (`vehiculo_crear`, `p_contexto`); edita con `guardarVehiculo` (`components/edicion-de-vehiculo.tsx` → `cuerpo-de-la-edicion.tsx` →
+  `edicion-cargada.tsx`): sin «Traer de la subasta», sin el paso «creado» y, sin red, no guarda.
 
 ## Archivos clave
 

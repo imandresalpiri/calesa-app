@@ -19,18 +19,21 @@ type Props = {
   tarjetas: readonly TarjetaColocada<CampoDelAlta>[]
   // Lo que va en el lugar de «Traer de la subasta» (`<AltaPorSubasta>`).
   subasta?: ReactNode
+  // En la edición, la ficha del vehículo: el conflicto ofrece verla.
+  hrefVer?: string
   alRecargar: () => void
 }
 
-// El alta de un vehículo en las tarjetas del acomodo de su origen (`<RejillaDelAlta>`, como «Nuevo lead»): cada control en su lugar, con el
-// estado, los motivos y el borrador de `useFormularioDeVehiculo`. Enter (o el botón del pie, `form={id}`) crea; un rechazo lleva el foco al
-// primer motivo, en el orden en que se leen las tarjetas.
+// Un vehículo en las tarjetas del acomodo de su origen (`<RejillaDelAlta>`, como «Nuevo lead»), el mismo para el alta y la edición: cada control en
+// su lugar, con el estado, los motivos y el borrador de `useFormularioDeVehiculo`. Enter (o el botón del pie, `form={id}`) guarda; un rechazo lleva
+// el foco al primer motivo, en el orden en que se leen las tarjetas.
 export function FormularioDelAltaDeVehiculo({
   id,
   estado,
   fuentes,
   tarjetas,
   subasta,
+  hrefVer,
   alRecargar,
 }: Props) {
   const formulario = useRef<HTMLFormElement>(null)
@@ -80,6 +83,7 @@ export function FormularioDelAltaDeVehiculo({
         enCurso={estado.enCurso}
         conflicto={estado.conflicto}
         aviso={estado.aviso}
+        hrefVer={hrefVer}
         alReintentar={() => void estado.enviar(false)}
         alRecargar={alRecargar}
       />
