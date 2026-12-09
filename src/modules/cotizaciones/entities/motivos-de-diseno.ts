@@ -22,6 +22,9 @@ export const REGLAS_DE_DISENO = [
   'total_repetido',
   'total_en_avanzado',
   'total_con_nivel',
+  'vehiculo_repetido',
+  'vehiculo_en_avanzado',
+  'vehiculo_con_nivel',
   'pieza_fuera_de_la_rejilla',
   'piezas_se_pisan',
   'nodo_inexistente',
@@ -57,8 +60,9 @@ export type DatosDeRechazoDeDiseno = {
   ref?: string
   nivel?: string
   campo?: string
-  // En la geometría de la rejilla, si la pieza es una sección o la tarjeta del total (las dos nombran la sección); sin ella, un ítem con su nodo.
-  pieza?: 'grupo' | 'cabecera' | 'seccion' | 'total'
+  // En la geometría de la rejilla, si la pieza es una sección o la tarjeta del total o la del vehículo (las tres nombran la sección); sin ella, un ítem
+  // con su nodo.
+  pieza?: 'grupo' | 'cabecera' | 'seccion' | 'total' | 'vehiculo'
   // La tabla de la columna que falta (`ayuda_columna_inexistente`).
   tabla?: string
 }
@@ -73,10 +77,11 @@ export type RechazoDeDiseno = {
 
 const q = (s: string | undefined) => `«${s ?? '?'}»`
 // De qué pieza habla un rechazo de la rejilla.
-const sujetoDeLaRejilla = (d: DatosDeRechazoDeDiseno) =>
-  d.pieza === 'total'
-    ? 'La tarjeta del total'
-    : `${d.pieza === 'seccion' ? 'La sección' : 'La pieza'} ${q(d.donde)}`
+function sujetoDeLaRejilla(d: DatosDeRechazoDeDiseno): string {
+  if (d.pieza === 'total') return 'La tarjeta del total'
+  if (d.pieza === 'vehiculo') return 'La tarjeta del vehículo'
+  return `${d.pieza === 'seccion' ? 'La sección' : 'La pieza'} ${q(d.donde)}`
+}
 
 const MENSAJES: Record<ReglaDeDiseno, (d: DatosDeRechazoDeDiseno) => string> = {
   forma: (d) => `El diseño no tiene la forma esperada en ${q(d.campo)}.`,
@@ -109,6 +114,10 @@ const MENSAJES: Record<ReglaDeDiseno, (d: DatosDeRechazoDeDiseno) => string> = {
   total_en_avanzado: () => 'La tarjeta del total no va en una sección avanzada.',
   total_con_nivel: (d) =>
     `La tarjeta del total la ven todos: la sección ${q(d.donde)} tiene un nivel.`,
+  vehiculo_repetido: (d) => `La sección ${q(d.donde)} ya tiene la tarjeta del vehículo.`,
+  vehiculo_en_avanzado: () => 'La tarjeta del vehículo no va en una sección avanzada.',
+  vehiculo_con_nivel: (d) =>
+    `La tarjeta del vehículo la ve quien cotiza: la sección ${q(d.donde)} tiene un nivel.`,
   pieza_fuera_de_la_rejilla: (d) =>
     `${sujetoDeLaRejilla(d)} se sale de la rejilla: 12 columnas y 200 filas.`,
   piezas_se_pisan: (d) => `${sujetoDeLaRejilla(d)} se pisa con otra en la rejilla.`,

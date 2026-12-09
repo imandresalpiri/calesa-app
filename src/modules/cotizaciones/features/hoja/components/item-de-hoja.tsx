@@ -12,6 +12,7 @@ import { claseDelItem } from './clases-de-la-rejilla'
 import { InterruptorDeHoja } from './interruptor-de-hoja'
 import { ContextoDelPar } from './par/contexto-del-par'
 import { ItemEnPar } from './par/item-en-par'
+import { PiezaDelVehiculo } from './pieza-del-vehiculo'
 import { SubtotalDeHoja } from './subtotal-de-hoja'
 import { TotalDeHoja } from './total-de-hoja'
 import { VarianteDeHoja } from './variante-de-hoja'
@@ -132,6 +133,8 @@ export function ItemDeHoja({
       return (
         <PiezaDelTotal item={item} contexto={contexto} enPar={enPar} corte={corte} fila={fila} />
       )
+    case 'vehiculo':
+      return <PiezaDelVehiculo item={item} corte={corte} fila={fila} />
     default: {
       const _: never = item
       return _

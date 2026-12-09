@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { celda, disenoDe, formulaDePrueba, seccion } from './diseno-de-prueba.soporte'
-import { filasSinLugar, nodosDibujados } from './sin-lugar'
+import { cuantosSinLugar, filasSinLugar, nodosDibujados, vehiculoSinLugar } from './sin-lugar'
 
 describe('las filas sin lugar en la hoja', () => {
   it('las que la base pide dibujar y no tienen pieza, en el orden de la fórmula, con la pieza que las dibuja', () => {
@@ -25,5 +25,18 @@ describe('las filas sin lugar en la hoja', () => {
     ])
     expect([...nodosDibujados(formulaDePrueba, d)].sort()).toEqual(['comision', 'tasa', 'variante'])
     expect(filasSinLugar(formulaDePrueba, d).map((f) => f.nodo)).toEqual(['a', 'b', 'c', 'libre'])
+  })
+
+  it('la tarjeta del vehículo no dibuja una fila: sin sección cuenta como una más sin lugar', () => {
+    const sinVehiculo = disenoDe([seccion('s', [celda('a')])])
+    const conVehiculo = disenoDe([seccion('s', [celda('a'), { tipo: 'vehiculo' }])])
+    expect(nodosDibujados(formulaDePrueba, conVehiculo)).toEqual(
+      nodosDibujados(formulaDePrueba, sinVehiculo),
+    )
+    expect(vehiculoSinLugar(sinVehiculo)).toBe(true)
+    expect(vehiculoSinLugar(conVehiculo)).toBe(false)
+    const filas = filasSinLugar(formulaDePrueba, sinVehiculo)
+    expect(cuantosSinLugar(filas, true)).toBe(filas.length + 1)
+    expect(cuantosSinLugar(filas, false)).toBe(filas.length)
   })
 })

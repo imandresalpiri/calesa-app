@@ -121,8 +121,15 @@ export type TotalDeHoja = AspectoDeItemConAncho & {
   formato: Formato
   decimales?: number
 }
-export type ItemDeHoja =
-  CeldaDeHoja | AtajosDeHoja | VarianteDeHoja | InterruptorDeHoja | SubtotalDeHoja | TotalDeHoja
+// La tarjeta del vehículo como pieza de una sección (docs/GLOSARIO.md › «Lugar del vehículo»): sólo su lugar y su aspecto; lo que muestra lo pone la
+// pantalla (`LugarDelVehiculo`), no la base.
+export type VehiculoDeHoja = AspectoDeItemConAncho & { tipo: 'vehiculo' }
+type ItemDeHojaDeLaFormula =
+  CeldaDeHoja | AtajosDeHoja | VarianteDeHoja | InterruptorDeHoja | SubtotalDeHoja
+export type ItemDeHoja = ItemDeHojaDeLaFormula | TotalDeHoja | VehiculoDeHoja
+
+// El nodo de una pieza de la hoja; la tarjeta del vehículo no tiene (no es de la fórmula).
+export const nodoDelItemDeHoja = (i: ItemDeHoja) => (i.tipo === 'vehiculo' ? null : i.nodo)
 
 export type SeccionDeHoja = AspectoDeSeccion & {
   id: string
@@ -267,6 +274,8 @@ function itemDe(i: Crudo<typeof esquemaItem>, live: boolean): ItemDeHoja {
         ...conDecimales(i),
         ...aspectoDeItemConAncho(i),
       }
+    case 'vehiculo':
+      return { tipo: 'vehiculo', ...aspectoDeItemConAncho(i) }
     default: {
       const _: never = i
       return _

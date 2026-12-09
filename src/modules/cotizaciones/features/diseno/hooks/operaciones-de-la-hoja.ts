@@ -34,8 +34,11 @@ import {
   type Caida,
 } from '../../../entities/diseno/soltar-en-la-rejilla'
 
-export const nombreDeLaPieza = (clave: ClaveDePieza, etiquetas: ReadonlyMap<string, string>) =>
-  clave.tipo === 'total' ? 'la tarjeta del total' : `«${etiquetas.get(clave.nodo) ?? clave.nodo}»`
+export function nombreDeLaPieza(clave: ClaveDePieza, etiquetas: ReadonlyMap<string, string>) {
+  if (clave.tipo === 'total') return 'la tarjeta del total'
+  if (clave.tipo === 'vehiculo') return 'la tarjeta del vehículo'
+  return `«${etiquetas.get(clave.nodo) ?? clave.nodo}»`
+}
 
 type Lado = { diseno: Diseno; seccion: string }
 type Apoyo = {

@@ -82,18 +82,18 @@ describe('por qué no se movió', () => {
       porQueNoSeMovio(
         hoja,
         { pieza: 'total' },
-        { motivo: 'total' },
-        { destino: { columna: 1, fila: 1 }, motivoDelTotal: 'No va ahí.' },
+        { motivo: 'no_admite' },
+        { destino: { columna: 1, fila: 1 }, motivoDeLaPieza: 'No va ahí.' },
       ),
     ).toBeNull()
     expect(
       porQueNoSeMovio(
         hoja,
         a,
-        { motivo: 'total' },
+        { motivo: 'no_admite' },
         {
           destino: { columna: 1, fila: 1 },
-          motivoDelTotal: 'No va ahí.',
+          motivoDeLaPieza: 'No va ahí.',
         },
       ),
     ).toBe('No va ahí.')

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { propsDeCelda, type ContextoDeHoja } from './binding'
 import { propsDelPisado } from './binding-pisado'
 import { ENTRADAS_VACIAS, indiceDeHoja, type Entradas } from './entradas'
-import { hojaDesde, type HojaLista } from './hoja'
+import { hojaDesde, nodoDelItemDeHoja, type HojaLista } from './hoja'
 import { crudaDeLaHoja, respuestaDePrueba } from './hoja-de-prueba.soporte'
 import { lista } from './hoja.soporte'
 import { pisadasDeLaHoja } from './pisadas-de-la-hoja'
@@ -51,7 +51,7 @@ describe('hojaDesde: los «Decimales» de cada celda', () => {
   it('los lee en la celda, su secundario, el subtotal, el total y la tarjeta del total; sin la clave, ninguna', () => {
     const hoja = leida(crudaConDecimales())
     const items = hoja.secciones[0]?.items ?? []
-    const porNodo = new Map(items.map((i) => [i.nodo, i]))
+    const porNodo = new Map(items.map((i) => [nodoDelItemDeHoja(i), i]))
     expect(porNodo.get('fees')).toMatchObject({ decimales: 0, secundario: { decimales: 1 } })
     expect(porNodo.get('iva_c')).toMatchObject({ decimales: 3 })
     expect(porNodo.get('cif')).toMatchObject({ tipo: 'subtotal', decimales: 2 })

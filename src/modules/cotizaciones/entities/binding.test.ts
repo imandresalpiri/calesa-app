@@ -12,7 +12,7 @@ import {
   type ContextoDeHoja,
 } from './binding'
 import { alternarBandera, ENTRADAS_VACIAS, indiceDeHoja, type Entradas } from './entradas'
-import { hojaDesde, type HojaLista } from './hoja'
+import { hojaDesde, nodoDelItemDeHoja, type HojaLista } from './hoja'
 import { crudaDeLaHoja, hojaDePrueba, respuestaDePrueba } from './hoja-de-prueba.soporte'
 import { CODIGOS_DE_FALTANTE } from './motor-contexto'
 import type { RespuestaDeRecalculo } from './recalculo'
@@ -215,7 +215,7 @@ describe('qué se dibuja', () => {
   )
   const items = hoja.secciones[0]?.items ?? []
   const item = (nodo: string) => {
-    const i = items.find((x) => x.nodo === nodo)
+    const i = items.find((x) => nodoDelItemDeHoja(x) === nodo)
     if (!i) {
       throw new Error(nodo)
     }
@@ -241,7 +241,9 @@ describe('qué se dibuja', () => {
     seccion.items = seccion.items.filter((i) => i.nodo !== 'cuenta')
     const sinInterruptor = hojaDesde(cruda, { live: false }) as HojaLista
     const c = { ...sinGarantia, indice: indiceDeHoja(sinInterruptor.secciones) }
-    const cuentaEsp = sinInterruptor.secciones[0]?.items.find((x) => x.nodo === 'cuenta_esp')
+    const cuentaEsp = sinInterruptor.secciones[0]?.items.find(
+      (x) => nodoDelItemDeHoja(x) === 'cuenta_esp',
+    )
     expect(cuentaEsp && itemSeDibuja(cuentaEsp, c)).toBe(true)
   })
 

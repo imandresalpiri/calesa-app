@@ -87,8 +87,9 @@ export type Estado = {
   apariciones: Map<string, Aparicion>
   atajos: AtajoVisto[]
   atajosVistos: Set<string>
-  // Si una sección ya trajo la tarjeta del total (`total_repetido`).
+  // Si una sección ya trajo la tarjeta del total (`total_repetido`) o la del vehículo (`vehiculo_repetido`).
   totalVisto: boolean
+  vehiculoVisto: boolean
 }
 
 export const estadoVacio = (): Estado => ({
@@ -96,6 +97,7 @@ export const estadoVacio = (): Estado => ({
   atajos: [],
   atajosVistos: new Set(),
   totalVisto: false,
+  vehiculoVisto: false,
 })
 
 // El nivel existe y no está retirado. «todos» siempre existe y nunca se retira. Los dos rechazos nombran dónde se usa.

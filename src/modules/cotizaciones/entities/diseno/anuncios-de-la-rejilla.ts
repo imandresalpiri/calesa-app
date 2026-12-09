@@ -6,7 +6,7 @@ import { lugarDe, ocupantes, type LugarDeLaPieza } from './lugar-en-la-rejilla'
 import type { Direccion, MotivoDeNoMover } from './mover-en-la-rejilla'
 import { mismaPieza, type PiezaDeLaHoja } from './pieza-de-la-hoja'
 
-// Cómo se nombra una pieza dentro de un texto: «Precio» (con sus comillas), la tarjeta del total, «Base» (una sección), «Avanzado».
+// Cómo se nombra una pieza dentro de un texto: «Precio» (con sus comillas), la tarjeta del total o la del vehículo, «Base» (una sección), «Avanzado».
 export type Nombrar = (p: PiezaDeLaHoja) => string
 
 export const SECCION_SIN_TITULO = 'Sección sin título'
@@ -29,6 +29,8 @@ export function nombrarEnLaHoja(d: Diseno, etiquetas: ReadonlyMap<string, string
         return `«${etiquetas.get(p.nodo) ?? p.nodo}»`
       case 'total':
         return 'la tarjeta del total'
+      case 'vehiculo':
+        return 'la tarjeta del vehículo'
       case 'seccion':
         return `«${d.secciones.find((s) => s.id === p.seccion)?.titulo ?? SECCION_SIN_TITULO}»`
       case 'bloque-avanzado':
@@ -74,10 +76,10 @@ const PASO: Readonly<Record<Direccion, Posicion>> = {
   abajo: { columna: 0, fila: 1 },
 }
 
-// Lo que se intentó: soltar en un lugar (nulo: sobre otra avanzada de la lista; con el motivo de la tarjeta del total en la sección de destino) o un paso
-// con Alt+flechas.
+// Lo que se intentó: soltar en un lugar (nulo: sobre otra avanzada de la lista; con el motivo de la tarjeta del total o del vehículo en la sección de
+// destino) o un paso con Alt+flechas.
 export type Intento =
-  { destino: Posicion | null; motivoDelTotal?: string | null } | { direccion: Direccion }
+  { destino: Posicion | null; motivoDeLaPieza?: string | null } | { direccion: Direccion }
 
 // El destino de un paso con Alt+flechas.
 const destinoDelPaso = (posicion: Posicion, direccion: Direccion): Posicion => ({
@@ -88,7 +90,7 @@ const destinoDelPaso = (posicion: Posicion, direccion: Direccion): Posicion => (
 // La hoja sobre la que se habla: el diseño de antes de intentar y cómo se nombra cada pieza.
 export type HojaDelTexto = { diseno: Diseno; nombre: Nombrar }
 
-// Por qué no se movió, como se anuncia: «No se movió: ahí está «Flete».», lo que no entra, el motivo de la tarjeta del total o el extremo. Nulo si la
+// Por qué no se movió, como se anuncia: «No se movió: ahí está «Flete».», lo que no entra, el motivo de la tarjeta del total o del vehículo o el extremo. Nulo si la
 // pieza ya no está (no hay nada que decir).
 export function porQueNoSeMovio(
   { diseno, nombre }: HojaDelTexto,
@@ -107,8 +109,8 @@ export function porQueNoSeMovio(
         'destino' in intento ? intento.destino : destinoDelPaso(posicion, intento.direccion)
       return destino === null ? null : noEntra(nombre(p), destino, { ancho, alto })
     }
-    case 'total':
-      return 'destino' in intento ? (intento.motivoDelTotal ?? null) : null
+    case 'no_admite':
+      return 'destino' in intento ? (intento.motivoDeLaPieza ?? null) : null
     case 'extremo':
       return 'direccion' in intento ? enElExtremo(p, actual, intento.direccion) : null
     case 'no_esta':

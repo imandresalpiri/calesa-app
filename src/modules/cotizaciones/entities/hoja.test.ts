@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ANCHOS, EFECTOS_DE_INTERRUPTOR, PRESENTACIONES, SECUNDARIOS } from './diseno'
-import type { HojaLista } from './hoja'
+import { nodoDelItemDeHoja, type HojaLista } from './hoja'
 import { TIPOS_DE_NODO } from './hoja-esquema'
 import { crudaDeLaHoja } from './hoja-de-prueba.soporte'
 import { ABIERTA, COLORES, desde, ID, lista } from './hoja.soporte'
@@ -25,7 +25,7 @@ describe('hojaDesde: lo que abre la hoja de cotizar', () => {
     expect(hoja.tarjetaTotal.secundarios).toHaveLength(1)
     expect(hoja.tonos[0]?.clave).toBe('verde')
     const items = hoja.secciones[0]?.items ?? []
-    expect(items.map((i) => `${i.tipo}:${i.nodo}`)).toEqual([
+    expect(items.map((i) => `${i.tipo}:${nodoDelItemDeHoja(i) ?? ''}`)).toEqual([
       'variante:variante',
       'interruptor:garantia',
       'celda:fees',

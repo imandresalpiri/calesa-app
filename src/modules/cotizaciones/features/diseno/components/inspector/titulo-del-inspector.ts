@@ -9,10 +9,10 @@ import { ubicarLaPieza, type PiezaDeLaHoja } from '../../../../entities/diseno/p
 const deUnItem = (pieza: Extract<PiezaDeLaHoja, { nodo: string }>, d: Diseno): TipoParaSumar => {
   if (pieza.pieza === 'atajos') return 'atajos'
   const tipo = ubicarLaPieza(d, pieza)?.item.tipo
-  return tipo === undefined || tipo === 'total' ? 'celda' : tipo
+  return tipo === undefined || tipo === 'total' || tipo === 'vehiculo' ? 'celda' : tipo
 }
 
-// El título del inspector: qué pieza es y cuál («Celda de una fila «Precio»», «Sección «Extras»», «Tarjeta del total»…).
+// El título del inspector: qué pieza es y cuál («Celda de una fila «Precio»», «Sección «Extras»», «Tarjeta del total», «Tarjeta del vehículo»…).
 export function tituloDelInspector(
   pieza: PiezaDeLaHoja,
   d: Diseno,
@@ -23,6 +23,8 @@ export function tituloDelInspector(
       return 'Cabecera de la hoja'
     case 'total':
       return ETIQUETAS_PARA_SUMAR.total
+    case 'vehiculo':
+      return ETIQUETAS_PARA_SUMAR.vehiculo
     case 'bloque-avanzado':
       return 'Bloque «Avanzado»'
     case 'seccion': {

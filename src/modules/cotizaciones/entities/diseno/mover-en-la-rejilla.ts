@@ -1,9 +1,16 @@
 // Mover piezas en la rejilla libre del editor de la hoja: a un lugar (arrastrando o con «Columna» y «Fila»), de a una celda con Alt+flechas y a la sección
 // vecina con el «⋯». Un lugar que pisa a otra pieza o se sale no se ocupa y nada se empuja (docs/DECISIONES.md › «La hoja en una rejilla libre»); la
-// única excepción son las avanzadas, que son una lista: soltar una sobre otra las intercambia. La tarjeta del total no entra a una sección que no la admite.
+// única excepción son las avanzadas, que son una lista: soltar una sobre otra las intercambia. Las tarjetas del total y del vehículo no entran a una sección
+// que no las admite.
 // Pasar a otra sección puede cambiar quién ve la pieza (`cambioDeNivel()` lo avisa). Puras.
 import type { Direccion } from '@/shared/lib/rejilla/rejilla'
-import { FILAS_DE_LA_REJILLA, type Diseno, type Posicion, type SeccionDeDiseno } from '../diseno'
+import {
+  esItemSinNodo,
+  FILAS_DE_LA_REJILLA,
+  type Diseno,
+  type Posicion,
+  type SeccionDeDiseno,
+} from '../diseno'
 import { altoEfectivo, anchoEfectivoDelItem } from '../diseno-en-rejilla'
 import { enOrdenDeLectura } from '../rejilla-de-la-hoja'
 import { conSeccion } from './edicion-del-diseno'
@@ -14,12 +21,13 @@ import {
   type EspacioDeLaRejilla,
 } from './lugar-en-la-rejilla'
 import { ubicarLaPieza, type PiezaDeLaHoja } from './pieza-de-la-hoja'
-import { admiteElTotal } from './total-de-la-hoja'
+import { esPrincipalSinNivel } from './total-de-la-hoja'
 
 export type MotivoDeNoMover =
   | { motivo: 'se_sale' }
   | { motivo: 'pisa'; con: PiezaDeLaHoja }
-  | { motivo: 'total' }
+  // Una tarjeta del total o del vehículo en una sección que no la admite.
+  | { motivo: 'no_admite' }
   | { motivo: 'extremo' }
   | { motivo: 'no_esta' }
 export type Movida = { ok: true; diseno: Diseno } | ({ ok: false } & MotivoDeNoMover)
@@ -35,7 +43,7 @@ export function moverPiezaA(
   const u = ubicarLaPieza(d, p)
   const s = d.secciones.find((x) => x.id === destino.seccion)
   if (u === null || s === undefined) return noMueve({ motivo: 'no_esta' })
-  if (u.item.tipo === 'total' && !admiteElTotal(s)) return noMueve({ motivo: 'total' })
+  if (esItemSinNodo(u.item) && !esPrincipalSinNivel(s)) return noMueve({ motivo: 'no_admite' })
   const lugar = {
     posicion: destino.posicion,
     ancho: anchoEfectivoDelItem(u.item),
@@ -178,7 +186,8 @@ function pasoDeUnaAvanzada(d: Diseno, seccion: string, direccion: Direccion): Mo
     : intercambiarAvanzadas(d, seccion, vecina.id)
 }
 
-// Adónde lleva «Mover a la sección anterior / siguiente»: la vecina en el orden de la lista (saltando las que no admiten la tarjeta del total si es ella),
+// Adónde lleva «Mover a la sección anterior / siguiente»: la vecina en el orden de la lista (saltando las que no admiten la tarjeta del total o la del
+// vehículo si es una de ellas),
 // en el primer lugar libre donde entra. Nulo en el extremo.
 export function destinoEnLaVecina(
   d: Diseno,
@@ -191,7 +200,7 @@ export function destinoEnLaVecina(
   const candidatas = paso < 0 ? d.secciones.slice(0, i).reverse() : d.secciones.slice(i + 1)
   const tamano = { ancho: anchoEfectivoDelItem(u.item), alto: altoEfectivo(u.item) }
   for (const s of candidatas) {
-    if (u.item.tipo === 'total' && !admiteElTotal(s)) continue
+    if (esItemSinNodo(u.item) && !esPrincipalSinNivel(s)) continue
     const espacio: EspacioDeLaRejilla = { tipo: 'seccion', seccion: s.id }
     const posicion = primerLugarLibre(d, espacio, tamano)
     if (posicion !== null) return { seccion: s.id, posicion }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hojaDesde, type HojaLista } from './hoja'
+import { hojaDesde, nodoDelItemDeHoja, type HojaLista } from './hoja'
 import { crudaDeLaHoja } from './hoja-de-prueba.soporte'
 
 describe('hojaDesde: lo que la cabecera trae por defecto y los enlaces de la ayuda', () => {
@@ -38,7 +38,7 @@ describe('hojaDesde: lo que la cabecera trae por defecto y los enlaces de la ayu
       return hojaDesde({ ...cruda, secciones: [{ ...seccion, items }] }, { live: false })
     }
     const leida = conAyuda('https://www.copart.com/') as HojaLista
-    const fees = leida.secciones[0]?.items.find((i) => i.nodo === 'fees')
+    const fees = leida.secciones[0]?.items.find((i) => nodoDelItemDeHoja(i) === 'fees')
     expect(fees?.tipo === 'celda' ? fees.ayuda : null).toEqual([
       { tipo: 'texto', texto: 'Mira' },
       { tipo: 'enlaces', enlaces: [{ titulo: 'Copart', url: 'https://www.copart.com/' }] },

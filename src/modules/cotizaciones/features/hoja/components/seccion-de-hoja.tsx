@@ -2,7 +2,11 @@
 
 import { useContext } from 'react'
 import { itemSeDibuja, type ContextoDeHoja } from '../../../entities/binding'
-import type { ItemDeHoja as Item, SeccionDeHoja as Seccion } from '../../../entities/hoja'
+import {
+  nodoDelItemDeHoja,
+  type ItemDeHoja as Item,
+  type SeccionDeHoja as Seccion,
+} from '../../../entities/hoja'
 import {
   filaDibujada,
   piezasEnSuOrden,
@@ -76,7 +80,7 @@ export function SeccionDeHoja({
           .filter((item) => itemSeDibuja(item, contexto))
           .map((item, posicion) => (
             <ItemDeHoja
-              key={`${item.tipo}:${item.nodo}:${posicion}`}
+              key={`${item.tipo}:${nodoDelItemDeHoja(item) ?? ''}:${posicion}`}
               item={item}
               contexto={contexto}
               acciones={acciones}

@@ -21,16 +21,19 @@ type Props = {
   alPoner: (cambios: CambioDeAspectoDeItem) => void
 }
 
-// El aspecto de un ítem, a la vista: su lugar en la rejilla de su sección (si no es una celda), de qué lado va, su letra y su énfasis.
+// El aspecto de un ítem, a la vista: su lugar en la rejilla de su sección (si no es una celda), de qué lado va, su letra y su énfasis (la tarjeta del vehículo
+// no los usa: no los ofrece).
 export function CamposDelAspectoDelItem({ base, item, lugar, va, ocupado, alPoner }: Props) {
   return (
     <Bloque titulo="Aspecto" className="mt-2">
       <div className="grid min-w-0 gap-2">
         {lugar === null ? null : <CamposDelLugar {...lugar} />}
         {va === null ? null : <CampoVa {...va} como={COMO_LA_SECCION} />}
-        <div className="grid min-w-0 gap-2 @md:grid-cols-2">
-          <CamposDeEscala base={base} ocupado={ocupado} campos={camposDeTexto(item, alPoner)} />
-        </div>
+        {item.tipo === 'vehiculo' ? null : (
+          <div className="grid min-w-0 gap-2 @md:grid-cols-2">
+            <CamposDeEscala base={base} ocupado={ocupado} campos={camposDeTexto(item, alPoner)} />
+          </div>
+        )}
       </div>
     </Bloque>
   )

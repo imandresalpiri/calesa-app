@@ -43,7 +43,10 @@ export const columnasDeLaCelda = (ancho: AnchoDeCelda): number =>
 // Lo que dice cuántas columnas ocupa un ítem (el de la hoja y el del diseño): la celda, con nombre o en número; los demás, toda la fila si no dicen.
 export type AnchoDelItem =
   | { tipo: 'celda'; ancho: AnchoDeCelda }
-  | { tipo: 'atajos' | 'variante' | 'interruptor' | 'subtotal' | 'total'; ancho?: number }
+  | {
+      tipo: 'atajos' | 'variante' | 'interruptor' | 'subtotal' | 'total' | 'vehiculo'
+      ancho?: number
+    }
 
 export const columnasDelItem = (item: AnchoDelItem): number =>
   item.tipo === 'celda' ? columnasDeLaCelda(item.ancho) : (item.ancho ?? COLUMNAS_DE_LA_REJILLA)

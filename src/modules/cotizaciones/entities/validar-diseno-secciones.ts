@@ -53,7 +53,9 @@ function revisarLosItems(ix: Indice, e: Estado, s: SeccionDeDiseno): FalloDeDise
     const rechazo =
       (item.tipo === 'total'
         ? revisarTotal(e, s, heredados)
-        : revisarItem(ix, e, item, heredados)) ?? revisarGeometriaDelItem(celdas, s, item, ix.m)
+        : item.tipo === 'vehiculo'
+          ? revisarVehiculo(e, s, heredados)
+          : revisarItem(ix, e, item, heredados)) ?? revisarGeometriaDelItem(celdas, s, item, ix.m)
     if (rechazo !== undefined) return rechazo
   }
   return undefined
@@ -69,6 +71,19 @@ function revisarTotal(e: Estado, s: SeccionDeDiseno, sec: Niveles): FalloDeDisen
   if (avanzada) return fallo('total_en_avanzado', { donde: s.id })
   if (conNivel) return fallo('total_con_nivel', { donde: s.id })
   e.totalVisto = true
+  return undefined
+}
+
+// La tarjeta del vehículo como pieza, con las reglas del total: una sola, en una sección principal y sin nivel de ver (la ve quien cotiza). `donde` es la
+// sección y no cuenta como dibujo de ningún nodo.
+function revisarVehiculo(e: Estado, s: SeccionDeDiseno, sec: Niveles): FalloDeDiseno | undefined {
+  const repetido = e.vehiculoVisto
+  const avanzada = s.presentacion === 'avanzado'
+  const conNivel = sec.ver !== NIVEL_TODOS
+  if (repetido) return fallo('vehiculo_repetido', { donde: s.id })
+  if (avanzada) return fallo('vehiculo_en_avanzado', { donde: s.id })
+  if (conNivel) return fallo('vehiculo_con_nivel', { donde: s.id })
+  e.vehiculoVisto = true
   return undefined
 }
 

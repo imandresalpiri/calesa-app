@@ -113,13 +113,15 @@ function varianteDe(item: Extract<ItemDeDiseno, { tipo: 'variante' }>, n: Nodo):
   }
 }
 
-// Un ítem del diseño como lo dibuja la hoja (nulo si su nodo no está en la fórmula). La tarjeta del total toma el nodo de `tarjeta_total`.
+// Un ítem del diseño como lo dibuja la hoja (nulo si su nodo no está en la fórmula). La tarjeta del total toma el nodo de `tarjeta_total`; la del vehículo
+// no nombra ninguno y viaja siempre.
 export function itemDe(
   item: ItemDeDiseno,
   nodos: ReadonlyMap<string, Nodo>,
   tonosDeGrupo: ReadonlyMap<string, string>,
   totalId: string,
 ): ItemDeHoja | null {
+  if (item.tipo === 'vehiculo') return { tipo: 'vehiculo', ...aspectoDeItemConAncho(item) }
   const n = nodos.get(item.tipo === 'total' ? totalId : item.nodo)
   if (n === undefined) {
     return null

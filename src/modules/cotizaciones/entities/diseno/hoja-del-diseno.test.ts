@@ -8,6 +8,7 @@ import {
   seccion,
 } from './diseno-de-prueba.soporte'
 import { hojaDeLaVistaPrevia } from './hoja-del-diseno'
+import { nodoDelItemDeHoja } from '../hoja'
 
 const ORIGEN = { id: '11111111-1111-4111-8111-111111111111', nombre: 'Miami' }
 const claro = { fondo: '#ffffff', borde: '#000000', tinta: '#111111' }
@@ -45,7 +46,7 @@ describe('hojaDeLaVistaPrevia', () => {
       ['t', 'avanzado', 'Aparte'],
     ])
     const items = hoja.secciones[0]?.items ?? []
-    expect(items.map((i) => `${i.tipo}:${i.nodo}`)).toStrictEqual([
+    expect(items.map((i) => `${i.tipo}:${nodoDelItemDeHoja(i) ?? ''}`)).toStrictEqual([
       'variante:variante',
       'celda:a',
       'celda:comision',
@@ -219,7 +220,7 @@ describe('hojaDeLaVistaPrevia: los «Decimales» de cada celda', () => {
     ])
     const hoja = hojaDeLaVistaPrevia(ORIGEN, diseno, conDecimales, [])
     const items = hoja.secciones[0]?.items ?? []
-    const porNodo = new Map(items.map((i) => [i.nodo, i]))
+    const porNodo = new Map(items.map((i) => [nodoDelItemDeHoja(i), i]))
     expect(porNodo.get('a')).toMatchObject({ decimales: 0 })
     expect(porNodo.get('b')).not.toHaveProperty('decimales')
     expect(porNodo.get('comision')).not.toHaveProperty('decimales')

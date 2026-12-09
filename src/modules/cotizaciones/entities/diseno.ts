@@ -141,6 +141,16 @@ const esquemaTotal = z.strictObject({
   tipo: z.literal('total'),
   ...anchoDeItem,
 })
+// La tarjeta del vehículo como pieza (docs/GLOSARIO.md › «Lugar del vehículo»): dice dónde se dibuja la tarjeta del vehículo de la hoja de cotizar. No lleva
+// `nodo` (no es de la fórmula) ni letra ni énfasis (la tarjeta no los usa). A lo sumo una por diseño, en una sección principal y sin nivel (las reglas
+// `vehiculo_repetido`, `vehiculo_en_avanzado` y `vehiculo_con_nivel`). Sin la pieza, la hoja la dibuja arriba de las secciones, a todo el ancho.
+const esquemaVehiculo = z.strictObject({
+  tipo: z.literal('vehiculo'),
+  ancho: columnas.optional(),
+  alto: filas.optional(),
+  alineacion: z.enum(ALINEACIONES_DE_SECCION).optional(),
+  posicion: esquemaPosicion,
+})
 
 const esquemaItem = z.discriminatedUnion('tipo', [
   esquemaCelda,
@@ -149,6 +159,7 @@ const esquemaItem = z.discriminatedUnion('tipo', [
   esquemaInterruptor,
   esquemaSubtotal,
   esquemaTotal,
+  esquemaVehiculo,
 ])
 
 // Una sección va en la rejilla de las secciones (las principales) o en la lista de su bloque «Avanzado» (las avanzadas, en su propio espacio). El orden
@@ -198,8 +209,11 @@ export type SeccionDeDiseno = Diseno['secciones'][number]
 export type ItemDeDiseno = SeccionDeDiseno['items'][number]
 export type CeldaDeDiseno = Extract<ItemDeDiseno, { tipo: 'celda' }>
 export type TotalDeDiseno = Extract<ItemDeDiseno, { tipo: 'total' }>
-// Un ítem que dibuja un nodo de la fórmula (todos menos la tarjeta del total).
-export type ItemConNodo = Exclude<ItemDeDiseno, { tipo: 'total' }>
+export type VehiculoDeDiseno = Extract<ItemDeDiseno, { tipo: 'vehiculo' }>
+// Las piezas sin nodo: la tarjeta del total (su nodo es el de `tarjeta_total`) y la del vehículo.
+export type ItemSinNodo = TotalDeDiseno | VehiculoDeDiseno
+// Un ítem que dibuja un nodo de la fórmula (todos menos las tarjetas del total y del vehículo).
+export type ItemConNodo = Exclude<ItemDeDiseno, ItemSinNodo>
 export type CabeceraDeDiseno = Diseno['cabecera']
 export type AyudaDeDiseno = NonNullable<CeldaDeDiseno['ayuda']>
 export type EnlaceDeAyuda = z.infer<typeof esquemaEnlace>
@@ -216,23 +230,27 @@ export type Letra = (typeof LETRAS)[number]
 export type Enfasis = (typeof ENFASIS)[number]
 export type AlineacionDeSeccion = (typeof ALINEACIONES_DE_SECCION)[number]
 
-// El nodo que dibuja un ítem, o nada si es la tarjeta del total (su nodo es el de `tarjeta_total`).
+export const esItemSinNodo = (item: { tipo: ItemDeDiseno['tipo'] }): item is ItemSinNodo =>
+  item.tipo === 'total' || item.tipo === 'vehiculo'
+
+// El nodo que dibuja un ítem, o nada si es la tarjeta del total (su nodo es el de `tarjeta_total`) o la del vehículo.
 export function nodoDelItem(item: ItemDeDiseno): string | null {
-  return item.tipo === 'total' ? null : item.nodo
+  return esItemSinNodo(item) ? null : item.nodo
 }
 
-export const esItemConNodo = (item: ItemDeDiseno): item is ItemConNodo => item.tipo !== 'total'
+export const esItemConNodo = (item: ItemDeDiseno): item is ItemConNodo => !esItemSinNodo(item)
 
-// Una pieza dentro de su sección: la de un nodo (con su tipo: unos atajos y su celda comparten el nodo) o la tarjeta del total. Las ediciones la
-// buscan así; el nodo de los ítems que no son atajos no se repite en un diseño válido (`nodo_repetido`), y en uno que no lo es gana el primero.
-export type PiezaEnLaSeccion = { tipo: ItemConNodo['tipo']; nodo: string } | { tipo: 'total' }
+// Una pieza dentro de su sección: la de un nodo (con su tipo: unos atajos y su celda comparten el nodo), la tarjeta del total o la del vehículo. Las
+// ediciones la buscan así; el nodo de los ítems que no son atajos no se repite en un diseño válido (`nodo_repetido`), y en uno que no lo es gana el primero.
+export type PiezaEnLaSeccion =
+  { tipo: ItemConNodo['tipo']; nodo: string } | { tipo: 'total' } | { tipo: 'vehiculo' }
 export type ClaveDePieza = PiezaEnLaSeccion & { seccion: string }
 
 export function esLaPieza(item: ItemDeDiseno, pieza: PiezaEnLaSeccion): boolean {
   if (item.tipo !== pieza.tipo) return false
-  return item.tipo === 'total' || ('nodo' in pieza && item.nodo === pieza.nodo)
+  return esItemSinNodo(item) || ('nodo' in pieza && item.nodo === pieza.nodo)
 }
 
 // La pieza de un ítem, sin la sección.
 export const piezaDelItem = (item: ItemDeDiseno): PiezaEnLaSeccion =>
-  item.tipo === 'total' ? { tipo: 'total' } : { tipo: item.tipo, nodo: item.nodo }
+  esItemSinNodo(item) ? { tipo: item.tipo } : { tipo: item.tipo, nodo: item.nodo }

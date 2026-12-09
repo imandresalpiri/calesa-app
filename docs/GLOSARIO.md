@@ -425,6 +425,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Estado de la cotización** — `?panel=estado-de-la-cotizacion`: el modal del paso «Hoja»: preventa y lo que falta, o final.
 - **Ranura de los pasos** — `<RanuraDeLosPasos>`: el final de la fila de pasos, donde la hoja nueva pone «Privada» por un portal.
 - **Tarjeta del vehículo** — `<BarraDelVehiculo>`: la tarjeta antes de la hoja; abre `?panel=vehiculo`.
+- **Lugar del vehículo** — ítem `vehiculo`, `<LugarDelVehiculo>`: dónde va la tarjeta del vehículo en la hoja; sin la pieza, suelta arriba.
 - **Ranura de la cabecera** — `<RanuraDeLaCabecera>`: la cabecera de la hoja, junto a las pestañas de origen; hasta hidratar, la **cabecera quieta**.
 - **Grupo (de la hoja)** — `definicion.grupos[]`: filas con bucket, plazo y color. No es un grupo de campos.
 - **Plazo de pago** — atributo del grupo: cuándo se paga, como texto.

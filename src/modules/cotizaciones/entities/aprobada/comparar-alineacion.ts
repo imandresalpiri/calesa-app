@@ -133,6 +133,9 @@ function renglonesDelItem(item: ItemDeHoja, leer: Lector): Renglon[] {
     case 'total':
       // La tarjeta del total tampoco: su nodo va con lo aparte de la tarjeta, al final.
       return []
+    case 'vehiculo':
+      // La tarjeta del vehículo no es de la fórmula.
+      return []
     default: {
       const _: never = item
       return _

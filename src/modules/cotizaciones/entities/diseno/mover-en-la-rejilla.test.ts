@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Diseno } from '../diseno'
+import { esItemConNodo, type Diseno } from '../diseno'
 import { celda, disenoDe, disenoDeRejillaDePrueba, seccion } from './diseno-de-prueba.soporte'
 import {
   destinoEnLaVecina,
@@ -19,7 +19,7 @@ const bloque = { pieza: 'bloque-avanzado' } as const
 const posicionDe = (d: Diseno, nodo: string) =>
   d.secciones
     .flatMap((s) => s.items.map((it) => ({ s: s.id, it })))
-    .find(({ it }) => it.tipo !== 'total' && it.nodo === nodo)
+    .find(({ it }) => esItemConNodo(it) && it.nodo === nodo)
 const diseno = (m: { ok: true; diseno: Diseno } | { ok: false }) => {
   if (!m.ok) throw new Error('no se movió')
   return m.diseno
@@ -65,7 +65,7 @@ describe('mover una pieza en la rejilla', () => {
         { pieza: 'total' },
         { seccion: 'av', posicion: { columna: 1, fila: 2 } },
       ),
-    ).toEqual({ ok: false, motivo: 'total' })
+    ).toEqual({ ok: false, motivo: 'no_admite' })
     expect(destinoEnLaVecina(conTotal, { pieza: 'total' }, 1)).toBeNull()
   })
 
@@ -174,6 +174,25 @@ describe('mover desde el inspector', () => {
     expect(moverEnSuEspacio(d, { pieza: 'cabecera' }, lugar)).toEqual({
       ok: false,
       motivo: 'no_esta',
+    })
+  })
+})
+
+describe('mover la tarjeta del vehículo', () => {
+  it('como la del total: no entra a una avanzada ni a una con nivel, y sí a otra principal', () => {
+    const conVehiculo = disenoDe([
+      seccion('base', [celda('a'), { tipo: 'vehiculo', ancho: 6 }]),
+      seccion('costos', [celda('b')], { nivel_ver: 'costos', nivel_editar: 'costos' }),
+      seccion('av', [celda('comision')], { presentacion: 'avanzado' }),
+      seccion('otra', [celda('c')]),
+    ])
+    const vehiculo = { pieza: 'vehiculo' } as const
+    expect(
+      moverPiezaA(conVehiculo, vehiculo, { seccion: 'av', posicion: { columna: 1, fila: 2 } }),
+    ).toEqual({ ok: false, motivo: 'no_admite' })
+    expect(destinoEnLaVecina(conVehiculo, vehiculo, 1)).toEqual({
+      seccion: 'otra',
+      posicion: { columna: 1, fila: 2 },
     })
   })
 })

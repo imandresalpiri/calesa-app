@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { REGLAS_DE_DISENO, rechazoDeDiseno, fallo } from './motivos-de-diseno'
 
 describe('motivos-de-diseno', () => {
-  it('son 44 reglas, sin repetir, con la forma primero', () => {
-    expect(REGLAS_DE_DISENO).toHaveLength(44)
-    expect(new Set(REGLAS_DE_DISENO).size).toBe(44)
+  it('son 47 reglas, sin repetir, con la forma primero', () => {
+    expect(REGLAS_DE_DISENO).toHaveLength(47)
+    expect(new Set(REGLAS_DE_DISENO).size).toBe(47)
     expect(REGLAS_DE_DISENO[0]).toBe('forma')
   })
 
