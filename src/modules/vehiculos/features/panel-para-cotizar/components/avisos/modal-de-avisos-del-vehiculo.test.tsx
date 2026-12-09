@@ -15,9 +15,17 @@ vi.mock('../../../subasta/hooks/use-refresco-de-subasta', () => ({
   resumenDelRefresco: () => 'Subasta actualizada.',
 }))
 
-const marcar = vi.fn(() => Promise.resolve())
+// Como el hook: al lograrlo, llama a `alLograrlo`.
+const logrado: { alLograrlo?: (() => void) | undefined } = {}
+const marcar = vi.fn(() => {
+  logrado.alLograrlo?.()
+  return Promise.resolve()
+})
 vi.mock('../../../situacion/hooks/use-no-ganada', () => ({
-  useNoGanada: () => ({ marcar, enviando: false, conflicto: null, error: null }),
+  useNoGanada: (opciones: { alLograrlo?: () => void }) => {
+    logrado.alLograrlo = opciones.alLograrlo
+    return { marcar, enviando: false, conflicto: null, error: null }
+  },
 }))
 vi.mock('@/shared/ui/toasts', () => ({ avisarExito: vi.fn(), avisarError: vi.fn() }))
 
@@ -170,7 +178,7 @@ describe('ModalDeAvisosDelVehiculo: sus acciones', () => {
     expect(destino).toContain('lista=cierre')
   })
 
-  it('«No la ganamos» marca y vuelve a leer la página', async () => {
+  it('«No la ganamos» marca y, al lograrlo, vuelve a leer la página', async () => {
     montar()
     await abrirElMenu()
     act(() => {

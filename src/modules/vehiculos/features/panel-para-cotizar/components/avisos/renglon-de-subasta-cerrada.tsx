@@ -51,14 +51,16 @@ export function RenglonDeSubastaCerrada({ datos, hrefLaGanamos, sinRed, alElegir
   const { marcar, enviando, conflicto, error } = useNoGanada({
     vehiculoId: datos.vehiculoId,
     origenId: datos.origenId,
+    // Sólo si se logró: con un conflicto o un error el renglón sigue y lo dice.
+    alLograrlo: () => {
+      router.refresh()
+    },
   })
   const { principal, secundarias } = accionesDelAvisoDeSubasta(datos)
   const hacer = {
     laGanamos: hrefLaGanamos,
     noLaGanamos: () => {
-      void marcar(true).then(() => {
-        router.refresh()
-      })
+      void marcar(true)
     },
     elegirOtro: alElegirOtro,
   }
