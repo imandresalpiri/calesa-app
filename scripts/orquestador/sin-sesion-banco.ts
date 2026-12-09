@@ -40,6 +40,8 @@ ghr() {
   case "$1 $2" in
     "api --paginate") f="$G/files-$(sed -nE 's#.*pulls/([0-9]+)/files.*#\\1#p' <<<"$3")"; if [ -f "$f" ]; then cat "$f"; else cat "$G/files"; fi ;;
     "run view") if [ "$3" = --job ]; then cat "$G/log-job-$4" 2>/dev/null; else cat "$G/log-$3" 2>/dev/null; fi ;;
+    "run list") cat "$G/runs" 2>/dev/null || return 1 ;;
+    "pr view") cat "$G/rama" 2>/dev/null ;;
     "run rerun") echo "$3" >>"$G/rerun" ;;
   esac
 }
