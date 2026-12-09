@@ -5,7 +5,7 @@
 -- Qué asegura:
 --   A1. Con descripción, aparte y suma: viajan `texto`, `suma` (los conceptos con nombre, en el orden del total) y `parcial`; a quien no tiene el nivel no
 --       le llega el id ni la etiqueta de lo reservado, y `parcial` se lo dice.
---   A2. Una auxiliar del compilador no se lista (`parcial`).
+--   A2. Lo que la hoja no dibuja (un concepto sin celda o una auxiliar del compilador) no se lista, aunque quien mira lo pueda ver (`parcial`).
 --   A3. Sin descripción (o en blanco) no viaja `ayuda`; sin nodos aparte o con una variante en par viaja sólo con `texto`.
 
 -- La primera persona de la base es la dueña (la crea `humo.sql`; sola, este archivo la crea): las de las pruebas tienen que ser las siguientes.
@@ -40,15 +40,15 @@ end $f$;
 
 -- Un origen con su fórmula publicada: `precio` y `flete` abiertos, `reservado` en una sección que sólo ve «costos», el total que los suma y `garantia`
 -- aparte. `p_ayuda` es la descripción del total (nula: sin la clave), `p_aparte` si la tarjeta la lleva, `p_en_par` la variante en par y `p_aux` si el total
--- suma además una auxiliar del compilador (`total__1`).
+-- suma además un cálculo sin celda (`margen`) y una auxiliar del compilador (`total__1`).
 create or replace function pg_temp.at_terreno(p_ayuda text, p_aparte boolean default true, p_en_par boolean default false, p_aux boolean default false)
 returns uuid language plpgsql as $f$
 declare o uuid; v_def jsonb; v_dis jsonb; v_total jsonb; v_nodos jsonb;
 begin
   v_total := jsonb_build_object('id', 'total', 'tipo', 'calculo', 'op', 'suma', 'etiqueta', 'Total AT', 'salida', 'total', 'bucket', 'origen',
-               'de', jsonb_build_array('precio', 'flete', 'reservado') || case when p_aux then '["total__1"]'::jsonb else '[]'::jsonb end)
+               'de', jsonb_build_array('precio', 'flete', 'reservado') || case when p_aux then '["margen", "total__1"]'::jsonb else '[]'::jsonb end)
           || case when p_ayuda is null then '{}'::jsonb else jsonb_build_object('descripcion', p_ayuda) end
-          || case when p_aux then jsonb_build_object('texto', '=precio+flete+reservado+precio*precio') else '{}'::jsonb end;
+          || case when p_aux then jsonb_build_object('texto', '=precio+flete+reservado+margen+precio*precio') else '{}'::jsonb end;
   v_nodos := jsonb_build_array(
       jsonb_build_object('id', 'tc', 'tipo', 'tipo_cambio', 'clave', 'oficial', 'etiqueta', 'TC', 'formato', 'raw'),
       jsonb_build_object('id', 'v', 'tipo', 'opcion', 'etiqueta', 'Contenedor', 'opciones', jsonb_build_array(
@@ -59,7 +59,9 @@ begin
       jsonb_build_object('id', 'flete', 'tipo', 'input', 'etiqueta', 'Flete', 'bucket', 'origen', 'solo_en', jsonb_build_array('c40'), 'decimales', 0),
       jsonb_build_object('id', 'reservado', 'tipo', 'input', 'etiqueta', 'RESERVADO-AT', 'bucket', 'origen'),
       jsonb_build_object('id', 'garantia', 'tipo', 'input', 'etiqueta', 'Garantía', 'salida', 'aparte', 'bucket', 'origen'))
-    || case when p_aux then jsonb_build_array(jsonb_build_object('id', 'total__1', 'tipo', 'calculo', 'op', 'multiplicar', 'de', jsonb_build_array('precio', 'precio'),
+    || case when p_aux then jsonb_build_array(jsonb_build_object('id', 'margen', 'tipo', 'calculo', 'op', 'multiplicar', 'de', jsonb_build_array('precio', 'precio'),
+                                                                 'etiqueta', 'MARGEN-AT', 'bucket', 'origen'),
+                                              jsonb_build_object('id', 'total__1', 'tipo', 'calculo', 'op', 'multiplicar', 'de', jsonb_build_array('precio', 'precio'),
                                                                  'etiqueta', 'precio*precio', 'bucket', 'origen')) else '[]'::jsonb end
     || jsonb_build_array(v_total);
   v_def := jsonb_build_object('nodos', v_nodos, 'buckets', jsonb_build_object('origen', 'tc'));
@@ -99,7 +101,7 @@ begin
 end $$;
 rollback;
 
--- @test ayuda del total: A2 una auxiliar del compilador no se lista
+-- @test ayuda del total: A2 lo que la hoja no dibuja no se lista
 begin;
 do $$
 declare
@@ -109,9 +111,9 @@ declare
 begin
   t := pg_temp.at_tarjeta(con, o) -> 'ayuda';
   if (select array_agg(x ->> 'nodo' order by n) from jsonb_array_elements(t -> 'suma') with ordinality s (x, n)) is distinct from array['precio', 'flete', 'reservado'] then
-    raise exception 'A2: se lista la auxiliar: %', t;
+    raise exception 'A2: se lista lo que la hoja no dibuja: %', t;
   end if;
-  if t -> 'parcial' is distinct from 'true'::jsonb then raise exception 'A2: la auxiliar quedó fuera y no se dice: %', t; end if;
+  if t -> 'parcial' is distinct from 'true'::jsonb then raise exception 'A2: quedó algo fuera y no se dice: %', t; end if;
 end $$;
 rollback;
 

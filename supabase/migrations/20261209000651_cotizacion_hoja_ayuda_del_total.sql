@@ -10,7 +10,7 @@ declare
   v_secciones jsonb; v_claves text[]; v_tarjeta jsonb; v_tonos jsonb; v_moneda_bs text; v_datos jsonb; v_cab jsonb;
   v_par_nodo text; v_en_par text[] := '{}'::text[]; v_par jsonb;
   v_exclusivos text[]; v_total jsonb; v_casa jsonb; v_diseno jsonb;
-  v_del_total jsonb; v_ayuda_del_total jsonb; v_aux jsonb;
+  v_del_total jsonb; v_ayuda_del_total jsonb; v_dibujados jsonb;
 begin
   select * into fo from public.formulas x where x.id = p_formula;
   -- El diseño en la rejilla: uno de flujo se convierte al leerlo (`_diseno_en_rejilla()`).
@@ -214,13 +214,14 @@ begin
                                                             where v_ok ? x.s), '[]'::jsonb))
                || public._hoja_decimales(v_nodos -> (v_diseno -> 'tarjeta_total' ->> 'nodo'));
   -- La ayuda de la tarjeta (glosario: «Ayuda del total»), `ayuda`: su `texto` es la `descripcion` del nodo del total, y sin ella no viaja. Con nodos aparte
-  -- y un total que es una suma, y sin variante en par, lleva además `suma`: los conceptos con nombre que quien llama ve (nunca una auxiliar del
-  -- compilador), y `parcial` dice que alguno quedó fuera de la lista.
+  -- y un total que es una suma, y sin variante en par, lleva además `suma`: los sumandos que la hoja de quien llama dibuja (una celda o un subtotal), y
+  -- `parcial` dice que alguno quedó fuera de la lista (sin celda a propósito, una auxiliar del compilador o reservado a un nivel).
   v_del_total := v_nodos -> (v_diseno -> 'tarjeta_total' ->> 'nodo');
   v_ayuda_del_total := jsonb_strip_nulls(jsonb_build_object('texto', nullif(btrim(v_del_total ->> 'descripcion'), '')));
   if v_ayuda_del_total ? 'texto' then
     if v_par_nodo is null and v_del_total ->> 'op' = 'suma' and v_tarjeta -> 'secundarios' <> '[]'::jsonb then
-      v_aux := public._diseno_auxiliares(fo.definicion);
+      v_dibujados := coalesce((select jsonb_object_agg(i ->> 'nodo', true) from jsonb_array_elements(v_secciones) s
+                                cross join lateral jsonb_array_elements(s -> 'items') i where i ->> 'tipo' in ('celda', 'subtotal')), '{}'::jsonb);
       v_ayuda_del_total := v_ayuda_del_total || (
         select jsonb_build_object(
                  'suma', coalesce(jsonb_agg(jsonb_build_object('nodo', x.s, 'etiqueta', v_nodos -> x.s ->> 'etiqueta',
@@ -228,7 +229,7 @@ begin
                                             || public._hoja_decimales(v_nodos -> x.s) order by x.o) filter (where y.se_lista), '[]'::jsonb),
                  'parcial', coalesce(bool_or(not y.se_lista), false))
           from jsonb_array_elements_text(v_del_total -> 'de') with ordinality x (s, o)
-         cross join lateral (select v_ok ? x.s and v_nodos ? x.s and not v_aux ? x.s as se_lista) y);
+         cross join lateral (select v_dibujados ? x.s as se_lista) y);
     end if;
     v_tarjeta := v_tarjeta || jsonb_build_object('ayuda', v_ayuda_del_total);
   end if;
@@ -256,4 +257,4 @@ begin
 end
 $$;
 
-COMMENT ON FUNCTION "public"."_cotizacion_hoja"("p_formula" "uuid", "p_origen" "uuid", "p_edita" boolean) IS 'El diseño de una versión de la fórmula recortado al nivel de quien llama: ítems cuyo nodo se ve, con su candado y su motivo, la ayuda como bloques (título, texto con su negrita, enlaces y tablas; la de antes también: _diseno_bloques_de_la_ayuda), cada tabla con sus columnas (llena, sólo hacia un nodo que se ve), resaltar con casa (cómo casa una fila con la hoja: el match del primer nodo tabla que se ve, sólo con nodos que se ven y datos del vehículo; un campo_vehiculo, por su dato) y el id de la viva a quien configura; cada tabla con su indice (su lugar en la lista del diseño) y las columnas que oculta en el Live (columnas_ocultas_en_live), nunca sus filas ocultas (filas_ocultas_en_live) ni su título del Live, que aplica cotizacion_tabla(p_nodo, p_bloque); un título, un texto o unos enlaces con su oculto_en_live; el dato del vehículo de una celda de tabla (dato_del_vehiculo), atajos, modos (clave y nombre), la moneda del total en Bs (moneda_bs), si quien llama tiene el ⚙ de la cabecera (ajustes), tarjeta (con ayuda si el nodo del total tiene descripcion: su texto y, con nodos aparte, un total que es una suma y sin par, suma —lo que suma, sólo conceptos con nombre que se ven— y parcial) y tonos (los de los grupos de sus celdas, de las secciones que dibuja y de la cabecera). El secundario de un par dice si su pct sigue al monto escrito (sigue_al_monto). Con una variante en par, par (nodo, etiqueta y las dos opciones con su clave y etiqueta, para todo el que abre) y en_par en cada celda y subtotal que cambia según la opción (_nodos_en_par); el ítem de la variante no viaja. Copia el aspecto (ancho, alto, letra, énfasis y alineación de cada ítem; ancho, alto, relleno, separación, densidad, letra, énfasis, tono y alineación de cada sección; tono, relleno, letra y énfasis de la cabecera) y lo que la cabecera trae por defecto (modo_por_defecto, ver_total_bs_por_defecto, modos_visibles) sólo si el diseño lo trae; nunca los niveles. Con p_edita falso (quien no puede guardar esa cotización) nada es editable y el motivo no es un nivel. De nadie; la llaman cotizacion_hoja y cotizacion_hoja_guardada. docs/COTIZADOR.md › «La lectura que abre la hoja (4.13-1)».';
+COMMENT ON FUNCTION "public"."_cotizacion_hoja"("p_formula" "uuid", "p_origen" "uuid", "p_edita" boolean) IS 'El diseño de una versión de la fórmula recortado al nivel de quien llama: ítems cuyo nodo se ve, con su candado y su motivo, la ayuda como bloques (título, texto con su negrita, enlaces y tablas; la de antes también: _diseno_bloques_de_la_ayuda), cada tabla con sus columnas (llena, sólo hacia un nodo que se ve), resaltar con casa (cómo casa una fila con la hoja: el match del primer nodo tabla que se ve, sólo con nodos que se ven y datos del vehículo; un campo_vehiculo, por su dato) y el id de la viva a quien configura; cada tabla con su indice (su lugar en la lista del diseño) y las columnas que oculta en el Live (columnas_ocultas_en_live), nunca sus filas ocultas (filas_ocultas_en_live) ni su título del Live, que aplica cotizacion_tabla(p_nodo, p_bloque); un título, un texto o unos enlaces con su oculto_en_live; el dato del vehículo de una celda de tabla (dato_del_vehiculo), atajos, modos (clave y nombre), la moneda del total en Bs (moneda_bs), si quien llama tiene el ⚙ de la cabecera (ajustes), tarjeta (con ayuda si el nodo del total tiene descripcion: su texto y, con nodos aparte, un total que es una suma y sin par, suma —los sumandos que la hoja dibuja como celda o subtotal— y parcial) y tonos (los de los grupos de sus celdas, de las secciones que dibuja y de la cabecera). El secundario de un par dice si su pct sigue al monto escrito (sigue_al_monto). Con una variante en par, par (nodo, etiqueta y las dos opciones con su clave y etiqueta, para todo el que abre) y en_par en cada celda y subtotal que cambia según la opción (_nodos_en_par); el ítem de la variante no viaja. Copia el aspecto (ancho, alto, letra, énfasis y alineación de cada ítem; ancho, alto, relleno, separación, densidad, letra, énfasis, tono y alineación de cada sección; tono, relleno, letra y énfasis de la cabecera) y lo que la cabecera trae por defecto (modo_por_defecto, ver_total_bs_por_defecto, modos_visibles) sólo si el diseño lo trae; nunca los niveles. Con p_edita falso (quien no puede guardar esa cotización) nada es editable y el motivo no es un nivel. De nadie; la llaman cotizacion_hoja y cotizacion_hoja_guardada. docs/COTIZADOR.md › «La lectura que abre la hoja (4.13-1)».';
