@@ -25,10 +25,12 @@ export const ANCHOS = ['completo', 'mitad', 'tercio'] as const
 // La rejilla de cada sección y la de las secciones tienen 12 columnas (`rejilla-de-la-hoja.ts`); `completo`, `mitad` y `tercio` de una celda son 12, 6 y 4.
 export { COLUMNAS_DE_LA_REJILLA, FILAS_DE_LA_REJILLA, MAXIMO_DE_FILAS }
 export type { Posicion }
-export const RELLENOS = ['chico', 'medio', 'grande'] as const
+// El relleno `minimo` y la letra `muy-chica` son el tamaño más chico (van primero: los selects se leen de menor a mayor). El relleno mínimo de una sección
+// también lleva sus celdas al mínimo (`clases-de-la-rejilla.ts`).
+export const RELLENOS = ['minimo', 'chico', 'medio', 'grande'] as const
 export const SEPARACIONES = ['chica', 'media', 'grande'] as const
 export const DENSIDADES_DE_SECCION = ['compacta', 'comoda'] as const
-export const LETRAS = ['chica', 'normal', 'grande'] as const
+export const LETRAS = ['muy-chica', 'chica', 'normal', 'grande'] as const
 export const ENFASIS = ['normal', 'fuerte'] as const
 // Dónde se pegan las piezas de una sección más alta que ellas (docs/GLOSARIO.md › «Alineación (de la sección)»).
 export const ALINEACIONES_DE_SECCION = ['arriba', 'abajo'] as const

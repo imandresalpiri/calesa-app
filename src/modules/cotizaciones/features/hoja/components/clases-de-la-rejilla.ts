@@ -96,7 +96,7 @@ export const FILAS_DE_LA_SECCION: Readonly<Record<CorteUsado, Filas>> = {
 }
 
 // El relleno de una sección (o de la cabecera hecha caja), la separación entre sus celdas y la densidad de sus celdas (la XCell lee `--xcell-*`).
-export const RELLENO = { chico: 'p-2', medio: 'p-4', grande: 'p-6' } as const
+export const RELLENO = { minimo: 'p-1', chico: 'p-2', medio: 'p-4', grande: 'p-6' } as const
 export const SEPARACION = {
   chica: 'gap-y-2 @3xs:gap-x-2',
   media: 'gap-y-3 @3xs:gap-x-3',
@@ -107,14 +107,21 @@ export const DENSIDAD = {
   compacta:
     '[--xcell-relleno:calc(var(--spacing)*1)] [--xcell-separacion:calc(var(--spacing)*0.5)] [--xcell-alto:40px]',
 } as const
+// Con el relleno mínimo las celdas también van al mínimo: 2 px de relleno y sin alto mínimo (la línea de la letra manda). Va en lugar de la densidad
+// (las dos escriben las mismas variables y ganaría el orden de la hoja de estilos). El alto es `0px`, nunca `auto`: dentro del `calc()` de la fila de la
+// XCell, `auto` invalida la declaración entera (docs/LECCIONES.md › «Interfaz»).
+export const CELDAS_AL_MINIMO = '[--xcell-relleno:2px] [--xcell-alto:0px]'
 // La letra pisa `--text-sm` (la de la XCell, los chips, las leyendas y la franja) con otro token que nadie pisa: sin ciclos.
 export const LETRA = {
+  'muy-chica': '[--text-sm:var(--text-2xs)]',
   chica: '[--text-sm:var(--text-xs)]',
   normal: '',
   grande: '[--text-sm:var(--text-base)]',
 } as const
-// El título de una sección, como en V1: chico, en mayúsculas por CSS y en la tinta suave. Sube con la letra grande y no baja con la chica.
+// El título de una sección, como en V1: chico, en mayúsculas por CSS y en la tinta suave. Sube con la letra grande y no baja con la chica ni la muy chica.
 export const TITULO = {
+  'muy-chica':
+    'text-(length:--text-xs) font-semibold tracking-wide text-(--color-ink-soft) uppercase',
   chica: 'text-(length:--text-xs) font-semibold tracking-wide text-(--color-ink-soft) uppercase',
   normal: 'text-(length:--text-xs) font-semibold tracking-wide text-(--color-ink-soft) uppercase',
   grande: 'text-(length:--text-sm) font-semibold tracking-wide text-(--color-ink-soft) uppercase',
@@ -236,9 +243,13 @@ export const claseDelBloque = (corte?: CorteDeSuRejilla): string =>
     ? 'col-span-12 grid min-w-0 grid-cols-12 gap-y-4'
     : `col-span-12 grid min-w-0 grid-cols-12 gap-y-4 ${POSICION_DE_LA_SECCION[corteConPosicion(corte)]}`
 
-// El marco de la sección: su relleno, su densidad, su letra y su énfasis; con tono, el borde del tono (sin él, el de siempre). El fondo queda en el token.
-// Sin marco (las secciones del modal «Avanzado», como en V1): sin borde, fondo ni relleno; conserva el contenedor, la densidad, la letra y el énfasis (no
-// la alineación: una avanzada nunca es más alta que lo suyo).
+// Lo que leen las celdas de una sección: las del relleno mínimo o las de su densidad.
+const deLasCeldas = (seccion: AspectoDeSeccion) =>
+  seccion.relleno === 'minimo' ? CELDAS_AL_MINIMO : DENSIDAD[seccion.densidad ?? 'comoda']
+
+// El marco de la sección: su relleno, su densidad (o las celdas al mínimo, con el relleno mínimo), su letra y su énfasis; con tono, el borde del tono (sin
+// él, el de siempre). El fondo queda en el token. Sin marco (las secciones del modal «Avanzado», como en V1): sin borde, fondo ni relleno; conserva el
+// contenedor, la densidad, la letra y el énfasis (no la alineación: una avanzada nunca es más alta que lo suyo).
 export function claseDelMarcoDeLaSeccion(
   seccion: AspectoDeSeccion,
   {
@@ -247,7 +258,7 @@ export function claseDelMarcoDeLaSeccion(
   }: { sinMarco?: boolean; reparto?: RepartoDeLaSeccion } = {},
 ): string {
   if (sinMarco) {
-    return unir(MARCO.arriba, DENSIDAD[seccion.densidad ?? 'comoda'], deTexto(seccion))
+    return unir(MARCO.arriba, deLasCeldas(seccion), deTexto(seccion))
   }
   const borde =
     seccion.tono === undefined
@@ -256,7 +267,7 @@ export function claseDelMarcoDeLaSeccion(
   return unir(
     `${MARCO[reparto]} rounded-(--radius-card) border ${borde} bg-(--color-surface)`,
     RELLENO[seccion.relleno ?? 'medio'],
-    DENSIDAD[seccion.densidad ?? 'comoda'],
+    deLasCeldas(seccion),
     deTexto(seccion),
   )
 }
@@ -279,6 +290,7 @@ export const claseDelTitulo = (seccion: AspectoDeSeccion): string =>
 
 // La cabecera va en la fila de las barras (baja): su relleno es más chico que el de una sección, para que la caja no la haga crecer de alto.
 const RELLENO_DE_LA_CABECERA = {
+  minimo: 'px-1 py-0',
   chico: 'px-2 py-0.5',
   medio: 'px-3 py-1',
   grande: 'px-4 py-2',

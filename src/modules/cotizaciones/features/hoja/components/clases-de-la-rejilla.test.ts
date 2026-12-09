@@ -166,6 +166,26 @@ describe('el aspecto en clases', () => {
   })
 })
 
+describe('el tamaño más chico', () => {
+  it('el tamaño más chico: el relleno mínimo lleva sus celdas al mínimo en lugar de la densidad, y la letra muy chica no achica el título', () => {
+    const s = { relleno: 'minimo', densidad: 'compacta', letra: 'muy-chica' } as const
+    expect(claseDelMarcoDeLaSeccion(s)).toBe(
+      '@container grid min-w-0 content-start gap-3 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) p-1 [--xcell-relleno:2px] [--xcell-alto:0px] [--text-sm:var(--text-2xs)]',
+    )
+    // Sin marco (el modal «Avanzado») tampoco va la densidad: las celdas siguen al mínimo.
+    expect(claseDelMarcoDeLaSeccion(s, { sinMarco: true })).toBe(
+      '@container grid min-w-0 content-start gap-3 [--xcell-relleno:2px] [--xcell-alto:0px] [--text-sm:var(--text-2xs)]',
+    )
+    expect(claseDelTitulo(s)).toBe(TITULO)
+    expect(claseDelItem({ tipo: 'interruptor', ancho: 6, letra: 'muy-chica' })).toBe(
+      'col-span-12 @lg:col-span-6 [--text-sm:var(--text-2xs)]',
+    )
+    expect(claseDeLaCabecera({ relleno: 'minimo', letra: 'muy-chica' })).toBe(
+      'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) px-1 py-0 [--text-sm:var(--text-2xs)]',
+    )
+  })
+})
+
 describe('la vista apilada', () => {
   it('la pieza del vehículo y su lugar suelto se reparten el mismo corte de las secciones, el de 64 rem', () => {
     expect(SOLO_FUERA_DE_LA_VISTA_APILADA).toBe('@max-5xl/secciones:hidden')

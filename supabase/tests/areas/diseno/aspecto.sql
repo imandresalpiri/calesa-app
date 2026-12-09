@@ -121,6 +121,8 @@ begin
       ('tono en mayúsculas', jsonb_set(d, '{secciones,1,tono}', '"Verde"'), 'compra'),
       ('alineación «centro»', jsonb_set(d, '{secciones,1,alineacion}', '"centro"'), 'compra'),
       ('alineación «centro» en un ítem', jsonb_set(d, '{secciones,1,items,0,alineacion}', '"centro"'), 'compra'),
+      ('letra «muy_chica» en un ítem', jsonb_set(d, '{secciones,1,items,0,letra}', '"muy_chica"'), 'compra'),
+      ('relleno «minima» en una sección', jsonb_set(d, '{secciones,1,relleno}', '"minima"'), 'compra'),
       ('ancho en la cabecera', jsonb_set(d, '{cabecera,ancho}', '6'), null)
     ) as m(nombre, diseno, donde)
   loop
@@ -291,6 +293,44 @@ begin
   if exists (select 1 from jsonb_path_query(r, 'strict $.secciones[*] ? (@.id == "cif")')) then raise exception 'la asesora recibe «cif»'; end if;
   select array_agg(t ->> 'clave' order by t ->> 'clave') into v_tonos from jsonb_array_elements(r -> 'tonos') t;
   if v_tonos is distinct from array['amarillo', 'asp_cabecera', 'asp_compra', 'naranja', 'verde'] then raise exception 'los tonos de la asesora: %', v_tonos; end if;
+end $$;
+rollback;
+
+-- @test aspecto: el tamaño más chico (relleno `minimo` en la cabecera y en una sección, letra `muy-chica` en la cabecera, una sección y un ítem) se guarda, se publica y la hoja lo copia tal cual
+begin;
+do $$
+declare
+  q constant uuid := '00000000-0000-4000-8000-00000000a509';
+  o uuid := pg_temp.asp_origen('asp_minimo');
+  s public.formulas := pg_temp.asp_semilla();
+  d jsonb; r jsonb; v_sec jsonb;
+begin
+  perform pg_temp.asp_persona(q, o, array['cotizaciones.configurar', 'cotizaciones.ver', 'cotizaciones.crear', 'cotizaciones.nivel.costos.ver']);
+  d := pg_temp.asp_con_aspecto(s.diseno, 'verde', 'naranja', 'amarillo');
+  d := jsonb_set(d, '{cabecera,relleno}', '"minimo"');
+  d := jsonb_set(d, '{cabecera,letra}', '"muy-chica"');
+  d := jsonb_set(d, '{secciones,1,relleno}', '"minimo"');
+  d := jsonb_set(d, '{secciones,1,letra}', '"muy-chica"');
+  d := jsonb_set(d, '{secciones,1,items,0,letra}', '"muy-chica"');
+  if d #>> '{secciones,1,id}' is distinct from 'compra' then raise exception 'la segunda sección no es «compra»: %', d #>> '{secciones,1,id}'; end if;
+  r := pg_temp.asp_corre(q, format('select public.formula_guardar_borrador(p_origen => %L, p_def => %L, p_params => %L, p_diseno => %L, p_actualizado_en_esperado => null)',
+                                   o, s.definicion, s.params, d));
+  if r ? 'error' then raise exception 'no guardó el tamaño más chico: %', r; end if;
+  if (select f.diseno from public.formulas f where f.origen_id = o and f.estado = 'borrador') is distinct from d then
+    raise exception 'el borrador no guarda el tamaño más chico tal cual';
+  end if;
+  r := pg_temp.asp_corre(q, format('select to_jsonb(public.formula_publicar(p_origen => %L, p_nota => %L))', o, 'Más chico'));
+  if r ? 'error' then raise exception 'no publicó el tamaño más chico: %', r; end if;
+  r := pg_temp.asp_corre(q, format('select public.cotizacion_hoja(%L)', o));
+  if r ? 'error' then raise exception 'la hoja: %', r; end if;
+  if r #>> '{cabecera,relleno}' is distinct from 'minimo' or r #>> '{cabecera,letra}' is distinct from 'muy-chica' then
+    raise exception 'la cabecera de la hoja: %', r -> 'cabecera';
+  end if;
+  v_sec := jsonb_path_query_first(r, 'strict $.secciones[*] ? (@.id == "compra")');
+  if v_sec ->> 'relleno' is distinct from 'minimo' or v_sec ->> 'letra' is distinct from 'muy-chica' then
+    raise exception 'la sección de la hoja: %', v_sec - 'items';
+  end if;
+  if v_sec -> 'items' -> 0 ->> 'letra' is distinct from 'muy-chica' then raise exception 'el ítem de la hoja: %', v_sec -> 'items' -> 0; end if;
 end $$;
 rollback;
 
