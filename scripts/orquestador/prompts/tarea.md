@@ -45,6 +45,8 @@ y los codemods siguen bloqueados.
 - Los e2e afectados, sin elegirlos a mano: `node scripts/e2e-afectados.mjs --correr` (los dirigidos, que ya incluyen los nuevos de esta
   tarea; los que nombran un texto visible que la rama agrega, quita o cambia, o que un texto nuevo vuelve ambiguo; los de las pantallas de
   un compartido tocado y, si tocaste el marco, los que miden presupuestos), en `escritorio` y, si tocaste interfaz, también en `movil`.
+  Los specs que tu rama agrega o cambia se repiten tres veces sin reintento, como el CI. Si uno cae al repetir, es de tu rama: arréglalo
+  antes de publicar; no lo anotes en `docs/PENDIENTES.md` como intermitente.
   Pasados 40 corre los más ligados y dice cuáles quedaron fuera: si uno de esos es claramente de lo tuyo, córrelo también. No corras
   `test:e2e:completo` salvo que la spec lo pida (el cierre de la construcción corre el Nivel 3): si la tarea dispara el Nivel 2, lo corre
   el CI. Todo en **una** corrida en segundo plano y un solo aviso al terminar: cada aviso de un proceso en segundo plano relee todo el
