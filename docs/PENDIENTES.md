@@ -160,8 +160,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
   antes; un issue con `Closes #n` de un PR integrado queda omitido (`mergedAt`); `orquestador.sh` vacía el `TMPDIR` en una retoma; sin
   el paquete `yaml` en la carpeta principal, `spec-issue.mjs` no lee ningún issue y la cola queda quieta sin AVISO (`cola-github.sh`).
 - **[—]** Avisos: el «Final del log» puede llegar vacío (`actions/jobs/<job>/logs`); `ES_INFRA` sin «address already in use»; un e2e que
-  pasa al reintentar no avisa (urgente si suma 2 en 24 h); el de la noche calla un job cortado; `demo.yml` en rojo seguido no avisa;
-  un bloque de e2e que cae por el runner se relanza una vez por tarea, no por punta del PR (`sin-sesion.sh`).
+  pasa al reintentar no avisa (urgente si suma 2 en 24 h); el de la noche calla un job cortado; `demo.yml` en rojo seguido no avisa.
 - **[—]** Hooks: los de Bash leen como comando lo citado y los heredocs; `bloquear-esperas.sh` no ve otras esperas (`tasks/<id>.output`,
   `echo esperando`); `bloquear-peligrosos.sh` no frena escribir en `/tmp` ni ve un agregar escondido (`dependencias-aprobadas.txt` en el CI).
 - **[—]** Prompts: `tarea.md` no pide Edit (se edita con heredoc o `sed -i`) y `planificar.md` no prohíbe el e2e completo en local; el plan

@@ -292,6 +292,8 @@ export function e2eAfectados({
     sinNombres: clases.sinNombres,
     delDb: clases.delDb,
     listas: clases.listas,
+    semillas: clases.semillas,
+    defectos: clases.defectos,
     porClase: conteoPorClase(elegidosFinal, clases.porClase),
     huerfanos,
     interfaz: ci.interfaz,

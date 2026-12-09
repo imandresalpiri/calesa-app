@@ -7,7 +7,8 @@ import { basename } from 'node:path'
 import { textosDeLasListas } from './listas.mjs'
 import { migracionesDelDiff } from './migraciones.mjs'
 import { urlsQuitadas } from './quitados.mjs'
-import { textosDeLasLineas } from './textos.mjs'
+import { defectosDelDiff, semillasDelDiff } from './semilla.mjs'
+import { esFuenteDeSrc, textosDeLasLineas } from './textos.mjs'
 
 // Por encima de lo de un compartido (`PUNTOS` de `eleccion.mjs`: ≤ 100) y por debajo de un spec que cambió (1000).
 export const PUNTOS_DE_CLASE = {
@@ -20,6 +21,8 @@ export const PUNTOS_DE_CLASE = {
   palabraTope: 8,
   palabrasTope: 99,
   listaExacta: 450, // compara una lista exacta de textos en la pantalla donde la rama agrega uno…
+  semillaNombra: 550, // la semilla cambia datos de una tabla (o un literal) que el spec nombra
+  defectoNombra: 550, // un valor por defecto que la pantalla abre cambia y el spec escribe su literal
   listaComparte: 30, // … más esto por cada texto de la lista que también está en el archivo del texto nuevo (hasta 6)
 }
 const P = PUNTOS_DE_CLASE
@@ -145,5 +148,33 @@ export function clasesDeLoQueSrcNoDeja(o) {
         `lista exacta, la rama agrega «${texto}»`,
       )
   }
-  return { porClase, urls, migraciones, sinNombres, delDb, listas }
+
+  // Semilla: los datos que la rama cambia bajo cualquier pantalla.
+  const semillas = semillasDelDiff({ archivos, cambios, leer, specsQue, specs })
+  for (const m of semillas)
+    for (const spec of m.specs)
+      deClase(
+        spec,
+        'semilla',
+        P.semillaNombra,
+        `semilla ${basename(m.archivo)}: ${[...m.tablas, ...m.literales].slice(0, 3).join(', ')}`,
+      )
+
+  // Valores por defecto: la vista inicial de una pantalla que la rama cambia; entran los specs de esa pantalla que escriben el literal.
+  const defectos = defectosDelDiff({ archivos, cambios, esFuente: esFuenteDeSrc })
+  for (const d of defectos) {
+    const deAca = o.alcanceDe(d.archivo).enRutas
+    for (const spec of deAca) {
+      const texto = leer(spec) ?? ''
+      const dicho = d.literales.find((l) => texto.includes(l))
+      if (dicho)
+        deClase(
+          spec,
+          'defecto',
+          P.defectoNombra,
+          `valor por defecto de ${basename(d.archivo)}: «${dicho}»`,
+        )
+    }
+  }
+  return { porClase, urls, migraciones, sinNombres, delDb, listas, semillas, defectos }
 }

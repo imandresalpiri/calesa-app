@@ -3,7 +3,7 @@
 # una hora de reloj cada uno, y que no piden criterio.
 #   - `reintentar_ci_ajeno`: todo lo caído en el CI es ajeno al PR (un bloque de e2e en specs que el PR no toca, o la máquina del CI:
 #     Docker, la red, el runner, GitHub) → se vuelven a correr los jobs caídos, hasta REINTENTOS_CI_POR_PUNTA veces por punta del PR
-#     (con un bloque de e2e entre lo caído, una sola vez por tarea).
+#     (un bloque de e2e sólo si el spec caído cae también en `main` u otro PR: una vez por punta).
 #   - `poner_al_dia_sin_sesion`: el PR choca con main sólo en docs Markdown (las listas que suman todas las tareas: PENDIENTES,
 #     DECISIONES, LECCIONES…), fichas `src/**/CLAUDE.md` o reglas `.claude/rules/*.md` → merge de main con la unión de las dos partes, sólo si
 #     en cada bloque en choque los dos lados agregan (la base vacía: si uno reescribió o borró líneas, la unión dejaría las dos versiones).
@@ -59,12 +59,46 @@ cayo_lo_del_pr() {
   return 1
 }
 
+# Cuántos días atrás se mira si un spec cae también fuera de la rama, y cuántas corridas caídas se leen.
+DIAS_AJENO=${DIAS_AJENO:-3}
+CORRIDAS_AJENO=${CORRIDAS_AJENO:-8}
+
+# pr run... → carga en OTROS_LOGS el log de lo caído en las últimas corridas del CI de otras ramas (main, otros PR), sin las del PR.
+# 1 si GitHub no responde: el spec se trata como propio.
+otros_logs_cargar() {
+  local pr=$1 rama corridas r
+  shift
+  [ -z "${OTROS_LOGS_PR:-}" ] || [ "$OTROS_LOGS_PR" != "$pr" ] || return 0
+  rama=$(ghr pr view "$pr" --json headRefName --jq .headRefName 2>/dev/null || true)
+  corridas=$(ghr run list --workflow ci.yml --status failure --limit 30 --json databaseId,headBranch,createdAt 2>/dev/null) || return 1
+  corridas=$(jq -r --arg rama "$rama" --argjson dias "$DIAS_AJENO" --argjson n "$CORRIDAS_AJENO" \
+    '[.[] | select(.headBranch != $rama and ((.createdAt | fromdateiso8601) > (now - $dias * 86400)))] | .[:$n][] | .databaseId' <<<"$corridas") || return 1
+  OTROS_LOGS=""
+  for r in $corridas; do
+    [[ " $* " == *" $r "* ]] && continue
+    OTROS_LOGS="$OTROS_LOGS
+$(log_del_job "" "$r")"
+  done
+  OTROS_LOGS_PR=$pr
+}
+
+# pr spec runs → 0 si ese spec cayó también en `main` o en otro PR en los últimos días (señal de que el rojo no es de la rama).
+spec_cae_fuera() {
+  local pr=$1 spec=$2
+  shift 2
+  otros_logs_cargar "$pr" "$@" || return 1
+  grep -qF -- "$spec" <<<"$OTROS_LOGS"
+}
+
 # pr caídos(tsv de jobs_caidos) → 0 si todo lo caído es ajeno al PR: la máquina del CI, o un bloque de e2e cuyos specs caídos el PR no
-# toca. Deja en CAIDOS_QUE el qué («, <job> (por qué)» por job), en CAIDOS_RUNS las corridas y CAIDOS_E2E=1 si hay un bloque de e2e.
-# 1 si algo es del PR (lint, tipos, pruebas, base o el build sin la firma de la máquina; un spec que el PR toca) o no se pudo leer.
+# toca y que caen también en `main` u otro PR (que el PR no los toque ya no alcanza: lo que la rama cambia rompe specs que no toca).
+# Deja en CAIDOS_QUE el qué («, <job> (por qué)» por job), en CAIDOS_RUNS las corridas y CAIDOS_E2E=1 si hay un bloque de e2e por señal
+# de otras ramas (no de la máquina). 1 si algo es del PR (lint, tipos, pruebas, base o el build sin la firma de la máquina; un spec que
+# el PR toca o que sólo cae en la rama) o no se pudo leer.
 caidos_ajenos() {
-  local pr=$1 nombre job run log propios=""
+  local pr=$1 nombre job run log propios="" spec
   CAIDOS_QUE="" CAIDOS_RUNS="" CAIDOS_E2E=""
+  OTROS_LOGS_PR=""
   [ -n "$2" ] || return 1
   while IFS=$'\t' read -r nombre job run; do
     [ -n "$run" ] || return 1
@@ -75,7 +109,14 @@ caidos_ajenos() {
       # Un spec caído que el PR toca es del PR: nada de reintentar.
       [ -n "$propios" ] || propios=$(ghr api --paginate "repos/{owner}/{repo}/pulls/$pr/files?per_page=100" --jq '.[].filename' 2>/dev/null) || return 1
       grep -oE 'e2e/[A-Za-z0-9_./-]+\.spec\.ts' <<<"$log" | grep -qxF -f <(printf '%s\n' "$propios") && return 1
-      CAIDOS_QUE="$CAIDOS_QUE, $nombre (e2e ajeno al PR)"
+      # Y uno que sólo cae en esta rama también: sin señal de main u otro PR, va la sesión.
+      local hay=""
+      while read -r spec; do
+        hay=1
+        spec_cae_fuera "$pr" "$spec" "$run" || return 1
+      done < <(grep -oE 'e2e/[A-Za-z0-9_./-]+\.spec\.ts' <<<"$log" | sort -u)
+      [ -n "$hay" ] || return 1
+      CAIDOS_QUE="$CAIDOS_QUE, $nombre (e2e que cae también fuera de la rama)"
       CAIDOS_E2E=1
     else
       # Lint, tipos, pruebas, base o el build caídos sin señal de la máquina: son del PR.
@@ -116,10 +157,10 @@ reintentar_ci_ajeno() {
   fi
   caidos=$(jobs_caidos "$j")
   caidos_ajenos "$pr" "$caidos" || return 1
-  # Un bloque de e2e en rojo ya cayó dos veces (Playwright reintenta una en CI): relanzarlo rara vez lo pone verde (1 de 7 tareas en
-  # una tanda) y cada vuelta son ~20 min. Una vez por tarea, no por punta: cada arreglo es una punta nueva.
+  # Un bloque de e2e en rojo ya cayó dos veces (Playwright reintenta una en CI) y cada vuelta son ~20 min: con la señal de que cae
+  # también fuera de la rama, una sola vez por punta (una punta nueva es otra corrida).
   if [ -n "$CAIDOS_E2E" ]; then
-    [ -z "$(est_get "$id" e2e_ajeno_relanzado)" ] || return 1
+    [ "$(est_get "$id" e2e_ajeno_relanzado)" != "$sha" ] || return 1
     est_set "$id" e2e_ajeno_relanzado "$sha"
   fi
   est_set "$id" reintento_ci "$sha"

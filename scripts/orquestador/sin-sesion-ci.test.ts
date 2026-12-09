@@ -32,23 +32,6 @@ describe('reintentar_ci_ajeno', () => {
     expect(reintentar(raiz, prJson([{ nombre: base, run: 78, job: 3 }], 'otro'))).toContain('rc=0')
   })
 
-  it('un bloque de e2e en specs que el PR no toca se relanza una sola vez por tarea, aunque cambie la punta', () => {
-    const raiz = nuevaRaiz()
-    writeFileSync(join(raiz, 'gh/files'), 'src/a.tsx\ne2e/mio.spec.ts\n')
-    writeFileSync(join(raiz, 'gh/log-job-1'), '  1) [escritorio] › e2e/ajeno.spec.ts:10:5 › algo\n')
-    const j = prJson([{ nombre: 'e2e · bloque 2 de 4', run: 77 }])
-    expect(reintentar(raiz, j)).toContain('rc=0')
-    expect(leer(join(raiz, 'gh/rerun'))).toBe('77\n')
-    // Pasados los 10 minutos sigue rojo: va a la sesión, no a un segundo relanzamiento.
-    writeFileSync(join(raiz, 'est/T1/reintento_ci_en'), '0\n')
-    expect(reintentar(raiz, j)).toContain('rc=1')
-    // La rama puesta al día con main (otra punta) tampoco vuelve a relanzarlo.
-    expect(
-      reintentar(raiz, prJson([{ nombre: 'e2e · bloque 2 de 4', run: 78 }], 'otro')),
-    ).toContain('rc=1')
-    expect(leer(join(raiz, 'gh/rerun'))).toBe('77\n')
-  })
-
   it('no relanza si cayó un spec que el PR toca', () => {
     const raiz = nuevaRaiz()
     writeFileSync(join(raiz, 'gh/files'), 'e2e/mio.spec.ts\n')
@@ -83,6 +66,88 @@ describe('reintentar_ci_ajeno', () => {
     expect(reintentar(raiz, j)).toContain('rc=0')
     expect(leer(join(raiz, 'gh/rerun'))).toBe('9\n')
     expect(leer(join(raiz, 'est/log'))).toContain('(la máquina del CI)')
+  })
+})
+
+describe('reintentar_ci_ajeno: un e2e sólo se relanza con señal de que no es de la rama', () => {
+  const reintentar = (raiz: string, j: string) =>
+    correr(raiz, `reintentar_ci_ajeno T1 9 '${j}'; echo "rc=$?"`).stdout
+
+  const corridas = (raiz: string, ...items: { id: number; rama: string; hace?: number }[]) =>
+    writeFileSync(
+      join(raiz, 'gh/runs'),
+      JSON.stringify(
+        items.map((i) => ({
+          databaseId: i.id,
+          headBranch: i.rama,
+          createdAt: new Date(Date.now() - (i.hace ?? 3600) * 1000)
+            .toISOString()
+            .replace(/\.\d+Z$/, 'Z'),
+        })),
+      ),
+    )
+
+  it('un spec que el PR no toca pero cae sólo en la rama (T775, T782, T843) va a la sesión sin relanzar', () => {
+    const raiz = nuevaRaiz()
+    writeFileSync(join(raiz, 'gh/files'), 'src/a.tsx\n')
+    writeFileSync(
+      join(raiz, 'gh/log-job-1'),
+      '  1) [escritorio] › e2e/botones-texto-200.spec.ts:93:5 › x\n',
+    )
+    writeFileSync(join(raiz, 'gh/log-8'), '  1) [escritorio] › e2e/otro.spec.ts:1:1 › y\n')
+    corridas(raiz, { id: 8, rama: 'main' })
+    expect(reintentar(raiz, prJson([{ nombre: 'e2e · bloque 2 de 4', run: 77 }]))).toContain('rc=1')
+    expect(leer(join(raiz, 'gh/rerun'))).toBe('')
+  })
+
+  it('un spec que cae también en main se relanza una vez por punta', () => {
+    const raiz = nuevaRaiz()
+    writeFileSync(join(raiz, 'gh/files'), 'src/a.tsx\ne2e/mio.spec.ts\n')
+    writeFileSync(join(raiz, 'gh/log-job-1'), '  1) [escritorio] › e2e/ajeno.spec.ts:10:5 › algo\n')
+    writeFileSync(join(raiz, 'gh/log-8'), '  1) [escritorio] › e2e/ajeno.spec.ts:10:5 › algo\n')
+    corridas(raiz, { id: 8, rama: 'main' })
+    const j = prJson([{ nombre: 'e2e · bloque 2 de 4', run: 77 }])
+    expect(reintentar(raiz, j)).toContain('rc=0')
+    expect(leer(join(raiz, 'gh/rerun'))).toBe('77\n')
+    // Pasados los 10 minutos sigue rojo: va a la sesión, no a un segundo relanzamiento.
+    writeFileSync(join(raiz, 'est/T1/reintento_ci_en'), '0\n')
+    expect(reintentar(raiz, j)).toContain('rc=1')
+    // Una punta nueva vuelve a valer un relanzamiento.
+    expect(
+      reintentar(raiz, prJson([{ nombre: 'e2e · bloque 2 de 4', run: 78 }], 'otro')),
+    ).toContain('rc=0')
+    expect(leer(join(raiz, 'gh/rerun'))).toBe('77\n78\n')
+  })
+
+  it('una corrida de hace más de tres días, o de la propia rama, no es señal', () => {
+    const raiz = nuevaRaiz()
+    writeFileSync(join(raiz, 'gh/files'), 'src/a.tsx\n')
+    writeFileSync(join(raiz, 'gh/rama'), 'feat/mia\n')
+    writeFileSync(join(raiz, 'gh/log-job-1'), '  1) [escritorio] › e2e/ajeno.spec.ts:10:5 › algo\n')
+    writeFileSync(join(raiz, 'gh/log-8'), '  1) [escritorio] › e2e/ajeno.spec.ts:10:5 › algo\n')
+    writeFileSync(join(raiz, 'gh/log-9'), '  1) [escritorio] › e2e/ajeno.spec.ts:10:5 › algo\n')
+    corridas(raiz, { id: 8, rama: 'main', hace: 5 * 86400 }, { id: 9, rama: 'feat/mia' })
+    expect(reintentar(raiz, prJson([{ nombre: 'e2e · bloque 2 de 4', run: 77 }]))).toContain('rc=1')
+  })
+
+  it('sin respuesta de GitHub al buscar en main, el spec se trata como propio', () => {
+    const raiz = nuevaRaiz()
+    writeFileSync(join(raiz, 'gh/files'), 'src/a.tsx\n')
+    writeFileSync(join(raiz, 'gh/log-job-1'), '  1) [escritorio] › e2e/ajeno.spec.ts:10:5 › algo\n')
+    expect(reintentar(raiz, prJson([{ nombre: 'e2e · bloque 2 de 4', run: 77 }]))).toContain('rc=1')
+  })
+
+  it('la firma de la máquina gana siempre: se relanza en una punta nueva aunque ya se haya relanzado un e2e', () => {
+    const raiz = nuevaRaiz()
+    writeFileSync(join(raiz, 'gh/files'), 'src/a.tsx\n')
+    writeFileSync(
+      join(raiz, 'gh/log-job-1'),
+      'Error: failed to start containers: supabase_db_app\n',
+    )
+    expect(reintentar(raiz, prJson([{ nombre: 'e2e · bloque 1 de 4', run: 5 }]))).toContain('rc=0')
+    expect(reintentar(raiz, prJson([{ nombre: 'e2e · bloque 1 de 4', run: 6 }], 'otra'))).toContain(
+      'rc=0',
+    )
   })
 })
 
