@@ -295,6 +295,7 @@ declare
     'cotizaciones_de_este_vehiculo', 'devuelve cotizaciones de un vehículo (el bloque «De este vehículo»): su número de cotización, origen, autor y vigencia, con la RLS de quien llama; nunca un lead ni su número',
     'papelera_restaurar', 'devuelve cuántas cotizaciones restauró, o el motivo de la primera pendiente (4.24-1b): del lead sólo mira si está en la papelera',
     'comprobante_emitir', 'devuelve id, serie, número del comprobante y emitido_en (4.26-1); en datos congela el número de cotización y del lead sólo lead_id, nunca su número',
+    'cotizacion_quitar_final', 'devuelve cuántas restauró, el comprobante anulado (id, serie y su número), la clase del lead y la versión (T878): del lead sólo mira su id, su tipo y si se ve, nunca su número',
     'buscador_leads', 'devuelve ids de leads (7.12-1): los de leads_ids_del_numero y leads_candidatos que quien llama ve en leads_vista_por_ids, nunca un número',
     'buscador_cotizaciones', 'devuelve cotizaciones del buscador (7.12-1): su número de cotización, título, clase y estado; del lead sólo mira en_cartera, nunca su número',
     'repuesto_proyecto_crear', 'devuelve id, número del proyecto de repuestos y actualizado_en (8.08-1): del lead sólo guarda el id, que trg_lead_visible exige visible; nunca su número',

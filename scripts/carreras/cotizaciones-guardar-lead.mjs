@@ -67,9 +67,10 @@ export async function carrerasDelLeadDeGuardar({ orquesta, carrera, espero }) {
     })
     const f = await cotizacion(orquesta, c)
     espero(
-      'B espera la cotización y recibe el conflicto (PT409): la final queda con su lead de antes',
+      'B espera la cotización, ve que ya es la final y no la edita (23514, final_bloqueada): la final queda con su lead de antes',
       r.a.ok &&
-        r.b.codigo === 'PT409' &&
+        r.b.codigo === '23514' &&
+        r.b.hint === 'final_bloqueada' &&
         sinInterbloqueo(r.a, r.b) &&
         f.clase === 'final' &&
         f.lead_id === t.lead,
