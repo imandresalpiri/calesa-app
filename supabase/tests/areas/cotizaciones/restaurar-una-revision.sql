@@ -460,3 +460,48 @@ begin
   end if;
 end $$;
 rollback;
+
+-- @test restaurar una revisión: R12 cotizacion_restaurar_efectos anuncia lo que restaurar escribe, recortado a lo que quien mira edita, y no escribe
+begin;
+do $$
+declare t jsonb := pg_temp.rr_terreno(); a uuid := (t ->> 'a')::uuid; k uuid := (t ->> 'k')::uuid; sv uuid := (t ->> 'sv')::uuid; g jsonb; c uuid; e jsonb; n int; v text;
+  q constant text := 'select public.cotizacion_restaurar_efectos(%L, %L)';
+begin
+  g := pg_temp.rr_tres(t);
+  c := (g ->> 'c')::uuid;
+  n := pg_temp.rr_cuantas(c);
+  v := pg_temp.rr_version(c);
+  e := pg_temp.rr_corre(k, format(q, c, (g ->> 'r1')::bigint));
+  if e ? 'error' then raise exception 'R12: los efectos fallaron: %', e; end if;
+  if e -> 'cambios' is distinct from '[{"nodo": "visible", "etiqueta": "Visible", "parte": "inputs", "de": 13, "a": 11, "formato": "usd", "decimales": null},
+                                      {"nodo": "oculto", "etiqueta": "Oculto", "parte": "inputs", "de": 30, "a": 25, "formato": "usd", "decimales": null}]'::jsonb then
+    raise exception 'R12: los cambios: %', e -> 'cambios';
+  end if;
+  if (e -> 'titulo', e -> 'notas', e -> 'modo', e -> 'ver_total_bs', e -> 'parcial', e -> 'variante') is distinct from
+     ('{"de": "RR Hilux", "a": "RR mi título"}'::jsonb, 'true'::jsonb, '{"de": null, "a": "Paralelo"}'::jsonb, 'true'::jsonb, 'false'::jsonb, 'null'::jsonb) then
+    raise exception 'R12: lo demás: %', e;
+  end if;
+  if (e ->> 'ultima')::bigint <> (g ->> 'r3')::bigint or (e ->> 'actualizado_en')::timestamptz is distinct from v::timestamptz then raise exception 'R12: ultima o la versión: %', e; end if;
+  -- La de título automático: guardar lo arma con el vehículo de hoy, así que el título no cambia aunque aquella lo tuviera del otro.
+  e := pg_temp.rr_corre(k, format(q, c, (g ->> 'r2')::bigint));
+  if e -> 'titulo' is distinct from 'null'::jsonb then raise exception 'R12: el título automático: %', e; end if;
+  -- Sin el nivel: sólo lo que edita, nada de lo oculto, y es parcial.
+  e := pg_temp.rr_corre(a, format(q, c, (g ->> 'r1')::bigint));
+  if (select jsonb_agg(x -> 'nodo') from jsonb_array_elements(e -> 'cambios') x) is distinct from '["visible"]'::jsonb or e -> 'parcial' is distinct from 'true'::jsonb then
+    raise exception 'R12: sin el nivel: %', e;
+  end if;
+  if exists (select 1 from jsonb_path_query(e - 'actualizado_en' - 'ultima' - 'creada_en', 'strict $.**') x where x in ('"oculto"'::jsonb, '"Oculto"'::jsonb, '25'::jsonb, '30'::jsonb)) then
+    raise exception 'R12: asoma lo oculto: %', e;
+  end if;
+  if pg_temp.rr_cuantas(c) <> n or pg_temp.rr_version(c) <> v then raise exception 'R12: los efectos escribieron'; end if;
+  -- Sin permiso de guardar, como inexistente; una revisión ajena, hint revision; una final, final_bloqueada.
+  e := pg_temp.rr_corre(sv, format(q, c, (g ->> 'r1')::bigint));
+  if e ->> 'error' <> '42501' then raise exception 'R12: quien sólo ve: %', e; end if;
+  e := pg_temp.rr_corre(k, format(q, pg_temp.rr_cot(t), (g ->> 'r1')::bigint));
+  if (e ->> 'error', e ->> 'hint') is distinct from ('22023', 'revision') then raise exception 'R12: la revisión de otra: %', e; end if;
+  update public.cotizaciones set clase = 'final' where id = c;
+  e := pg_temp.rr_corre(k, format(q, c, (g ->> 'r1')::bigint));
+  if e ->> 'error' not in ('23514', '42501') then raise exception 'R12: una final: %', e; end if;
+  if has_function_privilege('anon', 'public.cotizacion_restaurar_efectos(uuid, bigint)', 'execute') then raise exception 'R12: anon la ejecuta'; end if;
+end $$;
+rollback;

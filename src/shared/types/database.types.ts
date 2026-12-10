@@ -12055,6 +12055,7 @@ export type Database = {
       }
       cotizacion_reportar: { Args: { p_cotizacion: string; p_motivo: string }; Returns: Json }
       cotizacion_reporte_retirar: { Args: { p_cotizacion: string }; Returns: Json }
+      cotizacion_restaurar_efectos: { Args: { p_id: string; p_revision: number }; Returns: Json }
       cotizacion_restaurar_revision: {
         Args: {
           p_actualizado_en_esperado: string
