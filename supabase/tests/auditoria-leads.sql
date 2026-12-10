@@ -122,8 +122,8 @@ declare
     ('leads_vista_por_ids(uuid[])', 'L'),
     -- Un sí o un no sobre la propia cartera de quien llama (5a-5: por dónde leer «míos»); no recibe un lead ni devuelve un número.
     ('leads_cartera_corta()', 'L'),
-    ('lead_seguimientos(uuid,timestamp with time zone,uuid,integer)', 'L'),
-    ('lead_recordatorios(uuid,boolean,timestamp with time zone,uuid,integer)', 'L'),
+    ('lead_seguimientos(uuid,timestamp with time zone,uuid,integer,text)', 'L'),
+    ('lead_recordatorios(uuid,boolean,timestamp with time zone,uuid,integer,text)', 'L'),
     ('lead_seguimiento(uuid,uuid)', 'L'),
     ('vehiculo_vinculos(uuid)', 'L'),
     ('vehiculo_interesados(uuid)', 'L'),

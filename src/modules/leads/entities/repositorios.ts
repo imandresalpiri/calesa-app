@@ -278,6 +278,10 @@ export type LectorDePaginaDeRecordatorios = (pedido: {
   leadId: string
   completados: boolean
   desde: CursorDeRecordatorios | null
+  // Cuántos (sin esto, una página de «Ver más»): la búsqueda del bloque «Seguimiento» pide `PRIMEROS_DE_RECORDATORIOS`.
+  tamano?: number
+  // Lo que se busca en el título (`docs/GLOSARIO.md` › «Búsqueda en un bloque»). Sin esto, todos.
+  texto?: string | null
 }) => Promise<Resultado<PaginaDeRecordatorios>>
 
 // Uno de quien mira, por su id: abrir el de la URL que no está entre los cargados, o «Recargar» tras un

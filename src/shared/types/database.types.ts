@@ -10404,6 +10404,7 @@ export type Database = {
         Args: { p_tipo: Database['public']['Enums']['tipo_lote_papelera'] }
         Returns: undefined
       }
+      _patron_de_la_ficha: { Args: { p_texto: string }; Returns: string }
       _personas_dominadas: { Args: { p_ids: string[] }; Returns: string[] }
       _plantilla_alto_de_texto: {
         Args: { p_ancho: number; p_renglones: number; p_tamano: number; p_texto: string }
@@ -12722,6 +12723,7 @@ export type Database = {
           p_desde_id?: string
           p_lead: string
           p_tamano?: number
+          p_texto?: string
         }
         Returns: Json
       }
@@ -12740,7 +12742,13 @@ export type Database = {
       lead_salir: { Args: { p_lead: string }; Returns: Json }
       lead_seguimiento: { Args: { p_id: string; p_lead: string }; Returns: Json }
       lead_seguimientos: {
-        Args: { p_antes_en?: string; p_antes_id?: string; p_lead: string; p_tamano?: number }
+        Args: {
+          p_antes_en?: string
+          p_antes_id?: string
+          p_lead: string
+          p_tamano?: number
+          p_texto?: string
+        }
         Returns: Json
       }
       lead_tachado_poner: { Args: { p_lead: string; p_valor: boolean }; Returns: Json }

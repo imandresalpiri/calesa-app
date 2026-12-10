@@ -4,6 +4,7 @@ import {
   esCorto,
   esquemaDelTermino,
   terminoDelBloque,
+  textoDeLaLectura,
 } from './busqueda-en-un-bloque'
 
 describe('terminoDelBloque', () => {
@@ -39,5 +40,14 @@ describe('esquemaDelTermino', () => {
     expect(esquemaDelTermino.safeParse('a').success).toBe(false)
     expect(esquemaDelTermino.safeParse(' ab ').data).toBe('ab')
     expect(esquemaDelTermino.safeParse('x'.repeat(61)).success).toBe(false)
+  })
+})
+
+describe('textoDeLaLectura', () => {
+  it('sin término no manda nada; con él, el término; uno que no vale no se lee', () => {
+    expect(textoDeLaLectura(null)).toEqual({})
+    expect(textoDeLaLectura(undefined)).toEqual({})
+    expect(textoDeLaLectura(' ñandú ')).toEqual({ p_texto: 'ñandú' })
+    expect(textoDeLaLectura('a')).toBeNull()
   })
 })

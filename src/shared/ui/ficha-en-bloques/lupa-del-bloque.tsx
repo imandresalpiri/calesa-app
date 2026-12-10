@@ -70,7 +70,7 @@ export function LupaDelBloque({ bloque, marcador, busqueda }: Props) {
               aria-describedby={idDelAviso}
               placeholder={marcador}
               autoComplete="off"
-              className="h-11 w-full pr-28 pl-8 md:h-8 [&::-webkit-search-cancel-button]:hidden"
+              className={`h-11 w-full pl-8 md:h-8 [&::-webkit-search-cancel-button]:hidden ${busqueda.corto ? 'pr-28' : 'pr-2.5'}`}
               value={busqueda.texto}
               onChange={(evento) => {
                 busqueda.alCambiar(evento.target.value)

@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { EstadoError } from '../estados/estado-error'
+import { FalloDeLaBusqueda } from './fallo-de-la-busqueda'
 import { SinCoincidencias } from './sin-coincidencias'
 import type { EstadoDeLaBusqueda } from './use-lectura-de-la-busqueda'
 
@@ -29,14 +29,7 @@ export function ResultadoDeLaBusqueda<T>({
 }: Props<T>) {
   const { estado, datos } = lectura
   if (estado === 'error') {
-    return (
-      <EstadoError
-        compacto
-        titulo="No se pudo buscar"
-        descripcion="Puede ser la conexión. Lo escrito queda."
-        alReintentar={lectura.reintentar}
-      />
-    )
+    return <FalloDeLaBusqueda alReintentar={lectura.reintentar} />
   }
   if (datos === null) {
     return esqueleto

@@ -29,3 +29,14 @@ export const esquemaDelTermino = z
   .trim()
   .min(MINIMO_DE_BUSQUEDA_EN_UN_BLOQUE)
   .max(LARGO_DE_BUSQUEDA_EN_UN_BLOQUE)
+
+export const MENSAJE_DE_TERMINO_INVALIDO = 'El texto a buscar no es válido.'
+
+// El `p_texto` de una lectura de `infra/`: sin término, nada (la lectura de siempre); con él, validado. Nulo si no es válido: no se lee.
+export function textoDeLaLectura(texto: string | null | undefined): { p_texto?: string } | null {
+  if (texto === null || texto === undefined) {
+    return {}
+  }
+  const valido = esquemaDelTermino.safeParse(texto)
+  return valido.success ? { p_texto: valido.data } : null
+}

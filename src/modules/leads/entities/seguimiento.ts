@@ -351,4 +351,6 @@ export type LectorDeSeguimientos = (pedido: {
   antes: { antesEn: string; antesId: string } | null
   // Cuántos (sin esto, una página de la línea de tiempo): el resumen de la ficha pide los últimos `PRIMEROS_DE_SEGUIMIENTOS`.
   tamano?: number
+  // Lo que se busca (`docs/GLOSARIO.md` › «Búsqueda en un bloque»): título, nota o nombre del tipo. Sin esto, todos.
+  texto?: string | null
 }) => Promise<Resultado<PaginaDeSeguimientos>>
