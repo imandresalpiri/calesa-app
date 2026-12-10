@@ -57,7 +57,8 @@ tope, índice y presupuesto está en `docs/RENDIMIENTO.md`.
 - Un campo privado se filtra sólo sobre la cartera de quien filtra; el texto o rango de un campo
   público tiene tope de recorrido para quien ve «todos» (10.000 leads, con «Seguir buscando»).
 - Un texto de búsqueda pide 3 letras o dígitos seguidos: `MINIMO_DE_BUSQUEDA`
-  (equipo: `MINIMO_DE_BUSQUEDA_DEL_EQUIPO`, `equipo_lista()` ignora lo más corto).
+  (equipo: `MINIMO_DE_BUSQUEDA_DEL_EQUIPO`, `equipo_lista()` ignora lo más corto; dentro de un lead, 2:
+  `MINIMO_DE_BUSQUEDA_EN_UN_BLOQUE`).
 - Una policy no arma un arreglo con toda la cartera de quien mira (`= any(…)`): pregunta por fila
   (`_lead_vivo_en_mi_cartera`).
 - Ninguna acción crece con lo cargado: recargar lee una página, buscar tiene tope de páginas, nada
@@ -103,6 +104,7 @@ tope, índice y presupuesto está en `docs/RENDIMIENTO.md`.
 - La búsqueda del listado de cotizaciones (`cotizaciones_buscar()`: número, cliente y vehículo raros y comunes, autor; ningún recorrido, el número y lo raro sin crecer con N) con volumen → `supabase/tests/medir-cotizaciones-buscar.sql` (`MEDIR_SOLO=medir-cotizaciones-buscar pnpm db:medir:volumen`)
 - `buscador_cotizaciones()` (número, título común y raro, la dueña y Ana; la guarda sin el GIN) con volumen → `supabase/tests/medir-buscador.sql` (`MEDIR_SOLO=medir-buscador pnpm db:medir:volumen`)
 - Los relacionados de un vehículo y de un lead (`vehiculo_relacionados()`, `lead_relacionados()` y sus páginas: cada ventana por su índice, sin `Sort` ni `Seq Scan`, los bloques leídos que no crecen con N, el `random_page_cost` de las cuatro) con volumen → `supabase/tests/medir-relacionados.sql` (`MEDIR_SOLO=medir-relacionados pnpm db:medir:volumen`)
+- La búsqueda en los bloques de la ficha del lead (`p_texto` de seguimientos, el drawer, recordatorios, cotizaciones, relacionados y oportunidades: por su índice, sin `Seq Scan`, lo común lee la mitad o menos, sin crecer con N, la privacidad) con volumen → `supabase/tests/medir-ficha-del-lead-buscar.sql` (`MEDIR_SOLO=medir-ficha-del-lead-buscar pnpm db:medir:volumen`)
 - JS en frío por ruta → `e2e/presupuesto-js.spec.ts`, `e2e/soporte/presupuestos.ts` (`pnpm test:e2e`)
 - Nodos del DOM del drawer, listado y columna del kanban; una sola vista en el HTML → `e2e/leads-rapido-volumen.spec.ts`, `e2e/leads-escala.spec.ts`, `e2e/vehiculos-por-pagina.spec.ts` (`pnpm test:e2e`)
 - Bytes, nodos, pedidos y página profunda con el máximo de cada lista → `e2e/listas-por-pagina-volumen.spec.ts` (`E2E_VOLUMEN=1 pnpm test:e2e`)

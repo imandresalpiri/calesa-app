@@ -23,7 +23,7 @@ Inventario de vehículos por origen: listado, ficha, alta y edición, fotos, «R
 - `entities/acciones-de-vehiculo.ts` y `ofertas-del-menu-de-vehiculo.ts`: el «⋯» de la fila, la tarjeta y la ficha; «Ver ficha», sólo en la lista.
 - `src/app/(app)/vehiculos/[id]/bloques.ts`: los bloques de la ficha por permiso. `CLAVE_DE_EDICION` vive en `features/alta/claves.ts`,
   fuera de un `'use client'`.
-- `features/subasta/hooks/use-cuenta-del-cierre.ts`: un solo temporizador por página; `DatosDelOrigen.ahora` (ISO del servidor) es el primer instante.
+- `features/subasta/hooks/use-cuenta-del-cierre.ts`: un solo temporizador por página; `DatosDelOrigen.ahora` (del servidor) es el primer instante.
 
 ## Tablas
 
@@ -56,8 +56,9 @@ y `limpieza_corridas` (sólo `service_role`), `cola_gc_*` (cola de Storage de to
   publicar. Un lead con vehículo vinculado no va a la papelera de leads.
 - **Vínculo e interesados, sólo por RPC** (`vehiculo_vincular`, `p_lead` nulo desvincula; bloquea el lead y luego el vehículo; reemplazar exige tener el
   lead actual). El vínculo otorga permisos (con «propios», quien tiene el lead edita el vehículo). No se lee `leads`: los nombres llegan de las RPC.
-- **«Relacionados»** sólo con `leads.ver`: lo que quien mira no ve llega contado (`ocultos`) y sin ningún dato; la papelera no cuenta; el cursor es una fila
-  visible. Sus cuatro RPC `security definer` llevan `set random_page_cost = 1.1` o el plan genérico ordena todo un vehículo caliente.
+- **«Relacionados»** sólo con `leads.ver`: lo que quien mira no ve llega contado (`ocultos`) y sin datos; con `p_texto` (la lupa del lead) ni
+  coincide ni cuenta; la papelera no cuenta; el cursor es una fila visible. Sus RPC definidoras llevan `random_page_cost = 1.1`: sin él, el
+  plan genérico ordena todo.
 - «Editar» y «Ver el lead» los decide la base (`editablesDe()`, `leadsVisiblesDe()`).
 - **La limpieza automática es de la base** (`_limpieza_ancla()` y sus hermanas; `limpieza_el` calculada), nunca en TypeScript. Sólo
   `importado_apibara` en origen de subasta. «Conservar» no mueve la versión.
@@ -76,6 +77,6 @@ y `limpieza_corridas` (sólo `service_role`), `cola_gc_*` (cola de Storage de to
 - En plpgsql nunca `if not (lead_id in (select mis_leads()))` (con nulo no levanta): `puede_vehiculo()`.
 - `cotizacion_marcar_final` toma vehículo y luego lead, al revés que vincular: cuidar el orden de locks.
 - Una foto < 480 px tiene `ruta = ruta_miniatura` (refcount 2). Si no, una **miniatura sin foto** la barre `storage-gc`.
-- El listado dibuja una sola vista; los e2e buscan filas con `tbody tr, li article`.
+- El listado dibuja una vista; los e2e buscan filas con `tbody tr, li article`.
 - `leerLeadVinculado()` nunca lanza y no distingue «sin vínculo» de «no se ve».
 - e2e: borrar fases antes que el origen (`borrarFasesDe`) y lotes antes que la persona (`borrarLotesDePrueba`).
