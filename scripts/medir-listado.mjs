@@ -59,6 +59,20 @@ const VARIABLES_DE_PAGINA = {
   lotes: constante('src/shared/lib/paginacion.ts', 'LOTES_POR_PAGINA'),
   tope_equipo: constante('src/shared/lib/paginacion.ts', 'TOPE_DEL_EQUIPO'),
   ver_mas: constante('src/shared/lib/paginacion.ts', 'TAMANO_DE_VER_MAS'),
+  // La búsqueda en los bloques de la ficha del lead (`medir-ficha-del-lead-buscar.sql`): lo que pide cada bloque.
+  primeros_seguimientos: constante(
+    'src/modules/leads/entities/bloques-de-la-ficha.ts',
+    'PRIMEROS_DE_SEGUIMIENTOS',
+  ),
+  primeros_recordatorios: constante(
+    'src/modules/leads/entities/bloques-de-la-ficha.ts',
+    'PRIMEROS_DE_RECORDATORIOS',
+  ),
+  tarjetas_ficha: constante('src/shared/lib/paginacion.ts', 'TARJETAS_EN_LA_FICHA'),
+  primeros_relacionados: constante(
+    'src/modules/vehiculos/entities/relacionados.ts',
+    'PRIMEROS_DE_RELACIONADOS',
+  ),
   // «De este vehículo» (`medir-cotizaciones-de-este-vehiculo.sql`): su página y su tope.
   tam_este_vehiculo: constante('src/shared/lib/paginacion.ts', 'TAMANO_DE_ESTE_VEHICULO'),
   tope_este_vehiculo: constante('src/shared/lib/paginacion.ts', 'TOPE_DE_ESTE_VEHICULO'),

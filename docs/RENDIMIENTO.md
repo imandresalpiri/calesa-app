@@ -54,6 +54,16 @@ A menos del 5 % de su tope (medido / tope):
 - Índices (parciales): `recordatorios_lead_pendientes_idx` y `recordatorios_lead_completados_idx`; ningún plan descarta filas. Mide
   como seguimientos.
 
+## Búsqueda en los bloques de la ficha del lead
+
+- Desde 2 caracteres, 300 ms tras la última tecla; gana la última respuesta; sin término, la consulta de siempre; ningún conteo exacto.
+- Seguimiento (3 + 1) y el drawer: los ids de `_seguimientos_del_lead_que_coinciden()` (definidora: la policy pregunta `puede_lead()`
+  por fila, ≈ 0,4 ms) por `seguimientos_lead_autor_idx` y `…_publicos_idx`; la página, por la PK. Los recordatorios, de quien mira: el
+  plan genérico los lee todos y ordena (1.000: 5 ms). Cotizaciones: 10 + 1 por `cotizaciones_lead_creado_idx`, el vehículo en una
+  subconsulta escalar (un `exists` en el `or` es un SubPlan con hash sobre todos los vehículos). Vehículos: 3 por grupo, ventana de 11.
+- `MEDIR_SOLO=medir-ficha-del-lead-buscar pnpm db:medir:volumen`, sin coincidencias (recorre todo lo del lead): Seguimiento y el drawer
+  ≈ 70 ms (≤ 100), el resto ≤ 35 (≤ 40), recordatorios ≈ 5 (≤ 10). Si Seguimiento pasa de 100: una columna `stored` sin tildes.
+
 ## Actividad
 
 - `/actividad` y la «Actividad reciente»: cursor sobre `id`, `TAMANO_DE_VER_MAS` (`_acotar_pagina(p_tamano, 20, 100)`) hasta

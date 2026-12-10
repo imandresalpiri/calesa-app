@@ -232,6 +232,11 @@ export const MEDICIONES_CON_VOLUMEN = [
     'mediana de 5 de 7 corridas',
   ],
   [
+    'supabase/tests/medir-ficha-del-lead-buscar.sql',
+    'La búsqueda en los bloques de la ficha del lead (Seguimiento y su recordatorio, el drawer «Ver todos», Cotizaciones, Vehículos y Oportunidades) con un lead de 5.000 seguimientos (500 privados de otra persona con el término), 1.000 recordatorios, 2.000 cotizaciones, 1.000 vinculados e interesados y 1.000 oportunidades en 5 embudos, como Ana con el plan genérico: el término común, el raro y uno sin coincidencias; cada índice del lead recorrido y ningún Seq Scan de la tabla, el común lee a lo sumo la mitad que sin coincidencias (salvo los recordatorios, de quien mira: los lee todos), los bloques no crecen con 50.000 filas más en otros leads, el presupuesto de cada bloque (≤ 100 ms Seguimiento y el drawer, ≤ 40 el resto) y ningún privado ajeno',
+    MEDIANA,
+  ],
+  [
     'supabase/tests/medir-telefonos-choques.sql',
     'Los choques de teléfonos extra (telefonos_extra_choques()) con 30.000 y con 60.000 extras sin choque (el recorrido tiene tope de 10.000 filas: no crece con N) y con choques repartidos, como la dueña: el plan de la consulta de recorrido por leads_telefonos_pkey, leads_telefono_unico y leads_telefonos_telefono_idx, y los bloques por relación de la llamada real',
     'mediana de 5 de 7 corridas',
