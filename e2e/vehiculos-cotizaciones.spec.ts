@@ -259,14 +259,29 @@ test('E2E una tarjeta abre el resumen sobre la ficha, queda marcada, y cerrarlo 
   await expect(tarjetas(page)).toHaveCount(3)
 })
 
-test('E2E «Compartir» de una tarjeta abre su panel sin abrir el resumen', async ({ page }) => {
+test('E2E tocar la imagen de una tarjeta abre «Compartir» sin abrir el resumen; no hay botón en el pie ni visor, y un enlace viejo al visor se quita', async ({
+  page,
+}) => {
   await entrar(page, duena, { fresco: true })
-  await page.goto(`/vehiculos/${vehiculos.propios}`)
-  await indice(page).getByText('Cotizaciones').click()
+  const [id, numero] = sql(
+    `select id || ' ' || numero from public.cotizaciones where vehiculo_id = ${literal(vehiculos.propios)}::uuid order by creado_en desc, id desc limit 1`,
+  ).split(' ')
+  await page.goto(
+    `/vehiculos/${vehiculos.propios}?seccion=cotizaciones&visor=imagen-de-la-ficha-${String(id)}`,
+  )
   await expect(tarjetas(page)).toHaveCount(3)
-  await tarjetas(page).first().getByRole('button', { name: 'Compartir' }).click()
-  await expect(page).toHaveURL(/panel=compartir&para=[0-9a-f-]{36}/)
-  await expect(page).not.toHaveURL(/cotizacion=/)
+  await expect(page).not.toHaveURL(/visor=/)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(lista(page).getByRole('button', { name: 'Compartir', exact: true })).toHaveCount(0)
+
+  const imagen = tarjetas(page)
+    .first()
+    .getByRole('button', { name: `Compartir cotización #${String(numero)}` })
+  await expect(imagen).toHaveAttribute('title', `Compartir cotización #${String(numero)}`)
+  await imagen.click()
+  await expect(page.getByRole('dialog', { name: 'Compartir cotización' })).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`panel=compartir&para=${String(id)}`))
+  await expect(page).not.toHaveURL(/cotizacion=|visor=/)
 })
 
 test('E2E «Comparar» se enciende con 2 elegidas y lleva a comparar; «Aprobar esta» aprueba otra desde su tarjeta', async ({

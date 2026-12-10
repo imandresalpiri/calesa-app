@@ -5,7 +5,6 @@ import { useState, type ReactNode } from 'react'
 import { useALaVista } from '@/shared/ui/use-a-la-vista'
 import { useLive } from '@/shared/ui/live'
 import { rutaDeLaImagen, type AnchoDeLaImagen } from '../../../../entities/ruta-de-la-hoja'
-import type { LugarDeLaImagen } from '../../../../entities/tarjeta/clave-del-visor-de-la-imagen'
 import { PROPORCION_DE_LA_TARJETA } from '../../../../entities/tarjeta/compartir/area-de-compartir'
 import { useCargaDeLaImagen } from '../../hooks/use-carga-de-la-imagen'
 import { useVisorDeLaImagen } from '../../hooks/use-visor-de-la-imagen'
@@ -28,10 +27,7 @@ export type PropsDeLaImagen = {
   // Cómo va la imagen en el marco: entera (`contener`, por defecto) o llenándolo desde arriba a la izquierda (`cubrir`: la tarjeta de la lista; una imagen de la
   // proporción del marco no se recorta, una más alta conserva su cabecera y una más ancha, el título y la columna de conceptos).
   recorte?: 'contener' | 'cubrir'
-  // Dónde se dibuja: el visor vive en `?visor=` con una clave por lugar (`claveDelVisorDeLaImagen()`), así la tarjeta de una ficha y el resumen abierto de la
-  // misma cotización no abren dos visores.
-  lugar?: LugarDeLaImagen
-  // La tarjeta de la lista de cotizaciones: dado (aunque nulo), no hay visor. Con la función, la imagen es el botón «Compartir cotización #N», también mientras
+  // Las tarjetas (la lista de cotizaciones y las fichas): dado (aunque nulo), no hay visor. Con la función, la imagen es el botón «Compartir cotización #N», también mientras
   // carga o si falla; nulo, no es un botón y el clic sigue a la tarjeta.
   compartir?: (() => void) | null | undefined
   // La miniatura de una cabecera (el resumen): su recuadro en letra chica, sin crecer.
@@ -64,7 +60,7 @@ const urlsDeLaImagen = (
 // La imagen de la tarjeta (`docs/COTIZADOR.md` › «La imagen de la tarjeta»), pedida a su ruta recién a la vista (200 px antes) y con turno en la cola de la página
 // (`useCargaDeLaImagen()`: a lo sumo cuatro a la vez; la que sale de la vista antes de su turno deja la fila). Mientras espera, llega o si falla, el recuadro con el
 // total en el mismo marco, que crece si el texto no cabe; con turno va `eager` (`lazy` podría no pedirla nunca si sale de la vista, y el turno quedaría tomado). El
-// clic la abre en el visor de fotos (su código llega al primer clic; un enlace con la clave de antes, `portada-…`, también lo abre) o, en la lista, hace lo que
+// clic la abre en el visor de fotos (su código llega al primer clic; un enlace con la clave de antes, `portada-…`, también lo abre) o, en una tarjeta, hace lo que
 // diga `compartir`. Con el Modo Live se pide la
 // variante sin moneda: la capa lleva `key` por variante (encender o apagar el Modo Live la vuelve a pedir, con su recuadro mientras llega) y el CSS de
 // `globals.css` esconde la que no corresponde (`data-imagen-moneda`): con el Modo Live encendido nunca se ve una con moneda.
@@ -75,17 +71,13 @@ export function ImagenDeLaTarjeta({
   proporcion = PROPORCION_DE_LA_IMAGEN,
   ancho,
   recorte = 'contener',
-  lugar = 'resumen',
   miniatura = false,
   compartir,
 }: PropsDeLaImagen) {
   const { live } = useLive()
   const variante: VarianteDeLaImagen = live ? 'sin' : 'con'
   const [observar, aLaVista] = useALaVista<HTMLDivElement>({ seguir: true })
-  const visor = useVisorDeLaImagen({
-    cotizacionId,
-    lugar: compartir === undefined ? lugar : null,
-  })
+  const visor = useVisorDeLaImagen({ cotizacionId, conVisor: compartir === undefined })
   // El intento de la imagen que se abrió: la del visor sale con el mismo (una URL fallida antes no se repite).
   const [intentoDelVisor, setIntentoDelVisor] = useState(0)
   const texto = `Imagen de la tarjeta de la cotización n.º ${String(numero)}`

@@ -71,7 +71,6 @@ export function TarjetasDeCotizaciones({
               }}
               menu={menuDeFila?.(cotizacion)}
               compartir={compartirDe?.(cotizacion) ?? null}
-              compartirEn="imagen"
               Imagen={huecos?.Imagen}
               rutaDeClientes={rutaDeClientes}
               rutaDelVehiculo={rutaDelVehiculoDeLaFila(cotizacion, vehiculosVisibles)}
