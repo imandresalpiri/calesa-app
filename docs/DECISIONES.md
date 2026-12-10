@@ -280,6 +280,7 @@ El qué: `docs/COTIZADOR.md` › «El diseño de la hoja» y «Plantilla de tarj
 - **El texto con datos se guarda en partes, no con marcas:** sin parser en dos lenguajes; una escritura normalizada, así el tope mide algo real y dos iguales se comparan iguales. Su campo es un `contentEditable` propio (un editor enriquecido pesa decenas de KB), no en el lugar: el del lienzo es texto plano.
 - **Condiciones y lista de respaldo son datos cerrados, no expresiones:** la tarjeta no tiene motor. El «si no» es obligatorio: una celda nunca queda indefinida.
 - **El color de una sección no pinta su fondo:** la base sólo garantiza el AA de la tinta sobre el fondo derivado, no del texto de la interfaz.
+- **El color de una celda pisa el de su grupo sólo en la hoja:** la tarjeta y el PDF tienen su propio color por celda. Sin él, sigue al grupo: «Como su grupo» quita la clave, nunca copia la del grupo.
 - **La variante del logo de una celda no se valida al publicar:** quitarla en Empresa rompería la publicada; va el Principal con aviso.
 - **Un solo modelo de dibujo para HTML, PDF e imagen**, con posiciones absolutas: lo único que entienden igual HTML, react-pdf y satori. Ninguno agranda y la página nunca se desplaza de costado. «Vencida» no va en la tarjeta: es aviso de trabajo.
 - **Logo y foto pasan a PNG al dibujar, no al subir:** los ya subidos sirven sin migrar. Un SVG que nombra otro archivo no se dibuja.

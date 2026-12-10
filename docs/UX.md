@@ -984,7 +984,7 @@ cada pieza (sección, celda, ítem, cabecera, tarjetas del total y del vehículo
 - **Niveles:** elegir quién ve alinea quién edita; lo que no admite nivel (el total, lo aparte) lo apaga con motivo; un retirado en uso,
   «(retirado)». Con `equipo.roles.gestionar`, «+ Nuevo nivel». Un rechazo de la base marca la pieza.
 - **Aspecto:** escalas y color del catálogo («+ Nuevo color», `?color=nuevo`); el valor por defecto no se escribe; un color fuera del
-  catálogo, publicar lo rechaza.
+  catálogo, publicar lo rechaza. La celda: «Color: Como su grupo (<color>)», con su muestra; elegir «Como su grupo» quita el dato.
 - **Sin lugar en la hoja (N):** su drawer (`?panel=sin-lugar`); «Agregar» suma la fila (o la tarjeta del vehículo) y la elige.
 - **Avisos** (no frenan guardar): un botón con su número abre `?panel=avisos-del-diseno`: lo deducible restando sin un nivel y «Revisa el
   diseño: <regla de la base>», con «Ir a la pieza».

@@ -111,6 +111,8 @@ const esquemaCelda = z.strictObject({
   ayuda: esquemaAyuda.optional(),
   nivel_ver: esquemaId.optional(),
   nivel_editar: esquemaId.optional(),
+  // El color propio de la celda (docs/GLOSARIO.md › «Color (del catálogo)»): pisa al de su grupo sólo en la hoja; sin él, el de su grupo.
+  tono: esquemaId.optional(),
   ...aspectoDeItem,
 })
 const esquemaAtajos = z.strictObject({

@@ -17,6 +17,7 @@ import {
   type ApoyoDelInspector,
 } from './apoyo-del-inspector'
 import { AyudaDeLaCelda } from './ayuda'
+import { ColorDeLaCelda } from './color-de-la-celda'
 import { CamposDelNodo } from './campos-del-nodo'
 
 export const SIN_NIVEL_EN_LA_CELDA = 'El total y lo que va aparte los ve todo el mundo.'
@@ -63,7 +64,7 @@ function NivelesDeLaCelda({ seccion, celda, apoyo }: Props) {
 }
 
 // La celda elegida: el rótulo y el formato de su fila, su lugar en la rejilla (también con el arrastre, los bordes de la pieza y Alt+flechas), sus niveles, su
-// ayuda y su aspecto.
+// ayuda y su aspecto (con su color).
 export function InspectorDeLaCelda({ seccion, celda, apoyo }: Props) {
   const { editor, ediciones } = apoyo
   const clave: ClaveDePieza = { tipo: 'celda', nodo: celda.nodo, seccion: seccion.id }
@@ -95,6 +96,7 @@ export function InspectorDeLaCelda({ seccion, celda, apoyo }: Props) {
         lugar={null}
         va={vaEnElInspector(apoyo, clave, celda, error)}
         ocupado={editor.ocupado}
+        color={<ColorDeLaCelda seccion={seccion} celda={celda} apoyo={apoyo} error={error} />}
         alPoner={(cambios) => {
           ediciones.ponerAspectoDeItem(clave, cambios)
         }}

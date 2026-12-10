@@ -43,6 +43,8 @@ export type CambioDeAspectoDeItem = {
   enfasis?: Enfasis
   // Nulo: «Como la sección».
   alineacion?: AlineacionDeSeccion | null
+  // El color propio de una celda (en otro ítem se ignora). Nulo: «Como su grupo» (quita la clave; nunca escribe la del grupo).
+  tono?: string | null
 }
 export type CambioDeAspectoDeLaCabecera = {
   tono?: string | null
@@ -143,7 +145,11 @@ export function ponerAspectoDeItem(
       items: s.items.map((it) => {
         if (hecho || !esLaPieza(it, item)) return it
         hecho = true
-        return aplicar(it, { ...deTexto(c), alineacion: ladoDe(c.alineacion) })
+        return aplicar(it, {
+          ...deTexto(c),
+          alineacion: ladoDe(c.alineacion),
+          tono: it.tipo === 'celda' ? tonoDe(c.tono) : undefined,
+        })
       }),
     }
   })

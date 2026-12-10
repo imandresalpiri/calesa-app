@@ -162,6 +162,9 @@ export function contextoDelEditor(
       : [
           ...(diseno.cabecera.tono === undefined ? [] : [diseno.cabecera.tono]),
           ...diseno.secciones.flatMap((s) => (s.tono === undefined ? [] : [s.tono])),
+          ...diseno.secciones.flatMap((s) =>
+            s.items.flatMap((i) => (i.tipo === 'celda' && i.tono !== undefined ? [i.tono] : [])),
+          ),
         ]
   return {
     niveles: niveles.map((n) => n.clave),
