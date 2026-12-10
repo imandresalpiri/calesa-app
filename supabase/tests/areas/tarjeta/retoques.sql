@@ -6,7 +6,8 @@
 --   R1. El juego común `casos-de-retoques.json` (tabla `_juego_de_retoques`, el mismo de `validarRetoques()`): cada caso da «válida» o «regla@donde», el juego
 --       cubre las siete reglas y los `octetos` son los del texto jsonb.
 --   R2. La preventa: quien ve y edita la retoca; quien sólo ve, 42501.
---   R3. La final: quien ve y gestiona finales la retoca; quien edita sin `cotizaciones.final.gestionar`, 42501.
+--   R3. La final no se retoca (glosario «Final bloqueada»): quien edita sin `cotizaciones.final.gestionar`, 42501 (el permiso primero); quien la gestiona, 23514
+--       `final_bloqueada`, antes y después del candado, y los retoques no cambian.
 --   R4. La papelera, lo que no existe y lo que no se ve: el mismo 42501; sin la versión, el error de `_exigir_version()`.
 --   R5. El PT409 con nombre: A retoca y B retoca o guarda con la versión vieja (nombra a A y nada cambia); B cambia la cotización y A retoca con la vieja.
 --   R6. Contra lo que se dibuja: con una cuadrícula publicada, una celda que no está o que no es de texto se rechaza; con una forma 1, un id de la conversión
@@ -175,7 +176,7 @@ begin
 end $$;
 rollback;
 
--- @test retoques R3: la final la retoca quien gestiona finales; quien sólo edita, no
+-- @test retoques R3: la final no se retoca: quien sólo edita, 42501; quien gestiona finales, 23514 final_bloqueada
 begin;
 do $$
 declare
@@ -189,7 +190,13 @@ begin
   r := pg_temp.rt_retocar(editor, c, '{"celdas": {"c_saludo": "Para Juan"}}');
   if r ->> 'error' is distinct from '42501' then raise exception 'quien edita sin gestionar finales retocó una final: %', r; end if;
   r := pg_temp.rt_retocar(duena, c, '{"celdas": {"c_saludo": "Para Juan"}}');
-  if r ? 'error' then raise exception 'quien gestiona finales no retocó la final: %', r; end if;
+  if r ->> 'error' is distinct from '23514' or r ->> 'hint' is distinct from 'final_bloqueada' then raise exception 'quien gestiona finales retocó la final: %', r; end if;
+  if (select tarjeta_retoques from public.cotizaciones where id = c) is not null then raise exception 'los retoques de la final cambiaron'; end if;
+  -- Sin candado y con la fila tomada (la marcaron final mientras esperaba): el rechazo dos veces, el primero antes del candado.
+  if (select count(*) from regexp_matches(pg_get_functiondef('public.cotizacion_retocar_tarjeta(uuid, timestamptz, jsonb)'::regprocedure), 'final_bloqueada', 'g')) <> 2
+     or position('final_bloqueada' in pg_get_functiondef('public.cotizacion_retocar_tarjeta(uuid, timestamptz, jsonb)'::regprocedure))
+        > position('for no key update' in pg_get_functiondef('public.cotizacion_retocar_tarjeta(uuid, timestamptz, jsonb)'::regprocedure)) then
+    raise exception 'retocar no rechaza la final antes y después del candado'; end if;
 end $$;
 rollback;
 

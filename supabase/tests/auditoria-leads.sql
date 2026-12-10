@@ -90,9 +90,14 @@ declare
     ('leads_importacion_deshacer(uuid)', 'X'),
     ('leads_importaciones_recientes()', 'X'),
     ('web_confirmar_contacto(uuid,uuid)', 'X'),
-    -- Marcar final (4.25-1) recibe una cotización, no un lead: sobre el lead mira `puede_actuar_lead(lead, 'leads.editar')` antes del candado y
-    -- otra vez con el lead tomado (P2 a, como vincular), y su matriz es `areas/final/marcar.sql`.
-    ('cotizacion_marcar_final(uuid)', 'X'),
+    -- Marcar final (4.25-1) recibe una cotización y, si le falta, el lead (y el vehículo) que completa: sobre el lead mira
+    -- `puede_actuar_lead(lead, 'leads.editar')` antes del candado y otra vez con el lead tomado (P2 a, como vincular); el pedido, antes de mirar
+    -- si está en la papelera. Su matriz es `areas/final/marcar.sql` y `areas/final/marcar-completa.sql`.
+    ('cotizacion_marcar_final(uuid,uuid,uuid)', 'X'),
+    -- Quitar la final recibe una cotización: sobre su lead mira `puede_actuar_lead(lead, 'leads.editar')` antes del candado y otra vez con el
+    -- lead tomado, como marcar; los leads del lote que restaura los mira `_papelera_restaurar_cotizaciones` (el de la papelera queda). Su
+    -- matriz es `areas/final/quitar.sql` (Q10).
+    ('cotizacion_quitar_final(uuid,timestamp with time zone,text)', 'X'),
     ('equipo_dar_de_baja(uuid)', 'X'),
     ('equipo_vista_previa_baja(uuid)', 'X'),
     ('lead_campo_impacto(uuid,jsonb)', 'X'),

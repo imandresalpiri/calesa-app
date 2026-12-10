@@ -761,11 +761,8 @@ do $$ declare r uuid := (select id from public.roles where clave = 'humo_persona
     get stacked diagnostics m = message_text;
     if m not like 'Falta la versión%' then raise; end if;
   end;
-  begin perform public.cotizacion_guardar(current_setting('humo.cotizacion')::uuid, gen_random_uuid(), null, '{}', null, null, null, (select c.vehiculo_id from public.cotizaciones c where c.id = current_setting('humo.cotizacion')::uuid), false); raise exception 'guardó una cotización sin versión';
-  exception when raise_exception then
-    get stacked diagnostics m = message_text;
-    if m not like 'Falta la versión%' then raise; end if;
-  end;
+  -- La cotización del humo ya es la final (no se guarda: `final_bloqueada`) y su lead no está en la cartera de la dueña (no se quita): guardar y quitar
+  -- la final sin versión, en `cotizacion-guardar.sql` y Q9 de `areas/final/quitar.sql`.
   begin perform public.tipo_cambio_guardar((select id from public.tipos_cambio where clave = 'oficial'), null, p_valor => 7); raise exception 'guardó un tipo de cambio sin versión';
   exception when raise_exception then
     get stacked diagnostics m = message_text;

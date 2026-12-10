@@ -29,6 +29,8 @@ export type PropsDeTarjetasDeLaFicha = PropsDeLasTarjetasDeLaFicha & {
   usarMenus?: UsarMenusDeLasTarjetas
   // El diálogo de «Compartir» (`?panel=compartir&para=<id>`): se monta mientras el resumen está cerrado (abierto, lo monta el resumen). Sin él, lo trae la ficha.
   dialogos?: ReactNode
+  // Lo que se dibuja sin ninguna: sin él, la frase de siempre (la ficha del lead pone la línea de su bloque con su botón).
+  vacio?: ReactNode
 }
 
 // La fila de tarjetas de una ficha con sus estados: esqueleto, error con «Reintentar», vacío y las tarjetas de la lista (`TarjetaEnLaLista`, sin cliente) con «Ver más» al final. Un clic
@@ -45,6 +47,7 @@ export function TarjetasDeLaFicha({
   compartir,
   usarMenus = SIN_MENUS,
   dialogos,
+  vacio,
 }: PropsDeTarjetasDeLaFicha) {
   const resumen = useResumenDeCotizacion({ delServidor: true })
   useQuitarElVisorRetirado()
@@ -59,7 +62,7 @@ export function TarjetasDeLaFicha({
     )
   }
   if (filas.length === 0) {
-    return <SinCotizaciones />
+    return vacio ?? <SinCotizaciones />
   }
   return (
     <>

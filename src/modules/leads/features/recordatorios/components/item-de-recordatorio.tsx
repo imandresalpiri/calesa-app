@@ -1,11 +1,15 @@
 'use client'
 
-import { BellIcon } from 'lucide-react'
+import { BellIcon, ClockIcon } from 'lucide-react'
 import { fechaRelativa, formatearFechaHora } from '@/shared/lib/fechas'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { MasAcciones } from '@/shared/ui/lista'
-import type { EstadoDelRecordatorio, Recordatorio } from '../../../entities/recordatorios'
+import {
+  urgenciaDelRecordatorio,
+  type EstadoDelRecordatorio,
+  type Recordatorio,
+} from '../../../entities/recordatorios'
 import { nombreDelVehiculoDeNota } from '../../../entities/vehiculo-de-nota'
 
 type Props = {
@@ -38,29 +42,28 @@ function CuandoYVehiculo({ recordatorio, zona }: { recordatorio: Recordatorio; z
   )
 }
 
-// El recordatorio más próximo, en una fila: de qué es y cuándo, «Vencido» con texto (y el fondo de aviso), «Completar» y su «⋯»
+// El recordatorio más próximo, en una fila: de qué es y cuándo, «Vencido» o «Vence hoy» con texto (y el fondo de aviso), «Completar» y su «⋯»
 // (`data-mas-acciones="recordatorio-<id>"`: el modal de editar le devuelve el foco ahí).
 function FilaDeRecordatorio({
   recordatorio,
-  estado,
   zona,
   enCurso,
   alCompletar,
   alEditar,
   alEliminar,
-}: Omit<Props, 'compacto'>) {
+}: Omit<Props, 'compacto' | 'estado'>) {
   const vehiculo = nombreDelVehiculoDeNota(recordatorio)
-  const vencido = estado === 'vencido'
+  const urgencia = urgenciaDelRecordatorio(recordatorio, new Date().toISOString(), zona)
   return (
     <article
       aria-label={recordatorio.titulo}
       className={`flex min-h-14 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-(--radius-md) border py-1.5 pr-1 pl-2.5 ${
-        vencido
-          ? 'border-(--color-aviso) bg-(--color-aviso-soft)'
-          : 'border-(--color-line) bg-(--color-surface)'
+        urgencia === null
+          ? 'border-(--color-line) bg-(--color-surface)'
+          : 'border-(--color-aviso) bg-(--color-aviso-soft)'
       }`}
     >
-      <BellIcon aria-hidden className="size-4 shrink-0 text-(--color-ink-faint)" />
+      <ClockIcon aria-hidden className="size-4 shrink-0 text-(--color-ink-soft)" />
       <div className="grid min-w-0 flex-1 basis-32">
         <p className="text-(length:--text-sm) font-medium break-words text-(--color-ink)">
           {recordatorio.titulo}
@@ -69,6 +72,7 @@ function FilaDeRecordatorio({
           <time
             dateTime={recordatorio.recordarEn}
             title={formatearFechaHora(recordatorio.recordarEn, { zona })}
+            className={urgencia === null ? '' : 'font-semibold text-(--color-ink)'}
           >
             {fechaRelativa(recordatorio.recordarEn, { zona })}
           </time>
@@ -76,7 +80,9 @@ function FilaDeRecordatorio({
         </p>
       </div>
       <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-1">
-        {vencido ? <Badge variant="outline">Vencido</Badge> : null}
+        {urgencia === null ? null : (
+          <Badge variant="outline">{urgencia === 'vencido' ? 'Vencido' : 'Vence hoy'}</Badge>
+        )}
         <Button
           type="button"
           size="sm"

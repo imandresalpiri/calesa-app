@@ -398,7 +398,7 @@ begin
 end $$;
 rollback;
 
--- @test cotizacion_guardar: permisos — una que no existe, está en la papelera, es de otro origen o sólo se ve dan exactamente el mismo error; una final pide gestionarla
+-- @test cotizacion_guardar: permisos — una que no existe, está en la papelera, es de otro origen o sólo se ve dan exactamente el mismo error; una final no se edita (final_bloqueada, después del permiso)
 begin;
 do $$
 declare
@@ -426,15 +426,14 @@ begin
   if r ->> 'error' is distinct from '22023' then raise exception 'sin ids debía dar 22023: %', r; end if;
   if pg_temp.cg_revs(c) is distinct from n_antes or exists (select 1 from public.cotizaciones where id = c and titulo is distinct from 'CG vehículo') then raise exception 'un rechazo dejó rastro'; end if;
 
-  -- Una final: la edita quien la gestiona; quien sólo edita preventas recibe el mismo error que lo inexistente.
+  -- Una final: quien sólo edita preventas recibe el mismo error que lo inexistente (el permiso va primero: no es sonda); quien la gestiona, que está
+  -- bloqueada (glosario: «Final bloqueada»), sin escribir nada. Lo demás de una final bloqueada, en `areas/final/bloqueada.sql`.
   update public.cotizaciones set clase = 'final' where id = c;
-  ver := pg_temp.cg_ver(c);
+  ver := pg_temp.cg_ver(c); n_antes := pg_temp.cg_revs(c);
   if pg_temp.cg_corre(a, pg_temp.cg_sql(c, gen_random_uuid(), ver, e, null, 'x', null, v)) is distinct from r0 then raise exception 'una final sin gestionarla se distingue de lo inexistente'; end if;
   r := pg_temp.cg_corre((t ->> 'fg')::uuid, pg_temp.cg_sql(c, gen_random_uuid(), ver, e, null, 'Final', null, v));
-  if r ? 'error' or (select titulo from public.cotizaciones where id = c) is distinct from 'Final' then raise exception 'quien gestiona la final debía poder editarla: %', r; end if;
-  -- Y no le cambia el vehículo.
-  r := pg_temp.cg_corre((t ->> 'fg')::uuid, pg_temp.cg_sql(c, gen_random_uuid(), pg_temp.cg_ver(c), e, null, 'Final', null, (t ->> 'v2')::uuid));
-  if r ->> 'error' is distinct from '22023' or r ->> 'hint' is distinct from 'vehiculo' then raise exception 'una final no cambia de vehículo: %', r; end if;
+  if r ->> 'error' is distinct from '23514' or r ->> 'hint' is distinct from 'final_bloqueada' then raise exception 'quien gestiona la final debía recibir final_bloqueada: %', r; end if;
+  if pg_temp.cg_ver(c) is distinct from ver or pg_temp.cg_revs(c) is distinct from n_antes or (select titulo from public.cotizaciones where id = c) is distinct from 'CG vehículo' then raise exception 'guardar una final escribió'; end if;
 end $$;
 rollback;
 
@@ -699,7 +698,7 @@ begin
 end $$;
 rollback;
 
--- @test cotizacion_guardar: «Ver total Bs» se pone y se quita, mueve la versión y deja diff.ver_total_bs; nulo o no ofrecido es 22023; el mismo intento con otro valor es intento_reusado; una final lo cambia
+-- @test cotizacion_guardar: «Ver total Bs» se pone y se quita, mueve la versión y deja diff.ver_total_bs; nulo o no ofrecido es 22023; el mismo intento con otro valor es intento_reusado; una final no lo cambia
 begin;
 do $$
 declare
@@ -734,11 +733,11 @@ begin
   perform pg_temp.cg_ofrece(f, false);
   r := pg_temp.cg_corre(a, pg_temp.cg_sql(c, gen_random_uuid(), v1, e, null, null, null, v, 'false'));
   if r ? 'error' or (select ver_total_bs from public.cotizaciones where id = c) is distinct from false or pg_temp.cg_revs(c) <> n + 1 then raise exception 'quitarlo: %', r; end if;
-  -- Una final lo cambia con las mismas reglas (quien la gestiona).
+  -- Una final no lo cambia: está bloqueada (glosario: «Final bloqueada»), también para quien la gestiona.
   perform pg_temp.cg_ofrece(f, true);
   update public.cotizaciones set clase = 'final' where id = c;
   r := pg_temp.cg_corre((t ->> 'fg')::uuid, pg_temp.cg_sql(c, gen_random_uuid(), pg_temp.cg_ver(c), e, null, null, null, v, 'true'));
-  if r ? 'error' or (select ver_total_bs from public.cotizaciones where id = c) is distinct from true then raise exception 'una final debía poder ponerlo: %', r; end if;
+  if r ->> 'error' is distinct from '23514' or r ->> 'hint' is distinct from 'final_bloqueada' or (select ver_total_bs from public.cotizaciones where id = c) is distinct from false then raise exception 'una final no debía cambiarlo: %', r; end if;
 end $$;
 rollback;
 

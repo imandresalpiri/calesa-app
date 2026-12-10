@@ -7,7 +7,14 @@ import type { GrupoDeLaBandeja } from './grupos'
 // Lo que devuelve `logistica_bandeja_grupo()`, validado con Zod en el borde (ids con `z.guid()`, fechas como texto ISO; su `Returns` es `Json`). Una forma que no es la esperada es un error
 // visible, nunca una fila a medias. Puro: ninguna lectura.
 
-type Comun = { vehiculoId: string; origenId: string; titulo: string; nombre: string }
+type Comun = {
+  vehiculoId: string
+  origenId: string
+  titulo: string
+  nombre: string
+  // La miniatura de la portada (ruta en el bucket `vehiculos`); null = sin fotos.
+  portada: string | null
+}
 
 export type FilaDeLaBandeja =
   | (Comun & {
@@ -59,7 +66,8 @@ export type LecturaDelGrupo = {
 
 const fecha = z.string().min(1)
 const guid = z.guid()
-const comunes = { origen_id: guid, titulo: z.string() }
+// La portada es un adorno de la fila: una que no se entiende se dibuja como «sin foto», nunca tumba el grupo.
+const comunes = { origen_id: guid, titulo: z.string(), portada: z.string().nullable().catch(null) }
 
 const esquemas = {
   demorados: z.object({
@@ -129,6 +137,7 @@ const LECTORES: { [G in GrupoDeLaBandeja]: Lector<G> } = {
       origenId: d.origen_id,
       titulo: d.titulo,
       nombre: d.titulo,
+      portada: d.portada,
       faseId: d.fase_id,
       fase: d.fase,
       faseDesde: d.fase_desde,
@@ -146,6 +155,7 @@ const LECTORES: { [G in GrupoDeLaBandeja]: Lector<G> } = {
       origenId: d.origen_id,
       titulo: d.titulo,
       nombre: d.titulo,
+      portada: d.portada,
       fase: d.fase,
       faseDesde: d.fase_desde,
       situacion: d.situacion,
@@ -164,6 +174,7 @@ const LECTORES: { [G in GrupoDeLaBandeja]: Lector<G> } = {
       origenId: d.origen_id,
       titulo: d.titulo,
       nombre: d.titulo,
+      portada: d.portada,
       tipo: d.tipo,
       creadoEn: d.creado_en,
     }
@@ -179,6 +190,7 @@ const LECTORES: { [G in GrupoDeLaBandeja]: Lector<G> } = {
       origenId: d.origen_id,
       titulo: d.titulo,
       nombre: d.titulo,
+      portada: d.portada,
       tipo: d.tipo,
       venceEl: d.vence_el,
       modo: d.modo,
@@ -194,6 +206,7 @@ const LECTORES: { [G in GrupoDeLaBandeja]: Lector<G> } = {
       origenId: d.origen_id,
       titulo: d.titulo,
       nombre: d.titulo,
+      portada: d.portada,
       fase: d.fase,
       etaEl: d.eta_el,
       contenedor: d.contenedor,
@@ -209,6 +222,7 @@ const LECTORES: { [G in GrupoDeLaBandeja]: Lector<G> } = {
       origenId: d.origen_id,
       titulo: d.titulo,
       nombre: d.titulo,
+      portada: d.portada,
       fase: d.fase,
       zarpeEl: d.zarpe_el,
       booking: d.booking,
@@ -225,6 +239,7 @@ const LECTORES: { [G in GrupoDeLaBandeja]: Lector<G> } = {
       origenId: d.origen_id,
       titulo: d.titulo,
       nombre: d.titulo,
+      portada: d.portada,
       creadoEn: d.creado_en,
     }
   },

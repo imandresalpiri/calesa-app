@@ -9,6 +9,7 @@ const fila: FilaDeLaBandeja = {
   origenId: 'o',
   titulo: 't',
   nombre: 't',
+  portada: null,
   creadoEn: '2026-11-01T10:00:00Z',
 }
 const lectura = (filas: FilaDeLaBandeja[]): LecturaDelGrupo => ({

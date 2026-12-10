@@ -21,6 +21,11 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 
 ### Cotizaciones
 
+- **[T878]** «Quitar la final…» no tiene pantalla: la action `quitarFinal` y `cotizacion_quitar_final()` existen; falta el diálogo con el motivo en la
+  guardada, el aviso de lo que hizo (`FinalQuitada`: no restauradas, comprobante anulado) y el de `sin_anotacion`. La hoja de una final deja tipear y
+  guardar responde `final_bloqueada`: dibujarla de sólo lectura.
+- **[T878]** Completar el lead o el vehículo al marcar final no tiene pantalla: `marcarFinal({ leadId, vehiculoId })` y `causaDeMarcar()` existen; sin
+  ellos «Marcar final…» sigue apagado (`motivoParaNoMarcar`).
 - **[—]** El dato del vehículo de una tabla no se elige en una guardada (`cotizacion_tabla`): uno por cotización.
 - **[—]** Quien no ve el vehículo no puede recalcular — no depender de él o decir por qué.
 - **[—]** Una plantilla de la forma 1 que no convierte (`{{` en un texto, > 120 filas) pasa a `sin_plantilla` sin aviso.

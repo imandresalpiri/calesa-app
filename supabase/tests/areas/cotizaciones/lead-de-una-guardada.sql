@@ -5,7 +5,7 @@
 -- Qué asegura:
 --   L1. Poner un lead en una preventa sin lead: la revisión dice sólo `lead_id {de: null, a}`; valores, totales y los leads (cartera, clase) quedan iguales.
 --   L2. Cambiar el lead; `p_lead` nulo no lo toca y uno igual al actual no escribe.
---   L3. En una final, uno distinto da 23514 `final_bloqueada`; uno igual, bien.
+--   L3. En una final (bloqueada: glosario «Final bloqueada»), uno distinto y uno igual dan 23514 `final_bloqueada` y nada cambia.
 --   L4. Un lead que quien guarda no ve y uno en la papelera: 22023 `hint lead`, y la versión no se mueve.
 --   L5. La copia de la aprobada (`cotizaciones_aprobadas.lead_id`) pasa al nuevo al confirmar.
 --   L6. Una hermana sola: `lead_de_la_hermana`; en par cambia el de las dos y el invariante de las hermanas pasa.
@@ -179,7 +179,7 @@ begin
 end $$;
 rollback;
 
--- @test lead de una guardada: L3 una final no cambia de lead (23514 final_bloqueada); el mismo lead pasa
+-- @test lead de una guardada: L3 una final no cambia de lead ni guarda con el mismo (23514 final_bloqueada)
 begin;
 do $$
 declare t jsonb := pg_temp.ld_terreno(); l1 uuid := (t ->> 'l1')::uuid; l2 uuid := (t ->> 'l2')::uuid; c uuid; r jsonb;
@@ -191,8 +191,8 @@ begin
   if r ->> 'error' is distinct from '23514' or r ->> 'hint' is distinct from 'final_bloqueada' then raise exception 'L3: otro lead en una final: %', r; end if;
   if (select lead_id from public.cotizaciones where id = c) is distinct from l1 then raise exception 'L3: la final cambió de lead'; end if;
   r := pg_temp.ld_corre(fg, pg_temp.ld_guarda(c, l1, 11));
-  if r ? 'error' then raise exception 'L3: guardar una final con su mismo lead falló: %', r; end if;
-  if (select (valores ->> 'visible')::numeric from public.cotizaciones where id = c) is distinct from 11 then raise exception 'L3: la final no guardó lo tipeado'; end if;
+  if r ->> 'error' is distinct from '23514' or r ->> 'hint' is distinct from 'final_bloqueada' then raise exception 'L3: una final con su mismo lead: %', r; end if;
+  if (select (valores ->> 'visible')::numeric from public.cotizaciones where id = c) is not distinct from 11 then raise exception 'L3: la final guardó lo tipeado'; end if;
 end $$;
 rollback;
 

@@ -129,7 +129,7 @@ begin
   perform pg_temp.mf_da_error('quien no la ve', pg_temp.mf_marcar(ciego, c), '42501', acceso);
   perform pg_temp.mf_da_error('una inexistente', pg_temp.mf_marcar(jefa, gen_random_uuid()), '42501', acceso);
   if pg_temp.mf_foto(v, l) is distinct from antes then raise exception 'quien no la ve cambió algo: % → %', antes, pg_temp.mf_foto(v, l); end if;
-  select pg_get_functiondef('public.cotizacion_marcar_final(uuid)'::regprocedure) into src;
+  select pg_get_functiondef('public.cotizacion_marcar_final(uuid, uuid, uuid)'::regprocedure) into src;
   if position('puede_cotizacion(' in src) = 0 or position('puede_cotizacion(' in src) > regexp_instr(src, 'for\s+(no\s+key\s+update|key\s+share|update|share)') then
     raise exception 'marcar toma un candado antes de mirar si quien llama la ve: quien no la ve esperaría (4-68)'; end if;
 end $$;
@@ -292,7 +292,7 @@ begin
   perform pg_temp.mf_da_error('una preventa que ve y no puede mandar', pg_temp.mf_marcar(m, c), '42501', texto);
   if pg_temp.mf_foto(v, l) is distinct from antes then raise exception 'con una que no puede mandar cambió algo: % → %', antes, pg_temp.mf_foto(v, l); end if;
   -- 3. Ese rechazo se mira también sin candado, antes del primero: quien no puede no espera a nadie (C1.8; con todo tomado se vuelve a mirar, C3.iii).
-  select pg_get_functiondef('public.cotizacion_marcar_final(uuid)'::regprocedure) into src;
+  select pg_get_functiondef('public.cotizacion_marcar_final(uuid, uuid, uuid)'::regprocedure) into src;
   if position(texto in src) = 0 or position(texto in src) > regexp_instr(src, 'for\s+(no\s+key\s+update|key\s+share|update|share)') then
     raise exception 'marcar no rechaza sin candado una preventa que quien marca no puede mandar a la papelera (C1.8)'; end if;
 end $$;

@@ -16,6 +16,7 @@ export {
   type DatosDelAlta,
 } from './infra/contexto-de-alta.client'
 export {
+  contarSeguimientos,
   leerMasSeguimientos,
   leerSeguimiento,
   leerTiposDeSeguimiento,

@@ -371,12 +371,14 @@ Cada vehículo tiene a lo sumo una: la fila de `cotizaciones_aprobadas` (PK `veh
 congelado (`monto` = `totales.usd`, `moneda`; `_cotizacion_primer_resultado()`, espejo `entities/primer-resultado.ts`) y copias de `origen_id`,
 `creado_por`, `lead_id` para su policy (espeja «cotizaciones: leer»). Tabla aparte: `authenticated` lee `vehiculos` entera.
 
-- **La regla única** (`_aprobada_reponer(vehículo)`): activa = con ese vehículo, fuera de la papelera, no `invalida`. Si la fila apunta a una
-  activa, se queda; si no, pasa a **la más antigua activa** por `(creado_en, id)`. Restaurar o reactivar no le quita la marca a quien la
-  tiene; marcar o crear una final no aprueba.
-- **Quién la mantiene:** `trg_cotizacion_aprobada_anotar` anota los vehículos tocados en un GUC y `trg_cotizaciones_aprobadas_al_confirmar`
-  (diferido) los repone **al confirmar**, con su candado en orden de id: ninguna RPC devuelve si quedó aprobada. La siembra de volumen llama
-  `_cotizaciones_aprobadas_rellenar()`.
+- **La final es la aprobada:** con una final viva y no `invalida` (la activa antes que la reportada), la aprobada es ésa: marcarla o crearla
+  la aprueba (aunque quien marca no tenga `cotizaciones.aprobar`), aprobar otra da 23514 `hint hay_final` y quitarla devuelve la anterior.
+- **La regla única** (`_aprobada_reponer(vehículo)`): primero la final; si no, activa = con ese vehículo, fuera de la papelera, no
+  `invalida`. Si la fila apunta a una activa, se queda; si no, pasa a **la más antigua activa** por `(creado_en, id)`. Restaurar o
+  reactivar no le quita la marca a quien la tiene.
+- **Quién la mantiene:** `trg_cotizacion_aprobada_anotar` anota los vehículos tocados en un GUC (también al cambiar la `clase`) y
+  `trg_cotizaciones_aprobadas_al_confirmar` (diferido) los repone **al confirmar**, con su candado en orden de id: ninguna RPC devuelve si
+  quedó aprobada. La siembra de volumen llama `_cotizaciones_aprobadas_rellenar()`.
 - **`cotizacion_aprobar(id, versión esperada, p_hacerla_publica)`:** ver y `cotizaciones.aprobar` del origen antes de tomar nada; sin vehículo
   22023; inválida 23514; candados vehículo `for key share`, cotización, aprobada; vuelve a mirar y exige la versión sin moverla. Devuelve
   `{cotizacion, anterior}` (`anterior` sólo si quien aprueba la ve y puede aprobarla).
@@ -423,7 +425,8 @@ La lectura de una cotización: lo que quien llama no ve no viaja.
 ### Quién escribe una cotización y cómo
 
 **Nadie escribe `cotizaciones` ni `cotizaciones_revisiones` con `insert`/`update`/`delete`**: sólo las definer `cotizacion_crear()`,
-`cotizacion_guardar()`, `cotizacion_restaurar_revision()`, `cotizacion_encima()`, `cotizacion_marcar_final()`, `cotizacion_moderar()`,
+`cotizacion_guardar()`, `cotizacion_restaurar_revision()`, `cotizacion_encima()`, `cotizacion_marcar_final()`, `cotizacion_quitar_final()`,
+`cotizacion_moderar()`,
 `cotizacion_privada_cambiar()`, `cotizacion_retocar_tarjeta()`, la papelera y los triggers `cotizacion_revision()`, `cotizacion_contadores()`,
 `cotizacion_auditar()`.
 
@@ -454,6 +457,8 @@ poner o cambiar sólo en una preventa, si no 23514 `final_bloqueada`; visible co
 - **Orden:** permiso (`_cotizacion_puede_guardar()`, antes y después del candado: preventa `ver` y `editar`; final `ver` y
   `final.gestionar`); candados, intento, versión y validaciones; armar con SU versión, `_cotizacion_tipeado()`, `_cotizacion_conservar()`;
   `evaluar_formula()` y `_cotizacion_guardable()`; si nada cambió, no escribe.
+- **Una final no se edita** (glosario: «Final bloqueada»): guardar y retocar dan 23514 `hint final_bloqueada`, después del permiso y antes
+  de los candados, el intento y la versión, y otra vez con la fila tomada. Lo demás (comentarios, comprobantes, cotizar encima…) sigue.
 - **Lo que quien llama no edita se reconstruye** de lo guardado (`_cotizacion_entradas_de()`): lo oculto se conserva byte a byte. Lo derivado
   se recalcula: **límite aceptado**, lo oculto que se deriva de lo visible cambia con lo visible.
 - **El intento** (uuid del cliente por guardado, en `cotizaciones_revisiones.intento` con la `huella`): repetido con los mismos datos devuelve
@@ -524,12 +529,17 @@ deja `diff.vehiculo_id`, con los títulos **resueltos al leer** con la RLS de qu
 
 ### Marcar final
 
-**`cotizacion_marcar_final(id)`** (a lo sumo una activa por vehículo, `cotizaciones_final_por_vehiculo`):
+**`cotizacion_marcar_final(id, p_lead, p_vehiculo)`** (a lo sumo una activa por vehículo, `cotizaciones_final_por_vehiculo`):
 
-1. Sin candado: `cotizaciones.final.gestionar`, lead en la cartera con `leads.editar` y poder mandar a la papelera las demás vivas (42501).
-2. Candados lead `for no key update` → vehículo `for key share` → en una pasada por id las vivas (orden de vincular y de la papelera; convive
-   con `trg_vehiculo_cotizado`, el único que escribe `vehiculos.cotizado_en`); si algo cambió, otra vuelta (a la tercera, PT409).
-3. `_final_aplicar`: la final anterior baja a preventa, las preventas van a un lote de la papelera, el lead pasa a la clase cliente.
+1. **Completa lo que le falta** (`p_lead`, `p_vehiculo`; sin él, 22023 `hint lead` o `vehiculo`; de otro origen, `detail
+vehiculo_de_otro_origen`; que no ve, 42501; distinto del que tiene, `hint ya_tiene`). No recalcula ni toca el título.
+2. Sin candado: `cotizaciones.final.gestionar`, el lead (también el pedido) en la cartera con `leads.editar` y poder mandar a la papelera
+   las demás vivas (42501).
+3. Candados lead `for no key update` → vehículo `for key share` → en una pasada por id las vivas y su hermana (orden de vincular y de la
+   papelera; convive con `trg_vehiculo_cotizado`, el único que escribe `vehiculos.cotizado_en`); si algo cambió, otra vuelta (a la tercera,
+   PT409).
+4. `_final_aplicar`: la final anterior baja a preventa, c pasa a final con lo completado y es la aprobada, las preventas van a un lote de
+   la papelera, el lead pasa a la clase cliente y queda la **anotación** (`cotizaciones_final_anotaciones`) para quitarla.
 
 Una final ancla el vehículo (`'cotizacion_final'`, `vehiculo_vincular` y `_vehiculo_motivo_de_bloqueo`: 23514).
 
@@ -537,6 +547,24 @@ Una final ancla el vehículo (`'cotizacion_final'`, `vehiculo_vincular` y `_vehi
 
 `cotizacion_crear(…, p_clase := 'final')`: mira sin candado (`_final_crear_mirar`: otra final activa es 23505, no se reemplaza), toma los
 candados de marcar y aplica `_final_aplicar`. No hay otra vuelta.
+
+### Quitar la final
+
+**`cotizacion_quitar_final(id, actualizado_en_esperado, motivo)`** (glosario: «Quitar la final») baja la final a preventa y deshace lo que
+hizo marcarla. Devuelve `{restauradas, no_restauradas, comprobante_anulado, lead_clase, sin_anotacion, actualizado_en}`.
+
+1. Sin candado: ver, `cotizaciones.final.gestionar` del origen y el lead en la cartera con `leads.editar` (42501), motivo de 1 a 500
+   (22023 `hint motivo`), que sea la final (22023 `hint no_es_final`) y la versión.
+2. Candados: los leads por id → vehículo → la final y su hermana → el lote → la aprobada → el comprobante (el orden de marcar, aprobar y
+   restaurar). Con todo tomado vuelve a mirar (PT409; otro quitar que ganó, `no_es_final`).
+3. Con su **anotación**: el lote vuelve si sigue pendiente (lo que no puede, en `no_restauradas`); el lead, a su tipo anterior si sigue
+   cliente y sin otra final viva; la aprobada, a la anterior si sigue viva, del vehículo, no inválida y pública. El comprobante vigente se
+   anula con el mismo motivo (`_comprobante_anular_nucleo`).
+4. La revisión lleva su `detalle` (lo devuelve `cotizacion_revisiones()`), igual que la actividad `cotizacion.final_quitada`: el motivo y el
+   comprobante, nunca los conteos ni la clase del lead (se cuentan con lo que ve quien quita: sólo los recibe él). La anotación se borra.
+
+No deshace el vínculo ni la marca privada. Una final de antes de la anotación tiene una parcial (`con_anotacion = false`, el lote sólo si se
+identificó con certeza): quitarla devuelve ese lote y dice `sin_anotacion`.
 
 ### Cotizaciones privadas
 
@@ -600,7 +628,7 @@ con SQLSTATE y se conserva sin red. Los rechazos se leen de código, `details` y
 
 `comprobante_emitir(cotización, versión)` sobre una final activa, `comprobante_anular(id, motivo)`, `comprobantes_serie_cambiar`. `datos`
 congela el recorte del nivel «todos»; numeración sin huecos (un contador por serie, nunca una sequence); candados vehículo → cotización →
-serie → contador. Detalle: `src/modules/cotizaciones/areas/comprobantes/CLAUDE.md`.
+serie → contador. Anular y quitar la final comparten `_comprobante_anular_nucleo()`. Detalle: `src/modules/cotizaciones/areas/comprobantes/CLAUDE.md`.
 
 ## Plantilla de tarjeta (PDF)
 
@@ -659,8 +687,8 @@ filas_ocultas?: [<fila>]}` (nula: tal cual). Sólo celdas `texto` (un texto con 
 `textosConDatosResueltos()`) y filas; nunca `dato`, respaldo, condiciones (`celda_no_es_texto`), logo, colores ni combinaciones.
 
 - `validar_retoques(retoques, plantilla)` (orden fijo; tope 24 KiB), espejo `validarRetoques()` con `casos-de-retoques.json`.
-- **`cotizacion_retocar_tarjeta(id, actualizado_en_esperado, retoques)`:** permiso de guardar antes y después de `for no key update`; versión
-  antes que validación; valida contra lo que se dibuja hoy; lo vacío es nulo (`_retoques_normalizados()`); lo mismo no escribe. Mueve
+- **`cotizacion_retocar_tarjeta(id, actualizado_en_esperado, retoques)`:** permiso de guardar antes y después de `for no key update`; una
+  final no se retoca (`final_bloqueada`); versión antes que validación; valida contra lo que se dibuja hoy; lo vacío es nulo (`_retoques_normalizados()`); lo mismo no escribe. Mueve
   `actualizado_en`.
 - **Al dibujar**, `aplicarRetoques()` va antes de la geometría y repara combinaciones; un retoque que ya no aplica se ignora y se cuenta.
   Todo dibujo pasa por ahí (`lecturaRetocada()`). La revisión guarda cuántos (`_retoques_resumen()`), nunca los textos.

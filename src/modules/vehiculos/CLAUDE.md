@@ -12,7 +12,7 @@ Inventario de vehículos por origen: listado, ficha, alta y edición, fotos, «R
   vínculo, interesados y «Relacionados» viven acá aunque se vean en la ficha del lead.
 - «Compartir…» del «⋯» (`acciones-de-vehiculo.ts`, `hooks/compartir-el-vehiculo.tsx`) sólo abre `?panel=compartir-vehiculo&para=<id>`: el modal, las lecturas
   (`/vehiculos/[id]/compartir…`) y la cotización con que abre son de `cotizaciones`, unidos en `src/app`.
-- `<BadgeDeSituacion>` sale por `client.ts` y lo importa `logistica`: nada pesado cuelga de ahí. `<ActualizarDatosEnElLugar>` va por `diferido()`: su consulta trae supabase-js. Quien lo monta vuelve a leer tras
+- `<BadgeDeSituacion>` y `<Miniatura>` salen por `client.ts` hacia `logistica`: nada pesado ahí. `<ActualizarDatosEnElLugar>` va por `diferido()`: su consulta trae supabase-js. Quien lo monta vuelve a leer tras
   toda consulta que escribe, también sin datos nuevos (la base mueve la versión: `useActualizarDatosDelVehiculo()`).
 
 ## Archivos clave

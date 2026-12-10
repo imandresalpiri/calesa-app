@@ -1,6 +1,7 @@
 // Los recordatorios de quien mira sobre un lead: lo que entrega la base (`recordatorios_vista` y
 // las RPC `recordatorio_*`), cómo se lee y en qué orden se muestran. Son personales: sólo los ve y
 // los toca su dueño. Si pierde el lead, el recordatorio sigue y llega sin él.
+import { diaEnZona } from '@/shared/lib/fechas'
 import { numerosDesde, type NumerosDeLead } from '@/shared/lib/numeros-de-lead'
 import { z } from 'zod'
 import {
@@ -94,6 +95,19 @@ export function estadoDelRecordatorio(r: Recordatorio, ahora: string): EstadoDel
     return 'completado'
   }
   return Date.parse(r.recordarEn) <= Date.parse(ahora) ? 'vencido' : 'pendiente'
+}
+
+// Lo que se resalta del pendiente más próximo en la ficha: ya pasó, o vence hoy en la zona de la empresa.
+export function urgenciaDelRecordatorio(
+  r: Recordatorio,
+  ahora: string,
+  zona: string,
+): 'vencido' | 'hoy' | null {
+  const estado = estadoDelRecordatorio(r, ahora)
+  if (estado !== 'pendiente') {
+    return estado === 'vencido' ? 'vencido' : null
+  }
+  return diaEnZona(r.recordarEn, { zona }) === diaEnZona(ahora, { zona }) ? 'hoy' : null
 }
 
 const RANGO: Record<EstadoDelRecordatorio, number> = { vencido: 0, pendiente: 1, completado: 2 }

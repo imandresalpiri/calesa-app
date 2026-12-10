@@ -11,11 +11,13 @@ import { TarjetasDeLaFicha, type PropsDeTarjetasDeLaFicha } from './tarjetas-de-
 
 export type PropsDeLasTarjetasDelLead = Pick<
   PropsDeTarjetasDeLaFicha,
-  'Imagen' | 'compartir' | 'dialogos' | 'usarMenus'
+  'Imagen' | 'compartir' | 'dialogos' | 'usarMenus' | 'vacio'
 > & {
   leadId: string
   // La lupa del título del bloque (`useBusquedaDeLasCotizacionesDelLead()`): con un término, las tarjetas son las que coinciden.
   busqueda?: BusquedaDelBloque | undefined
+  // Lo que dice la lectura de siempre, para la pastilla de la cabecera del bloque: las leídas y si hay más.
+  alContar?: ((leidas: number, hayMas: boolean) => void) | undefined
 }
 
 const ETIQUETA = 'Cotizaciones del lead'
@@ -24,7 +26,12 @@ const ETIQUETA = 'Cotizaciones del lead'
 // `/cotizaciones?lead=` si hay más. Se lee al montarse, desde el navegador. Quien la monta pone `key={leadId}`. Con un término en la lupa, las 10 más recientes que
 // coinciden (`ResultadoDeLaBusqueda`: atenuadas mientras llega otra, «No se pudo buscar», «Nada con «…»») y «Ver todas en Cotizaciones» a `/cotizaciones?lead=&q=`; la
 // lectura de siempre corre recién sin término.
-export function TarjetasDelLead({ leadId, busqueda, ...resto }: PropsDeLasTarjetasDelLead) {
+export function TarjetasDelLead({
+  leadId,
+  busqueda,
+  alContar,
+  ...resto
+}: PropsDeLasTarjetasDelLead) {
   const termino = busqueda?.termino ?? null
   const lectura = useTarjetasDelLead(leadId)
   const buscada = useTarjetasBuscadasDelLead(leadId, termino)
@@ -36,6 +43,12 @@ export function TarjetasDelLead({ leadId, busqueda, ...resto }: PropsDeLasTarjet
     }
   }, [sinTermino])
   const { leido } = lectura
+  const contar = useEffectEvent((leidas: number, hayMas: boolean) => alContar?.(leidas, hayMas))
+  useEffect(() => {
+    if (leido !== null) {
+      contar(leido.filas.length, leido.hayMas)
+    }
+  }, [leido])
   if (termino !== null && busqueda) {
     return (
       <ResultadoDeLaBusqueda

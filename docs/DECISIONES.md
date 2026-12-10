@@ -184,6 +184,7 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`.
 
 - **El embudo de la ficha se arrastra con mouse y teclado, no con el dedo**: pelearía con el desplazamiento y «Mover a» ya existe. Sin conteos por columna (serían totales).
 - **La ficha del lead: lo secundario en modales y en el «⋯»**, éste en la fila del nombre (flotando taparía un nombre largo al 200 %); «Compartir acceso» copia el código (la clave no se conoce después). Descartados: pestañas, tres columnas y «Vehículos» aparte de Relacionados.
+- **La pastilla de «Seguimiento» se cuenta aparte** (sólo ids, hasta 99): `lead_seguimientos()` corta en 50 y lo cargado es una ventana que crece y se encoge sin que cambie cuántos hay.
 - **La ficha en dos columnas: la página quieta, cada columna por dentro**; el alto lo sabe el marco compartido. Descartadas columnas `sticky`.
 - **El trabajo a la izquierda y los datos a la derecha** (3/5 y 2/5): el seguimiento pide ancho. Lo coloca la grilla sin mover el DOM (Tab recorre la derecha antes). Descartados invertir el DOM y `order` (en el celular los bloques irían antes de saber de quién es la ficha).
 - **El kanban de `/leads` (`?vista=embudo`) no se arrastra** («Mover a…»). Las vistas guardadas recuerdan `?vista=` sólo si la persona lo eligió.
@@ -255,7 +256,7 @@ Sólo el porqué; el cómo, en `docs/COTIZADOR.md` y las fichas de `cotizaciones
 
 - **Las cotizaciones hermanas (la variante en par).** Qué va en par es una regla estática: la hoja no cambia de forma al tipear. La opción la pone la base: un nivel que esconde la variante cotiza igual. Las RPC en par llaman a las de siempre con un ajuste de la transacción. Se guardan juntas sólo si quien mira puede guardar las dos.
 - **Vehículo y lead obligatorios: dos libertades por rol y origen** (`cotizaciones.crear.sin_vehiculo`, `.sin_lead`; se suman, sin deny). «Ver como» nunca afloja. El dueño las tiene sin origen: si no, nadie podría concederlas.
-- **El lead de una guardada se cambia al guardar (`p_lead`), no con otra RPC:** un solo camino con la versión, el intento y la revisión. Nulo no lo toca: quien no lo manda (la app de hoy) no lo pisa; quitarlo no existe. Una final no cambia de lead: ya vinculó el vehículo a ése.
+- **El lead de una guardada se cambia al guardar (`p_lead`), no con otra RPC:** un solo camino con la versión, el intento y la revisión. Nulo no lo toca: quien no lo manda (la app de hoy) no lo pisa; quitarlo no existe.
 - **Pisar un cálculo: lo dice la hoja, no la fórmula** (`docs/COTIZADOR.md` › «Pisar un cálculo»). `sobrescribible` sigue en el contrato, sin migrar. Un pct compartido no se reescribe por la espalda. Aviso en línea, no toast (se pierde). Techo de la hoja: 525 nodos (500 + 5 %); más se recorta.
 - **Revisiones:** el diff se compara después de recortar; el cambio de vehículo encabeza la línea (si no, quedaría en «y N más»).
 - **Restaurar deshace los `diff` hacia atrás, sin una foto por revisión:** el `{de, a}` alcanza y no duplica la cotización en cada guardado; el tope (500 revisiones) acota lo que lee. Escribe por `cotizacion_guardar()`: la misma versión, intento, permisos y revisión que un guardado, un solo camino. Lead y vehículo no se restauran: se cambian a propósito, aparte. `parcial` delata un bit (algo que no ves o no editas quedó distinto, nunca qué): sin él, quien restaura creería que volvió todo.
@@ -323,6 +324,11 @@ El qué: `docs/COTIZADOR.md` › «Las tablas congeladas (D5)».
 - **Final.** Una `reportada` o `invalida` no ocupa el lugar; crear sobre otra activa da 23505. Marcar no lleva versión esperada (aceptado).
 - **El orden de los rechazos no delata:** cartera, después ver el vehículo y recién la ayudante; si no, un 23505 o 23514 diría si hay final, vínculo o preventas.
 - **Reportar no mueve la versión.** Tope de 20 adjuntos sin candado: pueden quedar 21 (aceptado).
+- **Una final no se edita; se le quita la final:** editarla movería lo que ya cerró el vehículo (el comprobante, la aprobada). Ni repitiendo un intento.
+- **Quitar la final deshace con una anotación en tabla aparte**, no con columnas en `cotizaciones` (pedirían grant, inventario y espejo). Lo que no se anotó no se adivina: una final de antes tiene sólo el lote, si se identificó con certeza (`sin_anotacion`).
+- **Quitar la final no deshace el vínculo ni la marca privada** (el vínculo pudo existir antes) y anula el comprobante con el permiso de finales:
+  si no, quedaría vigente sobre una preventa.
+- **Completar al marcar no recalcula ni toca el título:** marcar no es guardar. Un vehículo de otro origen es 22023, no 42501: se ve.
 - **Las pestañas del resumen piden sólo ver la cotización:** ninguna se esconde. Un comprobante no es un adjunto y va bajo ellos, de sólo lectura. Con alcance «propios» sobre una ajena que la cartera deja editar, se adjunta desde la guardada.
 
 ### La cotización aprobada
@@ -330,6 +336,8 @@ El qué: `docs/COTIZADOR.md` › «Las tablas congeladas (D5)».
 El qué: `docs/COTIZADOR.md` › «La cotización aprobada» y la ficha del área `aprobada`.
 
 - **Una sola regla de reposición:** dos darían otro resultado según el orden de los eventos.
+- **La final es la aprobada:** dos marcas sobre un vehículo confundían el costo estimado. Marcarla la aprueba aunque quien marca no tenga
+  `cotizaciones.aprobar`: cerrar la venta ya es más.
 - **`cotizaciones.aprobar` se concede a quien ya cierra finales**, en su origen.
 - **«De este vehículo» tiene su propia lectura:** cambiar el retorno de `cotizaciones_listado()` es `drop` + `create` y rompe infra, `datos`, pruebas y medición.
 - **«Compartir…» del vehículo es otro panel (`compartir-vehiculo`), no `compartir` con otro `para`:** `para=<id>` sería una cotización o un vehículo según quien lo lea. Abre el mismo modal: con una cotización visible, la aprobada o la más reciente; sin ninguna, en las fotos y con el PDF apagado.
@@ -449,6 +457,7 @@ Qué se ve: `docs/UX.md` › «Logística: estados propios»; piezas y RPC: fich
 - **Inexistente, en papelera o sin acceso: un texto y 42501 hint `acceso`**, nunca cadena vacía; quién movió (PT409) sólo tras el acceso.
 - **Los jobs de alertas no toman candado:** hacer esperar a quien mueve es peor.
 - **«Salen hoy» = `zarpe_el` de hoy** (un solo zarpe: no se detecta uno atrasado).
+- **La bandeja del día no marca «visto»:** son pendientes, y el borde y el ojo compiten con el color de urgencia. Un botón por fila (en subastas, «Resolver» abre las dos salidas); un demorado dice los días en la fase, no los de la alerta.
 - **«Estado» del ítem separa el paso de la cotización:** la fase «Por cotizar» y la cotización al cliente comparten palabras. La cotización sale de sus líneas (aceptada, o el último borrador), no del precio; toda fase final se trata igual: nada en la base distingue «Perdido».
 - **Los teléfonos del cliente, por una RPC y no por la RLS de `leads`:** logística llama al cliente sin ver leads. `logistica_cliente_telefonos()` (una de las dos salidas del teléfono completo fuera de la cartera; la otra, la ficha por trabajo) pide la clave en el origen, la unidad visible y el vehículo en logística; si no, `null`, sin decir por qué.
 - **La ficha del cliente por trabajo, derivada y por RPC:** `lead_ficha_por_trabajo()` calcula la razón en cada lectura (un vehículo del lead en logística o un proyecto de repuestos abierto, con la clave): no se escribe la cartera y el acceso se va solo. Descartada una policy de lectura en `leads`: abriría el lead en listados, búsqueda y toda RPC invocadora. Ninguna escritura acepta este acceso (F7 de `areas/leads/ficha-por-trabajo.sql`).

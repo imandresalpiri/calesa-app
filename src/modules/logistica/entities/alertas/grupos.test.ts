@@ -7,6 +7,7 @@ import {
   rutaDelGrupoDeLaBandeja,
   slugDelGrupo,
   TITULO_DE_LOS_GRUPOS,
+  URGENCIA_DE_LOS_GRUPOS,
 } from './grupos'
 
 const concede = (clave: string, origenId: string | null = null): Permisos[number] => ({
@@ -16,6 +17,13 @@ const concede = (clave: string, origenId: string | null = null): Permisos[number
 })
 
 describe('los grupos de la bandeja', () => {
+  it('sólo demorados y trabados son de máxima urgencia', () => {
+    expect(GRUPOS_DE_LA_BANDEJA.filter((g) => URGENCIA_DE_LOS_GRUPOS[g] === 'alta')).toEqual([
+      'demorados',
+      'trabados',
+    ])
+  })
+
   it('son siete, en el orden del pedido, cada uno con su título', () => {
     expect(GRUPOS_DE_LA_BANDEJA).toEqual([
       'demorados',

@@ -51,11 +51,32 @@ function MasDeLaFila({
   )
 }
 
-// Un seguimiento en la línea de tiempo del bloque «Seguimiento»: el icono de su tipo en un círculo sobre la línea, el título,
-// «Llamada · hace 2 h · Ana · <vehículo>» (el nombre del tipo a la vista: un tipo sin icono, o desactivado, sigue nombrando a los suyos), el ojo
-// si lo ve el cliente y dos líneas del detalle.
-// Lo que se hace con él, en su «⋯» (`data-mas-acciones="seguimiento-<id>"`: el modal de editar le devuelve el foco ahí). El `<li>` y la línea
-// vertical los pone la lista.
+// La nota en una sola línea recortada: el documento se aplana (sus párrafos y listas van en línea) sin perder negritas ni enlaces.
+const NOTA_EN_UNA_LINEA =
+  'truncate text-(length:--text-sm) text-(--color-ink-soft) [&_*]:inline [&_*]:whitespace-nowrap [&_*]:text-(--color-ink-soft) [&_br]:hidden [&_li]:mr-1 [&_p]:mr-1'
+
+// El título a la izquierda y, a la derecha, cuándo fue (la fecha entera en `title`); si no caben, el cuándo baja.
+function TituloYCuando({ seguimiento, zona }: Pick<Props, 'seguimiento' | 'zona'>) {
+  return (
+    <div className="flex min-w-0 grow flex-wrap items-baseline gap-x-2 pt-1.5">
+      <h3 className="min-w-0 text-(length:--text-sm) font-medium break-words text-(--color-ink)">
+        {seguimiento.titulo}
+      </h3>
+      <time
+        dateTime={seguimiento.ocurridoEn}
+        title={formatearFechaHora(seguimiento.ocurridoEn, { zona })}
+        className="ml-auto text-(length:--text-xs) whitespace-nowrap text-(--color-ink-faint)"
+      >
+        {fechaRelativa(seguimiento.ocurridoEn, { zona })}
+      </time>
+    </div>
+  )
+}
+
+// Un seguimiento del bloque «Seguimiento»: el icono de su tipo, el título con el cuándo a la derecha, la nota en una línea gris y, debajo,
+// «Llamada · Ana · <vehículo>» (el nombre del tipo a la vista: un tipo sin icono, o desactivado, sigue nombrando a los suyos); el ojo
+// si lo ve el cliente.
+// Lo que se hace con él, en su «⋯» (`data-mas-acciones="seguimiento-<id>"`: el modal de editar le devuelve el foco ahí). El `<li>` lo pone la lista.
 export function FilaDeSeguimiento({
   seguimiento,
   zona,
@@ -72,15 +93,13 @@ export function FilaDeSeguimiento({
     >
       <span
         aria-hidden
-        className="relative z-[1] flex size-8 items-center justify-center rounded-full border border-(--color-line) bg-(--color-surface) text-(--color-ink-soft)"
+        className="flex size-8 items-center justify-center rounded-full bg-(--color-surface-3) text-(--color-ink-soft)"
       >
         <IconoDelCatalogo clave={seguimiento.tipoIcono} className="size-4" />
       </span>
       <div className="grid min-w-0 gap-0.5">
         <div className="flex min-w-0 items-start gap-1">
-          <h3 className="min-w-0 grow pt-1.5 text-(length:--text-sm) font-medium break-words text-(--color-ink)">
-            {seguimiento.titulo}
-          </h3>
+          <TituloYCuando seguimiento={seguimiento} zona={zona} />
           {seguimiento.visibilidad === 'publico' ? (
             <span
               title={ETIQUETA_DE_VISIBLE}
@@ -99,25 +118,18 @@ export function FilaDeSeguimiento({
             />
           ) : null}
         </div>
-        <p className="text-(length:--text-xs) text-(--color-ink-faint)">
-          <span className="text-(--color-ink-soft)">{seguimiento.tipoNombre}</span>
-          {' · '}
-          <time
-            dateTime={seguimiento.ocurridoEn}
-            title={formatearFechaHora(seguimiento.ocurridoEn, { zona })}
-          >
-            {fechaRelativa(seguimiento.ocurridoEn, { zona })}
-          </time>
-          {' · '}
-          {autorDe(seguimiento)}
-          {vehiculo ? ` · ${vehiculo}` : null}
-        </p>
-        <div className="line-clamp-2 text-(length:--text-sm) text-(--color-ink-soft)">
+        <div className={NOTA_EN_UNA_LINEA}>
           <DocumentoDeSeguimiento
             documento={seguimiento.detalleDoc}
             texto={seguimiento.detalleTexto}
           />
         </div>
+        <p className="truncate text-(length:--text-xs) text-(--color-ink-faint)">
+          <span className="text-(--color-ink-soft)">{seguimiento.tipoNombre}</span>
+          {' · '}
+          {autorDe(seguimiento)}
+          {vehiculo ? ` · ${vehiculo}` : null}
+        </p>
       </div>
     </article>
   )

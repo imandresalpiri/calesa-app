@@ -19,6 +19,15 @@ export function conteoAcotado(leidas: number, tope: number): ConteoAcotado {
   return leidas > tope ? { n: tope, hayMas: true } : { n: leidas, hayMas: false }
 }
 
+// El tope de la pastilla de la cabecera de un bloque de una ficha: «12», «99+».
+export const TOPE_DE_LA_PASTILLA = 99
+
+// De lo que un bloque tiene a mano (`n` filas leídas, o una suma de conteos acotados) y si sabe que hay más.
+export function conteoDeLaPastilla(n: number, hayMas = false): ConteoAcotado {
+  const acotado = conteoAcotado(n, TOPE_DE_LA_PASTILLA)
+  return { n: acotado.n, hayMas: acotado.hayMas || hayMas }
+}
+
 type Opciones = { locale?: string }
 
 // En una frase: «37» o «más de 50».
