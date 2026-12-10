@@ -39,7 +39,10 @@ function TextoCortado({ etiqueta, texto }: { etiqueta: string; texto: string }) 
             </button>
           }
         />
-        <PopoverContent className="max-h-[50svh] w-[min(28rem,calc(100vw-2rem))] overflow-y-auto break-words whitespace-pre-wrap">
+        <PopoverContent
+          align="start"
+          className="max-h-[50svh] w-[min(28rem,calc(100vw-2rem))] overflow-y-auto break-words whitespace-pre-wrap"
+        >
           {texto}
         </PopoverContent>
       </Popover>
