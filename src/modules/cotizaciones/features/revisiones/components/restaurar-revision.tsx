@@ -5,6 +5,7 @@ import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { useApertura } from '@/shared/ui/use-apertura'
 import { usePanelPorUrl } from '@/shared/ui/use-panel-por-url'
 import { useRevisionAlAbrir } from '@/shared/ui/use-revision-al-abrir'
+import { useUltimo } from '@/shared/ui/use-ultimo'
 import { CLAVE_DE_REVISION, PANEL_DE_RESTAURAR } from '../hooks/urls-de-revisiones'
 import { ConfirmarRestaurarDiferido } from './diferidos'
 
@@ -52,7 +53,9 @@ export function RestaurarRevision({
   )
   const abierto = url.abierto && !rechazada && motivo === null
   const montar = useAbiertoAlgunaVez(abierto)
-  return montar && revision !== null ? (
+  // Al cerrarse, la URL ya no nombra la revisión: el diálogo conserva la que tenía mientras se va (y devuelve el foco).
+  const nombrada = useUltimo(revision)
+  return montar && nombrada !== null ? (
     <ConfirmarRestaurarDiferido
       abierto={abierto}
       alCerrar={url.cerrar}
@@ -60,7 +63,7 @@ export function RestaurarRevision({
       alCambiar={alCambiar}
       cotizacionId={cotizacionId}
       numero={numero}
-      revision={revision}
+      revision={nombrada}
       focoAlCerrar={focoAlCerrar}
     />
   ) : null
