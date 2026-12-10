@@ -571,8 +571,11 @@ export async function carrerasDeGuardar({ orquesta, carrera, espero, conectar, e
       b: guarda(duena, t, c, await version(orquesta, c)),
     })
     espero(
-      'marcar primero: guardar espera, ve la versión nueva y recibe el conflicto (PT409)',
-      r.a.ok && r.b.codigo === 'PT409' && (await fila(orquesta, c)).clase === 'final',
+      'marcar primero: guardar espera, ve que ya es la final y no la edita (23514, final_bloqueada)',
+      r.a.ok &&
+        r.b.codigo === '23514' &&
+        r.b.hint === 'final_bloqueada' &&
+        (await fila(orquesta, c)).clase === 'final',
       { a: r.a, b: r.b },
     )
     const t2 = await terreno(orquesta, 'g11b')
