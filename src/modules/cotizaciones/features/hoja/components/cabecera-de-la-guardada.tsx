@@ -104,7 +104,11 @@ export function CabeceraDeLaGuardada({
         <div className="ml-auto md:order-last md:ml-0">
           <MenuDeLaGuardada cotizacionId={id} numero={numero} />
         </div>
-        <AccionesDeLaCabecera guardable={guardable} principal={principal} />
+        <AccionesDeLaCabecera
+          guardable={guardable}
+          esFinal={clase === 'final'}
+          principal={principal}
+        />
       </div>
       <RevisionesDeLaCotizacion
         cotizacionId={id}
@@ -137,12 +141,15 @@ export function CabeceraDeLaGuardada({
   )
 }
 
-// Lo principal a la vista: el lugar de «Guardar» (lo llena la hoja por un portal) o, para quien no la puede guardar, «Sólo lectura» (P13); y «Compartir».
+// Lo principal a la vista: el lugar de «Guardar» (lo llena la hoja por un portal) o, para quien no la puede guardar, «Sólo lectura» (P13; en una final no: lo dice su
+// franja); y «Compartir».
 function AccionesDeLaCabecera({
   guardable,
+  esFinal,
   principal,
 }: {
   guardable: boolean
+  esFinal: boolean
   principal: ReactNode
 }) {
   const compartir = useContext(ContextoDeLaVistaPrevia)?.compartir?.()
@@ -155,7 +162,7 @@ function AccionesDeLaCabecera({
       {guardable && ponerRanura !== null ? (
         <div ref={ponerRanura} className="grid min-h-11 md:min-h-8" />
       ) : null}
-      {guardable ? null : (
+      {guardable || esFinal ? null : (
         <p className="self-center text-(length:--text-sm) text-(--color-ink-soft)">
           {TEXTO_DE_SOLO_LECTURA}
         </p>
