@@ -31,7 +31,7 @@ export function LateralPlegable({ marca, navegacion }: Props) {
       data-plegado={plegado ? '' : undefined}
       className="group/lateral sticky top-0 hidden h-dvh w-(--sidebar) shrink-0 flex-col border-r border-(--color-line) bg-(--color-surface) data-plegado:w-(--sidebar-plegado) md:flex"
     >
-      <div className="flex h-(--topbar) shrink-0 items-center border-b border-(--color-line) px-4 group-data-plegado/lateral:justify-center group-data-plegado/lateral:px-0">
+      <div className="flex h-(--topbar) min-w-0 shrink-0 items-center border-b border-(--color-line) px-4 group-data-plegado/lateral:justify-center group-data-plegado/lateral:px-0">
         {marca}
       </div>
       <div className="flex-1 overflow-y-auto p-2">{navegacion}</div>
