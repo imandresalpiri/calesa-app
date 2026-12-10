@@ -1075,7 +1075,8 @@ origen; lo lee cualquiera con sesión.
   más». Leyendo, la primera vez el esqueleto y después lo anterior atenuado; vacío, «Nada con «término»» y «Limpiar búsqueda» (el foco
   queda en el campo); error, «No se pudo buscar» y «Reintentar». Lo privado ajeno nunca coincide. Más que el tope: Seguimiento, «Ver
   todos» con el término; Cotizaciones (número, título o vehículo; hasta 10), «Ver todas en Cotizaciones» (`/cotizaciones?lead=&q=`);
-  Vehículos (título, VIN o lote), «10+» por grupo; Oportunidades (embudo, etapa u oportunidad), de a 20.
+  Vehículos (título, VIN o lote), «10+» por grupo; Oportunidades (embudo, etapa u oportunidad), de a 20, con la fila de columnas corrida
+  hasta la primera etapa con algo.
 - **Fuera de la cartera:** se ve y no se edita. Cada bloque falla solo.
 
 ### Leads: papelera, importar y teléfonos (estados propios)

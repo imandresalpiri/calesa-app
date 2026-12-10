@@ -265,7 +265,21 @@ const oportunidades = (page: Page): Locator =>
     .getByRole('group', { name: /^Etapas de «/ })
     .getByRole('article')
 
-test('E5 Oportunidades: encuentra por título la que la columna no dibuja y por el nombre de su etapa', async ({
+// La tarjeta cabe en la fila de columnas: en escritorio la fila se corre de costado hasta la primera etapa con algo encontrado.
+async function dentroDeLaFila(page: Page, tarjeta: Locator): Promise<boolean> {
+  const fila = await region(page, OPORTUNIDADES)
+    .getByRole('group', { name: /^Etapas de «/ })
+    .boundingBox()
+  const caja = await tarjeta.boundingBox()
+  return (
+    fila !== null &&
+    caja !== null &&
+    caja.x >= fila.x - 1 &&
+    caja.x + caja.width <= fila.x + fila.width + 1
+  )
+}
+
+test('E5 Oportunidades: encuentra por título la que la columna no dibuja y por el nombre de su etapa, a la vista', async ({
   page,
 }) => {
   await irAlBloque(page, OPORTUNIDADES)
@@ -282,6 +296,8 @@ test('E5 Oportunidades: encuentra por título la que la columna no dibuja y por 
   await buscar(page, campo, OPORTUNIDADES.rpc, 'ganado')
   await expect(oportunidades(page)).toHaveCount(1)
   await expect(oportunidades(page).first()).toHaveAccessibleName('Oportunidad cerrada')
+  // «Ganado» va al final del embudo: lo encontrado no queda detrás de las columnas vacías.
+  await expect.poll(() => dentroDeLaFila(page, oportunidades(page).first())).toBe(true)
 
   await vacioYLimpiar(page, OPORTUNIDADES, campo)
   await expect(oportunidades(page)).toHaveCount(3)

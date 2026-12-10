@@ -72,6 +72,8 @@ type PropsDelTablero = {
   oportunidades: Oportunidades
   alPedirMotivo: (o: OportunidadDelLead, etapa: EtapaGuardada) => void
   alEditar: (id: string) => void
+  // El término de la búsqueda, ya leído: el tablero se corre hasta lo encontrado.
+  termino: string | null
 }
 
 // El tablero, o el vacío (sin embudo, o sin oportunidades de este lead en el elegido), y «Ver en el embudo» si algo no se dibuja.
@@ -81,6 +83,7 @@ function CuerpoDelTablero({
   oportunidades,
   alPedirMotivo,
   alEditar,
+  termino,
 }: PropsDelTablero) {
   if (tablero === null || tablero.vacio) {
     return (
@@ -102,6 +105,7 @@ function CuerpoDelTablero({
             alEditar(o.id)
           }}
           alEliminar={(o) => void oportunidades.quitar(o)}
+          termino={termino}
         />
       </div>
       {tablero.hayMasFuera ? <VerEnElEmbudo href={tablero.verEnElEmbudo} /> : null}
@@ -122,7 +126,8 @@ function SelectorYTablero({
   puedoCrear,
   bloque,
   salidas,
-}: Pick<Props, 'embudos' | 'puedoCrear' | 'bloque' | 'salidas'>) {
+  termino,
+}: Pick<Props, 'embudos' | 'puedoCrear' | 'bloque' | 'salidas'> & { termino: string | null }) {
   const { embudo } = bloque
   return (
     <>
@@ -142,6 +147,7 @@ function SelectorYTablero({
         oportunidades={bloque.oportunidades}
         alPedirMotivo={salidas.alPedirMotivo}
         alEditar={salidas.alEditar}
+        termino={termino}
       />
     </>
   )
@@ -155,6 +161,10 @@ export type BusquedaEnElCuerpo = {
   leyendo: boolean
   enLugar: ReactNode
 }
+
+// El término con lo suyo ya leído (el tablero se corre hasta lo encontrado); nulo sin búsqueda o mientras se lee.
+const terminoLeido = (busqueda: BusquedaEnElCuerpo | undefined): string | null =>
+  busqueda && !busqueda.leyendo ? busqueda.termino : null
 
 type Props = {
   leadId: string
@@ -203,6 +213,7 @@ export function CuerpoDelBloque({
             puedoCrear={puedoCrear}
             bloque={bloque}
             salidas={salidas}
+            termino={terminoLeido(busqueda)}
           />
         )}
       </div>
