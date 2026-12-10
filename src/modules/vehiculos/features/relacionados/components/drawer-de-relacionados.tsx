@@ -109,11 +109,20 @@ function Contenido({ lista, filaDe, sustantivo }: Omit<Props, 'abierto' | 'alCer
 }
 
 // «Ver todos» de un grupo de relacionados (`?relacionados=<tipo>`): de a `TAMANO_DE_RELACIONADOS` por cursor con «Ver más», hasta el tope de lo cargado. Sólo muestra: lo que se hace con
-// una fila es de su «⋯». El contenido se monta en cada apertura, dentro del mismo drawer.
+// una fila es de su «⋯». El contenido se monta en cada apertura, dentro del mismo drawer (y de nuevo si cambia el término). Con la lupa del bloque, sólo lo que coincide,
+// y la cabecera lo dice («Con «…»»).
 export function DrawerDeRelacionados({ abierto, alCerrar, lista, filaDe, sustantivo }: Props) {
+  const texto = lista.lado === 'lead' ? lista.texto : null
   return (
-    <Drawer abierto={abierto} alCerrar={alCerrar} titulo={`${NOMBRE_DEL_TIPO[lista.tipo]} · todos`}>
-      {abierto ? <Contenido lista={lista} filaDe={filaDe} sustantivo={sustantivo} /> : null}
+    <Drawer
+      abierto={abierto}
+      alCerrar={alCerrar}
+      titulo={`${NOMBRE_DEL_TIPO[lista.tipo]} · todos`}
+      {...(texto === null ? {} : { descripcion: `Con «${texto}»` })}
+    >
+      {abierto ? (
+        <Contenido key={texto ?? ''} lista={lista} filaDe={filaDe} sustantivo={sustantivo} />
+      ) : null}
     </Drawer>
   )
 }

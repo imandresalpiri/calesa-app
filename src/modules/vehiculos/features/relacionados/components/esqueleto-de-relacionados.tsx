@@ -1,6 +1,18 @@
 import { Skeleton } from '@/shared/ui/skeleton'
 import type { PresentacionDeRelacionados } from '../../../entities/relacionados'
 
+// Las tres celdas de la grilla compacta (también mientras llega la primera lectura de la lupa del bloque, debajo del título: ahí el
+// `aria-busy` lo pone quien la envuelve).
+export function EsqueletoDeLosGrupos() {
+  return (
+    <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-x-4 gap-y-3">
+      {[0, 1, 2].map((n) => (
+        <Skeleton key={n} className="h-20 w-full rounded-(--radius-md)" />
+      ))}
+    </div>
+  )
+}
+
 // El lugar de «Relacionados» mientras llega, del alto de lo que viene para que la pantalla no salte: compacta, el título y tres celdas de la grilla; en una línea, tres chips del alto de uno.
 export function EsqueletoDeRelacionados({
   presentacion,
@@ -17,11 +29,7 @@ export function EsqueletoDeRelacionados({
         <div className="flex min-h-11 items-center md:min-h-8">
           <Skeleton className="h-5 w-28" />
         </div>
-        <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-x-4 gap-y-3">
-          {[0, 1, 2].map((n) => (
-            <Skeleton key={n} className="h-20 w-full rounded-(--radius-md)" />
-          ))}
-        </div>
+        <EsqueletoDeLosGrupos />
       </section>
     )
   }

@@ -11,6 +11,7 @@ export {
   olvidarAltaDelOrigen,
 } from './infra/alta-por-origen.client'
 export {
+  buscarRelacionadosDelLead,
   leerPaginaDeLeadsDelVehiculo,
   leerPaginaDeVehiculosDelLead,
   leerVinculosDelVehiculo,

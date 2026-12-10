@@ -1,5 +1,6 @@
-// Lo que devuelven `vehiculo_relacionados()`, `lead_relacionados()` y sus páginas, pasado por Zod (acepta nulo donde la base lo da) y vuelto los tipos de
-// `relacionados.ts`. Una forma rota da `null`: la pantalla dice «No pudimos cargar los relacionados» en vez de caerse.
+// Lo que devuelven `vehiculo_relacionados()` y su página, pasado por Zod (acepta nulo donde la base lo da) y vuelto los tipos de `relacionados.ts`, y las
+// piezas que comparte con lo del lead (`relacionados-del-lead-lectura.ts`). Una forma rota da `null`: la pantalla dice «No pudimos cargar los relacionados»
+// en vez de caerse.
 import { z } from 'zod'
 import { conteoAcotado } from '@/shared/lib/conteo'
 import { CAMPOS_DE_NUMEROS, numerosDesde } from '@/shared/lib/numeros-de-lead'
@@ -11,10 +12,8 @@ import {
   type GrupoDeRelacionados,
   type LeadRelacionado,
   type PaginaDeRelacionados,
-  type RelacionadosDelLead,
   type RelacionadosDelVehiculo,
   type TipoDeRelacion,
-  type VehiculoRelacionado,
 } from './relacionados'
 
 const cotizacion = z.object({
@@ -32,18 +31,7 @@ const lead = z.object({
   ...CAMPOS_DE_NUMEROS,
 })
 
-const vehiculo = z.object({
-  id: z.guid(),
-  numero: z.number(),
-  titulo: z.string(),
-  actualizado_en: z.string(),
-  origen_id: z.guid(),
-  origen_nombre: z.string().nullable(),
-  portada: z.string().nullable(),
-  editable: z.boolean(),
-})
-
-const propio = {
+export const propio = {
   desde: z.string().nullable().optional(),
   nota: z.string().nullable().optional(),
   creado_en: z.string().optional(),
@@ -52,7 +40,6 @@ const propio = {
 }
 
 const filaDeLead = lead.extend(propio)
-const filaDeVehiculo = vehiculo.extend(propio)
 type PropioCrudo = {
   desde?: string | null
   nota?: string | null
@@ -93,21 +80,8 @@ function leadDesde(crudo: z.infer<typeof lead>): LeadRelacionado {
   }
 }
 
-function vehiculoDesde(crudo: z.infer<typeof vehiculo>): VehiculoRelacionado {
-  return {
-    vehiculoId: crudo.id,
-    numero: crudo.numero,
-    titulo: crudo.titulo,
-    actualizadoEn: crudo.actualizado_en,
-    origenId: crudo.origen_id,
-    origenNombre: crudo.origen_nombre,
-    portada: crudo.portada,
-    editable: crudo.editable,
-  }
-}
-
 // Las filas de un grupo; una sin su detalle rompe la forma (la pantalla no inventa lo que falta).
-function filasDe<Crudo extends PropioCrudo, Contraparte>(
+export function filasDe<Crudo extends PropioCrudo, Contraparte>(
   tipo: TipoDeRelacion,
   crudas: readonly Crudo[],
   contraparteDe: (fila: Crudo) => Contraparte,
@@ -123,16 +97,18 @@ function filasDe<Crudo extends PropioCrudo, Contraparte>(
   return filas
 }
 
-function grupoDe<Crudo extends PropioCrudo, Contraparte>(
+// Un grupo del resumen, con su conteo acotado a `tope` (la base lee una ventana de `tope + 1`).
+export function grupoDe<Crudo extends PropioCrudo, Contraparte>(
   tipo: TipoDeRelacion,
   grupo: { filas: readonly Crudo[]; leidos: number; ocultos: number; ventana_llena?: boolean },
   contraparteDe: (fila: Crudo) => Contraparte,
+  tope: number = TOPE_DEL_CONTEO_DE_RELACIONADOS,
 ): GrupoDeRelacionados<Contraparte> | null {
   const filas = filasDe(tipo, grupo.filas, contraparteDe)
   if (!filas) {
     return null
   }
-  const conteo = conteoAcotado(grupo.leidos, TOPE_DEL_CONTEO_DE_RELACIONADOS)
+  const conteo = conteoAcotado(grupo.leidos, tope)
   const visibles = grupo.leidos - grupo.ocultos
   return {
     tipo,
@@ -143,13 +119,13 @@ function grupoDe<Crudo extends PropioCrudo, Contraparte>(
   }
 }
 
-const grupoCrudo = <Fila extends z.ZodType>(fila: Fila) =>
+export const grupoCrudo = <Fila extends z.ZodType>(fila: Fila) =>
   z.object({
     filas: z.array(fila),
     leidos: z.number().int().nonnegative(),
     ocultos: z.number().int().nonnegative(),
   })
-const grupoDeCotizados = <Fila extends z.ZodType>(fila: Fila) =>
+export const grupoDeCotizados = <Fila extends z.ZodType>(fila: Fila) =>
   grupoCrudo(fila).extend({ ventana_llena: z.boolean() })
 
 const delVehiculo = z.object({
@@ -167,15 +143,7 @@ const delVehiculo = z.object({
   cotizados: grupoDeCotizados(filaDeLead).nullable(),
 })
 
-const delLead = z.object({
-  puedo_actuar: z.boolean(),
-  vinculados: grupoCrudo(filaDeVehiculo),
-  interesados: grupoCrudo(filaDeVehiculo),
-  cotizados: grupoDeCotizados(filaDeVehiculo).nullable(),
-})
-
 type FilaDeLeadCruda = z.infer<typeof filaDeLead>
-type FilaDeVehiculoCruda = z.infer<typeof filaDeVehiculo>
 
 // `vehiculo_relacionados(p_vehiculo)`.
 export function relacionadosDelVehiculoDesde(
@@ -212,47 +180,12 @@ export function relacionadosDelVehiculoDesde(
   }
 }
 
-// `lead_relacionados(p_lead)`.
-export function relacionadosDelLeadDesde(
-  leadId: string,
-  crudo: unknown,
-): RelacionadosDelLead | null {
-  const leido = delLead.safeParse(crudo)
-  if (!leido.success) {
-    return null
-  }
-  const { vinculados, interesados, cotizados } = leido.data
-  const vinculado = grupoDe('vinculado', vinculados, (fila: FilaDeVehiculoCruda) =>
-    vehiculoDesde(fila),
-  )
-  const interesado = grupoDe('interesado', interesados, (fila: FilaDeVehiculoCruda) =>
-    vehiculoDesde(fila),
-  )
-  const cotizado = cotizados
-    ? grupoDe('cotizado', cotizados, (fila: FilaDeVehiculoCruda) => vehiculoDesde(fila))
-    : null
-  if (!vinculado || !interesado || (cotizados && !cotizado)) {
-    return null
-  }
-  return {
-    leadId,
-    puedoActuar: leido.data.puedo_actuar,
-    grupos: { vinculado, interesado, cotizado },
-  }
-}
-
-const corte = z.object({ en: z.string(), id: z.guid() }).nullable().optional()
+export const corte = z.object({ en: z.string(), id: z.guid() }).nullable().optional()
 const paginaDeLeads = z.object({
   filas: z.array(filaDeLead),
   cortada: z.boolean(),
   siguiente: corte,
 })
-const paginaDeVehiculos = z.object({
-  filas: z.array(filaDeVehiculo),
-  cortada: z.boolean(),
-  siguiente: corte,
-})
-
 // `vehiculo_relacionados_pagina()`: leads.
 export function paginaDeLeadsDesde(
   tipo: TipoDeRelacion,
@@ -261,20 +194,6 @@ export function paginaDeLeadsDesde(
   const leida = paginaDeLeads.safeParse(crudo)
   const filas = leida.success
     ? filasDe(tipo, leida.data.filas, (fila: FilaDeLeadCruda) => leadDesde(fila))
-    : null
-  return leida.success && filas
-    ? { filas, cortada: leida.data.cortada, siguiente: leida.data.siguiente ?? null }
-    : null
-}
-
-// `lead_relacionados_pagina()`: vehículos.
-export function paginaDeVehiculosDesde(
-  tipo: TipoDeRelacion,
-  crudo: unknown,
-): PaginaDeRelacionados<VehiculoRelacionado> | null {
-  const leida = paginaDeVehiculos.safeParse(crudo)
-  const filas = leida.success
-    ? filasDe(tipo, leida.data.filas, (fila: FilaDeVehiculoCruda) => vehiculoDesde(fila))
     : null
   return leida.success && filas
     ? { filas, cortada: leida.data.cortada, siguiente: leida.data.siguiente ?? null }

@@ -12728,13 +12728,17 @@ export type Database = {
         }
         Returns: Json
       }
-      lead_relacionados: { Args: { p_lead: string; p_primeros?: number }; Returns: Json }
+      lead_relacionados: {
+        Args: { p_lead: string; p_primeros?: number; p_texto?: string }
+        Returns: Json
+      }
       lead_relacionados_pagina: {
         Args: {
           p_cursor_en?: string
           p_cursor_id?: string
           p_lead: string
           p_tamano?: number
+          p_texto?: string
           p_tipo: string
         }
         Returns: Json
