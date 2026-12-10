@@ -13,4 +13,5 @@ export { MenuDeVehiculoDeLaFicha } from '../features/acciones/components/menu-de
 export { PanelesDeVehiculo } from '../features/alta/components/paneles-de-vehiculo'
 export { PanelDeVitrina } from '../features/vitrina/components/panel-de-vitrina'
 export { DatosPrincipalesDelVehiculo } from '../features/ficha/components/datos-principales-del-vehiculo'
+export { ProveedorDeLaFichaCompleta } from '../features/ficha/components/ficha-completa/proveedor-de-la-ficha-completa'
 export { PanelesDelMenuDeLaFicha } from '../features/acciones/components/paneles-del-menu-de-la-ficha'

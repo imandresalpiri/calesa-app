@@ -70,10 +70,10 @@ async function alaFicha(page: Page, vehiculo: VehiculoDelTerreno, busqueda = '')
   )
 }
 
-// La caja de la foto de la cabecera (el botón que abre el visor) y la del «⋯»: el «⋯» va adentro.
+// La caja de la foto de la cabecera (el botón que abre la ficha completa) y la del «⋯»: el «⋯» va adentro.
 async function adentroDeLaFoto(page: Page, nombre: string): Promise<void> {
   const foto = await page
-    .getByRole('button', { name: /^Ver las fotos de / })
+    .getByRole('button', { name: /^Ver la ficha de / })
     .first()
     .boundingBox()
   const boton = await page.getByRole('button', { name: nombre }).first().boundingBox()
@@ -268,7 +268,7 @@ test('E2E ficha izquierda · «Datos principales» con los datos clave del orige
   await verMas.click()
   await expect(page).toHaveURL(/[?&]ver=ficha/)
   const ficha = page.getByRole('dialog', { name: t.principal.titulo })
-  await expect(ficha.getByRole('list', { name: `Fotos de ${t.principal.titulo}` })).toBeVisible()
+  await expect(ficha.getByRole('group', { name: `Fotos de ${t.principal.titulo}` })).toBeVisible()
   await expect(ficha.getByRole('region', { name: 'Datos principales', exact: true })).toBeVisible()
   await expect(ficha.getByRole('region', { name: 'Precio', exact: true })).toBeVisible()
   await expect(ficha.getByRole('region', { name: 'Aspecto E2E' })).toBeVisible()
