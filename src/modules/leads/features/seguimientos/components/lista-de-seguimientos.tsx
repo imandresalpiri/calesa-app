@@ -1,6 +1,7 @@
 'use client'
 
 import { MessageSquareTextIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { EstadoVacio } from '@/shared/ui/estados'
 import { puedeEditarSeguimiento } from '../../../entities/seguimiento'
 import type { useEliminarSeguimiento } from '../hooks/use-eliminar-seguimiento'
@@ -15,12 +16,24 @@ type Props = {
   eliminacion: ReturnType<typeof useEliminarSeguimiento>
   // En el bloque de la ficha: los primeros `tope`, en la línea de tiempo compacta. Sin él (el drawer «Ver todos»), todos, en tarjetas.
   tope?: number
+  // Lo que se dibuja en lugar de la lista mientras se busca (el esqueleto, el fallo o el vacío por búsqueda); sin esto, la lista.
+  enLugar?: ReactNode
 }
 
 // Los seguimientos, o el vacío. Editar y eliminar, sólo lo propio con la cartera.
-export function ListaDeSeguimientos({ seguimientos, zona, alEditar, eliminacion, tope }: Props) {
+export function ListaDeSeguimientos({
+  seguimientos,
+  zona,
+  alEditar,
+  eliminacion,
+  tope,
+  enLugar,
+}: Props) {
   const { puedoAnotar } = seguimientos
   const resumen = tope !== undefined
+  if (enLugar !== undefined) {
+    return enLugar
+  }
   if (seguimientos.lista.length === 0 && seguimientos.desde !== null) {
     return (
       <p className="text-(length:--text-sm) text-(--color-ink-faint)">

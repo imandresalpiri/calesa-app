@@ -66,6 +66,19 @@ describe('a qué pieza apunta un rechazo', () => {
     )
   })
 
+  it('un tono: la cabecera, la sección que lo lleva o la celda de su nodo; el de un grupo no tiene pieza', () => {
+    const conTonos = disenoDe([
+      seccion('base', [celda('a', { tono: 'marron' }), celda('b')], { tono: 'gris' }),
+    ])
+    const tono = (donde: string) => lugarDelRechazo(conTonos, { regla: 'tono_inexistente', donde })
+    expect(tono('cabecera')).toEqual(pieza({ pieza: 'cabecera' }))
+    expect(tono('base')).toEqual(pieza({ pieza: 'seccion', seccion: 'base' }))
+    expect(tono('a')).toEqual(pieza({ pieza: 'nodo', nodo: 'a' }))
+    // `b` no lleva tono propio: el rechazo nombra un grupo que se llama como él.
+    expect(tono('b')).toBeNull()
+    expect(tono('compra')).toBeNull()
+  })
+
   it('una fila sin celda va a «Sin lugar en la hoja»', () => {
     expect(lugarDelRechazo(d, { regla: 'nodo_sin_seccion', donde: 'libre' })).toEqual({
       tipo: 'sin_lugar',

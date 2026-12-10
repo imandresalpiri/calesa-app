@@ -144,6 +144,7 @@ export type DisenoEnLaBase = {
         ayuda?: { texto?: string; tabla?: string } | Record<string, unknown>[]
         nivel_ver?: string
         nivel_editar?: string
+        tono?: string
       }[]
     }[]
   }
@@ -237,6 +238,27 @@ export function publicarFormulaConElTotal(origenId: string): void {
     begin
       insert into public.formulas (origen_id, version, estado, definicion, params, diseno, visibilidad, nota, publicado_en)
       values (${literal(origenId)}::uuid, 1, 'publicada', v_def, v_par, v_dis, public._preparar_publicacion(v_def, v_par, v_dis, false), 'E2E total', now());
+    end $f$`)
+}
+
+// La fórmula de tres sumandos con «Precio» y «Flete» en el grupo «Compra» (con ese tono; con grupos ningún nodo declara su bucket: el tipo de cambio es el del
+// grupo) y el diseño de tres secciones: lo que necesita el recorrido del color de una celda (que pisa al de su grupo sólo en ella). Publica la versión 1.
+export function publicarFormulaConGrupo(origenId: string, tonoDelGrupo: string): void {
+  const conGrupo = {
+    ...definicion,
+    total_en: 'tc',
+    grupos: [{ id: 'compra', etiqueta: 'Compra', tono: tonoDelGrupo, bucket: 'origen' }],
+    nodos: definicion.nodos.map((n) => {
+      const { bucket: _bucket, ...resto } = n
+      return n.id === 'precio' || n.id === 'flete' ? { ...resto, grupo: 'compra' } : resto
+    }),
+  }
+  sql(`
+    do $f$
+    declare v_def jsonb := ${json(conGrupo)}; v_par jsonb := '{}'::jsonb; v_dis jsonb := ${json(diseno)};
+    begin
+      insert into public.formulas (origen_id, version, estado, definicion, params, diseno, visibilidad, nota, publicado_en)
+      values (${literal(origenId)}::uuid, 1, 'publicada', v_def, v_par, v_dis, public._preparar_publicacion(v_def, v_par, v_dis, false), 'E2E color', now());
     end $f$`)
 }
 

@@ -24,8 +24,8 @@ Leads (prospectos y clientes) con teléfono principal único y enmascarado salvo
 
 `leads`, `leads_campos`, `leads_campos_grupos`, `leads_telefonos`, `leads_asesores`, `leads_favoritos`, `leads_tachados`, `etiquetas`,
 `leads_etiquetas`, `tipos_seguimiento`, `seguimientos`, `recordatorios`, `embudos`, `embudos_etapas`, `oportunidades`, `accesos_portal`,
-`origenes_lead`, `tipos_lead`, `importaciones`, `ajustes_leads` (fila única con una versión por tarjeta: `embudo_`, `portal_`, `telefonos_`,
-`datos_principales_`, `alta_actualizado_en` y `alta_acomodo_actualizado_en`); `lotes_papelera` es compartida. **Todas sólo se
+`origenes_lead`, `tipos_lead`, `importaciones`, `ajustes_leads` (fila única con una versión `<tarjeta>_actualizado_en` por tarjeta);
+`lotes_papelera` es compartida. **Todas sólo se
 leen; se escriben por RPC** (`crear_lead`, `lead_*`, `seguimiento_*`, `oportunidad_*`…); se leen por `leads_vista`, `leads_cartera_vista` y
 RPC invocadoras. `leads_catalogos()`: una llamada para los catálogos.
 
@@ -33,7 +33,7 @@ RPC invocadoras. `leads_catalogos()`: una llamada para los catálogos.
 
 - **Privados recortados en la base:** un campo `solo_cartera` y el teléfono completo sólo llegan a la cartera del lead, aun con «todos» (y al
   dueño: deliberado), salvo el teléfono en `logistica_cliente_telefonos()` y `lead_ficha_por_trabajo()`. `leads.atributos` y `telefono_principal` sin grant: la app lee `leads_vista`.
-  Falla cerrada: a un ajeno sólo llegan las claves públicas del layout. Un privado ajeno no se encuentra filtrando.
+  Falla cerrada: a un ajeno sólo llegan las claves públicas del layout. Un privado ajeno no se encuentra filtrando ni buscando.
 - **Clase 1** (editar, teléfonos, seguimientos, recordatorios, portal, vehículos, oportunidades): cartera **y** permiso, vía `puede_actuar_lead()` o
   `_lead_mio()`, nunca `puede_lead(…, 'leads.editar')`; limbo, papelera, ajeno e inexistente dan el mismo `42501`. **Clase 2** (compartir,
   transferir, quitar, salir): el dueño o, con «todos», quien lo ve; nadie se da acceso a sí mismo (salvo `crear_lead` con `adoptar`). **Clase 3**
@@ -52,8 +52,9 @@ RPC invocadoras. `leads_catalogos()`: una llamada para los catálogos.
 - **Un origen o tipo de lead con leads se desactiva, no se elimina.** Siempre queda un tipo activo de cada clase; la clase no cambia. **Se razona
   por la clase, nunca por nombre o clave**. Un campo con datos no cambia de tipo ni se elimina.
 - **Seguimientos:** privado = sólo su autor; el detalle es un documento validado contra la lista blanca, nunca HTML ni `innerHTML`.
+- **Búsqueda en un bloque** (`p_texto`): sin término, la consulta de siempre; seguimientos, por la definidora `_seguimientos_del_lead_que_coinciden()`.
 - **Último contacto** (`ultimo_seguimiento_visible`, `proximo_recordatorio` de `leads_vista`): subconsultas `limit 1` por índice, invocadoras; un
-  último privado ajeno deja la fecha y nada más (`areas/leads/ultimo-contacto.sql`). Una columna más a `leads_vista` pasa por `medir-leads-ultimo-contacto`.
+  último privado ajeno deja la fecha y nada más. Una columna más a `leads_vista` pasa por `medir-leads-ultimo-contacto`.
 - **Papelera con causa:** `_lead_bloqueo()` da `{causa, motivo}`; el 23514 de `leads_papelera_enviar` lleva la causa en `hint` (`errorConCausa()`).
 - **CSV:** exportar sólo la cartera (`en_cartera = true`), tope 5.000, 5 por hora, apóstrofo ante `= + - @`. Importar pasa cada fila por
   `validarAlta()` y no adopta del limbo.
@@ -64,8 +65,8 @@ RPC invocadoras. `leads_catalogos()`: una llamada para los catálogos.
 - **`leads_asesores.lead_reciente_en`** copia `coalesce(ultimo_seguimiento_en, creado_en)` en **todas** las filas del lead, también las revocadas.
   Sólo la escriben `leads_asesores_creado_en()` y `leads_reciente_seguir()` (`leads_asesores_creado_en_guarda()`). Un `insert` con triggers apagados
   nombra las dos copias.
-- **Números:** `escribirNumeros()` en las listas (el global si llegó, si no el propio); la ficha, el propio a la vista y el global en
-  «Información del lead». Nadie pregunta por el permiso del global: la base lo manda o no.
+- **Números:** `escribirNumeros()` en las listas (el global si llegó, si no el propio); la ficha, el propio y el global en «Información del
+  lead». Nadie pregunta por el permiso del global.
 - **Datos principales:** `principalesVigentes()` salta uno borrado o apagado.
 - **Recordatorios:** el job `recordatorios-notificar` avisa una vez por hora fijada. La `ruta` nombra el lead sólo si su dueño aún lo tiene vivo en
   la cartera; si no, `/agenda?recordatorio=<id>`. Cambiar la hora reemplaza el aviso abierto. Leer: copiada en `_chat_mencion_visible`.

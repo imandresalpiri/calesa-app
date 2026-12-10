@@ -2,10 +2,8 @@ import 'server-only'
 import { errorDePostgrest, fallo, ok } from '@/shared/lib/errores'
 import { createClient } from '@/shared/lib/supabase/server'
 import { PRIMEROS_DE_RELACIONADOS } from '../../entities/relacionados'
-import {
-  relacionadosDelLeadDesde,
-  relacionadosDelVehiculoDesde,
-} from '../../entities/relacionados-lectura'
+import { relacionadosDelLeadDesde } from '../../entities/relacionados-del-lead-lectura'
+import { relacionadosDelVehiculoDesde } from '../../entities/relacionados-lectura'
 import type {
   LectorDeRelacionadosDelLead,
   LectorDeRelacionadosDelVehiculo,

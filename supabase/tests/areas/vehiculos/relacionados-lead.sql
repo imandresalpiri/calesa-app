@@ -218,9 +218,9 @@ begin
   end loop;
   if pg_temp.rm_estado(sin_vehiculos, format('select public.lead_relacionados(%L)', t ->> 'l')) <> '42501' then raise exception 'RL3: sin vehiculos.ver debía dar 42501'; end if;
   if pg_temp.rm_estado(a, format('select public.lead_relacionados_pagina(%L, ''otro'')', t ->> 'l')) <> '22023' then raise exception 'RL3: un tipo ajeno debía dar 22023'; end if;
-  if has_function_privilege('anon', 'public.lead_relacionados(uuid, int)', 'execute')
-     or has_function_privilege('anon', 'public.lead_relacionados_pagina(uuid, text, timestamptz, uuid, int)', 'execute')
-     or not has_function_privilege('authenticated', 'public.lead_relacionados_pagina(uuid, text, timestamptz, uuid, int)', 'execute') then
+  if has_function_privilege('anon', 'public.lead_relacionados(uuid, int, text)', 'execute')
+     or has_function_privilege('anon', 'public.lead_relacionados_pagina(uuid, text, timestamptz, uuid, int, text)', 'execute')
+     or not has_function_privilege('authenticated', 'public.lead_relacionados_pagina(uuid, text, timestamptz, uuid, int, text)', 'execute') then
     raise exception 'RL3: anon no debía poder ejecutarlas y authenticated sí';
   end if;
 end $$;

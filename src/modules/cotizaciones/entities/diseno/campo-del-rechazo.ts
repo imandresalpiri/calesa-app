@@ -3,7 +3,7 @@
 // (`diseno.secciones.2.items.0.ayuda.1.texto`) va a su bloque, con el resto de la ruta como clave. Nulo si no es nada de eso (el aviso general lo dice igual).
 import { piezaDelItem, type Diseno, type PiezaEnLaSeccion } from '../diseno'
 
-const DEL_ITEM = ['ancho', 'alto', 'letra', 'enfasis', 'alineacion']
+const DEL_ITEM = ['ancho', 'alto', 'letra', 'enfasis', 'alineacion', 'tono']
 const DE_LA_SECCION = [
   'ancho',
   'alto',

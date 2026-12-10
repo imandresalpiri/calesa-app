@@ -1,4 +1,4 @@
-// Los mutadores de forma del aspecto de las secciones y de los ítems (D60–D76, D110 y D115 de `_diseno_forma()` y `_diseno_forma_item()`), uno por marca
+// Los mutadores de forma del aspecto de las secciones y de los ítems (D60–D76, D110, D115 y D116 de `_diseno_forma()` y `_diseno_forma_item()`), uno por marca
 // como los de `mutadores-de-diseno-forma.ts`. Los de la cabecera (D35–D38) van allá, con los demás de la cabecera.
 import {
   deTipo,
@@ -67,4 +67,6 @@ export const MUTADORES_DE_FORMA_DEL_ASPECTO: readonly MutadorDeDiseno[] = [
   marca('D75', unItem(...TIPOS), { letra: ['gigante', 2] }),
   marca('D76', unItem(...TIPOS), { enfasis: ['cursiva', false] }),
   marca('D115', unItem(...TIPOS), { alineacion: ['centro', 'Abajo', true, null] }),
+  // El color propio de una celda: una clave (un tono en otro tipo de ítem es D42).
+  marca('D116', unItem('celda'), { tono: ['Compra', '#ff0000', 7, null] }),
 ]

@@ -521,7 +521,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Override descartado** — `overrides_descartados`: valor del usuario no aplicado.
 - **Interruptor (de la hoja)** — ítem `interruptor` sobre un nodo `bandera`.
 - **Atajos** — ítem `atajos`: chips que eligen una fila de una tabla.
-- **Color (del catálogo)** — `tonos` / `tono_*()`: color de la empresa, nombrado por clave. En la interfaz nunca «tono».
+- **Color (del catálogo)** — `tonos` / `tono_*()`: color de la empresa, nombrado por clave. En la interfaz nunca «tono». Lo nombran un grupo,
+  la cabecera, una sección o una celda (el de una celda pisa al de su grupo sólo en la hoja).
 - **Planilla EE. UU.** — `origenes.clave = 'planilla_usa'`: origen de ejemplo.
 - **Transporte (tabla por ruta)** — `transporte_usa_bolivia`, `transporte_usa_chile`: tarifa por tipo.
 - **Semilla del cotizador** — `supabase/semillas/cotizador-*.sql`: el cotizador de la demo (`pnpm semilla:cotizador`).
@@ -649,6 +650,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Bloque** — `<Bloque>`: sección de un formulario o panel; nunca se pliega.
 - **Bloque (de una ficha)** — `<BloqueDeFicha>`: parte de una ficha. No es `<Bloque>`.
 - **Índice (de una ficha)** — `<IndiceDeBloques>`: anclas a los bloques. No: «pestañas».
+- **Búsqueda en un bloque** — `?buscar_<bloque>=`, `<LupaDelBloque>`: la lupa de la cabecera de un bloque de una ficha; lee en la base
+  desde 2 caracteres. No: «filtro».
 - **Atajo** — `ATAJOS` / `useAtajo()`: tecla global.
 - **Filtro** — `EsquemaDeFiltros`: acota (u ordena) un listado.
 - **Modo de los filtros** — `?modo=ordenar`, `ModoDeFiltros`: «Filtrar» quita a quien no cumple; «Ordenar» lo deja abajo (**resto**, `p_cumplen`).

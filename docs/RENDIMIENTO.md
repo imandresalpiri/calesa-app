@@ -29,9 +29,9 @@ anota aquí). Tope = lo que se dibuja o se lee de una vez; presupuesto = lo que 
 
 A menos del 5 % de su tope (medido / tope):
 
-- JS en frío (KB gz): `/leads/[id]` 610,9 / 620 · `/leads` 560,6 / 590 · `/vehiculos/[id]` 535,7 / 550 · `/cotizaciones/nuevo` 501,8 / 510 ·
-  `/cotizaciones/[id]` 511,7 / 520 · `/cotizaciones` 409,9 / 420 · `/cotizaciones/papelera` 447 / 450 · `/logistica/vehiculo/[id]`
-  487,1 / 490 · `/logistica` 382,2 / 390, `/fase/[fase]` 391,5 / 400 · `/vehiculos` 514,1 / 530 · del origen `/fases` 464,6 / 470, `/planilla`
+- JS en frío (KB gz): `/leads/[id]` 624 / 630 · `/leads` 560,6 / 590 · `/vehiculos/[id]` 538,1 / 550 · `/cotizaciones/nuevo` 501,8 / 510 ·
+  `/cotizaciones/[id]` 511,7 / 520 · `/cotizaciones` 409,9 / 420 · `/cotizaciones/papelera` 447 / 450 ·
+  `/logistica` 382,2 / 390, `/fase/[fase]` 391,5 / 400 · `/vehiculos` 514,1 / 530 · del origen `/fases` 464,6 / 470, `/planilla`
   513,4 / 520, `/hoja` 429,9 / 430, `/tarjeta` 433,7 / 440, `/campos` 421,7 / 430, `/categorias` 422,5 / 430, `puesta-en-marcha/formula` 467,5 / 470.
 - Documento: `/perfil` 133,2 / 139 KB; la ficha del vehículo sobre `/perfil` 69,3 / 73 KB; `/cotizaciones/papelera` 488,5 / 490 KB.
 - Nodos y bytes: inventario con 100 filas 6.150 / 6.300 nodos; listado de leads con 100, 3.435 / 3.610; «De este vehículo» 5.327 /
@@ -53,6 +53,16 @@ A menos del 5 % de su tope (medido / tope):
   `router.refresh()` (por el aviso de vencidos, que `lead_ficha()` cuenta hasta 21).
 - Índices (parciales): `recordatorios_lead_pendientes_idx` y `recordatorios_lead_completados_idx`; ningún plan descarta filas. Mide
   como seguimientos.
+
+## Búsqueda en los bloques de la ficha del lead
+
+- Desde 2 caracteres, 300 ms tras la última tecla; gana la última respuesta; sin término, la consulta de siempre; ningún conteo exacto.
+- Seguimiento (3 + 1) y el drawer: los ids de `_seguimientos_del_lead_que_coinciden()` (definidora: la policy pregunta `puede_lead()`
+  por fila, ≈ 0,4 ms) por `seguimientos_lead_autor_idx` y `…_publicos_idx`; la página, por la PK. Los recordatorios, de quien mira: el
+  plan genérico los lee todos y ordena (1.000: 5 ms). Cotizaciones: 10 + 1 por `cotizaciones_lead_creado_idx`, el vehículo en una
+  subconsulta escalar (un `exists` en el `or` es un SubPlan con hash sobre todos los vehículos). Vehículos: 3 por grupo, ventana de 11.
+- `MEDIR_SOLO=medir-ficha-del-lead-buscar pnpm db:medir:volumen`, sin coincidencias (recorre todo lo del lead): Seguimiento y el drawer
+  ≈ 70 ms (≤ 100), el resto ≤ 35 (≤ 40), recordatorios ≈ 5 (≤ 10). Si Seguimiento pasa de 100: una columna `stored` sin tildes.
 
 ## Actividad
 

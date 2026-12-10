@@ -142,12 +142,15 @@ describe('el ancho en columnas y el catálogo de tonos', () => {
   })
 
   it('el contexto suma el catálogo a los tonos de los grupos; sin catálogo, los que el diseño nombra', () => {
-    const d = disenoDe([seccion('s', [celda('a')], { tono: 'verde' })])
+    const d = disenoDe([
+      seccion('s', [celda('a'), celda('b', { tono: 'rojo' })], { tono: 'verde' }),
+    ])
     expect(
       contextoDelEditor(formulaDePrueba, [], { tonos: ['verde', 'azul'] }).tonos,
     ).toStrictEqual(['verde', 'azul'])
     expect(contextoDelEditor(formulaDePrueba, [], { tonos: null, diseno: d }).tonos).toStrictEqual([
       'verde',
+      'rojo',
     ])
     expect(contextoDelEditor(formulaDePrueba, []).tonos).toStrictEqual([])
   })

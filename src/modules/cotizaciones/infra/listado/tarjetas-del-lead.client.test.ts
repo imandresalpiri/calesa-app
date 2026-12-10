@@ -99,6 +99,27 @@ describe('leerTarjetasDelLead', () => {
     expect((await leerTarjetasDelLead(LEAD)).ok).toBe(false)
   })
 
+  it('con texto, las que coinciden dentro del lead: cotizaciones_buscar con el mismo tamaño y la fila de más', async () => {
+    respuesta = {
+      data: Array.from({ length: 11 }, (_, i) => ({ ...fila(i), acotada: false })),
+      error: null,
+    }
+    const leido = await leerTarjetasDelLead(LEAD, 'hilux')
+    expect(llamadas[0]).toEqual([
+      'rpc',
+      'cotizaciones_buscar',
+      { p_texto: 'hilux', p_tamano: 10, p_lead: LEAD },
+    ])
+    expect(leido).toMatchObject({ ok: true, data: { hayMas: true } })
+    if (!leido.ok) throw new Error('debía leer')
+    expect(leido.data.filas).toHaveLength(10)
+  })
+
+  it('un texto de menos de 2 caracteres no llega a la base', async () => {
+    expect((await leerTarjetasDelLead(LEAD, 'h')).ok).toBe(false)
+    expect(llamadas).toHaveLength(0)
+  })
+
   it('un id que no es guid ni llega a la base', async () => {
     expect((await leerTarjetasDelLead('no-es-guid')).ok).toBe(false)
     expect(llamadas).toHaveLength(0)

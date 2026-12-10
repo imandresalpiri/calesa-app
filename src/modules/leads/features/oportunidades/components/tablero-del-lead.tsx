@@ -8,7 +8,7 @@ import {
   type Announcements,
   type CollisionDetection,
 } from '@dnd-kit/core'
-import { useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import type { EtapaGuardada } from '../../../entities/embudo'
 import type { OportunidadDelLead } from '../../../entities/oportunidad'
 import type { TableroDelLead } from '../../../entities/tablero-del-lead'
@@ -26,6 +26,8 @@ type Props = {
   alPedirMotivo: (o: OportunidadDelLead, etapa: EtapaGuardada) => void
   alEditar: (o: OportunidadDelLead) => void
   alEliminar: (o: OportunidadDelLead) => void
+  // El término de la búsqueda del bloque, ya con lo suyo leído (nulo sin búsqueda o mientras se lee).
+  termino?: string | null
 }
 
 export const INSTRUCCIONES_DE_MOVIDA =
@@ -58,6 +60,31 @@ function anuncios(
   }
 }
 
+// Con un término, la fila de columnas se corre de costado hasta la primera etapa con algo encontrado: lo encontrado en «Ganado» quedaría fuera
+// de la vista, detrás de columnas vacías. Una vez por término y embudo: mover una después no corre la fila.
+function useALaPrimeraConAlgo(
+  tablero: TableroDelLead<OportunidadDelLead>,
+  termino: string | null | undefined,
+) {
+  const fila = useRef<HTMLDivElement>(null)
+  const hecha = useRef<string | null>(null)
+  const primera = tablero.columnas.find((c) => c.oportunidades.length > 0)?.etapa.id ?? null
+  const clave = termino ? `${termino}|${tablero.embudo.id}` : null
+  useEffect(() => {
+    if (clave === null || primera === null || hecha.current === clave) {
+      return
+    }
+    hecha.current = clave
+    const contenedor = fila.current
+    const columna = contenedor?.querySelector<HTMLElement>(`[data-etapa="${primera}"]`)
+    if (contenedor && columna) {
+      const desde = contenedor.getBoundingClientRect().left
+      contenedor.scrollLeft += columna.getBoundingClientRect().left - desde
+    }
+  }, [clave, primera])
+  return fila
+}
+
 // El embudo del lead: una columna por etapa con las oportunidades de este lead, que se mueven arrastrando una a otra columna (mouse o teclado,
 // `@dnd-kit`; el celular las mueve con «Mover a» del «⋯»). Soltar en una ganada o en otra abierta la mueve ya (vuelve y avisa si la base la rechaza);
 // en una perdida pide el motivo, como «Mover a». Todo el código del arrastre llega en este componente, que se pide con `diferido()`.
@@ -69,8 +96,10 @@ export function TableroDelLeadConArrastre({
   alPedirMotivo,
   alEditar,
   alEliminar,
+  termino,
 }: Props) {
   const id = useId()
+  const fila = useALaPrimeraConAlgo(tablero, termino)
   const etapas = tablero.embudo.etapas
   const lista = tablero.columnas.flatMap((c) => c.oportunidades)
   const arrastre = useArrastreDelTablero({ etapas, lista, alMover, alPedirMotivo })
@@ -105,6 +134,7 @@ export function TableroDelLeadConArrastre({
       {/* Desde 36 rem de bloque (en rem: con el texto al 200 % cae a la lista), una fila de columnas que se desplaza de costado; por debajo, las
           etapas una bajo otra. El margen y el relleno dejan ver el aro de foco de lo que toca el borde. */}
       <div
+        ref={fila}
         role="group"
         aria-label={`Etapas de «${tablero.embudo.nombre}»`}
         className="-mx-1 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 px-1 pb-2 @xl/oportunidades:flex @xl/oportunidades:overflow-x-auto"

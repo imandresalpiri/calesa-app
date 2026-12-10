@@ -15,15 +15,15 @@ const COLOR_NUEVO = 'nuevo'
 type Props = {
   // Los colores que ya hay (para decir el nombre repetido y el tope antes de enviar).
   catalogo: readonly TonoDelCatalogo[]
-  // El selector «Color» de la sección, que recibe el foco al cerrar.
+  // El selector «Color» de la pieza, que recibe el foco al cerrar.
   idDelSelector: string
   ocupado: boolean
   alCrear: (color: ColorCreado) => void
 }
 
-// «+ Nuevo color» bajo el selector de color de una sección, en el inspector de la hoja: abre «Nuevo color» (`?color=nuevo`), que lo crea en el catálogo; quien
+// «+ Nuevo color» bajo el selector de color de una sección o de una celda, en el inspector de la hoja: abre «Nuevo color» (`?color=nuevo`), que lo crea en el catálogo; quien
 // lo monta lo deja elegido. El modal se pide al abrirse por primera vez y lleva `key` por apertura: cada una empieza de cero, con un intento nuevo.
-export function NuevoColorDeLaSeccion({ catalogo, idDelSelector, ocupado, alCrear }: Props) {
+export function NuevoColorDeLaPieza({ catalogo, idDelSelector, ocupado, alCrear }: Props) {
   const panel = usePanelPorUrl(COLOR_NUEVO, [], { clave: CLAVE_DEL_COLOR })
   const montar = useAbiertoAlgunaVez(panel.abierto)
   const [apertura, setApertura] = useState(0)

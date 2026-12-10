@@ -118,6 +118,13 @@ export type LectorDeMasOportunidades = (pedido: {
   antes: CursorDeOportunidades
 }) => Promise<Resultado<PaginaDeOportunidadesDelLead>>
 
+// La búsqueda del bloque (`?buscar_oportunidades=`): una página de las que coinciden con el texto (título, embudo o etapa), de a
+// `TAMANO_DE_VER_MAS`, leída en el navegador. Sin cursor: lo demás está en «Ver en el embudo».
+export type LectorDeOportunidadesBuscadas = (pedido: {
+  leadId: string
+  texto: string
+}) => Promise<Resultado<PaginaDeOportunidadesDelLead>>
+
 // El aviso de antes de crear: las primeras del lead (`LEIDAS_PARA_EL_AVISO`), leídas en el navegador al abrir el modal.
 export type LectorDelAvisoDeOportunidades = (
   leadId: string,

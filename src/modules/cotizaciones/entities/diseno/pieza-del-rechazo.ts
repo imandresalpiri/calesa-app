@@ -138,6 +138,14 @@ const conSeccion = (d: Diseno, donde: string | undefined) => {
   return s === undefined ? null : deLaSeccion(s.id)
 }
 
+// La celda del nodo que lleva su propio tono (`tono_inexistente` de una celda nombra su nodo).
+function celdaConTono(d: Diseno, nodo: string | undefined): LugarEnLaHoja | null {
+  const celda = items(d).find(
+    (it) => it.tipo === 'celda' && it.nodo === nodo && it.tono !== undefined,
+  )
+  return celda === undefined ? null : pieza(piezaDelItemDeLaHoja(celda))
+}
+
 const RESOLVER: Record<QueNombra, (d: Diseno, r: Rechazo) => LugarEnLaHoja | null> = {
   campo: (d, r) => delCampo(d, r.campo),
   seccion: (d, r) => conSeccion(d, r.donde),
@@ -150,7 +158,8 @@ const RESOLVER: Record<QueNombra, (d: Diseno, r: Rechazo) => LugarEnLaHoja | nul
   cabecera: () => CABECERA,
   sin_lugar: (_d, r) => (r.donde === undefined ? null : { tipo: 'sin_lugar', nodo: r.donde }),
   // El tono de un grupo es de la planilla: en la hoja no tiene pieza.
-  tono: (d, r) => (r.donde === 'cabecera' ? CABECERA : conSeccion(d, r.donde)),
+  tono: (d, r) =>
+    r.donde === 'cabecera' ? CABECERA : (conSeccion(d, r.donde) ?? celdaConTono(d, r.donde)),
   rejilla: (d, r) => deLaRejilla(d, r.donde),
 }
 

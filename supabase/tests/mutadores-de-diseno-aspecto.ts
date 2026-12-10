@@ -1,6 +1,6 @@
 // Los mutadores cruzados del aspecto (corpus de `validar_diseno()`): uno válido, que pone aspecto al azar en la cabecera, una sección o un ítem
-// (las escalas de `entities/diseno.ts` y, de color, un tono del contexto), y uno que nombra un tono que el catálogo no tiene desde la cabecera o
-// una sección (`tono_inexistente`, tras los grupos).
+// (las escalas de `entities/diseno.ts` y, de color, un tono del contexto en la cabecera, una sección o a veces una celda), y uno que nombra un tono
+// que el catálogo no tiene desde la cabecera, una sección o una celda (`tono_inexistente`, tras los grupos).
 import {
   ALINEACIONES_DE_SECCION,
   ASPECTO_POR_DEFECTO,
@@ -11,6 +11,7 @@ import {
   SEPARACIONES,
 } from '@/modules/cotizaciones/entities/diseno'
 import {
+  deTipo,
   itemsDe,
   raiz,
   secciones,
@@ -41,7 +42,7 @@ function aspectoDeSeccion(o: Objeto, e: Entrada, azar: Azar): string {
   return 'seccion'
 }
 
-function aspectoDeItem(o: Objeto, azar: Azar): string {
+function aspectoDeItem(o: Objeto, e: Entrada, azar: Azar): string {
   const columnas = entre(azar, 1, 12)
   o['ancho'] =
     o['tipo'] === 'celda' && azar.entero(3) === 0
@@ -51,6 +52,10 @@ function aspectoDeItem(o: Objeto, azar: Azar): string {
   o['letra'] = uno(azar, LETRAS)
   o['enfasis'] = uno(azar, ENFASIS)
   o['alineacion'] = uno(azar, ALINEACIONES_DE_SECCION)
+  // El color propio, sólo en una celda y a veces (sin él, el de su grupo).
+  const tono =
+    o['tipo'] === 'celda' && azar.entero(2) === 0 ? elegir(azar, e.contexto.tonos) : undefined
+  if (tono !== undefined) o['tono'] = tono
   return String(o['tipo'])
 }
 
@@ -73,7 +78,7 @@ export const MUTADORES_DEL_ASPECTO: readonly MutadorDeDiseno[] = [
       const s = elegir(azar, secciones(e))
       if (donde === 1 && s) return `aspecto_al_azar(${aspectoDeSeccion(s, e, azar)})`
       const it = elegir(azar, itemsDe(e))?.it
-      return it ? `aspecto_al_azar(${aspectoDeItem(it, azar)})` : null
+      return it ? `aspecto_al_azar(${aspectoDeItem(it, e, azar)})` : null
     },
   },
   {
@@ -82,9 +87,15 @@ export const MUTADORES_DEL_ASPECTO: readonly MutadorDeDiseno[] = [
       const fuera = 'fuera_del_catalogo'
       if (e.contexto.tonos.includes(fuera)) return null
       const c = cabecera(e)
-      if (azar.entero(3) === 0 && c) {
+      const donde = azar.entero(3)
+      if (donde === 0 && c) {
         c['tono'] = fuera
         return 'tono_del_diseno_fuera_del_catalogo(cabecera)'
+      }
+      const celda = donde === 1 ? elegir(azar, itemsDe(e, deTipo('celda')))?.it : undefined
+      if (celda) {
+        celda['tono'] = fuera
+        return `tono_del_diseno_fuera_del_catalogo(${String(celda['nodo'])})`
       }
       const s = elegir(azar, secciones(e))
       if (!s) return null

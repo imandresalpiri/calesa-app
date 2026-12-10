@@ -3,6 +3,7 @@ import type { Embudo, EtapaGuardada } from './embudo'
 import { rutaDelEmbudoDelLead } from './embudo-del-lead'
 import {
   OPORTUNIDADES_POR_COLUMNA,
+  embudoDeLaBusqueda,
   embudoDeLaFicha,
   etapaDeDestino,
   etapaVecina,
@@ -120,5 +121,31 @@ describe('vacioDelTablero', () => {
   it('nombra el embudo; sin embudo, lo dice sin nombre', () => {
     expect(vacioDelTablero('Ventas')).toBe('Sin oportunidades en «Ventas».')
     expect(vacioDelTablero(null)).toBe('Sin oportunidades.')
+  })
+})
+
+describe('embudoDeLaBusqueda', () => {
+  const embudos = [VENTAS, REPUESTOS]
+
+  it('el de siempre si algo de lo encontrado está en él', () => {
+    const encontradas = [una('a', 'e1', 'repuestos'), una('b', 'e2', 'ventas')]
+    expect(embudoDeLaBusqueda(embudos, 'ventas', encontradas)).toBe(VENTAS)
+  })
+
+  it('si no, el primero, en el orden de los embudos, que tiene algo (una eliminada no cuenta)', () => {
+    expect(embudoDeLaBusqueda(embudos, 'ventas', [una('a', 'e1', 'repuestos')])).toBe(REPUESTOS)
+    expect(embudoDeLaBusqueda(embudos, null, [una('a', 'e1', 'repuestos')])).toBe(REPUESTOS)
+    expect(embudoDeLaBusqueda(embudos, 'repuestos', [una('a', 'e1', 'repuestos', true)])).toBe(
+      REPUESTOS,
+    )
+    expect(embudoDeLaBusqueda(embudos, 'repuestos', [una('a', 'e1', 'ventas', true)])).toBe(
+      REPUESTOS,
+    )
+  })
+
+  it('sin nada encontrado, el de siempre (y el de por defecto si el de siempre ya no está)', () => {
+    expect(embudoDeLaBusqueda(embudos, 'repuestos', [])).toBe(REPUESTOS)
+    expect(embudoDeLaBusqueda(embudos, 'otro', [])).toBe(VENTAS)
+    expect(embudoDeLaBusqueda([], 'ventas', [una('a', 'e1')])).toBeNull()
   })
 })

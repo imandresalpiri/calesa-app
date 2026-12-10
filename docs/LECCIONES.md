@@ -39,6 +39,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Cambiar argumentos o retorno: `drop` + `create` (parámetro nuevo al final, con default), o quedan dos sobrecargas; repite `revoke`/`grant`.
 - Cruza las funciones que redefine tu migración con las de `main` y de los PR de delante (también `"public"."x"`): la que corre después borra lo de la otra sin conflicto en git.
 - Trigger cuyo `when` nombra `old`: no puede ser de `insert`, se parte.
+- Función IMMUTABLE que sostiene un índice de expresión (`_tonos_del_diseno()`): al cambiarla, `reindex` de ese índice en la misma migración; el índice guarda lo que devolvía la vieja.
 - Columna sólo visual (posición de una caja): `when` en `trg_auditar_cambio` y `trg_actualizado_en`, `update of` en `web_revalidar`.
 - Permiso nuevo o `aplicado_en` cambiado: también en `supabase/seed.sql` (lo pisa con `on conflict … do update`); re-ejecuta la migración sobre la base sembrada.
 - La nube puede tener otros valores: valida en la RPC; un `check` nuevo nace `not valid` y se valida aparte.
@@ -202,6 +203,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Índice de cursor `(creado_en, id) < (c, i)`: las dos columnas en el sentido del orden.
 - Índice sin uso sobre una columna que cambia en cada escritura: bórralo (vuelve no-HOT el update).
 - «Le queda alguna» por lote: `(select true … limit 1)`, no `exists`, en **una** sentencia: cada una reevalúa la RLS (≈ 0,4 ms).
+- Un `exists` dentro de un `or`: `coalesce((select true … ), false)`; si no, un SubPlan con hash lee toda la tabla visible.
 - Alcance resuelto una vez en una `security definer` con el predicado de la policy, no un `puede_*` por fila de hijas.
 - Plan genérico con varios filtros: recorre el índice por lotes y filtra en plpgsql.
 - Cursor: el id de una fila visible resuelto por PK, nunca la clave de un grupo.

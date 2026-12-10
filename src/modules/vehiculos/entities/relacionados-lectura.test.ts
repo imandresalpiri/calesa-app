@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  paginaDeLeadsDesde,
-  relacionadosDelLeadDesde,
-  relacionadosDelVehiculoDesde,
-} from './relacionados-lectura'
+import { paginaDeLeadsDesde, relacionadosDelVehiculoDesde } from './relacionados-lectura'
 
 const V = '00000000-0000-4000-8000-0000000000b1'
 const L = '00000000-0000-4000-8000-0000000000c1'
@@ -105,41 +101,6 @@ describe('relacionadosDelVehiculoDesde', () => {
     expect(relacionadosDelVehiculoDesde(V, delVehiculo({ origen_id: 'no' }))).toBeNull()
     expect(relacionadosDelVehiculoDesde(V, { editable: true })).toBeNull()
     expect(relacionadosDelVehiculoDesde(V, null)).toBeNull()
-  })
-})
-
-const vehiculo = (extra: object = {}) => ({
-  id: V,
-  numero: 9,
-  titulo: 'Toyota Hilux',
-  actualizado_en: '2026-11-14T10:00:00+00:00',
-  origen_id: O,
-  origen_nombre: 'USA',
-  portada: null,
-  editable: false,
-  ...extra,
-})
-
-describe('relacionadosDelLeadDesde', () => {
-  it('arma los grupos de vehículos y la bandera de la cartera', () => {
-    const r = relacionadosDelLeadDesde(L, {
-      puedo_actuar: false,
-      vinculados: grupo([vehiculo({ desde: '2026-10-01T00:00:00+00:00' })]),
-      interesados: grupo([], 3, 3),
-      cotizados: null,
-    })
-    expect(r?.puedoActuar).toBe(false)
-    expect(r?.grupos.vinculado.filas[0]?.contraparte).toMatchObject({
-      vehiculoId: V,
-      titulo: 'Toyota Hilux',
-      origenId: O,
-    })
-    expect(r?.grupos.interesado).toMatchObject({
-      ocultos: 3,
-      conteo: { n: 3, hayMas: false },
-      filas: [],
-    })
-    expect(r?.grupos.cotizado).toBeNull()
   })
 })
 

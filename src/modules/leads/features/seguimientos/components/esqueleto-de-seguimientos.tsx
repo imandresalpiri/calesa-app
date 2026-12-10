@@ -29,9 +29,23 @@ function FilaDeLaLinea() {
 }
 
 // Mientras llega lo de seguimientos, con la forma real: en el bloque «Seguimiento» de la ficha (`resumen`), la fila del título (el texto y
-// los cuadrados del «+» y el «⋯»), la fila del recordatorio y tres de la línea de tiempo; en «Ver todos» (`linea`), el botón y tres
-// seguimientos. Del alto aproximado de lo que viene: un salto al bloque de abajo no se mueve. Sin `h2`: el índice enfoca el del bloque.
-export function EsqueletoDeSeguimientos({ forma = 'resumen' }: { forma?: 'resumen' | 'linea' }) {
+// los cuadrados de la lupa, el «+» y el «⋯»), la fila del recordatorio y tres de la línea de tiempo; en «Ver todos» (`linea`), el botón y
+// tres seguimientos; la primera lectura de una búsqueda en el bloque (`busqueda`), las tres de la línea. Del alto aproximado de lo que
+// viene: un salto al bloque de abajo no se mueve. Sin `h2`: el índice enfoca el del bloque.
+export function EsqueletoDeSeguimientos({
+  forma = 'resumen',
+}: {
+  forma?: 'resumen' | 'linea' | 'busqueda'
+}) {
+  if (forma === 'busqueda') {
+    return (
+      <div aria-hidden className="grid gap-3">
+        <FilaDeLaLinea />
+        <FilaDeLaLinea />
+        <FilaDeLaLinea />
+      </div>
+    )
+  }
   if (forma === 'linea') {
     return (
       <div aria-hidden className="grid gap-3">
@@ -45,6 +59,7 @@ export function EsqueletoDeSeguimientos({ forma = 'resumen' }: { forma?: 'resume
       <div className="flex items-center gap-1">
         <Skeleton className="h-5 w-28 grow-0" />
         <span className="grow" />
+        <Skeleton className="size-[44px] md:size-8" />
         <Skeleton className="size-[44px] md:size-8" />
         <Skeleton className="size-[44px] md:size-8" />
       </div>

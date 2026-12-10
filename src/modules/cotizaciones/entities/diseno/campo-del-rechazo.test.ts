@@ -35,6 +35,12 @@ describe('campoDelRechazo', () => {
       pieza: 'cabecera',
       clave: 'tono',
     })
+    expect(campoDelRechazo('diseno.secciones.1.items.0.tono', d)).toStrictEqual({
+      pieza: 'item',
+      seccionId: 't',
+      item: { tipo: 'celda', nodo: 'c' },
+      clave: 'tono',
+    })
   })
 
   it('lo de la ayuda de una celda va a su bloque, con el resto de la ruta', () => {

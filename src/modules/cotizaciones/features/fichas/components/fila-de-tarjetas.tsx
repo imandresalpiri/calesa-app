@@ -14,6 +14,8 @@ type Props = {
   children: ReactNode
   // A dónde lleva la última tarjeta, «Ver más» (el listado filtrado); nulo si no hay más que ver.
   verMas: string | null
+  // Lo que dice esa tarjeta; sin él, «Ver más».
+  textoDeVerMas?: string | undefined
 }
 
 // Las flechas van a la altura de la imagen de la tarjeta (no al centro de la fila): ahí tapan sólo la imagen y no el número ni el total.
@@ -23,7 +25,7 @@ const FLECHA =
 // La fila de tarjetas de una ficha (`docs/GLOSARIO.md` › «Fila de tarjetas»): las cotizaciones una al lado de la otra, que se desliza de costado con el dedo o la rueda (con
 // `snap`, cada tarjeta se detiene al empezar), con flechas ‹ › en escritorio y un degradado en el borde que dice que sigue (`useDesborde`). Sin barra visible que robe alto. Al
 // final, la tarjeta «Ver más». Es una lista: cada tarjeta es un ítem y su botón es la parada de Tab; el foco desplaza la fila hasta la tarjeta.
-export function FilaDeTarjetas({ etiqueta, children, verMas }: Props) {
+export function FilaDeTarjetas({ etiqueta, children, verMas, textoDeVerMas = 'Ver más' }: Props) {
   const fila = useRef<HTMLUListElement>(null)
   const desborde = useDesborde(fila)
   const mover = (sentido: -1 | 1) => {
@@ -51,7 +53,7 @@ export function FilaDeTarjetas({ etiqueta, children, verMas }: Props) {
               href={verMas as Route}
               className="flex min-h-11 w-full items-center justify-center rounded-(--radius-card) border border-dashed border-(--color-line) p-4 text-center font-medium text-(--color-primario) outline-none hover:bg-(--color-surface-2) focus-visible:shadow-(--shadow-focus)"
             >
-              Ver más
+              {textoDeVerMas}
             </Link>
           </li>
         )}

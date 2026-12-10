@@ -1,33 +1,79 @@
 'use client'
 
 import { useEffect, useEffectEvent } from 'react'
+import { ResultadoDeLaBusqueda } from '@/shared/ui/ficha-en-bloques/resultado-de-la-busqueda'
+import type { BusquedaDelBloque } from '@/shared/ui/ficha-en-bloques/use-busqueda-del-bloque'
 import { rutaDelListado } from '../../../../entities/ruta-de-la-hoja'
+import { EsqueletoDeLasTarjetas } from '../../../fichas/components/esqueleto-de-las-tarjetas'
+import { useTarjetasBuscadasDelLead } from '../../hooks/use-tarjetas-buscadas-del-lead'
 import { useTarjetasDelLead } from '../../hooks/use-tarjetas-del-lead'
 import { TarjetasDeLaFicha, type PropsDeTarjetasDeLaFicha } from './tarjetas-de-la-ficha'
 
 export type PropsDeLasTarjetasDelLead = Pick<
   PropsDeTarjetasDeLaFicha,
   'Imagen' | 'compartir' | 'dialogos' | 'usarMenus'
-> & { leadId: string }
+> & {
+  leadId: string
+  // La lupa del título del bloque (`useBusquedaDeLasCotizacionesDelLead()`): con un término, las tarjetas son las que coinciden.
+  busqueda?: BusquedaDelBloque | undefined
+}
+
+const ETIQUETA = 'Cotizaciones del lead'
 
 // Las cotizaciones de la ficha del lead: las últimas 10 que quien mira ve (la RLS recorta), la más reciente primero, en una fila de tarjetas con «Ver más» a
-// `/cotizaciones?lead=` si hay más. Se lee al montarse, desde el navegador. Quien la monta pone `key={leadId}`.
-export function TarjetasDelLead({
-  leadId,
-  Imagen,
-  compartir,
-  usarMenus,
-  dialogos,
-}: PropsDeLasTarjetasDelLead) {
+// `/cotizaciones?lead=` si hay más. Se lee al montarse, desde el navegador. Quien la monta pone `key={leadId}`. Con un término en la lupa, las 10 más recientes que
+// coinciden (`ResultadoDeLaBusqueda`: atenuadas mientras llega otra, «No se pudo buscar», «Nada con «…»») y «Ver todas en Cotizaciones» a `/cotizaciones?lead=&q=`; la
+// lectura de siempre corre recién sin término.
+export function TarjetasDelLead({ leadId, busqueda, ...resto }: PropsDeLasTarjetasDelLead) {
+  const termino = busqueda?.termino ?? null
   const lectura = useTarjetasDelLead(leadId)
-  const leerAlMontar = useEffectEvent(lectura.leerLaPrimera)
+  const buscada = useTarjetasBuscadasDelLead(leadId, termino)
+  const leerLaPrimera = useEffectEvent(lectura.leerLaPrimera)
+  const sinTermino = termino === null
   useEffect(() => {
-    leerAlMontar()
-  }, [])
+    if (sinTermino) {
+      leerLaPrimera()
+    }
+  }, [sinTermino])
   const { leido } = lectura
+  if (termino !== null && busqueda) {
+    return (
+      <ResultadoDeLaBusqueda
+        lectura={buscada}
+        termino={termino}
+        vacio={(datos) => datos.filas.length === 0}
+        esqueleto={<EsqueletoDeLasTarjetas />}
+        alLimpiar={busqueda.limpiar}
+      >
+        {(datos) => (
+          <TarjetasDeLaFicha
+            {...resto}
+            etiqueta={ETIQUETA}
+            tituloDelError="No se pudo buscar"
+            lectura={{
+              leida: true,
+              fallo: false,
+              alReintentar: buscada.reintentar,
+              // Un cambio en una tarjeta mientras se busca: la búsqueda se repite y lo de siempre también, si ya se había leído (cerrar la lupa no muestra lo viejo).
+              alReleer: () => {
+                buscada.reintentar()
+                if (leido !== null) {
+                  lectura.reintentar()
+                }
+              },
+            }}
+            filas={datos.filas}
+            verMas={datos.hayMas ? rutaDelListado({ lead: leadId, q: termino }) : null}
+            textoDeVerMas="Ver todas en Cotizaciones"
+          />
+        )}
+      </ResultadoDeLaBusqueda>
+    )
+  }
   return (
     <TarjetasDeLaFicha
-      etiqueta="Cotizaciones del lead"
+      {...resto}
+      etiqueta={ETIQUETA}
       tituloDelError="No pudimos cargar las cotizaciones."
       lectura={{
         leida: leido !== null,
@@ -37,10 +83,6 @@ export function TarjetasDelLead({
       }}
       filas={leido?.filas ?? []}
       verMas={leido?.hayMas === true ? rutaDelListado({ lead: leadId }) : null}
-      Imagen={Imagen}
-      compartir={compartir}
-      usarMenus={usarMenus}
-      dialogos={dialogos}
     />
   )
 }

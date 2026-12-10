@@ -5,7 +5,8 @@ import type { ReactNode } from 'react'
 import { CLAVE_DE_CURSOR, cumpleElMinimo } from '@/shared/lib/filtros'
 import { EstadoPaginaSinFilas, EstadoSinResultados, EstadoVacio } from '@/shared/ui/estados'
 import { useFiltrosDelListado } from '@/shared/ui/filtros'
-import { MINIMO_DE_BUSQUEDA_DE_COTIZACIONES } from '../../../entities/listado/filtros-del-listado'
+import { minimoDelListado, queBuscaElListado } from '../../../entities/listado/filtros-del-listado'
+import { CLAVE_DE_LEAD } from '../../../entities/ruta-de-la-hoja'
 import { EnlaceVerTodas, EnlaceVerTodosLosOrigenes } from './aviso-de-lo-filtrado'
 
 type Props = {
@@ -23,7 +24,8 @@ type Props = {
 function SinResultados() {
   const filtros = useFiltrosDelListado()
   const texto = filtros.valores.busqueda.trim()
-  if (!cumpleElMinimo(texto, MINIMO_DE_BUSQUEDA_DE_COTIZACIONES)) {
+  const lead = useSearchParams().get(CLAVE_DE_LEAD)
+  if (!cumpleElMinimo(texto, minimoDelListado(lead))) {
     return <EstadoSinResultados alLimpiar={filtros.limpiar} />
   }
   return (
@@ -32,7 +34,7 @@ function SinResultados() {
         filtros.buscar('')
       }}
       etiquetaDeLimpiar="Limpiar búsqueda"
-      descripcion={`Ninguna cotización coincide con «${texto}». Busca por número, título, cliente, vehículo o autor.`}
+      descripcion={`Ninguna cotización coincide con «${texto}». Busca por ${queBuscaElListado(lead)}.`}
     />
   )
 }
@@ -41,8 +43,12 @@ function SinResultados() {
 // o el de primera vez. Si los filtros ordenan, sólo la búsqueda puede haberla vaciado.
 export function SinFilas({ accionDeVacio, vacioDeLoFiltrado, origen, ordena }: Props) {
   const filtros = useFiltrosDelListado()
-  const hayCursor = useSearchParams().has(CLAVE_DE_CURSOR)
-  const busca = cumpleElMinimo(filtros.valores.busqueda.trim(), MINIMO_DE_BUSQUEDA_DE_COTIZACIONES)
+  const parametros = useSearchParams()
+  const hayCursor = parametros.has(CLAVE_DE_CURSOR)
+  const busca = cumpleElMinimo(
+    filtros.valores.busqueda.trim(),
+    minimoDelListado(parametros.get(CLAVE_DE_LEAD)),
+  )
   if (ordena ? busca : filtros.hayFiltros) {
     return <SinResultados />
   }

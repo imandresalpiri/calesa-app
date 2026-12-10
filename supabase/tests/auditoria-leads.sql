@@ -122,8 +122,11 @@ declare
     ('leads_vista_por_ids(uuid[])', 'L'),
     -- Un sí o un no sobre la propia cartera de quien llama (5a-5: por dónde leer «míos»); no recibe un lead ni devuelve un número.
     ('leads_cartera_corta()', 'L'),
-    ('lead_seguimientos(uuid,timestamp with time zone,uuid,integer)', 'L'),
-    ('lead_recordatorios(uuid,boolean,timestamp with time zone,uuid,integer)', 'L'),
+    ('lead_seguimientos(uuid,timestamp with time zone,uuid,integer,text)', 'L'),
+    -- La búsqueda en los seguimientos de la ficha: definidora porque la policy pregunta `puede_lead` por fila; lo pregunta una vez, repite el resto de la policy
+    -- (vivos; los propios o los públicos) y devuelve sólo ids, que `lead_seguimientos` lee bajo la RLS (`areas/leads/busqueda-en-la-ficha.sql`).
+    ('_seguimientos_del_lead_que_coinciden(uuid,text,timestamp with time zone,uuid,integer)', 'L'),
+    ('lead_recordatorios(uuid,boolean,timestamp with time zone,uuid,integer,text)', 'L'),
     ('lead_seguimiento(uuid,uuid)', 'L'),
     ('vehiculo_vinculos(uuid)', 'L'),
     ('vehiculo_interesados(uuid)', 'L'),
@@ -131,8 +134,8 @@ declare
     -- Los relacionados (T17): definer con el predicado de las policies; lo que quien llama no ve llega como un número, sin ningún dato (relacionados.sql R1 y R2).
     ('vehiculo_relacionados(uuid,integer)', 'L'),
     ('vehiculo_relacionados_pagina(uuid,text,timestamp with time zone,uuid,integer)', 'L'),
-    ('lead_relacionados(uuid,integer)', 'L'),
-    ('lead_relacionados_pagina(uuid,text,timestamp with time zone,uuid,integer)', 'L'),
+    ('lead_relacionados(uuid,integer,text)', 'L'),
+    ('lead_relacionados_pagina(uuid,text,timestamp with time zone,uuid,integer,text)', 'L'),
     ('vehiculos_para_lead(uuid,text)', 'L'),
     ('vehiculos_con_lead_visible(uuid[])', 'L'),   -- de unos vehículos, los de un lead que `puede_lead(…, leads.ver)` deja abrir: no devuelve nada del lead
     ('puede_evento(uuid)', 'L'),
@@ -148,7 +151,7 @@ declare
     ('_lead_vivo_en_mi_cartera(uuid)', 'L'),
     ('_logistica_lo_propio(uuid)', 'L'),   -- lee vehiculos.lead_id sólo para el alcance «propios» de la cadena: devuelve ids de vehículos
     ('_tarjeta_json(oportunidades,jsonb,jsonb)', 'L'),
-    ('lead_oportunidades(uuid,boolean,timestamp with time zone,uuid,integer)', 'L'),
+    ('lead_oportunidades(uuid,boolean,timestamp with time zone,uuid,integer,text)', 'L'),
     -- El embudo filtrado por lead: de invocador, la RLS da sólo las propias sobre ese lead (si está vivo en la cartera); un embudo ajeno, null.
     ('embudo_tablero_del_lead(uuid,uuid,integer,integer)', 'L'),
     ('embudo_etapa_pagina_del_lead(uuid,uuid,timestamp with time zone,uuid,integer)', 'L'),

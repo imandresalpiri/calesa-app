@@ -39,6 +39,7 @@ export function TarjetasDeLaFicha({
   lectura,
   filas,
   verMas,
+  textoDeVerMas,
   porTarjeta,
   Imagen,
   compartir,
@@ -62,7 +63,7 @@ export function TarjetasDeLaFicha({
   }
   return (
     <>
-      <FilaDeTarjetas etiqueta={etiqueta} verMas={verMas}>
+      <FilaDeTarjetas etiqueta={etiqueta} verMas={verMas} textoDeVerMas={textoDeVerMas}>
         {filas.map((fila) => (
           <TarjetaEnLaLista
             key={fila.id}

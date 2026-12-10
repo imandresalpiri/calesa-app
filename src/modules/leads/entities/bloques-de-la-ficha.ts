@@ -65,6 +65,13 @@ export const CLAVE_DE_TODOS = 'todos'
 export const TODOS_DE_LA_FICHA = ['seguimientos', 'recordatorios'] as const
 export type TodosDeLaFicha = (typeof TODOS_DE_LA_FICHA)[number]
 
+// La búsqueda en un bloque (`docs/GLOSARIO.md` › «Búsqueda en un bloque»): el término de cada bloque vive en su clave de la URL, para que
+// volver lo conserve; el del campo de «Ver todos» de seguimientos, en `?q=`. Las de los bloques de otros módulos («Cotizaciones»,
+// «Vehículos») las declara su módulo.
+export const CLAVE_DE_BUSQUEDA_DE_SEGUIMIENTOS = 'buscar_seguimientos'
+export const CLAVE_DE_BUSQUEDA_DE_OPORTUNIDADES = 'buscar_oportunidades'
+export const CLAVE_DE_BUSQUEDA_DE_TODOS = 'q'
+
 // Lo que el bloque «Seguimiento» lee y muestra a la vista: los últimos seguimientos y tu recordatorio pendiente más próximo (de
 // `recordar_en` ascendente: un vencido primero). La lectura pide uno de más para saber si hay más. Lo demás, en «Ver todos» y en «Ver tus
 // recordatorios». Completar, editar o eliminar el de arriba vuelve a leer la ficha (`router.refresh()`), que trae el siguiente.
