@@ -49,7 +49,10 @@ begin
                               'lead_a_cliente', coalesce(v_lead_a_cliente, false), 'otra_con_comprobante', v_con_comprobante);
   end if;
 
-  -- Una final: lo que quitarla deshace, según su anotación.
+  -- Una final: lo que quitarla deshace, según su anotación. Quitarla pide además poder editar a su lead (como `cotizacion_quitar_final`): se dice al abrir.
+  if c.lead_id is not null and not public.puede_actuar_lead(c.lead_id, 'leads.editar') then
+    raise exception 'Para quitar la final necesitas poder editar a su lead. Pídeselo a quien lo atiende.' using errcode = '42501';
+  end if;
   select n.con_anotacion, n.lote_papelera_id, n.aprobada_anterior_id, n.lead_a_cliente into v_con_anotacion, v_lote, v_aprobada_anterior, v_paso_a_cliente
     from public.cotizaciones_final_anotaciones n where n.cotizacion_id = c.id;
   -- El lote cuenta sólo si sigue pendiente.
@@ -82,4 +85,4 @@ $$;
 
 revoke all on function public.cotizacion_final_efectos(uuid, uuid, uuid) from public, anon;
 grant execute on function public.cotizacion_final_efectos(uuid, uuid, uuid) to authenticated, service_role;
-comment on function public.cotizacion_final_efectos(uuid, uuid, uuid) is 'Lo que hará marcar (una preventa) o quitar (una final) la final, para decirlo antes de confirmar. Sólo lee; pide ver la cotización y cotizaciones.final.gestionar del origen (42501). Preventa: {clase, origen_id, lead_id, vehiculo_id (los suyos o los pedidos que quien mira puede usar), preventas (≤ 100, con hay_mas: las que irían a la papelera, de las que ve), lead_a_cliente, otra_con_comprobante}. Final: {clase, origen_id, lead_id, vehiculo_id, preventas (las del lote que volverían), hay_mas, lead_a_prospecto, comprobante {serie, numero} | null (el vigente, que se anularía), aprobada (el número de la que volvería a serlo) | null, sin_anotacion}. No decide nada: cotizacion_marcar_final y cotizacion_quitar_final vuelven a mirar. docs/COTIZADOR.md › «Marcar final».';
+comment on function public.cotizacion_final_efectos(uuid, uuid, uuid) is 'Lo que hará marcar (una preventa) o quitar (una final) la final, para decirlo antes de confirmar. Sólo lee; pide ver la cotización y cotizaciones.final.gestionar del origen, y en una final poder editar a su lead (42501). Preventa: {clase, origen_id, lead_id, vehiculo_id (los suyos o los pedidos que quien mira puede usar), preventas (≤ 100, con hay_mas: las que irían a la papelera, de las que ve), lead_a_cliente, otra_con_comprobante}. Final: {clase, origen_id, lead_id, vehiculo_id, preventas (las del lote que volverían), hay_mas, lead_a_prospecto, comprobante {serie, numero} | null (el vigente, que se anularía), aprobada (el número de la que volvería a serlo) | null, sin_anotacion}. No decide nada: cotizacion_marcar_final y cotizacion_quitar_final vuelven a mirar. docs/COTIZADOR.md › «Marcar final».';

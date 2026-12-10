@@ -4,7 +4,7 @@
 -- Qué asegura:
 --   E1. Una preventa: cuántas irían a la papelera (las demás del vehículo sin comprobante) y si el lead pasaría a cliente; sin vehículo, con el elegido.
 --   E2. Una final: cuántas volverían, el lead, el comprobante vigente y el número de la aprobada anterior; lo que dice es lo que quitar hace.
---   E3. Sin gestionar finales, o sin verla: 42501. Sólo `authenticated` y `service_role` la ejecutan, y no escribe nada.
+--   E3. Sin gestionar finales, sin verla o, en una final, sin poder editar a su lead: 42501. Sólo `authenticated` y `service_role` la ejecutan, y no escribe nada.
 
 -- Una persona activa con un rol propio y estas concesiones: 'clave' (alcance «todos») o 'clave:propios'.
 create or replace function pg_temp.qf_persona(p_concesiones text[]) returns uuid language plpgsql as $f$
@@ -223,6 +223,9 @@ begin
   sin := pg_temp.qf_persona(array['cotizaciones.final.gestionar']);
   r := pg_temp.qf_efectos(sin, c);
   perform pg_temp.qf_da_error('sin verla', r, '42501', 'No tienes acceso a esta cotización.');
+  sin := pg_temp.qf_persona(array['cotizaciones.ver', 'cotizaciones.final.gestionar', 'leads.ver', 'leads.editar:propios']);
+  r := pg_temp.qf_efectos(sin, c);
+  perform pg_temp.qf_da_error('con el lead de otra persona', r, '42501', 'Para quitar la final necesitas poder editar a su lead. Pídeselo a quien lo atiende.');
   if has_function_privilege('anon', 'public.cotizacion_final_efectos(uuid,uuid,uuid)', 'execute')
      or not has_function_privilege('authenticated', 'public.cotizacion_final_efectos(uuid,uuid,uuid)', 'execute') then
     raise exception 'privilegios de la función'; end if;
