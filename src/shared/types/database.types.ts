@@ -12129,7 +12129,13 @@ export type Database = {
         }[]
       }
       cotizaciones_de_este_vehiculo: {
-        Args: { p_cursor_en?: string; p_cursor_id?: string; p_tamano: number; p_vehiculo: string }
+        Args: {
+          p_cursor_en?: string
+          p_cursor_id?: string
+          p_esta?: string
+          p_tamano: number
+          p_vehiculo: string
+        }
         Returns: {
           aprobada: boolean
           autor: string
