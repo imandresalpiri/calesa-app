@@ -193,6 +193,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** Al 200 %: «Quitar» del elegido pisa ↗; la tarjeta Dinero corta «Pago sin confirmar»; la barra del vehículo de la hoja desborda; el pie
   de Identidad y Ajustes ocupa medio panel; en escritorio el tipo de cambio de la barra no se dibuja; la vitrina y el «⋯» tapan la flecha del
   carrusel; el aviso de escritorio tapa la última fila de una lista; el modal «Avanzado» de la hoja apila (16 rem por pieza).
+- **[—]** Al 200 %, en la tarjeta del lead sin abierta, «Sin oportunidad abierta» se corta en «Sin o…» (`FilaDeLaOportunidad`).
 - **[—]** Celular al 200 %: la barra de fórmula tapa la cuadrícula, el «⋯» de la fase pisa la ✕ y la cabecera del resumen lo llena.
 - **[—]** Celular: un paso de la puesta en marcha ocupa media pantalla; «+ Nuevo» tapa «Buscar»; los flotantes de compartir y chat tapan
   controles al pie (`data-pie-de-panel`); la ayuda con edición parte el año; «y otros que no puedes ver» de «Transporte» baja la ruta.
