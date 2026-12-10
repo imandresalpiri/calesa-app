@@ -9,6 +9,8 @@ import { Paginacion } from '@/shared/ui/paginacion'
 import { rutaDelGrupoDeLaBandeja, type GrupoDeLaBandeja } from '../../../entities/alertas/grupos'
 import type { LecturaDelGrupo } from '../../../entities/alertas/grupo-leido'
 import { enElOrigen } from '../../../entities/nucleo/enlaces'
+import { TARJETA_DEL_GRUPO } from './aspecto-del-grupo'
+import { AvisoSinConexion } from './aviso-sin-conexion'
 import { FilasDelGrupo } from './filas-del-grupo'
 
 type Props = {
@@ -20,7 +22,6 @@ type Props = {
   permisos: Permisos
   ahora: Date
   zona: string
-  origenes: ReadonlyMap<string, string> | null
   // El origen de la bandeja: «Ver la bandeja» y «Seguir buscando» lo llevan (la paginación conserva la URL).
   origenId: string
 }
@@ -46,7 +47,6 @@ export function ListaDelGrupo({
   permisos,
   ahora,
   zona,
-  origenes,
   origenId,
 }: Props) {
   // El cursor de lo que sigue: el de la última fila leída (o, con la base parada a medio camino, hasta donde llegó).
@@ -91,15 +91,12 @@ export function ListaDelGrupo({
   }
   return (
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
-      <p className="text-(length:--text-sm) text-(--color-ink-soft)">{titulo}</p>
-      <div className="rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) px-3">
-        <FilasDelGrupo
-          filas={lectura.filas}
-          permisos={permisos}
-          ahora={ahora}
-          zona={zona}
-          origenes={origenes}
-        />
+      <div className="flex min-w-0 items-center justify-between gap-3">
+        <p className="text-(length:--text-sm) text-(--color-ink-soft)">{titulo}</p>
+        <AvisoSinConexion />
+      </div>
+      <div className={TARJETA_DEL_GRUPO}>
+        <FilasDelGrupo filas={lectura.filas} permisos={permisos} ahora={ahora} zona={zona} />
       </div>
       {lectura.cortada && siguiente !== null ? (
         <p role="status" className="text-(length:--text-sm) text-(--color-ink-soft)">

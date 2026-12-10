@@ -140,8 +140,8 @@ function CabeceraConAcciones({
 }
 
 // La ficha de un lead en dos columnas: a la derecha, más angosta, quién es, sus datos clave, quién lo tiene y el portal; a la izquierda, más
-// ancha, el índice y cuatro bloques compactos en orden de uso —Seguimiento, Cotizaciones, Vehículos, Oportunidades—, cada uno con su título y su
-// única acción, sin pestañas ni acordeones. `?seccion=` lleva a su bloque y le da el foco a su título.
+// ancha, el índice y cuatro bloques en tarjetas en orden de uso —Seguimiento, Cotizaciones, Vehículos, Oportunidades—, cada uno con su título, su
+// contador y su botón principal, sin pestañas ni acordeones. `?seccion=` lleva a su bloque y le da el foco a su título.
 export function FichaDeLead({
   ficha,
   campos,
@@ -206,7 +206,7 @@ export function FichaDeLead({
         }
       >
         {bloques.map((bloque) => (
-          <BloqueDeFicha key={bloque.ancla} ancla={bloque.ancla} titulo={bloque.titulo}>
+          <BloqueDeFicha key={bloque.ancla} ancla={bloque.ancla} titulo={bloque.titulo} comoTarjeta>
             {contenido[bloque.ancla]}
           </BloqueDeFicha>
         ))}

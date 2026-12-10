@@ -50,6 +50,8 @@ const vehiculo = (editable: boolean): VehiculoRelacionado => ({
   origenId: ORIGEN,
   origenNombre: 'USA',
   portada: null,
+  situacion: 'fase',
+  fase: null,
   editable,
 })
 const filaDeLead = (

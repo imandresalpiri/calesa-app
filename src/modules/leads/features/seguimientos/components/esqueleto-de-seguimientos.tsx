@@ -14,7 +14,7 @@ function Filas({ cuantas }: { cuantas: number }) {
   )
 }
 
-// Una fila de la línea de tiempo: el círculo del tipo y dos líneas.
+// Una fila del bloque: el círculo del tipo y sus tres líneas.
 function FilaDeLaLinea() {
   return (
     <div className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3">
@@ -28,8 +28,8 @@ function FilaDeLaLinea() {
   )
 }
 
-// Mientras llega lo de seguimientos, con la forma real: en el bloque «Seguimiento» de la ficha (`resumen`), la fila del título (el texto y
-// los cuadrados de la lupa, el «+» y el «⋯»), la fila del recordatorio y tres de la línea de tiempo; en «Ver todos» (`linea`), el botón y
+// Mientras llega lo de seguimientos, con la forma real: en el bloque «Seguimiento» de la ficha (`resumen`), la cabecera (el texto,
+// la lupa, el botón y el «⋯»), la fila del recordatorio y tres filas; en «Ver todos» (`linea`), el botón y
 // tres seguimientos; la primera lectura de una búsqueda en el bloque (`busqueda`), las tres de la línea. Del alto aproximado de lo que
 // viene: un salto al bloque de abajo no se mueve. Sin `h2`: el índice enfoca el del bloque.
 export function EsqueletoDeSeguimientos({
@@ -56,12 +56,16 @@ export function EsqueletoDeSeguimientos({
   }
   return (
     <div aria-hidden className="grid gap-3">
-      <div className="flex items-center gap-1">
-        <Skeleton className="h-5 w-28 grow-0" />
-        <span className="grow" />
-        <Skeleton className="size-[44px] md:size-8" />
-        <Skeleton className="size-[44px] md:size-8" />
-        <Skeleton className="size-[44px] md:size-8" />
+      <div className="flex min-h-11 flex-wrap items-center gap-x-1 gap-y-2 md:min-h-8">
+        <div className="flex grow items-center gap-1">
+          <Skeleton className="h-5 w-28" />
+          <span className="grow" />
+          <Skeleton className="size-[44px] md:size-8" />
+        </div>
+        <div className="ml-auto flex items-center gap-1">
+          <Skeleton className="h-11 w-32 md:h-8" />
+          <Skeleton className="size-[44px] md:size-8" />
+        </div>
       </div>
       <Skeleton className="h-14 rounded-(--radius-md)" />
       <div className="grid gap-3">

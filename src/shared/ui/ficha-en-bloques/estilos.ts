@@ -2,10 +2,19 @@
 // el marco (`conTitulo`) y los que trae el bloque.
 export const TITULO_DE_BLOQUE = 'text-(length:--text-base) font-semibold text-(--color-ink)'
 
+// La tarjeta de una ficha en bloques: la columna lateral y, en la ficha del lead, la franja de arriba y cada bloque (la tarjeta es el bloque:
+// nunca una dentro de otra). La comparten la ficha y su esqueleto.
+export const TARJETA_DE_FICHA =
+  'rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) p-4'
+
+// El alto mínimo de un bloque en tarjeta: vacío, con contenido, cargando o con error. Con `h-max`: sin él, en la columna que se desplaza
+// sola la grilla encoge cada fila a ese mínimo y los bloques se enciman.
+export const ALTO_MINIMO_DE_BLOQUE = 'h-max min-h-44'
+
 // La fila del `h2` de un bloque con lupa (`<LupaDelBloque>`): el campo abierto se sobrepone a ella (`absolute inset-0`) y el `h2` queda
 // invisible pero presente (nombra la región y lo enfoca el índice). Una clase literal, para que Tailwind la vea.
 export const FILA_CON_LUPA =
-  'relative flex min-w-0 items-center gap-1 [&:has(>[data-lupa-abierta])>h2]:invisible'
+  'relative flex min-w-0 items-center gap-1 [&:has(>[data-lupa-abierta])>h2]:invisible [&:has(>[data-lupa-abierta])>[data-contador-de-bloque]]:invisible'
 
 // El alto del índice pegajoso, en rem (con el texto al 200 % crece con él): lo usan la barra, el margen con el que un bloque queda bajo
 // ella al saltar (`scroll-mt`) y la línea que decide qué bloque está a la vista.

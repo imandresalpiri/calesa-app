@@ -2,7 +2,9 @@ import { Skeleton } from '../skeleton'
 import {
   ALTO_DE_LA_FICHA,
   ALTO_DEL_INDICE,
+  ALTO_MINIMO_DE_BLOQUE,
   COLUMNAS_SEGUN_EL_LADO,
+  TARJETA_DE_FICHA,
   type LadoDelLateral,
 } from './estilos'
 
@@ -13,7 +15,8 @@ export function EsqueletoDeFichaEnDosColumnas({
   conCabecera = false,
 }: {
   ladoDelLateral?: LadoDelLateral
-  // Con la franja de arriba (la ficha del lead): el nombre y su número a todo el ancho; el lateral ya no los repite.
+  // Con la franja de arriba (la ficha del lead): el nombre y su número a todo el ancho; el lateral ya no los repite, y la franja y los
+  // bloques son tarjetas.
   conCabecera?: boolean
 }) {
   const lado = COLUMNAS_SEGUN_EL_LADO[ladoDelLateral]
@@ -30,7 +33,7 @@ export function EsqueletoDeFichaEnDosColumnas({
         <div className="grid gap-4">
           <Skeleton className="h-5 w-16" />
           {conCabecera ? (
-            <div className="grid gap-2">
+            <div className={`grid gap-2 ${TARJETA_DE_FICHA}`}>
               <Skeleton className="h-9 w-56 max-w-full" />
               <Skeleton className="h-4 w-16" />
             </div>
@@ -64,9 +67,12 @@ export function EsqueletoDeFichaEnDosColumnas({
               ))}
             </div>
             {Array.from({ length: 2 }, (_, n) => (
-              <div key={n} className="grid gap-3">
+              <div
+                key={n}
+                className={`grid gap-3 ${conCabecera ? `content-start ${TARJETA_DE_FICHA} ${ALTO_MINIMO_DE_BLOQUE}` : ''}`}
+              >
                 <Skeleton className="h-5 w-40" />
-                <Skeleton className="h-40 rounded-(--radius-card)" />
+                <Skeleton className={conCabecera ? 'h-24' : 'h-40 rounded-(--radius-card)'} />
               </div>
             ))}
           </div>

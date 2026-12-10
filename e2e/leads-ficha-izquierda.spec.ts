@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from './soporte/prueba'
 import { entrar } from './soporte/alta'
-import { idDe } from './soporte/leads'
+import { admin } from './soporte/base'
+import { exigir, idDe } from './soporte/leads'
 import { rpcComo } from './soporte/leads-cartera'
 import {
   abrirInformacion,
@@ -21,6 +22,7 @@ import {
 import { completoCon, nacional } from './soporte/leads-ficha-telefonos'
 import { limpiarListado, prepararListado, type TerrenoDelListado } from './soporte/leads-listado'
 import { otorgarComo, seccionPortal } from './soporte/leads-portal'
+import { tipoDeSeguimiento } from './soporte/leads-seguimientos'
 import { capturar } from './soporte/recorrido'
 
 // La columna izquierda de la ficha del lead (`docs/UX.md` › «Lead»): el «⋯» arriba a la derecha del nombre (sin «Cotizar» ni «Editar»
@@ -269,4 +271,59 @@ test('E2E fuera de la cartera: el teléfono enmascarado con su aviso y «Ver má
   const modal = await abrirVerMas(page)
   await expect(modal.getByRole('button', { name: 'Cerrar', exact: true }).first()).toBeVisible()
   await expect(modal.getByRole('button', { name: /^Editar/ })).toHaveCount(0)
+})
+
+test('E2E los bloques vacíos: una línea con su botón, y el mismo alto mínimo que con contenido', async ({
+  page,
+}, info) => {
+  const lead = await nuevoLead({
+    corto: `Vacíos izquierda ${info.project.name}`,
+    telefono: completoCon(t, nacional()),
+    deQuien: t.personas.duena,
+  })
+  await entrar(page, t.personas.duena)
+  await irAFicha(page, lead.id)
+  await esperarFichaHidratada(page)
+  const bloques = page.locator('[data-columna-de-ficha="principal"] > [data-bloque-de-ficha]')
+  const casos = [
+    ['Seguimiento', 'Sin seguimientos todavía.', 'button', 'Seguimiento'],
+    ['Cotizaciones', 'Sin cotizaciones que puedas ver.', 'link', 'Cotizar este lead'],
+    ['Vehículos', 'Sin vehículos.', 'button', 'Vincular o marcar un vehículo'],
+  ] as const
+  const bloqueDe = (nombre: string) =>
+    bloques.filter({ has: page.getByRole('heading', { name: nombre, exact: true, level: 2 }) })
+  const medidas = async (nombre: string) => ({
+    alto: (await caja(bloqueDe(nombre))).height,
+    minimo: await bloqueDe(nombre).evaluate((e) => getComputedStyle(e).minHeight),
+  })
+  const vacios: Record<string, Awaited<ReturnType<typeof medidas>>> = {}
+  for (const [nombre, frase, rol, salida] of casos) {
+    await bloqueDe(nombre).scrollIntoViewIfNeeded()
+    const vacio = bloqueDe(nombre).locator('[data-vacio-de-bloque]')
+    await expect(vacio).toContainText(frase)
+    await expect(vacio.getByRole(rol, { name: salida, exact: true })).toHaveClass(
+      /(^|\s)bg-primary(\s|$)/,
+    )
+    const medida = await medidas(nombre)
+    expect(medida.alto).toBeGreaterThanOrEqual(parseFloat(medida.minimo))
+    vacios[nombre] = medida
+  }
+  await capturar(page, info, 'bloques-vacios')
+
+  const nota = await tipoDeSeguimiento('nota')
+  const { error } = await admin()
+    .from('seguimientos')
+    .insert({
+      lead_id: lead.id,
+      usuario_id: await idDe(t.personas.duena),
+      tipo_id: nota.id,
+      titulo: 'Pidió que lo llamen',
+      visibilidad: 'publico',
+    })
+  exigir(error, 'anotar el seguimiento')
+  await irAFicha(page, lead.id)
+  await expect(bloqueDe('Seguimiento').getByRole('article')).toHaveCount(1)
+  const lleno = await medidas('Seguimiento')
+  expect(lleno.minimo).toBe(vacios['Seguimiento']?.minimo)
+  expect(lleno.alto).toBeGreaterThanOrEqual(parseFloat(lleno.minimo))
 })

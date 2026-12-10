@@ -24,17 +24,19 @@ type Props = {
   // Dentro del drawer «Ver todos»: si al cerrarse el modal el drawer ya no está (un «atrás»), no devuelve el foco a ciegas y lo deja a la
   // vuelta del foco (4-58).
   enDrawer?: boolean
-  // «resumen» (el bloque «Seguimiento» de la ficha): los últimos `PRIMEROS_DE_SEGUIMIENTOS` en la línea de tiempo compacta, sin «Anotar» (está
-  // en el «+» del título), sin «Ver más» ni «Ir a una fecha», y «Ver todos» si hay más. «completa» (el drawer): toda la línea de tiempo.
+  // «resumen» (el bloque «Seguimiento» de la ficha): los últimos `PRIMEROS_DE_SEGUIMIENTOS` en filas compactas, sin «Anotar» (está
+  // en «+ Seguimiento»), sin «Ver más» ni «Ir a una fecha», y «Ver todos» si hay más. «completa» (el drawer): toda la línea de tiempo.
   forma?: 'completa' | 'resumen'
   alVerTodos?: () => void
   // Falso: otro dueño de los modales responde a la URL (el drawer «Ver todos» abierto encima del resumen).
   atiendeLaUrl?: boolean
   // Mientras se busca: lo que va en lugar de la lista (`ListaDeSeguimientos`). Los modales siguen montados: el «+» sigue anotando.
   enLugar?: ReactNode
+  // En el resumen, el botón del vacío.
+  salidaDelVacio?: ReactNode
 }
 
-// En el bloque no hay «Anotar» a la vista (el «Continuar» del borrador se va al guardar): el foco vuelve al «+» del título.
+// En el bloque no hay «Anotar» a la vista (el «Continuar» del borrador se va al guardar): el foco vuelve a «+ Seguimiento».
 const focoDelMas = (resumen: boolean) =>
   resumen ? document.querySelector<HTMLElement>('[data-mas-del-seguimiento]') : null
 
@@ -78,6 +80,22 @@ function VerTodos({
   )
 }
 
+// En «Ver todos», tras «Ir a una fecha»: desde cuándo se ve y la vuelta a lo reciente.
+function DesdeCuando({ seguimientos, zona }: { seguimientos: Seguimientos; zona: string }) {
+  if (seguimientos.desde === null) {
+    return null
+  }
+  return (
+    <DesdeUnaFechaDiferido
+      dia={seguimientos.desde}
+      zona={zona}
+      ocupado={seguimientos.cargando}
+      volver="Volver a los más recientes"
+      alVolver={() => void seguimientos.volverAlPrincipio()}
+    />
+  )
+}
+
 // La línea de tiempo de un lead, más recientes primero: «Anotar» (en el resumen, sólo el aviso del borrador), los seguimientos (editar y
 // eliminar lo propio), «Ver más» hasta el tope e «Ir a una fecha». Anotar y editar abren el modal con su URL. Lo que cada quien ve lo decidió
 // la base; acá no se cuenta nada, para no insinuar los privados de otros. La usan el bloque «Seguimiento» de la ficha (`forma="resumen"`) y
@@ -93,6 +111,7 @@ export function LineaDeSeguimientos({
   alVerTodos,
   atiendeLaUrl,
   enLugar,
+  salidaDelVacio,
 }: Props) {
   const boton = useRef<HTMLButtonElement>(null)
   const { puedoAnotar } = seguimientos
@@ -112,15 +131,7 @@ export function LineaDeSeguimientos({
           alAbrir={modal.abrirAnotar}
         />
       ) : null}
-      {!resumen && seguimientos.desde !== null ? (
-        <DesdeUnaFechaDiferido
-          dia={seguimientos.desde}
-          zona={zona}
-          ocupado={seguimientos.cargando}
-          volver="Volver a los más recientes"
-          alVolver={() => void seguimientos.volverAlPrincipio()}
-        />
-      ) : null}
+      {resumen ? null : <DesdeCuando seguimientos={seguimientos} zona={zona} />}
       <ListaDeSeguimientos
         seguimientos={seguimientos}
         zona={zona}
@@ -128,6 +139,7 @@ export function LineaDeSeguimientos({
         eliminacion={eliminacion}
         tope={resumen ? PRIMEROS_DE_SEGUIMIENTOS : undefined}
         enLugar={enLugar}
+        salidaDelVacio={salidaDelVacio}
       />
       <PieDeLaForma
         resumen={resumen}

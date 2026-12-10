@@ -10,12 +10,10 @@ type Props = {
   ahora: Date
   // La zona horaria de la empresa: las fechas de las filas se dicen en ella.
   zona: string
-  // Nombre de cada origen (por id), sólo si la persona tiene más de uno.
-  origenes: ReadonlyMap<string, string> | null
 }
 
 // Las filas de un grupo (en la portada o en su página): el detalle y la acción se arman aquí, en el servidor, con los permisos de quien mira.
-export function FilasDelGrupo({ filas, permisos, ahora, zona, origenes }: Props) {
+export function FilasDelGrupo({ filas, permisos, ahora, zona }: Props) {
   return (
     <ul className="grid grid-cols-[minmax(0,1fr)]">
       {filas.map((fila) => (
@@ -24,7 +22,6 @@ export function FilasDelGrupo({ filas, permisos, ahora, zona, origenes }: Props)
           fila={fila}
           detalle={detalleDeLaFila(fila, ahora, zona)}
           accion={accionDeLaFila(fila, permisos)}
-          origen={origenes?.get(fila.origenId) ?? null}
         />
       ))}
     </ul>

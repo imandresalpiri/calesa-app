@@ -177,9 +177,10 @@ radios que guardan al elegir, `menu.accion_rapida`). Una que ya no puede hacer s
   `?panel=etapas|nuevo-embudo`); `&lead=<id>` lo filtra a ese lead (chip «De <nombre>»; inválido o ajeno se quita). La lista es **tabla o
   tarjetas** (`?vista=`; sin ella, la última elegida, `leads.vista`; en el celular, tarjetas).
 - **Lead** — `/leads/[id]` (`leads.ver` y acceso): **una franja arriba y dos columnas a la vista, sin pestañas** (desde 56 rem; si no,
-  una: la franja y «Datos» primero). **La franja** (a todo el ancho, quieta): el nombre (elipsis y `title`; al 200 % varias líneas), su
-  número y el «⋯», sin botones sueltos; cada columna se desplaza por dentro. **Izquierda (3/5):** «Índice de la ficha» (pegajoso en el
-  celular) y los bloques por permiso: «Seguimiento» (`?todos=seguimientos|recordatorios`), «Cotizaciones» (`cotizaciones.ver` en algún
+  una: la franja y «Datos» primero). **La franja** (una tarjeta como las de la derecha, a todo el ancho, quieta): el nombre (elipsis y
+  `title`; al 200 % varias líneas), su número y el «⋯», sin botones sueltos; cada columna se desplaza por dentro. **Izquierda (3/5):**
+  «Índice de la ficha» (pegajoso en el celular) y los bloques, cada uno una tarjeta con su título, su pastilla («12», «99+») y su botón
+  principal («+ Seguimiento», «Cotizar», «Vincular o marcar», «Nueva»), por permiso: «Seguimiento» (`?todos=seguimientos|recordatorios`), «Cotizaciones» (`cotizaciones.ver` en algún
   origen), «Vehículos» (`vehiculos.ver`) y «Oportunidades» (la cartera). `?seccion=<bloque>` (y `#relacionados`) lleva al bloque con el
   foco en su título. **Derecha (2/5):** las marcas de quien mira, «Datos» (`?ver=datos`), «Quién lo tiene» y «Acceso al portal».
 - **Vehículos** — `/vehiculos` (`vehiculos.*`): pestaña por origen (`?origen=`); filtros en la URL, `?cursor=`, vistas guardadas; fila y tarjeta enlazan a `/vehiculos/<id>`. Alta
@@ -387,7 +388,7 @@ RPC de cada módulo: su `CLAUDE.md`.
 - **Destructivas** (`.claude/rules/ui.md`): la papelera (vehículos, cotizaciones, leads) con «Deshacer» 10 s.
 - **Fotos:** toda foto abre el visor (`?visor=`: ← →, Esc, «3 de 12», miniaturas) en la tocada; la de la lista, la de la ficha del vehículo y
   la portada de la unidad abren la ficha completa.
-- **Vistos** (`/perfil` › «Vistos»): en las listas y los chips de la agenda (no en aduana ni notificaciones), lo no abierto en **negrita**
+- **Vistos** (`/perfil` › «Vistos»): en las listas y los chips de la agenda (no en aduana, notificaciones ni la bandeja del día), lo no abierto en **negrita**
   y lo último visto con borde de acento y un ojo (con texto para el lector); sin saber qué se abrió, sin negritas.
 - **Barra de cambios sin guardar** (formulario de página): `sticky` abajo con «Descartar» y «Guardar»; salir con cambios pregunta; «atrás»
   no.
@@ -663,11 +664,11 @@ La unidad vive en `/logistica/vehiculo/<id>` (cabecera, cadena, tarjetas y «Qu�
 abre la suya en `?seccion=<tarjeta>`.
 
 - **Entrada:** `logistica.ver` en su origen. Inexistente, en la papelera, invisible o inválido: «Este vehículo ya no está disponible».
-- **Cabecera** (alto fijo): portada, título (el primer `h2`), VIN y lote, origen, situación, días en la fase con «Demorada» y «Relacionados»
+- **Cabecera** (alto fijo): portada (sólo la primera foto, quieta; sin fotos, el marco vacío del mismo tamaño), título (el primer `h2`), VIN y lote, origen, situación, días en la fase con «Demorada» y «Relacionados»
   **en una línea** (`leads.ver`). Con `logistica.cliente_telefonos.ver` o `logistica.cliente.ver` en el origen y la unidad en logística, el
   bloque «Cliente» (glosario: «Teléfonos del cliente»): el principal con copiar, WhatsApp y llamar, «+N» abre todos; sin teléfonos, lo dice
-  en el mismo tamaño. Con la segunda, nombre y número abren su ficha. En el Live, no. **Tocarla abre la ficha completa** (`?ver=ficha`); un
-  relacionado se toca aparte.
+  en el mismo tamaño. Con la segunda, nombre y número abren su ficha. En el Live, no. **Tocarla abre la ficha completa** (`?ver=ficha`),
+  también en la foto; un relacionado y los teléfonos se tocan aparte.
 - **Cadena** (alto fijo): las pasadas, la actual centrada y las que faltan por el camino principal, punteadas; sin fase, las iniciales. Un
   solo Tab, ← → Inicio Fin; Enter **elige** (`?fase_vista=`) y abre el modal: de una pasada, cuándo, quién y nota; si no, sus requisitos.
 - **Tarjetas** (Documentos · Transporte · Repuestos · Aduana · **Dinero** · Notas · Historial; cada una con su permiso y su regla): **alto
@@ -707,8 +708,11 @@ abre la suya en `?seccion=<tarjeta>`.
   `?panel=lote` (`destino`, `contenedor`, `embarque`): cuántas pueden, «Mover los N que pueden» y el resultado con «Reintentar los N».
   `?contenedor=` o `?embarque=` cargan sus unidades de una misma fase y dicen cuántas quedan fuera.
 - **`/logistica/bandeja`:** un grupo por pendiente (demorados, trabados, documentos por aprobar y por vencer, llegadas, salidas y subastas
-  sin resolver), con su número acotado, 5 filas y «Ver todos»; cada fila, su acción con su permiso. **Vacía**, «Nada pendiente hoy»; cada grupo falla solo y uno vacío
-  o sin su permiso no se dibuja. **`/logistica/bandeja/[grupo]`:** de a 20.
+  sin resolver), en orden de urgencia y en dos columnas desde 64 rem: cabecera con su ícono, el número acotado en una pastilla del color de
+  su urgencia y «Ver todos ›», y 5 filas de alto fijo: portada (o el ícono de vehículo), título, qué pasa en una línea (la fecha completa en
+  `title`) y su botón con verbo, con su permiso (principal sólo en demorados y trabados; en subastas, «Resolver» abre «La ganamos» y «No la
+  ganamos»). Toda la fila menos el botón abre la unidad. **Sin conexión**, botones apagados y lo dice. **Vacía**, «Nada pendiente hoy» con
+  el alto de un grupo; cada grupo falla solo, con su alto, y uno vacío o sin su permiso no se dibuja. **`/logistica/bandeja/[grupo]`:** de a 20.
 - **`/logistica` (la cadena):** una línea por fase (cifra acotada, demorados y trabados en texto); «Sin fase» (con vehículos) primero y las
   jubiladas con vehículos al final. Sin fases: «Configurar los flujos» (`flujos.configurar`). **Dónde está** (`?q=`): hasta 10 del origen;
   con dos orígenes o más, `?en=todos`.
@@ -1080,9 +1084,11 @@ origen; lo lee cualquiera con sesión.
 - **Acceso al portal:** un botón principal («Dar acceso», «Compartir acceso» o «Desbloquear»); lo demás en su «⋯».
 - **Papelera:** sin preguntar, «Deshacer» 10 s. Con un vehículo vinculado visible, apagado con «Ir a «Vehículos»»; si uno oculto lo frena,
   la base nombra al lead.
-- **Bloques:** **Vehículos** (`?seccion=vehiculos`): el compacto de «Relacionados (estados propios)» con «Vincular o marcar» (cartera y
-  `leads.editar`, `?panel=agregar-vehiculo`), «Desvincular» (con la cartera, «Deshacer»; sin ella, `?panel=desvincular&vinculado=`) y
-  `?panel=vinculos-anteriores`. **Oportunidades** (cartera): el embudo del lead, que se arrastra con mouse y teclado y, bajo 36 rem, sólo
+- **Cabecera y vacío de un bloque:** sin el permiso (o fuera de la cartera) el botón no se dibuja y la cabecera mide igual; si no cabe, baja
+  bajo el título. Vacío: una línea con icono y el botón como salida; mismo alto mínimo que con contenido.
+- **Bloques:** **Vehículos** (`?seccion=vehiculos`): el compacto de «Relacionados (estados propios)», cada fila con miniatura, situación y
+  vínculo («Vinculado», «Interesado», «Cotizado»), con «Vincular o marcar» (cartera y `leads.editar`, `?panel=agregar-vehiculo`), «Desvincular» (con la cartera, «Deshacer»; sin ella, `?panel=desvincular&vinculado=`) y
+  `?panel=vinculos-anteriores`. **Oportunidades** (cartera): el embudo del lead, con su nombre y la etapa actual arriba y las perdidas atenuadas, que se arrastra con mouse y teclado y, bajo 36 rem, sólo
   con «Mover a»; a una etapa perdida pide el motivo; «Ver en el embudo» = `/leads?vista=embudo&embudo=<id>&lead=<id>`.
 - **Buscar en un bloque** (glosario: «Búsqueda en un bloque»): la lupa de la cabecera de Seguimiento, Cotizaciones, Vehículos y
   Oportunidades abre el campo en la misma línea, sin cambiar el alto (`?buscar_seguimientos|cotizaciones|vehiculos|oportunidades=`); Esc o
@@ -1111,7 +1117,8 @@ origen; lo lee cualquiera con sesión.
 - **Quién ve qué:** nace privado; «Visible para el cliente» lo abre a quienes ven el lead y al portal. Lo privado ajeno no se insinúa (ni
   conteo ni «último»).
 - **Anotar:** cartera y `leads.editar` (sin tipos activos, apagado). **Editar/eliminar** sólo lo propio, con «Deshacer».
-- **Bloque:** el «+» anota o agenda; «Ver todos» y «Ver tus recordatorios» abren `?todos=seguimientos|recordatorios` (de a 20 hasta 500,
+- **Bloque:** «+ Seguimiento» anota o agenda. Una fila: icono del tipo, título, cuándo a la derecha («hace 3 días»; la fecha en `title`) y
+  la nota en una línea; el recordatorio, con reloj y «Vencido» o «Vence hoy». «Ver todos» y «Ver tus recordatorios» abren `?todos=seguimientos|recordatorios` (de a 20 hasta 500,
   «Ir a una fecha»). **Recordatorios:** sólo los propios, vencidos primero; nunca en el pasado.
 - **Buscar:** la lupa del bloque busca en seguimientos (título, nota o tipo) y en los recordatorios (título). «Ver todos» lleva un campo fijo
   («Buscar en los seguimientos», `?q=`) con los estados de la lupa; cerrar el drawer lo limpia.

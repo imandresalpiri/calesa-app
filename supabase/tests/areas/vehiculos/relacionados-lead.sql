@@ -190,7 +190,7 @@ begin
     raise exception 'RL2: la supervisora debía ver 1 de 3 vinculados y dio %', r -> 'vinculados' - 'filas';
   end if;
   for fila in select * from jsonb_array_elements(r #> '{vinculados,filas}') loop
-    if pg_temp.rm_claves(fila) is distinct from array['actualizado_en', 'desde', 'editable', 'id', 'numero', 'origen_id', 'origen_nombre', 'portada', 'titulo'] then
+    if pg_temp.rm_claves(fila) is distinct from array['actualizado_en', 'desde', 'editable', 'fase', 'id', 'numero', 'origen_id', 'origen_nombre', 'portada', 'situacion', 'titulo'] then
       raise exception 'RL2: claves de una fila de vehículo: %', pg_temp.rm_claves(fila);
     end if;
   end loop;

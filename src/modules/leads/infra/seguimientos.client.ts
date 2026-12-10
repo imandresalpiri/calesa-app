@@ -13,6 +13,9 @@ import {
   seguimientoDesde,
   TAMANO_DE_PAGINA_DE_SEGUIMIENTOS,
 } from '../entities/seguimiento'
+import { contarSeguimientosCon } from './queries/conteo-de-seguimientos'
+
+export const contarSeguimientos = (leadId: string) => contarSeguimientosCon(createClient(), leadId)
 
 // Con `texto` (la búsqueda del bloque y de «Ver todos»), sólo lo que coincide: la base filtra en cada rama, antes de su `limit`.
 export const leerMasSeguimientos: LectorDeSeguimientos = async ({

@@ -183,6 +183,7 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`.
 
 - **El embudo de la ficha se arrastra con mouse y teclado, no con el dedo**: pelearía con el desplazamiento y «Mover a» ya existe. Sin conteos por columna (serían totales).
 - **La ficha del lead: lo secundario en modales y en el «⋯»**, éste en la fila del nombre (flotando taparía un nombre largo al 200 %); «Compartir acceso» copia el código (la clave no se conoce después). Descartados: pestañas, tres columnas y «Vehículos» aparte de Relacionados.
+- **La pastilla de «Seguimiento» se cuenta aparte** (sólo ids, hasta 99): `lead_seguimientos()` corta en 50 y lo cargado es una ventana que crece y se encoge sin que cambie cuántos hay.
 - **La ficha en dos columnas: la página quieta, cada columna por dentro**; el alto lo sabe el marco compartido. Descartadas columnas `sticky`.
 - **El trabajo a la izquierda y los datos a la derecha** (3/5 y 2/5): el seguimiento pide ancho. Lo coloca la grilla sin mover el DOM (Tab recorre la derecha antes). Descartados invertir el DOM y `order` (en el celular los bloques irían antes de saber de quién es la ficha).
 - **El kanban de `/leads` (`?vista=embudo`) no se arrastra** («Mover a…»). Las vistas guardadas recuerdan `?vista=` sólo si la persona lo eligió.
@@ -439,6 +440,7 @@ Qué se ve: `docs/UX.md` › «Logística: estados propios»; piezas y RPC: fich
   - el transporte de repuestos (sin origen) no sale en Embarques.
 - **Tarjetas de alto fijo, no pestañas:** todo de un vistazo a 1440×900 (una pestaña escondería cuatro de cinco). La forma es CSS de contenedor y el alto lo pone `src/app`, que sabe cuánto ocupa el marco. Descartado `useAlMenos` (salta al hidratar).
 - **En laptop las tarjetas miden su contenido** (`unidad-en-laptop`: tres columnas desde 60 rem **de la unidad**; en dos no entran a 1366×768). No saltan: cada esqueleto reserva las líneas de su resumen.
+- **La cabecera mide 6,25 rem en dos columnas** y la portada los llena (el aire extra queda alrededor del texto); en una columna la portada no crece y el relleno va arriba y abajo.
 - **Resúmenes en el servidor, «Qué falta» en el navegador:** llevarlo al servidor alarga el TTFB sin acortar la tarea de oro.
 - **`?hueco=`, `?fase_vista=` e `?historial_*` con `shallow`** (excepción a `ui.md`): un repintado releería los siete resúmenes. En un drawer, `?seccion=` y `?subir=`: `?panel=` cerraría el de afuera.
 - **«Qué falta»: renglones fijos y un solo modal** que se aparta ante otra capa: nada salta ni se apila. Sus acciones las resuelve la action de la lectura; descartados `mis_permisos` en el navegador (JS y permisos expuestos) y un contexto desde la página.
@@ -454,6 +456,7 @@ Qué se ve: `docs/UX.md` › «Logística: estados propios»; piezas y RPC: fich
 - **Inexistente, en papelera o sin acceso: un texto y 42501 hint `acceso`**, nunca cadena vacía; quién movió (PT409) sólo tras el acceso.
 - **Los jobs de alertas no toman candado:** hacer esperar a quien mueve es peor.
 - **«Salen hoy» = `zarpe_el` de hoy** (un solo zarpe: no se detecta uno atrasado).
+- **La bandeja del día no marca «visto»:** son pendientes, y el borde y el ojo compiten con el color de urgencia. Un botón por fila (en subastas, «Resolver» abre las dos salidas); un demorado dice los días en la fase, no los de la alerta.
 - **«Estado» del ítem separa el paso de la cotización:** la fase «Por cotizar» y la cotización al cliente comparten palabras. La cotización sale de sus líneas (aceptada, o el último borrador), no del precio; toda fase final se trata igual: nada en la base distingue «Perdido».
 - **Los teléfonos del cliente, por una RPC y no por la RLS de `leads`:** logística llama al cliente sin ver leads. `logistica_cliente_telefonos()` (una de las dos salidas del teléfono completo fuera de la cartera; la otra, la ficha por trabajo) pide la clave en el origen, la unidad visible y el vehículo en logística; si no, `null`, sin decir por qué.
 - **La ficha del cliente por trabajo, derivada y por RPC:** `lead_ficha_por_trabajo()` calcula la razón en cada lectura (un vehículo del lead en logística o un proyecto de repuestos abierto, con la clave): no se escribe la cartera y el acceso se va solo. Descartada una policy de lectura en `leads`: abriría el lead en listados, búsqueda y toda RPC invocadora. Ninguna escritura acepta este acceso (F7 de `areas/leads/ficha-por-trabajo.sql`).

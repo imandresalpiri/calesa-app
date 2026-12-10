@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './soporte/prueba'
 import { capturar } from './soporte/recorrido'
 import { CONTRASENA, entrar } from './soporte/alta'
@@ -14,9 +14,10 @@ import {
   sembrarBandeja,
   type TerrenoDeLaBandeja,
 } from './soporte/bandeja-del-dia'
+import { borrarFotosDe } from './soporte/fotos'
 
-// La bandeja del día de `/logistica/bandeja` (escritorio y celular): los grupos con su número (con tope), la acción a un toque de cada fila, «Ver todos» → la página del grupo → «Siguiente», «No la ganamos»
-// con su «Deshacer», y quien sólo ve la logística con nada pendiente. Cada regla de la base (alcance, cursor, tope) ya tiene su prueba SQL: aquí se prueba que la pantalla las dice.
+// La bandeja del día de `/logistica/bandeja` (escritorio y celular): los grupos con su número (con tope), cada fila con su miniatura, su título, qué pasa y su botón (la fila entera abre la unidad),
+// «Ver todos» → la página del grupo → «Siguiente», «Resolver» → «No la ganamos» con su «Deshacer», y quien sólo ve la logística con nada pendiente. Cada regla de la base (alcance, cursor, tope) ya tiene su prueba SQL: aquí se prueba que la pantalla las dice.
 test.describe.configure({ mode: 'serial' })
 
 let proyecto = ''
@@ -37,11 +38,15 @@ test.beforeAll(async ({}, info) => {
 
 test.afterAll(async () => {
   await borrarBandeja(proyecto)
+  await borrarFotosDe([terreno.conBl.id])
   await borrarPersonasDePrueba()
   await borrarRolesDePrueba()
 })
 
 const grupo = (page: Page, clave: string) => page.locator(`section[data-grupo="${clave}"]`)
+
+type Caja = Awaited<ReturnType<Locator['boundingBox']>>
+const medida = (caja: Caja) => caja && [caja.y, caja.width, caja.height].map(Math.round)
 
 test('E2E los grupos con su número y la acción de cada fila', async ({ page }, info) => {
   await entrar(page, terreno.quien.correo, { fresco: true })
@@ -61,6 +66,32 @@ test('E2E los grupos con su número y la acción de cada fila', async ({ page },
     grupo(page, 'sin_resolver').getByRole('heading', { name: 'Subastas sin resolver 1' }),
   ).toBeVisible()
   await capturar(page, info, 'portada')
+
+  // Cada fila: su miniatura (la portada, o el hueco sin fotos), el título como enlace y debajo qué pasa. Todas miden lo mismo.
+  const filas = demorados.getByRole('listitem')
+  for (const fila of await filas.all()) {
+    await expect(fila.locator(':scope > [aria-hidden="true"]')).toBeVisible()
+  }
+  const conBl = filas.filter({ hasText: terreno.conBl.titulo })
+  await expect(conBl.locator('img')).toHaveCount(1)
+  await expect(filas.nth(1).locator('img')).toHaveCount(0)
+  await expect(
+    conBl.getByRole('link', { name: terreno.conBl.titulo, exact: true }),
+  ).toHaveAccessibleDescription(/^Demorado \d+ días en Comprado$/)
+  const porAprobar = grupo(page, 'por_aprobar').getByRole('listitem')
+  await expect(
+    porAprobar.getByRole('link', { name: terreno.conBl.titulo, exact: true }),
+  ).toHaveAccessibleDescription(/^E2E BL bandeja .+ · subido hace (un momento|\d+ (min|h))$/)
+  const altos = await page
+    .locator('section[data-grupo] li')
+    .evaluateAll((lis) => lis.map((li) => Math.round(li.getBoundingClientRect().height)))
+  expect(new Set(altos).size, `altos de las filas: ${altos.join(', ')}`).toBe(1)
+
+  // Tocar la fila (no su botón) abre la unidad.
+  await porAprobar.click({ position: { x: 8, y: 8 } })
+  await expect(page).toHaveURL(new RegExp(`/logistica/vehiculo/${terreno.conBl.id}$`))
+  await page.goto(`/logistica/bandeja?origen=${terreno.origen.id}`)
+
   // Un grupo sin nada no se dibuja, y quien no sube documentos no ve «por vencer».
   await expect(grupo(page, 'salidas')).toHaveCount(0)
   await expect(grupo(page, 'por_vencer')).toHaveCount(0)
@@ -86,6 +117,33 @@ test('E2E los grupos con su número y la acción de cada fila', async ({ page },
   await expect(
     page.locator('[data-hueco="documentos"]').getByText('Subir documentos').first(),
   ).toBeVisible()
+})
+
+// Se entra por la pestaña con la respuesta retenida: queda a la vista el esqueleto, y se mide contra el grupo lleno que lo reemplaza.
+test('E2E el esqueleto de un grupo mide lo mismo que un grupo lleno', async ({ page }) => {
+  await entrar(page, terreno.quien.correo, { fresco: true })
+  let soltar = () => {}
+  const retenida = new Promise<void>((resolver) => {
+    soltar = resolver
+  })
+  await page.route('**/logistica/bandeja?**', async (ruta) => {
+    const cabeceras = ruta.request().headers()
+    const esPrecarga = cabeceras['next-router-prefetch'] !== undefined
+    if (cabeceras['rsc'] === '1' && !esPrecarga) await retenida
+    await ruta.continue()
+  })
+  await page.goto(`/logistica?origen=${terreno.origen.id}`)
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('link', { name: 'Bandeja del día' }).click()
+  const hueco = page.locator('[data-esqueleto-del-grupo]').filter({ visible: true }).first()
+  await expect(hueco).toBeVisible()
+  const esqueleto = await hueco.boundingBox()
+  soltar()
+  const lleno = grupo(page, 'demorados')
+  await expect(lleno.getByRole('listitem')).toHaveCount(5)
+  const contenido = await lleno.boundingBox()
+  // Mismo lugar (alto en la página), mismo ancho y mismo alto: nada salta al llegar.
+  expect(medida(esqueleto)).toEqual(medida(contenido))
 })
 
 test('E2E «Ver todos» abre la página del grupo, de a 20 por cursor', async ({ page }, info) => {
@@ -119,12 +177,14 @@ test('E2E «No la ganamos» se hace en la fila, con «Deshacer», y la fila sale
   await expect(
     sinResolver.getByRole('link', { name: terreno.sinResolver.titulo, exact: true }),
   ).toBeVisible()
+  await sinResolver.getByRole('button', { name: `Resolver: ${terreno.sinResolver.titulo}` }).click()
   await expect(
-    sinResolver.getByRole('link', { name: `La ganamos: ${terreno.sinResolver.titulo}` }),
+    page.getByRole('menuitem', {
+      name: `La ganamos: ${terreno.sinResolver.titulo}`,
+      exact: true,
+    }),
   ).toHaveAttribute('href', `/logistica/vehiculo/${terreno.sinResolver.id}?ganada=si`)
-  await sinResolver
-    .getByRole('button', { name: `No la ganamos: ${terreno.sinResolver.titulo}` })
-    .click()
+  await page.getByRole('menuitem', { name: `No la ganamos: ${terreno.sinResolver.titulo}` }).click()
   await expect(page.getByText('La marcaste como no ganada')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Deshacer' })).toBeVisible()
   await expect(grupo(page, 'sin_resolver')).toHaveCount(0)

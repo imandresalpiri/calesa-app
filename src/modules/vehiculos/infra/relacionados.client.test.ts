@@ -26,6 +26,8 @@ const interesado = {
   origen_id: O,
   origen_nombre: 'USA',
   portada: null,
+  situacion: 'sin_fase',
+  fase: null,
   editable: false,
   creado_en: '2026-11-01T00:00:00+00:00',
   nota: null,

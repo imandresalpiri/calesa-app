@@ -6,6 +6,7 @@ import {
   conteoAcotado,
   conteoConCambio,
   conteoCorto,
+  conteoDeLaPastilla,
   conteoEnFrase,
 } from './conteo'
 
@@ -83,5 +84,14 @@ describe('cortarAlTope y textoDelTope (cierre 1)', () => {
     expect(textoDelTope(100, { articulo: 'las', orden: 'primeras por nombre' })).toBe(
       'Mostrando las 100 primeras por nombre.',
     )
+  })
+})
+
+describe('conteoDeLaPastilla', () => {
+  it('dice el número hasta 99 y después «99+»; si ya se sabe que hay más, con «+»', () => {
+    expect(conteoCorto(conteoDeLaPastilla(12))).toBe('12')
+    expect(conteoCorto(conteoDeLaPastilla(99))).toBe('99')
+    expect(conteoCorto(conteoDeLaPastilla(100))).toBe('99+')
+    expect(conteoCorto(conteoDeLaPastilla(10, true))).toBe('10+')
   })
 })

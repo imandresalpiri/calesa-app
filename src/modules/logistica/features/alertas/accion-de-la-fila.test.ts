@@ -12,7 +12,7 @@ const concede = (clave: string, origenId: string | null = null): Permisos[number
   alcance: 'todos',
 })
 
-const comun = { vehiculoId: 'v1', origenId: 'o1', titulo: 'Hilux', nombre: 'Hilux' }
+const comun = { vehiculoId: 'v1', origenId: 'o1', titulo: 'Hilux', nombre: 'Hilux', portada: null }
 
 const demorados: FilaDeLaBandeja = {
   ...comun,

@@ -10,6 +10,7 @@ import {
   ATRIBUTO_DE_LA_FICHA,
   COLUMNAS_SEGUN_EL_LADO,
   type LadoDelLateral,
+  TARJETA_DE_FICHA,
 } from './estilos'
 import { usePosicionDeLasColumnas } from './use-posicion-de-las-columnas'
 
@@ -92,7 +93,7 @@ function Lateral({
       columna="lateral"
       fondo="tarjeta"
       envoltorioClase={`relative flex min-w-0 flex-col @[56rem]/ficha:max-h-full @[56rem]/ficha:self-start ${colocacion}`}
-      cajaClase="relative grid min-w-0 content-start gap-5 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) p-4 @[56rem]/ficha:min-h-0 @[56rem]/ficha:overflow-y-auto"
+      cajaClase={`relative grid min-w-0 content-start gap-5 ${TARJETA_DE_FICHA} @[56rem]/ficha:min-h-0 @[56rem]/ficha:overflow-y-auto`}
     >
       {children}
     </Desplazable>
