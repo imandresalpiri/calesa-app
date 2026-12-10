@@ -96,9 +96,11 @@ const region = (page: Page, nombre: string): Locator =>
   page.getByRole('region', { name: nombre, exact: true })
 // La subasta y el costo de la izquierda (sin título a la vista): «Subasta y costo» o, en un origen manual, «Precio y costo».
 const costo = (page: Page): Locator => page.getByRole('region', { name: / y costo$/ })
-// Las cotizaciones del vehículo son tarjetas en una fila (`article`).
+// Las cotizaciones del vehículo son tarjetas (`article`): la destacada en su ranura fija y las demás en la fila.
 const filas = (page: Page): Locator =>
   page.getByRole('list', { name: 'Cotizaciones de este vehículo' }).locator('article')
+const destacada = (page: Page): Locator =>
+  page.getByRole('list', { name: 'Cotización destacada de este vehículo' }).locator('article')
 
 const BLOQUES = ['Cotizaciones de este vehículo', 'Relacionados', 'Actividad reciente']
 
@@ -131,10 +133,10 @@ test('E2E ficha en dos columnas · a la derecha sólo lo de ventas, en su orden'
   }
   await expect(page.getByRole('link', { name: 'Ver en logística' })).toHaveCount(1)
   await capturar(page, info, 'ficha-arriba')
-  // Las cotizaciones llegan al acercarse: la aprobada primero.
+  // Las cotizaciones llegan al acercarse: la aprobada, en la ranura.
   await region(page, 'Cotizaciones de este vehículo').scrollIntoViewIfNeeded()
-  await expect(filas(page)).toHaveCount(2)
-  await expect(filas(page).first()).toContainText('Aprobada')
+  await expect(destacada(page)).toContainText('Aprobada')
+  await expect(filas(page)).toHaveCount(1)
   await region(page, 'Actividad reciente').scrollIntoViewIfNeeded()
   await capturar(page, info, 'ficha-abajo')
 })
@@ -157,7 +159,7 @@ test('E2E ficha en dos columnas · «Cotizar» en el título y «Aprobar esta» 
   await compartirApuntaA(page, compartir, vieja)
   const otra = filas(page).filter({ hasText: `N.º ${nueva}` })
   await otra.getByRole('button', { name: 'Aprobar esta' }).click()
-  await expect(filas(page).first()).toContainText(`N.º ${nueva}`)
+  await expect(destacada(page)).toContainText(`N.º ${nueva}`)
   await compartirApuntaA(page, compartir, nueva)
   await cotizar.click()
   await expect(page).toHaveURL(/\/cotizaciones\/nuevo\?/)
