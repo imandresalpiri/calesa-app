@@ -360,7 +360,7 @@ begin
   -- Las etiquetas (4.15-2) son de lo que viaja: una revisión de sólo lo oculto no nombra nada.
   if r -> 'etiquetas' is distinct from '{"nodos": {}, "grupos": {}, "calculos": {}}'::jsonb then raise exception 'las etiquetas delatan lo oculto: %', r -> 'etiquetas'; end if;
   if exists (select 1 from jsonb_array_elements(r -> 'revisiones') e
-              where (select array_agg(x order by x) from jsonb_object_keys(e) x) is distinct from array['autor', 'creado_en', 'diff', 'id', 'restaura', 'usuario_id']) then
+              where (select array_agg(x order by x) from jsonb_object_keys(e) x) is distinct from array['autor', 'creado_en', 'detalle', 'diff', 'id', 'restaura', 'usuario_id']) then
     raise exception 'una revisión trae otras claves: %', r;
   end if;
   if exists (select 1 from pg_temp.cg_claves(r) x where x in ('oculto', 'b_costos', 'bono_costos', 'der_costos', 'aparte_costos')) then raise exception 'un nodo oculto viaja como clave: %', r; end if;

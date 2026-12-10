@@ -34,7 +34,7 @@ Reglas de las áreas:
 
 ## Tablas
 
-`formulas_del_origen`, `formulas`, `plantillas_tarjeta`, `tonos`, `cotizaciones_niveles`, `tablas_referencia`, `tablas_referencia_filas`, `cotizaciones` (con `hermana_id` y `tarjeta_retoques`), `cotizaciones_revisiones`, `cotizaciones_comentarios`, `cotizaciones_adjuntos`, `cotizaciones_reportes`, `cotizaciones_favoritos`, `cotizaciones_aprobadas`, `comprobantes`, `comprobantes_contadores`, `comprobantes_ajustes`.
+`formulas_del_origen`, `formulas`, `plantillas_tarjeta`, `tonos`, `cotizaciones_niveles`, `tablas_referencia`, `tablas_referencia_filas`, `cotizaciones` (con `hermana_id` y `tarjeta_retoques`), `cotizaciones_revisiones`, `cotizaciones_comentarios`, `cotizaciones_adjuntos`, `cotizaciones_reportes`, `cotizaciones_favoritos`, `cotizaciones_aprobadas`, `cotizaciones_final_anotaciones`, `comprobantes`, `comprobantes_contadores`, `comprobantes_ajustes`.
 
 ## No se rompe
 
@@ -73,5 +73,4 @@ Reglas de las áreas:
 - Lo que va a un `jsonb` o `text` pasa por `revisarTextoParaLaBase()` (un `\u0000`, un surrogate suelto o más de 8 niveles no los lee la base).
 - `casos-de-conversion.json` lo genera su test con `ACTUALIZAR_CASOS=1`; Prettier no lo toca.
 - `fuentes[id]` pinta la XCell (`override` → anillo, `sugerido` → punto): nunca derivarlo comparando números.
-- `comprobantes_contadores` es tabla, no sequence: la numeración no puede tener huecos.
 - `pnpm semilla:cotizador` escribe la semilla desde la demo; regenerarla mueve las cifras de `semilla*.test.ts`.

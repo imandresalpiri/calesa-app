@@ -1550,6 +1550,69 @@ export type Database = {
           },
         ]
       }
+      cotizaciones_final_anotaciones: {
+        Row: {
+          aprobada_anterior_id: string | null
+          con_anotacion: boolean
+          cotizacion_id: string
+          creado_en: string
+          creado_por: string | null
+          lead_a_cliente: boolean
+          lead_tipo_anterior_id: string | null
+          lote_papelera_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          aprobada_anterior_id?: string | null
+          con_anotacion?: boolean
+          cotizacion_id: string
+          creado_en?: string
+          creado_por?: string | null
+          lead_a_cliente?: boolean
+          lead_tipo_anterior_id?: string | null
+          lote_papelera_id?: string | null
+        }
+        Update: {
+          aprobada_anterior_id?: string | null
+          con_anotacion?: boolean
+          cotizacion_id?: string
+          creado_en?: string
+          creado_por?: string | null
+          lead_a_cliente?: boolean
+          lead_tipo_anterior_id?: string | null
+          lote_papelera_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'cotizaciones_final_anotaciones_aprobada_anterior_id_fkey'
+            columns: ['aprobada_anterior_id']
+            isOneToOne: false
+            referencedRelation: 'cotizaciones'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'cotizaciones_final_anotaciones_cotizacion_id_fkey'
+            columns: ['cotizacion_id']
+            isOneToOne: true
+            referencedRelation: 'cotizaciones'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'cotizaciones_final_anotaciones_lead_tipo_anterior_id_fkey'
+            columns: ['lead_tipo_anterior_id']
+            isOneToOne: false
+            referencedRelation: 'tipos_lead'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'cotizaciones_final_anotaciones_lote_papelera_id_fkey'
+            columns: ['lote_papelera_id']
+            isOneToOne: false
+            referencedRelation: 'lotes_papelera'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       cotizaciones_niveles: {
         Row: {
           actualizado_en: string
@@ -1619,6 +1682,7 @@ export type Database = {
         Row: {
           cotizacion_id: string
           creado_en: string
+          detalle: Json | null
           diff: NonNullable<Json>
           huella: string | null
           id: number
@@ -1630,6 +1694,7 @@ export type Database = {
         Insert: {
           cotizacion_id: string
           creado_en?: string
+          detalle?: Json | null
           diff: NonNullable<Json>
           huella?: string | null
           id?: never
@@ -1640,6 +1705,7 @@ export type Database = {
         Update: {
           cotizacion_id?: string
           creado_en?: string
+          detalle?: Json | null
           diff?: NonNullable<Json>
           huella?: string | null
           id?: never
@@ -8992,6 +9058,10 @@ export type Database = {
         Returns: Json
       }
       _compilar_visibilidad: { Args: { p_def: Json; p_diseno: Json }; Returns: Json }
+      _comprobante_anular_nucleo: {
+        Args: { p_comprobante: string; p_motivo: string }
+        Returns: string
+      }
       _comprobante_ruta_valida: { Args: { p_ruta: string; p_unidad: string }; Returns: boolean }
       _comprobante_unidad: { Args: { p_nombre: string }; Returns: string }
       _conflicto_de_edicion: {
@@ -9634,6 +9704,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      _final_anotaciones_rellenar: { Args: Record<PropertyKey, never>; Returns: number }
       _final_aplicar: {
         Args: {
           c: Omit<
@@ -11974,6 +12045,10 @@ export type Database = {
         Returns: Json
       }
       cotizacion_puede_adjuntar: { Args: { p_cot: string }; Returns: boolean }
+      cotizacion_quitar_final: {
+        Args: { p_actualizado_en_esperado: string; p_cotizacion: string; p_motivo: string }
+        Returns: Json
+      }
       cotizacion_reportar: { Args: { p_cotizacion: string; p_motivo: string }; Returns: Json }
       cotizacion_reporte_retirar: { Args: { p_cotizacion: string }; Returns: Json }
       cotizacion_restaurar_revision: {

@@ -3,6 +3,7 @@ import { errorDePostgrest, ok } from '@/shared/lib/errores'
 import { createClient } from '@/shared/lib/supabase/server'
 import { causaDeMarcar } from '../../entities/final/marcar'
 import type { RepositorioDeFinal } from '../../entities/final/repositorio'
+import { quitarFinalEnSupabase } from './quitar'
 
 // Marcar final se escribe sólo por RPC (`cotizacion_marcar_final`, 4.25-1): lo que la base rechaza vuelve como error con el mensaje ya escrito para la persona
 // (el 23505 del índice, sin texto legible, queda con el genérico y lo traduce la pantalla). El lead y el vehículo que completa viajan sólo si llegan; un dato que
@@ -22,4 +23,6 @@ export const finalSupabase: RepositorioDeFinal = {
     }
     return ok(null)
   },
+  // Quitar la final, en `quitar.ts`.
+  quitar: quitarFinalEnSupabase,
 }
