@@ -2,6 +2,11 @@
 // el marco (`conTitulo`) y los que trae el bloque.
 export const TITULO_DE_BLOQUE = 'text-(length:--text-base) font-semibold text-(--color-ink)'
 
+// La fila del `h2` de un bloque con lupa (`<LupaDelBloque>`): el campo abierto se sobrepone a ella (`absolute inset-0`) y el `h2` queda
+// invisible pero presente (nombra la región y lo enfoca el índice). Una clase literal, para que Tailwind la vea.
+export const FILA_CON_LUPA =
+  'relative flex min-w-0 items-center gap-1 [&:has(>[data-lupa-abierta])>h2]:invisible'
+
 // El alto del índice pegajoso, en rem (con el texto al 200 % crece con él): lo usan la barra, el margen con el que un bloque queda bajo
 // ella al saltar (`scroll-mt`) y la línea que decide qué bloque está a la vista.
 export const ALTO_DEL_INDICE = '[--alto-del-indice:2.75rem] md:[--alto-del-indice:2.25rem]'

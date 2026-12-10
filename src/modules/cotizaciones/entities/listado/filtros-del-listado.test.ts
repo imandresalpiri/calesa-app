@@ -5,10 +5,13 @@ import {
   CLAVE_DE_CLASE,
   CLAVE_DE_CUALES,
   MINIMO_DE_BUSQUEDA_DE_COTIZACIONES,
+  MINIMO_DE_BUSQUEDA_EN_UN_LEAD,
   esquemaDelListado,
+  minimoDelListado,
   origenDelListado,
   origenParaNueva,
   pedidoDelListado,
+  queBuscaElListado,
 } from './filtros-del-listado'
 
 const A = '0b7a2f0e-1c2d-4e5f-8a9b-0c1d2e3f4a5b'
@@ -36,6 +39,8 @@ describe('esquemaDelListado', () => {
   it('tiene búsqueda por número, título, cliente, vehículo o autor, con el mínimo del buscador', () => {
     expect(esquemaDelListado().busqueda).toMatchObject({
       clave: 'q',
+      etiqueta: 'Buscar por número, título, cliente, vehículo o autor',
+      marcador: 'Número, título, cliente, vehículo o autor',
       minimo: MINIMO_DE_BUSQUEDA_DE_COTIZACIONES,
     })
   })
@@ -189,5 +194,36 @@ describe('origenParaNueva', () => {
 
   it('sin dónde cotizar, nulo', () => {
     expect(origenParaNueva(concesiones(['cotizaciones.ver', null]), activos, A)).toBeNull()
+  })
+})
+
+describe('la búsqueda dentro de un lead (`?lead=`)', () => {
+  it('dentro de un lead alcanzan 2 caracteres (como la lupa de su ficha); sin un lead válido, el mínimo de siempre', () => {
+    const de = (q: string, lead: string | undefined) =>
+      pedidoDelListado(leerFiltros(esquemaDelListado({ lead }), { q }), {
+        cursor: null,
+        tamano: 50,
+        lead,
+      })
+    expect(de('ab', A)).toEqual({ texto: 'ab', leadId: A, cursor: null, tamano: 50 })
+    expect(de('a', A)).toEqual({ leadId: A, cursor: null, tamano: 50 })
+    expect(de('ab', 'no-es-un-guid')).toEqual({ cursor: null, tamano: 50 })
+    expect(de('ab', undefined)).toEqual({ cursor: null, tamano: 50 })
+    expect(minimoDelListado(A)).toBe(MINIMO_DE_BUSQUEDA_EN_UN_LEAD)
+    expect(minimoDelListado('no-es-un-guid')).toBe(MINIMO_DE_BUSQUEDA_DE_COTIZACIONES)
+    expect(esquemaDelListado({ lead: A }).busqueda?.minimo).toEqual({
+      letras: 2,
+      numerosLibres: true,
+      aviso: 'Escribe 2 o más',
+    })
+  })
+
+  it('dentro de un lead no promete cliente ni autor: su ruta busca número, título o vehículo', () => {
+    expect(esquemaDelListado({ lead: A }).busqueda).toMatchObject({
+      etiqueta: 'Buscar por número, título o vehículo',
+      marcador: 'Número, título o vehículo',
+    })
+    expect(queBuscaElListado(A)).toBe('número, título o vehículo')
+    expect(queBuscaElListado('no-es-un-guid')).toBe('número, título, cliente, vehículo o autor')
   })
 })

@@ -1,5 +1,12 @@
 'use client'
 
+import { FalloDeLaBusqueda } from '@/shared/ui/ficha-en-bloques/fallo-de-la-busqueda'
+import { LupaDelBloque } from '@/shared/ui/ficha-en-bloques/lupa-del-bloque'
+import { SinCoincidencias } from '@/shared/ui/ficha-en-bloques/sin-coincidencias'
+import {
+  useBusquedaDelBloque,
+  type BusquedaDelBloque,
+} from '@/shared/ui/ficha-en-bloques/use-busqueda-del-bloque'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { useUltimo } from '@/shared/ui/use-ultimo'
 import {
@@ -10,6 +17,7 @@ import {
   type ParaRelacionados,
 } from '../../../entities/acciones-de-relacionados'
 import {
+  CLAVE_DE_BUSQUEDA_DE_VEHICULOS,
   TEXTO_SIN_VEHICULOS,
   TITULO_DE_VEHICULOS_DEL_LEAD,
   type FilaRelacionada,
@@ -19,10 +27,16 @@ import {
   type VehiculoRelacionado,
 } from '../../../entities/relacionados'
 import { useAccionesDeRelacionados } from '../hooks/use-acciones-de-relacionados'
+import {
+  useBusquedaDeRelacionados,
+  type VistaDeLaBusqueda,
+} from '../hooks/use-busqueda-de-relacionados'
 import { usePanelDeRelacionados } from '../hooks/use-panel-de-relacionados'
 import { DrawerDeRelacionadosDiferido } from './diferidos'
+import { EsqueletoDeLosGrupos } from './esqueleto-de-relacionados'
 import { FilaDeVehiculo } from './fila-de-vehiculo'
 import { Relacionados } from './relacionados'
+import type { BusquedaEnLosRelacionados } from './relacionados-compactos'
 import { VincularOMarcar } from './vincular-o-marcar'
 
 type Props = {
@@ -33,10 +47,45 @@ type Props = {
   presentacion: PresentacionDeRelacionados
 }
 
+// Lo que va en lugar de los grupos mientras se busca, si algo.
+function enLugarDeLosGrupos(termino: string, vista: VistaDeLaBusqueda, busqueda: Buscadas) {
+  if (vista === 'esqueleto') {
+    return <EsqueletoDeLosGrupos />
+  }
+  if (vista === 'fallo') {
+    return <FalloDeLaBusqueda alReintentar={busqueda.reintentar} />
+  }
+  return vista === 'vacio' ? (
+    <SinCoincidencias termino={termino} alLimpiar={busqueda.limpiar} />
+  ) : null
+}
+
+type Buscadas = ReturnType<typeof useBusquedaDeRelacionados> & Pick<BusquedaDelBloque, 'limpiar'>
+
+// Con un término, cómo se dibujan los grupos: lo que va en su lugar, el atenuado mientras lee y lo de siempre para el «⋯» del bloque.
+function busquedaEnLosGrupos(
+  termino: string | null,
+  buscadas: Buscadas,
+  deSiempre: RelacionadosDelLead,
+): BusquedaEnLosRelacionados<VehiculoRelacionado> | undefined {
+  if (termino === null) {
+    return undefined
+  }
+  return {
+    enLugar: enLugarDeLosGrupos(termino, buscadas.vista, buscadas),
+    leyendo: buscadas.leyendo,
+    gruposDeSiempre: deSiempre.grupos,
+  }
+}
+
 // El bloque «Vehículos» de la ficha del lead (su «Relacionados», con ese nombre en el título y en el índice). Quitar interés y desvincular (con la cartera)
 // se hacen en el lugar con «Deshacer»; desvincular sin la cartera confirma en `?panel=desvincular`. Con la cartera y `leads.editar` (`puedoActuar`), el título
-// lleva su única acción, «Vincular o marcar», que abre el panel de `GestionDelLead` (`?panel=agregar-vehiculo`).
-export function RelacionadosDeUnLead({ datos, lugar, para, presentacion }: Props) {
+// lleva su única acción, «Vincular o marcar», que abre el panel de `GestionDelLead` (`?panel=agregar-vehiculo`). La lupa del título (`?buscar_vehiculos=`)
+// busca por título, VIN o lote: con un término, los grupos son los de lo encontrado (conteo hasta «10+») y su «Ver todos» también filtra.
+export function RelacionadosDeUnLead({ datos: deSiempre, lugar, para, presentacion }: Props) {
+  const busqueda = useBusquedaDelBloque(CLAVE_DE_BUSQUEDA_DE_VEHICULOS)
+  const buscada = useBusquedaDeRelacionados({ datos: deSiempre, termino: busqueda.termino })
+  const { datos } = buscada
   const ancla: AnclaDeLead = { lado: 'lead', leadId: datos.leadId, puedoActuar: datos.puedoActuar }
   const contexto: ContextoDeAcciones = { lugar, ancla, para }
   const acciones = useAccionesDeRelacionados({ lado: 'lead', leadId: datos.leadId })
@@ -64,7 +113,15 @@ export function RelacionadosDeUnLead({ datos, lugar, para, presentacion }: Props
         encabezado={{
           titulo: TITULO_DE_VEHICULOS_DEL_LEAD,
           accion: datos.puedoActuar ? <VincularOMarcar /> : null,
+          lupa: (
+            <LupaDelBloque bloque="Vehículos" marcador="Título, VIN o lote" busqueda={busqueda} />
+          ),
         }}
+        busqueda={busquedaEnLosGrupos(
+          busqueda.termino,
+          { ...buscada, limpiar: busqueda.limpiar },
+          deSiempre,
+        )}
         vacio={TEXTO_SIN_VEHICULOS}
         grupos={datos.grupos}
         contexto={contexto}
@@ -90,7 +147,7 @@ export function RelacionadosDeUnLead({ datos, lugar, para, presentacion }: Props
         <DrawerDeRelacionadosDiferido
           abierto={verTodos.tipo === ultimoTipo}
           alCerrar={verTodos.cerrar}
-          lista={{ lado: 'lead', id: datos.leadId, tipo: ultimoTipo }}
+          lista={{ lado: 'lead', id: datos.leadId, tipo: ultimoTipo, texto: busqueda.termino }}
           sustantivo="vehículos"
           filaDe={(fila) =>
             filaDe(

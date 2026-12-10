@@ -23,6 +23,21 @@ export function embudoDeLaFicha(
   return embudos.find((e) => e.esDefault) ?? embudos[0] ?? null
 }
 
+// El embudo que se ve mientras se busca (`?buscar_oportunidades=`): el de siempre (`visible`) si algo de lo encontrado está en él; si no, el
+// primero, en el orden de los embudos, que tiene algo; si no se encontró nada, el de siempre. No guarda nada: buscar no cambia el recordado.
+export function embudoDeLaBusqueda(
+  embudos: readonly Embudo[],
+  visible: string | null | undefined,
+  encontradas: readonly { embudoId: string; eliminada: boolean }[],
+): Embudo | null {
+  const conAlgo = new Set(encontradas.filter((o) => !o.eliminada).map((o) => o.embudoId))
+  const deSiempre = embudoDeLaFicha(embudos, visible)
+  if (deSiempre === null || conAlgo.has(deSiempre.id)) {
+    return deSiempre
+  }
+  return embudos.find((e) => conAlgo.has(e.id)) ?? deSiempre
+}
+
 type DeUnLead = { id: string; embudoId: string; etapaId: string; eliminada: boolean }
 
 export type ColumnaDelLead<O> = {

@@ -44,16 +44,18 @@ function VerEnElEmbudo({ href }: { href: string }) {
 
 type Oportunidades = BloqueDeOportunidades['oportunidades']
 
-// El título: «Nueva» (si puede crear) y, a su lado, el «⋯» del bloque.
+// El título (con la lupa, si quien lo usa la pasa): «Nueva» (si puede crear) y, a su lado, el «⋯» del bloque.
 function TituloDelBloque(props: {
   puedoCrear: boolean
   alNueva: () => void
   verEnElEmbudo: string
+  lupa: ReactNode
 }) {
   return (
     <TituloDeBloqueConAccion
       id="titulo-oportunidades"
       titulo="Oportunidades"
+      lupa={props.lupa}
       accion={
         <div className="flex min-w-0 gap-1 [&>*:first-child]:grow">
           {props.puedoCrear ? <BotonNueva alAbrir={props.alNueva} /> : null}
@@ -70,6 +72,8 @@ type PropsDelTablero = {
   oportunidades: Oportunidades
   alPedirMotivo: (o: OportunidadDelLead, etapa: EtapaGuardada) => void
   alEditar: (id: string) => void
+  // El término de la búsqueda, ya leído: el tablero se corre hasta lo encontrado.
+  termino: string | null
 }
 
 // El tablero, o el vacío (sin embudo, o sin oportunidades de este lead en el elegido), y «Ver en el embudo» si algo no se dibuja.
@@ -79,6 +83,7 @@ function CuerpoDelTablero({
   oportunidades,
   alPedirMotivo,
   alEditar,
+  termino,
 }: PropsDelTablero) {
   if (tablero === null || tablero.vacio) {
     return (
@@ -100,6 +105,7 @@ function CuerpoDelTablero({
             alEditar(o.id)
           }}
           alEliminar={(o) => void oportunidades.quitar(o)}
+          termino={termino}
         />
       </div>
       {tablero.hayMasFuera ? <VerEnElEmbudo href={tablero.verEnElEmbudo} /> : null}
@@ -114,29 +120,17 @@ export type SalidasDelBloque = {
   alPedirMotivo: (o: OportunidadDelLead, etapa: EtapaGuardada) => void
 }
 
-type Props = {
-  leadId: string
-  embudos: readonly Embudo[]
-  puedoCrear: boolean
-  bloque: BloqueDeOportunidades
-  salidas: SalidasDelBloque
-  // Lo que monta quien lo usa (los paneles de la ficha), dentro de la sección.
-  children?: ReactNode
-}
-
-// El bloque «Oportunidades»: el título con «Nueva» y su «⋯», el selector de embudo (si quien mira tiene más de uno) y el tablero del embudo elegido.
-export function CuerpoDelBloque({ leadId, embudos, puedoCrear, bloque, salidas, children }: Props) {
-  const { embudo, tablero } = bloque
+// El selector de embudo (si quien mira tiene más de uno) y el tablero del elegido.
+function SelectorYTablero({
+  embudos,
+  puedoCrear,
+  bloque,
+  salidas,
+  termino,
+}: Pick<Props, 'embudos' | 'puedoCrear' | 'bloque' | 'salidas'> & { termino: string | null }) {
+  const { embudo } = bloque
   return (
-    <section
-      aria-labelledby="titulo-oportunidades"
-      className="@container/oportunidades grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2"
-    >
-      <TituloDelBloque
-        puedoCrear={puedoCrear}
-        alNueva={salidas.alNueva}
-        verEnElEmbudo={tablero?.verEnElEmbudo ?? rutaDelEmbudoDelLead(null, leadId)}
-      />
+    <>
       {embudo && embudos.length > 1 ? (
         <div>
           <SelectorDeEmbudo
@@ -148,12 +142,81 @@ export function CuerpoDelBloque({ leadId, embudos, puedoCrear, bloque, salidas, 
         </div>
       ) : null}
       <CuerpoDelTablero
-        tablero={tablero}
+        tablero={bloque.tablero}
         puedoCrear={puedoCrear}
         oportunidades={bloque.oportunidades}
         alPedirMotivo={salidas.alPedirMotivo}
         alEditar={salidas.alEditar}
+        termino={termino}
       />
+    </>
+  )
+}
+
+// La búsqueda del bloque, sólo en la ficha (el modal de `/leads` no la pasa): el término, si lo anterior está atenuado mientras llega lo
+// nuevo, y lo que va en lugar del selector y el tablero (esqueleto, fallo o vacío por búsqueda), si algo.
+export type BusquedaEnElCuerpo = {
+  lupa: ReactNode
+  termino: string | null
+  leyendo: boolean
+  enLugar: ReactNode
+}
+
+// El término con lo suyo ya leído (el tablero se corre hasta lo encontrado); nulo sin búsqueda o mientras se lee.
+const terminoLeido = (busqueda: BusquedaEnElCuerpo | undefined): string | null =>
+  busqueda && !busqueda.leyendo ? busqueda.termino : null
+
+type Props = {
+  leadId: string
+  embudos: readonly Embudo[]
+  puedoCrear: boolean
+  bloque: BloqueDeOportunidades
+  salidas: SalidasDelBloque
+  busqueda?: BusquedaEnElCuerpo
+  // Lo que monta quien lo usa (los paneles de la ficha), dentro de la sección.
+  children?: ReactNode
+}
+
+// El bloque «Oportunidades»: el título con «Nueva» y su «⋯» (y la lupa, en la ficha), el selector de embudo (si quien mira tiene más de uno)
+// y el tablero del embudo elegido. Con un término, lo mismo con lo encontrado (atenuado mientras llega otro) o, en su lugar, su estado.
+export function CuerpoDelBloque({
+  leadId,
+  embudos,
+  puedoCrear,
+  bloque,
+  salidas,
+  busqueda,
+  children,
+}: Props) {
+  const { tablero } = bloque
+  const leyendo = busqueda?.leyendo ?? false
+  const enLugar = busqueda?.enLugar ?? null
+  return (
+    <section
+      aria-labelledby="titulo-oportunidades"
+      className="@container/oportunidades grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2"
+    >
+      <TituloDelBloque
+        puedoCrear={puedoCrear}
+        alNueva={salidas.alNueva}
+        verEnElEmbudo={tablero?.verEnElEmbudo ?? rutaDelEmbudoDelLead(null, leadId)}
+        lupa={busqueda?.lupa}
+      />
+      <div
+        aria-busy={leyendo}
+        data-busqueda-del-bloque={busqueda?.termino ?? undefined}
+        className={`grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 ${leyendo ? 'opacity-60' : ''}`}
+      >
+        {enLugar ?? (
+          <SelectorYTablero
+            embudos={embudos}
+            puedoCrear={puedoCrear}
+            bloque={bloque}
+            salidas={salidas}
+            termino={terminoLeido(busqueda)}
+          />
+        )}
+      </div>
       {children}
     </section>
   )

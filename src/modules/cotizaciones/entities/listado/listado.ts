@@ -11,6 +11,9 @@ export const MAXIMO_DE_PAGINA_DE_COTIZACIONES = 50
 // página lo dice (`acotada`) y el listado pide afinar la búsqueda: no se nombra a todos los «García» de la empresa.
 export const TOPE_DE_COINCIDENCIAS = 50
 
+// La lupa del bloque «Cotizaciones» de la ficha del lead (`?buscar_cotizaciones=`). Acá y no en los filtros: la lee la ficha al cargar.
+export const CLAVE_DE_BUSQUEDA_EN_LA_FICHA = 'buscar_cotizaciones'
+
 export type ClaseDeCotizacion = Database['public']['Enums']['clase_cotizacion']
 export type EstadoDeCotizacion = Database['public']['Enums']['estado_cotizacion']
 
@@ -23,7 +26,7 @@ export type PedidoDelListado = {
   vehiculoId?: string
   // Las de un lead: el camino a lo antiguo de la sección «Cotizaciones» de su ficha, tras sus 500 (4.17-4b).
   leadId?: string
-  // Lo que se busca (número, título, cliente, vehículo o autor), ya con el mínimo cumplido: sin él, el listado de siempre.
+  // Lo que se busca (número, título, cliente, vehículo o autor; con `leadId`, número, título o vehículo), ya con el mínimo cumplido: sin él, el listado de siempre.
   texto?: string
   // La clase y «Mías» ordenan en vez de quitar (`?modo=ordenar`): la página se lee en dos tramos.
   ordena?: true

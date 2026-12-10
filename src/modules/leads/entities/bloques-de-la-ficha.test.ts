@@ -2,11 +2,16 @@ import { describe, expect, it } from 'vitest'
 import {
   ANCLA_DEL_PORTAL,
   anclaDeLaSeccion,
+  CLAVE_DE_BUSQUEDA_DE_OPORTUNIDADES,
+  CLAVE_DE_BUSQUEDA_DE_SEGUIMIENTOS,
+  CLAVE_DE_BUSQUEDA_DE_TODOS,
+  CLAVE_DE_TODOS,
+  CLAVE_DE_VER,
   bloqueDeLaFicha,
   bloquesDelIndice,
   BLOQUES_DE_LA_FICHA,
 } from './bloques-de-la-ficha'
-import type { LoQueVe } from './ficha'
+import { CLAVE_DE_SECCION, type LoQueVe } from './ficha'
 
 const todo: LoQueVe = { vehiculos: true, oportunidades: true, cotizaciones: true, portal: true }
 const nada: LoQueVe = { vehiculos: false, oportunidades: false, cotizaciones: false, portal: false }
@@ -81,5 +86,20 @@ describe('bloqueDeLaFicha', () => {
     for (const bloque of BLOQUES_DE_LA_FICHA) {
       expect(bloqueDeLaFicha(bloque.ancla)).toBe(bloque)
     }
+  })
+})
+
+describe('las claves de la búsqueda en un bloque', () => {
+  it('no pisan ninguna otra clave de la ficha en la URL', () => {
+    const claves = [
+      CLAVE_DE_BUSQUEDA_DE_SEGUIMIENTOS,
+      CLAVE_DE_BUSQUEDA_DE_OPORTUNIDADES,
+      CLAVE_DE_BUSQUEDA_DE_TODOS,
+      CLAVE_DE_TODOS,
+      CLAVE_DE_VER,
+      CLAVE_DE_SECCION,
+      'panel',
+    ]
+    expect(new Set(claves).size).toBe(claves.length)
   })
 })

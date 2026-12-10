@@ -233,7 +233,14 @@ export type LectorDePaginaDeVehiculos = (pedido: {
   leadId: string
   tipo: TipoDeRelacion
   cursor: CursorDeRelacionados | null
+  // El término de la lupa del bloque (`?buscar_vehiculos=`): sólo los que coinciden. Nulo o ausente: todos.
+  texto?: string | null
 }) => Promise<Resultado<PaginaDeRelacionados<VehiculoRelacionado>>>
+// La lupa del bloque «Vehículos» de la ficha del lead: el mismo resumen, sólo con los vehículos que coinciden (conteo hasta «10+»).
+export type LectorDeRelacionadosBuscados = (pedido: {
+  leadId: string
+  texto: string
+}) => Promise<Resultado<RelacionadosDelLead>>
 
 // De estos ids, cuáles puede editar quien llama: lo responde la base.
 export type ConsultaDeEditables = (ids: readonly string[]) => Promise<Resultado<string[]>>

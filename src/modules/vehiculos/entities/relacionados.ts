@@ -1,6 +1,7 @@
 // «Relacionados»: lo que un vehículo y un lead tienen en común, en tres grupos (docs/GLOSARIO.md › Relacionados): Vinculado (el lead dueño o comprador del
 // vehículo), Interesado (`vehiculos_interesados`) y Cotizado (una cotización activa). Desde el vehículo se ven leads; desde el lead, vehículos. Lo que quien mira no
-// ve llega contado (`ocultos`), nunca con datos. Cero I/O: la lectura la hacen `vehiculo_relacionados()` y `lead_relacionados()` (`relacionados-lectura.ts`).
+// ve llega contado (`ocultos`), nunca con datos. Cero I/O: la lectura la hacen `vehiculo_relacionados()` y `lead_relacionados()` (`relacionados-lectura.ts`,
+// `relacionados-del-lead-lectura.ts`).
 import { TAMANO_DE_VER_MAS } from '@/shared/lib/paginacion'
 import type { ConteoAcotado } from '@/shared/lib/conteo'
 import type { NumerosDeLead } from '@/shared/lib/numeros-de-lead'
@@ -13,6 +14,11 @@ export type TipoDeRelacion = (typeof TIPOS_DE_RELACION)[number]
 export const PRIMEROS_DE_RELACIONADOS = 3
 export const TOPE_DEL_CONTEO_DE_RELACIONADOS = 100
 export const TAMANO_DE_RELACIONADOS = TAMANO_DE_VER_MAS
+
+// La búsqueda del bloque «Vehículos» de la ficha del lead (`docs/GLOSARIO.md` › «Búsqueda en un bloque»): su término vive en la URL con esta clave, y su
+// conteo llega a «10+» (la base lee una ventana de `tope + 1` con lo que coincide y quien mira ve: sin ocultos).
+export const CLAVE_DE_BUSQUEDA_DE_VEHICULOS = 'buscar_vehiculos'
+export const TOPE_DEL_CONTEO_EN_LA_BUSQUEDA = 10
 
 // Hacia qué lado se mira: desde un vehículo se ven leads; desde un lead, vehículos.
 export type LadoDeRelacionados = 'vehiculo' | 'lead'

@@ -78,7 +78,7 @@ Infraestructura sin reglas de negocio: clientes de Supabase, permisos, errores c
 - `avisarError()`: `no_autenticado` ofrece «Ingresar» (no redirige), `conflicto` «Recargar»; con `acciones` o `alReintentar` queda hasta
   cerrarlo.
 - El `<Toaster>` no recibe el puntero: sólo los `<Button>` (`<AccionesDelAviso>`); otro control necesita `pointer-events-auto`.
-- `<EsqueletoDeFichaEnDosColumnas>`: el `loading.tsx` lo importa por su ruta, no por el barril.
+- `<EsqueletoDeFichaEnDosColumnas>` y `<LupaDelBloque>` (con sus hooks): por su ruta, no por el barril.
 - Safari devuelve PNG si le pides WebP: `comprimirImagen()` reintenta en JPEG; la extensión sale de `extensionDe(blob.type)`.
 - Las `NEXT_PUBLIC_*` se leen con el nombre literal.
 - shadcn usa variables (`bg-primary`) que `globals.css` apunta a los tokens.

@@ -26,6 +26,9 @@ const firmaDe = (pagina: PaginaDeSeguimientos) =>
 
 type Cursor = { antesEn: string; antesId: string }
 
+// De qué lead se lee y, si se busca, con qué texto.
+type Origen = { leadId: string; texto: string | null }
+
 // Lo cargado: una ventana que empieza en lo más nuevo (`desde` nulo) o en un día («Ir a una fecha»,
 // con el cursor que la sembró) y termina donde llegó «Ver más».
 type Leido = {
@@ -51,7 +54,7 @@ const desdeInicial = (inicial: PaginaDeSeguimientos): Leido => ({
 // Páginas desde `desde` (con su cursor) hasta que `basta` diga que alcanza, no haya más, se llegue al
 // tope de lo cargado o se lean `tope` páginas. Nulo si una lectura falló (ya se avisó).
 async function leerPaginas(
-  leadId: string,
+  { leadId, texto }: Origen,
   desde: Leido,
   basta: (lista: readonly Seguimiento[]) => boolean,
   tope: number,
@@ -65,6 +68,7 @@ async function leerPaginas(
     const leido = await leerMasSeguimientos({
       leadId,
       antes: cursorDeSeguimientos(actual.lista),
+      texto,
     }).catch(() => null)
     if (!leido?.ok) {
       avisarError(leido?.error ?? MENSAJE_SIN_RED)
@@ -84,11 +88,11 @@ async function leerPaginas(
 // cargue lo que cargue. Nulo si algo falló (ya se avisó). `suelto` es `undefined` si no hizo falta
 // leerlo y `null` si ya no se ve.
 async function leerVentana(
-  leadId: string,
+  { leadId, texto }: Origen,
   inicio: Cursor | null,
   idSuelto: string | null,
 ): Promise<{ pagina: PaginaDeSeguimientos; suelto: Seguimiento | null | undefined } | null> {
-  const pagina = await leerMasSeguimientos({ leadId, antes: inicio }).catch(() => null)
+  const pagina = await leerMasSeguimientos({ leadId, antes: inicio, texto }).catch(() => null)
   if (!pagina?.ok) {
     avisarError(pagina?.error ?? MENSAJE_SIN_RED)
     return null
@@ -156,8 +160,13 @@ const sumarLoNuevo =
 // vuelve a leer la ficha), y «Ver más» pide la siguiente desde el navegador, hasta el tope.
 // Ninguna lectura cuesta más con lo cargado: `releer` («Recargar» tras un conflicto) lee sólo la
 // primera página de la ventana y, si el que está en conflicto no vino en ella, ése por su id (queda en
-// `sueltos`: lo ve el modal, no la lista); `buscar` pide hasta 5 páginas (el de la URL al recargar).
-export function useSeguimientos(leadId: string, inicial: PaginaDeSeguimientos) {
+// `sueltos`: lo ve el modal, no la lista); `buscar` pide hasta 5 páginas (el de la URL al recargar). Con `texto` (una búsqueda), toda
+// lectura pide sólo lo que coincide.
+export function useSeguimientos(
+  leadId: string,
+  inicial: PaginaDeSeguimientos,
+  texto: string | null = null,
+) {
   const firma = firmaDe(inicial)
   const [vista, setVista] = useState(firma)
   const [leido, setLeido] = useState<Leido>(() => desdeInicial(inicial))
@@ -171,7 +180,7 @@ export function useSeguimientos(leadId: string, inicial: PaginaDeSeguimientos) {
 
   const sumar = (basta: (lista: readonly Seguimiento[]) => boolean, tope: number) =>
     enExclusiva(async () => {
-      const nuevo = await leerPaginas(leadId, leido, basta, tope)
+      const nuevo = await leerPaginas({ leadId, texto }, leido, basta, tope)
       if (!nuevo) {
         return 'fallo'
       }
@@ -183,7 +192,7 @@ export function useSeguimientos(leadId: string, inicial: PaginaDeSeguimientos) {
   const reemplazar = (inicio: Cursor | null, desde: string | null, idSuelto: string | null) =>
     enExclusiva(async () => {
       puestos.current = []
-      const leida = await leerVentana(leadId, inicio, idSuelto)
+      const leida = await leerVentana({ leadId, texto }, inicio, idSuelto)
       if (!leida) {
         return 'fallo'
       }

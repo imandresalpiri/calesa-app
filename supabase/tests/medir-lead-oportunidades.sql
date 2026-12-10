@@ -167,18 +167,23 @@ begin
   select (e ->> 'ultima_actividad_en')::timestamptz as en, (e ->> 'id')::uuid as id into v_c
     from jsonb_array_elements(pg_temp.una(format('select public.lead_oportunidades(%L, null, null, null, 100)', v_l)) -> 'oportunidades') with ordinality x (e, n) where n = 50;
   deallocate all;
-  prepare r_a(uuid, uuid, int) as select o from public.oportunidades o where o.lead_id = $1 and o.usuario_id = $2 and o.eliminado_en is null and o.estado = 'abierta'
+  prepare r_a(uuid, uuid, int, text, uuid[], uuid[]) as select o from public.oportunidades o where o.lead_id = $1 and o.usuario_id = $2 and o.eliminado_en is null and o.estado = 'abierta'
+    and ($4::text is null or public._sin_tildes(o.titulo) like $4 or o.embudo_id = any($5) or o.etapa_id = any($6))
     order by o.ultima_actividad_en desc, o.id desc limit $3;
-  prepare r_b(uuid, uuid, timestamptz, uuid, int) as select o from public.oportunidades o where o.lead_id = $1 and o.usuario_id = $2 and o.eliminado_en is null and o.estado = 'abierta'
-    and (o.ultima_actividad_en, o.id) < ($3, $4) order by o.ultima_actividad_en desc, o.id desc limit $5;
-  prepare r_k(uuid, uuid, int) as select o from public.oportunidades o where o.lead_id = $1 and o.usuario_id = $2 and o.eliminado_en is null and o.estado <> 'abierta'
+  prepare r_b(uuid, uuid, timestamptz, uuid, int, text, uuid[], uuid[]) as select o from public.oportunidades o where o.lead_id = $1 and o.usuario_id = $2 and o.eliminado_en is null and o.estado = 'abierta'
+    and (o.ultima_actividad_en, o.id) < ($3, $4)
+    and ($6::text is null or public._sin_tildes(o.titulo) like $6 or o.embudo_id = any($7) or o.etapa_id = any($8)) order by o.ultima_actividad_en desc, o.id desc limit $5;
+  prepare r_k(uuid, uuid, int, text, uuid[], uuid[]) as select o from public.oportunidades o where o.lead_id = $1 and o.usuario_id = $2 and o.eliminado_en is null and o.estado <> 'abierta'
+    and ($4::text is null or public._sin_tildes(o.titulo) like $4 or o.embudo_id = any($5) or o.etapa_id = any($6))
     order by o.ultima_actividad_en desc, o.id desc limit $3;
-  prepare r_c(uuid, uuid, timestamptz, uuid, int) as select o from public.oportunidades o where o.lead_id = $1 and o.usuario_id = $2 and o.eliminado_en is null and o.estado <> 'abierta'
-    and (o.ultima_actividad_en, o.id) < ($3, $4) order by o.ultima_actividad_en desc, o.id desc limit $5;
+  prepare r_c(uuid, uuid, timestamptz, uuid, int, text, uuid[], uuid[]) as select o from public.oportunidades o where o.lead_id = $1 and o.usuario_id = $2 and o.eliminado_en is null and o.estado <> 'abierta'
+    and (o.ultima_actividad_en, o.id) < ($3, $4)
+    and ($6::text is null or public._sin_tildes(o.titulo) like $6 or o.embudo_id = any($7) or o.etapa_id = any($8)) order by o.ultima_actividad_en desc, o.id desc limit $5;
   foreach v_ruta in array array['r_a', 'r_b', 'r_k', 'r_c'] loop
     for i in 1 .. 3 loop  -- las 5 primeras ejecuciones de una sentencia preparada son del plan propio; force_generic_plan lo evita desde la primera.
-      v_texto := case v_ruta when 'r_a' then format('execute r_a(%L, %L, %s)', v_l, v_ana, v_n + 1) when 'r_k' then format('execute r_k(%L, %L, %s)', v_l, v_ana, v_n + 1)
-                 else format('execute %s(%L, %L, %L, %L, %s)', v_ruta, v_l, v_ana, v_c.en, v_c.id, v_n + 1) end;
+      -- Sin texto que buscar (el patrón, los embudos y las etapas, nulos): la lectura de siempre. La búsqueda se mide en `medir-ficha-del-lead-buscar.sql`.
+      v_texto := case v_ruta when 'r_a' then format('execute r_a(%L, %L, %s, null, null, null)', v_l, v_ana, v_n + 1) when 'r_k' then format('execute r_k(%L, %L, %s, null, null, null)', v_l, v_ana, v_n + 1)
+                 else format('execute %s(%L, %L, %L, %L, %s, null, null, null)', v_ruta, v_l, v_ana, v_c.en, v_c.id, v_n + 1) end;
       execute 'explain (analyze, format json) ' || v_texto into v_plan;
     end loop;
     -- Una ruta que no devuelve sus n + 1 filas mide un plan vacío (le faltó la sesión de Ana, o el terreno): no vale.

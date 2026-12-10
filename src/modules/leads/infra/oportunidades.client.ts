@@ -1,6 +1,10 @@
 // Lo que la sección «Oportunidades» de la ficha lee en el navegador, con la sesión de quien mira: «Ver más» (la página que sigue al
 // cursor). La misma RPC de invocadora que lee el servidor: la RLS decide qué llega; acá no se decide nada.
 import { errorDePostgrest, fallo, ok } from '@/shared/lib/errores'
+import {
+  MENSAJE_DE_TERMINO_INVALIDO,
+  textoDeLaLectura,
+} from '@/shared/lib/filtros/busqueda-en-un-bloque'
 import { TAMANO_DE_VER_MAS } from '@/shared/lib/paginacion'
 import { createClient } from '@/shared/lib/supabase/browser'
 import { OPORTUNIDADES_VISIBLES_DEL_LEAD, oportunidadesDelLeadDesde } from '../entities/oportunidad'
@@ -9,6 +13,7 @@ import { abiertasPorEmbudoDesde } from '../entities/oportunidad-unica'
 import type {
   LectorDelAvisoDeOportunidades,
   LectorDeMasOportunidades,
+  LectorDeOportunidadesBuscadas,
   LectorDeOportunidadesDelLead,
 } from '../entities/repositorios-de-oportunidades'
 
@@ -59,5 +64,29 @@ export const leerOportunidadesDelBloque: LectorDeOportunidadesDelLead = async (l
   const pagina = oportunidadesDelLeadDesde(data)
   return pagina
     ? ok({ ...pagina, abiertasPorEmbudo: abiertasPorEmbudoDesde(data) })
+    : fallo('inesperado', 'No pudimos leer las oportunidades.')
+}
+
+// La búsqueda del bloque «Oportunidades» de la ficha (`?buscar_oportunidades=`): la primera página de las que coinciden, de a «Ver más». Su
+// `abiertas_por_embudo` cuenta sólo las que coinciden, así que no decide dónde se puede crear: lo decide la lectura de siempre.
+export const buscarOportunidadesDelLead: LectorDeOportunidadesBuscadas = async ({
+  leadId,
+  texto,
+}) => {
+  const conTexto = textoDeLaLectura(texto)
+  if (!conTexto?.p_texto) {
+    return fallo('validacion', MENSAJE_DE_TERMINO_INVALIDO)
+  }
+  const { data, error } = await createClient().rpc('lead_oportunidades', {
+    p_lead: leadId,
+    p_tamano: TAMANO_DE_VER_MAS,
+    p_texto: conTexto.p_texto,
+  })
+  if (error) {
+    return { ok: false, error: errorDePostgrest(error) }
+  }
+  const pagina = oportunidadesDelLeadDesde(data)
+  return pagina
+    ? ok({ ...pagina, abiertasPorEmbudo: [] })
     : fallo('inesperado', 'No pudimos leer las oportunidades.')
 }

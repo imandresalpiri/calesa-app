@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import type { TipoDeSeguimiento } from '../../../entities/alta'
 import { PRIMEROS_DE_SEGUIMIENTOS } from '../../../entities/bloques-de-la-ficha'
@@ -30,6 +30,8 @@ type Props = {
   alVerTodos?: () => void
   // Falso: otro dueño de los modales responde a la URL (el drawer «Ver todos» abierto encima del resumen).
   atiendeLaUrl?: boolean
+  // Mientras se busca: lo que va en lugar de la lista (`ListaDeSeguimientos`). Los modales siguen montados: el «+» sigue anotando.
+  enLugar?: ReactNode
 }
 
 // En el bloque no hay «Anotar» a la vista (el «Continuar» del borrador se va al guardar): el foco vuelve al «+» del título.
@@ -90,6 +92,7 @@ export function LineaDeSeguimientos({
   forma,
   alVerTodos,
   atiendeLaUrl,
+  enLugar,
 }: Props) {
   const boton = useRef<HTMLButtonElement>(null)
   const { puedoAnotar } = seguimientos
@@ -124,6 +127,7 @@ export function LineaDeSeguimientos({
         alEditar={modal.abrirEdicion}
         eliminacion={eliminacion}
         tope={resumen ? PRIMEROS_DE_SEGUIMIENTOS : undefined}
+        enLugar={enLugar}
       />
       <PieDeLaForma
         resumen={resumen}

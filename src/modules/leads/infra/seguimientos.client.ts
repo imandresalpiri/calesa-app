@@ -1,6 +1,10 @@
 // Lo que la línea de tiempo lee en el navegador, con la sesión de quien mira: «Ver más» (la página
 // siguiente), la primera página y los tipos del drawer. La RLS decide qué llega; acá no se decide nada.
 import { errorDePostgrest, fallo, ok } from '@/shared/lib/errores'
+import {
+  MENSAJE_DE_TERMINO_INVALIDO,
+  textoDeLaLectura,
+} from '@/shared/lib/filtros/busqueda-en-un-bloque'
 import { createClient } from '@/shared/lib/supabase/browser'
 import type { LectorDeSeguimiento, LectorDeTiposDeSeguimiento } from '../entities/repositorios'
 import {
@@ -10,11 +14,22 @@ import {
   TAMANO_DE_PAGINA_DE_SEGUIMIENTOS,
 } from '../entities/seguimiento'
 
-export const leerMasSeguimientos: LectorDeSeguimientos = async ({ leadId, antes }) => {
+// Con `texto` (la búsqueda del bloque y de «Ver todos»), sólo lo que coincide: la base filtra en cada rama, antes de su `limit`.
+export const leerMasSeguimientos: LectorDeSeguimientos = async ({
+  leadId,
+  antes,
+  tamano,
+  texto,
+}) => {
+  const conTexto = textoDeLaLectura(texto)
+  if (!conTexto) {
+    return fallo('validacion', MENSAJE_DE_TERMINO_INVALIDO)
+  }
   const { data, error } = await createClient().rpc('lead_seguimientos', {
     p_lead: leadId,
-    p_tamano: TAMANO_DE_PAGINA_DE_SEGUIMIENTOS,
+    p_tamano: tamano ?? TAMANO_DE_PAGINA_DE_SEGUIMIENTOS,
     ...(antes ? { p_antes_en: antes.antesEn, p_antes_id: antes.antesId } : {}),
+    ...conTexto,
   })
   if (error) {
     return { ok: false, error: errorDePostgrest(error) }

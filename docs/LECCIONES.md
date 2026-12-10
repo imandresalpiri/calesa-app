@@ -202,6 +202,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Índice de cursor `(creado_en, id) < (c, i)`: las dos columnas en el sentido del orden.
 - Índice sin uso sobre una columna que cambia en cada escritura: bórralo (vuelve no-HOT el update).
 - «Le queda alguna» por lote: `(select true … limit 1)`, no `exists`, en **una** sentencia: cada una reevalúa la RLS (≈ 0,4 ms).
+- Un `exists` dentro de un `or`: `coalesce((select true … ), false)`; si no, un SubPlan con hash lee toda la tabla visible.
 - Alcance resuelto una vez en una `security definer` con el predicado de la policy, no un `puede_*` por fila de hijas.
 - Plan genérico con varios filtros: recorre el índice por lotes y filtra en plpgsql.
 - Cursor: el id de una fila visible resuelto por PK, nunca la clave de un grupo.

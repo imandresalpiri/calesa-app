@@ -32,15 +32,32 @@ type Props<Contraparte> = {
   encabezado?: EncabezadoDeRelacionados
   // La frase de todo vacío (sin esto, `TEXTO_DE_TODO_VACIO`).
   vacio?: string
+  // Con la lupa del bloque (la ficha del lead): `grupos` es lo encontrado y esto, lo demás.
+  busqueda?: BusquedaEnLosRelacionados<Contraparte> | undefined
 }
 
-export type EncabezadoDeRelacionados = { titulo: string; accion?: ReactNode }
+// `lupa`: la del bloque (`<LupaDelBloque>`), pegada al título (sólo la ficha del lead).
+export type EncabezadoDeRelacionados = { titulo: string; accion?: ReactNode; lupa?: ReactNode }
+
+export type BusquedaEnLosRelacionados<Contraparte> = {
+  // Lo que va en lugar de los grupos (el esqueleto de la primera lectura, el fallo o «Nada con «…»»); null: los grupos de lo encontrado.
+  enLugar: ReactNode
+  // Llega otra lectura: lo anterior queda atenuado, del mismo alto.
+  leyendo: boolean
+  // Lo de siempre: lo que no tiene grupo a la vista sale de ahí, así el «⋯» del bloque no cambia al buscar.
+  gruposDeSiempre: GruposDeRelacionados<Contraparte>
+}
 
 const ID_DEL_TITULO = 'relacionados-titulo'
 
 // El título propio (`encabezado`): un `h2` con `id` (lo nombra la región) y `tabIndex={-1}` (lo enfoca el índice al saltar), con su acción a la derecha
 // (o a lo ancho debajo de 24 rem) y, si hay, el «⋯» de lo que no tiene grupo pegado a ella.
-function TituloPropio({ titulo, accion, mas }: EncabezadoDeRelacionados & { mas: ReactNode }) {
+function TituloPropio({
+  titulo,
+  accion,
+  lupa,
+  mas,
+}: EncabezadoDeRelacionados & { mas: ReactNode }) {
   const acciones =
     accion && mas ? (
       <div className="flex min-w-0 gap-1 [&>*:first-child]:grow">
@@ -50,7 +67,32 @@ function TituloPropio({ titulo, accion, mas }: EncabezadoDeRelacionados & { mas:
     ) : (
       (accion ?? mas)
     )
-  return <TituloDeBloqueConAccion id={ID_DEL_TITULO} titulo={titulo} accion={acciones} />
+  return (
+    <TituloDeBloqueConAccion id={ID_DEL_TITULO} titulo={titulo} accion={acciones} lupa={lupa} />
+  )
+}
+
+// Con la lupa, el cuerpo va envuelto: `aria-busy` y atenuado mientras llega otra lectura (sin cambiar de alto), y lo que va en lugar de los
+// grupos si algo.
+function ConLaBusqueda({
+  busqueda,
+  children,
+}: {
+  busqueda: BusquedaEnLosRelacionados<unknown> | undefined
+  children: ReactNode
+}) {
+  if (!busqueda) {
+    return children
+  }
+  return (
+    <div
+      aria-busy={busqueda.leyendo}
+      data-busqueda-del-bloque
+      className={`grid min-w-0 grid-cols-[minmax(0,1fr)] ${busqueda.leyendo ? 'opacity-60' : ''}`}
+    >
+      {busqueda.enLugar ?? children}
+    </div>
+  )
 }
 
 // «Relacionados» compacto (las fichas): el título («Relacionados», o el de `encabezado` con su acción) con el «⋯» de lo que no tiene grupo a la vista, y los grupos con algo en columnas que caben y que llenan el ancho (una
@@ -65,9 +107,10 @@ export function RelacionadosCompactos<Contraparte>({
   verTodosDe,
   encabezado,
   vacio = TEXTO_DE_TODO_VACIO,
+  busqueda,
 }: Props<Contraparte>) {
   const lista = gruposALaVista(grupos)
-  const fuera = accionesFueraDeLosGrupos(grupos, contexto)
+  const fuera = accionesFueraDeLosGrupos(busqueda?.gruposDeSiempre ?? grupos, contexto)
   const mas = (
     <AccionesDeLaFila
       nombre={`«${encabezado?.titulo ?? 'Relacionados'}»`}
@@ -85,6 +128,7 @@ export function RelacionadosCompactos<Contraparte>({
         <TituloPropio
           titulo={encabezado.titulo}
           accion={encabezado.accion}
+          lupa={encabezado.lupa}
           mas={fuera.resto.length > 0 ? mas : null}
         />
       ) : (
@@ -93,33 +137,35 @@ export function RelacionadosCompactos<Contraparte>({
           {mas}
         </div>
       )}
-      {lista.length === 0 ? (
-        <div className="flex flex-wrap items-center gap-2 text-(length:--text-sm) text-(--color-ink-soft)">
-          <p>{vacio}</p>
-          {fuera.principal ? (
-            <AccionSuelta accion={fuera.principal} enCurso={enCurso} alElegir={alElegir} />
-          ) : null}
-        </div>
-      ) : (
-        <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-x-4 gap-y-3">
-          {lista.map((grupo) => (
-            <GrupoCompacto
-              key={grupo.tipo}
-              lado={contexto.ancla.lado}
-              grupo={grupo}
-              acciones={accionesDelGrupo(
-                { tipo: grupo.tipo, filas: grupo.filas.length, ocultos: grupo.ocultos },
-                contexto,
-              )}
-              alElegir={alElegir}
-              enCurso={enCurso}
-              verTodos={verTodosDe(grupo)}
-            >
-              {filasDe(grupo)}
-            </GrupoCompacto>
-          ))}
-        </div>
-      )}
+      <ConLaBusqueda busqueda={busqueda}>
+        {lista.length === 0 ? (
+          <div className="flex flex-wrap items-center gap-2 text-(length:--text-sm) text-(--color-ink-soft)">
+            <p>{vacio}</p>
+            {fuera.principal ? (
+              <AccionSuelta accion={fuera.principal} enCurso={enCurso} alElegir={alElegir} />
+            ) : null}
+          </div>
+        ) : (
+          <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-x-4 gap-y-3">
+            {lista.map((grupo) => (
+              <GrupoCompacto
+                key={grupo.tipo}
+                lado={contexto.ancla.lado}
+                grupo={grupo}
+                acciones={accionesDelGrupo(
+                  { tipo: grupo.tipo, filas: grupo.filas.length, ocultos: grupo.ocultos },
+                  contexto,
+                )}
+                alElegir={alElegir}
+                enCurso={enCurso}
+                verTodos={verTodosDe(grupo)}
+              >
+                {filasDe(grupo)}
+              </GrupoCompacto>
+            ))}
+          </div>
+        )}
+      </ConLaBusqueda>
     </section>
   )
 }

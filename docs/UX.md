@@ -1075,6 +1075,14 @@ origen; lo lee cualquiera con sesión.
   `leads.editar`, `?panel=agregar-vehiculo`), «Desvincular» (con la cartera, «Deshacer»; sin ella, `?panel=desvincular&vinculado=`) y
   `?panel=vinculos-anteriores`. **Oportunidades** (cartera): el embudo del lead, que se arrastra con mouse y teclado y, bajo 36 rem, sólo
   con «Mover a»; a una etapa perdida pide el motivo; «Ver en el embudo» = `/leads?vista=embudo&embudo=<id>&lead=<id>`.
+- **Buscar en un bloque** (glosario: «Búsqueda en un bloque»): la lupa de la cabecera de Seguimiento, Cotizaciones, Vehículos y
+  Oportunidades abre el campo en la misma línea, sin cambiar el alto (`?buscar_seguimientos|cotizaciones|vehiculos|oportunidades=`); Esc o
+  «×» la cierra y limpia. Busca en la base desde 2 caracteres, sin tildes ni mayúsculas, 300 ms tras la última tecla; con 1, «Escribe 2 o
+  más». Leyendo, la primera vez el esqueleto y después lo anterior atenuado; vacío, «Nada con «término»» y «Limpiar búsqueda» (el foco
+  queda en el campo); error, «No se pudo buscar» y «Reintentar». Lo privado ajeno nunca coincide. Más que el tope: Seguimiento, «Ver
+  todos» con el término; Cotizaciones (número, título o vehículo; hasta 10), «Ver todas en Cotizaciones» (`/cotizaciones?lead=&q=`);
+  Vehículos (título, VIN o lote), «10+» por grupo; Oportunidades (embudo, etapa u oportunidad), de a 20, con la fila de columnas corrida
+  hasta la primera etapa con algo.
 - **Fuera de la cartera:** se ve y no se edita. Cada bloque falla solo.
 
 ### Leads: papelera, importar y teléfonos (estados propios)
@@ -1096,6 +1104,8 @@ origen; lo lee cualquiera con sesión.
 - **Anotar:** cartera y `leads.editar` (sin tipos activos, apagado). **Editar/eliminar** sólo lo propio, con «Deshacer».
 - **Bloque:** el «+» anota o agenda; «Ver todos» y «Ver tus recordatorios» abren `?todos=seguimientos|recordatorios` (de a 20 hasta 500,
   «Ir a una fecha»). **Recordatorios:** sólo los propios, vencidos primero; nunca en el pasado.
+- **Buscar:** la lupa del bloque busca en seguimientos (título, nota o tipo) y en los recordatorios (título). «Ver todos» lleva un campo fijo
+  («Buscar en los seguimientos», `?q=`) con los estados de la lupa; cerrar el drawer lo limpia.
 
 ### Totales y topes (`.claude/rules/escala.md`)
 

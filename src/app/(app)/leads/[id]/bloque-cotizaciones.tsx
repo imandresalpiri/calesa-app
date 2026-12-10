@@ -2,8 +2,7 @@ import { cn } from 'cn'
 import type { Route } from 'next'
 import Link from 'next/link'
 import { buttonVariants } from '@/shared/ui/button'
-import { TituloDeBloqueConAccion } from '@/shared/ui/ficha-en-bloques'
-import { TarjetasDelLeadConCompartir } from './tarjetas-del-lead'
+import { CotizacionesDelLeadConLupa } from './cotizaciones-con-lupa'
 
 type Props = {
   leadId: string
@@ -14,15 +13,15 @@ type Props = {
 
 const ID_DEL_TITULO = 'cotizaciones-titulo'
 
-// «Cotizaciones» de la ficha del lead: el título lo dibuja el servidor con su única acción, «Cotizar» (el primer `h2` del bloque, el que
-// enfoca el índice; se ve antes de leer), y debajo la fila de tarjetas que lee las 10 más recientes al acercarse. `leads` no conoce `cotizaciones`: lo
+// «Cotizaciones» de la ficha del lead: el título con su lupa y su única acción, «Cotizar» (el primer `h2` del bloque, el que enfoca el índice; se ve antes de
+// leer), y debajo la fila de tarjetas que lee las 10 más recientes al acercarse. `leads` no conoce `cotizaciones`: lo
 // compone esta ruta, como la ficha del vehículo. La `key` empieza de cero con otro lead.
 export function BloqueCotizacionesDelLead({ leadId, cotizar }: Props) {
   return (
     <section aria-labelledby={ID_DEL_TITULO} className="grid min-w-0 gap-2">
-      <TituloDeBloqueConAccion
-        id={ID_DEL_TITULO}
-        titulo="Cotizaciones"
+      <CotizacionesDelLeadConLupa
+        leadId={leadId}
+        idDelTitulo={ID_DEL_TITULO}
         accion={
           cotizar === null ? null : (
             <Link
@@ -38,7 +37,6 @@ export function BloqueCotizacionesDelLead({ leadId, cotizar }: Props) {
           )
         }
       />
-      <TarjetasDelLeadConCompartir leadId={leadId} />
     </section>
   )
 }

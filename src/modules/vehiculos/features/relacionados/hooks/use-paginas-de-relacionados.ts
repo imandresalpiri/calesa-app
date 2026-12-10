@@ -18,10 +18,11 @@ import {
   type VehiculoRelacionado,
 } from '../../../entities/relacionados'
 
-// De quién es la lista: de un vehículo (sus leads) o de un lead (sus vehículos), y de qué tipo.
+// De quién es la lista: de un vehículo (sus leads) o de un lead (sus vehículos), y de qué tipo. Del lado del lead, `texto` es el término de
+// la lupa del bloque (`?buscar_vehiculos=`): sólo los vehículos que coinciden.
 export type ListaDeRelacionados =
   | { lado: 'vehiculo'; id: string; tipo: Exclude<TipoDeRelacion, 'vinculado'> }
-  | { lado: 'lead'; id: string; tipo: TipoDeRelacion }
+  | { lado: 'lead'; id: string; tipo: TipoDeRelacion; texto: string | null }
 
 type Fila = FilaRelacionada<LeadRelacionado | VehiculoRelacionado>
 
@@ -55,7 +56,7 @@ async function leerPagina(
   if (de.lado === 'vehiculo') {
     return leerPaginaDeLeadsDelVehiculo({ vehiculoId: de.id, tipo: de.tipo, cursor })
   }
-  return leerPaginaDeVehiculosDelLead({ leadId: de.id, tipo: de.tipo, cursor })
+  return leerPaginaDeVehiculosDelLead({ leadId: de.id, tipo: de.tipo, cursor, texto: de.texto })
 }
 
 // Las páginas de «Ver todos» de un grupo de relacionados, de a `TAMANO_DE_RELACIONADOS` por cursor `(fecha, id)` de la última fila visible dibujada y hasta

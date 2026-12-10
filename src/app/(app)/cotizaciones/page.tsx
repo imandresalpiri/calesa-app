@@ -158,7 +158,8 @@ async function Listado({
       <EstadoSinPermiso descripcion="No tienes permiso para ver cotizaciones en ningún origen. Pídeselo a quien administra los roles." />
     )
   }
-  const esquema = esquemaDelListado()
+  // Con `?lead=`, la búsqueda pide 2 caracteres (como la lupa de la ficha del lead).
+  const esquema = esquemaDelListado({ lead: unParametro(parametros[CLAVE_DE_LEAD]) })
   const deLaUrl = pedidoDeLaPagina(esquema, parametros, visibles, sesion.preferencias)
   const { tamano, agruparPedido } = deLaUrl
   const pedido = conOrigenDelLive(deLaUrl.pedido, sesion.live, visibles)

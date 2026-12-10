@@ -10,7 +10,11 @@ import type {
   GruposDeRelacionados,
   PresentacionDeRelacionados,
 } from '../../../entities/relacionados'
-import { RelacionadosCompactos, type EncabezadoDeRelacionados } from './relacionados-compactos'
+import {
+  RelacionadosCompactos,
+  type BusquedaEnLosRelacionados,
+  type EncabezadoDeRelacionados,
+} from './relacionados-compactos'
 import { RelacionadosEnLinea } from './relacionados-en-linea'
 import type { VerTodosDeUnGrupo } from './ver-todos-del-grupo'
 
@@ -28,6 +32,8 @@ type Props<Contraparte> = {
   // Sólo en `'compacta'`: el título con su acción y la frase de todo vacío (la ficha del lead: «Vehículos»). Sin esto, «Relacionados».
   encabezado?: EncabezadoDeRelacionados
   vacio?: string
+  // Sólo en `'compacta'`, con la lupa del bloque (la ficha del lead).
+  busqueda?: BusquedaEnLosRelacionados<Contraparte> | undefined
 }
 
 // El bloque «Relacionados»: Vinculado, Interesado y, con `cotizaciones.ver`, Cotizado; un grupo sin nada no se dibuja. Cada lugar dice cómo se ve; los datos, las acciones y las filas las
@@ -36,11 +42,13 @@ export function Relacionados<Contraparte>({
   presentacion,
   encabezado,
   vacio,
+  busqueda,
   ...props
 }: Props<Contraparte>) {
   return presentacion === 'compacta' ? (
     <RelacionadosCompactos
       {...props}
+      busqueda={busqueda}
       {...(encabezado ? { encabezado } : {})}
       {...(vacio === undefined ? {} : { vacio })}
     />

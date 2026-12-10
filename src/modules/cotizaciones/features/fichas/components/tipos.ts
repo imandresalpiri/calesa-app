@@ -19,6 +19,8 @@ export type PropsDeLasTarjetasDeLaFicha = {
   filas: readonly DatosDeLaTarjeta[]
   // A dónde lleva la última tarjeta, «Ver más» (el listado filtrado); nulo si no hay más que ver.
   verMas: string | null
+  // Lo que dice esa tarjeta; sin él, «Ver más» (con la lupa del lead, «Ver todas en Cotizaciones»).
+  textoDeVerMas?: string
   // Lo que suma cada tarjeta además de abrir el resumen y compartir (la casilla de «Comparar» y «Aprobar esta» del vehículo).
   porTarjeta?: (id: string) => { casilla: ReactNode; aprobar: ReactNode }
 }
