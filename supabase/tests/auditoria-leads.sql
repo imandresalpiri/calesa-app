@@ -98,6 +98,9 @@ declare
     -- lead tomado, como marcar; los leads del lote que restaura los mira `_papelera_restaurar_cotizaciones` (el de la papelera queda). Su
     -- matriz es `areas/final/quitar.sql` (Q10).
     ('cotizacion_quitar_final(uuid,timestamp with time zone,text)', 'X'),
+    -- Los efectos de la final: de una preventa sin lead mira `puede_actuar_lead(p_lead, 'leads.editar')` sobre el pedido, como marcar, y de una
+    -- final `puede_lead(lead, 'leads.ver')`; sólo lee. Su matriz es `areas/final/efectos.sql`.
+    ('cotizacion_final_efectos(uuid,uuid,uuid)', 'X'),
     ('equipo_dar_de_baja(uuid)', 'X'),
     ('equipo_vista_previa_baja(uuid)', 'X'),
     ('lead_campo_impacto(uuid,jsonb)', 'X'),
