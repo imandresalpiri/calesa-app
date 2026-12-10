@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FALTA_EL_VEHICULO, textoDelRechazo, type ErrorDeCrear } from './guardado'
+import { FALTA_EL_VEHICULO, FINAL_BLOQUEADA, textoDelRechazo, type ErrorDeCrear } from './guardado'
 import { resultadoDeGuardar } from './resultado-de-guardar'
 
 const ID = '0b7a2f0e-1c2d-4e5f-8a9b-0c1d2e3f4a5b'
@@ -38,7 +38,7 @@ describe('resultadoDeGuardar', () => {
     })
   })
 
-  it('22023 hint vehiculo sin details (la cotización cambió de vehículo o pasó a final): «cambió mientras la tenías abierta», no «este origen pide un vehículo»', () => {
+  it('22023 hint vehiculo sin details (la cotización cambió de vehículo): «cambió mientras la tenías abierta», no «este origen pide un vehículo»', () => {
     const e = { code: '22023', details: null, hint: 'vehiculo', message: 'No se quita el vehículo' }
     expect(motivo(e)).toBe('cotizacion_cambio')
     const aviso = textoDelRechazo('cotizacion_cambio')
@@ -90,6 +90,21 @@ describe('resultadoDeGuardar', () => {
   })
 })
 
+describe('resultadoDeGuardar › una final (glosario: «Final bloqueada»)', () => {
+  it('23514 final_bloqueada (es la final): su texto, sin botón; otro 23514 es «otro»', () => {
+    const e = {
+      code: '23514',
+      details: null,
+      hint: 'final_bloqueada',
+      message: 'Es la final: quítale la final para editarla.',
+    }
+    expect(motivo(e)).toBe('final_bloqueada')
+    expect(textoDelRechazo('final_bloqueada')).toEqual({ texto: FINAL_BLOQUEADA, salida: null })
+    expect(FINAL_BLOQUEADA).toBe('Es la final: quítale la final para editarla.')
+    expect(motivo({ code: '23514', hint: null, message: 'x' })).toBe('otro')
+  })
+})
+
 describe('resultadoDeGuardar › con la hoja cambiando el vehículo (T315)', () => {
   const cambiando = (e: ErrorDeCrear) =>
     resultadoDeGuardar({ data: null, error: e }, { cambiaElVehiculo: true })
@@ -110,15 +125,15 @@ describe('resultadoDeGuardar › con la hoja cambiando el vehículo (T315)', () 
     )
   })
 
-  it('un 42501 con detalle sigue siendo lo suyo, y el 22023 hint vehiculo (pasó a final) es «cambió mientras la tenías abierta»', () => {
+  it('un 42501 con detalle sigue siendo lo suyo, y el 22023 hint vehiculo (cambió de vehículo) es «cambió mientras la tenías abierta»', () => {
     const r = cambiando({ code: '42501', message: 'x', details: 'nodo_no_editable' })
     expect(r.tipo === 'rechazo' && r.motivo).toBe('recargar_hoja')
-    const final = cambiando({
+    const otro = cambiando({
       code: '22023',
-      message: 'Una cotización final no cambia de vehículo.',
+      message: 'El vehículo de una cotización en par se cambia con su hermana.',
       hint: 'vehiculo',
     })
-    expect(final.tipo === 'rechazo' && final.motivo).toBe('cotizacion_cambio')
+    expect(otro.tipo === 'rechazo' && otro.motivo).toBe('cotizacion_cambio')
   })
 
   it('el conflicto de versión sigue siendo el conflicto', () => {

@@ -5,8 +5,8 @@ import { resultadoDeCrear, type ErrorDeCrear, type ResultadoDeCrear } from './gu
 // - PT409 sin `details`: el conflicto de versión. Su mensaje (`_conflicto_de_edicion`) sólo nombra a una persona y cuándo, y es lo único de la base que se muestra.
 // - 22023 `intento_reusado`: el mismo guardado con otros datos.
 // - 22023 con `hint` `vehiculo` y sin `details`: el vehículo se compara antes que la versión (`cotizacion_guardar`). La hoja nunca lo quita: sin cambiarlo, la cotización
-//   cambió de vehículo o pasó a final; cambiándolo (T315), pasó a final mientras se elegía. `resultadoDeCrear` lo leería como «Este origen pide un vehículo para guardar.»,
-//   que engaña aquí.
+//   cambió de vehículo mientras estaba abierta. `resultadoDeCrear` lo leería como «Este origen pide un vehículo para guardar.», que engaña aquí. Una que pasó a final
+//   da 23514 `final_bloqueada` (lo lee `resultadoDeCrear`).
 // Y uno que depende de la hoja: con `cambiaElVehiculo`, un 42501 sin `details` es del vehículo nuevo (`vehiculo_sin_acceso`: no existe, está en la papelera o dejó de verse).
 // La base no distingue sus 42501 y su mensaje nunca se lee; si fuera de la cotización (raro: la base la mira antes), elegir otro vuelve a fallar y la persona recarga.
 // Un D2 (la fórmula o un tipo de cambio) no puede llegar de guardar: si llega, es «otro».

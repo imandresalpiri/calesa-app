@@ -7,7 +7,7 @@
 --       escribe la fila; sin `p_vehiculo`, con el suyo.
 --   G2. Guardar con otro vehículo: el título automático pasa al del nuevo, uno manual se respeta, la revisión dice `{de, a}` y el `cotizado_en` del nuevo se mueve.
 --   G3. La aprobada por `cotizacion_guardar`: la del viejo pasa a su otra activa más antigua y el nuevo conserva la suya; con un nuevo sin aprobada, llega aprobada.
---   G4. Una final no cambia de vehículo, ni al evaluar ni al guardar.
+--   G4. Una final no cambia de vehículo, ni al evaluar ni al guardar (guardarla da 23514 `final_bloqueada`: glosario «Final bloqueada»).
 
 create or replace function pg_temp.vg_persona(p_claves text[]) returns uuid language plpgsql as $f$
 declare v_id uuid := gen_random_uuid(); v_rol uuid; c text;
@@ -219,7 +219,7 @@ begin
   r := pg_temp.vg_corre(fg, pg_temp.vg_evalua(c, va));
   if r ? 'error' then raise exception 'G4: evaluar una final con su vehículo falló: %', r; end if;
   r := pg_temp.vg_corre(fg, pg_temp.vg_guarda(c, vb));
-  if r ->> 'error' is distinct from '22023' or r ->> 'hint' is distinct from 'vehiculo' or r ->> 'detail' is not null then
+  if r ->> 'error' is distinct from '23514' or r ->> 'hint' is distinct from 'final_bloqueada' then
     raise exception 'G4: guardar una final con otro vehículo: %', r;
   end if;
   if (select vehiculo_id from public.cotizaciones where id = c) is distinct from va then raise exception 'G4: la final cambió de vehículo'; end if;
