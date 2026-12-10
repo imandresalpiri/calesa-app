@@ -1,30 +1,36 @@
 'use client'
 
+import { PlusIcon, TargetIcon } from 'lucide-react'
 import type { Route } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { conteoDeLaPastilla, type ConteoAcotado } from '@/shared/lib/conteo'
 import { Button } from '@/shared/ui/button'
-import { TituloDeBloqueConAccion } from '@/shared/ui/ficha-en-bloques'
+import { CabeceraDeBloque, VacioDeBloque } from '@/shared/ui/ficha-en-bloques'
 import type { Embudo, EtapaGuardada } from '../../../entities/embudo'
 import { rutaDelEmbudoDelLead } from '../../../entities/embudo-del-lead'
 import type { OportunidadDelLead } from '../../../entities/oportunidad'
-import { vacioDelTablero, type TableroDelLead } from '../../../entities/tablero-del-lead'
+import {
+  etapaActualDe,
+  vacioDelTablero,
+  type TableroDelLead,
+} from '../../../entities/tablero-del-lead'
 import { SelectorDeEmbudo } from '../../embudo/components/selector-de-embudo'
 import type { BloqueDeOportunidades } from '../hooks/use-bloque-de-oportunidades'
 import { TableroDelLeadDiferido } from './diferidos'
 import { MenuDelBloque } from './menu-del-bloque'
 
-// «Nueva» (su nombre accesible: «Nueva oportunidad»): la única acción del título.
-function BotonNueva({ alAbrir }: { alAbrir: () => void }) {
+// «+ Nueva», el botón principal del bloque. En la cabecera se nombra «Nueva oportunidad»; en el vacío, por lo que dice.
+function BotonNueva({ alAbrir, nombre }: { alAbrir: () => void; nombre?: string }) {
   return (
     <Button
       type="button"
-      variant="outline"
       size="sm"
       className="min-h-11 md:min-h-8"
-      aria-label="Nueva oportunidad"
+      aria-label={nombre}
       onClick={alAbrir}
     >
+      <PlusIcon aria-hidden />
       Nueva
     </Button>
   )
@@ -44,24 +50,24 @@ function VerEnElEmbudo({ href }: { href: string }) {
 
 type Oportunidades = BloqueDeOportunidades['oportunidades']
 
-// El título (con la lupa, si quien lo usa la pasa): «Nueva» (si puede crear) y, a su lado, el «⋯» del bloque.
+// La cabecera (con la lupa, si quien la usa la pasa): el contador, «+ Nueva» (si puede crear) y el «⋯» del bloque.
 function TituloDelBloque(props: {
   puedoCrear: boolean
   alNueva: () => void
   verEnElEmbudo: string
   lupa: ReactNode
+  conteo: ConteoAcotado
 }) {
   return (
-    <TituloDeBloqueConAccion
+    <CabeceraDeBloque
       id="titulo-oportunidades"
       titulo="Oportunidades"
+      conteo={props.conteo}
       lupa={props.lupa}
       accion={
-        <div className="flex min-w-0 gap-1 [&>*:first-child]:grow">
-          {props.puedoCrear ? <BotonNueva alAbrir={props.alNueva} /> : null}
-          <MenuDelBloque verEnElEmbudo={props.verEnElEmbudo} />
-        </div>
+        props.puedoCrear ? <BotonNueva alAbrir={props.alNueva} nombre="Nueva oportunidad" /> : null
       }
+      resto={<MenuDelBloque verEnElEmbudo={props.verEnElEmbudo} />}
     />
   )
 }
@@ -72,6 +78,7 @@ type PropsDelTablero = {
   oportunidades: Oportunidades
   alPedirMotivo: (o: OportunidadDelLead, etapa: EtapaGuardada) => void
   alEditar: (id: string) => void
+  alNueva: () => void
   // El término de la búsqueda, ya leído: el tablero se corre hasta lo encontrado.
   termino: string | null
 }
@@ -83,13 +90,14 @@ function CuerpoDelTablero({
   oportunidades,
   alPedirMotivo,
   alEditar,
+  alNueva,
   termino,
 }: PropsDelTablero) {
   if (tablero === null || tablero.vacio) {
     return (
-      <p className="text-(length:--text-sm) text-(--color-ink-faint)">
-        {vacioDelTablero(tablero?.embudo.nombre ?? null)}
-      </p>
+      <VacioDeBloque Icono={TargetIcon} texto={vacioDelTablero(tablero?.embudo.nombre ?? null)}>
+        {puedoCrear ? <BotonNueva alAbrir={alNueva} /> : null}
+      </VacioDeBloque>
     )
   }
   return (
@@ -120,33 +128,60 @@ export type SalidasDelBloque = {
   alPedirMotivo: (o: OportunidadDelLead, etapa: EtapaGuardada) => void
 }
 
-// El selector de embudo (si quien mira tiene más de uno) y el tablero del elegido.
+// Arriba del tablero: el embudo (el selector si quien mira tiene más de uno, su nombre si no) y la etapa en la que está este lead.
+function EmbudoYEtapa({
+  embudos,
+  bloque,
+  lista,
+}: Pick<Props, 'embudos' | 'bloque'> & { lista: readonly OportunidadDelLead[] }) {
+  const { embudo } = bloque
+  const etapa = embudo ? etapaActualDe(lista, embudo) : null
+  if (!embudo || (embudos.length < 2 && etapa === null)) {
+    return null
+  }
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-(length:--text-sm)">
+      {embudos.length > 1 ? (
+        <SelectorDeEmbudo
+          embudos={embudos}
+          actual={embudo.id}
+          alElegir={bloque.elegir}
+          cerrarAlElegir
+        />
+      ) : (
+        <p className="min-w-0 font-semibold break-words text-(--color-ink)">{embudo.nombre}</p>
+      )}
+      {etapa ? (
+        <p data-etapa-actual className="min-w-0 break-words text-(--color-ink-soft)">
+          Etapa actual: <strong className="font-semibold text-(--color-ink)">{etapa.nombre}</strong>
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+// El embudo con la etapa y el tablero del elegido.
 function SelectorYTablero({
   embudos,
   puedoCrear,
   bloque,
   salidas,
   termino,
-}: Pick<Props, 'embudos' | 'puedoCrear' | 'bloque' | 'salidas'> & { termino: string | null }) {
-  const { embudo } = bloque
+  lista,
+}: Pick<Props, 'embudos' | 'puedoCrear' | 'bloque' | 'salidas'> & {
+  termino: string | null
+  lista: readonly OportunidadDelLead[]
+}) {
   return (
     <>
-      {embudo && embudos.length > 1 ? (
-        <div>
-          <SelectorDeEmbudo
-            embudos={embudos}
-            actual={embudo.id}
-            alElegir={bloque.elegir}
-            cerrarAlElegir
-          />
-        </div>
-      ) : null}
+      <EmbudoYEtapa embudos={embudos} bloque={bloque} lista={lista} />
       <CuerpoDelTablero
         tablero={bloque.tablero}
         puedoCrear={puedoCrear}
         oportunidades={bloque.oportunidades}
         alPedirMotivo={salidas.alPedirMotivo}
         alEditar={salidas.alEditar}
+        alNueva={salidas.alNueva}
         termino={termino}
       />
     </>
@@ -173,11 +208,32 @@ type Props = {
   bloque: BloqueDeOportunidades
   salidas: SalidasDelBloque
   busqueda?: BusquedaEnElCuerpo
+  // Todo lo cargado, sin búsqueda (sin esto, lo del `bloque`): de ahí salen la pastilla y la etapa actual.
+  deSiempre?: Pick<Oportunidades, 'lista' | 'hayMas'>
   // Lo que monta quien lo usa (los paneles de la ficha), dentro de la sección.
   children?: ReactNode
 }
 
-// El bloque «Oportunidades»: el título con «Nueva» y su «⋯» (y la lupa, en la ficha), el selector de embudo (si quien mira tiene más de uno)
+// Lo que va bajo la cabecera: el embudo y el tablero; al buscar, atenuado mientras llega otro o, en su lugar, su estado.
+function Contenido({
+  busqueda,
+  ...resto
+}: Pick<Props, 'embudos' | 'puedoCrear' | 'bloque' | 'salidas' | 'busqueda'> & {
+  lista: readonly OportunidadDelLead[]
+}) {
+  const leyendo = busqueda?.leyendo ?? false
+  return (
+    <div
+      aria-busy={leyendo}
+      data-busqueda-del-bloque={busqueda?.termino ?? undefined}
+      className={`grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 ${leyendo ? 'opacity-60' : ''}`}
+    >
+      {busqueda?.enLugar ?? <SelectorYTablero {...resto} termino={terminoLeido(busqueda)} />}
+    </div>
+  )
+}
+
+// El bloque «Oportunidades»: la cabecera con su contador, «+ Nueva» y su «⋯» (y la lupa, en la ficha), el embudo con la etapa actual
 // y el tablero del embudo elegido. Con un término, lo mismo con lo encontrado (atenuado mientras llega otro) o, en su lugar, su estado.
 export function CuerpoDelBloque({
   leadId,
@@ -186,11 +242,10 @@ export function CuerpoDelBloque({
   bloque,
   salidas,
   busqueda,
+  deSiempre = bloque.oportunidades,
   children,
 }: Props) {
   const { tablero } = bloque
-  const leyendo = busqueda?.leyendo ?? false
-  const enLugar = busqueda?.enLugar ?? null
   return (
     <section
       aria-labelledby="titulo-oportunidades"
@@ -201,22 +256,16 @@ export function CuerpoDelBloque({
         alNueva={salidas.alNueva}
         verEnElEmbudo={tablero?.verEnElEmbudo ?? rutaDelEmbudoDelLead(null, leadId)}
         lupa={busqueda?.lupa}
+        conteo={conteoDeLaPastilla(deSiempre.lista.length, deSiempre.hayMas)}
       />
-      <div
-        aria-busy={leyendo}
-        data-busqueda-del-bloque={busqueda?.termino ?? undefined}
-        className={`grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 ${leyendo ? 'opacity-60' : ''}`}
-      >
-        {enLugar ?? (
-          <SelectorYTablero
-            embudos={embudos}
-            puedoCrear={puedoCrear}
-            bloque={bloque}
-            salidas={salidas}
-            termino={terminoLeido(busqueda)}
-          />
-        )}
-      </div>
+      <Contenido
+        embudos={embudos}
+        puedoCrear={puedoCrear}
+        bloque={bloque}
+        salidas={salidas}
+        busqueda={busqueda}
+        lista={deSiempre.lista}
+      />
       {children}
     </section>
   )

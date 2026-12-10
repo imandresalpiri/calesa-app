@@ -32,6 +32,7 @@ export async function BloqueDeSeguimientos({ leadId, leadNombre, vehiculos }: Pr
         leadId={leadId}
         leadNombre={leadNombre}
         seguimientos={datos.seguimientos}
+        conteo={datos.conteo}
         recordatorios={datos.recordatorios}
         tipos={datos.tipos}
       />

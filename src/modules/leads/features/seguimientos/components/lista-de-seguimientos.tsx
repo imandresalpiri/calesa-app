@@ -3,6 +3,7 @@
 import { MessageSquareTextIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { EstadoVacio } from '@/shared/ui/estados'
+import { VacioDeBloque } from '@/shared/ui/ficha-en-bloques'
 import { puedeEditarSeguimiento } from '../../../entities/seguimiento'
 import type { useEliminarSeguimiento } from '../hooks/use-eliminar-seguimiento'
 import type { Seguimientos } from '../hooks/use-seguimientos'
@@ -14,10 +15,12 @@ type Props = {
   zona: string
   alEditar: (id: string) => void
   eliminacion: ReturnType<typeof useEliminarSeguimiento>
-  // En el bloque de la ficha: los primeros `tope`, en la línea de tiempo compacta. Sin él (el drawer «Ver todos»), todos, en tarjetas.
+  // En el bloque de la ficha: los primeros `tope`, en filas compactas. Sin él (el drawer «Ver todos»), todos, en tarjetas.
   tope?: number
   // Lo que se dibuja en lugar de la lista mientras se busca (el esqueleto, el fallo o el vacío por búsqueda); sin esto, la lista.
   enLugar?: ReactNode
+  // El botón del vacío del bloque.
+  salidaDelVacio?: ReactNode
 }
 
 // Los seguimientos, o el vacío. Editar y eliminar, sólo lo propio con la cartera.
@@ -28,6 +31,7 @@ export function ListaDeSeguimientos({
   eliminacion,
   tope,
   enLugar,
+  salidaDelVacio,
 }: Props) {
   const { puedoAnotar } = seguimientos
   const resumen = tope !== undefined
@@ -43,7 +47,9 @@ export function ListaDeSeguimientos({
   }
   if (seguimientos.lista.length === 0) {
     return resumen ? (
-      <p className="text-(length:--text-sm) text-(--color-ink-faint)">Sin seguimientos todavía.</p>
+      <VacioDeBloque Icono={MessageSquareTextIcon} texto="Sin seguimientos todavía.">
+        {salidaDelVacio}
+      </VacioDeBloque>
     ) : (
       <EstadoVacio
         compacto
@@ -69,14 +75,11 @@ export function ListaDeSeguimientos({
     alEliminar: () => void eliminacion.eliminar(s),
   })
   if (resumen) {
-    // La línea de tiempo: una línea vertical une los círculos de los tipos (el último no la sigue).
+    // Una fila por seguimiento, separadas por una línea.
     return (
-      <ol className="grid min-w-0 grid-cols-[minmax(0,1fr)]">
+      <ol className="grid min-w-0 grid-cols-[minmax(0,1fr)] divide-y divide-(--color-line)">
         {lista.map((s) => (
-          <li
-            key={s.id}
-            className="relative min-w-0 pb-3 before:absolute before:top-8 before:bottom-0 before:left-4 before:w-px before:bg-(--color-line) last:pb-0 last:before:hidden"
-          >
+          <li key={s.id} className="min-w-0 py-2.5 first:pt-0 last:pb-0">
             <FilaDeSeguimiento {...propsDe(s)} />
           </li>
         ))}

@@ -10,6 +10,7 @@ import {
   recordatorioDesde,
   recordatorioParaEditar,
   recordatoriosDesde,
+  urgenciaDelRecordatorio,
   valoresDelRecordatorio,
   type Recordatorio,
 } from './recordatorios'
@@ -280,5 +281,23 @@ describe('conVersionNueva', () => {
       cuando: '2099-01-20T09:00',
       vehiculo: '',
     })
+  })
+})
+
+describe('urgenciaDelRecordatorio', () => {
+  const zona = 'America/La_Paz'
+  const de = (recordarEn: string) => urgenciaDelRecordatorio(uno({ recordarEn }), AHORA, zona)
+
+  it('vencido si ya pasó, «hoy» si falta y es el mismo día de la empresa, nada si es otro día', () => {
+    expect(de('2026-10-15T14:00:00Z')).toBe('vencido')
+    expect(de('2026-10-15T22:00:00Z')).toBe('hoy')
+    // 03:00 UTC del 16 todavía es el 15 en La Paz.
+    expect(de('2026-10-16T03:00:00Z')).toBe('hoy')
+    expect(de('2026-10-16T05:00:00Z')).toBeNull()
+  })
+
+  it('uno completado no se resalta', () => {
+    const completado = uno({ completadoEn: AHORA, recordarEn: '2026-10-15T14:00:00Z' })
+    expect(urgenciaDelRecordatorio(completado, AHORA, zona)).toBeNull()
   })
 })

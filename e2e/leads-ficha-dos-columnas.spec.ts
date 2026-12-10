@@ -1,11 +1,17 @@
 import { expect, test, type Locator, type Page } from './soporte/prueba'
 import { formatearNumero } from '../src/shared/lib/formato'
 import { entrar } from './soporte/alta'
+import { idDe } from './soporte/leads'
 import { esMovil } from './soporte/inventario'
-import { esperarFichaHidratada, irAFicha, tituloDeLaFicha } from './soporte/leads-ficha'
+import {
+  cabeceraDeLaFicha,
+  esperarFichaHidratada,
+  irAFicha,
+  tituloDeLaFicha,
+} from './soporte/leads-ficha'
 import { leadCompleto, limpiarLeadsCompletos } from './soporte/leads-ficha-completa'
 import { prepararListado, type TerrenoDelListado } from './soporte/leads-listado'
-import { drawerDeTodos, verTodosLosSeguimientos } from './soporte/leads-seguimientos'
+import { compartirCon, drawerDeTodos, verTodosLosSeguimientos } from './soporte/leads-seguimientos'
 import { PRESUPUESTO_DE_LA_FICHA_EN_KB } from './soporte/presupuestos'
 import { capturar } from './soporte/recorrido'
 
@@ -185,6 +191,99 @@ test('la franja de arriba, a todo el ancho: el nombre, su número y el «⋯» q
   await menuDelLead.click()
   await page.getByRole('menuitem', { name: 'Editar lead' }).click()
   await expect(page.getByRole('dialog', { name: /^Editar / })).toBeVisible()
+})
+
+// La forma de una tarjeta: fondo, borde, radio y relleno.
+const formaDeTarjeta = (lugar: Locator) =>
+  lugar.evaluate((e) => {
+    const s = getComputedStyle(e)
+    const { backgroundColor, borderTopWidth, borderTopStyle, borderTopColor } = s
+    const { borderTopLeftRadius, paddingTop, paddingLeft } = s
+    return {
+      backgroundColor,
+      borderTopWidth,
+      borderTopStyle,
+      borderTopColor,
+      borderTopLeftRadius,
+      paddingTop,
+      paddingLeft,
+    }
+  })
+
+// El botón de la cabecera de cada bloque de la izquierda.
+const botonesDeLosBloques = (page: Page): Locator[] => [
+  page.getByRole('button', { name: 'Seguimiento: anotar o agendar' }),
+  page
+    .getByRole('region', { name: 'Cotizaciones', exact: true })
+    .getByRole('link', { name: 'Cotizar', exact: true }),
+  page.getByRole('button', { name: 'Vincular o marcar', exact: true }),
+  page.getByRole('button', { name: 'Nueva oportunidad' }),
+]
+
+const bloquesDeLaIzquierda = (page: Page): Locator =>
+  page.locator('[data-columna-de-ficha="principal"] > [data-bloque-de-ficha]')
+
+// El alto de la cabecera de cada bloque, por su título.
+async function altosDeLasCabeceras(page: Page): Promise<Record<string, number>> {
+  const cabeceras = await bloquesDeLaIzquierda(page).locator('[data-cabecera-de-bloque]').all()
+  const altos: Record<string, number> = {}
+  for (const cabecera of cabeceras) {
+    const nombre = await cabecera.getByRole('heading', { level: 2 }).innerText()
+    altos[nombre] = (await cabecera.boundingBox())?.height ?? 0
+  }
+  return altos
+}
+
+test('la franja y los cuatro bloques son la tarjeta de «Datos», cada uno con su botón principal y su pastilla', async ({
+  page,
+}, info) => {
+  await entrar(page, t.personas.duena)
+  await irAFicha(page, completo.id)
+  await esperarFichaHidratada(page)
+  const datos = await formaDeTarjeta(page.locator('[data-columna-de-ficha="lateral"]'))
+  expect(datos.borderTopWidth).not.toBe('0px')
+  expect(await formaDeTarjeta(cabeceraDeLaFicha(page))).toEqual(datos)
+  const bloques = bloquesDeLaIzquierda(page)
+  await expect(bloques).toHaveCount(BLOQUES.length)
+  for (const bloque of await bloques.all()) {
+    expect(await formaDeTarjeta(bloque)).toEqual(datos)
+  }
+  for (const boton of botonesDeLosBloques(page)) {
+    await boton.scrollIntoViewIfNeeded()
+    await expect(boton).toBeVisible()
+    await expect(boton).toHaveClass(/(^|\s)bg-primary(\s|$)/)
+    await expect(boton.locator('svg')).toHaveCount(1)
+  }
+  await expect(botonesDeLosBloques(page)[0]!).toHaveText('Seguimiento')
+  await expect(bloques.first().locator('[data-contador-de-bloque]')).toHaveText('10')
+  await capturar(page, info, 'ficha-bloques')
+})
+
+test('sin `leads.editar` no hay botones de escritura y cada cabecera mide lo mismo', async ({
+  page,
+}) => {
+  await entrar(page, t.personas.duena)
+  await irAFicha(page, completo.id)
+  await esperarFichaHidratada(page)
+  await expect(botonesDeLosBloques(page)[3]!).toBeVisible()
+  const conBotones = await altosDeLasCabeceras(page)
+  // En su cartera, sólo con `leads.ver`.
+  const { sinCrear, duena } = t.personas
+  await compartirCon(completo.id, await idDe(sinCrear), await idDe(duena))
+  await page.context().clearCookies()
+  await entrar(page, sinCrear)
+  await irAFicha(page, completo.id)
+  await esperarFichaHidratada(page)
+  await expect(titulo(page, 'Oportunidades')).toBeAttached()
+  for (const boton of botonesDeLosBloques(page)) {
+    await expect(boton).toHaveCount(0)
+  }
+  await expect
+    .poll(async () => {
+      const sinBotones = await altosDeLasCabeceras(page)
+      return Object.entries(sinBotones).filter(([nombre, alto]) => alto !== conBotones[nombre])
+    })
+    .toEqual([])
 })
 
 test('«Ver todos» abre la línea completa en su drawer (`?todos=`) y Esc lo cierra', async ({

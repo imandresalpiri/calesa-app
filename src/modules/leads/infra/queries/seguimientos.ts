@@ -7,6 +7,10 @@ import {
   paginaDeSeguimientosDesde,
   TAMANO_DE_PAGINA_DE_SEGUIMIENTOS,
 } from '../../entities/seguimiento'
+import { contarSeguimientosCon } from './conteo-de-seguimientos'
+
+export const getConteoDeSeguimientos = async (leadId: string) =>
+  contarSeguimientosCon(await createClient(), leadId)
 
 // La primera página de la línea de tiempo (o los últimos `tamano`), con la sesión de quien mira: la RLS deja los suyos y los
 // públicos de los demás. `lead_seguimientos()` va por `seguimientos_lead_autor_idx` y `seguimientos_lead_publicos_idx` y pide uno de más.

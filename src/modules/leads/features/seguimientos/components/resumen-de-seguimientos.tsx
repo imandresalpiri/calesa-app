@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { FILA_CON_LUPA, TITULO_DE_BLOQUE } from '@/shared/ui/ficha-en-bloques'
+import type { ConteoAcotado } from '@/shared/lib/conteo'
+import { CabeceraDeBloque } from '@/shared/ui/ficha-en-bloques'
 import { LupaDelBloque } from '@/shared/ui/ficha-en-bloques/lupa-del-bloque'
 import {
   useBusquedaDelBloque,
@@ -16,6 +17,7 @@ import type { Recordatorio } from '../../../entities/recordatorios'
 import type { PaginaDeSeguimientos } from '../../../entities/seguimiento'
 import { RecordatoriosDelLead } from '../../recordatorios/components/recordatorios-del-lead'
 import { useBusquedaDeSeguimientos } from '../hooks/use-busqueda-de-seguimientos'
+import { useConteoDeSeguimientos } from '../hooks/use-conteo-de-seguimientos'
 import { useSeguimientos, type Seguimientos } from '../hooks/use-seguimientos'
 import { useTodosDeLaFicha, type TodosAbiertos } from '../hooks/use-todos-de-la-ficha'
 import { DrawerDeTodos } from './drawer-de-todos'
@@ -27,58 +29,53 @@ type Props = {
   leadId: string
   leadNombre: string
   seguimientos: PaginaDeSeguimientos
+  // Cuántos ve quien mira, acotado: lo contó el servidor.
+  conteo: ConteoAcotado
   recordatorios: PaginaDeRecordatorios
   tipos: readonly TipoDeSeguimiento[]
 }
 
-// La fila del título: el `h2` crece y se parte en líneas; a su derecha, de 44 px en el celular, la lupa, el «+» (anotar o agendar) y el «⋯»
-// con «Ver tus recordatorios» (siempre: los recordatorios son de quien mira). No baja de renglón: tres iconos caben al 200 % en la columna.
-// La lupa abierta tapa el título con su campo (`FILA_CON_LUPA`) y deja a la vista el «+» y el «⋯».
+type PropsDelMas = { puedoAnotar: boolean; puedoAgendar: boolean; hayTipos: boolean }
+
+// La cabecera del bloque: la lupa, el botón principal «+ Seguimiento» (anotar o agendar) y el «⋯» con «Ver tus recordatorios» (siempre: los
+// recordatorios son de quien mira).
 function TituloDelSeguimiento({
   todos,
   busqueda,
-  puedoAnotar,
-  puedoAgendar,
-  hayTipos,
+  conteo,
+  mas,
 }: {
   todos: TodosAbiertos
   busqueda: BusquedaDelBloque
-  puedoAnotar: boolean
-  puedoAgendar: boolean
-  hayTipos: boolean
+  conteo: ConteoAcotado
+  mas: PropsDelMas
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-1">
-      <div className={`${FILA_CON_LUPA} grow`}>
-        <h2
-          id="seguimientos-titulo"
-          tabIndex={-1}
-          className={`${TITULO_DE_BLOQUE} min-w-0 grow break-words`}
-        >
-          Seguimiento
-        </h2>
+    <CabeceraDeBloque
+      id="seguimientos-titulo"
+      titulo="Seguimiento"
+      conteo={conteo}
+      lupa={
         <LupaDelBloque bloque="Seguimiento" marcador="Título, nota o tipo" busqueda={busqueda} />
-      </div>
-      <MasDelSeguimiento
-        puedoAnotar={puedoAnotar}
-        puedoAgendar={puedoAgendar}
-        hayTipos={hayTipos}
-      />
-      <MasAcciones
-        nombre="«Seguimiento»"
-        acciones={[
-          {
-            tipo: 'accion',
-            clave: 'ver-recordatorios',
-            etiqueta: 'Ver tus recordatorios',
-            despuesDeCerrar: true,
-            alElegir: () => {
-              todos.abrir('recordatorios')
+      }
+      accion={<MasDelSeguimiento {...mas} />}
+      resto={
+        <MasAcciones
+          nombre="«Seguimiento»"
+          acciones={[
+            {
+              tipo: 'accion',
+              clave: 'ver-recordatorios',
+              etiqueta: 'Ver tus recordatorios',
+              despuesDeCerrar: true,
+              alElegir: () => {
+                todos.abrir('recordatorios')
+              },
             },
-          },
-        ]}
-      />
-    </div>
+          ]}
+        />
+      }
+    />
   )
 }
 
@@ -94,8 +91,19 @@ function enLasDos(encontrados: Seguimientos, normal: Seguimientos): Seguimientos
   }
 }
 
-// El bloque «Seguimiento» de la ficha, en una columna: el título con su lupa, su «+» y su «⋯», tu recordatorio más próximo (con
-// «Completar»; sin pendientes no se dibuja) y los últimos seguimientos en línea de tiempo con «Ver todos». «Ver todos» y «Ver tus
+// Cada cosa que vuelve de una RPC puede cambiar cuántos hay (se anotó, se eliminó, se deshizo): se vuelve a contar.
+function contando(seguimientos: Seguimientos, volverAContar: () => void): Seguimientos {
+  return {
+    ...seguimientos,
+    poner: (uno) => {
+      seguimientos.poner(uno)
+      volverAContar()
+    },
+  }
+}
+
+// El bloque «Seguimiento» de la ficha, en una columna: la cabecera con su contador, su lupa, «+ Seguimiento» y su «⋯», tu recordatorio más próximo (con
+// «Completar»; sin pendientes no se dibuja) y los últimos seguimientos, una fila cada uno, con «Ver todos». «Ver todos» y «Ver tus
 // recordatorios» abren la lista completa en un drawer (`?todos=`); con él abierto, los modales de la URL son suyos: los de acá no responden
 // (nunca dos modales a la vez). Lo que manda el servidor de nuevo (tras volver a leer la ficha) se siembra sin volver a montar nada: el foco
 // no se pierde. Con un término en la lupa (`?buscar_seguimientos=`), los mismos componentes dibujan lo encontrado en la base (lo anterior,
@@ -104,6 +112,7 @@ export function ResumenDeSeguimientos({
   leadId,
   leadNombre,
   seguimientos: inicial,
+  conteo: delServidor,
   recordatorios,
   tipos,
 }: Props) {
@@ -121,17 +130,20 @@ export function ResumenDeSeguimientos({
   const atiendeLaUrl = todos.abierto === null
   // El próximo contacto que nace con un seguimiento: puede ser el más próximo.
   const [agendados, setAgendados] = useState<Recordatorio[]>([])
-  const seguimientos = termino === null ? normal : enLasDos(buscada.seguimientos, normal)
+  const { conteo, volverAContar } = useConteoDeSeguimientos(leadId, delServidor)
+  const seguimientos = contando(
+    termino === null ? normal : enLasDos(buscada.seguimientos, normal),
+    volverAContar,
+  )
   const leyendo = termino !== null && buscada.estado === 'leyendo'
+  const mas = {
+    puedoAnotar: normal.puedoAnotar,
+    puedoAgendar: recordatorios.puedoAgendar,
+    hayTipos: tipos.length > 0,
+  }
   return (
     <section aria-labelledby="seguimientos-titulo" className="grid min-w-0 gap-3">
-      <TituloDelSeguimiento
-        todos={todos}
-        busqueda={busqueda}
-        puedoAnotar={normal.puedoAnotar}
-        puedoAgendar={recordatorios.puedoAgendar}
-        hayTipos={tipos.length > 0}
-      />
+      <TituloDelSeguimiento todos={todos} busqueda={busqueda} conteo={conteo} mas={mas} />
       <div
         aria-busy={leyendo}
         data-busqueda-del-bloque={termino ?? undefined}
@@ -152,6 +164,7 @@ export function ResumenDeSeguimientos({
           seguimientos={seguimientos}
           forma="resumen"
           atiendeLaUrl={atiendeLaUrl}
+          salidaDelVacio={<MasDelSeguimiento {...mas} enElVacio />}
           enLugar={
             termino === null || buscada.vista === 'lista' ? undefined : (
               <EnLugarDeLaLinea

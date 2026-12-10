@@ -3,8 +3,9 @@
 // ve llega contado (`ocultos`), nunca con datos. Cero I/O: la lectura la hacen `vehiculo_relacionados()` y `lead_relacionados()` (`relacionados-lectura.ts`,
 // `relacionados-del-lead-lectura.ts`).
 import { TAMANO_DE_VER_MAS } from '@/shared/lib/paginacion'
-import type { ConteoAcotado } from '@/shared/lib/conteo'
+import { conteoDeLaPastilla, type ConteoAcotado } from '@/shared/lib/conteo'
 import type { NumerosDeLead } from '@/shared/lib/numeros-de-lead'
+import type { Situacion } from './situacion'
 
 export const TIPOS_DE_RELACION = ['vinculado', 'interesado', 'cotizado'] as const
 export type TipoDeRelacion = (typeof TIPOS_DE_RELACION)[number]
@@ -76,6 +77,9 @@ export type VehiculoRelacionado = {
   origenNombre: string | null
   // La miniatura de la portada (ruta en el bucket `vehiculos`); null = sin fotos.
   portada: string | null
+  // Su situación real y su fase (nula = «Sin fase»), para la insignia.
+  situacion: Situacion
+  fase: { nombre: string; color: string } | null
   // Si quien mira puede editar el vehículo.
   editable: boolean
 }
@@ -115,6 +119,17 @@ export type GruposDeRelacionados<Contraparte> = {
   interesado: GrupoDeRelacionados<Contraparte>
   // null = quien mira no tiene `cotizaciones.ver` donde corresponde: el grupo no existe.
   cotizado: GrupoDeRelacionados<Contraparte> | null
+}
+
+// La pastilla del bloque «Vehículos» de la ficha del lead: lo que suman sus grupos, acotado.
+export function conteoDelBloque<Contraparte>(
+  grupos: GruposDeRelacionados<Contraparte>,
+): ConteoAcotado {
+  const lista = [grupos.vinculado, grupos.interesado, grupos.cotizado].filter((g) => g !== null)
+  return conteoDeLaPastilla(
+    lista.reduce((suma, g) => suma + g.conteo.n, 0),
+    lista.some((g) => g.conteo.hayMas),
+  )
 }
 
 export type RelacionadosDelVehiculo = {

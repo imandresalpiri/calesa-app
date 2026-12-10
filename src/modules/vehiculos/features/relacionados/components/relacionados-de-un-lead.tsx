@@ -18,6 +18,7 @@ import {
 } from '../../../entities/acciones-de-relacionados'
 import {
   CLAVE_DE_BUSQUEDA_DE_VEHICULOS,
+  conteoDelBloque,
   TEXTO_SIN_VEHICULOS,
   TITULO_DE_VEHICULOS_DEL_LEAD,
   type FilaRelacionada,
@@ -36,7 +37,7 @@ import { DrawerDeRelacionadosDiferido } from './diferidos'
 import { EsqueletoDeLosGrupos } from './esqueleto-de-relacionados'
 import { FilaDeVehiculo } from './fila-de-vehiculo'
 import { Relacionados } from './relacionados'
-import type { BusquedaEnLosRelacionados } from './relacionados-compactos'
+import type { BusquedaEnLosRelacionados, EncabezadoDeRelacionados } from './relacionados-compactos'
 import { VincularOMarcar } from './vincular-o-marcar'
 
 type Props = {
@@ -78,9 +79,24 @@ function busquedaEnLosGrupos(
   }
 }
 
+// La cabecera del bloque: la pastilla (al buscar sigue contando todo), la lupa y, con `puedoActuar`, «Vincular o marcar».
+function encabezadoDelBloque(
+  deSiempre: RelacionadosDelLead,
+  busqueda: BusquedaDelBloque,
+): EncabezadoDeRelacionados {
+  const { puedoActuar } = deSiempre
+  return {
+    titulo: TITULO_DE_VEHICULOS_DEL_LEAD,
+    conteo: conteoDelBloque(deSiempre.grupos),
+    accion: puedoActuar ? <VincularOMarcar /> : null,
+    salidaDelVacio: puedoActuar ? <VincularOMarcar nombre="Vincular o marcar un vehículo" /> : null,
+    lupa: <LupaDelBloque bloque="Vehículos" marcador="Título, VIN o lote" busqueda={busqueda} />,
+  }
+}
+
 // El bloque «Vehículos» de la ficha del lead (su «Relacionados», con ese nombre en el título y en el índice). Quitar interés y desvincular (con la cartera)
-// se hacen en el lugar con «Deshacer»; desvincular sin la cartera confirma en `?panel=desvincular`. Con la cartera y `leads.editar` (`puedoActuar`), el título
-// lleva su única acción, «Vincular o marcar», que abre el panel de `GestionDelLead` (`?panel=agregar-vehiculo`). La lupa del título (`?buscar_vehiculos=`)
+// se hacen en el lugar con «Deshacer»; desvincular sin la cartera confirma en `?panel=desvincular`. Con la cartera y `leads.editar` (`puedoActuar`), la cabecera
+// (y el vacío) llevan su botón principal, «Vincular o marcar», que abre el panel de `GestionDelLead` (`?panel=agregar-vehiculo`). La lupa del título (`?buscar_vehiculos=`)
 // busca por título, VIN o lote: con un término, los grupos son los de lo encontrado (conteo hasta «10+») y su «Ver todos» también filtra.
 export function RelacionadosDeUnLead({ datos: deSiempre, lugar, para, presentacion }: Props) {
   const busqueda = useBusquedaDelBloque(CLAVE_DE_BUSQUEDA_DE_VEHICULOS)
@@ -110,13 +126,7 @@ export function RelacionadosDeUnLead({ datos: deSiempre, lugar, para, presentaci
     <>
       <Relacionados
         presentacion={presentacion}
-        encabezado={{
-          titulo: TITULO_DE_VEHICULOS_DEL_LEAD,
-          accion: datos.puedoActuar ? <VincularOMarcar /> : null,
-          lupa: (
-            <LupaDelBloque bloque="Vehículos" marcador="Título, VIN o lote" busqueda={busqueda} />
-          ),
-        }}
+        encabezado={encabezadoDelBloque(deSiempre, busqueda)}
         busqueda={busquedaEnLosGrupos(
           busqueda.termino,
           { ...buscada, limpiar: busqueda.limpiar },

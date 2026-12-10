@@ -1,7 +1,9 @@
 'use client'
 
+import { CarIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { TituloDeBloqueConAccion } from '@/shared/ui/ficha-en-bloques'
+import type { ConteoAcotado } from '@/shared/lib/conteo'
+import { CabeceraDeBloque, VacioDeBloque } from '@/shared/ui/ficha-en-bloques'
 import { TITULO_DE_BLOQUE } from '@/shared/ui/ficha-en-bloques/estilos'
 import {
   accionesDelGrupo,
@@ -27,8 +29,8 @@ type Props<Contraparte> = {
   alElegir: (accion: AccionDeRelacionados) => void
   filasDe: (grupo: GrupoDeRelacionados<Contraparte>) => ReactNode
   verTodosDe: (grupo: GrupoDeRelacionados<Contraparte>) => VerTodosDeUnGrupo | null
-  // El título del bloque con su única acción (la ficha del lead: «Vehículos» con «Vincular o marcar»). Sin esto, «Relacionados» sin acción (la ficha
-  // del vehículo).
+  // La cabecera del bloque con su botón principal (la ficha del lead: «Vehículos» con «Vincular o marcar»). Sin esto, «Relacionados» sin botón (la
+  // ficha del vehículo).
   encabezado?: EncabezadoDeRelacionados
   // La frase de todo vacío (sin esto, `TEXTO_DE_TODO_VACIO`).
   vacio?: string
@@ -36,8 +38,14 @@ type Props<Contraparte> = {
   busqueda?: BusquedaEnLosRelacionados<Contraparte> | undefined
 }
 
-// `lupa`: la del bloque (`<LupaDelBloque>`), pegada al título (sólo la ficha del lead).
-export type EncabezadoDeRelacionados = { titulo: string; accion?: ReactNode; lupa?: ReactNode }
+// Sólo la ficha del lead: `lupa`, la del bloque (`<LupaDelBloque>`); `conteo`, la pastilla; `salidaDelVacio`, el botón junto a la frase.
+export type EncabezadoDeRelacionados = {
+  titulo: string
+  conteo?: ConteoAcotado
+  accion?: ReactNode
+  lupa?: ReactNode
+  salidaDelVacio?: ReactNode
+}
 
 export type BusquedaEnLosRelacionados<Contraparte> = {
   // Lo que va en lugar de los grupos (el esqueleto de la primera lectura, el fallo o «Nada con «…»»); null: los grupos de lo encontrado.
@@ -49,28 +57,6 @@ export type BusquedaEnLosRelacionados<Contraparte> = {
 }
 
 const ID_DEL_TITULO = 'relacionados-titulo'
-
-// El título propio (`encabezado`): un `h2` con `id` (lo nombra la región) y `tabIndex={-1}` (lo enfoca el índice al saltar), con su acción a la derecha
-// (o a lo ancho debajo de 24 rem) y, si hay, el «⋯» de lo que no tiene grupo pegado a ella.
-function TituloPropio({
-  titulo,
-  accion,
-  lupa,
-  mas,
-}: EncabezadoDeRelacionados & { mas: ReactNode }) {
-  const acciones =
-    accion && mas ? (
-      <div className="flex min-w-0 gap-1 [&>*:first-child]:grow">
-        {accion}
-        {mas}
-      </div>
-    ) : (
-      (accion ?? mas)
-    )
-  return (
-    <TituloDeBloqueConAccion id={ID_DEL_TITULO} titulo={titulo} accion={acciones} lupa={lupa} />
-  )
-}
 
 // Con la lupa, el cuerpo va envuelto: `aria-busy` y atenuado mientras llega otra lectura (sin cambiar de alto), y lo que va en lugar de los
 // grupos si algo.
@@ -95,7 +81,32 @@ function ConLaBusqueda({
   )
 }
 
-// «Relacionados» compacto (las fichas): el título («Relacionados», o el de `encabezado` con su acción) con el «⋯» de lo que no tiene grupo a la vista, y los grupos con algo en columnas que caben y que llenan el ancho (una
+// Todo vacío: en la ficha del lead, la línea del bloque con su botón; en la del vehículo, la frase con una acción.
+function TodoVacio({
+  frase,
+  encabezado,
+  accion,
+}: {
+  frase: string
+  encabezado: EncabezadoDeRelacionados | undefined
+  accion: ReactNode
+}) {
+  if (encabezado) {
+    return (
+      <VacioDeBloque Icono={CarIcon} texto={frase}>
+        {encabezado.salidaDelVacio}
+      </VacioDeBloque>
+    )
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-(length:--text-sm) text-(--color-ink-soft)">
+      <p>{frase}</p>
+      {accion}
+    </div>
+  )
+}
+
+// «Relacionados» compacto (las fichas): el título («Relacionados», o la cabecera de `encabezado` con su botón) con el «⋯» de lo que no tiene grupo a la vista, y los grupos con algo en columnas que caben y que llenan el ancho (una
 // en el celular o en una lateral angosta; en pantallas grandes, una grilla que se adapta a cuántos grupos hay, sin columnas vacías: `auto-fit`; en rem, así
 // con el texto al 200 % caen columnas en vez de ensanchar). Si no hay nada, la frase con una acción a la vista.
 export function RelacionadosCompactos<Contraparte>({
@@ -125,11 +136,13 @@ export function RelacionadosCompactos<Contraparte>({
   return (
     <section {...region} className="grid min-w-0 gap-2">
       {encabezado ? (
-        <TituloPropio
+        <CabeceraDeBloque
+          id={ID_DEL_TITULO}
           titulo={encabezado.titulo}
-          accion={encabezado.accion}
+          conteo={encabezado.conteo ?? null}
           lupa={encabezado.lupa}
-          mas={fuera.resto.length > 0 ? mas : null}
+          accion={encabezado.accion}
+          resto={fuera.resto.length > 0 ? mas : null}
         />
       ) : (
         <div className="flex min-h-11 min-w-0 items-center gap-1 md:min-h-8">
@@ -139,12 +152,15 @@ export function RelacionadosCompactos<Contraparte>({
       )}
       <ConLaBusqueda busqueda={busqueda}>
         {lista.length === 0 ? (
-          <div className="flex flex-wrap items-center gap-2 text-(length:--text-sm) text-(--color-ink-soft)">
-            <p>{vacio}</p>
-            {fuera.principal ? (
-              <AccionSuelta accion={fuera.principal} enCurso={enCurso} alElegir={alElegir} />
-            ) : null}
-          </div>
+          <TodoVacio
+            frase={vacio}
+            encabezado={encabezado}
+            accion={
+              fuera.principal ? (
+                <AccionSuelta accion={fuera.principal} enCurso={enCurso} alElegir={alElegir} />
+              ) : null
+            }
+          />
         ) : (
           <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-x-4 gap-y-3">
             {lista.map((grupo) => (

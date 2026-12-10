@@ -2,7 +2,12 @@
 
 import type { ReactNode } from 'react'
 import { useALaVista } from '../use-a-la-vista'
-import { ATRIBUTO_DE_BLOQUE, TITULO_DE_BLOQUE } from './estilos'
+import {
+  ALTO_MINIMO_DE_BLOQUE,
+  ATRIBUTO_DE_BLOQUE,
+  TARJETA_DE_FICHA,
+  TITULO_DE_BLOQUE,
+} from './estilos'
 import { LimiteDelBloque } from './limite-del-bloque'
 
 type Props = {
@@ -17,6 +22,8 @@ type Props = {
   // Lo de adentro se pide recién al acercarse (200 px antes de entrar a la vista): hasta entonces, `esqueleto`.
   alAcercarse?: boolean
   esqueleto?: ReactNode
+  // El bloque es una tarjeta (la ficha del lead): lo que carga, falla o está vacío queda dentro de ella, con su alto mínimo.
+  comoTarjeta?: boolean
   children: ReactNode
 }
 
@@ -37,6 +44,7 @@ export function BloqueDeFicha({
   lado = 'principal',
   alAcercarse = false,
   esqueleto = null,
+  comoTarjeta = false,
   children,
 }: Props) {
   const [observar, visto] = useALaVista<HTMLElement>()
@@ -51,7 +59,7 @@ export function BloqueDeFicha({
     [ATRIBUTO_DE_BLOQUE]: lado,
     ref: alAcercarse ? observar : undefined,
     // Una columna `minmax(0, 1fr)`: lo de adentro no ensancha la ficha (texto al 200 %, un vacío centrado).
-    className: `grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 ${MARGEN_DEL_SALTO[lado]}`,
+    className: `grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 ${MARGEN_DEL_SALTO[lado]} ${comoTarjeta ? `${TARJETA_DE_FICHA} ${ALTO_MINIMO_DE_BLOQUE}` : ''}`,
   }
   if (!conTitulo) {
     return <div {...propias}>{cuerpo}</div>

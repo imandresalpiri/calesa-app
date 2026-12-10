@@ -2,6 +2,7 @@
 
 import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
+import { buttonVariants } from '@/shared/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,15 +18,22 @@ type Props = {
   puedoAnotar: boolean
   puedoAgendar: boolean
   hayTipos: boolean
+  // La salida del bloque vacío: el mismo botón, sin ser el que recibe el foco al cerrarse un modal.
+  enElVacio?: boolean
 }
 
 const RENGLON = 'min-h-11 md:min-h-8'
 
-// El «+» del título del bloque «Seguimiento»: un solo botón que despliega «Anotar seguimiento» y «Agendar recordatorio». Sólo escribe el
+// «+ Seguimiento», el botón principal del bloque (en la cabecera y en su vacío): un solo botón que despliega «Anotar seguimiento» y «Agendar recordatorio». Sólo escribe el
 // `?panel=` (`atiendeLaUrl: false`): los modales son del bloque, que atiende la URL y vigila la vuelta del foco. Abre cuando el menú terminó
 // de cerrarse (si no, el foco que vuelve al «+» cerraría el modal) y se recuerda como quien abrió: al cerrarse el modal, el foco vuelve acá.
 // Sin nada que ofrecer (fuera de la cartera) no se dibuja.
-export function MasDelSeguimiento({ puedoAnotar, puedoAgendar, hayTipos }: Props) {
+export function MasDelSeguimiento({
+  puedoAnotar,
+  puedoAgendar,
+  hayTipos,
+  enElVacio = false,
+}: Props) {
   const seguimiento = usePanelDeSeguimiento({ atiendeLaUrl: false })
   const recordatorio = usePanelDeRecordatorio({ atiendeLaUrl: false })
   const [pendiente, setPendiente] = useState<'anotar' | 'agendar' | null>(null)
@@ -55,11 +63,11 @@ export function MasDelSeguimiento({ puedoAnotar, puedoAgendar, hayTipos }: Props
       }}
     >
       <DropdownMenuTrigger
-        aria-label={NOMBRE_DEL_MAS}
-        data-mas-del-seguimiento=""
-        className="flex size-[44px] shrink-0 items-center justify-center rounded-(--radius-md) outline-none hover:bg-(--color-surface-3) focus-visible:shadow-(--shadow-focus) md:size-8"
+        {...(enElVacio ? {} : { 'aria-label': NOMBRE_DEL_MAS, 'data-mas-del-seguimiento': '' })}
+        className={`${buttonVariants({ size: 'sm' })} min-h-11 md:min-h-8`}
       >
-        <PlusIcon aria-hidden className="size-4" />
+        <PlusIcon aria-hidden />
+        Seguimiento
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60 max-w-(--available-width)">
         {lineas.map((linea) =>
