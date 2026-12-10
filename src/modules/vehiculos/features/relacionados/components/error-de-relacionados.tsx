@@ -1,7 +1,7 @@
 'use client'
 
 import { Button } from '@/shared/ui/button'
-import { TITULO_DE_BLOQUE } from '@/shared/ui/ficha-en-bloques/estilos'
+import { CabeceraDeBloque } from '@/shared/ui/ficha-en-bloques'
 import { TEXTO_DE_ERROR, type PresentacionDeRelacionados } from '../../../entities/relacionados'
 
 type Props = {
@@ -31,9 +31,7 @@ export function ErrorDeRelacionados({ alReintentar, presentacion, titulo }: Prop
   if (titulo !== undefined) {
     return (
       <section aria-labelledby="relacionados-titulo" className="grid min-w-0 gap-2">
-        <h2 id="relacionados-titulo" tabIndex={-1} className={TITULO_DE_BLOQUE}>
-          {titulo}
-        </h2>
+        <CabeceraDeBloque id="relacionados-titulo" titulo={titulo} />
         <div role="alert" className="flex flex-wrap items-center gap-2">
           <p className="text-(length:--text-sm) text-(--color-ink)">
             No pudimos cargar «{titulo}».

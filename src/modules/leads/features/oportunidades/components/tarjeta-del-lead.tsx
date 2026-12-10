@@ -31,7 +31,9 @@ function ContenidoDeLaTarjeta({ oportunidad: o, acciones }: PropsDeLaPresentacio
       <div className="flex min-w-0 items-start gap-1">
         <p
           title={o.titulo}
-          className="line-clamp-2 min-w-0 flex-1 pt-1 text-(length:--text-sm) font-medium break-words text-(--color-ink)"
+          className={`line-clamp-2 min-w-0 flex-1 pt-1 text-(length:--text-sm) break-words ${
+            o.estado === 'perdida' ? 'text-(--color-ink-soft)' : 'font-medium text-(--color-ink)'
+          }`}
         >
           {o.titulo}
         </p>
@@ -70,15 +72,18 @@ function ContenidoDeLaTarjeta({ oportunidad: o, acciones }: PropsDeLaPresentacio
   )
 }
 
-const CLASES =
-  'grid min-w-0 gap-1 rounded-(--radius-md) border border-(--color-line) bg-(--color-surface) p-2'
+const CLASES = 'grid min-w-0 gap-1 rounded-(--radius-md) border border-(--color-line) p-2'
+
+// Una perdida va atenuada: sin fondo propio y con el borde cortado (sin bajar el contraste del texto).
+const clasesDe = (o: OportunidadDelLead) =>
+  `${CLASES} ${o.estado === 'perdida' ? 'border-dashed' : 'bg-(--color-surface)'}`
 
 // La copia que sigue al puntero mientras se arrastra: sin «⋯» ni foco.
 export function TarjetaFlotante({ oportunidad }: { oportunidad: OportunidadDelLead }) {
   return (
     <article
       aria-hidden
-      className={`${CLASES} cursor-grabbing shadow-(--shadow-md) ring-1 ring-(--color-primario)`}
+      className={`${CLASES} cursor-grabbing bg-(--color-surface) shadow-(--shadow-md) ring-1 ring-(--color-primario)`}
     >
       <ContenidoDeLaTarjeta oportunidad={oportunidad} acciones={null} />
     </article>
@@ -111,9 +116,10 @@ export function TarjetaDelLead({ oportunidad, acciones }: PropsDeLaPresentacion)
         setActivatorNodeRef(nodo)
       }}
       aria-label={oportunidad.titulo}
+      data-perdida={oportunidad.estado === 'perdida' ? '' : undefined}
       data-arrastrando={isDragging ? '' : undefined}
       {...propias}
-      className={`${CLASES} ${arrastrable ? 'md:cursor-grab' : ''} ${isDragging ? 'opacity-40' : ''} outline-none focus-visible:shadow-(--shadow-focus)`}
+      className={`${clasesDe(oportunidad)} ${arrastrable ? 'md:cursor-grab' : ''} ${isDragging ? 'opacity-40' : ''} outline-none focus-visible:shadow-(--shadow-focus)`}
     >
       <ContenidoDeLaTarjeta oportunidad={oportunidad} acciones={acciones} />
     </article>

@@ -1,5 +1,6 @@
 'use client'
 
+import { conteoDeLaPastilla } from '@/shared/lib/conteo'
 import { FalloDeLaBusqueda } from '@/shared/ui/ficha-en-bloques/fallo-de-la-busqueda'
 import { LupaDelBloque } from '@/shared/ui/ficha-en-bloques/lupa-del-bloque'
 import { SinCoincidencias } from '@/shared/ui/ficha-en-bloques/sin-coincidencias'
@@ -99,7 +100,7 @@ function enLugarDelTablero(
 
 // El bloque «Oportunidades» de la ficha: el embudo de este lead. Una columna por etapa del embudo elegido (el selector sólo si quien mira tiene más
 // de uno; recuerda el último), con las oportunidades de este lead en cada etapa, que se mueven arrastrando o con «Mover a» del «⋯» de cada una.
-// «Nueva» en el título y, a su lado, el «⋯» del bloque con «Ver en el embudo» (la vista filtrada por este lead). Sus paneles viven en la URL de la ficha.
+// «+ Nueva» en la cabecera y, a su lado, el «⋯» del bloque con «Ver en el embudo» (la vista filtrada por este lead). Sus paneles viven en la URL de la ficha.
 // La lupa del título (`?buscar_oportunidades=`) busca por título, embudo o etapa: con un término, el bloque es el de lo encontrado
 // (`useBusquedaDeOportunidades`), con los mismos paneles; dónde ya hay una abierta, al crear, sigue saliendo de lo de siempre.
 export function OportunidadesDelLead(props: Props) {
@@ -126,6 +127,7 @@ export function OportunidadesDelLead(props: Props) {
       embudos={embudos}
       puedoCrear={puedoCrear}
       bloque={bloque}
+      conteo={conteoDeLaPastilla(normal.oportunidades.lista.length, normal.oportunidades.hayMas)}
       busqueda={{
         lupa: (
           <LupaDelBloque

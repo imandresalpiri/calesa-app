@@ -149,3 +149,17 @@ describe('embudoDeLaBusqueda', () => {
     expect(embudoDeLaBusqueda([], 'ventas', [una('a', 'e1')])).toBeNull()
   })
 })
+
+describe('etapaActual', () => {
+  const de = (lista: ReturnType<typeof una>[]) =>
+    tableroDelLead({ lista, hayMas: false, embudo: VENTAS, leadId: LEAD }).etapaActual?.id ?? null
+
+  it('es la etapa de la primera leída de ese embudo (las abiertas llegan primero)', () => {
+    expect(de([una('a', 'e2'), una('b', 'e3')])).toBe('e2')
+    expect(de([una('x', 'e1', 'repuestos'), una('b', 'e4')])).toBe('e4')
+  })
+
+  it('sin oportunidades vivas en el embudo no hay etapa', () => {
+    expect(de([una('a', 'e2', 'ventas', true)])).toBeNull()
+  })
+})
