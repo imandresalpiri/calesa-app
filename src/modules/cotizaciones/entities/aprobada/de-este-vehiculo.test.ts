@@ -3,6 +3,8 @@ import { TOPE_DE_ESTE_VEHICULO } from '@/shared/lib/paginacion'
 import { ES_INVALIDA } from './acceso'
 import {
   filasALaVista,
+  HAY_FINAL,
+  hayFinal,
   hayOtras,
   motivoParaNoAprobarEsta,
   paginaDeEsteVehiculoDesde,
@@ -104,6 +106,27 @@ describe('el orden: la aprobada siempre primera', () => {
       filas: [fila(3), fila(2), fila(1, { aprobada: true })],
     })
     expect(vistas.map((f) => f.numero)).toEqual([1, 3, 2])
+  })
+
+  it('la que se mira va primero, aunque llegue aparte, y no se repite', () => {
+    const pagina = {
+      fijada: fila(1, { aprobada: true }),
+      esta: fila(2),
+      filas: [fila(9), fila(8), fila(2)],
+    }
+    expect(filasALaVista(pagina, fila(2).id).map((f) => f.numero)).toEqual([2, 1, 9, 8])
+    expect(filasALaVista(pagina, fila(8).id).map((f) => f.numero)).toEqual([8, 1, 9, 2])
+    expect(filasALaVista(pagina, fila(1).id).map((f) => f.numero)).toEqual([1, 9, 8, 2])
+  })
+
+  it('con una final aprobada, las demás no se aprueban; el permiso y la inválida se dicen antes', () => {
+    expect(hayFinal([fila(1, { aprobada: true, clase: 'final' }), fila(2)])).toBe(true)
+    expect(hayFinal([fila(1, { aprobada: true }), fila(2, { clase: 'final' })])).toBe(false)
+    expect(motivoParaNoAprobarEsta(fila(2), 'todos', true)).toBe(HAY_FINAL)
+    expect(motivoParaNoAprobarEsta(fila(2, { estado: 'invalida' }), 'todos', true)).toBe(
+      ES_INVALIDA,
+    )
+    expect(motivoParaNoAprobarEsta(fila(2, { origen: null }), [], true)).toBe(sinPermisoEn(null))
   })
 
   it('sin fijada, sube la que dice ser la aprobada; sin aprobada, el orden de la base', () => {

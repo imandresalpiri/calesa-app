@@ -25,7 +25,7 @@ type Props = {
   casilla: ReactNode
 }
 
-// Una fila de «De este vehículo»: n.º y título, insignias, total con su modo, autor y fecha, y las acciones. La aprobada lleva un borde de acento. En escritorio, las
+// Una fila de «De este vehículo»: n.º y título, insignias, total con su modo, autor y fecha, y las acciones. La aprobada lleva un borde de acento a la izquierda. En escritorio, las
 // acciones a la derecha; angosto o al 200 %, todo en una columna. Sin cifras en un `aria-label` ni en un `title` (Modo Live: el total va con `<Monto>`).
 export function FilaDeEsteVehiculo({ fila, tituloDelVehiculo, esta, casilla, ...acciones }: Props) {
   const { zonaHoraria } = useRegional()
@@ -37,6 +37,8 @@ export function FilaDeEsteVehiculo({ fila, tituloDelVehiculo, esta, casilla, ...
       data-esta={esta ? '' : undefined}
       className={cn(
         'grid min-w-0 gap-3 rounded-(--radius-md) border border-(--color-line) bg-(--color-surface) p-3',
+        // La que se mira, con el fondo y el borde de lo elegido (y su insignia: nunca sólo color).
+        esta && 'border-(--color-primario) bg-(--color-primario-soft)',
         casilla === null
           ? '@lg/de-este:grid-cols-[minmax(0,1fr)_auto]'
           : 'grid-cols-[auto_minmax(0,1fr)] gap-x-1 @lg/de-este:grid-cols-[auto_minmax(0,1fr)_auto]',

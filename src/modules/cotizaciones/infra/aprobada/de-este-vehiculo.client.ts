@@ -9,18 +9,21 @@ import {
   type PaginaLeidaDeEsteVehiculo,
 } from '../../entities/aprobada/de-este-vehiculo'
 
-export type PedidoDeEsteVehiculo = { vehiculoId: string; cursor: Cursor | null }
+// `esta`, la que se mira: la primera página la trae aunque no entre en ella.
+export type PedidoDeEsteVehiculo = { vehiculoId: string; cursor: Cursor | null; esta?: string }
 
 const NO_PUDIMOS = 'No pudimos cargar las cotizaciones de este vehículo.'
 
 export async function leerDeEsteVehiculo({
   vehiculoId,
   cursor,
+  esta,
 }: PedidoDeEsteVehiculo): Promise<Resultado<PaginaLeidaDeEsteVehiculo>> {
   const { data, error } = await createClient().rpc('cotizaciones_de_este_vehiculo', {
     p_vehiculo: vehiculoId,
     p_tamano: TAMANO_DE_ESTE_VEHICULO,
     ...(cursor === null ? {} : { p_cursor_en: cursor.instante, p_cursor_id: cursor.id }),
+    ...(cursor === null && esta !== undefined ? { p_esta: esta } : {}),
   })
   if (error) {
     return { ok: false, error: errorDePostgrest(error) }
@@ -36,5 +39,5 @@ export async function leerDeEsteVehiculo({
     cursor,
     (fila) => fila.creadoEn,
   )
-  return ok({ fijada: pagina.fijada, filas, siguiente })
+  return ok({ ...pagina, filas, siguiente })
 }

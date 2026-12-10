@@ -81,7 +81,7 @@ const responder = async (n: number, r: Respuesta) => {
 const filas = () => screen.getAllByRole('listitem')
 
 describe('DeEsteVehiculo', () => {
-  it('la aprobada primero y marcada; «Esta» sin «Abrir»; las demás con «Aprobar esta» y «Abrir»', async () => {
+  it('«Esta» primero, marcada y sin «Abrir»; después la aprobada; las demás con «Aprobar esta» y «Abrir»', async () => {
     montar()
     expect(screen.getByLabelText('Cargando las cotizaciones de este vehículo')).toBeTruthy()
     await responder(
@@ -93,19 +93,19 @@ describe('DeEsteVehiculo', () => {
       expect(todas).toHaveLength(3)
       return todas
     })
-    expect(primera?.hasAttribute('data-aprobada')).toBe(true)
+    expect(primera?.hasAttribute('data-esta')).toBe(true)
+    expect(within(primera as HTMLElement).getByText('Esta · la que estás viendo')).toBeTruthy()
+    expect(within(primera as HTMLElement).queryByRole('link', { name: 'Abrir' })).toBeNull()
     expect(
-      within(primera as HTMLElement).queryByRole('button', { name: 'Aprobar esta' }),
-    ).toBeNull()
-    expect(segunda?.textContent).toContain('N.º 3 · Toyota Hilux')
-    expect(tercera?.hasAttribute('data-esta')).toBe(true)
-    expect(within(tercera as HTMLElement).getByText('Esta')).toBeTruthy()
-    expect(within(tercera as HTMLElement).queryByRole('link', { name: 'Abrir' })).toBeNull()
-    expect(
-      within(tercera as HTMLElement).getByRole('button', { name: 'Aprobar esta' }),
+      within(primera as HTMLElement).getByRole('button', { name: 'Aprobar esta' }),
     ).toBeTruthy()
+    expect(segunda?.hasAttribute('data-aprobada')).toBe(true)
     expect(
-      within(segunda as HTMLElement)
+      within(segunda as HTMLElement).queryByRole('button', { name: 'Aprobar esta' }),
+    ).toBeNull()
+    expect(tercera?.textContent).toContain('N.º 3 · Toyota Hilux')
+    expect(
+      within(tercera as HTMLElement)
         .getByRole('link', { name: 'Abrir' })
         .getAttribute('href'),
     ).toBe(`/cotizaciones/${idDe(3)}`)
@@ -138,7 +138,8 @@ describe('DeEsteVehiculo', () => {
     montar()
     await responder(1, leida([fila(3), fila(2), fila(1, { aprobada: true })]))
     const botones = await screen.findAllByRole('button', { name: 'Aprobar esta' })
-    fireEvent.click(botones[0] as HTMLElement)
+    // La primera es «Esta» (la n.º 2); la que sigue sin ser la aprobada, la n.º 3.
+    fireEvent.click(botones[1] as HTMLElement)
     expect(h.aprobar).toHaveBeenCalledWith(
       expect.objectContaining({ id: idDe(3), numero: 3, actualizadoEn: fila(3).actualizadoEn }),
     )
@@ -156,7 +157,7 @@ describe('DeEsteVehiculo', () => {
       leida([fila(3, { aprobada: true }), fila(2), fila(1)], fila(3, { aprobada: true })),
     )
     await waitFor(() => {
-      expect(filas()[0]?.hasAttribute('data-aprobada')).toBe(true)
+      expect(filas()[1]?.hasAttribute('data-aprobada')).toBe(true)
     })
   })
 })

@@ -14,6 +14,7 @@ import {
 // leído, la de «Ver más» o la relectura (lo leído se queda).
 type Estado = {
   fijada: FilaDeEsteVehiculo | null
+  esta?: FilaDeEsteVehiculo | null
   filas: FilaDeEsteVehiculo[]
   siguiente: string | null
   leido: boolean
@@ -34,8 +35,8 @@ const NO_PUDIMOS = 'No pudimos cargar las cotizaciones de este vehículo.'
 
 // Las páginas de «De este vehículo», de a `TAMANO_DE_ESTE_VEHICULO` por cursor y hasta `TOPE_DE_ESTE_VEHICULO`, con la aprobada primero. La forma es la de
 // `usePaginasDelHistorial`: una respuesta que ya no es la del último pedido (otro «Ver más», una relectura, el componente ya no está, el primer montaje de
-// `StrictMode`) se descarta, y ese `ultimo` (que sólo crece) es el único guardián.
-export function useDeEsteVehiculo(vehiculoId: string) {
+// `StrictMode`) se descarta, y ese `ultimo` (que sólo crece) es el único guardián. Con `actual` (la cotización que se mira), ésa va primero.
+export function useDeEsteVehiculo(vehiculoId: string, actual?: string) {
   const [estado, setEstado] = useState<Estado>(SIN_LEER)
   const ultimo = useRef(0)
   // Lo que pidió el último pedido (nulo = la primera página): «Reintentar» vuelve a pedir eso, también tras una relectura que falló.
@@ -55,7 +56,7 @@ export function useDeEsteVehiculo(vehiculoId: string) {
     const pedido = ultimo.current
     ultimoDesde.current = desde
     setEstado((antes) => ({ ...antes, cargando: true, error: null }))
-    leerDeEsteVehiculo({ vehiculoId, cursor: leerCursor(desde) })
+    leerDeEsteVehiculo({ vehiculoId, cursor: leerCursor(desde), esta: actual })
       .catch((): Resultado<PaginaLeidaDeEsteVehiculo> => fallo('inesperado', NO_PUDIMOS))
       .then((resultado) => {
         if (pedido !== ultimo.current) {
@@ -65,11 +66,12 @@ export function useDeEsteVehiculo(vehiculoId: string) {
           if (!resultado.ok) {
             return { ...antes, cargando: false, error: resultado.error }
           }
-          const { fijada, filas, siguiente } = resultado.data
+          const { fijada, esta, filas, siguiente } = resultado.data
           return desde === null
-            ? { fijada, filas, siguiente, leido: true, cargando: false, error: null }
+            ? { fijada, esta, filas, siguiente, leido: true, cargando: false, error: null }
             : {
                 fijada: antes.fijada,
+                esta: antes.esta,
                 filas: [...antes.filas, ...filas],
                 siguiente,
                 leido: true,
@@ -81,7 +83,7 @@ export function useDeEsteVehiculo(vehiculoId: string) {
       .catch(() => undefined)
   }
 
-  const aLaVista = filasALaVista(estado)
+  const aLaVista = filasALaVista(estado, actual)
   const enElTope = estado.siguiente !== null && aLaVista.length >= TOPE_DE_ESTE_VEHICULO
   const hayMasParaPedir = estado.siguiente !== null && !enElTope
   return {
