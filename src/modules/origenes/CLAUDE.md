@@ -16,7 +16,7 @@ Orígenes de vehículos configurables (subasta/apibara o manual), su layout de c
 - **Para cotizar y mover** (glosario, `entities/pasos.ts`): Fórmula y Tarjeta miran la fórmula **activa** (`origenes_resumen().formula_publicada`,
   `tarjeta_publicada`); a dónde lleva cada paso y su motivo, `src/app/(app)/configuracion/origenes/pasos.ts`; las pestañas, `acceso.ts` y `pestanas.ts`.
 - `leerLayout()` trae también los campos desactivados: quien consume filtra `activo`. `leerDatosClave()` resuelve la lista con los de fábrica si
-  está vacía; las claves comunes son columnas de `vehiculos` en snake_case (`anio`, `categoria_id`, `url_origen`).
+  está vacía; las claves comunes son columnas de `vehiculos` en snake_case (`anio`, `categoria_id`, `url_origen`). `useLayoutActivo()` los trae ya resueltos.
 - **«Usa repuestos»** (`entities/usa-repuestos.ts`, `pantallas/origen-repuestos.ts`): se escribe sólo por `origen_usa_repuestos_guardar` (`origenes.gestionar`,
   versión; al apagar, más abiertos que los confirmados da `PT409`); cuántos, `origen_repuestos_abiertos` (201). Lo dibuja `src/app` en Fases.
 - Depende de `equipo` (`origenes.gestionar`). **No** depende de `empresa`, `flujos` ni `vehiculos`: lo trae la página por props o lo cuenta
