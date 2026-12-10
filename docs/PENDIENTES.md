@@ -21,6 +21,11 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 
 ### Cotizaciones
 
+- **[T878]** «Quitar la final…» no tiene pantalla: la action `quitarFinal` y `cotizacion_quitar_final()` existen; falta el diálogo con el motivo en la
+  guardada, el aviso de lo que hizo (`FinalQuitada`: no restauradas, comprobante anulado) y el de `sin_anotacion`. La hoja de una final deja tipear y
+  guardar responde `final_bloqueada`: dibujarla de sólo lectura.
+- **[T878]** Completar el lead o el vehículo al marcar final no tiene pantalla: `marcarFinal({ leadId, vehiculoId })` y `causaDeMarcar()` existen; sin
+  ellos «Marcar final…» sigue apagado (`motivoParaNoMarcar`).
 - **[—]** El dato del vehículo de una tabla no se elige en una guardada (`cotizacion_tabla`): uno por cotización.
 - **[—]** Quien no ve el vehículo no puede recalcular — no depender de él o decir por qué.
 - **[—]** Una plantilla de la forma 1 que no convierte (`{{` en un texto, > 120 filas) pasa a `sin_plantilla` sin aviso.
@@ -217,6 +222,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** El motivo de una sub-sección apagada de Configuración ocupa cinco renglones; «Cotizar» de «Cotizaciones de este vehículo» sin borde
   (`buttonVariants()` sin `cn()`).
 - **[—]** De «Nuevo lead» a «Nuevo proyecto» se apilan dos avisos; con sólo no ganadas el inventario dice el vacío de primera vez.
+- **[—]** Con el tema oscuro, la caja «Claro» de la muestra del menú lateral (Empresa) toma los tokens oscuros: falta un envoltorio que fuerce el claro.
 - **[R7]** Blancos táctiles bajo 44 px (`Tabs`, `Switch`…) — vaciar `BLANCOS_CONOCIDOS`; R7 dura sólo en `RUTAS_DE_LAS_FASES_5_A_9`: a toda la app.
 - **[4-47]** La ayuda de una tabla corta en 1.000 filas sin enlace; una congelada sin copia sale con claves.
 - **[—]** Las 200 compras con `<AvisoDeTope>` sin camino a lo antiguo; en un campo privado los avisos cuentan sólo tu cartera.

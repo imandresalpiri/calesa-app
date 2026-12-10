@@ -4,6 +4,11 @@
 // `AjustesEmpresa`, que lee su formulario de configuración.
 import { z } from 'zod'
 import { NOMBRE_POR_DEFECTO } from '@/shared/config/app'
+import {
+  MOSTRAR_DE_FABRICA,
+  MOSTRAR_EN_EL_MENU,
+  type MostrarEnElMenu,
+} from '@/shared/lib/marca-del-menu'
 import { ZONA_POR_DEFECTO } from '@/shared/lib/fechas'
 import { LOCALE_POR_DEFECTO } from '@/shared/lib/formato'
 import { iconosDesde, type Iconos } from './iconos'
@@ -25,6 +30,11 @@ export type Ajustes = {
   registroAbierto: boolean
   // Todavía no hay nadie en el equipo: la primera cuenta nace siempre (y nace dueña).
   primerRegistro: boolean
+  // El logo que eligió la empresa para el menú lateral (docs/GLOSARIO.md › «Logo del menú lateral»), ya resuelto a su ruta del bucket `marca`, o null:
+  // el Principal con «Para fondo oscuro» (también si lo elegido no tiene archivo).
+  menuLogoRuta: string | null
+  // Qué se ve arriba del menú lateral.
+  menuMostrar: MostrarEnElMenu
 }
 
 // Lo que se muestra si la base no respondió: la identidad neutra y el registro cerrado. La
@@ -40,6 +50,8 @@ export const AJUSTES_POR_DEFECTO: Ajustes = {
   monedaBase: 'USD',
   registroAbierto: false,
   primerRegistro: false,
+  menuLogoRuta: null,
+  menuMostrar: MOSTRAR_DE_FABRICA,
 }
 
 // Una fila de la RPC `web.ajustes_acceso()`.
@@ -54,6 +66,9 @@ const esquemaFila = z.object({
   moneda_base: z.string().length(3),
   registro_abierto: z.boolean(),
   primer_registro: z.boolean(),
+  // El menú lateral es lo de menos: un valor raro o ausente vuelve a lo de fábrica sin tumbar la identidad.
+  menu_logo_ruta: z.string().nullable().catch(null),
+  menu_mostrar: z.enum(MOSTRAR_EN_EL_MENU).catch(MOSTRAR_DE_FABRICA),
 })
 
 // Devuelve null si la respuesta no tiene la forma esperada: quien llama decide qué mostrar.
@@ -74,6 +89,8 @@ export function ajustesDesde(fila: unknown): Ajustes | null {
     monedaBase: leido.moneda_base,
     registroAbierto: leido.registro_abierto,
     primerRegistro: leido.primer_registro,
+    menuLogoRuta: leido.menu_logo_ruta,
+    menuMostrar: leido.menu_mostrar,
   }
 }
 

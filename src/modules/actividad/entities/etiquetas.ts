@@ -135,6 +135,7 @@ const VERBOS: Readonly<Record<string, string>> = {
   'comprobante.anulado': 'Anuló',
   'cotizacion.aprobada': 'Aprobó',
   'cotizacion.final': 'Marcó como final',
+  'cotizacion.final_quitada': 'Quitó la final de',
   'cotizacion.moderada': 'Moderó',
   'cotizacion.comentario_moderado': 'Moderó un comentario de',
   'formula.publicada': 'Publicó',

@@ -21,9 +21,11 @@ type Resultado = ResultadoDeAccion<RespuestaDeLogos>
 
 // Las variantes del logo las escribe la RPC con `empresa.ajustes.gestionar` (la base lo repite); el permiso se comprueba antes para dar el motivo
 // sin ir a la base. Tras escribir, la tarjeta de Empresa se revalida (y la ventana de cámara del Live lee de nuevo al recargar).
-function revalidar(hecho: Resultado): Resultado {
+// Quitar la variante que eligió el menú lateral lo vuelve al Principal y mueve la versión de la fila de ajustes: `marco` revalida el layout de toda pantalla.
+function revalidar(hecho: Resultado, marco = false): Resultado {
   if (hecho.ok) {
-    revalidatePath(RUTAS.empresa)
+    if (marco) revalidatePath(RUTAS.inicio, 'layout')
+    else revalidatePath(RUTAS.empresa)
   }
   return hecho
 }
@@ -62,5 +64,5 @@ export const quitarLogo = actionClient
     if (!puede(ctx.permisos, 'empresa.ajustes.gestionar')) {
       return fallo('sin_permiso', MOTIVO_SIN_PERMISO_AJUSTES)
     }
-    return revalidar(comoResultado(await repositorioDeLogos.quitar(parsedInput)))
+    return revalidar(comoResultado(await repositorioDeLogos.quitar(parsedInput)), true)
   })

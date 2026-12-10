@@ -4,29 +4,26 @@ import type { ReactNode } from 'react'
 import { cn } from 'cn'
 import { valorMostrado } from '@/shared/lib/campos'
 import { ValorMostrado } from '@/shared/ui/campos'
+import { Monto } from '@/shared/ui/monto'
 import { useRegional } from '@/shared/ui/regional'
 import type { CampoDeVehiculo } from '../../../entities/campo'
-import {
-  compraDirectaDeLaFila,
-  ROTULO_DE_LA_COMPRA_DIRECTA,
-  type ColumnaDeCompraDirecta,
-} from '../../../entities/compra-directa-de-la-fila'
 import {
   ROTULO_DEL_COSTO_ESTIMADO,
   type CotizacionAprobadaDeLaFila,
 } from '../../../entities/cotizacion-aprobada-de-la-fila'
-import { precioDeLaFila, type ColumnaDePrecio } from '../../../entities/precio-de-la-fila'
+import {
+  encabezadoDePrecio,
+  precioDeLaFila,
+  type ColumnaDePrecio,
+} from '../../../entities/precio-de-la-fila'
 import type { Vehiculo } from '../../../entities/vehiculo'
-import { CeldaDeCompraDirecta } from './compra-directa'
 import { CostoEstimado } from './costo-estimado'
 import { CLASES_DEL_COSTO_DESTACADO } from './jerarquia-de-la-subasta'
-import { RotuloDePrecioDeTarjeta, ValorDePrecioDeTarjeta } from './precio-de-la-fila'
 
 // Lo que se resuelve una vez por página: las mismas filas en todas las tarjetas de la pestaña del origen.
 export type FilasDeLaTarjeta = {
   columnaPrecio: ColumnaDePrecio
-  columnaCompra: ColumnaDeCompraDirecta
-  // Los campos «en tarjeta» del layout, sin el de la compra directa (ya tiene su fila).
+  // Los campos «en tarjeta» del layout, sin el de la puja ni el de la compra directa (se ven en la tabla, no en la tarjeta).
   campos: readonly CampoDeVehiculo[]
   // Quien mira ve cotizaciones en algún origen: la fila «Costo estimado» existe.
   conCostoEstimado: boolean
@@ -35,10 +32,7 @@ export type FilasDeLaTarjeta = {
 }
 
 type Props = FilasDeLaTarjeta & {
-  vehiculo: Pick<
-    Vehiculo,
-    'precio' | 'atributos' | 'estadoSubasta' | 'situacion' | 'cierreSubastaEn'
-  >
+  vehiculo: Pick<Vehiculo, 'precio' | 'atributos' | 'estadoSubasta'>
   aprobada: CotizacionAprobadaDeLaFila | null
 }
 
@@ -57,7 +51,7 @@ type Dato = {
 }
 
 // Sin envoltorio por fila (cien tarjetas son cien veces cada nodo: `docs/RENDIMIENTO.md` › «Ítems por página»): el `dt` y el `dd` van directo en la grilla, en
-// ese orden, y la columna la dice la clase; `grid-flow-row-dense` pone el `dd` bajo su `dt` y llena el hueco al lado del precio. «—» es texto, sin otro nodo.
+// ese orden, y la columna la dice la clase; `grid-flow-row-dense` pone el `dd` bajo su `dt`. «—» es texto, sin otro nodo.
 function Celdas({ dato, columna }: { dato: Dato; columna: 1 | 2 }) {
   const lugar = dato.ancho ? 'col-span-2' : columna === 1 ? 'col-start-1' : 'col-start-2'
   return (
@@ -81,28 +75,20 @@ function Celdas({ dato, columna }: { dato: Dato; columna: 1 | 2 }) {
 }
 
 // Los datos de la tarjeta de la lista, pegados abajo (`mt-auto`): filas fijas, iguales en toda la pestaña, con «—» si falta el dato. Así todas las tarjetas
-// miden lo mismo y sus filas quedan alineadas. Primero el precio o la puja y, en subasta, la compra directa; el costo estimado a lo ancho; después los campos
-// «en tarjeta» de a dos.
+// miden lo mismo y sus filas quedan alineadas. Primero el precio (no en un origen con puja: ahí la puja y la compra directa se ven sólo en la tabla), el costo
+// estimado a lo ancho y después los campos «en tarjeta» de a dos.
 export function DatosDeLaTarjeta(props: Props) {
-  const { vehiculo, aprobada, columnaPrecio, columnaCompra, campos, conCostoEstimado } = props
+  const { vehiculo, aprobada, columnaPrecio, campos, conCostoEstimado } = props
   // Origen de subasta: lo dice la cuenta regresiva (`FilasDeLaTarjeta`), con o sin cuenta en este vehículo.
   const enSubasta = props.cuentaRegresiva !== null
   const { locale, zonaHoraria } = useRegional()
-  const precio = precioDeLaFila(vehiculo, columnaPrecio)
-  const compra = compraDirectaDeLaFila(vehiculo.atributos, columnaCompra)
-  const deDos: Dato[] = [
-    {
-      clave: 'precio',
-      rotulo: <RotuloDePrecioDeTarjeta columna={columnaPrecio} precio={precio} />,
-      valor: precio === null ? null : <ValorDePrecioDeTarjeta precio={precio} />,
-      dinero: true,
-    },
-  ]
-  if (columnaCompra.tipo !== 'no_aplica') {
+  const deDos: Dato[] = []
+  if (columnaPrecio.tipo === 'precio') {
+    const precio = precioDeLaFila(vehiculo, columnaPrecio)
     deDos.push({
-      clave: 'compra',
-      rotulo: ROTULO_DE_LA_COMPRA_DIRECTA,
-      valor: compra === null ? null : <CeldaDeCompraDirecta valor={compra} />,
+      clave: 'precio',
+      rotulo: encabezadoDePrecio(columnaPrecio),
+      valor: precio === null ? null : <Monto valor={precio.valor} />,
       dinero: true,
     })
   }

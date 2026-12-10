@@ -1,15 +1,15 @@
 import { connection } from 'next/server'
 import { leerAprobadasDeVehiculos } from '@/modules/cotizaciones'
-import { columnaDeCompraDirecta, columnaDePrecio, type Vehiculo } from '@/modules/vehiculos'
+import { columnaDePrecio, type Vehiculo } from '@/modules/vehiculos'
 import { datosO } from '@/shared/lib/errores'
 import type { LayoutDeOrigen } from '@/modules/origenes'
 import { CostoConCompartir } from './costo-con-compartir'
 
 type Props = {
   vehiculo: Vehiculo
-  // Sólo `campos` importa: la puja y la compra directa son campos del layout con su ruta de apibara.
+  // Sólo `campos` importa: la puja es un campo del layout con su ruta de apibara (y con puja no hay fila de precio).
   campos: LayoutDeOrigen['campos']
-  // El origen es de subasta: la cuenta regresiva del cierre, la puja y la compra directa.
+  // El origen es de subasta: lleva la cuenta regresiva del cierre.
   deSubasta: boolean
   // La fila «Costo estimado» con `cotizaciones.ver` del origen (null: ni la fila ni la consulta) y la hoja de cotizar que ofrece sin aprobada.
   costo: { cotizar: string | null } | null
@@ -25,7 +25,6 @@ export async function BloqueCostoYSubasta({ vehiculo, campos, deSubasta, costo }
     <CostoConCompartir
       vehiculo={vehiculo}
       columnaPrecio={columnaDePrecio(deSubasta, campos)}
-      columnaCompra={columnaDeCompraDirecta(deSubasta, campos)}
       cuenta={deSubasta ? { ahora: new Date().toISOString() } : null}
       costo={
         costo === null

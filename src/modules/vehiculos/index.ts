@@ -171,7 +171,6 @@ export { opcionesDeVehiculoDelLead, type OpcionDeVehiculo } from './features/vin
 export { fotosPorTraerDe, type SubastaDeVehiculo } from './entities/subasta-vehiculo'
 
 // Las filas de la subasta del vehículo desde el layout de su origen, como las dibuja la lista: la puja (o el precio) y la «Compra directa» (el campo de apibara con el «Buy it now»). La ficha las muestra arriba de «Datos principales». Puro.
-export { columnaDeCompraDirecta } from './entities/compra-directa-de-la-fila'
 export { columnaDePrecio } from './entities/precio-de-la-fila'
 
 // Los datos comunes de un vehículo con sus etiquetas (el único lugar con texto fijo): los usa `datos` para exportar los vehículos de un

@@ -43,6 +43,7 @@ describe('las carreras del repo corren en db:carreras', () => {
       'supabase/tests/areas/final/carreras-crear-candados.mjs',
       'supabase/tests/areas/final/carreras-crear.mjs',
       'supabase/tests/areas/final/carreras-de-candados.mjs',
+      'supabase/tests/areas/final/carreras-quitar.mjs',
       'supabase/tests/areas/final/carreras.mjs',
     ])
   })

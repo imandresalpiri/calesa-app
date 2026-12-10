@@ -79,7 +79,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Campo principal** — `origenes_campos.principal`: identifica al vehículo en listas; uno por origen.
 - **Datos clave** — `origenes.datos_clave` / `DatoClave`: hasta 4 datos que la ficha del vehículo muestra primero.
 - **Casilla de dato clave** — `CasillaDelEditor`: uno de los 4 lugares de dato clave del editor.
-- **Ficha completa (del vehículo)** — `<ModalDeFichaCompleta>`, `?ver=ficha`: el vehículo en grande, para el cliente; la abren «Ver más», tocar su foto y la cabecera de la unidad.
+- **Ficha completa (del vehículo)** — `<ModalDeFichaCompleta>`, `?ver=ficha`: el vehículo en grande, para el cliente; la abren tocar su foto, «Ver ficha completa» del «⋯» y la cabecera de la unidad.
 - **Rango (de un campo)** — `minimo`/`maximo`, `_valor_fuera_de_rango()`: límites de un número o moneda.
 - **Valor por defecto de un campo** — `valor_defecto` / `valorDefectoPara()`: lo que el alta precarga.
 - **Origen inactivo** — `origenes.activo = false`: no recibe vehículos ni cotizaciones nuevos.
@@ -276,8 +276,11 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Dirección de la web** — `ajustes_web.direccion_publica`: la dirección pública del sitio.
 - **Cotización** — `cotizaciones`: cálculo de una fórmula para un lead/vehículo, con snapshot.
 - **Preventa / Final** — `clase_cotizacion`: borrador comercial / la que cierra el vehículo (una por vehículo).
+- **Final bloqueada** — `final_bloqueada` (23514): una final no se guarda ni se retoca; para editarla se le quita la final.
+- **Quitar la final** — `cotizacion_quitar_final()`: deshace lo que hizo marcarla, con un motivo, y la baja a preventa.
+- **Anotación de la final** — `cotizaciones_final_anotaciones`: lo que marcar cambió (lote, aprobada anterior, tipo del lead) y quitar deshace.
 - **Cotizaciones hermanas** — `cotizaciones.hermana_id`: las dos de una **variante en par**. No son el **Par porcentaje-monto**.
-- **Cotización aprobada** — `cotizaciones_aprobadas` / `cotizacion_aprobar()`: la elegida, una por vehículo. No es la **Final**.
+- **Cotización aprobada** — `cotizaciones_aprobadas` / `cotizacion_aprobar()`: la elegida, una por vehículo. Con una **Final** viva, es la final.
 - **Cotización privada** — `cotizaciones.privada`: sólo la ven su autor y `cotizaciones.privadas.ver`. No: «oculta».
 - **Costo estimado** — `costoEstimadoDe()`: la aprobada de un vehículo en `/vehiculos`. No es el de apibara.
 - **Fila de tarjetas** — `TarjetasDelLead`, `TarjetasDelVehiculo`: las últimas 10 cotizaciones en una ficha.
@@ -330,6 +333,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Marco del Live** — `[data-marco-del-live]`: borde y «EN VIVO» con el Live encendido.
 - **Ventana de cámara** — `VentanaDeCamara`: la flotante del Live; nunca se graba.
 - **Variante del logo** — `logos_empresa`: logo con nombre, aparte de los dos fijos; lo elige una celda de la tarjeta.
+- **Logo del menú lateral** — `ajustes_empresa.menu_logo`, `menu_mostrar`: qué logo y qué se ve arriba del menú lateral («Logo y nombre», «Sólo el logo», «Sólo el nombre»), para todo el equipo.
 - **Oculto en Modo Live** — `EstadoOcultoEnLive`: lo que se ve al abrir algo que el Live oculta.
 - **Tabla de referencia** — `tablas_referencia`, `_filas`: alimentan nodos tabla/tramo; se crea de un origen o compartida
   (`tabla_referencia_crear()`).
@@ -694,8 +698,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **No la ganamos** — `vehiculo_subasta_no_ganada()` / `marcarNoGanada`: deja de contar en logística, Inicio y el inventario.
 - **Cierre de subastas** — job `situacion-al-cerrar` / `vehiculos_situacion_al_cerrar()`: cada 10 min, cerradas a «Sin resolver».
 - **Puja actual / final** — `atributos.<pricing.current_bid_usd>` / `columnaDePrecio()`: lo que va de la subasta en USD (o en lo que
-  terminó); nunca el precio del vehículo.
-- **Compra directa** — `atributos.<pricing.buy_now_usd>` / `compraDirectaDeLaFila()`: el «Buy it now» en USD. No es el origen «Compra dealer USA».
+  terminó); nunca el precio del vehículo. En la tabla y, como un campo más, en la ficha completa.
+- **Compra directa** — `atributos.<pricing.buy_now_usd>` / `compraDirectaDeLaFila()`: el «Buy it now» en USD, en la tabla y en la ficha completa. No es el origen «Compra dealer USA».
 - **Respuesta guardada** — `vehiculos.apibara_raw` / `leerSubasta().raw`: lo que apibara devolvió; sólo el servidor la lee.
 - **Consulta de apibara** — `apibara_consultas` / `apibara_consulta_guardar()`: cada respuesta, a nombre de quien consultó.
 - **Importado por apibara** — `vehiculos.importado_apibara`: nació de apibara; decide a quién alcanza la limpieza automática.

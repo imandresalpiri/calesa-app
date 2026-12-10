@@ -91,8 +91,9 @@ export const PRESUPUESTO_DE_JS_EN_KB: Readonly<Record<string, number>> = {
   '/configuracion/origenes/[id]/fases': 470,
   // Planilla, con «Nuevo lead» en un modal (T701: el marco del alta en toda pantalla y las opciones en chips), 511 KB: 520 (regla del 5 %).
   '/configuracion/origenes/[id]/planilla': 520,
-  // Hoja, con Artes en el menú (T592: su entrada y su icono en el marco), 420,3 KB en 31 chunks: 430 (regla del 5 %).
-  '/configuracion/origenes/[id]/hoja': 430,
+  // Hoja, con Artes en el menú (T592: su entrada y su icono en el marco), 420,3 KB en 31 chunks: 430 (regla del 5 %). Con la marca del menú lateral
+  // (T890: `MarcaDelMenu` en el marco, el logo y el nombre que elige la empresa), 430,5 KB en 31 chunks: 440 (regla del 5 %).
+  '/configuracion/origenes/[id]/hoja': 440,
   // Tarjeta, con «Nuevo lead» en un modal (T701), 432 KB: 440 (regla del 5 %).
   '/configuracion/origenes/[id]/tarjeta': 440,
   // Campos, con el acomodo del alta (T712: «Formulario de alta» en el menú y el alta con su rejilla), 420,1 KB en 30 chunks: 430 (regla del 5 %).

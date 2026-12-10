@@ -86,18 +86,63 @@ describe('marcarFinal', () => {
   it('una regla vuelve con el texto de la base y no revalida', async () => {
     h.respuesta = {
       data: null,
-      error: { code: '23514', message: 'Una final exige vehículo vinculado.' },
+      error: {
+        code: '23514',
+        message: 'Este vehículo está vinculado a otro lead. Desvincúlalo antes de marcar la final.',
+      },
     }
     const respuesta = await marcarFinal({ id: COTIZACION })
     expect(respuesta.data).toEqual({
       ok: false,
-      error: { codigo: 'regla', mensaje: 'Una final exige vehículo vinculado.' },
+      error: {
+        codigo: 'regla',
+        mensaje: 'Este vehículo está vinculado a otro lead. Desvincúlalo antes de marcar la final.',
+      },
     })
     expect(h.cache.revalidatePath).not.toHaveBeenCalled()
   })
 
   it('un id que no es guid no llega a la base', async () => {
     const respuesta = await marcarFinal({ id: 'no-es-un-id' })
+    expect(respuesta.validationErrors).toBeTruthy()
+    expect(h.llamadas).toEqual([])
+  })
+})
+
+describe('marcarFinal › completar lo que le falta', () => {
+  it('completa el lead y el vehículo que le faltan: viajan a la RPC sólo si llegan', async () => {
+    const LEAD = '33333333-3333-4333-8333-333333333333'
+    const VEHICULO = '44444444-4444-4444-8444-444444444444'
+    await marcarFinal({ id: COTIZACION, leadId: LEAD })
+    await marcarFinal({ id: COTIZACION, leadId: LEAD, vehiculoId: VEHICULO })
+    expect(h.llamadas).toEqual([
+      { nombre: 'cotizacion_marcar_final', args: { p_cotizacion: COTIZACION, p_lead: LEAD } },
+      {
+        nombre: 'cotizacion_marcar_final',
+        args: { p_cotizacion: COTIZACION, p_lead: LEAD, p_vehiculo: VEHICULO },
+      },
+    ])
+  })
+
+  it('un dato que falta vuelve con su causa y el texto de la base', async () => {
+    h.respuesta = {
+      data: null,
+      error: { code: '22023', message: 'Elige el vehículo para marcarla final.', hint: 'vehiculo' },
+    }
+    const respuesta = await marcarFinal({ id: COTIZACION })
+    expect(respuesta.data).toEqual({
+      ok: false,
+      error: {
+        codigo: 'regla',
+        mensaje: 'Elige el vehículo para marcarla final.',
+        causa: 'vehiculo',
+      },
+    })
+    expect(h.cache.revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it('un lead o un vehículo que no es guid no llega a la base', async () => {
+    const respuesta = await marcarFinal({ id: COTIZACION, vehiculoId: 'no-es-un-id' })
     expect(respuesta.validationErrors).toBeTruthy()
     expect(h.llamadas).toEqual([])
   })

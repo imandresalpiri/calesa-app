@@ -60,7 +60,12 @@ export function precioDeLaFila(
   return { tipo: 'puja', valor, final }
 }
 
-// El rótulo completo, para la tarjeta de la lista: ahí cada tarjeta dice si la puja es la actual o la final.
-export function rotuloDeLaPuja(final: boolean): string {
-  return final ? 'Puja final' : 'Puja actual'
+// La tarjeta de la lista y la ficha no muestran la puja (la dice la tabla): su fila no se dibuja y, si el campo está «en tarjeta», tampoco vuelve como un campo más.
+export function camposSinLaPuja<T extends { clave: string }>(
+  campos: readonly T[],
+  columna: ColumnaDePrecio,
+): T[] {
+  return columna.tipo === 'puja'
+    ? campos.filter((campo) => campo.clave !== columna.clave)
+    : [...campos]
 }

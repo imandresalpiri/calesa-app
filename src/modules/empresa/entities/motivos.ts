@@ -38,3 +38,5 @@ export const MOTIVO_ACTIVAR_SIN_CLAVE = 'Carga la clave para activarlo.'
 
 export const MOTIVO_SIN_PERMISO_AJUSTES_DE_COTIZACION =
   'Cambiar estos ajustes pide configurar el cotizador en todos los orígenes.'
+
+export const MOTIVO_MENU_SIN_LOGO = 'Sube un logo en Logos.'

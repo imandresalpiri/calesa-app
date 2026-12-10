@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './soporte/prueba'
 import { desmontarSubasta, prepararSubasta, type EstadoDeApibara } from './soporte/apibara'
 import { admin } from './soporte/base'
+import { cerrarElCompartir } from './soporte/cerrar-el-compartir'
 import { idDePersona, sembrarCotizaciones } from './soporte/cotizaciones-sembradas'
 import { aLaVista, entrar, esMovil } from './soporte/inventario'
 import { capturar } from './soporte/recorrido'
@@ -9,8 +10,8 @@ import { literal, sql } from './soporte/sql'
 
 // Las tarjetas de la lista de `/vehiculos` (T337, `docs/UX.md` › «Vehículos»): todas miden lo mismo aunque el título ocupe una línea o no quepa en dos y
 // falten datos; el chip «Lote N» va abajo a la izquierda de la foto (sin lote, no está); «Costo estimado» es la aprobada con su modo y abre «Compartir la cotización»;
-// «Compra directa» es el campo de `pricing.buy_now_usd` o «—». La tabla suma «Lote», «Compra directa» y «Costo estimado». En un origen manual no hay
-// lote ni compra directa. Sin llamadas a apibara.
+// tocar la foto (aun sin fotos) abre la ficha completa sobre la lista. La tarjeta no muestra la puja ni la «Compra directa»; la tabla suma «Lote», «Compra
+// directa» y «Costo estimado». En un origen manual no hay lote ni compra directa. Sin llamadas a apibara.
 test.describe.configure({ mode: 'serial' })
 
 const T = {
@@ -124,21 +125,12 @@ const tarjeta = (page: Page, titulo: string): Locator =>
 const dato = (lugar: Locator, rotulo: string): Locator =>
   lugar.locator(`xpath=.//dt[normalize-space()="${rotulo}"]/following-sibling::dd[1]`)
 
-// El diálogo de «Compartir» se carga al pedirlo: se espera a que esté antes de cerrarlo con Esc, y a que se vaya antes de mirar la URL.
-async function cerrarElCompartir(page: Page): Promise<void> {
-  const panel = page.getByRole('dialog', { name: 'Compartir cotización' })
-  await expect(panel).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(panel).toBeHidden()
-  await expect(page).not.toHaveURL(/panel=compartir/)
-}
-
 async function alOrigen(page: Page, origenId: string, vista: 'tabla' | 'tarjetas'): Promise<void> {
   await page.goto(`/vehiculos?origen=${origenId}&vista=${vista}`)
   await expect(page.locator('tbody tr, li article').filter({ visible: true }).first()).toBeVisible()
 }
 
-test('E2E las tarjetas miden lo mismo, con el lote sobre la foto, el costo estimado y la compra directa', async ({
+test('E2E las tarjetas miden lo mismo, con el lote sobre la foto, el costo estimado y sin puja ni compra directa', async ({
   page,
 }, info) => {
   await entrar(page, duena)
@@ -184,10 +176,9 @@ test('E2E las tarjetas miden lo mismo, con el lote sobre la foto, el costo estim
   expect(new URL(page.url()).pathname).toBe('/vehiculos')
   await cerrarElCompartir(page)
 
-  // «Compra directa»: el valor de `pricing.buy_now_usd`, o «—»; el campo no se repite entre los «en tarjeta».
-  await expect(dato(corta, 'Compra directa')).toHaveText(/12[.,]500/)
-  await expect(dato(larga, 'Compra directa')).toHaveText('—')
-  await expect(corta.getByText('Compra inmediata (USD)')).toHaveCount(0)
+  // Ni la puja ni la compra directa, tampoco como un campo «en tarjeta».
+  await expect(corta.locator('dt')).not.toContainText([/Puja|Compra/])
+  await expect(corta).not.toContainText(/Puja|Compra directa|Compra inmediata|4[.,]250|12[.,]500/)
   // Un campo «en tarjeta» que el vehículo no trae dice «—» (la fila está igual).
   await expect(dato(corta, 'Daño principal')).toHaveText('Frontal')
   await expect(dato(larga, 'Daño principal')).toHaveText('—')
@@ -196,6 +187,15 @@ test('E2E las tarjetas miden lo mismo, con el lote sobre la foto, el costo estim
   await page.waitForFunction(() => document.documentElement.classList.contains('dark'))
   await capturar(page, info, 'tarjetas-parejas-oscuro')
   await page.emulateMedia({ colorScheme: 'light' })
+
+  // Tocar la foto (aquí, el marco vacío) abre la ficha completa sobre la lista, sin navegar.
+  await corta.getByRole('button', { name: `Ver la ficha de ${T.corta}` }).click()
+  await expect(page).toHaveURL(/[?&]ver=ficha&para=/)
+  expect(new URL(page.url()).pathname).toBe('/vehiculos')
+  const ficha = page.getByRole('dialog', { name: T.corta })
+  await expect(ficha).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(ficha).toBeHidden()
 })
 
 test('E2E la tabla suma el lote, la compra directa y el costo estimado', async ({ page }, info) => {
@@ -323,7 +323,7 @@ test('E2E en subasta, la cuenta regresiva va entre el nombre y el costo estimado
     const [deNombre, deCuenta, deLaFila] = await Promise.all([
       tamano(nombre),
       tamano(cuenta),
-      tamano(dato(corta, 'Compra directa')),
+      tamano(dato(corta, 'Daño principal')),
     ])
     expect(deCuenta).toBeLessThan(deNombre)
     expect(deCuenta).toBeGreaterThan(deLaFila)

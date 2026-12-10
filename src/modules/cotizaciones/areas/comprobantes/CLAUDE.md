@@ -11,7 +11,7 @@ afuera entra por `pantallas/`.
 ## En la base
 
 - `comprobantes_ajustes`: una fila (`unica = true`) con la **serie vigente** («A» por omisión). La leen quien emite o quien gestiona Empresa (la regla de
-  `comprobantes_contadores`); nadie la escribe directo.
+  `comprobantes_contadores`); nadie la escribe directo. `comprobantes_contadores` es tabla, nunca una sequence: la numeración no tiene huecos.
 - `comprobantes_serie_cambiar(p_serie, p_actualizado_en_esperado)`: `empresa.ajustes.gestionar`; en mayúsculas, de 1 a 12 letras A–Z, números o guiones
   (si no, 22023 con `hint` `serie`); versión nula 22023, distinta PT409. Crea el contador: una serie nueva empieza en 1 y volver a una usada sigue su
   numeración. Devuelve `{serie, siguiente, actualizado_en}`.
@@ -25,7 +25,9 @@ empresa: {razon_social, nit}, valores, totales, tipos_cambio, etiquetas}`. El re
     esperaba, PT409) → cotización `for no key update` → `comprobantes_ajustes` `for update` → el contador (`update … returning`). `datos` se arma antes
     de tomar la serie. El `update` del contador y el `insert` van en un solo bloque `begin … exception`: un PT409 atrapado por quien llama ya devolvió el número.
 - `comprobante_anular(p_comprobante, p_motivo)`: la misma clave; ver la cotización (42501 «No tienes acceso a este comprobante.»); motivo de 1 a 500
-  (22023, `hint` `motivo`); uno ya anulado da PT409. El número no vuelve. Devuelve `{id, anulado_en}`.
+  (22023, `hint` `motivo`); uno ya anulado da PT409. El número no vuelve. Devuelve `{id, anulado_en}`. El `update` y la actividad están en
+  `_comprobante_anular_nucleo()` (de nadie), que también llama quitar la final: anula el vigente con el mismo motivo y le basta
+  `cotizaciones.final.gestionar`.
 - Una cotización con comprobante (anulado o no) no va a la papelera (23514 «Tiene un comprobante emitido.»). Marcar o crear otra final del vehículo con un
   comprobante vigente en la actual da 23514; con sólo anulados, la vieja baja a preventa y queda viva (`_final_aplicar`).
 
@@ -49,6 +51,7 @@ empresa: {razon_social, nit}, valores, totales, tipos_cambio, etiquetas}`. El re
 ## Pruebas
 
 - `supabase/tests/areas/comprobantes/`: `emitir.sql`, `anular.sql`, `serie.sql`, `final.sql` (marcar con comprobante) y el caso de `humo.sql` (la policy).
+  Quitar la final con comprobante: Q3 y Q4 de `areas/final/quitar.sql`.
   PU8 de `areas/papelera/purgar.sql` (la papelera la rechaza).
 - Carreras: `carreras.mjs` (la numeración) y `carreras-papelera.mjs` (contra la papelera y contra marcar), con `carreras-comun.mjs`; las corre
   `pnpm db:carreras`; solas, `bash scripts/candado.sh db:carreras -- node supabase/tests/areas/comprobantes/correr-carreras.mjs`.

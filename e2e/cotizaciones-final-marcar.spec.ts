@@ -19,8 +19,8 @@ import { expect, test, type Page } from './soporte/prueba'
 
 // «Marcar final» en una cotización guardada (paso 4.25-2, `docs/UX.md` › «Cotización guardada»): su línea del «⋯» de la cabecera la ve, en una preventa, quien
 // gestiona finales en su origen; abre un `<Confirmar>` en `?panel=marcar-final` que dice qué pasa. Al entrar la cabecera dice «Final», la línea ya no está, sale el
-// aviso y la URL queda sin panel; en la base, el vehículo queda con el lead, el lead pasa a cliente y la otra preventa va a la papelera. Si la base lo rechaza, el
-// diálogo lo dice y sigue abierto. Sin vehículo, la línea está apagada con su motivo. El paso «Hoja» abre el estado de la cotización, con la misma «Marcar final…».
+// aviso y la URL queda sin panel; en la base, el vehículo queda con el lead, el lead pasa a cliente, la otra preventa va a la papelera y la final es la aprobada
+// del vehículo. Si la base lo rechaza, el diálogo lo dice y sigue abierto. Sin vehículo, la línea está apagada con su motivo. El paso «Hoja» abre el estado de la cotización, con la misma «Marcar final…».
 // El terreno lo arma `soporte/cotizaciones-final.ts`.
 test.describe.configure({ mode: 'serial' })
 
@@ -71,6 +71,7 @@ test('E1 la dueña la marca: la cabecera dice «Final» y la base quedó como ma
   expect(estado.otraEnPapelera).toBe(true)
   expect(estado.leadClase).toBe('cliente')
   expect(estado.vehiculoLead).not.toBe('')
+  expect(estado.aprobadaId).toBe(id)
 })
 
 test('E2 Ana, sin gestionar finales, no ve «Marcar final»', async ({ page }) => {

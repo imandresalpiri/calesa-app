@@ -17,7 +17,7 @@ import {
 import { literal, sql } from './soporte/sql'
 
 // La columna izquierda de la ficha del vehículo (`docs/UX.md` › Vehículo): el «⋯» y la vitrina sobre la foto, la tira de miniaturas, los enlaces
-// cortos, la subasta y el costo como la tarjeta de la lista (la cuenta regresiva, la puja, la compra directa y el «Costo estimado» que comparte), «Editar fechas de subasta» en el «⋯» y «Datos principales» con «Ver más» (la ficha completa, `?ver=ficha`).
+// cortos, la subasta y el costo como la tarjeta de la lista (la cuenta regresiva y el «Costo estimado» que comparte, sin puja ni compra directa), «Editar fechas de subasta» en el «⋯», «Datos principales» y la foto (16:10), que abre la ficha completa (`?ver=ficha`).
 // Terreno propio por SQL de servicio: un origen de subasta con «Subasta» → «Comprado», un campo y sus datos clave, y cuatro vehículos. Se borra al
 // empezar y al terminar.
 test.describe.configure({ mode: 'serial' })
@@ -148,20 +148,15 @@ test('E2E ficha izquierda · los enlaces cortos a logística y repuestos', async
   ).toHaveAttribute('href', `/repuestos/${t.proyecto.id}`)
 })
 
-test('E2E ficha izquierda · la cuenta, la puja, la compra directa y el «Costo estimado» que comparte la aprobada', async ({
+test('E2E ficha izquierda · la cuenta y el «Costo estimado» que comparte la aprobada, sin puja ni compra directa', async ({
   page,
 }, info) => {
   await entrar(page, duena)
   await alaFicha(page, t.principal)
   const bloque = region(page, 'Subasta y costo')
   await expect(bloque.locator('[data-cuenta-regresiva]')).toHaveText(/^Cierra en 2 d /)
-  await expect(bloque.locator('dt')).toHaveText([
-    /^Puja actual/,
-    'Compra directa',
-    'Costo estimado',
-  ])
-  await expect(bloque.locator('dd').nth(0)).toContainText('4.100')
-  await expect(bloque.locator('dd').nth(1)).toContainText('15.000')
+  await expect(bloque.locator('dt')).toHaveText(['Costo estimado'])
+  await expect(bloque).not.toContainText(/Puja|Compra directa|4\.100|15\.000/)
   // Ya no hay un bloque «Cotización aprobada» ni uno «Subasta» aparte.
   await expect(region(page, 'Cotización aprobada')).toHaveCount(0)
   await expect(page.locator('[data-frase-de-subasta]')).toHaveCount(0)
@@ -178,15 +173,10 @@ test('E2E ficha izquierda · sin aprobada, el costo dice «—» y «Cotizar» l
   await entrar(page, duena)
   await alaFicha(page, t.sinResolver)
   const bloque = region(page, 'Subasta y costo')
-  // Sin cuenta (ya cerró) y con las tres filas fijas: la puja y la compra directa sin dato, «—».
+  // Sin cuenta (ya cerró): queda la fila del costo, sin dato, «—».
   await expect(bloque.locator('[data-cuenta-regresiva]')).toHaveCount(0)
-  await expect(bloque.locator('dt')).toHaveText([
-    /^Puja (actual|final)/,
-    'Compra directa',
-    'Costo estimado',
-  ])
-  await expect(bloque.locator('dd').nth(0)).toHaveText('—')
-  await expect(bloque.locator('dd').nth(2)).toContainText('—')
+  await expect(bloque.locator('dt')).toHaveText(['Costo estimado'])
+  await expect(bloque.locator('dd')).toContainText('—')
   const cotizar = bloque.getByRole('link', { name: 'Cotizar' })
   const href = (await cotizar.getAttribute('href')) ?? ''
   expect(href).toContain('/cotizaciones/nuevo')
@@ -206,11 +196,7 @@ test('E2E ficha izquierda · en Modo Live el costo comparte y su monto va sin mo
   await alaFicha(page, t.principal)
   await expect(page.locator('html')).toHaveClass(/\blive\b/)
   const bloque = region(page, 'Subasta y costo')
-  await expect(bloque.locator('dt')).toHaveText([
-    /^Puja actual/,
-    'Compra directa',
-    'Costo estimado',
-  ])
+  await expect(bloque.locator('dt')).toHaveText(['Costo estimado'])
   const costo = bloque.getByRole('button', { name: /^Compartir la cotización aprobada/ })
   await expect(costo).toBeVisible()
   // El nombre accesible y lo visible: el número sin su moneda.
@@ -245,7 +231,7 @@ test('E2E ficha izquierda · la cuenta regresiva sólo en una subasta viva, y «
   await expect(page.getByRole('dialog', { name: 'Fechas de la subasta' })).toBeVisible()
 })
 
-test('E2E ficha izquierda · «Datos principales» con los datos clave del origen y «Ver más» con la ficha completa', async ({
+test('E2E ficha izquierda · «Datos principales» en dos columnas y la foto, 16:10, que abre la ficha completa', async ({
   page,
 }, info) => {
   await entrar(page, duena)
@@ -258,14 +244,22 @@ test('E2E ficha izquierda · «Datos principales» con los datos clave del orige
     'Lote',
   ])
   await expect(principales.locator('dd')).toHaveText(['Abrir enlace', 'Rojo', '2021', '58540656'])
+  const [primero, segundo] = await Promise.all(
+    [0, 1].map((n) => principales.locator('dt').nth(n).boundingBox()),
+  )
+  expect(segundo?.y).toBe(primero?.y)
+  expect(segundo?.x ?? 0).toBeGreaterThan(primero?.x ?? 0)
+  await expect(principales.getByRole('button', { name: 'Ver más' })).toHaveCount(0)
   const enlace = principales.getByRole('link', { name: 'Abrir enlace' })
   await expect(enlace).toHaveAttribute('target', '_blank')
   await expect(enlace).toHaveAttribute('rel', 'noopener noreferrer')
 
-  const verMas = principales.getByRole('button', { name: 'Ver más' })
-  await verMas.scrollIntoViewIfNeeded()
+  const foto = page.getByRole('button', { name: `Ver la ficha de ${t.principal.titulo}` })
+  const caja = await foto.boundingBox()
+  expect((caja?.width ?? 0) / (caja?.height ?? 1)).toBeCloseTo(16 / 10, 1)
   await capturar(page, info, 'datos-principales')
-  await verMas.click()
+  await foto.click()
+  await expect(page.locator('[data-visor-de-imagenes]')).toHaveCount(0)
   await expect(page).toHaveURL(/[?&]ver=ficha/)
   const ficha = page.getByRole('dialog', { name: t.principal.titulo })
   await expect(ficha.getByRole('group', { name: `Fotos de ${t.principal.titulo}` })).toBeVisible()
@@ -278,7 +272,7 @@ test('E2E ficha izquierda · «Datos principales» con los datos clave del orige
   await capturar(page, info, 'ficha-completa')
   await page.keyboard.press('Escape')
   await expect(ficha).toBeHidden()
-  await expect(verMas).toBeFocused()
+  await expect(foto).toBeFocused()
 
   // Llegar con la URL abre la ficha completa.
   await page.goto(`/vehiculos/${t.principal.id}?ver=ficha`)
@@ -307,9 +301,10 @@ test('E2E ficha izquierda · sin permisos: vitrina apagada con su motivo, sin en
   const cabecera = page.locator('main header').first()
   await expect(cabecera.getByRole('link', { name: 'Ver en logística' })).toHaveCount(0)
   await expect(cabecera.getByRole('link', { name: /^Repuestos · Proyecto/ })).toHaveCount(0)
-  // Sin `cotizaciones.ver` no hay fila «Costo estimado» (ni consulta): sólo la subasta.
+  // Sin `cotizaciones.ver` no hay fila «Costo estimado» (ni consulta): sólo la cuenta de la subasta.
   const bloque = region(page, 'Subasta')
-  await expect(bloque.locator('dt')).toHaveText([/^Puja actual/, 'Compra directa'])
+  await expect(bloque.locator('[data-cuenta-regresiva]')).toBeVisible()
+  await expect(bloque.locator('dt')).toHaveCount(0)
   await expect(page.getByText('Costo estimado')).toHaveCount(0)
   await capturar(page, info, 'sin-permisos')
 })

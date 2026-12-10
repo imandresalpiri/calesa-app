@@ -27,6 +27,7 @@ import type {
   RepositorioIntegraciones,
   RepositorioLeyendaDeTiposCambio,
   RepositorioTiposCambio,
+  RepositorioDelMenuLateral,
   RepositorioVistaDeCompartir,
 } from './entities/repositorios'
 import { CLAVE_SIN_MONEDA, sinMonedaDe } from './entities/compartir-tipos-cambio'
@@ -63,6 +64,7 @@ import {
 } from './infra/queries/tipos-cambio'
 import { getUsosDelAsistente } from './infra/queries/usos-del-asistente'
 import { getVistaDeCompartir } from './infra/queries/vista-de-compartir'
+import { menuLateralSupabase } from './infra/menu-lateral'
 import { vistaDeCompartirSupabase } from './infra/vista-de-compartir'
 import {
   probarElAsistente,
@@ -83,6 +85,7 @@ export const repositorioAjustesDeCotizacion: RepositorioAjustesDeCotizacion =
 export const repositorioLeyendaDeTiposCambio: RepositorioLeyendaDeTiposCambio =
   leyendaDeTiposCambioSupabase
 export const repositorioVistaDeCompartir: RepositorioVistaDeCompartir = vistaDeCompartirSupabase
+export const repositorioDelMenuLateral: RepositorioDelMenuLateral = menuLateralSupabase
 export const repositorioDeEnlacesDeAyuda: RepositorioDeEnlacesDeAyuda = enlacesDeAyudaSupabase
 export const repositorioDeMisEnlacesDeAyuda: RepositorioDeMisEnlacesDeAyuda =
   misEnlacesDeAyudaSupabase

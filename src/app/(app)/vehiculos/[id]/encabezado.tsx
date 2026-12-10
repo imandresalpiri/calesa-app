@@ -39,7 +39,7 @@ type Props = {
   subasta: { consultable: boolean } | null
   // «Editar fechas de subasta» del «⋯»: un origen de subasta.
   fechas: boolean
-  // Los enlaces cortos (logística, repuestos), en la línea de la situación.
+  // Los enlaces cortos (logística, repuestos), en su línea bajo la situación.
   enlaces?: ReactNode
 }
 

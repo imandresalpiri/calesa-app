@@ -13,8 +13,8 @@ type Props = {
 }
 
 // El glifo neutro de public/iconos/marca.svg, dibujado acá para que tome el color de la empresa:
-// una imagen cargada con <img> no ve las variables del documento.
-function GlifoNeutro({ className }: { className?: string }) {
+// una imagen cargada con <img> no ve las variables del documento. Lo usa también la marca del menú lateral (`marca-del-menu.tsx`).
+export function GlifoNeutro({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 100 100" aria-hidden className={cn('size-7 shrink-0', className)}>
       <rect width="100" height="100" rx="22" fill="var(--color-primario)" />

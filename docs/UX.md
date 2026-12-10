@@ -159,7 +159,9 @@ interruptor (quien puede encenderlo). «Cerrar sesión», al final. Al 200 %, la
 (`/perfil?panel=enlaces-de-ayuda`). Vacío: «Agregar en Configuración» (`empresa.ajustes.gestionar`) o «Agregar uno propio».
 
 **Menú lateral** (desde 768 px, 180 px): «Plegar menú» / `Ctrl/Cmd+B` lo deja en íconos; se recuerda por persona (`menu.plegado`) y llega
-dibujado del servidor. Plegado, el contador de Chat es un punto (el número, para el lector).
+dibujado del servidor. Plegado, el contador de Chat es un punto (el número, para el lector). Arriba, el logo y el nombre que elige la empresa
+(glosario «Logo del menú lateral»): «Sólo el logo» lo deja ancho, a lo alto del encabezado; plegado queda sólo el logo o, sin él, la inicial; un
+archivo que no carga deja el nombre.
 
 **Acción rápida** (glosario): arriba del menú lateral, una de las acciones de «Nuevo» (por defecto, la primera que puede); sin ninguna o
 con el Live, no está. Su nombre («Acción rápida: Nuevo lead») no empieza por «Nuevo …». Se elige en `/perfil` (`?panel=accion-rapida`,
@@ -187,17 +189,18 @@ radios que guardan al elegir, `menu.accion_rapida`). Una que ya no puede hacer s
   `?panel=nuevo` (modal; con sólo el alta de cotizar, «Cotizar un vehículo nuevo»), `?editar=` (modal), `?vitrina=si|no`,
   `?limpieza=si|no`; los paneles del «⋯» sobre la lista (`?panel=imagenes|vitrina|actualizar-datos&para=<id>`); «Sacar de la web» con
   «Deshacer». «Tabla | Tarjetas» en escritorio (`vehiculos.vista`); `/vehiculos/papelera`.
-  - **Tarjetas de la lista:** del mismo alto (al ordenar, por grupo); foto con carrusel (tocarla abre la ficha completa) y, en subasta, «Lote N»; **filas de datos fijas**
-    («—» si falta). En subasta: **nombre, cuenta regresiva del cierre** (con texto además del color) **y «Costo estimado»** (primera fila,
-    destacada); sin cuenta, las filas suben y la tarjeta mide lo mismo.
+  - **Tarjetas de la lista:** del mismo alto (al ordenar, por grupo); la portada, sin carrusel (tocarla, o el marco vacío, abre la ficha
+    completa sobre la lista) y, en subasta, «Lote N»; **filas de datos fijas** («—» si falta). En subasta: **nombre, cuenta regresiva del
+    cierre** (con texto además del color) **y «Costo estimado»** (primera fila, destacada), sin puja ni «Compra directa»; sin cuenta, las
+    filas suben y la tarjeta mide lo mismo.
   - **Columnas:** Nombre, Fase, Año, «Lote», «Precio» o «Puja actual», **«Compra directa»** (`pricing.buy_now_usd`), **«Costo estimado»**
     (`cotizaciones.ver`; abre `?panel=compartir&para=<id>`) y los campos «en tarjeta». En subasta, **«Cierre»** y «Costo estimado» van
     pegadas al nombre.
 - **Vehículo** — `/vehiculos/[id]` (según origen): **ficha en dos columnas** (como la del lead). **Izquierda**, lo clave: la foto con su
-  tira (la foto abre la ficha completa; la tira, el visor), la vitrina y el «⋯» encima; título, situación (la única vez), «Ver en logística» (`logistica.ver`), «Repuestos ·
-  Proyecto #N» (`repuestos.ver`; si el origen los usa o hay uno abierto); la cuenta regresiva y las filas de la tarjeta (con **«Costo
-  estimado»**, `cotizaciones.ver`; sin aprobada, «—» con «Cotizar», `cotizaciones.crear`); «Datos principales» con «Ver más» (la
-  ficha completa). **Derecha:** «Índice de la ficha» y, en orden, «Cotizaciones de este vehículo», **«Relacionados»** (`leads.ver`) y
+  tira (16:10; la foto, o el marco vacío, abre la ficha completa; la tira, el visor), la vitrina y el «⋯» encima; título, la situación como
+  insignia (la única vez) y, en una línea de botones secundarios, «Ver en logística» (`logistica.ver`) y «Repuestos · Proyecto #N»
+  (`repuestos.ver`; si el origen los usa o hay uno abierto); la cuenta regresiva y las filas de la tarjeta (con **«Costo estimado»**,
+  `cotizaciones.ver`; sin aprobada, «—» con «Cotizar», `cotizaciones.crear`); «Datos principales» en dos columnas. **Derecha:** «Índice de la ficha» y, en orden, «Cotizaciones de este vehículo», **«Relacionados»** (`leads.ver`) y
   «Actividad reciente» (`actividad.ver`, 5 cambios). `?seccion=cotizaciones|relacionados|actividad` (uno que no conoce o no ve se ignora).
   - **Ficha completa** (`?ver=ficha`; en la lista, `&para=<id>`; sólo lectura): modal grande, entero en el celular, con título y pie quietos.
     Arriba las fotos (flechas, «3 de 12», tocar abre el visor) y, al lado, número, origen, situación y datos clave (el VIN se copia);
@@ -465,7 +468,9 @@ Comprobantes: `src/modules/cotizaciones/areas/comprobantes/CLAUDE.md`.
   apagado con su motivo).
 - **Datos de la empresa:** una tarjeta por tema; Íconos de la app, apagada sin logo.
 - **Logos** (glosario «Variante del logo»): «Principal» y «Para fondo oscuro» fijas; hasta 12 propias; quitar una dice cuántas ventanas de
-  cámara y tarjetas la usan. **Enlaces de ayuda:** hasta 30, sólo `https://`.
+  cámara y tarjetas la usan, y si la usa el menú lateral (vuelve al Principal). **Enlaces de ayuda:** hasta 30, sólo `https://`.
+- **Menú lateral:** la muestra en claro y oscuro, «Logo» (los logos con archivo) y «Mostrar»; sin logos, la elección apagada con «Sube un logo en
+  Logos.» y sólo «Sólo el nombre» a elegir.
 - **Monedas y tipos de cambio:** un grupo por **par de monedas**; la base no cambia con datos cargados, el por defecto no se desactiva y
   nada se borra.
 - **Integraciones:** la clave nunca se muestra y se carga aparte; sin ella, apibara y el asistente no se encienden.
@@ -493,8 +498,8 @@ Comprobantes: `src/modules/cotizaciones/areas/comprobantes/CLAUDE.md`.
     por línea, hasta N.» y «Revisar y guardar» por línea.
 - **Fotos:** sólo en «Editar imágenes» (`?panel=imagenes`): lo que no entra (no es foto, > 25 MB, repetida, pasa de 24) se dice antes de
   subir; reordenar con `Alt+←/→`.
-- **«⋯» del vehículo** (igual en fila, tarjeta y ficha; `accionesDeVehiculo()`, su orden): **«Ver ficha»** (en la lista) y **«Cotizar
-  vehículo»** (principal, sin lead) primero, «Enviar a la papelera» aparte. Con el permiso y un vehículo que no edita, apagadas con motivo;
+- **«⋯» del vehículo** (igual en fila, tarjeta y ficha; `accionesDeVehiculo()`, su orden): **«Ver ficha»** (en la lista) o **«Ver ficha
+  completa»** (en la ficha) y **«Cotizar vehículo»** (principal, sin lead) primero, «Enviar a la papelera» aparte. Con el permiso y un vehículo que no edita, apagadas con motivo;
   sin el permiso, no están.
 - **Actualizar los datos:** avisa que gasta cuota; sin clave o cuota, a dónde ir o a quién pedírselo. Conserva lo editado a mano.
 - **Vitrina:** precio público vacío = «Consultar». Fase que no publica o web apagada: «Publicado, no visible».
@@ -505,7 +510,7 @@ Comprobantes: `src/modules/cotizaciones/areas/comprobantes/CLAUDE.md`.
   «No ganada»): «La ganamos» (mover de logística) y «No la ganamos» (con «Deshacer»); sin permiso de mover, a quién pedirlo. La no ganada no
   cuenta en logística ni en Inicio.
 - **Ficha:** cada bloque con su permiso («Vehículo» en «Pantallas»); «Aprobar esta» y la vitrina sin su clave, apagadas con motivo. Origen
-  manual: sin cuenta regresiva ni «Compra directa».
+  manual: sin cuenta regresiva, con la fila «Precio».
 
 ### Relacionados (estados propios)
 

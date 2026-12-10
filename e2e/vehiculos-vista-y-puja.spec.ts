@@ -10,8 +10,8 @@ import {
 } from './soporte/vista-y-opciones'
 
 // La vista del inventario (B2): en un origen de subasta la columna «Precio» es «Puja actual» (con «final» si la subasta terminó o se
-// vendió, y «—» sin puja); en escritorio, «Tabla | Tarjetas» cambia la vista sin pedir otra página, la deja en la URL y la recuerda
-// por persona. En el celular siempre van las tarjetas y el conmutador no está. Sin llamadas a apibara.
+// vendió, y «—» sin puja) y va con «Compra directa»; las tarjetas no muestran ninguna de las dos. En escritorio, «Tabla | Tarjetas» cambia la vista sin pedir
+// otra página, la deja en la URL y la recuerda por persona. En el celular siempre van las tarjetas y el conmutador no está. Sin llamadas a apibara.
 test.describe.configure({ mode: 'serial' })
 
 const T = { viva: 'Puja Viva', vendida: 'Puja Vendida', sinPuja: 'Puja Sin Puja' }
@@ -75,6 +75,9 @@ test('la columna de la puja en la tabla, y el conmutador que recuerda las tarjet
   await expect(fila(T.vendida)).toContainText('final')
   // Sin puja no se pone el precio en su lugar.
   await expect(fila(T.sinPuja)).not.toContainText(/9[.,]000/)
+  await expect(
+    page.getByRole('columnheader', { name: 'Compra directa', exact: true }),
+  ).toBeVisible()
   await capturar(page, info, 'tabla-con-la-puja')
 
   // «Cierre» es la columna pegada al nombre (la cuenta regresiva del cierre); un vehículo sin cuenta dice «—», no deja el lugar vacío.
@@ -94,8 +97,9 @@ test('la columna de la puja en la tabla, y el conmutador que recuerda las tarjet
   await expect(aLaVista(page.getByRole('table'))).toHaveCount(0)
   const tarjeta = (titulo: string) =>
     aLaVista(page.getByRole('listitem').filter({ hasText: titulo }))
-  await expect(tarjeta(T.viva)).toContainText('Puja actual')
-  await expect(tarjeta(T.vendida)).toContainText('Puja final')
+  await expect(tarjeta(T.viva)).toBeVisible()
+  await expect(tarjeta(T.viva)).not.toContainText(/Puja (actual|final)|Compra directa|4[.,]250/)
+  await expect(tarjeta(T.vendida)).not.toContainText(/Puja (actual|final)|6[.,]100/)
   await capturar(page, info, 'tarjetas-en-escritorio')
   await expect.poll(vistaGuardada, { message: 'la preferencia guardada' }).toBe('tarjetas')
 
@@ -111,19 +115,21 @@ test('la columna de la puja en la tabla, y el conmutador que recuerda las tarjet
     .getByRole('button', { name: 'Tabla' })
     .click()
   await expect(page.getByRole('columnheader', { name: /Puja actual/ })).toBeVisible()
+  await expect(
+    page.getByRole('columnheader', { name: 'Compra directa', exact: true }),
+  ).toBeVisible()
   await expect.poll(vistaGuardada, { message: 'la preferencia vuelta a la tabla' }).toBe('tabla')
 })
 
-test('en el celular, tarjetas con el rótulo de la puja y sin conmutador', async ({
-  page,
-}, info) => {
+test('en el celular, tarjetas sin la puja y sin conmutador', async ({ page }, info) => {
   test.skip(!esMovil(page), 'sólo en el celular')
   await entrar(page, duena)
   await irAlOrigen(page, subasta)
   const tarjeta = (titulo: string) =>
     aLaVista(page.getByRole('listitem').filter({ hasText: titulo }))
-  await expect(tarjeta(T.viva)).toContainText('Puja actual')
-  await expect(tarjeta(T.vendida)).toContainText('Puja final')
+  await expect(tarjeta(T.viva)).toBeVisible()
+  await expect(tarjeta(T.viva)).not.toContainText(/Puja (actual|final)|Compra directa|4[.,]250/)
+  await expect(tarjeta(T.vendida)).not.toContainText(/Puja (actual|final)|6[.,]100/)
   // En la hoja de «Vista y opciones» no está «Tabla | Tarjetas» (cerrada, la ausencia pasaría siempre).
   const panel = await abrirVistaYOpciones(page)
   await expect(panel.getByRole('region', { name: 'Vistas guardadas' })).toBeVisible()

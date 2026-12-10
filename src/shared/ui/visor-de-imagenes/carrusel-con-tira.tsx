@@ -14,7 +14,7 @@ type Props = PedidoDelCarrusel & {
   className?: string
   // Lo que va encima de la foto (el «⋯» y la vitrina de la ficha), posicionado por quien lo pasa.
   sobreLaFoto?: ReactNode
-  // Qué hace tocar la foto grande en vez de abrir el visor; la tira sigue abriéndolo.
+  // Qué hace tocar la foto grande (también sin fotos) en vez de abrir el visor; la tira sigue abriéndolo.
   alTocar?: AlTocarLaFoto | undefined
 }
 
@@ -35,6 +35,7 @@ export function CarruselConTira({ vacio, className, sobreLaFoto, alTocar, ...ped
           vacio={vacio}
           conPuntos={false}
           alTocar={alTocar}
+          tocableSinFoto
           className={cn('w-full', className)}
         />
         {sobreLaFoto}

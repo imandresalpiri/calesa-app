@@ -13,6 +13,8 @@ type Props<Valor extends string> = {
   valor: Valor | null
   alCambiar: (valor: Valor) => void
   deshabilitado?: boolean
+  // Las que no se pueden elegir ahora (el resto sí): apagadas a la vista. El motivo lo dice quien llama, en `ayuda`.
+  apagadas?: readonly Valor[]
   // «segmentos» (de fábrica): una barra para pocas opciones cortas. «chips»: pastillas sueltas que bajan de renglón (más opciones, con icono).
   forma?: 'segmentos' | 'chips'
   // El id del radio elegido o, sin elección, del primero: lo que enfoca quien lleva el foco a este control.
@@ -48,6 +50,7 @@ export function Opciones<Valor extends string>({
   valor,
   alCambiar,
   deshabilitado,
+  apagadas,
   forma = 'segmentos',
   id,
   error,
@@ -63,33 +66,40 @@ export function Opciones<Valor extends string>({
         {etiqueta}
       </legend>
       <div className={piel.lista}>
-        {opciones.map((opcion) => (
-          <label key={opcion.valor} className="cursor-pointer">
-            <input
-              type="radio"
-              name={grupo}
-              value={opcion.valor}
-              id={opcion.valor === conId ? id : undefined}
-              checked={valor === opcion.valor}
-              aria-invalid={error && opcion.valor === conId ? true : undefined}
-              aria-describedby={idDelError}
-              className="peer sr-only"
-              onChange={() => {
-                alCambiar(opcion.valor)
-              }}
-            />
-            <span
-              className={cn(
-                'flex min-h-11 items-center gap-1.5 px-3 text-(length:--text-sm) md:min-h-8',
-                piel.opcion,
-                'peer-focus-visible:shadow-(--shadow-focus)',
-              )}
+        {opciones.map((opcion) => {
+          const apagada = apagadas?.includes(opcion.valor) ?? false
+          return (
+            <label
+              key={opcion.valor}
+              className={apagada ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}
             >
-              {opcion.icono}
-              {opcion.etiqueta}
-            </span>
-          </label>
-        ))}
+              <input
+                type="radio"
+                name={grupo}
+                value={opcion.valor}
+                id={opcion.valor === conId ? id : undefined}
+                checked={valor === opcion.valor}
+                disabled={apagada || undefined}
+                aria-invalid={error && opcion.valor === conId ? true : undefined}
+                aria-describedby={idDelError}
+                className="peer sr-only"
+                onChange={() => {
+                  if (!apagada) alCambiar(opcion.valor)
+                }}
+              />
+              <span
+                className={cn(
+                  'flex min-h-11 items-center gap-1.5 px-3 text-(length:--text-sm) md:min-h-8',
+                  piel.opcion,
+                  'peer-focus-visible:shadow-(--shadow-focus)',
+                )}
+              >
+                {opcion.icono}
+                {opcion.etiqueta}
+              </span>
+            </label>
+          )
+        })}
       </div>
       {error ? (
         <p id={idDelError} className="text-(length:--text-sm) text-(--color-peligro-ink)">

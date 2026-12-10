@@ -3,9 +3,9 @@
     {
       "lint": "anon_security_definer_function_executable",
       "clave": "anon_security_definer_function_executable_web_ajustes_acceso_",
-      "motivo": "Las pantallas de acceso, sin sesión, leen la marca de la empresa (nombre, logo, color, idioma, zona), si el registro está abierto y si aún no hay ninguna cuenta (src/modules/empresa/infra/queries/ajustes.ts): definer porque anon no lee ajustes_empresa; una fila fija, sin datos de personas.",
+      "motivo": "Las pantallas de acceso, sin sesión, leen la marca de la empresa (nombre, logo, color, idioma, zona), si el registro está abierto, si aún no hay ninguna cuenta y el logo y lo que muestra el menú lateral (src/modules/empresa/infra/queries/ajustes.ts): definer porque anon no lee ajustes_empresa; una fila fija, sin datos de personas.",
       "funcion": "web.ajustes_acceso()",
-      "huella": "91a3046ead27631e323952a05767e716"
+      "huella": "8886e530615b71586f36a8e8e86c30a8"
     },
     {
       "lint": "anon_security_definer_function_executable",

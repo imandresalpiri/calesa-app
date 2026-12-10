@@ -153,6 +153,7 @@ create or replace function pg_temp.cv_registro() returns jsonb language sql as $
     'actividad_listar', jsonb_build_object('clase', 'no_devuelve', 'motivo', 'lee actividad.antes/despues para decir qué campos cambiaron (9.01-1): devuelve la cabecera, nombres de columnas y, de una fila visible, «Cotización #número» y el primer campo con su antes y después sacados de _actividad_recortar() como actividad_diff (sólo columnas que authenticated lee, y lo oculto nunca llega a la foto): nunca uno oculto'),
     'tono_eliminar', jsonb_build_object('clase', 'no_devuelve', 'motivo', 'devuelve la lista de tonos; _tono_en_uso() lee formulas.definicion y formulas.diseno y sólo dice el nombre de un origen'),
     'cotizaciones_papelera_enviar', jsonb_build_object('clase', 'no_devuelve', 'motivo', 'devuelve el lote, su versión, el id, número y título de cada enviada, y el código y motivo de cada rechazo (el título sólo de lo que se ve): _cotizacion_a_papelera() toma la fila entera y sólo devuelve esas tres claves (4.24-1a)'),
+    'cotizacion_quitar_final', jsonb_build_object('clase', 'no_devuelve', 'motivo', 'toma la fila entera de la final para mirarla y devuelve sólo conteos (restauradas y no restauradas), el comprobante anulado (id, serie y número), la clase del lead, si tenía anotación y actualizado_en: ningún valor, total ni diseño (areas/final/quitar.sql)'),
     '_nombre_del_modo', jsonb_build_object('clase', 'no_devuelve', 'motivo', 'lee formulas.diseno y devuelve sólo el nombre de un modo de cabecera.modos, a quien tiene cotizaciones.ver del origen de una versión publicada: el que ya dan cotizacion_hoja y cotizacion_tarjeta (areas/aprobada/de-este-vehiculo.sql)'),
     'formula_del_origen_crear', jsonb_build_object('clase', 'no_devuelve', 'motivo', 'devuelve el id, la actualizado_en y los avisos de la copia (la clave de una tabla, el id de un nodo y la clave de un dato del vehículo): copia la definicion, los params y el diseño de una fórmula a otra sin devolverlos, y pide cotizaciones.configurar del destino y del origen de la fuente (areas/formula/fdo-crear.sql)'),
     'formula_del_origen_activar', jsonb_build_object('clase', 'no_devuelve', 'motivo', 'devuelve los ids de la activa, de la versión y de la tarjeta publicadas y la actualizado_en; lee la definicion y el diseño para validar la tarjeta, nunca los devuelve, y el PT409 sólo nombra a una persona, una fórmula del origen, una versión y cuándo (areas/formula/fdo-activar.sql)'),
@@ -234,11 +235,11 @@ begin
   return v_p;
 end $f$;
 
--- @test visibilidad: authenticated, anon y PUBLIC no leen valores, fuentes, totales ni tipos_cambio de una cotización ni el diff de sus revisiones; las columnas legibles son una lista exacta
+-- @test visibilidad: authenticated, anon y PUBLIC no leen valores, fuentes, totales ni tipos_cambio de una cotización ni el diff ni el detalle de sus revisiones; las columnas legibles son una lista exacta
 begin;
 do $$
 declare
-  v_ocultas constant jsonb := '{"cotizaciones": ["valores", "fuentes", "totales", "tipos_cambio"], "cotizaciones_revisiones": ["diff", "intento", "huella"]}';
+  v_ocultas constant jsonb := '{"cotizaciones": ["valores", "fuentes", "totales", "tipos_cambio"], "cotizaciones_revisiones": ["diff", "intento", "huella", "detalle"]}';
   v_tabla text; v_col text; v_rol text; v_legibles text[]; v_esperadas text[];
 begin
   for v_tabla in select jsonb_object_keys(v_ocultas) loop

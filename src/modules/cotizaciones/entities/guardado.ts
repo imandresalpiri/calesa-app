@@ -40,6 +40,8 @@ export type MotivoDeRechazo =
   | 'titulo_largo'
   // El vehículo elegido para cambiarlo (T315) ya no se puede usar: no existe, está en la papelera o quien guarda dejó de verlo.
   | 'vehiculo_sin_acceso'
+  // Es la final (glosario: «Final bloqueada»): no se edita hasta quitarle la final. 23514 con `hint` `final_bloqueada`.
+  | 'final_bloqueada'
   | 'sin_acceso'
   | 'sesion'
   | 'transitorio'
@@ -120,19 +122,26 @@ function motivoDe22023(details: string | null, hint: string | null): MotivoDeRec
   return (Object.hasOwn(tabla, details) ? tabla[details] : undefined) ?? 'otro'
 }
 
+// D2 (`details` `desactualizada`, con el `hint` de lo que cambió) o el conflicto.
+function motivoDePT409(details: string | null, hint: string | null): MotivoDeRechazo {
+  if (details === 'desactualizada') {
+    return hint === 'tipo_cambio' ? 'desactualizada_tipo_cambio' : 'desactualizada_formula'
+  }
+  return 'conflicto'
+}
+
 function motivoDe(error: ErrorDeCrear & { code: string }): MotivoDeRechazo {
   const details = error.details || null
   const hint = error.hint || null
   switch (error.code) {
     case 'PT409':
-      if (details === 'desactualizada') {
-        return hint === 'tipo_cambio' ? 'desactualizada_tipo_cambio' : 'desactualizada_formula'
-      }
-      return 'conflicto'
+      return motivoDePT409(details, hint)
     case '22023':
       return motivoDe22023(details, hint)
     case '42501':
       return details === 'nodo_no_editable' ? 'recargar_hoja' : 'sin_acceso'
+    case '23514':
+      return hint === 'final_bloqueada' ? 'final_bloqueada' : 'otro'
     case 'PGRST301':
       return 'sesion'
     default:
@@ -191,6 +200,7 @@ export const FALTA_EL_VEHICULO = 'Para guardar, elige el vehículo en «Vehícul
 export const FALTA_EL_TITULO = 'Escribe el título de la cotización.'
 export const TITULO_LARGO = 'El título tiene como máximo 120 caracteres.'
 const AL_RECARGAR = 'Al recargar se abre esa versión; lo que escribiste no vuelve.'
+export const FINAL_BLOQUEADA = 'Es la final: quítale la final para editarla.'
 export const VEHICULO_SIN_ACCESO =
   'No se puede usar ese vehículo: ya no existe, está en la papelera o ya no tienes acceso.'
 
@@ -251,6 +261,8 @@ const TEXTOS: Readonly<Record<MotivoDeRechazo, TextoDelAviso>> = {
     texto: VEHICULO_SIN_ACCESO,
     salida: 'elegir_vehiculo',
   },
+  // Guardar no la desbloquea: la salida es quitarle la final, que no es de la hoja. Sin botón.
+  final_bloqueada: { texto: FINAL_BLOQUEADA, salida: null },
   // Los seis orígenes del 42501 sin detalle (sin permiso, la cuenta bloqueada, el lead, el vehículo, el id ajeno, la propia action) dicen lo mismo: no confirman qué existe.
   sin_acceso: {
     texto:

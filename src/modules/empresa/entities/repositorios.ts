@@ -2,6 +2,7 @@
 // implementación (Supabase) vive en `infra/` y se la entrega `composicion.ts`.
 import type { ConteoAcotado } from '@/shared/lib/conteo'
 import type { ErrorApp, Resultado } from '@/shared/lib/errores'
+import type { MostrarEnElMenu } from '@/shared/lib/marca-del-menu'
 import type { VistaDeCompartir } from '@/shared/lib/vista-de-compartir'
 import type { AjustesDeCotizacion } from './ajustes-de-cotizacion'
 import type { LeyendaDeTiposCambio, ParaCompartir } from './compartir-tipos-cambio'
@@ -136,6 +137,15 @@ export type RepositorioLeyendaDeTiposCambio = {
 export type RepositorioVistaDeCompartir = {
   guardar: (pedido: {
     vista: VistaDeCompartir
+    actualizadoEnEsperado: string
+  }) => Promise<Resultado<Editado>>
+}
+// El logo del menú lateral y lo que muestra, con la misma versión de la fila que el formulario de Empresa. `logo`: nulo (el Principal), `'oscuro'` o el id
+// de una variante.
+export type RepositorioDelMenuLateral = {
+  guardar: (pedido: {
+    logo: string | null
+    mostrar: MostrarEnElMenu
     actualizadoEnEsperado: string
   }) => Promise<Resultado<Editado>>
 }

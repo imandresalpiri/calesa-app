@@ -3,7 +3,7 @@ import {
   columnaDePrecio,
   encabezadoDePrecio,
   precioDeLaFila,
-  rotuloDeLaPuja,
+  camposSinLaPuja,
 } from './precio-de-la-fila'
 
 const puja = { clave: 'puja', activo: true, claveApibara: 'pricing.current_bid_usd' }
@@ -61,8 +61,9 @@ describe('precioDeLaFila', () => {
     })
   })
 
-  it('el rótulo de la tarjeta', () => {
-    expect(rotuloDeLaPuja(false)).toBe('Puja actual')
-    expect(rotuloDeLaPuja(true)).toBe('Puja final')
+  it('el campo de la puja no vuelve entre los «en tarjeta»; sin puja, quedan todos', () => {
+    const campos = [{ clave: 'color' }, { clave: 'puja' }]
+    expect(camposSinLaPuja(campos, { tipo: 'puja', clave: 'puja' })).toEqual([{ clave: 'color' }])
+    expect(camposSinLaPuja(campos, { tipo: 'precio' })).toEqual(campos)
   })
 })

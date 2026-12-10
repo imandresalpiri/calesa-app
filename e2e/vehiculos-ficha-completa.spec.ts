@@ -156,7 +156,8 @@ test('E2E ficha completa · desde la ficha: la foto la abre, el carrusel avanza 
   await expect(ficha).toBeHidden()
   await expect(page).not.toHaveURL(/[?&]ver=/)
 
-  await page.getByRole('button', { name: 'Ver más' }).click()
+  await page.getByRole('button', { name: `Más acciones de ${t.principal.titulo}` }).click()
+  await page.getByRole('menuitem', { name: 'Ver ficha completa' }).click()
   await expect(laFicha(page)).toBeVisible()
 })
 

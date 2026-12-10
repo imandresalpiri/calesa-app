@@ -31,6 +31,8 @@ const fila: Tables<'ajustes_empresa'> = {
   limpieza_dias_gracia: 7,
   leyenda_tipos_cambio: null,
   compartir_vista: 'texto',
+  menu_logo: null,
+  menu_mostrar: 'logo_y_nombre',
   actualizado_en: '2026-10-12T14:00:00.123456+00:00',
   actualizado_por: null,
 }
@@ -50,6 +52,15 @@ describe('ajustesEmpresaDesde', () => {
     expect(ajustesEmpresaDesde(fila).vistaDeCompartir).toBe('texto')
     expect(ajustesEmpresaDesde({ ...fila, compartir_vista: 'video' }).vistaDeCompartir).toBe(
       'imagen',
+    )
+  })
+
+  it('lee el menú lateral; uno que no conoce, el de fábrica', () => {
+    const ajustes = ajustesEmpresaDesde({ ...fila, menu_logo: 'oscuro', menu_mostrar: 'solo_logo' })
+    expect(ajustes.menuLogo).toBe('oscuro')
+    expect(ajustes.menuMostrar).toBe('solo_logo')
+    expect(ajustesEmpresaDesde({ ...fila, menu_mostrar: 'solo_icono' }).menuMostrar).toBe(
+      'logo_y_nombre',
     )
   })
 })
