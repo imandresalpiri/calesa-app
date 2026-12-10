@@ -10,7 +10,7 @@ import {
   TITULO_DE_LOS_GRUPOS,
 } from '@/modules/logistica'
 import { ErrorDelGrupo, ListaDelGrupo } from '@/modules/logistica/pantallas/alertas-grupo'
-import { EsqueletoDeLaBandeja } from '@/modules/logistica/pantallas/alertas-esqueletos'
+import { EsqueletoDeLaPaginaDelGrupo } from '@/modules/logistica/pantallas/alertas-esqueletos'
 import { conteoCorto } from '@/shared/lib/conteo'
 import { CLAVE_DE_CURSOR } from '@/shared/lib/filtros'
 import { leerCursor, TAMANO_DE_LA_BANDEJA } from '@/shared/lib/paginacion'
@@ -20,7 +20,6 @@ import { EstadoSinPermiso, EstadoVacio } from '@/shared/ui/estados'
 import { abrirLaPestana } from '../../abrir-la-pestana'
 import { BarraDeLogistica } from '../../barra-de-logistica'
 import { EsqueletoDeLaBarra } from '../../esqueleto-de-la-barra'
-import { MarcasDeLogistica } from '../../marcas-de-logistica'
 import { SiSeVeEnElLive } from '../../../_live/guarda'
 
 export const metadata: Metadata = { title: 'Grupo de la bandeja · Logística' }
@@ -37,7 +36,7 @@ export default function PaginaDeUnGrupo({ params, searchParams }: Props) {
         <Suspense fallback={<EsqueletoDeLaBarra />}>
           <BarraDeLogistica searchParams={searchParams} pestana="bandeja" />
         </Suspense>
-        <Suspense fallback={<EsqueletoDeLaBandeja />}>
+        <Suspense fallback={<EsqueletoDeLaPaginaDelGrupo />}>
           <Grupo params={params} searchParams={searchParams} />
         </Suspense>
       </SiSeVeEnElLive>
@@ -94,23 +93,20 @@ async function Grupo({ params, searchParams }: Pick<Props, 'params' | 'searchPar
         </h1>
       </header>
       {lectura.ok ? (
-        <MarcasDeLogistica ids={lectura.data.filas.map((fila) => fila.vehiculoId)}>
-          <ListaDelGrupo
-            grupo={grupo}
-            titulo={
-              lectura.data.conteo
-                ? `${conteoCorto(lectura.data.conteo)} en este grupo.`
-                : 'Siguientes del grupo.'
-            }
-            lectura={lectura.data}
-            hayCursor={cursor !== null}
-            permisos={permisos}
-            ahora={new Date()}
-            zona={ajustes.zonaHoraria}
-            origenes={null}
-            origenId={origen.id}
-          />
-        </MarcasDeLogistica>
+        <ListaDelGrupo
+          grupo={grupo}
+          titulo={
+            lectura.data.conteo
+              ? `${conteoCorto(lectura.data.conteo)} en este grupo.`
+              : 'Siguientes del grupo.'
+          }
+          lectura={lectura.data}
+          hayCursor={cursor !== null}
+          permisos={permisos}
+          ahora={new Date()}
+          zona={ajustes.zonaHoraria}
+          origenId={origen.id}
+        />
       ) : (
         <ErrorDelGrupo titulo={titulo} />
       )}

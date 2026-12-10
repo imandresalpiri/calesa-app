@@ -26,6 +26,19 @@ export const TITULO_DE_LOS_GRUPOS: Readonly<Record<GrupoDeLaBandeja, string>> = 
   sin_resolver: 'Subastas sin resolver',
 }
 
+// Cuánto apura cada grupo: el color de su ícono y su pastilla, y con «alta» la acción de la fila es la principal.
+export type UrgenciaDelGrupo = 'alta' | 'media' | 'baja'
+
+export const URGENCIA_DE_LOS_GRUPOS: Readonly<Record<GrupoDeLaBandeja, UrgenciaDelGrupo>> = {
+  demorados: 'alta',
+  trabados: 'alta',
+  por_aprobar: 'media',
+  por_vencer: 'media',
+  llegadas: 'baja',
+  salidas: 'baja',
+  sin_resolver: 'media',
+}
+
 // Lo que se escribe en la URL: igual que el grupo, con guion en vez de guion bajo.
 const SLUG_DE_LOS_GRUPOS: Readonly<Record<GrupoDeLaBandeja, string>> = {
   demorados: 'demorados',

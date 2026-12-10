@@ -2,6 +2,8 @@
 // `app/` o de otro módulo (`@/modules/vehiculos/client`). Sólo componentes de cliente (o puros) y
 // tipos de `entities/`. Nada de servidor: para eso está `index.ts`.
 export { BadgeDeSituacion } from './features/listado/components/badge-de-situacion'
+// La foto de un vehículo en una fila (la bandeja del día de logística): su hueco 4:3 con o sin portada.
+export { Miniatura } from './features/listado/components/miniatura'
 export {
   esquemaDeSituacion,
   etiquetaDeSituacion,

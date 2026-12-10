@@ -14,6 +14,7 @@
 --   G9. Privilegios: `anon` no ejecuta la RPC ni `authenticated` los ayudantes.
 --   G10. La bandeja es de un origen: lo de otro origen que la persona también ve no entra, en ningún grupo.
 --   G11. Sin origen, 22023 con hint p_origen.
+--   G12. Cada fila trae la miniatura de la portada de su vehículo (nula sin fotos), venga el vehículo en `id` (demorados) o en `vehiculo_id` (los demás).
 
 create or replace function pg_temp.bd_sin_duena() returns void language plpgsql as $f$
 begin
@@ -403,5 +404,32 @@ begin
   end loop;
   r := pg_temp.bd_grupo(duena, null, 'demorados');
   if r ->> 'error' is distinct from '22023' or r ->> 'hint' is distinct from 'p_origen' then raise exception 'G11: sin origen debía dar 22023 p_origen y dio %', r; end if;
+end $$;
+rollback;
+
+-- @test bandeja del día: cada fila trae la portada de su vehículo, o nula sin fotos (G12)
+begin;
+do $$
+declare
+  x record := pg_temp.bd_origen(); o uuid := x.o; uno uuid := x.uno;
+  duena uuid := pg_temp.bd_persona(array['logistica.ver', 'vehiculos.ver', 'logistica.documentos.aprobar']);
+  v_con uuid; v_sin uuid; t uuid; r jsonb; v_mini text;
+begin
+  v_con := pg_temp.bd_vehiculo(o, uno, null, now() - interval '10 days');
+  v_sin := pg_temp.bd_vehiculo(o, uno, null, now() - interval '9 days');
+  -- Dos fotos (con sus objetos en Storage, como las deja la subida): sólo sale la miniatura de la de portada.
+  insert into storage.objects (bucket_id, name) select 'vehiculos', v_con || '/' || repeat(letra, 64) || '.webp' from unnest(array['a', 'b', 'c', 'd']) letra;
+  insert into public.vehiculos_imagenes (vehiculo_id, hash, ruta, ruta_miniatura, orden, es_portada, ancho, alto, bytes) values
+    (v_con, repeat('a', 64), v_con || '/' || repeat('a', 64) || '.webp', v_con || '/' || repeat('c', 64) || '.webp', 1, false, 1600, 1200, 10),
+    (v_con, repeat('b', 64), v_con || '/' || repeat('b', 64) || '.webp', v_con || '/' || repeat('d', 64) || '.webp', 2, true, 1600, 1200, 10);
+  insert into public.tipos_documento (nombre) values ('BD tipo ' || substr(gen_random_uuid()::text, 1, 8)) returning id into t;
+  insert into public.documentos (vehiculo_id, tipo_documento_id, nombre_archivo, mime) values (v_con, t, 'bl.pdf', 'application/pdf');
+  v_mini := v_con || '/' || repeat('d', 64) || '.webp';
+
+  r := pg_temp.bd_grupo(duena, o, 'demorados');
+  perform pg_temp.bd_igual('G12 demorados: la portada', r #>> '{filas,0,portada}', v_mini);
+  perform pg_temp.bd_igual('G12 demorados: sin fotos, nula', r #> '{filas,1,portada}', 'null'::jsonb);
+  perform pg_temp.bd_igual('G12 la fila sin la clave del cursor', (r #> '{filas,0}') ? 'clave_id', false);
+  perform pg_temp.bd_igual('G12 por aprobar: la portada de su vehículo', pg_temp.bd_grupo(duena, o, 'por_aprobar') #>> '{filas,0,portada}', v_mini);
 end $$;
 rollback;
