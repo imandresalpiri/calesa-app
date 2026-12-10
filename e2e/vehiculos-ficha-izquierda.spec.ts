@@ -271,8 +271,8 @@ test('E2E ficha izquierda · «Datos principales» con los datos clave del orige
   await expect(ficha.getByRole('group', { name: `Fotos de ${t.principal.titulo}` })).toBeVisible()
   await expect(ficha.getByRole('region', { name: 'Datos principales', exact: true })).toBeVisible()
   await expect(ficha.getByRole('region', { name: 'Precio', exact: true })).toBeVisible()
-  await expect(ficha.getByRole('region', { name: 'Aspecto E2E' })).toBeVisible()
-  await expect(ficha.getByText('Rojo')).toBeVisible()
+  const aspecto = ficha.getByRole('region', { name: 'Aspecto E2E' })
+  await expect(aspecto.getByText('Rojo')).toBeVisible()
   // Sólo lectura: ni «⋯», ni editar, ni vitrina.
   await expect(ficha.getByRole('button', { name: /Más acciones|Editar|Publicar/ })).toHaveCount(0)
   await capturar(page, info, 'ficha-completa')
