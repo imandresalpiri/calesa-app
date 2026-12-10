@@ -36,10 +36,13 @@ import {
   lineaDelMenu,
   opcionesDelMenu,
 } from './soporte/menu-de-la-guardada'
+import { crearLead } from './soporte/leads'
+import { telefonoAlAzar } from './soporte/leads-alta'
 import { literal, sql } from './soporte/sql'
 
 // La página de una cotización guardada (paso 4.15-3, `docs/UX.md` › «Cotizar»): `/cotizaciones/[id]` abre la hoja de SU versión con lo que se guardó, en sólo lectura para quien
 // no la puede guardar, y dice cuando lo de hoy (las tablas de referencia, los datos del vehículo) no es lo guardado. Todo lo que muestra lo decide la base con la sesión de quien mira.
+// A una preventa se le cambia el lead desde el paso «Cliente»: se guarda con la hoja y queda en sus revisiones.
 test.describe.configure({ mode: 'serial' })
 
 let origen = { id: '', nombre: '' }
@@ -175,8 +178,8 @@ test('E2E quien sólo ve la cotización la abre en sólo lectura: sin «Guardar�
   await expect(page.getByText('Cambios guardados.')).toHaveCount(0)
 })
 
-// Lo que el detalle deja a la vista y no repite en su «⋯» (en la lista, «Compartir cotización…» y «Aprobar» van en el «⋯» de la fila).
-const A_LA_VISTA = ['Compartir cotización…', 'Aprobar']
+// Lo que el detalle deja a la vista y no repite en su «⋯» (en la lista, «Compartir cotización…», «Aprobar» y «Marcar final…» van en el «⋯» de la fila).
+const A_LA_VISTA = ['Compartir cotización…', 'Aprobar', 'Marcar final…']
 
 test('E2E el «⋯» del detalle ofrece lo mismo y en el mismo orden que el de la lista', async ({
   page,
@@ -208,13 +211,14 @@ test('E2E el «⋯» del detalle ofrece lo mismo y en el mismo orden que el de l
   expect(delDetalle.slice(-2)).toEqual(['---', 'Enviar a la papelera'])
   const comunes = delDetalle.filter((l) => deLaLista.includes(l))
   expect(comunes).toEqual(deLaLista.filter((l) => !A_LA_VISTA.includes(l)))
-  for (const aLaVista of ['Guardar', 'Compartir', 'Compartir cotización…', 'Aprobar']) {
+  for (const aLaVista of ['Guardar', 'Compartir', ...A_LA_VISTA]) {
     expect(delDetalle).not.toContain(aLaVista)
   }
   await cerrarElMenu(page)
   const cabecera = cabeceraDeLaGuardada(page)
   await expect(cabecera.getByRole('button', { name: 'Guardar', exact: true })).toBeVisible()
   await expect(cabecera.getByRole('button', { name: 'Compartir', exact: true })).toBeVisible()
+  await expect(cabecera.getByRole('button', { name: 'Marcar final', exact: true })).toBeVisible()
 })
 
 test('E2E una cotización que no existe y un id que no es un id dicen lo mismo', async ({
@@ -268,4 +272,38 @@ test('E2E si una tabla viva cambia entre guardar y abrir, se dice y se ve el tot
   await expect(page.locator(AVISO_DE_HOY)).toHaveCount(0)
   await expect(page.locator(TOTAL_GUARDADO)).toHaveCount(0)
   await expect(totalDeLaHoja(page)).toContainText('405,00')
+})
+
+test('E2E a una preventa se le cambia el lead desde «Cliente» sin perder lo tipeado, y queda en sus revisiones', async ({
+  page,
+}, info) => {
+  const nombre = `cambio guardada ${info.project.name}`
+  const otro = await crearLead({ nombre, telefono: telefonoAlAzar(), deQuien: duena })
+  await entrar(page, duena, { fresco: true })
+  const id = await guardarPorLaHoja(page, { origenId: origen.id, lead, pub: '1200' })
+  await page.goto(`/cotizaciones/${id}`)
+  await tipearEnLaHoja(page, 'pub', '300')
+  const barra = page.locator('button[data-paso="cliente"]')
+  await barra.click()
+  const panel = page.getByRole('dialog', { name: 'Cliente', exact: true })
+  // El lead se pone o se cambia: una guardada no se queda sin él desde aquí.
+  await expect(panel.getByRole('button', { name: 'Quitar' })).toHaveCount(0)
+  await panel.getByRole('searchbox', { name: 'Buscar por nombre o número' }).fill(nombre)
+  await panel
+    .getByRole('list', { name: 'Leads' })
+    .getByRole('listitem')
+    .filter({ hasText: nombre })
+    .getByRole('button')
+    .click()
+  await expect(panel).toBeHidden()
+  await expect(barra).toContainText(nombre)
+  await expect(celdaDeLaHoja(page, 'pub')).toContainText('300')
+  const leadDe = () =>
+    sql(`select lead_id from public.cotizaciones where id = ${literal(id)}::uuid`)
+  expect(leadDe()).toBe(lead)
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await expect(page.getByText('Cambios guardados.')).toBeVisible()
+  expect(leadDe()).toBe(otro)
+  await page.goto(`/cotizaciones/${id}?panel=revisiones`)
+  await expect(page.getByRole('list', { name: 'Revisiones' })).toContainText('Cambió el cliente')
 })
