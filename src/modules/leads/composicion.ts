@@ -108,7 +108,11 @@ import { recordatoriosSupabase } from './infra/recordatorios'
 import type { LectorDeRecordatoriosDelLead } from './entities/pagina-de-recordatorios'
 import type { LectorDeSeguimientos } from './entities/seguimiento'
 import { getRecordatoriosDelLead } from './infra/queries/recordatorios-del-lead'
-import { getSeguimientos, getTiposDeSeguimiento } from './infra/queries/seguimientos'
+import {
+  getConteoDeSeguimientos,
+  getSeguimientos,
+  getTiposDeSeguimiento,
+} from './infra/queries/seguimientos'
 import { seguimientosSupabase } from './infra/seguimientos'
 import { telefonosSupabase } from './infra/telefonos'
 
@@ -170,6 +174,7 @@ export const repositorioDeTelefonos: RepositorioDeTelefonos = telefonosSupabase
 export const repositorioDeSeguimientos: RepositorioDeSeguimientos = seguimientosSupabase
 
 export const leerSeguimientos: LectorDeSeguimientos = getSeguimientos
+export const leerConteoDeSeguimientos = getConteoDeSeguimientos
 export const leerRecordatoriosDelLead: LectorDeRecordatoriosDelLead = getRecordatoriosDelLead
 
 export const leerTiposDeSeguimiento: LectorDeTiposDeSeguimiento = getTiposDeSeguimiento

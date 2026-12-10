@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { conteoConCambio, TOPE_DE_LA_PASTILLA, type ConteoAcotado } from '@/shared/lib/conteo'
+import type { ConteoAcotado } from '@/shared/lib/conteo'
 import { CabeceraDeBloque } from '@/shared/ui/ficha-en-bloques'
 import { LupaDelBloque } from '@/shared/ui/ficha-en-bloques/lupa-del-bloque'
 import {
@@ -17,6 +17,7 @@ import type { Recordatorio } from '../../../entities/recordatorios'
 import type { PaginaDeSeguimientos } from '../../../entities/seguimiento'
 import { RecordatoriosDelLead } from '../../recordatorios/components/recordatorios-del-lead'
 import { useBusquedaDeSeguimientos } from '../hooks/use-busqueda-de-seguimientos'
+import { useConteoDeSeguimientos } from '../hooks/use-conteo-de-seguimientos'
 import { useSeguimientos, type Seguimientos } from '../hooks/use-seguimientos'
 import { useTodosDeLaFicha, type TodosAbiertos } from '../hooks/use-todos-de-la-ficha'
 import { DrawerDeTodos } from './drawer-de-todos'
@@ -90,9 +91,16 @@ function enLasDos(encontrados: Seguimientos, normal: Seguimientos): Seguimientos
   }
 }
 
-// Lo anotado o eliminado acá se suma o resta sin volver a leer la ficha.
-const conteoAlDia = (alLeer: ConteoAcotado, cambio: number): ConteoAcotado =>
-  conteoConCambio(alLeer, cambio, TOPE_DE_LA_PASTILLA)
+// Cada cosa que vuelve de una RPC puede cambiar cuántos hay (se anotó, se eliminó, se deshizo): se vuelve a contar.
+function contando(seguimientos: Seguimientos, volverAContar: () => void): Seguimientos {
+  return {
+    ...seguimientos,
+    poner: (uno) => {
+      seguimientos.poner(uno)
+      volverAContar()
+    },
+  }
+}
 
 // El bloque «Seguimiento» de la ficha, en una columna: la cabecera con su contador, su lupa, «+ Seguimiento» y su «⋯», tu recordatorio más próximo (con
 // «Completar»; sin pendientes no se dibuja) y los últimos seguimientos, una fila cada uno, con «Ver todos». «Ver todos» y «Ver tus
@@ -104,7 +112,7 @@ export function ResumenDeSeguimientos({
   leadId,
   leadNombre,
   seguimientos: inicial,
-  conteo,
+  conteo: delServidor,
   recordatorios,
   tipos,
 }: Props) {
@@ -122,7 +130,11 @@ export function ResumenDeSeguimientos({
   const atiendeLaUrl = todos.abierto === null
   // El próximo contacto que nace con un seguimiento: puede ser el más próximo.
   const [agendados, setAgendados] = useState<Recordatorio[]>([])
-  const seguimientos = termino === null ? normal : enLasDos(buscada.seguimientos, normal)
+  const { conteo, volverAContar } = useConteoDeSeguimientos(leadId, delServidor)
+  const seguimientos = contando(
+    termino === null ? normal : enLasDos(buscada.seguimientos, normal),
+    volverAContar,
+  )
   const leyendo = termino !== null && buscada.estado === 'leyendo'
   const mas = {
     puedoAnotar: normal.puedoAnotar,
@@ -131,12 +143,7 @@ export function ResumenDeSeguimientos({
   }
   return (
     <section aria-labelledby="seguimientos-titulo" className="grid min-w-0 gap-3">
-      <TituloDelSeguimiento
-        todos={todos}
-        busqueda={busqueda}
-        conteo={conteoAlDia(conteo, normal.lista.length - inicial.seguimientos.length)}
-        mas={mas}
-      />
+      <TituloDelSeguimiento todos={todos} busqueda={busqueda} conteo={conteo} mas={mas} />
       <div
         aria-busy={leyendo}
         data-busqueda-del-bloque={termino ?? undefined}

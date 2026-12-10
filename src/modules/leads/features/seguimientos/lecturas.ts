@@ -1,7 +1,8 @@
 import 'server-only'
-import { conteoDeLaPastilla, TOPE_DE_LA_PASTILLA, type ConteoAcotado } from '@/shared/lib/conteo'
+import type { ConteoAcotado } from '@/shared/lib/conteo'
 import { ok, type Resultado } from '@/shared/lib/errores'
 import {
+  leerConteoDeSeguimientos,
   leerRecordatoriosDelLead,
   leerSeguimientos,
   leerTiposDeSeguimiento,
@@ -25,19 +26,22 @@ export type ResumenDeSeguimientos = {
   tipos: TipoDeSeguimiento[]
 }
 
-// El bloque «Seguimiento» de la ficha: los últimos seguimientos, el recordatorio pendiente más próximo y los tipos
-// activos, en paralelo y con un tope cada uno. De seguimientos se leen hasta `TOPE_DE_LA_PASTILLA` (la pastilla del título, una sola
-// lectura) y al navegador van los primeros `PRIMEROS_DE_SEGUIMIENTOS`. Lo demás lo lee «Ver todos», por páginas.
+// El bloque «Seguimiento» de la ficha: los últimos seguimientos, cuántos hay (la pastilla del título), el recordatorio pendiente más próximo
+// y los tipos activos, en paralelo y con un tope cada uno. Lo demás lo lee «Ver todos» desde el navegador, por páginas.
 export async function leerResumenDeSeguimientos(
   leadId: string,
 ): Promise<Resultado<ResumenDeSeguimientos>> {
-  const [seguimientos, recordatorios, tipos] = await Promise.all([
-    leerSeguimientos({ leadId, antes: null, tamano: TOPE_DE_LA_PASTILLA }),
+  const [seguimientos, conteo, recordatorios, tipos] = await Promise.all([
+    leerSeguimientos({ leadId, antes: null, tamano: PRIMEROS_DE_SEGUIMIENTOS }),
+    leerConteoDeSeguimientos(leadId),
     leerRecordatoriosDelLead({ leadId, tamano: PRIMEROS_DE_RECORDATORIOS }),
     leerTiposDeSeguimiento(),
   ])
   if (!seguimientos.ok) {
     return seguimientos
+  }
+  if (!conteo.ok) {
+    return conteo
   }
   if (!recordatorios.ok) {
     return recordatorios
@@ -45,14 +49,9 @@ export async function leerResumenDeSeguimientos(
   if (!tipos.ok) {
     return tipos
   }
-  const leidos = seguimientos.data.seguimientos
   return ok({
-    seguimientos: {
-      ...seguimientos.data,
-      seguimientos: leidos.slice(0, PRIMEROS_DE_SEGUIMIENTOS),
-      hayMas: seguimientos.data.hayMas || leidos.length > PRIMEROS_DE_SEGUIMIENTOS,
-    },
-    conteo: conteoDeLaPastilla(leidos.length, seguimientos.data.hayMas),
+    seguimientos: seguimientos.data,
+    conteo: conteo.data,
     recordatorios: recordatorios.data,
     tipos: tipos.data,
   })
