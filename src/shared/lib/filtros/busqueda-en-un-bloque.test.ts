@@ -41,6 +41,12 @@ describe('esquemaDelTermino', () => {
     expect(esquemaDelTermino.safeParse(' ab ').data).toBe('ab')
     expect(esquemaDelTermino.safeParse('x'.repeat(61)).success).toBe(false)
   })
+
+  it('cuenta letras, como `terminoDelBloque()`: 60 emoji valen y uno solo no alcanza', () => {
+    expect(esquemaDelTermino.safeParse('🚗'.repeat(60)).success).toBe(true)
+    expect(esquemaDelTermino.safeParse('🚗'.repeat(61)).success).toBe(false)
+    expect(esquemaDelTermino.safeParse('🚗').success).toBe(false)
+  })
 })
 
 describe('textoDeLaLectura', () => {

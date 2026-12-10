@@ -23,12 +23,15 @@ export function esCorto(texto: string | null | undefined): boolean {
   return limpio !== '' && terminoDelBloque(limpio) === null
 }
 
-// El término en un límite (la lectura de `infra/`, el parámetro de una RPC).
+// El término en un límite (la lectura de `infra/`, el parámetro de una RPC). Cuenta letras, como `terminoDelBloque()` y `char_length()`: `.max()`
+// contaría unidades de UTF-16 y rechazaría un término con emoji que la base acepta.
 export const esquemaDelTermino = z
   .string()
   .trim()
-  .min(MINIMO_DE_BUSQUEDA_EN_UN_BLOQUE)
-  .max(LARGO_DE_BUSQUEDA_EN_UN_BLOQUE)
+  .refine((texto) => {
+    const letras = [...texto].length
+    return letras >= MINIMO_DE_BUSQUEDA_EN_UN_BLOQUE && letras <= LARGO_DE_BUSQUEDA_EN_UN_BLOQUE
+  })
 
 export const MENSAJE_DE_TERMINO_INVALIDO = 'El texto a buscar no es válido.'
 
