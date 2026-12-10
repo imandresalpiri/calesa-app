@@ -13,7 +13,11 @@ export function TarjetasDelLeadAlAcercarse(props: ComponentProps<typeof Tarjetas
   const buscando = (props.busqueda?.termino ?? null) !== null
   return (
     <div ref={observar} className="min-w-0">
-      {visto || buscando ? <TarjetasDelLeadDiferido {...props} /> : <EsqueletoDeLasTarjetas />}
+      {visto || buscando ? (
+        <TarjetasDelLeadDiferido {...props} />
+      ) : (
+        <EsqueletoDeLasTarjetas sinPie />
+      )}
     </div>
   )
 }

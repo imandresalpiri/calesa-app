@@ -58,7 +58,7 @@ export function TarjetasDeLaFicha({
         <EstadoError titulo={tituloDelError} alReintentar={lectura.alReintentar} compacto />
       </div>
     ) : (
-      <EsqueletoDeLasTarjetas />
+      <EsqueletoDeLasTarjetas sinPie={porTarjeta === undefined} />
     )
   }
   if (filas.length === 0) {

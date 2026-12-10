@@ -55,7 +55,7 @@ export function TarjetasDelLead({
         lectura={buscada}
         termino={termino}
         vacio={(datos) => datos.filas.length === 0}
-        esqueleto={<EsqueletoDeLasTarjetas />}
+        esqueleto={<EsqueletoDeLasTarjetas sinPie />}
         alLimpiar={busqueda.limpiar}
       >
         {(datos) => (
