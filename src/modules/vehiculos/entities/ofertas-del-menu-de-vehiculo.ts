@@ -14,6 +14,8 @@ export type EdicionDelMenu = 'editable' | 'propios' | 'sin_permiso'
 export type EntradaDelMenuDeVehiculo = {
   // La superficie es la lista (la fila o la tarjeta): ofrece «Ver ficha». La ficha, false: ya está en ella.
   verFicha: boolean
+  // La superficie puede abrir la ficha completa sin salir (la ficha del vehículo); la fila y la tarjeta, false: la abre su foto.
+  fichaCompleta: boolean
   // Cotiza en el origen (`origenesParaCotizar()`).
   cotizar: boolean
   // La superficie sabe abrir «Compartir» de un vehículo (la monta `src/app`: `vehiculos` no conoce `cotizaciones`); lo ve quien ve el vehículo.
@@ -72,6 +74,7 @@ export function ofertasDelMenuDeVehiculo(entrada: EntradaDelMenuDeVehiculo): Ofe
   const edicion = porEdicion(entrada.edicion)
   return {
     verFicha: si(entrada.verFicha),
+    fichaCompleta: si(entrada.fichaCompleta),
     cotizar: si(entrada.cotizar),
     compartir: si(entrada.compartir),
     editar: edicion,

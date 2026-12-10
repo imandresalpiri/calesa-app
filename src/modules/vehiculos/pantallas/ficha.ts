@@ -1,4 +1,4 @@
-// Pantalla: La ficha de un vehículo (`/vehiculos/[id]`, en dos columnas): cabecera (con la tira y la vitrina), datos principales (con la ficha completa), costo y subasta (la cuenta del cierre, la puja, la compra directa y el costo estimado), el modal de las fechas de la subasta, limpieza y los paneles. Sólo `src/app` importa este archivo (`.claude/rules/modulos.md`): reexporta lo que esa pantalla dibuja y nada más.
+// Pantalla: La ficha de un vehículo (`/vehiculos/[id]`, en dos columnas): cabecera (con la tira y la vitrina), datos principales (con la ficha completa), costo y subasta (la cuenta del cierre, el precio y el costo estimado), el modal de las fechas de la subasta, limpieza y los paneles. Sólo `src/app` importa este archivo (`.claude/rules/modulos.md`): reexporta lo que esa pantalla dibuja y nada más.
 export { AvisoDeLimpieza } from '../features/limpieza/components/aviso-de-limpieza'
 export { AvisoDeSituacion } from '../features/situacion/components/aviso-de-situacion'
 export { PanelDeFechasDeSubasta } from '../features/subasta/components/panel-de-fechas-de-subasta'

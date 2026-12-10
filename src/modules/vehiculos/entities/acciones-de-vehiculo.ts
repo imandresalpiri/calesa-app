@@ -5,6 +5,7 @@
 
 export type ClaveDeAccionDeVehiculo =
   | 'verFicha'
+  | 'fichaCompleta'
   | 'cotizar'
   | 'compartir'
   | 'editar'
@@ -18,6 +19,8 @@ export type ClaveDeAccionDeVehiculo =
 export const ETIQUETA_DE_ACCION_DE_VEHICULO: Readonly<Record<ClaveDeAccionDeVehiculo, string>> = {
   // Lleva a la ficha (`/vehiculos/<id>`) con un enlace de verdad (Ctrl o el botón del medio, otra pestaña): sólo en la lista, en todos los orígenes; la ficha no la suma.
   verFicha: 'Ver ficha',
+  // Abre la ficha completa (`?ver=ficha`) sobre la ficha del vehículo: sólo ahí (además de tocar la foto).
+  fichaCompleta: 'Ver ficha completa',
   // Lleva a la hoja de cotizar con este vehículo y su origen (`rutaParaCotizar()`), con `returnTo` = donde se estaba.
   cotizar: 'Cotizar vehículo',
   // Abre «Compartir» de este vehículo (`?panel=compartir-vehiculo&para=<id>`): sus fotos y su texto, con su cotización si la tiene.
@@ -49,9 +52,9 @@ export function etiquetaDeAccionDeVehiculo(
     : ETIQUETA_DE_ACCION_DE_VEHICULO[clave]
 }
 
-// El orden, en bloques: «Ver ficha» sola y primera (en la lista); cotizar sola; compartir, editar, sus imágenes, sus fechas de subasta, la web y la subasta; «Ver actividad»; y la papelera al final y separada.
+// El orden, en bloques: «Ver ficha» (en la lista) o «Ver ficha completa» (en la ficha), sola y primera; cotizar sola; compartir, editar, sus imágenes, sus fechas de subasta, la web y la subasta; «Ver actividad»; y la papelera al final y separada.
 export const BLOQUES_DEL_MENU_DE_VEHICULO: readonly (readonly ClaveDeAccionDeVehiculo[])[] = [
-  ['verFicha'],
+  ['verFicha', 'fichaCompleta'],
   ['cotizar'],
   ['compartir', 'editar', 'imagenes', 'fechas', 'publicar', 'actualizar'],
   ['actividad'],

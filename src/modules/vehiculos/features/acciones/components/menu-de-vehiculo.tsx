@@ -36,6 +36,8 @@ type Props = {
   // «Ver actividad»: `/actividad` de este vehículo.
   paraActividad: string | null
   // Lo que abre cada panel donde se dibuja el menú (el inventario con `para=<id>`, la ficha sin él).
+  // «Ver ficha completa»: sólo la ficha del vehículo la ofrece.
+  alVerLaFichaCompleta?: () => void
   // «Compartir…»: lo da `src/app` (el modal es de `cotizaciones`); sin él, la línea no se ofrece.
   alCompartir?: () => void
   alEditarImagenes?: () => void
@@ -71,6 +73,7 @@ export function MenuDeVehiculo(props: Props) {
     papelera,
     enviando: envio.enCurso,
     paraFicha: props.paraFicha ?? null,
+    fichaCompleta: props.alVerLaFichaCompleta ?? sinAccion,
     // La ruta de vuelta se calcula al elegir: la lista con su consulta de ese momento, o la ficha.
     cotizar: () => {
       if (paraCotizar !== null) {

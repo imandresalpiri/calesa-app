@@ -18,6 +18,7 @@ export type Lineas = {
   enviando: boolean
   // `/vehiculos/<id>`: «Ver ficha» es un enlace. Sin ruta (la ficha misma) la línea no existe: la oferta ya la oculta.
   paraFicha: string | null
+  fichaCompleta: () => void
   cotizar: () => void
   compartir: () => void
   editar: () => void
@@ -95,6 +96,7 @@ const LINEAS: Readonly<Record<ClaveDeAccionDeVehiculo, Constructor>> = {
             href: p.paraFicha,
           },
         ],
+  fichaCompleta: (p) => lineaDe('fichaCompleta', p, p.fichaCompleta, { despuesDeCerrar: true }),
   cotizar: (p) =>
     lineaDe('cotizar', p, p.cotizar, {
       icono: <CalculatorIcon aria-hidden />,
