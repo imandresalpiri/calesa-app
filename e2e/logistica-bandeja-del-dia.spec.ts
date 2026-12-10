@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './soporte/prueba'
 import { capturar } from './soporte/recorrido'
 import { CONTRASENA, entrar } from './soporte/alta'
@@ -44,6 +44,9 @@ test.afterAll(async () => {
 })
 
 const grupo = (page: Page, clave: string) => page.locator(`section[data-grupo="${clave}"]`)
+
+type Caja = Awaited<ReturnType<Locator['boundingBox']>>
+const medida = (caja: Caja) => caja && [caja.y, caja.width, caja.height].map(Math.round)
 
 test('E2E los grupos con su número y la acción de cada fila', async ({ page }, info) => {
   await entrar(page, terreno.quien.correo, { fresco: true })
@@ -116,30 +119,31 @@ test('E2E los grupos con su número y la acción de cada fila', async ({ page },
   ).toBeVisible()
 })
 
-// Sin JavaScript la respuesta se queda en el esqueleto (nadie cambia el hueco por el contenido): así se mide contra un grupo lleno.
-test('E2E el esqueleto de un grupo mide lo mismo que un grupo lleno', async ({ page, browser }) => {
+// Se entra por la pestaña con la respuesta retenida: queda a la vista el esqueleto, y se mide contra el grupo lleno que lo reemplaza.
+test('E2E el esqueleto de un grupo mide lo mismo que un grupo lleno', async ({ page }) => {
   await entrar(page, terreno.quien.correo, { fresco: true })
-  const url = `/logistica/bandeja?origen=${terreno.origen.id}`
-  await page.goto(url)
+  let soltar = () => {}
+  const retenida = new Promise<void>((resolver) => {
+    soltar = resolver
+  })
+  await page.route('**/logistica/bandeja?**', async (ruta) => {
+    const cabeceras = ruta.request().headers()
+    const esPrecarga = cabeceras['next-router-prefetch'] !== undefined
+    if (cabeceras['rsc'] === '1' && !esPrecarga) await retenida
+    await ruta.continue()
+  })
+  await page.goto(`/logistica?origen=${terreno.origen.id}`)
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('link', { name: 'Bandeja del día' }).click()
+  const hueco = page.locator('[data-esqueleto-del-grupo]').filter({ visible: true }).first()
+  await expect(hueco).toBeVisible()
+  const esqueleto = await hueco.boundingBox()
+  soltar()
   const lleno = grupo(page, 'demorados')
   await expect(lleno.getByRole('listitem')).toHaveCount(5)
   const contenido = await lleno.boundingBox()
-  const sinScript = await browser.newContext({
-    javaScriptEnabled: false,
-    storageState: await page.context().storageState(),
-    viewport: page.viewportSize(),
-  })
-  try {
-    const quieta = await sinScript.newPage()
-    await quieta.goto(url)
-    const hueco = quieta.locator('[data-esqueleto-del-grupo]').filter({ visible: true }).first()
-    await expect(hueco).toBeVisible()
-    const esqueleto = await hueco.boundingBox()
-    expect(Math.round(esqueleto?.height ?? 0)).toBe(Math.round(contenido?.height ?? -1))
-    expect(Math.round(esqueleto?.width ?? 0)).toBe(Math.round(contenido?.width ?? -1))
-  } finally {
-    await sinScript.close()
-  }
+  // Mismo lugar (alto en la página), mismo ancho y mismo alto: nada salta al llegar.
+  expect(medida(esqueleto)).toEqual(medida(contenido))
 })
 
 test('E2E «Ver todos» abre la página del grupo, de a 20 por cursor', async ({ page }, info) => {
@@ -175,7 +179,10 @@ test('E2E «No la ganamos» se hace en la fila, con «Deshacer», y la fila sale
   ).toBeVisible()
   await sinResolver.getByRole('button', { name: `Resolver: ${terreno.sinResolver.titulo}` }).click()
   await expect(
-    page.getByRole('menuitem', { name: `La ganamos: ${terreno.sinResolver.titulo}` }),
+    page.getByRole('menuitem', {
+      name: `La ganamos: ${terreno.sinResolver.titulo}`,
+      exact: true,
+    }),
   ).toHaveAttribute('href', `/logistica/vehiculo/${terreno.sinResolver.id}?ganada=si`)
   await page.getByRole('menuitem', { name: `No la ganamos: ${terreno.sinResolver.titulo}` }).click()
   await expect(page.getByText('La marcaste como no ganada')).toBeVisible()

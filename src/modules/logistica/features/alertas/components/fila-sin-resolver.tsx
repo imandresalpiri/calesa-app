@@ -16,7 +16,7 @@ import { useEnLinea } from '@/shared/ui/use-en-linea'
 import type { AccionDeLaFila } from '../accion-de-la-fila'
 import type { DetalleDeLaFila } from '../../../entities/alertas/fila'
 import type { FilaDeLaBandeja } from '../../../entities/alertas/grupo-leido'
-import { ALTO_DEL_BOTON, SIN_CONEXION_EN_LA_BANDEJA } from './boton-de-la-fila'
+import { clasesDelBotonDeFila, SIN_CONEXION_EN_LA_BANDEJA } from './boton-de-la-fila'
 import { RenglonDeLaBandeja } from './renglon-de-la-bandeja'
 
 type Props = {
@@ -48,7 +48,9 @@ export function FilaSinResolver({ fila, detalle, accion }: Props) {
         <span title={enLinea ? undefined : SIN_CONEXION_EN_LA_BANDEJA}>
           <DropdownMenu>
             <DropdownMenuTrigger
-              render={<Button variant="outline" size="sm" className={ALTO_DEL_BOTON} />}
+              render={
+                <Button variant="outline" size="sm" className={clasesDelBotonDeFila(false)} />
+              }
               disabled={enviando || !enLinea}
               aria-label={`Resolver: ${fila.nombre}`}
             >

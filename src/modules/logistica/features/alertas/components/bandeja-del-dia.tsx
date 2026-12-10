@@ -19,7 +19,7 @@ export function BandejaDelDia({ estado, permisos, ahora, zona, origenId }: Props
       aria-labelledby="bandeja-titulo"
       className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3"
     >
-      <div className="flex min-w-0 items-center justify-between gap-3">
+      <div className="flex min-h-7 min-w-0 items-center justify-between gap-3">
         <h2
           id="bandeja-titulo"
           className="text-(length:--text-lg) font-semibold text-(--color-ink)"
