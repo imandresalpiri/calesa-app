@@ -80,7 +80,7 @@ function nombreDelBloque(deSubasta: boolean, conCosto: boolean): string {
 }
 
 // Lo que dice la tarjeta de la lista sobre la subasta y el costo, en la ficha, arriba de «Datos principales»: la cuenta regresiva del cierre (sólo en un vehículo en
-// subasta; sin fecha lo dice) y, en filas fijas, el «Precio» (no en un origen con puja: la puja y la compra directa se ven sólo en la tabla) y el «Costo estimado» (el
+// subasta; sin fecha lo dice) y, en filas fijas, el «Precio» (no en un origen con puja: la puja y la compra directa no van aquí) y el «Costo estimado» (el
 // botón que abre Compartir de la aprobada; sin aprobada, «—» y «Cotizar» si se puede). Sin nada que decir, no se dibuja. Todo reusa lo de la lista.
 export function CostoYSubasta(props: Props) {
   const { vehiculo, columnaPrecio, cuenta, costo, compartir } = props
