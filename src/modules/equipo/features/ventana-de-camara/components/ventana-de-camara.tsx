@@ -77,8 +77,8 @@ export type PropsDeLaVentana = { inicial: VentanaDeCamara; datos: DatosDeQuienPr
 const ALTO_DE_PARTIDA_PX = 120
 
 // La ventana de cámara del Modo Live (docs/GLOSARIO.md › «Ventana de cámara»): flotante sobre la app, con la cámara arriba y los datos de quien presenta
-// debajo. Se arrastra por su barra (o con las flechas, enfocada), cambia de tamaño desde la esquina que mira al centro, se minimiza a una píldora y guarda su
-// lugar, su tamaño y sus ajustes por persona. La cámara sólo se muestra (nunca se graba ni se sube) y se apaga al desmontarse, es decir, al apagar el Live.
+// debajo. Se arrastra por su barra (o con las flechas, enfocada), cambia de tamaño desde la esquina que mira al centro, se minimiza a una píldora (que también
+// se mueve) y guarda su lugar, su tamaño y sus ajustes por persona. La cámara sólo se muestra (nunca se graba ni se sube) y se apaga al desmontarse, es decir, al apagar el Live.
 export function VentanaDeCamara({ inicial, datos }: PropsDeLaVentana) {
   const { ventana, cambiar } = useVentanaGuardada(inicial)
   const navegador = useNavegador()
@@ -109,12 +109,10 @@ export function VentanaDeCamara({ inicial, datos }: PropsDeLaVentana) {
       <PildoraDeLaVentana
         nombre={datos.nombre}
         referencia={setElemento}
-        porcentaje={{ x: ventana.x, y: ventana.y }}
-        navegador={navegador}
+        posicion={reciente}
         medida={tamano}
-        alAbrir={() => {
-          cambiar({ minimizada: false })
-        }}
+        navegador={navegador}
+        cambiar={cambiar}
       />
     )
   }

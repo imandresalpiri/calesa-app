@@ -1,4 +1,4 @@
-// La geometría de un gesto sobre la ventana de cámara (arrastrar por la barra, cambiar el tamaño por una esquina, las flechas): puro, sin React.
+// La geometría de un gesto sobre la ventana de cámara (arrastrarla por la barra o su píldora, cambiar el tamaño por una esquina, las flechas): puro, sin React.
 import {
   altoDelVideo,
   limitarElAncho,
@@ -11,6 +11,16 @@ import {
 export const PASO_CON_FLECHA_PX = 16
 export const PASO_CON_MAYUS_PX = 64
 export const PASO_DE_ANCHO_PX = 20
+// Lo que el puntero se mueve sobre la píldora para que sea un arrastre: con menos es un clic, que la abre.
+export const UMBRAL_DE_ARRASTRE_PX = 4
+
+export const esArrastre = (delta: Punto): boolean =>
+  Math.hypot(delta.x, delta.y) >= UMBRAL_DE_ARRASTRE_PX
+
+// Lo que se anuncia al mover la píldora con las flechas, con el lugar en que quedó (% del espacio libre).
+export function anuncioDelLugar(porcentaje: Punto): string {
+  return `Ventana de cámara a ${Math.round(porcentaje.x)} % desde la izquierda y ${Math.round(porcentaje.y)} % desde arriba.`
+}
 
 // La esquina que se arrastra: la que mira al centro de la pantalla (ahí hay lugar para crecer). La opuesta queda fija.
 export type EsquinaDeTamano = { aLaDerecha: boolean; abajo: boolean }

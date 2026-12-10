@@ -1181,8 +1181,8 @@ origen; lo lee cualquiera con sesión.
   cotizaciones; con los clientes apagados, «Cliente» en lo que se comparte; Logística «Sólo la cadena» y Repuestos «Sólo estadísticas», sin
   enlaces; Orígenes «Sólo lectura»; «Sólo estos» orígenes: lo de otro por URL, oculto (imágenes y PDF dan 404).
 - **El marco:** borde con brillo y «EN VIVO» en la barra; en el celular, sólo «EN VIVO».
-- **Ventana de cámara (desde 1024 px):** se arrastra o con flechas; de 200 px a media ventana; minimizable. ⚙: cámara, «Espejo» y qué
-  datos. Al apagar el Live, la cámara se apaga.
+- **Ventana de cámara (desde 1024 px):** se arrastra o con flechas, también minimizada (un clic sin arrastre la abre, ahí mismo); de
+  200 px a media ventana. ⚙: cámara, «Espejo» y qué datos. Al apagar el Live, la cámara se apaga.
 
 ## Decisiones de UX
 
