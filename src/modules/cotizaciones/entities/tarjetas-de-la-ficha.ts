@@ -71,13 +71,20 @@ export function separarLaDestacada<F extends Destacable>(
   return { destacada, resto: filas.filter((fila) => fila !== destacada) }
 }
 
-// Lo que el servidor sabe de la ranura antes de que lleguen las tarjetas, para reservarla: con `ranura-con-mas`, además la línea de «+N finales».
-export type RanuraReservada = 'ninguna' | 'ranura' | 'ranura-con-mas'
+// Lo que el servidor sabe de la ranura antes de que lleguen las tarjetas, para reservar justo eso: sola (no hay otra que ver), con la fila al lado, o además con la
+// línea de «+N finales».
+export type RanuraReservada = 'ninguna' | 'sola' | 'con-fila' | 'con-fila-y-finales'
 
-// De la clase de las aprobadas que se ven (la final también es la aprobada de su vehículo).
-export function ranuraAReservar(clases: readonly DatosDeLaTarjeta['clase'][]): RanuraReservada {
+// `clases`: las de las aprobadas que se ven (la final también es la aprobada de su vehículo). `hayOtras`: se ve alguna cotización más que la de la ranura.
+export function ranuraAReservar(
+  clases: readonly DatosDeLaTarjeta['clase'][],
+  hayOtras: boolean,
+): RanuraReservada {
   if (clases.length === 0) {
     return 'ninguna'
   }
-  return clases.filter((clase) => clase === 'final').length > 1 ? 'ranura-con-mas' : 'ranura'
+  if (clases.filter((clase) => clase === 'final').length > 1) {
+    return 'con-fila-y-finales'
+  }
+  return hayOtras ? 'con-fila' : 'sola'
 }

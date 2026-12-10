@@ -44,6 +44,7 @@ Reglas de las áreas:
 - Un nodo nuevo = tipo en `nodos.ts` + caso en `referenciasDe()`, `validar_formula()`, `_diseno_auxiliares()`, `_nodos_en_par()` y el juego.
 - `_cotizaciones_lote_del_listado()` es espejo de `cotizaciones_listado()`: si cambia una ruta del listado (o la policy «cotizaciones: leer»), cambia la del lote (`p_cumplen` no entra: la agrupada pregunta aparte).
 - La policy de `cotizaciones_aprobadas` espeja «cotizaciones: leer»: si una cambia, cambia la otra.
+- La vigencia (`vence_el`, `vencida`) de `cotizaciones_destacadas_del_lead()` es espejo de la de `cotizaciones_listado()`.
 - Un lugar de la forma 2 que nombre un dato entra a `_plantilla_cuadricula_datos()` y a su espejo `datosNombrados()` (si no, queda fuera de las reglas y de K4).
 - La `variante` de una celda `logo`: espejo `celdas-de-cuadricula.ts` ↔ `_plantilla_cuadricula_forma()`.
 - Algo nuevo que la tarjeta dibuje entra a la huella (`cotizacion_imagen_huella()`); un cambio en cómo se dibuja o se resuelve una celda sube `VERSION_DEL_DIBUJO`.

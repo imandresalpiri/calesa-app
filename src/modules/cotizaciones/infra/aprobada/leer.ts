@@ -59,19 +59,32 @@ export async function getAprobadasDeCotizaciones(
   return ids ? ok(ids) : fallo('inesperado', NO_SE_LEYO)
 }
 
-// Lo que la ficha necesita para reservar la ranura fija antes de leer sus tarjetas: las aprobadas que quien mira ve del lead (por `cotizaciones_aprobadas_lead_idx`, a lo
-// sumo las que dibuja la fila) o la del vehículo (la clave primaria), cada una con su clase por `cotizaciones_pkey`. Si falla, no se reserva: la fila lee lo suyo igual.
+// Lo que la ficha necesita para reservar la ranura fija antes de leer sus tarjetas: las aprobadas que quien mira ve del lead (por `cotizaciones_aprobadas_lead_idx`, las
+// finales primero y a lo sumo las que dibuja la fila) o la del vehículo (la clave primaria), cada una con su clase por `cotizaciones_pkey`; y, sólo si hay, si se ve otra
+// cotización suya (dos filas por `cotizaciones_lead_creado_idx` o `cotizaciones_vehiculo_creado_idx`). Si falla, no se reserva: la fila lee lo suyo igual.
 export async function getRanuraDeLaFicha(
   de: { leadId: string } | { vehiculoId: string },
 ): Promise<RanuraReservada> {
   const supabase = await createClient()
-  const consulta = supabase
+  const [columna, id] =
+    'leadId' in de ? (['lead_id', de.leadId] as const) : (['vehiculo_id', de.vehiculoId] as const)
+  const aprobadas = await supabase
     .from('cotizaciones_aprobadas')
     .select('cotizaciones!cotizaciones_aprobadas_cotizacion_id_fkey(clase)')
-  const { data } = await (
-    'leadId' in de ? consulta.eq('lead_id', de.leadId) : consulta.eq('vehiculo_id', de.vehiculoId)
-  ).limit(TARJETAS_EN_LA_FICHA)
-  return ranuraAReservar((data ?? []).map((fila) => fila.cotizaciones.clase))
+    .eq(columna, id)
+    .order('cotizaciones(clase)', { ascending: false })
+    .limit(TARJETAS_EN_LA_FICHA)
+  const clases = (aprobadas.data ?? []).map((fila) => fila.cotizaciones.clase)
+  if (clases.length === 0) {
+    return 'ninguna'
+  }
+  const suyas = await supabase
+    .from('cotizaciones')
+    .select('id')
+    .eq(columna, id)
+    .is('eliminado_en', null)
+    .limit(2)
+  return ranuraAReservar(clases, (suyas.data?.length ?? 0) > 1)
 }
 
 // El estado de una guardada y si es la aprobada: una lectura por `cotizaciones_pkey` con el embebido por el único de `cotizaciones_aprobadas`. La usa el hueco de la

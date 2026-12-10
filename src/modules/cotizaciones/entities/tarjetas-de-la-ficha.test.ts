@@ -76,10 +76,10 @@ describe('separarLaDestacada', () => {
 })
 
 describe('ranuraAReservar', () => {
-  it('sin aprobadas no reserva; con una, la ranura; con dos finales, además la línea de las demás', () => {
-    expect(ranuraAReservar([])).toBe('ninguna')
-    expect(ranuraAReservar(['preventa', 'preventa'])).toBe('ranura')
-    expect(ranuraAReservar(['final', 'preventa'])).toBe('ranura')
-    expect(ranuraAReservar(['final', 'preventa', 'final'])).toBe('ranura-con-mas')
+  it('sin aprobadas no reserva; la ranura va sola o con la fila; con dos finales, además la línea de las demás', () => {
+    expect(ranuraAReservar([], true)).toBe('ninguna')
+    expect(ranuraAReservar(['preventa'], false)).toBe('sola')
+    expect(ranuraAReservar(['final'], true)).toBe('con-fila')
+    expect(ranuraAReservar(['final', 'final', 'preventa'], true)).toBe('con-fila-y-finales')
   })
 })
