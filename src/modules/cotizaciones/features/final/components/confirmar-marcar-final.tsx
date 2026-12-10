@@ -78,8 +78,8 @@ const completar = ({ lead, vehiculo }: Elegidos) => ({
 })
 
 // La confirmación de «Marcar final», la misma en todos lados: nombra la cotización, dice en frases qué pasará y, si le falta el lead o el vehículo, los elige ahí.
-// Mientras actúa no se cierra ni vuelve a enviar. Cuando entra no toca su estado: la página se vuelve a dibujar sin el botón y esto se desmonta (`marcarLaFinal()`
-// ya cerró la URL y avisó). Cuando no entra, sigue abierto con el motivo.
+// Mientras actúa no se cierra ni vuelve a enviar. Cuando entra (`marcarLaFinal()` ya cerró la URL y avisó) queda limpio: el de las filas es uno por pantalla y no se
+// desmonta. Cuando no entra, sigue abierto con el motivo.
 export function ConfirmarMarcarFinal(props: Props) {
   const { abierto, alCerrar, id, numero, privada, alHecho, focoAlCerrar } = props
   const router = useRouter()
@@ -105,12 +105,13 @@ export function ConfirmarMarcarFinal(props: Props) {
         router.push(RUTA_DE_LA_PAPELERA_DE_COTIZACIONES as Route)
       },
     })
+    setEnCurso(false)
     if (noEntro === null) {
+      olvidar()
       alHecho?.()
       return
     }
     setFallo(noEntro)
-    setEnCurso(false)
   }
 
   return (

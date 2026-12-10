@@ -34,7 +34,9 @@ export function DialogoDeMarcarFinalDeLaFila({ de, alHecho }: Props) {
     return null
   }
   return (
+    // La `key`: lo escrito o elegido para una fila no pasa a otra (tampoco si se cerró con «atrás»).
     <ConfirmarMarcarFinalDiferido
+      key={idMostrado}
       abierto={panel.abierto}
       alCerrar={panel.cerrar}
       id={idMostrado}

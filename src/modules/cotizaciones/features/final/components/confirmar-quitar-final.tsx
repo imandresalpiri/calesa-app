@@ -92,7 +92,7 @@ function CampoDelMotivo(props: {
 }
 
 // La confirmación de «Quitar final…», la misma en todos lados: nombra la cotización, lista lo que se deshace y pide el motivo. Mientras actúa no se cierra; si no
-// entra, sigue abierta con el motivo escrito.
+// entra, sigue abierta con el motivo escrito; si entra, queda limpia (la de las filas es una por pantalla y no se desmonta).
 export function ConfirmarQuitarFinal(props: Props) {
   const { abierto, alCerrar, id, numero, actualizadoEn, alHecho, focoAlCerrar } = props
   const router = useRouter()
@@ -120,12 +120,13 @@ export function ConfirmarQuitarFinal(props: Props) {
         router.push(RUTA_DE_LA_PAPELERA_DE_COTIZACIONES as Route)
       },
     })
+    setEnCurso(false)
     if (noEntro === null) {
+      setMotivo('')
       alHecho?.()
       return
     }
     setFallo(noEntro)
-    setEnCurso(false)
   }
 
   const yaNoEsFinal = efectos?.clase === 'preventa'

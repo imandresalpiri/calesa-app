@@ -40,7 +40,9 @@ export function DialogoDeQuitarFinalDeLaFila({ de, alHecho }: Props) {
     return null
   }
   return (
+    // La `key`: lo escrito o elegido para una fila no pasa a otra (tampoco si se cerró con «atrás»).
     <ConfirmarQuitarFinalDiferido
+      key={mostrada.id}
       abierto={panel.abierto}
       alCerrar={panel.cerrar}
       id={mostrada.id}

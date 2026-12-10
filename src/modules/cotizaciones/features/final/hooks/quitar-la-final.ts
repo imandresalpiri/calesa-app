@@ -5,7 +5,7 @@ import { avisoDeQuitada } from '../../../entities/final/efectos'
 import type { FinalQuitada } from '../../../entities/final/quitar'
 import { quitarFinal } from '../actions/quitar-final'
 
-// Quitar la final desde su diálogo. Como marcar (`marcar-la-final.ts`): cuando entra, la página se vuelve a dibujar y el diálogo se desmonta, así que cierra la URL,
+// Quitar la final desde su diálogo. Como marcar (`marcar-la-final.ts`): cuando entra, la página se vuelve a dibujar y el diálogo de la guardada se desmonta, así que cierra la URL,
 // avisa lo que hizo la base y recién vuelve.
 
 export type FalloDeQuitar = { error: ErrorApp; recargar: boolean }

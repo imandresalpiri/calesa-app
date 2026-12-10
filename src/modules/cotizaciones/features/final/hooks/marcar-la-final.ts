@@ -6,7 +6,7 @@ import type { CompletarAlMarcar } from '../../../entities/final/marcar'
 import { marcarFinal } from '../actions/marcar-final'
 
 // Marcar final (4.25-2). Llama a la action directo, sin `useAction` (el diálogo lleva su «en curso»): el JS en frío de la guardada está al tope. Cuando entra, la
-// página se vuelve a dibujar sin el botón y el diálogo se desmonta: por eso todo lo que sigue pasa acá, antes de volver, y en este orden: (1) cierra la URL, (2)
+// página se vuelve a dibujar sin el botón y el diálogo de la guardada se desmonta: por eso todo lo que sigue pasa acá, antes de volver, y en este orden: (1) cierra la URL, (2)
 // avisa (el `<Toaster>` vive en el layout) y (3) vuelve. El refresco ya llegó con la respuesta (`revalidatePath`).
 
 export type FalloDeMarcar = { error: ErrorApp; recargar: boolean }
