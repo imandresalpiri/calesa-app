@@ -132,7 +132,8 @@ function Cuerpo({
 }
 
 // El visor grande: la foto a casi toda la pantalla, flechas, ← → del teclado, Esc (lo atiende el diálogo), «3 de 12» y las miniaturas. Abierto y
-// la foto viven en la URL (`useVisorPorUrl`): se recarga y se comparte. Un solo nivel: se abre sobre una página o un drawer, nunca sobre otro modal.
+// la foto viven en la URL (`useVisorPorUrl`): se recarga y se comparte. Es una lupa de la foto, no un nivel de trabajo: se abre sobre una página, un drawer
+// o la ficha completa de un vehículo (el único modal que la lleva encima).
 export function VisorDeImagenes({
   abierto,
   alCerrar,
