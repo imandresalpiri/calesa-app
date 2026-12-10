@@ -30,6 +30,8 @@ export type RevisionDeLaCotizacion = {
   diff: Readonly<Record<string, unknown>>
   // El cambio de vehículo con los dos nombrados (`conVehiculos()`); nulo si no cambió el vehículo o si no se pudieron leer los nombres (se dice sin ellos).
   vehiculo: CambioDeVehiculo | null
+  // Si el guardado restauró una revisión (glosario: «Restaurar una revisión»), de cuándo era; las demás no lo traen.
+  restauraLaDel?: string
 }
 
 export type PaginaDeRevisiones = {
@@ -47,6 +49,7 @@ const esquema = z.object({
       creado_en: z.string().min(1),
       autor: z.object({ id: z.guid(), nombre: z.string().nullable() }).nullable(),
       diff: z.record(z.string(), z.unknown()),
+      restaura: z.object({ creado_en: z.string().min(1) }).nullish(),
     }),
   ),
   hay_mas: z.boolean(),
@@ -74,6 +77,7 @@ export function revisionesDesde(crudo: unknown): PaginaDeRevisiones | null {
       autor: fila.autor?.nombre ?? null,
       diff: fila.diff,
       vehiculo: null,
+      ...(fila.restaura ? { restauraLaDel: fila.restaura.creado_en } : {}),
     })),
     siguiente: r.hay_mas ? r.siguiente : null,
     etiquetas: {

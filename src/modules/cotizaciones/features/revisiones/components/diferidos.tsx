@@ -6,3 +6,8 @@ import { diferido } from '@/shared/ui/diferido'
 export const PanelDeRevisionesDiferido = diferido(() =>
   import('./panel-de-revisiones').then((modulo) => modulo.PanelDeRevisiones),
 )
+
+// La confirmación de «Restaurar esta…», también la primera vez que se abre.
+export const ConfirmarRestaurarDiferido = diferido(() =>
+  import('./confirmar-restaurar').then((modulo) => modulo.ConfirmarRestaurar),
+)

@@ -5,6 +5,11 @@ import { errorDePostgrest, fallo, ok, type Resultado } from '@/shared/lib/errore
 import { TAMANO_DE_VER_MAS } from '@/shared/lib/paginacion'
 import { createClient } from '@/shared/lib/supabase/browser'
 import {
+  efectosDeRestaurarDesde,
+  rechazoDeRestaurar,
+  type EfectosDeRestaurar,
+} from '../entities/restaurar-revision'
+import {
   conVehiculos,
   idsDeVehiculosDe,
   revisionesDesde,
@@ -59,4 +64,25 @@ export async function leerRevisiones({
   }
   const ids = idsDeVehiculosDe(pagina.revisiones)
   return ok(ids.length === 0 ? pagina : conVehiculos(pagina, await titulosDe(supabase, ids)))
+}
+
+const NO_SE_LEYO_LO_QUE_CAMBIA = 'No pudimos leer qué cambiaría. Vuelve a intentarlo.'
+
+// Lo que cambiaría al restaurar una revisión (`cotizacion_restaurar_efectos`, sólo lee), recortado por la base a lo que quien mira edita.
+export async function leerEfectosDeRestaurar(
+  cotizacionId: string,
+  revision: number,
+): Promise<Resultado<EfectosDeRestaurar>> {
+  const supabase = createClient()
+  const { data, error } = await supabase.rpc('cotizacion_restaurar_efectos', {
+    p_id: cotizacionId,
+    p_revision: revision,
+  })
+  if (error) {
+    const rechazo = rechazoDeRestaurar(error)
+    const base = errorDePostgrest(error)
+    return { ok: false, error: rechazo === null ? base : { ...base, ...rechazo } }
+  }
+  const efectos = efectosDeRestaurarDesde(data)
+  return efectos === null ? fallo('inesperado', NO_SE_LEYO_LO_QUE_CAMBIA) : ok(efectos)
 }

@@ -106,7 +106,12 @@ export function CabeceraDeLaGuardada({
         </div>
         <AccionesDeLaCabecera guardable={guardable} principal={principal} />
       </div>
-      <RevisionesDeLaCotizacion cotizacionId={id} numero={numero} version={actualizadoEn} />
+      <RevisionesDeLaCotizacion
+        cotizacionId={id}
+        numero={numero}
+        version={actualizadoEn}
+        puedeRestaurar={guardable}
+      />
       {acciones}
       <CadenaDeVersiones version={version} cadena={cadena} />
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-(length:--text-sm) [overflow-wrap:anywhere] text-(--color-ink-soft)">
