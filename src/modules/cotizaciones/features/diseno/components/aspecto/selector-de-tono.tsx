@@ -16,14 +16,23 @@ type Props = {
   colores: readonly Tono[]
   ocupado: boolean
   error?: string | undefined
+  // La opción que quita la clave («Sin color»; en una celda, «Como su grupo (Verde)»).
+  sinValor?: string
+  // El tono que rige sin uno propio (el del grupo de una celda): su muestra queda en el mismo lugar, así nada salta al cambiar.
+  heredado?: string | undefined
   alCambiar: (tono: string | null) => void
 }
 
-// «Sin color», los tonos del catálogo por nombre y, si el diseño nombra uno que el catálogo no tiene (o no se leyó), ese también para poder cambiarlo.
-function opcionesDeTono(valor: string | undefined, catalogo: readonly TonoDelCatalogo[] | null) {
+// La opción sin valor, los tonos del catálogo por nombre y, si el diseño nombra uno que el catálogo no tiene (o no se leyó), ese también para poder
+// cambiarlo.
+function opcionesDeTono(
+  valor: string | undefined,
+  catalogo: readonly TonoDelCatalogo[] | null,
+  sinValor: string,
+) {
   const conocido = catalogo?.some((t) => t.clave === valor) ?? false
   return [
-    { valor: AUTOMATICO, etiqueta: 'Sin color' },
+    { valor: AUTOMATICO, etiqueta: sinValor },
     ...(catalogo ?? []).map((t) => ({ valor: t.clave, etiqueta: t.nombre })),
     ...(valor === undefined || conocido
       ? []
@@ -31,7 +40,7 @@ function opcionesDeTono(valor: string | undefined, catalogo: readonly TonoDelCat
   ]
 }
 
-// El color de una sección o de la cabecera: un tono del catálogo (nunca un hex). Uno que el diseño nombra y el catálogo ya no tiene se muestra para cambiarlo.
+// El color de una sección, de la cabecera o de una celda: un tono del catálogo (nunca un hex). Uno que el diseño nombra y el catálogo ya no tiene se muestra para cambiarlo.
 export function SelectorDeTono({
   nombre,
   valor,
@@ -39,10 +48,12 @@ export function SelectorDeTono({
   colores,
   ocupado,
   error,
+  sinValor = 'Sin color',
+  heredado,
   alCambiar,
 }: Props) {
-  const opciones = opcionesDeTono(valor, catalogo)
-  const muestra = colores.find((t) => t.clave === valor)
+  const opciones = opcionesDeTono(valor, catalogo, sinValor)
+  const muestra = colores.find((t) => t.clave === (valor ?? heredado))
   const ayuda = catalogo === null ? SIN_CATALOGO : undefined
   return (
     <div className="grid min-w-0 gap-1.5">

@@ -4,7 +4,7 @@ import type { SeccionDeDiseno } from '../../../../entities/diseno'
 import { seccionAdmiteNivel } from '../../../../entities/diseno/admite-nivel'
 import { CamposDelAspectoDeLaSeccion, errorDe } from '../aspecto'
 import { CamposDeLaSeccion } from '../campos-de-la-seccion'
-import { NuevoColorDeLaSeccion } from '../nuevo-color/nuevo-color-de-la-seccion'
+import { NuevoColorDeLaPieza } from '../nuevo-color/nuevo-color-de-la-pieza'
 import { errorDelAspecto, lugarEnElInspector, type ApoyoDelInspector } from './apoyo-del-inspector'
 
 type Props = { seccion: SeccionDeDiseno; apoyo: ApoyoDelInspector }
@@ -50,7 +50,7 @@ export function InspectorDeLaSeccion({ seccion, apoyo }: Props) {
           }}
           bajoElColor={
             apoyo.alCrearColor === null || apoyo.catalogo === null ? null : (
-              <NuevoColorDeLaSeccion
+              <NuevoColorDeLaPieza
                 catalogo={apoyo.catalogo}
                 idDelSelector={`${seccion.id}-aspecto-tono`}
                 ocupado={editor.ocupado}
