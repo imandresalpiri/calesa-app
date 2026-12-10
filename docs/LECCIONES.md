@@ -171,6 +171,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Foco: tras un envío que apaga el campo enfocado, al resultado; un ancla desde un menú `⋯` enfoca cuando el menú se cerró (devuelve el foco a su botón).
 - Título del servidor destino de un ancla: queda en el servidor; la isla diferida pone lo suyo con `createPortal` en una ranura.
 - Foco al montar: nunca se lo quita a lo ya enfocado en su zona (`ZonaDelHilo`); en un drawer, tras ocultar el campo enfocado, se repone un cuadro después (Base UI lo lleva antes al contenedor).
+- Foco que llega tras desmontar lo enfocado en un modal (la espera se va con su «Cancelar»): se da por puesto cuando el campo lo conserva un cuadro después, nunca al llamar a `focus()` (Base UI lo devuelve al contenedor en el cuadro siguiente; con cuadros más lentos que el intervalo, se lo quita al campo: `useFocoAlLlegarAbierto`).
 - Barra `sticky bottom-0` que aparece al tipear: desplaza para dejar el campo a la vista (`BarraDeCambiosSinGuardar`).
 - `DropdownMenuSubTrigger`: `openOnHover={false}`.
 - `autocomplete="off"` en un `type="password"`: sólo a mano (Chrome lo ignora y Playwright no lo reproduce).
