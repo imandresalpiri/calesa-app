@@ -214,8 +214,8 @@ radios que guardan al elegir, `menu.accion_rapida`). Una que ya no puede hacer s
     ficha» (con «Reintentar») miden lo mismo.
   - **Cotizaciones del lead y del vehículo** (bloque): **fila de tarjetas** (glosario) de las **últimas 10** que se ven (en el vehículo, la
     aprobada primero) y «Ver más» (`/cotizaciones?lead=` o `?vehiculo=`); un clic abre el resumen (`?cotizacion=`). En el vehículo,
-    **«Aprobar esta»** (`cotizaciones.aprobar`) y casillas para **«Comparar»** 2 o 3. Cada tarjeta lleva «Compartir» y el «⋯» del listado (sin «Compartir»;
-    diálogos en `?panel=…&para=<id>`); su imagen abre `?visor=imagen-de-la-ficha-<id>`.
+    **«Aprobar esta»** (`cotizaciones.aprobar`) y casillas para **«Comparar»** 2 o 3. La imagen y el «⋯» de cada tarjeta, como en
+    `/cotizaciones`.
   - **De este vehículo** (bloque de la guardada y pestaña del resumen): las del mismo vehículo que se ven; **la que se mira va primera**
     (fondo de selección, borde y «Esta · la que estás viendo»), después la final o aprobada y el resto; de a 10 hasta 100 («Ver todas en
     Cotizaciones»). Insignias «Aprobada», «Final», «Vencida»; «Aprobar esta» (una inválida no, una vencida sí; con una final, apagada:
