@@ -14,13 +14,24 @@ type Props = {
   etiquetas: readonly Etiqueta[]
   // En la ficha la estrella ya es un botón: no se repite.
   conFavorito?: boolean
+  // En la tarjeta de la lista: cuántas etiquetas a la vista antes de «+N» (sin esto, todas).
+  maximoDeEtiquetas?: number
   className?: string
 }
 
 // Lo que quien mira marcó en el lead, dicho con texto: «Favorito», «Tachado» y sus etiquetas. Nada
 // de esto lo ve otra persona. Sin marcas no dibuja nada.
-export function InsigniasDeMarcas({ marcas, etiquetas, conFavorito = true, className }: Props) {
+export function InsigniasDeMarcas({
+  marcas,
+  etiquetas,
+  conFavorito = true,
+  maximoDeEtiquetas,
+  className,
+}: Props) {
   const delLead = etiquetasDelLead(marcas.etiquetas, etiquetas)
+  const aLaVista = delLead.slice(0, maximoDeEtiquetas)
+  const resto = delLead.slice(aLaVista.length)
+  const nombresDelResto = resto.map((etiqueta) => etiqueta.nombre).join(', ')
   const favorito = conFavorito && marcas.esFavorito
   if (!favorito && !marcas.estaTachado && delLead.length === 0) {
     return null
@@ -38,9 +49,15 @@ export function InsigniasDeMarcas({ marcas, etiquetas, conFavorito = true, class
           {ETIQUETA_DE_TACHADO}
         </span>
       ) : null}
-      {delLead.map((etiqueta) => (
-        <InsigniaDeEtiqueta key={etiqueta.id} etiqueta={etiqueta} />
+      {aLaVista.map((etiqueta) => (
+        <InsigniaDeEtiqueta key={etiqueta.id} etiqueta={etiqueta} className="min-w-0" />
       ))}
+      {resto.length === 0 ? null : (
+        <span title={nombresDelResto} className="shrink-0 text-(length:--text-xs)">
+          +{resto.length}
+          <span className="sr-only">{` más: ${nombresDelResto}`}</span>
+        </span>
+      )}
     </span>
   )
 }

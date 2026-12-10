@@ -2,7 +2,7 @@
 // abiertas tiene, de quién es, qué tan urgente se ve y su pista de etapas. La base trae el último seguimiento (`leads_vista`) y, por una llamada con los
 // ids de la página, las oportunidades, el nombre del dueño y la pista (`leads_de_la_pagina()`); acá sólo se leen y se dicen en palabras. Cero I/O.
 import { z } from 'zod'
-import { fechaRelativa } from '@/shared/lib/fechas'
+import { diasDeCalendario, fechaRelativa } from '@/shared/lib/fechas'
 import type { PistaDeLaTarjeta } from './pista-de-etapas'
 
 // Lo que `leads_de_la_pagina()` trae de cada lead de la página.
@@ -20,10 +20,15 @@ export type DatosDeTarjeta = {
 // Hasta cuántas se dicen: pasado esto la tarjeta escribe «9+» (un número que se muestra nunca es un total exacto).
 export const TOPE_DE_OPORTUNIDADES = 9
 
-const MS_POR_DIA = 86_400_000
+// Contra qué se cuenta: el instante de la página y la zona de la empresa.
+type Contexto = { ahora: Date; zona: string }
 
-// Los días completos desde el último seguimiento. Nulo = nunca se le contactó. Un seguimiento «en el futuro» (relojes) es 0.
-export function diasSinContacto(ultimoSeguimientoEn: string | null, ahora: Date): number | null {
+// Los días de calendario (en la zona de la empresa) desde el último seguimiento: así «Hoy» y «Ayer» son verdad. Nulo = nunca se le contactó.
+// Un seguimiento «en el futuro» (relojes) es 0.
+export function diasSinContacto(
+  ultimoSeguimientoEn: string | null,
+  { ahora, zona }: Contexto,
+): number | null {
   if (ultimoSeguimientoEn === null) {
     return null
   }
@@ -31,7 +36,7 @@ export function diasSinContacto(ultimoSeguimientoEn: string | null, ahora: Date)
   if (Number.isNaN(en)) {
     return null
   }
-  return Math.max(0, Math.floor((ahora.getTime() - en) / MS_POR_DIA))
+  return Math.max(0, diasDeCalendario(new Date(en), ahora, zona))
 }
 
 // Qué tan urgente se ve el lado derecho: muchos días o nunca contactado, rojizo; una semana o más, de aviso; reciente, neutro. Siempre va con texto.
@@ -46,36 +51,54 @@ export function urgenciaDeContacto(dias: number | null): UrgenciaDeContacto {
   return dias >= DIAS_DE_URGENCIA_MEDIA ? 'media' : 'baja'
 }
 
-// El lado derecho: el número grande y lo que dice debajo («21» y «días sin contacto»; «Nunca contactado» sin número; «hoy» si fue hace menos de un día).
-export function resumenDeContacto(dias: number | null): { numero: string | null; texto: string } {
+// El texto grande del lado derecho.
+export function textoDeContacto(dias: number | null): string {
   if (dias === null) {
-    return { numero: null, texto: 'Nunca contactado' }
+    return 'Nunca contactado'
   }
   if (dias === 0) {
-    return { numero: '0', texto: 'días sin contacto' }
+    return 'Hoy'
   }
-  return { numero: String(dias), texto: dias === 1 ? 'día sin contacto' : 'días sin contacto' }
+  return dias === 1 ? 'Ayer' : `Hace ${String(dias)} días`
 }
 
-// «Hace 21 días», «hace 1 día»; menos de un día, lo relativo de siempre («hace 3 horas»).
-export function haceCuantoSeLeContacto(
-  ultimoSeguimientoEn: string,
-  contexto: { ahora: Date; zona: string },
-): string {
-  const dias = diasSinContacto(ultimoSeguimientoEn, contexto.ahora)
+// Un nombre del catálogo dentro de una frase: «Llamada» → «llamada». El que trae otra mayúscula en su primera palabra («WhatsApp», «SMS») queda igual.
+function enMinuscula(nombre: string): string {
+  const [primera = ''] = nombre.split(' ')
+  const resto = primera.slice(1)
+  return resto === resto.toLocaleLowerCase('es')
+    ? nombre.charAt(0).toLocaleLowerCase('es') + nombre.slice(1)
+    : nombre
+}
+
+// Lo chico bajo el texto grande: «sin seguimientos», o el tipo del último («llamada», «WhatsApp»). Nulo si hay seguimientos pero su tipo no se
+// puede decir (el último es privado de otra persona, o el tipo no está en el catálogo).
+export function detalleDeContacto(
+  ultimoSeguimientoEn: string | null,
+  nombreDelTipo: string | null,
+): string | null {
+  if (ultimoSeguimientoEn === null) {
+    return 'sin seguimientos'
+  }
+  return nombreDelTipo === null ? null : enMinuscula(nombreDelTipo)
+}
+
+// «Hace 21 días», «hace 1 día»; el mismo día, lo relativo de siempre («hace 3 horas»).
+export function haceCuantoSeLeContacto(ultimoSeguimientoEn: string, contexto: Contexto): string {
+  const dias = diasSinContacto(ultimoSeguimientoEn, contexto)
   if (dias !== null && dias >= 1) {
     return `hace ${String(dias)} ${dias === 1 ? 'día' : 'días'}`
   }
   return fechaRelativa(ultimoSeguimientoEn, { ...contexto, numerico: true })
 }
 
-// «Sin oportunidades», «1 oportunidad», «3 oportunidades», «9+ oportunidades». Sin dato (la lectura falló) no se dice nada.
+// «Sin oportunidad», «1 oportunidad», «3 oportunidades», «9+ oportunidades». Sin dato (la lectura falló) no se dice nada.
 export function textoDeOportunidades(abiertas: number | null): string | null {
   if (abiertas === null) {
     return null
   }
   if (abiertas <= 0) {
-    return 'Sin oportunidades'
+    return 'Sin oportunidad'
   }
   if (abiertas === 1) {
     return '1 oportunidad'
@@ -83,6 +106,20 @@ export function textoDeOportunidades(abiertas: number | null): string | null {
   return abiertas > TOPE_DE_OPORTUNIDADES
     ? `${String(TOPE_DE_OPORTUNIDADES)}+ oportunidades`
     : `${String(abiertas)} oportunidades`
+}
+
+// Por qué quien mira no puede anotar un seguimiento desde la tarjeta; nulo si puede. La cartera manda sobre el permiso, como en la pista.
+export function motivoParaNoAnotar({
+  enCartera,
+  puedeEditar,
+}: {
+  enCartera: boolean
+  puedeEditar: boolean
+}): string | null {
+  if (!enCartera) {
+    return 'Para anotar, el lead tiene que estar en tu cartera.'
+  }
+  return puedeEditar ? null : 'Para anotar necesitas permiso para editar leads.'
 }
 
 // Las iniciales de un nombre: la primera letra de las dos primeras palabras («Pablo Ríos» → «PR»; «Ana» → «A»), en mayúscula.

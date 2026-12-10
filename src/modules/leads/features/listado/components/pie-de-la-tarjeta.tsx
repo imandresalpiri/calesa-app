@@ -1,40 +1,66 @@
 'use client'
 
-import { StarIcon, StrikethroughIcon } from 'lucide-react'
-import { cn } from 'cn'
+import { NumeroDeLead } from '@/shared/ui/numero-de-lead'
+import type { TipoDeLeadEnCatalogo } from '../../../entities/catalogos'
+import type { Etiqueta } from '../../../entities/etiqueta'
+import type { FilaDeLead } from '../../../entities/listado'
+import { InsigniasDeMarcas } from '../../marcas/components/insignias-de-marcas'
 import type { Marcas } from '../../marcas/hooks/use-marcas'
+import type { useCambiarTipo } from '../hooks/use-cambiar-tipo'
+import { CambiarTipo } from './cambiar-tipo'
+import { ChipDelDueno } from './chip-del-dueno'
+import { CoincidenciaDelNumero } from './coincidencia-del-numero'
+import { BotonTachar } from './marcas-de-tarjeta'
+import { VistoDeLaTarjeta } from './visto-de-la-tarjeta'
 
-const BOTON =
-  'inline-flex size-[44px] items-center justify-center rounded-(--radius-md) text-(--color-ink-soft) outline-none hover:bg-(--color-surface-3) hover:text-(--color-ink) focus-visible:shadow-(--shadow-focus) disabled:opacity-60 md:size-8'
+// Cuántas etiquetas muestra la tarjeta antes de «+N».
+const ETIQUETAS_A_LA_VISTA = 2
 
-// Tachar y favorito de quien mira, como botones del pie de la tarjeta (los mismos pedidos que del «⋯»: `useMarcas` es de la tarjeta y los comparte).
-// Son interruptores con su estado (`aria-pressed`) y nombre dicho con texto; el favorito lleva la estrella llena.
-export function MarcasDelPie({ marcas, nombre }: { marcas: Marcas; nombre: string }) {
-  const { esFavorito, estaTachado } = marcas.marcas
+type Props = {
+  lead: FilaDeLead
+  marcas: Marcas
+  etiquetas: readonly Etiqueta[]
+  usuarioId: string
+  numeroBuscado: number | null
+  tipos: readonly TipoDeLeadEnCatalogo[]
+  // Nulo sin permiso o sin el lead en la cartera: sin «Cambiar tipo».
+  cambio: ReturnType<typeof useCambiarTipo> | null
+}
+
+// El pie de la tarjeta, chico y en gris: número, dueño, etiquetas, «Último visto»/«Visto», «Cambiar tipo» y tachar. Los datos van en una sola línea
+// (las etiquetas se cortan antes que partirla: todas las tarjetas miden lo mismo) y, bajo 48 rem, las acciones van en la de abajo. Con el texto al 200 %
+// los datos se parten en líneas.
+export function PieDeLaTarjeta(props: Props) {
+  const { lead, marcas, etiquetas, usuarioId, numeroBuscado, tipos, cambio } = props
   return (
-    <>
-      <button
-        type="button"
-        aria-pressed={estaTachado}
-        aria-label={`Tachar a ${nombre}`}
-        title={estaTachado ? 'Quitar el tachado' : 'Tachar'}
-        disabled={marcas.enCurso.tachado}
-        className={cn(BOTON, estaTachado && 'bg-(--color-surface-3) text-(--color-ink)')}
-        onClick={() => void marcas.tachado(!estaTachado)}
-      >
-        <StrikethroughIcon aria-hidden className="size-4" />
-      </button>
-      <button
-        type="button"
-        aria-pressed={esFavorito}
-        aria-label={`Favorito: ${nombre}`}
-        title={esFavorito ? 'Quitar de favoritos' : 'Marcar como favorito'}
-        disabled={marcas.enCurso.favorito}
-        className={cn(BOTON, esFavorito && 'text-(--color-aviso-ink)')}
-        onClick={() => void marcas.favorito(!esFavorito)}
-      >
-        <StarIcon aria-hidden className={cn('size-4', esFavorito && 'fill-current')} />
-      </button>
-    </>
+    <div className="mt-auto flex min-w-0 flex-col gap-x-2 text-(length:--text-xs) text-(--color-ink-soft) @3xl:flex-row @3xl:items-center">
+      <div className="flex min-h-6 min-w-0 flex-1 items-center gap-x-2 gap-y-1 overflow-hidden whitespace-nowrap @max-[16rem]:flex-wrap">
+        <NumeroDeLead numeros={lead.numeros} className="tabular-nums" />
+        <CoincidenciaDelNumero
+          numeros={lead.numeros}
+          buscado={numeroBuscado}
+          className="whitespace-normal"
+        />
+        <ChipDelDueno
+          duenoId={lead.duenoId}
+          duenoNombre={lead.tarjeta?.duenoNombre ?? null}
+          usuarioId={usuarioId}
+        />
+        <InsigniasDeMarcas
+          marcas={marcas.marcas}
+          etiquetas={etiquetas}
+          conFavorito={false}
+          maximoDeEtiquetas={ETIQUETAS_A_LA_VISTA}
+          className="min-w-0 flex-nowrap @max-[16rem]:flex-wrap"
+        />
+        <VistoDeLaTarjeta id={lead.id} solo="texto" />
+      </div>
+      <div className="flex min-h-[44px] shrink-0 items-center justify-between gap-1 md:min-h-8 @3xl:justify-end">
+        {cambio ? <CambiarTipo lead={lead} tipos={tipos} cambio={cambio} /> : null}
+        <span className="ml-auto flex">
+          <BotonTachar marcas={marcas} nombre={lead.nombre} />
+        </span>
+      </div>
+    </div>
   )
 }

@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   chipDelDueno,
   datosDeTarjetaDesde,
+  detalleDeContacto,
   diasSinContacto,
   haceCuantoSeLeContacto,
   inicialesDe,
-  resumenDeContacto,
+  motivoParaNoAnotar,
+  textoDeContacto,
   textoDeOportunidades,
   urgenciaDeContacto,
 } from './tarjeta-de-lead'
@@ -15,34 +17,58 @@ const ZONA = 'America/La_Paz'
 const hace = (dias: number, horas = 0) =>
   new Date(AHORA.getTime() - (dias * 24 + horas) * 3_600_000).toISOString()
 
+const contexto = { ahora: AHORA, zona: ZONA }
+
 describe('días sin contacto', () => {
-  it('cuenta días completos desde el último seguimiento', () => {
-    expect(diasSinContacto(hace(21), AHORA)).toBe(21)
-    expect(diasSinContacto(hace(21, 23), AHORA)).toBe(21)
-    expect(diasSinContacto(hace(1), AHORA)).toBe(1)
-    expect(diasSinContacto(hace(0, 5), AHORA)).toBe(0)
+  it('cuenta días de calendario en la zona de la empresa desde el último seguimiento', () => {
+    expect(diasSinContacto(hace(21), contexto)).toBe(21)
+    expect(diasSinContacto(hace(1), contexto)).toBe(1)
+    expect(diasSinContacto(hace(0, 5), contexto)).toBe(0)
+    // 12 horas antes de las 11:00 de La Paz es la noche anterior: ya es «ayer».
+    expect(diasSinContacto(hace(0, 12), contexto)).toBe(1)
+    // 03:00 UTC del 30 es el 29 en La Paz.
+    expect(diasSinContacto('2026-11-30T03:00:00Z', contexto)).toBe(1)
   })
 
   it('sin seguimientos o con una fecha ilegible, nunca contactado (nulo)', () => {
-    expect(diasSinContacto(null, AHORA)).toBeNull()
-    expect(diasSinContacto('no es una fecha', AHORA)).toBeNull()
+    expect(diasSinContacto(null, contexto)).toBeNull()
+    expect(diasSinContacto('no es una fecha', contexto)).toBeNull()
   })
 
   it('un seguimiento en el futuro cuenta cero días', () => {
-    expect(diasSinContacto(hace(-2), AHORA)).toBe(0)
+    expect(diasSinContacto(hace(-2), contexto)).toBe(0)
   })
 
-  it('lo dice con número y texto, o «Nunca contactado» sin número', () => {
-    expect(resumenDeContacto(21)).toEqual({ numero: '21', texto: 'días sin contacto' })
-    expect(resumenDeContacto(1)).toEqual({ numero: '1', texto: 'día sin contacto' })
-    expect(resumenDeContacto(0)).toEqual({ numero: '0', texto: 'días sin contacto' })
-    expect(resumenDeContacto(null)).toEqual({ numero: null, texto: 'Nunca contactado' })
+  it('el texto grande dice «Nunca contactado», «Hoy», «Ayer» o «Hace N días»', () => {
+    expect(textoDeContacto(null)).toBe('Nunca contactado')
+    expect(textoDeContacto(0)).toBe('Hoy')
+    expect(textoDeContacto(1)).toBe('Ayer')
+    expect(textoDeContacto(21)).toBe('Hace 21 días')
   })
 
-  it('«hace N días» desde un día; antes, lo relativo de siempre', () => {
-    expect(haceCuantoSeLeContacto(hace(21), { ahora: AHORA, zona: ZONA })).toBe('hace 21 días')
-    expect(haceCuantoSeLeContacto(hace(1), { ahora: AHORA, zona: ZONA })).toBe('hace 1 día')
-    expect(haceCuantoSeLeContacto(hace(0, 3), { ahora: AHORA, zona: ZONA })).toMatch(/hace 3 horas/)
+  it('lo chico dice «sin seguimientos» o el tipo del último, en minúscula salvo los nombres propios', () => {
+    expect(detalleDeContacto(null, null)).toBe('sin seguimientos')
+    expect(detalleDeContacto(hace(1), 'Llamada')).toBe('llamada')
+    expect(detalleDeContacto(hace(1), 'Visita en tienda')).toBe('visita en tienda')
+    expect(detalleDeContacto(hace(1), 'WhatsApp')).toBe('WhatsApp')
+    expect(detalleDeContacto(hace(1), 'SMS')).toBe('SMS')
+    // Privado de otra persona: sólo cuándo.
+    expect(detalleDeContacto(hace(1), null)).toBeNull()
+  })
+
+  it('«hace N días» desde un día; el mismo día, lo relativo de siempre', () => {
+    expect(haceCuantoSeLeContacto(hace(21), contexto)).toBe('hace 21 días')
+    expect(haceCuantoSeLeContacto(hace(1), contexto)).toBe('hace 1 día')
+    expect(haceCuantoSeLeContacto(hace(0, 3), contexto)).toMatch(/hace 3 horas/)
+  })
+})
+
+describe('anotar desde la tarjeta', () => {
+  it('con la cartera y el permiso se puede; si no, dice por qué', () => {
+    expect(motivoParaNoAnotar({ enCartera: true, puedeEditar: true })).toBeNull()
+    expect(motivoParaNoAnotar({ enCartera: false, puedeEditar: true })).toMatch(/en tu cartera/)
+    expect(motivoParaNoAnotar({ enCartera: false, puedeEditar: false })).toMatch(/en tu cartera/)
+    expect(motivoParaNoAnotar({ enCartera: true, puedeEditar: false })).toMatch(/permiso/)
   })
 })
 
@@ -59,7 +85,7 @@ describe('urgencia', () => {
 
 describe('oportunidades abiertas', () => {
   it('dice sin, una, varias y el tope «9+»', () => {
-    expect(textoDeOportunidades(0)).toBe('Sin oportunidades')
+    expect(textoDeOportunidades(0)).toBe('Sin oportunidad')
     expect(textoDeOportunidades(1)).toBe('1 oportunidad')
     expect(textoDeOportunidades(2)).toBe('2 oportunidades')
     expect(textoDeOportunidades(9)).toBe('9 oportunidades')
