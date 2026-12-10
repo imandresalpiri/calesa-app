@@ -142,6 +142,8 @@ export type Database = {
           locale: string
           logo_oscuro_ruta: string | null
           logo_ruta: string | null
+          menu_logo: string | null
+          menu_mostrar: string
           moneda_base: string
           nit: string | null
           nombre: string
@@ -175,6 +177,8 @@ export type Database = {
           locale?: string
           logo_oscuro_ruta?: string | null
           logo_ruta?: string | null
+          menu_logo?: string | null
+          menu_mostrar?: string
           moneda_base?: string
           nit?: string | null
           nombre?: string
@@ -207,6 +211,8 @@ export type Database = {
           locale?: string
           logo_oscuro_ruta?: string | null
           logo_ruta?: string | null
+          menu_logo?: string | null
+          menu_mostrar?: string
           moneda_base?: string
           nit?: string | null
           nombre?: string
@@ -12328,6 +12334,10 @@ export type Database = {
         Args: { p_actualizado_en_esperado: string; p_leyenda: string }
         Returns: string
       }
+      empresa_guardar_menu_lateral: {
+        Args: { p_actualizado_en_esperado: string; p_logo: string; p_mostrar: string }
+        Returns: string
+      }
       empresa_guardar_vista_de_compartir: {
         Args: { p_actualizado_en_esperado: string; p_vista: string }
         Returns: string
@@ -14348,6 +14358,8 @@ export type Database = {
           locale: string
           logo_oscuro_ruta: string
           logo_ruta: string
+          menu_logo_ruta: string
+          menu_mostrar: string
           moneda_base: string
           nombre: string
           primer_registro: boolean

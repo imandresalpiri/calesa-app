@@ -540,6 +540,10 @@ do $$ declare a record; begin
   if a.registro_abierto or a.primer_registro then raise exception 'con personas y registro cerrado no se ofrece crear cuenta: %', a; end if;
   -- Trae el logo oscuro como el normal (aquí no hay ninguno): leer el campo falla si la función no lo devuelve.
   if a.logo_oscuro_ruta is not null then raise exception 'ajustes_acceso trajo un logo oscuro que nadie guardó: %', a; end if;
+  -- El menú lateral de fábrica: logo y nombre, con el Principal (leer los campos falla si la función no los devuelve).
+  if a.menu_mostrar is distinct from 'logo_y_nombre' or a.menu_logo_ruta is not null then
+    raise exception 'ajustes_acceso no trajo el menú lateral de fábrica: %', a;
+  end if;
   begin
     perform 1 from public.ajustes_empresa;
     raise exception 'anon leyó ajustes_empresa';
