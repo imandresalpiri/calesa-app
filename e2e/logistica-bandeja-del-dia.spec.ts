@@ -81,7 +81,7 @@ test('E2E los grupos con su número y la acción de cada fila', async ({ page },
   const porAprobar = grupo(page, 'por_aprobar').getByRole('listitem')
   await expect(
     porAprobar.getByRole('link', { name: terreno.conBl.titulo, exact: true }),
-  ).toHaveAccessibleDescription(/^E2E BL bandeja .+ · subido (recién|hace \d+ (min|h))$/)
+  ).toHaveAccessibleDescription(/^E2E BL bandeja .+ · subido hace (un momento|\d+ (min|h))$/)
   const altos = await page
     .locator('section[data-grupo] li')
     .evaluateAll((lis) => lis.map((li) => Math.round(li.getBoundingClientRect().height)))

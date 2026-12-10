@@ -29,7 +29,7 @@ function conArticulo(relativa: string): string {
 function hace(iso: string, ahora: Date, zona: string): string {
   const segundos = Math.floor((ahora.getTime() - Date.parse(iso)) / 1000)
   if (Number.isNaN(segundos)) return ESTE_DIA
-  if (segundos < 60) return 'recién'
+  if (segundos < 60) return 'hace un momento'
   if (segundos < 3600) return `hace ${Math.floor(segundos / 60)} min`
   if (segundos < 86_400) return `hace ${Math.floor(segundos / 3600)} h`
   return conArticulo(fechaRelativa(iso, { zona, ahora }))
@@ -98,8 +98,12 @@ export function detalleDeLaFila(fila: FilaDeLaBandeja, ahora: Date, zona: string
         ]),
       }
     case 'por_vencer':
+      // El botón dice «Renovar» en los dos casos: cuando lo que toca es pedirlo, se lee en la fila.
       return {
-        texto: `${vence(fila.venceEl, ahora, zona)}: ${fila.tipo}`,
+        texto: unidos([
+          `${vence(fila.venceEl, ahora, zona)}: ${fila.tipo}`,
+          fila.modo === 'solicitar' ? 'pide uno nuevo' : null,
+        ]),
         completo: unidos([
           `${fila.tipo} vence el ${dia(fila.venceEl, zona)}`,
           fila.modo === 'renovar' ? 'sube el nuevo para renovarlo' : 'pide uno nuevo',

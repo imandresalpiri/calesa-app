@@ -82,7 +82,7 @@ describe('detalleDeLaFila', () => {
 
   it('un documento por aprobar dice hace cuánto se subió, con la fecha completa aparte', () => {
     const subido = (creadoEn: string) => texto({ ...porAprobar, creadoEn })
-    expect(subido('2026-11-14T11:59:40Z')).toBe('BL · subido recién')
+    expect(subido('2026-11-14T11:59:40Z')).toBe('BL · subido hace un momento')
     expect(subido('2026-11-14T11:40:00Z')).toBe('BL · subido hace 20 min')
     expect(subido('2026-11-14T10:00:00Z')).toBe('BL · subido hace 2 h')
     expect(subido('2026-11-13T09:00:00Z')).toBe('BL · subido ayer')
@@ -98,6 +98,9 @@ describe('detalleDeLaFila', () => {
     expect(vence('2026-11-13')).toBe('Venció: Seguro')
     expect(completo(porVencer)).toMatch(/^Seguro vence el .* · sube el nuevo para renovarlo$/)
     expect(completo({ ...porVencer, modo: 'solicitar' })).toContain('pide uno nuevo')
+    expect(texto({ ...porVencer, modo: 'solicitar', venceEl: '2026-11-17' })).toBe(
+      'Vence en 3 días: Seguro · pide uno nuevo',
+    )
   })
 
   it('una llegada dice la ETA; una salida, que zarpa hoy; una subasta, desde cuándo', () => {
