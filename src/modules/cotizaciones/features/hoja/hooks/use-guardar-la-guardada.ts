@@ -28,6 +28,10 @@ export type EdicionDeLaHoja = {
   cambiaVehiculo: boolean
   // El panel donde se escribe el título (`?panel=vehiculo`; el nombre lo pasa `src/app`): «Elegir otro vehículo» lo abre.
   panelDelTitulo?: string | undefined
+  // El lead elegido para ponerlo o cambiarlo (`leadParaGuardar()`); nulo o sin él, no se toca.
+  leadNuevo?: string | null | undefined
+  // El panel del cliente, si quien mira puede cambiarlo: «Elegir otro cliente» lo abre.
+  panelDelCliente?: string | undefined
 }
 
 // Lo tipeado y sin guardar, o un guardado pendiente; sin guardado (la nueva, o quien sólo ve) no hay cambios que esperar.
@@ -39,16 +43,20 @@ const descartoLoTipeado = (
   overrides: ReadonlyMap<string, number>,
 ) => respuesta?.descartados.some((d) => overrides.has(d.id)) ?? false
 
-// Lo tipeado, «Ver total Bs», el título y el vehículo son lo que se abrió.
+// Lo tipeado, «Ver total Bs», el título y lo elegido (el vehículo y el cliente) son lo que se abrió.
 const sinCambiosEn = (
   h: ReturnType<typeof useHoja>,
   tituloCambio: boolean,
-  vehiculoCambio: boolean,
+  ...otroElegido: boolean[]
 ) =>
   entradasIguales(h.entradas, h.iniciales) &&
   h.verTotalBs === h.verTotalBsInicial &&
   !tituloCambio &&
-  !vehiculoCambio
+  !otroElegido.includes(true)
+
+// El cliente elegido para ponerlo o cambiarlo: también es un cambio que guardar, y viaja sólo entonces.
+const leadElegidoEn = (edicion: EdicionDeLaHoja | null) =>
+  edicion?.leadNuevo ? { leadId: edicion.leadNuevo } : null
 
 // El título de la guardada que edita, con el vehículo de la hoja; sin edición, nada que pedir.
 const tituloDe = (titulo: TituloDeLaCotizacion | null, edicion: EdicionDeLaHoja | null) =>
@@ -59,8 +67,8 @@ const cambiaElVehiculo = (edicion: EdicionDeLaHoja | null) =>
   edicion !== null && edicion.vehiculoId !== edicion.cotizacion.vehiculoId
 
 // Lo que la hoja de una cotización guardada pone para guardar (4.15-3, C8): el motivo para no hacerlo y cómo arma el pedido con el total al día (las entradas que ese recálculo
-// calculó, P8). Guardar no pide cliente ni vehículo: el cliente no se toca y el vehículo es el de la hoja (el guardado o el elegido, T315); sin vehículo pide el título (T307),
-// que se escribe en el panel del vehículo. **Sin cambios no hay nada que guardar** (cambiar el título o el vehículo es un cambio), salvo dos casos en que «Guardar» está
+// calculó, P8). Guardar no pide cliente ni vehículo: el cliente viaja sólo si se eligió otro y el vehículo es el de la hoja (el guardado o el elegido, T315); sin vehículo pide el título (T307),
+// que se escribe en el panel del vehículo. **Sin cambios no hay nada que guardar** (cambiar el título, el vehículo o el cliente es un cambio), salvo dos casos en que «Guardar» está
 // encendido: hay un pendiente (se reenvía tal cual, 4-21) o
 // lo de hoy no es lo guardado (`diferido`, C11: guardar lo deja con lo de hoy).
 export function useGuardarLaGuardada({
@@ -79,7 +87,8 @@ export function useGuardarLaGuardada({
   const titulo = tituloDe(useTituloDeLaCotizacion(), edicion)
   const total = totalDelResumen(contexto)
   const cambiaVehiculo = cambiaElVehiculo(edicion)
-  const sinCambios = sinCambiosEn(h, titulo.cambio, cambiaVehiculo)
+  const delLead = leadElegidoEn(edicion)
+  const sinCambios = sinCambiosEn(h, titulo.cambio, cambiaVehiculo, delLead !== null)
   const generico = motivoParaNoGuardar({
     estado: h.estado,
     falta: titulo.falta,
@@ -113,6 +122,7 @@ export function useGuardarLaGuardada({
               notas: edicion.cotizacion.notas,
               vehiculoId: edicion.vehiculoId,
               cambiaElVehiculo: cambiaVehiculo,
+              ...delLead,
             }
           : null,
       )

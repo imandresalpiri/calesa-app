@@ -172,6 +172,11 @@ describe('CabeceraDeLaGuardada: lo que va a la vista (T321)', () => {
     )
   })
 
+  it('una final no dice «Sólo lectura»: lo explica su franja', () => {
+    render(conMenu(<CabeceraDeLaGuardada {...props} clase="final" />, true))
+    expect(screen.queryByText('Sólo lectura: no puedes guardar esta cotización.')).toBeNull()
+  })
+
   it('las `acciones` de las áreas quedan fuera de la fila: sólo montan sus diálogos', () => {
     render(conMenu(<CabeceraDeLaGuardada {...props} acciones={<span>Diálogo de prueba</span>} />))
     const fila = screen.getByRole('heading', { level: 1 }).parentElement

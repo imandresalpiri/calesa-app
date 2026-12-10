@@ -34,6 +34,7 @@ export const esquemaDeGuardarEnPar = z.object({
     tituloManual: z.boolean(),
     vehiculoId: z.guid().nullable(),
     cambiaElVehiculo: z.boolean(),
+    leadId: z.guid().optional(),
   }),
   // Las etiquetas de las dos opciones: el aviso de un PT409 nombra la que cambió. No van a la base.
   etiquetas: dos(z.string().min(1).max(60)),

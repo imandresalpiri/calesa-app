@@ -33,6 +33,8 @@ type Props = {
   origen: string
   // Lo que quien mira ve del cliente y del vehículo: el que no se ve no se nombra.
   cliente: string | null
+  // El paso «Cliente» para ponerlo o cambiarlo (la barra de `leads`, que arma la página); sin él, sólo muestra.
+  clienteEditable?: ReactNode
   vehiculo: string | null
   // La tarjeta del vehículo con el título de la cotización (T307), ya armada por la página (`vehiculos` y `cotizaciones` no se conocen): reemplaza «Vehículo: X». Baja a su
   // lugar en la hoja por un portal (docs/GLOSARIO.md › «Lugar del vehículo»): aquí no ocupa nada.
@@ -41,6 +43,8 @@ type Props = {
   guardable: boolean
   // La cabecera quieta (`CabeceraQuieta`) que la ranura de la cabecera, junto a la barra, muestra antes de hidratar.
   reservaDeLaCabecera?: ReactNode
+  // Lo principal que un área suma a la fila de «Guardar» («Marcar final»), ya dibujado por la página.
+  principal?: ReactNode
   // Lo que las áreas suman al «⋯» (4.15-6b): sus líneas y sus diálogos, ya dibujados por la página; no dibujan nada a la vista.
   acciones?: ReactNode
   // Lo que un área suma después de la clase y de la vigencia (4.27-4): sus insignias, ya dibujadas por la página.
@@ -69,10 +73,12 @@ export function CabeceraDeLaGuardada({
   vencida,
   origen,
   cliente,
+  clienteEditable,
   vehiculo,
   barra,
   guardable,
   reservaDeLaCabecera = null,
+  principal,
   acciones,
   insignias,
   privada = false,
@@ -98,9 +104,18 @@ export function CabeceraDeLaGuardada({
         <div className="ml-auto md:order-last md:ml-0">
           <MenuDeLaGuardada cotizacionId={id} numero={numero} />
         </div>
-        <AccionesDeLaCabecera guardable={guardable} />
+        <AccionesDeLaCabecera
+          guardable={guardable}
+          esFinal={clase === 'final'}
+          principal={principal}
+        />
       </div>
-      <RevisionesDeLaCotizacion cotizacionId={id} numero={numero} version={actualizadoEn} />
+      <RevisionesDeLaCotizacion
+        cotizacionId={id}
+        numero={numero}
+        version={actualizadoEn}
+        puedeRestaurar={guardable}
+      />
       {acciones}
       <CadenaDeVersiones version={version} cadena={cadena} />
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-(length:--text-sm) [overflow-wrap:anywhere] text-(--color-ink-soft)">
@@ -117,7 +132,7 @@ export function CabeceraDeLaGuardada({
       </div>
       <PasosDeLaHoja
         clase={clase}
-        cliente={<TarjetaDelClienteDeSoloLectura nombre={cliente} />}
+        cliente={clienteEditable ?? <TarjetaDelClienteDeSoloLectura nombre={cliente} />}
         estado={estado}
         estadoConTab
       />
@@ -126,24 +141,36 @@ export function CabeceraDeLaGuardada({
   )
 }
 
-// Lo principal a la vista: el lugar de «Guardar» (lo llena la hoja por un portal) o, para quien no la puede guardar, «Sólo lectura» (P13); y «Compartir».
-function AccionesDeLaCabecera({ guardable }: { guardable: boolean }) {
+// Lo principal a la vista: el lugar de «Guardar» (lo llena la hoja por un portal) o, para quien no la puede guardar, «Sólo lectura» (P13; en una final no: lo dice su
+// franja); y «Compartir».
+function AccionesDeLaCabecera({
+  guardable,
+  esFinal,
+  principal,
+}: {
+  guardable: boolean
+  esFinal: boolean
+  principal: ReactNode
+}) {
   const compartir = useContext(ContextoDeLaVistaPrevia)?.compartir?.()
   const ponerRanura = useContext(ContextoDeLaRanura)
   return (
     <div
       data-acciones-de-la-cabecera=""
-      className="grid w-full auto-cols-fr grid-flow-col items-start gap-2 empty:hidden md:ml-auto md:flex md:w-auto"
+      className="flex w-full flex-wrap items-start gap-2 empty:hidden md:ml-auto md:w-auto [&>*]:flex-1 md:[&>*]:flex-none"
     >
       {guardable && ponerRanura !== null ? (
         <div ref={ponerRanura} className="grid min-h-11 md:min-h-8" />
       ) : null}
-      {guardable ? null : (
+      {guardable || esFinal ? null : (
         <p className="self-center text-(length:--text-sm) text-(--color-ink-soft)">
           {TEXTO_DE_SOLO_LECTURA}
         </p>
       )}
       {compartir}
+      {principal === undefined ? null : (
+        <div className="grid !basis-full md:!basis-auto">{principal}</div>
+      )}
     </div>
   )
 }

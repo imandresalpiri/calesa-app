@@ -11,18 +11,19 @@ import { PANEL_MARCAR_FINAL } from '../../../entities/final/url'
 import { ConfirmarMarcarFinalDiferido } from './diferidos'
 
 type Props = {
-  // Lo que se sabe de la cotización nombrada en `?para=`: su número y, si la acción está apagada, por qué. Nulo si no está en la página o no se ofrece.
-  de: (id: string) => { numero: number; motivo: string | null; privada: boolean } | null
+  // Lo que se sabe de la cotización nombrada en `?para=`: su número y si es privada. Nulo si no está en la página o no se ofrece.
+  de: (id: string) => { numero: number; privada: boolean } | null
+  // Quien lee sus filas fuera de la página (las tarjetas de una ficha) se entera.
+  alHecho?: () => void
 }
 
-// La confirmación de «Marcar final» del listado: uno por pantalla, en `?panel=marcar-final&para=<id>`. Se revisa una vez al llegar (una cotización que no está en la página, que ya
-// no se ofrece o apagada: avisa y limpia la URL, `useRevisionAlAbrir`) y se pide al abrirse por primera vez. Es el mismo diálogo de la guardada: al entrar, `marcarFinal` revalida
+// La confirmación de «Marcar final» del listado: uno por pantalla, en `?panel=marcar-final&para=<id>`. Se revisa una vez al llegar (una cotización que no está en la página o que
+// ya no se ofrece: avisa y limpia la URL, `useRevisionAlAbrir`) y se pide al abrirse por primera vez. Es el mismo diálogo de la guardada: al entrar, `marcarFinal` revalida
 // `/cotizaciones` y la lista se vuelve a dibujar.
-export function DialogoDeMarcarFinalDeLaFila({ de }: Props) {
-  const panel = usePanelDeFila(PANEL_MARCAR_FINAL, CLAVE_DE_LA_FILA, [], (fila) => {
-    const cotizacion = fila === null ? null : de(fila)
-    return cotizacion === null ? MENSAJE_DE_LA_FILA_NO_DISPONIBLE : cotizacion.motivo
-  })
+export function DialogoDeMarcarFinalDeLaFila({ de, alHecho }: Props) {
+  const panel = usePanelDeFila(PANEL_MARCAR_FINAL, CLAVE_DE_LA_FILA, [], (fila) =>
+    fila === null || de(fila) === null ? MENSAJE_DE_LA_FILA_NO_DISPONIBLE : null,
+  )
   const numero = panel.fila === null ? null : (de(panel.fila)?.numero ?? null)
   const privada = panel.fila === null ? false : de(panel.fila)?.privada === true
   // Lo último nombrado se conserva mientras el diálogo se cierra (valores primitivos: `useUltimo` pide un dato estable).
@@ -33,12 +34,15 @@ export function DialogoDeMarcarFinalDeLaFila({ de }: Props) {
     return null
   }
   return (
+    // La `key`: lo escrito o elegido para una fila no pasa a otra (tampoco si se cerró con «atrás»).
     <ConfirmarMarcarFinalDiferido
+      key={idMostrado}
       abierto={panel.abierto}
       alCerrar={panel.cerrar}
       id={idMostrado}
       numero={numeroMostrado}
       privada={privada}
+      alHecho={alHecho}
       focoAlCerrar={() => menuDeLaFila(idMostrado)}
     />
   )

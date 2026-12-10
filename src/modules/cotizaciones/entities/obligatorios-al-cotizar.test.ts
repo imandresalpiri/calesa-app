@@ -56,4 +56,10 @@ describe('eleccionesDeUnaGuardada', () => {
     expect(e.vehiculo).toEqual({ panel: 'vehiculo', texto: 'Elegir otro vehículo' })
     expect(e.titulo).toEqual({ panel: 'vehiculo' })
   })
+
+  it('si puede cambiar el cliente, también «Elegir otro cliente» en el panel del cliente', () => {
+    const e = eleccionesDeUnaGuardada('vehiculo', { panelDelCliente: 'cliente' })
+    expect(e.lead).toEqual({ panel: 'cliente', texto: 'Elegir otro cliente' })
+    expect(e.vehiculo).toEqual({ pedido: '' })
+  })
 })

@@ -17,12 +17,14 @@ export type PedidoDeEdicion = {
   notas: string | null
   vehiculoId: string | null
   cambiaElVehiculo: boolean
+  // Ponerle o cambiarle el lead a una preventa; sin él no se toca.
+  leadId?: string | undefined
 }
 
 // Lo que arma la hoja con el total al día: todo menos el intento, que pone el guardado.
 export type ArmadoDeEdicion = Omit<PedidoDeEdicion, 'intento'>
 
-// Las diez claves, siempre (`cambiaElVehiculo` no es de la RPC): la RPC no tiene valores por defecto (salvo `p_titulo_manual`, que también va) y lee el nulo como «sin modo», «sin título», «sin notas» y «sin vehículo» (que, con el que ya tiene, es no tocarlo).
+// Las diez claves, siempre, y `p_lead` sólo si cambia (`cambiaElVehiculo` no es de la RPC): la RPC no tiene valores por defecto (salvo `p_titulo_manual`, que también va) y lee el nulo como «sin modo», «sin título», «sin notas» y «sin vehículo» (que, con el que ya tiene, es no tocarlo).
 // Los tipos generados no admiten el nulo en un argumento sin defecto: de ahí los `as string`.
 export function argumentosDeGuardar(p: PedidoDeEdicion) {
   return {
@@ -36,5 +38,6 @@ export function argumentosDeGuardar(p: PedidoDeEdicion) {
     p_vehiculo: p.vehiculoId as string,
     p_ver_total_bs: p.verTotalBs,
     p_titulo_manual: p.tituloManual,
+    ...(p.leadId === undefined ? {} : { p_lead: p.leadId }),
   }
 }

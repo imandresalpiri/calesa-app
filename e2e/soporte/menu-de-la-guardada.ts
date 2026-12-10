@@ -1,4 +1,4 @@
-// El «⋯» de la cabecera de una cotización guardada (`/cotizaciones/[id]`): lo que no está a la vista («Vista previa», «Descargar PDF», «Revisiones», «Marcar final…»,
+// El «⋯» de la cabecera de una cotización guardada (`/cotizaciones/[id]`): lo que no está a la vista («Vista previa», «Descargar PDF», «Revisiones»,
 // «Emitir comprobante…», «Cotizar encima», «Favorita», «Reportar…», moderar y «Enviar a la papelera»). Un clic antes de hidratar se pierde: abrir reintenta hasta ver el
 // menú. Las líneas que llegan tarde (las marcas y los comprobantes, tras `<Suspense>`) se esperan con `toBeVisible`, nunca con un tiempo.
 import { expect, type Locator, type Page } from '@playwright/test'
@@ -56,6 +56,18 @@ export async function lineaAlAbrir(page: Page, nombre: string | RegExp): Promise
 // Abre el «⋯» y elige la línea.
 export async function elegirEnElMenu(page: Page, nombre: string | RegExp): Promise<void> {
   await (await lineaAlAbrir(page, nombre)).click()
+}
+
+// «Marcar final», el botón a la vista de una preventa guardada (no va en el «⋯»): abre su diálogo y lo devuelve.
+export async function abrirMarcarFinal(page: Page): Promise<Locator> {
+  const dialogo = page.getByRole('dialog')
+  await expect(async () => {
+    if (!(await dialogo.isVisible())) {
+      await page.locator('[data-boton-marcar-final]').click()
+    }
+    await expect(dialogo).toBeVisible({ timeout: 1000 })
+  }).toPass()
+  return dialogo
 }
 
 // Las líneas del «⋯» abierto, en orden, con «---» por cada separador (las notas de un motivo no cuentan).

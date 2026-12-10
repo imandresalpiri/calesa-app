@@ -98,6 +98,9 @@ declare
     -- lead tomado, como marcar; los leads del lote que restaura los mira `_papelera_restaurar_cotizaciones` (el de la papelera queda). Su
     -- matriz es `areas/final/quitar.sql` (Q10).
     ('cotizacion_quitar_final(uuid,timestamp with time zone,text)', 'X'),
+    -- Los efectos de la final: de una preventa sin lead mira `puede_actuar_lead(p_lead, 'leads.editar')` sobre el pedido, como marcar, y de una
+    -- final `puede_lead(lead, 'leads.ver')`; sólo lee. Su matriz es `areas/final/efectos.sql`.
+    ('cotizacion_final_efectos(uuid,uuid,uuid)', 'X'),
     ('equipo_dar_de_baja(uuid)', 'X'),
     ('equipo_vista_previa_baja(uuid)', 'X'),
     ('lead_campo_impacto(uuid,jsonb)', 'X'),
@@ -251,6 +254,8 @@ declare
     -- Restaurar una revisión: no recibe un lead ni lo cambia; llama a cotizacion_guardar (arriba) sin p_lead, con su permiso, y devuelve lo que ella devuelve
     -- (del lead, sólo el id: lead_id, que authenticated ya lee) (`areas/cotizaciones/restaurar-una-revision.sql`).
     ('cotizacion_restaurar_revision(uuid,bigint,timestamp with time zone,uuid)', 'X'),
+    -- Y lo que cambiaría: sólo lee la cotización y sus revisiones; del lead nada.
+    ('cotizacion_restaurar_efectos(uuid,bigint)', 'X'),
     -- Las tareas de la agenda (7.06-1), como los eventos: el lead vinculado se pide visible (`lead_visible_al_escribir`); reasignar cambió de firma
     -- (con versión). Responden sólo {resultado, id, actualizado_en} (`areas/agenda/tareas.sql`).
     ('tarea_crear(uuid,jsonb,uuid)', 'X'),

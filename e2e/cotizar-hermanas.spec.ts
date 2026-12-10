@@ -2,7 +2,11 @@ import { formatearMonto } from '../src/shared/lib/formato'
 import { expect, test, type Page } from './soporte/prueba'
 import { entrar } from './soporte/alta'
 import { leerElPdf } from './soporte/cotizar-pdf'
-import { elegirEnElMenu, esperarLaGuardadaHidratada } from './soporte/menu-de-la-guardada'
+import {
+  abrirMarcarFinal,
+  elegirEnElMenu,
+  esperarLaGuardadaHidratada,
+} from './soporte/menu-de-la-guardada'
 import { capturar } from './soporte/recorrido'
 import {
   celdaEnPar,
@@ -159,7 +163,7 @@ test('E7 marcar final una manda la otra a la papelera', async ({ page }) => {
   await entrar(page, duena, { fresco: true })
   await page.goto(`/cotizaciones/${a?.id ?? ''}`)
   await esperarLaGuardadaHidratada(page)
-  await elegirEnElMenu(page, 'Marcar final…')
+  await abrirMarcarFinal(page)
   await page.getByRole('dialog').getByRole('button', { name: 'Marcar final' }).click()
   await expect.poll(() => hermanasDe(origen.id).find((c) => c.id === a?.id)?.clase).toBe('final')
   expect(hermanasDe(origen.id).find((c) => c.id === b?.id)?.eliminada).toBe(true)

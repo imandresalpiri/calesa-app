@@ -24,10 +24,21 @@ type Props = {
   privada?: boolean
 }
 
-// Si es la aprobada, al día con las otras islas del vehículo: lo que cambia acá se les avisa y lo que cambian ellas llega acá.
-function useAprobadaDeLaIsla(id: string, inicial: boolean, vehiculoId: string | null) {
+// Si es la aprobada, al día con las otras islas del vehículo: lo que cambia acá se les avisa y lo que cambian ellas llega acá. Con otra lectura de la página (marcar
+// o quitar la final la aprueba o la desaprueba) manda lo leído.
+function useAprobadaDeLaIsla(
+  id: string,
+  leida: { aprobada: boolean; version: string },
+  vehiculoId: string | null,
+) {
   const fuente = useId()
-  const [aprobada, setAprobada] = useState(inicial)
+  const [aprobada, setAprobada] = useState(leida.aprobada)
+  const marca = `${leida.version}:${String(leida.aprobada)}`
+  const [marcaVista, setMarcaVista] = useState(marca)
+  if (marca !== marcaVista) {
+    setMarcaVista(marca)
+    setAprobada(leida.aprobada)
+  }
   useAlCambiarLaAprobada(vehiculoId, fuente, (aprobadaId) => {
     setAprobada(aprobadaId === id)
   })
@@ -56,7 +67,8 @@ export function BotonAprobar({
   const router = useRouter()
   const pregunta = useAprobarPrivadaPorUrl('guardada')
   const idDelMotivo = useId()
-  const { aprobada, alCambiar } = useAprobadaDeLaIsla(id, inicial, vehiculoId)
+  const leida = { aprobada: inicial, version: actualizadoEn }
+  const { aprobada, alCambiar } = useAprobadaDeLaIsla(id, leida, vehiculoId)
   const [enCurso, setEnCurso] = useState(false)
   // Aprobar una privada la hizo pública: la versión cambió y la página se vuelve a leer.
   const alCambiarLaPublica = (esLaAprobada: boolean, aprobadaId: string) => {

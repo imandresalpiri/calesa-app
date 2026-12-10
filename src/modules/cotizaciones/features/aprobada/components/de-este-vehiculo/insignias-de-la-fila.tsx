@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import { badgeVariants } from '@/shared/ui/badge'
 import {
   ETIQUETA_DE_ESTA,
@@ -9,7 +10,7 @@ import {
   ETIQUETA_DE_CLASE,
 } from '../../../../entities/historial-del-vehiculo'
 
-// Las insignias de una fila de «De este vehículo»: «Aprobada», «Final», «Vencida» y «Esta». Un `<span>` con las clases de `<Badge>` (sin el primitivo de Base UI).
+// Las insignias de una fila de «De este vehículo»: «Esta · la que estás viendo», «Aprobada», «Final» y «Vencida». Un `<span>` con las clases de `<Badge>` (sin el primitivo de Base UI).
 export function InsigniasDeLaFila({
   fila,
   esta,
@@ -18,6 +19,7 @@ export function InsigniasDeLaFila({
   esta: boolean
 }) {
   const insignias = [
+    esta && { clave: 'esta', texto: ETIQUETA_DE_ESTA, variant: 'outline' as const },
     fila.aprobada && {
       clave: 'aprobada',
       texto: ETIQUETA_DE_APROBADA,
@@ -33,7 +35,6 @@ export function InsigniasDeLaFila({
       texto: ETIQUETA_DE_VENCIDA,
       variant: 'destructive' as const,
     },
-    esta && { clave: 'esta', texto: ETIQUETA_DE_ESTA, variant: 'outline' as const },
   ].filter((insignia) => insignia !== false)
   if (insignias.length === 0) {
     return null
@@ -43,7 +44,11 @@ export function InsigniasDeLaFila({
       {insignias.map((insignia) => (
         <span
           key={insignia.clave}
-          className={badgeVariants({ variant: insignia.variant, className: 'shrink-0' })}
+          // «Esta · la que estás viendo» es larga: en una tarjeta angosta se parte en vez de cortarse.
+          className={cn(
+            badgeVariants({ variant: insignia.variant }),
+            'h-auto min-h-5 max-w-full shrink whitespace-normal',
+          )}
         >
           {insignia.texto}
         </span>

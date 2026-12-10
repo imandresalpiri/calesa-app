@@ -74,7 +74,10 @@ const eleccionesDelAviso = (
   elecciones ??
   (edicion?.panelDelTitulo === undefined
     ? undefined
-    : eleccionesDeUnaGuardada(edicion.panelDelTitulo, { cambiaVehiculo: edicion.cambiaVehiculo }))
+    : eleccionesDeUnaGuardada(edicion.panelDelTitulo, {
+        cambiaVehiculo: edicion.cambiaVehiculo,
+        panelDelCliente: edicion.panelDelCliente,
+      }))
 
 // Lo que ven las celdas: el índice, lo tipeado, la última respuesta, los campos que se eligen en el panel del vehículo, y los datos del vehículo y el origen para la ayuda.
 function useContextoDeLaHoja(

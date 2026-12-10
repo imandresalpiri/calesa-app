@@ -32,6 +32,8 @@ type Props = {
   focoAlCerrar?: RefObject<HTMLButtonElement | null>
   // El Modo Live con «Sólo nombres»: sólo el nombre de cada uno, sin pestañas de clase, sin buscar por número y sin «Nuevo lead».
   soloNombres?: boolean
+  // Sin «Quitar» en el elegido.
+  sinQuitar?: boolean
 }
 
 const PESTANAS = PESTANAS_DEL_PANEL.map((clave) => ({
@@ -53,6 +55,7 @@ export function PanelDelCliente({
   puedeCrear,
   focoAlCerrar,
   soloNombres = false,
+  sinQuitar = false,
 }: Props) {
   const parsers = useMemo(
     () =>
@@ -115,6 +118,7 @@ export function PanelDelCliente({
           alElegir={ir}
           alNuevoLead={puedeCrear && !soloNombres ? nuevoLead : undefined}
           soloNombres={soloNombres}
+          sinQuitar={sinQuitar}
         />
       ) : null}
     </Drawer>
@@ -128,8 +132,9 @@ function ContenidoDelPanel(props: {
   alElegir: (id: string | null) => void
   alNuevoLead: (() => void) | undefined
   soloNombres: boolean
+  sinQuitar: boolean
 }) {
-  const { elegido, numeroGlobal, alElegir, alNuevoLead, soloNombres } = props
+  const { elegido, numeroGlobal, alElegir, alNuevoLead, soloNombres, sinQuitar } = props
   const { lista, pestana, texto, leido, leida, cambiarPestana, cambiarTexto, irA, reintentar } =
     useClientesDelPanel({ numeroGlobal, soloNombres })
   const tipoDelElegido =
@@ -148,9 +153,13 @@ function ContenidoDelPanel(props: {
         <ElegidoDelPanel
           elegido={elegido}
           tipo={tipoDelElegido}
-          alQuitar={() => {
-            alElegir(null)
-          }}
+          alQuitar={
+            sinQuitar
+              ? undefined
+              : () => {
+                  alElegir(null)
+                }
+          }
         />
       ) : null}
       {lista === 'busqueda' || soloNombres ? (

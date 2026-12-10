@@ -15,6 +15,7 @@ export type AccionesDeLaFila = {
   compartir: () => void
   aprobar: () => void
   marcarFinal: () => void
+  quitarFinal: () => void
   // Hacerla privada (`true`) o pública (`false`): sólo la ofrece a quien la creó.
   cambiarPrivada: (privada: boolean) => void
   favorita: (valor: boolean) => void
@@ -100,6 +101,7 @@ const LINEAS: Readonly<Record<ClaveDeLaFila, Constructor>> = {
     ...nota('aprobar', c.motivo('aprobar')),
   ],
   final: (c) => conDialogo('final', c.acciones.marcarFinal)(c),
+  'quitar-final': (c) => conDialogo('quitar-final', c.acciones.quitarFinal)(c),
   'hacer-privada': (c) => lineaDePrivada('hacer-privada', c),
   'hacer-publica': (c) => lineaDePrivada('hacer-publica', c),
   favorita: (c) => [

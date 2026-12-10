@@ -65,6 +65,20 @@ describe('leerDeEsteVehiculo', () => {
     })
   })
 
+  it('la que se mira viaja sólo en la primera página, y llega aparte', async () => {
+    respuesta = { data: [fila(60, { fijada: true }), fila(1)], error: null }
+    const leido = await leerDeEsteVehiculo({
+      vehiculoId: VEHICULO,
+      cursor: null,
+      esta: fila(60).id,
+    })
+    expect(llamadas[0]?.[2]).toMatchObject({ p_esta: fila(60).id })
+    expect(leido.ok && [leido.data.esta?.id, leido.data.filas.length]).toEqual([fila(60).id, 1])
+    const cursor = { instante: fila(1).creado_en, id: fila(1).id, sentido: 'siguiente' as const }
+    await leerDeEsteVehiculo({ vehiculoId: VEHICULO, cursor, esta: fila(60).id })
+    expect(llamadas[1]?.[2]).not.toHaveProperty('p_esta')
+  })
+
   it('con 11 filas y la fijada: la página de 10, el cursor desde la décima (no la fijada) y la fijada aparte', async () => {
     respuesta = {
       data: [

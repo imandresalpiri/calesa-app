@@ -36,29 +36,27 @@ describe('estadoDeUnaNueva', () => {
       ['cliente', false],
       ['permiso', false],
     ])
-    expect(estado).toMatchObject({ clase: 'preventa', boton: null })
+    expect(estado).toMatchObject({ clase: 'preventa', boton: false })
   })
 })
 
 describe('estadoDeUnaGuardada', () => {
-  it('una preventa completa y con la clave de su origen: «Marcar final…» encendido', () => {
-    const estado = estadoDeUnaGuardada(preventa, con(ORIGEN), true, null)
-    expect(estado).toMatchObject({ clase: 'preventa', boton: { motivo: null } })
+  it('una preventa completa y con la clave de su origen: «Marcar final…»', () => {
+    const estado = estadoDeUnaGuardada(preventa, con(ORIGEN), null)
+    expect(estado).toMatchObject({ clase: 'preventa', boton: true })
     expect(cumplidos(estado)?.every(([, listo]) => listo)).toBe(true)
   })
 
-  it('sin la clave no hay botón; sin cliente está apagado con su motivo', () => {
-    expect(estadoDeUnaGuardada(preventa, con(OTRO_ORIGEN), true, null)).toMatchObject({
-      boton: null,
+  it('sin la clave no hay botón; sin cliente lo hay: se elige al marcar', () => {
+    expect(estadoDeUnaGuardada(preventa, con(OTRO_ORIGEN), null)).toMatchObject({ boton: false })
+    expect(estadoDeUnaGuardada({ ...preventa, leadId: null }, con(null), null)).toMatchObject({
+      boton: true,
     })
-    expect(estadoDeUnaGuardada({ ...preventa, leadId: null }, con(null), true, null)).toMatchObject(
-      { boton: { motivo: 'Para marcarla final, elige el cliente y guarda.' } },
-    )
   })
 
   it('una final lleva su marca, si se ve', () => {
     const marca = { por: 'Dora', el: '2026-12-08T15:00:00Z' }
-    expect(estadoDeUnaGuardada({ ...preventa, clase: 'final' }, con(null), true, marca)).toEqual({
+    expect(estadoDeUnaGuardada({ ...preventa, clase: 'final' }, con(null), marca)).toEqual({
       clase: 'final',
       marca,
     })
@@ -66,9 +64,8 @@ describe('estadoDeUnaGuardada', () => {
 })
 
 describe('motivoDelBotonDeMarcar', () => {
-  it('lo que falta va antes que los cambios sin guardar', () => {
-    expect(motivoDelBotonDeMarcar(null, false)).toBeNull()
-    expect(motivoDelBotonDeMarcar(null, true)).toBe(TEXTOS_DEL_ESTADO.conCambios)
-    expect(motivoDelBotonDeMarcar('Falta algo.', true)).toBe('Falta algo.')
+  it('con cambios sin guardar se apaga', () => {
+    expect(motivoDelBotonDeMarcar(false)).toBeNull()
+    expect(motivoDelBotonDeMarcar(true)).toBe(TEXTOS_DEL_ESTADO.conCambios)
   })
 })

@@ -9,11 +9,15 @@ import type {
 } from '@/modules/cotizaciones/pantallas/listado'
 import { DialogoDeAprobarPrivada } from '@/modules/cotizaciones/pantallas/aprobada-listado'
 import { DialogosDeMarcasDeLaFila } from '@/modules/cotizaciones/pantallas/comentarios-listado'
-import { DialogoDeMarcarFinalDeLaFila } from '@/modules/cotizaciones/pantallas/final-listado'
+import {
+  DialogoDeMarcarFinalDeLaFila,
+  DialogoDeQuitarFinalDeLaFila,
+} from '@/modules/cotizaciones/pantallas/final-listado'
 import {
   DialogoDeCompartirDeLaFila,
   useAbrirCompartirDeLaFila,
 } from '@/modules/cotizaciones/pantallas/tarjeta-compartir'
+import { ConAyudasDeLaFinal } from './final/con-ayudas-de-la-final'
 import { MenuDeLaFila } from './menu-de-la-fila'
 import { useAccionesDeLaLista } from './use-acciones-de-la-lista'
 
@@ -72,15 +76,27 @@ export function useMenusDeLasFilas(
     dialogos: (
       <>
         {conDialogoDeCompartir ? <DialogoDeCompartirDeLaFila /> : null}
-        <DialogoDeMarcarFinalDeLaFila
-          de={(id) => {
-            const fila = filas.find((una) => una.id === id)
-            const oferta = menus[id]?.ofertas.final
-            return fila === undefined || oferta === undefined
-              ? null
-              : { numero: fila.numero, motivo: oferta.motivo, privada: menus[id]?.privada === true }
-          }}
-        />
+        <ConAyudasDeLaFinal>
+          <DialogoDeMarcarFinalDeLaFila
+            alHecho={alCambiar}
+            de={(id) => {
+              const fila = filas.find((una) => una.id === id)
+              return fila === undefined || menus[id]?.ofertas.final === undefined
+                ? null
+                : { numero: fila.numero, privada: menus[id].privada === true }
+            }}
+          />
+          <DialogoDeQuitarFinalDeLaFila
+            alHecho={alCambiar}
+            de={(id) => {
+              const fila = filas.find((una) => una.id === id)
+              const menu = menus[id]
+              return fila === undefined || menu?.ofertas['quitar-final'] === undefined
+                ? null
+                : { numero: fila.numero, actualizadoEn: menu.actualizadoEn }
+            }}
+          />
+        </ConAyudasDeLaFinal>
         <DialogosDeMarcasDeLaFila datos={acciones.datosDeMarcas} />
         <DialogoDeAprobarPrivada
           desde="fila"

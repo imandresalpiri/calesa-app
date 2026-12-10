@@ -4,6 +4,7 @@ import {
   hojaSinAbierta,
   muestraElTotalGuardado,
   type LoGuardado,
+  seEdita,
 } from './hoja-de-una-guardada'
 import { hojaDeUnaGuardadaDesde } from './hoja-de-una-guardada-lectura'
 import { crudaDeUnaGuardada } from './hoja-de-una-guardada.soporte'
@@ -116,5 +117,20 @@ describe('muestraElTotalGuardado: cuándo se dice el total de antes', () => {
   it('un total nulo contra uno con número se ve; dos nulos, no', () => {
     expect(muestraElTotalGuardado(guardado({}, null), respuestaDePrueba({ usd: 5 }))).toBe(true)
     expect(muestraElTotalGuardado(guardado({}, null), respuestaDePrueba({ usd: null }))).toBe(false)
+  })
+})
+
+describe('seEdita', () => {
+  const de = (clase: 'preventa' | 'final', puedeGuardar: boolean) =>
+    seEdita({ cotizacion: { clase }, puedeGuardar })
+
+  it('una preventa que se puede guardar', () => {
+    expect(de('preventa', true)).toBe(true)
+    expect(de('preventa', false)).toBe(false)
+  })
+
+  it('una final no se edita, aunque la base diga que quien mira la guarda', () => {
+    expect(de('final', true)).toBe(false)
+    expect(de('final', false)).toBe(false)
   })
 })

@@ -1,4 +1,4 @@
-// «De este vehículo» (`docs/GLOSARIO.md`): las otras cotizaciones del vehículo de una cotización, con la aprobada primero y «Aprobar esta» en cada fila. Lo que llega de
+// «De este vehículo» (`docs/GLOSARIO.md`): las cotizaciones del vehículo de una cotización, primero la que se mira y después la aprobada, con «Aprobar esta» en las demás. Lo que llega de
 // `cotizaciones_de_este_vehiculo()`, el orden de lo que se dibuja, los motivos del botón y los textos. Nada de React ni de Supabase.
 import { z } from 'zod'
 import { conteoEnFrase, cortarAlTope, type ConteoAcotado } from '@/shared/lib/conteo'
@@ -6,8 +6,10 @@ import { TOPE_DE_ESTE_VEHICULO } from '@/shared/lib/paginacion'
 import { tituloDeLaCotizacion } from '../titulo-de-la-cotizacion'
 import { ES_INVALIDA } from './acceso'
 
-export const ETIQUETA_DE_ESTA = 'Esta'
+export const ETIQUETA_DE_ESTA = 'Esta · la que estás viendo'
 export const ETIQUETA_DE_VENCIDA = 'Vencida'
+// Con una final en el vehículo, ninguna otra se aprueba (la base: `hint` `hay_final`).
+export const HAY_FINAL = 'La final es la aprobada de este vehículo.'
 
 // Dónde aprueba quien mira (`origenesCon(permisos, 'cotizaciones.aprobar')`, lo calcula el servidor): en todos los orígenes o en esos ids.
 export type AprobarEn = 'todos' | readonly string[]
@@ -40,6 +42,8 @@ export type FilaDeEsteVehiculo = {
 export type PaginaDeEsteVehiculo = {
   // La aprobada del vehículo, que llega aparte en la primera página (puede estar fuera de las que se leen).
   fijada: FilaDeEsteVehiculo | null
+  // La que se mira, que también llega aparte en la primera (puede ser anterior a las que se leen). Nula si es la aprobada o si no se pidió.
+  esta?: FilaDeEsteVehiculo | null
   filas: FilaDeEsteVehiculo[]
 }
 
@@ -94,28 +98,41 @@ export function paginaDeEsteVehiculoDesde(filas: unknown): PaginaDeEsteVehiculo 
       aprobada: fila.aprobada,
       privada: fila.privada,
     }
-    if (fila.fijada) {
+    if (!fila.fijada) {
+      pagina.filas.push(leida)
+    } else if (fila.aprobada) {
       pagina.fijada = leida
     } else {
-      pagina.filas.push(leida)
+      pagina.esta = leida
     }
   }
   return pagina
 }
 
-// Lo que se dibuja: la aprobada primero (la fijada o, si no llegó, la que lo diga), cada cotización una vez y nunca más del tope.
-export function filasALaVista({ fijada, filas }: PaginaDeEsteVehiculo): FilaDeEsteVehiculo[] {
+// Lo que se dibuja: la que se mira primero, después la aprobada (la fijada o, si no llegó, la que lo diga) y el resto en el orden de la base; cada cotización
+// una vez y nunca más del tope.
+export function filasALaVista(
+  { fijada, esta = null, filas }: PaginaDeEsteVehiculo,
+  actualId?: string,
+): FilaDeEsteVehiculo[] {
   const aprobada = fijada ?? filas.find((fila) => fila.aprobada) ?? null
-  const resto = aprobada === null ? filas : filas.filter((fila) => fila.id !== aprobada.id)
+  const mirada = [esta, aprobada, ...filas].find((fila) => fila !== null && fila.id === actualId)
   const vistas = new Set<string>()
-  const unicas = (aprobada === null ? resto : [aprobada, ...resto]).filter((fila) => {
-    if (vistas.has(fila.id)) {
-      return false
+  const unicas: FilaDeEsteVehiculo[] = []
+  for (const fila of [mirada, aprobada, ...filas]) {
+    if (fila && !vistas.has(fila.id)) {
+      vistas.add(fila.id)
+      unicas.push(fila)
     }
-    vistas.add(fila.id)
-    return true
-  })
+  }
   return cortarAlTope(unicas, TOPE_DE_ESTE_VEHICULO).filas
+}
+
+// La aprobada es una final: ninguna otra se aprueba mientras lo sea.
+export function hayFinal(
+  filas: readonly Pick<FilaDeEsteVehiculo, 'aprobada' | 'clase'>[],
+): boolean {
+  return filas.some((fila) => fila.aprobada && fila.clase === 'final')
 }
 
 // Hay al menos una cotización del vehículo que no es la que se mira: si no, el bloque no se dibuja.
@@ -134,15 +151,19 @@ export function sinPermisoEn(origen: string | null): string {
   return `Para aprobar hace falta permiso en ${origen === null ? 'este origen' : `«${origen}»`}: pídeselo a quien administra los roles.`
 }
 
-// Por qué «Aprobar esta» queda apagado (nulo = se puede), en el orden de la base: el permiso del origen y después inválida. La vencida se aprueba.
+// Por qué «Aprobar esta» queda apagado (nulo = se puede), en el orden de la base: el permiso del origen, inválida y la final del vehículo. La vencida se aprueba.
 export function motivoParaNoAprobarEsta(
   fila: Pick<FilaDeEsteVehiculo, 'origenId' | 'origen' | 'estado'>,
   aprobarEn: AprobarEn,
+  conFinal = false,
 ): string | null {
   if (!puedeAprobarEn(aprobarEn, fila.origenId)) {
     return sinPermisoEn(fila.origen)
   }
-  return fila.estado === 'invalida' ? ES_INVALIDA : null
+  if (fila.estado === 'invalida') {
+    return ES_INVALIDA
+  }
+  return conFinal ? HAY_FINAL : null
 }
 
 // La línea bajo la cabecera de la guardada: «Hay 2 cotizaciones más de este vehículo». Nula sin otras.

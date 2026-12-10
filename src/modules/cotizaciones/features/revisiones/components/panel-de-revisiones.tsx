@@ -15,6 +15,8 @@ type Props = {
   version: string
   // El botón «Revisiones»: el foco vuelve a él al cerrar, también si el panel se abrió por la URL.
   botonDeRevisiones: RefObject<HTMLButtonElement | null>
+  // «Restaurar esta…» de cada revisión; nulo si quien mira no restaura.
+  alRestaurar?: ((revision: number) => void) | null
 }
 
 // Las revisiones de una cotización guardada (4.15-3b): un panel de sólo lectura con su URL (`?panel=revisiones`). Se monta la primera vez que se abre (`useAbiertoAlgunaVez`) y
@@ -26,6 +28,7 @@ export function PanelDeRevisiones({
   numero,
   version,
   botonDeRevisiones,
+  alRestaurar = null,
 }: Props) {
   const revisiones = useRevisiones({ cotizacionId, version, abierto })
   const { zonaHoraria } = useRegional()
@@ -36,7 +39,7 @@ export function PanelDeRevisiones({
       titulo={`Revisiones de la cotización n.º ${String(numero)}`}
       focoAlCerrar={() => botonDeRevisiones.current ?? true}
     >
-      <ContenidoDeRevisiones revisiones={revisiones} zona={zonaHoraria} />
+      <ContenidoDeRevisiones revisiones={revisiones} zona={zonaHoraria} alRestaurar={alRestaurar} />
     </Drawer>
   )
 }

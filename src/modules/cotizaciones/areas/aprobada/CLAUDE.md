@@ -32,8 +32,9 @@ de «De este vehículo») la importa sólo su hook.
 - **De este vehículo** (`features/aprobada/components/de-este-vehiculo/`): en la guardada, la línea bajo la cabecera (`BajoLaCabecera`) y la sección bajo la
   hoja (`Debajo`) comparten `leerOtrasDelVehiculo()` (`cache()`); sin otras, sin vehículo visible o si falla, nada. La lista es una isla que pide su código y
   su primera página al acercarse y lee `cotizaciones_de_este_vehiculo` de a 10 hasta 100 (`useDeEsteVehiculo`, con `ultimo` como único guardián). En el
-  resumen es la pestaña «De este vehículo» (`?pestana=vehiculo`, `pantallas/aprobada-resumen.ts`). La aprobada va primero (`filasALaVista()`), «Esta» es la
-  que se mira y «Aprobar esta» va en las demás (`aprobarEn` lo manda el servidor; `motivoParaNoAprobarEsta()`: el permiso y después inválida, como la base).
+  resumen es la pestaña «De este vehículo» (`?pestana=vehiculo`, `pantallas/aprobada-resumen.ts`). `filasALaVista()` ordena: la que se mira («Esta»; si no
+  entra en la primera página llega con `p_esta`), la aprobada y el resto. «Aprobar esta» va en las demás (`aprobarEn` lo manda el servidor;
+  `motivoParaNoAprobarEsta()`: el permiso, inválida y, con una final a la vista, `HAY_FINAL`).
   Tras aprobar o deshacer relee su primera página y avisa a las otras islas del vehículo (`avisarAprobada()`, `useAlCambiarLaAprobada()`): «Aprobar» de la
   cabecera se pone al día sin refrescar la hoja.
 - **Las casillas** (`conCasillas` con `volverA`): hasta 3, en el orden de la lista, se sueltan las que ya no están (`entities/aprobada/eleccion-para-comparar.ts`).

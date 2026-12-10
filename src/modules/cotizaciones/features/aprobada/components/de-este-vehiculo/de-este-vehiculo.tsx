@@ -10,6 +10,7 @@ import { AvisoDeTope } from '@/shared/ui/aviso-de-tope'
 import { buttonVariants } from '@/shared/ui/button'
 import { EstadoError, EstadoVacio } from '@/shared/ui/estados'
 import {
+  hayFinal,
   hayOtras,
   motivoParaNoAprobarEsta,
   type AprobarEn,
@@ -35,6 +36,8 @@ export type PropsDeEsteVehiculo = {
   vehiculo: { id: string; titulo: string | null }
   // La cotización que se está mirando (la guardada o la del resumen): va marcada «Esta». Sin ella (la ficha del vehículo), ninguna lo es.
   cotizacionActual?: string
+  // La versión de la que se mira: al cambiar, la lista se relee.
+  version?: string
   aprobarEn: AprobarEn
   // Las casillas de comparar y «Comparar» en la fila del título, que lleva a «Comparar cotizaciones» con `returnTo` = `volverA`.
   conCasillas?: boolean
@@ -50,25 +53,24 @@ export type PropsDeEsteVehiculo = {
   vacio?: string
 }
 
-// «De este vehículo»: las cotizaciones del vehículo que quien mira ve, la aprobada primero y marcada, «Esta» la que se mira y «Aprobar esta» en cada una (la aprobada
-// no lo lleva). De a 10 con «Ver más» hasta 100 y, ahí, «Ver todas en Cotizaciones». Se lee al montarse desde el navegador; tras aprobar o deshacer relee la primera
+// «De este vehículo»: las cotizaciones del vehículo que quien mira ve: «Esta», la que se mira, primero y marcada; después la aprobada, y «Aprobar esta» en cada una (la
+// aprobada no lo lleva; con una final, las demás lo llevan apagado). De a 10 con «Ver más» hasta 100 y, ahí, «Ver todas en Cotizaciones». Se lee al montarse desde el navegador; tras aprobar o deshacer relee la primera
 // página y avisa a las otras islas del vehículo (la cabecera de la guardada). Nunca refresca la guardada (perdería lo tipeado). Sin otras, no dibuja nada, o
-// `vacio` si se lo pide.
-export function DeEsteVehiculo({
-  vehiculo,
-  cotizacionActual,
-  aprobarEn,
-  alCambiar,
-  conTitulo = false,
-  conCasillas = false,
-  volverA,
-  ranuraDeComparar,
-  vacio,
-}: PropsDeEsteVehiculo) {
-  const { lista, enCurso, aprobar, pedidoDe } = useIsla(vehiculo.id, conTitulo, alCambiar)
+// `vacio` si se lo pide. De las marcadas para comparar se ven elegidas las que siguen en la lista (al releer se sueltan las que ya no están).
+export function DeEsteVehiculo(props: PropsDeEsteVehiculo) {
+  const {
+    vehiculo,
+    cotizacionActual,
+    aprobarEn,
+    conTitulo = false,
+    conCasillas = false,
+    volverA,
+    ranuraDeComparar,
+    vacio,
+  } = props
+  const { lista, enCurso, aprobar, pedidoDe } = useIsla(props)
   const idDelTitulo = useId()
   const idDelAviso = useId()
-  // Las marcadas; las que se ven elegidas son las que siguen en la lista (tras aprobar o releer se sueltan las que ya no están).
   const [marcadas, setMarcadas] = useState<readonly string[]>([])
   const ranura = useRanura(ranuraDeComparar)
   const elegidas = elegidasEnLaLista(marcadas, lista.aLaVista)
@@ -102,7 +104,7 @@ export function DeEsteVehiculo({
             fila={fila}
             tituloDelVehiculo={vehiculo.titulo}
             esta={fila.id === cotizacionActual}
-            motivo={motivoParaNoAprobarEsta(fila, aprobarEn)}
+            motivo={motivoParaNoAprobarEsta(fila, aprobarEn, hayFinal(lista.aLaVista))}
             aprobando={enCurso === fila.id}
             // Un envío a la vez, y nada mientras se relee: la versión de la fila podría estar vieja.
             ocupado={enCurso !== null || lista.cargando}
@@ -135,8 +137,15 @@ export function DeEsteVehiculo({
 }
 
 // La lista (leída al montarse), al día con las otras islas del vehículo, y aprobar una fila (tras aprobar o deshacer relee la primera página).
-function useIsla(vehiculoId: string, conTitulo: boolean, alCambiar: (() => void) | undefined) {
-  const lista = useDeEsteVehiculo(vehiculoId)
+function useIsla({
+  vehiculo,
+  cotizacionActual,
+  version,
+  conTitulo = false,
+  alCambiar,
+}: PropsDeEsteVehiculo) {
+  const vehiculoId = vehiculo.id
+  const lista = useDeEsteVehiculo(vehiculoId, cotizacionActual, version)
   const fuente = useId()
   const leerAlMontar = useEffectEvent(lista.leerAlMontar)
   useEffect(() => {

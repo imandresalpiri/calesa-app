@@ -13,7 +13,7 @@ async function marcaDeFinal(cotizacionId: string) {
 }
 
 type Props = {
-  hoja: Pick<HojaDeUnaGuardada, 'cotizacion' | 'puedeGuardar'>
+  hoja: Pick<HojaDeUnaGuardada, 'cotizacion'>
   permisos: Permisos
 }
 
@@ -32,7 +32,6 @@ async function ConSuMarca({ hoja, permisos }: Props) {
     <EstadoDeLaGuardada
       cotizacion={hoja.cotizacion}
       permisos={permisos}
-      puedeGuardar={hoja.puedeGuardar}
       marca={conMarca ? await marcaDeFinal(hoja.cotizacion.id) : null}
     />
   )

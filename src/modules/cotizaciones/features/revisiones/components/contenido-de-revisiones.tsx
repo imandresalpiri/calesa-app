@@ -13,9 +13,12 @@ import { Revision } from './revision'
 export function ContenidoDeRevisiones({
   revisiones,
   zona,
+  alRestaurar = null,
 }: {
   revisiones: ReturnType<typeof useRevisiones>
   zona: string
+  // Nulo: quien mira no restaura (no la edita, o es la final).
+  alRestaurar?: ((revision: number) => void) | null
 }) {
   if (!revisiones.leido) {
     return revisiones.error ? (
@@ -32,6 +35,8 @@ export function ContenidoDeRevisiones({
   if (revisiones.revisiones.length === 0 && revisiones.desde === null) {
     return <EstadoVacio Icono={HistoryIcon} titulo="Todavía no tiene cambios guardados." compacto />
   }
+  // La actual es la más nueva: no se restaura. Desde una fecha la primera de la lista ya no es ella.
+  const actual = revisiones.desde === null ? revisiones.revisiones[0]?.id : undefined
   return (
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
       <DesdeLaFecha revisiones={revisiones} zona={zona} />
@@ -47,6 +52,13 @@ export function ContenidoDeRevisiones({
               revision={revision}
               etiquetas={revisiones.etiquetas.nodos}
               calculos={revisiones.etiquetas}
+              alRestaurar={
+                alRestaurar === null || revision.id === actual
+                  ? null
+                  : () => {
+                      alRestaurar(revision.id)
+                    }
+              }
             />
           ))}
         </ul>

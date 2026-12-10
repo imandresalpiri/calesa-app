@@ -11998,6 +11998,10 @@ export type Database = {
         Returns: Json
       }
       cotizacion_favorito_poner: { Args: { p_cotizacion: string; p_valor: boolean }; Returns: Json }
+      cotizacion_final_efectos: {
+        Args: { p_cotizacion: string; p_lead?: string; p_vehiculo?: string }
+        Returns: Json
+      }
       cotizacion_guardar: {
         Args: {
           p_actualizado_en_esperado: string
@@ -12057,6 +12061,7 @@ export type Database = {
       }
       cotizacion_reportar: { Args: { p_cotizacion: string; p_motivo: string }; Returns: Json }
       cotizacion_reporte_retirar: { Args: { p_cotizacion: string }; Returns: Json }
+      cotizacion_restaurar_efectos: { Args: { p_id: string; p_revision: number }; Returns: Json }
       cotizacion_restaurar_revision: {
         Args: {
           p_actualizado_en_esperado: string
@@ -12130,7 +12135,13 @@ export type Database = {
         }[]
       }
       cotizaciones_de_este_vehiculo: {
-        Args: { p_cursor_en?: string; p_cursor_id?: string; p_tamano: number; p_vehiculo: string }
+        Args: {
+          p_cursor_en?: string
+          p_cursor_id?: string
+          p_esta?: string
+          p_tamano: number
+          p_vehiculo: string
+        }
         Returns: {
           aprobada: boolean
           autor: string

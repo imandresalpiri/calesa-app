@@ -12,9 +12,9 @@ import { capturar } from './soporte/recorrido'
 import { literal, sql } from './soporte/sql'
 
 // «De este vehículo» (`docs/UX.md` › «Cotización guardada», «Cotizaciones» y «Cotizaciones del lead y del vehículo»): desde una cotización se ven las otras del
-// mismo vehículo, la aprobada primero y marcada, «Esta» la que se mira, y «Aprobar esta» aprueba otra (la base lo confirma, la cabecera se pone al día y «Deshacer» la
+// mismo vehículo, «Esta» (la que se mira) primero y marcada, después la aprobada, y «Aprobar esta» aprueba otra (la base lo confirma, la cabecera se pone al día y «Deshacer» la
 // devuelve). En el detalle, la línea bajo la cabecera salta al bloque; en el resumen del listado, el mismo bloque como la quinta pestaña (`?pestana=vehiculo`), con Aprobar y Comparar. Quien no
-// aprueba lo ve apagado con su motivo; una cotización sola de su vehículo no dibuja nada. El terreno es el de `soporte/cotizaciones-final.ts` (sembrado sin triggers:
+// aprueba, o con una final en el vehículo, lo ve apagado con su motivo; una cotización sola de su vehículo no dibuja nada. El terreno es el de `soporte/cotizaciones-final.ts` (sembrado sin triggers:
 // el relleno de la aprobada se llama a mano).
 test.describe.configure({ mode: 'serial' })
 
@@ -88,7 +88,7 @@ const numeroDe = (id: string): string =>
 
 let tres: { vehiculoId: string; ids: string[] }
 
-test('E2E la línea bajo la cabecera salta al bloque: la aprobada primero y «Esta» sin «Abrir»', async ({
+test('E2E la línea bajo la cabecera salta al bloque: «Esta» primero y sin «Abrir», después la aprobada', async ({
   page,
 }, info) => {
   tres = await sembrar('De este E1', 3)
@@ -104,13 +104,14 @@ test('E2E la línea bajo la cabecera salta al bloque: la aprobada primero y «Es
   await expect(titulo).toBeFocused()
 
   await expect(filas(page)).toHaveCount(3)
-  await expect(filas(page).first()).toHaveAttribute('data-aprobada', '')
-  await expect(filas(page).first()).toContainText(`N.º ${numeroDe(primera)}`)
-  await expect(filas(page).first().getByRole('button', { name: 'Aprobar esta' })).toHaveCount(0)
-  const esta = bloque(page).locator('[data-esta]')
+  const esta = filas(page).first()
+  await expect(esta).toHaveAttribute('data-esta', '')
   await expect(esta).toContainText(`N.º ${numeroDe(segunda)}`)
-  await expect(esta.getByText('Esta', { exact: true })).toBeVisible()
+  await expect(esta.getByText('Esta · la que estás viendo')).toBeVisible()
   await expect(esta.getByRole('link', { name: 'Abrir' })).toHaveCount(0)
+  await expect(filas(page).nth(1)).toHaveAttribute('data-aprobada', '')
+  await expect(filas(page).nth(1)).toContainText(`N.º ${numeroDe(primera)}`)
+  await expect(filas(page).nth(1).getByRole('button', { name: 'Aprobar esta' })).toHaveCount(0)
   // Para mirar (sólo con `E2E_CAPTURAS`): el bloque al 100 % y al 200 %.
   await capturar(page, info, 'bloque')
   await page.evaluate(() => {
@@ -137,14 +138,15 @@ test('E2E «Aprobar esta» vuelve aprobada a otra, la cabecera se pone al día y
     .filter({ hasText: `La n.º ${numeroDe(tercera)} es la aprobada del vehículo.` })
   await expect(aviso).toBeVisible()
   await expect.poll(() => aprobadaDe(tres.vehiculoId)).toBe(tercera)
-  await expect(filas(page).first()).toContainText(`N.º ${numeroDe(tercera)}`)
-  await expect(filas(page).first()).toHaveAttribute('data-aprobada', '')
+  // «Esta» sigue primero; la nueva aprobada, a continuación.
+  await expect(filas(page).nth(1)).toContainText(`N.º ${numeroDe(tercera)}`)
+  await expect(filas(page).nth(1)).toHaveAttribute('data-aprobada', '')
   await expect(cabecera(page).locator('[data-aprobada]')).toHaveCount(0)
   await expect(cabecera(page).getByRole('button', { name: 'Aprobar', exact: true })).toBeVisible()
 
   await aviso.getByRole('button', { name: 'Deshacer' }).click()
   await expect.poll(() => aprobadaDe(tres.vehiculoId)).toBe(primera)
-  await expect(filas(page).first()).toContainText(`N.º ${numeroDe(primera)}`)
+  await expect(filas(page).first()).toHaveAttribute('data-aprobada', '')
   await expect(cabecera(page).locator('[data-aprobada]')).toBeVisible()
 })
 
@@ -168,7 +170,8 @@ test('E2E en el resumen del listado, «De este vehículo» es la quinta pestaña
   await drawer.getByRole('tab', { name: 'De este vehículo' }).click()
   await expect(page).toHaveURL(/pestana=vehiculo/)
   await expect(filas(page)).toHaveCount(3)
-  await expect(filas(page).first()).toHaveAttribute('data-aprobada', '')
+  await expect(filas(page).first()).toHaveAttribute('data-esta', '')
+  await expect(filas(page).nth(1)).toHaveAttribute('data-aprobada', '')
   // El bloque no repite su título: la pestaña lo es.
   await expect(drawer.getByRole('heading', { name: 'De este vehículo' })).toHaveCount(0)
   await capturar(page, info, 'resumen-vehiculo')
@@ -215,6 +218,28 @@ test('E2E sin `cotizaciones.aprobar`, «Aprobar esta» apagado con su motivo', a
   await expect(boton).toHaveAccessibleDescription(
     /^Para aprobar hace falta permiso en «.+»: pídeselo a quien administra los roles\.$/,
   )
+})
+
+test('E2E la que se mira va primero aunque no entre en la primera página; con una final, las demás no se aprueban', async ({
+  page,
+}) => {
+  const s = await sembrar('De este E8', 12)
+  const [vieja = '', segunda = ''] = s.ids
+  // La más antigua ya es la aprobada: se vuelve final sin pasar por marcar (que mandaría las demás a la papelera).
+  sql(`
+    begin;
+    set local session_replication_role = replica;
+    update public.cotizaciones set clase = 'final' where id = ${literal(vieja)}::uuid;
+    commit;`)
+  await abrir(page, t.duena, `/cotizaciones/${segunda}`)
+  await page.getByRole('heading', { name: 'De este vehículo', level: 2 }).scrollIntoViewIfNeeded()
+  await expect(filas(page).first()).toHaveAttribute('data-esta', '')
+  await expect(filas(page).first()).toContainText(`N.º ${numeroDe(segunda)}`)
+  await expect(filas(page).nth(1)).toHaveAttribute('data-aprobada', '')
+  await expect(filas(page).nth(1)).toContainText(`N.º ${numeroDe(vieja)}`)
+  const aprobar = filas(page).first().getByRole('button', { name: 'Aprobar esta' })
+  await expect(aprobar).toBeDisabled()
+  await expect(aprobar).toHaveAccessibleDescription('La final es la aprobada de este vehículo.')
 })
 
 test('E2E una cotización sola de su vehículo no dibuja ni la línea ni el bloque', async ({

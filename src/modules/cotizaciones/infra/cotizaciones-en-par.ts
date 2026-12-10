@@ -23,7 +23,12 @@ export const guardarCotizacionesEnPar: GuardadorEnPar = async (pedido, etiquetas
   const supabase = await createClient()
   return resultadoDeGuardarEnPar(
     await supabase.rpc('cotizacion_guardar_en_par', argumentosDeGuardarEnPar(pedido)),
-    { ids: pedido.ids, etiquetas, cambiaElVehiculo: pedido.cambiaElVehiculo },
+    {
+      ids: pedido.ids,
+      etiquetas,
+      cambiaElVehiculo: pedido.cambiaElVehiculo,
+      cambiaElLead: pedido.leadId !== undefined,
+    },
   )
 }
 

@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from 'react'
 import {
   CLAVE_DE_VEHICULO,
   MOTIVO_DE_LA_FINAL,
+  seEdita,
   tituloBaseDeLaHermana,
   topeDelTituloEnPar,
   type CambioPermitido,
@@ -19,6 +20,7 @@ type Guardada = {
   cotizacion: {
     id: string
     numero: number
+    clase: 'preventa' | 'final'
     origenId: string
     vehiculoId: string | null
     titulo: string | null
@@ -67,7 +69,7 @@ export function ConElTituloDeLaGuardada({
       vehiculo={vehiculo?.titulo ?? (cotizacion.tituloManual ? null : cotizacion.titulo)}
       titulo={cotizacion.titulo}
       tituloManual={cotizacion.tituloManual}
-      puede={hoja.puedeGuardar}
+      puede={seEdita(hoja)}
       {...(par ? { tope: topeDelTituloEnPar(par) } : {})}
     >
       {children}
@@ -75,7 +77,7 @@ export function ConElTituloDeLaGuardada({
   )
 }
 
-// La tarjeta del vehículo de una guardada (en lugar de «Vehículo: X»): el título grande y el vehículo de la hoja debajo; con `puede_guardar`, abre el panel con el campo del
+// La tarjeta del vehículo de una guardada (en lugar de «Vehículo: X»): el título grande y el vehículo de la hoja debajo; si la hoja se edita (`seEdita()`), abre el panel con el campo del
 // título y, en una preventa, el de cotizar para elegir otro (T315). Baja a su lugar en la hoja (`AlLugarDelVehiculo`, docs/GLOSARIO.md › «Lugar del vehículo»), que la
 // reserva desde el HTML. Sus avisos son los del vehículo recién elegido (no del guardado: la guardada no paga esas lecturas al abrirse) o, si el que pide la URL no se
 // puede usar, «No se puede usar».
@@ -97,7 +99,7 @@ export function barraDeLaCabecera(
         elegido={vehiculo === null ? null : elegidoDesde(vehiculo)}
         conVehiculo={cotizacion.vehiculoId !== null || nuevo !== null}
         puedeVer={puede(permisos, 'vehiculos.ver', cotizacion.origenId)}
-        puedeGuardar={hoja.puedeGuardar}
+        puedeGuardar={seEdita(hoja)}
         modo={MODO[cambio]}
         motivoSinCambiar={cambio === 'final' ? MOTIVO_DE_LA_FINAL : null}
         alta={alta}

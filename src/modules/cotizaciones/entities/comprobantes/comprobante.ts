@@ -23,10 +23,7 @@ export type ComprobantesDeLaCotizacion = {
   hayMas: boolean
 }
 
-// «A-12»: como lo escribe la base en sus mensajes («S-N»).
-export function numeroDeComprobante(serie: string, numero: number): string {
-  return `${serie}-${String(numero)}`
-}
+export { numeroDeComprobante } from '../numero-de-comprobante'
 
 // El comprobante vigente (sin anular): a lo sumo uno por cotización (P2 a), o nulo.
 export function vigenteDe(

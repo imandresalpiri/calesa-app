@@ -71,7 +71,7 @@ describe('huecos de una guardada', () => {
     expect(dibujarHuecos([{ Acciones: A }], 'Debajo', props)).toBeUndefined()
   })
 
-  it('«De este vehículo» va bajo la hoja antes de «Comprobantes», y bajo la cabecera sólo lo trae aprobada', () => {
+  it('«De este vehículo» va bajo la hoja antes de «Comprobantes»; bajo la cabecera, la franja de la final y la línea de aprobada', () => {
     const debajo = dibujarHuecos(HUECOS_DE_LA_GUARDADA, 'Debajo', props)
     const tipos = (Array.isArray(debajo) ? debajo : []).map((e: { type: unknown }) => e.type)
     const deAprobada = HUECOS_DE_APROBADA_EN_LA_GUARDADA.Debajo
@@ -80,6 +80,7 @@ describe('huecos de una guardada', () => {
     expect(tipos.indexOf(deAprobada)).toBeLessThan(tipos.indexOf(deComprobantes))
     const bajo = dibujarHuecos(HUECOS_DE_LA_GUARDADA, 'BajoLaCabecera', props)
     expect((Array.isArray(bajo) ? bajo : []).map((e: { type: unknown }) => e.type)).toEqual([
+      HUECOS_DE_FINAL_EN_LA_GUARDADA.BajoLaCabecera,
       HUECOS_DE_APROBADA_EN_LA_GUARDADA.BajoLaCabecera,
     ])
   })

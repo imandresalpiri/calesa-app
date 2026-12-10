@@ -1,7 +1,8 @@
 'use client'
 
 import { Fragment } from 'react'
-import { fechaRelativa } from '@/shared/lib/fechas'
+import { fechaRelativa, formatearFechaHora } from '@/shared/lib/fechas'
+import { Button } from '@/shared/ui/button'
 import { Monto } from '@/shared/ui/monto'
 import { useRegional } from '@/shared/ui/regional'
 import {
@@ -56,6 +57,12 @@ export function ContenidoDeLaRevision({ revision, etiquetas, calculos }: Props) 
       <p className="font-medium [overflow-wrap:anywhere] text-(--color-ink)">
         {autorDeLaRevision(revision)} · {fechaRelativa(revision.creadoEn, { zona: zonaHoraria })}
       </p>
+      {revision.restauraLaDel === undefined ? null : (
+        <p className="text-(--color-ink)">
+          Restauró la revisión del{' '}
+          {formatearFechaHora(revision.restauraLaDel, { zona: zonaHoraria })}
+        </p>
+      )}
       {cambios.sinCambios ? (
         <p className="text-(--color-ink-soft)">Sin cambios que puedas ver.</p>
       ) : (
@@ -88,11 +95,22 @@ export function ContenidoDeLaRevision({ revision, etiquetas, calculos }: Props) 
   )
 }
 
-// Una revisión de la lista del panel.
-export function Revision(props: Props) {
+// Una revisión de la lista del panel, con «Restaurar esta…» si se ofrece.
+export function Revision({ alRestaurar, ...props }: Props & { alRestaurar?: (() => void) | null }) {
   return (
     <li className="grid min-w-0 gap-1 rounded-(--radius-md) border border-(--color-border) p-3 text-(length:--text-sm)">
       <ContenidoDeLaRevision {...props} />
+      {alRestaurar ? (
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-1 min-h-11 justify-self-start md:min-h-7"
+          data-restaurar-revision={props.revision.id}
+          onClick={alRestaurar}
+        >
+          Restaurar esta…
+        </Button>
+      ) : null}
     </li>
   )
 }

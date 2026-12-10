@@ -47,6 +47,15 @@ describe('revisionesDesde: la página de revisiones de la base', () => {
     ).toBeNull()
   })
 
+  it('la que restauró otra trae de cuándo era; las demás no', () => {
+    const del = '2026-11-01T10:00:00+00:00'
+    const r = revisionesDesde(
+      respuesta([fila(9, { restaura: { id: 3, creado_en: del } }), fila(7, { restaura: null })]),
+    )
+    expect(r?.revisiones[0]?.restauraLaDel).toBe(del)
+    expect(r?.revisiones[1]).not.toHaveProperty('restauraLaDel')
+  })
+
   it('una fila sin id hace de la lectura un error, no una fila', () => {
     expect(revisionesDesde(respuesta([fila(9), { ...fila(8), id: undefined }]))).toBeNull()
     expect(revisionesDesde(null)).toBeNull()

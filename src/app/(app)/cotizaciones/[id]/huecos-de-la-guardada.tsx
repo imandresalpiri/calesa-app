@@ -7,7 +7,7 @@ import { HUECOS_DE_PAPELERA_EN_LA_GUARDADA } from '@/modules/cotizaciones/pantal
 
 // Lo que las áreas `final`, `aprobada`, `comprobantes`, `comentarios` y `papelera` llenan en `/cotizaciones/[id]` (4.15-6b). Los tipos salen de las constantes: `src/app` no importa `features/`.
 type Hueco = typeof HUECOS_DE_FINAL_EN_LA_GUARDADA
-type Lugar = 'Acciones' | 'BajoLaCabecera' | 'Debajo' | 'Insignias'
+type Lugar = 'Acciones' | 'BajoLaCabecera' | 'Debajo' | 'Insignias' | 'Principal'
 type Props = ComponentProps<NonNullable<Hueco[Lugar]>>
 
 // El orden de las insignias de la cabecera: «Aprobada» va antes de «Inválida» o «Reportada» (las de `comentarios`). Las líneas que las áreas suman al «⋯» no siguen esta lista:

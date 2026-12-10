@@ -70,6 +70,11 @@ export const CONFIRMAR_CON_URL_DEL_NUCLEO: Record<string, ConfirmarConUrl> = {
     abre: 'src/modules/cotizaciones/features/plantilla/hooks/use-panel-de-la-tarjeta.ts',
     senal: 'PANEL_DESCARTAR_PLANTILLA',
   },
+  // «Restaurar esta…» de una revisión, en la guardada y en el resumen: `?panel=restaurar-revision&revision=<id>`.
+  'src/modules/cotizaciones/features/revisiones/components/confirmar-restaurar.tsx': {
+    abre: 'src/modules/cotizaciones/features/revisiones/components/restaurar-revision.tsx',
+    senal: 'PANEL_DE_RESTAURAR',
+  },
   'src/modules/cotizaciones/features/niveles/components/eliminar-nivel.tsx': {
     abre: 'src/modules/cotizaciones/features/niveles/hooks/use-eliminar-nivel-por-url.ts',
     senal: 'PANEL_ELIMINAR_NIVEL',

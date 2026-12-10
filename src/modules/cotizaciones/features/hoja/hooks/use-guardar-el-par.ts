@@ -40,6 +40,8 @@ export type EdicionDelPar = {
   vehiculoId: string | null
   cambiaVehiculo: boolean
   panelDelTitulo?: string | undefined
+  leadNuevo?: string | null | undefined
+  panelDelCliente?: string | undefined
 }
 
 const descarto = (respuesta: RespuestaDeRecalculo | null, entradas: Entradas) =>
@@ -151,16 +153,16 @@ function useGuardarLaNuevaEnPar(p: {
   }
 }
 
-// Si nada cambió en las dos columnas (ni el título ni el vehículo).
+// Si nada cambió en las dos columnas (ni el título, el vehículo o el cliente).
 const sinCambiosEnElPar = (
   columnas: DeDos<ColumnaDeLaHoja>,
   tituloCambio: boolean,
-  cambiaVehiculo: boolean,
+  otroElegido: boolean,
 ) =>
   columnas.every((c) => entradasIguales(c.entradas, c.iniciales)) &&
   columnas[0].verTotalBs === columnas[0].verTotalBsInicial &&
   !tituloCambio &&
-  !cambiaVehiculo
+  !otroElegido
 
 const cambiaElVehiculo = (edicion: EdicionDelPar | null) =>
   edicion !== null && edicion.vehiculoId !== edicion.cotizaciones[0].vehiculoId
@@ -186,6 +188,7 @@ function armadoDelPar(
     ...comun.titulo,
     vehiculoId: edicion.vehiculoId,
     cambiaElVehiculo: comun.cambiaVehiculo,
+    ...(edicion.leadNuevo ? { leadId: edicion.leadNuevo } : {}),
   }
 }
 
@@ -199,6 +202,7 @@ const deLaEdicion = (edicion: EdicionDelPar | null) => ({
   vehiculoId: edicion?.vehiculoId ?? null,
   diferido: edicion?.diferido === true,
   cambiaVehiculo: cambiaElVehiculo(edicion),
+  cambiaLead: Boolean(edicion?.leadNuevo),
 })
 
 // Con un pendiente, ninguno (se reenvía tal cual); si no, el de la hoja o «Sin cambios que guardar.».
@@ -222,7 +226,7 @@ function useGuardarElParGuardado(p: {
   const { edicion, columnas } = p
   const e = deLaEdicion(edicion)
   const titulo = tituloDeLaEdicion(useTituloDeLaCotizacion(), e.abierta, e.vehiculoId)
-  const sinCambios = sinCambiosEnElPar(columnas, titulo.cambio, e.cambiaVehiculo)
+  const sinCambios = sinCambiosEnElPar(columnas, titulo.cambio, e.cambiaVehiculo || e.cambiaLead)
   const motivo = motivoDeLaEdicion(
     e.guardado?.hayPendiente === true,
     motivoDelPar(columnas, p.contextos, titulo.falta),

@@ -4,13 +4,13 @@ import { Suspense, type ReactNode } from 'react'
 import { z } from 'zod'
 import { RegistrarVisita } from '@/modules/buscador/pantallas/visita'
 import {
+  CLAVE_DE_LEAD,
   CLAVE_DE_VEHICULO,
   leerHojaDeUnaGuardada,
+  seEdita,
   type HojaDeUnaGuardada,
 } from '@/modules/cotizaciones'
 import {
-  CabeceraDeLaGuardada,
-  CabeceraQuieta,
   EsqueletoDeHoja,
   ProveedorDeLaRanuraDeLaCabecera,
   ProveedorDelMenuDeLaGuardada,
@@ -21,6 +21,7 @@ import { TarjetaDelVehiculoQuieta } from '@/modules/vehiculos/pantallas/cotizar'
 import type { Permisos } from '@/shared/lib/permisos'
 import { EstadoOcultoEnLive, EstadoVacio } from '@/shared/ui/estados'
 import { ConProveedorDeLaHoja } from '../con-proveedor-de-la-hoja'
+import { ConAyudasDeLaFinal } from '../final/con-ayudas-de-la-final'
 import {
   asesorQueMira,
   clienteDe,
@@ -34,7 +35,8 @@ import {
   type Quien,
   type QuienDaDeAlta,
 } from '../vehiculo-de-la-hoja'
-import { EstadoDeEstaGuardada } from './estado-de-la-guardada'
+import { CabeceraDeEstaGuardada } from './cabecera-de-esta-guardada'
+import { leerLoDelCliente } from './cliente-de-la-guardada'
 import { HUECOS_DE_LA_GUARDADA, dibujarHuecos } from './huecos-de-la-guardada'
 import { HojaDeLaGuardada, LaHermana } from './hoja-de-la-guardada'
 import { esHermanaSola, leerElParDeLaGuardada } from './par-de-la-guardada'
@@ -99,7 +101,7 @@ async function leerAlrededor(
 }
 
 // Lo que sólo la página sabe de la tarjeta de «Vista previa»: lo guardado (título, número, vencimiento, último guardado), el cliente y el vehículo si quien
-// mira los ve, el asesor y los retoques con si quien mira la puede retocar (`puede_guardar` de la base).
+// mira los ve, el asesor y los retoques con si quien mira la puede retocar (`seEdita()`).
 function tarjetaDeLaGuardada(
   hoja: HojaDeUnaGuardada,
   {
@@ -120,7 +122,7 @@ function tarjetaDeLaGuardada(
     retoque: {
       retoques: hoja.cotizacion.tarjetaRetoques,
       actualizadoEn: hoja.cotizacion.actualizadoEn,
-      puedeRetocar: hoja.puedeGuardar,
+      puedeRetocar: seEdita(hoja),
     },
   }
 }
@@ -139,18 +141,6 @@ function propsDeLosHuecos(
   }
 }
 
-// La cabecera quieta que la ranura muestra antes de hidratar, con el modo y «Ver total» de la guardada.
-function reservaDeLaCabecera(hoja: HojaDeUnaGuardada) {
-  return (
-    <CabeceraQuieta
-      cabecera={hoja.diseno.cabecera}
-      modoElegido={hoja.cotizacion.modoTc}
-      verTotalBs={hoja.cotizacion.verTotalBs}
-      deshabilitado={!hoja.puedeGuardar}
-    />
-  )
-}
-
 // El «⋯» de la guardada y la ranura de la cabecera, con la reserva del lugar del vehículo en la hoja: la tarjeta quieta con el vehículo de la barra.
 function ProveedoresDeLaGuardada({
   vehiculo,
@@ -164,7 +154,7 @@ function ProveedoresDeLaGuardada({
       <ProveedorDeLaRanuraDeLaCabecera
         reservaDelVehiculo={<TarjetaDelVehiculoQuieta texto={vehiculo} />}
       >
-        {children}
+        <ConAyudasDeLaFinal>{children}</ConAyudasDeLaFinal>
       </ProveedorDeLaRanuraDeLaCabecera>
     </ProveedorDelMenuDeLaGuardada>
   )
@@ -202,10 +192,15 @@ async function Cotizacion({
   if (!origenVisibleEnElLive(sesion.live, hoja.cotizacion.origenId)) {
     return <EstadoOcultoEnLive />
   }
-  const [{ cliente, vehiculo, asesor, delVehiculo, deLaHoja }, delPar] = await Promise.all([
-    leerAlrededor(sesion, lectura, esHermanaSola(hoja)),
-    leerElParDeLaGuardada(lectura, vehiculoDeLaUrl),
-  ])
+  const [{ cliente, vehiculo, asesor, delVehiculo, deLaHoja }, delPar, delCliente] =
+    await Promise.all([
+      leerAlrededor(sesion, lectura, esHermanaSola(hoja)),
+      leerElParDeLaGuardada(lectura, vehiculoDeLaUrl),
+      leerLoDelCliente(sesion, hoja, {
+        leadDeLaUrl: idDeUrl(url[CLAVE_DE_LEAD]),
+        hermanaSola: esHermanaSola(hoja),
+      }),
+    ])
   const props = propsDeLosHuecos(hoja, sesion.permisos, vehiculo)
   return (
     <>
@@ -225,25 +220,14 @@ async function Cotizacion({
             permisos={sesion.permisos}
             tarjeta={tarjetaDeLaGuardada(hoja, { cliente, vehiculo, asesor })}
           >
-            <CabeceraDeLaGuardada
-              id={hoja.cotizacion.id}
-              numero={hoja.cotizacion.numero}
-              clase={hoja.cotizacion.clase}
-              actualizadoEn={hoja.cotizacion.actualizadoEn}
-              version={hoja.cotizacion.version}
-              cadena={hoja.cadena}
-              venceEl={hoja.venceEl}
-              vencida={hoja.vencida}
-              origen={hoja.diseno.origen.nombre}
+            <CabeceraDeEstaGuardada
+              sesion={sesion}
+              hoja={hoja}
               cliente={cliente?.nombre ?? null}
+              delCliente={delCliente}
               vehiculo={vehiculo?.titulo ?? null}
               barra={barraDeLaCabecera(hoja, deLaHoja, delVehiculo, sesion.permisos)}
-              guardable={hoja.puedeGuardar}
-              reservaDeLaCabecera={reservaDeLaCabecera(hoja)}
-              acciones={dibujarHuecos(HUECOS_DE_LA_GUARDADA, 'Acciones', props)}
-              insignias={dibujarHuecos(HUECOS_DE_LA_GUARDADA, 'Insignias', props)}
-              privada={hoja.cotizacion.privada === true}
-              estado={<EstadoDeEstaGuardada hoja={hoja} permisos={sesion.permisos} />}
+              huecos={props}
             />
             <LaHermana hoja={hoja} delPar={delPar} />
             {dibujarHuecos(HUECOS_DE_LA_GUARDADA, 'BajoLaCabecera', props)}
@@ -252,6 +236,7 @@ async function Cotizacion({
               delPar={delPar}
               personaId={sesion.usuarioId}
               cambio={delVehiculo.cambio}
+              delCliente={delCliente}
               valoresDelVehiculo={valoresDelVehiculoDe(hoja.diseno, deLaHoja)}
             />
           </ConProveedorDeLaHoja>

@@ -27,6 +27,8 @@ export type PedidoDeGuardarEnPar = {
   tituloManual: boolean
   vehiculoId: string | null
   cambiaElVehiculo: boolean
+  // El lead de las dos hermanas; sin él no se toca.
+  leadId?: string | undefined
 }
 export type ArmadoDeGuardarEnPar = Omit<PedidoDeGuardarEnPar, 'intentos'>
 
@@ -60,6 +62,7 @@ export function argumentosDeGuardarEnPar(p: PedidoDeGuardarEnPar) {
     p_vehiculo: p.vehiculoId as string,
     p_ver_total_bs: p.verTotalBs,
     p_titulo_manual: p.tituloManual,
+    ...(p.leadId === undefined ? {} : { p_lead: p.leadId }),
   }
 }
 
@@ -97,6 +100,7 @@ const esquemaDeGuardar = z.object({
   tituloManual: z.boolean(),
   vehiculoId: z.string().nullable(),
   cambiaElVehiculo: z.boolean(),
+  leadId: z.string().optional(),
 })
 
 function leerCon<T>(esquema: z.ZodType<T>, texto: string | null): T | null {

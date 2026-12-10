@@ -12,7 +12,10 @@ import {
   useFavoritaDeLaFila,
   type DatosDeMarcasDeUnaFila,
 } from '@/modules/cotizaciones/pantallas/comentarios-listado'
-import { useAbrirMarcarFinalDeLaFila } from '@/modules/cotizaciones/pantallas/final-listado'
+import {
+  useAbrirMarcarFinalDeLaFila,
+  useAbrirQuitarFinalDeLaFila,
+} from '@/modules/cotizaciones/pantallas/final-listado'
 import { enviarLaCotizacionALaPapelera } from '@/modules/cotizaciones/pantallas/papelera-listado'
 import { useAbrirCompartirDeLaFila } from '@/modules/cotizaciones/pantallas/tarjeta-compartir'
 import type { AccionesDeLaFila } from './menu-de-la-fila'
@@ -73,10 +76,33 @@ function useFavoritasDeLasFilas(menus: Menus) {
 function useAbridores() {
   return {
     abrirFinal: useAbrirMarcarFinalDeLaFila(),
+    abrirQuitarFinal: useAbrirQuitarFinalDeLaFila(),
     abrirCompartir: useAbrirCompartirDeLaFila(),
     marcas: useAbrirMarcasDeLaFila(),
     preguntaDeLaPrivada: useAprobarPrivadaPorUrl('fila'),
   }
+}
+
+// Las líneas que sólo abren algo sobre esa fila.
+function aperturasDe(id: string, abridores: ReturnType<typeof useAbridores>) {
+  const { abrirFinal, abrirQuitarFinal, abrirCompartir, marcas } = abridores
+  return {
+    compartir: () => {
+      abrirCompartir(id)
+    },
+    marcarFinal: () => {
+      abrirFinal(id)
+    },
+    quitarFinal: () => {
+      abrirQuitarFinal(id)
+    },
+    reportar: () => {
+      marcas.reportar(id)
+    },
+    moderar: (accion: Parameters<AccionesDeLaFila['moderar']>[0]) => {
+      marcas.moderar(id, accion)
+    },
+  } satisfies Partial<AccionesDeLaFila>
 }
 
 // La página se vuelve a leer y quien lee sus filas aparte (`alCambiar`) se entera.
@@ -89,7 +115,7 @@ function useRefrescarYAvisar(alCambiar: (() => void) | undefined) {
 }
 
 // Lo que hace cada acción del «⋯» de una fila del listado, con las actions y los diálogos de cada área (las mismas de la guardada): compartir abre su panel; aprobar y enviar a la papelera se hacen de una, con su
-// «Deshacer»; la favorita cambia al tocar; marcar final, reportar y moderar abren su diálogo en la URL. Qué cotizaciones tienen algo en vuelo (aprobar o enviar) se apagan hasta que
+// «Deshacer»; la favorita cambia al tocar; marcar o quitar la final, reportar y moderar abren su diálogo en la URL. Qué cotizaciones tienen algo en vuelo (aprobar o enviar) se apagan hasta que
 // la base responde.
 export function useAccionesDeLaLista(
   filas: readonly Fila[],
@@ -98,7 +124,8 @@ export function useAccionesDeLaLista(
   alCambiar?: () => void,
 ) {
   const refrescar = useRefrescarYAvisar(alCambiar)
-  const { abrirFinal, abrirCompartir, marcas, preguntaDeLaPrivada } = useAbridores()
+  const abridores = useAbridores()
+  const { preguntaDeLaPrivada } = abridores
   const favoritas = useFavoritasDeLasFilas(menus)
   const { ocupadas, conOcupada } = useOcupadas()
   const datosDeMarcas = useMemo(() => datosDeMarcasDe(filas, menus), [filas, menus])
@@ -115,9 +142,7 @@ export function useAccionesDeLaLista(
 
   function accionesDe(fila: Fila, menu: MenuDeUnaFila): AccionesDeLaFila {
     return {
-      compartir: () => {
-        abrirCompartir(fila.id)
-      },
+      ...aperturasDe(fila.id, abridores),
       // Una privada pregunta antes (`DialogoDeAprobarPrivada`, que monta `useMenusDeLasFilas`); si la página no lo sabía, lo dice la base y abre la misma pregunta.
       aprobar: () => {
         if (menu.privada) {
@@ -133,9 +158,6 @@ export function useAccionesDeLaLista(
           }),
         )
       },
-      marcarFinal: () => {
-        abrirFinal(fila.id)
-      },
       cambiarPrivada: (privada) => {
         void conOcupada(fila.id, async () => {
           const quedo = await cambiarLaPrivada({
@@ -150,12 +172,6 @@ export function useAccionesDeLaLista(
       },
       favorita: (valor) => {
         favoritas.poner(fila.id, valor)
-      },
-      reportar: () => {
-        marcas.reportar(fila.id)
-      },
-      moderar: (accion) => {
-        marcas.moderar(fila.id, accion)
       },
       enviarALaPapelera: () => {
         void conOcupada(fila.id, async () => {

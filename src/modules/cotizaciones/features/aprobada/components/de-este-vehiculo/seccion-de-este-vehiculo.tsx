@@ -41,6 +41,7 @@ async function Seccion({ cotizacion, vehiculo, permisos }: PropsDeUnHuecoDeLaGua
       <DeEsteVehiculoAlAcercarse
         vehiculo={vehiculo}
         cotizacionActual={cotizacion.id}
+        version={cotizacion.actualizadoEn}
         aprobarEn={origenesCon(permisos, 'cotizaciones.aprobar')}
         conCasillas
         volverA={rutaDeLaCotizacion(cotizacion.id)}

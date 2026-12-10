@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cambioDeVehiculo, vehiculoParaCalcular } from './vehiculo-de-la-guardada'
+import { cambioDeVehiculo, leadParaGuardar, vehiculoParaCalcular } from './vehiculo-de-la-guardada'
 
 const A = '00000000-0000-4000-8000-0000000000aa'
 const B = '00000000-0000-4000-8000-0000000000bb'
@@ -40,5 +40,21 @@ describe('vehiculoParaCalcular: con qué vehículo calcula la hoja de una guarda
     expect(vehiculoParaCalcular(preventa, true, null)).toBeNull()
     expect(vehiculoParaCalcular({ clase: 'final', vehiculoId: A }, true, B)).toBeNull()
     expect(vehiculoParaCalcular(preventa, false, B)).toBeNull()
+  })
+})
+
+describe('leadParaGuardar: el lead que «Guardar» pondría', () => {
+  const conLead = { leadId: A }
+
+  it('otro que el guardado, o el primero, si quien mira lo puede cambiar', () => {
+    expect(leadParaGuardar(conLead, 'elige', B)).toBe(B)
+    expect(leadParaGuardar({ leadId: null }, 'elige', B)).toBe(B)
+  })
+
+  it('el mismo, ninguno, en una final o sin poder cambiarlo: no se toca', () => {
+    expect(leadParaGuardar(conLead, 'elige', A.toUpperCase())).toBeNull()
+    expect(leadParaGuardar(conLead, 'elige', null)).toBeNull()
+    expect(leadParaGuardar(conLead, 'final', B)).toBeNull()
+    expect(leadParaGuardar(conLead, 'no', B)).toBeNull()
   })
 })

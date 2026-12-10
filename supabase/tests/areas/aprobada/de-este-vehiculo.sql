@@ -8,6 +8,7 @@
 --   D4. La vigencia coincide con `cotizaciones_listado()`; el modo sale con su nombre sin `configurar`, y nulo sin modo.
 --   D5. `_nombre_del_modo()` da nulo para un borrador, una versión inexistente o sin `cotizaciones.ver` del origen; anon no ejecuta ninguna.
 --   D6. Un cursor incompleto da 22023.
+--   D7. `p_esta` llega aparte aunque no entre en la página; la de otro vehículo, la de la papelera y la que no se ve, no.
 
 create or replace function pg_temp.dv_persona(p_concesiones text[]) returns uuid language plpgsql as $f$
 declare v_id uuid := gen_random_uuid(); v_rol uuid; c text;
@@ -216,7 +217,7 @@ begin
   perform pg_temp.dv_igual('inexistente', array[pg_temp.dv_modo(jefa, gen_random_uuid(), 'unificado')], array[null]);
   perform pg_temp.dv_igual('sin ver el origen', array[pg_temp.dv_modo(ajena, (e ->> 'f')::uuid, 'unificado')], array[null]);
   if has_function_privilege('anon', 'public._nombre_del_modo(uuid, text)', 'execute')
-     or has_function_privilege('anon', 'public.cotizaciones_de_este_vehiculo(uuid, integer, timestamptz, uuid)', 'execute') then
+     or has_function_privilege('anon', 'public.cotizaciones_de_este_vehiculo(uuid, integer, timestamptz, uuid, uuid)', 'execute') then
     raise exception 'D5: anon ejecuta una de las dos';
   end if;
 end $$;
@@ -229,5 +230,33 @@ declare jefa uuid := pg_temp.dv_persona(array['cotizaciones.ver']); r jsonb;
 begin
   r := pg_temp.dv_pagina(jefa, gen_random_uuid(), 10, now(), null);
   if r ->> 'error' is distinct from '22023' then raise exception 'D6: dio %', r; end if;
+end $$;
+rollback;
+
+-- @test de este vehículo: la que se mira llega aparte aunque no entre en la página; la de otro vehículo, la de la papelera y la que no se ve, no (D7)
+begin;
+do $$
+declare
+  e jsonb := pg_temp.dv_origen(); v uuid := pg_temp.dv_vehiculo(e); otro uuid := pg_temp.dv_vehiculo(e);
+  jefa uuid := pg_temp.dv_persona(array['cotizaciones.ver']); ana uuid := pg_temp.dv_persona(array['cotizaciones.ver:propios']);
+  c1 uuid; c2 uuid; c3 uuid; c4 uuid; de_otro uuid;
+  -- Los ids que llegan como esa persona con una página de 1 y esa «Esta».
+  q text := 'select coalesce(jsonb_agg(to_jsonb(x)), ''[]'') from public.cotizaciones_de_este_vehiculo(%L, 1, p_esta := %L) x';
+begin
+  c1 := pg_temp.dv_cot(jefa, e, v, 40); c2 := pg_temp.dv_cot(jefa, e, v, 30); c3 := pg_temp.dv_cot(ana, e, v, 20); c4 := pg_temp.dv_cot(jefa, e, v, 10);
+  de_otro := pg_temp.dv_cot(jefa, e, otro, 5);
+  perform pg_temp.dv_confirmar();
+  perform pg_temp.dv_igual('la vieja llega aparte', pg_temp.dv_ids(pg_temp.dv_corre(jefa, format(q, v, c2))),
+                           array['*' || c2, '*' || c1, c4::text, c3::text]);
+  perform pg_temp.dv_igual('la de la página no se repite', pg_temp.dv_ids(pg_temp.dv_corre(jefa, format(q, v, c4))),
+                           array['*' || c1, c4::text, c3::text]);
+  perform pg_temp.dv_igual('la aprobada no se repite', pg_temp.dv_ids(pg_temp.dv_corre(jefa, format(q, v, c1))),
+                           array['*' || c1, c4::text, c3::text]);
+  perform pg_temp.dv_igual('la de otro vehículo no', pg_temp.dv_ids(pg_temp.dv_corre(jefa, format(q, v, de_otro))),
+                           array['*' || c1, c4::text, c3::text]);
+  perform pg_temp.dv_igual('la que no se ve no', pg_temp.dv_ids(pg_temp.dv_corre(ana, format(q, v, c2))), array[c3::text]);
+  update public.cotizaciones set eliminado_en = now() where id = c2;
+  perform pg_temp.dv_igual('la de la papelera no', pg_temp.dv_ids(pg_temp.dv_corre(jefa, format(q, v, c2))),
+                           array['*' || c1, c4::text, c3::text]);
 end $$;
 rollback;

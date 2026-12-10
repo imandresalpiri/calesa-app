@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { Permisos } from '@/shared/lib/permisos'
-import { motivoParaNoMarcar, puedeMarcarFinales, puedeMarcarLaFinal } from './acceso'
+import { puedeMarcarFinales, puedeMarcarLaFinal, puedeQuitarLaFinal } from './acceso'
 
 const ORIGEN = '11111111-1111-4111-8111-111111111111'
 const OTRO_ORIGEN = '22222222-2222-4222-8222-222222222222'
-const VEHICULO = '33333333-3333-4333-8333-333333333333'
-const LEAD = '44444444-4444-4444-8444-444444444444'
 
 const con = (clave: string, origenId: string | null = null): Permisos =>
   [{ clave, origenId, alcance: 'todos' as const }] as Permisos
@@ -33,38 +31,18 @@ describe('puedeMarcarLaFinal', () => {
   })
 })
 
-describe('motivoParaNoMarcar', () => {
-  const completa = { vehiculoId: VEHICULO, leadId: LEAD }
+describe('puedeQuitarLaFinal', () => {
+  const final = { ...preventa, clase: 'final' as const }
 
-  it('con vehículo y lead no hay motivo', () => {
-    expect(motivoParaNoMarcar(completa, true)).toBeNull()
-    expect(motivoParaNoMarcar(completa, false)).toBeNull()
+  it('una final, con la clave de su origen o de todos', () => {
+    expect(puedeQuitarLaFinal(final, con('cotizaciones.final.gestionar', ORIGEN))).toBe(true)
+    expect(puedeQuitarLaFinal(final, con('cotizaciones.final.gestionar'))).toBe(true)
   })
 
-  it('sin vehículo: lo pide a quien puede guardar, o que se lo pida a quien la cotizó', () => {
-    const sinVehiculo = { ...completa, vehiculoId: null }
-    expect(motivoParaNoMarcar(sinVehiculo, true)).toBe(
-      'Para marcarla final, elige el vehículo y guarda.',
-    )
-    expect(motivoParaNoMarcar(sinVehiculo, false)).toBe(
-      'Para marcarla final le falta el vehículo: pídeselo a quien la cotizó.',
-    )
-  })
-
-  it('sin lead: igual con el cliente', () => {
-    const sinLead = { ...completa, leadId: null }
-    expect(motivoParaNoMarcar(sinLead, true)).toBe(
-      'Para marcarla final, elige el cliente y guarda.',
-    )
-    expect(motivoParaNoMarcar(sinLead, false)).toBe(
-      'Para marcarla final le falta el cliente: pídeselo a quien la cotizó.',
-    )
-  })
-
-  it('sin los dos gana el vehículo, como la base', () => {
-    expect(motivoParaNoMarcar({ vehiculoId: null, leadId: null }, true)).toBe(
-      'Para marcarla final, elige el vehículo y guarda.',
-    )
+  it('una preventa, otro origen o sin la clave, no', () => {
+    expect(puedeQuitarLaFinal(preventa, con('cotizaciones.final.gestionar'))).toBe(false)
+    expect(puedeQuitarLaFinal(final, con('cotizaciones.final.gestionar', OTRO_ORIGEN))).toBe(false)
+    expect(puedeQuitarLaFinal(final, con('cotizaciones.editar'))).toBe(false)
   })
 })
 

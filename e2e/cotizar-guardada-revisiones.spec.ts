@@ -14,6 +14,7 @@ import { limpiarGuardado, prepararGuardado, tipearEnLaHoja } from './soporte/cot
 
 // Las revisiones de una cotización guardada (paso 4.15-3b, `docs/UX.md` › «Cotizar»): «Revisiones» del «⋯» de `/cotizaciones/[id]` abre un panel de sólo lectura con su URL
 // (`?panel=revisiones`): quién guardó, cuándo, qué cambió y el total antes y después, de a 20 por cursor. Lo recorta la base con la sesión de quien mira.
+// Cada una que no es la más nueva ofrece «Restaurar esta…», que dice lo que cambia antes de confirmar, deja una revisión nueva y se puede deshacer.
 test.describe.configure({ mode: 'serial' })
 
 let origen = { id: '', nombre: '' }
@@ -21,9 +22,9 @@ let duena = ''
 let lead = ''
 let cotizacion = ''
 
-// Lo medido (20 filas: 241 nodos, 11.907 B; 4.15-3b) va a `docs/RENDIMIENTO.md`; los topes son lo medido más un 5 %.
+// Lo medido (20 filas: 260 nodos con «Restaurar esta…», 11.907 B) va a `docs/RENDIMIENTO.md`; los topes son lo medido más un 5 %.
 const TOPE_DE_BYTES = 12503
-const TOPE_DE_NODOS = 254
+const TOPE_DE_NODOS = 273
 
 test.beforeAll(async ({}, info) => {
   await borrarRolesDePrueba()
@@ -34,6 +35,9 @@ test.afterAll(async () => {
   await limpiarGuardado()
   await borrarRolesDePrueba()
 })
+
+const publicaDe = (id: string): string =>
+  sql(`select valores ->> 'pub' from public.cotizaciones where id = ${literal(id)}::uuid`)
 
 // «Revisiones» va en el «⋯» de la cabecera (exacto: el ⚙ de la cabecera se llama «Configuración por defecto de <Origen>» y el origen de este spec lleva «revisiones»).
 const botonRevisiones = (page: Page) => ({
@@ -175,4 +179,40 @@ test('E2E «Ir a una fecha» trae las revisiones de ese día y anteriores, «Ver
   await expect(
     panel(page).getByRole('button', { name: 'Volver a las más recientes' }),
   ).toBeVisible()
+})
+
+test('E2E «Restaurar esta…» dice lo que cambia, deja una revisión nueva y «Deshacer» la vuelve', async ({
+  page,
+}) => {
+  await entrar(page, duena, { fresco: true })
+  cotizacion = await guardarPorLaHoja(page, { origenId: origen.id, lead, pub: '1200' })
+  await page.goto(`/cotizaciones/${cotizacion}`)
+  for (const pub of ['300', '500']) {
+    await tipearEnLaHoja(page, 'pub', pub)
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await expect.poll(() => publicaDe(cotizacion)).toBe(pub)
+    await expect(page.getByRole('button', { name: 'Guardar', exact: true })).toBeDisabled()
+  }
+  await botonRevisiones(page).click()
+  await expect(filas(page)).toHaveCount(2)
+  // La más nueva es como está: no hay a dónde volver.
+  await expect(filas(page).first().getByRole('button', { name: 'Restaurar esta…' })).toHaveCount(0)
+  await filas(page).nth(1).getByRole('button', { name: 'Restaurar esta…' }).click()
+  await expect(page).toHaveURL(/panel=restaurar-revision&revision=\d+/)
+  const confirmar = page.getByRole('dialog', {
+    name: `Restaurar la cotización n.º ${numeroDeLaCotizacion(cotizacion)}`,
+  })
+  await expect(confirmar).toContainText('Pública')
+  await expect(confirmar).toContainText(/500.*→.*300/)
+  expect(publicaDe(cotizacion)).toBe('500')
+  await confirmar.getByRole('button', { name: 'Restaurar', exact: true }).click()
+  await expect.poll(() => publicaDe(cotizacion)).toBe('300')
+  await expect(page).not.toHaveURL(/panel=/)
+  const aviso = page.locator('[data-sonner-toast]').filter({ hasText: 'Revisión restaurada.' })
+  await expect(aviso).toBeVisible()
+  await aviso.getByRole('button', { name: 'Deshacer' }).click()
+  await expect.poll(() => publicaDe(cotizacion)).toBe('500')
+  await botonRevisiones(page).click()
+  await expect(filas(page)).toHaveCount(4)
+  await expect(filas(page).first()).toContainText('Restauró la revisión del')
 })

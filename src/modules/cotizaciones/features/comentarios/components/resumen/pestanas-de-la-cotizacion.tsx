@@ -51,7 +51,13 @@ export function PestanasDeLaCotizacion({
           Comprobantes={Comprobantes}
         />
       ) : mostrada === 'revisiones' ? (
-        <RevisionesDelResumenDiferido key={cotizacion.id} cotizacionId={cotizacion.id} />
+        <RevisionesDelResumenDiferido
+          key={cotizacion.id}
+          cotizacionId={cotizacion.id}
+          numero={cotizacion.numero}
+          // En una preventa, quien adjunta es quien la edita.
+          puedeRestaurar={puedeAdjuntar && cotizacion.clase === 'preventa'}
+        />
       ) : mostrada === 'vehiculo' ? (
         <div key={cotizacion.id}>{deEsteVehiculo}</div>
       ) : mostrada === 'comentarios' ? (

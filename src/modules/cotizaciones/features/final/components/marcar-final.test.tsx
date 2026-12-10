@@ -20,20 +20,14 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: h.refresh }) })
 vi.mock('../actions/marcar-final', () => ({ marcarFinal: h.marcar }))
 vi.mock('@/shared/ui/toasts', () => h.toasts)
 
-import {
-  ConElMenu,
-  abrirElMenu,
-  lineaAlAbrir,
-  lineaDelMenu,
-} from '../../hoja/components/menu-de-la-guardada/menu-de-la-guardada.soporte'
+import { ConElMenu } from '../../hoja/components/menu-de-la-guardada/menu-de-la-guardada.soporte'
+import type { EfectosDeMarcar } from '../../../entities/final/efectos'
 import { marcarLaFinal } from '../hooks/marcar-la-final'
+import { ContextoDeLasAyudasDeLaFinal } from './ayudas-de-la-final'
 import { HUECOS_DE_FINAL_EN_LA_GUARDADA } from './huecos-en-la-guardada'
+import { ID, LEAD, ORIGEN, OTRO_ORIGEN, VEHICULO, ayudas } from './marcar-final.soporte'
 
 afterEach(cleanup)
-
-const ID = '22222222-2222-4222-8222-222222222222'
-const ORIGEN = '33333333-3333-4333-8333-333333333333'
-const OTRO_ORIGEN = '44444444-4444-4444-8444-444444444444'
 
 const cotizacion = (cambios: Partial<CotizacionDeLaHoja> = {}): CotizacionDeLaHoja => ({
   id: ID,
@@ -65,11 +59,18 @@ function dibujar(
     puedeGuardar?: boolean
     permisos?: Permisos
     url?: string
+    propios?: Partial<EfectosDeMarcar>
   } = {},
 ) {
-  const { Acciones } = HUECOS_DE_FINAL_EN_LA_GUARDADA
-  if (!Acciones) {
-    throw new Error('El área final no llena `Acciones`')
+  const { Principal, Acciones, BajoLaCabecera } = HUECOS_DE_FINAL_EN_LA_GUARDADA
+  if (!Principal || !Acciones || !BajoLaCabecera) {
+    throw new Error('El área final no llena sus lugares')
+  }
+  const props = {
+    cotizacion: opciones.cotizacion ?? cotizacion(),
+    puedeGuardar: opciones.puedeGuardar ?? true,
+    vehiculo: null,
+    permisos: opciones.permisos ?? gestiona(),
   }
   return render(
     <NuqsTestingAdapter
@@ -78,25 +79,31 @@ function dibujar(
         actualizaciones.push(evento)
       }}
     >
-      <ConElMenu>
-        <Acciones
-          cotizacion={opciones.cotizacion ?? cotizacion()}
-          puedeGuardar={opciones.puedeGuardar ?? true}
-          vehiculo={null}
-          permisos={opciones.permisos ?? gestiona()}
-        />
-      </ConElMenu>
+      <ContextoDeLasAyudasDeLaFinal.Provider value={ayudas(opciones.propios ?? {})}>
+        <ConElMenu>
+          <Principal {...props} />
+          <Acciones {...props} />
+          <BajoLaCabecera {...props} />
+        </ConElMenu>
+      </ContextoDeLasAyudasDeLaFinal.Provider>
     </NuqsTestingAdapter>,
   )
 }
 
-const linea = () => lineaAlAbrir('Marcar final…')
+const marcar = () => screen.queryByRole('button', { name: 'Marcar final' })
+const quitar = () => screen.queryByRole('button', { name: 'Quitar final…' })
 const dialogo = () => screen.findByRole('dialog')
+const botonDeConfirmar = (d: HTMLElement) =>
+  [...d.querySelectorAll('button')].find(
+    (b) => b.textContent === 'Marcar final',
+  ) as HTMLButtonElement
 const confirmar = async (veces = 1) => {
   const d = await dialogo()
-  const enDialogo = [...d.querySelectorAll('button')].find((b) => b.textContent === 'Marcar final')
+  // Se enciende cuando llegan los efectos.
+  await waitFor(() => expect(botonDeConfirmar(d).disabled).toBe(false))
+  const boton = botonDeConfirmar(d)
   for (let i = 0; i < veces; i++) {
-    fireEvent.click(enDialogo as HTMLElement)
+    fireEvent.click(boton)
   }
 }
 
@@ -109,74 +116,60 @@ beforeEach(() => {
   h.toasts.avisarExito.mockImplementation(() => h.orden.push('aviso'))
 })
 
-describe('«Marcar final…» en el «⋯» de la guardada: quién lo ve', () => {
-  it('llena `Acciones` y no `Debajo`', () => {
-    expect(HUECOS_DE_FINAL_EN_LA_GUARDADA.Acciones).toBeTypeOf('function')
-    expect(HUECOS_DE_FINAL_EN_LA_GUARDADA.Debajo).toBeUndefined()
-  })
-
-  it('lo ve en una preventa quien gestiona finales en su origen', async () => {
+describe('«Marcar final» en la guardada: quién lo ve', () => {
+  it('en una preventa, quien gestiona finales en su origen tiene el botón y no hay franja', () => {
     dibujar()
-    expect(await linea()).toBeTruthy()
+    expect(HUECOS_DE_FINAL_EN_LA_GUARDADA.Debajo).toBeUndefined()
+    expect(marcar()).toBeTruthy()
+    expect(quitar()).toBeNull()
+    expect(document.querySelector('[data-franja-de-la-final]')).toBeNull()
   })
 
-  it('nada con una final, sin la clave o con la clave de otro origen', async () => {
-    for (const caso of [
-      { cotizacion: cotizacion({ clase: 'final' }) },
-      { permisos: [] as Permisos },
-      { permisos: gestiona(OTRO_ORIGEN) },
-    ]) {
-      dibujar(caso)
-      await abrirElMenu()
-      expect(lineaDelMenu('Marcar final…')).toBeNull()
+  it('una final trae la franja con «Quitar final…» y no «Marcar final»', () => {
+    dibujar({ cotizacion: cotizacion({ clase: 'final' }) })
+    expect(document.querySelector('[data-franja-de-la-final]')?.textContent).toContain(
+      'Es la final. Para editarla, quítale la final.',
+    )
+    expect(quitar()).toBeTruthy()
+    expect(marcar()).toBeNull()
+  })
+
+  it('una final sin la clave: la franja dice a quién pedirlo, sin botón', () => {
+    dibujar({ cotizacion: cotizacion({ clase: 'final' }), permisos: [] as Permisos })
+    expect(document.querySelector('[data-franja-de-la-final]')?.textContent).toContain(
+      'Es la final: no se edita. Para quitarle la final, pídeselo a quien administra los roles.',
+    )
+    expect(quitar()).toBeNull()
+  })
+
+  it('nada sin la clave o con la clave de otro origen', () => {
+    for (const permisos of [[] as Permisos, gestiona(OTRO_ORIGEN)]) {
+      dibujar({ permisos })
+      expect(marcar()).toBeNull()
       cleanup()
     }
   })
 })
 
-describe('apagado con su motivo', () => {
-  it('sin vehículo, a quien puede guardarla: elige y guarda', async () => {
-    dibujar({ cotizacion: cotizacion({ vehiculoId: null }) })
-    const l = await linea()
-    expect(l?.getAttribute('aria-disabled')).toBe('true')
-    expect(l?.nextElementSibling?.textContent).toBe(
-      'Para marcarla final, elige el vehículo y guarda.',
-    )
-  })
-
-  it('sin lead, a quien no puede guardarla: que se lo pida a quien la cotizó', async () => {
-    dibujar({ cotizacion: cotizacion({ leadId: null }), puedeGuardar: false })
-    await abrirElMenu()
-    expect(screen.getByText('Para marcarla final le falta el cliente: pídeselo a quien la cotizó.'))
-  })
-
-  it('con la URL del diálogo no lo abre: avisa el motivo y limpia la URL', async () => {
-    dibujar({ cotizacion: cotizacion({ vehiculoId: null }), url: '?panel=marcar-final' })
-    await waitFor(() =>
-      expect(h.toasts.avisarError).toHaveBeenCalledWith({
-        codigo: 'no_encontrado',
-        mensaje: 'Para marcarla final, elige el vehículo y guarda.',
-      }),
-    )
-    await waitFor(() => expect(actualizaciones.at(-1)?.queryString).toBe(''))
-    expect(screen.queryByRole('dialog')).toBeNull()
-  })
-})
-
 describe('el diálogo', () => {
-  it('elegirlo escribe ?panel=marcar-final', async () => {
+  it('el botón escribe ?panel=marcar-final', async () => {
     dibujar()
-    fireEvent.click((await linea()) as HTMLElement)
+    fireEvent.click(marcar() as HTMLElement)
     await waitFor(() => expect(actualizaciones.at(-1)?.queryString).toBe('?panel=marcar-final'))
   })
 
-  it('con la URL abre con su título y lo que pasa', async () => {
+  it('con la URL abre con su título y dice en frases lo que pasa', async () => {
     dibujar({ url: '?panel=marcar-final' })
     const d = await dialogo()
     expect(d.textContent).toContain('Marcar como final la cotización n.º 7')
     expect(d.textContent).toContain(
-      'Pasa a ser la final de su vehículo: el vehículo queda vinculado a su lead, el lead pasa a cliente y las demás cotizaciones del vehículo van a tu papelera, de donde se pueden restaurar. Se marca lo guardado: lo que escribiste y no guardaste se pierde.',
+      'Se marca lo guardado: lo que escribiste y no guardaste se pierde.',
     )
+    await waitFor(() =>
+      expect(d.textContent).toContain('Queda como la final y la aprobada de Hilux.'),
+    )
+    expect(d.textContent).toContain('Rosa pasa a ser cliente.')
+    expect(d.querySelector('[data-falta]')).toBeNull()
   })
 
   it('entra: cierra la URL, después avisa, y recién ahí termina; una sola llamada', async () => {
@@ -194,16 +187,61 @@ describe('el diálogo', () => {
     await waitFor(() => expect(h.toasts.avisarExito).toHaveBeenCalled())
     expect(h.toasts.avisarExito).toHaveBeenCalledWith(
       'Marcaste la n.º 7 como final. Si el vehículo tenía otras, están en tu papelera.',
+      expect.objectContaining({ etiqueta: 'Ver la papelera' }),
     )
     await waitFor(() => expect(actualizaciones.at(-1)?.queryString).toBe(''))
   })
 
   it('`marcarLaFinal()` cierra la URL antes de avisar, y los dos antes de volver', async () => {
     h.marcar.mockResolvedValue({ data: { ok: true, data: null } })
-    const vuelta = await marcarLaFinal({ id: ID, numero: 7, cerrar: () => h.orden.push('cerrar') })
+    const vuelta = await marcarLaFinal({
+      id: ID,
+      numero: 7,
+      cerrar: () => h.orden.push('cerrar'),
+      verLaPapelera: () => undefined,
+    })
     h.orden.push('volvio')
     expect(vuelta).toBeNull()
     expect(h.orden).toEqual(['cerrar', 'aviso', 'volvio'])
+  })
+})
+
+describe('lo que le falta se elige en el diálogo', () => {
+  it('sin lead ni vehículo: «Marcar final» se enciende al elegir los dos y viajan', async () => {
+    h.marcar.mockResolvedValue({ data: { ok: true, data: null } })
+    dibujar({
+      url: '?panel=marcar-final',
+      propios: { leadId: null, vehiculoId: null },
+    })
+    fireEvent.click(await screen.findByRole('button', { name: 'Elegir la Hilux' }))
+    expect(botonDeConfirmar(await dialogo()).disabled).toBe(true)
+    fireEvent.click(await screen.findByRole('button', { name: 'Elegir a Rosa' }))
+    await waitFor(async () => expect(botonDeConfirmar(await dialogo()).disabled).toBe(false))
+    await confirmar()
+    expect(h.marcar).toHaveBeenCalledWith({ id: ID, leadId: LEAD, vehiculoId: VEHICULO })
+  })
+
+  it('la base rechaza lo elegido: se marca su campo', async () => {
+    h.marcar.mockResolvedValue({
+      data: {
+        ok: false,
+        error: { codigo: 'regla', mensaje: 'Elige un lead tuyo.', causa: 'lead' },
+      },
+    })
+    dibujar({ url: '?panel=marcar-final', propios: { leadId: null } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Elegir a Rosa' }))
+    await waitFor(async () => expect(botonDeConfirmar(await dialogo()).disabled).toBe(false))
+    await confirmar()
+    const campo = await screen.findByRole('alert')
+    expect(campo.textContent).toBe('Elige un lead tuyo.')
+    expect(campo.closest('[data-falta]')?.getAttribute('data-falta')).toBe('Cliente')
+  })
+
+  it('con otra del vehículo con comprobante no se marca y dice por qué', async () => {
+    dibujar({ url: '?panel=marcar-final', propios: { otraConComprobante: true } })
+    const d = await dialogo()
+    await waitFor(() => expect(d.textContent).toContain('anúlalo antes de marcar otra final.'))
+    expect(botonDeConfirmar(d).disabled).toBe(true)
   })
 })
 

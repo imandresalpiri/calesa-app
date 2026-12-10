@@ -2,3 +2,5 @@
 // reexporta lo que `/cotizaciones` pide y nada más.
 export { DialogoDeMarcarFinalDeLaFila } from '../features/final/components/dialogo-de-marcar-final-de-la-fila'
 export { useAbrirMarcarFinalDeLaFila } from '../features/final/hooks/use-abrir-marcar-final-de-la-fila'
+export { DialogoDeQuitarFinalDeLaFila } from '../features/final/components/dialogo-de-quitar-final-de-la-fila'
+export { useAbrirQuitarFinalDeLaFila } from '../features/final/hooks/use-abrir-quitar-final-de-la-fila'

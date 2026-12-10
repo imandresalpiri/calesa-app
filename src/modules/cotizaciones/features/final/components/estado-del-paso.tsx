@@ -22,14 +22,9 @@ export function EstadoDeLaNueva({
 export function EstadoDeLaGuardada({
   cotizacion,
   permisos,
-  puedeGuardar,
   marca,
-}: Pick<PropsDeUnHuecoDeLaGuardada, 'cotizacion' | 'permisos' | 'puedeGuardar'> & {
+}: Pick<PropsDeUnHuecoDeLaGuardada, 'cotizacion' | 'permisos'> & {
   marca: MarcaDeFinal | null
 }) {
-  return (
-    <EstadoDeLaCotizacionEnLaHoja
-      estado={estadoDeUnaGuardada(cotizacion, permisos, puedeGuardar, marca)}
-    />
-  )
+  return <EstadoDeLaCotizacionEnLaHoja estado={estadoDeUnaGuardada(cotizacion, permisos, marca)} />
 }

@@ -59,10 +59,10 @@ function LaFinal({ marca }: { marca: MarcaDeFinal | null }) {
 }
 
 // «Marcar final…»: cambia este panel por el de siempre (`?panel=marcar-final`), nunca un modal sobre otro. Apagado, con su motivo debajo.
-function MarcarFinal({ motivo }: { motivo: string | null }) {
+function MarcarFinal() {
   const { abrir } = usePanelPorUrl(PANEL_MARCAR_FINAL)
   const hayCambios = useHayCambiosEnLaGuardada()
-  const apagado = motivoDelBotonDeMarcar(motivo, hayCambios)
+  const apagado = motivoDelBotonDeMarcar(hayCambios)
   const idDelMotivo = useId()
   return (
     <div className="grid justify-items-start gap-1">
@@ -107,7 +107,7 @@ export function ModalDeEstado({
             <p>{TEXTOS.preventa}</p>
             <Requisitos requisitos={estado.requisitos} />
             {sinPermiso ? <p className="text-(--color-ink-soft)">{TEXTOS.pedido}</p> : null}
-            {estado.boton === null ? null : <MarcarFinal motivo={estado.boton.motivo} />}
+            {estado.boton ? <MarcarFinal /> : null}
           </>
         )}
       </div>
