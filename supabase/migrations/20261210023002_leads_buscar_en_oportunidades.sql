@@ -19,8 +19,8 @@ declare
   v_n integer := public._acotar_pagina(p_tamano, 20, 100);
   v_yo uuid := (select auth.uid());
   v_patron text := public._patron_de_la_ficha(p_texto);
-  v_embudos uuid[] := '{}';
-  v_etapas uuid[] := '{}';
+  v_embudos uuid[] := '{}'::uuid[];
+  v_etapas uuid[] := '{}'::uuid[];
   v_filas public.oportunidades[];
   v_abiertas jsonb;
 begin
