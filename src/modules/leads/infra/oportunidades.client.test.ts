@@ -12,7 +12,11 @@ vi.mock('@/shared/lib/supabase/browser', () => ({
   }),
 }))
 
-import { leerMasOportunidades, leerOportunidadesDelAviso } from './oportunidades.client'
+import {
+  buscarOportunidadesDelLead,
+  leerMasOportunidades,
+  leerOportunidadesDelAviso,
+} from './oportunidades.client'
 
 const LEAD = '00000000-0000-4000-8000-0000000000aa'
 const ANTES = {
@@ -113,5 +117,58 @@ describe('leerOportunidadesDelAviso: las primeras del lead al abrir «Nueva opor
     expect((await leerOportunidadesDelAviso(LEAD)).ok).toBe(false)
     respuesta = { data: { algo: 'raro' }, error: null }
     expect(await leerOportunidadesDelAviso(LEAD)).toMatchObject({ ok: false })
+  })
+})
+
+describe('buscarOportunidadesDelLead: la lupa del bloque', () => {
+  beforeEach(() => {
+    llamadas.length = 0
+    respuesta = { data: null, error: null }
+  })
+
+  it('pide una página de «Ver más» con el texto y no usa dónde hay una abierta (cuenta sólo lo encontrado)', async () => {
+    respuesta = {
+      data: {
+        puedo_crear: true,
+        hay_mas: true,
+        oportunidades: [],
+        abiertas_por_embudo: [
+          {
+            embudo_id: '00000000-0000-4000-8000-0000000000cc',
+            embudo_nombre: 'Ventas',
+            es_default: true,
+            oportunidad_id: '00000000-0000-4000-8000-0000000000dd',
+          },
+        ],
+      },
+      error: null,
+    }
+    const leida = await buscarOportunidadesDelLead({ leadId: LEAD, texto: ' Negociación ' })
+    expect(llamadas).toEqual([
+      {
+        funcion: 'lead_oportunidades',
+        args: { p_lead: LEAD, p_tamano: TAMANO_DE_VER_MAS, p_texto: 'Negociación' },
+      },
+    ])
+    expect(leida).toEqual({
+      ok: true,
+      data: { puedoCrear: true, hayMas: true, oportunidades: [], abiertasPorEmbudo: [] },
+    })
+  })
+
+  it('un texto corto no llega a la base', async () => {
+    const leida = await buscarOportunidadesDelLead({ leadId: LEAD, texto: 'n' })
+    expect(llamadas).toEqual([])
+    expect(leida).toMatchObject({ ok: false, error: { codigo: 'validacion' } })
+  })
+
+  it('un error o una forma rota son un error, no «nada encontrado»', async () => {
+    respuesta = { data: null, error: { message: 'x', code: '42501' } }
+    expect((await buscarOportunidadesDelLead({ leadId: LEAD, texto: 'azul' })).ok).toBe(false)
+    respuesta = { data: { algo: 'raro' }, error: null }
+    expect(await buscarOportunidadesDelLead({ leadId: LEAD, texto: 'azul' })).toMatchObject({
+      ok: false,
+      error: { codigo: 'inesperado' },
+    })
   })
 })

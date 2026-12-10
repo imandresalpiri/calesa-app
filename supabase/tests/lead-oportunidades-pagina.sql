@@ -267,10 +267,10 @@ end $$;
 
 -- @test lead-oportunidades-pagina (4.17-1): T7 la firma de un argumento ya no existe y los privilegios son los de siempre (authenticated y service_role; ni anon ni PUBLIC)
 do $$
-declare v_f regprocedure := to_regprocedure('public.lead_oportunidades(uuid,boolean,timestamp with time zone,uuid,integer)');
+declare v_f regprocedure := to_regprocedure('public.lead_oportunidades(uuid,boolean,timestamp with time zone,uuid,integer,text)');
 begin
   if to_regprocedure('public.lead_oportunidades(uuid)') is not null then raise exception 'T7: sigue la de un argumento'; end if;
-  if v_f is null then raise exception 'T7: falta la de cinco argumentos'; end if;
+  if v_f is null then raise exception 'T7: falta la de seis argumentos (con p_texto)'; end if;
   if (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname = 'lead_oportunidades') <> 1 then raise exception 'T7: hay una sobrecarga'; end if;
   if not has_function_privilege('authenticated', v_f, 'execute') or not has_function_privilege('service_role', v_f, 'execute') then raise exception 'T7: faltan execute'; end if;
   if has_function_privilege('anon', v_f, 'execute') or exists (select 1 from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) x where p.oid = v_f and x.grantee = 0) then

@@ -1,13 +1,26 @@
 'use client'
 
+import { FalloDeLaBusqueda } from '@/shared/ui/ficha-en-bloques/fallo-de-la-busqueda'
+import { LupaDelBloque } from '@/shared/ui/ficha-en-bloques/lupa-del-bloque'
+import { SinCoincidencias } from '@/shared/ui/ficha-en-bloques/sin-coincidencias'
+import {
+  useBusquedaDelBloque,
+  type BusquedaDelBloque,
+} from '@/shared/ui/ficha-en-bloques/use-busqueda-del-bloque'
+import { CLAVE_DE_BUSQUEDA_DE_OPORTUNIDADES } from '../../../entities/bloques-de-la-ficha'
 import type { Embudo } from '../../../entities/embudo'
 import type { Oportunidad, OportunidadDelLead } from '../../../entities/oportunidad'
 import { abiertasDeLoCargado, type AbiertaEnEmbudo } from '../../../entities/oportunidad-unica'
 import { RefrescarAlVolver } from '../../ficha/components/refrescar-al-volver'
 import { useBloqueDeOportunidades } from '../hooks/use-bloque-de-oportunidades'
+import {
+  useBusquedaDeOportunidades,
+  type VistaDeLaBusqueda,
+} from '../hooks/use-busqueda-de-oportunidades'
 import { usePanelDeMovida } from '../hooks/use-panel-de-movida'
 import { usePanelDeOportunidad } from '../hooks/use-panel-de-oportunidad'
 import { CuerpoDelBloque } from './cuerpo-del-bloque'
+import { EsqueletoDelTablero } from './esqueleto-de-oportunidades'
 import { MovidaDeLaFicha } from './movida-de-la-ficha'
 import { PanelDeOportunidad } from './panel-de-oportunidad'
 
@@ -66,16 +79,46 @@ function PanelDelBloque({ puedoCrear, panel, editando, embudo, elegir, ...resto 
   )
 }
 
+// Lo que va en lugar del selector y el tablero mientras se busca, si algo.
+function enLugarDelTablero(
+  vista: VistaDeLaBusqueda,
+  busqueda: BusquedaDelBloque,
+  reintentar: () => void,
+) {
+  if (busqueda.termino === null || vista === 'tablero') {
+    return null
+  }
+  if (vista === 'esqueleto') {
+    return <EsqueletoDelTablero />
+  }
+  if (vista === 'fallo') {
+    return <FalloDeLaBusqueda alReintentar={reintentar} />
+  }
+  return <SinCoincidencias termino={busqueda.termino} alLimpiar={busqueda.limpiar} />
+}
+
 // El bloque «Oportunidades» de la ficha: el embudo de este lead. Una columna por etapa del embudo elegido (el selector sólo si quien mira tiene más
 // de uno; recuerda el último), con las oportunidades de este lead en cada etapa, que se mueven arrastrando o con «Mover a» del «⋯» de cada una.
 // «Nueva» en el título y, a su lado, el «⋯» del bloque con «Ver en el embudo» (la vista filtrada por este lead). Sus paneles viven en la URL de la ficha.
+// La lupa del título (`?buscar_oportunidades=`) busca por título, embudo o etapa: con un término, el bloque es el de lo encontrado
+// (`useBusquedaDeOportunidades`), con los mismos paneles; dónde ya hay una abierta, al crear, sigue saliendo de lo de siempre.
 export function OportunidadesDelLead(props: Props) {
   const { leadId, embudos, puedoCrear } = props
   const panel = usePanelDeOportunidad()
   const movida = usePanelDeMovida()
-  const bloque = useBloqueDeOportunidades(props)
+  const normal = useBloqueDeOportunidades(props)
+  const busqueda = useBusquedaDelBloque(CLAVE_DE_BUSQUEDA_DE_OPORTUNIDADES)
+  const { termino } = busqueda
+  const buscada = useBusquedaDeOportunidades({
+    leadId,
+    termino,
+    inicial: props.inicial,
+    embudos,
+    normal,
+  })
+  const bloque = termino === null ? normal : buscada.bloque
   const { oportunidades, embudo, elegir } = bloque
-  const { lista, hayMas, moverA, alGuardar } = oportunidades
+  const { lista, moverA, alGuardar } = oportunidades
   const editando = panel.editando ? (lista.find((o) => o.id === panel.editando) ?? null) : null
   return (
     <CuerpoDelBloque
@@ -83,6 +126,18 @@ export function OportunidadesDelLead(props: Props) {
       embudos={embudos}
       puedoCrear={puedoCrear}
       bloque={bloque}
+      busqueda={{
+        lupa: (
+          <LupaDelBloque
+            bloque="Oportunidades"
+            marcador="Embudo, etapa u oportunidad"
+            busqueda={busqueda}
+          />
+        ),
+        termino,
+        leyendo: buscada.leyendo,
+        enLugar: enLugarDelTablero(buscada.vista, busqueda, buscada.reintentar),
+      }}
       salidas={{
         alNueva: panel.abrirNueva,
         alEditar: panel.abrirEdicion,
@@ -95,7 +150,12 @@ export function OportunidadesDelLead(props: Props) {
         editando={editando}
         embudos={embudos}
         embudo={embudo}
-        abiertas={abiertasDeLoCargado(props.abiertasPorEmbudo, lista, hayMas, embudos)}
+        abiertas={abiertasDeLoCargado(
+          props.abiertasPorEmbudo,
+          normal.oportunidades.lista,
+          normal.oportunidades.hayMas,
+          embudos,
+        )}
         leadId={leadId}
         alGuardar={alGuardar}
         elegir={elegir}

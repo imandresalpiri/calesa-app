@@ -12713,6 +12713,7 @@ export type Database = {
           p_antes_id?: string
           p_lead: string
           p_tamano?: number
+          p_texto?: string
         }
         Returns: Json
       }

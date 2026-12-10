@@ -7,6 +7,8 @@
 --   BF3. Seguimientos: el privado de otra persona no se encuentra ni con su texto exacto (ni la página ni `hay_mas` lo insinúan); el propio sí.
 --   BF4. Seguimientos: con 1 carácter, la lectura es la de siempre; el cursor sigue valiendo con texto.
 --   BF5. Recordatorios: por título, sólo los propios; el de otra persona no se encuentra.
+--   BF6. Oportunidades: por nombre del embudo, por nombre de la etapa y por título; `abiertas_por_embudo` sólo cuenta las que coinciden.
+--   BF7. Oportunidades: las de otra persona del mismo lead no aparecen; con 1 carácter, la lectura es la de siempre; el cursor sigue valiendo.
 
 create or replace function pg_temp.bf_persona(p_claves text[], p_alcance text default 'propios') returns uuid language plpgsql as $f$
 declare v_id uuid := gen_random_uuid(); v_rol uuid; c text;
@@ -148,6 +150,66 @@ begin
   if v_titulos <> '{}' then raise exception 'BF5: B encontró un recordatorio de A: %', v_titulos; end if;
   v_titulos := pg_temp.bf_titulos(public.lead_recordatorios(v_lead, false, null, null, 20, 'cotizacion'), 'recordatorios');
   if v_titulos <> array['BF Cotización de B'] then raise exception 'BF5: B ve sólo lo suyo: %', v_titulos; end if;
+  reset role;
+end $$;
+rollback;
+
+-- @test oportunidades: por embudo, por etapa y por título; las de otra persona del lead no aparecen; 1 carácter y cursor (BF6, BF7)
+begin;
+do $$
+declare
+  duena uuid; a uuid; b uuid; v_lead uuid := gen_random_uuid();
+  v_def uuid; v_imp uuid; v_def_b uuid; p jsonb; v_titulos text[];
+begin
+  duena := pg_temp.bf_persona(array['leads.ver']);
+  a := pg_temp.bf_persona(array['leads.ver', 'leads.crear', 'leads.editar'], 'todos');
+  b := pg_temp.bf_persona(array['leads.ver', 'leads.crear', 'leads.editar'], 'todos');
+  perform pg_temp.bf_como(a);
+  set local role authenticated;
+  perform public.crear_lead(v_lead, jsonb_build_object('nombre', 'BF Oportunidades', 'telefono_principal', '72841103',
+    'origen_lead_id', (select id from public.origenes_lead where clave = 'web')));
+  v_imp := (public.embudo_crear(gen_random_uuid(), 'BF Importación Directa') -> 'embudo' ->> 'id')::uuid;
+  reset role;
+  v_def := public._embudo_defecto_de(a);
+  v_def_b := public._embudo_defecto_de(b);
+  -- El terreno, como postgres y sin triggers (fijan el estado y la hora): sin la base de `crear_lead`, tres de A y una de B en el mismo lead.
+  set local session_replication_role = replica;
+  delete from public.oportunidades where lead_id = v_lead;
+  insert into public.oportunidades (lead_id, usuario_id, embudo_id, etapa_id, estado, titulo, moneda, ultima_actividad_en) values
+    (v_lead, a, v_def, (select id from public.embudos_etapas where embudo_id = v_def and nombre = 'Negociación'), 'abierta',
+     'BF Camioneta azul', 'USD', now() - interval '1 day'),
+    (v_lead, a, v_imp, (select id from public.embudos_etapas where embudo_id = v_imp and es_inicial), 'abierta',
+     'BF Sedán', 'USD', now() - interval '2 days'),
+    (v_lead, a, v_def, (select id from public.embudos_etapas where embudo_id = v_def and es_ganada), 'ganada',
+     'BF Repuestos', 'USD', now() - interval '3 days'),
+    (v_lead, b, v_def_b, (select id from public.embudos_etapas where embudo_id = v_def_b and es_inicial), 'abierta',
+     'BF Camioneta de B', 'USD', now());
+  set local session_replication_role = origin;
+
+  perform pg_temp.bf_como(a); set local role authenticated;
+  -- BF6: por título (no llega la de B), por embudo y por etapa, sin tildes ni mayúsculas.
+  v_titulos := pg_temp.bf_titulos(public.lead_oportunidades(v_lead, null, null, null, 20, 'CAMIONETA'), 'oportunidades');
+  if v_titulos <> array['BF Camioneta azul'] then raise exception 'BF6/BF7: por título: %', v_titulos; end if;
+  p := public.lead_oportunidades(v_lead, null, null, null, 20, 'importacion directa');
+  if pg_temp.bf_titulos(p, 'oportunidades') <> array['BF Sedán'] then raise exception 'BF6: por embudo: %', p; end if;
+  if jsonb_array_length(p -> 'abiertas_por_embudo') <> 1 or p #>> '{abiertas_por_embudo,0,embudo_id}' <> v_imp::text then
+    raise exception 'BF6: abiertas_por_embudo cuenta sólo lo que coincide: %', p -> 'abiertas_por_embudo';
+  end if;
+  v_titulos := pg_temp.bf_titulos(public.lead_oportunidades(v_lead, null, null, null, 20, 'negociacion'), 'oportunidades');
+  if v_titulos <> array['BF Camioneta azul'] then raise exception 'BF6: por etapa: %', v_titulos; end if;
+  v_titulos := pg_temp.bf_titulos(public.lead_oportunidades(v_lead, null, null, null, 20, 'ganado'), 'oportunidades');
+  if v_titulos <> array['BF Repuestos'] then raise exception 'BF6: por etapa cerrada: %', v_titulos; end if;
+  p := public.lead_oportunidades(v_lead, null, null, null, 20, 'de b');
+  if jsonb_array_length(p -> 'oportunidades') <> 0 or (p -> 'hay_mas')::boolean then raise exception 'BF7: la de B se encontró: %', p; end if;
+  -- BF7: 1 carácter es la lectura de siempre (las tres de A, abiertas primero).
+  v_titulos := pg_temp.bf_titulos(public.lead_oportunidades(v_lead, null, null, null, 20, 'b'), 'oportunidades');
+  if v_titulos <> array['BF Camioneta azul', 'BF Sedán', 'BF Repuestos'] then raise exception 'BF7: 1 carácter filtró: %', v_titulos; end if;
+  -- BF7: con cursor, el texto sigue: «bf» de a 1 y, desde la primera abierta, sólo las que coinciden con «repuestos».
+  p := public.lead_oportunidades(v_lead, null, null, null, 1, 'bf');
+  if pg_temp.bf_titulos(p, 'oportunidades') <> array['BF Camioneta azul'] or not (p -> 'hay_mas')::boolean then raise exception 'BF7: página 1: %', p; end if;
+  p := public.lead_oportunidades(v_lead, true, (p #>> '{oportunidades,0,ultima_actividad_en}')::timestamptz, (p #>> '{oportunidades,0,id}')::uuid, 5,
+    'repuestos');
+  if pg_temp.bf_titulos(p, 'oportunidades') <> array['BF Repuestos'] or (p -> 'hay_mas')::boolean then raise exception 'BF7: con cursor: %', p; end if;
   reset role;
 end $$;
 rollback;

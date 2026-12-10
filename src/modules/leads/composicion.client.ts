@@ -21,6 +21,7 @@ export {
   leerTiposDeSeguimiento,
 } from './infra/seguimientos.client'
 export {
+  buscarOportunidadesDelLead,
   leerMasOportunidades,
   leerOportunidadesDelAviso,
   leerOportunidadesDelBloque,
