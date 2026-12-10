@@ -187,6 +187,9 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`.
 - **El kanban de `/leads` (`?vista=embudo`) no se arrastra** («Mover a…»). Las vistas guardadas recuerdan `?vista=` sólo si la persona lo eligió.
 - **Las oportunidades de la tarjeta y el nombre del dueño vienen de `leads_de_la_pagina(ids)`, una llamada por página**, no de columnas en `leads_vista` (rehacerla mueve `leads_cartera_vista`). El conteo tiene tope («9+») y cuenta sólo las abiertas de quien mira.
 - **La tarjeta mueve su oportunidad en una pista de etapas, sin salir de la lista**: una sola (la del embudo por defecto o la más reciente, de quien mira), con `etapaEsperada` en vez de versión; bajo 36 rem no se arrastra. «+N embudos» abre el bloque de la ficha en un modal; «Nueva», «Editar» y perder van a la ficha (ningún modal abre otro).
+- **La tarjeta del lead pone primero quién es y, a la derecha, cuánto hace que no se le contacta**, en días de calendario: «Hoy» y «Ayer»
+  son verdad y coinciden con la línea «Último: …». El nombre sigue semibold ya visto (excepción a «Vistos», que lo deja en peso normal;
+  sin ver, negrita) y en el celular el tipo baja a la línea del teléfono para no cortarlo. Descartado sumar datos o lecturas.
 - **La tarjeta no dice el país por nombre**: la tabla de países se pide con `import()` y 100 tarjetas no la pagan; el código va en el número.
 - **Los datos principales de la ficha (de fábrica, tipo, origen, país y teléfono) se filtran al leer**; «Ninguno» es una elección. Un campo borrado o apagado se salta, sin rellenar (no se redefinen `lead_campo_eliminar` ni `_guardar`). Se ve sólo el número propio («N.º 12 · Berta» si es de otra persona: sin el nombre se leería como de quien mira).
 - **Los teléfonos de la ficha son de sólo lectura; se editan al editar el lead**: un solo lugar. «Cambiar el principal» se apaga con algo escrito (mueve la versión).

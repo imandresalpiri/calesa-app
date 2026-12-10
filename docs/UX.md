@@ -1028,18 +1028,27 @@ origen; lo lee cualquiera con sesión.
 - **Columnas:** nombre y número («N.º» con `leads.numero_global.ver`; si no, «Tu n.º»), teléfono, tipo, origen, «Último seguimiento»
   (privado ajeno, sólo cuándo), «Recordatorio» (el próximo de quien mira) y los campos «en la tabla». Son texto que abre, nunca botón:
   crear es del «⋯»; guardar desde ahí relee la página con filtros, cursor y foco.
-- **Tarjetas** (`?vista=tarjetas`): una por renglón, mismo alto, en dos partes (apiladas bajo 42 rem y al 200 %), con el «⋯» sobrepuesto
-  arriba a la derecha (apiladas, el nombre se corta antes de él). **Izquierda:** punto azul si no se abrió, nombre (enlace a la ficha),
-  tipo, chip del dueño («Yo»), N.º, «Último visto»/«Visto», etiquetas, teléfono y, el último
-  seguimiento: cuándo, tipo y título (privado ajeno: sólo cuándo); debajo, de alto fijo, la **pista de etapas** de su abierta (la del embudo por
-  defecto o la más reciente): embudo (desde 28 rem), puntos, etapa y «+N embudos ▸» (`?panel=embudos-del-lead&para=<id>`: el bloque
-  «Oportunidades» en un modal, con «Abrir ficha»; «Nueva», «Editar» y perder van a la ficha). Se mueve arrastrando el punto, con ←/→ y
-  Enter (Esc cancela) o, bajo 36 rem, con «Mover a…», con «Deshacer»; una perdida pide el motivo (`?panel=mover-oportunidad`). Sin cartera
-  o sin `leads.editar`, sólo lectura con el motivo en `title`. Sin abierta: «Sin oportunidad abierta» y «+ Oportunidad». Al pie «Cambiar
-  tipo» (guarda al elegir, con «Deshacer»; con `PT409` o sin red vuelve al anterior y avisa), tachar y favorito. **Derecha**, de fondo
-  según la urgencia (14 días o más, o nunca; 7 a 13; menos) y al ras del borde de la tarjeta, con su texto a la izquierda: los días sin
-  contacto, las oportunidades abiertas (hasta «9+») y **«+ Nuevo seguimiento»** («+ Primer contacto» sin seguimientos;
-  `?panel=anotar-seguimiento&para=<id>`; cartera y `leads.editar`). Los campos «en la tabla» y el recordatorio, sólo en la tabla.
+- **Tarjetas** (`?vista=tarjetas`): una por renglón, mismo alto con y sin datos, en dos partes (apiladas bajo 42 rem y al 200 %), con el «⋯»
+  sobrepuesto arriba a la derecha. **Izquierda**, en este orden (lo que falta no deja hueco a la mitad: lo de abajo sube):
+  1. Punto azul si no se abrió, **nombre** (lo más grande de la izquierda y enlace a la ficha; se corta con «…» y `title`; al 200 %, dos
+     líneas), estrella de favorito y tipo (bajo 28 rem, al final de la línea del teléfono).
+  2. Teléfono, en su línea.
+  3. «Último: hace N días · tipo · título», en una línea que abre los seguimientos de la ficha (privado ajeno: sólo cuándo).
+  4. De alto fijo, la **pista de etapas** de su abierta (la del embudo por defecto o la más reciente): embudo (desde 28 rem), puntos, etapa y
+     «+N embudos ▸» (`?panel=embudos-del-lead&para=<id>`: el bloque «Oportunidades» en un modal, con «Abrir ficha»; «Nueva», «Editar» y
+     perder van a la ficha). Se mueve arrastrando el punto, con ←/→ y Enter (Esc cancela) o, bajo 36 rem, con «Mover a…», con «Deshacer»;
+     una perdida pide el motivo (`?panel=mover-oportunidad`). Sin cartera o sin `leads.editar`, sólo lectura con el motivo en `title`. Sin
+     abierta: «Sin oportunidad abierta» y «+ Oportunidad».
+  5. Al pie, chico y en gris: N.º, chip del dueño («Yo»), etiquetas (hasta 2 y «+N»), «Último visto»/«Visto», «Cambiar tipo» (guarda al
+     elegir, con «Deshacer»; con `PT409` o sin red vuelve al anterior y avisa) y tachar.
+
+  **Derecha**, de ancho fijo, de fondo según la urgencia (14 días o más, o nunca; 7 a 13; menos) y al ras del borde de la tarjeta, repartida
+  en todo el alto: en grande (lo más grande de la tarjeta) «Nunca contactado», «Hoy», «Ayer» o «Hace N días»; debajo «sin seguimientos» o
+  el tipo del último; «N oportunidad(es)» abiertas (hasta «9+») o «Sin oportunidad», en monoespaciada y mayúsculas; y abajo, a todo el
+  ancho, **«+ Nuevo seguimiento»** («+ Primer contacto» sin seguimientos; `?panel=anotar-seguimiento&para=<id>`; cartera y `leads.editar`).
+  Sin permiso, en su lugar va por qué. Apilada, el texto y el botón van lado a lado si caben. Los campos «en la tabla» y el recordatorio,
+  sólo en la tabla.
+
 - **Búsqueda:** nombre o número (`#124`), nunca teléfono; sobre un campo «solo la cartera», quien ve «todos» busca sólo en sus leads. Una
   vista guardada con un campo o etiqueta que ya no existe se aplica sin él y avisa.
 - **Tus marcas (privadas):** «Tachados» (ocultar · mostrar · sólo tachados), «Favoritos», «Etiquetas»; no reordenan; una línea cuenta los
