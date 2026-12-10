@@ -254,7 +254,7 @@ Sólo el porqué; el cómo, en `docs/COTIZADOR.md` y las fichas de `cotizaciones
 
 - **Las cotizaciones hermanas (la variante en par).** Qué va en par es una regla estática: la hoja no cambia de forma al tipear. La opción la pone la base: un nivel que esconde la variante cotiza igual. Las RPC en par llaman a las de siempre con un ajuste de la transacción. Se guardan juntas sólo si quien mira puede guardar las dos.
 - **Vehículo y lead obligatorios: dos libertades por rol y origen** (`cotizaciones.crear.sin_vehiculo`, `.sin_lead`; se suman, sin deny). «Ver como» nunca afloja. El dueño las tiene sin origen: si no, nadie podría concederlas.
-- **El lead de una guardada se cambia al guardar (`p_lead`), no con otra RPC:** un solo camino con la versión, el intento y la revisión. Nulo no lo toca: quien no lo manda (la app de hoy) no lo pisa; quitarlo no existe. Una final no cambia de lead: ya vinculó el vehículo a ése.
+- **El lead de una guardada se cambia al guardar (`p_lead`), no con otra RPC:** un solo camino con la versión, el intento y la revisión. Nulo no lo toca: quien no lo manda (la app de hoy) no lo pisa; quitarlo no existe.
 - **Pisar un cálculo: lo dice la hoja, no la fórmula** (`docs/COTIZADOR.md` › «Pisar un cálculo»). `sobrescribible` sigue en el contrato, sin migrar. Un pct compartido no se reescribe por la espalda. Aviso en línea, no toast (se pierde). Techo de la hoja: 525 nodos (500 + 5 %); más se recorta.
 - **Revisiones:** el diff se compara después de recortar; el cambio de vehículo encabeza la línea (si no, quedaría en «y N más»).
 - **Restaurar deshace los `diff` hacia atrás, sin una foto por revisión:** el `{de, a}` alcanza y no duplica la cotización en cada guardado; el tope (500 revisiones) acota lo que lee. Escribe por `cotizacion_guardar()`: la misma versión, intento, permisos y revisión que un guardado, un solo camino. Lead y vehículo no se restauran: se cambian a propósito, aparte. `parcial` delata un bit (algo que no ves o no editas quedó distinto, nunca qué): sin él, quien restaura creería que volvió todo.
@@ -322,6 +322,11 @@ El qué: `docs/COTIZADOR.md` › «Las tablas congeladas (D5)».
 - **Final.** Una `reportada` o `invalida` no ocupa el lugar; crear sobre otra activa da 23505. Marcar no lleva versión esperada (aceptado).
 - **El orden de los rechazos no delata:** cartera, después ver el vehículo y recién la ayudante; si no, un 23505 o 23514 diría si hay final, vínculo o preventas.
 - **Reportar no mueve la versión.** Tope de 20 adjuntos sin candado: pueden quedar 21 (aceptado).
+- **Una final no se edita; se le quita la final:** editarla movería lo que ya cerró el vehículo (el comprobante, la aprobada). Ni repitiendo un intento.
+- **Quitar la final deshace con una anotación en tabla aparte**, no con columnas en `cotizaciones` (pedirían grant, inventario y espejo). Lo que no se anotó no se adivina: una final de antes tiene sólo el lote, si se identificó con certeza (`sin_anotacion`).
+- **Quitar la final no deshace el vínculo ni la marca privada** (el vínculo pudo existir antes) y anula el comprobante con el permiso de finales:
+  si no, quedaría vigente sobre una preventa.
+- **Completar al marcar no recalcula ni toca el título:** marcar no es guardar. Un vehículo de otro origen es 22023, no 42501: se ve.
 - **Las pestañas del resumen piden sólo ver la cotización:** ninguna se esconde. Un comprobante no es un adjunto y va bajo ellos, de sólo lectura. Con alcance «propios» sobre una ajena que la cartera deja editar, se adjunta desde la guardada.
 
 ### La cotización aprobada
@@ -329,6 +334,8 @@ El qué: `docs/COTIZADOR.md` › «Las tablas congeladas (D5)».
 El qué: `docs/COTIZADOR.md` › «La cotización aprobada» y la ficha del área `aprobada`.
 
 - **Una sola regla de reposición:** dos darían otro resultado según el orden de los eventos.
+- **La final es la aprobada:** dos marcas sobre un vehículo confundían el costo estimado. Marcarla la aprueba aunque quien marca no tenga
+  `cotizaciones.aprobar`: cerrar la venta ya es más.
 - **`cotizaciones.aprobar` se concede a quien ya cierra finales**, en su origen.
 - **«De este vehículo» tiene su propia lectura:** cambiar el retorno de `cotizaciones_listado()` es `drop` + `create` y rompe infra, `datos`, pruebas y medición.
 - **«Compartir…» del vehículo es otro panel (`compartir-vehiculo`), no `compartir` con otro `para`:** `para=<id>` sería una cotización o un vehículo según quien lo lea. Abre el mismo modal: con una cotización visible, la aprobada o la más reciente; sin ninguna, en las fotos y con el PDF apagado.
