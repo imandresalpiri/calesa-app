@@ -126,7 +126,10 @@ test('E1 la dueña: el título llega con la ficha, no se lee hasta acercarse, y 
   const primera = tarjetas(page).first()
   await expect(primera).toContainText(`N.º ${masNueva}`)
   await expect(primera).toContainText('Gala Guarda')
-  await expect(primera.getByRole('button', { name: 'Compartir' })).toBeVisible()
+  await expect(
+    primera.getByRole('button', { name: `Compartir cotización #${masNueva}` }),
+  ).toBeVisible()
+  await expect(primera.getByRole('button', { name: 'Compartir', exact: true })).toHaveCount(0)
   // Sólo tarjetas: ningún enlace de fila de una lista de letras, y sin «Ver más» con 5.
   await expect(verMas(page)).toHaveCount(0)
   await capturar(page, info, 'lead-tarjetas')
@@ -229,7 +232,7 @@ test('E4 un lead sin cotizaciones: llegar con ?seccion=cotizaciones lleva al blo
   await expect(bloque(page).getByText('Sin cotizaciones que puedas ver.')).toBeVisible()
 })
 
-test('E5 cada tarjeta del lead tiene su «⋯» (sin «Compartir», que es el botón del pie)', async ({
+test('E5 cada tarjeta del lead tiene su «⋯», con «Compartir cotización…» primero, y tocar su imagen abre «Compartir»', async ({
   page,
 }) => {
   await entrar(page, duena, { fresco: true })
@@ -245,5 +248,14 @@ test('E5 cada tarjeta del lead tiene su «⋯» (sin «Compartir», que es el bo
   await mas.click()
   const menu = page.getByRole('menu', { name: `Más acciones de N.º ${numero}` })
   await expect(menu.getByRole('menuitem', { name: 'Aprobar', exact: true })).toBeVisible()
-  await expect(menu.getByRole('menuitem', { name: 'Compartir cotización…' })).toHaveCount(0)
+  await expect(menu.getByRole('menuitem').first()).toHaveText('Compartir cotización…')
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
+  await tarjetas(page)
+    .first()
+    .getByRole('button', { name: `Compartir cotización #${numero}` })
+    .click()
+  await expect(page.getByRole('dialog', { name: 'Compartir cotización' })).toBeVisible()
+  await expect(page).toHaveURL(/panel=compartir&para=[0-9a-f-]{36}/)
+  await expect(page).not.toHaveURL(/cotizacion=|visor=/)
 })

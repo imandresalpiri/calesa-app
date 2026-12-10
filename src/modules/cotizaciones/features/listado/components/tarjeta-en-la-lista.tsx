@@ -5,7 +5,6 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { fechaRelativa } from '@/shared/lib/fechas'
 import { Badge } from '@/shared/ui/badge'
-import { Button } from '@/shared/ui/button'
 import { AbrirResumen, EsquinaDeAcciones, SufijoDeVisto, TarjetaDeLista } from '@/shared/ui/lista'
 import { Monto } from '@/shared/ui/monto'
 import { useRegional } from '@/shared/ui/regional'
@@ -29,17 +28,15 @@ type Props = {
   alAbrir: () => void
   // El «⋯», sobre la imagen.
   menu: ReactNode
-  // «Compartir»: abre el panel de compartir; nulo sin la oferta.
+  // «Compartir», al tocar la imagen: abre su panel; nulo sin la oferta (la imagen no es un botón).
   compartir: (() => void) | null
-  // Dónde se ofrece: en la lista de cotizaciones, tocando la imagen (sin botón; el «⋯» lo trae); en una ficha, en el botón del pie y la imagen abre su visor.
-  compartirEn: 'imagen' | 'boton'
   Imagen?: ImagenDeLaFila | undefined
   // La ruta de las fichas de los clientes, si quien mira ve leads (el cliente va enlazado); si no, nulo.
   rutaDeClientes: string | null
   // La fila del conteo de un grupo («3 cotizaciones de este vehículo»): su lugar se reserva aunque esté vacía.
   conteo?: ReactNode
   // Las fichas del lead y del vehículo (`FilaDeTarjetas`): sin la línea del cliente (la ficha ya lo es o no lo necesita), con la casilla de «Comparar» sobre la imagen (arriba a la
-  // izquierda) y «Aprobar esta» bajo «Compartir». En el listado ninguna de las tres.
+  // izquierda) y «Aprobar esta» al pie. En el listado ninguna de las tres.
   sinCliente?: boolean
   casilla?: ReactNode
   aprobar?: ReactNode
@@ -66,7 +63,7 @@ function InsigniaDelOrigen({ origen }: { origen: OrigenDelListado | null }) {
   )
 }
 
-// Arriba: la imagen de la tarjeta (su clic comparte o abre el visor, no el resumen; sin nada que hacer, abre el resumen como el resto) con el «⋯» encima; sin el hueco,
+// Arriba: la imagen de la tarjeta (su clic comparte, no abre el resumen; sin la oferta, abre el resumen como el resto) con el «⋯» encima; sin el hueco,
 // el marco vacío de la misma proporción.
 function CabeceraDeLaTarjeta({
   cotizacion,
@@ -74,20 +71,18 @@ function CabeceraDeLaTarjeta({
   Imagen,
   casilla,
   compartir,
-  compartirEn,
-}: Pick<Props, 'cotizacion' | 'menu' | 'Imagen' | 'casilla' | 'compartir' | 'compartirEn'>) {
-  const enLaImagen = compartirEn === 'imagen'
+}: Pick<Props, 'cotizacion' | 'menu' | 'Imagen' | 'casilla' | 'compartir'>) {
   return (
     <div className="relative w-full">
       {Imagen ? (
-        <div data-no-abre={enLaImagen && compartir === null ? undefined : ''}>
+        <div data-no-abre={compartir === null ? undefined : ''}>
           <Imagen
             cotizacionId={cotizacion.id}
             numero={cotizacion.numero}
             total={{ valor: cotizacion.totalBase }}
             ancho={480}
             recorte="cubrir"
-            {...(enLaImagen ? { compartir } : { lugar: 'ficha' as const })}
+            compartir={compartir}
           />
         </div>
       ) : (
@@ -157,10 +152,10 @@ function ClienteDeLaTarjeta({
 }
 
 // Una tarjeta de la lista de cotizaciones (`docs/GLOSARIO.md` › «Tarjeta de la lista»): la imagen de la tarjeta arriba con el «⋯» encima y, debajo, el título, «N.º n» con sus
-// insignias, el total con su modo, el cliente, el autor, la vigencia, la fila del conteo y, en una ficha, «Compartir». Todas miden lo mismo sin `auto-rows-fr`: cada fila de la tarjeta tiene su alto fijo (el título dos líneas, cada dato una con «…», la del conteo reservada) y la
-// tarjeta se estira a su celda. Un clic en cualquier parte abre el resumen, salvo la imagen (si comparte o abre su visor), el cliente, el conteo, «Compartir» y el «⋯» (`esClicPropio`).
+// insignias, el total con su modo, el cliente, el autor, la vigencia, la fila del conteo y, en una ficha, «Aprobar esta». Todas miden lo mismo sin `auto-rows-fr`: cada fila de la tarjeta tiene su alto fijo (el título dos líneas, cada dato una con «…», la del conteo reservada) y la
+// tarjeta se estira a su celda. Un clic en cualquier parte abre el resumen, salvo la imagen (si comparte), el cliente, el conteo, «Aprobar esta» y el «⋯» (`esClicPropio`).
 export function TarjetaEnLaLista(props: Props) {
-  const { cotizacion, abierta, alAbrir, compartir, conteo } = props
+  const { cotizacion, abierta, alAbrir, conteo } = props
   const { zonaHoraria } = useRegional()
   const titulo = tituloDeLaCotizacion(cotizacion)?.texto ?? `N.º ${String(cotizacion.numero)}`
   return (
@@ -201,13 +196,8 @@ export function TarjetaEnLaLista(props: Props) {
         <div className="flex min-h-6 items-center">
           <Vigencia venceEl={cotizacion.venceEl} vencida={cotizacion.vencida} />
         </div>
-        {/* El lugar del conteo se reserva sólo donde la lista lo usa (`conteo` dado, aunque vacío): en las fichas no hay fila y no queda un hueco antes de «Compartir». */}
+        {/* El lugar del conteo se reserva sólo donde la lista lo usa (`conteo` dado, aunque vacío): en las fichas no hay fila y no queda un hueco abajo. */}
         {conteo === undefined ? null : <div className="flex min-h-11 items-center">{conteo}</div>}
-        {compartir === null || props.compartirEn === 'imagen' ? null : (
-          <Button data-no-abre="" className="min-h-11 w-full md:min-h-9" onClick={compartir}>
-            Compartir
-          </Button>
-        )}
         {props.aprobar ? <div data-no-abre="">{props.aprobar}</div> : null}
       </div>
     </TarjetaDeLista>

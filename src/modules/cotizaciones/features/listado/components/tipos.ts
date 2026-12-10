@@ -13,7 +13,7 @@ export type FilaParaLaTarjeta = DatosDeLaTarjeta
 export type EntradaDeLaLista = EntradaDelListado<FilaDeCotizacion>
 
 // El «⋯» de una fila o una tarjeta: lo dibuja quien compone la pantalla (`src/app`, que une lo de cada área); sin él, sin menú. Devuelve nulo si la fila no tiene qué
-// ofrecer. `sinCompartir`: el resumen y la tarjeta de una ficha ya tienen «Compartir» a la vista y su «⋯» no lo repite. `conBorde`: junto a botones (la barra del
+// ofrecer. `sinCompartir`: el resumen ya tiene «Compartir» a la vista y su «⋯» no lo repite. `conBorde`: junto a botones (la barra del
 // resumen), con borde y de su alto.
 export type MenuDeFila = (
   fila: Pick<FilaDeCotizacion, 'id' | 'numero'>,
@@ -33,10 +33,8 @@ export type ImagenDeLaFila = ComponentType<{
   total: { valor: number; moneda?: string | null } | null
   ancho: AnchoDeLaImagen
   recorte: 'cubrir'
-  // En una ficha, la imagen abre su visor (`lugar`); en la lista de cotizaciones, `compartir` (aunque nulo) lo quita: la función abre el panel y nulo deja el
-  // clic a la tarjeta.
-  lugar?: 'ficha'
-  compartir?: (() => void) | null
+  // La función abre «Compartir» al tocar la imagen; nulo deja el clic a la tarjeta.
+  compartir: (() => void) | null
 }>
 
 // Lo que «Comparar» da al modal de un grupo: la casilla de cada línea y, para el pie del modal, «Comparar» con su ayuda (de las líneas que se ven).

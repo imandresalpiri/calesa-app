@@ -22,9 +22,9 @@ const SIN_MENUS: UsarMenusDeLasTarjetas = () => ({ menuDeFila: undefined, dialog
 export type PropsDeTarjetasDeLaFicha = PropsDeLasTarjetasDeLaFicha & {
   // La imagen de la tarjeta (del área `tarjeta`, por hueco: el área no la importa).
   Imagen: ImagenDeLaFila
-  // «Compartir» de una cotización (abre su panel); nulo si no se ofrece.
+  // «Compartir» de una cotización al tocar su imagen (abre su panel); nulo si no se ofrece.
   compartir: ((id: string) => void) | null
-  // El «⋯» de cada tarjeta (el mismo de la lista, sin «Compartir») y los diálogos de sus acciones: un hook de `src/app` (que une lo de cada área), de nivel superior y estable, que se
+  // El «⋯» de cada tarjeta (el mismo de la lista) y los diálogos de sus acciones: un hook de `src/app` (que une lo de cada área), de nivel superior y estable, que se
   // llama siempre. Recibe las tarjetas leídas y cómo releerlas tras un cambio. Sin él, sin «⋯».
   usarMenus?: UsarMenusDeLasTarjetas
   // El diálogo de «Compartir» (`?panel=compartir&para=<id>`): se monta mientras el resumen está cerrado (abierto, lo monta el resumen). Sin él, lo trae la ficha.
@@ -76,9 +76,8 @@ export function TarjetasDeLaFicha({
             alAbrir={() => {
               resumen.abrir(fila.id)
             }}
-            menu={menus.menuDeFila?.(fila, { sinCompartir: true })}
+            menu={menus.menuDeFila?.(fila)}
             compartir={compartir === null ? null : () => compartir(fila.id)}
-            compartirEn="boton"
             Imagen={Imagen}
             rutaDeClientes={null}
             sinCliente

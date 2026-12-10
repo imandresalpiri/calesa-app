@@ -18,16 +18,11 @@ const ALT = 'Imagen de la tarjeta de la cotización n.º 12'
 
 const montar = (
   total: { valor: number } | null = { valor: 1234.5 },
-  { visor, lugar }: { visor?: string; lugar?: 'resumen' | 'ficha' } = {},
+  { visor }: { visor?: string } = {},
 ) =>
   render(
     <NuqsTestingAdapter searchParams={visor === undefined ? {} : { visor }}>
-      <ImagenDeLaTarjeta
-        cotizacionId={ID}
-        numero={12}
-        total={total}
-        {...(lugar === undefined ? {} : { lugar })}
-      />
+      <ImagenDeLaTarjeta cotizacionId={ID} numero={12} total={total} />
     </NuqsTestingAdapter>,
   )
 const imagen = () => screen.getByAltText(ALT)
@@ -122,15 +117,11 @@ describe('<ImagenDeLaTarjeta>: el visor y el Modo Live', () => {
     )
   })
 
-  it('un enlace con la clave de antes (`portada-…`) monta el visor con esa clave; la de otro lugar, no', () => {
+  it('un enlace con la clave de antes (`portada-…`) monta el visor con esa clave', () => {
     montar(undefined, { visor: `portada-${ID}` })
     expect(visor).toHaveBeenLastCalledWith(
       expect.objectContaining({ clave: `portada-${ID}`, pedidos: 0 }),
     )
-    cleanup()
-    visor.mockReset()
-    montar(undefined, { visor: `portada-${ID}`, lugar: 'ficha' })
-    expect(visor).not.toHaveBeenCalled()
   })
 
   it('con el Modo Live pide la variante sin moneda, también el visor, y el clic la abre', async () => {
@@ -166,7 +157,7 @@ describe('<ImagenDeLaTarjeta>: el visor y el Modo Live', () => {
   })
 })
 
-describe('<ImagenDeLaTarjeta>: en la lista de cotizaciones', () => {
+describe('<ImagenDeLaTarjeta>: en una tarjeta', () => {
   const montarEnLaLista = (compartir: (() => void) | null) =>
     render(
       <NuqsTestingAdapter searchParams={{ visor: `imagen-${ID}` }}>

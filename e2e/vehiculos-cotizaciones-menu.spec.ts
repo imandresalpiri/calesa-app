@@ -5,8 +5,8 @@ import { idDePersona, sembrarCotizaciones } from './soporte/cotizaciones-sembrad
 import { limpiarGuardado, prepararGuardado } from './soporte/cotizar-guardar'
 import { literal, sql } from './soporte/sql'
 
-// El «⋯» y el pie de cada tarjeta de «Cotizaciones de este vehículo» (`docs/UX.md` › «Vehículo»): el menú del listado sin «Compartir», y entre el último dato y «Compartir» sólo el
-// espacio de la regla.
+// El «⋯» y el pie de cada tarjeta de «Cotizaciones de este vehículo» (`docs/UX.md` › «Vehículo»): el menú del listado, con «Compartir cotización…» primero, y entre el último
+// dato y «Aprobar esta» sólo el espacio de la regla.
 
 let origen = { id: '', nombre: '' }
 let duena = ''
@@ -46,7 +46,7 @@ const indice = (page: Page): Locator =>
 const tarjetas = (page: Page): Locator =>
   page.getByRole('list', { name: 'Cotizaciones de este vehículo' }).locator('article')
 
-test('E2E el «⋯» de una tarjeta ofrece lo del listado sin «Compartir» y aprueba; reportar abre su diálogo con su URL', async ({
+test('E2E el «⋯» de una tarjeta ofrece lo del listado, «Compartir cotización…» primero, y aprueba; reportar abre su diálogo con su URL', async ({
   page,
 }) => {
   await entrar(page, duena, { fresco: true })
@@ -60,7 +60,7 @@ test('E2E el «⋯» de una tarjeta ofrece lo del listado sin «Compartir» y ap
   const mas = primera.getByRole('button', { name: `Más acciones de N.º ${numero}` })
   await mas.click()
   const menu = page.getByRole('menu', { name: `Más acciones de N.º ${numero}` })
-  await expect(menu.getByRole('menuitem', { name: 'Compartir cotización…' })).toHaveCount(0)
+  await expect(menu.getByRole('menuitem').first()).toHaveText('Compartir cotización…')
   await menu.getByRole('menuitem', { name: 'Reportar…' }).click()
   await expect(page).toHaveURL(/panel=[a-z-]+&para=[0-9a-f-]{36}/)
   // La URL cambia antes de que llegue el código del diálogo: un `Escape` antes de tenerlo abierto se pierde.
@@ -77,7 +77,7 @@ test('E2E el «⋯» de una tarjeta ofrece lo del listado sin «Compartir» y ap
   await expect(tarjetas(page)).toHaveCount(2)
 })
 
-test('E2E entre el último dato y «Compartir» no queda un hueco: sólo el espacio de la regla', async ({
+test('E2E las tarjetas miden lo mismo y entre el último dato y «Aprobar esta» sólo va el espacio de la regla', async ({
   page,
 }) => {
   await entrar(page, duena, { fresco: true })
@@ -85,13 +85,19 @@ test('E2E entre el último dato y «Compartir» no queda un hueco: sólo el espa
   await indice(page).getByText('Cotizaciones').click()
   await expect(tarjetas(page)).toHaveCount(2)
   const tarjeta = tarjetas(page).first()
-  const compartir = tarjeta.getByRole('button', { name: 'Compartir' })
+  const aprobar = tarjeta.getByRole('button', { name: 'Aprobar esta' })
+  await expect(aprobar).toBeVisible()
   const autor = tarjeta.locator('[data-autor-de-la-cotizacion]')
   const vigencia = autor.locator('xpath=following-sibling::div[1]')
   const ultimo = (await vigencia.boundingBox()) ?? (await autor.boundingBox())
-  const boton = await compartir.boundingBox()
-  if (!ultimo || !boton) throw new Error('sin caja')
+  const boton = await aprobar.boundingBox()
+  const una = await tarjeta.boundingBox()
+  const otra = await tarjetas(page).nth(1).boundingBox()
+  if (!ultimo || !boton || !una || !otra) throw new Error('sin caja')
   // El `gap-2` de la tarjeta (0,5 rem = 8 px por defecto): nada más entre los dos.
   const hueco = boton.y - (ultimo.y + ultimo.height)
   expect(hueco).toBeLessThanOrEqual(10)
+  expect(Math.abs(una.height - otra.height)).toBeLessThanOrEqual(1)
+  // Debajo de «Aprobar esta», sólo el margen de la tarjeta.
+  expect(una.y + una.height - (boton.y + boton.height)).toBeLessThanOrEqual(20)
 })
