@@ -30,6 +30,7 @@ export function MenuDeFila({ vehiculo, fases, para }: Props) {
   })
   const ofertas = ofertasDelMenuDeVehiculo({
     verFicha: true,
+    fichaCompleta: false,
     cotizar: para.cotizar !== null,
     compartir: para.compartir !== null,
     edicion: editable ? 'editable' : para.editaEnElOrigen ? 'propios' : 'sin_permiso',

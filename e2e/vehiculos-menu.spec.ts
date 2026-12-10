@@ -117,14 +117,14 @@ async function cerrar(page: Page, menu: Locator) {
   await expect(menu).toBeHidden()
 }
 
-// La lista suma «Ver ficha», sola y primera; la ficha, que ya está en ella, no.
+// La lista empieza con «Ver ficha» y la ficha, que ya está en ella, con «Ver ficha completa»: cada una sola y primera.
 async function esElMenuUnico(menu: Locator, enLaLista: boolean) {
-  expect(await opciones(menu)).toEqual(enLaLista ? ['Ver ficha', ...TODAS] : TODAS)
+  expect(await opciones(menu)).toEqual([enLaLista ? 'Ver ficha' : 'Ver ficha completa', ...TODAS])
   const cotizar = menu.getByRole('menuitem', { name: 'Cotizar vehículo' })
   await expect(cotizar).toHaveAttribute('data-principal', '')
   await expect(menu.locator('[data-principal]')).toHaveCount(1)
-  // (Ver ficha;) cotizar; compartir, editar, imágenes y la web; actividad; la papelera.
-  await expect(menu.getByRole('separator')).toHaveCount(enLaLista ? 4 : 3)
+  // Ver; cotizar; compartir, editar, imágenes y la web; actividad; la papelera.
+  await expect(menu.getByRole('separator')).toHaveCount(4)
 }
 
 const menuDeLaFicha = (page: Page) =>

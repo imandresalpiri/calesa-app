@@ -10,7 +10,7 @@ import { BloqueDeFicha } from '@/shared/ui/ficha-en-bloques'
 import { BloqueCostoYSubasta } from './bloque-costo-y-subasta'
 import { BloqueDatosPrincipales } from './bloque-datos-principales'
 
-// Mientras se leen los datos clave: el título, cuatro datos en dos columnas y el botón.
+// Mientras se leen los datos clave: el título y cuatro datos en dos columnas.
 function EsqueletoDeDatosPrincipales() {
   return (
     <div aria-hidden className="grid gap-3">
@@ -20,7 +20,6 @@ function EsqueletoDeDatosPrincipales() {
           <Skeleton key={n} className="h-9" />
         ))}
       </div>
-      <Skeleton className="h-9 w-full" />
     </div>
   )
 }
@@ -37,9 +36,9 @@ type Props = {
   costo: { cotizar: string | null } | null
 }
 
-// La columna izquierda de la ficha, con su desplazamiento en escritorio: lo clave del vehículo, en este orden: la cabecera, la subasta y el costo (la cuenta del cierre, la puja, la
-// compra directa y el «Costo estimado», como la tarjeta de la lista; sin título, su región se llama por lo que dice) y «Datos principales». Cada bloque con su límite de error;
-// ninguno entra al índice (el índice es de la derecha). La ficha completa es de toda la columna: la abren la foto de la cabecera y «Ver más».
+// La columna izquierda de la ficha, con su desplazamiento en escritorio: lo clave del vehículo, en este orden: la cabecera, la subasta y el costo (la cuenta del cierre y el
+// «Costo estimado», como la tarjeta de la lista; sin título, su región se llama por lo que dice) y «Datos principales». Cada bloque con su límite de error;
+// ninguno entra al índice (el índice es de la derecha). La ficha completa es de toda la columna: la abren la foto de la cabecera y «Ver ficha completa» de su «⋯».
 export function LateralDeLaFicha({ encabezado, vehiculo, origen, layout, fase, costo }: Props) {
   return (
     <ProveedorDeLaFichaCompleta

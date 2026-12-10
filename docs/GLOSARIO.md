@@ -79,7 +79,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Campo principal** — `origenes_campos.principal`: identifica al vehículo en listas; uno por origen.
 - **Datos clave** — `origenes.datos_clave` / `DatoClave`: hasta 4 datos que la ficha del vehículo muestra primero.
 - **Casilla de dato clave** — `CasillaDelEditor`: uno de los 4 lugares de dato clave del editor.
-- **Ficha completa (del vehículo)** — `<ModalDeFichaCompleta>`, `?ver=ficha`: el vehículo en grande, para el cliente; la abren «Ver más», tocar su foto y la cabecera de la unidad.
+- **Ficha completa (del vehículo)** — `<ModalDeFichaCompleta>`, `?ver=ficha`: el vehículo en grande, para el cliente; la abren tocar su foto, «Ver ficha completa» del «⋯» y la cabecera de la unidad.
 - **Rango (de un campo)** — `minimo`/`maximo`, `_valor_fuera_de_rango()`: límites de un número o moneda.
 - **Valor por defecto de un campo** — `valor_defecto` / `valorDefectoPara()`: lo que el alta precarga.
 - **Origen inactivo** — `origenes.activo = false`: no recibe vehículos ni cotizaciones nuevos.
@@ -695,8 +695,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **No la ganamos** — `vehiculo_subasta_no_ganada()` / `marcarNoGanada`: deja de contar en logística, Inicio y el inventario.
 - **Cierre de subastas** — job `situacion-al-cerrar` / `vehiculos_situacion_al_cerrar()`: cada 10 min, cerradas a «Sin resolver».
 - **Puja actual / final** — `atributos.<pricing.current_bid_usd>` / `columnaDePrecio()`: lo que va de la subasta en USD (o en lo que
-  terminó); nunca el precio del vehículo.
-- **Compra directa** — `atributos.<pricing.buy_now_usd>` / `compraDirectaDeLaFila()`: el «Buy it now» en USD. No es el origen «Compra dealer USA».
+  terminó); nunca el precio del vehículo. En la tabla y, como un campo más, en la ficha completa.
+- **Compra directa** — `atributos.<pricing.buy_now_usd>` / `compraDirectaDeLaFila()`: el «Buy it now» en USD, en la tabla y en la ficha completa. No es el origen «Compra dealer USA».
 - **Respuesta guardada** — `vehiculos.apibara_raw` / `leerSubasta().raw`: lo que apibara devolvió; sólo el servidor la lee.
 - **Consulta de apibara** — `apibara_consultas` / `apibara_consulta_guardar()`: cada respuesta, a nombre de quien consultó.
 - **Importado por apibara** — `vehiculos.importado_apibara`: nació de apibara; decide a quién alcanza la limpieza automática.

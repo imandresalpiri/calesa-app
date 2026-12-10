@@ -7,13 +7,11 @@ import type {
   DatoClaveResuelto,
   OrigenResumen,
 } from '@/modules/origenes/client'
-import { Button } from '@/shared/ui/button'
 import { Dato, ValorMostrado } from '@/shared/ui/campos'
 import { TITULO_DE_BLOQUE } from '@/shared/ui/ficha-en-bloques/estilos'
 import { useRegional } from '@/shared/ui/regional'
 import { datosClaveDelVehiculo } from '../../../entities/datos-clave-del-vehiculo'
 import type { Vehiculo } from '../../../entities/vehiculo'
-import { useAbrirLaFichaCompleta } from './ficha-completa/contexto-de-la-ficha-completa'
 
 type Props = {
   vehiculo: Vehiculo
@@ -24,9 +22,8 @@ type Props = {
   camposClave: readonly CampoDeLayout[]
 }
 
-// «Datos principales» de la columna izquierda de la ficha: sólo los datos clave del origen, en su orden (en dos columnas en escritorio; en una en el
-// celular y al 200 %: desde `md` y con al menos 18 rem de contenedor, que al 200 % la lateral no tiene), y «Ver más» a lo ancho, que abre la ficha
-// completa (`?ver=ficha`, `ProveedorDeLaFichaCompleta`).
+// «Datos principales» de la columna izquierda de la ficha: sólo los datos clave del origen, en su orden, en dos columnas (rótulo chico arriba y valor
+// abajo; en una con menos de 18 rem de contenedor, como con el texto al 200 %). Todos los datos están en la ficha completa.
 export function DatosPrincipalesDelVehiculo({
   vehiculo,
   origen,
@@ -36,7 +33,6 @@ export function DatosPrincipalesDelVehiculo({
 }: Props) {
   const { locale, zonaHoraria } = useRegional()
   const id = useId()
-  const abrirLaFicha = useAbrirLaFichaCompleta()
   const datos = datosClaveDelVehiculo(datosClave, vehiculo, {
     tipoDeOrigen: origen.tipo,
     campos: camposClave,
@@ -50,24 +46,13 @@ export function DatosPrincipalesDelVehiculo({
         Datos principales
       </h2>
       {datos.length > 0 ? (
-        <dl className="grid grid-cols-1 gap-x-4 gap-y-3 md:@[18rem]:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-x-4 gap-y-3 @[18rem]:grid-cols-2 [&_dd]:font-medium">
           {datos.map((dato) => (
             <Dato key={dato.clave} etiqueta={dato.etiqueta}>
               <ValorMostrado valor={dato.valor} />
             </Dato>
           ))}
         </dl>
-      ) : null}
-      {abrirLaFicha ? (
-        <Button
-          type="button"
-          variant="outline"
-          aria-haspopup="dialog"
-          className="min-h-11 w-full md:min-h-9"
-          onClick={abrirLaFicha}
-        >
-          Ver más
-        </Button>
       ) : null}
     </section>
   )

@@ -14,7 +14,7 @@ type Props = {
   alTocar?: (() => void) | undefined
 }
 
-// Las fotos en la cabecera de la ficha: el carrusel con la tira de miniaturas debajo (se leen al llegar, una sola vez). El visor es el de siempre, por
+// Las fotos en la cabecera de la ficha (16:10): el carrusel con la tira de miniaturas debajo (se leen al llegar, una sola vez). El visor es el de siempre, por
 // el id del vehículo (`?visor=<id>&foto=n`): lo abre la tira y los enlaces viejos lo siguen abriendo. El alto se acota en el celular (una columna) para que la foto no
 // ocupe la pantalla entera; en la lateral de escritorio manda el ancho.
 export function FotosDeLaFicha({ vehiculo, sobreLaFoto, alTocar }: Props) {
@@ -26,7 +26,7 @@ export function FotosDeLaFicha({ vehiculo, sobreLaFoto, alTocar }: Props) {
       portada={vehiculo.portadaRuta ? urlPublica('vehiculos', vehiculo.portadaRuta) : null}
       cargar={cargar}
       vacio={<CarFrontIcon className="size-5 text-(--color-ink-faint)" />}
-      className="aspect-4/3 max-h-[45svh] rounded-(--radius-sm) bg-(--color-paper-dim)"
+      className="aspect-16/10 max-h-[45svh] rounded-(--radius-sm) bg-(--color-paper-dim)"
       sobreLaFoto={sobreLaFoto}
       alTocar={alTocar && { etiqueta: `Ver la ficha de ${vehiculo.titulo}`, abrir: alTocar }}
     />

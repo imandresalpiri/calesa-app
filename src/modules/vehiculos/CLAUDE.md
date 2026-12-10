@@ -20,7 +20,7 @@ Inventario de vehículos por origen: listado, ficha, alta y edición, fotos, «R
 - `entities/filtros.ts` (`Condicion[]` neutras que `infra/` traduce), `comunes.ts` (único lugar con etiquetas fijas), `esquema.ts`
   (`validarVehiculo()`: formulario, action e importación de `datos`).
 - `entities/avisos-del-vehiculo.ts`: los de la tarjeta de la hoja (botón y modal); los de la papelera, `avisos-de-vehiculo.ts`.
-- `entities/acciones-de-vehiculo.ts` y `ofertas-del-menu-de-vehiculo.ts`: el «⋯» de la fila, la tarjeta y la ficha; «Ver ficha», sólo en la lista.
+- `entities/acciones-de-vehiculo.ts` y `ofertas-del-menu-de-vehiculo.ts`: el «⋯»; abre con «Ver ficha» (lista) o «Ver ficha completa» (ficha).
 - `src/app/(app)/vehiculos/[id]/bloques.ts`: los bloques de la ficha por permiso. `CLAVE_DE_EDICION` vive en `features/alta/claves.ts`,
   fuera de un `'use client'`.
 - `features/subasta/hooks/use-cuenta-del-cierre.ts`: un solo temporizador por página; `DatosDelOrigen.ahora` (del servidor) es el primer instante.

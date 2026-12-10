@@ -11,7 +11,7 @@ type Props = {
   verLogistica: boolean
 }
 
-// Los enlaces cortos de la cabecera, al lado de la situación: «Ver en logística» (la unidad, donde se mueve) y «Repuestos · Proyecto #N», cada uno
+// Los enlaces cortos de la cabecera, como botones secundarios en una línea: «Ver en logística» (la unidad, donde se mueve) y «Repuestos · Proyecto #N», cada uno
 // con su permiso. El de repuestos lee su fila tras su propio `<Suspense>`: la cabecera no lo espera.
 export function EnlacesCortos({ vehiculoId, verLogistica }: Props) {
   return (

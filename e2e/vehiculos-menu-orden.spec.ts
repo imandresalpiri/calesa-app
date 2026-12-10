@@ -17,7 +17,7 @@ import {
   type TerrenoDeLaLista,
 } from './soporte/vehiculos-lista'
 
-// El «⋯» de un vehículo, el mismo en la fila, la tarjeta y la ficha (9i, T336): «Ver ficha» sola y primera en la lista (T703: no en la ficha); «Cotizar vehículo» sola; «Editar», «Editar imágenes» y
+// El «⋯» de un vehículo, el mismo en la fila, la tarjeta y la ficha (9i, T336): «Ver ficha» sola y primera en la lista (T703: en la ficha, «Ver ficha completa»); «Cotizar vehículo» sola; «Editar», «Editar imágenes» y
 // «Publicar en la web…»; «Ver actividad»; y, separada, «Enviar a la papelera». En la ficha no hay «Editar» suelto: va en el «⋯»; lo que una persona no puede
 // hacer no aparece (y la papelera, si ya se sabe que no va, se ve apagada con el motivo). Capturas: `E2E_CAPTURAS=e2e-capturas/9i`.
 test.describe.configure({ mode: 'serial' })
@@ -90,9 +90,9 @@ test('con todo, el orden es el mismo en la fila y la ficha, y la papelera va sep
     page.getByRole('button', { name: `Más acciones de ${TITULO}` }),
     page,
   )
-  // En la ficha misma no se suma «Ver ficha».
-  expect(await opciones(deLaFicha)).toEqual(TODAS)
-  await expect(deLaFicha.getByRole('separator')).toHaveCount(3)
+  // En la ficha misma, en su lugar va «Ver ficha completa».
+  expect(await opciones(deLaFicha)).toEqual(['Ver ficha completa', ...TODAS])
+  await expect(deLaFicha.getByRole('separator')).toHaveCount(4)
   await capturar(page, info, 'menu-del-vehiculo-ficha')
   await cerrar(page, deLaFicha)
 })

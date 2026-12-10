@@ -14,8 +14,6 @@ type Props = PedidoDelCarrusel & {
   // `carrusel`: flechas, puntos y gesto en el lugar (tarjeta, cabecera). `abrir`: un lugar chico (la fila de una tabla) que sólo abre el visor.
   modo?: 'carrusel' | 'abrir'
   vacio: ReactNode
-  // Dónde van los puntos: al centro (por omisión) o a la derecha, si abajo a la izquierda hay algo encima de la foto (el chip del lote de la tarjeta de la lista).
-  puntos?: 'centro' | 'derecha'
   // Qué hace tocar la foto en vez de abrir el visor (la ficha completa del vehículo).
   alTocar?: AlTocarLaFoto | undefined
   className?: string
@@ -28,24 +26,10 @@ export type AlTocarLaFoto = { etiqueta: string; abrir: () => void }
 const FLECHA_CHICA =
   'absolute top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-(--color-ink) opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100'
 
-function Puntos({
-  total,
-  actual,
-  lado,
-}: {
-  total: number
-  actual: number
-  lado: 'centro' | 'derecha'
-}) {
+function Puntos({ total, actual }: { total: number; actual: number }) {
   if (total < 2) return null
   return (
-    <span
-      aria-hidden
-      className={cn(
-        'absolute inset-x-0 bottom-1.5 flex gap-1',
-        lado === 'derecha' ? 'justify-end pr-2' : 'justify-center',
-      )}
-    >
+    <span aria-hidden className="absolute inset-x-0 bottom-1.5 flex justify-center gap-1">
       {Array.from({ length: Math.min(total, 8) }, (_, indice) => (
         <span
           key={indice}
@@ -93,11 +77,14 @@ function BotonDeLaFoto({
   c,
   titulo,
   src,
+  vacio,
   alTocar,
 }: {
   c: Carrusel
   titulo: string
-  src: string
+  // Nulo: no hay foto y el botón dibuja `vacio`.
+  src: string | null
+  vacio: ReactNode
   alTocar: AlTocarLaFoto | undefined
 }) {
   return (
@@ -111,15 +98,21 @@ function BotonDeLaFoto({
       )}
       onClick={alTocar?.abrir ?? c.abrir}
     >
-      <Image
-        src={src}
-        alt=""
-        fill
-        unoptimized
-        loading="lazy"
-        sizes="(min-width: 768px) 320px, 100vw"
-        className="object-cover"
-      />
+      {src === null ? (
+        <span aria-hidden className="flex size-full items-center justify-center">
+          {vacio}
+        </span>
+      ) : (
+        <Image
+          src={src}
+          alt=""
+          fill
+          unoptimized
+          loading="lazy"
+          sizes="(min-width: 768px) 320px, 100vw"
+          className="object-cover"
+        />
+      )}
     </button>
   )
 }
@@ -133,8 +126,8 @@ export function EscenarioDelCarrusel({
   vacio,
   className,
   conPuntos = true,
-  puntos = 'centro',
   alTocar,
+  tocableSinFoto = false,
 }: {
   c: Carrusel
   titulo: string
@@ -143,8 +136,9 @@ export function EscenarioDelCarrusel({
   className?: string
   // Con la tira debajo, los puntos sobran.
   conPuntos?: boolean
-  puntos?: 'centro' | 'derecha'
   alTocar?: AlTocarLaFoto | undefined
+  // Con `alTocar`, el marco vacío (sin fotos) es el mismo botón: lo que abre no depende de que haya foto.
+  tocableSinFoto?: boolean
 }) {
   const inicio = useRef<number | null>(null)
   const conGesto = modo === 'carrusel'
@@ -163,8 +157,8 @@ export function EscenarioDelCarrusel({
         if (conGesto && Math.abs(dx) >= UMBRAL_DEL_GESTO) c.mover(dx < 0 ? 1 : -1)
       }}
     >
-      {c.enLugar ? (
-        <BotonDeLaFoto c={c} titulo={titulo} src={c.enLugar} alTocar={alTocar} />
+      {c.enLugar || (tocableSinFoto && alTocar) ? (
+        <BotonDeLaFoto c={c} titulo={titulo} src={c.enLugar} vacio={vacio} alTocar={alTocar} />
       ) : (
         <span aria-hidden className="absolute inset-0 flex items-center justify-center">
           {vacio}
@@ -176,7 +170,7 @@ export function EscenarioDelCarrusel({
           <Flecha paso={1} alMover={c.mover} />
         </>
       ) : null}
-      {conGesto && conPuntos ? <Puntos total={c.total} actual={c.indice} lado={puntos} /> : null}
+      {conGesto && conPuntos ? <Puntos total={c.total} actual={c.indice} /> : null}
     </span>
   )
 }
@@ -187,7 +181,6 @@ export function EscenarioDelCarrusel({
 export function CarruselEnElLugar({
   modo = 'carrusel',
   vacio,
-  puntos = 'centro',
   alTocar,
   className,
   ...pedido
@@ -200,7 +193,6 @@ export function CarruselEnElLugar({
         titulo={pedido.titulo}
         modo={modo}
         vacio={vacio}
-        puntos={puntos}
         alTocar={alTocar}
         {...(className === undefined ? {} : { className })}
       />

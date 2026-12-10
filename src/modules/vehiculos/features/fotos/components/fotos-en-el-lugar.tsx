@@ -9,21 +9,19 @@ import { useCargarFotos } from '../hooks/use-cargar-fotos'
 type Props = {
   // La fila: su id, su título y la miniatura de la portada (ruta en el bucket `vehiculos`).
   vehiculo: { id: string; titulo: string; portadaRuta: string | null }
-  // `abrir` en la fila de la tabla (no caben flechas de 44 px en 56 px); `carrusel` en la tarjeta y las cabeceras.
+  // `abrir` en la fila de la tabla (no caben flechas de 44 px en 56 px); `carrusel` donde caben («Relacionados», la hoja de cotizar).
   modo?: 'carrusel' | 'abrir'
   // Qué visor abre `?visor=`: por defecto el id del vehículo. El mismo vehículo en dos lugares de una pantalla (dos grupos de «Relacionados») lleva una clave por lugar, o se abrirían dos.
   clave?: string
-  // Los puntos del carrusel a la derecha: en la tarjeta de la lista, donde el chip del lote va abajo a la izquierda.
-  puntos?: 'centro' | 'derecha'
   className?: string
   // Qué hace tocar la foto en vez de abrir el visor: abrir la ficha completa. Las flechas y los puntos siguen moviendo la foto.
   alTocar?: () => void
 }
 
-// Las fotos de un vehículo donde se nombra (fila, tarjeta, ficha, hoja de cotizar): la portada y, al acercarse, el resto por
+// Las fotos de un vehículo donde se nombra (fila, «Relacionados», hoja de cotizar): la portada y, al acercarse, el resto por
 // `leerFotosEnElLugar` (a lo sumo 24, una sola lectura). Siempre del mismo tamaño (4:3): con o sin foto, la lista no salta.
 export function FotosEnElLugar(props: Props) {
-  const { vehiculo, modo = 'carrusel', clave, puntos, className, alTocar } = props
+  const { vehiculo, modo = 'carrusel', clave, className, alTocar } = props
   const { id: vehiculoId, titulo, portadaRuta: portada } = vehiculo
   const cargar = useCargarFotos(vehiculoId)
   return (
@@ -36,7 +34,6 @@ export function FotosEnElLugar(props: Props) {
       cargar={cargar}
       modo={modo}
       alTocar={alTocar && { etiqueta: `Ver la ficha de ${titulo}`, abrir: alTocar }}
-      puntos={puntos}
       vacio={<CarIcon className="size-5 text-(--color-ink-faint)" />}
       className={cn('aspect-4/3 rounded-(--radius-sm) bg-(--color-paper-dim)', className)}
     />

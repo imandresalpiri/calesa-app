@@ -10,6 +10,7 @@ import {
 
 const TODO: EntradaDelMenuDeVehiculo = {
   verFicha: true,
+  fichaCompleta: true,
   cotizar: true,
   compartir: true,
   edicion: 'editable',
@@ -22,6 +23,7 @@ const TODO: EntradaDelMenuDeVehiculo = {
 
 const NADA: EntradaDelMenuDeVehiculo = {
   verFicha: false,
+  fichaCompleta: false,
   cotizar: false,
   compartir: false,
   edicion: 'sin_permiso',
@@ -37,7 +39,7 @@ describe('ofertasDelMenuDeVehiculo', () => {
     const ofertas = ofertasDelMenuDeVehiculo(TODO)
     expect(Object.values(ofertas).every((una) => una.oferta === 'habilitada')).toBe(true)
     expect(accionesDeVehiculo(soloLasOfertas(ofertas))).toEqual([
-      ['verFicha'],
+      ['verFicha', 'fichaCompleta'],
       ['cotizar'],
       ['compartir', 'editar', 'imagenes', 'fechas', 'publicar', 'actualizar'],
       ['actividad'],
@@ -54,7 +56,7 @@ describe('ofertasDelMenuDeVehiculo', () => {
       soloLasOfertas(ofertasDelMenuDeVehiculo({ ...TODO, cotizar: false })),
     )
     expect(bloques.slice(0, 2)).toEqual([
-      ['verFicha'],
+      ['verFicha', 'fichaCompleta'],
       ['compartir', 'editar', 'imagenes', 'fechas', 'publicar', 'actualizar'],
     ])
   })
@@ -149,5 +151,14 @@ describe('«Ver ficha»', () => {
   it('sólo la ofrece la lista: la ficha no se la suma', () => {
     expect(ofertasDelMenuDeVehiculo({ ...TODO, verFicha: true }).verFicha.oferta).toBe('habilitada')
     expect(ofertasDelMenuDeVehiculo({ ...TODO, verFicha: false }).verFicha.oferta).toBe('oculta')
+  })
+})
+
+describe('«Ver ficha completa»', () => {
+  it('sólo la ofrece la superficie que la abre sin salir (la ficha del vehículo)', () => {
+    expect(ofertasDelMenuDeVehiculo(TODO).fichaCompleta.oferta).toBe('habilitada')
+    expect(ofertasDelMenuDeVehiculo({ ...TODO, fichaCompleta: false }).fichaCompleta.oferta).toBe(
+      'oculta',
+    )
   })
 })

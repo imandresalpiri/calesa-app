@@ -9,6 +9,7 @@ import type { AvisosDelMenu } from '../../../entities/avisos-de-vehiculo'
 import { ofertasDelMenuDeVehiculo } from '../../../entities/ofertas-del-menu-de-vehiculo'
 import type { PermisoDePapelera } from '../../../entities/papelera-permiso'
 import type { PermisoDeVitrina } from '../../../entities/vitrina'
+import { useAbrirLaFichaCompleta } from '../../ficha/components/ficha-completa/contexto-de-la-ficha-completa'
 import { usePanelDeVitrina } from '../../vitrina/hooks/use-panel-de-vitrina'
 import { PANEL_ACTUALIZAR_LOS_DATOS, PANEL_DE_IMAGENES } from '../claves'
 import { usePanelConVehiculo } from '../hooks/use-panel-con-vehiculo'
@@ -47,6 +48,7 @@ type Props = {
 export function MenuDeVehiculoDeLaFicha(props: Props) {
   const { vehiculo, publicar, papelera, paraActividad, avisos } = props
   const router = useRouter()
+  const verLaFichaCompleta = useAbrirLaFichaCompleta()
   const vitrina = usePanelDeVitrina()
   const imagenes = usePanelConVehiculo(PANEL_DE_IMAGENES, { shallow: false })
   const actualizar = usePanelConVehiculo(PANEL_ACTUALIZAR_LOS_DATOS, { shallow: true })
@@ -54,6 +56,7 @@ export function MenuDeVehiculoDeLaFicha(props: Props) {
   const ofertas = ofertasDelMenuDeVehiculo({
     // Ya está en la ficha.
     verFicha: false,
+    fichaCompleta: verLaFichaCompleta !== null,
     cotizar: props.paraCotizar !== null,
     compartir: props.compartir !== null,
     edicion: props.editable ? 'editable' : props.editaEnElOrigen ? 'propios' : 'sin_permiso',
@@ -71,6 +74,7 @@ export function MenuDeVehiculoDeLaFicha(props: Props) {
       paraCotizar={props.paraCotizar}
       paraActividad={paraActividad}
       avisos={{ ...avisos, paraActividad }}
+      alVerLaFichaCompleta={verLaFichaCompleta ?? undefined}
       alCompartir={props.compartir ?? undefined}
       alPublicar={vitrina.abrir}
       alEditarImagenes={() => {
