@@ -186,18 +186,23 @@ radios que guardan al elegir, `menu.accion_rapida`). Una que ya no puede hacer s
   `?panel=nuevo` (modal; con sólo el alta de cotizar, «Cotizar un vehículo nuevo»), `?editar=` (modal), `?vitrina=si|no`,
   `?limpieza=si|no`; los paneles del «⋯» sobre la lista (`?panel=imagenes|vitrina|actualizar-datos&para=<id>`); «Sacar de la web» con
   «Deshacer». «Tabla | Tarjetas» en escritorio (`vehiculos.vista`); `/vehiculos/papelera`.
-  - **Tarjetas de la lista:** del mismo alto (al ordenar, por grupo); foto con carrusel y, en subasta, «Lote N»; **filas de datos fijas**
+  - **Tarjetas de la lista:** del mismo alto (al ordenar, por grupo); foto con carrusel (tocarla abre la ficha completa) y, en subasta, «Lote N»; **filas de datos fijas**
     («—» si falta). En subasta: **nombre, cuenta regresiva del cierre** (con texto además del color) **y «Costo estimado»** (primera fila,
     destacada); sin cuenta, las filas suben y la tarjeta mide lo mismo.
   - **Columnas:** Nombre, Fase, Año, «Lote», «Precio» o «Puja actual», **«Compra directa»** (`pricing.buy_now_usd`), **«Costo estimado»**
     (`cotizaciones.ver`; abre `?panel=compartir&para=<id>`) y los campos «en tarjeta». En subasta, **«Cierre»** y «Costo estimado» van
     pegadas al nombre.
 - **Vehículo** — `/vehiculos/[id]` (según origen): **ficha en dos columnas** (como la del lead). **Izquierda**, lo clave: la foto con su
-  tira (abre el visor), la vitrina y el «⋯» encima; título, situación (la única vez), «Ver en logística» (`logistica.ver`), «Repuestos ·
+  tira (la foto abre la ficha completa; la tira, el visor), la vitrina y el «⋯» encima; título, situación (la única vez), «Ver en logística» (`logistica.ver`), «Repuestos ·
   Proyecto #N» (`repuestos.ver`; si el origen los usa o hay uno abierto); la cuenta regresiva y las filas de la tarjeta (con **«Costo
-  estimado»**, `cotizaciones.ver`; sin aprobada, «—» con «Cotizar», `cotizaciones.crear`); «Datos principales» con «Ver más» (`?ver=ficha`,
-  sólo lectura). **Derecha:** «Índice de la ficha» y, en orden, «Cotizaciones de este vehículo», **«Relacionados»** (`leads.ver`) y
+  estimado»**, `cotizaciones.ver`; sin aprobada, «—» con «Cotizar», `cotizaciones.crear`); «Datos principales» con «Ver más» (la
+  ficha completa). **Derecha:** «Índice de la ficha» y, en orden, «Cotizaciones de este vehículo», **«Relacionados»** (`leads.ver`) y
   «Actividad reciente» (`actividad.ver`, 5 cambios). `?seccion=cotizaciones|relacionados|actividad` (uno que no conoce o no ve se ignora).
+  - **Ficha completa** (`?ver=ficha`; en la lista, `&para=<id>`; sólo lectura): modal grande, entero en el celular, con título y pie quietos.
+    Arriba las fotos (flechas, «3 de 12», tocar abre el visor) y, al lado, número, origen, situación y datos clave (el VIN se copia);
+    debajo, todos los datos en «Datos principales», «Precio» y los grupos del origen (sin grupos, «Datos»), lo vacío «—» al final; un texto
+    largo, 6 líneas y «Ver todo». Fuera de la ficha, **«Abrir en Vehículos»** principal a lo ancho. «Sin fotos» y «No se pudo cargar la
+    ficha» (con «Reintentar») miden lo mismo.
   - **Cotizaciones del lead y del vehículo** (bloque): **fila de tarjetas** (glosario) de las **últimas 10** que se ven (en el vehículo, la
     aprobada primero) y «Ver más» (`/cotizaciones?lead=` o `?vehiculo=`); un clic abre el resumen (`?cotizacion=`). En el vehículo,
     **«Aprobar esta»** (`cotizaciones.aprobar`) y casillas para **«Comparar»** 2 o 3. Cada tarjeta lleva «Compartir» y el «⋯» del listado (sin «Compartir»;
@@ -380,7 +385,8 @@ RPC de cada módulo: su `CLAUDE.md`.
 - **Flotantes y pegajosos:** lo flotante publica su lugar (`--reserva-flotante-*`) y el marco el alto de la barra (`--alto-de-la-barra`):
   lo pegado abajo lo deja libre y lo pegajoso de arriba va debajo (guarda `flotantes-sin-tapar`).
 - **Destructivas** (`.claude/rules/ui.md`): la papelera (vehículos, cotizaciones, leads) con «Deshacer» 10 s.
-- **Fotos:** toda foto abre el visor (`?visor=`: ← →, Esc, «3 de 12», miniaturas) en la tocada.
+- **Fotos:** toda foto abre el visor (`?visor=`: ← →, Esc, «3 de 12», miniaturas) en la tocada; la de la lista, la de la ficha del vehículo y
+  la portada de la unidad abren la ficha completa.
 - **Vistos** (`/perfil` › «Vistos»): en las listas y los chips de la agenda (no en aduana ni notificaciones), lo no abierto en **negrita**
   y lo último visto con borde de acento y un ojo (con texto para el lector); sin saber qué se abrió, sin negritas.
 - **Barra de cambios sin guardar** (formulario de página): `sticky` abajo con «Descartar» y «Guardar»; salir con cambios pregunta; «atrás»

@@ -52,7 +52,7 @@ vi.mock('../../../composicion.client', async () => ({
   altaDelOrigenEnMemoria: () => null,
 }))
 // El layout lo lee `useLayoutActivo()` de `origenes` (su prueba es la de ese hook): aquí se le dice en qué estado está.
-const LISTO = { estado: 'listo', layout: { campos: [], categorias: [] } } as const
+const LISTO = { estado: 'listo', layout: { campos: [], categorias: [], datosClave: [] } } as const
 let layoutLeido: { estado: string; [clave: string]: unknown } = LISTO
 const reintentar = vi.fn()
 const pedidoDelLayout = vi.fn()

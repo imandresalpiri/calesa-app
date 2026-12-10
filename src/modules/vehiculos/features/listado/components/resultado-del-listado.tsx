@@ -165,6 +165,7 @@ export function ResultadoDelListado(props: Props) {
         origen={datos.origen}
         fases={datos.fases}
         campos={datos.campos}
+        categorias={datos.categorias}
       />
     </ListaConPie>
   )

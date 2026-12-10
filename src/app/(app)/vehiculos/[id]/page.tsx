@@ -210,6 +210,7 @@ export default async function PaginaVehiculo({
             vehiculo={encontrado}
             origen={origen}
             layout={suLayout}
+            fase={fase}
             costo={costoDe(sesion.permisos, origen.id, cotizar)}
           />
         }
