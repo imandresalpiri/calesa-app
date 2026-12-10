@@ -86,7 +86,7 @@ declare
   src text; ayu text; p_lead int; p_veh int; p_cot1 int; p_cotn int; p_apl int; p_relee int; s text;
   pat_cot constant text := 'public\.cotizaciones[^;]*for\s+no\s+key\s+update';
 begin
-  select pg_get_functiondef('public.cotizacion_marcar_final(uuid)'::regprocedure) into src;
+  select pg_get_functiondef('public.cotizacion_marcar_final(uuid, uuid, uuid)'::regprocedure) into src;
   select pg_get_functiondef(p.oid) into ayu from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = '_final_aplicar';
   if ayu is null then raise exception 'no existe public._final_aplicar'; end if;
   p_lead := regexp_instr(src, 'public\.leads[^;]*for\s+no\s+key\s+update');
@@ -103,8 +103,9 @@ begin
   if src ~* 'update\s+public\.vehiculos' then raise exception 'marcar escribe el vehículo: eso es del ayudante, con todo tomado'; end if;
   if ayu ~* 'for\s+(update|no\s+key\s+update|share|key\s+share)' then raise exception 'el ayudante toma candados'; end if;
   for s in select m[1] from regexp_matches(ayu, '(update\s+public\.cotizaciones[^;]*;)', 'gi') m loop
-    -- La hermana, también por id: comparte la marca privada y deja de ser privada con la final, aunque esté en la papelera (T413).
-    if s ~* 'vehiculo_id' or not (s ~* 'id\s*=\s*c\.(id|hermana_id)' or s ~* '=\s*any\s*\(') then raise exception 'el ayudante escribe cotizaciones sin ir por id: %', s; end if;
+    -- La hermana, también por id: comparte la marca privada y deja de ser privada con la final, aunque esté en la papelera (T413). Escribe el vehículo (marcar
+    -- completa el que falta) pero nunca elige filas por él: el `where` empieza por el id.
+    if not (s ~* 'where\s+x\.id\s*=\s*(c\.(id|hermana_id)|any\s*\()') then raise exception 'el ayudante escribe cotizaciones sin ir por id: %', s; end if;
   end loop;
   foreach s in array array[src, ayu] loop
     if s ~* 'public\.(leads|vehiculos)[^;]*for\s+update' then raise exception 'se toma un lead o un vehículo for update'; end if;

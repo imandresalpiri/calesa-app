@@ -11957,7 +11957,10 @@ export type Database = {
       cotizacion_hoja_guardada: { Args: { p_id: string }; Returns: Json }
       cotizacion_imagen_huella: { Args: { p_cotizacion: string }; Returns: string }
       cotizacion_leer: { Args: { p_id: string }; Returns: Json }
-      cotizacion_marcar_final: { Args: { p_cotizacion: string }; Returns: undefined }
+      cotizacion_marcar_final: {
+        Args: { p_cotizacion: string; p_lead?: string; p_vehiculo?: string }
+        Returns: undefined
+      }
       cotizacion_moderar: {
         Args: {
           p_actualizado_en_esperado: string
