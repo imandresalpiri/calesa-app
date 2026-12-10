@@ -279,12 +279,14 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Final bloqueada** — `final_bloqueada` (23514): una final no se guarda ni se retoca; para editarla se le quita la final.
 - **Quitar la final** — `cotizacion_quitar_final()`: deshace lo que hizo marcarla, con un motivo, y la baja a preventa.
 - **Anotación de la final** — `cotizaciones_final_anotaciones`: lo que marcar cambió (lote, aprobada anterior, tipo del lead) y quitar deshace.
+- **Efectos de la final / de restaurar** — `cotizacion_final_efectos()`, `cotizacion_restaurar_efectos()`: lo que haría marcar, quitar o
+  restaurar, leído antes de confirmar; no escriben.
 - **Cotizaciones hermanas** — `cotizaciones.hermana_id`: las dos de una **variante en par**. No son el **Par porcentaje-monto**.
 - **Cotización aprobada** — `cotizaciones_aprobadas` / `cotizacion_aprobar()`: la elegida, una por vehículo. Con una **Final** viva, es la final.
 - **Cotización privada** — `cotizaciones.privada`: sólo la ven su autor y `cotizaciones.privadas.ver`. No: «oculta».
 - **Costo estimado** — `costoEstimadoDe()`: la aprobada de un vehículo en `/vehiculos`. No es el de apibara.
 - **Fila de tarjetas** — `TarjetasDelLead`, `TarjetasDelVehiculo`: las últimas 10 cotizaciones en una ficha.
-- **De este vehículo** — `cotizaciones_de_este_vehiculo()`: las otras del mismo vehículo; la que se mira, **«Esta»**.
+- **De este vehículo** — `cotizaciones_de_este_vehiculo()`: las del mismo vehículo; primero la que se mira, **«Esta»** (`p_esta`).
 - **Comparar cotizaciones** — `/cotizaciones/comparar?ids=`: 2 o 3 guardadas, lo **distinto** **contra la primera**; desde el **modal del
   grupo**.
 - **Tarjeta de la lista** — `<TarjetaDeLista>`, `TarjetaEnLaLista`: ítem de la vista Tarjetas. No es la **tarjeta de la cotización**.

@@ -473,6 +473,7 @@ poner o cambiar sólo en una preventa, si no 23514 `final_bloqueada`; visible co
   revisión, deshaciendo los `diff` más nuevos (`_cotizacion_estado_en_revision()`, tope 500; más atrás o un `diff` incompleto: 22023
   `revision_no_restaurable`), escrito por `cotizacion_guardar()` con su versión e intento: una revisión nueva con `restaura_revision`. Sólo
   lo que quien restaura ve y edita (`parcial` si algo más quedó distinto; `sin_cambios` sin revisiones después); nunca lead ni vehículo.
+  Antes de confirmar, `cotizacion_restaurar_efectos(id, revisión)` da lo que cambiaría, con el mismo recorte y sin escribir.
 
 ### La lectura que abre la hoja
 
@@ -542,6 +543,9 @@ vehiculo_de_otro_origen`; que no ve, 42501; distinto del que tiene, `hint ya_tie
    la papelera, el lead pasa a la clase cliente y queda la **anotación** (`cotizaciones_final_anotaciones`) para quitarla.
 
 Una final ancla el vehículo (`'cotizacion_final'`, `vehiculo_vincular` y `_vehiculo_motivo_de_bloqueo`: 23514).
+
+`cotizacion_final_efectos(id, p_lead, p_vehiculo)` lee, para el diálogo, lo que hará marcarla o quitarla (pide ver y la clave); no escribe
+ni decide: al confirmar la base vuelve a mirar todo.
 
 ### Crear una final
 

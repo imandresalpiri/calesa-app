@@ -48,7 +48,7 @@ Reglas de las áreas:
 - La `variante` de una celda `logo`: espejo `celdas-de-cuadricula.ts` ↔ `_plantilla_cuadricula_forma()`.
 - Algo nuevo que la tarjeta dibuje entra a la huella (`cotizacion_imagen_huella()`); un cambio en cómo se dibuja o se resuelve una celda sube `VERSION_DEL_DIBUJO`.
 - `actualizadoEn` (y toda versión esperada) es el texto de la base con microsegundos: **nunca pasa por `Date`**.
-- Los textos de candado, estado y faltante son propios, nunca el mensaje de la base, salvo los PT409 de guardar, publicar, el ⚙, revertir, tablas y `plantilla_*`, y los de comprobantes.
+- Los textos de candado, estado y faltante son propios, nunca el mensaje de la base, salvo los PT409 de guardar, restaurar, publicar, el ⚙, revertir, tablas y `plantilla_*`, y los de comprobantes.
 - Con el Modo Live la configuración es de sólo lectura en pantalla (`SOLO_LECTURA_EN_EL_LIVE`); las actions y la RLS usan los permisos reales.
 - El asesor de la tarjeta, el PDF y la imagen es quien mira o comparte (`leerAsesorQueMira()`), nunca el autor.
 - El Live recorta la ayuda: `ayudaDeLaHoja(…, live)`, `cotizacion_tabla(…, p_bloque)` y `claveDeLaTabla()`.

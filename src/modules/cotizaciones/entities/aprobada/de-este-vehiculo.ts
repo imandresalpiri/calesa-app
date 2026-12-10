@@ -1,4 +1,4 @@
-// «De este vehículo» (`docs/GLOSARIO.md`): las otras cotizaciones del vehículo de una cotización, con la aprobada primero y «Aprobar esta» en cada fila. Lo que llega de
+// «De este vehículo» (`docs/GLOSARIO.md`): las cotizaciones del vehículo de una cotización, primero la que se mira y después la aprobada, con «Aprobar esta» en las demás. Lo que llega de
 // `cotizaciones_de_este_vehiculo()`, el orden de lo que se dibuja, los motivos del botón y los textos. Nada de React ni de Supabase.
 import { z } from 'zod'
 import { conteoEnFrase, cortarAlTope, type ConteoAcotado } from '@/shared/lib/conteo'

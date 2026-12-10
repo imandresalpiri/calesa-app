@@ -46,7 +46,7 @@ Los `<Confirmar>` están registrados en `scripts/guardas/confirmar-con-url-papel
 Orden de candados, uno solo para marcar, crear una final y quitarla: **lead → vehículo → la cotización y las vivas del vehículo** (en una pasada por id).
 
 - `cotizacion_marcar_final(p_cotizacion, p_lead, p_vehiculo)` (`security definer`, de `authenticated`):
-  - **Completa lo que le falta** (`p_lead`, `p_vehiculo`; nunca cambia el que tiene). Sus rechazos: `docs/COTIZADOR.md` › «Marcar final».
+  - Completa lo que le falta, nunca cambia el que tiene (rechazos: `docs/COTIZADOR.md` › «Marcar final»).
   - **Sin candado:** la cotización viva y visible (si no, «No tienes acceso a esta cotización.»), `cotizaciones.final.gestionar` del origen, el vehículo,
     el lead vivo (en la papelera: 23514) y en la cartera con `leads.editar`, y que quien marca pueda mandar a la papelera todas las demás vivas del vehículo
     (si no, 42501 «Este vehículo tiene preventas que no puedes mandar…»).
@@ -77,11 +77,6 @@ Orden de candados, uno solo para marcar, crear una final y quitarla: **lead → 
 
 ## Pruebas
 
-- La pantalla: `entities/final/{acceso,efectos,estado,marcar,quitar}.test.ts`, `features/final/actions/{marcar,quitar}-final.test.ts`,
-  `features/final/components/{marcar-final,modal-de-estado}.test.tsx` y `e2e/cotizaciones-final-marcar.spec.ts` (en `escritorio` y `movil`).
-- `supabase/tests/areas/final/`: `marcar.sql`, `marcar-candados.sql` (el orden en el cuerpo, el ayudante, los privilegios), `ancla-y-desvincular.sql`,
-  `crear.sql` (crear la final deja lo mismo que crear la preventa y marcarla), `crear-candados.sql`, `marcar-completa.sql`, `bloqueada.sql`,
-  `quitar*.sql`, `efectos.sql`; la aprobada de la final, en `areas/aprobada/final.sql`; una sola: `SOLO=areas/final/<x>.sql pnpm db:probar`.
-- Carreras de marcar (`carreras.mjs`, `carreras-de-candados.mjs`), de crear una final (`carreras-crear*.mjs`) y de quitarla (`carreras-quitar.mjs`), con
-  `carreras-comun.mjs` y dos conexiones a la base local: las corre `pnpm db:carreras` (`carrerasDeFinal` en `scripts/carreras.mjs`), junto a las de
-  guardar y crear que llaman a marcar («fin2», «fin3», «g11*», «g14», en `scripts/carreras/cotizaciones*.mjs`).
+- La pantalla: los `.test` junto a `entities/final/` y `features/final/`, y `e2e/cotizaciones-final-marcar.spec.ts`.
+- La base: `supabase/tests/areas/final/` (y `areas/aprobada/final.sql`); una sola: `SOLO=areas/final/<x>.sql pnpm db:probar`.
+- Carreras de marcar, crear una final y quitarla (`carreras*.mjs` del área) y las de guardar y crear que llaman a marcar: `pnpm db:carreras`.

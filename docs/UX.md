@@ -58,9 +58,9 @@ La hoja es **configurable por origen**; reglas y base, en `docs/COTIZADOR.md`; c
    en la nueva y a quien puede, «Privada». **El vehículo** (`?panel=vehiculo`) es una tarjeta en su lugar de la hoja (sin la pieza,
    arriba; apilada, primera): «Selecciona o crea un vehículo» o su foto, su título y el lote.
    - **«Hoja»** abre el **estado de la cotización** (`?panel=estado-de-la-cotizacion`). Preventa: de vehículo, cliente y permiso de marcar
-     final, «Listo» o «Falta» (sin el permiso, a quién pedirlo); en una guardada, «Marcar final…» (apagada con motivo o con cambios sin
-     guardar). Final: quién la marcó y cuándo (con `actividad.ver`) y que el vehículo queda con su lead. En la nueva, «Hoja» y «Vista
-     previa» van al final del orden de Tab.
+     final, «Listo» o «Falta» (sin el permiso, a quién pedirlo); en una guardada, «Marcar final…» (apagada con cambios sin guardar). Final:
+     quién la marcó y cuándo (con `actividad.ver`) y que el vehículo queda con su lead. En la nueva, «Hoja» y «Vista previa» van al final del
+     orden de Tab.
    - **Vehículo:** **«Título de la cotización»** (≤ 120; automático hasta que se escribe o se vacía). Busca por nombre, VIN o
      lote (desde 3) o trae un enlace de subasta (`apibara`). «+» («Crear vehículo») y «Traer» abren **el modal del alta** del origen
      (`?panel=nuevo-vehiculo`) con lo buscado; «atrás» y «Cancelar» vuelven al panel. Lo creado queda elegido (foco en su tarjeta, sin
@@ -116,9 +116,14 @@ Estados propios:
     (preventa, `?vehiculo=`): recalcula sin guardar y al guardar deja «Cambió el vehículo: A → B»; «Recargar» lo suelta; uno que no se
     puede usar, «Elegir otro vehículo».
   - **Revisiones** (`?panel=revisiones`): autor, qué cambió (lo oculto no) y el total antes → después; de a 20 hasta 500, con «Ir a una
-    fecha». **La cadena** bajo el título. **Aviso de versión** (otra versión o vencida): «Cotizar encima» (apagado con cambios sin guardar).
-  - **Marcar final** (`?panel=marcar-final`): apagado sin vehículo o cliente; el `<Confirmar>` dice que el vehículo queda con su lead, el
-    lead pasa a cliente y las demás van a tu papelera. Vencida o de otra versión, se puede.
+    fecha». En una preventa, quien la edita tiene en cada una menos la más nueva «Restaurar esta…» (`?panel=restaurar-revision&revision=<id>`):
+    el `<Confirmar>` dice «antes → después» de lo visible (sin el total: se recalcula); deja una revisión nueva, «Restauró la revisión del
+    <fecha>», con «Deshacer». Parcial, «Se restauró lo que puedes ver»; la que no guarda lo suficiente lo dice. **La cadena** bajo el título. **Aviso de versión** (otra versión o vencida): «Cotizar encima» (apagado con cambios sin guardar).
+  - **Marcar final** (`?panel=marcar-final`): el `<Confirmar>` pide ahí el lead o el vehículo que falte y dice **lo que pasará** (final y
+    aprobada, las preventas a la papelera, el vínculo con el lead, el lead a cliente) y que se marca lo guardado. Vencida o de otra versión, se
+    puede; con comprobante vigente en la final actual, apagado con su motivo. Un lead o un vehículo que ya no se puede usar marca su campo.
+  - **Quitar final** (`?panel=quitar-final`): motivo obligatorio y **lo que se deshace** (preventa, las que vuelven de la papelera, el lead a
+    prospecto, el comprobante anulado, la aprobada anterior); el aviso dice lo que no volvió, con «Ver la papelera».
 - **Puede cotizar pero no ve la hoja** (`cotizaciones.crear` sin `cotizaciones.ver`): «No puedes ver esta hoja». **Par con monto
   calculado:** bloqueado; su porcentaje se edita.
 
@@ -208,9 +213,10 @@ radios que guardan al elegir, `menu.accion_rapida`). Una que ya no puede hacer s
     aprobada primero) y «Ver más» (`/cotizaciones?lead=` o `?vehiculo=`); un clic abre el resumen (`?cotizacion=`). En el vehículo,
     **«Aprobar esta»** (`cotizaciones.aprobar`) y casillas para **«Comparar»** 2 o 3. Cada tarjeta lleva «Compartir» y el «⋯» del listado (sin «Compartir»;
     diálogos en `?panel=…&para=<id>`); su imagen abre `?visor=imagen-de-la-ficha-<id>`.
-  - **De este vehículo** (bloque de la guardada y pestaña del resumen): las del mismo vehículo que se ven, la aprobada primero; de a 10
-    hasta 100 («Ver todas en Cotizaciones»). Insignias «Aprobada», «Final», «Vencida», «Esta»; «Aprobar esta» (una inválida no, una vencida
-    sí; «Deshacer» 10 s) y «Abrir» en las demás. Sin otras, no se dibuja. **«Comparar»**: de 2 a 3.
+  - **De este vehículo** (bloque de la guardada y pestaña del resumen): las del mismo vehículo que se ven; **la que se mira va primera**
+    (fondo de selección, borde y «Esta · la que estás viendo»), después la final o aprobada y el resto; de a 10 hasta 100 («Ver todas en
+    Cotizaciones»). Insignias «Aprobada», «Final», «Vencida»; «Aprobar esta» (una inválida no, una vencida sí; con una final, apagada:
+    «La final es la aprobada de este vehículo»; «Deshacer» 10 s) y «Abrir» en las demás. Sin otras, no se dibuja. **«Comparar»**: de 2 a 3.
   - **Comparar cotizaciones** — `/cotizaciones/comparar?ids=a,b[,c]&returnTo=` (`cotizaciones.ver` de cada origen): 2 o 3 del mismo
     vehículo, **lo guardado** (sin recálculo, al nivel de quien mira), en el orden de `ids`; «Volver» a `returnTo` si es interno. Una fila
     por sección y nodo visible («—» si falta o no se ve). **Lo distinto de la primera**: fondo y ↑ ↓ ≠ con texto para el lector. «Aprobar
@@ -233,7 +239,7 @@ radios que guardan al elegir, `menu.accion_rapida`). Una que ya no puede hacer s
     por él. Filtros: mías, clase. **Origen en pestañas**: «Todos» y una por origen con `cotizaciones.ver` (`?origen=`; uno ajeno se quita;
     cambiar conserva búsqueda y filtros; vacío, «Ver todos los orígenes»). `?vehiculo=` y `?lead=`: sin chip y «Limpiar» no los borra.
   - **«⋯»** (`accionesDeCotizacion()`): «Compartir cotización…» (`?panel=compartir&para=<id>`), «Aprobar» (`cotizaciones.aprobar`; apagada
-    sin vehículo o inválida), «Marcar final…» (`cotizaciones.final.gestionar`, preventa; apagada sin vehículo o cliente), «Favorita»,
+    sin vehículo o inválida), «Marcar final…» o «Quitar final…» (`cotizaciones.final.gestionar`; preventa o final), «Favorita»,
     «Reportar…», moderar (`cotizaciones.moderar`) y, separada, «Enviar a la papelera». Diálogos en `?panel=…&para=<id>`.
   - **Papelera** `/cotizaciones/papelera` («Vista y opciones» › «Más»): «Restaurar» y «Purgar» (`cotizaciones.papelera.purgar`; un lote de
     varios pide tipear «purgar N»; una final con comprobante queda). Las que se fueron con su vehículo, en la de vehículos.
@@ -244,10 +250,12 @@ radios que guardan al elegir, `menu.accion_rapida`). Una que ya no puede hacer s
   Vista previa, PDF, «Compartir» y la papelera llevan las dos.
 - **Cotización guardada** — `/cotizaciones/[id]` (`cotizaciones.ver`; edita quien `puede_guardar`; si no, sólo lectura): la hoja de SU
   versión; estados en «Flujo 2 — Cotizar».
-  - **La tarjeta del vehículo:** quien guarda abre el panel con el título y, en preventa, elige otro; en una final, y el «Cliente» siempre,
-    sólo lectura.
-  - A la vista: «Aprobar» («Deshacer» 10 s) o «Aprobada», **«Guardar»** y **«Compartir»** (`?panel=compartir`, también con el Live). El
-    «⋯» es el del listado más «Vista previa» (su pie lleva **«Retocar»**), «Descargar PDF» (con un arte por defecto para PDF en el origen,
+  - **El vehículo y el cliente:** en una preventa, quien guarda cambia el título y elige otro vehículo u otro lead (el lead no se quita; con
+    el Live que esconde clientes o sin `leads.ver`, sólo lectura); en una hermana sola, no. Al guardar queda en revisiones.
+  - **La final bloqueada:** la hoja va en sólo lectura para todos, con una franja que lo dice y «Quitar final…» (sin la clave, a quién
+    pedirlo); comentar, adjuntar, compartir, el comprobante y «Cotizar encima» siguen.
+  - A la vista: **«Marcar final»** (preventa, `cotizaciones.final.gestionar`), «Aprobar» («Deshacer» 10 s) o «Aprobada», **«Guardar»** y
+    **«Compartir»** (`?panel=compartir`, también con el Live). El «⋯» es el del listado sin lo que está a la vista, más «Vista previa» (su pie lleva **«Retocar»**), «Descargar PDF» (con un arte por defecto para PDF en el origen,
     ese arte), «Revisiones», «Emitir comprobante…» (final sin comprobante vigente, `cotizaciones.comprobantes.emitir`) y «Cotizar encima»
     (apagado con cambios sin guardar). La papelera: quien la guarda o, en preventa, `cotizaciones.moderar`.
   - Con otras del vehículo, «Hay N cotizaciones más de este vehículo · Ver». Bajo la hoja, «De este vehículo» (aprobar ahí no refresca la

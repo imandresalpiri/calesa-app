@@ -328,6 +328,8 @@ El qué: `docs/COTIZADOR.md` › «Las tablas congeladas (D5)».
 - **Quitar la final no deshace el vínculo ni la marca privada** (el vínculo pudo existir antes) y anula el comprobante con el permiso de finales:
   si no, quedaría vigente sobre una preventa.
 - **Completar al marcar no recalcula ni toca el título:** marcar no es guardar. Un vehículo de otro origen es 22023, no 42501: se ve.
+- **La hoja de una final es de sólo lectura en la app (`seEdita()`), no en `puede_guardar`:** comentar, adjuntar y la papelera siguen su permiso.
+- **Lo que se dice antes de confirmar sale de RPC que sólo leen** (marcar, quitar, restaurar): la app no ve la anotación ni sabe recortar.
 - **Las pestañas del resumen piden sólo ver la cotización:** ninguna se esconde. Un comprobante no es un adjunto y va bajo ellos, de sólo lectura. Con alcance «propios» sobre una ajena que la cartera deja editar, se adjunta desde la guardada.
 
 ### La cotización aprobada
@@ -339,6 +341,7 @@ El qué: `docs/COTIZADOR.md` › «La cotización aprobada» y la ficha del áre
   `cotizaciones.aprobar`: cerrar la venta ya es más.
 - **`cotizaciones.aprobar` se concede a quien ya cierra finales**, en su origen.
 - **«De este vehículo» tiene su propia lectura:** cambiar el retorno de `cotizaciones_listado()` es `drop` + `create` y rompe infra, `datos`, pruebas y medición.
+  La que se mira llega con `p_esta`: puede ser anterior a la primera página y va primera.
 - **«Compartir…» del vehículo es otro panel (`compartir-vehiculo`), no `compartir` con otro `para`:** `para=<id>` sería una cotización o un vehículo según quien lo lea. Abre el mismo modal: con una cotización visible, la aprobada o la más reciente; sin ninguna, en las fotos y con el PDF apagado.
 - **El modo del «Costo estimado» va por una RPC invocadora:** PostgREST no llama `_nombre_del_modo()` en un `select`.
 - **Comparar vive en el área `aprobada`** (necesita «Aprobar esta») y alinea por sección del diseño: la etiqueta de un grupo de la fórmula no viaja a quien no configura. La aprobada es la referencia de lo distinto.
