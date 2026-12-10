@@ -8,7 +8,7 @@ import { puedeMarcarLaFinal } from './acceso'
 export const TEXTOS_DEL_ESTADO = {
   titulo: 'Estado de la cotización',
   preventa:
-    'Es una preventa: una cotización que todavía puede cambiar. Al marcarla final, lo que le falte lo eliges ahí.',
+    'Es una preventa: una cotización que todavía puede cambiar. Para hacerla final, guárdala y márcala final. Lo que le falte lo eliges al marcarla.',
   requisitos: 'Para hacerla final',
   vehiculo: 'Vehículo',
   cliente: 'Cliente',
