@@ -140,8 +140,9 @@ begin
     select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'usuario_id', r.usuario_id, 'creado_en', r.creado_en,
                                                  'autor', case when r.usuario_id is not null then jsonb_build_object('id', r.usuario_id, 'nombre', nullif(btrim(p.nombre), '')) end,
                                                  'diff', public._cotizacion_diff_recortado(r.diff, v_ctx, v_legibles),
-                                                 'restaura', (select jsonb_build_object('id', y.id, 'creado_en', y.creado_en) from public.cotizaciones_revisiones y where y.id = r.restaura_revision),
-                                                 'detalle', r.detalle)
+                                                 'restaura', (select jsonb_build_object('id', y.id, 'creado_en', y.creado_en) from public.cotizaciones_revisiones y where y.id = r.restaura_revision))
+                                       -- El detalle sólo si lo hay: una clave nula en cada revisión pesa en la página (su presupuesto de bytes).
+                                       || case when r.detalle is not null then jsonb_build_object('detalle', r.detalle) else '{}'::jsonb end
                     order by r.id desc), '[]'::jsonb),
            coalesce(count(*) > v_n, false)
       into v_filas, v_hay
@@ -151,8 +152,9 @@ begin
     select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'usuario_id', r.usuario_id, 'creado_en', r.creado_en,
                                                  'autor', case when r.usuario_id is not null then jsonb_build_object('id', r.usuario_id, 'nombre', nullif(btrim(p.nombre), '')) end,
                                                  'diff', public._cotizacion_diff_recortado(r.diff, v_ctx, v_legibles),
-                                                 'restaura', (select jsonb_build_object('id', y.id, 'creado_en', y.creado_en) from public.cotizaciones_revisiones y where y.id = r.restaura_revision),
-                                                 'detalle', r.detalle)
+                                                 'restaura', (select jsonb_build_object('id', y.id, 'creado_en', y.creado_en) from public.cotizaciones_revisiones y where y.id = r.restaura_revision))
+                                       -- El detalle sólo si lo hay: una clave nula en cada revisión pesa en la página (su presupuesto de bytes).
+                                       || case when r.detalle is not null then jsonb_build_object('detalle', r.detalle) else '{}'::jsonb end
                     order by r.id desc), '[]'::jsonb),
            coalesce(count(*) > v_n, false)
       into v_filas, v_hay
@@ -176,7 +178,7 @@ begin
                             'etiquetas', public._revision_etiquetas(v_def, v_filas), 'leads', v_leads);
 end $$;
 
-comment on function public.cotizacion_revisiones(uuid, bigint, integer, timestamptz) is 'Una página de revisiones de una cotización, de la más nueva a la más vieja, con cada diff recortado por nodo (la visibilidad de SU versión), su autor ({id, nombre}), si restauró una, cuál (restaura: {id, creado_en}) y, si la dejó una acción, lo que hizo (detalle: quitar la final); etiquetas de los nodos y grupos que nombran los diffs de la página, y leads ({id: nombre}) de los diff.lead_id de la página que quien lee ve (vivos, con leads.ver; resueltos al leer, nunca copiados). El cursor es el id de la última de la página anterior. Con p_hasta (un instante, exclusivo) empieza en la más nueva de esa cotización con creado_en < p_hasta, por cotizaciones_revisiones_cotizacion_creado_idx; sin ninguna, va vacía. Supone que el id crece con creado_en (4-95: los caminos sin versión pueden invertirlo dentro de una ventana). docs/COTIZADOR.md › «En la base (4.10-1)».';
+comment on function public.cotizacion_revisiones(uuid, bigint, integer, timestamptz) is 'Una página de revisiones de una cotización, de la más nueva a la más vieja, con cada diff recortado por nodo (la visibilidad de SU versión), su autor ({id, nombre}), si restauró una, cuál (restaura: {id, creado_en}) y, si la dejó una acción, lo que hizo (detalle, sólo si lo hay: quitar la final); etiquetas de los nodos y grupos que nombran los diffs de la página, y leads ({id: nombre}) de los diff.lead_id de la página que quien lee ve (vivos, con leads.ver; resueltos al leer, nunca copiados). El cursor es el id de la última de la página anterior. Con p_hasta (un instante, exclusivo) empieza en la más nueva de esa cotización con creado_en < p_hasta, por cotizaciones_revisiones_cotizacion_creado_idx; sin ninguna, va vacía. Supone que el id crece con creado_en (4-95: los caminos sin versión pueden invertirlo dentro de una ventana). docs/COTIZADOR.md › «En la base (4.10-1)».';
 
 CREATE OR REPLACE FUNCTION "public"."_final_aplicar"("c" "public"."cotizaciones", "p_tomadas" "uuid"[]) RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER

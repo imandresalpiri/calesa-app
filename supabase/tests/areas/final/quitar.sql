@@ -223,10 +223,10 @@ begin
     raise exception 'una revisión de quitar quedó sin detalle'; end if;
   select x.despues into a from public.actividad x where x.accion = 'cotizacion.final_quitada' and x.registro_id = c::text and x.actor_id = m;
   if a is distinct from (d - 'accion') || jsonb_build_object('vehiculo', s ->> 'v') then raise exception 'la actividad: %', a; end if;
-  -- `cotizacion_revisiones()` lo da a quien la ve, en la más nueva.
+  -- `cotizacion_revisiones()` lo da a quien la ve, en la más nueva; las demás van sin la clave (una nula pesaría en cada página).
   r := pg_temp.qf_corre(m, format('select public.cotizacion_revisiones(%L)', c));
   if jsonb_path_query_first(r, '$.revisiones[0].detalle.accion') is distinct from '"final_quitada"'::jsonb
-     or jsonb_path_query_first(r, '$.revisiones[1].detalle') is distinct from 'null'::jsonb then
+     or r -> 'revisiones' -> 1 ? 'detalle' then
     raise exception 'cotizacion_revisiones no da el detalle: %', r -> 'revisiones'; end if;
   -- La columna no se lee por PostgREST.
   if has_column_privilege('authenticated', 'public.cotizaciones_revisiones', 'detalle', 'select') then raise exception 'authenticated lee detalle'; end if;
