@@ -186,7 +186,7 @@ test('E2E escritorio · la cabecera abre la ficha y las tarjetas abren sus hueco
   const verLaFicha = cabecera.getByRole('button', { name: `Ver la ficha de ${terreno.enB.titulo}` })
   await verLaFicha.click()
   await expect(page).toHaveURL(/[?&]ver=ficha/)
-  const ficha = page.locator('[data-ficha-completa]')
+  const ficha = page.getByRole('dialog', { name: terreno.enB.titulo })
   await expect(ficha).toBeVisible()
   await expect(ficha.getByRole('link', { name: 'Abrir en Vehículos' })).toHaveAttribute(
     'href',

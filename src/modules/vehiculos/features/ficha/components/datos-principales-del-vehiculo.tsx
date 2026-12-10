@@ -79,6 +79,8 @@ export function DatosPrincipalesDelVehiculo({
           vehiculo={vehiculo}
           origen={origen}
           categorias={categorias}
+          fase={null}
+          abrirEnVehiculos={false}
         />
       ) : null}
     </section>

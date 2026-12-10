@@ -77,7 +77,7 @@ export async function UnidadEnSuPagina({ id, permisos }: { id: string; permisos:
           ),
           ficha: (
             <Suspense fallback={null}>
-              <FichaDeLaCabecera id={unidad.id} permisos={permisos} />
+              <FichaDeLaCabecera id={unidad.id} permisos={permisos} fase={fase} />
             </Suspense>
           ),
           // El cliente, sólo con la unidad en logística.
