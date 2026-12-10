@@ -533,7 +533,7 @@ deja `diff.vehiculo_id`, con los títulos **resueltos al leer** con la RLS de qu
 **`cotizacion_marcar_final(id, p_lead, p_vehiculo)`** (a lo sumo una activa por vehículo, `cotizaciones_final_por_vehiculo`):
 
 1. **Completa lo que le falta** (`p_lead`, `p_vehiculo`; sin él, 22023 `hint lead` o `vehiculo`; de otro origen, `detail
-vehiculo_de_otro_origen`; que no ve, 42501; distinto del que tiene, `hint ya_tiene`). No recalcula ni toca el título.
+vehiculo_de_otro_origen`; el pedido que no se puede usar, 42501 `hint` del campo; distinto del que tiene, `hint ya_tiene`). No recalcula ni toca el título.
 2. Sin candado: `cotizaciones.final.gestionar`, el lead (también el pedido) en la cartera con `leads.editar` y poder mandar a la papelera
    las demás vivas (42501).
 3. Candados lead `for no key update` → vehículo `for key share` → en una pasada por id las vivas y su hermana (orden de vincular y de la
@@ -544,8 +544,8 @@ vehiculo_de_otro_origen`; que no ve, 42501; distinto del que tiene, `hint ya_tie
 
 Una final ancla el vehículo (`'cotizacion_final'`, `vehiculo_vincular` y `_vehiculo_motivo_de_bloqueo`: 23514).
 
-`cotizacion_final_efectos(id, p_lead, p_vehiculo)` lee, para el diálogo, lo que hará marcarla o quitarla (pide ver y la clave); no escribe
-ni decide: al confirmar la base vuelve a mirar todo.
+`cotizacion_final_efectos(id, p_lead, p_vehiculo)` lee, para el diálogo, lo que hará marcarla o quitarla (pide ver y la clave; en una final, además editar a su lead); no
+escribe ni decide: al confirmar la base vuelve a mirar todo.
 
 ### Crear una final
 
