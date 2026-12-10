@@ -52,6 +52,8 @@ export type ParaElMenuDeLaLista = {
   abrirVitrina: (id: string) => void
   abrirImagenes: (id: string) => void
   abrirActualizar: (id: string) => void
+  // La ficha completa (`?ver=ficha&para=<id>`): la abre tocar la foto de la fila o de la tarjeta.
+  abrirLaFichaCompleta: (id: string) => void
 }
 
 export type DatosDelMenuDeLaLista = {
@@ -71,7 +73,7 @@ export function paraElMenuDe(
   datos: DatosDelMenuDeLaLista,
   paneles: Pick<
     ParaElMenuDeLaLista,
-    'abrirVitrina' | 'abrirImagenes' | 'abrirActualizar' | 'compartir'
+    'abrirVitrina' | 'abrirImagenes' | 'abrirActualizar' | 'abrirLaFichaCompleta' | 'compartir'
   >,
 ): ParaElMenuDeLaLista {
   return {

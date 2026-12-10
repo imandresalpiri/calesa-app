@@ -91,14 +91,13 @@ test('E2E la casilla, el «⋯», «Publicar» y la foto no navegan', async ({ p
   await expect(menu).toBeHidden()
   await expect(page).toHaveURL(/\/vehiculos\?origen=/)
 
-  // La foto abre el visor sobre la lista.
-  await aLaVista(
-    fila.getByRole('button', { name: new RegExp(`^Ver las? fotos? de ${TITULO}`) }),
-  ).click()
-  await expect(page.locator('[data-visor-de-imagenes]')).toBeVisible()
-  await expect(page).toHaveURL(new RegExp(`/vehiculos\\?.*visor=${t.id}`))
+  // La foto abre la ficha completa sobre la lista.
+  await aLaVista(fila.getByRole('button', { name: `Ver la ficha de ${TITULO}` })).click()
+  const completa = page.getByRole('dialog', { name: TITULO })
+  await expect(completa).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/vehiculos\\?.*ver=ficha&para=${t.id}`))
   await page.keyboard.press('Escape')
-  await expect(page.locator('[data-visor-de-imagenes]')).toBeHidden()
+  await expect(completa).toBeHidden()
 
   // «Publicar» de la fila publica en el lugar (o pide el precio en un panel sobre la lista): no va a la ficha.
   await fila.getByRole('button', { name: `Publicar «${TITULO}» en la web` }).click()

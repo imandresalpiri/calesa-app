@@ -1,5 +1,6 @@
 'use client'
 
+import type { ComponentProps } from 'react'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { useRevisionAlAbrir } from '@/shared/ui/use-revision-al-abrir'
 import {
@@ -18,6 +19,7 @@ import {
   PanelDeImagenesDiferido,
   PanelDeVitrinaDeLaListaDiferido,
 } from './diferidos'
+import { FichaCompletaDeLaLista } from './ficha-completa-de-la-lista'
 import type { DatosDelOrigen, FilaDeVehiculo } from './tipos'
 
 type Panel = ReturnType<typeof usePanelConVehiculo>
@@ -29,7 +31,8 @@ export type SubastaDeLaLista = {
   puedeConfigurar: boolean
 }
 
-type Props = Pick<DatosDelOrigen, 'origen' | 'fases' | 'campos'> & {
+type Props = Pick<DatosDelOrigen, 'origen' | 'fases' | 'campos' | 'categorias'> & {
+  fichaCompleta: ComponentProps<typeof FichaCompletaDeLaLista>['panel']
   imagenes: Panel
   vitrina: Panel
   actualizar: Panel
@@ -86,7 +89,7 @@ function ActualizarDeLaLista({
   ) : null
 }
 
-// Los paneles del «⋯» del inventario, una vez por lista y cada uno con su URL: «Editar imágenes» y «Publicar en la web» (`?panel=imagenes|vitrina&para=<id>`,
+// Lo que la lista abre encima, una vez por lista y cada uno con su URL: la ficha completa (`?ver=ficha&para=<id>`) y los paneles del «⋯»: «Editar imágenes» y «Publicar en la web» (`?panel=imagenes|vitrina&para=<id>`,
 // leídos en el servidor al abrirse) y «Actualizar los datos» (`?panel=actualizar-datos&para=<id>`, de un vehículo de esta página). Su código llega al abrirse.
 export function PanelesDeLaLista(props: Props) {
   const { imagenes, vitrina } = props
@@ -121,6 +124,13 @@ export function PanelesDeLaLista(props: Props) {
         filas={props.filas}
         editables={props.editables}
         subasta={props.subasta}
+      />
+      <FichaCompletaDeLaLista
+        panel={props.fichaCompleta}
+        filas={props.filas}
+        origen={props.origen}
+        categorias={props.categorias}
+        fases={props.fases}
       />
     </>
   )

@@ -1,5 +1,6 @@
 export { CarruselConTira } from './carrusel-con-tira'
-export { CarruselEnElLugar, FotoEnGrande } from './carrusel-en-el-lugar'
+export { CarruselEnElLugar, FotoEnGrande, type AlTocarLaFoto } from './carrusel-en-el-lugar'
+export { FotosConVisor } from './fotos-con-visor'
 export { TiraDeMiniaturas } from './tira-de-miniaturas'
 export { CLAVE_DEL_VISOR } from './use-carrusel'
 export type { CargaDeImagenes, ImagenDelVisor } from './tipos'

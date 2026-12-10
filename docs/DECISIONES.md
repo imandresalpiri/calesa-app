@@ -140,7 +140,7 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`.
 - **«Cierre subasta» es columna generada**: PostgREST no ordena por expresión; descartados RPC invocadora e índice de expresión.
 - **Sin Zod para `p_filtros`**: las condiciones salen de un esquema validado y la base las valida (`inventario.test.ts` las ata).
 - **«Relacionados» se lee con una `security definer` que copia el predicado de las policies**: bajo RLS cada fila paga dos `puede_*` sin tope, y la definer cuenta lo oculto sin sus datos. Un lead en limbo cuenta como oculto (sigue frenando vincular).
-- **La ficha: izquierda lo que se le muestra a un cliente; derecha sólo ventas**, sin repetir; subasta y costo con los componentes de la lista. La ficha completa es un modal cuyas fotos no abren el visor. Descartados: tira vertical (no entra al 200 %), pestañas y tres columnas.
+- **La ficha: izquierda lo que se le muestra a un cliente; derecha sólo ventas**, sin repetir; subasta y costo con los componentes de la lista. Tocar la foto abre la ficha completa, no el visor; el visor sobre ese modal es la única capa encima de uno: una lupa, no un segundo nivel. Descartados: tira vertical (no entra al 200 %), pestañas y tres columnas.
 - **Aprobar desde la ficha refresca la página:** el «Costo estimado» se lee en el servidor.
 - **La lista abre la ficha, sin resumen ni prefetch** (cien pedidos). Descartados: «stretched link» (encerrado por la celda `sticky`) y `<a>` que envuelve el `<tr>`.
 

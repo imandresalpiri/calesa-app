@@ -16,11 +16,17 @@ type Props = PedidoDelCarrusel & {
   vacio: ReactNode
   // Dónde van los puntos: al centro (por omisión) o a la derecha, si abajo a la izquierda hay algo encima de la foto (el chip del lote de la tarjeta de la lista).
   puntos?: 'centro' | 'derecha'
+  // Qué hace tocar la foto en vez de abrir el visor (la ficha completa del vehículo).
+  alTocar?: AlTocarLaFoto | undefined
   className?: string
 }
 
+// `etiqueta` es el nombre del botón de la foto; `abrir` abre un diálogo.
+export type AlTocarLaFoto = { etiqueta: string; abrir: () => void }
+
+// `z-10`: siempre encima de lo que quien usa la foto le ponga a todo el marco (`sobre` de `FotoEnGrande`).
 const FLECHA_CHICA =
-  'absolute top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-(--color-ink) opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100'
+  'absolute top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-(--color-ink) opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100'
 
 function Puntos({
   total,
@@ -82,7 +88,43 @@ function textoDelBoton(titulo: string, indice: number, total: number): string {
 
 type Carrusel = ReturnType<typeof useCarrusel>
 
-// Lo que se ve en el lugar, ya con su estado (`useCarrusel`): la foto (el clic abre el visor), las flechas, los puntos y el gesto. Lo comparten el
+// La foto del lugar como botón: abre el visor en ella o, con `alTocar`, lo que diga quien la usa.
+function BotonDeLaFoto({
+  c,
+  titulo,
+  src,
+  alTocar,
+}: {
+  c: Carrusel
+  titulo: string
+  src: string
+  alTocar: AlTocarLaFoto | undefined
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={alTocar?.etiqueta ?? textoDelBoton(titulo, c.indice, c.total)}
+      aria-haspopup={alTocar ? 'dialog' : undefined}
+      className={cn(
+        'absolute inset-0 block size-full',
+        alTocar ? 'cursor-pointer' : 'cursor-zoom-in',
+      )}
+      onClick={alTocar?.abrir ?? c.abrir}
+    >
+      <Image
+        src={src}
+        alt=""
+        fill
+        unoptimized
+        loading="lazy"
+        sizes="(min-width: 768px) 320px, 100vw"
+        className="object-cover"
+      />
+    </button>
+  )
+}
+
+// Lo que se ve en el lugar, ya con su estado (`useCarrusel`): la foto (el clic abre el visor, o `alTocar`), las flechas, los puntos y el gesto. Lo comparten el
 // carrusel de una lista y el de la ficha con su tira (`CarruselConTira`).
 export function EscenarioDelCarrusel({
   c,
@@ -92,6 +134,7 @@ export function EscenarioDelCarrusel({
   className,
   conPuntos = true,
   puntos = 'centro',
+  alTocar,
 }: {
   c: Carrusel
   titulo: string
@@ -101,6 +144,7 @@ export function EscenarioDelCarrusel({
   // Con la tira debajo, los puntos sobran.
   conPuntos?: boolean
   puntos?: 'centro' | 'derecha'
+  alTocar?: AlTocarLaFoto | undefined
 }) {
   const inicio = useRef<number | null>(null)
   const conGesto = modo === 'carrusel'
@@ -120,22 +164,7 @@ export function EscenarioDelCarrusel({
       }}
     >
       {c.enLugar ? (
-        <button
-          type="button"
-          aria-label={textoDelBoton(titulo, c.indice, c.total)}
-          className="absolute inset-0 block size-full cursor-zoom-in"
-          onClick={c.abrir}
-        >
-          <Image
-            src={c.enLugar}
-            alt=""
-            fill
-            unoptimized
-            loading="lazy"
-            sizes="(min-width: 768px) 320px, 100vw"
-            className="object-cover"
-          />
-        </button>
+        <BotonDeLaFoto c={c} titulo={titulo} src={c.enLugar} alTocar={alTocar} />
       ) : (
         <span aria-hidden className="absolute inset-0 flex items-center justify-center">
           {vacio}
@@ -153,12 +182,13 @@ export function EscenarioDelCarrusel({
 }
 
 // Las fotos de una entidad en su lugar (tarjeta, fila, cabecera): la portada que ya trae la fila y, recién cuando alguien se acerca (puntero,
-// foco o toque), el resto, una sola vez (`useImagenes`). Con varias, flechas, puntos y gesto; el clic abre el visor grande en esa foto. Va con
+// foco o toque), el resto, una sola vez (`useImagenes`). Con varias, flechas, puntos y gesto; el clic abre el visor grande en esa foto (o `alTocar`). Va con
 // `data-no-abre`: tocar la foto no abre la fila (ni su resumen ni su ficha).
 export function CarruselEnElLugar({
   modo = 'carrusel',
   vacio,
   puntos = 'centro',
+  alTocar,
   className,
   ...pedido
 }: Props) {
@@ -171,6 +201,7 @@ export function CarruselEnElLugar({
         modo={modo}
         vacio={vacio}
         puntos={puntos}
+        alTocar={alTocar}
         {...(className === undefined ? {} : { className })}
       />
       {c.montarVisor ? <VisorDeImagenes titulo={pedido.titulo} {...c.visor} /> : null}
@@ -178,7 +209,7 @@ export function CarruselEnElLugar({
   )
 }
 
-// La foto elegida en grande dentro de la caja que le da quien la usa (sin abrir el visor: dentro de un modal, el visor sería un modal sobre otro). Controlada: quien la
+// La foto elegida en grande dentro de la caja que le da quien la usa (sola no abre el visor; `FotosConVisor` se lo pone con `sobre`). Controlada: quien la
 // usa guarda cuál es (`actual`). ← → (con el foco en la foto, o con sus flechas) pasan a la vecina dando la vuelta, y el «3 de 12» dice dónde está. Una foto que no
 // carga deja el hueco con el auto y lo dice. `sobre` va encima de la foto (el botón de elegirla), posicionado por quien lo pasa.
 export function FotoEnGrande({

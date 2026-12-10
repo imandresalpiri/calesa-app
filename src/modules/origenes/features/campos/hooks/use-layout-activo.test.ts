@@ -13,7 +13,7 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-const LAYOUT = { campos: [], categorias: [] }
+const LAYOUT = { campos: [], categorias: [], datosClave: [] }
 
 describe('useLayoutActivo', () => {
   it('lee el layout del origen al montarse: primero carga, después queda listo', async () => {
