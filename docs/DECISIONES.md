@@ -131,7 +131,7 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`.
 - **Los enlaces por alta son un tope de interfaz, con versión propia en la fila del alta del origen**: la cuota de apibara se cuida por línea y cortando la cola (429), no en la base; `buscarRepetidos` sigue con su tope de 20. Van en columna propia, no en el acomodo: uno de fábrica no los pierde y no chocan con quien acomoda.
 - **Fotos hechas en el navegador**, sin optimizador; Storage se borra por cola con ≥ 24 h. Las de subasta, sin job en segundo plano.
 - **Vitrina: una sola definición de lo público** (`interno.vitrina_vehiculos`); despublicar apaga el destacado.
-- **Un solo «⋯» del vehículo:** en la lista, «Ver ficha» primero y sola (enlace real, no `router.push`), después «Cotizar vehículo». Sin poder editar, apagadas con el motivo; sin la clave en el origen, ocultas (un lector no ve un «⋯» lleno de apagadas).
+- **Un solo «⋯» del vehículo:** en la lista, «Ver ficha» primero y sola (enlace real, no `router.push`) y en la ficha, en su lugar, «Ver ficha completa»; después «Cotizar vehículo». Sin poder editar, apagadas con el motivo; sin la clave en el origen, ocultas (un lector no ve un «⋯» lleno de apagadas).
 - **Los paneles del «⋯» de la lista se leen en el servidor al abrirse**: el bruto de la subasta no cruza y ninguna fila suma hooks ni nodos.
 - **«Actualizar los datos» es «Refrescar» con confirmación y las fotos que faltan**; su `<Modal>` es propio porque `<Confirmar>` fija «Cancelar».
 - **Los avisos llevan rutas resueltas por `src/app`**; «Ver el proyecto de repuestos» sólo en la ficha: sin otra lectura por página.
@@ -141,7 +141,7 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`.
 - **«Cierre subasta» es columna generada**: PostgREST no ordena por expresión; descartados RPC invocadora e índice de expresión.
 - **Sin Zod para `p_filtros`**: las condiciones salen de un esquema validado y la base las valida (`inventario.test.ts` las ata).
 - **«Relacionados» se lee con una `security definer` que copia el predicado de las policies**: bajo RLS cada fila paga dos `puede_*` sin tope, y la definer cuenta lo oculto sin sus datos. Un lead en limbo cuenta como oculto (sigue frenando vincular).
-- **La ficha: izquierda lo que se le muestra a un cliente; derecha sólo ventas**, sin repetir; subasta y costo con los componentes de la lista. Tocar la foto abre la ficha completa, no el visor; el visor sobre ese modal es la única capa encima de uno: una lupa, no un segundo nivel. Descartados: tira vertical (no entra al 200 %), pestañas y tres columnas.
+- **La ficha: izquierda lo que se le muestra a un cliente; derecha sólo ventas**, sin repetir; subasta y costo con los componentes de la lista. Tocar la foto abre la ficha completa, no el visor (también en la tarjeta de la lista, que muestra sólo la portada); la puja y la compra directa van sólo en la tabla, donde se comparan; el visor sobre ese modal es la única capa encima de uno: una lupa, no un segundo nivel. Descartados: tira vertical (no entra al 200 %), pestañas y tres columnas.
 - **Aprobar desde la ficha refresca la página:** el «Costo estimado» se lee en el servidor.
 - **La lista abre la ficha, sin resumen ni prefetch** (cien pedidos). Descartados: «stretched link» (encerrado por la celda `sticky`) y `<a>` que envuelve el `<tr>`.
 
