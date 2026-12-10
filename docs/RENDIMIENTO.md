@@ -29,9 +29,9 @@ anota aquí). Tope = lo que se dibuja o se lee de una vez; presupuesto = lo que 
 
 A menos del 5 % de su tope (medido / tope):
 
-- JS en frío (KB gz): `/leads/[id]` 622,6 / 630 · `/leads` 560,6 / 590 · `/vehiculos/[id]` 538,8 / 550 · `/cotizaciones/nuevo` 501,8 / 510 ·
-  `/cotizaciones/[id]` 511,7 / 520 · `/cotizaciones` 409,9 / 420 · `/cotizaciones/papelera` 447 / 450 · `/logistica/vehiculo/[id]`
-  485,2 / 490 · `/logistica` 382,2 / 390, `/fase/[fase]` 391,5 / 400 · `/vehiculos` 514,1 / 530 · del origen `/fases` 464,6 / 470, `/planilla`
+- JS en frío (KB gz): `/leads/[id]` 624 / 630 · `/leads` 560,6 / 590 · `/vehiculos/[id]` 538,1 / 550 · `/cotizaciones/nuevo` 501,8 / 510 ·
+  `/cotizaciones/[id]` 511,7 / 520 · `/cotizaciones` 409,9 / 420 · `/cotizaciones/papelera` 447 / 450 ·
+  `/logistica` 382,2 / 390, `/fase/[fase]` 391,5 / 400 · `/vehiculos` 514,1 / 530 · del origen `/fases` 464,6 / 470, `/planilla`
   513,4 / 520, `/hoja` 429,9 / 430, `/tarjeta` 433,7 / 440, `/campos` 421,7 / 430, `/categorias` 422,5 / 430, `puesta-en-marcha/formula` 467,5 / 470.
 - Documento: `/perfil` 133,2 / 139 KB; la ficha del vehículo sobre `/perfil` 69,3 / 73 KB; `/cotizaciones/papelera` 488,5 / 490 KB.
 - Nodos y bytes: inventario con 100 filas 6.150 / 6.300 nodos; listado de leads con 100, 3.435 / 3.610; «De este vehículo» 5.327 /

@@ -69,7 +69,7 @@ export const PRESUPUESTO_DE_JS_EN_KB: Readonly<Record<string, number>> = {
   // embudo de filtros en `shared` (T696), 600,6 KB en 41 chunks: 610 (regla del 5 %).
   // Con la acción rápida en el menú lateral (T683: su botón, el «⋯» y el modal de elegirla), 602,9 KB en 41 chunks: sigue en 610.
   // Con el modo de los filtros en `shared` (T780), 610,6 KB en 41 chunks: 620 (regla del 5 %).
-  // Con la lupa de los bloques de la ficha (T880: el campo, su término en la URL y la lectura de cada bloque), 622,6 KB en 39 chunks: 630 (regla del 5 %).
+  // Con la lupa de los bloques de la ficha (T880: el campo, su término en la URL y la lectura de cada bloque), 624,0 KB en 40 chunks: 630 (regla del 5 %).
   '/leads/[id]': 630,
   // Artes (T591), con la rejilla de plantillas vacía de la dueña de la prueba: medido 387,8 KB en 28 chunks (la pestaña Imágenes, el modal «Nueva
   // plantilla» y los diálogos van con `diferido()`; «Ver más» es una Server Action, sin supabase-js); más un 5 % hacia arriba a la decena.
