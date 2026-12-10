@@ -81,6 +81,18 @@ describe('hojaDeLaVistaPrevia', () => {
     // Sin ese tono en el catálogo, la celda sigue con su clave y la hoja no manda un tono que no existe.
     expect(hojaDeLaVistaPrevia(ORIGEN, d, conGrupo, []).tonos).toStrictEqual([])
   })
+
+  it('T1 · el color propio de una celda pisa al de su grupo sólo en ella, y la hoja manda los dos', () => {
+    const d = disenoDe([
+      seccion('s', [celda('a', { tono: 'sobra' }), celda('b'), celda('c', { tono: 'sobra' })]),
+    ])
+    const hoja = hojaDeLaVistaPrevia(ORIGEN, d, conGrupo, tonos)
+    expect(hoja.secciones[0]?.items[0]).toMatchObject({ nodo: 'a', tono: 'sobra' })
+    // La vecina del mismo grupo sigue con el del grupo; una celda sin grupo toma el suyo.
+    expect(hoja.secciones[0]?.items[1]).toMatchObject({ nodo: 'b', tono: 'costos' })
+    expect(hoja.secciones[0]?.items[2]).toMatchObject({ nodo: 'c', tono: 'sobra' })
+    expect(hoja.tonos.map((t) => t.clave)).toStrictEqual(['costos', 'sobra'])
+  })
 })
 
 describe('hojaDeLaVistaPrevia: la ayuda', () => {

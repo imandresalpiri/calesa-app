@@ -126,6 +126,26 @@ describe('ponerAspectoDeItem', () => {
       ponerAspectoDeItem(base, 's', { tipo: 'celda', nodo: 'a' }, { ancho: 8, alto: 2 } as never),
     ).toStrictEqual(base)
   })
+
+  it('el color de una celda: se escribe, nulo («Como su grupo») quita la clave y uno que no es clave no toca nada', () => {
+    const a = { tipo: 'celda', nodo: 'a' } as const
+    const verde = ponerAspectoDeItem(base, 's', a, { tono: 'verde' })
+    expect(verde.secciones[0]?.items[0]).toMatchObject({ tono: 'verde', ancho: 'mitad' })
+    expect(esquemaDiseno.safeParse(verde).success).toBe(true)
+    expect(base.secciones[0]?.items[0]).not.toHaveProperty('tono')
+    const sinColor = ponerAspectoDeItem(verde, 's', a, { tono: null })
+    expect(sinColor).toStrictEqual(base)
+    expect(sinColor.secciones[0]?.items[0]).not.toHaveProperty('tono')
+    expect(ponerAspectoDeItem(verde, 's', a, { tono: 'Mala' })).toStrictEqual(verde)
+    expect(
+      ponerAspectoDeItem(verde, 's', a, { letra: 'chica' }).secciones[0]?.items[0],
+    ).toMatchObject({ tono: 'verde' })
+  })
+
+  it('el color sólo va en una celda: en otro ítem se ignora', () => {
+    const libre = { tipo: 'interruptor', nodo: 'libre' } as const
+    expect(ponerAspectoDeItem(base, 's', libre, { tono: 'verde' })).toStrictEqual(base)
+  })
 })
 
 describe('escribirTamanoDelItem', () => {

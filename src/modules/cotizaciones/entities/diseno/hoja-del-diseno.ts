@@ -51,7 +51,8 @@ function celdaDe(
     ...decimalesDe(n),
     ancho: item.ancho,
     ...aspectoDeItem(item),
-    tono: tonoDe(n, tonosDeGrupo),
+    // El suyo o el de su grupo, como `_cotizacion_hoja()`.
+    tono: item.tono ?? tonoDe(n, tonosDeGrupo),
     ajustes: false,
     ayuda: ayudaDeLaVistaPrevia(item.ayuda),
     datoDelVehiculo: null,

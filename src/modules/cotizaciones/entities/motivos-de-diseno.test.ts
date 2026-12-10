@@ -37,6 +37,15 @@ describe('motivos-de-diseno', () => {
     )
   })
 
+  it('el tono que falta dice de qué pieza es', () => {
+    const tono = (pieza: 'grupo' | 'cabecera' | 'seccion' | 'celda') =>
+      rechazoDeDiseno('tono_inexistente', { donde: 'precio', pieza }).mensaje
+    expect(tono('celda')).toBe('El color de la celda «precio» ya no existe en el catálogo.')
+    expect(tono('seccion')).toBe('La sección «precio» usa un color que no está en el catálogo.')
+    expect(tono('grupo')).toBe('El grupo «precio» usa un color que no está en el catálogo.')
+    expect(tono('cabecera')).toBe('La cabecera usa un color que no está en el catálogo.')
+  })
+
   it('fallo devuelve un rechazo con ok en falso', () => {
     expect(fallo('seccion_duplicada', { donde: 'a' })).toMatchObject({
       ok: false,

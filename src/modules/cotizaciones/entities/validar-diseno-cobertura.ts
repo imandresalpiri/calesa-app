@@ -36,8 +36,8 @@ export function revisarCobertura(ix: Indice, e: Estado): FalloDeDiseno | undefin
   return undefined
 }
 
-// §6. Los tonos están en el catálogo de la empresa: el de cada grupo de la fórmula, el de la cabecera (`donde` = `cabecera`) y el de cada
-// sección (`donde` = su id), en ese orden.
+// §6. Los tonos están en el catálogo de la empresa: el de cada grupo de la fórmula, el de la cabecera (`donde` = `cabecera`), el de cada
+// sección (`donde` = su id) y el de cada celda (`donde` = su nodo; sección por sección, ítem por ítem), en ese orden.
 export function revisarTonos(ix: Indice, d: Diseno): FalloDeDiseno | undefined {
   for (const g of recorrer(ix.def.grupos ?? [], ix.m)) {
     if (!esta(ix.tonos, g.tono, ix.m)) {
@@ -51,6 +51,18 @@ export function revisarTonos(ix: Indice, d: Diseno): FalloDeDiseno | undefined {
   for (const s of recorrer(d.secciones, ix.m)) {
     if (s.tono !== undefined && !esta(ix.tonos, s.tono, ix.m)) {
       return fallo('tono_inexistente', { donde: s.id, pieza: 'seccion' })
+    }
+  }
+  return revisarTonosDeLasCeldas(ix, d)
+}
+
+// El último tramo del §6: el color propio de cada celda, sección por sección e ítem por ítem.
+function revisarTonosDeLasCeldas(ix: Indice, d: Diseno): FalloDeDiseno | undefined {
+  for (const s of recorrer(d.secciones, ix.m)) {
+    for (const it of recorrer(s.items, ix.m)) {
+      if (it.tipo === 'celda' && it.tono !== undefined && !esta(ix.tonos, it.tono, ix.m)) {
+        return fallo('tono_inexistente', { donde: it.nodo, pieza: 'celda' })
+      }
     }
   }
   return undefined

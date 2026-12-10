@@ -54,7 +54,7 @@ export const REGLAS_DE_DISENO = [
 
 export type ReglaDeDiseno = (typeof REGLAS_DE_DISENO)[number]
 
-// Lo que cada mensaje puede nombrar. `pieza` dice de qué es el tono que falta (un grupo de la fórmula, la cabecera o una sección).
+// Lo que cada mensaje puede nombrar. `pieza` dice de qué es el tono que falta (un grupo de la fórmula, la cabecera, una sección o una celda).
 export type DatosDeRechazoDeDiseno = {
   donde?: string
   ref?: string
@@ -62,7 +62,7 @@ export type DatosDeRechazoDeDiseno = {
   campo?: string
   // En la geometría de la rejilla, si la pieza es una sección o la tarjeta del total o la del vehículo (las tres nombran la sección); sin ella, un ítem
   // con su nodo.
-  pieza?: 'grupo' | 'cabecera' | 'seccion' | 'total' | 'vehiculo'
+  pieza?: 'grupo' | 'cabecera' | 'seccion' | 'celda' | 'total' | 'vehiculo'
   // La tabla de la columna que falta (`ayuda_columna_inexistente`).
   tabla?: string
 }
@@ -151,10 +151,12 @@ const MENSAJES: Record<ReglaDeDiseno, (d: DatosDeRechazoDeDiseno) => string> = {
   nodo_con_dos_niveles: (d) =>
     `Los atajos de ${q(d.donde)} y su celda tienen niveles distintos: tienen que ser los mismos.`,
   nodo_sin_seccion: (d) => `${q(d.donde)} no está en ninguna sección del diseño.`,
-  tono_inexistente: (d) =>
-    d.pieza === 'cabecera'
-      ? 'La cabecera usa un color que no está en el catálogo.'
-      : `${d.pieza === 'seccion' ? 'La sección' : 'El grupo'} ${q(d.donde)} usa un color que no está en el catálogo.`,
+  tono_inexistente: (d) => {
+    if (d.pieza === 'cabecera') return 'La cabecera usa un color que no está en el catálogo.'
+    if (d.pieza === 'celda')
+      return `El color de la celda ${q(d.donde)} ya no existe en el catálogo.`
+    return `${d.pieza === 'seccion' ? 'La sección' : 'El grupo'} ${q(d.donde)} usa un color que no está en el catálogo.`
+  },
   ayuda_enlace_no_https: (d) =>
     `Un enlace de la ayuda de ${q(d.donde)} tiene que empezar con https:// y no llevar espacios.`,
   ayuda_tabla_inexistente: (d) =>
