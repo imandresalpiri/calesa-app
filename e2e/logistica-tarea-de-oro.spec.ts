@@ -282,13 +282,7 @@ test('E2E R6 la dueña recorre la cadena, embarques, aduana, gastos e Inicio', a
     nombre: string
     enlace: string
   }[] = [
-    { ruta: '/logistica', origen: terreno.origen, nombre: 'cadena-duena', enlace: 'Cadena' },
-    {
-      ruta: '/logistica/bandeja',
-      origen: terreno.origen,
-      nombre: 'bandeja-duena',
-      enlace: 'Bandeja del día',
-    },
+    { ruta: '/logistica', origen: terreno.origen, nombre: 'hoy-duena', enlace: 'Hoy' },
     {
       ruta: '/logistica/embarques',
       origen: terreno.origen,

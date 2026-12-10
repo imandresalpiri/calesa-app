@@ -6,10 +6,10 @@ import { ENLACE_DE_TRANSPORTE } from '@/modules/logistica/pantallas/transporte-e
 import { puede, type Permisos } from '@/shared/lib/permisos'
 import { RUTAS } from '@/shared/lib/rutas'
 
-// Las pestañas de un origen en Logística (la segunda fila de la barra), en este orden: Cadena y Bandeja del día siempre; Embarques, Aduana y Gastos si el flujo
+// Las pestañas de un origen en Logística (la segunda fila de la barra), en este orden: Hoy siempre; Embarques, Aduana y Gastos si el flujo
 // del origen usa alguna de sus reglas y la persona tiene alguno de sus permisos en ese origen. Puro: lo prueba `enlaces.test.ts`.
 
-export type PestanaDeLogistica = 'cadena' | 'bandeja' | EnlaceDeLogistica['clave']
+export type PestanaDeLogistica = 'hoy' | EnlaceDeLogistica['clave']
 
 /** Lo que la barra necesita de un origen: su id y las reglas activas de su flujo (nulas si no se pudieron leer). */
 export type OrigenConReglas = { id: string; reglas: readonly string[] | null }
@@ -20,8 +20,7 @@ export type PestanaDelOrigen = { clave: PestanaDeLogistica; titulo: string; href
 export type DisponibilidadDeLaPestana = 'si' | 'no_usa' | 'sin_permiso' | 'flujo_no_leido'
 
 const FIJAS: readonly { clave: PestanaDeLogistica; titulo: string; ruta: string }[] = [
-  { clave: 'cadena', titulo: 'Cadena', ruta: RUTAS.logistica },
-  { clave: 'bandeja', titulo: 'Bandeja del día', ruta: RUTAS.bandejaDeLogistica },
+  { clave: 'hoy', titulo: 'Hoy', ruta: RUTAS.logistica },
 ]
 
 const DE_LAS_AREAS: readonly EnlaceDeLogistica[] = [
@@ -62,8 +61,8 @@ export function pestanasDelOrigen(permisos: Permisos, origen: OrigenConReglas): 
 }
 
 /**
- * A dónde lleva la pestaña de otro origen: a la misma pestaña si ese origen la tiene; si no (o desde la unidad, `null`), a su Cadena. Sin filtros ni cursor: serían
- * de otro origen. Desde la lista de una fase se va a la Cadena y desde un grupo de la bandeja, a la Bandeja (la página pasa `cadena` o `bandeja`).
+ * A dónde lleva la pestaña de otro origen: a la misma pestaña si ese origen la tiene; si no (o desde la unidad, `null`), a su Hoy. Sin filtros ni cursor: serían
+ * de otro origen. Desde la lista de una fase o un grupo de la bandeja se va a Hoy (la página pasa `hoy`).
  */
 export function hrefDeOtroOrigen(
   pestana: PestanaDeLogistica | null,

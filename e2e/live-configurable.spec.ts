@@ -115,6 +115,11 @@ test('E2E escritorio: con el Live, Leads se oculta para quien sigue a su rol y L
   await page.goto('/logistica')
   await expect(page.locator('main[data-live="encendido"]')).toBeVisible()
   await expect(page.getByText(OCULTO)).toHaveCount(0)
+  // Sólo la cadena, sin enlaces: la bandeja del día ni se dibuja.
+  await expect(page.locator('[data-fase]').first()).toBeVisible()
+  await expect(page.locator('a[data-fase]')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Bandeja del día' })).toHaveCount(0)
+  await expect(page.locator('section[data-grupo]')).toHaveCount(0)
 })
 
 test('E2E escritorio: con el Live, quien tiene Clientes «Completo» propio ve Leads', async ({

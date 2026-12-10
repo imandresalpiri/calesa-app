@@ -29,7 +29,7 @@ export function BandejaDelDia({ estado, permisos, ahora, zona, origenId }: Props
         <AvisoSinConexion />
       </div>
       {estado.tipo === 'vacia' ? (
-        <BandejaVacia origenId={origenId} />
+        <BandejaVacia />
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
           {estado.grupos.map((grupo) => (

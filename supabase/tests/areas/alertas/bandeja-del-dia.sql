@@ -1,4 +1,4 @@
--- La bandeja del día de `/logistica/bandeja`: `logistica_bandeja_grupo` (siete grupos por cursor, con conteo con tope, de un origen). No depende de otro archivo
+-- La bandeja del día de `/logistica`: `logistica_bandeja_grupo` (siete grupos por cursor, con conteo con tope, de un origen). No depende de otro archivo
 -- (`SOLO=areas/alertas/bandeja-del-dia.sql`). Cada bloque abre su transacción y la revierte. El plan con volumen: `medir-logistica.sql`.
 --
 -- Qué asegura:

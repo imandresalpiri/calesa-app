@@ -23,11 +23,10 @@ const claves = (permisos: Permisos, reglas: readonly string[] | null) =>
   pestanasDelOrigen(permisos, origen(reglas)).map((p) => p.clave)
 
 describe('las pestañas de un origen', () => {
-  it('Cadena y Bandeja del día van siempre; las de un área, con su regla y su permiso en el origen', () => {
-    expect(claves(ver, TODAS_LAS_REGLAS)).toEqual(['cadena', 'bandeja', 'embarques', 'aduana'])
+  it('Hoy va siempre y primero; las de un área, con su regla y su permiso en el origen', () => {
+    expect(claves(ver, TODAS_LAS_REGLAS)).toEqual(['hoy', 'embarques', 'aduana'])
     expect(claves([...ver, concede('logistica.gastos.ver', 'o1')], TODAS_LAS_REGLAS)).toEqual([
-      'cadena',
-      'bandeja',
+      'hoy',
       'embarques',
       'aduana',
       'gastos',
@@ -37,8 +36,7 @@ describe('las pestañas de un origen', () => {
   it('un origen sin aduana no da Aduana; sólo contenedor da Embarques; sólo pagos da Gastos', () => {
     const conGastos = [...ver, concede('logistica.pagos.ver', 'o1')]
     expect(claves(conGastos, ['logistica', 'contenedor', 'pagos'])).toEqual([
-      'cadena',
-      'bandeja',
+      'hoy',
       'embarques',
       'gastos',
     ])
@@ -59,24 +57,23 @@ describe('las pestañas de un origen', () => {
     ).toBe('sin_permiso')
   })
 
-  it('con el flujo sin leer sólo Cadena y Bandeja, y las demás «flujo_no_leido»', () => {
-    expect(claves(ver, null)).toEqual(['cadena', 'bandeja'])
+  it('con el flujo sin leer sólo Hoy, y las demás «flujo_no_leido»', () => {
+    expect(claves(ver, null)).toEqual(['hoy'])
     expect(pestanaDisponible(ver, origen(null), 'embarques')).toBe('flujo_no_leido')
-    expect(pestanaDisponible(ver, origen(null), 'cadena')).toBe('si')
+    expect(pestanaDisponible(ver, origen(null), 'hoy')).toBe('si')
     expect(pestanasQuePidenElFlujo()).toEqual(['Embarques', 'Aduana', 'Gastos'])
   })
 
   it('todas llevan `?origen=` con el origen', () => {
     expect(pestanasDelOrigen(ver, origen(TODAS_LAS_REGLAS)).map((p) => p.href)).toEqual([
       '/logistica?origen=o1',
-      '/logistica/bandeja?origen=o1',
       '/logistica/embarques?origen=o1',
       '/logistica/aduana?origen=o1',
     ])
   })
 
   it('el título de cada una', () => {
-    expect(tituloDeLaPestana('bandeja')).toBe('Bandeja del día')
+    expect(tituloDeLaPestana('hoy')).toBe('Hoy')
     expect(tituloDeLaPestana('aduana')).toBe('Aduana')
   })
 })
@@ -84,19 +81,17 @@ describe('las pestañas de un origen', () => {
 describe('ir a otro origen', () => {
   const ambos = [concede('logistica.ver')]
 
-  it('conserva la pestaña si el otro origen la tiene; si no, cae a su Cadena', () => {
+  it('conserva la pestaña si el otro origen la tiene; si no, cae a su Hoy', () => {
     expect(hrefDeOtroOrigen('aduana', origen(['aduana'], 'o2'), ambos)).toBe(
       '/logistica/aduana?origen=o2',
     )
     expect(hrefDeOtroOrigen('aduana', origen(['transporte'], 'o2'), ambos)).toBe(
       '/logistica?origen=o2',
     )
-    expect(hrefDeOtroOrigen('bandeja', origen([], 'o2'), ambos)).toBe(
-      '/logistica/bandeja?origen=o2',
-    )
+    expect(hrefDeOtroOrigen('hoy', origen([], 'o2'), ambos)).toBe('/logistica?origen=o2')
   })
 
-  it('desde la unidad (sin pestaña) o con el flujo sin leer, a su Cadena', () => {
+  it('desde la unidad (sin pestaña) o con el flujo sin leer, a su Hoy', () => {
     expect(hrefDeOtroOrigen(null, origen(TODAS_LAS_REGLAS, 'o2'), ambos)).toBe(
       '/logistica?origen=o2',
     )
