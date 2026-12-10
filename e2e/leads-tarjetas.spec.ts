@@ -1,12 +1,9 @@
-import type { Page } from '@playwright/test'
 import { expect, test } from './soporte/prueba'
 import { entrar } from './soporte/alta'
 import { admin } from './soporte/base'
 import { aLaVista, esMovil } from './soporte/inventario'
-import { exigir } from './soporte/leads'
 import { idDePersona } from './soporte/leads-alta'
-import { leadEnLaBase, nuevoLead } from './soporte/leads-ficha'
-import { completoCon, nacional } from './soporte/leads-ficha-telefonos'
+import { leadEnLaBase } from './soporte/leads-ficha'
 import {
   delLead,
   irALeads,
@@ -15,17 +12,23 @@ import {
   type TerrenoDelListado,
 } from './soporte/leads-listado'
 import { irAlEmbudo } from './soporte/leads-oportunidades'
-import { modalDeSeguimiento, tipoDeSeguimiento } from './soporte/leads-seguimientos'
+import { modalDeSeguimiento } from './soporte/leads-seguimientos'
+import {
+  conElLead,
+  leadDe,
+  seguimientoHace,
+  tarjetas,
+  verLaTarjeta,
+} from './soporte/leads-tarjetas'
 import { capturar } from './soporte/recorrido'
 import { tiposEnLaBase } from './soporte/tipos-de-lead'
 import { abrirVistaYOpciones, cerrarVistaYOpciones } from './soporte/vista-y-opciones'
 
 // «Tabla | Tarjetas» en `/leads`: en escritorio se elige y se recuerda; en el celular siempre van las tarjetas. La tarjeta es ancha y de dos partes: a la
-// izquierda quién es el lead y su último seguimiento; a la derecha los días sin contacto, sus oportunidades y el botón para anotar. Fuera de la cartera no
-// hay «Cambiar tipo» ni botón, y un seguimiento privado ajeno sólo da «hace N días».
+// izquierda quién es el lead y su último seguimiento; a la derecha cuánto hace del último contacto, sus oportunidades y el botón para anotar. Fuera de la
+// cartera no hay «Cambiar tipo» ni botón (dice por qué), y un seguimiento privado ajeno sólo da «hace N días». La jerarquía y los altos van en
+// `leads-tarjetas-jerarquia.spec.ts`.
 test.describe.configure({ mode: 'serial' })
-
-const DIA = 24 * 3_600_000
 
 let t: TerrenoDelListado
 
@@ -37,34 +40,6 @@ test.afterAll(async () => {
   await limpiarListado(t)
 })
 
-const conElLead = (nombre: string) => `?${new URLSearchParams({ q: nombre }).toString()}`
-const tarjetas = '&vista=tarjetas'
-
-async function leadDe(deQuien: string, corto: string) {
-  return nuevoLead({ corto, telefono: completoCon(t, nacional()), deQuien })
-}
-
-async function seguimientoHace(datos: {
-  leadId: string
-  quien: string
-  titulo: string
-  dias: number
-  visibilidad?: 'publico' | 'privado'
-}) {
-  const tipo = await tipoDeSeguimiento('llamada')
-  const { error } = await admin()
-    .from('seguimientos')
-    .insert({
-      lead_id: datos.leadId,
-      usuario_id: await idDePersona(datos.quien),
-      tipo_id: tipo.id,
-      titulo: datos.titulo,
-      visibilidad: datos.visibilidad ?? 'publico',
-      ocurrido_en: new Date(Date.now() - datos.dias * DIA - 3_600_000).toISOString(),
-    })
-  exigir(error, 'insertar el seguimiento')
-}
-
 async function preferenciaGuardada(quien: string): Promise<unknown> {
   const { data } = await admin()
     .from('preferencias_usuario')
@@ -75,18 +50,10 @@ async function preferenciaGuardada(quien: string): Promise<unknown> {
   return data?.valor ?? null
 }
 
-async function verLaTarjeta(page: Page, quien: string, lead: { nombre: string }, mas = '') {
-  await entrar(page, quien)
-  await irALeads(page, `${conElLead(lead.nombre)}${tarjetas}${mas}`)
-  const tarjeta = delLead(page, lead.nombre.replace(/^E2E /, ''))
-  await expect(tarjeta).toBeVisible()
-  return tarjeta
-}
-
-test('E2E la tarjeta dice los días sin contacto, el último seguimiento y abre «Nuevo seguimiento» sobre el lead', async ({
+test('E2E la tarjeta dice hace cuánto fue el último contacto, el último seguimiento y abre «Nuevo seguimiento» sobre el lead', async ({
   page,
 }, info) => {
-  const lead = await leadDe(t.personas.berta, `Tarjeta Completa ${info.project.name}`)
+  const lead = await leadDe(t, t.personas.berta, `Tarjeta Completa ${info.project.name}`)
   await seguimientoHace({
     leadId: lead.id,
     quien: t.personas.berta,
@@ -94,13 +61,12 @@ test('E2E la tarjeta dice los días sin contacto, el último seguimiento y abre 
     dias: 21,
   })
   const tarjeta = await verLaTarjeta(page, t.personas.berta, lead)
-  await expect(tarjeta.getByText('días sin contacto')).toBeVisible()
-  await expect(tarjeta.getByText('21', { exact: true })).toBeVisible()
-  await expect(tarjeta.getByText(/Último seguimiento · hace 21 días/i)).toBeVisible()
-  await expect(tarjeta.locator('[data-ultimo-seguimiento]')).toContainText(
-    `Hablamos del precio ${info.project.name}`,
+  await expect(tarjeta.getByText('Hace 21 días', { exact: true })).toBeVisible()
+  await expect(tarjeta.getByText('llamada', { exact: true })).toBeVisible()
+  await expect(tarjeta.locator('[data-ultimo-seguimiento]')).toHaveText(
+    `Último: hace 21 días · Llamada · Hablamos del precio ${info.project.name}`,
   )
-  await expect(tarjeta.getByText('Sin oportunidades')).toBeVisible()
+  await expect(tarjeta.getByText('Sin oportunidad', { exact: true })).toBeVisible()
   await expect(tarjeta.getByText('Yo', { exact: true })).toBeVisible()
   await expect(tarjeta.locator('[data-urgencia="alta"]')).toBeVisible()
   await capturar(page, info, 'tarjeta-de-lead')
@@ -114,6 +80,7 @@ test('E2E el «⋯» flota en la esquina de arriba a la derecha de la tarjeta, s
   page,
 }, info) => {
   const lead = await leadDe(
+    t,
     t.personas.berta,
     `Tarjeta Esquina con un nombre bien largo que no entra en una sola línea ${info.project.name}`,
   )
@@ -166,10 +133,10 @@ test('E2E el «⋯» flota en la esquina de arriba a la derecha de la tarjeta, s
   await expect(page.getByRole('menuitem', { name: 'Ver oportunidades' })).toBeVisible()
 })
 
-test('E2E el bloque de días sin contacto toca el borde de la tarjeta, en dos partes y apilado', async ({
+test('E2E el bloque del último contacto toca el borde de la tarjeta, en dos partes y apilado', async ({
   page,
 }, info) => {
-  const lead = await leadDe(t.personas.berta, `Tarjeta Al Ras ${info.project.name}`)
+  const lead = await leadDe(t, t.personas.berta, `Tarjeta Al Ras ${info.project.name}`)
   const tarjeta = await verLaTarjeta(page, t.personas.berta, lead)
   const bloque = tarjeta.locator('[data-urgencia]')
 
@@ -215,10 +182,10 @@ test('E2E el bloque de días sin contacto toca el borde de la tarjeta, en dos pa
 test('E2E un lead sin seguimientos dice «Nunca contactado» y ofrece «Primer contacto»', async ({
   page,
 }, info) => {
-  const lead = await leadDe(t.personas.berta, `Tarjeta Nueva ${info.project.name}`)
+  const lead = await leadDe(t, t.personas.berta, `Tarjeta Nueva ${info.project.name}`)
   const tarjeta = await verLaTarjeta(page, t.personas.berta, lead)
   await expect(tarjeta.getByText('Nunca contactado')).toBeVisible()
-  await expect(tarjeta.getByText(/Sin seguimientos registrados/i)).toBeVisible()
+  await expect(tarjeta.getByText('sin seguimientos', { exact: true })).toBeVisible()
   await expect(tarjeta.getByRole('button', { name: 'Primer contacto' })).toBeVisible()
   await expect(tarjeta.getByRole('button', { name: 'Nuevo seguimiento' })).toHaveCount(0)
 })
@@ -226,7 +193,7 @@ test('E2E un lead sin seguimientos dice «Nunca contactado» y ofrece «Primer c
 test('E2E «Cambiar tipo» guarda al elegir, ofrece «Deshacer» y lo deja en la base', async ({
   page,
 }, info) => {
-  const lead = await leadDe(t.personas.berta, `Tarjeta Tipo ${info.project.name}`)
+  const lead = await leadDe(t, t.personas.berta, `Tarjeta Tipo ${info.project.name}`)
   const antes = (await leadEnLaBase(lead.id)).tipo_lead_id
   const tipos = (await tiposEnLaBase()).filter((tipo) => tipo.activo)
   const otro = tipos.find((tipo) => tipo.id !== antes)
@@ -244,7 +211,7 @@ test('E2E «Cambiar tipo» guarda al elegir, ofrece «Deshacer» y lo deja en la
 test('E2E fuera de la cartera: sin «Cambiar tipo» ni botón, y un seguimiento privado ajeno sólo da «hace N días»', async ({
   page,
 }, info) => {
-  const lead = await leadDe(t.personas.berta, `Tarjeta Ajena ${info.project.name}`)
+  const lead = await leadDe(t, t.personas.berta, `Tarjeta Ajena ${info.project.name}`)
   const privado = `Dato privado de Berta ${info.project.name}`
   await seguimientoHace({
     leadId: lead.id,
@@ -254,10 +221,14 @@ test('E2E fuera de la cartera: sin «Cambiar tipo» ni botón, y un seguimiento 
     visibilidad: 'privado',
   })
   const tarjeta = await verLaTarjeta(page, t.personas.duena, lead, '&alcance=todos')
-  await expect(tarjeta.getByText(/Último seguimiento · hace 4 días/i)).toBeVisible()
+  await expect(tarjeta.getByText('Último: hace 4 días', { exact: true })).toBeVisible()
+  await expect(
+    tarjeta.getByText('Para anotar, el lead tiene que estar en tu cartera.'),
+  ).toBeVisible()
   await expect(page.getByText(privado)).toHaveCount(0)
   await expect(tarjeta.getByRole('button', { name: /Cambiar tipo/ })).toHaveCount(0)
   await expect(tarjeta.getByRole('button', { name: /seguimiento|Primer contacto/i })).toHaveCount(0)
+  await capturar(page, info, 'tarjeta-fuera-de-la-cartera')
   // El teléfono llega enmascarado: la tarjeta no lo completa.
   await expect(tarjeta).not.toContainText(lead.telefono)
 })
@@ -266,7 +237,7 @@ test('E2E en escritorio «Tabla | Tarjetas» cambia la vista, queda en la URL y 
   page,
 }, info) => {
   test.skip(esMovil(page), 'en el celular siempre van las tarjetas y no hay conmutador')
-  const lead = await leadDe(t.personas.berta, `Tarjeta Vista ${info.project.name}`)
+  const lead = await leadDe(t, t.personas.berta, `Tarjeta Vista ${info.project.name}`)
   await entrar(page, t.personas.berta)
   await irALeads(page, conElLead(lead.nombre))
   await expect(aLaVista(page.getByRole('table'))).toBeVisible()
