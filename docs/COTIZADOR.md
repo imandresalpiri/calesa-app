@@ -560,7 +560,8 @@ hizo marcarla. Devuelve `{restauradas, no_restauradas, comprobante_anulado, lead
 3. Con su **anotación**: el lote vuelve si sigue pendiente (lo que no puede, en `no_restauradas`); el lead, a su tipo anterior si sigue
    cliente y sin otra final viva; la aprobada, a la anterior si sigue viva, del vehículo, no inválida y pública. El comprobante vigente se
    anula con el mismo motivo (`_comprobante_anular_nucleo`).
-4. La revisión lleva su `detalle` (lo devuelve `cotizacion_revisiones()`), la actividad `cotizacion.final_quitada`; la anotación se borra.
+4. La revisión lleva su `detalle` (lo devuelve `cotizacion_revisiones()`), igual que la actividad `cotizacion.final_quitada`: el motivo y el
+   comprobante, nunca los conteos ni la clase del lead (se cuentan con lo que ve quien quita: sólo los recibe él). La anotación se borra.
 
 No deshace el vínculo ni la marca privada. Una final de antes de la anotación tiene una parcial (`con_anotacion = false`, el lote sólo si se
 identificó con certeza): quitarla devuelve ese lote y dice `sin_anotacion`.

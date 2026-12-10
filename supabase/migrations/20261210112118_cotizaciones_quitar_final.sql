@@ -23,10 +23,10 @@ alter table public.cotizaciones_final_anotaciones enable row level security;
 revoke all on table public.cotizaciones_final_anotaciones from anon, authenticated;
 comment on table public.cotizaciones_final_anotaciones is 'Lo que marcar final cambió y quitar la final deshace (glosario: «Anotación de la final»), una fila por final: el lote de la papelera con las preventas, la aprobada anterior del vehículo y, si el lead pasó a cliente, su tipo anterior. con_anotacion = false: una final marcada antes de que existiera, con sólo el lote si se identificó con certeza. La escribe _final_aplicar() y la borran quitar y marcar otra final del vehículo. Nadie la lee ni la escribe por PostgREST: RLS sin policies y sin grants.';
 
--- Lo que dice una revisión de una acción (quitar la final: {accion, motivo, restauradas, …}); nula en lo demás. La escribe `cotizacion_revision()` desde
+-- Lo que dice una revisión de una acción (quitar la final: {accion, motivo, comprobante_anulado, sin_anotacion}); nula en lo demás. La escribe `cotizacion_revision()` desde
 -- `importadora.revision_detalle`. Nace sin grant: sale por `cotizacion_revisiones()`, que ya pide ver la cotización.
 alter table public.cotizaciones_revisiones add column detalle jsonb;
-comment on column public.cotizaciones_revisiones.detalle is 'Lo que hizo la acción que dejó esta revisión (quitar la final: {accion: final_quitada, motivo, restauradas, no_restauradas, comprobante_anulado, lead_clase, sin_anotacion}); nula en un guardado. Sin grant: sale por cotizacion_revisiones().';
+comment on column public.cotizaciones_revisiones.detalle is 'Lo que hizo la acción que dejó esta revisión (quitar la final: {accion: final_quitada, motivo, comprobante_anulado, sin_anotacion}: nada que dependa de lo que ve quien la hizo); nula en un guardado. Sin grant: sale por cotizacion_revisiones().';
 
 -- El núcleo de anular un comprobante: el `update` y la actividad, sin permiso ni candado (quien llama los tiene). Recibe ids, nunca una fila.
 create or replace function public._comprobante_anular_nucleo(p_comprobante uuid, p_motivo text)
@@ -373,7 +373,7 @@ begin
   end if;
 
   -- 4. El lead vuelve a su tipo sólo si marcar lo pasó a cliente, sigue en esa clase y no tiene otra final viva (cotizaciones_lead_creado_idx): el tipo anotado si
-  --    sigue activo, si no el de por omisión; sin ninguno, sigue cliente. Si alguien ya lo cambió, no se toca.
+  --    sigue activo, si no el de por omisión; sin ninguno, sigue cliente. Si alguien ya lo sacó de la clase cliente, no se toca.
   if coalesce(v_lead_a_cliente, false) then
     select t.clase = 'cliente' into v_sigue_cliente from public.leads l join public.tipos_lead t on t.id = l.tipo_lead_id where l.id = k.lead_id;
     v_otra_final := exists (select 1 from public.cotizaciones x where x.lead_id = k.lead_id and x.clase = 'final' and x.eliminado_en is null and x.id <> k.id);
@@ -406,9 +406,9 @@ begin
     v_comprobante := jsonb_build_object('id', v_comp_id, 'serie', v_comp_serie, 'numero', v_comp_numero);
   end if;
 
-  -- 7. La clase, al final: su revisión lleva lo que se hizo (`detalle`). Después, la actividad y la anotación.
-  v_detalle := jsonb_build_object('accion', 'final_quitada', 'motivo', v_motivo, 'restauradas', v_restauradas, 'no_restauradas', v_no_restauradas,
-                                  'comprobante_anulado', v_comprobante, 'lead_clase', v_lead_clase, 'sin_anotacion', v_sin_anotacion);
+  -- 7. La clase, al final: su revisión lleva lo que se hizo (`detalle`). Después, la actividad y la anotación. Sin los conteos ni la clase del lead: se cuentan
+  --    con lo que ve quien quita y la revisión la lee quien vea la cotización (delatarían privadas ajenas o un lead que no ve). Van sólo en lo que devuelve.
+  v_detalle := jsonb_build_object('accion', 'final_quitada', 'motivo', v_motivo, 'comprobante_anulado', v_comprobante, 'sin_anotacion', v_sin_anotacion);
   perform set_config('importadora.revision_detalle', v_detalle::text, true);
   update public.cotizaciones x set clase = 'preventa' where x.id = k.id returning x.actualizado_en into v_version;
   perform set_config('importadora.revision_detalle', '', true);

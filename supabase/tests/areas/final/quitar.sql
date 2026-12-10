@@ -5,7 +5,8 @@
 -- Qué asegura:
 --   Q1. Marcar y quitar: las preventas vuelven, el lead vuelve a su tipo, la aprobada vuelve a la anterior, la cotización es preventa y la anotación se va; el
 --       vehículo sigue vinculado y la final ya no lo ancla.
---   Q2. La revisión de quitar (sólo `clase`, con su `detalle`) y la actividad `cotizacion.final_quitada`, por hojas; `cotizacion_revisiones()` da el detalle.
+--   Q2. La revisión de quitar (sólo `clase`, con su `detalle`, sin conteos ni la clase del lead) y la actividad `cotizacion.final_quitada`, por hojas;
+--       `cotizacion_revisiones()` da el detalle.
 --   Q3. El comprobante vigente se anula con el mismo motivo y su número queda usado; uno ya anulado no se toca (`comprobante_anulado` nulo).
 --   Q4. Sin `cotizaciones.comprobantes.emitir` pero con finales, quitar anula (comprobante_anular no le deja).
 --   Q5. Una del lote con su lead en la papelera queda en `no_restauradas`, en la papelera.
@@ -211,7 +212,9 @@ begin
   m := s ->> 'm'; c := s ->> 'c';
   r := pg_temp.qf_quitar(m, c, '  Se cayó la venta  ');
   select x.detalle into d from public.cotizaciones_revisiones x where x.cotizacion_id = c order by x.id desc limit 1;
-  if d is distinct from '{"accion": "final_quitada", "motivo": "Se cayó la venta", "restauradas": 2, "no_restauradas": 0, "comprobante_anulado": null, "lead_clase": "prospecto", "sin_anotacion": false}'::jsonb then
+  -- Sin los conteos ni la clase del lead: se cuentan con lo que ve quien quita (van en lo que devuelve) y la revisión la lee quien vea la cotización.
+  if r ->> 'restauradas' is distinct from '2' or r ->> 'lead_clase' is distinct from 'prospecto' then raise exception 'lo que devuelve: %', r; end if;
+  if d is distinct from '{"accion": "final_quitada", "motivo": "Se cayó la venta", "comprobante_anulado": null, "sin_anotacion": false}'::jsonb then
     raise exception 'el detalle de la revisión: %', d; end if;
   if (select array(select k from jsonb_object_keys(x.diff) k order by k) from public.cotizaciones_revisiones x where x.cotizacion_id = c order by x.id desc limit 1) <> array['clase'] then
     raise exception 'la revisión de quitar debía cambiar sólo la clase'; end if;
