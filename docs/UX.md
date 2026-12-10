@@ -124,8 +124,8 @@ Estados propios:
 
 ### Flujo 3 — Mover de fase
 
-1. `/logistica` abre la **Cadena** del último origen (cada fase con cuántos tiene, demorados y trabados; clic → su lista); lo de hoy, la
-   **Bandeja del día** (`/logistica/bandeja`).
+1. `/logistica` abre **Hoy** del último origen: arriba la **Cadena** (cada fase con cuántos tiene, demorados y trabados; clic → su lista)
+   y debajo la **Bandeja del día**.
 2. Un vehículo → `/logistica/vehiculo/<id>`: «Qué falta», un renglón por destino con «Pasar a X» o «Ver qué falta (N)», donde cada falta
    trae su salida (hacerlo ahí, ir a donde se hace o «Pedirlo»).
 3. Documento (arrastrar o cámara): se sube al confirmar; queda «subido» hasta que alguien con permiso lo aprueba.
@@ -268,8 +268,8 @@ radios que guardan al elegir, `menu.accion_rapida`). Una que ya no puede hacer s
     la vista, sólo seis atajos. «De la cotización»: la tarjeta y las **fotos 1 a 5** (portada primero).
 - **Logística** — `/logistica` (`logistica.ver` en algún origen): siempre en un origen con la logística encendida (`?origen=`; sin «Todos»),
   con su barra («Logística: estados propios»).
-  - `/logistica`: la **Cadena** y «dónde está» (`q`, `en=todos`, `?panel=lote` con `contenedor` o `embarque`).
-  - `/logistica/bandeja` (Bandeja del día), `/bandeja/[grupo]` y `/logistica/fase/[fase]` (id o `sin_fase`).
+  - `/logistica` (**Hoy**): la **Cadena**, «dónde está» (`q`, `en=todos`, `?panel=lote` con `contenedor` o `embarque`) y la **Bandeja del día**.
+  - `/logistica/bandeja/[grupo]` y `/logistica/fase/[fase]` (id o `sin_fase`).
   - `/logistica/vehiculo/[id]` (a ella lleva todo vehículo). **Meta:** a 1440×900 y 1280×800 entra sin desplazar, y mover, subir y anotar se hacen sin salir.
   - `/logistica/embarques`, `/logistica/aduana`, `/logistica/gastos` (`?ver=gastos|pagos`).
   - El ⚙ (`flujos.configurar` o `logistica.catalogos.gestionar` en algún origen) lleva a `/configuracion/origenes/<id>/fases` del origen
@@ -651,10 +651,10 @@ solo `<Drawer>` por `?panel=`. Los cambia `logistica.catalogos.gestionar` en el 
 ### Logística: estados propios
 
 **La barra y el origen.** Toda página de Logística lleva una barra de alto fijo en dos filas: los **orígenes** con `logistica.ver` cuyo
-flujo usa la regla `logistica` y las **pestañas del origen** (Cadena y Bandeja del día siempre; Embarques con `transporte` o `contenedor`;
+flujo usa la regla `logistica` y las **pestañas del origen** (Hoy siempre; Embarques con `transporte` o `contenedor`;
 Aduana, `aduana`; Gastos, `gastos` o `pagos`; cada una con el permiso del área) y ⚙ «Configurar».
 
-- Otro origen conserva la pestaña si la tiene; si no, va a su Cadena. Sin `?origen=`, el **último origen** elegido, sin redirigir (si ya
+- Otro origen conserva la pestaña si la tiene; si no, va a su Hoy. Sin `?origen=`, el **último origen** elegido, sin redirigir (si ya
   no vale, el primero que ves). La página de un vehículo marca su origen y no lo guarda.
 - Ningún origen con logística: sin barra, con «Configurar orígenes» si configuras alguno. Un `?origen=` que no vale lo dice con «Ir a
   <primer origen>»; un flujo ilegible, qué pestañas faltan; una pestaña que el flujo no usa, «<Origen> no usa X.» con «Ver la cadena».
@@ -707,15 +707,18 @@ abre la suya en `?seccion=<tarjeta>`.
 - **Lote** — con `flujos.mover`, casillas en la lista de una fase (hasta 200; «Sin fase» no; sobreviven a «Siguiente»). «Mover a…» abre
   `?panel=lote` (`destino`, `contenedor`, `embarque`): cuántas pueden, «Mover los N que pueden» y el resultado con «Reintentar los N».
   `?contenedor=` o `?embarque=` cargan sus unidades de una misma fase y dicen cuántas quedan fuera.
-- **`/logistica/bandeja`:** un grupo por pendiente (demorados, trabados, documentos por aprobar y por vencer, llegadas, salidas y subastas
+- **Bandeja del día** (en `/logistica`, debajo de la cadena): un grupo por pendiente (demorados, trabados, documentos por aprobar y por vencer, llegadas, salidas y subastas
   sin resolver), en orden de urgencia y en dos columnas desde 64 rem: cabecera con su ícono, el número acotado en una pastilla del color de
   su urgencia y «Ver todos ›», y 5 filas de alto fijo: portada (o el ícono de vehículo), título, qué pasa en una línea (la fecha completa en
   `title`) y su botón con verbo, con su permiso (principal sólo en demorados y trabados; en subastas, «Resolver» abre «La ganamos» y «No la
   ganamos»). Toda la fila menos el botón abre la unidad. **Sin conexión**, botones apagados y lo dice. **Vacía**, «Nada pendiente hoy» con
   el alto de un grupo; cada grupo falla solo, con su alto, y uno vacío o sin su permiso no se dibuja. **`/logistica/bandeja/[grupo]`:** de a 20.
-- **`/logistica` (la cadena):** una línea por fase (cifra acotada, demorados y trabados en texto); «Sin fase» (con vehículos) primero y las
-  jubiladas con vehículos al final. Sin fases: «Configurar los flujos» (`flujos.configurar`). **Dónde está** (`?q=`): hasta 10 del origen;
-  con dos orígenes o más, `?en=todos`.
+- **`/logistica` (la cadena):** una **fila de alto fijo** con una tarjeta-botón por fase (cifra acotada grande, demorados y trabados en
+  texto y color, «›»), unidas por flechas; «Sin fase» (con vehículos) primero y las jubiladas con vehículos al final, atenuadas. Se desplaza
+  con la rueda, el dedo, ‹ › (sólo si hay más) o el teclado (un Tab entra, ← → recorren, Enter abre); al entrar, a la vista la primera con
+  vehículos. El error («Reintentar») y «sin fases» («Configurar el flujo», `flujos.configurar`) miden lo mismo y no tocan la bandeja. En el
+  Modo Live, sólo la cadena sin enlaces. **Dónde está** (`?q=`), a la derecha del título: hasta 10 del origen; con dos orígenes o más,
+  `?en=todos`.
 - **Listas de `/logistica/*`** (una fase, de a 50): por cursor, sin total ni «Anterior»; si la base paró de recorrer, «Seguir buscando».
 - **`/logistica/gastos`** (`logistica.ver` y `logistica.gastos.ver` o `logistica.pagos.ver`): `?ver=gastos|pagos`; filtros categoría, «Sin
   confirmar» y fecha; **ninguna suma**. La fila abre la unidad (`?vehiculo=`) sin perder filtros.

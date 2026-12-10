@@ -313,13 +313,13 @@ abrirse).
 
 - Todo por cursor, con tope y sin total (`1.000+`). Sesión, orígenes y flujos una vez por pedido (`origenDeLaPagina`, `cache()`).
   «Dónde está»: `logistica_donde_esta()`, 10 + 1; un texto corto no llama a la base.
-- **Gráfica:** `logistica_cadena_resumen()`, `limit tope + 1` por fase sobre `vehiculos_cadena_idx` (parcial: cada consulta lleva su
+- **Fila:** `logistica_cadena_resumen()`, `limit tope + 1` por fase sobre `vehiculos_cadena_idx` (parcial: cada consulta lleva su
   `where` literal y su `order by`); con «propios», desde `_logistica_lo_propio` (≤ 10.001 ids).
 - **Lista de una fase:** `logistica_cadena_columna()`, `TAMANO_DE_LA_FASE` por `(fase_desde, id)`; nada por fila. Lote de mover ≤ 200
   (`TOPE_DEL_LOTE`) en una llamada.
-- **Bandeja del día:** `logistica_bandeja_grupo()`, `p_origen` obligatorio, un índice por grupo; `PRIMERAS_DE_LA_BANDEJA` con conteo hasta
+- **Bandeja del día** (a la par): `logistica_bandeja_grupo()`, `p_origen` obligatorio, un índice por grupo; `PRIMERAS_DE_LA_BANDEJA` con conteo hasta
   `TOPE_DE_LA_BANDEJA`, página `TAMANO_DE_LA_BANDEJA`; lo fechado para a las 2.000 (`cortada`), trabados evalúa 200.
-- Mide `medir-logistica.sql` (300.000 vivos, pesimista sin VACUUM).
+- Mide `medir-logistica.sql` (300.000 vivos, sin VACUUM: pesimista).
 - **Página de la unidad** (`/logistica/vehiculo/[id]`), en el servidor y en paralelo: la unidad, `leerVehiculo`, las pasadas
   (`TOPE_DE_PASADAS` + 1 por `historial_fases_vehiculo_idx`) y un resumen acotado por tarjeta tras su `Suspense` (50 + 1; la última nota
   por `notas_vehiculo_vivas_idx`), y los teléfonos del cliente tras su `Suspense` (`logistica_cliente_telefonos()`: el vehículo y el lead
@@ -376,8 +376,7 @@ paralelo, 250 ms entre teclas.
 
 ## JS en frío (con gzip, lo que el documento nombra)
 
-- Topes en `e2e/soporte/presupuestos.ts` (lo medido más un 5 % a la decena); `/cotizaciones/papelera`, en su spec; `/logistica/bandeja`,
-  provisional. Documento crudo (HTML + RSC): `/perfil`, la ficha del lead y la del vehículo sobre `/perfil` (iguales con 1 o 1.000 de
+- Topes en `e2e/soporte/presupuestos.ts` (lo medido más un 5 % a la decena); `/cotizaciones/papelera`, en su spec. Documento crudo (HTML + RSC): `/perfil`, la ficha del lead y la del vehículo sobre `/perfil` (iguales con 1 o 1.000 de
   cada bloque) y el RSC al abrir la ficha desde el listado.
 - Sin tope propio: `/agenda`, `/repuestos`, `/repuestos/[id]`, `/configuracion/*` fuera de `presupuestos.ts` y la guía.
 - El marco no importa `lib/filtros` sino `lib/filtros/claves.ts`: el barril lleva Zod (31 KB).
