@@ -10,7 +10,7 @@ import {
   camposSinLaCompraDirecta,
   columnaDeCompraDirecta,
 } from '../../../entities/compra-directa-de-la-fila'
-import { columnaDePrecio } from '../../../entities/precio-de-la-fila'
+import { camposSinLaPuja, columnaDePrecio } from '../../../entities/precio-de-la-fila'
 import type { OrdenPorFiltros } from '../../../entities/repositorios'
 import { rutaDeLaFichaDelVehiculo } from '../../../entities/acciones-de-relacionados'
 import { CasillaDeSeleccion } from '../../papelera/components/casilla-de-seleccion'
@@ -41,7 +41,7 @@ type Props = DatosDelOrigen & {
 }
 
 // El inventario de un origen en tarjetas (en el celular siempre; en escritorio, si la persona las eligió): una por vehículo, con lo mismo que la fila de la
-// tabla (la fase, si está en la vitrina, el lote, el precio o la puja, la compra directa, el costo estimado, el «⋯» y la casilla para elegirlo). En grilla
+// tabla (la fase, si está en la vitrina, el lote, el precio, el costo estimado, el «⋯» y la casilla para elegirlo; la puja y la compra directa, sólo en la tabla). En grilla
 // (una columna en el celular) con todas las filas del mismo alto (`auto-rows-fr`): la tarjeta más alta de la página manda, y cada una se estira a su fila.
 // Si los filtros ordenan y la página trae del resto, son dos rejillas con el separador en el medio (dentro de una, `auto-rows-fr` le daría el alto de una tarjeta): el
 // mismo alto es el de cada grupo.
@@ -50,11 +50,14 @@ export function TarjetasDeVehiculos(props: Props) {
     props
   const { ahora, porFiltros } = props
   const identidadDe = useIdentidad(campos)
+  const columnaPrecio = columnaDePrecio(origen.tipo === 'subasta', campos)
   const columnaCompra = columnaDeCompraDirecta(origen.tipo === 'subasta', campos)
   const filas: FilasDeLaTarjeta = {
-    columnaPrecio: columnaDePrecio(origen.tipo === 'subasta', campos),
-    columnaCompra,
-    campos: camposSinLaCompraDirecta(camposDeTarjeta(campos), columnaCompra),
+    columnaPrecio,
+    campos: camposSinLaPuja(
+      camposSinLaCompraDirecta(camposDeTarjeta(campos), columnaCompra),
+      columnaPrecio,
+    ),
     conCostoEstimado: aprobadas !== null,
     cuentaRegresiva: origen.tipo === 'subasta' ? { ahora } : null,
   }
