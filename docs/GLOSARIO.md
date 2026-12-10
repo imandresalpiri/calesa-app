@@ -232,8 +232,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Seguimiento** — `seguimientos`: contacto con el lead; nace privado; sólo su autor lo edita.
 - **Bloque «Seguimiento»** — `ResumenDeSeguimientos`, `?todos=`: el primero de la ficha del lead.
 - **Último contacto (de una fila)** — `ultimo_seguimiento_en`, `proximo_recordatorio`: lo que la fila dice. No: «actividad».
-- **Días sin contacto** — `diasSinContacto()`: días desde el último seguimiento que la fila ve, o «Nunca contactado»; decide la
-  **urgencia de contacto** de la **tarjeta de lead**. No es «inactividad».
+- **Días sin contacto** — `diasSinContacto()`: días de calendario (zona de la empresa) desde el último seguimiento que la fila ve, o «Nunca
+  contactado»; decide la **urgencia de contacto** de la **tarjeta de lead**. No es «inactividad».
 - **Tarjeta de lead** — `<TarjetaDeLead>`: la de `/leads` (quién es / días sin contacto y botón); una **tarjeta de la lista**, no la del
   kanban ni la **fila de tarjetas** de la ficha.
 - **Recordatorio** — `recordatorios`: aviso personal con fecha y hora; sólo su dueño lo ve.

@@ -105,7 +105,7 @@ test('el «⋯» de la fila marca sin salir de la lista, y la ficha muestra las 
   await expect
     .poll(async () => (await marcasEnLaBase(lead.id, t.personas.berta)).favorito)
     .toBe(true)
-  // La tabla lo dice con la insignia; la tarjeta, con la estrella apretada de su pie.
+  // La tabla lo dice con la insignia; la tarjeta, con la estrella apretada junto al nombre.
   const fila = delLead(page, corto)
   await expect(
     fila
@@ -151,7 +151,7 @@ test('tachar desde el «⋯» ofrece «Deshacer», y una marca puesta en otra pe
   await page.evaluate(() => {
     document.dispatchEvent(new Event('visibilitychange'))
   })
-  // La tabla lo dice con la insignia; la tarjeta, con la estrella apretada de su pie.
+  // La tabla lo dice con la insignia; la tarjeta, con la estrella apretada junto al nombre.
   const delFavorito = delLead(page, corto)
   await expect(
     delFavorito
