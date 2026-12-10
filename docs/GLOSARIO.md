@@ -232,8 +232,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Seguimiento** — `seguimientos`: contacto con el lead; nace privado; sólo su autor lo edita.
 - **Bloque «Seguimiento»** — `ResumenDeSeguimientos`, `?todos=`: el primero de la ficha del lead.
 - **Último contacto (de una fila)** — `ultimo_seguimiento_en`, `proximo_recordatorio`: lo que la fila dice. No: «actividad».
-- **Días sin contacto** — `diasSinContacto()`: días desde el último seguimiento que la fila ve, o «Nunca contactado»; decide la
-  **urgencia de contacto** de la **tarjeta de lead**. No es «inactividad».
+- **Días sin contacto** — `diasSinContacto()`: días de calendario (zona de la empresa) desde el último seguimiento que la fila ve, o «Nunca
+  contactado»; decide la **urgencia de contacto** de la **tarjeta de lead**. No es «inactividad».
 - **Tarjeta de lead** — `<TarjetaDeLead>`: la de `/leads` (quién es / días sin contacto y botón); una **tarjeta de la lista**, no la del
   kanban ni la **fila de tarjetas** de la ficha.
 - **Recordatorio** — `recordatorios`: aviso personal con fecha y hora; sólo su dueño lo ve.
@@ -399,6 +399,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Texto base del origen** — `artes_textos_base`: el texto de compartir de un origen.
 - **Duplicar en otro formato** — `reacomodarEnOtroFormato()`: **el texto conserva su tamaño**.
 - **Revisión** — `cotizaciones_revisiones`: diff de cada edición.
+- **Restaurar una revisión** — `cotizacion_restaurar_revision()`: vuelve lo editable a como quedó justo después de una revisión, con una
+  revisión nueva (`restaura_revision`); la historia no se borra.
 - **Reporte** — `cotizaciones_reportes` / `cotizacion_reportar()`: marca de problema (el `reportada` del enum no se usa).
 - **Moderar** — `cotizacion_moderar()`: invalidar, descartar reportes o reactivar.
 - **Comentario / Respuesta** — `cotizaciones_comentarios` (`padre_id`): un solo nivel.

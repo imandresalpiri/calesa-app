@@ -142,7 +142,7 @@ begin
     if p.proname = 'cotizacion_crear' and p.args not like '%p_ver_total_bs boolean DEFAULT false, p_titulo text DEFAULT NULL::text, p_titulo_manual boolean DEFAULT false, p_privada boolean DEFAULT false' then
       raise exception 'T1: la firma de crear: %', p.args;
     end if;
-    if p.proname = 'cotizacion_guardar' and p.args not like '%p_vehiculo uuid, p_ver_total_bs boolean, p_titulo_manual boolean DEFAULT NULL::boolean' then
+    if p.proname = 'cotizacion_guardar' and p.args not like '%p_vehiculo uuid, p_ver_total_bs boolean, p_titulo_manual boolean DEFAULT NULL::boolean, p_lead uuid DEFAULT NULL::uuid' then
       raise exception 'T1: la firma de guardar: %', p.args;
     end if;
     if p.proname = '_cotizaciones_ids_por_titulo' and (p.args <> 'p_texto text, p_origen uuid DEFAULT NULL::uuid' or not p.proconfig @> array['plan_cache_mode=force_generic_plan']) then

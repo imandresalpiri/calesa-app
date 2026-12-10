@@ -83,7 +83,7 @@ const MS_POR_DIA = 86_400_000
 
 // Días de calendario (en la zona de la empresa) entre dos instantes. `YYYY-MM-DD` se interpreta
 // como medianoche UTC en ambos lados, así que la resta es exacta y no depende del huso del proceso.
-function diasDeCalendario(desde: Date, hasta: Date, zona: string): number {
+export function diasDeCalendario(desde: Date, hasta: Date, zona: string): number {
   const dia = (instante: Date) => Date.parse(diaEnZona(instante.toISOString(), { zona }))
   return Math.round((dia(hasta) - dia(desde)) / MS_POR_DIA)
 }

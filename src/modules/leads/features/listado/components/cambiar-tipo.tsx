@@ -29,7 +29,7 @@ export function CambiarTipo({ lead, tipos, cambio }: Props) {
       <DropdownMenuTrigger
         aria-label={`Cambiar tipo de ${lead.nombre}`}
         disabled={cambio.enCurso}
-        className="inline-flex min-h-[44px] items-center gap-1 rounded-(--radius-md) px-2 text-(length:--text-sm) font-medium text-(--color-ink-soft) outline-none hover:bg-(--color-surface-3) hover:text-(--color-ink) focus-visible:shadow-(--shadow-focus) disabled:opacity-60 md:min-h-8"
+        className="inline-flex min-h-[44px] items-center gap-1 rounded-(--radius-md) px-2 text-(length:--text-xs) font-medium text-(--color-ink-soft) outline-none hover:bg-(--color-surface-3) hover:text-(--color-ink) focus-visible:shadow-(--shadow-focus) disabled:opacity-60 md:min-h-8"
       >
         Cambiar tipo
         <ChevronDownIcon aria-hidden className="size-3.5" />

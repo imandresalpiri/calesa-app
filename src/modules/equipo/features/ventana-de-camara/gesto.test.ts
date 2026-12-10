@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { anchoMaximoDe } from '../../entities/ventana-de-camara'
 import {
+  anuncioDelLugar,
   arrastrada,
   cambioDeAnchoDeLaTecla,
   conAnchoNuevo,
   empujeDeLaTecla,
+  esArrastre,
   redimensionada,
 } from './gesto'
 
@@ -59,5 +61,18 @@ describe('gesto de la ventana de cámara', () => {
     expect(cambioDeAnchoDeLaTecla('ArrowRight')).toBe(20)
     expect(cambioDeAnchoDeLaTecla('ArrowLeft')).toBe(-20)
     expect(cambioDeAnchoDeLaTecla('Enter')).toBeNull()
+  })
+
+  it('en la píldora, menos de 4 px es un clic y desde 4 px es un arrastre', () => {
+    expect(esArrastre({ x: 0, y: 0 })).toBe(false)
+    expect(esArrastre({ x: 2, y: 3 })).toBe(false)
+    expect(esArrastre({ x: -4, y: 0 })).toBe(true)
+    expect(esArrastre({ x: 3, y: 3 })).toBe(true)
+  })
+
+  it('el anuncio dice dónde quedó, sin decimales', () => {
+    expect(anuncioDelLugar({ x: 99.6, y: 8.2 })).toBe(
+      'Ventana de cámara a 100 % desde la izquierda y 8 % desde arriba.',
+    )
   })
 })

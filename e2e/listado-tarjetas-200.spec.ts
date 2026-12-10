@@ -76,7 +76,7 @@ for (const esquema of ['light', 'dark'] as const) {
     )
     await dentroPorLaDerecha(page, largo)
     await sinScrollHorizontal(page)
-    // El nombre se lee entero (se parte en líneas): no se corta con «…».
+    // El nombre se parte en líneas (hasta dos, el entero queda en su `title`): no se corta por el costado.
     const nombreEnLaTarjeta = page
       .getByRole('link', { name: NOMBRE_LARGO, exact: true })
       .getByText(NOMBRE_LARGO)

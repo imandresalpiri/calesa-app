@@ -80,5 +80,5 @@ minuto. RPC: `mi_sesion(p_perspectiva)`, `tiene_permiso`, `origenes_con_alcance`
 - Las policies llaman `(select tiene_permiso('…'))` como InitPlan: no cambies su firma; nombrar una columna de la fila la corre por fila.
 - `_bajas_en_curso()` sólo responde a una cuenta activa o a los jobs.
 - Una persona bloqueada no lee `perfiles`: su estado sale de `mi_sesion()`. `perfiles.rol` no existe a propósito.
-- Lo que el popover de la ventana de cámara dibuja en un portal llega a la barra por React: el arrastre lo ignora.
+- Ventana de cámara: la barra ignora el popover (portal, llega por React); la píldora guarda sólo `x`, `y` (su ancho no vale).
 - `DropdownMenuLabel` sólo vale dentro de un grupo. Correos de Auth: `token_hash` (`supabase/templates/`; en la nube, a mano).

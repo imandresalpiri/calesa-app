@@ -233,14 +233,19 @@ declare
     -- (`areas/cotizaciones/hermanas-crear-guardar.sql`).
     ('cotizacion_crear_en_par(uuid[],uuid,uuid,jsonb,text,uuid,text,boolean,boolean,text,boolean,boolean)', 'X'),
     ('cotizacion_encima_en_par(uuid[],uuid[])', 'X'),
-    -- Guardar las dos hermanas: llama a cotizacion_guardar (abajo) para cada una; no toma el lead.
-    ('cotizacion_guardar_en_par(uuid[],uuid[],timestamp with time zone[],jsonb,text,text,text[],uuid,boolean,boolean)', 'X'),
-    -- Guardar una cotización (4.10-3): no recibe un lead; la cotización que edita ya cuelga de uno que su dueña vio, y editarla no cambia quién la ve. El permiso es el de la cotización
-    -- (`puede_cotizacion`) y no toma el lead: lo prueban `cotizacion-guardar.sql` y `cotizaciones-visibilidad.sql`.
-    ('cotizacion_guardar(uuid,uuid,timestamp with time zone,jsonb,text,text,text,uuid,boolean,boolean)', 'X'),
+    -- Guardar las dos hermanas: llama a cotizacion_guardar (abajo) para cada una, que pide el lead nuevo visible; con p_lead toma además los leads (el
+    -- actual y el nuevo) `for key share` si quien llama ve el nuevo, antes que ellas (`areas/cotizaciones/lead-de-una-guardada.sql`).
+    ('cotizacion_guardar_en_par(uuid[],uuid[],timestamp with time zone[],jsonb,text,text,text[],uuid,boolean,boolean,uuid)', 'X'),
+    -- Guardar una cotización (4.10-3): el permiso es el de la cotización (`puede_cotizacion`; `cotizacion-guardar.sql` y `cotizaciones-visibilidad.sql`). Con p_lead
+    -- (poner o cambiar el lead de una preventa) el nuevo se pide visible como en cotizacion_crear (`leads.ver`, `for key share`, volver a comprobar), con el mismo
+    -- 22023 de uno inexistente o en la papelera, y de él sólo devuelve el id (`areas/cotizaciones/lead-de-una-guardada.sql`).
+    ('cotizacion_guardar(uuid,uuid,timestamp with time zone,jsonb,text,text,text,uuid,boolean,boolean,uuid)', 'X'),
     -- Retocar la tarjeta de una cotización: no recibe un lead ni lo lee; pide lo que pide guardarla (`_cotizacion_puede_guardar`, antes y después del candado) y devuelve sólo
     -- la versión y los retoques (`areas/tarjeta/retoques.sql`).
     ('cotizacion_retocar_tarjeta(uuid,timestamp with time zone,jsonb)', 'X'),
+    -- Restaurar una revisión: no recibe un lead ni lo cambia; llama a cotizacion_guardar (arriba) sin p_lead, con su permiso, y devuelve lo que ella devuelve
+    -- (del lead, sólo el id: lead_id, que authenticated ya lee) (`areas/cotizaciones/restaurar-una-revision.sql`).
+    ('cotizacion_restaurar_revision(uuid,bigint,timestamp with time zone,uuid)', 'X'),
     -- Las tareas de la agenda (7.06-1), como los eventos: el lead vinculado se pide visible (`lead_visible_al_escribir`); reasignar cambió de firma
     -- (con versión). Responden sólo {resultado, id, actualizado_en} (`areas/agenda/tareas.sql`).
     ('tarea_crear(uuid,jsonb,uuid)', 'X'),

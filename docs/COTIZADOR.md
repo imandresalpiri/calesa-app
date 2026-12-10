@@ -416,14 +416,16 @@ La lectura de una cotización: lo que quien llama no ve no viaja.
   `faltantes` ocultos sólo marcan `hay_faltantes_ocultos`.
 - `cotizacion_leer(id)`: `puede_cotizacion` (inexistente, papelera o no vista: el mismo 42501) y el recorte de SU versión.
 - `cotizacion_evaluar` **no es un oráculo:** un input oculto da el error de uno inexistente; un override oculto vuelve `nodo_inexistente`.
-- `cotizacion_revisiones()`: por cursor, cada `diff` recortado.
+- `cotizacion_revisiones()`: por cursor, cada `diff` recortado; `leads` nombra los de los `diff.lead_id` de la página que quien lee ve;
+  `restaura`, la revisión que restauró (id y fecha).
 - `cotizacion_tabla(clave, cotización | origen, abierta?)`: sólo las columnas que leen los nodos visibles, de SU versión.
 
 ### Quién escribe una cotización y cómo
 
 **Nadie escribe `cotizaciones` ni `cotizaciones_revisiones` con `insert`/`update`/`delete`**: sólo las definer `cotizacion_crear()`,
-`cotizacion_guardar()`, `cotizacion_encima()`, `cotizacion_marcar_final()`, `cotizacion_moderar()`, `cotizacion_privada_cambiar()`,
-`cotizacion_retocar_tarjeta()`, la papelera y los triggers `cotizacion_revision()`, `cotizacion_contadores()`, `cotizacion_auditar()`.
+`cotizacion_guardar()`, `cotizacion_restaurar_revision()`, `cotizacion_encima()`, `cotizacion_marcar_final()`, `cotizacion_moderar()`,
+`cotizacion_privada_cambiar()`, `cotizacion_retocar_tarjeta()`, la papelera y los triggers `cotizacion_revision()`, `cotizacion_contadores()`,
+`cotizacion_auditar()`.
 
 **`cotizacion_crear(id, origen, lead, entradas, abierta, vehículo?, vehículo_nuevo?, modo_tc?, clase, con_la_abierta, ver_total_bs, titulo,
 titulo_manual, privada)`** calcula sobre la publicada de la activa y devuelve lo recortado (`_cotizacion_respuesta()`) con `repetido`. Orden:
@@ -442,10 +444,12 @@ titulo_manual, privada)`** calcula sobre la publicada de la activa y devuelve lo
 
 ### Cómo se guarda
 
-**`cotizacion_guardar(id, intento, actualizado_en_esperado, entradas, modo_tc, titulo, notas, vehículo, ver_total_bs, titulo_manual)`** es la
-única edición: calcula con SU versión y SUS tipos de cambio y recibe el **estado entero** de lo editable (nulo es un valor; en `ver_total_bs`,
-`ver_total_bs_falta`); lo que no viene en `entradas` queda sin tipear. Se editan `modo_tc`, `ver_total_bs`, `titulo`/`titulo_manual`, `notas`
-y `vehiculo_id` (poner o cambiar, no quitar; una final no lo cambia); nunca `tipos_cambio`, `clase` ni `lead_id`.
+**`cotizacion_guardar(id, intento, actualizado_en_esperado, entradas, modo_tc, titulo, notas, vehículo, ver_total_bs, titulo_manual, lead)`**
+es la única edición: calcula con SU versión y SUS tipos de cambio y recibe el **estado entero** de lo editable (nulo es un valor; en
+`ver_total_bs`, `ver_total_bs_falta`); lo que no viene en `entradas` queda sin tipear. Se editan `modo_tc`, `ver_total_bs`,
+`titulo`/`titulo_manual`, `notas`, `vehiculo_id` (poner o cambiar, no quitar; una final no lo cambia) y `lead_id` (`p_lead`: nulo no lo toca;
+poner o cambiar sólo en una preventa, si no 23514 `final_bloqueada`; visible con `leads.ver` y vivo antes y después de su candado, si no 22023
+`lead`; en una hermana, sólo en par: `lead_de_la_hermana`); nunca `tipos_cambio` ni `clase`.
 
 - **Orden:** permiso (`_cotizacion_puede_guardar()`, antes y después del candado: preventa `ver` y `editar`; final `ver` y
   `final.gestionar`); candados, intento, versión y validaciones; armar con SU versión, `_cotizacion_tipeado()`, `_cotizacion_conservar()`;
@@ -458,7 +462,12 @@ y `vehiculo_id` (poner o cambiar, no quitar; una final no lo cambia); nunca `tip
   La revisión guarda sólo lo que cambió; `_cotizacion_diff_recortado()` recorta al leer sin delatar un grupo oculto.
 - **«Desactualizada»** sólo al crear: otra publicada (**por id**) o una tarifa cambiada da PT409 `detail desactualizada` (`hint formula` o
   `tipo_cambio`). **«Guardar con la N»** = `p_con_la_abierta`: la versión y las tarifas de la apertura, con la hoja abierta hace < 24 h.
-- **Candados:** el vehículo actual y el nuevo `for key share` en orden de id, después la cotización `for no key update`.
+- **Candados:** los leads (el actual y el nuevo) y después los vehículos (el actual y el nuevo) `for key share`, cada par en orden de id;
+  al final la cotización `for no key update`. La copia del lead en la aprobada la refresca su trigger diferido al confirmar.
+- **Restaurar una revisión** (`cotizacion_restaurar_revision(id, revisión, actualizado_en_esperado, intento)`): lo de justo después de esa
+  revisión, deshaciendo los `diff` más nuevos (`_cotizacion_estado_en_revision()`, tope 500; más atrás o un `diff` incompleto: 22023
+  `revision_no_restaurable`), escrito por `cotizacion_guardar()` con su versión e intento: una revisión nueva con `restaura_revision`. Sólo
+  lo que quien restaura ve y edita (`parcial` si algo más quedó distinto; `sin_cambios` sin revisiones después); nunca lead ni vehículo.
 
 ### La lectura que abre la hoja
 
@@ -551,8 +560,8 @@ Con una variante `en_par` (glosario: «Variante en par», «Cotizaciones hermana
 - **Lectura:** `par` a todo el que abre (aunque su nivel esconda la variante) y `en_par` en cada celda.
 - **Calcular:** `cotizacion_evaluar(…, p_opcion)` (`variante_en_par`, `sin_par`, `opcion_invalida`). **Crear:**
   `cotizacion_crear_en_par(p_ids, …)` llama a `cotizacion_crear` por opción con `importadora.en_par` (la segunda, +1 µs: la primera nace
-  aprobada); sin ese ajuste es `cotizar_en_par`. **Guardar:** `cotizacion_guardar_en_par` (`no_son_hermanas`; si una cambió, PT409 y no se
-  guarda ninguna). **Encima:** `cotizacion_encima_en_par`.
+  aprobada); sin ese ajuste es `cotizar_en_par`. **Guardar:** `cotizacion_guardar_en_par` (`no_son_hermanas`; vehículo y lead, comunes; si una cambió, PT409
+  y no se guarda ninguna). **Encima:** `cotizacion_encima_en_par`.
 - **Título** «<título> · <etiqueta>». **Invariante** `trg_cotizaciones_hermanas` (diferido): mismo lead, vehículo, origen y versión (23514).
 - La papelera mueve la hermana al mismo lote.
 

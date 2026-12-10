@@ -28,6 +28,8 @@ import { carrerasDePlantillas } from './carreras/plantillas.mjs'
 import { carrerasDeFormulasDelOrigen } from './carreras/formulas-del-origen.mjs'
 import { carrerasDeCotizaciones } from './carreras/cotizaciones.mjs'
 import { carrerasDeGuardar } from './carreras/cotizaciones-guardar.mjs'
+import { carrerasDelLeadDeGuardar } from './carreras/cotizaciones-guardar-lead.mjs'
+import { carrerasDeRestaurar } from './carreras/cotizaciones-restaurar.mjs'
 import { carrerasDeAprobada } from './carreras/cotizaciones-aprobada.mjs'
 import { carrerasDeEncima } from './carreras/cotizaciones-encima.mjs'
 import { carrerasDeHermanas } from './carreras/cotizaciones-hermanas.mjs'
@@ -394,6 +396,8 @@ try {
   await carrerasDeNiveles({ orquesta, carrera, espero, conectar, esperarBloqueo })
   await carrerasDeCotizaciones({ orquesta, carrera, espero, conectar, esperarBloqueo })
   await carrerasDeGuardar({ orquesta, carrera, espero, conectar, esperarBloqueo })
+  await carrerasDelLeadDeGuardar({ orquesta, carrera, espero })
+  await carrerasDeRestaurar({ orquesta, carrera, espero })
   await carrerasDeEncima({ orquesta, carrera, espero })
   await carrerasDeAprobada({ orquesta, carrera, espero, conectar })
   await carrerasDeHermanas({ orquesta, carrera, espero })

@@ -38,7 +38,9 @@ function escribeEnOtroCampo(campo: HTMLElement | null): boolean {
 // Si el formulario de un alta llega cuando el modal ya estaba abierto (esperó la lectura de lo que necesita, o el código), el foco quedó en
 // la espera o en la ✕: se lleva al campo que abre activo (`elemento` lo encuentra por su clave). Insiste un rato (hasta que el campo esté
 // dibujado) y para apenas la persona toca o tipea algo, o el foco ya está en otro campo del modal: nunca le saca el foco de donde ya está
-// escribiendo. `elemento` es una función de módulo (estable).
+// escribiendo. El foco se da por puesto recién cuando el campo lo conserva un cuadro después: al irse la espera se desmonta lo que tenía el
+// foco («Cancelar» del pie), y el modal de Base UI lo devuelve a su contenedor en el cuadro siguiente; con cuadros más lentos que el intervalo
+// (una máquina cargada), ese retorno llega después de enfocar el campo y se lo quita. `elemento` es una función de módulo (estable).
 export function useFocoAlLlegarAbierto(
   abierto: boolean,
   campoActivo: string,
@@ -50,6 +52,12 @@ export function useFocoAlLlegarAbierto(
     }
     let intentos = 0
     let tocado = false
+    // Pasó un cuadro desde que se enfocó el campo (o desde el montaje): lo que el modal tenía pedido para ese cuadro ya corrió.
+    let cuadroPasado = false
+    const tras = () => {
+      cuadroPasado = true
+    }
+    let cuadro = window.requestAnimationFrame(tras)
     const alTocar = () => {
       tocado = true
     }
@@ -57,18 +65,21 @@ export function useFocoAlLlegarAbierto(
     document.addEventListener('pointerdown', alTocar, true)
     const terminar = () => {
       window.clearInterval(insistir)
+      window.cancelAnimationFrame(cuadro)
       document.removeEventListener('keydown', alTocar, true)
       document.removeEventListener('pointerdown', alTocar, true)
     }
     const insistir = window.setInterval(() => {
       const campo = elemento(campoActivo)
       intentos += 1
-      if (tocado || (campo && document.activeElement === campo) || escribeEnOtroCampo(campo)) {
+      if (tocado || escribeEnOtroCampo(campo) || intentos > INTENTOS) {
         terminar()
-      } else if (campo) {
+      } else if (campo && document.activeElement !== campo) {
         campo.focus()
-        terminar()
-      } else if (intentos > INTENTOS) {
+        cuadroPasado = false
+        window.cancelAnimationFrame(cuadro)
+        cuadro = window.requestAnimationFrame(tras)
+      } else if (campo && cuadroPasado) {
         terminar()
       }
     }, INTERVALO_MS)
