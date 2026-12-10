@@ -140,10 +140,12 @@ begin
   v_ruta := 'select ' || v_columnas || ' from public.cotizaciones c where ';
   if v_en_un_lead then
     -- Dentro de un lead, una sola ruta: las del lead por `cotizaciones_lead_creado_idx (lead_id, creado_en desc, id desc)`, filtradas por el número, el título o
-    -- el vehículo (título, VIN o lote; la RLS de `vehiculos` decide cuál se puede nombrar). Ninguna fuente se corta: `acotada` es falso.
+    -- el vehículo (título, VIN o lote; la RLS de `vehiculos` decide cuál se puede nombrar). Ninguna fuente se corta: `acotada` es falso. El vehículo, una
+    -- subconsulta escalar por `vehiculos_pkey`: un `exists` dentro del `or` lo vuelve un SubPlan con hash que lee todos los vehículos que quien busca ve
+    -- (13.000: 98 ms) para un lead que tiene unos pocos.
     v_rutas := '(' || v_ruta || 'c.lead_id = $10 and (c.numero = $1 or public._sin_tildes(c.titulo) like $23'
-      || ' or exists (select 1 from public.vehiculos v where v.id = c.vehiculo_id and v.eliminado_en is null'
-      || ' and (public._sin_tildes(v.titulo) like $23 or public._sin_tildes(v.vin) like $23 or public._sin_tildes(v.lote) like $23)))'
+      || ' or coalesce((select true from public.vehiculos v where v.id = c.vehiculo_id and v.eliminado_en is null'
+      || ' and (public._sin_tildes(v.titulo) like $23 or public._sin_tildes(v.vin) like $23 or public._sin_tildes(v.lote) like $23)), false))'
       || v_filtros || ')';
   else
     v_rutas :=
