@@ -13,6 +13,11 @@ export const CONFIRMAR_CON_URL_DE_LA_PAPELERA: Record<string, ConfirmarConUrl> =
     abre: 'src/modules/cotizaciones/features/final/components/marcar-final-del-menu.tsx',
     senal: 'PANEL_MARCAR_FINAL',
   },
+  // Quitar la final: `?panel=quitar-final`.
+  'src/modules/cotizaciones/features/final/components/confirmar-quitar-final.tsx': {
+    abre: 'src/modules/cotizaciones/features/final/components/quitar-final-del-menu.tsx',
+    senal: 'PANEL_QUITAR_FINAL',
+  },
   // Aprobar una privada (la guardada, el listado, «De este vehículo» y comparar): `?panel=aprobar-privada&para=<id>&desde=<pantalla>`.
   'src/modules/cotizaciones/features/aprobada/components/aprobar-privada/confirmar-aprobar-privada.tsx':
     {

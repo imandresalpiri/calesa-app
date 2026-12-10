@@ -18,6 +18,7 @@ import {
   difiereAlAbrir,
   hojaSinAbierta,
   muestraElTotalGuardado,
+  seEdita,
   type HojaDeUnaGuardada,
 } from '../../../../entities/hoja-de-una-guardada'
 import { otroLado, type LadoDelPar, type ParDeHoja } from '../../../../entities/hoja-en-par'
@@ -242,7 +243,7 @@ export function PantallaDeUnParGuardado({
     distintos,
   })
   const vehiculoId = vehiculoNuevo ?? laAbierta.cotizacion.vehiculoId
-  const puedeGuardar = laAbierta.puedeGuardar && hojas[otroLado(abierta)].puedeGuardar
+  const puedeGuardar = seEdita(laAbierta) && seEdita(hojas[otroLado(abierta)])
   const deEncima = { hoja: laAbierta, comunesDistintos, personaId }
   const edicion = {
     guardado,

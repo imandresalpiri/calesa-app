@@ -13,6 +13,7 @@ const acciones = (): AccionesDeLaFila => ({
   compartir: vi.fn(),
   aprobar: vi.fn(),
   marcarFinal: vi.fn(),
+  quitarFinal: vi.fn(),
   cambiarPrivada: vi.fn(),
   favorita: vi.fn(),
   reportar: vi.fn(),

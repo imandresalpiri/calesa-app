@@ -22,7 +22,7 @@ type Props = {
   // Si la hoja tiene vehículo (aunque quien mira no lo vea): sin él, la barra dice «Sin vehículo».
   conVehiculo: boolean
   puedeVer: boolean
-  // `puede_guardar` de la base: el panel abre con el campo del título; sin él, la barra sólo muestra.
+  // Si la hoja se edita (`seEdita()`): el panel abre con el campo del título.
   puedeGuardar: boolean
   // Qué deja hacer la barra (`cambioDeVehiculo()`, traducido por la página): `cambiar` en una preventa, `ver_elegido` en una final, `solo_mostrar` para quien sólo ve.
   modo: ModoDeLaBarra

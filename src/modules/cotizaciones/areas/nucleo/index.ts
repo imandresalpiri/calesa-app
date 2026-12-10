@@ -78,6 +78,7 @@ export type {
   HojaDeUnaGuardada,
   LoGuardado,
 } from '../../entities/hoja-de-una-guardada'
+export { seEdita } from '../../entities/hoja-de-una-guardada'
 export type { DisenoDeHoja } from '../../entities/hoja'
 
 // La pantalla de cotizar (4.13-2): el primer cálculo que hace el servidor junto con la hoja, qué orígenes se cotizan, qué se ve al abrir y la URL. Los componentes salen por

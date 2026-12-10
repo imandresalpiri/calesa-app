@@ -6,6 +6,7 @@ import { RegistrarVisita } from '@/modules/buscador/pantallas/visita'
 import {
   CLAVE_DE_VEHICULO,
   leerHojaDeUnaGuardada,
+  seEdita,
   type HojaDeUnaGuardada,
 } from '@/modules/cotizaciones'
 import {
@@ -21,6 +22,7 @@ import { TarjetaDelVehiculoQuieta } from '@/modules/vehiculos/pantallas/cotizar'
 import type { Permisos } from '@/shared/lib/permisos'
 import { EstadoOcultoEnLive, EstadoVacio } from '@/shared/ui/estados'
 import { ConProveedorDeLaHoja } from '../con-proveedor-de-la-hoja'
+import { ConAyudasDeLaFinal } from '../final/con-ayudas-de-la-final'
 import {
   asesorQueMira,
   clienteDe,
@@ -99,7 +101,7 @@ async function leerAlrededor(
 }
 
 // Lo que sólo la página sabe de la tarjeta de «Vista previa»: lo guardado (título, número, vencimiento, último guardado), el cliente y el vehículo si quien
-// mira los ve, el asesor y los retoques con si quien mira la puede retocar (`puede_guardar` de la base).
+// mira los ve, el asesor y los retoques con si quien mira la puede retocar (`seEdita()`).
 function tarjetaDeLaGuardada(
   hoja: HojaDeUnaGuardada,
   {
@@ -120,7 +122,7 @@ function tarjetaDeLaGuardada(
     retoque: {
       retoques: hoja.cotizacion.tarjetaRetoques,
       actualizadoEn: hoja.cotizacion.actualizadoEn,
-      puedeRetocar: hoja.puedeGuardar,
+      puedeRetocar: seEdita(hoja),
     },
   }
 }
@@ -146,7 +148,7 @@ function reservaDeLaCabecera(hoja: HojaDeUnaGuardada) {
       cabecera={hoja.diseno.cabecera}
       modoElegido={hoja.cotizacion.modoTc}
       verTotalBs={hoja.cotizacion.verTotalBs}
-      deshabilitado={!hoja.puedeGuardar}
+      deshabilitado={!seEdita(hoja)}
     />
   )
 }
@@ -164,7 +166,7 @@ function ProveedoresDeLaGuardada({
       <ProveedorDeLaRanuraDeLaCabecera
         reservaDelVehiculo={<TarjetaDelVehiculoQuieta texto={vehiculo} />}
       >
-        {children}
+        <ConAyudasDeLaFinal>{children}</ConAyudasDeLaFinal>
       </ProveedorDeLaRanuraDeLaCabecera>
     </ProveedorDelMenuDeLaGuardada>
   )
@@ -238,8 +240,9 @@ async function Cotizacion({
               cliente={cliente?.nombre ?? null}
               vehiculo={vehiculo?.titulo ?? null}
               barra={barraDeLaCabecera(hoja, deLaHoja, delVehiculo, sesion.permisos)}
-              guardable={hoja.puedeGuardar}
+              guardable={seEdita(hoja)}
               reservaDeLaCabecera={reservaDeLaCabecera(hoja)}
+              principal={dibujarHuecos(HUECOS_DE_LA_GUARDADA, 'Principal', props)}
               acciones={dibujarHuecos(HUECOS_DE_LA_GUARDADA, 'Acciones', props)}
               insignias={dibujarHuecos(HUECOS_DE_LA_GUARDADA, 'Insignias', props)}
               privada={hoja.cotizacion.privada === true}

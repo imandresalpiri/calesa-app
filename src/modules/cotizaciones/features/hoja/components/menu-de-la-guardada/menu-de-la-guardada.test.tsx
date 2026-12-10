@@ -49,7 +49,8 @@ describe('MenuDeLaGuardada', () => {
         <Aporte
           aporte={{
             'vista-previa': accion(),
-            final: { ...accion(), motivo: 'Falta el vehículo.' },
+            final: accion(),
+            comprobante: { ...accion(), motivo: 'Falta el vehículo.' },
           }}
         />
         <MenuDeLaGuardada cotizacionId="c1" numero={12} />
@@ -60,7 +61,7 @@ describe('MenuDeLaGuardada', () => {
       'Vista previa',
       'Revisiones',
       '---',
-      'Marcar final…',
+      'Emitir comprobante…',
       'Falta el vehículo.',
       '---',
       'Favorita',
@@ -68,7 +69,7 @@ describe('MenuDeLaGuardada', () => {
       'Enviar a la papelera',
     ])
     expect(
-      screen.getByRole('menuitem', { name: 'Marcar final…' }).getAttribute('aria-disabled'),
+      screen.getByRole('menuitem', { name: 'Emitir comprobante…' }).getAttribute('aria-disabled'),
     ).toBe('true')
     expect(
       screen.getByRole('menuitemcheckbox', { name: 'Favorita' }).getAttribute('aria-checked'),

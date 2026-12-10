@@ -15,6 +15,7 @@ const DE_LA_LISTA: readonly ClaveDeAccionDeCotizacion[] = [
   'compartir',
   'aprobar',
   'final',
+  'quitar-final',
   'hacer-privada',
   'hacer-publica',
   'favorita',
@@ -51,10 +52,10 @@ describe('accionesDeCotizacion', () => {
     ).toEqual([['aprobar']])
   })
 
-  it('el «⋯» de la lista: compartir, aprobar y final, la marca privada, favorita y reportar, moderar y la papelera', () => {
+  it('el «⋯» de la lista: compartir, aprobar y marcar o quitar la final, la marca privada, favorita y reportar, moderar y la papelera', () => {
     expect(accionesDeCotizacion(deLaLista)).toEqual([
       ['compartir'],
-      ['aprobar', 'final'],
+      ['aprobar', 'final', 'quitar-final'],
       ['hacer-privada', 'hacer-publica', 'favorita', 'reportar'],
       ['invalidar', 'descartar', 'reactivar'],
       ['papelera'],
@@ -70,7 +71,6 @@ describe('accionesDeCotizacion', () => {
       'Vista previa',
       'Descargar PDF',
       'Revisiones',
-      'Marcar final…',
       'Emitir comprobante…',
       'Cotizar encima',
       'Hacer privada',

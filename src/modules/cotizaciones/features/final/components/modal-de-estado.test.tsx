@@ -14,7 +14,7 @@ const preventa = (permiso: boolean): EstadoDeLaCotizacion => ({
     { clave: 'cliente', cumplido: false },
     { clave: 'permiso', cumplido: permiso },
   ],
-  boton: permiso ? { motivo: null } : null,
+  boton: permiso,
 })
 
 function montar(estado: EstadoDeLaCotizacion, hayCambios = false) {

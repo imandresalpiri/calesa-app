@@ -11,6 +11,7 @@ import {
   difiereAlAbrir,
   hojaSinAbierta,
   muestraElTotalGuardado,
+  seEdita,
   type HojaDeUnaGuardada,
 } from '../../../entities/hoja-de-una-guardada'
 import { AvisoDeVersion } from '../../encima/components/aviso-de-version'
@@ -133,7 +134,7 @@ const otraLectura = (vistas: PropsDeLaHoja, props: PropsDeLaHoja) =>
   vistas.vehiculoNuevo !== props.vehiculoNuevo
 
 // El marco de la hoja de una cotización guardada (`/cotizaciones/[id]`, 4.15-3). La hoja calcula por SU cotización (nunca por un origen) y abre con lo guardado como lo tipeado,
-// así abrirla sin tocar nada no deja borrador. Quien no la puede guardar la lee en sólo lectura (P13). **Lo de hoy no siempre es lo guardado:** el recálculo usa las tablas de
+// así abrirla sin tocar nada no deja borrador. Quien no la puede guardar la lee en sólo lectura (P13), y una final la lee así cualquiera (`seEdita()`). **Lo de hoy no siempre es lo guardado:** el recálculo usa las tablas de
 // referencia y los datos del vehículo de hoy; si da otra cosa se dice y se muestra el total con que se guardó (C11, P2). Se decide una vez, al abrir: tipear después no lo cambia.
 // **Otro vehículo** (T315, `vehiculoNuevo`): la hoja calcula con él, guardar lo manda y el aviso de C11 no se dice (sería falso); el «Total guardado», sí. Elegir otro vuelve a
 // montar la hoja (`useRecalculo` lee su pedido una vez; el borrador repone lo tipeado) y «Recargar» lo suelta de la URL: nunca vuelve sobre otra versión.
@@ -186,9 +187,9 @@ export function PantallaDeUnaGuardada({
       abre={abre}
       alRecargar={lectura.recargar}
       encima={encimaDe(hoja, personaId)}
-      soloLectura={!hoja.puedeGuardar}
+      soloLectura={!seEdita(hoja)}
       deLoGuardado={{ calculo: calculoDeLaTarjeta, difiere: hayAviso }}
-      {...(hoja.puedeGuardar
+      {...(seEdita(hoja)
         ? {
             edicion: {
               guardado,
@@ -213,7 +214,7 @@ export function PantallaDeUnaGuardada({
           // Con otro vehículo, «cambió una tabla o un dato del vehículo» no sería cierto: sólo el «Total guardado».
           hayAviso={hayAviso && vehiculoNuevo === null}
           muestraElTotal={muestraElTotal}
-          puedeGuardar={hoja.puedeGuardar}
+          puedeGuardar={seEdita(hoja)}
         />
       }
     />

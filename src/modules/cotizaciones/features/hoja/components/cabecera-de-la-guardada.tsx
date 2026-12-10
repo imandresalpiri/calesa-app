@@ -41,6 +41,8 @@ type Props = {
   guardable: boolean
   // La cabecera quieta (`CabeceraQuieta`) que la ranura de la cabecera, junto a la barra, muestra antes de hidratar.
   reservaDeLaCabecera?: ReactNode
+  // Lo principal que un área suma a la fila de «Guardar» («Marcar final»), ya dibujado por la página.
+  principal?: ReactNode
   // Lo que las áreas suman al «⋯» (4.15-6b): sus líneas y sus diálogos, ya dibujados por la página; no dibujan nada a la vista.
   acciones?: ReactNode
   // Lo que un área suma después de la clase y de la vigencia (4.27-4): sus insignias, ya dibujadas por la página.
@@ -73,6 +75,7 @@ export function CabeceraDeLaGuardada({
   barra,
   guardable,
   reservaDeLaCabecera = null,
+  principal,
   acciones,
   insignias,
   privada = false,
@@ -98,7 +101,7 @@ export function CabeceraDeLaGuardada({
         <div className="ml-auto md:order-last md:ml-0">
           <MenuDeLaGuardada cotizacionId={id} numero={numero} />
         </div>
-        <AccionesDeLaCabecera guardable={guardable} />
+        <AccionesDeLaCabecera guardable={guardable} principal={principal} />
       </div>
       <RevisionesDeLaCotizacion cotizacionId={id} numero={numero} version={actualizadoEn} />
       {acciones}
@@ -127,13 +130,19 @@ export function CabeceraDeLaGuardada({
 }
 
 // Lo principal a la vista: el lugar de «Guardar» (lo llena la hoja por un portal) o, para quien no la puede guardar, «Sólo lectura» (P13); y «Compartir».
-function AccionesDeLaCabecera({ guardable }: { guardable: boolean }) {
+function AccionesDeLaCabecera({
+  guardable,
+  principal,
+}: {
+  guardable: boolean
+  principal: ReactNode
+}) {
   const compartir = useContext(ContextoDeLaVistaPrevia)?.compartir?.()
   const ponerRanura = useContext(ContextoDeLaRanura)
   return (
     <div
       data-acciones-de-la-cabecera=""
-      className="grid w-full auto-cols-fr grid-flow-col items-start gap-2 empty:hidden md:ml-auto md:flex md:w-auto"
+      className="flex w-full flex-wrap items-start gap-2 empty:hidden md:ml-auto md:w-auto [&>*]:flex-1 md:[&>*]:flex-none"
     >
       {guardable && ponerRanura !== null ? (
         <div ref={ponerRanura} className="grid min-h-11 md:min-h-8" />
@@ -144,6 +153,9 @@ function AccionesDeLaCabecera({ guardable }: { guardable: boolean }) {
         </p>
       )}
       {compartir}
+      {principal === undefined ? null : (
+        <div className="grid !basis-full md:!basis-auto">{principal}</div>
+      )}
     </div>
   )
 }

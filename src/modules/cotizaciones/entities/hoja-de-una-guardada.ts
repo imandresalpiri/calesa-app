@@ -83,6 +83,15 @@ export function hojaSinAbierta(diseno: DisenoDeHoja): HojaLista {
   return { ...diseno, estado: 'lista', abiertaEn: '', abierta: '' }
 }
 
+// Si la hoja se edita: la base dice si quien mira la puede guardar, y una final no se edita nunca (glosario: «Final bloqueada»). Comentar, adjuntar y enviar a la
+// papelera siguen con `puedeGuardar`.
+export function seEdita(hoja: {
+  cotizacion: Pick<CotizacionDeLaHoja, 'clase'>
+  puedeGuardar: boolean
+}): boolean {
+  return hoja.puedeGuardar && hoja.cotizacion.clase !== 'final'
+}
+
 const mismoTotal = (guardado: LoGuardado, recalculo: RespuestaDeRecalculo) =>
   guardado.totalUsd === recalculo.totales.usd
 

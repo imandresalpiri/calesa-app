@@ -130,6 +130,8 @@ export type PropsDeUnHuecoDeLaGuardada = {
 // `BajoLaCabecera`, entre la cabecera y la hoja (la línea de «De este vehículo»). Los llenan `final`, `aprobada`, `comprobantes`, `comentarios` y `papelera`; la página de
 // `src/app` los dibuja (`[id]/huecos-de-la-guardada.tsx`).
 export type HuecosDeLaGuardada = {
+  // Lo principal que un área deja a la vista en la fila de «Guardar» («Marcar final»).
+  Principal?: ComponentType<PropsDeUnHuecoDeLaGuardada>
   Acciones?: ComponentType<PropsDeUnHuecoDeLaGuardada>
   Insignias?: ComponentType<PropsDeUnHuecoDeLaGuardada>
   BajoLaCabecera?: ComponentType<PropsDeUnHuecoDeLaGuardada>

@@ -2,13 +2,13 @@ import {
   accionesDeModerar,
   leerMarcasDeLaPagina,
   motivoParaNoAprobar,
-  motivoParaNoMarcar,
   ofertaDePrivada,
   puedeAprobar,
   puedeEnviarLaCotizacion,
   puedeGuardarDesdeElListado,
   puedeMarcarLaFinal,
   puedeModerarLaCotizacion,
+  puedeQuitarLaFinal,
   type CotizacionDelListado,
   type MarcasDeUnaFila,
   type LecturaDelServidor,
@@ -43,7 +43,10 @@ export function ofertasDeLaFila(
     ofertas['aprobar'] = { motivo: motivoParaNoAprobar(fila, marcas) }
   }
   if (puedeMarcarLaFinal(fila, permisos)) {
-    ofertas['final'] = { motivo: motivoParaNoMarcar(fila, puedeGuardar) }
+    ofertas['final'] = { motivo: null }
+  }
+  if (puedeQuitarLaFinal(fila, permisos)) {
+    ofertas['quitar-final'] = { motivo: null }
   }
   // Sólo quien la creó la hace privada o pública (la base lo exige): una final o la aprobada, apagada con su motivo.
   const privada = ofertaDePrivada({

@@ -72,6 +72,8 @@ describe('ofertasDeLaFila', () => {
   it('una final no se vuelve a marcar, y la ya aprobada no se vuelve a aprobar', () => {
     const permisos = [concesion('cotizaciones.aprobar'), concesion('cotizaciones.final.gestionar')]
     expect(ofrece(permisos, { ...fila, clase: 'final' })).not.toContain('final')
+    expect(ofrece(permisos, { ...fila, clase: 'final' })).toContain('quitar-final')
+    expect(ofrece(permisos)).not.toContain('quitar-final')
     expect(ofrece(permisos, { ...fila, aprobada: true })).not.toContain('aprobar')
     expect(ofrece(permisos)).toEqual(expect.arrayContaining(['aprobar', 'final']))
   })
@@ -95,7 +97,9 @@ describe('ofertasDeLaFila', () => {
       }),
     ).toContain('invalidar')
   })
+})
 
+describe('ofertasDeLaFila: la papelera y lo apagado', () => {
   it('la papelera: quien edita lo suyo la ve en lo suyo y no en lo ajeno', () => {
     const propios = [concesion('cotizaciones.editar', ORIGEN, 'propios')]
     expect(ofrece(propios, { ...fila, creadoPor: YO })).toContain('papelera')
@@ -103,14 +107,14 @@ describe('ofertasDeLaFila', () => {
     expect(ofrece([concesion('cotizaciones.editar', ORIGEN)])).toContain('papelera')
   })
 
-  it('«Aprobar» y «Marcar final» se ven apagadas con su motivo cuando falta lo que piden', () => {
+  it('«Aprobar» se ve apagada con su motivo; lo que le falte a «Marcar final» se elige en su diálogo', () => {
     const permisos = [concesion('cotizaciones.aprobar'), concesion('cotizaciones.final.gestionar')]
     const sinVehiculo = ofertasDeLaFila({ ...fila, vehiculoId: null }, marcas, {
       permisos,
       usuarioId: YO,
     })
     expect(sinVehiculo.aprobar?.motivo).toBe('Para aprobarla, asígnale un vehículo.')
-    expect(sinVehiculo.final?.motivo).toMatch(/elige el vehículo|le falta el vehículo/)
+    expect(sinVehiculo.final).toEqual({ motivo: null })
     const invalida = ofertasDeLaFila(
       fila,
       { ...marcas, estado: 'invalida' },

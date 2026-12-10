@@ -3,12 +3,12 @@
 import { pedidoDe } from '@/shared/lib/acciones-del-aviso'
 import { puede, type Permisos } from '@/shared/lib/permisos'
 import type { CotizacionDeLaHoja } from '../hoja-de-una-guardada'
-import { motivoParaNoMarcar, puedeMarcarLaFinal } from './acceso'
+import { puedeMarcarLaFinal } from './acceso'
 
 export const TEXTOS_DEL_ESTADO = {
   titulo: 'Estado de la cotización',
   preventa:
-    'Es una preventa: una cotización que todavía puede cambiar. Para hacerla final, guárdala y márcala final.',
+    'Es una preventa: una cotización que todavía puede cambiar. Al marcarla final, lo que le falte lo eliges ahí.',
   requisitos: 'Para hacerla final',
   vehiculo: 'Vehículo',
   cliente: 'Cliente',
@@ -36,8 +36,8 @@ export type EstadoDeLaCotizacion =
   | {
       clase: 'preventa'
       requisitos: RequisitoParaSerFinal[]
-      // «Marcar final…»: sólo en una guardada y con el permiso; `motivo` = por qué está apagado.
-      boton: { motivo: string | null } | null
+      // «Marcar final…»: sólo en una guardada y con el permiso.
+      boton: boolean
     }
   | { clase: 'final'; marca: MarcaDeFinal | null }
 
@@ -65,14 +65,13 @@ export function estadoDeUnaNueva(
       elegido.cliente,
       puede(permisos, 'cotizaciones.final.gestionar', elegido.origenId),
     ),
-    boton: null,
+    boton: false,
   }
 }
 
 export function estadoDeUnaGuardada(
   cotizacion: Pick<CotizacionDeLaHoja, 'clase' | 'origenId' | 'vehiculoId' | 'leadId'>,
   permisos: Permisos,
-  puedeGuardar: boolean,
   marca: MarcaDeFinal | null,
 ): EstadoDeLaCotizacion {
   if (cotizacion.clase === 'final') {
@@ -82,11 +81,11 @@ export function estadoDeUnaGuardada(
   return {
     clase: 'preventa',
     requisitos: requisitos(cotizacion.vehiculoId !== null, cotizacion.leadId !== null, permiso),
-    boton: permiso ? { motivo: motivoParaNoMarcar(cotizacion, puedeGuardar) } : null,
+    boton: permiso,
   }
 }
 
-// Con cambios sin guardar no se marca: se marcaría lo de antes. Lo que le falta a la cotización va primero.
-export function motivoDelBotonDeMarcar(motivo: string | null, hayCambios: boolean): string | null {
-  return motivo ?? (hayCambios ? TEXTOS_DEL_ESTADO.conCambios : null)
+// Con cambios sin guardar no se marca desde aquí: se marcaría lo de antes.
+export function motivoDelBotonDeMarcar(hayCambios: boolean): string | null {
+  return hayCambios ? TEXTOS_DEL_ESTADO.conCambios : null
 }
