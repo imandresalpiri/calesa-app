@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { fallo, type ErrorApp, type Resultado } from '@/shared/lib/errores'
 import { leerCursor, TOPE_DE_ESTE_VEHICULO } from '@/shared/lib/paginacion'
 import { leerDeEsteVehiculo } from '../../../areas/aprobada/composicion.client'
@@ -33,10 +33,23 @@ const SIN_LEER: Estado = {
 
 const NO_PUDIMOS = 'No pudimos cargar las cotizaciones de este vehículo.'
 
+// Llama a `alCambiar` cuando `version` deja de ser la última vista (no en el primer montaje).
+function useAlCambiarLaVersion(version: string | undefined, alCambiar: () => void): void {
+  const vista = useRef(version)
+  const avisar = useEffectEvent(alCambiar)
+  useEffect(() => {
+    if (vista.current !== version) {
+      vista.current = version
+      avisar()
+    }
+  }, [version])
+}
+
 // Las páginas de «De este vehículo», de a `TAMANO_DE_ESTE_VEHICULO` por cursor y hasta `TOPE_DE_ESTE_VEHICULO`, con la aprobada primero. La forma es la de
 // `usePaginasDelHistorial`: una respuesta que ya no es la del último pedido (otro «Ver más», una relectura, el componente ya no está, el primer montaje de
-// `StrictMode`) se descarta, y ese `ultimo` (que sólo crece) es el único guardián. Con `actual` (la cotización que se mira), ésa va primero.
-export function useDeEsteVehiculo(vehiculoId: string, actual?: string) {
+// `StrictMode`) se descarta, y ese `ultimo` (que sólo crece) es el único guardián. Con `actual` (la cotización que se mira), ésa va primero; con otra `version`
+// suya (se guardó, se marcó o se quitó la final) lo leído es viejo y se relee.
+export function useDeEsteVehiculo(vehiculoId: string, actual?: string, version?: string) {
   const [estado, setEstado] = useState<Estado>(SIN_LEER)
   const ultimo = useRef(0)
   // Lo que pidió el último pedido (nulo = la primera página): «Reintentar» vuelve a pedir eso, también tras una relectura que falló.
@@ -82,6 +95,12 @@ export function useDeEsteVehiculo(vehiculoId: string, actual?: string) {
       })
       .catch(() => undefined)
   }
+
+  useAlCambiarLaVersion(version, () => {
+    if (estado.leido || estado.cargando) {
+      leer(null)
+    }
+  })
 
   const aLaVista = filasALaVista(estado, actual)
   const enElTope = estado.siguiente !== null && aLaVista.length >= TOPE_DE_ESTE_VEHICULO

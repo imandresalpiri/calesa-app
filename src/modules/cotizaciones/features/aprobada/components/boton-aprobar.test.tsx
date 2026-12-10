@@ -137,3 +137,23 @@ describe('BotonAprobar › una privada', () => {
     })
   })
 })
+
+describe('BotonAprobar con otra lectura de la página', () => {
+  it('con otra lectura de la página manda lo leído: marcar la final la deja «Aprobada»', () => {
+    const boton = (aprobada: boolean, actualizadoEn: string) => (
+      <BotonAprobar
+        id={ID}
+        numero={7}
+        actualizadoEn={actualizadoEn}
+        aprobada={aprobada}
+        motivo={null}
+      />
+    )
+    const { rerender } = render(boton(false, VERSION), { wrapper: withNuqsTestingAdapter() })
+    rerender(boton(true, '2026-11-14T11:00:00.000001+00:00'))
+    expect(screen.getByText('Aprobada')).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
+    rerender(boton(false, '2026-11-14T12:00:00.000001+00:00'))
+    expect(screen.getByRole('button', { name: 'Aprobar' })).toBeTruthy()
+  })
+})
