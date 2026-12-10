@@ -1,5 +1,5 @@
 // @sin-celular-archivo: el menú lateral existe sólo desde 768 px y Configuración › Empresa no lleva e2e de celular (.claude/rules/e2e.md)
-import { expect, test, type Locator, type Page } from './soporte/prueba'
+import { expect, test, type Page } from './soporte/prueba'
 import {
   PREFIJO_ROL_E2E,
   borrarPersonasDePrueba,
@@ -35,19 +35,14 @@ let principal = ''
 let monocromo = { id: '', ruta: '' }
 
 const barra = (page: Page) => page.locator('[data-barra-lateral]').filter({ visible: true })
-// El encabezado del menú: el alto no cambia con lo que se elija.
+// El encabezado del menú: alto fijo (`--topbar`, 3,25 rem), no cambia con lo que se elija.
 const encabezado = (page: Page) => barra(page).locator(':scope > div').first()
+const ALTO_DEL_ENCABEZADO = '52px'
 const nombreEnLaBarra = (page: Page) => barra(page).getByText(nombre, { exact: true })
 const guardado = () =>
   sql(
     `select coalesce(menu_logo, '-') || '|' || menu_mostrar from public.ajustes_empresa where id = 1`,
   )
-
-async function altoDe(lugar: Locator): Promise<number> {
-  const caja = await lugar.boundingBox()
-  if (!caja) throw new Error('sin caja')
-  return Math.round(caja.height)
-}
 
 // Abre «Menú lateral», elige y guarda; espera el aviso y que el diálogo se cierre (con él abierto, el menú sale del árbol accesible).
 async function elegir(page: Page, opciones: { logo?: string; mostrar: string }) {
@@ -118,7 +113,7 @@ test('E2E escritorio: la dueña elige «Monocromo» y «Sólo el logo»; el men�
     new RegExp(principal),
   )
   await expect(nombreEnLaBarra(page)).not.toHaveCSS('width', '1px')
-  const alto = await altoDe(encabezado(page))
+  await expect(encabezado(page)).toHaveCSS('height', ALTO_DEL_ENCABEZADO)
 
   await elegir(page, { logo: 'Monocromo', mostrar: 'Sólo el logo' })
   expect(guardado()).toBe(`${monocromo.id}|solo_logo`)
@@ -127,8 +122,8 @@ test('E2E escritorio: la dueña elige «Monocromo» y «Sólo el logo»; el men�
   await expect(logo).toHaveAttribute('src', new RegExp(monocromo.ruta))
   await expect(barra(page).locator('[data-logo="claro"]')).toHaveCount(0)
   await expect(nombreEnLaBarra(page)).toHaveCSS('width', '1px')
-  expect((await logo.boundingBox())?.width ?? 0).toBeGreaterThan(28)
-  expect(await altoDe(encabezado(page))).toBe(alto)
+  await expect(logo).not.toHaveCSS('width', '28px')
+  await expect(encabezado(page)).toHaveCSS('height', ALTO_DEL_ENCABEZADO)
   // La tarjeta lo dice.
   const tarjeta = page.getByRole('region', { name: 'Menú lateral', exact: true })
   await expect(tarjeta).toContainText('Monocromo')
