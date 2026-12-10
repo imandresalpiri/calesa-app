@@ -15,13 +15,13 @@ type Props = {
   sobreLaFoto?: ReactNode
   // Lo que va al lado de la situación (si está en la vitrina).
   insignias?: ReactNode
-  // Los enlaces cortos (logística, repuestos), en la línea de la situación.
+  // Los enlaces cortos (logística, repuestos), como botones secundarios en su línea.
   enlaces?: ReactNode
 }
 
 // La cabecera de la ficha de un vehículo, arriba de la columna izquierda: la foto con su tira de miniaturas y, sobre su esquina, la vitrina y el «⋯»
-// (como en la tarjeta de la lista; tocar la foto abre la ficha completa); debajo el título, el número, el origen, la situación y los enlaces cortos. La fase se muestra y no se cambia acá
-// (se mueve desde logística).
+// (como en la tarjeta de la lista; tocar la foto abre la ficha completa); debajo el título, una línea con el número, el origen y la situación como insignia, y los
+// enlaces cortos. La fase se muestra y no se cambia acá (se mueve desde logística).
 export function CabeceraDeVehiculo({
   vehiculo,
   origen,
@@ -42,26 +42,26 @@ export function CabeceraDeVehiculo({
           ) : null
         }
       />
-      <div className="grid min-w-0 gap-1.5">
-        <h1 className="text-(length:--text-xl) font-semibold break-words text-(--color-ink)">
+      <div className="grid min-w-0 gap-2">
+        <h1 className="text-(length:--text-xl) leading-tight font-semibold break-words text-(--color-ink)">
           {vehiculo.titulo}
         </h1>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-(length:--text-sm) text-(--color-ink-soft)">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-(length:--text-sm) text-(--color-ink-soft)">
+          <BadgeDeSituacion situacion={vehiculo.situacion} fase={fase} />
+          {insignias}
           <span className="tabular-nums">#{vehiculo.numero}</span>
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex min-w-0 items-center gap-1.5">
             <span
               aria-hidden
-              className="size-2.5 rounded-full"
+              className="size-2.5 shrink-0 rounded-full"
               style={{ backgroundColor: origen.color }}
             />
             {origen.nombre}
           </span>
-        </p>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-(length:--text-sm)">
-          <BadgeDeSituacion situacion={vehiculo.situacion} fase={fase} />
-          {insignias}
-          {enlaces}
         </div>
+        {enlaces ? (
+          <div className="flex flex-wrap items-center gap-2 empty:hidden">{enlaces}</div>
+        ) : null}
       </div>
     </header>
   )
