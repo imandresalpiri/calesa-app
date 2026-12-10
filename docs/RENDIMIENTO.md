@@ -318,7 +318,7 @@ abrirse).
 - **Lista de una fase:** `logistica_cadena_columna()`, `TAMANO_DE_LA_FASE` por `(fase_desde, id)`; nada por fila. Lote de mover ≤ 200
   (`TOPE_DEL_LOTE`) en una llamada.
 - **Bandeja del día:** `logistica_bandeja_grupo()`, `p_origen` obligatorio, un índice por grupo; `PRIMERAS_DE_LA_BANDEJA` con conteo hasta
-  `TOPE_DE_LA_BANDEJA`, página `TAMANO_DE_LA_BANDEJA`; lo fechado para a las 2.000 (`cortada`), trabados evalúa 200.
+  `TOPE_DE_LA_BANDEJA`, página `TAMANO_DE_LA_BANDEJA`; lo fechado para a las 2.000 (`cortada`), trabados evalúa 200. La portada, sólo de lo devuelto.
 - Mide `medir-logistica.sql` (300.000 vivos, pesimista sin VACUUM).
 - **Página de la unidad** (`/logistica/vehiculo/[id]`), en el servidor y en paralelo: la unidad, `leerVehiculo`, las pasadas
   (`TOPE_DE_PASADAS` + 1 por `historial_fases_vehiculo_idx`) y un resumen acotado por tarjeta tras su `Suspense` (50 + 1; la última nota
