@@ -195,10 +195,11 @@ Mide `medir-escala.sql` salvo que se diga otro.
 - Dato del vehículo en la hoja: una `cotizacion_tabla` por tabla, recordada 5 min (`memoriaDeLectura()`); ≤ `TOPE_DE_OPCIONES` opciones.
 - «Cotizaciones de este vehículo» de `/vehiculos/[id]`: `TARJETAS_EN_LA_FICHA` + la aprobada, al acercarse
   (`e2e/vehiculos-cotizaciones.spec.ts`). **«De este vehículo»** (`cotizaciones_de_este_vehiculo()`): `TAMANO_DE_ESTE_VEHICULO` + 1 por
-  `cotizaciones_vehiculo_creado_idx`, la aprobada por `cotizaciones_aprobadas_pkey`, hasta `TOPE_DE_ESTE_VEHICULO`
+  `cotizaciones_vehiculo_creado_idx`, la aprobada por `cotizaciones_aprobadas_pkey` y la que se mira por `cotizaciones_pkey`, hasta `TOPE_DE_ESTE_VEHICULO`
   (`medir-cotizaciones-de-este-vehiculo.sql`, `e2e/cotizaciones-de-este-vehiculo.spec.ts`).
 - Revisiones de una guardada (`e2e/cotizar-guardada-revisiones.spec.ts`): cursor `p_antes` por `cotizaciones_revisiones_cotizacion_idx`;
-  no envolver cada cambio en otro `<span>`. Los nombres de un cambio de vehículo, una lectura por página.
+  no envolver cada cambio en otro `<span>`. Los nombres de un cambio de vehículo, una lectura por página. El tope de nodos cuenta el
+  «Restaurar esta…» de cada fila (20 filas: 260; tope 273).
   «Ir a una fecha» (`medir-cotizacion-revisiones-fecha.sql`) por `cotizaciones_revisiones_cotizacion_creado_idx`; supone que el id crece
   con `creado_en` (`docs/PENDIENTES.md`). Restaurar una revisión lee ≤ 501 revisiones por el mismo índice (más atrás, 22023); los nombres de
   los leads de una página, por `leads_pkey` (≤ 2 por revisión).

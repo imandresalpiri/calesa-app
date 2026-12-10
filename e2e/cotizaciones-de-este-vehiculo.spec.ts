@@ -226,9 +226,11 @@ test('E2E la que se mira va primero aunque no entre en la primera página; con u
   const s = await sembrar('De este E8', 12)
   const [vieja = '', segunda = ''] = s.ids
   // La más antigua ya es la aprobada: se vuelve final sin pasar por marcar (que mandaría las demás a la papelera).
-  sql(
-    `set session_replication_role = replica; update public.cotizaciones set clase = 'final' where id = ${literal(vieja)}::uuid;`,
-  )
+  sql(`
+    begin;
+    set local session_replication_role = replica;
+    update public.cotizaciones set clase = 'final' where id = ${literal(vieja)}::uuid;
+    commit;`)
   await abrir(page, t.duena, `/cotizaciones/${segunda}`)
   await page.getByRole('heading', { name: 'De este vehículo', level: 2 }).scrollIntoViewIfNeeded()
   await expect(filas(page).first()).toHaveAttribute('data-esta', '')
