@@ -212,10 +212,12 @@ radios que guardan al elegir, `menu.accion_rapida`). Una que ya no puede hacer s
     debajo, todos los datos en «Datos principales», «Precio» y los grupos del origen (sin grupos, «Datos»), lo vacío «—» al final; un texto
     largo, 6 líneas y «Ver todo». Fuera de la ficha, **«Abrir en Vehículos»** principal a lo ancho. «Sin fotos» y «No se pudo cargar la
     ficha» (con «Reintentar») miden lo mismo.
-  - **Cotizaciones del lead y del vehículo** (bloque): **fila de tarjetas** (glosario) de las **últimas 10** que se ven (en el vehículo, la
-    aprobada primero) y «Ver más» (`/cotizaciones?lead=` o `?vehiculo=`); un clic abre el resumen (`?cotizacion=`). En el vehículo,
-    **«Aprobar esta»** (`cotizaciones.aprobar`) y casillas para **«Comparar»** 2 o 3. La imagen y el «⋯» de cada tarjeta, como en
-    `/cotizaciones`.
+  - **Cotizaciones del lead y del vehículo** (bloque): **fila de tarjetas** (glosario) de **10** que se ven y «Ver más»
+    (`/cotizaciones?lead=` o `?vehiculo=`); un clic abre el resumen (`?cotizacion=`). Sobre la imagen, «Final» (con candado y borde),
+    «Aprobada» o «Final · Aprobada»; una final inválida, nada. La **cotización destacada** va en la **ranura** a la izquierda, que no se
+    desliza (sin ancho, arriba); sin final ni aprobada, no hay. En el lead: sus finales, las aprobadas y el resto por fecha; bajo la
+    ranura, «+N finales» (`&clase=final`; «+1 final», «9+»); con la lupa, sin ranura. En el vehículo, **«Aprobar esta»**
+    (`cotizaciones.aprobar`) y casillas para **«Comparar»** 2 o 3. La imagen y el «⋯», como en `/cotizaciones`, con «Marcar final…» segunda.
   - **De este vehículo** (bloque de la guardada y pestaña del resumen): las del mismo vehículo que se ven; **la que se mira va primera**
     (fondo de selección, borde y «Esta · la que estás viendo»), después la final o aprobada y el resto; de a 10 hasta 100 («Ver todas en
     Cotizaciones»). Insignias «Aprobada», «Final», «Vencida»; «Aprobar esta» (una inválida no, una vencida sí; con una final, apagada:
