@@ -108,11 +108,8 @@ test('dar de alta un vehículo en Corea, con los valores por defecto y los atajo
   await expect(page.getByRole('heading', { name: 'Kia Seltos 2022', level: 1 })).toBeVisible()
   await expect(aLaVista(page.getByText('Sin fase'))).toBeVisible()
   await expect(aLaVista(page.getByText('KNDEU2AA5N7123456'))).toBeVisible()
-  // El resto de la ficha, en la ficha completa («Ver más» de «Datos principales»).
-  await page
-    .getByRole('region', { name: 'Datos principales' })
-    .getByRole('button', { name: 'Ver más' })
-    .click()
+  // El resto de la ficha, en la ficha completa: sin fotos, el marco vacío es el botón que la abre.
+  await page.getByRole('button', { name: 'Ver la ficha de Kia Seltos 2022' }).click()
   const completa = page.getByRole('dialog', { name: 'Kia Seltos 2022' })
   await expect(completa.getByText('Verde', { exact: true })).toBeVisible()
   await expect(completa.getByText('Automática', { exact: true })).toBeVisible()
