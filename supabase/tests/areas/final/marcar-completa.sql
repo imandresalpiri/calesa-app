@@ -7,7 +7,7 @@
 --   M2. Sin vehículo y con `p_vehiculo`: `diff.vehiculo_id` (de nulo a él); ni el título ni los totales cambian; es la aprobada del vehículo.
 --   M3. Lo que falta sin parámetro: 22023 `hint lead` (primero) o `hint vehiculo`, y nada cambia.
 --   M4. Uno distinto del que ya tiene: 22023 `hint ya_tiene` (lead y vehículo); el mismo se acepta.
---   M5. El lead pedido fuera de la cartera o en la papelera: 42501, como uno inexistente; el vehículo de otro origen: 22023 `detail vehiculo_de_otro_origen`; uno que no
+--   M5. El lead pedido fuera de la cartera o en la papelera: 42501 `hint lead`, como uno inexistente; el vehículo de otro origen: 22023 `detail vehiculo_de_otro_origen`; uno que no
 --       ve: 42501; uno vinculado a otro lead: 23514. Nada cambia.
 --   M6. Hermanas sin lead ni vehículo: las dos quedan con lo completado (la invariante de hermanas se cumple) y la hermana va a la papelera.
 
@@ -213,20 +213,20 @@ begin
   -- El lead: sin lead y con uno de la cartera de otra; con uno en la papelera.
   c := pg_temp.mfc_cot(m, e, null, v); antes := pg_temp.mfc_foto(c);
   ajeno := pg_temp.mfc_lead(otra);
-  perform pg_temp.mfc_da_error('un lead ajeno', pg_temp.mfc_marcar(m, c, ajeno, null), '42501', 'No encontramos este lead o no tienes acceso.');
+  perform pg_temp.mfc_da_error('un lead ajeno', pg_temp.mfc_marcar(m, c, ajeno, null), '42501', 'No encontramos este lead o no tienes acceso.', 'lead');
   borrado := pg_temp.mfc_lead(m);
   insert into public.lotes_papelera (tipo, creado_por) values ('leads', m) returning id into v_lote;
   update public.leads set eliminado_en = now(), eliminado_por = m, lote_papelera_id = v_lote where id = borrado;
-  perform pg_temp.mfc_da_error('un lead en la papelera', pg_temp.mfc_marcar(m, c, borrado, null), '42501', 'No encontramos este lead o no tienes acceso.');
+  perform pg_temp.mfc_da_error('un lead en la papelera', pg_temp.mfc_marcar(m, c, borrado, null), '42501', 'No encontramos este lead o no tienes acceso.', 'lead');
   if pg_temp.mfc_foto(c) is distinct from antes then raise exception 'un lead rechazado cambió algo: % → %', antes, pg_temp.mfc_foto(c); end if;
   -- El vehículo: de otro origen, que no se ve, vinculado a otro lead.
   d := pg_temp.mfc_cot(m, e, l, null); antes_d := pg_temp.mfc_foto(d);
   perform pg_temp.mfc_da_error('de otro origen', pg_temp.mfc_marcar(m, d, null, pg_temp.mfc_vehiculo(pg_temp.mfc_origen())), '22023',
     'El vehículo no es del origen de esta cotización.', 'vehiculo', 'vehiculo_de_otro_origen');
-  perform pg_temp.mfc_da_error('uno inexistente', pg_temp.mfc_marcar(m, d, null, gen_random_uuid()), '42501', 'No tienes acceso a este vehículo.');
+  perform pg_temp.mfc_da_error('uno inexistente', pg_temp.mfc_marcar(m, d, null, gen_random_uuid()), '42501', 'No tienes acceso a este vehículo.', 'vehiculo');
   ciega := pg_temp.mfc_persona(array['cotizaciones.ver', 'cotizaciones.editar', 'cotizaciones.final.gestionar', 'leads.ver', 'leads.editar']);
   perform pg_temp.mfc_da_error('quien no ve vehículos', pg_temp.mfc_marcar(ciega, pg_temp.mfc_cot(ciega, e, pg_temp.mfc_lead(ciega), null), null, v), '42501',
-    'No tienes acceso a este vehículo.');
+    'No tienes acceso a este vehículo.', 'vehiculo');
   update public.vehiculos set lead_id = ajeno where id = v;
   perform pg_temp.mfc_da_error('de otro lead', pg_temp.mfc_marcar(m, d, null, v), '23514',
     'Este vehículo está vinculado a otro lead. Desvincúlalo antes de marcar la final.');
