@@ -182,6 +182,7 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`.
 
 - **El embudo de la ficha se arrastra con mouse y teclado, no con el dedo**: pelearía con el desplazamiento y «Mover a» ya existe. Sin conteos por columna (serían totales).
 - **La ficha del lead: lo secundario en modales y en el «⋯»**, éste en la fila del nombre (flotando taparía un nombre largo al 200 %); «Compartir acceso» copia el código (la clave no se conoce después). Descartados: pestañas, tres columnas y «Vehículos» aparte de Relacionados.
+- **La pastilla de «Seguimiento» se cuenta aparte** (sólo ids, hasta 99): `lead_seguimientos()` corta en 50 y lo cargado es una ventana que crece y se encoge sin que cambie cuántos hay.
 - **La ficha en dos columnas: la página quieta, cada columna por dentro**; el alto lo sabe el marco compartido. Descartadas columnas `sticky`.
 - **El trabajo a la izquierda y los datos a la derecha** (3/5 y 2/5): el seguimiento pide ancho. Lo coloca la grilla sin mover el DOM (Tab recorre la derecha antes). Descartados invertir el DOM y `order` (en el celular los bloques irían antes de saber de quién es la ficha).
 - **El kanban de `/leads` (`?vista=embudo`) no se arrastra** («Mover a…»). Las vistas guardadas recuerdan `?vista=` sólo si la persona lo eligió.
