@@ -519,7 +519,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Override descartado** — `overrides_descartados`: valor del usuario no aplicado.
 - **Interruptor (de la hoja)** — ítem `interruptor` sobre un nodo `bandera`.
 - **Atajos** — ítem `atajos`: chips que eligen una fila de una tabla.
-- **Color (del catálogo)** — `tonos` / `tono_*()`: color de la empresa, nombrado por clave. En la interfaz nunca «tono».
+- **Color (del catálogo)** — `tonos` / `tono_*()`: color de la empresa, nombrado por clave. En la interfaz nunca «tono». Lo nombran un grupo,
+  la cabecera, una sección o una celda (el de una celda pisa al de su grupo sólo en la hoja).
 - **Planilla EE. UU.** — `origenes.clave = 'planilla_usa'`: origen de ejemplo.
 - **Transporte (tabla por ruta)** — `transporte_usa_bolivia`, `transporte_usa_chile`: tarifa por tipo.
 - **Semilla del cotizador** — `supabase/semillas/cotizador-*.sql`: el cotizador de la demo (`pnpm semilla:cotizador`).

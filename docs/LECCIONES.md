@@ -39,6 +39,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Cambiar argumentos o retorno: `drop` + `create` (parámetro nuevo al final, con default), o quedan dos sobrecargas; repite `revoke`/`grant`.
 - Cruza las funciones que redefine tu migración con las de `main` y de los PR de delante (también `"public"."x"`): la que corre después borra lo de la otra sin conflicto en git.
 - Trigger cuyo `when` nombra `old`: no puede ser de `insert`, se parte.
+- Función IMMUTABLE que sostiene un índice de expresión (`_tonos_del_diseno()`): al cambiarla, `reindex` de ese índice en la misma migración; el índice guarda lo que devolvía la vieja.
 - Columna sólo visual (posición de una caja): `when` en `trg_auditar_cambio` y `trg_actualizado_en`, `update of` en `web_revalidar`.
 - Permiso nuevo o `aplicado_en` cambiado: también en `supabase/seed.sql` (lo pisa con `on conflict … do update`); re-ejecuta la migración sobre la base sembrada.
 - La nube puede tener otros valores: valida en la RPC; un `check` nuevo nace `not valid` y se valida aparte.

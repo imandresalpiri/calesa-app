@@ -281,7 +281,8 @@ ver_total_bs_por_defecto?, modos_visibles?}, secciones[], tarjeta_total: {nodo, 
   como bloques (`ayudaEnBloques()`, espejo `_diseno_bloques_de_la_ayuda()`).
 - **El aspecto** (`docs/GLOSARIO.md` › «Aspecto»): claves planas de escalas cerradas; lo dibuja la hoja, no el PDF ni la tarjeta.
 - **`tarjeta_total`:** el total y sus `secundarios` (`aparte`). Un nodo aparece a lo sumo una vez; nivel efectivo: el del ítem, el de su
-  sección o `todos`. El diseño no lleva `solo_en`. **El tono de una celda es el de su grupo** (`definicion.grupos[].tono`).
+  sección o `todos`. El diseño no lleva `solo_en`. **El tono de una celda:** su `tono` (del catálogo) o, sin él, el de su grupo
+  (`definicion.grupos[].tono`); sólo en la hoja, no en la tarjeta ni el PDF. Lo resuelven `_cotizacion_hoja()` y su espejo `celdaDe()` (el lienzo).
 
 ### Las reglas
 
@@ -289,8 +290,8 @@ ver_total_bs_por_defecto?, modos_visibles?}, secciones[], tarjeta_total: {nodo, 
 `MAXIMO_DE_ITEMS_DEL_DISENO`, `_diseno_maximo_de_items()`: el borrador lo admite, publicar no); **después las reglas cruzadas** (lista en
 `entities/motivos-de-diseno.ts`; `donde` = nodo, sección, modo, grupo o `cabecera`), en pasadas de orden fijo que fija el juego común: modos,
 lo que la cabecera trae por defecto, secciones con las piezas `total` y `vehiculo` y **la geometría** (`validar-diseno-rejilla.ts`:
-`pieza_fuera_de_la_rejilla`, `piezas_se_pisan`), tarjeta, atajos, cobertura, `tono_inexistente` y la ayuda (`revisarAyudas()`, espejo
-`_diseno_ayudas()`). No obvias:
+`pieza_fuera_de_la_rejilla`, `piezas_se_pisan`), tarjeta, atajos, cobertura, `tono_inexistente` (grupos, cabecera, secciones y celdas) y la
+ayuda (`revisarAyudas()`, espejo `_diseno_ayudas()`). No obvias:
 
 - `ayuda_enlace_no_https`: `URL_DE_ENLACE` (`^https://[!-~]+$`), la misma clase en JS y en Postgres.
 - `ayuda_tabla_inexistente` y `ayuda_columna_inexistente` corren **sólo con el catálogo** (publicar a mano, `_tablas_del_catalogo()`); en el
@@ -307,14 +308,15 @@ la definición llega ya validada.
   `formulas_publicada_con_diseno`). `_diseno_en_rejilla()` la llaman primero `_diseno_forma()`, `validar_diseno()` y `_cotizacion_hoja()`.
 - **Guardar** valida sólo la forma del diseño. **Publicar** (`formula_publicar()` →
   `_publicar_formula()`; el ⚙ y revertir → `_publicar_version()`): borrador `for update`, tonos `for key share` (`_tonos_de_grupos()`,
-  `_tonos_del_diseno()`), validación entera (`_preparar_publicacion()`) y compila `visibilidad`. `validar_diseno()` lee las secciones una
-  vez a una variable (un jsonb TOAST se relee en cada `->`).
+  `_tonos_del_diseno()`, que cuenta también las celdas), validación entera (`_preparar_publicacion()`) y compila `visibilidad`.
+  `validar_diseno()` lee las secciones una vez a una variable (un jsonb TOAST se relee en cada `->`).
 - **Una clave nueva del aspecto de la sección** va en el Zod (`entities/diseno.ts`), en `_diseno_forma()` con su marca y su mutador del corpus,
   en la copia de `_cotizacion_hoja()`, en `hoja-esquema.ts`, en `CLAVES_DE_LA_SECCION` y en `campo-del-rechazo.ts`: si falta una, la hoja no la recibe.
 - **`visibilidad`** = `{nodo: {ver, editar}}` con claves de nivel (`_compilar_visibilidad()`); total y `aparte` con `ver: todos`; lo no
   dibujado, `{ver: todos, editar: null}`.
 - **Colores** (tabla `tonos`, hasta 48): sólo por `tono_crear`/`_guardar`/`_eliminar`; la paleta se deriva del hex en la base
-  (`_color_derivar`, espejo `derivarColores()`) con AA garantizado; uno en uso no se elimina (23503, `_tono_en_uso()`).
+  (`_color_derivar`, espejo `derivarColores()`) con AA garantizado; uno en uso (también sólo por una celda) no se elimina (23503,
+  `_tono_en_uso()`).
 - La fórmula sólo la lee `cotizaciones.configurar`; `formula_auditar()` no copia `definicion`, `params`, `diseno` ni `visibilidad`.
 
 ### La ayuda en el Live
@@ -474,7 +476,7 @@ abierta_en, abierta, cabecera, secciones, tarjeta_total, tonos}` (más `par` con
   (sin ella no hay `ayuda`). `suma` (los sumandos de su `de` que la hoja de quien mira dibuja como celda o subtotal) y `parcial` (hay más que no
   se listan: sin celda, de un nivel que no ve o una auxiliar del compilador) sólo si la tarjeta tiene `secundarios`, el total es una `suma` y no hay par.
 - **`dato_del_vehiculo`** (`_hoja_datos_del_vehiculo()`): qué columna de una `tabla` visible casa con qué dato del vehículo.
-- **Una celda:** `nodo`, `etiqueta`, `tipo_nodo`, `formato`, `ancho`, `tono`, `editable` (`_nodos_visibles()` **y** acepta valor),
+- **Una celda:** `nodo`, `etiqueta`, `tipo_nodo`, `formato`, `ancho`, `tono` (el suyo o el de su grupo), `editable` (`_nodos_visibles()` **y** acepta valor),
   `motivo` (`se_calcula`, `del_vehiculo`, `nivel` con el nombre, `no_se_edita`), `ajustes` (constante con `configurar`; tc con
   `empresa.tipos_cambio.gestionar`), `ayuda` (bloques; uno de tabla viaja si quien mira la lee), `solo_en` y `condicion`/`requerido_si`
   **sólo si su bandera se ve**. La hoja vuelve a exigir `URL_DE_ENLACE` antes de un `href`.
