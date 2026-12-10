@@ -12,7 +12,7 @@ import {
   type TerrenoDeLaIzquierda,
 } from './soporte/ficha-izquierda'
 import { aLaVista, esMovil } from './soporte/inventario'
-import { capturar } from './soporte/recorrido'
+import { capturar, quieto } from './soporte/recorrido'
 import { literal, sql } from './soporte/sql'
 import { alInventario, filaDe } from './soporte/vehiculos-lista'
 
@@ -26,6 +26,11 @@ let duena = ''
 let vin = ''
 let t: TerrenoDeLaIzquierda
 
+// Un texto que no cabe en seis líneas: la ficha completa lo corta y lo da entero con «Ver todo».
+const NOTAS = Array.from({ length: 9 }, (_, i) => `Renglón ${String(i + 1)} de las notas`).join(
+  '\n',
+)
+
 test.beforeAll(async ({}, info) => {
   clave = `cf_${info.project.name}`
   await borrarTerrenoDeLaIzquierda(clave)
@@ -36,7 +41,15 @@ test.beforeAll(async ({}, info) => {
   t = await sembrarLaIzquierda(clave, duena)
   vin = info.project.name === 'movil' ? '1HGCM82633A004002' : '1HGCM82633A004001'
   sql(`
-    update public.vehiculos set vin = ${literal(vin)} where id = ${literal(t.principal.id)}::uuid;
+    insert into public.origenes_campos (origen_id, clave, etiqueta, tipo, grupo_id, orden)
+    select ${literal(t.origen)}::uuid, campo.clave, campo.etiqueta, campo.tipo::public.tipo_campo,
+           public._origen_campo_grupo_asegurar(${literal(t.origen)}::uuid, 'Aspecto E2E'), campo.orden
+      from (values ('enciende_e2e', 'Enciende E2E', 'booleano', 3), ('notas_e2e', 'Notas E2E', 'texto_largo', 4))
+        as campo(clave, etiqueta, tipo, orden);
+    update public.vehiculos
+       set vin = ${literal(vin)}, precio = 24500,
+           atributos = atributos || jsonb_build_object('enciende_e2e', true, 'notas_e2e', ${literal(NOTAS)}::text)
+     where id = ${literal(t.principal.id)}::uuid;
     update public.origenes set datos_clave = '[{"comun":"vin"},{"campo":"tono_de_pintura"},{"comun":"anio"},{"comun":"lote"}]'::jsonb
       where id = ${literal(t.origen)}::uuid;`)
 })
@@ -101,7 +114,10 @@ test('E2E ficha completa · desde la ficha: la foto la abre, el carrusel avanza 
   await expect(lasFotos(ficha).getByText('2 de 3')).toBeVisible()
 
   await expect(ficha.locator('section h3')).toHaveText(titulosEsperados())
-  await expect(ficha.getByRole('region', { name: 'Aspecto E2E' })).toContainText('Rojo')
+  const aspecto = ficha.getByRole('region', { name: 'Aspecto E2E' })
+  await expect(aspecto).toContainText('Rojo')
+  await expect(aspecto.getByText('Sí', { exact: true })).toBeVisible()
+  await expect(ficha.getByRole('region', { name: 'Precio', exact: true })).toContainText('24.500')
   await expect(ficha.locator('dl[aria-label="Datos clave"]')).toContainText('58540656')
   await expect(elEnlace(ficha)).toHaveCount(0)
   await capturar(page, info, 'desde-la-ficha')
@@ -110,11 +126,21 @@ test('E2E ficha completa · desde la ficha: la foto la abre, el carrusel avanza 
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(vin)
 
   // El título queda quieto al desplazar el cuerpo.
+  await quieto(ficha)
   const titulo = ficha.getByRole('heading', { name: t.principal.titulo })
   const antes = await titulo.boundingBox()
   expect(await desplazarHastaElFinal(ficha)).toBeGreaterThan(0)
   await capturar(page, info, 'desde-la-ficha-al-final')
   expect(await titulo.boundingBox()).toEqual(antes)
+
+  // El texto largo se corta y «Ver todo» lo da entero; Esc cierra sólo eso.
+  await ficha.getByRole('button', { name: 'Ver todo: Notas E2E' }).click()
+  const entero = page.locator('[data-slot="popover-content"]')
+  await expect(entero).toContainText('Renglón 9 de las notas')
+  await capturar(page, info, 'texto-entero')
+  await page.keyboard.press('Escape')
+  await expect(entero).toBeHidden()
+  await expect(ficha).toBeVisible()
 
   // Tocar la foto abre el visor en ella; Esc cierra sólo el visor.
   await ficha
@@ -147,6 +173,7 @@ test('E2E ficha completa · sin fotos lo dice, y si no se lee ofrece «Reintenta
   await alaFicha(page, t.principal.id, '?ver=ficha')
   const ficha = laFicha(page)
   await expect(ficha.getByRole('alert')).toContainText('No se pudo cargar la ficha')
+  await quieto(ficha)
   const conError = await ficha.boundingBox()
   await capturar(page, info, 'con-error')
   await page.unroute('**/rest/v1/origenes_campos?*')
@@ -187,6 +214,7 @@ test('E2E ficha completa · desde la lista: la foto la abre y «Abrir en Vehícu
   await esPrincipalYaLoAncho(ficha)
   await capturar(page, info, 'desde-la-lista')
 
+  await quieto(ficha)
   const pie = ficha.locator('[data-slot="dialog-footer"]')
   const antes = await pie.boundingBox()
   expect(await desplazarHastaElFinal(ficha)).toBeGreaterThan(0)
