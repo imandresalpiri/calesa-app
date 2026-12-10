@@ -11908,6 +11908,7 @@ export type Database = {
           p_entradas: Json
           p_id: string
           p_intento: string
+          p_lead?: string
           p_modo_tc: string
           p_notas: string
           p_titulo: string
@@ -11923,6 +11924,7 @@ export type Database = {
           p_entradas: Json
           p_ids: string[]
           p_intentos: string[]
+          p_lead?: string
           p_modo_tc: string
           p_notas: string[]
           p_titulo: string
