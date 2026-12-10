@@ -32,7 +32,7 @@ async function leerElGrupo(
   }
 }
 
-// La bandeja del día de un origen (`/logistica/bandeja`): una lectura por grupo que ve quien mira en ese origen, todas en paralelo y cada una con su error aparte.
+// La bandeja del día de un origen (debajo de la cadena, en `/logistica`): una lectura por grupo que ve quien mira en ese origen, todas en paralelo y cada una con su error aparte.
 // Las filas no dicen su origen (todas son del elegido) ni marcan «visto». La llama la página tras `abrirLaPestana` (ya pasó `await connection()`).
 export async function BandejaDelOrigen({
   permisos,

@@ -39,6 +39,9 @@ test('E2E una ruta vieja da «Esta página no existe»', async ({ page }, info) 
   for (const ruta of [
     '/configuracion/catalogos/colores',
     `/configuracion/origenes/${origen}/formulas`,
+    // La bandeja del día vive en `/logistica`; sus grupos (`/logistica/bandeja/[grupo]`) siguen.
+    '/logistica/bandeja',
+    `/logistica/bandeja?origen=${origen}`,
   ]) {
     const respuesta = await page.goto(ruta)
     expect(respuesta?.status(), ruta).toBe(404)

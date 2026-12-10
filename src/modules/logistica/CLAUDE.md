@@ -1,30 +1,31 @@
 # logistica
 
-Operación diaria sobre el flujo: cadena por fase, mover con vista previa, documentos con aprobación y vencimiento, transporte (embarques y contenedores), declaraciones aduaneras, gastos y pagos, notas, alertas por demora y margen contra la cotización final.
+Operación diaria sobre el flujo: cadena, mover con vista previa, documentos con aprobación y vencimiento, embarques y contenedores, aduana, gastos y pagos, notas, alertas por demora y margen contra la cotización final.
 
-Tarea de oro: `e2e/logistica-tarea-de-oro.spec.ts`. Lo abierto: `docs/PENDIENTES.md`.
+Tarea de oro: `e2e/logistica-tarea-de-oro.spec.ts`.
 
 ## Entra y sale
 
-- Entra: acciones en `/logistica/*`, subidas, pagos por confirmar, cron de alertas.
-- Sale: la unidad (`leerUnidad`: nula si no existe, está en la papelera o no se ve), `rutaDeLaUnidad(id, clave?)` (`?hueco=<tarjeta>`; `pagos` → `dinero`), `CLAVE_DE_ORIGEN_DE_LOGISTICA` (la única clave de URL del origen), `leerTelefonosDelCliente` (decide la RPC; `estaEnLogistica` es la pista para pedirla) y la lectura de cada área (API y pantallas en `docs/MAPA.md`), para `tablero`, `vehiculos`, `web` y `repuestos`.
+- Entra: acciones en `/logistica/*`, subidas, pagos por confirmar, cron de alertas
+- Sale: la unidad (`leerUnidad`: nula si no existe, está en la papelera o no se ve), `rutaDeLaUnidad(id, clave?)` (`?hueco=<tarjeta>`; `pagos` → `dinero`), `CLAVE_DE_ORIGEN_DE_LOGISTICA` (la única clave de URL del origen), `leerTelefonosDelCliente` (decide la RPC; `estaEnLogistica` es la pista para pedirla) y la lectura de cada área, para `tablero`, `vehiculos`, `web` y `repuestos`.
 - Depende de `vehiculos`, `origenes`, `empresa`, `equipo`, `flujos` y `agenda` («Pedirlo»: `leerQuienesPuedenRecibir` y `darTareaVinculada`, funciones de servidor; ningún componente de `agenda` entra al JS).
 - No importa `repuestos` ni `vehiculos/relacionados`: `src/app/(app)/` compone «Relacionados» (`relacionados?: ReactNode`), el hueco «Repuestos» (`logistica/huecos-de-la-unidad.tsx`) y el panel de un ítem (`repuestos/item-abierto.tsx`, con `pantallas/unidad-item.ts`).
 
 ## Áreas
 
-- `nucleo` (unidad, panel, huecos, tarjetas, selección del lote, catálogos), `cadena`, `mover`, `documentos`, `transporte`, `aduana`, `dinero` y `alertas`; cada una en `features|entities|infra/<área>/`, `areas/<área>/` y `pantallas/<área>*.ts`.
-- La raíz (`index.ts`, `client.ts`, `composicion.ts`) sólo hace `export *`. Un área no importa otra y el núcleo no importa ningún área (`scripts/guardas/areas-de-logistica.test.ts`): lo compartido va al núcleo.
+- `nucleo` (unidad, panel, huecos, tarjetas, selección del lote, catálogos), `cadena`, `mover`, `documentos`, `transporte`, `aduana`, `dinero` y `alertas`; en `features|entities|infra/<área>/`, `areas/<área>/` y `pantallas/<área>*.ts`.
+- La raíz sólo hace `export *`. Un área no importa otra y el núcleo no importa ningún área (`scripts/guardas/areas-de-logistica.test.ts`): lo compartido va al núcleo.
 
 ## Archivos clave
 
+- **Hoy** (`/logistica`): un `abrirLaPestana` y dos `Suspense` (cadena y bandeja del día); en el Modo Live la bandeja ni se lee. La fila se mueve en el cliente, sin Zod.
 - **Huecos:** cada área declara los suyos en `pantallas/` (`HUECOS_DE_<ÁREA>_EN_LA_UNIDAD`; `-grupo`, `-enlace`, `-catalogos`) y sólo `src/app` los junta. Se dibuja con alguna de sus claves **en el origen de la unidad** y su regla de `flujos_reglas` activa; el orden es `ORDEN_DE_HUECOS`.
 - **Tarjetas** (`docs/GLOSARIO.md` › «Tarjeta de la unidad»): `TARJETA_DEL_HUECO` es un `Record` (una clave nueva exige tarjeta); «Qué falta» va al costado, sin tarjeta. La tarjeta monta sus huecos sólo al abrir `?hueco=<tarjeta>` y deja desde el primer render un ancla `data-bloque-del-hueco` por hueco (`abrirHueco` la encuentra). Su resumen lo lee el servidor con tope y lo arma una función pura `entities/<área>/resumen.ts`; si falla, `resumenQueNoSeLeyo` y la tarjeta se abre igual.
 - Cada hueco va en su `LimiteDelHueco` y su `diferido()` con `aviso: 'aqui'`. La página de la unidad cambia de disposición sólo por CSS (`@container/unidad`): el mismo DOM en todo ancho. `useEnLaPagina()` dice si un área está en la página o en un drawer.
-- `pantallas/unidad-esqueletos.ts` es sólo para `loading.tsx`: el barril de `unidad-pagina` bajaría su chunk dos veces.
+- `pantallas/unidad-esqueletos.ts` es para `loading.tsx`: el barril de `unidad-pagina` bajaría su chunk dos veces.
 - Claves de URL y `data-*` entre áreas: `entities/nucleo/paneles-de-la-unidad.ts`.
-- **Barra:** `src/app/(app)/logistica/barra-de-logistica.tsx` en cada página, no en el layout (un layout no recibe `?origen=`). Sin `?origen=`, el último origen (`logistica.ultimo_origen`), sin redirigir; la unidad marca el de su vehículo y no lo guarda. Cada pestaña es un `EnlaceDeLogistica`.
-- **Ítem de repuesto:** el panel abre una `UnidadAbierta` con su `flujoId` (`esUnidadDeVehiculo` estrecha); sólo `mover` y el núcleo la tipan. Un hueco sin variante `repuesto` no se dibuja para un ítem. En el panel de un ítem, un hueco se abre con `?seccion=` (`CLAVE_DE_SECCION_DEL_ITEM`): un `?panel=` lo cerraría. Su «Qué falta» es el renglón «Paso» (`PasoDelRepuesto`, datos en `delPaso`).
+- **Barra:** `src/app/(app)/logistica/barra-de-logistica.tsx` en cada página, no en el layout (un layout no recibe `?origen=`). Sin `?origen=`, el último origen (`logistica.ultimo_origen`), sin redirigir; la unidad marca el de su vehículo y no lo guarda. Cada pestaña de área es un `EnlaceDeLogistica`.
+- **Ítem de repuesto:** el panel abre una `UnidadAbierta` con su `flujoId` (`esUnidadDeVehiculo` estrecha); la tipan `mover` y el núcleo. Un hueco sin variante `repuesto` no se dibuja para un ítem. En el panel de un ítem, un hueco se abre con `?seccion=` (`CLAVE_DE_SECCION_DEL_ITEM`): un `?panel=` lo cerraría. Su «Qué falta» es el renglón «Paso» (`PasoDelRepuesto`, datos en `delPaso`).
 
 ## No se rompe
 

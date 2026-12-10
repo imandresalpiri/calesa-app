@@ -3,10 +3,8 @@ import {
   cadenaSinVehiculos,
   cifraDeLaFase,
   etiquetaDeLaFase,
-  maximoDeLaCadena,
+  indiceDeLaPrimeraConVehiculos,
   nombreDeLaFase,
-  proporcionDeLaBarra,
-  proporcionDelTramo,
   resumenDesde,
   textoDeDemorados,
   textoDeTrabados,
@@ -91,34 +89,21 @@ describe('resumenDesde', () => {
   })
 })
 
-describe('las barras', () => {
-  it('proporciona contra el máximo de la cadena', () => {
-    const resumen = {
-      fases: [
-        fase({ vehiculos: { n: 100, hayMas: false } }),
-        fase({ vehiculos: { n: 25, hayMas: false } }),
-      ],
-    }
-    expect(maximoDeLaCadena(resumen)).toBe(100)
-    expect(proporcionDeLaBarra(25, 100)).toBe(0.25)
-    expect(proporcionDeLaBarra(100, 100)).toBe(1)
+describe('indiceDeLaPrimeraConVehiculos', () => {
+  const vacia = fase({ vehiculos: { n: 0, hayMas: false } })
+
+  it('es la primera que tiene vehículos, aunque sólo se sepa que hay más', () => {
+    expect(indiceDeLaPrimeraConVehiculos({ fases: [vacia, vacia, fase(), fase()] })).toBe(2)
+    expect(
+      indiceDeLaPrimeraConVehiculos({
+        fases: [vacia, fase({ vehiculos: { n: 0, hayMas: true } })],
+      }),
+    ).toBe(1)
   })
 
-  it('una fase con vehículos nunca queda en cero y una vacía sí', () => {
-    expect(proporcionDeLaBarra(1, 1000)).toBe(0.02)
-    expect(proporcionDeLaBarra(0, 1000)).toBe(0)
-    expect(proporcionDeLaBarra(5, 0)).toBe(0)
-  })
-
-  it('un tramo es parte de la barra de su fase y no pasa de ella', () => {
-    expect(proporcionDelTramo(12, 48)).toBe(0.25)
-    expect(proporcionDelTramo(60, 48)).toBe(1)
-    expect(proporcionDelTramo(0, 48)).toBe(0)
-    expect(proporcionDelTramo(3, 0)).toBe(0)
-  })
-
-  it('el máximo de una cadena vacía es cero', () => {
-    expect(maximoDeLaCadena({ fases: [] })).toBe(0)
+  it('sin ninguna con vehículos (o sin fases) es la primera', () => {
+    expect(indiceDeLaPrimeraConVehiculos({ fases: [vacia, vacia] })).toBe(0)
+    expect(indiceDeLaPrimeraConVehiculos({ fases: [] })).toBe(0)
   })
 })
 

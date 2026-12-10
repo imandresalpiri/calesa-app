@@ -3,7 +3,7 @@ import { conteoCorto, type ConteoAcotado } from '@/shared/lib/conteo'
 import { fallo, MENSAJE_INESPERADO, ok, type Resultado } from '@/shared/lib/errores'
 
 // El número de cada fase de la cadena (`logistica_cadena_resumen()`), validado con Zod en el borde (ids con `z.guid()`; su `Returns` es `Json`). Cada cifra es un conteo con
-// tope, nunca un total: «1.000+». Puro: ninguna lectura. Lo dibuja la gráfica de `/logistica`.
+// tope, nunca un total: «1.000+». Puro: ninguna lectura. Lo dibuja la fila de la cadena de `/logistica`.
 
 export type FaseDelResumen = {
   // Nulo: «Sin fase» (el texto lo pone la interfaz).
@@ -70,21 +70,10 @@ export function resumenDesde(datos: unknown): LecturaDelResumen {
   })
 }
 
-/** La cifra más alta de la cadena: contra ella se dibuja el largo de cada barra. */
-export function maximoDeLaCadena(resumen: ResumenDeLaCadena): number {
-  return resumen.fases.reduce((mayor, fase) => Math.max(mayor, fase.vehiculos.n), 0)
-}
-
-/** El largo de una barra, de 0 a 1, contra el máximo de la cadena. Una fase con vehículos nunca queda en 0 (se vería como vacía). */
-export function proporcionDeLaBarra(n: number, maximo: number): number {
-  if (maximo <= 0 || n <= 0) return 0
-  return Math.min(1, Math.max(n / maximo, 0.02))
-}
-
-/** El largo de un tramo (demorados, trabados) dentro de la barra de su fase, de 0 a 1 de ESA barra. */
-export function proporcionDelTramo(parte: number, total: number): number {
-  if (total <= 0 || parte <= 0) return 0
-  return Math.min(1, parte / total)
+/** Dónde está la primera fase con vehículos (la que la fila deja a la vista y recibe el Tab); 0 si ninguna tiene. */
+export function indiceDeLaPrimeraConVehiculos(resumen: ResumenDeLaCadena): number {
+  const indice = resumen.fases.findIndex((fase) => fase.vehiculos.n > 0 || fase.vehiculos.hayMas)
+  return Math.max(indice, 0)
 }
 
 /** «12 demorados», «1 demorado», «1.000+ demorados»; nulo si no hay ninguno o la fase no alerta. */
@@ -106,7 +95,7 @@ export function cifraDeLaFase(fase: Pick<FaseDelResumen, 'vehiculos'>): string {
   return conteoCorto(fase.vehiculos)
 }
 
-/** El nombre de una fase en la gráfica: el suyo, o «Sin fase». */
+/** El nombre de una fase en la fila: el suyo, o «Sin fase». */
 export function nombreDeLaFase(fase: Pick<FaseDelResumen, 'nombre'>): string {
   return fase.nombre ?? 'Sin fase'
 }
@@ -121,7 +110,7 @@ export function etiquetaDeLaFase(fase: FaseDelResumen): string {
   return `${nombreDeLaFase(fase)}: ${partes.filter((p) => p !== null).join(', ')}`
 }
 
-/** ¿No hay ningún vehículo en la cadena? Entonces la gráfica lo dice con una línea. */
+/** ¿No hay ningún vehículo en la cadena? Entonces la fila lo dice con una línea. */
 export function cadenaSinVehiculos(resumen: ResumenDeLaCadena): boolean {
   return resumen.fases.every((fase) => fase.vehiculos.n === 0 && !fase.vehiculos.hayMas)
 }

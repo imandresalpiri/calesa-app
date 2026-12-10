@@ -27,14 +27,14 @@ export const metadata: Metadata = { title: 'Grupo de la bandeja · Logística' }
 type Props = PageProps<'/logistica/bandeja/[grupo]'>
 
 // `/logistica/bandeja/[grupo]`: un grupo de la bandeja del día de un origen entero (demorados, trabados, por aprobar…), de a `TAMANO_DE_LA_BANDEJA` por cursor, con
-// el mismo detalle y la misma acción que la pestaña. El nombre de la URL sale de `grupos.ts`; uno que no existe dice que no hay tal bandeja. Un grupo que quien
-// mira no ve en ese origen (sin el permiso de documentos) es «sin permiso». En la barra, otro origen abre su Bandeja del día (sin el grupo ni el cursor).
+// el mismo detalle y la misma acción que en Hoy. El nombre de la URL sale de `grupos.ts`; uno que no existe dice que no hay tal bandeja. Un grupo que quien
+// mira no ve en ese origen (sin el permiso de documentos) es «sin permiso». En la barra, otro origen abre su Hoy (sin el grupo ni el cursor).
 export default function PaginaDeUnGrupo({ params, searchParams }: Props) {
   return (
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
       <SiSeVeEnElLive area="logistica">
         <Suspense fallback={<EsqueletoDeLaBarra />}>
-          <BarraDeLogistica searchParams={searchParams} pestana="bandeja" />
+          <BarraDeLogistica searchParams={searchParams} pestana="hoy" />
         </Suspense>
         <Suspense fallback={<EsqueletoDeLaPaginaDelGrupo />}>
           <Grupo params={params} searchParams={searchParams} />
@@ -47,7 +47,7 @@ export default function PaginaDeUnGrupo({ params, searchParams }: Props) {
 function Volver({ origenId }: { origenId: string }) {
   return (
     <Link
-      href={enElOrigen(RUTAS.bandejaDeLogistica, origenId) as Route}
+      href={enElOrigen(RUTAS.logistica, origenId) as Route}
       className={buttonVariants({ variant: 'outline' })}
     >
       Ver la bandeja
@@ -56,7 +56,7 @@ function Volver({ origenId }: { origenId: string }) {
 }
 
 async function Grupo({ params, searchParams }: Pick<Props, 'params' | 'searchParams'>) {
-  const abierta = await abrirLaPestana(searchParams, 'bandeja')
+  const abierta = await abrirLaPestana(searchParams, 'hoy')
   if (abierta.tipo === 'estado') return abierta.estado
   const { permisos, origen, parametros } = abierta
   const grupo = grupoDelSlug((await params).grupo)
@@ -83,7 +83,7 @@ async function Grupo({ params, searchParams }: Pick<Props, 'params' | 'searchPar
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
       <header className="grid gap-1">
         <Link
-          href={enElOrigen(RUTAS.bandejaDeLogistica, origen.id) as Route}
+          href={enElOrigen(RUTAS.logistica, origen.id) as Route}
           className="inline-flex min-h-11 w-fit items-center text-(length:--text-sm) text-(--color-ink-soft) underline-offset-2 hover:underline md:min-h-0"
         >
           La bandeja del día

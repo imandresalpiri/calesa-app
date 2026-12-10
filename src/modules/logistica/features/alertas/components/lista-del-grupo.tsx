@@ -59,7 +59,7 @@ export function ListaDelGrupo({
     : null
   const volver = (
     <Link
-      href={enElOrigen(RUTAS.bandejaDeLogistica, origenId) as Route}
+      href={enElOrigen(RUTAS.logistica, origenId) as Route}
       className={buttonVariants({ variant: 'outline', className: 'h-11 md:h-9' })}
     >
       Ver la bandeja

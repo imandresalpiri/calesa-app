@@ -21,7 +21,7 @@ import { RecordarElOrigen } from './recordar-el-origen'
 type Parametros = Promise<Record<string, string | string[] | undefined>>
 
 // La barra de arriba de toda página de Logística, en dos filas de alto fijo (el mismo de `EsqueletoDeLaBarra`): los orígenes, como en Vehículos, y las pestañas del
-// origen elegido (Cadena · Bandeja del día · y Embarques, Aduana, Gastos si su flujo las usa y la persona las ve), con el ⚙ «Configurar» a la derecha. La dibuja
+// origen elegido (Hoy · y Embarques, Aduana, Gastos si su flujo las usa y la persona las ve), con el ⚙ «Configurar» a la derecha. La dibuja
 // cada página, no el layout: un layout no recibe `?origen=` ni se vuelve a dibujar entre páginas hermanas, y la unidad marca el origen de su vehículo. Enlaces de
 // servidor: lo único del cliente es el desborde de la primera fila y guardar el último origen. Con el Modo Live (sólo se ve la Cadena), sólo los orígenes.
 export async function BarraDeLogistica({
@@ -152,7 +152,7 @@ function FilaDelOrigen({
   )
 }
 
-// Las pestañas del origen. Si su flujo no se pudo leer, sólo Cadena y Bandeja del día, y una línea lo dice en la misma fila (no cambia el alto).
+// Las pestañas del origen. Si su flujo no se pudo leer, sólo Hoy, y una línea lo dice en la misma fila (no cambia el alto).
 function PestanasDelOrigen({
   origen,
   pestana,

@@ -16,7 +16,7 @@ import {
 } from './soporte/bandeja-del-dia'
 import { borrarFotosDe } from './soporte/fotos'
 
-// La bandeja del día de `/logistica/bandeja` (escritorio y celular): los grupos con su número (con tope), cada fila con su miniatura, su título, qué pasa y su botón (la fila entera abre la unidad),
+// La bandeja del día, debajo de la cadena en `/logistica` (escritorio y celular): los grupos con su número (con tope), cada fila con su miniatura, su título, qué pasa y su botón (la fila entera abre la unidad),
 // «Ver todos» → la página del grupo → «Siguiente», «Resolver» → «No la ganamos» con su «Deshacer», y quien sólo ve la logística con nada pendiente. Cada regla de la base (alcance, cursor, tope) ya tiene su prueba SQL: aquí se prueba que la pantalla las dice.
 test.describe.configure({ mode: 'serial' })
 
@@ -50,7 +50,7 @@ const medida = (caja: Caja) => caja && [caja.y, caja.width, caja.height].map(Mat
 
 test('E2E los grupos con su número y la acción de cada fila', async ({ page }, info) => {
   await entrar(page, terreno.quien.correo, { fresco: true })
-  await page.goto(`/logistica/bandeja?origen=${terreno.origen.id}`)
+  await page.goto(`/logistica?origen=${terreno.origen.id}`)
   const demorados = grupo(page, 'demorados')
   await expect(demorados.getByRole('heading', { name: 'Demorados 21' })).toBeVisible()
   // La portada lee las primeras 5 de cada grupo.
@@ -65,6 +65,17 @@ test('E2E los grupos con su número y la acción de cada fila', async ({ page },
   await expect(
     grupo(page, 'sin_resolver').getByRole('heading', { name: 'Subastas sin resolver 1' }),
   ).toBeVisible()
+  // La bandeja va debajo de la cadena, y la cadena en una fila: sus tarjetas, a la misma altura.
+  const fila = page.locator('ol[aria-label^="Fases de la cadena"]')
+  const titulo = page.getByRole('heading', { name: 'Bandeja del día' })
+  await expect(fila.locator('a[data-fase]').first()).toBeVisible()
+  const alturas = await fila
+    .locator('a[data-fase]')
+    .evaluateAll((tarjetas) => tarjetas.map((t) => Math.round(t.getBoundingClientRect().y)))
+  expect(new Set(alturas).size).toBe(1)
+  const cajaDeLaFila = await fila.boundingBox()
+  const cajaDelTitulo = await titulo.boundingBox()
+  expect(cajaDelTitulo?.y).toBeGreaterThan((cajaDeLaFila?.y ?? 0) + (cajaDeLaFila?.height ?? 0))
   await capturar(page, info, 'portada')
 
   // Cada fila: su miniatura (la portada, o el hueco sin fotos), el título como enlace y debajo qué pasa. Todas miden lo mismo.
@@ -90,7 +101,7 @@ test('E2E los grupos con su número y la acción de cada fila', async ({ page },
   // Tocar la fila (no su botón) abre la unidad.
   await porAprobar.click({ position: { x: 8, y: 8 } })
   await expect(page).toHaveURL(new RegExp(`/logistica/vehiculo/${terreno.conBl.id}$`))
-  await page.goto(`/logistica/bandeja?origen=${terreno.origen.id}`)
+  await page.goto(`/logistica?origen=${terreno.origen.id}`)
 
   // Un grupo sin nada no se dibuja, y quien no sube documentos no ve «por vencer».
   await expect(grupo(page, 'salidas')).toHaveCount(0)
@@ -105,7 +116,7 @@ test('E2E los grupos con su número y la acción de cada fila', async ({ page },
   ).toBeVisible()
 
   // «Revisar» abre el bloque de documentos de entrada.
-  await page.goto(`/logistica/bandeja?origen=${terreno.origen.id}`)
+  await page.goto(`/logistica?origen=${terreno.origen.id}`)
   await grupo(page, 'por_aprobar')
     .getByRole('link', { name: `Revisar: ${terreno.conBl.titulo}` })
     .click()
@@ -119,22 +130,22 @@ test('E2E los grupos con su número y la acción de cada fila', async ({ page },
   ).toBeVisible()
 })
 
-// Se entra por la pestaña con la respuesta retenida: queda a la vista el esqueleto, y se mide contra el grupo lleno que lo reemplaza.
+// Se entra desde un grupo con la respuesta retenida: queda a la vista el esqueleto, y se mide contra el grupo lleno que lo reemplaza.
 test('E2E el esqueleto de un grupo mide lo mismo que un grupo lleno', async ({ page }) => {
   await entrar(page, terreno.quien.correo, { fresco: true })
   let soltar = () => {}
   const retenida = new Promise<void>((resolver) => {
     soltar = resolver
   })
-  await page.route('**/logistica/bandeja?**', async (ruta) => {
+  await page.route('**/logistica?**', async (ruta) => {
     const cabeceras = ruta.request().headers()
     const esPrecarga = cabeceras['next-router-prefetch'] !== undefined
     if (cabeceras['rsc'] === '1' && !esPrecarga) await retenida
     await ruta.continue()
   })
-  await page.goto(`/logistica?origen=${terreno.origen.id}`)
+  await page.goto(`/logistica/bandeja/demorados?origen=${terreno.origen.id}`)
   await page.waitForLoadState('networkidle')
-  await page.getByRole('link', { name: 'Bandeja del día' }).click()
+  await page.getByRole('link', { name: 'La bandeja del día' }).click()
   const hueco = page.locator('[data-esqueleto-del-grupo]').filter({ visible: true }).first()
   await expect(hueco).toBeVisible()
   const esqueleto = await hueco.boundingBox()
@@ -148,7 +159,7 @@ test('E2E el esqueleto de un grupo mide lo mismo que un grupo lleno', async ({ p
 
 test('E2E «Ver todos» abre la página del grupo, de a 20 por cursor', async ({ page }, info) => {
   await entrar(page, terreno.quien.correo, { fresco: true })
-  await page.goto(`/logistica/bandeja?origen=${terreno.origen.id}`)
+  await page.goto(`/logistica?origen=${terreno.origen.id}`)
   await grupo(page, 'demorados').getByRole('link', { name: 'Ver todos: Demorados' }).click()
   await expect(page).toHaveURL(
     new RegExp(`/logistica/bandeja/demorados\\?origen=${terreno.origen.id}$`),
@@ -172,7 +183,7 @@ test('E2E «Ver todos» abre la página del grupo, de a 20 por cursor', async ({
 
 test('E2E «No la ganamos» se hace en la fila, con «Deshacer», y la fila sale', async ({ page }) => {
   await entrar(page, terreno.quien.correo, { fresco: true })
-  await page.goto(`/logistica/bandeja?origen=${terreno.origen.id}`)
+  await page.goto(`/logistica?origen=${terreno.origen.id}`)
   const sinResolver = grupo(page, 'sin_resolver')
   await expect(
     sinResolver.getByRole('link', { name: terreno.sinResolver.titulo, exact: true }),
@@ -198,18 +209,17 @@ test('E2E «No la ganamos» se hace en la fila, con «Deshacer», y la fila sale
   ).toBeVisible()
 })
 
-test('E2E quien sólo ve la logística y no tiene nada pendiente ve «Nada pendiente hoy» con el camino a la cadena', async ({
+test('E2E quien sólo ve la logística y no tiene nada pendiente ve «Nada pendiente hoy» con la cadena arriba', async ({
   page,
 }, info) => {
   await entrar(page, terreno.soloVer.correo, { fresco: true })
-  await page.goto(`/logistica/bandeja?origen=${terreno.vacio.id}`)
+  await page.goto(`/logistica?origen=${terreno.vacio.id}`)
   await expect(page.getByText('Nada pendiente hoy')).toBeVisible()
   await expect(page.getByText('No hay vehículos demorados ni documentos esperando.')).toBeVisible()
   await capturar(page, info, 'bandeja-vacia')
   // Sin los permisos de documentos, esos grupos ni se piden.
   await expect(grupo(page, 'por_aprobar')).toHaveCount(0)
-  // «Ver la cadena» lleva a la Cadena del mismo origen.
-  await page.getByRole('link', { name: 'Ver la cadena' }).click()
-  await expect(page).toHaveURL(new RegExp(`/logistica\\?origen=${terreno.vacio.id}$`))
+  // La cadena está en la misma página, arriba: la bandeja vacía no manda a ningún lado.
   await expect(page.locator('a[data-fase]').first()).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Ver la cadena' })).toHaveCount(0)
 })

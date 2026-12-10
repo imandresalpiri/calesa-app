@@ -108,7 +108,7 @@ Un módulo tiene **dos entradas** y nada más se importa desde afuera:
 
 1. `app/(app)/logistica/page.tsx` (Server Component) lee el número de cada fase con `leerResumenDeLaCadena()` de
    `@/modules/logistica` (RPC `logistica_cadena_resumen()`, con la sesión del usuario) y lo dibuja con
-   `GraficaDeLaCadena` de `pantallas/cadena`; clic en una fase y en un vehículo llevan a su página.
+   `FilaDeLaCadena` de `pantallas/cadena`; clic en una fase y en un vehículo llevan a su página.
 2. El usuario abre la página del vehículo: la action `previsualizarCambio` de `flujos` → RPC
    `previsualizar_cambio_fase` → devuelve `ok`, motivos y requisitos evaluados; la UI muestra «qué
    falta» antes del clic.

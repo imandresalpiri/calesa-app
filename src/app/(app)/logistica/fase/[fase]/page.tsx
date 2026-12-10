@@ -59,7 +59,7 @@ export default function PaginaDeUnaFase({
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
       <SiSeVeEnElLive area="logistica">
         <Suspense fallback={<EsqueletoDeLaBarra />}>
-          <BarraDeLogistica searchParams={searchParams} pestana="cadena" />
+          <BarraDeLogistica searchParams={searchParams} pestana="hoy" />
         </Suspense>
         <Suspense fallback={<EsqueletoDeLaFase />}>
           <Fase params={params} searchParams={searchParams} />
@@ -86,7 +86,7 @@ async function Fase({
   params,
   searchParams,
 }: Pick<PageProps<'/logistica/fase/[fase]'>, 'params' | 'searchParams'>) {
-  const abierta = await abrirLaPestana(searchParams, 'cadena')
+  const abierta = await abrirLaPestana(searchParams, 'hoy')
   if (abierta.tipo === 'estado') return abierta.estado
   const { permisos, origen, origenes, parametros } = abierta
   const { fase: clave } = await params

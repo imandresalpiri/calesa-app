@@ -42,10 +42,9 @@ export const PRESUPUESTO_DE_JS_EN_KB: Readonly<Record<string, number>> = {
   // «Comparar cotizaciones» (T311), con dos cotizaciones de un vehículo de la subasta de la semilla: el marco, la tabla, `<Monto>` y la action de aprobar, sin la hoja.
   // Medido 358,7 KB en 25 chunks, más un 5 % hacia arriba a la decena.
   '/cotizaciones/comparar': 380,
-  // La cadena como gráfica con «Dónde está» y la barra de Logística (T19): medido 365,0 KB en 26 chunks con la bandeja al lado (el kanban marcaba 401,0), más un 5 % hacia arriba a la
-  // decena. La bandeja del día, en su pestaña (T571), con el mismo tope hasta su primera medición.
-  '/logistica': 390,
-  '/logistica/bandeja': 390,
+  // La pestaña «Hoy» de Logística (T888): la fila de la cadena, «Dónde está» y la bandeja del día en la misma pantalla. Medido 395,5 KB en 28
+  // chunks: 400 (regla del 5 %).
+  '/logistica': 400,
   // La lista de una fase (T19): medido 367,0 KB en 27 chunks, más un 5 % hacia arriba a la decena.
   // Con el modo de los filtros en `shared` (T780), 391,5 KB en 27 chunks: 400 (regla del 5 %).
   '/logistica/fase/[fase]': 400,

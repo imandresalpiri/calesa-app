@@ -46,7 +46,6 @@ export const PANTALLAS_DEL_LIVE: Readonly<Record<string, AreaDelLive | 'siempre-
 
   'logistica/page.tsx': 'logistica.cadena',
   'logistica/aduana/page.tsx': 'logistica',
-  'logistica/bandeja/page.tsx': 'logistica',
   'logistica/bandeja/[grupo]/page.tsx': 'logistica',
   'logistica/embarques/page.tsx': 'logistica',
   'logistica/embarques/[id]/page.tsx': 'logistica',

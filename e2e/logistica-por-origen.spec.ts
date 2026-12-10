@@ -78,14 +78,13 @@ test('E2E elegir un origen deja la cadena y la bandeja de ese origen, sin que la
   expect((await caja(primerBloque(page)))?.y).toBe(bloqueEnA?.y)
   await capturar(page, info, 'cadena-de-b')
 
-  // La bandeja del día de B: su demorado, no el de A.
-  await delOrigen(page, b.nombre).getByRole('link', { name: 'Bandeja del día' }).click()
-  await expect(page).toHaveURL(new RegExp(`/logistica/bandeja\\?origen=${b.id}$`))
+  // «Hoy» es la primera pestaña y la que está: la bandeja del día de B va en la misma página, con su demorado y no el de A.
+  const hoy = delOrigen(page, b.nombre).getByRole('link').first()
+  await expect(hoy).toHaveAccessibleName('Hoy')
+  await expect(hoy).toHaveAttribute('aria-current', 'page')
   const demorados = page.locator('section[data-grupo="demorados"]:visible')
   await expect(demorados.getByRole('link', { name: b.demorado.titulo }).first()).toBeVisible()
   await expect(demorados.getByText(a.demorado.titulo)).toHaveCount(0)
-  expect(await caja(barra(page))).toEqual(barraEnA)
-  expect((await caja(primerBloque(page)))?.y).toBe(bloqueEnA?.y)
   await capturar(page, info, 'bandeja-de-b')
 })
 
@@ -108,7 +107,7 @@ test('E2E un origen sin la regla de aduana no tiene Aduana y su URL lo dice', as
   await page.goto(`/logistica?origen=${b.id}`)
   await expect(delOrigen(page, b.nombre).getByRole('link', { name: 'Aduana' })).toBeVisible()
   await page.goto(`/logistica?origen=${a.id}`)
-  await expect(delOrigen(page, a.nombre).getByRole('link', { name: 'Cadena' })).toBeVisible()
+  await expect(delOrigen(page, a.nombre).getByRole('link', { name: 'Hoy' })).toBeVisible()
   await expect(delOrigen(page, a.nombre).getByRole('link', { name: 'Aduana' })).toHaveCount(0)
   await page.goto(`/logistica/aduana?origen=${a.id}`)
   await expect(page.getByText(`${a.nombre} no usa Aduana.`)).toBeVisible()
