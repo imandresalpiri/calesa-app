@@ -37,3 +37,16 @@ export function vehiculoParaCalcular(
   }
   return candidato.toLowerCase() === cotizacion.vehiculoId?.toLowerCase() ? null : candidato
 }
+
+// El lead que «Guardar» pondría (`?lead=`): sólo en una preventa que quien mira guarda con su hermana si la tiene (`cambio` es el del vehículo: se cambian igual) y si es
+// otro que el guardado; si no, nulo (no se toca; quitarlo no existe).
+export function leadParaGuardar(
+  cotizacion: { leadId: string | null },
+  cambio: CambioPermitido,
+  candidato: string | null,
+): string | null {
+  if (candidato === null || cambio !== 'elige') {
+    return null
+  }
+  return candidato.toLowerCase() === cotizacion.leadId?.toLowerCase() ? null : candidato
+}

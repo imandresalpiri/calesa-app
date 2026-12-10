@@ -67,3 +67,10 @@ describe('argumentosDeGuardar', () => {
     })
   })
 })
+
+describe('argumentosDeGuardar › el cliente', () => {
+  it('p_lead viaja sólo cuando se pone o se cambia', () => {
+    expect(argumentosDeGuardar(pedido())).not.toHaveProperty('p_lead')
+    expect(argumentosDeGuardar(pedido({ leadId: VEHICULO }))).toHaveProperty('p_lead', VEHICULO)
+  })
+})

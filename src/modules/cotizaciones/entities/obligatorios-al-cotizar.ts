@@ -41,12 +41,19 @@ export const SIN_ELECCIONES: EleccionesDeLaHoja = {
 }
 
 // Una guardada sólo puede pedir el título (sin vehículo): su panel es el del vehículo (el nombre lo pasa `src/app`). El rechazo de la base ofrece el mismo botón. Si quien mira
-// puede cambiar el vehículo (T315), el rechazo de uno que ya no se puede usar ofrece «Elegir otro vehículo», en el mismo panel.
+// puede cambiar el vehículo (T315), el rechazo de uno que ya no se puede usar ofrece «Elegir otro vehículo», en el mismo panel; si puede cambiar el cliente, «Elegir otro
+// cliente» abre el suyo (`panelDelCliente`).
 export const eleccionesDeUnaGuardada = (
   panel: string,
-  { cambiaVehiculo }: { cambiaVehiculo: boolean } = { cambiaVehiculo: false },
+  {
+    cambiaVehiculo = false,
+    panelDelCliente,
+  }: { cambiaVehiculo?: boolean; panelDelCliente?: string | undefined } = {},
 ): EleccionesDeLaHoja => ({
   ...SIN_ELECCIONES,
   titulo: { panel },
   ...(cambiaVehiculo ? { vehiculo: { panel, texto: 'Elegir otro vehículo' } } : {}),
+  ...(panelDelCliente === undefined
+    ? {}
+    : { lead: { panel: panelDelCliente, texto: 'Elegir otro cliente' } }),
 })

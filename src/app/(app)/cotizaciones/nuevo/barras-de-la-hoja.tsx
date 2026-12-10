@@ -1,48 +1,21 @@
 import { Suspense, type ReactNode } from 'react'
-import { CLAVE_DE_LEAD } from '@/modules/cotizaciones'
 import {
   AlLugarDelVehiculo,
   PasosDeLaHoja,
   RanuraDeLaCabecera,
 } from '@/modules/cotizaciones/pantallas/cotizar'
 import { EstadoDeLaNueva } from '@/modules/cotizaciones/pantallas/final-cotizar'
-import { barraDelClienteEnElLive, type EstadoDelLive } from '@/modules/equipo'
+import type { EstadoDelLive } from '@/modules/equipo'
 import { type ClienteElegido } from '@/modules/leads'
 import { BarraDelCliente } from '@/modules/leads/pantallas/cotizar'
 import type { OrigenResumen } from '@/modules/origenes'
 import { elegidoDesde } from '@/modules/vehiculos'
 import { puede, type Permisos } from '@/shared/lib/permisos'
 import { AvisosDelVehiculoDeLaHoja } from '../avisos-del-vehiculo'
+import { barraDelCliente } from '../cliente-de-la-hoja'
 import type { VehiculoDeLaUrl } from '../vehiculo-de-la-hoja'
 import { BarraConHistorial } from './barra-con-historial'
 import type { leerLoDeLaHoja, paraElegirDe } from './lecturas-de-la-hoja'
-
-// La barra del cliente de la hoja: lo que puede hacer quien mira con los leads, y si su rol no deja guardar sin cliente en este origen. Con el Modo Live, como dice su
-// ajuste: apagada con los clientes ocultos; con «Sólo nombres», el panel busca por nombre (con el Live encendido, `leads.ver` no llega en `permisos`).
-function BarraDelClienteDeLaHoja({
-  cliente,
-  permisos,
-  live,
-  obligatorio,
-}: {
-  cliente: ClienteElegido | null
-  permisos: Permisos
-  live: EstadoDelLive
-  obligatorio: boolean
-}) {
-  const enElLive = barraDelClienteEnElLive(live)
-  return (
-    <BarraDelCliente
-      elegido={cliente}
-      enElLive={enElLive}
-      puedeVer={puede(permisos, 'leads.ver') || enElLive === 'nombres'}
-      numeroGlobal={puede(permisos, 'leads.numero_global.ver')}
-      puedeCrear={puede(permisos, 'leads.crear')}
-      claveDeLaUrl={CLAVE_DE_LEAD}
-      obligatorio={obligatorio}
-    />
-  )
-}
 
 // Lo de arriba de la hoja de cotizar, en dos filas que no se vuelven a montar al elegir (`docs/UX.md` › «Cotizar»): (1) las barras, `data-cabecera-de-la-hoja`: las
 // pestañas de origen y, por la ranura de la cabecera (los modos de tipo de cambio, «Ver total en moneda local» y el ⚙ de la hoja, que llegan por un portal), lo que es de la
@@ -98,10 +71,9 @@ export function BarrasDeLaHoja({
           />
         }
         cliente={
-          <BarraDelClienteDeLaHoja
-            cliente={cliente}
-            permisos={sesion.permisos}
-            live={sesion.live}
+          <BarraDelCliente
+            {...barraDelCliente(sesion)}
+            elegido={cliente}
             obligatorio={obligatorios.lead}
           />
         }

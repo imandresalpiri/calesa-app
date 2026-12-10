@@ -8,7 +8,8 @@ type Props = {
   elegido: ClienteElegido
   // El nombre de su tipo, del catálogo (que llega con la lista); nulo mientras no llega.
   tipo: string | null
-  alQuitar: () => void
+  // Sin él no se quita (el cliente de una cotización guardada se cambia, no se quita).
+  alQuitar: (() => void) | undefined
 }
 
 // La región «Elegido» del panel del cliente: el de la hoja, con su número y su tipo, y «Quitar» (guardar vuelve a pedir el cliente).
@@ -26,9 +27,11 @@ export function ElegidoDelPanel({ elegido, tipo, alQuitar }: Props) {
           {tipo ? <span>{tipo}</span> : null}
         </span>
       </span>
-      <Button type="button" variant="outline" className="h-11 md:h-9" onClick={alQuitar}>
-        Quitar
-      </Button>
+      {alQuitar === undefined ? null : (
+        <Button type="button" variant="outline" className="h-11 md:h-9" onClick={alQuitar}>
+          Quitar
+        </Button>
+      )}
     </section>
   )
 }

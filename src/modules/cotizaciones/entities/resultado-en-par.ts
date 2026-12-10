@@ -43,14 +43,19 @@ export function resultadoDeGuardarEnPar(
     ids,
     etiquetas,
     cambiaElVehiculo,
+    cambiaElLead,
   }: {
     ids: readonly [string, string]
     etiquetas: readonly [string, string]
     cambiaElVehiculo: boolean
+    cambiaElLead?: boolean
   },
 ): ResultadoDeCrear {
   if (!respuesta.error) return parDe(respuesta.data)
-  const r = resultadoDeGuardar(respuesta, { cambiaElVehiculo })
+  const r = resultadoDeGuardar(respuesta, {
+    cambiaElVehiculo,
+    cambiaElLead: cambiaElLead === true,
+  })
   const cual = ids.indexOf(respuesta.error.hint ?? '')
   if (r.tipo === 'rechazo' && r.motivo === 'version_cambiada' && cual >= 0 && r.mensaje) {
     return { ...r, mensaje: `Cambió la de ${etiquetas[cual] ?? ''}: ${r.mensaje}` }

@@ -5,7 +5,9 @@ import {
   PantallaDeUnaGuardada,
   PantallaDeUnParGuardadoDiferida,
 } from '@/modules/cotizaciones/pantallas/cotizacion'
+import { PANEL_DEL_CLIENTE } from '@/modules/leads/pantallas/cotizar'
 import { PANEL_DEL_VEHICULO } from '@/modules/vehiculos/pantallas/cotizar'
+import type { LoDelCliente } from './cliente-de-la-guardada'
 import type { leerElParDeLaGuardada } from './par-de-la-guardada'
 
 type DelPar = Awaited<ReturnType<typeof leerElParDeLaGuardada>>
@@ -30,12 +32,15 @@ export function HojaDeLaGuardada({
   delPar,
   personaId,
   cambio,
+  delCliente,
   valoresDelVehiculo,
 }: {
   lectura: Lectura
   delPar: DelPar
   personaId: string
   cambio: CambioPermitido
+  // Nulo: el cliente sólo se muestra.
+  delCliente: LoDelCliente | null
   valoresDelVehiculo: Readonly<Record<string, number | string>> | undefined
 }) {
   const { hoja, inicial, vehiculoNuevo } = lectura
@@ -44,6 +49,8 @@ export function HojaDeLaGuardada({
     panelDelTitulo: PANEL_DEL_VEHICULO,
     vehiculoNuevo,
     cambiaVehiculo: cambio === 'elige',
+    leadNuevo: delCliente?.nuevo ?? null,
+    panelDelCliente: delCliente === null ? undefined : PANEL_DEL_CLIENTE,
   }
   if ('hojas' in delPar) {
     return (

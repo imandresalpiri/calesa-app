@@ -11,20 +11,18 @@ import {
   recalcularAlAbrirEnPar,
 } from '@/modules/cotizaciones'
 import { barraDelClienteEnElLive, type EstadoDelLive, getLive } from '@/modules/equipo'
-import { leerClienteElegido, leerNombresDeLeads, type ClienteElegido } from '@/modules/leads'
 import { PANEL_DEL_CLIENTE } from '@/modules/leads/pantallas/cotizar'
 import { leerLayout, type OrigenResumen } from '@/modules/origenes'
 import { datosParaElegirDe, type Vehiculo } from '@/modules/vehiculos'
 import { PANEL_DEL_VEHICULO, type ParaElegir } from '@/modules/vehiculos/pantallas/cotizar'
-import { datosO } from '@/shared/lib/errores'
-import { SIN_NUMEROS } from '@/shared/lib/numeros-de-lead'
-import { puede, type Permisos } from '@/shared/lib/permisos'
+import type { Permisos } from '@/shared/lib/permisos'
 import {
   altaDelPanelDe,
   elegidoDeLaUrl,
   type Quien,
   type QuienDaDeAlta,
 } from '../vehiculo-de-la-hoja'
+import { clienteDeLaUrl } from '../cliente-de-la-hoja'
 
 // Las lecturas de la hoja de cotizar (servidor): lo que la página junta en paralelo antes de dibujar. Un archivo aparte de `page.tsx` (una responsabilidad: la composición).
 
@@ -62,24 +60,6 @@ export async function abrirLaHoja(origenId: string, vehiculoId: string | null) {
     apertura: aperturaDe(hoja, alAbrir?.resultado ?? null),
     vehiculoSoltado: alAbrir?.vehiculoSoltado ?? false,
   }
-}
-
-// El lead de la URL para la barra del cliente (4.14-3b), con la sesión de quien mira: null si no vino, si quien mira no ve los leads o si la lectura no lo encontró (no
-// existe, está en la papelera o no se ve: la hoja y las pestañas de origen lo sueltan, y guardar pide elegir otro). Un error de la lectura sube al `error.tsx`: no es «no se ve».
-// Con el Modo Live que oculta los clientes, null sin leer; con «Sólo nombres», sólo su nombre (sin tipo ni números).
-export async function clienteDeLaUrl(
-  quien: { permisos: Permisos; live: EstadoDelLive },
-  id: string | null,
-): Promise<ClienteElegido | null> {
-  const enElLive = barraDelClienteEnElLive(quien.live)
-  if (id === null || enElLive === 'apagado') {
-    return null
-  }
-  if (enElLive === 'nombres') {
-    const nombre = datosO(await leerNombresDeLeads([id])).get(id)
-    return nombre === undefined ? null : { id, nombre, tipoId: null, numeros: SIN_NUMEROS }
-  }
-  return puede(quien.permisos, 'leads.ver') ? datosO(await leerClienteElegido(id)) : null
 }
 
 // El layout del origen sólo hace falta con un vehículo: dice qué datos del vehículo se eligen en el panel.

@@ -19,7 +19,7 @@ import { PrivadaDelMenu } from '../../privada/components/privada-del-menu'
 import { useGuardadoDeUnaGuardada } from '../hooks/use-guardado-de-una-guardada'
 import { useLecturaDeUnaGuardada } from '../hooks/use-lectura-de-una-guardada'
 import { useTituloDeLaCotizacion } from '../hooks/use-titulo-de-la-cotizacion'
-import { useSoltarElVehiculo } from '../hooks/use-vehiculo-en-la-url'
+import { useSoltarLoElegido } from '../hooks/use-lo-elegido-en-la-url'
 import type { AperturaDeHoja } from '../hooks/use-hoja'
 import { HojaDeCotizar } from './hoja-de-cotizar'
 import { AnuncioDeCambios } from './menu-de-la-guardada/anuncio-de-cambios'
@@ -31,6 +31,8 @@ type PropsDeLaHoja = {
   inicial: RecalculoInicial
   // El vehículo elegido para cambiar el de una preventa (T315, `?vehiculo=`), con el que se hizo ese cálculo; nulo = el suyo. Va con la hoja: se congela mientras guarda.
   vehiculoNuevo: string | null
+  // El lead elegido para ponerlo o cambiarlo (`?lead=`); no mueve el cálculo. También se congela mientras guarda.
+  leadNuevo?: string | null
   // Los datos del vehículo de la hoja (el elegido o el suyo) con que casa una tabla de la ayuda («Tu vehículo»); sin él, o si quien mira no lo ve, no viajan.
   valoresDelVehiculo?: Readonly<Record<string, number | string>>
 }
@@ -42,6 +44,8 @@ type Props = PropsDeLaHoja & {
   cambiaVehiculo: boolean
   // El panel donde se escribe el título (el del vehículo, `?panel=vehiculo`): el nombre lo pasa `src/app`. Sin él, sin vehículo y sin título «Guardar» sólo dice qué falta.
   panelDelTitulo?: string
+  // El panel del cliente, sólo si quien mira puede cambiarlo.
+  panelDelCliente?: string | undefined
 }
 
 // Lo que dice lo de hoy frente a lo guardado, decidido una vez al abrir: si difiere (el aviso y «Total guardado») y los números de la tarjeta, que dibuja **lo guardado** (P5 a:
@@ -62,8 +66,8 @@ function useLoDeHoy({ hoja, inicial }: PropsDeLaHoja) {
   }
 }
 
-// El guardado de la guardada: lo guardado ya está en la base, así que los borradores (el de la hoja y el del título) se van, y el vehículo elegido sale de la URL sin ir al
-// servidor: la versión nueva ya llegó con él (la revalidación de la action), así que la página lo trata como el suyo.
+// El guardado de la guardada: lo guardado ya está en la base, así que los borradores (el de la hoja y el del título) se van, y el vehículo y el cliente elegidos salen de la URL
+// sin ir al servidor: la versión nueva ya llegó con ellos (la revalidación de la action), así que la página los trata como los suyos.
 function useGuardadoConBorradores({
   personaId,
   cotizacionId,
@@ -74,7 +78,7 @@ function useGuardadoConBorradores({
   borrador: string
 }) {
   const titulo = useTituloDeLaCotizacion()
-  const soltar = useSoltarElVehiculo()
+  const soltar = useSoltarLoElegido()
   const guardado = useGuardadoDeUnaGuardada({
     personaId,
     cotizacionId,
@@ -131,7 +135,8 @@ function encimaDe(hoja: HojaDeUnaGuardada, personaId: string) {
 const otraLectura = (vistas: PropsDeLaHoja, props: PropsDeLaHoja) =>
   vistas.hoja !== props.hoja ||
   vistas.inicial !== props.inicial ||
-  vistas.vehiculoNuevo !== props.vehiculoNuevo
+  vistas.vehiculoNuevo !== props.vehiculoNuevo ||
+  vistas.leadNuevo !== props.leadNuevo
 
 // El marco de la hoja de una cotización guardada (`/cotizaciones/[id]`, 4.15-3). La hoja calcula por SU cotización (nunca por un origen) y abre con lo guardado como lo tipeado,
 // así abrirla sin tocar nada no deja borrador. Quien no la puede guardar la lee en sólo lectura (P13), y una final la lee así cualquiera (`seEdita()`). **Lo de hoy no siempre es lo guardado:** el recálculo usa las tablas de
@@ -145,12 +150,13 @@ export function PantallaDeUnaGuardada({
   personaId,
   panelDelTitulo,
   cambiaVehiculo,
+  panelDelCliente,
   ...props
 }: Props) {
   const [vuelta, setVuelta] = useState(0)
   const [vistas, setVistas] = useState<PropsDeLaHoja>(props)
   // El guardado se arma con la versión que se vio, no con la que llegue a medio guardar: la clave del borrador es la de la hoja que se ve.
-  const { hoja, inicial, vehiculoNuevo, valoresDelVehiculo } = vistas
+  const { hoja, inicial, vehiculoNuevo, leadNuevo, valoresDelVehiculo } = vistas
   const borrador = claveDelBorradorDeUnaGuardada({
     personaId,
     cotizacionId: hoja.cotizacion.id,
@@ -198,6 +204,8 @@ export function PantallaDeUnaGuardada({
               vehiculoId,
               cambiaVehiculo,
               panelDelTitulo,
+              leadNuevo,
+              panelDelCliente,
             },
             borrador: {
               clave: borrador,

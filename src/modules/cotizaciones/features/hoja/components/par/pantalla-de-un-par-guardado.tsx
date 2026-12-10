@@ -30,7 +30,7 @@ import { useGuardadoDeUnPar } from '../../hooks/use-guardado-de-un-par'
 import type { AperturaDeHoja } from '../../hooks/use-hoja'
 import { useLecturaDeUnaGuardada } from '../../hooks/use-lectura-de-una-guardada'
 import { useTituloDeLaCotizacion } from '../../hooks/use-titulo-de-la-cotizacion'
-import { useSoltarElVehiculo } from '../../hooks/use-vehiculo-en-la-url'
+import { useSoltarLoElegido } from '../../hooks/use-lo-elegido-en-la-url'
 import { TotalGuardado } from '../total-guardado'
 import { HojaEnPar } from './hoja-en-par'
 
@@ -39,6 +39,7 @@ type PropsDeLaHoja = {
   hojas: DeDos<HojaDeUnaGuardada>
   iniciales: DeDos<RecalculoInicial>
   vehiculoNuevo: string | null
+  leadNuevo?: string | null
 }
 type Props = PropsDeLaHoja & {
   // La que se abrió (la otra es su hermana), en el orden de las opciones.
@@ -47,6 +48,7 @@ type Props = PropsDeLaHoja & {
   personaId: string
   cambiaVehiculo: boolean
   panelDelTitulo?: string
+  panelDelCliente?: string | undefined
 }
 
 // Las entradas de cada columna: las suyas guardadas y, en la que no se abrió, lo común de la que se abrió (manda lo de esta; al guardar queda en las dos).
@@ -79,7 +81,7 @@ function useGuardadoDelPar(p: {
   borrador: string
 }) {
   const titulo = useTituloDeLaCotizacion()
-  const soltar = useSoltarElVehiculo()
+  const soltar = useSoltarLoElegido()
   const guardado = useGuardadoDeUnPar({
     personaId: p.personaId,
     cotizacionId: p.hojas[p.abierta].cotizacion.id,
@@ -194,7 +196,8 @@ function useVistas(props: PropsDeLaHoja, congelada: boolean, llego: () => void) 
   const cambiaron =
     vistas.hojas !== props.hojas ||
     vistas.iniciales !== props.iniciales ||
-    vistas.vehiculoNuevo !== props.vehiculoNuevo
+    vistas.vehiculoNuevo !== props.vehiculoNuevo ||
+    vistas.leadNuevo !== props.leadNuevo
   if (!congelada && cambiaron) {
     setVistas(props)
     llego()
@@ -210,6 +213,7 @@ export function PantallaDeUnParGuardado({
   personaId,
   cambiaVehiculo,
   panelDelTitulo,
+  panelDelCliente,
   ...props
 }: Props) {
   const [vuelta, setVuelta] = useState(0)
@@ -229,7 +233,7 @@ export function PantallaDeUnParGuardado({
     borrador,
   })
   const lectura = useLecturaDeUnaGuardada(guardado.olvidarAviso, () => soltar({ shallow: false }))
-  const { hojas, iniciales, vehiculoNuevo } = useVistas(
+  const { hojas, iniciales, vehiculoNuevo, leadNuevo } = useVistas(
     props,
     guardado.estado.tipo === 'guardando',
     lectura.llego,
@@ -253,6 +257,8 @@ export function PantallaDeUnParGuardado({
     vehiculoId,
     cambiaVehiculo,
     panelDelTitulo,
+    leadNuevo,
+    panelDelCliente,
   }
   return (
     <HojaEnPar

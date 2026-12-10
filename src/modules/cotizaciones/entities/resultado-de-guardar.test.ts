@@ -142,3 +142,25 @@ describe('resultadoDeGuardar › con la hoja cambiando el vehículo (T315)', () 
     })
   })
 })
+
+describe('resultadoDeGuardar › con la hoja poniendo o cambiando el cliente', () => {
+  const e = { code: '22023', details: null, hint: 'lead', message: 'No encontramos ese lead' }
+  const cambiando = (error: ErrorDeCrear) =>
+    resultadoDeGuardar({ data: null, error }, { cambiaElLead: true })
+
+  it('el cliente que ya no se puede usar: su texto y «Elegir otro cliente», no «tu rol ahora pide el cliente»', () => {
+    expect(cambiando(e)).toEqual({ tipo: 'rechazo', motivo: 'lead_sin_acceso' })
+    expect(textoDelRechazo('lead_sin_acceso').salida).toBe('elegir_lead')
+  })
+
+  it('la hermana que apareció (se cambia con las dos): la cotización cambió', () => {
+    expect(cambiando({ ...e, details: 'lead_de_la_hermana' })).toEqual({
+      tipo: 'rechazo',
+      motivo: 'cotizacion_cambio',
+    })
+  })
+
+  it('sin cambiarlo, un hint lead se lee como el de crear', () => {
+    expect(motivo(e)).toBe('falta_lead')
+  })
+})

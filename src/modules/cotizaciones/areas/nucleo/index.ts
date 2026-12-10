@@ -137,6 +137,7 @@ export type { FuenteDelTitulo, TituloMostrado } from '../../entities/titulo-de-l
 export {
   MOTIVO_DE_LA_FINAL,
   cambioDeVehiculo,
+  leadParaGuardar,
   vehiculoParaCalcular,
 } from '../../entities/vehiculo-de-la-guardada'
 export type { CambioPermitido } from '../../entities/vehiculo-de-la-guardada'

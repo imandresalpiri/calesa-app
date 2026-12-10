@@ -9,6 +9,7 @@ import { resultadoDeCrear, type ErrorDeCrear, type ResultadoDeCrear } from './gu
 //   da 23514 `final_bloqueada` (lo lee `resultadoDeCrear`).
 // Y uno que depende de la hoja: con `cambiaElVehiculo`, un 42501 sin `details` es del vehículo nuevo (`vehiculo_sin_acceso`: no existe, está en la papelera o dejó de verse).
 // La base no distingue sus 42501 y su mensaje nunca se lee; si fuera de la cotización (raro: la base la mira antes), elegir otro vuelve a fallar y la persona recarga.
+// Y con `cambiaElLead`, un 22023 con `hint` `lead` sin `details` es del lead elegido (`lead_sin_acceso`), no el «tu rol ahora pide el cliente» de crear.
 // Un D2 (la fórmula o un tipo de cambio) no puede llegar de guardar: si llega, es «otro».
 const LARGO_MAXIMO_DEL_MENSAJE = 300
 const ESTE_CAMBIO = 'Esta cotización cambió.'
@@ -30,20 +31,38 @@ function rechazoPropio(error: ErrorDeCrear): ResultadoDeCrear | null {
   return null
 }
 
+// Lo que la hoja eligió y ya no se puede usar; nulo si es otro.
+function rechazoDeLoElegido(
+  error: ErrorDeCrear,
+  { cambiaElVehiculo, cambiaElLead }: { cambiaElVehiculo?: boolean; cambiaElLead?: boolean },
+): ResultadoDeCrear | null {
+  if (error.details) {
+    return null
+  }
+  if (cambiaElVehiculo === true && error.code === '42501') {
+    return { tipo: 'rechazo', motivo: 'vehiculo_sin_acceso' }
+  }
+  if (cambiaElLead === true && error.code === '22023' && error.hint === 'lead') {
+    return { tipo: 'rechazo', motivo: 'lead_sin_acceso' }
+  }
+  return null
+}
+
 export function resultadoDeGuardar(
   respuesta: {
     data: unknown
     error: ErrorDeCrear | null
   },
-  { cambiaElVehiculo }: { cambiaElVehiculo: boolean } = { cambiaElVehiculo: false },
+  cambios: { cambiaElVehiculo?: boolean; cambiaElLead?: boolean } = {},
 ): ResultadoDeCrear {
   const { error } = respuesta
   const propio = error?.code ? rechazoPropio(error) : null
   if (propio !== null) {
     return propio
   }
-  if (cambiaElVehiculo && error?.code === '42501' && !error.details) {
-    return { tipo: 'rechazo', motivo: 'vehiculo_sin_acceso' }
+  const deLoElegido = error ? rechazoDeLoElegido(error, cambios) : null
+  if (deLoElegido !== null) {
+    return deLoElegido
   }
   const resultado = resultadoDeCrear(respuesta)
   const esUnD2 =

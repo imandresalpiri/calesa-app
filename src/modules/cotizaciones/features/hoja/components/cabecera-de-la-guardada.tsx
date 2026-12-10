@@ -33,6 +33,8 @@ type Props = {
   origen: string
   // Lo que quien mira ve del cliente y del vehículo: el que no se ve no se nombra.
   cliente: string | null
+  // El paso «Cliente» para ponerlo o cambiarlo (la barra de `leads`, que arma la página); sin él, sólo muestra.
+  clienteEditable?: ReactNode
   vehiculo: string | null
   // La tarjeta del vehículo con el título de la cotización (T307), ya armada por la página (`vehiculos` y `cotizaciones` no se conocen): reemplaza «Vehículo: X». Baja a su
   // lugar en la hoja por un portal (docs/GLOSARIO.md › «Lugar del vehículo»): aquí no ocupa nada.
@@ -71,6 +73,7 @@ export function CabeceraDeLaGuardada({
   vencida,
   origen,
   cliente,
+  clienteEditable,
   vehiculo,
   barra,
   guardable,
@@ -120,7 +123,7 @@ export function CabeceraDeLaGuardada({
       </div>
       <PasosDeLaHoja
         clase={clase}
-        cliente={<TarjetaDelClienteDeSoloLectura nombre={cliente} />}
+        cliente={clienteEditable ?? <TarjetaDelClienteDeSoloLectura nombre={cliente} />}
         estado={estado}
         estadoConTab
       />

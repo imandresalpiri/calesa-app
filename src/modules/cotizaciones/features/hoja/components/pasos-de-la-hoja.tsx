@@ -84,7 +84,7 @@ function PasoDeLaHojaSinEstado({ etiqueta }: { etiqueta: string }) {
   )
 }
 
-// La tarjeta del cliente de una cotización guardada: sólo muestra (el cliente de una guardada no se cambia), con el mismo estilo que la de la hoja nueva.
+// La tarjeta del cliente de una guardada que quien mira no puede cambiar (una final, o sin permiso): sólo muestra, con el mismo estilo que la de la hoja nueva.
 export function TarjetaDelClienteDeSoloLectura({ nombre }: { nombre: string | null }) {
   return (
     <div

@@ -26,6 +26,7 @@ export const guardarCotizacion: GuardadorDeCotizacion = async (pedido) => {
   const supabase = await createClient()
   return resultadoDeGuardar(await supabase.rpc('cotizacion_guardar', argumentosDeGuardar(pedido)), {
     cambiaElVehiculo: pedido.cambiaElVehiculo,
+    cambiaElLead: pedido.leadId !== undefined,
   })
 }
 

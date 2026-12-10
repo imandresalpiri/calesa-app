@@ -29,6 +29,8 @@ type Props = {
   obligatorio?: boolean
   // El Modo Live de quien mira (lo decide la página): `'apagado'` oculta los clientes (la barra no abre nada); `'nombres'`, el panel sólo con nombres; null, como siempre.
   enElLive?: 'apagado' | 'nombres' | null
+  // El cliente se pone o se cambia, no se quita (una cotización guardada): el panel sin «Quitar».
+  sinQuitar?: boolean
 }
 
 const ICONO = <User aria-hidden className="size-[1.125rem]" />
@@ -60,6 +62,7 @@ export function BarraDelCliente({
   claveDeLaUrl,
   obligatorio = false,
   enElLive = null,
+  sinQuitar = false,
 }: Props) {
   const panel = usePanelPorUrl(PANEL_DEL_CLIENTE, [
     CLAVE_DE_CLASE,
@@ -123,6 +126,7 @@ export function BarraDelCliente({
           puedeCrear={puedeCrear}
           focoAlCerrar={boton}
           soloNombres={enElLive === 'nombres'}
+          sinQuitar={sinQuitar}
         />
       ) : null}
     </div>

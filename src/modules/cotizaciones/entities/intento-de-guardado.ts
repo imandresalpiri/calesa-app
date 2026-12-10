@@ -81,6 +81,7 @@ const esquemaDelPendienteDeEdicion = z.object({
   vehiculoId: z.string().nullable(),
   // Uno de antes del cambio de vehículo (T315) no lo traía: entonces la hoja no cambiaba el vehículo.
   cambiaElVehiculo: z.boolean().optional(),
+  leadId: z.string().optional(),
 })
 
 export const serializarPendienteDeEdicion = (pedido: PedidoDeEdicion): string =>
