@@ -89,6 +89,7 @@ Detalle: ficha de `equipo`; pantallas del Live: `docs/UX.md`.
 - **La guarda del Live va en cada `page.tsx` y `route.ts`, no en un layout:** un layout no se redibuja al navegar dentro de su segmento (`scripts/guardas/live-en-las-paginas.test.ts`).
 - **Lo que el Live muestra, área por área:** «Sólo nombres» no abre `/leads` (pediría otra lectura grande); las papeleras se ocultan siempre; la tarjeta y lo compartido dicen «Cliente» según los ajustes (`clienteDe()`); el tablero, sin «Por origen» si se ven sólo algunos orígenes; la paleta y «Últimos abiertos» buscan leads sólo con «Completo», y vehículos y cotizaciones sólo con todos los orígenes (sus RPC no filtran por origen); los tipos de cambio de la barra, sin moneda ni lápiz (`empresa` se oculta siempre).
 - **La cámara de la ventana nunca se graba ni se sube**; sus ajustes van en `preferencias_usuario`. Video siempre 16:9: cargar, fallar y mostrar miden lo mismo.
+- **La píldora de la ventana de cámara es un solo botón** (arrastrar mueve; menos de 4 px, abre) y comparte su `x`, `y` en % del espacio libre: la ventana abre cubriendo el lugar de la píldora y minimizar y abrir no la corre. Descartado guardar la esquina en px.
 - **Invitación:** si el correo falla se muestra el enlace; «Copiar enlace» genera uno nuevo e invalida el anterior.
 - **Auth sin variables de la app.** `/auth/callback` acepta `code` (Google) y `token_hash` (correos); el botón de Google sale sólo si `/auth/v1/settings` lo dice encendido.
 
