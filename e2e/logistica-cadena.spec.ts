@@ -14,8 +14,8 @@ import {
   type TerrenoDeLaCadena,
 } from './soporte/cadena'
 
-// La cadena de `/logistica` (6.03), en escritorio: la gráfica de un origen de tres fases y una jubilada (una línea con una fase por punto, en el orden de la base, con su número y el demorado dicho con
-// texto), el clic en una fase que lleva a su lista (filtros en la URL, búsqueda, «Siguientes» en una fase de 51), el clic en un vehículo que lleva a su página (nunca un drawer), «dónde está», las
+// La cadena de `/logistica` (6.03), en escritorio: la fila de un origen de tres fases y una jubilada (una tarjeta por fase, todas a la misma altura, en el orden de la base, con su número y el demorado
+// dicho con texto), con el teclado y desplazada con ›, el clic en una fase que lleva a su lista (filtros en la URL, búsqueda, «Siguientes» en una fase de 51), el clic en un vehículo que lleva a su página (nunca un drawer), «dónde está», las
 // pestañas de origen (el vecino sin permiso no está) y la fase que ya no está.
 test.describe.configure({ mode: 'serial' })
 
@@ -49,7 +49,7 @@ test.beforeEach(({}, info) => {
 
 const BUSCAR = 'Buscar por nombre, VIN o lote'
 
-test('E2E la gráfica va en el orden de la base con su número, el demorado lo dice con texto y la jubilada va al final', async ({
+test('E2E la cadena es una fila en el orden de la base con su número, el demorado lo dice con texto y la jubilada va al final', async ({
   page,
 }, info) => {
   await entrar(page, terreno.persona, { fresco: true })
@@ -67,10 +67,68 @@ test('E2E la gráfica va en el orden de la base con su número, el demorado lo d
   // Con texto, nunca sólo color: el demorado y la jubilada se dicen.
   await expect(fases.nth(2)).toContainText('1 demorado')
   await expect(fases.nth(4)).toContainText('Jubilada')
-  await capturar(page, info, 'grafica')
+  // En horizontal: todas las tarjetas empiezan a la misma altura y van de izquierda a derecha.
+  const cajas = await fases.evaluateAll((tarjetas) =>
+    tarjetas.map((tarjeta) => tarjeta.getBoundingClientRect().toJSON() as DOMRect),
+  )
+  expect(new Set(cajas.map((caja) => Math.round(caja.y))).size).toBe(1)
+  const lados = cajas.map((caja) => caja.x)
+  expect(lados).toEqual([...lados].sort((a, b) => a - b))
+  await capturar(page, info, 'fila')
   await expect(page.getByText('Todavía no hay vehículos en la cadena de este origen.')).toHaveCount(
     0,
   )
+})
+
+test('E2E con teclado un Tab entra a la fila, las flechas recorren y Enter abre la fase', async ({
+  page,
+}) => {
+  await entrar(page, terreno.persona, { fresco: true })
+  await page.goto(`/logistica?origen=${terreno.a.id}`)
+  const fases = page.locator('ol a[data-fase]')
+  await expect(fases).toHaveCount(5)
+  await page
+    .getByRole('search', { name: 'Dónde está' })
+    .getByRole('button', { name: 'Buscar' })
+    .focus()
+  await page.keyboard.press('Tab')
+  await expect(fases.nth(0)).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await expect(fases.nth(1)).toBeFocused()
+  await page.keyboard.press('End')
+  await expect(fases.nth(4)).toBeFocused()
+  await page.keyboard.press('Home')
+  await page.keyboard.press('ArrowRight')
+  // Un solo Tab: el siguiente ya sale de la fila, y al volver está donde se dejó.
+  await page.keyboard.press('Tab')
+  await expect(page.locator('a[data-fase]:focus')).toHaveCount(0)
+  await page.keyboard.press('Shift+Tab')
+  await expect(fases.nth(1)).toBeFocused()
+  const fase = await fases.nth(1).getAttribute('data-fase')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(new RegExp(`/logistica/fase/${fase ?? ''}\\?origen=${terreno.a.id}`))
+})
+
+test('E2E la fila que no cabe se desplaza con › y vuelve con ‹', async ({ page }) => {
+  await entrar(page, terreno.persona, { fresco: true })
+  await page.setViewportSize({ width: 800, height: 900 })
+  await page.goto(`/logistica?origen=${terreno.a.id}`)
+  const fila = page.locator('ol[aria-label^="Fases de la cadena"]')
+  const corrida = () => fila.evaluate((ol) => ol.scrollLeft)
+  const siguientes = page.getByRole('button', { name: 'Ver las fases siguientes' })
+  const anteriores = page.getByRole('button', { name: 'Ver las fases anteriores' })
+  await expect(siguientes).toBeVisible()
+  await expect(anteriores).toHaveCount(0)
+  expect(await corrida()).toBe(0)
+  await siguientes.click()
+  await expect.poll(corrida).toBeGreaterThan(0)
+  await expect(anteriores).toBeVisible()
+  await anteriores.click()
+  await expect.poll(corrida).toBe(0)
+  // La rueda de arriba o abajo también la corre de lado.
+  await fila.hover()
+  await page.mouse.wheel(0, 200)
+  await expect.poll(corrida).toBeGreaterThan(0)
 })
 
 test('E2E clic en una fase lleva a su lista, con la búsqueda y los filtros en la URL', async ({
@@ -180,7 +238,7 @@ test('E2E «dónde está» dice en qué fase está y lleva a la página del veh�
   await expect(page).toHaveURL(new RegExp(`/logistica/vehiculo/${terreno.demorado.id}$`))
 })
 
-test('E2E las pestañas de origen: el vecino sin permiso no está y cambiar de origen cambia la gráfica', async ({
+test('E2E las pestañas de origen: el vecino sin permiso no está y cambiar de origen cambia la cadena', async ({
   page,
 }) => {
   await entrar(page, terreno.persona, { fresco: true })
@@ -194,7 +252,7 @@ test('E2E las pestañas de origen: el vecino sin permiso no está y cambiar de o
   await pestanas.getByRole('link', { name: terreno.b.nombre }).click()
   await expect(page).toHaveURL(new RegExp(`origen=${terreno.b.id}`))
   await expect(page.locator('ol a[data-fase]')).toHaveCount(1)
-  // Un origen que la persona no ve no se muestra: ni la gráfica ni la lista de una fase suya.
+  // Un origen que la persona no ve no se muestra: ni la cadena ni la lista de una fase suya.
   await page.goto(`/logistica/fase/sin_fase?origen=${terreno.c.id}`)
   await expect(page.getByText('No tienes permiso', { exact: false })).toBeVisible()
 })

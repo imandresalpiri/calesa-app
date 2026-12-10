@@ -8,24 +8,26 @@ import {
   CLAVE_DE_BUSQUEDA_DE_LA_CADENA,
   CLAVE_DE_DONDE_BUSCAR,
   dondeEsta,
-  leerResumenDeLaCadena,
   MINIMO_DE_BUSQUEDA_DE_LA_CADENA,
   rutaDeDondeEsta,
   type OrigenDeLaCadena,
 } from '@/modules/logistica'
 import {
   BuscadorDeDondeEsta,
-  EstadoDeLaGrafica,
+  CabeceraDeLaCadena,
   FranjaDeDondeEsta,
-  GraficaDeLaCadena,
 } from '@/modules/logistica/pantallas/cadena'
-import { EsqueletoDeLaGrafica } from '@/modules/logistica/pantallas/cadena-esqueletos'
+import {
+  EsqueletoDeLaCadena,
+  EsqueletoDeLaFila,
+} from '@/modules/logistica/pantallas/cadena-esqueletos'
 import { DrawerDelLote, ProveedorDeLaSeleccion } from '@/modules/logistica/pantallas/mover'
 import { cumpleElMinimo } from '@/shared/lib/filtros'
 import { puede, type Permisos } from '@/shared/lib/permisos'
-import { rutaDeParteDelOrigen, unParametro } from '@/shared/lib/rutas'
+import { unParametro } from '@/shared/lib/rutas'
 import { abrirLaPestana } from './abrir-la-pestana'
 import { BarraDeLogistica } from './barra-de-logistica'
+import { CadenaDelOrigen } from './cadena-del-origen'
 import { EsqueletoDeLaBarra } from './esqueleto-de-la-barra'
 import { MarcasDeLogistica } from './marcas-de-logistica'
 import { SiSeVeEnElLive } from '../_live/guarda'
@@ -45,7 +47,7 @@ export default function PaginaDeLogistica({ searchParams }: PageProps<'/logistic
         <Suspense fallback={<EsqueletoDeLaBarra />}>
           <BarraDeLogistica searchParams={searchParams} pestana="cadena" />
         </Suspense>
-        <Suspense fallback={<EsqueletoDeLaGrafica />}>
+        <Suspense fallback={<EsqueletoDeLaCadena />}>
           <Cadena searchParams={searchParams} />
         </Suspense>
       </SiSeVeEnElLive>
@@ -70,7 +72,7 @@ async function Cadena({ searchParams }: Pick<PageProps<'/logistica'>, 'searchPar
   const abierta = await abrirLaPestana(searchParams, 'cadena')
   if (abierta.tipo === 'estado') return abierta.estado
   const { permisos, origen, origenes, parametros } = abierta
-  // Con el Modo Live («Sólo la cadena»): sólo la gráfica, sin enlaces; ni «Dónde está» ni el lote.
+  // Con el Modo Live («Sólo la cadena»): sólo la cadena, sin enlaces; ni «Dónde está» ni el lote.
   if ((await getLive()).encendido) return <CadenaEnElLive origen={origen} />
 
   const q = (unParametro(parametros[CLAVE_DE_BUSQUEDA_DE_LA_CADENA]) ?? '').trim().slice(0, 100)
@@ -82,7 +84,9 @@ async function Cadena({ searchParams }: Pick<PageProps<'/logistica'>, 'searchPar
       aria-label={`La cadena de ${origen.nombre}`}
       className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3"
     >
-      <BuscadorDeDondeEsta origenId={origen.id} q={q} enTodos={enTodos} />
+      <CabeceraDeLaCadena>
+        <BuscadorDeDondeEsta origenId={origen.id} q={q} enTodos={enTodos} />
+      </CabeceraDeLaCadena>
       {buscando ? (
         <>
           <OtroAlcance origen={origen} q={q} enTodos={enTodos} hayOtros={origenes.length > 1} />
@@ -96,12 +100,12 @@ async function Cadena({ searchParams }: Pick<PageProps<'/logistica'>, 'searchPar
         </p>
       ) : null}
       <Suspense
-        // Otro origen es otra gráfica: nada de la anterior se arrastra.
+        // Otro origen es otra cadena: nada de la anterior se arrastra.
         key={origen.id}
-        fallback={<EsqueletoDeLaGrafica />}
+        fallback={<EsqueletoDeLaFila />}
       >
         <CadenaDelOrigen
-          origenId={origen.id}
+          origen={origen}
           enlaceAFlujos={puede(permisos, 'flujos.configurar', origen.id)}
         />
       </Suspense>
@@ -117,15 +121,16 @@ async function Cadena({ searchParams }: Pick<PageProps<'/logistica'>, 'searchPar
   )
 }
 
-// La cadena con el Modo Live: la gráfica del origen, sin enlaces a las fases ni a configurar el flujo.
+// La cadena con el Modo Live: la fila del origen, sin enlaces a las fases ni a configurar el flujo.
 function CadenaEnElLive({ origen }: { origen: OrigenDeLaCadena }) {
   return (
     <section
       aria-label={`La cadena de ${origen.nombre}`}
       className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3"
     >
-      <Suspense key={origen.id} fallback={<EsqueletoDeLaGrafica />}>
-        <CadenaDelOrigen origenId={origen.id} enlaceAFlujos={false} sinEnlaces />
+      <CabeceraDeLaCadena />
+      <Suspense key={origen.id} fallback={<EsqueletoDeLaFila />}>
+        <CadenaDelOrigen origen={origen} enlaceAFlujos={false} sinEnlaces />
       </Suspense>
     </section>
   )
@@ -181,29 +186,4 @@ async function DondeEsta({
   ) : (
     franja
   )
-}
-
-// La gráfica de un origen. Si falla la lectura, el error con «Reintentar»; un origen sin fases dice dónde configurarlas. `sinEnlaces`: la del Modo Live.
-async function CadenaDelOrigen({
-  origenId,
-  enlaceAFlujos,
-  sinEnlaces = false,
-}: {
-  origenId: string
-  enlaceAFlujos: boolean
-  sinEnlaces?: boolean
-}) {
-  const resumen = await leerResumenDeLaCadena(origenId)
-  if (!resumen.ok) {
-    return <EstadoDeLaGrafica tipo="error" />
-  }
-  if (resumen.data.fases.length === 0) {
-    return (
-      <EstadoDeLaGrafica
-        tipo="sin_fases"
-        enlaceAlFlujo={enlaceAFlujos ? rutaDeParteDelOrigen(origenId, 'fases') : undefined}
-      />
-    )
-  }
-  return <GraficaDeLaCadena resumen={resumen.data} origenId={origenId} sinEnlaces={sinEnlaces} />
 }

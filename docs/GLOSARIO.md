@@ -552,9 +552,11 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Oferta de transporte** — `flujos_transporte_oferta`: filtra los selectores; nunca invalida.
 - **Fuera de regla** — `flujo_fuera_de_regla()`: unidad que ya no cumple su fase.
 - **Revisar** — `revisar_flujo()`, `?panel=avisos-del-flujo`: avisos de coherencia del flujo.
-- **Cadena** — `/logistica?origen=`, `logistica_cadena_resumen`: la gráfica por fase. No: «tablero».
-- **Pestaña de Logística** — `PestanaDeLogistica`: Cadena, Bandeja del día, Embarques, Aduana o Gastos. No: «sección».
-- **Bandeja del día** — `/logistica/bandeja?origen=`: lo de hoy en un origen. No: «bandeja de Inicio».
+- **Cadena** — `logistica_cadena_resumen`: la fila de fases de Hoy. No: «tablero».
+- **Tarjeta de la fase** — `TarjetaDeLaFase`: una fase en la fila de la Cadena (nombre, cifra acotada, demorados y trabados); lleva a su lista. No: «Tarjeta de la unidad».
+- **Hoy** — `/logistica?origen=`: la Cadena y debajo la Bandeja del día. No: «Inicio».
+- **Pestaña de Logística** — `PestanaDeLogistica`: Hoy, Embarques, Aduana o Gastos. No: «sección».
+- **Bandeja del día** — en Hoy, debajo de la Cadena: lo pendiente de un origen. No: «bandeja de Inicio».
 - **Último origen** — `logistica.ultimo_origen`, `repuestos.ultimo_origen`: lo que se dibuja sin `?origen=`. No: «origen actual».
 - **Grupo (de la bandeja del día)** — `/logistica/bandeja/[grupo]`: uno de siete.
 - **Lista de la fase** — `/logistica/fase/[fase]`: los vehículos de una fase.
