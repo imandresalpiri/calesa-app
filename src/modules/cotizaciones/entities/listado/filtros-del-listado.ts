@@ -9,13 +9,18 @@ import {
   type OpcionDeFiltro,
   type ValoresDeFiltros,
 } from '@/shared/lib/filtros'
+import {
+  AVISO_DE_BUSQUEDA_CORTA,
+  MINIMO_DE_BUSQUEDA_EN_UN_BLOQUE,
+} from '@/shared/lib/filtros/busqueda-en-un-bloque'
 import type { Cursor } from '@/shared/lib/paginacion'
 import type { Permisos } from '@/shared/lib/permisos'
 import type { ClaseDeCotizacion, PedidoDelListado } from './listado'
 import { ETIQUETA_DE_CLASE } from '../historial-del-vehiculo'
 import { origenesParaCotizar } from '../origenes-para-cotizar'
+import { CLAVE_DE_BUSQUEDA_DEL_LISTADO } from '../ruta-de-la-hoja'
 
-export const CLAVE_DE_BUSQUEDA = 'q'
+export const CLAVE_DE_BUSQUEDA = CLAVE_DE_BUSQUEDA_DEL_LISTADO
 export const CLAVE_DE_CLASE = 'clase'
 export const CLAVE_DE_CUALES = 'cuales'
 
@@ -31,6 +36,21 @@ export const MINIMO_DE_BUSQUEDA_DE_COTIZACIONES: MinimoDeBusqueda = {
   aviso: 'Escribe al menos 3 letras o un número',
 }
 
+// Dentro de un lead (`?lead=`) alcanzan 2: `cotizaciones_buscar()` recorre sólo las de ese lead por su índice (`_patron_de_la_ficha()`), como la lupa del
+// bloque «Cotizaciones» de su ficha (`MINIMO_DE_BUSQUEDA_EN_UN_BLOQUE`). Así el bloque y «Ver todas en Cotizaciones» encuentran lo mismo.
+export const MINIMO_DE_BUSQUEDA_EN_UN_LEAD: MinimoDeBusqueda = {
+  letras: MINIMO_DE_BUSQUEDA_EN_UN_BLOQUE,
+  numerosLibres: true,
+  aviso: AVISO_DE_BUSQUEDA_CORTA,
+}
+
+// El mínimo de la búsqueda según `?lead=` tal como llegó: con un guid, el de dentro de un lead.
+export function minimoDelListado(lead: string | null | undefined): MinimoDeBusqueda {
+  return z.guid().safeParse(lead).success
+    ? MINIMO_DE_BUSQUEDA_EN_UN_LEAD
+    : MINIMO_DE_BUSQUEDA_DE_COTIZACIONES
+}
+
 // El origen no es un filtro del esquema: se elige con las pestañas de arriba (como en `/vehiculos`), no entra al panel ni es un chip, y «Limpiar» no lo quita. Sigue siendo
 // `?origen=`; las vistas guardadas lo suman aparte.
 export function origenDelListado(
@@ -40,8 +60,8 @@ export function origenDelListado(
   return visibles.find((origen) => origen.id === texto)?.id
 }
 
-// «Clase» y «Cuáles» siempre; con «Ordenar» ponen primero a las que cumplen (`?modo=ordenar`).
-export function esquemaDelListado(): EsquemaDeFiltros {
+// «Clase» y «Cuáles» siempre; con «Ordenar» ponen primero a las que cumplen (`?modo=ordenar`). `lead`: el `?lead=` tal como llegó (su mínimo de búsqueda).
+export function esquemaDelListado(opciones: { lead?: string | undefined } = {}): EsquemaDeFiltros {
   const clases: OpcionDeFiltro[] = [
     { valor: TODAS, etiqueta: 'Todas' },
     { valor: 'preventa', etiqueta: ETIQUETA_DE_CLASE.preventa },
@@ -53,7 +73,7 @@ export function esquemaDelListado(): EsquemaDeFiltros {
       clave: CLAVE_DE_BUSQUEDA,
       etiqueta: 'Buscar por número, título, cliente, vehículo o autor',
       marcador: 'Número, título, cliente, vehículo o autor',
-      minimo: MINIMO_DE_BUSQUEDA_DE_COTIZACIONES,
+      minimo: minimoDelListado(opciones.lead),
     },
     filtros: [
       {
@@ -103,13 +123,13 @@ export function pedidoDelListado(
   const lead = z.guid().safeParse(resto.lead)
   const texto = valores.busqueda.trim()
   return {
-    ...(cumpleElMinimo(texto, MINIMO_DE_BUSQUEDA_DE_COTIZACIONES) ? { texto } : {}),
+    ...(cumpleElMinimo(texto, minimoDelListado(resto.lead)) ? { texto } : {}),
     ...(origenId === null ? {} : { origenId }),
     ...(clase === 'preventa' || clase === 'final'
       ? { clase: clase satisfies ClaseDeCotizacion }
       : {}),
     ...(eleccion(valores, CLAVE_DE_CUALES) === MIAS ? { mias: true } : {}),
-    ...(ordenaDeVerdad(esquemaDelListado(), valores) ? { ordena: true } : {}),
+    ...(ordenaDeVerdad(esquemaDelListado({ lead: resto.lead }), valores) ? { ordena: true } : {}),
     ...(vehiculo.success ? { vehiculoId: vehiculo.data } : {}),
     ...(lead.success ? { leadId: lead.data } : {}),
     cursor: resto.cursor,

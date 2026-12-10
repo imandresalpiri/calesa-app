@@ -18,15 +18,21 @@ export function rutaDeLaHoja(datos: { origen: string; lead: string | null }): st
 // El listado `/cotizaciones` (4.16-4a): sin vehículo es el listado entero; con él, el camino a lo antiguo del historial de un vehículo (`?vehiculo=`, que no es un filtro del
 // esquema: ni chip ni lo borra «Limpiar»). El único lugar que escribe esa ruta.
 export const RUTA_DEL_LISTADO: string = RUTAS.cotizaciones
+// La búsqueda del listado (`?q=`; el esquema del listado la nombra con esta misma clave).
+export const CLAVE_DE_BUSQUEDA_DEL_LISTADO = 'q'
 
-// Con `lead` (4.17-4b), el de la sección «Cotizaciones» de la ficha del lead; con los dos, el lead primero.
-export function rutaDelListado(datos: { vehiculo?: string; lead?: string }): string {
+// Con `lead` (4.17-4b), el de la sección «Cotizaciones» de la ficha del lead; con los dos, el lead primero. Con `q`, lo que se busca («Ver todas en
+// Cotizaciones» de la lupa de esa sección), al final.
+export function rutaDelListado(datos: { vehiculo?: string; lead?: string; q?: string }): string {
   const parametros = new URLSearchParams()
   if (datos.lead !== undefined) {
     parametros.set(CLAVE_DE_LEAD, datos.lead)
   }
   if (datos.vehiculo !== undefined) {
     parametros.set(CLAVE_DE_VEHICULO, datos.vehiculo)
+  }
+  if (datos.q !== undefined) {
+    parametros.set(CLAVE_DE_BUSQUEDA_DEL_LISTADO, datos.q)
   }
   const consulta = parametros.toString()
   return consulta === '' ? RUTA_DEL_LISTADO : `${RUTA_DEL_LISTADO}?${consulta}`

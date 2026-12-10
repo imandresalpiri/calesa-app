@@ -5,7 +5,9 @@ import {
   CLAVE_DE_CLASE,
   CLAVE_DE_CUALES,
   MINIMO_DE_BUSQUEDA_DE_COTIZACIONES,
+  MINIMO_DE_BUSQUEDA_EN_UN_LEAD,
   esquemaDelListado,
+  minimoDelListado,
   origenDelListado,
   origenParaNueva,
   pedidoDelListado,
@@ -189,5 +191,27 @@ describe('origenParaNueva', () => {
 
   it('sin dónde cotizar, nulo', () => {
     expect(origenParaNueva(concesiones(['cotizaciones.ver', null]), activos, A)).toBeNull()
+  })
+})
+
+describe('la búsqueda dentro de un lead (`?lead=`)', () => {
+  it('dentro de un lead alcanzan 2 caracteres (como la lupa de su ficha); sin un lead válido, el mínimo de siempre', () => {
+    const de = (q: string, lead: string | undefined) =>
+      pedidoDelListado(leerFiltros(esquemaDelListado({ lead }), { q }), {
+        cursor: null,
+        tamano: 50,
+        lead,
+      })
+    expect(de('ab', A)).toEqual({ texto: 'ab', leadId: A, cursor: null, tamano: 50 })
+    expect(de('a', A)).toEqual({ leadId: A, cursor: null, tamano: 50 })
+    expect(de('ab', 'no-es-un-guid')).toEqual({ cursor: null, tamano: 50 })
+    expect(de('ab', undefined)).toEqual({ cursor: null, tamano: 50 })
+    expect(minimoDelListado(A)).toBe(MINIMO_DE_BUSQUEDA_EN_UN_LEAD)
+    expect(minimoDelListado('no-es-un-guid')).toBe(MINIMO_DE_BUSQUEDA_DE_COTIZACIONES)
+    expect(esquemaDelListado({ lead: A }).busqueda?.minimo).toEqual({
+      letras: 2,
+      numerosLibres: true,
+      aviso: 'Escribe 2 o más',
+    })
   })
 })
