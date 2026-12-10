@@ -5,6 +5,7 @@ import {
   OPORTUNIDADES_POR_COLUMNA,
   embudoDeLaBusqueda,
   embudoDeLaFicha,
+  etapaActualDe,
   etapaDeDestino,
   etapaVecina,
   tableroDelLead,
@@ -150,13 +151,16 @@ describe('embudoDeLaBusqueda', () => {
   })
 })
 
-describe('etapaActual', () => {
-  const de = (lista: ReturnType<typeof una>[]) =>
-    tableroDelLead({ lista, hayMas: false, embudo: VENTAS, leadId: LEAD }).etapaActual?.id ?? null
+describe('etapaActualDe', () => {
+  const de = (lista: ReturnType<typeof una>[]) => etapaActualDe(lista, VENTAS)?.id ?? null
 
-  it('es la etapa de la primera leída de ese embudo (las abiertas llegan primero)', () => {
-    expect(de([una('a', 'e2'), una('b', 'e3')])).toBe('e2')
-    expect(de([una('x', 'e1', 'repuestos'), una('b', 'e4')])).toBe('e4')
+  it('es la de la abierta de ese embudo, aunque se haya leído después de una cerrada', () => {
+    expect(de([una('a', 'e4'), una('b', 'e2')])).toBe('e2')
+    expect(de([una('x', 'e1', 'repuestos'), una('b', 'e2')])).toBe('e2')
+  })
+
+  it('sin abierta, la de la primera leída', () => {
+    expect(de([una('a', 'e4'), una('b', 'e3')])).toBe('e4')
   })
 
   it('sin oportunidades vivas en el embudo no hay etapa', () => {

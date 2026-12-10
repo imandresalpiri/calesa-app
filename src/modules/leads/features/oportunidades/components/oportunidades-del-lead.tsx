@@ -1,6 +1,5 @@
 'use client'
 
-import { conteoDeLaPastilla } from '@/shared/lib/conteo'
 import { FalloDeLaBusqueda } from '@/shared/ui/ficha-en-bloques/fallo-de-la-busqueda'
 import { LupaDelBloque } from '@/shared/ui/ficha-en-bloques/lupa-del-bloque'
 import { SinCoincidencias } from '@/shared/ui/ficha-en-bloques/sin-coincidencias'
@@ -127,7 +126,11 @@ export function OportunidadesDelLead(props: Props) {
       embudos={embudos}
       puedoCrear={puedoCrear}
       bloque={bloque}
-      conteo={conteoDeLaPastilla(normal.oportunidades.lista.length, normal.oportunidades.hayMas)}
+      deSiempre={{
+        hayMas: normal.oportunidades.hayMas,
+        // De lo que está en las dos manda lo encontrado: se pudo mover mientras se buscaba.
+        lista: normal.oportunidades.lista.map((o) => lista.find((x) => x.id === o.id) ?? o),
+      }}
       busqueda={{
         lupa: (
           <LupaDelBloque

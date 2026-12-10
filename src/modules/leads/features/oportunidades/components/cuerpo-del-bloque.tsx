@@ -10,7 +10,11 @@ import { CabeceraDeBloque, VacioDeBloque } from '@/shared/ui/ficha-en-bloques'
 import type { Embudo, EtapaGuardada } from '../../../entities/embudo'
 import { rutaDelEmbudoDelLead } from '../../../entities/embudo-del-lead'
 import type { OportunidadDelLead } from '../../../entities/oportunidad'
-import { vacioDelTablero, type TableroDelLead } from '../../../entities/tablero-del-lead'
+import {
+  etapaActualDe,
+  vacioDelTablero,
+  type TableroDelLead,
+} from '../../../entities/tablero-del-lead'
 import { SelectorDeEmbudo } from '../../embudo/components/selector-de-embudo'
 import type { BloqueDeOportunidades } from '../hooks/use-bloque-de-oportunidades'
 import { TableroDelLeadDiferido } from './diferidos'
@@ -125,9 +129,13 @@ export type SalidasDelBloque = {
 }
 
 // Arriba del tablero: el embudo (el selector si quien mira tiene más de uno, su nombre si no) y la etapa en la que está este lead.
-function EmbudoYEtapa({ embudos, bloque }: Pick<Props, 'embudos' | 'bloque'>) {
-  const { embudo, tablero } = bloque
-  const etapa = tablero?.etapaActual ?? null
+function EmbudoYEtapa({
+  embudos,
+  bloque,
+  lista,
+}: Pick<Props, 'embudos' | 'bloque'> & { lista: readonly OportunidadDelLead[] }) {
+  const { embudo } = bloque
+  const etapa = embudo ? etapaActualDe(lista, embudo) : null
   if (!embudo || (embudos.length < 2 && etapa === null)) {
     return null
   }
@@ -159,10 +167,14 @@ function SelectorYTablero({
   bloque,
   salidas,
   termino,
-}: Pick<Props, 'embudos' | 'puedoCrear' | 'bloque' | 'salidas'> & { termino: string | null }) {
+  lista,
+}: Pick<Props, 'embudos' | 'puedoCrear' | 'bloque' | 'salidas'> & {
+  termino: string | null
+  lista: readonly OportunidadDelLead[]
+}) {
   return (
     <>
-      <EmbudoYEtapa embudos={embudos} bloque={bloque} />
+      <EmbudoYEtapa embudos={embudos} bloque={bloque} lista={lista} />
       <CuerpoDelTablero
         tablero={bloque.tablero}
         puedoCrear={puedoCrear}
@@ -196,8 +208,8 @@ type Props = {
   bloque: BloqueDeOportunidades
   salidas: SalidasDelBloque
   busqueda?: BusquedaEnElCuerpo
-  // Lo que cuenta la pastilla (sin esto, lo del `bloque`): al buscar, sigue siendo todo.
-  conteo?: ConteoAcotado
+  // Todo lo cargado, sin búsqueda (sin esto, lo del `bloque`): de ahí salen la pastilla y la etapa actual.
+  deSiempre?: Pick<Oportunidades, 'lista' | 'hayMas'>
   // Lo que monta quien lo usa (los paneles de la ficha), dentro de la sección.
   children?: ReactNode
 }
@@ -206,7 +218,9 @@ type Props = {
 function Contenido({
   busqueda,
   ...resto
-}: Pick<Props, 'embudos' | 'puedoCrear' | 'bloque' | 'salidas' | 'busqueda'>) {
+}: Pick<Props, 'embudos' | 'puedoCrear' | 'bloque' | 'salidas' | 'busqueda'> & {
+  lista: readonly OportunidadDelLead[]
+}) {
   const leyendo = busqueda?.leyendo ?? false
   return (
     <div
@@ -228,7 +242,7 @@ export function CuerpoDelBloque({
   bloque,
   salidas,
   busqueda,
-  conteo = conteoDeLaPastilla(bloque.oportunidades.lista.length, bloque.oportunidades.hayMas),
+  deSiempre = bloque.oportunidades,
   children,
 }: Props) {
   const { tablero } = bloque
@@ -242,7 +256,7 @@ export function CuerpoDelBloque({
         alNueva={salidas.alNueva}
         verEnElEmbudo={tablero?.verEnElEmbudo ?? rutaDelEmbudoDelLead(null, leadId)}
         lupa={busqueda?.lupa}
-        conteo={conteo}
+        conteo={conteoDeLaPastilla(deSiempre.lista.length, deSiempre.hayMas)}
       />
       <Contenido
         embudos={embudos}
@@ -250,6 +264,7 @@ export function CuerpoDelBloque({
         bloque={bloque}
         salidas={salidas}
         busqueda={busqueda}
+        lista={deSiempre.lista}
       />
       {children}
     </section>

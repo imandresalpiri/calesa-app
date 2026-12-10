@@ -51,14 +51,20 @@ export type ColumnaDelLead<O> = {
 export type TableroDelLead<O> = {
   embudo: Embudo
   columnas: readonly ColumnaDelLead<O>[]
-  // La etapa de la abierta de este lead en el embudo; sin abierta, la de la última leída. Nula sin ninguna.
-  etapaActual: EtapaGuardada | null
   // Ninguna oportunidad de este lead en este embudo y nada más por leer: el vacío con «Nueva».
   vacio: boolean
   // «Ver en el embudo»: la vista filtrada por este lead, siempre.
   verEnElEmbudo: string
   // Algo no se dibuja (más por leer o más que el tope de una columna): «Ver en el embudo» se ofrece también al pie.
   hayMasFuera: boolean
+}
+
+// La etapa en la que está el lead en un embudo: la de su abierta; sin abierta, la de la primera leída. Nula sin ninguna viva.
+export function etapaActualDe(lista: readonly DeUnLead[], embudo: Embudo): EtapaGuardada | null {
+  const etapas = lista.flatMap((o) =>
+    o.embudoId === embudo.id && !o.eliminada ? embudo.etapas.filter((e) => e.id === o.etapaId) : [],
+  )
+  return etapas.find((e) => !e.esGanada && !e.esPerdida) ?? etapas[0] ?? null
 }
 
 export function tableroDelLead<O extends DeUnLead>({
@@ -86,7 +92,6 @@ export function tableroDelLead<O extends DeUnLead>({
     embudo,
     columnas,
     // Lo leído trae las abiertas primero.
-    etapaActual: embudo.etapas.find((e) => e.id === delEmbudo[0]?.etapaId) ?? null,
     vacio: delEmbudo.length === 0 && !hayMas,
     verEnElEmbudo: rutaDelEmbudoDelLead(embudo.id, leadId),
     hayMasFuera: hayMas || columnas.some((c) => c.hayMasAqui),
