@@ -647,6 +647,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Bloque** — `<Bloque>`: sección de un formulario o panel; nunca se pliega.
 - **Bloque (de una ficha)** — `<BloqueDeFicha>`: parte de una ficha. No es `<Bloque>`.
 - **Índice (de una ficha)** — `<IndiceDeBloques>`: anclas a los bloques. No: «pestañas».
+- **Búsqueda en un bloque** — `?buscar_<bloque>=`, `<LupaDelBloque>`: la lupa de la cabecera de un bloque de una ficha; lee en la base
+  desde 2 caracteres. No: «filtro».
 - **Atajo** — `ATAJOS` / `useAtajo()`: tecla global.
 - **Filtro** — `EsquemaDeFiltros`: acota (u ordena) un listado.
 - **Modo de los filtros** — `?modo=ordenar`, `ModoDeFiltros`: «Filtrar» quita a quien no cumple; «Ordenar» lo deja abajo (**resto**, `p_cumplen`).
