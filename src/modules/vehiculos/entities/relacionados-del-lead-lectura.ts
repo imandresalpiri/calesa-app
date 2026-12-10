@@ -16,6 +16,7 @@ import {
   grupoDeCotizados,
   propio,
 } from './relacionados-lectura'
+import { esquemaDeSituacion } from './situacion'
 
 const vehiculo = z.object({
   id: z.guid(),
@@ -25,6 +26,8 @@ const vehiculo = z.object({
   origen_id: z.guid(),
   origen_nombre: z.string().nullable(),
   portada: z.string().nullable(),
+  situacion: esquemaDeSituacion,
+  fase: z.object({ nombre: z.string(), color: z.string() }).nullable(),
   editable: z.boolean(),
 })
 
@@ -39,6 +42,8 @@ function vehiculoDesde(crudo: z.infer<typeof vehiculo>): VehiculoRelacionado {
     origenId: crudo.origen_id,
     origenNombre: crudo.origen_nombre,
     portada: crudo.portada,
+    situacion: crudo.situacion,
+    fase: crudo.fase,
     editable: crudo.editable,
   }
 }

@@ -16,6 +16,8 @@ const vehiculo = (extra: object = {}) => ({
   origen_id: O,
   origen_nombre: 'USA',
   portada: null,
+  situacion: 'fase',
+  fase: { nombre: 'En puerto', color: '#1f6feb' },
   editable: false,
   ...extra,
 })
@@ -33,6 +35,8 @@ describe('relacionadosDelLeadDesde', () => {
       vehiculoId: V,
       titulo: 'Toyota Hilux',
       origenId: O,
+      situacion: 'fase',
+      fase: { nombre: 'En puerto', color: '#1f6feb' },
     })
     expect(r?.grupos.interesado).toMatchObject({
       ocultos: 3,
