@@ -138,6 +138,17 @@ describe('grupoLeidoDesde, bordes', () => {
     expect(veh.ok && veh.data.filas[0] && claveDeLaFila(veh.data.filas[0])).toBe(A)
   })
 
+  it('cada fila trae la portada de su vehículo, o null sin fotos o con una que no se entiende', () => {
+    const portada = (extra: Record<string, unknown>) => {
+      const leido = grupoLeidoDesde('demorados', sobre([{ ...demorada, ...extra }]))
+      return leido.ok ? leido.data.filas[0]?.portada : 'no se leyó'
+    }
+    expect(portada({ portada: `${A}/foto.webp` })).toBe(`${A}/foto.webp`)
+    expect(portada({ portada: null })).toBeNull()
+    expect(portada({})).toBeNull()
+    expect(portada({ portada: 5 })).toBeNull()
+  })
+
   it('una forma ajena es «inesperado», nunca una fila cortada', () => {
     for (const malo of [
       null,

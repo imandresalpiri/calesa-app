@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { detalleDeLaFila } from './fila'
 import type { FilaDeLaBandeja } from './grupo-leido'
 
-const comun = { vehiculoId: 'v1', origenId: 'o1', titulo: 'Hilux', nombre: 'Hilux' }
+const comun = {
+  vehiculoId: 'v1',
+  origenId: 'o1',
+  titulo: 'Hilux',
+  nombre: 'Hilux',
+  portada: null,
+}
 const AHORA = new Date('2026-11-14T12:00:00Z')
 
 const demorados: FilaDeLaBandeja = {
@@ -59,28 +65,47 @@ const sinResolver: FilaDeLaBandeja = {
   creadoEn: '2026-11-10T12:00:00Z',
 }
 
+const texto = (fila: FilaDeLaBandeja) => detalleDeLaFila(fila, AHORA, 'UTC').texto
+const completo = (fila: FilaDeLaBandeja) => detalleDeLaFila(fila, AHORA, 'UTC').completo
+
 describe('detalleDeLaFila', () => {
-  it('dice dónde está un demorado y qué le falta a un trabado', () => {
-    expect(detalleDeLaFila(demorados, AHORA, 'UTC')).toContain('«Tránsito»')
-    expect(detalleDeLaFila(demorados, AHORA, 'UTC')).toContain('9 días')
-    expect(detalleDeLaFila(trabados, AHORA, 'UTC')).toBe('Falta para «Aduana»: Documento: BL')
+  it('un demorado dice cuántos días lleva en su fase; un trabado, qué le falta', () => {
+    expect(texto(demorados)).toBe('Demorado 9 días en Tránsito')
+    expect(completo(demorados)).toMatch(/en «Tránsito» desde el .*2026/)
+    expect(texto({ ...demorados, situacion: 'sin_resolver' })).toContain('Sin resolver')
+    expect(texto({ ...demorados, faseDesde: '2026-11-13T12:00:00Z' })).toBe(
+      'Demorado 1 día en Tránsito',
+    )
+    expect(texto({ ...demorados, faseDesde: null })).toBe('Demorado en Tránsito')
+    expect(texto(trabados)).toBe('Falta para «Aduana»: Documento: BL')
   })
 
-  it('un documento dice su tipo y su fecha, y qué hacer cuando vence', () => {
-    expect(detalleDeLaFila(porAprobar, AHORA, 'UTC')).toMatch(/^BL · subido el /)
-    expect(detalleDeLaFila(porVencer, AHORA, 'UTC')).toMatch(
-      /^Seguro · vence el .* · sube el nuevo para renovarlo$/,
-    )
-    expect(detalleDeLaFila({ ...porVencer, modo: 'solicitar' }, AHORA, 'UTC')).toContain(
-      'pide uno nuevo',
-    )
+  it('un documento por aprobar dice hace cuánto se subió, con la fecha completa aparte', () => {
+    const subido = (creadoEn: string) => texto({ ...porAprobar, creadoEn })
+    expect(subido('2026-11-14T11:59:40Z')).toBe('BL · subido recién')
+    expect(subido('2026-11-14T11:40:00Z')).toBe('BL · subido hace 20 min')
+    expect(subido('2026-11-14T10:00:00Z')).toBe('BL · subido hace 2 h')
+    expect(subido('2026-11-13T09:00:00Z')).toBe('BL · subido ayer')
+    expect(subido('2026-10-01T09:00:00Z')).toMatch(/^BL · subido el 1 /)
+    expect(completo(porAprobar)).toMatch(/^BL · subido el 10 .*2026/)
   })
 
-  it('una llegada dice la ETA y el contenedor; una salida, que zarpa hoy, sin fase si no la tiene', () => {
-    expect(detalleDeLaFila(llegadas, AHORA, 'UTC')).toMatch(
-      /^«Tránsito» · ETA .* · contenedor MSKU1$/,
-    )
-    expect(detalleDeLaFila(salidas, AHORA, 'UTC')).toBe('Sin fase · zarpa hoy · booking BK1')
-    expect(detalleDeLaFila(sinResolver, AHORA, 'UTC')).toMatch(/^Subasta sin resolver desde el /)
+  it('un documento por vencer dice en cuántos días y cuál; qué hacer va en la frase completa', () => {
+    const vence = (venceEl: string) => texto({ ...porVencer, venceEl })
+    expect(vence('2026-11-14')).toBe('Vence hoy: Seguro')
+    expect(vence('2026-11-15')).toBe('Vence mañana: Seguro')
+    expect(vence('2026-11-17')).toBe('Vence en 3 días: Seguro')
+    expect(vence('2026-11-13')).toBe('Venció: Seguro')
+    expect(completo(porVencer)).toMatch(/^Seguro vence el .* · sube el nuevo para renovarlo$/)
+    expect(completo({ ...porVencer, modo: 'solicitar' })).toContain('pide uno nuevo')
+  })
+
+  it('una llegada dice la ETA; una salida, que zarpa hoy; una subasta, desde cuándo', () => {
+    expect(texto(llegadas)).toBe('ETA hace 4 días · en Tránsito · contenedor MSKU1')
+    expect(completo(llegadas)).toMatch(/^ETA el 10 .*2026 · en Tránsito · contenedor MSKU1$/)
+    expect(texto(salidas)).toBe('Zarpa hoy · sin fase · booking BK1')
+    expect(completo(salidas)).toMatch(/^Zarpa el 14 .*2026 · sin fase · booking BK1$/)
+    expect(texto(sinResolver)).toBe('Subasta sin resolver desde hace 4 días')
+    expect(completo(sinResolver)).toMatch(/^Subasta sin resolver desde el 10 .*2026$/)
   })
 })

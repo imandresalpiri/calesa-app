@@ -1,9 +1,9 @@
-import type { Route } from 'next'
-import Link from 'next/link'
 import { conteoCorto } from '@/shared/lib/conteo'
 import type { Permisos } from '@/shared/lib/permisos'
 import { rutaDelGrupoDeLaBandeja } from '../../../entities/alertas/grupos'
 import type { GrupoParaDibujar } from '../../../entities/alertas/estado-de-la-bandeja'
+import { TARJETA_DEL_GRUPO } from './aspecto-del-grupo'
+import { CabeceraDelGrupo } from './cabecera-del-grupo'
 import { ErrorDelGrupo } from './error-del-grupo'
 import { FilasDelGrupo } from './filas-del-grupo'
 
@@ -12,20 +12,19 @@ type Props = {
   permisos: Permisos
   ahora: Date
   zona: string
-  origenes: ReadonlyMap<string, string> | null
   // El origen de la bandeja: «Ver todos» lo lleva.
   origenId: string
 }
 
-// Un grupo de la bandeja del día de un origen: el título con su cantidad (con tope: «37», «100+»), las primeras filas y «Ver todos». Un grupo que no cargó dice cuál y ofrece «Reintentar».
-export function GrupoDeLaBandeja({ grupo, permisos, ahora, zona, origenes, origenId }: Props) {
+// Un grupo de la bandeja del día: su cabecera, las primeras filas y «Ver todos». Uno que no cargó dice cuál y ofrece «Reintentar», con el alto de un grupo lleno.
+export function GrupoDeLaBandeja({ grupo, permisos, ahora, zona, origenId }: Props) {
   if (grupo.estado === 'error') {
     return (
-      <section
-        aria-label={grupo.titulo}
-        className="rounded-(--radius-card) border border-(--color-line) bg-(--color-surface)"
-      >
-        <ErrorDelGrupo titulo={grupo.titulo} />
+      <section aria-label={grupo.titulo} className={TARJETA_DEL_GRUPO}>
+        <CabeceraDelGrupo grupo={grupo.grupo} titulo={grupo.titulo} />
+        <div className="grid min-h-80 content-center">
+          <ErrorDelGrupo titulo={grupo.titulo} />
+        </div>
       </section>
     )
   }
@@ -34,39 +33,15 @@ export function GrupoDeLaBandeja({ grupo, permisos, ahora, zona, origenes, orige
     <section
       aria-labelledby={`grupo-${grupo.grupo}`}
       data-grupo={grupo.grupo}
-      className="grid gap-1 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) px-3 py-2"
+      className={TARJETA_DEL_GRUPO}
     >
-      <header className="flex items-baseline justify-between gap-3">
-        <h3
-          id={`grupo-${grupo.grupo}`}
-          className="text-(length:--text-sm) font-semibold text-(--color-ink)"
-        >
-          {grupo.titulo}
-          {lectura.conteo ? ' ' : null}
-          {lectura.conteo ? (
-            <span className="ml-2 font-normal text-(--color-ink-soft) tabular-nums">
-              {conteoCorto(lectura.conteo)}
-            </span>
-          ) : null}
-        </h3>
-        {lectura.hayMas ? (
-          <Link
-            href={rutaDelGrupoDeLaBandeja(grupo.grupo, { origenId }) as Route}
-            prefetch={false}
-            aria-label={`Ver todos: ${grupo.titulo}`}
-            className="inline-flex min-h-11 items-center rounded-(--radius-input) text-(length:--text-sm) text-(--color-primario) underline-offset-2 outline-none hover:underline focus-visible:shadow-(--shadow-focus) md:min-h-8"
-          >
-            Ver todos
-          </Link>
-        ) : null}
-      </header>
-      <FilasDelGrupo
-        filas={lectura.filas}
-        permisos={permisos}
-        ahora={ahora}
-        zona={zona}
-        origenes={origenes}
+      <CabeceraDelGrupo
+        grupo={grupo.grupo}
+        titulo={grupo.titulo}
+        cantidad={lectura.conteo ? conteoCorto(lectura.conteo) : null}
+        verTodos={lectura.hayMas ? rutaDelGrupoDeLaBandeja(grupo.grupo, { origenId }) : null}
       />
+      <FilasDelGrupo filas={lectura.filas} permisos={permisos} ahora={ahora} zona={zona} />
     </section>
   )
 }

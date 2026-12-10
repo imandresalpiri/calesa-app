@@ -1,5 +1,5 @@
 // El terreno de los e2e de la bandeja del día de `/logistica`: un origen de subasta `e2e_…` con «Subasta» (la subasta) → «Comprado» (alerta a 1 día) → «Embarcado» (pide el BL aprobado), y otro vacío.
-//   21 vehículos demorados en «Comprado» (3 días) a los que les falta el BL para «Embarcado» (trabados), uno de ellos con un BL subido por aprobar; uno recién llegado a «Comprado» con un transporte
+//   21 vehículos demorados en «Comprado» (3 días) a los que les falta el BL para «Embarcado» (trabados), uno de ellos con una foto y un BL subido por aprobar; uno recién llegado a «Comprado» con un transporte
 //   con ETA vencida (llegada esperada); y uno con la subasta terminada en «Subasta» (sin resolver).
 //   Quien mueve y aprueba ve el origen lleno; quien sólo ve la logística, el vacío (nada pendiente hoy).
 import { CONTRASENA } from './alta'
@@ -7,6 +7,7 @@ import { admin, correoDePrueba, crearPersona, darRolDePrueba, PREFIJO_ROL_E2E } 
 import { contenedorDe, ponerEn } from './embarques'
 import { PREFIJO_CLAVE_E2E, borrarOrigenes, crearOrigenDePrueba } from './origenes'
 import { borrarVehiculosDe } from './vehiculos'
+import { sembrarFotos } from './vehiculos-lista'
 
 type Unidad = { id: string; titulo: string }
 
@@ -166,6 +167,8 @@ async function sembrarLosVehiculos({
   exigir(error, 'cargar los vehículos')
   const id = (t: string) => data?.find((v) => v.titulo === t)?.id ?? ''
   const conBl = { id: id(titulo(1)), titulo: titulo(1) }
+  // Con portada: su fila lleva la miniatura; las demás, el hueco.
+  await sembrarFotos(conBl.id, 1)
   // Nace «subido» (el trigger `documento_sellos`): espera revisión y no cumple el requisito de «Embarcado».
   exigir(
     (
