@@ -315,6 +315,7 @@ test('E2E escritorio · en laptop las siete tarjetas entran sin desplazar la pá
   `)
   await entrar(page, duena, { fresco: true })
   for (const { width, height } of [
+    { width: 1280, height: 800 },
     { width: 1366, height: 768 },
     { width: 1440, height: 900 },
   ]) {

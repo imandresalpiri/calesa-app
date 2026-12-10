@@ -43,6 +43,7 @@ function EnlaceAlProyecto({ unidad }: { unidad: UnidadAbierta }) {
   )
 }
 
+// Dos grupos que no se parten (origen y situación; días y demora): nunca más de dos renglones, que es lo que entra en la cabecera de alto fijo.
 function LineaDeLaFase({
   unidad,
   origen,
@@ -52,13 +53,21 @@ function LineaDeLaFase({
   const dias = textoDeDiasEnLaFase(unidad.faseDesde)
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-(length:--text-sm) text-(--color-ink-soft)">
-      <span>{origen}</span>
-      <BadgeDeSituacion situacion={unidad.situacion} fase={fase} />
-      {dias ? <span>{dias}</span> : null}
-      {demora ? (
-        <Badge variant="destructive" title={`Más de ${demora.dias} días en esta fase`}>
-          Demorada
-        </Badge>
+      <div className="flex min-w-0 items-center gap-x-3">
+        <span className="truncate" title={origen}>
+          {origen}
+        </span>
+        <BadgeDeSituacion situacion={unidad.situacion} fase={fase} />
+      </div>
+      {dias || demora ? (
+        <div className="flex min-w-0 items-center gap-x-3">
+          {dias ? <span className="truncate">{dias}</span> : null}
+          {demora ? (
+            <Badge variant="destructive" title={`Más de ${demora.dias} días en esta fase`}>
+              Demorada
+            </Badge>
+          ) : null}
+        </div>
       ) : null}
     </div>
   )
@@ -81,7 +90,8 @@ function Titulo({ texto, truncar }: { texto: string; truncar: boolean }) {
 
 type DeLaPagina = NonNullable<Props['enLaPagina']>
 
-// La cabecera en la página: baja, con la portada chica, «VIN X · Lote N», la fase con «Demorada» y «Relacionados» a la derecha en una línea. Tocarla abre la ficha completa.
+// La cabecera en la página: baja, con la portada, «VIN X · Lote N», la fase con «Demorada» y «Relacionados» a la derecha en una línea. Tocarla abre la ficha completa. Desde 56 rem mide
+// 6,25 rem fijos y la portada los llena (`py-2`); en una columna crece con su contenido (`py-4.5`).
 function CabeceraEnLaPagina({
   unidad,
   origen,
@@ -99,7 +109,7 @@ function CabeceraEnLaPagina({
   return (
     <header
       data-slot="cabecera-de-la-unidad"
-      className="relative flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) p-2 has-[[data-slot=toque-de-la-tarjeta]:hover]:bg-(--color-surface-2) @min-[56rem]/unidad:h-20 @min-[56rem]/unidad:flex-nowrap"
+      className="relative flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) px-2 py-4.5 has-[[data-slot=toque-de-la-tarjeta]:hover]:bg-(--color-surface-2) @min-[56rem]/unidad:h-25 @min-[56rem]/unidad:flex-nowrap @min-[56rem]/unidad:py-2"
     >
       {ficha}
       {foto ? <div className={SOBRE_EL_TOQUE}>{foto}</div> : null}

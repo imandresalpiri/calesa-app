@@ -663,11 +663,11 @@ La unidad vive en `/logistica/vehiculo/<id>` (cabecera, cadena, tarjetas y «Qu�
 abre la suya en `?seccion=<tarjeta>`.
 
 - **Entrada:** `logistica.ver` en su origen. Inexistente, en la papelera, invisible o inválido: «Este vehículo ya no está disponible».
-- **Cabecera** (alto fijo): portada, título (el primer `h2`), VIN y lote, origen, situación, días en la fase con «Demorada» y «Relacionados»
+- **Cabecera** (alto fijo): portada (sólo la primera foto, quieta; sin fotos, el marco vacío del mismo tamaño), título (el primer `h2`), VIN y lote, origen, situación, días en la fase con «Demorada» y «Relacionados»
   **en una línea** (`leads.ver`). Con `logistica.cliente_telefonos.ver` o `logistica.cliente.ver` en el origen y la unidad en logística, el
   bloque «Cliente» (glosario: «Teléfonos del cliente»): el principal con copiar, WhatsApp y llamar, «+N» abre todos; sin teléfonos, lo dice
-  en el mismo tamaño. Con la segunda, nombre y número abren su ficha. En el Live, no. **Tocarla abre la ficha completa** (`?ver=ficha`); un
-  relacionado se toca aparte.
+  en el mismo tamaño. Con la segunda, nombre y número abren su ficha. En el Live, no. **Tocarla abre la ficha completa** (`?ver=ficha`),
+  también en la foto; un relacionado y los teléfonos se tocan aparte.
 - **Cadena** (alto fijo): las pasadas, la actual centrada y las que faltan por el camino principal, punteadas; sin fase, las iniciales. Un
   solo Tab, ← → Inicio Fin; Enter **elige** (`?fase_vista=`) y abre el modal: de una pasada, cuándo, quién y nota; si no, sus requisitos.
 - **Tarjetas** (Documentos · Transporte · Repuestos · Aduana · **Dinero** · Notas · Historial; cada una con su permiso y su regla): **alto

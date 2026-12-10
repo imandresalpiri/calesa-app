@@ -432,6 +432,7 @@ Qué se ve: `docs/UX.md` › «Logística: estados propios»; piezas y RPC: fich
   - el transporte de repuestos (sin origen) no sale en Embarques.
 - **Tarjetas de alto fijo, no pestañas:** todo de un vistazo a 1440×900 (una pestaña escondería cuatro de cinco). La forma es CSS de contenedor y el alto lo pone `src/app`, que sabe cuánto ocupa el marco. Descartado `useAlMenos` (salta al hidratar).
 - **En laptop las tarjetas miden su contenido** (`unidad-en-laptop`: tres columnas desde 60 rem **de la unidad**; en dos no entran a 1366×768). No saltan: cada esqueleto reserva las líneas de su resumen.
+- **La cabecera mide 6,25 rem en dos columnas** y la portada los llena (el aire extra queda alrededor del texto); en una columna la portada no crece y el relleno va arriba y abajo.
 - **Resúmenes en el servidor, «Qué falta» en el navegador:** llevarlo al servidor alarga el TTFB sin acortar la tarea de oro.
 - **`?hueco=`, `?fase_vista=` e `?historial_*` con `shallow`** (excepción a `ui.md`): un repintado releería los siete resúmenes. En un drawer, `?seccion=` y `?subir=`: `?panel=` cerraría el de afuera.
 - **«Qué falta»: renglones fijos y un solo modal** que se aparta ante otra capa: nada salta ni se apila. Sus acciones las resuelve la action de la lectura; descartados `mis_permisos` en el navegador (JS y permisos expuestos) y un contexto desde la página.
