@@ -140,24 +140,29 @@ export function textoDelLugarDeLogo(lista: ListaDeLogos, id: string): string {
 }
 
 // Dónde se usa una variante (`logo_variante_usos()`): las ventanas de cámara que la eligieron y las tarjetas de cotización (fórmulas del origen con una celda de
-// logo que la nombra, en la publicada o el borrador), cada una con tope de 100.
-export type UsosDelLogo = { ventanasDeCamara: number; tarjetas: number }
+// logo que la nombra, en la publicada o el borrador), cada una con tope de 100, y si la eligió el menú lateral.
+export type UsosDelLogo = { ventanasDeCamara: number; tarjetas: number; menuLateral: boolean }
 const TOPE_DE_USOS = 100
 
 const esquemaDeUsos = z.object({
   ventanas_de_camara: z.number().int().min(0),
   tarjetas: z.number().int().min(0),
+  menu_lateral: z.boolean(),
 })
 
 export function usosDelLogoDesde(data: unknown): UsosDelLogo | null {
   const leido = esquemaDeUsos.safeParse(data)
   return leido.success
-    ? { ventanasDeCamara: leido.data.ventanas_de_camara, tarjetas: leido.data.tarjetas }
+    ? {
+        ventanasDeCamara: leido.data.ventanas_de_camara,
+        tarjetas: leido.data.tarjetas,
+        menuLateral: leido.data.menu_lateral,
+      }
     : null
 }
 
 export function hayUsos(usos: UsosDelLogo): boolean {
-  return usos.ventanasDeCamara > 0 || usos.tarjetas > 0
+  return usos.ventanasDeCamara > 0 || usos.tarjetas > 0 || usos.menuLateral
 }
 
 const conTope = (n: number) => (n > TOPE_DE_USOS ? `${String(TOPE_DE_USOS)}+` : String(n))
@@ -181,6 +186,10 @@ export function textoDeTarjetas(usos: UsosDelLogo): string | null {
     ? 'La usa 1 tarjeta de cotización: pasará a usar el logo principal.'
     : `La usan ${conTope(n)} tarjetas de cotización: pasarán a usar el logo principal.`
 }
+
+// «La usa el menú lateral: pasará a usar el logo principal.»; nada si el menú usa otra.
+export const textoDelMenuLateral = (usos: UsosDelLogo): string | null =>
+  usos.menuLateral ? 'La usa el menú lateral: pasará a usar el logo principal.' : null
 
 // Lo que cruza el límite al crear, renombrar, ordenar y quitar. El nombre, recortado y sin pasar del largo; la base repite todo con el campo en el `hint`.
 export const esquemaDelNombreDeLogo = z
