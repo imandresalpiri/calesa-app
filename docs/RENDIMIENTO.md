@@ -190,7 +190,8 @@ Mide `medir-escala.sql` salvo que se diga otro.
 - Revisiones de una guardada (`e2e/cotizar-guardada-revisiones.spec.ts`): cursor `p_antes` por `cotizaciones_revisiones_cotizacion_idx`;
   no envolver cada cambio en otro `<span>`. Los nombres de un cambio de vehículo, una lectura por página.
   «Ir a una fecha» (`medir-cotizacion-revisiones-fecha.sql`) por `cotizaciones_revisiones_cotizacion_creado_idx`; supone que el id crece
-  con `creado_en` (`docs/PENDIENTES.md`).
+  con `creado_en` (`docs/PENDIENTES.md`). Restaurar una revisión lee ≤ 501 revisiones por el mismo índice (más atrás, 22023); los nombres de
+  los leads de una página, por `leads_pkey` (≤ 2 por revisión).
 - «Compartir la cotización»: ≤ 24 miniaturas de 480 px, la completa sólo de lo marcado; las plantillas, de a una.
 - Papeleras de vehículos y cotizaciones: como la de leads, 200 ms. «Le queda alguna en la papelera»: una sonda `limit 1` por lote
   (`cotizaciones_lote_papelera_idx`), nunca un `exists`. `e2e/cotizaciones-papelera.spec.ts`: igual (± 2 %) con lotes de 21 que de 200.

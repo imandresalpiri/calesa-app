@@ -414,14 +414,16 @@ La lectura de una cotización: lo que quien llama no ve no viaja.
   `faltantes` ocultos sólo marcan `hay_faltantes_ocultos`.
 - `cotizacion_leer(id)`: `puede_cotizacion` (inexistente, papelera o no vista: el mismo 42501) y el recorte de SU versión.
 - `cotizacion_evaluar` **no es un oráculo:** un input oculto da el error de uno inexistente; un override oculto vuelve `nodo_inexistente`.
-- `cotizacion_revisiones()`: por cursor, cada `diff` recortado; `leads` nombra los de los `diff.lead_id` de la página que quien lee ve.
+- `cotizacion_revisiones()`: por cursor, cada `diff` recortado; `leads` nombra los de los `diff.lead_id` de la página que quien lee ve;
+  `restaura`, la revisión que restauró (id y fecha).
 - `cotizacion_tabla(clave, cotización | origen, abierta?)`: sólo las columnas que leen los nodos visibles, de SU versión.
 
 ### Quién escribe una cotización y cómo
 
 **Nadie escribe `cotizaciones` ni `cotizaciones_revisiones` con `insert`/`update`/`delete`**: sólo las definer `cotizacion_crear()`,
-`cotizacion_guardar()`, `cotizacion_encima()`, `cotizacion_marcar_final()`, `cotizacion_moderar()`, `cotizacion_privada_cambiar()`,
-`cotizacion_retocar_tarjeta()`, la papelera y los triggers `cotizacion_revision()`, `cotizacion_contadores()`, `cotizacion_auditar()`.
+`cotizacion_guardar()`, `cotizacion_restaurar_revision()`, `cotizacion_encima()`, `cotizacion_marcar_final()`, `cotizacion_moderar()`,
+`cotizacion_privada_cambiar()`, `cotizacion_retocar_tarjeta()`, la papelera y los triggers `cotizacion_revision()`, `cotizacion_contadores()`,
+`cotizacion_auditar()`.
 
 **`cotizacion_crear(id, origen, lead, entradas, abierta, vehículo?, vehículo_nuevo?, modo_tc?, clase, con_la_abierta, ver_total_bs, titulo,
 titulo_manual, privada)`** calcula sobre la publicada de la activa y devuelve lo recortado (`_cotizacion_respuesta()`) con `repetido`. Orden:
@@ -460,6 +462,10 @@ poner o cambiar sólo en una preventa, si no 23514 `final_bloqueada`; visible co
   `tipo_cambio`). **«Guardar con la N»** = `p_con_la_abierta`: la versión y las tarifas de la apertura, con la hoja abierta hace < 24 h.
 - **Candados:** los leads (el actual y el nuevo) y después los vehículos (el actual y el nuevo) `for key share`, cada par en orden de id;
   al final la cotización `for no key update`. La copia del lead en la aprobada la refresca su trigger diferido al confirmar.
+- **Restaurar una revisión** (`cotizacion_restaurar_revision(id, revisión, actualizado_en_esperado, intento)`): lo de justo después de esa
+  revisión, deshaciendo los `diff` más nuevos (`_cotizacion_estado_en_revision()`, tope 500; más atrás o un `diff` incompleto: 22023
+  `revision_no_restaurable`), escrito por `cotizacion_guardar()` con su versión e intento: una revisión nueva con `restaura_revision`. Sólo
+  lo que quien restaura ve y edita (`parcial` si algo más quedó distinto; `sin_cambios` sin revisiones después); nunca lead ni vehículo.
 
 ### La lectura que abre la hoja
 

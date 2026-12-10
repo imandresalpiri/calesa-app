@@ -399,6 +399,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Texto base del origen** — `artes_textos_base`: el texto de compartir de un origen.
 - **Duplicar en otro formato** — `reacomodarEnOtroFormato()`: **el texto conserva su tamaño**.
 - **Revisión** — `cotizaciones_revisiones`: diff de cada edición.
+- **Restaurar una revisión** — `cotizacion_restaurar_revision()`: vuelve lo editable a como quedó justo después de una revisión, con una
+  revisión nueva (`restaura_revision`); la historia no se borra.
 - **Reporte** — `cotizaciones_reportes` / `cotizacion_reportar()`: marca de problema (el `reportada` del enum no se usa).
 - **Moderar** — `cotizacion_moderar()`: invalidar, descartar reportes o reactivar.
 - **Comentario / Respuesta** — `cotizaciones_comentarios` (`padre_id`): un solo nivel.

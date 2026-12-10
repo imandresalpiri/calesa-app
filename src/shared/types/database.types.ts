@@ -1623,6 +1623,7 @@ export type Database = {
           huella: string | null
           id: number
           intento: string | null
+          restaura_revision: number | null
           usuario_id: string | null
         }
         ComputedFields: never
@@ -1633,6 +1634,7 @@ export type Database = {
           huella?: string | null
           id?: never
           intento?: string | null
+          restaura_revision?: number | null
           usuario_id?: string | null
         }
         Update: {
@@ -1642,6 +1644,7 @@ export type Database = {
           huella?: string | null
           id?: never
           intento?: string | null
+          restaura_revision?: number | null
           usuario_id?: string | null
         }
         Relationships: [
@@ -9099,6 +9102,10 @@ export type Database = {
         Args: { p_def: Json; p_fuentes: Json; p_valores: Json }
         Returns: Json
       }
+      _cotizacion_estado_en_revision: {
+        Args: { p_actual: Json; p_cotizacion: string; p_revision: number }
+        Returns: Json
+      }
       _cotizacion_guardable: { Args: { p_mandados: Json; p_res: Json }; Returns: number }
       _cotizacion_hoja: {
         Args: { p_edita?: boolean; p_formula: string; p_origen: string }
@@ -11954,6 +11961,15 @@ export type Database = {
       cotizacion_puede_adjuntar: { Args: { p_cot: string }; Returns: boolean }
       cotizacion_reportar: { Args: { p_cotizacion: string; p_motivo: string }; Returns: Json }
       cotizacion_reporte_retirar: { Args: { p_cotizacion: string }; Returns: Json }
+      cotizacion_restaurar_revision: {
+        Args: {
+          p_actualizado_en_esperado: string
+          p_id: string
+          p_intento: string
+          p_revision: number
+        }
+        Returns: Json
+      }
       cotizacion_retocar_tarjeta: {
         Args: { p_actualizado_en_esperado: string; p_id: string; p_retoques: Json }
         Returns: Json

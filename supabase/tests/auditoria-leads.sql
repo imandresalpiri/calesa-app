@@ -240,6 +240,9 @@ declare
     -- Retocar la tarjeta de una cotización: no recibe un lead ni lo lee; pide lo que pide guardarla (`_cotizacion_puede_guardar`, antes y después del candado) y devuelve sólo
     -- la versión y los retoques (`areas/tarjeta/retoques.sql`).
     ('cotizacion_retocar_tarjeta(uuid,timestamp with time zone,jsonb)', 'X'),
+    -- Restaurar una revisión: no recibe un lead ni lo cambia; llama a cotizacion_guardar (arriba) sin p_lead, con su permiso, y devuelve lo que ella devuelve
+    -- (del lead, sólo el id: lead_id, que authenticated ya lee) (`areas/cotizaciones/restaurar-una-revision.sql`).
+    ('cotizacion_restaurar_revision(uuid,bigint,timestamp with time zone,uuid)', 'X'),
     -- Las tareas de la agenda (7.06-1), como los eventos: el lead vinculado se pide visible (`lead_visible_al_escribir`); reasignar cambió de firma
     -- (con versión). Responden sólo {resultado, id, actualizado_en} (`areas/agenda/tareas.sql`).
     ('tarea_crear(uuid,jsonb,uuid)', 'X'),

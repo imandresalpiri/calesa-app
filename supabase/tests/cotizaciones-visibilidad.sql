@@ -189,6 +189,8 @@ create or replace function pg_temp.cv_registro() returns jsonb language sql as $
       'motivo', 'llama a cotizacion_crear una vez por opción (con la opción que pone la base) y devuelve sus dos respuestas, cada una _cotizacion_respuesta() (el recorte de cotizacion_leer); del intento repetido, las dos _cotizacion_respuesta()'),
     'cotizacion_guardar_en_par', jsonb_build_object('clase', 'recorta', 'cubierta_por', 'C4 y C5 de areas/cotizaciones/hermanas-crear-guardar.sql',
       'motivo', 'llama a cotizacion_guardar para cada hermana y devuelve sus dos respuestas (el recorte de cotizacion_leer); lee hermana_id, clase y origen para los permisos y el orden de candados'),
+    'cotizacion_restaurar_revision', jsonb_build_object('clase', 'recorta', 'cubierta_por', 'R4 y R5 de areas/cotizaciones/restaurar-una-revision.sql (necesita una cadena de revisiones de un nodo oculto y de uno que se ve y no se edita, no una sonda)',
+      'motivo', 'reconstruye con _cotizacion_estado_en_revision() (sin grant a authenticated) lo de justo después de la revisión y manda a cotizacion_guardar sólo lo que quien restaura ve y edita: devuelve _cotizacion_respuesta() (el recorte de cotizacion_leer) más sin_cambios y parcial; parcial dice sólo que algo que no ves o no editas quedó distinto, nunca qué ni cuánto'),
     'cotizacion_encima_en_par', jsonb_build_object('clase', 'recorta', 'cubierta_por', 'C6 de areas/cotizaciones/hermanas-crear-guardar.sql',
       'motivo', 'llama a cotizacion_encima para cada hermana y devuelve sus dos respuestas (el recorte de cotizacion_leer); de las anteriores lee hermana_id, la opción guardada de la variante en par y el título para el par nuevo, nunca los devuelve'),
     'cotizacion_crear', jsonb_build_object('clase', 'recorta',
