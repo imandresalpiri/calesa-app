@@ -125,14 +125,25 @@ test('E2E la tira de páginas agrega, duplica, reordena y quita sin mover el lie
   })
 
   await test.step('con el teclado, la 1 pasa al segundo lugar', async () => {
-    // Cada tecla tras el efecto de la anterior: con la máquina cargada, una flecha antes de que dnd-kit tome la página no la mueve. Tomada, la
-    // página queda `aria-pressed` (su «Tomaste…» lo pisa al instante «… está sobre …» de ella misma); después, el último anuncio de cada tecla.
+    // Tomada, la página queda `aria-pressed` y anuncia que está en su lugar («Tomaste…», que pisa al instante «… está sobre …» de ella misma).
+    // La primera flecha se puede perder: dnd-kit escucha las flechas recién en un `setTimeout` después de tomarla (`KeyboardSensor.attach`) y,
+    // con la máquina cargada, el robot pulsa antes. Se insiste sólo mientras siga en su lugar; después, el último anuncio de cada tecla.
     const anuncio = (texto: string) => expect(page.getByText(texto, { exact: true })).toBeAttached()
+    const enSuLugar = page
+      .locator('[role="status"][aria-live="assertive"]')
+      .filter({ hasText: /^(Tomaste «Página 1»\.|«Página 1» está sobre «Página 1»\.)$/ })
     await pagina(page, 1).focus()
     await page.keyboard.press('Space')
     await expect(pagina(page, 1)).toHaveAttribute('aria-pressed', 'true')
-    await page.keyboard.press('ArrowRight')
-    await anuncio('«Página 1» está sobre «Página 2».')
+    await expect(enSuLugar).toBeAttached()
+    await expect(async () => {
+      if ((await enSuLugar.count()) > 0) await page.keyboard.press('ArrowRight')
+      await expect(
+        page.getByText('«Página 1» está sobre «Página 2».', { exact: true }),
+      ).toBeAttached({
+        timeout: 1_000,
+      })
+    }).toPass()
     await page.keyboard.press('Space')
     await anuncio('Soltaste «Página 1» en el lugar de «Página 2».')
     await pagina(page, 2).click()
