@@ -29,6 +29,7 @@ type Props = {
   seleccion?: ReactNode
   // Su cotización aprobada (el «Costo estimado»); nulo = no hay o no se ve.
   aprobada: CotizacionAprobadaDeLaFila | null
+  alTocarLaFoto: () => void
 }
 
 // Un vehículo en una tarjeta de la lista (`@/shared/ui/lista`), la misma en escritorio y en el celular. Todas miden lo mismo: se estiran a su fila de la grilla
@@ -43,7 +44,12 @@ export function TarjetaVehiculo(props: Props) {
   return (
     <TarjetaDeLista href={ficha} idDeVisto={vehiculo.id} estirada>
       <div className="flex min-w-0 flex-col gap-2">
-        <FotoDeLaTarjeta vehiculo={vehiculo} seleccion={seleccion} acciones={acciones} />
+        <FotoDeLaTarjeta
+          vehiculo={vehiculo}
+          seleccion={seleccion}
+          acciones={acciones}
+          alTocar={props.alTocarLaFoto}
+        />
         <h3 className="line-clamp-2 min-h-[2lh] text-(length:--text-base) font-medium [overflow-wrap:anywhere] text-(--color-ink)">
           <EnlaceDeLaFila href={ficha} nombre={identidad.nombre}>
             {identidad.nombre}
