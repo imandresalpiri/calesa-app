@@ -148,7 +148,7 @@ begin
   foreach r in array array[
     pg_temp.rf_corre(duena, format('select public.cotizacion_revisiones(%L, null, null, %L)', t.p, pg_temp.rf_t0() + interval '1 hour')),
     pg_temp.rf_corre(duena, format('select public.cotizacion_revisiones(%L, null, null, %L)', t.p, pg_temp.rf_t0() - interval '1 hour'))] loop
-    if r is distinct from '{"revisiones": [], "hay_mas": false, "siguiente": null, "etiquetas": {"nodos": {}, "grupos": {}}}'::jsonb then
+    if r is distinct from '{"revisiones": [], "hay_mas": false, "siguiente": null, "etiquetas": {"nodos": {}, "grupos": {}}, "leads": {}}'::jsonb then
       raise exception 'F3: la respuesta vacía: %', r;
     end if;
   end loop;
