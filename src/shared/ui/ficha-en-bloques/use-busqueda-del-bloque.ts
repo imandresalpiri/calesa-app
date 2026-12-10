@@ -13,8 +13,9 @@ const normalizar = (texto: string) => terminoDelBloque(texto) ?? ''
 // La búsqueda en un bloque de una ficha (`docs/GLOSARIO.md` › «Búsqueda en un bloque»): la lupa abierta o cerrada, lo escrito y el término
 // que se busca, que vive en la URL con su clave (`?buscar_seguimientos=`): volver lo conserva. La URL se escribe en el navegador (`shallow`,
 // `replace`): el servidor no lee el término (lo lee el bloque desde el navegador) y no vuelve a dibujar la ficha por cada tecla. La espera
-// la lleva este hook y no `limitUrlUpdates` de nuqs, que demora la URL pero cambia su estado en cada tecla.
-export function useBusquedaDelBloque(clave: string) {
+// la lleva este hook y no `limitUrlUpdates` de nuqs, que demora la URL pero cambia su estado en cada tecla. Con `escribe` falso (el drawer que
+// lleva el campo se está cerrando) lo escrito a medias no llega a la URL: no queda un término suelto.
+export function useBusquedaDelBloque(clave: string, escribe = true) {
   const [enUrl, setEnUrl] = useQueryState(clave, parseAsString)
   const termino = terminoDelBloque(enUrl)
   const [texto, setTexto] = useTextoDeUrl(termino ?? '', normalizar)
@@ -23,7 +24,7 @@ export function useBusquedaDelBloque(clave: string) {
   const deseado = terminoDelBloque(texto)
 
   useEffect(() => {
-    if (deseado === termino) {
+    if (!escribe || deseado === termino) {
       return
     }
     const espera = setTimeout(() => {
@@ -32,7 +33,7 @@ export function useBusquedaDelBloque(clave: string) {
     return () => {
       clearTimeout(espera)
     }
-  }, [deseado, termino, setEnUrl])
+  }, [escribe, deseado, termino, setEnUrl])
 
   return {
     // Abierta por la persona o porque la URL trae un término (atrás, un enlace).

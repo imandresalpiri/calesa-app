@@ -11,7 +11,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function montar(url = '') {
+function montar(url = '', escribe = true) {
   const cambios: UrlUpdateEvent[] = []
   const envoltorio = ({ children }: { children: ReactNode }) => (
     <NuqsTestingAdapter
@@ -23,7 +23,10 @@ function montar(url = '') {
       {children}
     </NuqsTestingAdapter>
   )
-  const hook = renderHook(() => useBusquedaDelBloque(CLAVE), { wrapper: envoltorio })
+  const hook = renderHook(({ activa }) => useBusquedaDelBloque(CLAVE, activa), {
+    wrapper: envoltorio,
+    initialProps: { activa: escribe },
+  })
   return { ...hook, cambios }
 }
 
@@ -97,5 +100,19 @@ describe('useBusquedaDelBloque', () => {
       vi.advanceTimersByTime(300)
     })
     expect(result.current).toMatchObject({ abierta: true, termino: null })
+  })
+
+  it('sin escribir (el drawer que la lleva se cierra), lo escrito a medias no llega a la URL', async () => {
+    vi.useFakeTimers()
+    const { result, cambios, rerender } = montar()
+    act(() => {
+      result.current.alCambiar('ab')
+    })
+    rerender({ activa: false })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(600)
+    })
+    expect(result.current.termino).toBeNull()
+    expect(cambios).toEqual([])
   })
 })

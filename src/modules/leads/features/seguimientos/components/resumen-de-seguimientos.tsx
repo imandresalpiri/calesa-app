@@ -163,7 +163,7 @@ export function ResumenDeSeguimientos({
             )
           }
           alVerTodos={() => {
-            todos.abrir('seguimientos')
+            todos.abrir('seguimientos', termino)
           }}
           alAgendar={(recordatorio) => {
             setAgendados((antes) => [...antes, recordatorio])
