@@ -11,6 +11,7 @@ import {
   origenDelListado,
   origenParaNueva,
   pedidoDelListado,
+  queBuscaElListado,
 } from './filtros-del-listado'
 
 const A = '0b7a2f0e-1c2d-4e5f-8a9b-0c1d2e3f4a5b'
@@ -38,6 +39,8 @@ describe('esquemaDelListado', () => {
   it('tiene búsqueda por número, título, cliente, vehículo o autor, con el mínimo del buscador', () => {
     expect(esquemaDelListado().busqueda).toMatchObject({
       clave: 'q',
+      etiqueta: 'Buscar por número, título, cliente, vehículo o autor',
+      marcador: 'Número, título, cliente, vehículo o autor',
       minimo: MINIMO_DE_BUSQUEDA_DE_COTIZACIONES,
     })
   })
@@ -213,5 +216,14 @@ describe('la búsqueda dentro de un lead (`?lead=`)', () => {
       numerosLibres: true,
       aviso: 'Escribe 2 o más',
     })
+  })
+
+  it('dentro de un lead no promete cliente ni autor: su ruta busca número, título o vehículo', () => {
+    expect(esquemaDelListado({ lead: A }).busqueda).toMatchObject({
+      etiqueta: 'Buscar por número, título o vehículo',
+      marcador: 'Número, título o vehículo',
+    })
+    expect(queBuscaElListado(A)).toBe('número, título o vehículo')
+    expect(queBuscaElListado('no-es-un-guid')).toBe('número, título, cliente, vehículo o autor')
   })
 })

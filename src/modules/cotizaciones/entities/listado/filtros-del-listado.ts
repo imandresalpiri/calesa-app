@@ -51,6 +51,13 @@ export function minimoDelListado(lead: string | null | undefined): MinimoDeBusqu
     : MINIMO_DE_BUSQUEDA_DE_COTIZACIONES
 }
 
+// Qué encuentra la búsqueda, para su etiqueta, su marcador y su vacío: dentro de un lead, la ruta del lead de `cotizaciones_buscar()` no busca cliente ni autor.
+export function queBuscaElListado(lead: string | null | undefined): string {
+  return z.guid().safeParse(lead).success
+    ? 'número, título o vehículo'
+    : 'número, título, cliente, vehículo o autor'
+}
+
 // El origen no es un filtro del esquema: se elige con las pestañas de arriba (como en `/vehiculos`), no entra al panel ni es un chip, y «Limpiar» no lo quita. Sigue siendo
 // `?origen=`; las vistas guardadas lo suman aparte.
 export function origenDelListado(
@@ -67,12 +74,13 @@ export function esquemaDelListado(opciones: { lead?: string | undefined } = {}):
     { valor: 'preventa', etiqueta: ETIQUETA_DE_CLASE.preventa },
     { valor: 'final', etiqueta: ETIQUETA_DE_CLASE.final },
   ]
+  const busca = queBuscaElListado(opciones.lead)
   return {
     ordenable: true,
     busqueda: {
       clave: CLAVE_DE_BUSQUEDA,
-      etiqueta: 'Buscar por número, título, cliente, vehículo o autor',
-      marcador: 'Número, título, cliente, vehículo o autor',
+      etiqueta: `Buscar por ${busca}`,
+      marcador: busca.charAt(0).toUpperCase() + busca.slice(1),
       minimo: minimoDelListado(opciones.lead),
     },
     filtros: [

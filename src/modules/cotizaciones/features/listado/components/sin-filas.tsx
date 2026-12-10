@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { CLAVE_DE_CURSOR, cumpleElMinimo } from '@/shared/lib/filtros'
 import { EstadoPaginaSinFilas, EstadoSinResultados, EstadoVacio } from '@/shared/ui/estados'
 import { useFiltrosDelListado } from '@/shared/ui/filtros'
-import { minimoDelListado } from '../../../entities/listado/filtros-del-listado'
+import { minimoDelListado, queBuscaElListado } from '../../../entities/listado/filtros-del-listado'
 import { CLAVE_DE_LEAD } from '../../../entities/ruta-de-la-hoja'
 import { EnlaceVerTodas, EnlaceVerTodosLosOrigenes } from './aviso-de-lo-filtrado'
 
@@ -34,7 +34,7 @@ function SinResultados() {
         filtros.buscar('')
       }}
       etiquetaDeLimpiar="Limpiar búsqueda"
-      descripcion={`Ninguna cotización coincide con «${texto}». Busca por número, título, cliente, vehículo o autor.`}
+      descripcion={`Ninguna cotización coincide con «${texto}». Busca por ${queBuscaElListado(lead)}.`}
     />
   )
 }
