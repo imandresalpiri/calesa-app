@@ -51,6 +51,15 @@ describe('Opciones', () => {
     expect(feria).toHaveAccessibleDescription('Elige de dónde viene el lead.')
   })
 
+  it('una apagada no se elige y las demás sí', () => {
+    const { alCambiar } = montar({ apagadas: ['web'] })
+    const web = screen.getByRole('radio', { name: 'Web' })
+    expect(web).toHaveProperty('disabled', true)
+    fireEvent.click(web)
+    expect(alCambiar).not.toHaveBeenCalled()
+    expect(screen.getByRole('radio', { name: 'Feria' })).toHaveProperty('disabled', false)
+  })
+
   it('sin error ni id, como siempre: ningún radio inválido ni con id', () => {
     montar({ id: undefined })
     for (const radio of screen.getAllByRole('radio')) {

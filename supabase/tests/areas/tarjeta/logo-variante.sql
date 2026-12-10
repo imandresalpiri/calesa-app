@@ -141,8 +141,8 @@ begin
   r := pg_temp.lg_usos(quien, v::text);
   if jsonb_path_query_first(r, '$.tarjetas') is distinct from '2'::jsonb then raise exception 'dos fórmulas no son 2: %', r; end if;
   if jsonb_path_query_first(r, '$.ventanas_de_camara') is distinct from '1'::jsonb then raise exception 'las ventanas cambiaron: %', r; end if;
-  if (select array_agg(k order by k) from jsonb_object_keys(r) k) is distinct from array['tarjetas', 'ventanas_de_camara'] then
-    raise exception 'las claves no son tarjetas y ventanas_de_camara: %', r;
+  if (select array_agg(k order by k) from jsonb_object_keys(r) k) is distinct from array['menu_lateral', 'tarjetas', 'ventanas_de_camara'] then
+    raise exception 'las claves no son menu_lateral, tarjetas y ventanas_de_camara: %', r;
   end if;
   -- La oscura se cuenta por su clave: sólo la tercera.
   if jsonb_path_query_first(pg_temp.lg_usos(quien, 'oscuro'), '$.tarjetas') is distinct from '1'::jsonb then raise exception 'la oscura no es 1'; end if;

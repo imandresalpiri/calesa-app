@@ -12,6 +12,8 @@ const fila = {
   moneda_base: 'USD',
   registro_abierto: false,
   primer_registro: true,
+  menu_logo_ruta: null,
+  menu_mostrar: 'logo_y_nombre',
 }
 
 describe('ajustesDesde', () => {
@@ -27,6 +29,33 @@ describe('ajustesDesde', () => {
       monedaBase: 'USD',
       registroAbierto: false,
       primerRegistro: true,
+      menuLogoRuta: null,
+      menuMostrar: 'logo_y_nombre',
+    })
+  })
+
+  it('trae el logo y lo que muestra el menú lateral', () => {
+    const ajustes = ajustesDesde({
+      ...fila,
+      menu_logo_ruta: 'logos/m.png',
+      menu_mostrar: 'solo_logo',
+    })
+    expect(ajustes?.menuLogoRuta).toBe('logos/m.png')
+    expect(ajustes?.menuMostrar).toBe('solo_logo')
+  })
+
+  it('un menú lateral raro o ausente no tumba la identidad: vale lo de fábrica', () => {
+    const sinMenu: Partial<typeof fila> = { ...fila }
+    delete sinMenu.menu_logo_ruta
+    delete sinMenu.menu_mostrar
+    expect(ajustesDesde(sinMenu)).toMatchObject({
+      nombre: 'Importadora Andina',
+      menuLogoRuta: null,
+      menuMostrar: 'logo_y_nombre',
+    })
+    expect(ajustesDesde({ ...fila, menu_logo_ruta: 7, menu_mostrar: 'solo_icono' })).toMatchObject({
+      menuLogoRuta: null,
+      menuMostrar: 'logo_y_nombre',
     })
   })
 

@@ -5,7 +5,7 @@ import { usePanelPorUrl } from '@/shared/ui/use-panel-por-url'
 import { useRevisionAlAbrir } from '@/shared/ui/use-revision-al-abrir'
 
 export type PanelDeLaEmpresa =
-  'identidad' | 'region' | 'datos-legales' | 'politicas' | 'iconos' | 'compartir'
+  'identidad' | 'region' | 'datos-legales' | 'politicas' | 'iconos' | 'compartir' | 'menu-lateral'
 
 // Por qué un panel no se puede abrir (o `null`): sin permiso, o íconos sin logo.
 export type MotivosDeLosPaneles = Record<PanelDeLaEmpresa, string | null>
@@ -27,7 +27,7 @@ function useEstadoDelPanel(
   return { abrir, abierto, montar: useAbiertoAlgunaVez(abierto) }
 }
 
-// Los seis paneles de Datos de la empresa en la URL (`?panel=`): cuál está abierto, cuál ya se montó y el cierre. Un `?panel=` que no
+// Los siete paneles de Datos de la empresa en la URL (`?panel=`): cuál está abierto, cuál ya se montó y el cierre. Un `?panel=` que no
 // se puede abrir (sin permiso, íconos sin logo) se avisa y se limpia: no abre el modal.
 export function usePanelesDeLaEmpresa(motivos: MotivosDeLosPaneles) {
   const identidad = usePanelPorUrl('identidad')
@@ -36,6 +36,7 @@ export function usePanelesDeLaEmpresa(motivos: MotivosDeLosPaneles) {
   const politicas = usePanelPorUrl('politicas')
   const iconos = usePanelPorUrl('iconos')
   const compartir = usePanelPorUrl('compartir')
+  const menuLateral = usePanelPorUrl('menu-lateral')
 
   const enUrl: [PanelDeLaEmpresa, boolean][] = [
     ['identidad', identidad.abierto],
@@ -44,6 +45,7 @@ export function usePanelesDeLaEmpresa(motivos: MotivosDeLosPaneles) {
     ['politicas', politicas.abierto],
     ['iconos', iconos.abierto],
     ['compartir', compartir.abierto],
+    ['menu-lateral', menuLateral.abierto],
   ]
   const panelAbierto = enUrl.find(([, abierto]) => abierto)?.[0] ?? null
   const motivoDelPanel = panelAbierto === null ? null : motivos[panelAbierto]
@@ -57,5 +59,6 @@ export function usePanelesDeLaEmpresa(motivos: MotivosDeLosPaneles) {
     politicas: useEstadoDelPanel('politicas', rechazado, panelAbierto, politicas.abrir),
     iconos: useEstadoDelPanel('iconos', rechazado, panelAbierto, iconos.abrir),
     compartir: useEstadoDelPanel('compartir', rechazado, panelAbierto, compartir.abrir),
+    menuLateral: useEstadoDelPanel('menu-lateral', rechazado, panelAbierto, menuLateral.abrir),
   }
 }

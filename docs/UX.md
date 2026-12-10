@@ -159,7 +159,9 @@ interruptor (quien puede encenderlo). «Cerrar sesión», al final. Al 200 %, la
 (`/perfil?panel=enlaces-de-ayuda`). Vacío: «Agregar en Configuración» (`empresa.ajustes.gestionar`) o «Agregar uno propio».
 
 **Menú lateral** (desde 768 px, 180 px): «Plegar menú» / `Ctrl/Cmd+B` lo deja en íconos; se recuerda por persona (`menu.plegado`) y llega
-dibujado del servidor. Plegado, el contador de Chat es un punto (el número, para el lector).
+dibujado del servidor. Plegado, el contador de Chat es un punto (el número, para el lector). Arriba, el logo y el nombre que elige la empresa
+(glosario «Logo del menú lateral»): «Sólo el logo» lo deja ancho, a lo alto del encabezado; plegado queda sólo el logo o, sin él, la inicial; un
+archivo que no carga deja el nombre.
 
 **Acción rápida** (glosario): arriba del menú lateral, una de las acciones de «Nuevo» (por defecto, la primera que puede); sin ninguna o
 con el Live, no está. Su nombre («Acción rápida: Nuevo lead») no empieza por «Nuevo …». Se elige en `/perfil` (`?panel=accion-rapida`,
@@ -466,7 +468,9 @@ Comprobantes: `src/modules/cotizaciones/areas/comprobantes/CLAUDE.md`.
   apagado con su motivo).
 - **Datos de la empresa:** una tarjeta por tema; Íconos de la app, apagada sin logo.
 - **Logos** (glosario «Variante del logo»): «Principal» y «Para fondo oscuro» fijas; hasta 12 propias; quitar una dice cuántas ventanas de
-  cámara y tarjetas la usan. **Enlaces de ayuda:** hasta 30, sólo `https://`.
+  cámara y tarjetas la usan, y si la usa el menú lateral (vuelve al Principal). **Enlaces de ayuda:** hasta 30, sólo `https://`.
+- **Menú lateral:** la muestra en claro y oscuro, «Logo» (los logos con archivo) y «Mostrar»; sin logos, la elección apagada con «Sube un logo en
+  Logos.» y sólo «Sólo el nombre» a elegir.
 - **Monedas y tipos de cambio:** un grupo por **par de monedas**; la base no cambia con datos cargados, el por defecto no se desactiva y
   nada se borra.
 - **Integraciones:** la clave nunca se muestra y se carga aparte; sin ella, apibara y el asistente no se encienden.

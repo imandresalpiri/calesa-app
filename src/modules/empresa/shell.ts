@@ -4,4 +4,5 @@
 // lo que el layout importe viaja en el JS de **todas** las pantallas. Sólo la importan
 // `src/app/(app)/layout.tsx` y `src/app/(app)/_shell/` (lo cuida el lint).
 export { getAjustes, getTiposCambioDeLaBarra } from './composicion'
+export { logoDelMenu } from './entities/menu-lateral'
 export { TiposCambioVigentes } from './features/tipos-cambio/components/tipos-cambio-vigentes'

@@ -1,5 +1,10 @@
 import { Suspense, type ReactNode } from 'react'
-import { TiposCambioVigentes, getAjustes, getTiposCambioDeLaBarra } from '@/modules/empresa/shell'
+import {
+  TiposCambioVigentes,
+  getAjustes,
+  getTiposCambioDeLaBarra,
+  logoDelMenu,
+} from '@/modules/empresa/shell'
 import {
   BannerPerspectiva,
   ProveedorPerspectiva,
@@ -19,7 +24,7 @@ import type { Permisos } from '@/shared/lib/permisos'
 import { ProveedorDeAncho } from '@/shared/ui/ancho-de-pantalla'
 import { EstiloDeMarca } from '@/shared/ui/estilo-de-marca'
 import { SimbolosDeLista } from '@/shared/ui/lista/simbolos-de-lista'
-import { Marca } from '@/shared/ui/marca'
+import { MarcaDelMenu } from '@/shared/ui/marca-del-menu'
 import { ProveedorDelLive } from '@/shared/ui/proveedor-del-live'
 import { ProveedorRegional } from '@/shared/ui/regional'
 import { BarraLateral } from './_shell/barra-lateral'
@@ -75,14 +80,16 @@ function tiposDeCambioDeLaBarra(
   ) : undefined
 }
 
-// La marca de la barra lateral: plegada, el nombre queda sólo para el lector y se ve el logo.
+// La marca de la barra lateral: el logo y el nombre que eligió la empresa (Configuración › Empresa › «Menú lateral»). Plegada, sólo el logo o la inicial.
 function marcaDeLaEmpresa(ajustes: Awaited<ReturnType<typeof getAjustes>>): ReactNode {
+  const logo = logoDelMenu(ajustes)
   return (
-    <Marca
+    <MarcaDelMenu
       nombre={ajustes.nombre}
-      logoUrl={urlPublicaONull('marca', ajustes.logoRuta)}
-      logoOscuroUrl={urlPublicaONull('marca', ajustes.logoOscuroRuta)}
-      nombreClassName="group-data-plegado/lateral:sr-only"
+      mostrar={ajustes.menuMostrar}
+      logoUrl={urlPublicaONull('marca', logo?.ruta ?? null)}
+      logoOscuroUrl={urlPublicaONull('marca', logo?.rutaOscura ?? null)}
+      elegido={logo?.elegido}
     />
   )
 }

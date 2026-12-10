@@ -239,7 +239,7 @@ test('E2E: renombra, ordena (menú, teclado y arrastre) y quita una que nadie us
     .getByRole('alertdialog')
     .or(page.getByRole('dialog', { name: /^Quitar el logo «Mono»/ }))
   await expect(
-    quitar.getByText('Ninguna ventana de cámara ni tarjeta de cotización la usa.'),
+    quitar.getByText('Ninguna ventana de cámara, tarjeta de cotización ni el menú lateral la usa.'),
   ).toBeVisible()
   await quitar.getByRole('button', { name: 'Quitar logo', exact: true }).click()
   await expect(page.getByText('«Mono» quitado.')).toBeVisible()

@@ -333,6 +333,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Marco del Live** — `[data-marco-del-live]`: borde y «EN VIVO» con el Live encendido.
 - **Ventana de cámara** — `VentanaDeCamara`: la flotante del Live; nunca se graba.
 - **Variante del logo** — `logos_empresa`: logo con nombre, aparte de los dos fijos; lo elige una celda de la tarjeta.
+- **Logo del menú lateral** — `ajustes_empresa.menu_logo`, `menu_mostrar`: qué logo y qué se ve arriba del menú lateral («Logo y nombre», «Sólo el logo», «Sólo el nombre»), para todo el equipo.
 - **Oculto en Modo Live** — `EstadoOcultoEnLive`: lo que se ve al abrir algo que el Live oculta.
 - **Tabla de referencia** — `tablas_referencia`, `_filas`: alimentan nodos tabla/tramo; se crea de un origen o compartida
   (`tabla_referencia_crear()`).

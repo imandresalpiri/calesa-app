@@ -32,6 +32,8 @@ const AJUSTES: AjustesEmpresa = {
   limpiezaAutomatica: true,
   limpiezaDiasGracia: 7,
   vistaDeCompartir: 'imagen',
+  menuLogo: null,
+  menuMostrar: 'logo_y_nombre',
   actualizadoEn: '2026-10-12T14:00:00+00:00',
 }
 

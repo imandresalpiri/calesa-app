@@ -1,6 +1,11 @@
 // La fila entera de `ajustes_empresa`, como la edita Configuración › Empresa. Lo mínimo que usa
 // toda pantalla (y las de antes de ingresar) es `Ajustes`, en `ajustes.ts`.
 import {
+  MOSTRAR_DE_FABRICA,
+  esMostrarEnElMenu,
+  type MostrarEnElMenu,
+} from '@/shared/lib/marca-del-menu'
+import {
   VISTA_DE_COMPARTIR_DE_FABRICA,
   esVistaDeCompartir,
   type VistaDeCompartir,
@@ -40,6 +45,10 @@ export type AjustesEmpresa = {
   // En qué vista abre «Compartir la cotización» para quien no eligió la suya (docs/GLOSARIO.md › «Vista por defecto de compartir»). Sólo la
   // cambia `guardarVistaDeCompartir` (su RPC): no es un cambio de `CambiosDeAjustes`.
   vistaDeCompartir: VistaDeCompartir
+  // El logo del menú lateral (docs/GLOSARIO.md › «Logo del menú lateral»): nulo = Principal, `oscuro` o el id de una variante; y qué se ve ahí. Sólo los
+  // cambia `guardarMenuLateral` (su RPC): no son cambios de `CambiosDeAjustes`.
+  menuLogo: string | null
+  menuMostrar: MostrarEnElMenu
   // ISO. La versión de los ajustes: la mandan de vuelta las ediciones.
   actualizadoEn: string
 }
@@ -71,13 +80,17 @@ export function ajustesEmpresaDesde(fila: Tables<'ajustes_empresa'>): AjustesEmp
     vistaDeCompartir: esVistaDeCompartir(fila.compartir_vista)
       ? fila.compartir_vista
       : VISTA_DE_COMPARTIR_DE_FABRICA,
+    menuLogo: fila.menu_logo,
+    menuMostrar: esMostrarEnElMenu(fila.menu_mostrar) ? fila.menu_mostrar : MOSTRAR_DE_FABRICA,
     actualizadoEn: fila.actualizado_en,
   }
 }
 
 // Lo que una edición puede cambiar. Una clave ausente no se toca; `null` vacía el dato (quitar el
-// logo, volver a los íconos neutros). La vista por defecto de compartir tiene su RPC: `empresa_guardar_ajustes()` no la acepta.
-export type CambiosDeAjustes = Partial<Omit<AjustesEmpresa, 'actualizadoEn' | 'vistaDeCompartir'>>
+// logo, volver a los íconos neutros). La vista por defecto de compartir y el menú lateral tienen su RPC: `empresa_guardar_ajustes()` no los acepta.
+export type CambiosDeAjustes = Partial<
+  Omit<AjustesEmpresa, 'actualizadoEn' | 'vistaDeCompartir' | 'menuLogo' | 'menuMostrar'>
+>
 
 const COLUMNA: Record<keyof CambiosDeAjustes, string> = {
   nombre: 'nombre',

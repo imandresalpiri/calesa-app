@@ -222,6 +222,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** El motivo de una sub-sección apagada de Configuración ocupa cinco renglones; «Cotizar» de «Cotizaciones de este vehículo» sin borde
   (`buttonVariants()` sin `cn()`).
 - **[—]** De «Nuevo lead» a «Nuevo proyecto» se apilan dos avisos; con sólo no ganadas el inventario dice el vacío de primera vez.
+- **[—]** Con el tema oscuro, la caja «Claro» de la muestra del menú lateral (Empresa) toma los tokens oscuros: falta un envoltorio que fuerce el claro.
 - **[R7]** Blancos táctiles bajo 44 px (`Tabs`, `Switch`…) — vaciar `BLANCOS_CONOCIDOS`; R7 dura sólo en `RUTAS_DE_LAS_FASES_5_A_9`: a toda la app.
 - **[4-47]** La ayuda de una tabla corta en 1.000 filas sin enlace; una congelada sin copia sale con claves.
 - **[—]** Las 200 compras con `<AvisoDeTope>` sin camino a lo antiguo; en un campo privado los avisos cuentan sólo tu cartera.

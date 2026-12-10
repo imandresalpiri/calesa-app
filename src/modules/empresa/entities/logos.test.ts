@@ -13,6 +13,7 @@ import {
   puedeMoverse,
   respuestaDeLogosDesde,
   textoDeTarjetas,
+  textoDelMenuLateral,
   textoDeUsos,
   usosDelLogoDesde,
   textoDelLugarDeLogo,
@@ -111,7 +112,7 @@ describe('orden', () => {
 })
 
 describe('textoDeUsos', () => {
-  const ventanas = (n: number) => ({ ventanasDeCamara: n, tarjetas: 3 })
+  const ventanas = (n: number) => ({ ventanasDeCamara: n, tarjetas: 3, menuLateral: false })
   it('nada si ninguna ventana la usa', () => {
     expect(textoDeUsos(ventanas(0))).toBeNull()
   })
@@ -123,7 +124,7 @@ describe('textoDeUsos', () => {
 })
 
 describe('textoDeTarjetas', () => {
-  const tarjetas = (n: number) => ({ ventanasDeCamara: 2, tarjetas: n })
+  const tarjetas = (n: number) => ({ ventanasDeCamara: 2, tarjetas: n, menuLateral: false })
   it('nada si ninguna tarjeta la usa', () => {
     expect(textoDeTarjetas(tarjetas(0))).toBeNull()
   })
@@ -140,18 +141,30 @@ describe('textoDeTarjetas', () => {
   })
 })
 
+describe('textoDelMenuLateral', () => {
+  it('lo dice sólo si la usa el menú lateral', () => {
+    expect(textoDelMenuLateral({ ventanasDeCamara: 2, tarjetas: 1, menuLateral: false })).toBeNull()
+    expect(textoDelMenuLateral({ ventanasDeCamara: 0, tarjetas: 0, menuLateral: true })).toBe(
+      'La usa el menú lateral: pasará a usar el logo principal.',
+    )
+  })
+})
+
 describe('usosDelLogoDesde y hayUsos', () => {
-  it('lee las dos cuentas; sin una, nulo', () => {
-    expect(usosDelLogoDesde({ ventanas_de_camara: 1, tarjetas: 2 })).toEqual({
+  it('lee las dos cuentas y el menú lateral; sin uno, nulo', () => {
+    expect(usosDelLogoDesde({ ventanas_de_camara: 1, tarjetas: 2, menu_lateral: true })).toEqual({
       ventanasDeCamara: 1,
       tarjetas: 2,
+      menuLateral: true,
     })
-    expect(usosDelLogoDesde({ ventanas_de_camara: 1 })).toBeNull()
+    expect(usosDelLogoDesde({ ventanas_de_camara: 1, tarjetas: 2 })).toBeNull()
   })
-  it('se usa si la usa una ventana o una tarjeta', () => {
-    expect(hayUsos({ ventanasDeCamara: 0, tarjetas: 0 })).toBe(false)
-    expect(hayUsos({ ventanasDeCamara: 0, tarjetas: 1 })).toBe(true)
-    expect(hayUsos({ ventanasDeCamara: 1, tarjetas: 0 })).toBe(true)
+  it('se usa si la usa una ventana, una tarjeta o el menú lateral', () => {
+    const usos = { ventanasDeCamara: 0, tarjetas: 0, menuLateral: false }
+    expect(hayUsos(usos)).toBe(false)
+    expect(hayUsos({ ...usos, tarjetas: 1 })).toBe(true)
+    expect(hayUsos({ ...usos, ventanasDeCamara: 1 })).toBe(true)
+    expect(hayUsos({ ...usos, menuLateral: true })).toBe(true)
   })
 })
 

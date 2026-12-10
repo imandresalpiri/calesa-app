@@ -5,6 +5,7 @@ import { Aviso } from '@/shared/ui/aviso'
 import { Confirmar } from '@/shared/ui/confirmar'
 import {
   textoDeTarjetas,
+  textoDelMenuLateral,
   textoDeUsos,
   type UsosDelLogo,
   type VarianteDelLogo,
@@ -46,27 +47,36 @@ function useUsosAlAbrir(abierto: boolean, id: string | null, pedir: Props['usos'
   return usos?.id === id ? usos : null
 }
 
-// Dónde se usa: un aviso por las ventanas de cámara y otro por las tarjetas de cotización; si ninguna, mientras se comprueba o si no se pudo, una línea.
+// Lo que pasa con cada uso: las ventanas de cámara, las tarjetas de cotización y el menú lateral vuelven al logo principal.
+function avisosDeUsos(usos: UsosDelLogo): string[] {
+  const ventanas = textoDeUsos(usos)
+  return [
+    ventanas === null ? null : `${ventanas} Esas ventanas pasan a usar el logo principal.`,
+    textoDeTarjetas(usos),
+    textoDelMenuLateral(usos),
+  ].filter((texto): texto is string => texto !== null)
+}
+
+function lineaSinUsos(uso: { valor: UsosDelLogo | null } | null): string {
+  if (uso === null) return 'Comprobando dónde se usa…'
+  if (uso.valor === null) return 'No se pudo comprobar dónde se usa.'
+  return 'Ninguna ventana de cámara, tarjeta de cotización ni el menú lateral la usa.'
+}
+
+// Dónde se usa: un aviso por las ventanas de cámara, otro por las tarjetas de cotización y otro por el menú lateral; si nada la usa, mientras se comprueba
+// o si no se pudo, una línea.
 function DondeSeUsa({ uso }: { uso: { valor: UsosDelLogo | null } | null }) {
-  const ventanas = uso?.valor ? textoDeUsos(uso.valor) : null
-  const tarjetas = uso?.valor ? textoDeTarjetas(uso.valor) : null
-  if (ventanas === null && tarjetas === null) {
-    return (
-      <p className="text-(length:--text-sm) text-(--color-ink-soft)">
-        {uso === null
-          ? 'Comprobando dónde se usa…'
-          : uso.valor === null
-            ? 'No se pudo comprobar dónde se usa.'
-            : 'Ninguna ventana de cámara ni tarjeta de cotización la usa.'}
-      </p>
-    )
+  const avisos = uso?.valor ? avisosDeUsos(uso.valor) : []
+  if (avisos.length === 0) {
+    return <p className="text-(length:--text-sm) text-(--color-ink-soft)">{lineaSinUsos(uso)}</p>
   }
   return (
     <>
-      {ventanas === null ? null : (
-        <Aviso tono="aviso">{ventanas} Esas ventanas pasan a usar el logo principal.</Aviso>
-      )}
-      {tarjetas === null ? null : <Aviso tono="aviso">{tarjetas}</Aviso>}
+      {avisos.map((aviso) => (
+        <Aviso key={aviso} tono="aviso">
+          {aviso}
+        </Aviso>
+      ))}
     </>
   )
 }

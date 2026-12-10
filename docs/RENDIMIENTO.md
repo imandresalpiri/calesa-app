@@ -29,11 +29,11 @@ anota aquí). Tope = lo que se dibuja o se lee de una vez; presupuesto = lo que 
 
 A menos del 5 % de su tope (medido / tope):
 
-- JS en frío (KB gz): `/leads/[id]` 624 / 630 · `/leads` 560,6 / 590 · `/vehiculos/[id]` 538,1 / 550 · `/cotizaciones/nuevo` 501,8 / 510 ·
-  `/cotizaciones/[id]` 511,7 / 520 · `/cotizaciones` 409,9 / 420 · `/cotizaciones/papelera` 447 / 450 ·
-  `/logistica` 382,2 / 390, `/fase/[fase]` 391,5 / 400 · `/vehiculos` 514,1 / 530 · del origen `/fases` 464,6 / 470, `/planilla`
-  513,4 / 520, `/hoja` 429,9 / 430, `/tarjeta` 433,7 / 440, `/campos` 421,7 / 430, `/categorias` 422,5 / 430, `puesta-en-marcha/formula` 467,5 / 470.
-- Documento: `/perfil` 133,2 / 139 KB; la ficha del vehículo sobre `/perfil` 69,3 / 73 KB; `/cotizaciones/papelera` 488,5 / 490 KB.
+- JS en frío (KB gz): `/leads/[id]` 625,2 / 630 · `/leads` 562,8 / 590 · `/vehiculos/[id]` 539,1 / 550 · `/cotizaciones/nuevo` 502,7 / 510 ·
+  `/cotizaciones/[id]` 512,7 / 520 · `/cotizaciones` 413,6 / 420 · `/cotizaciones/papelera` 447 / 450 ·
+  `/logistica` 383,7 / 390, `/fase/[fase]` 395,1 / 400 · `/vehiculos` 515,7 / 530 · del origen `/fases` 465,8 / 470, `/planilla`
+  515,7 / 520, `/hoja` 430,5 / 440, `/tarjeta` 435,2 / 440, `/campos` 423,2 / 430, `/categorias` 423,9 / 430, `puesta-en-marcha/formula` 469,3 / 470.
+- Documento: `/perfil` 133,2 / 139 KB; `/cotizaciones/papelera` 488,5 / 490 KB.
 - Nodos y bytes: inventario con 100 filas 6.150 / 6.300 nodos; listado de leads con 100, 3.435 / 3.610; «De este vehículo» 5.327 /
   5.600 B; vista previa de la tarjeta 17.929 / 18.700 B; pestaña «Tarjeta» con volumen 267.903 / 280.700 B; la hoja de la subasta,
   516 / 525 nodos sin ⚙ y 588 / 600 con ⚙.

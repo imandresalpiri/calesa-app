@@ -5,10 +5,11 @@ Ajustes de la empresa (marca, datos legales, país, formato regional, zona horar
 ## Entra y sale
 
 - Entra: Configuración › Empresa (sub-rutas Datos, Monedas, Integraciones; «Comprobantes» es de `cotizaciones`), la vigencia de Configuración ›
-  Orígenes, Perfil › «Ayuda», el menú del perfil y la barra superior (tipos de cambio), las rutas `/tipos-de-cambio/{texto,imagen}`.
-- Sale: `getAjustes()` (una lectura por request, sin sesión; **nunca tumba**: si la base no responde, identidad neutra con registro cerrado);
-  `leerAjustes()` y `leerAjustesDeCotizacion()` fallan en vez de dar lo de fábrica (pantalla y PDF de una cotización); `leerVistaDeCompartir()`
-  (la vista por defecto de compartir de la empresa para `/perfil`; nula si no se puede leer); el asistente de IA
+  Orígenes, Perfil › «Ayuda», el menú del perfil, la barra superior (tipos de cambio), la marca del menú lateral y
+  `/tipos-de-cambio/{texto,imagen}`.
+- Sale: `getAjustes()` (una lectura por request, sin sesión; **nunca tumba**: si la base no responde, identidad neutra con registro cerrado; el
+  logo del menú lateral, con `logoDelMenu()` de `shell.ts`); `leerAjustes()` y `leerAjustesDeCotizacion()` fallan en vez de dar lo de fábrica
+  (pantalla y PDF de una cotización); `leerVistaDeCompartir()` (la de la empresa, para `/perfil`; nula si no se puede leer); el asistente de IA
   (`redactarConElAsistente`: quien llama comprueba antes el acceso a lo que se redacta). `client.ts` saca `guardarTipoCambio` (la action exige
   `empresa.tipos_cambio.gestionar`) y las reglas del SVG para `artes`.
 - No depende de ningún módulo.
@@ -27,8 +28,9 @@ Sólo lectura para la app; todo se escribe por RPC con `actualizado_en` esperado
 `tipos_cambio_historial` (lo escribe `tipos_cambio_historial_trg`), `integraciones` (`config` lo no secreto; el secreto en Vault), `asistente_ia_usos`
 (sólo `asistente_ia_contar_uso()`), `enlaces_de_ayuda` (hasta 30), `enlaces_de_ayuda_personales` (hasta 20, RLS: sólo las propias) con
 `enlaces_de_ayuda_versiones` aparte (la cascada de un enlace quitado no la hace retroceder), `logos_empresa` (hasta 12; «Principal» y «Para fondo
-oscuro» reservados; `storage_refcount()` la suma; `logo_variante_usos()` cuenta ventanas de cámara y tarjetas de cotización). Las RPC de listas (enlaces, logos) devuelven la lista entera; errores 22023 con el campo, `tope` o
-`archivo` en `hint`. `web.ajustes_acceso` es lo único que lee `anon`.
+oscuro» reservados; `storage_refcount()` la suma; `logo_variante_usos()` cuenta ventanas de cámara, tarjetas y el menú lateral;
+`menu_logo` y `menu_mostrar`, sólo `empresa_guardar_menu_lateral()`). Las RPC de listas (enlaces, logos) devuelven la lista entera; errores 22023
+con el campo, `tope` o `archivo` en `hint`. `web.ajustes_acceso` es lo único que lee `anon`.
 
 ## No se rompe
 
@@ -44,7 +46,7 @@ oscuro» reservados; `storage_refcount()` la suma; `logo_variante_usos()` cuenta
   se validan contra `Intl`; con uno inválido, `formato.ts` usa el de fábrica.
 - La moneda base no se cambia con datos cargados (UI y `empresa_guardar_ajustes()`). `vigencia_dias` sólo por `guardarAjustesDeCotizacion`;
   `compartir_vista` sólo por `guardarVistaDeCompartir` (`empresa_guardar_vista_de_compartir()`, su `PT409` dice quién y cuándo): `CambiosDeAjustes` no
-  la lleva y `empresa_guardar_ajustes()` la rechaza.
+  la lleva y `empresa_guardar_ajustes()` la rechaza; tampoco `menu_logo`, que nunca nombra una variante borrada (`logo_variante_quitar()` lo vacía).
 - Un valor vigente por clave; el historial **no** altera cotizaciones guardadas (snapshot). Entre dos monedas un solo por defecto (marcar otro
   desmarca en la misma RPC); el por defecto, la base y las que usa un tipo activo no se desactivan. La clave de un tipo de cambio sale del nombre al
   crearlo y no cambia (la nombran las fórmulas). Nada se borra: se desactiva.
