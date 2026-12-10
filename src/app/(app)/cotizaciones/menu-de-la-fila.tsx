@@ -36,6 +36,8 @@ type Props = {
   sinCompartir?: boolean
   // En la barra del resumen, junto a «Abrir» y «Compartir»: con borde y de su alto (`MasAcciones conBorde`).
   conBorde?: boolean
+  // En una tarjeta de una ficha: «Marcar final…» segunda.
+  finalArriba?: boolean
 }
 
 type Contexto = Props & { motivo: (clave: ClaveDeAccionDeCotizacion) => string | null }
@@ -146,9 +148,10 @@ const esDeLaFila = (clave: ClaveDeAccionDeCotizacion): clave is ClaveDeLaFila =>
 // entre ellos. Lo que quien mira no puede hacer no está; lo que se sabe que la base rechazaría se ve apagado con su motivo. En el resumen no se ofrece
 // «Compartir cotización…» (`sinCompartir`: ya está a la vista). Sin nada que ofrecer no se dibuja.
 export function MenuDeLaFila(props: Props) {
-  const { cotizacion, menu, sinCompartir = false, conBorde = false } = props
+  const { cotizacion, menu, sinCompartir = false, conBorde = false, finalArriba = false } = props
   const bloques = accionesDeCotizacion(
     sinCompartir ? { ...menu.ofertas, compartir: undefined } : menu.ofertas,
+    { finalArriba },
   )
   if (bloques.length === 0) {
     return null

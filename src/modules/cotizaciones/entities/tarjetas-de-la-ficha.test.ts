@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { tarjetasALaVista } from './tarjetas-de-la-ficha'
+import {
+  marcaDeLaTarjeta,
+  ranuraAReservar,
+  separarLaDestacada,
+  tarjetasALaVista,
+} from './tarjetas-de-la-ficha'
 
 describe('tarjetasALaVista', () => {
   it('con diez o menos y sin otra página, ningún «Ver más»', () => {
@@ -23,5 +28,58 @@ describe('tarjetasALaVista', () => {
       { id: 'a' },
       { id: 'b' },
     ])
+  })
+})
+
+const preventa = { id: 'p', clase: 'preventa', estado: 'activa', aprobada: false } as const
+
+describe('marcaDeLaTarjeta', () => {
+  it('«Final · Aprobada» si es las dos y cada una por su lado', () => {
+    expect(marcaDeLaTarjeta({ ...preventa, clase: 'final', aprobada: true })).toEqual({
+      final: true,
+      texto: 'Final · Aprobada',
+    })
+    expect(marcaDeLaTarjeta({ ...preventa, clase: 'final' })).toEqual({
+      final: true,
+      texto: 'Final',
+    })
+    expect(marcaDeLaTarjeta({ ...preventa, aprobada: true })).toEqual({
+      final: false,
+      texto: 'Aprobada',
+    })
+  })
+
+  it('ni una preventa cualquiera ni una final inválida llevan marca', () => {
+    expect(marcaDeLaTarjeta(preventa)).toBeNull()
+    expect(marcaDeLaTarjeta({ ...preventa, clase: 'final', estado: 'invalida' })).toBeNull()
+  })
+})
+
+describe('separarLaDestacada', () => {
+  const aprobada = { ...preventa, id: 'a', aprobada: true }
+  const final = { ...preventa, id: 'f', clase: 'final' } as const
+
+  it('la final gana a la aprobada aunque llegue después, y el resto conserva su orden', () => {
+    const { destacada, resto } = separarLaDestacada([aprobada, preventa, final])
+    expect(destacada?.id).toBe('f')
+    expect(resto.map((f) => f.id)).toEqual(['a', 'p'])
+  })
+
+  it('sin final, la aprobada; sin ninguna de las dos, no hay ranura', () => {
+    expect(separarLaDestacada([preventa, aprobada]).destacada?.id).toBe('a')
+    const invalida = { ...final, estado: 'invalida' } as const
+    expect(separarLaDestacada([preventa, invalida])).toEqual({
+      destacada: null,
+      resto: [preventa, invalida],
+    })
+  })
+})
+
+describe('ranuraAReservar', () => {
+  it('sin aprobadas no reserva; con una, la ranura; con dos finales, además la línea de las demás', () => {
+    expect(ranuraAReservar([])).toBe('ninguna')
+    expect(ranuraAReservar(['preventa', 'preventa'])).toBe('ranura')
+    expect(ranuraAReservar(['final', 'preventa'])).toBe('ranura')
+    expect(ranuraAReservar(['final', 'preventa', 'final'])).toBe('ranura-con-mas')
   })
 })

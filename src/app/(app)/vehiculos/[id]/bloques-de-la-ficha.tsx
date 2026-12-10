@@ -1,3 +1,4 @@
+import type { RanuraReservada } from '@/modules/cotizaciones'
 import { Suspense } from 'react'
 import { EsqueletoDeActividadReciente } from '@/modules/actividad/pantallas/actividad-reciente'
 import type { Permisos } from '@/modules/equipo'
@@ -18,6 +19,8 @@ type Props = {
   avisos: AvisosDelMenu
   // «Cotizar» en el título de «Cotizaciones de este vehículo» (la misma ruta de «Cotización aprobada»), o null sin `cotizaciones.crear`.
   cotizar: string | null
+  // Lo que se reserva de la ranura fija mientras llegan las tarjetas.
+  ranura: RanuraReservada
 }
 
 // Lo de adentro de cada bloque, con su límite de error. Ninguno espera a acercarse en el marco: las islas de las cotizaciones y de la actividad leen al acercarse solas
@@ -39,6 +42,7 @@ function Contenido({
           <BloqueCotizaciones
             vehiculo={{ id: vehiculo.id, titulo: vehiculo.titulo }}
             cotizar={props.cotizar}
+            ranura={props.ranura}
             aprobarEn={origenesCon(permisos, 'cotizaciones.aprobar')}
           />
         </BloqueDeFicha>

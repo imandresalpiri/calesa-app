@@ -73,8 +73,11 @@ test('E2E el «⋯» de una tarjeta ofrece lo del listado, «Compartir cotizaci�
     .getByRole('menu', { name: `Más acciones de N.º ${numero}` })
     .getByRole('menuitem', { name: 'Aprobar', exact: true })
     .click()
-  await expect(tarjetas(page).first()).toContainText('Aprobada')
-  await expect(tarjetas(page)).toHaveCount(2)
+  // La aprobada pasa a la ranura fija; la otra queda en la fila.
+  await expect(
+    page.getByRole('list', { name: 'Cotización destacada de este vehículo' }),
+  ).toContainText('Aprobada')
+  await expect(tarjetas(page)).toHaveCount(1)
 })
 
 test('E2E las tarjetas miden lo mismo y entre el último dato y «Aprobar esta» sólo va el espacio de la regla', async ({

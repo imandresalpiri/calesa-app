@@ -1,5 +1,6 @@
 'use client'
 
+import type { RanuraReservada } from '@/modules/cotizaciones'
 import { FileTextIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import {
@@ -20,12 +21,19 @@ type Props = {
   // «Cotizar», que arma el servidor, o nada: el de la cabecera y el del vacío.
   accion: ReactNode
   salidaDelVacio: ReactNode
+  ranura: RanuraReservada
 }
 
 // La cabecera del bloque «Cotizaciones» (con la pastilla de lo que leyeron las tarjetas, su lupa y «Cotizar») y las cotizaciones del lead en tarjetas: una sola búsqueda (`?buscar_cotizaciones=`) para la lupa y las tarjetas. El módulo de
 // cotizaciones dibuja la fila y esta ruta le une lo del área `tarjeta` (la imagen de la tarjeta, «Compartir» y el «⋯» con sus diálogos), porque un área no importa otra. La
 // `key` empieza de cero con otro lead.
-export function CotizacionesDelLeadConLupa({ leadId, idDelTitulo, accion, salidaDelVacio }: Props) {
+export function CotizacionesDelLeadConLupa({
+  leadId,
+  idDelTitulo,
+  accion,
+  salidaDelVacio,
+  ranura,
+}: Props) {
   const abrirCompartir = useAbrirCompartirDeLaFila()
   const busqueda = useBusquedaDeLasCotizacionesDelLead()
   const [leido, setLeido] = useState<{ leadId: string; leidas: number; hayMas: boolean } | null>(
@@ -43,6 +51,7 @@ export function CotizacionesDelLeadConLupa({ leadId, idDelTitulo, accion, salida
       <TarjetasDelLead
         key={leadId}
         leadId={leadId}
+        ranura={ranura}
         busqueda={busqueda}
         Imagen={ImagenDeLaTarjeta}
         compartir={abrirCompartir}

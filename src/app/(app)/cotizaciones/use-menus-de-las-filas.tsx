@@ -67,6 +67,7 @@ export function useMenusDeLasFilas(
           menu={menu}
           sinCompartir={opciones?.sinCompartir === true}
           conBorde={opciones?.conBorde === true}
+          finalArriba={opciones?.finalArriba === true}
           favorita={acciones.esFavorita(fila.id)}
           enCurso={acciones.enCurso(fila.id)}
           acciones={acciones.accionesDe(fila, menu)}

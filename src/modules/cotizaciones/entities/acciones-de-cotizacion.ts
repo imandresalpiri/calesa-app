@@ -75,12 +75,23 @@ export type OfertasDelMenuDeCotizacion = Readonly<
   Partial<Record<ClaveDeAccionDeCotizacion, { motivo: string | null }>>
 >
 
-// Las acciones que se ofrecen, por bloques y en su orden (sin bloques vacíos). `aLaVista`: las que esa superficie ya muestra fuera del «⋯».
+// En las tarjetas de las fichas «Marcar final…» va segunda, junto a «Compartir cotización…»: es lo que ahí se viene a decidir.
+const BLOQUES_CON_LA_FINAL_ARRIBA = BLOQUES_DEL_MENU_DE_COTIZACION.map((bloque, indice) =>
+  indice === 0 ? [...bloque, 'final' as const] : bloque.filter((clave) => clave !== 'final'),
+)
+
+// Las acciones que se ofrecen, por bloques y en su orden (sin bloques vacíos). `aLaVista`: las que esa superficie ya muestra fuera del «⋯». `finalArriba`: la tarjeta de una ficha.
 export function accionesDeCotizacion(
   ofertas: Readonly<Partial<Record<ClaveDeAccionDeCotizacion, unknown>>>,
-  { aLaVista = [] }: { aLaVista?: readonly ClaveDeAccionDeCotizacion[] } = {},
+  {
+    aLaVista = [],
+    finalArriba = false,
+  }: { aLaVista?: readonly ClaveDeAccionDeCotizacion[]; finalArriba?: boolean } = {},
 ): ClaveDeAccionDeCotizacion[][] {
-  return BLOQUES_DEL_MENU_DE_COTIZACION.map((bloque) =>
-    bloque.filter((clave) => ofertas[clave] !== undefined && !aLaVista.includes(clave)),
-  ).filter((bloque) => bloque.length > 0)
+  const bloques = finalArriba ? BLOQUES_CON_LA_FINAL_ARRIBA : BLOQUES_DEL_MENU_DE_COTIZACION
+  return bloques
+    .map((bloque) =>
+      bloque.filter((clave) => ofertas[clave] !== undefined && !aLaVista.includes(clave)),
+    )
+    .filter((bloque) => bloque.length > 0)
 }
