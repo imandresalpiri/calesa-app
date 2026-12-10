@@ -41,7 +41,9 @@ de «De este vehículo») la importa sólo su hook.
   El h2 lo dibuja el servidor con una ranura vacía (`ID_DE_LA_RANURA_DE_COMPARAR`) y la isla pone «Comparar» ahí con un portal: el título nunca se vuelve a
   montar y las casillas viajan sólo en el chunk diferido.
 - **La ficha del vehículo** dibuja su fila de tarjetas (`TarjetasDelVehiculo` de `pantallas/aprobada-fichas.ts`, con la fila que le da el listado por hueco)
-  y reutiliza `useDeEsteVehiculo`, `useAprobarEsta`, la casilla y «Comparar». El modal de un grupo del listado suma las casillas con
+  y reutiliza `useDeEsteVehiculo`, `useAprobarEsta`, la casilla y «Comparar». La **cotización destacada** sale de esa misma lectura (la aprobada, que es la
+  final cuando la hay); `ranuraDeLaFicha()` le dice a la ficha, antes de leer las tarjetas, qué reservar. La del lead suma
+  `cotizaciones_destacadas_del_lead()` (`infra/listado/tarjetas-del-lead.client.ts`). El modal de un grupo del listado suma las casillas con
   `CompararDelGrupoDiferido` (`pantallas/aprobada-listado.ts`).
 - **Desde el servidor:** `leerPaginaDeEsteVehiculo({ vehiculoId, cursor })` es la misma lectura con cursor opaco (uno que no se lee pide la primera); la usa
   el vehículo de ejemplo del editor de artes, con `filasALaVista()` y `tituloDeLaFila()`.

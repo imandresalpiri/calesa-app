@@ -1,5 +1,6 @@
 'use client'
 
+import { CheckIcon, LockIcon } from 'lucide-react'
 import type { Route } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
@@ -9,6 +10,7 @@ import { AbrirResumen, EsquinaDeAcciones, SufijoDeVisto, TarjetaDeLista } from '
 import { Monto } from '@/shared/ui/monto'
 import { useRegional } from '@/shared/ui/regional'
 import { ETIQUETA_DE_APROBADA, ETIQUETA_DE_CLASE } from '../../../entities/historial-del-vehiculo'
+import type { MarcaDeLaTarjeta } from '../../../entities/tarjetas-de-la-ficha'
 import { tituloDeLaCotizacion } from '../../../entities/titulo-de-la-cotizacion'
 import { EnlaceAlVehiculo } from './enlace-al-vehiculo'
 import { InsigniaPrivada } from '../../privada/components/insignia-privada'
@@ -42,6 +44,22 @@ type Props = {
   aprobar?: ReactNode
   // La ficha del vehículo de la cotización (`/vehiculos/<id>`), si tiene y quien mira lo ve: el título es su enlace (el clic en él no abre el resumen). Nulo, texto.
   rutaDelVehiculo?: string | null
+  // En las fichas, la final y la aprobada llevan su marca sobre la imagen (en vez de las insignias junto al número) y la final, borde (`marcaDeLaTarjeta()`).
+  marca?: MarcaDeLaTarjeta | null
+}
+
+// La marca, en la esquina de abajo de la imagen: texto e ícono sobre fondo liso (se lee sobre cualquier foto, en claro y en oscuro). No tapa el clic de la imagen.
+function MarcaSobreLaImagen({ marca }: { marca: MarcaDeLaTarjeta }) {
+  const Icono = marca.final ? LockIcon : CheckIcon
+  return (
+    <span
+      data-marca-de-la-tarjeta=""
+      className="pointer-events-none absolute bottom-1 left-1 inline-flex max-w-[calc(100%-0.5rem)] items-center gap-1 rounded-(--radius-pill) border border-(--color-positivo) bg-(--color-surface) px-2 py-0.5 text-(length:--text-xs) font-semibold text-(--color-positivo-ink) shadow-sm"
+    >
+      <Icono aria-hidden className="size-3.5 shrink-0" />
+      <span className="min-w-0">{marca.texto}</span>
+    </span>
+  )
 }
 
 // La insignia del origen: su nombre con el color de su fila (texto y color, nunca sólo color).
@@ -71,7 +89,8 @@ function CabeceraDeLaTarjeta({
   Imagen,
   casilla,
   compartir,
-}: Pick<Props, 'cotizacion' | 'menu' | 'Imagen' | 'casilla' | 'compartir'>) {
+  marca,
+}: Pick<Props, 'cotizacion' | 'menu' | 'Imagen' | 'casilla' | 'compartir' | 'marca'>) {
   return (
     <div className="relative w-full">
       {Imagen ? (
@@ -91,6 +110,7 @@ function CabeceraDeLaTarjeta({
           style={{ aspectRatio: String(PROPORCION_EN_LA_LISTA) }}
         />
       )}
+      {marca ? <MarcaSobreLaImagen marca={marca} /> : null}
       {menu ? <EsquinaDeAcciones sobreImagen>{menu}</EsquinaDeAcciones> : null}
       {casilla ? (
         <div
@@ -105,7 +125,13 @@ function CabeceraDeLaTarjeta({
 }
 
 // «N.º n» (el botón de la tarjeta, la parada de Tab) con sus insignias, en una sola línea: «Aprobada», «Final» y el origen.
-function NumeroConInsignias({ cotizacion, origen }: Pick<Props, 'cotizacion' | 'origen'>) {
+function NumeroConInsignias({
+  cotizacion,
+  origen,
+  marca,
+}: Pick<Props, 'cotizacion' | 'origen' | 'marca'>) {
+  // Con marca sobre la imagen no se repiten acá.
+  const conInsignias = !marca
   const nombre = `N.º ${String(cotizacion.numero)}`
   return (
     <div className="flex min-h-6 min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden">
@@ -117,9 +143,11 @@ function NumeroConInsignias({ cotizacion, origen }: Pick<Props, 'cotizacion' | '
       </AbrirResumen>
       {/* Fuera del botón: su `aria-label` tapa a los hijos. */}
       <SufijoDeVisto id={cotizacion.id} />
-      {cotizacion.aprobada ? <Badge variant="secondary">{ETIQUETA_DE_APROBADA}</Badge> : null}
+      {conInsignias && cotizacion.aprobada ? (
+        <Badge variant="secondary">{ETIQUETA_DE_APROBADA}</Badge>
+      ) : null}
       {cotizacion.privada ? <InsigniaPrivada /> : null}
-      {cotizacion.clase === 'final' ? (
+      {conInsignias && cotizacion.clase === 'final' ? (
         <Badge variant="secondary">{ETIQUETA_DE_CLASE.final}</Badge>
       ) : null}
       <InsigniaDelOrigen origen={origen} />
@@ -159,7 +187,13 @@ export function TarjetaEnLaLista(props: Props) {
   const { zonaHoraria } = useRegional()
   const titulo = tituloDeLaCotizacion(cotizacion)?.texto ?? `N.º ${String(cotizacion.numero)}`
   return (
-    <TarjetaDeLista idDeVisto={cotizacion.id} abierta={abierta} alAbrir={alAbrir} estirada>
+    <TarjetaDeLista
+      idDeVisto={cotizacion.id}
+      abierta={abierta}
+      alAbrir={alAbrir}
+      estirada
+      conBordeDeExito={props.marca?.final === true}
+    >
       <div className="flex min-w-0 flex-col gap-2">
         <CabeceraDeLaTarjeta {...props} />
         <h3

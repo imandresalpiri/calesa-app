@@ -1,3 +1,4 @@
+import type { RanuraReservada } from '@/modules/cotizaciones'
 import { Suspense } from 'react'
 import { getAjustes } from '@/modules/empresa'
 import type { Permisos } from '@/modules/equipo'
@@ -35,7 +36,11 @@ export function bloquesDeLaFicha(
   lead: Lead,
   ve: LoQueVe,
   permisos: Permisos,
-  { paraCotizar, embudoRecordado }: { paraCotizar: string | null; embudoRecordado: string | null },
+  {
+    paraCotizar,
+    embudoRecordado,
+    ranura,
+  }: { paraCotizar: string | null; embudoRecordado: string | null; ranura: RanuraReservada },
 ) {
   const vehiculos = ve.vehiculos ? { vehiculos: opcionesDeVehiculoDelLead(lead.id) } : {}
   return {
@@ -63,7 +68,7 @@ export function bloquesDeLaFicha(
     ) : null,
     // El título con «Cotizar» lo dibuja el servidor; la lista se lee desde el navegador al acercarse a la vista.
     cotizaciones: ve.cotizaciones ? (
-      <BloqueCotizacionesDelLead leadId={lead.id} cotizar={paraCotizar} />
+      <BloqueCotizacionesDelLead leadId={lead.id} cotizar={paraCotizar} ranura={ranura} />
     ) : null,
     // El nombre de la empresa y la dirección de la web los componen `empresa` y `web`.
     portal: ve.portal ? (

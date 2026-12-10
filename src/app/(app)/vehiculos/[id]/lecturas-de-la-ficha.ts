@@ -1,5 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
+import { ranuraDeLaFicha } from '@/modules/cotizaciones'
 import { integracionActiva } from '@/modules/empresa'
 import { puede, type Permisos, type requerirSesion } from '@/modules/equipo'
 import { leerFasesDeOrigen } from '@/modules/flujos'
@@ -46,7 +47,7 @@ export async function lecturasDeLaFicha(
   parametros: Awaited<PageProps<'/vehiculos/[id]'>['searchParams']>,
 ) {
   const deSubasta = origen.tipo === 'subasta'
-  const [layout, fases, enEdicion, editables, previa, eliminables, apibaraActiva] =
+  const [layout, fases, enEdicion, editables, previa, eliminables, apibaraActiva, ranura] =
     await Promise.all([
       leerLayout(origen.id, { conUso: false }),
       leerFasesDeOrigen(origen.id),
@@ -56,6 +57,10 @@ export async function lecturasDeLaFicha(
       eliminablesDe(sesion, [encontrado]),
       // Sólo un origen de subasta consulta apibara («Actualizar los datos»); el resto ni pregunta.
       deSubasta ? integracionActiva('apibara') : Promise.resolve(false),
+      // Si «Cotizaciones de este vehículo» tendrá ranura fija: su esqueleto la reserva.
+      puede(sesion.permisos, 'cotizaciones.ver', origen.id)
+        ? ranuraDeLaFicha({ vehiculoId: encontrado.id })
+        : Promise.resolve('ninguna' as const),
     ])
   const editable = editables.has(encontrado.id)
   const conApibara = deSubasta && apibaraActiva
@@ -77,6 +82,7 @@ export async function lecturasDeLaFicha(
   const suLayout = datosO(layout)
   return {
     suLayout,
+    ranura,
     // «Editar fechas de subasta» del «⋯» y su modal: un origen de subasta y quien edita el vehículo (el de un vehículo ajeno se ve apagado, sin el modal).
     fechas: deSubasta,
     editable,

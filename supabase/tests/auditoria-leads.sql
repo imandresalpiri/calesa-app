@@ -228,6 +228,9 @@ declare
     -- del lead de cada fila y reciben un lead (`p_lead`) sólo como filtro, como el listado. Sus pruebas, `areas/cotizaciones/listado-por-vehiculo.sql`.
     ('cotizaciones_listado_por_vehiculo(integer,uuid,clase_cotizacion,boolean,uuid,timestamp with time zone,uuid,boolean,boolean)', 'L'),
     ('_cotizaciones_lote_del_listado(integer,uuid,clase_cotizacion,boolean,uuid,timestamp with time zone,uuid,boolean)', 'L'),
+    -- Las destacadas de la ficha del lead: invocadora, la RLS de cotizaciones y de cotizaciones_aprobadas decide; recibe el lead (`p_lead`) sólo como filtro, como el
+    -- listado. Sus pruebas, `areas/cotizaciones/destacadas-del-lead.sql`.
+    ('cotizaciones_destacadas_del_lead(uuid,integer)', 'L'),
     -- El inventario por rutas (4.16-2a): invocadora, la RLS de vehiculos decide; devuelve el lead_id de cada vehículo y no recibe ninguno (la cartera la saca de mis_leads()).
     ('vehiculos_inventario(uuid,integer,jsonb,timestamp with time zone,uuid,boolean,text,smallint,boolean)', 'L'),
     -- Crear una cotización (4.10-2): el lead es obligatorio y se pide visible (`leads.ver`, la regla de la policy de insert que se fue), no de la cartera: una cotización cuelga de un lead que quien

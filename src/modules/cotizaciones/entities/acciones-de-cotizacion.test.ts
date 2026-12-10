@@ -87,6 +87,13 @@ describe('accionesDeCotizacion', () => {
     ])
   })
 
+  it('en la tarjeta de una ficha «Marcar final…» va segunda, sin repetirse', () => {
+    const bloques = accionesDeCotizacion(deLaLista, { finalArriba: true })
+    expect(bloques[0]).toEqual(['compartir', 'final'])
+    expect(bloques.flat().filter((clave) => clave === 'final')).toHaveLength(1)
+    expect(bloques.flat().sort()).toEqual(accionesDeCotizacion(deLaLista).flat().sort())
+  })
+
   it('el «⋯» del detalle y el de la lista ofrecen lo mismo en el mismo orden', () => {
     const delDetalle = accionesDeCotizacion(todas, { aLaVista: A_LA_VISTA_EN_LA_GUARDADA }).flat()
     const deLaListaSinLoALaVista = accionesDeCotizacion(deLaLista)

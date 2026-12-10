@@ -14,10 +14,10 @@ export type EntradaDeLaLista = EntradaDelListado<FilaDeCotizacion>
 
 // El «⋯» de una fila o una tarjeta: lo dibuja quien compone la pantalla (`src/app`, que une lo de cada área); sin él, sin menú. Devuelve nulo si la fila no tiene qué
 // ofrecer. `sinCompartir`: el resumen ya tiene «Compartir» a la vista y su «⋯» no lo repite. `conBorde`: junto a botones (la barra del
-// resumen), con borde y de su alto.
+// resumen), con borde y de su alto. `finalArriba`: en una tarjeta de una ficha, «Marcar final…» va segunda.
 export type MenuDeFila = (
   fila: Pick<FilaDeCotizacion, 'id' | 'numero'>,
-  opciones?: { sinCompartir?: boolean; conBorde?: boolean },
+  opciones?: { sinCompartir?: boolean; conBorde?: boolean; finalArriba?: boolean },
 ) => ReactNode
 
 // «Compartir» de una cotización (abre el panel de compartir), o nulo si no se ofrece: sin la oferta del «⋯» o en Modo Live.

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { z } from 'zod'
+import { ranuraDeLaFicha } from '@/modules/cotizaciones'
 import { puede, requerirSesion } from '@/modules/equipo'
 import {
   accionesDeCartera,
@@ -63,9 +64,13 @@ export default async function PaginaLead({ params, searchParams }: PageProps<'/l
     return <PorTrabajo id={id} permisos={sesion.permisos} />
   }
   // La lectura de los orígenes corre a la vez que la de la ficha (sólo para quien cotiza).
-  const [lectura, paraCotizar] = await Promise.all([
+  const [lectura, paraCotizar, ranura] = await Promise.all([
     leerFichaDeLead(id),
     paraCotizarDe(sesion.permisos, id),
+    // Si «Cotizaciones» tendrá ranura fija: su esqueleto la reserva.
+    puede(sesion.permisos, 'cotizaciones.ver')
+      ? ranuraDeLaFicha({ leadId: id })
+      : Promise.resolve('ninguna' as const),
   ])
   const datos = datosO(lectura)
   if (!datos) {
@@ -101,6 +106,7 @@ export default async function PaginaLead({ params, searchParams }: PageProps<'/l
         {...bloquesDeLaFicha(ficha, ve, sesion.permisos, {
           paraCotizar,
           embudoRecordado: sesion.preferencias.embudoDeLaFicha,
+          ranura,
         })}
       />
       {/* El resumen de una cotización (`?cotizacion=`): sólo se lee y se dibuja con esa clave en la URL. */}

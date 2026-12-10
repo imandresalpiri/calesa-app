@@ -25,11 +25,21 @@ let origen = { id: '', nombre: '' }
 let duena = ''
 let sinClave = ''
 let ana = ''
-const leads: Record<'once' | 'cinco' | 'ninguna' | 'compartido', string> = {
+const leads: Record<'once' | 'cinco' | 'ninguna' | 'compartido' | 'finales', string> = {
+  finales: '',
   once: '',
   cinco: '',
   ninguna: '',
   compartido: '',
+}
+
+function crearVehiculo(titulo: string): string {
+  sql(
+    `insert into public.vehiculos (origen_id, titulo) values (${literal(origen.id)}::uuid, ${literal(titulo)})`,
+  )
+  return sql(
+    `select id from public.vehiculos where origen_id = ${literal(origen.id)}::uuid and titulo = ${literal(titulo)}`,
+  )
 }
 
 test.beforeAll(async ({}, info) => {
@@ -42,6 +52,7 @@ test.beforeAll(async ({}, info) => {
   leads.cinco = await nuevo('cotiz cinco')
   leads.ninguna = await nuevo('cotiz ninguna')
   leads.compartido = await nuevo('cotiz compartido')
+  leads.finales = await nuevo('cotiz finales')
   sinClave = correoDePrueba(`sinclave-leadcotiz-${proyecto}`)
   await crearPersona({
     email: sinClave,
@@ -75,6 +86,18 @@ test.beforeAll(async ({}, info) => {
     cuantas: 1,
     desde: 2,
   })
+  // Diez recientes y, más viejas que todas, dos finales de dos vehículos.
+  sembrarCotizaciones({ ...base, leadId: leads.finales, cuantas: 10 })
+  for (const [titulo, desde] of [
+    ['Final reciente', 20],
+    ['Final vieja', 30],
+  ] as const) {
+    const vehiculoId = crearVehiculo(`${titulo} ${proyecto}`)
+    sembrarCotizaciones({ ...base, leadId: leads.finales, vehiculoId, cuantas: 1, desde })
+    sql(
+      `update public.cotizaciones set clase = 'final' where vehiculo_id = ${literal(vehiculoId)}::uuid`,
+    )
+  }
 })
 
 test.afterAll(async () => {
@@ -258,4 +281,25 @@ test('E5 cada tarjeta del lead tiene su «⋯», con «Compartir cotización…�
   await expect(page.getByRole('dialog', { name: 'Compartir cotización' })).toBeVisible()
   await expect(page).toHaveURL(/panel=compartir&para=[0-9a-f-]{36}/)
   await expect(page).not.toHaveURL(/cotizacion=|visor=/)
+})
+
+test('E6 las finales del lead van delante aunque sean las más viejas: la más reciente fija en la ranura y «+1 final» lleva al listado filtrado', async ({
+  page,
+}, info) => {
+  await entrar(page, duena, { fresco: true })
+  const [reciente, vieja] = sql(
+    `select string_agg(numero::text, ' ' order by creado_en desc) from public.cotizaciones where lead_id = ${literal(leads.finales)}::uuid and clase = 'final'`,
+  ).split(' ')
+  await page.goto(`/leads/${leads.finales}?seccion=cotizaciones`)
+  const ranura = page.getByRole('list', { name: 'Cotización destacada del lead' })
+  await expect(ranura.locator('article')).toContainText(`N.º ${String(reciente)}`)
+  await expect(ranura.locator('[data-marca-de-la-tarjeta]')).toHaveText('Final · Aprobada')
+  await expect(tarjetas(page)).toHaveCount(9)
+  await expect(tarjetas(page).first()).toContainText(`N.º ${String(vieja)}`)
+  await capturar(page, info, 'lead-finales-en-la-ranura')
+
+  await bloque(page).getByRole('link', { name: '+1 final' }).click()
+  await expect(page).toHaveURL(new RegExp(`/cotizaciones\\?lead=${leads.finales}&clase=final`))
+  await expect(page.getByRole('button', { name: `Abrir N.º ${String(reciente)}` })).toBeVisible()
+  await expect(page.getByRole('button', { name: `Abrir N.º ${String(vieja)}` })).toBeVisible()
 })

@@ -65,8 +65,8 @@ function useIsla(vehiculoId: string, alCambiar: () => void) {
   return { lista, ...aprobacion }
 }
 
-// Las cotizaciones de la ficha del vehículo: las últimas 10 que quien mira ve, la aprobada primero y marcada, en una fila de tarjetas con «Ver más» a `/cotizaciones?vehiculo=`
-// si hay más. Cada tarjeta, además de abrir el resumen y compartir, lleva «Aprobar esta» (con su permiso y su motivo) y su casilla para «Comparar» 2 o 3, cuyo botón va en el
+// Las cotizaciones de la ficha del vehículo: las últimas 10 que quien mira ve, con la aprobada (que es la final cuando la hay) en la ranura fija y las demás en una fila de
+// tarjetas con «Ver más» a `/cotizaciones?vehiculo=` si hay más. Cada tarjeta, además de abrir el resumen y compartir, lleva «Aprobar esta» (con su permiso y su motivo) y su casilla para «Comparar» 2 o 3, cuyo botón va en el
 // título del bloque. Se lee al montarse desde el navegador; tras aprobar relee su primera página y avisa a las otras islas del vehículo.
 export function TarjetasDelVehiculo({
   vehiculo,
@@ -123,6 +123,7 @@ export function TarjetasDelVehiculo({
           )}
       <Tarjetas
         etiqueta="Cotizaciones de este vehículo"
+        etiquetaDeLaDestacada="Cotización destacada de este vehículo"
         tituloDelError="No pudimos cargar las cotizaciones de este vehículo."
         lectura={{
           leida: lista.leido,

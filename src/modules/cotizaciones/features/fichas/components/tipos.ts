@@ -6,6 +6,10 @@ import type { DatosDeLaTarjeta } from '../../../entities/tarjetas-de-la-ficha'
 export type PropsDeLasTarjetasDeLaFicha = {
   // Qué lista es, para quien la lee en voz alta («Cotizaciones del lead»).
   etiqueta: string
+  // Qué es la de la ranura fija («Cotización destacada del lead»). Sin ella no hay ranura (con la lupa se ve lo que coincide, en su orden).
+  etiquetaDeLaDestacada?: string
+  // Lo que va bajo la ranura (el lead: «+N finales»).
+  bajoLaDestacada?: ReactNode
   // Lo que dice el error de la primera lectura.
   tituloDelError: string
   // Cómo va la primera lectura: sin leer (esqueleto), fallida (error con «Reintentar») o leída.

@@ -8,6 +8,7 @@ import {
   PRIMEROS_DEL_LOTE,
   TAMANO_DE_COLUMNA,
   TAMANO_DE_ESTE_VEHICULO,
+  TARJETAS_EN_LA_FICHA,
   TAMANO_DE_LA_FASE,
   TAMANO_DE_PERSONAS_DEL_LIVE,
   TAMANO_DE_VER_MAS,
@@ -215,6 +216,13 @@ export const RPC_PAGINADAS_DEL_NUCLEO: readonly RpcPaginada[] = [
     parametro: 'p_tamano',
     pideElCodigo: TAMANO_DE_ESTE_VEHICULO,
     lista: 'De este vehículo',
+  },
+  // Las destacadas de la fila de tarjetas de la ficha del lead: lo que la fila dibuja como mucho.
+  {
+    rpc: 'cotizaciones_destacadas_del_lead',
+    parametro: 'p_tamano',
+    pideElCodigo: TARJETAS_EN_LA_FICHA,
+    lista: 'destacadas de la ficha del lead',
   },
   // La búsqueda del listado `/cotizaciones` (T15): el mismo tamaño y el mismo máximo que el listado, con su cursor.
   {

@@ -2,11 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const llamadas: unknown[][] = []
 let respuesta: { data: unknown; error: unknown } = { data: [], error: null }
+let destacadas: { data: unknown; error: unknown } = { data: [], error: null }
 const AUTOR = '00000000-0000-4000-8000-000000000099'
 vi.mock('@/shared/lib/supabase/browser', () => ({
   createClient: () => ({
     rpc: (nombre: string, args: unknown) => {
       llamadas.push(['rpc', nombre, args])
+      if (nombre === 'cotizaciones_destacadas_del_lead') {
+        return Promise.resolve(destacadas)
+      }
       return Promise.resolve(
         nombre === 'cotizaciones_modos_de'
           ? { data: [{ id: fila(0).id, modo: 'Unificado' }], error: null }
@@ -55,12 +59,13 @@ function fila(i: number, privada = false) {
   }
 }
 
-describe('leerTarjetasDelLead', () => {
-  beforeEach(() => {
-    llamadas.length = 0
-    respuesta = { data: [], error: null }
-  })
+beforeEach(() => {
+  llamadas.length = 0
+  respuesta = { data: [], error: null }
+  destacadas = { data: [], error: null }
+})
 
+describe('leerTarjetasDelLead', () => {
   it('pide las últimas diez del lead al listado, sin cursor', async () => {
     await leerTarjetasDelLead(LEAD)
     expect(llamadas[0]).toEqual(['rpc', 'cotizaciones_listado', { p_tamano: 10, p_lead: LEAD }])
@@ -81,6 +86,36 @@ describe('leerTarjetasDelLead', () => {
     expect(leido.data.filas[1]?.aprobada).toBe(true)
   })
 
+  it('sus destacadas van delante aunque sean anteriores a las diez, y cuenta las finales', async () => {
+    respuesta = { data: Array.from({ length: 11 }, (_, i) => fila(i)), error: null }
+    destacadas = {
+      data: [
+        { ...fila(40), clase: 'final', aprobada: true },
+        { ...fila(41), clase: 'final', aprobada: true },
+        { ...fila(42), aprobada: true },
+      ],
+      error: null,
+    }
+    const leido = await leerTarjetasDelLead(LEAD)
+    if (!leido.ok) throw new Error('debía leer')
+    expect(llamadas[1]).toEqual([
+      'rpc',
+      'cotizaciones_destacadas_del_lead',
+      { p_lead: LEAD, p_tamano: 10 },
+    ])
+    expect(leido.data.filas.map((f) => f.id)).toEqual(
+      [40, 41, 42, 0, 1, 2, 3, 4, 5, 6].map((i) => fila(i).id),
+    )
+    expect(leido.data.finales).toBe(2)
+    expect(leido.data.hayMas).toBe(true)
+  })
+
+  it('si las destacadas no se pueden leer es un error, no una fila sin ellas', async () => {
+    respuesta = { data: [fila(0)], error: null }
+    destacadas = { data: null, error: { message: 'x', code: '42501' } }
+    expect((await leerTarjetasDelLead(LEAD)).ok).toBe(false)
+  })
+
   it('cada tarjeta lleva la marca de privada que dio el listado', async () => {
     respuesta = { data: [fila(0, true), fila(1)], error: null }
     const leido = await leerTarjetasDelLead(LEAD)
@@ -98,7 +133,9 @@ describe('leerTarjetasDelLead', () => {
     respuesta = { data: null, error: { message: 'x', code: '42501' } }
     expect((await leerTarjetasDelLead(LEAD)).ok).toBe(false)
   })
+})
 
+describe('leerTarjetasDelLead, con la lupa y con lo que no se pide', () => {
   it('con texto, las que coinciden dentro del lead: cotizaciones_buscar con el mismo tamaño y la fila de más', async () => {
     respuesta = {
       data: Array.from({ length: 11 }, (_, i) => ({ ...fila(i), acotada: false })),
@@ -113,6 +150,8 @@ describe('leerTarjetasDelLead', () => {
     expect(leido).toMatchObject({ ok: true, data: { hayMas: true } })
     if (!leido.ok) throw new Error('debía leer')
     expect(leido.data.filas).toHaveLength(10)
+    // Con la lupa no se piden las destacadas: lo que se ve es lo que coincide.
+    expect(llamadas.map((l) => l[1])).not.toContain('cotizaciones_destacadas_del_lead')
   })
 
   it('un texto de menos de 2 caracteres no llega a la base', async () => {

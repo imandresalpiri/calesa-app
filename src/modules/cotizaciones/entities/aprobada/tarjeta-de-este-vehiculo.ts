@@ -13,6 +13,7 @@ export function tarjetaDeEsteVehiculo(
     titulo: fila.titulo,
     vehiculo: tituloDelVehiculo,
     clase: fila.clase,
+    estado: fila.estado,
     aprobada: fila.aprobada,
     totalBase: fila.totalBase,
     modo: fila.modo,

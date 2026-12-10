@@ -3,10 +3,12 @@
 import { useEffect, useEffectEvent } from 'react'
 import { ResultadoDeLaBusqueda } from '@/shared/ui/ficha-en-bloques/resultado-de-la-busqueda'
 import type { BusquedaDelBloque } from '@/shared/ui/ficha-en-bloques/use-busqueda-del-bloque'
+import { finalesDeMas } from '../../../../entities/listado/destacadas-del-lead'
 import { rutaDelListado } from '../../../../entities/ruta-de-la-hoja'
 import { EsqueletoDeLasTarjetas } from '../../../fichas/components/esqueleto-de-las-tarjetas'
 import { useTarjetasBuscadasDelLead } from '../../hooks/use-tarjetas-buscadas-del-lead'
 import { useTarjetasDelLead } from '../../hooks/use-tarjetas-del-lead'
+import { FinalesDeMas } from './finales-de-mas'
 import { TarjetasDeLaFicha, type PropsDeTarjetasDeLaFicha } from './tarjetas-de-la-ficha'
 
 export type PropsDeLasTarjetasDelLead = Pick<
@@ -22,8 +24,8 @@ export type PropsDeLasTarjetasDelLead = Pick<
 
 const ETIQUETA = 'Cotizaciones del lead'
 
-// Las cotizaciones de la ficha del lead: las últimas 10 que quien mira ve (la RLS recorta), la más reciente primero, en una fila de tarjetas con «Ver más» a
-// `/cotizaciones?lead=` si hay más. Se lee al montarse, desde el navegador. Quien la monta pone `key={leadId}`. Con un término en la lupa, las 10 más recientes que
+// Las cotizaciones de la ficha del lead: 10 de las que quien mira ve (la RLS recorta), con sus finales y aprobadas primero (la destacada en la ranura fija) y después las más
+// recientes, en una fila de tarjetas con «Ver más» a `/cotizaciones?lead=` si hay más. Se lee al montarse, desde el navegador. Quien la monta pone `key={leadId}`. Con un término en la lupa, las 10 más recientes que
 // coinciden (`ResultadoDeLaBusqueda`: atenuadas mientras llega otra, «No se pudo buscar», «Nada con «…»») y «Ver todas en Cotizaciones» a `/cotizaciones?lead=&q=`; la
 // lectura de siempre corre recién sin término.
 export function TarjetasDelLead({
@@ -83,10 +85,13 @@ export function TarjetasDelLead({
       </ResultadoDeLaBusqueda>
     )
   }
+  const demas = finalesDeMas(leido?.finales ?? 0, leadId)
   return (
     <TarjetasDeLaFicha
       {...resto}
       etiqueta={ETIQUETA}
+      etiquetaDeLaDestacada="Cotización destacada del lead"
+      bajoLaDestacada={demas === null ? null : <FinalesDeMas {...demas} />}
       tituloDelError="No pudimos cargar las cotizaciones."
       lectura={{
         leida: leido !== null,

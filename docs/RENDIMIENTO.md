@@ -197,6 +197,8 @@ Mide `medir-escala.sql` salvo que se diga otro.
   (`e2e/vehiculos-cotizaciones.spec.ts`). **«De este vehículo»** (`cotizaciones_de_este_vehiculo()`): `TAMANO_DE_ESTE_VEHICULO` + 1 por
   `cotizaciones_vehiculo_creado_idx`, la aprobada por `cotizaciones_aprobadas_pkey` y la que se mira por `cotizaciones_pkey`, hasta `TOPE_DE_ESTE_VEHICULO`
   (`medir-cotizaciones-de-este-vehiculo.sql`, `e2e/cotizaciones-de-este-vehiculo.spec.ts`).
+- Destacadas de la ficha del lead (`cotizaciones_destacadas_del_lead()`): `TARJETAS_EN_LA_FICHA` + 1 finales por
+  `cotizaciones_lead_finales_idx` y las aprobadas por `cotizaciones_aprobadas_lead_idx` (`medir-cotizaciones-destacadas-del-lead.sql`).
 - Revisiones de una guardada (`e2e/cotizar-guardada-revisiones.spec.ts`): cursor `p_antes` por `cotizaciones_revisiones_cotizacion_idx`;
   no envolver cada cambio en otro `<span>`. Los nombres de un cambio de vehículo, una lectura por página. El tope de nodos cuenta el
   «Restaurar esta…» de cada fila (20 filas: 260; tope 273).

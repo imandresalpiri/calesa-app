@@ -6,6 +6,7 @@ import {
   getAprobadasDeCotizaciones,
   getAprobadasDeVehiculos,
   getMarcaDeLaGuardada,
+  getRanuraDeLaFicha,
 } from '../../infra/aprobada/leer'
 import { getPaginaDeEsteVehiculo } from '../../infra/aprobada/de-este-vehiculo'
 import { getOtrasDelVehiculo } from '../../infra/aprobada/otras-del-vehiculo'
@@ -17,6 +18,7 @@ export const repositorioDeAprobada: RepositorioDeAprobada = aprobadaSupabase
 // Las lecturas por página (la lista de vehículos, el listado) y la de la guardada.
 export const leerAprobadasDeVehiculos = getAprobadasDeVehiculos
 export const leerAprobadasDeCotizaciones = getAprobadasDeCotizaciones
+export const ranuraDeLaFicha = getRanuraDeLaFicha
 export const leerMarcaDeLaGuardada = getMarcaDeLaGuardada
 
 // Cuántas otras cotizaciones del vehículo ve quien mira (la línea y el bloque «De este vehículo» de la guardada).

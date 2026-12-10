@@ -115,6 +115,8 @@ const titulo = (page: Page): Locator =>
 const lista = (page: Page): Locator =>
   page.getByRole('list', { name: 'Cotizaciones de este vehículo' })
 const tarjetas = (page: Page): Locator => lista(page).locator('article')
+const destacada = (page: Page): Locator =>
+  page.getByRole('list', { name: 'Cotización destacada de este vehículo' })
 const verMas = (page: Page): Locator => bloque(page).getByRole('link', { name: 'Ver más' })
 const esLectura = (url: string) => url.includes('/rpc/cotizaciones_de_este_vehiculo')
 
@@ -305,10 +307,12 @@ test('E2E «Comparar» se enciende con 2 elegidas y lleva a comparar; «Aprobar 
   await tarjetas(page).nth(0).getByRole('checkbox').click()
   await expect(comparar).toBeDisabled()
 
-  // Ninguna es la aprobada: «Aprobar esta» en las tres; al aprobar una, ésa pasa a primera, marcada, y ya no lo ofrece.
+  // Ninguna es la aprobada: «Aprobar esta» en las tres y sin ranura; al aprobar una, ésa pasa a la ranura, marcada, y ya no lo ofrece.
+  await expect(destacada(page)).toHaveCount(0)
   await expect(bloque(page).getByRole('button', { name: 'Aprobar esta' })).toHaveCount(3)
   const tercera = tarjetas(page).nth(2)
   await tercera.getByRole('button', { name: 'Aprobar esta' }).click()
-  await expect(tarjetas(page).first()).toContainText('Aprobada')
+  await expect(destacada(page).locator('[data-marca-de-la-tarjeta]')).toHaveText('Aprobada')
+  await expect(tarjetas(page)).toHaveCount(2)
   await expect(bloque(page).getByRole('button', { name: 'Aprobar esta' })).toHaveCount(2)
 })

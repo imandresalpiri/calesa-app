@@ -12163,6 +12163,27 @@ export type Database = {
           vencida: boolean
         }[]
       }
+      cotizaciones_destacadas_del_lead: {
+        Args: { p_lead: string; p_tamano: number }
+        Returns: {
+          aprobada: boolean
+          clase: Database['public']['Enums']['clase_cotizacion']
+          creado_en: string
+          creado_por: string
+          estado: Database['public']['Enums']['estado_cotizacion']
+          id: string
+          lead_id: string
+          moneda_mostrar: string
+          numero: number
+          origen_id: string
+          privada: boolean
+          titulo: string
+          total_base: number
+          vehiculo_id: string
+          vence_el: string
+          vencida: boolean
+        }[]
+      }
       cotizaciones_listado: {
         Args: {
           p_clase?: Database['public']['Enums']['clase_cotizacion']

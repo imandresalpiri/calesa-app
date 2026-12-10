@@ -19,7 +19,25 @@ type Props = DestinoDeLaFila & {
   accionesSobrepuestas?: boolean
   // Se estira al alto de su celda (una grilla con filas iguales, `auto-rows-fr`): todas las tarjetas de la lista miden lo mismo.
   estirada?: boolean
+  // Borde de 2 px del color de éxito (la cotización final en las fichas): quien la usa lo dice además con texto.
+  conBordeDeExito?: boolean
   children: ReactNode
+}
+
+function clasesDeLaTarjeta(como: {
+  estirada: boolean
+  seAbre: boolean
+  abierta: boolean
+  conBordeDeExito: boolean
+}) {
+  return cn(
+    CLASES_DE_VISTO,
+    '@container relative flex rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) has-[[data-abre-resumen]:focus-visible]:bg-(--color-surface-2)',
+    como.estirada ? 'h-full items-stretch' : 'items-start',
+    como.seAbre && 'cursor-pointer',
+    como.abierta && 'bg-(--color-surface-2)',
+    como.conBordeDeExito && 'border-2 border-(--color-positivo)',
+  )
 }
 
 // Una tarjeta de la lista en el celular. Mide lo que la pantalla (`min-w-0`) y es un `@container`: con el texto al 200 % la tarjeta
@@ -35,6 +53,7 @@ export function TarjetaDeLista({
   acciones,
   accionesSobrepuestas = false,
   estirada = false,
+  conBordeDeExito = false,
   children,
 }: Props) {
   const visto = useVistoDeLista(idDeVisto)
@@ -44,13 +63,12 @@ export function TarjetaDeLista({
       <article
         data-state={abierta ? 'selected' : undefined}
         data-visto={visto ?? undefined}
-        className={cn(
-          CLASES_DE_VISTO,
-          '@container relative flex rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) has-[[data-abre-resumen]:focus-visible]:bg-(--color-surface-2)',
-          estirada ? 'h-full items-stretch' : 'items-start',
-          (alAbrir ?? href) !== undefined && 'cursor-pointer',
-          abierta && 'bg-(--color-surface-2)',
-        )}
+        className={clasesDeLaTarjeta({
+          estirada,
+          seAbre: (alAbrir ?? href) !== undefined,
+          abierta,
+          conBordeDeExito,
+        })}
         {...manejadoresDelClic(destino)}
       >
         <div className="grid min-h-11 min-w-0 flex-1 gap-2 p-3">{children}</div>

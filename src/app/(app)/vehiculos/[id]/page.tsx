@@ -224,6 +224,7 @@ export default async function PaginaVehiculo({
           ofrecerPapelera={lectura.ofrecerPapelera}
           avisos={avisos}
           cotizar={cotizar}
+          ranura={lectura.ranura}
         />
       </FichaEnDosColumnas>
       <LlegarAlBloque ancla={anclaDe(parametros, visibles)} />

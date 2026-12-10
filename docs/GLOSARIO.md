@@ -285,7 +285,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Cotización aprobada** — `cotizaciones_aprobadas` / `cotizacion_aprobar()`: la elegida, una por vehículo. Con una **Final** viva, es la final.
 - **Cotización privada** — `cotizaciones.privada`: sólo la ven su autor y `cotizaciones.privadas.ver`. No: «oculta».
 - **Costo estimado** — `costoEstimadoDe()`: la aprobada de un vehículo en `/vehiculos`. No es el de apibara.
-- **Fila de tarjetas** — `TarjetasDelLead`, `TarjetasDelVehiculo`: las últimas 10 cotizaciones en una ficha.
+- **Fila de tarjetas** — `TarjetasDelLead`, `TarjetasDelVehiculo`: 10 cotizaciones en una ficha.
+- **Cotización destacada** — `separarLaDestacada()`: en una fila de tarjetas, la final (sin ella, la aprobada), fija en la **ranura**.
 - **De este vehículo** — `cotizaciones_de_este_vehiculo()`: las del mismo vehículo; primero la que se mira, **«Esta»** (`p_esta`).
 - **Comparar cotizaciones** — `/cotizaciones/comparar?ids=`: 2 o 3 guardadas, lo **distinto** **contra la primera**; desde el **modal del
   grupo**.

@@ -346,6 +346,9 @@ El qué: `docs/COTIZADOR.md` › «La cotización aprobada» y la ficha del áre
 - **«Compartir…» del vehículo es otro panel (`compartir-vehiculo`), no `compartir` con otro `para`:** `para=<id>` sería una cotización o un vehículo según quien lo lea. Abre el mismo modal: con una cotización visible, la aprobada o la más reciente; sin ninguna, en las fotos y con el PDF apagado.
 - **El modo del «Costo estimado» va por una RPC invocadora:** PostgREST no llama `_nombre_del_modo()` en un `select`.
 - **Comparar vive en el área `aprobada`** (necesita «Aprobar esta») y alinea por sección del diseño: la etiqueta de un grupo de la fórmula no viaja a quien no configura. La aprobada es la referencia de lo distinto.
+- **Las destacadas del lead se leen aparte** (`cotizaciones_destacadas_del_lead()`): sumar la unión a `cotizaciones_listado()` cargaría el
+  listado entero. Si esa lectura falla, falla la fila: sin ella parecería que no hay final.
+- **La ranura la decide el ancho del bloque, no el de la ventana:** con el texto al 200 % o en una columna angosta va arriba.
 
 ### Cotizaciones privadas
 
