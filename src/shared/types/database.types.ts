@@ -10973,6 +10973,16 @@ export type Database = {
         Args: { p_valor: Json }
         Returns: Database['public']['Enums']['visibilidad_seguimiento']
       }
+      _seguimientos_del_lead_que_coinciden: {
+        Args: {
+          p_antes_en?: string
+          p_antes_id?: string
+          p_lead: string
+          p_tamano?: number
+          p_texto: string
+        }
+        Returns: string[]
+      }
       _sin_tildes: { Args: { p_texto: string }; Returns: string }
       _storage_gc_barrer: { Args: { p_gracia: string }; Returns: number }
       _subasta_conflicto: { Args: { p_vehiculo: string }; Returns: undefined }

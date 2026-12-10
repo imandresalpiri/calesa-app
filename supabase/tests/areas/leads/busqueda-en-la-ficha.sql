@@ -6,9 +6,11 @@
 --   BF2. Seguimientos: el público de otra persona se encuentra por título, por nota con tilde («nandu» → «Ñandú») y por nombre del tipo.
 --   BF3. Seguimientos: el privado de otra persona no se encuentra ni con su texto exacto (ni la página ni `hay_mas` lo insinúan); el propio sí.
 --   BF4. Seguimientos: con 1 carácter, la lectura es la de siempre; el cursor sigue valiendo con texto.
---   BF5. Recordatorios: por título, sólo los propios; el de otra persona no se encuentra.
+--   BF5. Recordatorios: por título, sólo los propios; el de otra persona no se encuentra; el cursor sigue valiendo con texto.
 --   BF6. Oportunidades: por nombre del embudo, por nombre de la etapa y por título; `abiertas_por_embudo` sólo cuenta las que coinciden.
 --   BF7. Oportunidades: las de otra persona del mismo lead no aparecen; con 1 carácter, la lectura es la de siempre; el cursor sigue valiendo.
+--   BF8. `_seguimientos_del_lead_que_coinciden()` (definidora), llamada directo: sin poder ver el lead o sin sesión, ninguno; nunca un privado ajeno
+--        ni un borrado; los ids, del más reciente al más viejo.
 
 create or replace function pg_temp.bf_persona(p_claves text[], p_alcance text default 'propios') returns uuid language plpgsql as $f$
 declare v_id uuid := gen_random_uuid(); v_rol uuid; c text;
@@ -58,10 +60,10 @@ rollback;
 begin;
 do $$
 declare
-  duena uuid; a uuid; b uuid; v_lead uuid := gen_random_uuid();
+  duena uuid; a uuid; b uuid; c uuid; v_lead uuid := gen_random_uuid();
   v_tipo uuid := (select id from public.tipos_seguimiento order by orden, id limit 1);
   v_tipo_raro uuid;
-  p jsonb; v_titulos text[];
+  p jsonb; v_titulos text[]; v_ids uuid[];
 begin
   duena := pg_temp.bf_persona(array['leads.ver']);   -- con `SOLO=`, la primera cuenta nace dueña
   a := pg_temp.bf_persona(array['leads.ver', 'leads.crear', 'leads.editar'], 'todos');
@@ -110,6 +112,23 @@ begin
   v_titulos := pg_temp.bf_titulos(public.lead_seguimientos(v_lead, null, null, 20, 'secreto de a'), 'seguimientos');
   if v_titulos <> array['BF Secreto de A'] then raise exception 'BF3: la autora no encontró su privado: %', v_titulos; end if;
   reset role;
+
+  -- BF8: la ayudante, llamada directo. Un borrado no se nombra; quien no ve el lead (C, «propios» sin él en su cartera) y quien no tiene sesión, nada.
+  update public.seguimientos set eliminado_en = now() where lead_id = v_lead and titulo = 'BF otro público';
+  c := pg_temp.bf_persona(array['leads.ver'], 'propios');
+  perform pg_temp.bf_como(c); set local role authenticated;
+  if public.puede_lead(v_lead, 'leads.ver') then raise exception 'BF8: C no debía ver el lead'; end if;
+  if cardinality(public._seguimientos_del_lead_que_coinciden(v_lead, 'bf')) <> 0 then raise exception 'BF8: sin ver el lead nombró seguimientos'; end if;
+  perform set_config('request.jwt.claim.sub', '', true);
+  if cardinality(public._seguimientos_del_lead_que_coinciden(v_lead, 'bf')) <> 0 then raise exception 'BF8: sin sesión nombró seguimientos'; end if;
+  reset role;
+  perform pg_temp.bf_como(b); set local role authenticated;
+  v_ids := public._seguimientos_del_lead_que_coinciden(v_lead, 'bf');
+  reset role;
+  select array_agg(s.titulo order by u.o) into v_titulos from unnest(v_ids) with ordinality u (id, o) join public.seguimientos s on s.id = u.id;
+  if v_titulos is distinct from array['BF Mío de B', 'BF visita', 'BF llamada de presentación'] then
+    raise exception 'BF8: B debía nombrar lo suyo y los públicos vivos, del más reciente al más viejo: %', v_titulos;
+  end if;
 end $$;
 rollback;
 
@@ -143,6 +162,11 @@ begin
   end if;
   v_titulos := pg_temp.bf_titulos(public.lead_recordatorios(v_lead, true, null, null, 20, 'COTIZACION'), 'recordatorios');
   if v_titulos <> array['BF Cotización vieja'] then raise exception 'BF5: completados de A: %', v_titulos; end if;
+  -- Con cursor, el texto sigue: «bf» da los 2 pendientes de A, de a 1, en orden.
+  p := public.lead_recordatorios(v_lead, false, null, null, 1, 'bf');
+  if pg_temp.bf_titulos(p, 'recordatorios') <> array['BF Llamar por la cotización'] or not (p -> 'hay_mas')::boolean then raise exception 'BF5: página 1: %', p; end if;
+  p := public.lead_recordatorios(v_lead, false, (p #>> '{recordatorios,0,recordar_en}')::timestamptz, (p #>> '{recordatorios,0,id}')::uuid, 1, 'bf');
+  if pg_temp.bf_titulos(p, 'recordatorios') <> array['BF Mandar fotos'] or (p -> 'hay_mas')::boolean then raise exception 'BF5: con cursor: %', p; end if;
   reset role;
 
   perform pg_temp.bf_como(b); set local role authenticated;

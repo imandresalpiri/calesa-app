@@ -112,51 +112,44 @@ select set_config('medir.seguimiento_id', (select id::text from public.seguimien
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000d1', true);
 
 -- Las dos ramas de `lead_seguimientos()` (los míos; los públicos), como las corre plpgsql.
--- Sin texto que buscar (el patrón y los tipos, nulos): el filtro del texto queda como `Filter` que no descarta nada.
-prepare mios_desde(uuid, timestamptz, uuid, text, uuid[]) as
+prepare mios_desde(uuid, timestamptz, uuid) as
   select s.* from public.seguimientos s
    where s.lead_id = $1 and s.usuario_id = (select auth.uid()) and s.eliminado_en is null
      and (s.ocurrido_en, s.id) < ($2, $3)
-     and ($4 is null or public._sin_tildes(s.titulo) like $4 or public._sin_tildes(s.detalle_texto) like $4 or s.tipo_id = any($5))
    order by s.ocurrido_en desc, s.id desc limit 21;
-prepare mios(uuid, text, uuid[]) as
+prepare mios(uuid) as
   select s.* from public.seguimientos s
    where s.lead_id = $1 and s.usuario_id = (select auth.uid()) and s.eliminado_en is null
-     and ($2 is null or public._sin_tildes(s.titulo) like $2 or public._sin_tildes(s.detalle_texto) like $2 or s.tipo_id = any($3))
    order by s.ocurrido_en desc, s.id desc limit 21;
-prepare publicos(uuid, text, uuid[]) as
+prepare publicos(uuid) as
   select s.* from public.seguimientos s
    where s.lead_id = $1 and s.visibilidad = 'publico' and s.eliminado_en is null
-     and ($2 is null or public._sin_tildes(s.titulo) like $2 or public._sin_tildes(s.detalle_texto) like $2 or s.tipo_id = any($3))
    order by s.ocurrido_en desc, s.id desc limit 21;
 
-select pg_temp.forma('seguimientos míos, página 1', $$execute mios('00000000-0000-0000-0000-00000000f001', null, null)$$,
+select pg_temp.forma('seguimientos míos, página 1', $$execute mios('00000000-0000-0000-0000-00000000f001')$$,
   'seguimientos_lead_autor_idx', 0);
-select pg_temp.forma('seguimientos míos, página 501', format('execute mios_desde(%L, %L, %L, null, null)',
+select pg_temp.forma('seguimientos míos, página 501', format('execute mios_desde(%L, %L, %L)',
   '00000000-0000-0000-0000-00000000f001', current_setting('medir.seguimiento_en'), current_setting('medir.seguimiento_id')),
   'seguimientos_lead_autor_idx', 0);
-select pg_temp.forma('seguimientos públicos de un lead con 20.000 privados ajenos', $$execute publicos('00000000-0000-0000-0000-00000000f002', null, null)$$,
+select pg_temp.forma('seguimientos públicos de un lead con 20.000 privados ajenos', $$execute publicos('00000000-0000-0000-0000-00000000f002')$$,
   'seguimientos_lead_publicos_idx', 0);
-select pg_temp.forma('seguimientos míos de un lead con 20.000 privados ajenos', $$execute mios('00000000-0000-0000-0000-00000000f002', null, null)$$,
+select pg_temp.forma('seguimientos míos de un lead con 20.000 privados ajenos', $$execute mios('00000000-0000-0000-0000-00000000f002')$$,
   'seguimientos_lead_autor_idx', 0);
 
 -- Las consultas de `lead_recordatorios()` y del aviso de `lead_ficha()`, como las corre plpgsql.
-prepare pendientes(uuid, text) as
+prepare pendientes(uuid) as
   select r.* from public.recordatorios r
    where r.usuario_id = (select auth.uid()) and r.lead_id = $1 and r.completado_en is null and r.eliminado_en is null
-     and ($2 is null or public._sin_tildes(r.titulo) like $2)
    order by r.recordar_en, r.id limit 21;
-prepare pendientes_desde(uuid, timestamptz, uuid, text) as
+prepare pendientes_desde(uuid, timestamptz, uuid) as
   select r.* from public.recordatorios r
    where r.usuario_id = (select auth.uid()) and r.lead_id = $1 and r.completado_en is null and r.eliminado_en is null
      and (r.recordar_en, r.id) > ($2, $3)
-     and ($4 is null or public._sin_tildes(r.titulo) like $4)
    order by r.recordar_en, r.id limit 21;
-prepare completados_desde(uuid, timestamptz, uuid, text) as
+prepare completados_desde(uuid, timestamptz, uuid) as
   select r.* from public.recordatorios r
    where r.usuario_id = (select auth.uid()) and r.lead_id = $1 and r.completado_en is not null and r.eliminado_en is null
      and (r.completado_en, r.id) < ($2, $3)
-     and ($4 is null or public._sin_tildes(r.titulo) like $4)
    order by r.completado_en desc, r.id desc limit 21;
 prepare vencidos(uuid) as
   select count(*) from (
@@ -165,12 +158,12 @@ prepare vencidos(uuid) as
        and r.completado_en is null and r.eliminado_en is null and r.recordar_en <= now()
      order by r.recordar_en limit 21) x;
 
-select pg_temp.forma('recordatorios pendientes, página 1', $$execute pendientes('00000000-0000-0000-0000-00000000f001', null)$$,
+select pg_temp.forma('recordatorios pendientes, página 1', $$execute pendientes('00000000-0000-0000-0000-00000000f001')$$,
   'recordatorios_lead_pendientes_idx', 0);
-select pg_temp.forma('recordatorios pendientes, página 76', format('execute pendientes_desde(%L, %L, %L, null)',
+select pg_temp.forma('recordatorios pendientes, página 76', format('execute pendientes_desde(%L, %L, %L)',
   '00000000-0000-0000-0000-00000000f001', current_setting('medir.pendiente_en'), current_setting('medir.pendiente_id')),
   'recordatorios_lead_pendientes_idx', 0);
-select pg_temp.forma('recordatorios completados, página 126', format('execute completados_desde(%L, %L, %L, null)',
+select pg_temp.forma('recordatorios completados, página 126', format('execute completados_desde(%L, %L, %L)',
   '00000000-0000-0000-0000-00000000f001', current_setting('medir.completado_en'), current_setting('medir.completado_id')),
   'recordatorios_lead_completados_idx', 0);
 select pg_temp.forma('aviso de vencidos (hasta 21)', $$execute vencidos('00000000-0000-0000-0000-00000000f001')$$,

@@ -123,6 +123,9 @@ declare
     -- Un sí o un no sobre la propia cartera de quien llama (5a-5: por dónde leer «míos»); no recibe un lead ni devuelve un número.
     ('leads_cartera_corta()', 'L'),
     ('lead_seguimientos(uuid,timestamp with time zone,uuid,integer,text)', 'L'),
+    -- La búsqueda en los seguimientos de la ficha: definidora porque la policy pregunta `puede_lead` por fila; lo pregunta una vez, repite el resto de la policy
+    -- (vivos; los propios o los públicos) y devuelve sólo ids, que `lead_seguimientos` lee bajo la RLS (`areas/leads/busqueda-en-la-ficha.sql`).
+    ('_seguimientos_del_lead_que_coinciden(uuid,text,timestamp with time zone,uuid,integer)', 'L'),
     ('lead_recordatorios(uuid,boolean,timestamp with time zone,uuid,integer,text)', 'L'),
     ('lead_seguimiento(uuid,uuid)', 'L'),
     ('vehiculo_vinculos(uuid)', 'L'),
