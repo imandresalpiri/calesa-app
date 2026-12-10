@@ -57,11 +57,9 @@ export function ContactoDeTarjeta({
       )}
     >
       <div className="grid min-h-28 min-w-0 grow basis-40 content-center gap-1 @2xl:min-h-0 @2xl:grow-0 @2xl:basis-auto">
-        {/* En dos partes deja a la derecha el lugar del «⋯» sobrepuesto (en px: el botón no crece con el texto). */}
-        <p
-          data-contacto="cuando"
-          className="line-clamp-2 text-(length:--text-2xl) leading-tight font-bold [overflow-wrap:anywhere] @2xl:pr-[40px]"
-        >
+        {/* En dos partes deja a la derecha el lugar del «⋯» sobrepuesto (en px: el botón no crece con el texto). Con el texto al 200 % (menos de 16 rem)
+            baja un escalón: «contactado» tiene que entrar entero. */}
+        <p className="line-clamp-2 text-(length:--text-2xl) leading-tight font-bold [overflow-wrap:anywhere] @max-[16rem]:text-(length:--text-xl) @2xl:pr-[40px]">
           {textoDeContacto(dias)}
         </p>
         <p className="min-h-4 truncate text-(length:--text-xs) leading-4">{detalle}</p>

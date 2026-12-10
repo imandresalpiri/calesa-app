@@ -1,6 +1,5 @@
 'use client'
 
-import { PhoneIcon } from 'lucide-react'
 import { TarjetaDeLista } from '@/shared/ui/lista'
 import { nombreDelTipo, tipoDelCatalogo } from '../../../entities/catalogos'
 import type { FilaDeLead } from '../../../entities/listado'
@@ -20,7 +19,6 @@ import { MenuDeLaFila } from './menu-de-la-fila'
 import { PieDeLaTarjeta } from './pie-de-la-tarjeta'
 import { usePistas } from './pistas-del-listado'
 import { SeguimientoDeTarjeta } from './seguimiento-de-tarjeta'
-import { telefonoDeLista } from './telefono-de-lista'
 import type { DatosDeLaLista, ParaMarcar } from './tipos'
 import { rutaDeLaFicha } from './tipos'
 import type { ParaUltimoContacto } from './ultimo-contacto'
@@ -36,8 +34,7 @@ type Props = DatosDeLaLista & {
 // La tarjeta de un lead, ancha y de dos partes (`/leads` › Tarjetas): a la izquierda quién es (nombre, teléfono, último seguimiento, pista de etapas y
 // un pie con lo demás) y a la derecha cuánto hace que no se le contacta, con sus oportunidades y el botón para anotar. Es la tarjeta de la lista de
 // siempre (`<TarjetaDeLista>`: un clic la abre, el «⋯» sobrepuesto en su esquina, el nombre es el enlace que alcanza el teclado) con un cuerpo propio; las
-// dos partes se apilan cuando mide menos de 42 rem (el celular, el texto al 200 %). Todas miden lo mismo: la línea que no tiene qué decir no se dibuja,
-// las de abajo suben y su alto queda antes del pie. Todo se arma con lo que la página trajo una vez: ningún pedido por tarjeta.
+// dos partes se apilan cuando mide menos de 42 rem (el celular, el texto al 200 %). Todas miden lo mismo. Todo se arma con lo que la página trajo una vez: ningún pedido por tarjeta.
 export function TarjetaDeLead(props: Props) {
   const { lead, marcar, contexto, usuarioId, tipos, etiquetas, codigoDePais, numeroBuscado } = props
   const marcas = useMarcas(lead.id, lead.marcas)
@@ -53,7 +50,6 @@ export function TarjetaDeLead(props: Props) {
     ? (tipoDeSeguimientoDelCatalogo(contexto.tipos, ultimo.tipoId)?.nombre ?? null)
     : null
   const pistas = usePistas()
-  const conTelefono = lead.telefono !== ''
   return (
     <TarjetaDeLista
       idDeVisto={lead.id}
@@ -67,18 +63,11 @@ export function TarjetaDeLead(props: Props) {
             lead={lead}
             tipo={tipoDelCatalogo(tipos, cambio.tipoId)}
             marcas={marcas}
+            codigoDePais={codigoDePais}
           />
-          {conTelefono ? (
-            <p className="flex h-5 min-w-0 items-center gap-1.5 text-(length:--text-sm) text-(--color-ink) tabular-nums">
-              <PhoneIcon aria-hidden className="size-3.5 shrink-0 text-(--color-ink-soft)" />
-              <span className="min-w-0 truncate">
-                {telefonoDeLista(lead.telefono, codigoDePais)}
-              </span>
-            </p>
-          ) : null}
           <SeguimientoDeTarjeta lead={lead} tipo={tipoDelUltimo} contexto={contexto} />
           <FilaDeLaOportunidad lead={lead} marcar={marcar} />
-          {conTelefono ? null : <span aria-hidden className="h-5 shrink-0" />}
+          {/* Sin seguimientos su línea no está: las de abajo suben y su alto queda antes del pie. */}
           {lead.ultimoSeguimientoEn === null ? <span aria-hidden className="h-5 shrink-0" /> : null}
           <PieDeLaTarjeta
             lead={lead}
