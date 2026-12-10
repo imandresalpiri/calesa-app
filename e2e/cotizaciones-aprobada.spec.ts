@@ -12,7 +12,7 @@ import { literal, sql } from './soporte/sql'
 // La cotización aprobada de un vehículo (B4, `docs/UX.md` › «Cotización guardada», «Vehículos» y «Cotizaciones»): la primera activa nace aprobada y su primer
 // resultado sale en el «Costo estimado» de `/vehiculos` (la columna, o la fila de la tarjeta), un botón que abre «Compartir» de ella. Quien aprueba en el origen elige la segunda desde
 // su guardada («Aprobar» pasa a la insignia «Aprobada»), y la lista de vehículos pasa a mostrar su monto y su enlace; el listado de cotizaciones la marca. Quien no aprueba
-// ve la insignia y no el botón. El terreno lo arma `soporte/cotizaciones-final.ts`; la siembra escribe sin triggers (como el resto), así que el relleno de la aprobada se
+// ve la insignia y no el botón. Con una final en el vehículo, la aprobada es ella: «Aprobar» otra lo dice y no cambia nada. El terreno lo arma `soporte/cotizaciones-final.ts`; la siembra escribe sin triggers (como el resto), así que el relleno de la aprobada se
 // llama a mano, como lo hace la siembra de volumen.
 test.describe.configure({ mode: 'serial' })
 
@@ -123,6 +123,27 @@ test('E2E Ana, sin aprobar, ve la insignia «Aprobada» de la suya y no el botó
   await abrirOtra(page, s.segunda)
   await expect(cabecera(page).locator('[data-aprobada]')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Aprobar', exact: true })).toHaveCount(0)
+})
+
+test('E2E con una final en el vehículo, «Aprobar» otra dice que la final es la aprobada', async ({
+  page,
+}) => {
+  const s = await sembrarDos('Aprobada E3')
+  // La segunda pasa a final como la deja marcar en la base: la aprobada del vehículo es ella.
+  sql(`
+    begin;
+    set local session_replication_role = replica;
+    update public.cotizaciones set clase = 'final' where id = ${literal(s.segunda)}::uuid;
+    commit;
+    select public._aprobadas_alinear_con_finales();`)
+  expect(aprobadaDe(s.vehiculoId)).toBe(s.segunda)
+
+  await abrir(page, t.duena, `/cotizaciones/${s.primera}`)
+  await expect(botonDelMenuDeLaGuardada(page)).toBeVisible()
+  await page.getByRole('button', { name: 'Aprobar', exact: true }).click()
+  await expect(page.getByText('La final es la aprobada de este vehículo.')).toBeVisible()
+  await expect(cabecera(page).locator('[data-aprobada]')).toHaveCount(0)
+  expect(aprobadaDe(s.vehiculoId)).toBe(s.segunda)
 })
 
 async function abrirOtra(page: Page, id: string): Promise<void> {

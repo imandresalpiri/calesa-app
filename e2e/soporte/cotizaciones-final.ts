@@ -48,16 +48,18 @@ export function estadoDeLaFinal(datos: { id: string; otra?: string; vehiculoId: 
   otraEnPapelera: boolean
   vehiculoLead: string
   leadClase: string
+  aprobadaId: string
 } {
-  const [clase = '', otra = '', vehiculoLead = '', leadClase = ''] = sql(`
+  const [clase = '', otra = '', vehiculoLead = '', leadClase = '', aprobadaId = ''] = sql(`
     select c.clase::text, coalesce((select (o.eliminado_en is not null)::text from public.cotizaciones o where o.id = ${literal(datos.otra ?? datos.id)}::uuid), ''),
-           coalesce(v.lead_id::text, ''), coalesce(t.clase::text, '')
+           coalesce(v.lead_id::text, ''), coalesce(t.clase::text, ''),
+           coalesce((select a.cotizacion_id::text from public.cotizaciones_aprobadas a where a.vehiculo_id = v.id), '')
       from public.cotizaciones c
       join public.vehiculos v on v.id = ${literal(datos.vehiculoId)}::uuid
       left join public.leads l on l.id = c.lead_id
       left join public.tipos_lead t on t.id = l.tipo_lead_id
      where c.id = ${literal(datos.id)}::uuid`).split('|')
-  return { clase, otraEnPapelera: otra === 'true', vehiculoLead, leadClase }
+  return { clase, otraEnPapelera: otra === 'true', vehiculoLead, leadClase, aprobadaId }
 }
 
 // Vincula el vehículo a otro lead, como lo haría otra persona (para el rechazo de P4).

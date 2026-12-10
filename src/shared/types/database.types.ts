@@ -8727,6 +8727,7 @@ export type Database = {
       _aprobada_candado: { Args: { p_vehiculos: string[] }; Returns: undefined }
       _aprobada_poner: { Args: { p_cotizacion: string; p_vehiculo: string }; Returns: undefined }
       _aprobada_reponer: { Args: { p_vehiculo: string }; Returns: undefined }
+      _aprobadas_alinear_con_finales: { Args: Record<PropertyKey, never>; Returns: number }
       _artes_documento_valido: { Args: { p_documento: Json }; Returns: boolean }
       _artes_edita_plantilla: { Args: { p_autor: string; p_visibilidad: string }; Returns: boolean }
       _artes_gestiona_imagen: { Args: { p_ambito: string; p_dueno: string }; Returns: boolean }
