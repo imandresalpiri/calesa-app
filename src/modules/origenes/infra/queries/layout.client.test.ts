@@ -17,6 +17,11 @@ vi.mock('@/shared/lib/supabase/browser', () => ({
             ? Promise.resolve(respuestas[tabla])
             : consulta
         },
+        limit: (n: number) => {
+          llamadas.push(['limit', n])
+          return consulta
+        },
+        maybeSingle: () => Promise.resolve(respuestas[tabla]),
       }
       return consulta
     },
@@ -62,6 +67,7 @@ describe('leerLayoutActivo', () => {
     respuestas = {
       origenes_campos: { data: [CAMPO], error: null },
       categorias: { data: [CATEGORIA], error: null },
+      origenes: { data: { tipo: 'manual', datos_clave: [{ campo: 'color' }] }, error: null },
     }
   })
 
@@ -74,6 +80,31 @@ describe('leerLayoutActivo', () => {
     expect(llamadas).toContainEqual(['eq', 'activa', true])
     expect(leido.ok && leido.data.campos.map((c) => c.clave)).toEqual(['color'])
     expect(leido.ok && leido.data.categorias.map((c) => c.nombre)).toEqual(['SUV'])
+  })
+
+  it('resuelve los datos clave del origen con los campos que leyó, y los de fábrica si no hay', async () => {
+    const guardados = await leerLayoutActivo(ORIGEN)
+    expect(llamadas).toContainEqual(['from', 'origenes'])
+    expect(llamadas).toContainEqual(['eq', 'id', ORIGEN])
+    expect(guardados.ok && guardados.data.datosClave).toEqual([
+      { de: 'campo', clave: 'color', etiqueta: 'Color', campoId: CAMPO.id },
+    ])
+    respuestas['origenes'] = { data: { tipo: 'manual', datos_clave: [] }, error: null }
+    const deFabrica = await leerLayoutActivo(ORIGEN)
+    expect(deFabrica.ok && deFabrica.data.datosClave.map((d) => d.clave)).toEqual([
+      'anio',
+      'kilometraje',
+      'vin',
+      'categoria_id',
+    ])
+  })
+
+  it('un origen que no está o que no se puede leer es un resultado fallido', async () => {
+    respuestas['origenes'] = { data: null, error: null }
+    const sinFila = await leerLayoutActivo(ORIGEN)
+    expect(!sinFila.ok && sinFila.error.codigo).toBe('no_encontrado')
+    respuestas['origenes'] = { data: null, error: { code: '42501', message: 'Sin permiso.' } }
+    expect((await leerLayoutActivo(ORIGEN)).ok).toBe(false)
   })
 
   it('un error de la base o una fila que no cumple es un resultado fallido', async () => {

@@ -12,14 +12,22 @@ type Props = {
   seleccion?: ReactNode
   // El «⋯» del vehículo: arriba a la derecha.
   acciones?: ReactNode
+  // Tocar la foto: abre la ficha completa.
+  alTocar: () => void
 }
 
 // La foto de la tarjeta de la lista, a todo el ancho (4:3, con su carrusel): la casilla arriba a la izquierda, el «⋯» arriba a la derecha y el chip del lote
 // abajo a la izquierda (los puntos del carrusel, a la derecha: nunca se tocan). Sin foto, todo en el mismo lugar sobre el marcador.
-export function FotoDeLaTarjeta({ vehiculo, seleccion, acciones }: Props) {
+export function FotoDeLaTarjeta({ vehiculo, seleccion, acciones, alTocar }: Props) {
   return (
     <div className="relative w-full">
-      <FotosEnElLugar vehiculo={vehiculo} modo="carrusel" puntos="derecha" className="w-full" />
+      <FotosEnElLugar
+        vehiculo={vehiculo}
+        modo="carrusel"
+        puntos="derecha"
+        className="w-full"
+        alTocar={alTocar}
+      />
       <ChipDelLote lote={vehiculo.lote} />
       {seleccion ? (
         <EsquinaDeAcciones sobreImagen lado="izquierda">

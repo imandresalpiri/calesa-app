@@ -141,6 +141,45 @@ function CeldaDeFase({
   )
 }
 
+// La casilla, la foto (tocarla abre la ficha completa) y lo que nombra al vehículo.
+function CeldaDeNombre({
+  vehiculo,
+  identidad,
+  ficha,
+  seleccion,
+  menu,
+}: Pick<PropsDeFila, 'vehiculo' | 'identidad' | 'seleccion' | 'menu'> & { ficha: string }) {
+  return (
+    <CeldaPegada lado="nombre">
+      <div className="flex items-center gap-3">
+        <CasillaDeLaFila seleccion={seleccion} id={vehiculo.id} nombre={identidad.nombre} />
+        <FotosEnElLugar
+          vehiculo={vehiculo}
+          modo="abrir"
+          className="w-14"
+          alTocar={() => {
+            menu.abrirLaFichaCompleta(vehiculo.id)
+          }}
+        />
+        <div className="grid min-w-0">
+          <EnlaceDeLaFila
+            href={ficha}
+            nombre={identidad.nombre}
+            className="max-w-72 truncate font-medium text-(--color-ink)"
+          >
+            {identidad.nombre}
+          </EnlaceDeLaFila>
+          <span className="text-(length:--text-xs) text-(--color-ink-soft) tabular-nums">
+            {identidad.titulo === null ? '' : `${identidad.titulo} · `}#{vehiculo.numero}
+            <SufijoDeVisto id={vehiculo.id} />
+            {vehiculo.vin ? ` · ${vehiculo.vin}` : ''}
+          </span>
+        </div>
+      </div>
+    </CeldaPegada>
+  )
+}
+
 // La fila de un vehículo: un enlace a su ficha (el nombre es el `<a>`; el resto de la fila navega igual). La casilla va delante del nombre y
 // el «⋯» pegado a la derecha; esa columna sólo existe si alguna fila de la página la usa.
 function FilaDeTabla({
@@ -163,26 +202,13 @@ function FilaDeTabla({
   const ficha = rutaDeLaFichaDelVehiculo(vehiculo.id)
   return (
     <FilaDeLista href={ficha} idDeVisto={vehiculo.id}>
-      <CeldaPegada lado="nombre">
-        <div className="flex items-center gap-3">
-          <CasillaDeLaFila seleccion={seleccion} id={vehiculo.id} nombre={identidad.nombre} />
-          <FotosEnElLugar vehiculo={vehiculo} modo="abrir" className="w-14" />
-          <div className="grid min-w-0">
-            <EnlaceDeLaFila
-              href={ficha}
-              nombre={identidad.nombre}
-              className="max-w-72 truncate font-medium text-(--color-ink)"
-            >
-              {identidad.nombre}
-            </EnlaceDeLaFila>
-            <span className="text-(length:--text-xs) text-(--color-ink-soft) tabular-nums">
-              {identidad.titulo === null ? '' : `${identidad.titulo} · `}#{vehiculo.numero}
-              <SufijoDeVisto id={vehiculo.id} />
-              {vehiculo.vin ? ` · ${vehiculo.vin}` : ''}
-            </span>
-          </div>
-        </div>
-      </CeldaPegada>
+      <CeldaDeNombre
+        vehiculo={vehiculo}
+        identidad={identidad}
+        ficha={ficha}
+        seleccion={seleccion}
+        menu={menu}
+      />
       {origen.tipo === 'subasta' ? (
         <CeldasDelCierreYDelCosto vehiculo={vehiculo} ahora={ahora} aprobadas={aprobadas} />
       ) : null}

@@ -97,6 +97,9 @@ export function TarjetasDeVehiculos(props: Props) {
               </>
             }
             acciones={<MenuDeFila vehiculo={vehiculo} fases={fases} para={menu} />}
+            alTocarLaFoto={() => {
+              menu.abrirLaFichaCompleta(vehiculo.id)
+            }}
           />
         )
       })}

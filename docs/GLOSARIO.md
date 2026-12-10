@@ -79,7 +79,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Campo principal** — `origenes_campos.principal`: identifica al vehículo en listas; uno por origen.
 - **Datos clave** — `origenes.datos_clave` / `DatoClave`: hasta 4 datos que la ficha del vehículo muestra primero.
 - **Casilla de dato clave** — `CasillaDelEditor`: uno de los 4 lugares de dato clave del editor.
-- **Ficha completa (del vehículo)** — `<ModalDeFichaCompleta>`, `?ver=ficha`: el vehículo en grande, para el cliente.
+- **Ficha completa (del vehículo)** — `<ModalDeFichaCompleta>`, `?ver=ficha`: el vehículo en grande, para el cliente; la abren «Ver más», tocar su foto y la cabecera de la unidad.
 - **Rango (de un campo)** — `minimo`/`maximo`, `_valor_fuera_de_rango()`: límites de un número o moneda.
 - **Valor por defecto de un campo** — `valor_defecto` / `valorDefectoPara()`: lo que el alta precarga.
 - **Origen inactivo** — `origenes.activo = false`: no recibe vehículos ni cotizaciones nuevos.

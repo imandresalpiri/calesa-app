@@ -115,6 +115,10 @@ export const MODALES: Record<string, RegistroDeModal> = {
       'un grupo de campos del ítem (`?editar=<grupo>`): cada celda guarda al pulsar Enter o al salir de ella (Esc la devuelve) y «Listo» sólo cierra; no hay borrador que se pierda',
   },
   // --- vehiculos
+  'src/modules/vehiculos/features/ficha/components/ficha-completa/modal-de-ficha-completa.tsx': {
+    sinFormulario:
+      'la ficha completa del vehículo: sólo lectura (fotos y datos); nada tipeado que se pierda al cerrar',
+  },
   'src/modules/vehiculos/features/panel-para-cotizar/components/avisos/modal-de-avisos-del-vehiculo.tsx':
     {
       sinFormulario:

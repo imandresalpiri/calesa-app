@@ -4,7 +4,7 @@ import type { OrigenResumen } from '@/modules/origenes/client'
 import { EsquinaDeAcciones } from '@/shared/ui/lista'
 import type { Vehiculo } from '../../../entities/vehiculo'
 import { BadgeDeSituacion } from '../../listado/components/badge-de-situacion'
-import { FotosDeLaFicha } from '../../fotos/components/fotos-de-la-ficha'
+import { FotosQueAbrenLaFicha } from './ficha-completa/fotos-que-abren-la-ficha'
 
 type Props = {
   vehiculo: Vehiculo
@@ -20,7 +20,7 @@ type Props = {
 }
 
 // La cabecera de la ficha de un vehículo, arriba de la columna izquierda: la foto con su tira de miniaturas y, sobre su esquina, la vitrina y el «⋯»
-// (como en la tarjeta de la lista); debajo el título, el número, el origen, la situación y los enlaces cortos. La fase se muestra y no se cambia acá
+// (como en la tarjeta de la lista; tocar la foto abre la ficha completa); debajo el título, el número, el origen, la situación y los enlaces cortos. La fase se muestra y no se cambia acá
 // (se mueve desde logística).
 export function CabeceraDeVehiculo({
   vehiculo,
@@ -32,7 +32,7 @@ export function CabeceraDeVehiculo({
 }: Props) {
   return (
     <header className="grid min-w-0 gap-3">
-      <FotosDeLaFicha
+      <FotosQueAbrenLaFicha
         vehiculo={vehiculo}
         sobreLaFoto={
           sobreLaFoto ? (
