@@ -84,9 +84,8 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 ## Errores conocidos
 
 - **[—]** e2e que no esperan la hidratación caen bajo carga (`data-hidratado`); `configuracion-200-capturas.spec.ts` no espera su `diferido()`.
-- **[—]** Intermitentes bajo carga: `agenda:208`, `modales-con-salida:194`, `maquina.test.ts`, `tarjeta-de-la-politica.test`,
-  `edicion-de-la-tabla-en-la-ayuda`, `leads-ficha-*`,
-  `repuestos-pago-y-compra-comprobante:90` (también solo), `artes-pdf:95` (noche, PR ajeno y local; #850), `chat-menciones:87`, `cotizaciones-listado` (E2), `presupuesto-js` de `/perfil`
+- **[—]** Intermitentes bajo carga: `agenda:208`, `modales-con-salida:194`, `maquina.test.ts`, `edicion-de-la-tabla-en-la-ayuda`, `leads-ficha-*`,
+  `repuestos-pago-y-compra-comprobante:90` (también solo), `chat-menciones:87`, `cotizaciones-listado` (E2), `presupuesto-js` de `/perfil`
   en `movil`, `cotizar-panel-del-cliente:251`.
 - **[—]** Hoja: elegir cliente mientras guarda deja lo anterior (barra fuera de `[data-hoja]`); en una guardada, papelera o reactivar
   descarta lo tipeado y tras «Deshacer» da PT409 contra uno mismo.
@@ -130,8 +129,8 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 ### Archivos y funciones sobre el tope
 
 - **[—]** `vehiculos/entities/vitrina.ts` (358), `leads/entities/oportunidad.ts` (309), `e2e/leads-ficha-edicion.spec.ts` (349),
-  `e2e/soporte/cotizar-formula.ts` (332), `scripts/carreras.mjs` (459) y `eslint.config.mjs` (400).
-- **[—]** `supabase/tests/`: `cotizaciones-visibilidad` 1.968, `cotizacion-hoja` 809 y otros siete; funciones SQL de más de 80 líneas, al tocarlas.
+  `e2e/soporte/cotizar-formula.ts` (332), `scripts/carreras.mjs` (465) y `eslint.config.mjs` (400).
+- **[—]** `supabase/tests/`: `cotizaciones-visibilidad` 1.986, `cotizacion-hoja` 819 y otros siete; funciones SQL de más de 80 líneas, al tocarlas.
 
 ### Limpieza y código
 
@@ -195,10 +194,10 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** En escritorio un aviso largo con botón («Marcaste la n.º N como final…») sale en una columna angosta: el ancho de la barra lateral.
 - **[—]** Al 200 %: «Quitar» del elegido pisa ↗; la tarjeta Dinero corta «Pago sin confirmar»; la barra del vehículo de la hoja desborda; el pie
   de Identidad y Ajustes ocupa medio panel; en escritorio el tipo de cambio de la barra no se dibuja; la vitrina y el «⋯» tapan la flecha del
-  carrusel; el aviso de escritorio tapa la última fila de una lista; el modal «Avanzado» de la hoja apila (16 rem por pieza).
-- **[—]** Al 200 %, en la tarjeta del lead sin abierta, «Sin oportunidad abierta» se corta en «Sin o…» (`FilaDeLaOportunidad`).
-- **[—]** Celular al 200 %: en la ficha del vehículo el costo estimado desborda a lo ancho; en la ranura de la ficha del lead se corta el monto.
-- **[—]** Celular al 200 %: la barra de fórmula tapa la cuadrícula, el «⋯» de la fase pisa la ✕ y la cabecera del resumen lo llena.
+  carrusel; el aviso de escritorio tapa la última fila de una lista; el modal «Avanzado» de la hoja apila (16 rem por pieza); en la tarjeta
+  del lead sin abierta, «Sin oportunidad abierta» se corta en «Sin o…» (`FilaDeLaOportunidad`).
+- **[—]** Celular al 200 %: la barra de fórmula tapa la cuadrícula, el «⋯» de la fase pisa la ✕ y la cabecera del resumen lo llena; en la ficha
+  del vehículo el costo estimado desborda a lo ancho; en la ranura de la ficha del lead se corta el monto.
 - **[—]** Celular: un paso de la puesta en marcha ocupa media pantalla; «+ Nuevo» tapa «Buscar»; los flotantes de compartir y chat tapan
   controles al pie (`data-pie-de-panel`); la ayuda con edición parte el año; «y otros que no puedes ver» de «Transporte» baja la ruta.
 - **[—]** Foco: «Ayuda» por la URL lo deja en «Elegir mis enlaces»; «Compartir la cotización» en el texto o el PDF, en «Ver la imagen»; tras
