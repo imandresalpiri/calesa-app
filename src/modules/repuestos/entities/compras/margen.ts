@@ -61,6 +61,9 @@ export function leerMargen(dato: unknown): LecturaDelMargen {
   }
 }
 
+/** Lo que dice el margen cuando es nulo (nunca 0): el detalle de cuántos ítems faltan es `textoSinPrecio`. */
+export const TEXTO_SIN_MARGEN = 'Sin margen · faltan precios'
+
 /** «Sin precio en 1 ítem», «Sin precio en 3 ítems» o «Sin precio en más de 200 ítems». */
 export function textoSinPrecio(conteo: ConteoAcotado): string {
   if (!conteo.hayMas && conteo.n === 1) return 'Sin precio en 1 ítem'
