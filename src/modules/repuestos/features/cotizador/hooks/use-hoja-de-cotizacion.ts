@@ -72,6 +72,14 @@ export function useHojaDeCotizacion({ cotizacion, snapshot, lineas: leidas, proy
     router.refresh()
   }
 
+  // Salir con cambios y elegir «Descartar»: vuelve a lo guardado, sin releer la página.
+  function descartar() {
+    setLineas(iniciales)
+    setNotas(notasIniciales)
+    setErrores({})
+    setAviso(null)
+  }
+
   const calculo = useMemo(() => calcularHoja(snapshot, lineas), [snapshot, lineas])
 
   return {
@@ -86,5 +94,6 @@ export function useHojaDeCotizacion({ cotizacion, snapshot, lineas: leidas, proy
     acciones,
     guardar,
     recargar,
+    descartar,
   }
 }

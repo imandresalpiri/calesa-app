@@ -14,7 +14,9 @@ import {
   AccionesDeCotizacion,
   HojaDeLectura,
   HojaEditable,
+  type QueSeCotiza,
 } from '@/modules/repuestos/pantallas/cotizador-cotizacion'
+import { leerVehiculo } from '@/modules/vehiculos'
 import { ClienteDelProyecto } from '@/modules/repuestos/pantallas/proyectos-detalle'
 import { datosO } from '@/shared/lib/errores'
 import { RUTAS } from '@/shared/lib/rutas'
@@ -83,9 +85,10 @@ async function Cotizacion({
   const { cotizacion: c } = leida
   const editable = c.estado === 'borrador' && proyecto.cerradoEn === null && c.snapshot.ok
   // El cliente es el del proyecto y los ítems sólo se piden para editar: las dos lecturas van juntas.
-  const [delProyecto, items] = await Promise.all([
+  const [delProyecto, items, queSeCotiza] = await Promise.all([
     leerClienteDelProyecto(proyecto, sesion.permisos),
     editable ? itemsParaCotizar(proyecto.id) : Promise.resolve([]),
+    queSeCotizaDe(proyecto),
   ])
   // El mismo de la cabecera de `/repuestos/<id>`: el área `cotizador` no importa `proyectos`, así que se dibuja aquí y llega a la hoja como un nodo.
   const cliente = <ClienteDelProyecto cliente={delProyecto} />
@@ -97,6 +100,7 @@ async function Cotizacion({
         snapshot={c.snapshot.snapshot}
         lineas={leida.lineas}
         proyecto={datos}
+        queSeCotiza={queSeCotiza}
         cliente={cliente}
         items={items}
         puedeEditarItems={puede(sesion.permisos, 'repuestos.editar')}
@@ -109,6 +113,7 @@ async function Cotizacion({
     <HojaDeLectura
       {...leida}
       proyecto={datos}
+      queSeCotiza={queSeCotiza}
       cliente={cliente}
       nota={notaDeLectura(leida, proyecto.cerradoEn)}
       acciones={
@@ -116,6 +121,25 @@ async function Cotizacion({
       }
     />
   )
+}
+
+// Lo que se cotiza, para la cabecera: el título y el VIN del vehículo del proyecto, o lo escrito a mano de un externo. El vehículo que quien mira no ve se dice igual que
+// en el panel del ítem; el VIN sólo se dibuja si hay.
+async function queSeCotizaDe(proyecto: {
+  vehiculoId: string | null
+  vehiculoEtiqueta: string | null
+  vin: string | null
+}): Promise<QueSeCotiza> {
+  if (proyecto.vehiculoId === null) {
+    return {
+      titulo: proyecto.vehiculoEtiqueta ?? 'Proyecto externo',
+      vin: proyecto.vin,
+    }
+  }
+  const resultado = await leerVehiculo(proyecto.vehiculoId)
+  if (!resultado.ok) return { titulo: 'No pudimos cargar el vehículo.', vin: null }
+  if (resultado.data === null) return { titulo: 'Vehículo que no puedes ver', vin: null }
+  return { titulo: resultado.data.titulo, vin: resultado.data.vin }
 }
 
 // Los ítems del proyecto para «Agregar desde un ítem» (D49): el área `cotizador` no importa `items`, así que los lee la página (tope 200, `armarHoja`).

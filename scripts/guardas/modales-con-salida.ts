@@ -114,6 +114,10 @@ export const MODALES: Record<string, RegistroDeModal> = {
     sinFormulario:
       'un grupo de campos del ítem (`?editar=<grupo>`): cada celda guarda al pulsar Enter o al salir de ella (Esc la devuelve) y «Listo» sólo cierra; no hay borrador que se pierda',
   },
+  'src/modules/repuestos/features/cotizador/components/modal-de-configuracion-usada.tsx': {
+    sinFormulario:
+      'la configuración con que se calculó la cotización (`?panel=configuracion-usada`): sólo lectura; nada tipeado que se pierda al cerrar',
+  },
   // --- vehiculos
   'src/modules/vehiculos/features/ficha/components/ficha-completa/modal-de-ficha-completa.tsx': {
     sinFormulario:

@@ -13,31 +13,71 @@ import type { SnapshotDelCotizador } from '../../../entities/cotizador/snapshot'
 import { useHojaDeCotizacion } from '../hooks/use-hoja-de-cotizacion'
 import { AccionesDeCotizacion } from './acciones-de-cotizacion'
 import { AvisoDeLaHoja } from './aviso-de-la-hoja'
+import { BarraDeGuardar } from './barra-de-guardar'
 import { BloqueEditable } from './bloque-editable'
-import { CabeceraDeCotizacion } from './cabecera-de-cotizacion'
-import { PieDeLaHoja } from './pie-de-la-hoja'
+import { CabeceraDeCotizacion, type QueSeCotiza } from './cabecera-de-cotizacion'
+import { FranjaDeLaHoja } from './franja-de-la-hoja'
+import { MigasDeCotizacion } from './migas-de-cotizacion'
+import { NotasDeLaHoja } from './notas-de-la-hoja'
+import { TotalDeLaHoja } from './total-de-la-hoja'
 
 type Props = {
   cotizacion: CotizacionLeida
   snapshot: SnapshotDelCotizador
   lineas: readonly LineaDeLectura[]
   proyecto: { id: string; numero: number }
+  queSeCotiza: QueSeCotiza
   // El cliente del proyecto, ya dibujado por `src/app`.
   cliente: ReactNode
   items: readonly ItemParaCotizar[]
-  // `repuestos.editar`: aceptar fija el precio de los ítems (D13 de 8.12-1).
+  // `repuestos.editar`: aceptar fija el precio de los ítems.
   puedeEditarItems: boolean
 }
 
+const BLOQUES = [
+  ['importado', 'Importado'],
+  ['local', 'Local'],
+] as const
+
 const EN_EL_TOPE = 'Una cotización lleva como mucho 200 líneas.'
 
-// La hoja editable de una cotización de repuestos en borrador (8.12-4, C10–C12): la cabecera (lo que la define), los ítems en «Importado» y «Local» y, al final, «Condiciones». Quien la monta le da `key` = la versión de la cotización: tras guardar,
-// la página se relee y la hoja nace de lo guardado (D45). El total en vivo sólo informa; el que vale es el que guarda la base.
+type Hoja = ReturnType<typeof useHojaDeCotizacion>
+
+// Lo de abajo de la hoja: la franja de notas y configuración, el aviso (con su alto reservado) y la barra de guardar.
+function PieDeLaHoja({ cotizacion, h }: { cotizacion: CotizacionLeida; h: Hoja }) {
+  return (
+    <>
+      <FranjaDeLaHoja cotizacion={cotizacion}>
+        <NotasDeLaHoja
+          notas={h.notas}
+          error={h.errores['notas']}
+          deshabilitado={h.enCurso}
+          alCambiar={h.setNotas}
+        />
+      </FranjaDeLaHoja>
+      <div className="min-h-32">
+        <AvisoDeLaHoja aviso={h.aviso} alRecargar={h.recargar} />
+      </div>
+      <BarraDeGuardar
+        enCurso={h.enCurso}
+        sinGuardar={h.sinGuardar}
+        actualizadoEn={cotizacion.actualizadoEn}
+        creadoEn={cotizacion.creadoEn}
+        alDescartar={h.descartar}
+      />
+    </>
+  )
+}
+
+// La hoja editable de una cotización de repuestos en borrador: las migas, la cabecera, los ítems en «Importado» y «Local» como tablas de planilla, el TOTAL en vivo, la franja de
+// notas y configuración y la barra de guardar. Quien la monta le da `key` = la versión de la cotización: tras guardar, la página se relee y la hoja nace de lo guardado. El
+// total en vivo sólo informa; el que vale es el que guarda la base.
 export function HojaEditable({
   cotizacion,
   snapshot,
   lineas: leidas,
   proyecto,
+  queSeCotiza,
   cliente,
   items,
   puedeEditarItems,
@@ -48,7 +88,13 @@ export function HojaEditable({
   const bloqueada = h.enCurso ? 'Guardando…' : undefined
   const motivoParaNoAgregar =
     bloqueada ?? (h.lineas.length >= TOPE_DE_LINEAS ? EN_EL_TOPE : undefined)
+  const motivoParaAceptar = motivoParaNoAceptar({
+    puedeEditarItems,
+    sinGuardar: h.sinGuardar,
+    totalGuardado: cotizacion.total,
+  })
   const comun = {
+    snapshot,
     calculadas: h.calculo.lineas,
     moneda: cotizacion.moneda,
     cajas,
@@ -60,7 +106,8 @@ export function HojaEditable({
   }
   return (
     <form
-      className={`grid gap-6 ${XCELL_COMPACTA}`}
+      id="hoja-de-la-cotizacion"
+      className={`grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 ${XCELL_COMPACTA}`}
       noValidate
       onSubmit={(evento) => {
         evento.preventDefault()
@@ -68,45 +115,32 @@ export function HojaEditable({
       }}
     >
       <SimbolosDeXCell />
+      <MigasDeCotizacion proyecto={proyecto} numero={cotizacion.numero} />
       <CabeceraDeCotizacion
         cotizacion={cotizacion}
-        proyecto={proyecto}
+        queSeCotiza={queSeCotiza}
         cliente={cliente}
         total={h.calculo.total}
         acciones={
           <AccionesDeCotizacion
             cotizacion={cotizacion}
             proyectoId={proyecto.id}
-            motivoParaNoAceptar={motivoParaNoAceptar({
-              puedeEditarItems,
-              sinGuardar: h.sinGuardar,
-              totalGuardado: cotizacion.total,
-            })}
+            motivoParaNoAceptar={motivoParaAceptar}
             sinGuardar={h.sinGuardar}
           />
         }
       />
-      <BloqueEditable
-        bloque="importado"
-        titulo="Importado"
-        lineas={h.lineas.filter((l) => l.bloque === 'importado')}
-        {...comun}
-      />
-      <BloqueEditable
-        bloque="local"
-        titulo="Local"
-        lineas={h.lineas.filter((l) => l.bloque === 'local')}
-        {...comun}
-      />
-      <PieDeLaHoja
-        cotizacion={cotizacion}
-        aviso={<AvisoDeLaHoja aviso={h.aviso} alRecargar={h.recargar} />}
-        notas={h.notas}
-        errorDeNotas={h.errores['notas']}
-        enCurso={h.enCurso}
-        sinGuardar={h.sinGuardar}
-        alCambiarNotas={h.setNotas}
-      />
+      {BLOQUES.map(([bloque, titulo]) => (
+        <BloqueEditable
+          key={bloque}
+          bloque={bloque}
+          titulo={titulo}
+          lineas={h.lineas.filter((l) => l.bloque === bloque)}
+          {...comun}
+        />
+      ))}
+      <TotalDeLaHoja total={h.calculo.total} moneda={cotizacion.moneda} />
+      <PieDeLaHoja cotizacion={cotizacion} h={h} />
     </form>
   )
 }

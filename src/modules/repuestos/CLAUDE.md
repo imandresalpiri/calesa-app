@@ -19,17 +19,16 @@ Abierto: `docs/PENDIENTES.md`.
   múltiplo de `redondeo` (mitad hacia arriba) × cantidad. Exacta con `decimal.ts` (enteros a escala fija, nunca `float`). `casos-del-cotizador.json` corre
   en `formula.test.ts` y en `supabase/tests/areas/repuestos/cotizador.sql` (`casos.test.ts` cae si difieren); la de la base es `_repuesto_cotizacion_linea`:
   cambiar una exige cambiar la otra y el JSON.
+- `entities/cotizador/costo-por-factor.ts`: «Costo × factor» (`decimal.ts`, 2 decimales): sólo se ve, nunca viaja en `pedidoDeGuardar`. La hoja: lectura y edición comparten
+  migas, cabecera, bloque, TOTAL y franja; `src/app` resuelve `queSeCotiza` y el cliente.
 - `entities/cotizador/hoja-editable.ts`: lo de una `XCell` pasa a texto exacto (`montoDeCelda`); `pedidoDeGuardar` nunca manda totales ni sugerencias (↺ =
   `null`); el error de una línea llega a su celda por `details` + `hint`.
 - `entities/stock/reglas.ts`: espejo de las RPC del stock (textos con test).
-- `entities/proyectos/pagina-ordenada.ts`: «Ordenar», cursor `c40` o `r40`.
 - `entities/compras/margen.ts`: sin aritmética de dinero (cuenta la base); margen nulo si hay ítems sin precio aunque llegue un número.
 - `infra/items/guardar.ts`: una celda es un `update` por columna versionado (`.eq('actualizado_en', …)`): cero filas nunca es éxito; `colaPorClave` evita
   que dos celdas del mismo ítem choquen.
-- `infra/compras/comprobante.client.ts`: bucket privado `comprobantes`, `<proyecto>/<sha-256>.<ext>`, sin comprimir.
 - `XCell` de la hoja y del panel: densa (`XCELL_COMPACTA`). «Agregar ítem»: `formulario-de-alta.tsx` y `entities/items/alta.ts`.
 - «Estado del ítem»: «Paso» es de `logistica`; «Cotización al cliente», del área `cotizador`; `src/app` los une y sin clave no lee cotizaciones (vacío no es «Por cotizar»).
-- Carreras del stock: `scripts/carreras/repuestos-stock.mjs`.
 
 ## Tablas
 
@@ -76,7 +75,7 @@ Abierto: `docs/PENDIENTES.md`.
 
 ## Ojo
 
-- Las esperas vehículo↔repuestos (`fases_requisitos.espera_fase_id`) viven en `_repuesto_ante_espera`, que `evaluar_requisitos` (`flujos`) usa en su rama `hijos`: si la recrea, conserva esa rama. Lo que terminó sin llegar no frena.
-- Las esperas en la unidad no escuchan `logistica:unidad-cambio`; su tipo es estructural (el cast va en `src/app/(app)/logistica/huecos-de-la-unidad.tsx`).
+- Las esperas vehículo↔repuestos (`fases_requisitos.espera_fase_id`) viven en `_repuesto_ante_espera`, que `evaluar_requisitos` (`flujos`) usa en su rama `hijos`: si la recrea, la conserva. Lo que terminó sin llegar no frena.
+- Las esperas en la unidad no escuchan `logistica:unidad-cambio`; su tipo es estructural (cast en `huecos-de-la-unidad.tsx`).
 - Por encima del último tramo no hay sugerencia: «Sin total · Falta la logística», nunca 0.
 - La policy de leer proyectos está copiada en `_chat_mencion_visible` (`chat`): si cambia, cambia allí.

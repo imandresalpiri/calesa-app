@@ -48,3 +48,9 @@ export const CotizacionDelItemDiferida = diferido(
   () => import('./cotizacion-del-item').then((modulo) => modulo.CotizacionDelItem),
   { aviso: 'aqui', esqueleto: <EsqueletoDeLaCotizacionDelItem /> },
 )
+
+// El detalle de la configuración usada (`?panel=configuracion-usada`) se pide recién al abrirse. Se monta con `useAbiertoAlgunaVez()`.
+export const ModalDeConfiguracionUsadaDiferido = diferido(
+  () => import('./modal-de-configuracion-usada').then((modulo) => modulo.ModalDeConfiguracionUsada),
+  { aviso: 'pantalla' },
+)

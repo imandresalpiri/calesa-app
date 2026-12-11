@@ -1,17 +1,26 @@
 'use client'
 
-import type { BloqueDeCotizacion, LineaCalculada } from '../../../entities/cotizador/formula'
+import { costoPorFactor } from '../../../entities/cotizador/costo-por-factor'
+import {
+  totalDeLaCotizacion,
+  type BloqueDeCotizacion,
+  type LineaCalculada,
+} from '../../../entities/cotizador/formula'
 import type {
   ItemParaCotizar,
   LineaEditable as Linea,
 } from '../../../entities/cotizador/hoja-editable'
-import { AgregarLinea } from './agregar-linea'
-import { LineaEditable, type AccionesDeLinea } from './linea-editable'
+import type { SnapshotDelCotizador } from '../../../entities/cotizador/snapshot'
+import { BloqueDeLaHoja } from './bloque-de-la-hoja'
+import { columnasDelBloque } from './columnas-de-la-hoja'
+import { FilaDeAgregar } from './fila-de-agregar'
+import { FilaEditable, type AccionesDeLinea } from './fila-editable'
 
 type Props = {
   bloque: BloqueDeCotizacion
   titulo: string
   lineas: readonly Linea[]
+  snapshot: SnapshotDelCotizador
   calculadas: Readonly<Record<string, LineaCalculada>>
   moneda: string
   cajas: readonly string[]
@@ -24,11 +33,13 @@ type Props = {
   }
 }
 
-// Un bloque de la hoja editable (8.12-4, C10–C11): una lista (no una tabla: cada línea es una tarjeta que se apila en el celular) y cómo agregar.
+// Un bloque de la hoja editable: la tabla de la planilla con una fila por línea y, al final, «+ Agregar repuesto». «Total <bloque>» es la suma en vivo de los totales de
+// sus líneas (sólo informa: el que vale es el que guarda la base).
 export function BloqueEditable({
   bloque,
   titulo,
   lineas,
+  snapshot,
   calculadas,
   moneda,
   cajas,
@@ -38,40 +49,41 @@ export function BloqueEditable({
   motivoParaNoAgregar,
   acciones,
 }: Props) {
-  const id = `bloque-${bloque}`
+  const columnas = columnasDelBloque(bloque, true)
+  const conFactor = bloque === 'importado'
   return (
-    <section aria-labelledby={id} className="grid gap-2">
-      <h2 id={id} className="text-(length:--text-lg) font-semibold">
-        {titulo}
-      </h2>
-      {lineas.length === 0 ? (
-        <p className="text-(length:--text-sm) text-(--color-ink-soft)">
-          Sin líneas en este bloque.
-        </p>
-      ) : (
-        <ul className="grid grid-cols-[minmax(0,1fr)] gap-2" aria-label={`Líneas de ${titulo}`}>
-          {lineas.map((l, i) => (
-            <LineaEditable
-              key={l.id}
-              linea={l}
-              calculada={calculadas[l.id]}
-              nombre={`Línea ${String(i + 1)} de ${titulo}`}
-              moneda={moneda}
-              cajas={cajas}
-              errores={errores}
-              bloqueada={bloqueada}
-              acciones={acciones}
-            />
-          ))}
-        </ul>
-      )}
-      <AgregarLinea
+    <BloqueDeLaHoja
+      id={`bloque-${bloque}`}
+      titulo={titulo}
+      columnas={columnas}
+      factorImportado={snapshot.config.factor_importado}
+      recargoLocal={bloque === 'local' ? snapshot.config.recargo_local : null}
+      moneda={moneda}
+      total={totalDeLaCotizacion(lineas.map((l) => calculadas[l.id]?.total ?? null))}
+    >
+      {lineas.map((l, i) => (
+        <FilaEditable
+          key={l.id}
+          linea={l}
+          calculada={calculadas[l.id]}
+          nombre={`Línea ${String(i + 1)} de ${titulo}`}
+          moneda={moneda}
+          cajas={cajas}
+          costoPorFactor={conFactor ? costoPorFactor(snapshot, l.costo) : undefined}
+          columnas={columnas.length}
+          errores={errores}
+          bloqueada={bloqueada}
+          acciones={acciones}
+        />
+      ))}
+      <FilaDeAgregar
         bloque={bloque}
         titulo={titulo}
         items={items}
+        columnas={columnas.length}
         motivo={motivoParaNoAgregar}
         alAgregar={acciones.agregar}
       />
-    </section>
+    </BloqueDeLaHoja>
   )
 }
