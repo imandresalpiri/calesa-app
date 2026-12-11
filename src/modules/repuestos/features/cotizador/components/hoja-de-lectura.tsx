@@ -5,30 +5,43 @@ import {
   lineasPorBloque,
   type CotizacionConLineas,
 } from '../../../entities/cotizador/hoja-de-lectura'
-import { CabeceraDeCotizacion } from './cabecera-de-cotizacion'
-import { CondicionesDeLaHoja } from './condiciones-de-la-hoja'
-import { LineasDelBloque } from './lineas-del-bloque'
+import { BloqueDeLectura } from './bloque-de-lectura'
+import { CabeceraDeCotizacion, type QueSeCotiza } from './cabecera-de-cotizacion'
+import { FranjaDeLaHoja } from './franja-de-la-hoja'
+import { MigasDeCotizacion } from './migas-de-cotizacion'
+import { TotalDeLaHoja } from './total-de-la-hoja'
 
 type Props = CotizacionConLineas & {
   proyecto: { id: string; numero: number }
+  queSeCotiza: QueSeCotiza
   // El cliente del proyecto, ya dibujado por `src/app`.
   cliente: ReactNode
-  // «Anular» de una borrador o aceptada con el proyecto abierto (8.12-4, D48).
-  acciones?: React.ReactNode
+  // El «⋯» con «Anular» de una borrador o aceptada con el proyecto abierto.
+  acciones?: ReactNode
   // Por qué una borrador se ve en sólo lectura (el proyecto cerrado).
   nota?: string
 }
 
-// La hoja de una cotización de repuestos en sólo lectura (8.12-3, C13): la misma cabecera que la editable (con el total que guardó la base: D36, nada se
-// recalcula y nulo es «Sin total»), los bloques «Importado» y «Local» y «Condiciones». Es la de una aceptada, una anulada o una borrador que no se puede
-// editar (8.12-4, D41); la editable es `hoja-editable.tsx`.
-export function HojaDeLectura({ cotizacion, lineas, proyecto, cliente, acciones, nota }: Props) {
+// La hoja de una cotización de repuestos en sólo lectura: las migas, la misma cabecera que la editable (con el total que guardó la base: nada se recalcula y nulo es
+// «Sin total»), los bloques «Importado» y «Local» como tablas de planilla, el TOTAL y la franja de notas y configuración. Es la de una aceptada, una anulada o una
+// borrador que no se puede editar; la editable es `hoja-editable.tsx`.
+export function HojaDeLectura({
+  cotizacion,
+  lineas,
+  proyecto,
+  queSeCotiza,
+  cliente,
+  acciones,
+  nota,
+}: Props) {
   const { importado, local } = lineasPorBloque(lineas)
+  const snapshot = cotizacion.snapshot.ok ? cotizacion.snapshot.snapshot : null
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
+      <MigasDeCotizacion proyecto={proyecto} numero={cotizacion.numero} />
       <CabeceraDeCotizacion
         cotizacion={cotizacion}
-        proyecto={proyecto}
+        queSeCotiza={queSeCotiza}
         cliente={cliente}
         total={cotizacion.total}
         acciones={acciones}
@@ -38,21 +51,28 @@ export function HojaDeLectura({ cotizacion, lineas, proyecto, cliente, acciones,
           {nota}
         </p>
       ) : null}
-      <LineasDelBloque
+      <BloqueDeLectura
         id="bloque-importado"
+        bloque="importado"
         titulo="Importado"
         lineas={importado}
         moneda={cotizacion.moneda}
+        snapshot={snapshot}
       />
-      <LineasDelBloque id="bloque-local" titulo="Local" lineas={local} moneda={cotizacion.moneda} />
-      <CondicionesDeLaHoja cotizacion={cotizacion}>
-        <div className="grid gap-1">
-          <p className="text-(length:--text-sm) font-medium">Notas</p>
-          <p className="text-(length:--text-sm) whitespace-pre-line text-(--color-ink-soft)">
-            {cotizacion.notas ?? 'Sin notas.'}
-          </p>
-        </div>
-      </CondicionesDeLaHoja>
+      <BloqueDeLectura
+        id="bloque-local"
+        bloque="local"
+        titulo="Local"
+        lineas={local}
+        moneda={cotizacion.moneda}
+        snapshot={snapshot}
+      />
+      <TotalDeLaHoja total={cotizacion.total} moneda={cotizacion.moneda} />
+      <FranjaDeLaHoja cotizacion={cotizacion}>
+        <p className="min-h-10 text-(length:--text-sm) whitespace-pre-line text-(--color-ink-soft)">
+          {cotizacion.notas ?? 'Sin notas.'}
+        </p>
+      </FranjaDeLaHoja>
     </div>
   )
 }

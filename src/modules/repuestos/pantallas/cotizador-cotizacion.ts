@@ -3,3 +3,4 @@
 export { HojaDeLectura } from '../features/cotizador/components/hoja-de-lectura'
 export { HojaEditable } from '../features/cotizador/components/hoja-editable'
 export { AccionesDeCotizacion } from '../features/cotizador/components/acciones-de-cotizacion'
+export type { QueSeCotiza } from '../features/cotizador/components/cabecera-de-cotizacion'

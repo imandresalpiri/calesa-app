@@ -8,7 +8,7 @@ type Props = {
   valor: string | null
   cajas: readonly string[]
   moneda: string
-  // La línea tiene un error en la caja: lo dice el renglón de la línea, y acá se marca el campo.
+  // La línea tiene un error en la caja: lo dice la fila de la línea, y acá se marca el campo.
   invalida: boolean
   deshabilitada: boolean
   alCambiar: (id: string, campo: 'caja', valor: string | null) => void
@@ -16,9 +16,9 @@ type Props = {
 
 const SIN_ELEGIR = ''
 
-// La caja de una línea (8.12-4, C10): una de las del snapshot, «Sin caja» (0) o sin elegir (D44: una línea nueva nace sin caja y queda sin total). Un
-// `<option>` no admite `<Monto>`: las opciones se llaman «Caja N» y la elegida se dibuja al lado con `<Monto>` (así ninguna cifra se ve antes de hidratar
-// con el Modo Live encendido, D51).
+// La caja de una línea: una de las del snapshot, «Sin caja» (0) o sin elegir (una línea nueva nace sin caja y queda sin total). Un `<option>` no admite
+// `<Monto>`: las opciones se llaman «Caja N» y la elegida se dibuja al lado con `<Monto>` (así ninguna cifra se ve antes de hidratar con el Modo Live
+// encendido). Una sola línea de alto fijo: la celda de la columna «Caja».
 export function CajaDeLaLinea({
   lineaId,
   valor,
@@ -28,20 +28,17 @@ export function CajaDeLaLinea({
   deshabilitada,
   alCambiar,
 }: Props) {
-  const nombre = `${lineaId}-caja`
   const conocida = valor === null || valor === SIN_CAJA || cajas.includes(valor)
   const elegida = valor !== null && valor !== SIN_CAJA
   return (
-    <div className="grid gap-1 text-(length:--text-sm)">
-      <label htmlFor={nombre} className="text-(--color-ink-faint)">
-        Caja
-      </label>
+    <div className="flex min-w-0 items-center gap-2 text-(length:--text-sm)">
       <select
-        id={nombre}
+        id={`${lineaId}-caja`}
+        aria-label="Caja"
         value={valor ?? SIN_ELEGIR}
         disabled={deshabilitada}
         aria-invalid={invalida ? true : undefined}
-        className="h-11 w-full min-w-0 rounded-lg border border-(--color-line-strong) bg-(--color-surface) px-2 text-(--color-ink) outline-none focus-visible:shadow-(--shadow-focus) disabled:opacity-50 aria-invalid:border-(--color-peligro) md:h-9"
+        className="h-8 w-[6.25rem] shrink-0 rounded-lg border border-(--color-line-strong) bg-(--color-surface) px-1.5 text-(--color-ink) outline-none focus-visible:shadow-(--shadow-focus) disabled:opacity-50 aria-invalid:border-(--color-peligro)"
         onChange={(evento) => {
           alCambiar(
             lineaId,
@@ -59,7 +56,7 @@ export function CajaDeLaLinea({
         ))}
         {conocida ? null : <option value={valor}>Caja guardada</option>}
       </select>
-      <span className="min-h-5">
+      <span className="min-w-0 flex-1 text-right tabular-nums">
         {elegida ? <Monto valor={Number(valor)} moneda={moneda} /> : null}
       </span>
     </div>
