@@ -27,7 +27,7 @@ y documentos en `e2e/soporte/presupuestos.ts`; ms, buffers y bytes en su `supaba
 
 A menos del 5 % de su tope (medido / tope):
 
-- JS en frío (KB gz): `/leads/[id]` 625,2 / 630 · `/leads` 562,8 / 590 · `/vehiculos/[id]` 539,1 / 550 · `/cotizaciones/nuevo` 502,7 / 510 ·
+- JS en frío (KB gz): `/leads/[id]` 628,2 / 630 · `/leads` 563,4 / 590 · `/vehiculos/[id]` 539,1 / 550 · `/cotizaciones/nuevo` 502,7 / 510 ·
   `/cotizaciones/[id]` 512,7 / 520 · `/cotizaciones` 413,6 / 420 · `/cotizaciones/papelera` 447 / 450 ·
   `/logistica` 395,5 / 400, `/fase/[fase]` 395,1 / 400 · `/vehiculos` 515,7 / 530 · del origen `/fases` 465,8 / 470, `/planilla`
   515,7 / 520, `/hoja` 430,5 / 440, `/tarjeta` 435,2 / 440, `/campos` 423,2 / 430, `/categorias` 423,9 / 430, `puesta-en-marcha/formula` 469,3 / 470.

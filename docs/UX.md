@@ -179,8 +179,8 @@ radios que guardan al elegir, `menu.accion_rapida`). Una que ya no puede hacer s
   `?panel=etapas|nuevo-embudo`); `&lead=<id>` lo filtra a ese lead (chip «De <nombre>»; inválido o ajeno se quita). La lista es **tabla o
   tarjetas** (`?vista=`; sin ella, la última elegida, `leads.vista`; en el celular, tarjetas).
 - **Lead** — `/leads/[id]` (`leads.ver` y acceso): **una franja arriba y dos columnas a la vista, sin pestañas** (desde 56 rem; si no,
-  una: la franja y «Datos» primero). **La franja** (una tarjeta, a todo el ancho, quieta): el nombre (elipsis y `title`; al 200 %
-  varias líneas), su número y el «⋯», sin botones sueltos; cada columna se desplaza por dentro. **Izquierda (3/5):** «Índice de la ficha»
+  una: la franja y «Datos» primero). **La franja** (una tarjeta, a todo el ancho, quieta): tipo, número y origen arriba, el nombre abajo,
+  y favorito, tachar y «⋯» a la derecha (estados, abajo); cada columna se desplaza por dentro. **Izquierda (3/5):** «Índice de la ficha»
   (pegajoso en el celular) y los bloques, cada uno una tarjeta con título, pastilla («99+») y botón principal, por permiso: «Seguimiento»
   («+ Seguimiento», `?todos=seguimientos|recordatorios`), «Cotizaciones» («Cotizar»; `cotizaciones.ver` en algún origen), «Vehículos»
   («Vincular o marcar»; `vehiculos.ver`) y «Oportunidades» («Nueva»; la cartera). `?seccion=<bloque>` (y `#relacionados`) lleva al bloque con el
@@ -1041,12 +1041,18 @@ origen; lo lee cualquiera con sesión.
 ### Leads: ficha (estados propios)
 
 - **Entrar:** `leads.ver`. Inexistente, en papelera, en limbo o ajeno **se ven igual**: ni nombre ni número.
-- **Por trabajo** (glosario: «Ficha del cliente por trabajo»), si la normal no abre: **sólo lectura**, la razón arriba, los teléfonos sin
-  enmascarar y «Solo la cartera» en lo privado. Terminado el trabajo: «Este lead ya no está disponible» e «Ir a Inicio».
-- **La franja:** el número propio («N.º 12», o «N.º 12 · Berta» si lo creó otra persona; sin propio visible, ninguno). Etiquetas: tope 20 por
-  lead; `?panel=etiquetas` las gestiona (eliminar una en uso confirma).
+- **Por trabajo** (glosario: «Ficha del cliente por trabajo»), si la normal no abre: **sólo lectura**, la franja sin favorito, tachar ni «⋯»,
+  la razón debajo, los teléfonos sin enmascarar y «Solo la cartera» en lo privado. Terminado el trabajo: «Este lead ya no está disponible» e
+  «Ir a Inicio».
+- **La franja,** de alto fijo, dos líneas a la izquierda. Arriba y chico: el tipo en pastilla gris (con su icono, si tiene), el número propio
+  («N.º 12», o «N.º 12 · Berta» si lo creó otra persona) y el origen en pastilla con borde (icono y nombre como está guardado); un tipo u
+  origen apagado, con «(inactivo)»; lo que no hay o no se ve no se dibuja. Abajo, el nombre (`h1`; largo: elipsis y `title`). A la derecha,
+  centrados en el alto: favorito (estrella llena), tachar y «⋯»; las marcas privadas de la lista, con su aviso y «Deshacer», que no cambian el
+  nombre. En una columna la línea de arriba puede ocupar dos renglones y el nombre dos líneas; angosta, los botones suben a la derecha. El
+  esqueleto mide lo mismo.
+- **Etiquetas:** tope 20 por lead; `?panel=etiquetas` las gestiona (eliminar una en uso confirma).
 - **Datos:** las notas primero, hasta 6 líneas («Sin notas» y, con la edición, «Agregar notas»); debajo, los datos principales en su orden
-  (un campo borrado o apagado no se rellena). El «País» sale del campo o del teléfono; fuera de la cartera, enmascarados. «Ver más» =
+  (un campo borrado o apagado no se rellena; el tipo y el origen no se repiten: van en la franja, y Configuración › Leads lo dice). El «País» sale del campo o del teléfono; fuera de la cartera, enmascarados. «Ver más» =
   `?ver=datos`. El ⓘ abre «Información del lead» (`?panel=informacion-del-lead`): dueño, N.º global (si llegó), creado y creado por.
   **Editar** sólo con `leads.editar` y **en la cartera**; un seguimiento nuevo, compartir o transferir no dan conflicto.
 - **«Editar lead»** (`?panel=editar-lead`): como «Editar» de vehículos, con el modal de «Nuevo lead» («Editar lead · <nombre>»); también
