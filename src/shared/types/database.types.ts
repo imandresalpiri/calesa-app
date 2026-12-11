@@ -13728,18 +13728,36 @@ export type Database = {
         }[]
       }
       repuestos_stock_listar: {
-        Args: { p_cursor_en: string; p_cursor_id: string; p_flujo: string; p_tamano: number }
+        Args: {
+          p_antes_de?: string
+          p_cursor_en: string
+          p_cursor_id: string
+          p_fase?: string
+          p_flujo: string
+          p_tamano: number
+        }
         Returns: {
+          cliente_nombre: string
+          cliente_oculto: boolean
+          condicion: string
           descripcion: string
           en_stock_desde: string
+          fase_color: string
+          fase_id: string
+          fase_nombre: string
           id: string
+          moneda: string
+          notas: string
+          precio_cliente: number
           proyecto_cerrado_en: string
           proyecto_id: string
           proyecto_numero: number
           stock_cantidad: number
+          tipo_pieza: string
           vehiculo_etiqueta: string
           vehiculo_id: string
           vehiculo_titulo: string
+          vehiculo_vin: string
         }[]
       }
       requisito_crear: {
