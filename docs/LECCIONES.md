@@ -325,6 +325,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Repo de una organización: `gh auth token --user <org>` falla; el token es el de la máquina (`GH_TOKEN` o `gh auth token`). (kit)
 - `merge_group` no tiene `pull_request.base.sha`: lo del PR es `HEAD^1...HEAD` y la base es `HEAD^1`, con `fetch-depth: 2` (sin el padre, `git ls-tree` falla y la guarda no compara). (kit)
 - Commits por partes: el typecheck del pre-commit mira todo el árbol, salvo un archivo preparado a medias (lefthook esconde su parte sin `git add`): tras un `git mv` y una edición, preparar el archivo entero. (kit)
+- Un commit que rechaza `commit-msg` (commitlint) deja sus archivos en el stage y el siguiente `git commit` se los lleva: commitear por partes con `git commit -m … -- <archivos>`. (kit)
 - Choque en un doc: si un lado reescribió las líneas, gana la reescrita y del otro se suma sólo lo que agregó, nunca la unión. (kit)
 - Un trabajo sobre una lista, partido en tareas: cada elemento queda nombrado en una, o ninguna lo hace. (kit)
 - Antes de subir un tope por la regla del 5 %, trae `main`: otra rama suele haber subido el mismo y chocan. (kit)
