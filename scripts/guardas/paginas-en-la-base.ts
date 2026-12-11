@@ -195,6 +195,13 @@ export const RPC_PAGINADAS_DEL_NUCLEO: readonly RpcPaginada[] = [
     pideElCodigo: 10,
     lista: 'dónde está, de logística',
   },
+  // «Agregar vehículos» de una declaración de aduana (T917): de a `TAMANO_DE_VER_MAS` con «Ver más».
+  {
+    rpc: 'declaracion_vehiculos_para_elegir',
+    parametro: 'p_tope',
+    pideElCodigo: TAMANO_DE_VER_MAS,
+    lista: '«Agregar vehículos» de una declaración',
+  },
   // El listado `/cotizaciones` (4.16-1): el selector de tamaño llega hasta su máximo medido, y sin pedido la base da ese.
   {
     rpc: 'cotizaciones_listado',
