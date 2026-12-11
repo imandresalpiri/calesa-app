@@ -89,7 +89,7 @@ export function BloqueDeLectura({ id, bloque, titulo, lineas, moneda, snapshot }
       titulo={titulo}
       columnas={columnas}
       factorImportado={snapshot?.config.factor_importado ?? null}
-      recargoLocal={snapshot?.config.recargo_local ?? null}
+      recargoLocal={bloque === 'local' ? (snapshot?.config.recargo_local ?? null) : null}
       moneda={moneda}
       total={totalDeLaCotizacion(lineas.map((l) => l.total))}
     >

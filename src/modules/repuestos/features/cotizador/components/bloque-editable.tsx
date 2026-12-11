@@ -57,7 +57,7 @@ export function BloqueEditable({
       titulo={titulo}
       columnas={columnas}
       factorImportado={snapshot.config.factor_importado}
-      recargoLocal={snapshot.config.recargo_local}
+      recargoLocal={bloque === 'local' ? snapshot.config.recargo_local : null}
       moneda={moneda}
       total={totalDeLaCotizacion(lineas.map((l) => calculadas[l.id]?.total ?? null))}
     >

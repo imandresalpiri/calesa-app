@@ -39,16 +39,9 @@ function TituloDeLaColumna({ columna, textos }: { columna: Columna; textos: Text
   const { locale } = useRegional()
   switch (columna.clave) {
     case 'costo_por_factor':
-      return (
-        <span className="grid leading-tight">
-          <span>{columna.titulo}</span>
-          <span className="text-(length:--text-xs) font-normal tabular-nums">
-            {textos.factorImportado === null
-              ? null
-              : `× ${formatearNumero(Number(textos.factorImportado), { locale, decimales: 4 })}`}
-          </span>
-        </span>
-      )
+      return textos.factorImportado === null
+        ? columna.titulo
+        : `Costo × ${formatearNumero(Number(textos.factorImportado), { locale, decimales: 4 })}`
     case 'total':
       return textos.recargoLocal === null || Number(textos.recargoLocal) === 0
         ? columna.titulo
