@@ -262,7 +262,7 @@ export function textoDelResumen(r) {
   else {
     lineas.push(
       `✓ leads: ${cuenta(d.leads)} (con ${String(d.seguimientos)} seguimientos y ${String(d.recordatorios)} recordatorios nuevos)`,
-      `✓ vehículos: ${cuenta(d.vehiculos)}`,
+      `✓ vehículos: ${cuenta(d.vehiculos)} (portadas nuevas: ${String(d.portadas)})`,
       `✓ cotizaciones: ${cuenta(d.cotizaciones)}`,
     )
     for (const [que, c] of [
