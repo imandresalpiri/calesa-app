@@ -24,7 +24,7 @@ declare
   v_id uuid := coalesce(p_id, 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid);
   v_todos boolean;
   v_patron text;
-  v_ids uuid[] := '{}';
+  v_ids uuid[] := array[]::uuid[];
   v_vehiculos jsonb;
 begin
   if p_declaracion is null or p_origen is null then
@@ -50,15 +50,17 @@ begin
         join public.fases fa on fa.flujo_id = fl.id and fa.permite_aduana
        cross join lateral (
          -- vehiculos_cadena_idx (parcial: sin las no ganadas): (origen_id, fase_id) fijos, hacia atrás desde el cursor (fase_desde, id). La declaración de
-         -- cada uno, por declaraciones_vehiculo_activo_unico.
+         -- cada uno, por declaraciones_vehiculo_activo_unico, con una subconsulta escalar por fila: un `not exists` se resuelve recorriendo todas las
+         -- declaraciones bajo su RLS (segundos con miles).
          select v.id, v.fase_desde
            from public.vehiculos v
           where v.origen_id = p_origen and v.fase_id = fa.id and v.eliminado_en is null and v.situacion <> 'no_ganada'
             and (v.fase_desde, v.id) < (v_desde, v_id)
             and (v_todos or v.creado_por = v_yo or (v.lead_id is not null and public.en_cartera(v.lead_id)))
-            and (not p_solo_sin_declaracion or not exists (
-                   select 1 from public.declaraciones_vehiculos dv
-                    where dv.vehiculo_id = v.id and dv.removido_en is null and dv.declaracion_id <> p_declaracion))
+            and (not p_solo_sin_declaracion or (
+                   select dv.declaracion_id from public.declaraciones_vehiculos dv
+                    where dv.vehiculo_id = v.id and dv.removido_en is null and dv.declaracion_id <> p_declaracion
+                    limit 1) is null)
           order by v.fase_desde desc, v.id desc
           limit v_n + 1) x
        where fl.ambito = 'vehiculos' and fl.origen_id = p_origen
@@ -75,9 +77,10 @@ begin
          and (v.creado_en, v.id) < (v_desde, v_id)
          and (v.titulo ilike v_patron or v.vin ilike v_patron or v.lote ilike v_patron)
          and (v_todos or v.creado_por = v_yo or (v.lead_id is not null and public.en_cartera(v.lead_id)))
-         and (not p_solo_sin_declaracion or not exists (
-                select 1 from public.declaraciones_vehiculos dv
-                 where dv.vehiculo_id = v.id and dv.removido_en is null and dv.declaracion_id <> p_declaracion))
+         and (not p_solo_sin_declaracion or (
+                select dv.declaracion_id from public.declaraciones_vehiculos dv
+                 where dv.vehiculo_id = v.id and dv.removido_en is null and dv.declaracion_id <> p_declaracion
+                 limit 1) is null)
        order by v.creado_en desc, v.id desc
        limit v_n + 1);
   end if;
