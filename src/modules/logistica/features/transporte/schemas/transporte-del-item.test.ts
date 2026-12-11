@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { esquemaGuardarTransporteDelItem } from './transporte-del-item'
+import { esquemaGuardarTransporteDelItem, esquemaSeguirAlVehiculo } from './transporte-del-item'
 
 const ID = '7f9c1d2e-3a4b-4c5d-8e6f-0123456789ab'
 const pedido = (cambios: Record<string, unknown>) => ({
@@ -39,6 +39,42 @@ describe('esquemaGuardarTransporteDelItem', () => {
     expect(
       esquemaGuardarTransporteDelItem.safeParse({ ...pedido({ notas: 'x' }), repuestoId: 'x' })
         .success,
+    ).toBe(false)
+  })
+})
+
+describe('esquemaSeguirAlVehiculo', () => {
+  it('pide el ítem, si sigue y la versión leída (nula crea)', () => {
+    expect(
+      esquemaSeguirAlVehiculo.safeParse({
+        repuestoId: ID,
+        sigue: true,
+        actualizadoEnEsperado: null,
+      }).success,
+    ).toBe(true)
+    expect(
+      esquemaSeguirAlVehiculo.safeParse({
+        repuestoId: ID,
+        sigue: false,
+        actualizadoEnEsperado: '2026-12-11T15:00:00+00:00',
+      }).success,
+    ).toBe(true)
+  })
+
+  it('sin decir si sigue, con una versión vacía o con otro id no pasa', () => {
+    expect(
+      esquemaSeguirAlVehiculo.safeParse({ repuestoId: ID, actualizadoEnEsperado: null }).success,
+    ).toBe(false)
+    expect(
+      esquemaSeguirAlVehiculo.safeParse({ repuestoId: ID, sigue: true, actualizadoEnEsperado: '' })
+        .success,
+    ).toBe(false)
+    expect(
+      esquemaSeguirAlVehiculo.safeParse({
+        repuestoId: 'x',
+        sigue: true,
+        actualizadoEnEsperado: null,
+      }).success,
     ).toBe(false)
   })
 })

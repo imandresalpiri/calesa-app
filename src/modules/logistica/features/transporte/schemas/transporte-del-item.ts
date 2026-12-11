@@ -15,3 +15,12 @@ export const esquemaGuardarTransporteDelItem = z.object({
 })
 
 export type EntradaGuardarTransporteDelItem = z.input<typeof esquemaGuardarTransporteDelItem>
+
+// Marcar o desmarcar «Viaja con el vehículo»: con la versión del transporte del ítem que se leyó (nula si no tenía).
+export const esquemaSeguirAlVehiculo = z.object({
+  repuestoId: z.guid(),
+  sigue: z.boolean(),
+  actualizadoEnEsperado: z.string().min(1).nullable(),
+})
+
+export type EntradaSeguirAlVehiculo = z.input<typeof esquemaSeguirAlVehiculo>

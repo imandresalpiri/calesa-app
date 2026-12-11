@@ -1,5 +1,5 @@
-// Guardar el transporte de una unidad, dicho como interfaz (6.08-2). La implementación (Supabase, por `transporte_guardar`, con la versión) vive en `infra/transporte/guardar.ts` y se la
-// entrega `areas/transporte/composicion.ts`.
+// Guardar el transporte de una unidad, dicho como interfaz (6.08-2), y marcar que un ítem de repuesto viaja con su vehículo. La implementación (Supabase, por `transporte_guardar` y
+// `transporte_seguir_al_vehiculo`, con la versión) vive en `infra/transporte/guardar.ts` y se la entrega `areas/transporte/composicion.ts`.
 import type { ResultadoDeAccion } from '@/shared/lib/enviar-accion'
 import type { CambiosDeTransporte } from './transporte'
 
@@ -19,6 +19,24 @@ export type PedidoDeTransporte = {
 
 export type TransporteGuardado = { id: string; actualizadoEn: string; sinCambios: boolean }
 
+// «Viaja con el vehículo» de un ítem de repuesto (`transporte_seguir_al_vehiculo`): la versión leída del transporte del ítem (nula si no tenía: crea).
+export type PedidoDeSeguirAlVehiculo = {
+  repuestoId: string
+  sigue: boolean
+  actualizadoEnEsperado: string | null
+}
+
+// La versión nueva del transporte del ítem. Sin transporte y pidiendo que no siga, no hay nada que escribir: `id` y `actualizadoEn` nulos y `sinCambios`.
+export type SeguimientoDelVehiculo = {
+  id: string | null
+  actualizadoEn: string | null
+  sinCambios: boolean
+}
+
 export type RepositorioDeTransporte = {
   guardar: (pedido: PedidoDeTransporte) => Promise<ResultadoDeAccion<TransporteGuardado>>
+  // Al marcarlo, la base vacía el contenedor, el embarque, la naviera, los puertos y las fechas propios del ítem (las notas quedan).
+  seguirAlVehiculo: (
+    pedido: PedidoDeSeguirAlVehiculo,
+  ) => Promise<ResultadoDeAccion<SeguimientoDelVehiculo>>
 }
