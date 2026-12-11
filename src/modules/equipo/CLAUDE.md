@@ -12,11 +12,11 @@ Autenticación, perfiles, roles y permisos (RBAC puro), invitaciones, bloqueo, b
 
 - `entities/sesion.ts` — `Sesion` desde `mi_sesion()` (permisos **efectivos** y el Live combinado).
 - `entities/preferencias.ts` — última escritura gana, sin versión; cada clave con su `check` en `preferencias_usuario`
-  (`supabase/tests/areas/equipo/preferencia*.sql`). En `ProveedorPreferencias` viajan sólo `vistos`, `saludo.nombre` (`features/saludo/`;
+  (`tests/areas/equipo/preferencia*.sql`). En `ProveedorPreferencias` viajan sólo `vistos`, `saludo.nombre` (`features/saludo/`;
   sin él, `nombre-de-pila.ts`, sólo en el servidor), `menu.plegado` (cookie
-  `menu-plegado` para la cáscara) y `menu.accion_rapida` (`ClaveDeNuevo`; la vigente la calcula `accionRapidaEfectiva()` de `shared`;
+  `menu-plegado`) y `menu.accion_rapida` (`ClaveDeNuevo`; la vigente la calcula `accionRapidaEfectiva()` de `shared`;
   los tres últimos, con `useGuardarElUltimo`: una en vuelo, gana la última, reintento con la red); las demás (`inicio.bloques` —la escribe
-  `guardarBloquesDeInicio`, que revalida `/`—, `*.vista`, `*.ultimo_origen`, `origenes.ultima_pestana`) las lee su página
+  `guardarBloquesDeInicio`, que revalida `/`—, `*.vista`, `*.ultimo_origen`, `origenes.ultima_pestana`, `repuestos.cotizar.ayuda`) las lee su página
   en el servidor (`compartir.vista`, la ruta de los datos de «Compartir la cotización» y `/perfil`; `leads.alta.campo_activo`, `/perfil`, que
   compone el selector de `leads` en la ranura `campoActivo` de Preferencias; `vehiculos.alta.campo_activo.<origen>`, una por origen, en
   `nuevoVehiculo`: la fila y el panel del modal de `vehiculos`, que abre el «⋯» de Preferencias).

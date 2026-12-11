@@ -25,6 +25,7 @@ const SIN_ELEGIR = {
   campoActivoDelAlta: null,
   campoActivoDeVehiculos: {},
   nombreDeSaludo: null,
+  ayudaAlCotizarRepuestos: null,
 }
 
 describe('preferenciasDesde', () => {
