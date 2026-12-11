@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { MENSAJE_DE_CANTIDAD, MENSAJE_DE_PRECIO } from './celda'
+import {
+  MENSAJE_DE_CANTIDAD,
+  MENSAJE_DE_FECHA_DE_PEDIDO,
+  MENSAJE_DE_NUMERO_DE_ORDEN,
+  MENSAJE_DE_PRECIO,
+} from './celda'
 import { rechazoDeCelda, rechazoDeItem } from './errores'
 
 describe('rechazoDeItem', () => {
@@ -60,6 +65,35 @@ describe('rechazoDeCelda', () => {
       rechazoDeCelda('precio_cliente', { code: '22003', message: 'numeric field overflow' }),
     ).toMatchObject({
       error: { mensaje: MENSAJE_DE_PRECIO },
+    })
+  })
+
+  it('el check del N.º de orden y una fecha de pedido que no existe se dicen por columna', () => {
+    expect(
+      rechazoDeCelda('numero_de_orden', {
+        code: '23514',
+        message: 'violates check constraint "repuestos_items_numero_de_orden_check"',
+      }),
+    ).toMatchObject({ error: { codigo: 'regla', mensaje: MENSAJE_DE_NUMERO_DE_ORDEN } })
+    expect(
+      rechazoDeCelda('pedido_el', {
+        code: '22008',
+        message: 'date/time field value out of range: "2026-02-30"',
+      }),
+    ).toMatchObject({ error: { codigo: 'regla', mensaje: MENSAJE_DE_FECHA_DE_PEDIDO } })
+  })
+
+  it('el catálogo del taller o de la bodega que rechaza la base va junto a su columna', () => {
+    expect(
+      rechazoDeCelda('taller_id', {
+        code: '22023',
+        message: 'Ese taller ya no está activo.',
+        hint: 'taller_id',
+      }),
+    ).toEqual({
+      ok: false,
+      error: { codigo: 'regla', mensaje: 'Ese taller ya no está activo.' },
+      porCampo: { taller_id: 'Ese taller ya no está activo.' },
     })
   })
 

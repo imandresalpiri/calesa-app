@@ -19,6 +19,21 @@ describe('esquemas de ítem', () => {
       }).success,
     ).toBe(true)
   })
+  it('crear acepta los datos de la hoja «Pedidos» y rechaza una fecha con otra forma', () => {
+    const base = { id: ID, proyectoId: ID, descripcion: 'Faro' }
+    expect(
+      esquemaCrearItem.safeParse({
+        ...base,
+        pedidoEl: '2026-12-11',
+        tallerId: ID,
+        bodegaId: ID,
+        numeroDeOrden: 'OC-7',
+        tracking: '1Z999',
+      }).success,
+    ).toBe(true)
+    expect(esquemaCrearItem.safeParse({ ...base, pedidoEl: '11/12/2026' }).success).toBe(false)
+    expect(esquemaCrearItem.safeParse({ ...base, tallerId: 'Jesús' }).success).toBe(false)
+  })
   it('crear y eliminar rechazan ids que no son guid', () => {
     expect(esquemaCrearItem.safeParse({ id: '1', proyectoId: ID, descripcion: 'x' }).success).toBe(
       false,

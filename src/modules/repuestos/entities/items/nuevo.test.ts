@@ -61,3 +61,49 @@ describe('validarItemNuevo con datos de catálogo', () => {
     })
   })
 })
+
+describe('validarItemNuevo con los datos de la hoja «Pedidos»', () => {
+  const ID = '7f9c1d2e-3a4b-4c5d-8e6f-0123456789ab'
+  it('la fecha de pedido, el taller, la bodega, el N.º de orden y el tracking van a su columna', () => {
+    expect(
+      validarItemNuevo({
+        descripcion: 'Faro',
+        pedidoEl: '2026-12-11',
+        tallerId: ID,
+        bodegaId: ID,
+        numeroDeOrden: ' OC-7 ',
+        tracking: '9234690365070800229791',
+      }),
+    ).toEqual({
+      ok: true,
+      datos: {
+        descripcion: 'Faro',
+        pedido_el: '2026-12-11',
+        taller_id: ID,
+        bodega_id: ID,
+        numero_de_orden: 'OC-7',
+        tracking: '9234690365070800229791',
+      },
+    })
+  })
+  it('un texto vacío no viaja', () => {
+    expect(validarItemNuevo({ descripcion: 'Faro', numeroDeOrden: '  ', pedidoEl: '' })).toEqual({
+      ok: true,
+      datos: { descripcion: 'Faro' },
+    })
+  })
+  it('una fecha que no existe o un N.º de orden largo se dicen junto a su columna', () => {
+    expect(validarItemNuevo({ descripcion: 'x', pedidoEl: '2026-02-30' })).toMatchObject({
+      ok: false,
+      columna: 'pedido_el',
+    })
+    expect(validarItemNuevo({ descripcion: 'x', numeroDeOrden: 'x'.repeat(61) })).toMatchObject({
+      ok: false,
+      columna: 'numero_de_orden',
+    })
+    expect(validarItemNuevo({ descripcion: 'x', bodegaId: 'Miami' })).toMatchObject({
+      ok: false,
+      columna: 'bodega_id',
+    })
+  })
+})
