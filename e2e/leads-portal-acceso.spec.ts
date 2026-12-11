@@ -91,7 +91,8 @@ for (const quien of ['supervision', 'duena'] as const) {
 // Tarea de oro 4 (`docs/UX.md`): otorgar el portal desde la ficha del lead en ≤ 30 s. Sólo con el teclado y sin un clic: de la ficha del lead
 // al bloque «Acceso al portal», «Dar acceso», «Generar clave y dar acceso» y el texto para WhatsApp copiado. Lo que no cambia de una máquina a
 // otra es lo pulsado; el reloj del robot es un tope generoso; la hora de una persona se estima con KLM (`Teclado.klm`).
-const CONTROLES_MAXIMOS = 16
+// 18: la franja de la ficha suma favorito y tachar antes del contenido (dos paradas de Tab).
+const CONTROLES_MAXIMOS = 18
 
 test('tarea de oro 4: de la ficha al texto para WhatsApp copiado, sólo con el teclado', async ({
   page,

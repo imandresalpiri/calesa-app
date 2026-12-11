@@ -112,17 +112,18 @@ test('A · la dueña, con el permiso: el propio de quien lo creó, con su nombre
   await expect(propioDeLaFicha(page)).toHaveText(`N.º ${escrito(PROPIO)} · ${r.ana.nombre}`)
   await expect(cabeceraDeLaFicha(page)).not.toContainText(escrito(GLOBAL))
   await sinScrollHorizontal(page)
-  // El título y las acciones no se montan (en el celular, con cuatro botones, se tapaban).
+  // El título y las acciones no se montan: los botones quedan a la derecha del nombre o, si no caben, arriba de él (en el celular, con tres botones, se tapaban).
   const titulo = await page.getByRole('heading', { level: 1 }).boundingBox()
-  const favorito = await cabeceraDeLaFicha(page)
+  const menu = await cabeceraDeLaFicha(page)
     .getByRole('button', { name: /^Más acciones de / })
     .boundingBox()
   expect(titulo).not.toBeNull()
-  expect(favorito).not.toBeNull()
-  if (titulo && favorito) {
-    const debajo = favorito.y >= titulo.y + titulo.height - 1
-    const aLaDerecha = favorito.x >= titulo.x + titulo.width - 1
-    expect(debajo || aLaDerecha).toBe(true)
+  expect(menu).not.toBeNull()
+  if (titulo && menu) {
+    const arriba = menu.y + menu.height <= titulo.y + 1
+    const debajo = menu.y >= titulo.y + titulo.height - 1
+    const aLaDerecha = menu.x >= titulo.x + titulo.width - 1
+    expect(arriba || debajo || aLaDerecha).toBe(true)
   }
   await capturar(page, info, 'duena-ficha')
 
