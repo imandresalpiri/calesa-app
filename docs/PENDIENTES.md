@@ -163,6 +163,8 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
   pasa al reintentar no avisa (urgente si suma 2 en 24 h); el de la noche calla un job cortado; `demo.yml` en rojo seguido no avisa.
 - **[—]** Hooks: los de Bash leen como comando lo citado y los heredocs; `bloquear-esperas.sh` no ve otras esperas (`tasks/<id>.output`,
   `echo esperando`); `bloquear-peligrosos.sh` no frena escribir en `/tmp` ni ve un agregar escondido (`dependencias-aprobadas.txt` en el CI).
+  Rechaza `pnpm exec supabase link`, la forma de `docs/DESPLIEGUE.md` (lo lee como `pnpm link`); `npx --no-install supabase link` pasa.
+- **[—]** Aplastado: nada comprueba antes que la demo tenga las migraciones que la base reemplaza (`demo.yml` despliega cada 10).
 - **[—]** Prompts: `tarea.md` no pide Edit (se edita con heredoc o `sed -i`) y `planificar.md` no prohíbe el e2e completo en local; el plan
   entero va en el prompt (que lo lea de `plan.md`); que `plantilla-tarea.md` parta una tarea con modal, editor y configuración (US$45–85);
   la receta del recorrido con capturas (una config temporal de Playwright) no está en el repo: va a `.claude/rules/e2e.md` o a un guion.
