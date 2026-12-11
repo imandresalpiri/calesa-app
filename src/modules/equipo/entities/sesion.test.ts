@@ -71,6 +71,7 @@ describe('sesionDesde', () => {
         campoActivoDelAlta: null,
         campoActivoDeVehiculos: {},
         nombreDeSaludo: null,
+        ayudaAlCotizarRepuestos: null,
       },
       // Sin la cookie `modo-live`: apagado.
       live: { encendido: false, puedeEncender: true },
