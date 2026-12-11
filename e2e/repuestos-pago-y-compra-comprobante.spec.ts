@@ -3,6 +3,7 @@ import { expect, test } from './soporte/prueba'
 import { CONTRASENA, entrar } from './soporte/alta'
 import { borrarPersonasDePrueba, correoDePrueba, crearDuenaDePrueba } from './soporte/base'
 import { agregarItems } from './soporte/repuestos-tarjetas'
+import { filasDe, lugarDe } from './soporte/compras-y-pagos'
 import { sql } from './soporte/sql'
 
 // Los paneles del pago y de la compra de `/repuestos/[id]` (`?pestana=pagos&panel=pago&pago=` y `?pestana=compras&panel=compra&compra=`): arriba el monto con su moneda, el estado y
@@ -127,7 +128,7 @@ test('E2E el pago: la zona del comprobante a la vista, sube, reemplaza y quita; 
   ).toBe('t')
 
   // Sin confirmar: tocarlo lo abre para editar, con su comprobante ya adjunto.
-  const lista = page.getByRole('list', { name: 'Pagos del proyecto' })
+  const lista = lugarDe(page, 'Pagos del proyecto')
   await lista.getByRole('button', { name: 'Abrir pago Anticipo con comprobante' }).click()
   const edicion = page.getByRole('dialog', { name: 'Editar pago' })
   await expect(edicion.getByRole('group', { name: 'Comprobante' })).toContainText('Comprobante.pdf')
@@ -141,7 +142,10 @@ test('E2E el pago: la zona del comprobante a la vista, sube, reemplaza y quita; 
   })
   await confirmar.getByRole('button', { name: 'Confirmar pago' }).click()
   await expect(confirmar).toBeHidden()
-  await expect(lista.getByText(/Confirmado por Rita Comprobante/)).toBeVisible()
+  await expect(lista.getByText('Confirmado', { exact: true })).toHaveAttribute(
+    'title',
+    /Confirmado por Rita Comprobante/,
+  )
 
   // Confirmado: el mismo panel, sólo para leer, con su sello y «Anular pago».
   await lista.getByRole('button', { name: 'Abrir pago Anticipo con comprobante' }).click()
@@ -175,7 +179,7 @@ test('E2E la compra: la zona del comprobante a la vista, sube, reemplaza y quita
   const zona = dialogo.getByRole('group', { name: 'Comprobante de la compra' })
   await recorrerLaZona(page, zona, 'Arrastra aquí el comprobante o elígelo.')
 
-  await dialogo.getByLabel('Ítem').selectOption({ label: BOMBA })
+  await dialogo.getByRole('option', { name: BOMBA }).click()
   await dialogo.getByLabel('Proveedor').fill('Repuestos Andinos')
   await dialogo.getByLabel('Monto').fill('30')
   await dialogo.getByRole('button', { name: 'Registrar compra' }).click()
@@ -187,9 +191,7 @@ test('E2E la compra: la zona del comprobante a la vista, sube, reemplaza y quita
   ).toBe('t')
 
   // Editar: el comprobante ya adjunto se ve en su zona.
-  await page
-    .getByRole('list', { name: 'Compras del proyecto' })
-    .getByRole('listitem')
+  await filasDe(page, 'Compras del proyecto')
     .filter({ hasText: 'Repuestos Andinos' })
     .getByRole('button', { name: /^Más acciones de / })
     .click()
