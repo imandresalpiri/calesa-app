@@ -455,7 +455,6 @@ declare
   v_ahora_cont uuid;
   v_ahora_emb uuid;
   v_flujo uuid;
-  v_fase uuid;
   v_vehiculo uuid;
   v_t_id uuid;
   v_t_actualizado timestamptz;
@@ -474,7 +473,7 @@ begin
   select x.contenedor_id, x.embarque_id into v_antes_cont, v_antes_emb
     from public.transportes_con_embarque x where x.repuesto_id = p_repuesto;                                       -- transportes_repuesto_id_key
   perform public._transporte_bloquear_entidades(array[v_antes_emb], array[v_antes_cont]);
-  select u.flujo, u.fase_id into v_flujo, v_fase from public._transporte_unidad(null, p_repuesto, true) u;
+  select u.flujo into v_flujo from public._transporte_unidad(null, p_repuesto, true) u;
   if not public.flujo_regla_activa(v_flujo, 'transporte') then
     raise exception 'El transporte está apagado en el flujo de esta unidad.' using errcode = '23514', hint = 'transporte';
   end if;
