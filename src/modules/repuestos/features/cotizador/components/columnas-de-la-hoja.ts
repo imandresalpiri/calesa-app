@@ -7,17 +7,17 @@ export type ClaveDeColumna =
 
 export type Columna = { clave: ClaveDeColumna; titulo: string; ancho: number }
 
-const REPUESTO: Columna = { clave: 'repuesto', titulo: 'Repuesto', ancho: 16 }
-const CANTIDAD: Columna = { clave: 'cantidad', titulo: 'Cant.', ancho: 7.5 }
-const COSTO: Columna = { clave: 'costo', titulo: 'Costo', ancho: 9 }
+const REPUESTO: Columna = { clave: 'repuesto', titulo: 'Repuesto', ancho: 14 }
+const CANTIDAD: Columna = { clave: 'cantidad', titulo: 'Cant.', ancho: 6 }
+const COSTO: Columna = { clave: 'costo', titulo: 'Costo', ancho: 8.5 }
 const COSTO_POR_FACTOR: Columna = {
   clave: 'costo_por_factor',
   titulo: 'Costo × factor',
-  ancho: 9.5,
+  ancho: 8.5,
 }
-const LOGISTICA: Columna = { clave: 'logistica', titulo: 'Logística', ancho: 9.5 }
-const CAJA: Columna = { clave: 'caja', titulo: 'Caja', ancho: 11.5 }
-const TOTAL: Columna = { clave: 'total', titulo: 'Total', ancho: 13 }
+const LOGISTICA: Columna = { clave: 'logistica', titulo: 'Logística', ancho: 9 }
+const CAJA: Columna = { clave: 'caja', titulo: 'Caja', ancho: 11 }
+const TOTAL: Columna = { clave: 'total', titulo: 'Total', ancho: 9.5 }
 const QUITAR: Columna = { clave: 'quitar', titulo: 'Quitar', ancho: 3 }
 
 /** Las columnas del bloque, en su orden; la de «Quitar» sólo en la hoja editable. */
