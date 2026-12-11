@@ -67,13 +67,13 @@ begin
        order by x.fase_desde desc, x.id desc
        limit v_n + 1);
   else
-    -- Buscando: todos los del origen por título, VIN o lote, los más nuevos primero. `ilike` no usa su índice bajo la RLS: se recorre el origen por
+    -- Buscando: todos los del origen (sin las no ganadas) por título, VIN o lote, los más nuevos primero. `ilike` no usa su índice bajo la RLS: se recorre el origen por
     -- vehiculos_origen_listado_idx, como la búsqueda del inventario.
     v_patron := '%' || replace(replace(replace(v_texto, '\', '\\'), '%', '\%'), '_', '\_') || '%';
     v_ids := array(
       select v.id
         from public.vehiculos v
-       where v.origen_id = p_origen and v.eliminado_en is null
+       where v.origen_id = p_origen and v.eliminado_en is null and v.situacion <> 'no_ganada'
          and (v.creado_en, v.id) < (v_desde, v_id)
          and (v.titulo ilike v_patron or v.vin ilike v_patron or v.lote ilike v_patron)
          and (v_todos or v.creado_por = v_yo or (v.lead_id is not null and public.en_cartera(v.lead_id)))
@@ -106,7 +106,7 @@ end;
 $$;
 
 comment on function public.declaracion_vehiculos_para_elegir(uuid, uuid, text, boolean, timestamptz, uuid, integer) is
-  'La lista de «Agregar vehículos» de una declaración (T917): {vehiculos: [{id, titulo, vin, lote, fase, permite_aduana, portada, desde, declaracion_id, declaracion}], hay_mas}, de a _acotar_pagina(p_tope, 20, 20) por cursor (desde, id). Sin p_buscar, los de las fases que permiten aduana por (fase_desde desc, id desc) sobre vehiculos_cadena_idx (sin las no ganadas); con él, todos los del origen por título, VIN o lote, por (creado_en desc, id desc). Con p_solo_sin_declaracion quedan fuera los que están en otra declaración (los de p_declaracion siguen). Corre como quien la llama: la RLS decide qué se ve y además pide logistica.ver del origen (sin ella, vacío).';
+  'La lista de «Agregar vehículos» de una declaración (T917): {vehiculos: [{id, titulo, vin, lote, fase, permite_aduana, portada, desde, declaracion_id, declaracion}], hay_mas}, de a _acotar_pagina(p_tope, 20, 20) por cursor (desde, id). Sin p_buscar, los de las fases que permiten aduana por (fase_desde desc, id desc) sobre vehiculos_cadena_idx (sin las no ganadas); con él, todos los del origen (sin las no ganadas) por título, VIN o lote, por (creado_en desc, id desc). Con p_solo_sin_declaracion quedan fuera los que están en otra declaración (los de p_declaracion siguen). Corre como quien la llama: la RLS decide qué se ve y además pide logistica.ver del origen (sin ella, vacío).';
 
 revoke all on function public.declaracion_vehiculos_para_elegir(uuid, uuid, text, boolean, timestamptz, uuid, integer) from public, anon;
 grant execute on function public.declaracion_vehiculos_para_elegir(uuid, uuid, text, boolean, timestamptz, uuid, integer) to authenticated, service_role;
