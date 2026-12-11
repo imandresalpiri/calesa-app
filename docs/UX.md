@@ -1127,8 +1127,15 @@ origen; lo lee cualquiera con sesión.
   ver») conservan el origen, no los filtros.
 - **Origen:** el selector de Logística (los que usan repuestos y se ven, y «Sin vehículo»); debajo, «Configurar el flujo de <origen>»
   (`origenes.gestionar`). En Live no se recuerda.
-- **Stock:** la fila abre el ítem con su panel de stock. «⋯» (`repuestos.editar`, también cerrado): «Reasignar a un proyecto» (abierto y
-  distinto), «Vender suelto», «Devolver al proveedor», cada uno un drawer con URL. **Cadena:** sin fases, lo dice y ofrece configurarlo.
+- **Stock:** lo que hay en bodega, lo más nuevo primero, en tabla desde 768 px y en tarjetas debajo (`repuestos.stock_vista`, «Vista y
+  opciones» › «Vista»). Columnas: Repuesto (con tipo y condición), En stock, Desde («hace N días» al pasar el mouse), Vehículo y VIN de
+  origen, Cliente de origen, Precio, Dónde está (la fase del ítem) y Observaciones; la primera fija y en cebra. Un cliente o vehículo que
+  no se ve dice «… que no puedes ver». Arriba, el buscador (sólo la página cargada, y lo dice) y los filtros «Dónde está» y «Antigüedad»
+  («Más de 30 días»), en la URL; sin resultados ofrece «Quitar filtros». La tarjeta es del mismo alto: repuesto, cantidad en una insignia,
+  vehículo y cliente, dónde está y desde cuándo, precio y observación. La fila abre el ítem con su panel de stock. «Reasignar» (botón al
+  pasar el mouse en escritorio) y «⋯» (`repuestos.editar`, también cerrado; sin él, apagado con su motivo): «Reasignar a un proyecto»
+  (abierto y distinto), «Vender suelto», «Devolver al proveedor», cada uno un drawer con URL. **Cadena:** sin fases, lo dice y ofrece
+  configurarlo.
 - **Nuevo proyecto:** «De un vehículo» (desde un origen) o «Externo (sin vehículo)» (desde «Sin vehículo», o si `?vehiculo=` no se ve, con
   aviso). Vehículo y **«Cliente (lead)»** (opcional, `leads.ver`): listas de a 20 con buscador (↑↓, Enter); los vehículos de la pestaña
   primero; con proyecto, no se elige. Leads por nombre o número, nunca teléfono; de un vehículo viene el suyo. Sin `leads.ver`, cliente y
