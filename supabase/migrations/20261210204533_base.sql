@@ -1,5 +1,5 @@
--- La base: el esquema y los datos de catálogo de las 16 migraciones anteriores (hasta 20261209103355_formula_diseno_relleno_minimo_y_letra_muy_chica.sql), aplastadas el
--- 2026-12-09 con `pnpm db:aplastar` (scripts/db/aplastar.sh), que comprobó que deja la misma base. **No se edita**:
+-- La base: el esquema y los datos de catálogo de las 20 migraciones anteriores (hasta 20261210204533_cotizaciones_destacadas_del_lead.sql), aplastadas el
+-- 2026-12-10 con `pnpm db:aplastar` (scripts/db/aplastar.sh), que comprobó que deja la misma base. **No se edita**:
 -- todo cambio es una migración nueva (`supabase migration new`), y una guarda de `pnpm test` fija el sha256 de este archivo
 -- (scripts/guardas/orden-de-migraciones.test.ts). Las migraciones que reemplaza están en git, en el commit anterior al que las aplastó.
 --
@@ -1480,7 +1480,7 @@ $$;
 ALTER FUNCTION "public"."_aprobada_candado"("p_vehiculos" "uuid"[]) OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."_aprobada_candado"("p_vehiculos" "uuid"[]) IS 'Serializa la aprobada de cada vehículo (candado de aviso por vehículo, en orden de id y sin repetir). Sólo lo toman quienes tocan cotizaciones_aprobadas: cotizacion_aprobar() y trg_cotizaciones_aprobadas_al_confirmar. De nadie.';
+COMMENT ON FUNCTION "public"."_aprobada_candado"("p_vehiculos" "uuid"[]) IS 'Serializa la aprobada de cada vehículo (candado de aviso por vehículo, en orden de id y sin repetir). Sólo lo toman quienes tocan cotizaciones_aprobadas: cotizacion_aprobar(), _final_aplicar() (marcar y crear una final), cotizacion_privada_cambiar() y trg_cotizaciones_aprobadas_al_confirmar; siempre después de los candados de filas. De nadie.';
 
 
 
@@ -1519,6 +1519,9 @@ CREATE OR REPLACE FUNCTION "public"."_aprobada_reponer"("p_vehiculo" "uuid") RET
     AS $$
 declare
   v_viva boolean;
+  v_hay boolean;
+  v_actual uuid;
+  v_final uuid;
   a record;
   c record;
   r record;
@@ -1534,7 +1537,20 @@ begin
   -- Activa = con este vehículo, fuera de la papelera, no inválida (la reportada cuenta) y pública.
   select x.cotizacion_id, x.origen_id, x.creado_por, x.lead_id, x.monto, x.moneda into a
     from public.cotizaciones_aprobadas x where x.vehiculo_id = p_vehiculo;
-  if found then
+  v_hay := found;
+  if v_hay then
+    v_actual := a.cotizacion_id;
+  end if;
+  -- La final es la aprobada: la final activa del vehículo (una final nunca es privada), y si no la hay, la reportada (el índice único de la final sólo cubre la
+  -- activa). Por cotizaciones_vehiculo_creado_idx: las de este vehículo.
+  select k.id into v_final from public.cotizaciones k
+   where k.vehiculo_id = p_vehiculo and k.clase = 'final' and k.eliminado_en is null and k.estado <> 'invalida'
+   order by (k.estado = 'activa') desc, k.creado_en, k.id limit 1;
+  if v_final is not null and v_actual is distinct from v_final then
+    perform public._aprobada_poner(p_vehiculo, v_final);
+    return;
+  end if;
+  if v_hay then
     select k.origen_id, k.creado_por, k.lead_id, k.totales into c
       from public.cotizaciones k
      where k.id = a.cotizacion_id and k.vehiculo_id = p_vehiculo and k.eliminado_en is null and k.estado <> 'invalida' and not k.privada;
@@ -1566,7 +1582,37 @@ $$;
 ALTER FUNCTION "public"."_aprobada_reponer"("p_vehiculo" "uuid") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."_aprobada_reponer"("p_vehiculo" "uuid") IS 'La regla única de la aprobada de un vehículo: si apunta a una cotización activa y pública se queda (refresca monto y copias si cambiaron); si no, pasa a la más antigua activa y pública por (creado_en, id); sin activas, o con el vehículo en la papelera o inexistente, no hay fila. Supone el candado de _aprobada_candado(). De nadie.';
+COMMENT ON FUNCTION "public"."_aprobada_reponer"("p_vehiculo" "uuid") IS 'La regla única de la aprobada de un vehículo: si tiene una final viva y no inválida (la activa primero), la aprobada es ésa; si no, si apunta a una cotización activa y pública se queda (refresca monto y copias si cambiaron); si no, pasa a la más antigua activa y pública por (creado_en, id); sin activas, o con el vehículo en la papelera o inexistente, no hay fila. Supone el candado de _aprobada_candado(). De nadie.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."_aprobadas_alinear_con_finales"() RETURNS integer
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare r record; n integer := 0;
+begin
+  for r in
+    select distinct on (k.vehiculo_id) k.vehiculo_id, k.id
+      from public.cotizaciones k
+      join public.vehiculos v on v.id = k.vehiculo_id and v.eliminado_en is null
+     where k.clase = 'final' and k.eliminado_en is null and k.estado <> 'invalida'
+     order by k.vehiculo_id, (k.estado = 'activa') desc, k.creado_en, k.id
+  loop
+    if not exists (select 1 from public.cotizaciones_aprobadas a where a.vehiculo_id = r.vehiculo_id and a.cotizacion_id = r.id) then
+      perform public._aprobada_candado(array[r.vehiculo_id]);
+      perform public._aprobada_poner(r.vehiculo_id, r.id);
+      n := n + 1;
+    end if;
+  end loop;
+  return n;
+end $$;
+
+
+ALTER FUNCTION "public"."_aprobadas_alinear_con_finales"() OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_aprobadas_alinear_con_finales"() IS 'Alinea la aprobada de cada vehículo vivo con su final viva y no inválida (la activa primero): si la aprobada es otra o falta, pasa a ser la final (_aprobada_candado y _aprobada_poner, en orden de vehículo). Devuelve cuántos vehículos cambió. De nadie: la llama la migración que hizo de la final la aprobada.';
 
 
 
@@ -3630,6 +3676,28 @@ $$;
 ALTER FUNCTION "public"."_compilar_visibilidad"("p_def" "jsonb", "p_diseno" "jsonb") OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."_comprobante_anular_nucleo"("p_comprobante" "uuid", "p_motivo" "text") RETURNS timestamp with time zone
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare v_en timestamptz; v_serie text; v_numero bigint;
+begin
+  update public.comprobantes cp set anulado_por = (select auth.uid()), anulado_en = now(), motivo_anulacion = p_motivo
+   where cp.id = p_comprobante
+  returning cp.anulado_en, cp.serie, cp.numero into v_en, v_serie, v_numero;
+  perform public.registrar_actividad('comprobante.anulado', 'comprobantes', p_comprobante::text, null, jsonb_build_object('serie', v_serie, 'numero', v_numero));
+  return v_en;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_comprobante_anular_nucleo"("p_comprobante" "uuid", "p_motivo" "text") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_comprobante_anular_nucleo"("p_comprobante" "uuid", "p_motivo" "text") IS 'Anula ese comprobante con ese motivo (el update y la actividad comprobante.anulado), sin mirar permiso ni tomar candado: lo llaman comprobante_anular (con cotizaciones.comprobantes.emitir) y cotizacion_quitar_final (con cotizaciones.final.gestionar), con la fila ya tomada. Devuelve anulado_en. De nadie.';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."_comprobante_ruta_valida"("p_unidad" "uuid", "p_ruta" "text") RETURNS boolean
     LANGUAGE "sql" IMMUTABLE
     SET "search_path" TO ''
@@ -4072,7 +4140,8 @@ begin
       v_ids := array_remove(array[old.vehiculo_id, new.vehiculo_id], null);
     elsif v_activa_old is distinct from v_activa_new
           or (v_activa_new and (new.totales is distinct from old.totales or new.lead_id is distinct from old.lead_id
-                                or new.creado_por is distinct from old.creado_por or new.origen_id is distinct from old.origen_id)) then
+                                or new.creado_por is distinct from old.creado_por or new.origen_id is distinct from old.origen_id
+                                or new.clase is distinct from old.clase)) then
       v_ids := array[new.vehiculo_id];
     end if;
   end if;
@@ -4623,6 +4692,65 @@ COMMENT ON FUNCTION "public"."_cotizacion_entradas_de"("p_def" "jsonb", "p_valor
 
 
 
+CREATE OR REPLACE FUNCTION "public"."_cotizacion_estado_en_revision"("p_cotizacion" "uuid", "p_revision" bigint, "p_actual" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_t jsonb := p_actual;
+  r record;
+  v_vueltas int := 0;
+  v_col text; v_d jsonb; v_de jsonb; v_a jsonb; v_casa boolean;
+begin
+  -- De la más nueva hacia atrás, a lo sumo 500 y una de más para saber si hay más (cotizaciones_revisiones_cotizacion_idx: cotizacion_id, id desc). El
+  -- contador va a mano: ninguna acción cuenta la historia entera.
+  for r in select x.id, x.diff from public.cotizaciones_revisiones x
+            where x.cotizacion_id = p_cotizacion and x.id > p_revision
+            order by x.id desc limit 501 loop
+    v_vueltas := v_vueltas + 1;
+    if v_vueltas > 500 then
+      raise exception 'Esa revisión está demasiado atrás para restaurarla.' using errcode = '22023', detail = 'demasiado_atras', hint = 'revision_no_restaurable';
+    end if;
+    if r.diff ? 'formula_id' then
+      raise exception 'Esa revisión ya no se puede restaurar.' using errcode = '22023', detail = 'incompleta', hint = 'revision_no_restaurable';
+    end if;
+    foreach v_col in array array['valores', 'fuentes', 'modo_tc', 'ver_total_bs', 'titulo', 'titulo_manual', 'notas'] loop
+      continue when not r.diff ? v_col;
+      v_d := r.diff -> v_col;
+      v_casa := jsonb_typeof(v_d) = 'object' and v_d ? 'de' and v_d ? 'a';
+      if v_casa then
+        v_de := v_d -> 'de'; v_a := v_d -> 'a';
+        if v_col in ('valores', 'fuentes') and jsonb_typeof(v_de) = 'object' and jsonb_typeof(v_a) = 'object' then
+          -- Sólo los nodos que cambiaron: los de `a` tienen que estar así, y los de `de` que no están en `a` (los que se fueron) no tienen que estar.
+          v_casa := jsonb_typeof(v_t -> v_col) = 'object'
+                and not exists (select 1 from jsonb_each(v_a) e where (v_t -> v_col) -> e.key is distinct from e.value)
+                and not exists (select 1 from jsonb_object_keys(v_de) k where not v_a ? k and (v_t -> v_col) ? k);
+          if v_casa then
+            v_t := jsonb_set(v_t, array[v_col], ((v_t -> v_col) - array(select jsonb_object_keys(v_a))) || v_de);
+          end if;
+        else
+          v_casa := (v_t -> v_col) is not distinct from v_a;
+          if v_casa then
+            v_t := jsonb_set(v_t, array[v_col], v_de);
+          end if;
+        end if;
+      end if;
+      if not v_casa then
+        raise exception 'Esa revisión ya no se puede restaurar.' using errcode = '22023', detail = 'incompleta', hint = 'revision_no_restaurable';
+      end if;
+    end loop;
+  end loop;
+  return v_t;
+end $$;
+
+
+ALTER FUNCTION "public"."_cotizacion_estado_en_revision"("p_cotizacion" "uuid", "p_revision" bigint, "p_actual" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_cotizacion_estado_en_revision"("p_cotizacion" "uuid", "p_revision" bigint, "p_actual" "jsonb") IS 'Lo editable de una cotización justo después de una revisión (valores, fuentes, modo_tc, ver_total_bs, titulo, titulo_manual, notas), reconstruido hacia atrás desde el estado de hoy deshaciendo las revisiones posteriores, a lo sumo 500 (22023 hint revision_no_restaurable: detail demasiado_atras; una que no casa, sin de/a o con formula_id, incompleta). De nadie: la llama cotizacion_restaurar_revision(). docs/COTIZADOR.md › «Restaurar una revisión».';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."_cotizacion_guardable"("p_res" "jsonb", "p_mandados" "jsonb") RETURNS numeric
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
@@ -4772,12 +4900,14 @@ begin
         or it.t = 'vehiculo'
   ), obj as (
     select vis.so, vis.io, vis.cab,
-           case when vis.t in ('celda', 'subtotal') then v_grupos ->> (vis.n ->> 'grupo') end as tono,
+           -- El tono de una celda: el suyo (del diseño) o el de su grupo; el de un subtotal, el de su grupo.
+           case when vis.t = 'celda' then coalesce(vis.item ->> 'tono', v_grupos ->> (vis.n ->> 'grupo'))
+                when vis.t = 'subtotal' then v_grupos ->> (vis.n ->> 'grupo') end as tono,
            case vis.t
              when 'celda' then jsonb_strip_nulls(jsonb_build_object(
                  'tipo', 'celda', 'nodo', vis.nid, 'etiqueta', vis.n ->> 'etiqueta', 'tipo_nodo', vis.n ->> 'tipo',
                  'formato', coalesce(vis.n ->> 'formato', 'usd'), 'decimales', vis.n -> 'decimales',
-                 'tono', v_grupos ->> (vis.n ->> 'grupo'),
+                 'tono', coalesce(vis.item ->> 'tono', v_grupos ->> (vis.n ->> 'grupo')),
                  -- La ayuda leída como bloques (la de antes también), nula si no queda ninguno. Título, texto y enlaces tal cual; una tabla, si existe
                  -- (congelada en la versión o viva) y quien llama puede leerla: configura, algún nodo que ve la lee o el bloque nombra sus columnas (las suma
                  -- `cotizacion_tabla()`). Una columna que llena un nodo que no se ve no llena nada; `casa`, sólo con `resaltar`; el id de la viva, sólo a quien
@@ -4854,7 +4984,7 @@ begin
      where o.o is not null
      group by o.so, o.cab
   )
-  -- Los tonos que la hoja pinta: los de los grupos de sus celdas y franjas, los de las secciones que dibuja y el de la cabecera.
+  -- Los tonos que la hoja pinta: el de cada celda (el suyo o el de su grupo), los de los grupos de sus franjas, los de las secciones que dibuja y el de la cabecera.
   select coalesce((select jsonb_agg(s.sec order by s.so) from secs s), '[]'::jsonb),
          coalesce((select array_agg(distinct x.tono) from (select o.tono from obj o where o.tono is not null
                                                            union all
@@ -4927,7 +5057,7 @@ $$;
 ALTER FUNCTION "public"."_cotizacion_hoja"("p_formula" "uuid", "p_origen" "uuid", "p_edita" boolean) OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."_cotizacion_hoja"("p_formula" "uuid", "p_origen" "uuid", "p_edita" boolean) IS 'El diseño de una versión de la fórmula recortado al nivel de quien llama: ítems cuyo nodo se ve, con su candado y su motivo, la ayuda como bloques (título, texto con su negrita, enlaces y tablas; la de antes también: _diseno_bloques_de_la_ayuda), cada tabla con sus columnas (llena, sólo hacia un nodo que se ve), resaltar con casa (cómo casa una fila con la hoja: el match del primer nodo tabla que se ve, sólo con nodos que se ven y datos del vehículo; un campo_vehiculo, por su dato) y el id de la viva a quien configura; cada tabla con su indice (su lugar en la lista del diseño) y las columnas que oculta en el Live (columnas_ocultas_en_live), nunca sus filas ocultas (filas_ocultas_en_live) ni su título del Live, que aplica cotizacion_tabla(p_nodo, p_bloque); un título, un texto o unos enlaces con su oculto_en_live; el dato del vehículo de una celda de tabla (dato_del_vehiculo), atajos, modos (clave y nombre), la moneda del total en Bs (moneda_bs), si quien llama tiene el ⚙ de la cabecera (ajustes), tarjeta (con ayuda si el nodo del total tiene descripcion: su texto y, con nodos aparte, un total que es una suma y sin par, suma —los sumandos que la hoja dibuja como celda o subtotal— y parcial) y tonos (los de los grupos de sus celdas, de las secciones que dibuja y de la cabecera). El secundario de un par dice si su pct sigue al monto escrito (sigue_al_monto). Con una variante en par, par (nodo, etiqueta y las dos opciones con su clave y etiqueta, para todo el que abre) y en_par en cada celda y subtotal que cambia según la opción (_nodos_en_par); el ítem de la variante no viaja. Copia el aspecto (ancho, alto, letra, énfasis y alineación de cada ítem; ancho, alto, relleno, separación, densidad, letra, énfasis, tono y alineación de cada sección; tono, relleno, letra y énfasis de la cabecera) y lo que la cabecera trae por defecto (modo_por_defecto, ver_total_bs_por_defecto, modos_visibles) sólo si el diseño lo trae; nunca los niveles. Con p_edita falso (quien no puede guardar esa cotización) nada es editable y el motivo no es un nivel. De nadie; la llaman cotizacion_hoja y cotizacion_hoja_guardada. docs/COTIZADOR.md › «La lectura que abre la hoja (4.13-1)».';
+COMMENT ON FUNCTION "public"."_cotizacion_hoja"("p_formula" "uuid", "p_origen" "uuid", "p_edita" boolean) IS 'El diseño de una versión de la fórmula recortado al nivel de quien llama: ítems cuyo nodo se ve, con su candado y su motivo, la ayuda como bloques (título, texto con su negrita, enlaces y tablas; la de antes también: _diseno_bloques_de_la_ayuda), cada tabla con sus columnas (llena, sólo hacia un nodo que se ve), resaltar con casa (cómo casa una fila con la hoja: el match del primer nodo tabla que se ve, sólo con nodos que se ven y datos del vehículo; un campo_vehiculo, por su dato) y el id de la viva a quien configura; cada tabla con su indice (su lugar en la lista del diseño) y las columnas que oculta en el Live (columnas_ocultas_en_live), nunca sus filas ocultas (filas_ocultas_en_live) ni su título del Live, que aplica cotizacion_tabla(p_nodo, p_bloque); un título, un texto o unos enlaces con su oculto_en_live; el dato del vehículo de una celda de tabla (dato_del_vehiculo), atajos, modos (clave y nombre), la moneda del total en Bs (moneda_bs), si quien llama tiene el ⚙ de la cabecera (ajustes), tarjeta (con ayuda si el nodo del total tiene descripcion: su texto y, con nodos aparte, un total que es una suma y sin par, suma —los sumandos que la hoja dibuja como celda o subtotal— y parcial) y tonos (los de sus celdas —el suyo o el de su grupo—, los de los grupos de sus subtotales, los de las secciones que dibuja y el de la cabecera). El secundario de un par dice si su pct sigue al monto escrito (sigue_al_monto). Con una variante en par, par (nodo, etiqueta y las dos opciones con su clave y etiqueta, para todo el que abre) y en_par en cada celda y subtotal que cambia según la opción (_nodos_en_par); el ítem de la variante no viaja. El tono de cada celda viaja ya resuelto: el suyo o el de su grupo. Copia el aspecto (ancho, alto, letra, énfasis y alineación de cada ítem; ancho, alto, relleno, separación, densidad, letra, énfasis, tono y alineación de cada sección; tono, relleno, letra y énfasis de la cabecera) y lo que la cabecera trae por defecto (modo_por_defecto, ver_total_bs_por_defecto, modos_visibles) sólo si el diseño lo trae; nunca los niveles. Con p_edita falso (quien no puede guardar esa cotización) nada es editable y el motivo no es un nivel. De nadie; la llaman cotizacion_hoja y cotizacion_hoja_guardada. docs/COTIZADOR.md › «La lectura que abre la hoja (4.13-1)».';
 
 
 
@@ -5369,7 +5499,7 @@ begin
     join public.vehiculos v on v.id = c.vehiculo_id and v.eliminado_en is null
     cross join lateral public._cotizacion_primer_resultado(c.totales) r
    where c.eliminado_en is null and c.estado <> 'invalida' and not c.privada
-   order by c.vehiculo_id, c.creado_en, c.id
+   order by c.vehiculo_id, (c.clase = 'final') desc, (c.clase = 'final' and c.estado = 'activa') desc, c.creado_en, c.id
   on conflict do nothing;
   get diagnostics n = row_count;
   return n;
@@ -5380,7 +5510,7 @@ $$;
 ALTER FUNCTION "public"."_cotizaciones_aprobadas_rellenar"() OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."_cotizaciones_aprobadas_rellenar"() IS 'Relleno de cotizaciones_aprobadas con la más antigua activa de cada vehículo vivo; no pisa lo que ya hay. La llama la migración una vez y la siembra de volumen (que inserta sin triggers).';
+COMMENT ON FUNCTION "public"."_cotizaciones_aprobadas_rellenar"() IS 'Relleno de cotizaciones_aprobadas con la final viva y no inválida de cada vehículo vivo (la activa primero) o, sin ella, la más antigua activa; no pisa lo que ya hay. La llama la siembra de volumen (que inserta sin triggers).';
 
 
 
@@ -6821,7 +6951,7 @@ begin
   if jsonb_typeof(p_i) is distinct from 'object' then /*D40*/ return false; end if;
   v_tipo := case when jsonb_typeof(p_i -> 'tipo') = 'string' then p_i ->> 'tipo' end;
   v_permitidas := case v_tipo
-    when 'celda' then array['tipo', 'nodo', 'ancho', 'secundario', 'ayuda', 'nivel_ver', 'nivel_editar', 'alto', 'letra', 'enfasis', 'alineacion', 'posicion']
+    when 'celda' then array['tipo', 'nodo', 'ancho', 'secundario', 'ayuda', 'nivel_ver', 'nivel_editar', 'tono', 'alto', 'letra', 'enfasis', 'alineacion', 'posicion']
     when 'atajos' then array['tipo', 'nodo', 'columna', 'filas', 'ancho', 'alto', 'letra', 'enfasis', 'alineacion', 'posicion']
     when 'variante' then array['tipo', 'nodo', 'ancho', 'alto', 'letra', 'enfasis', 'alineacion', 'posicion']
     when 'interruptor' then array['tipo', 'nodo', 'efecto', 'ancho', 'alto', 'letra', 'enfasis', 'alineacion', 'posicion']
@@ -6850,6 +6980,11 @@ begin
     end if;
     if p_i ? 'nivel_editar' and (jsonb_typeof(p_i -> 'nivel_editar') = 'string' and (p_i ->> 'nivel_editar') ~ c_id) is not true then
       /*D47*/ return false;
+    end if;
+    -- El color propio de la celda (docs/GLOSARIO.md › «Color (del catálogo)»): la clave de un tono, que pisa al de su grupo sólo en la hoja. Que
+    -- exista en el catálogo es el §6 de `validar_diseno()`, no la forma.
+    if p_i ? 'tono' and (jsonb_typeof(p_i -> 'tono') = 'string' and (p_i ->> 'tono') ~ c_id) is not true then
+      /*D116*/ return false;
     end if;
     -- La ayuda son sus bloques (docs/GLOSARIO.md › «Bloque de la ayuda»), o la de antes: la tabla que se abre o un texto (con hasta 5 enlaces, cada
     -- uno con su título y su URL), no las dos. Que la URL sea `https://`, que la tabla y sus columnas existan y que una columna llene una celda que
@@ -9672,11 +9807,53 @@ COMMENT ON FUNCTION "public"."_fdo_tomar"("p_id" "uuid", "p_origen" "uuid", "p_e
 
 
 
+CREATE OR REPLACE FUNCTION "public"."_final_anotaciones_rellenar"() RETURNS integer
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare r record; v_en timestamptz; v_actor uuid; v_despues jsonb; v_lotes uuid[]; v_lote uuid; n integer := 0;
+begin
+  for r in
+    select k.id, k.vehiculo_id from public.cotizaciones k
+     where k.clase = 'final' and k.eliminado_en is null
+       and not exists (select 1 from public.cotizaciones_final_anotaciones a where a.cotizacion_id = k.id)
+     order by k.id
+  loop
+    v_lote := null;
+    select a.creado_en, a.actor_id, a.despues into v_en, v_actor, v_despues from public.actividad a
+     where a.tabla = 'cotizaciones' and a.registro_id = r.id::text and a.accion = 'cotizacion.final' order by a.id desc limit 1;
+    if v_en is not null then
+      v_lotes := array(select l.id from public.lotes_papelera l
+                        where l.tipo = 'cotizaciones' and l.creado_en = v_en and l.creado_por is not distinct from v_actor
+                          and (l.resumen ->> 'cantidad') is not distinct from (v_despues ->> 'preventas_a_papelera')
+                          and not exists (select 1 from public.cotizaciones x where x.lote_papelera_id = l.id and x.vehiculo_id is distinct from r.vehiculo_id)
+                        limit 2);
+      if cardinality(v_lotes) = 1 then
+        v_lote := v_lotes[1];
+      end if;
+    end if;
+    insert into public.cotizaciones_final_anotaciones (cotizacion_id, con_anotacion, lote_papelera_id) values (r.id, false, v_lote);
+    n := n + 1;
+  end loop;
+  return n;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_final_anotaciones_rellenar"() OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."_final_anotaciones_rellenar"() IS 'Anota las finales vivas sin anotación (marcadas antes de que existiera): con_anotacion = false y sólo el lote, si se identifica con certeza (el único lote de cotizaciones con el creado_en y el creado_por de su última actividad cotizacion.final, la misma cantidad que esa actividad dice y todas sus cotizaciones aún en él de su vehículo). Devuelve cuántas anotó. La llama la migración que crea la anotación; las pruebas, para ver qué hace. De nadie.';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."_final_aplicar"("c" "public"."cotizaciones", "p_tomadas" "uuid"[]) RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
-declare v_ids uuid[]; v_lote uuid; v_n int := 0; v_lead uuid; v_es_cliente boolean; v_tipo uuid; v_a_cliente boolean := false;
+declare
+  v_ids uuid[]; v_lote uuid; v_n int := 0; v_lead uuid; v_es_cliente boolean; v_tipo uuid; v_a_cliente boolean := false;
+  v_aprobada_anterior uuid; v_tipo_anterior uuid;
 begin
   -- 0. (4.26-1, P7 a) Una tomada con un comprobante vigente no se reemplaza: hay que anularlo antes. Quien llama ya tomó esas filas y emitir toma la misma
   --    fila de la cotización, así que no se cuela un comprobante entre esta mirada y los `update`. El texto no dice cuál (su serie y su número): el
@@ -9684,12 +9861,23 @@ begin
   if exists (select 1 from public.comprobantes cp where cp.cotizacion_id = any (p_tomadas) and cp.cotizacion_id <> c.id and cp.anulado_en is null) then
     raise exception 'La final actual tiene un comprobante vigente: anúlalo antes de marcar otra final.' using errcode = '23514';
   end if;
+  -- 0b. Las tomadas que bajan de final pierden su anotación: quitarlas ya no deshace nada (su lote, su aprobada y su lead son de antes de ésta).
+  delete from public.cotizaciones_final_anotaciones n where n.cotizacion_id = any (p_tomadas) and n.cotizacion_id <> c.id;
   -- 1. La final anterior baja a preventa sólo si se tomó en la pasada: por id, nunca por el vehículo (una final que se confirmó después da 23505 en el paso 2).
   update public.cotizaciones x set clase = 'preventa'
    where x.id = any (p_tomadas) and x.id <> c.id and x.clase = 'final' and x.eliminado_en is null;
-  -- 2. La cotización, final y pública (una final nunca es privada); una que ya lo es no se toca. La hermana deja de ser privada con ella.
-  update public.cotizaciones x set clase = 'final', privada = false where x.id = c.id and (x.clase <> 'final' or x.privada);
-  update public.cotizaciones x set privada = false where x.id = c.hermana_id and x.privada;
+  -- 2. La cotización, final y pública (una final nunca es privada), con el lead y el vehículo de `c` (marcar los completa si le faltaban): una sola sentencia,
+  --    una sola revisión. Una que ya está así no se toca. La hermana, por id, deja de ser privada con ella y recibe lo mismo (`trg_cotizaciones_hermanas`).
+  update public.cotizaciones x set clase = 'final', privada = false, lead_id = c.lead_id, vehiculo_id = c.vehiculo_id
+   where x.id = c.id and (x.clase <> 'final' or x.privada or x.lead_id is distinct from c.lead_id or x.vehiculo_id is distinct from c.vehiculo_id);
+  update public.cotizaciones x set privada = false, lead_id = c.lead_id, vehiculo_id = c.vehiculo_id
+   where x.id = c.hermana_id and (x.privada or x.lead_id is distinct from c.lead_id or x.vehiculo_id is distinct from c.vehiculo_id);
+  -- 2b. La final es la aprobada de su vehículo (con su primer resultado congelado), aunque quien marca no tenga `cotizaciones.aprobar`: gestionar finales alcanza.
+  --     El candado de la aprobada va después de los de las cotizaciones (el orden común: lead → vehículo → cotizaciones → aprobada).
+  --     La que era la aprobada, para la anotación: se lee con el candado tomado.
+  perform public._aprobada_candado(array[c.vehiculo_id]);
+  select a.cotizacion_id into v_aprobada_anterior from public.cotizaciones_aprobadas a where a.vehiculo_id = c.vehiculo_id;
+  perform public._aprobada_poner(c.vehiculo_id, c.id);
   -- 3. Las preventas tomadas (con la que bajó), a un lote de la papelera de quien marca, como `_cotizacion_a_papelera`. Una con comprobante (sólo anulados, por
   --    el paso 0) baja y queda viva: ninguna cotización con comprobante entra a la papelera (4.26-1, P7 a).
   v_ids := array(select x.id from public.cotizaciones x
@@ -9713,7 +9901,7 @@ begin
     end if;
   end if;
   -- 5. El lead, a cliente: al primer tipo activo de esa clase por orden y nombre (el orden de `_tipo_lead_por_defecto`), si no era de esa clase.
-  select t.clase = 'cliente' into v_es_cliente from public.leads l join public.tipos_lead t on t.id = l.tipo_lead_id where l.id = c.lead_id;
+  select t.clase = 'cliente', l.tipo_lead_id into v_es_cliente, v_tipo_anterior from public.leads l join public.tipos_lead t on t.id = l.tipo_lead_id where l.id = c.lead_id;
   if not coalesce(v_es_cliente, false) then
     select t.id into v_tipo from public.tipos_lead t where t.clase = 'cliente' and t.activo order by t.orden, t.nombre limit 1;
     if v_tipo is null then
@@ -9725,6 +9913,12 @@ begin
   -- 6. La actividad.
   perform public.registrar_actividad('cotizacion.final', 'cotizaciones', c.id::text, null,
     jsonb_build_object('vehiculo', c.vehiculo_id, 'preventas_a_papelera', v_n, 'lead_a_cliente', v_a_cliente));
+  -- 7. La anotación, para quitarla (`cotizacion_quitar_final`): el lote, la aprobada anterior (si era otra) y el tipo del lead si pasó a cliente. Una que ya era
+  --    final conserva la suya (marcarla otra vez no hace nada). Primero se mira y después se inserta: nunca `on conflict` en lo que se llama siempre.
+  if not exists (select 1 from public.cotizaciones_final_anotaciones n where n.cotizacion_id = c.id) then
+    insert into public.cotizaciones_final_anotaciones (cotizacion_id, lote_papelera_id, aprobada_anterior_id, lead_a_cliente, lead_tipo_anterior_id, creado_por)
+    values (c.id, v_lote, nullif(v_aprobada_anterior, c.id), v_a_cliente, case when v_a_cliente then v_tipo_anterior end, (select auth.uid()));
+  end if;
 end;
 $$;
 
@@ -9732,7 +9926,7 @@ $$;
 ALTER FUNCTION "public"."_final_aplicar"("c" "public"."cotizaciones", "p_tomadas" "uuid"[]) OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."_final_aplicar"("c" "public"."cotizaciones", "p_tomadas" "uuid"[]) IS 'Los efectos de marcar final, llamado con todo tomado (el lead, el vehículo y las cotizaciones p_tomadas): si otra tomada tiene un comprobante vigente, 23514 (4.26-1); la final anterior tomada baja a preventa, c pasa a final y pública (con su hermana), las preventas tomadas sin comprobante van a un lote de la papelera de quien llama (con uno anulado bajan y quedan vivas), el vehículo sin lead queda con el de c (con otro lead, 23514), el lead pasa al primer tipo activo de la clase cliente y la actividad. No toma candados y escribe cotizaciones sólo por id. De nadie: lo llama cotizacion_marcar_final (y el 4.25-1b, cotizacion_crear).';
+COMMENT ON FUNCTION "public"."_final_aplicar"("c" "public"."cotizaciones", "p_tomadas" "uuid"[]) IS 'Los efectos de marcar final, llamado con todo tomado (el lead, el vehículo y las cotizaciones p_tomadas): si otra tomada tiene un comprobante vigente, 23514 (4.26-1); las otras tomadas pierden su anotación; la final anterior tomada baja a preventa, c pasa a final y pública con el lead y el vehículo del registro c (marcar los completa) en una sentencia, y su hermana igual, y es la aprobada de su vehículo (_aprobada_candado y _aprobada_poner, con su primer resultado congelado), las preventas tomadas sin comprobante van a un lote de la papelera de quien llama (con uno anulado bajan y quedan vivas), el vehículo sin lead queda con el de c (con otro lead, 23514), el lead pasa al primer tipo activo de la clase cliente, la actividad y la anotación (cotizaciones_final_anotaciones: el lote, la aprobada anterior y el tipo anterior del lead; una que ya era final conserva la suya). No toma candados de filas y escribe cotizaciones sólo por id. De nadie: lo llama cotizacion_marcar_final (y el 4.25-1b, cotizacion_crear).';
 
 
 
@@ -15691,6 +15885,22 @@ $$;
 ALTER FUNCTION "public"."_papelera_solo_cotizaciones"("p_tipo" "public"."tipo_lote_papelera") OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."_patron_de_la_ficha"("p_texto" "text") RETURNS "text"
+    LANGUAGE "sql" IMMUTABLE PARALLEL SAFE
+    SET "search_path" TO ''
+    AS $$
+  select case
+    when char_length(btrim(coalesce(p_texto, ''), e' \t\r\n')) < 2 then null
+    else '%' || replace(replace(replace(
+           public._sin_tildes(rtrim(left(btrim(p_texto, e' \t\r\n'), 60), e' \t\r\n')),
+           '\', '\\'), '%', '\%'), '_', '\_') || '%'
+  end
+$$;
+
+
+ALTER FUNCTION "public"."_patron_de_la_ficha"("p_texto" "text") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."_personas_dominadas"("p_ids" "uuid"[]) RETURNS SETOF "uuid"
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
@@ -18865,6 +19075,57 @@ $$;
 ALTER FUNCTION "public"."_seguimiento_visibilidad"("p_valor" "jsonb") OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."_seguimientos_del_lead_que_coinciden"("p_lead" "uuid", "p_texto" "text", "p_antes_en" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_antes_id" "uuid" DEFAULT NULL::"uuid", "p_tamano" integer DEFAULT 20) RETURNS "uuid"[]
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_n int := public._acotar_pagina(p_tamano, 20, 50) + 1;
+  v_yo uuid := (select auth.uid());
+  v_patron text := public._patron_de_la_ficha(p_texto);
+  v_tipos uuid[];
+  -- La condición del `if` va a una variable: un `if` de plpgsql termina en el primer `then`.
+  v_ve boolean := v_yo is not null and v_patron is not null and p_lead is not null and public.puede_lead(p_lead, 'leads.ver');
+begin
+  if not v_ve then
+    return '{}'::uuid[];
+  end if;
+  -- Los tipos cuyo nombre coincide: una lista corta (un catálogo), leída antes de la consulta.
+  v_tipos := array(select t.id from public.tipos_seguimiento t where public._sin_tildes(t.nombre) like v_patron);
+  -- `union` (no `all`): uno mío y público llega por las dos ramas.
+  if p_antes_en is null then
+    return array(select u.id from (
+      (select s.id, s.ocurrido_en from public.seguimientos s
+        where s.lead_id = p_lead and s.usuario_id = v_yo and s.eliminado_en is null
+          and (public._sin_tildes(s.titulo) like v_patron or public._sin_tildes(s.detalle_texto) like v_patron or s.tipo_id = any (v_tipos))
+        order by s.ocurrido_en desc, s.id desc limit v_n)
+      union
+      (select s.id, s.ocurrido_en from public.seguimientos s
+        where s.lead_id = p_lead and s.visibilidad = 'publico' and s.eliminado_en is null
+          and (public._sin_tildes(s.titulo) like v_patron or public._sin_tildes(s.detalle_texto) like v_patron or s.tipo_id = any (v_tipos))
+        order by s.ocurrido_en desc, s.id desc limit v_n)) u
+      order by u.ocurrido_en desc, u.id desc limit v_n);
+  end if;
+  return array(select u.id from (
+    (select s.id, s.ocurrido_en from public.seguimientos s
+      where s.lead_id = p_lead and s.usuario_id = v_yo and s.eliminado_en is null
+        and (s.ocurrido_en, s.id) < (p_antes_en, p_antes_id)
+        and (public._sin_tildes(s.titulo) like v_patron or public._sin_tildes(s.detalle_texto) like v_patron or s.tipo_id = any (v_tipos))
+      order by s.ocurrido_en desc, s.id desc limit v_n)
+    union
+    (select s.id, s.ocurrido_en from public.seguimientos s
+      where s.lead_id = p_lead and s.visibilidad = 'publico' and s.eliminado_en is null
+        and (s.ocurrido_en, s.id) < (p_antes_en, p_antes_id)
+        and (public._sin_tildes(s.titulo) like v_patron or public._sin_tildes(s.detalle_texto) like v_patron or s.tipo_id = any (v_tipos))
+      order by s.ocurrido_en desc, s.id desc limit v_n)) u
+    order by u.ocurrido_en desc, u.id desc limit v_n);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."_seguimientos_del_lead_que_coinciden"("p_lead" "uuid", "p_texto" "text", "p_antes_en" timestamp with time zone, "p_antes_id" "uuid", "p_tamano" integer) OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."_sin_tildes"("p_texto" "text") RETURNS "text"
     LANGUAGE "sql" IMMUTABLE STRICT PARALLEL SAFE
     SET "search_path" TO ''
@@ -20085,14 +20346,15 @@ CREATE OR REPLACE FUNCTION "public"."_tonos_del_diseno"("p_diseno" "jsonb") RETU
     SET "search_path" TO ''
     AS $_$
   select coalesce(jsonb_path_query_array(p_diseno, '$.cabecera.tono'), '[]'::jsonb)
-      || coalesce(jsonb_path_query_array(p_diseno, '$.secciones[*].tono'), '[]'::jsonb);
+      || coalesce(jsonb_path_query_array(p_diseno, '$.secciones[*].tono'), '[]'::jsonb)
+      || coalesce(jsonb_path_query_array(p_diseno, '$.secciones[*].items[*].tono'), '[]'::jsonb);
 $_$;
 
 
 ALTER FUNCTION "public"."_tonos_del_diseno"("p_diseno" "jsonb") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."_tonos_del_diseno"("p_diseno" "jsonb") IS 'Las claves de tono que nombra un diseño de la hoja: el de su cabecera y el de cada sección (los de las celdas salen de los grupos de la fórmula, _tonos_de_grupos). Inmutable: la indexa formulas_tonos_del_diseno_idx. De nadie; la llaman _tono_en_uso y _preparar_publicacion.';
+COMMENT ON FUNCTION "public"."_tonos_del_diseno"("p_diseno" "jsonb") IS 'Las claves de tono que nombra un diseño de la hoja: el de su cabecera, el de cada sección y el de cada celda (los de los grupos, _tonos_de_grupos). Inmutable: la indexa formulas_tonos_del_diseno_idx (cambiarla pide su reindex en la misma migración). De nadie; la llaman _tono_en_uso y _preparar_publicacion.';
 
 
 
@@ -21144,6 +21406,8 @@ CREATE OR REPLACE FUNCTION "public"."_vehiculo_resumen"("v" "public"."vehiculos"
     'id', v.id, 'numero', v.numero, 'titulo', v.titulo, 'actualizado_en', v.actualizado_en,
     'origen_id', v.origen_id, 'origen_nombre', (select o.nombre from public.origenes o where o.id = v.origen_id),
     'portada', (select i.ruta_miniatura from public.vehiculos_imagenes i where i.vehiculo_id = v.id and i.es_portada limit 1),
+    'situacion', v.situacion,
+    'fase', (select jsonb_build_object('nombre', f.nombre, 'color', f.color) from public.fases f where f.id = v.fase_id),
     'editable', public.puede_vehiculo(v.id, 'vehiculos.editar'));
 $$;
 
@@ -25680,10 +25944,7 @@ begin
   if k.anulado_en is not null then
     raise exception 'Este comprobante ya estaba anulado.' using errcode = 'PT409';
   end if;
-  update public.comprobantes cp set anulado_por = (select auth.uid()), anulado_en = now(), motivo_anulacion = v_motivo
-   where cp.id = k.id
-  returning cp.anulado_en into v_en;
-  perform public.registrar_actividad('comprobante.anulado', 'comprobantes', k.id::text, null, jsonb_build_object('serie', k.serie, 'numero', k.numero));
+  v_en := public._comprobante_anular_nucleo(k.id, v_motivo);
   return jsonb_build_object('id', k.id, 'anulado_en', v_en);
 end;
 $$;
@@ -25692,7 +25953,7 @@ $$;
 ALTER FUNCTION "public"."comprobante_anular"("p_comprobante" "uuid", "p_motivo" "text") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."comprobante_anular"("p_comprobante" "uuid", "p_motivo" "text") IS 'Anula un comprobante (4.26-1): cotizaciones.comprobantes.emitir (P5 a); ver su cotización (si no, 42501); motivo de 1 a 500 caracteres (22023, hint motivo); uno ya anulado da PT409. El número no vuelve: la serie sigue. Devuelve {id, anulado_en}.';
+COMMENT ON FUNCTION "public"."comprobante_anular"("p_comprobante" "uuid", "p_motivo" "text") IS 'Anula un comprobante (4.26-1): cotizaciones.comprobantes.emitir (P5 a); ver su cotización (si no, 42501); motivo de 1 a 500 caracteres (22023, hint motivo); uno ya anulado da PT409. El update y la actividad, en _comprobante_anular_nucleo (lo comparte quitar la final). El número no vuelve: la serie sigue. Devuelve {id, anulado_en}.';
 
 
 
@@ -26338,6 +26599,7 @@ declare
   v_ver_ant boolean;
   v_anterior jsonb := null;
   v_version timestamptz;
+  v_final uuid;
 begin
   perform public.assert_activo();
   -- Ver, y el permiso del origen, antes de tomar nada: quien no puede recibe 42501 sin esperar.
@@ -26375,6 +26637,14 @@ begin
     raise exception 'Al aprobarla deja de ser privada.' using errcode = '22023', hint = 'privada';
   end if;
   perform public._aprobada_candado(array[k.vehiculo_id]);
+  -- La final es la aprobada de su vehículo: con una final viva y no inválida, otra no se aprueba. Después del candado de la aprobada (marcar y quitar la final lo
+  -- toman), en su propia sentencia: quien esperaba lee lo confirmado. Por cotizaciones_vehiculo_creado_idx.
+  select x.id into v_final from public.cotizaciones x
+   where x.vehiculo_id = k.vehiculo_id and x.clase = 'final' and x.eliminado_en is null and x.estado <> 'invalida' and x.id <> k.id
+   limit 1;
+  if v_final is not null then
+    raise exception 'La final es la aprobada de este vehículo.' using errcode = '23514', hint = 'hay_final';
+  end if;
 
   select a.cotizacion_id into v_ant from public.cotizaciones_aprobadas a where a.vehiculo_id = k.vehiculo_id;
   if found and v_ant.cotizacion_id = k.id then
@@ -26411,7 +26681,7 @@ $$;
 ALTER FUNCTION "public"."cotizacion_aprobar"("p_cotizacion" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_hacerla_publica" boolean) OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."cotizacion_aprobar"("p_cotizacion" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_hacerla_publica" boolean) IS 'Aprueba una cotización: pasa a ser la aprobada de su vehículo y la anterior deja de serlo (una por vehículo). Pide ver (42501, también si no existe o está en la papelera) y cotizaciones.aprobar de su origen (42501); sin vehículo 22023 (hint vehiculo); inválida 23514; la versión de esa cotización (PT409); una privada sin p_hacerla_publica, 22023 (hint privada). No mueve su versión ni escribe cotizaciones, salvo una privada: con p_hacerla_publica la hace pública con su hermana (la versión sube y queda su revisión). Deja cotizacion.aprobada en la actividad. Candados: vehículo (for key share), la cotización y su hermana por id (for no key update) y el de la aprobada. {cotizacion: {id, numero, actualizado_en}, anterior: {id, numero, actualizado_en} | null} (la anterior sólo si quien llama la ve, la aprueba y sigue activa).';
+COMMENT ON FUNCTION "public"."cotizacion_aprobar"("p_cotizacion" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_hacerla_publica" boolean) IS 'Aprueba una cotización: pasa a ser la aprobada de su vehículo y la anterior deja de serlo (una por vehículo). Pide ver (42501, también si no existe o está en la papelera) y cotizaciones.aprobar de su origen (42501); sin vehículo 22023 (hint vehiculo); inválida 23514; la versión de esa cotización (PT409); una privada sin p_hacerla_publica, 22023 (hint privada). Con una final viva y no inválida en el vehículo, otra no se aprueba: 23514 hint hay_final («La final es la aprobada de este vehículo.»), mirado después del candado de la aprobada; aprobar la propia final no cambia nada. No mueve su versión ni escribe cotizaciones, salvo una privada: con p_hacerla_publica la hace pública con su hermana (la versión sube y queda su revisión). Deja cotizacion.aprobada en la actividad. Candados: vehículo (for key share), la cotización y su hermana por id (for no key update) y el de la aprobada. {cotizacion: {id, numero, actualizado_en}, anterior: {id, numero, actualizado_en} | null} (la anterior sólo si quien llama la ve, la aprueba y sigue activa).';
 
 
 
@@ -27489,7 +27759,95 @@ COMMENT ON FUNCTION "public"."cotizacion_favorito_poner"("p_cotizacion" "uuid", 
 
 
 
-CREATE OR REPLACE FUNCTION "public"."cotizacion_guardar"("p_id" "uuid", "p_intento" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text", "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean DEFAULT NULL::boolean) RETURNS "jsonb"
+CREATE OR REPLACE FUNCTION "public"."cotizacion_final_efectos"("p_cotizacion" "uuid", "p_lead" "uuid" DEFAULT NULL::"uuid", "p_vehiculo" "uuid" DEFAULT NULL::"uuid") RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  c record;
+  v_yo uuid := (select auth.uid());
+  v_lead uuid; v_vehiculo uuid; v_n integer; v_lead_a_cliente boolean; v_con_comprobante boolean;
+  v_con_anotacion boolean; v_lote uuid; v_aprobada_anterior uuid; v_paso_a_cliente boolean;
+  v_lead_a_prospecto boolean := false; v_comprobante jsonb; v_aprobada bigint;
+begin
+  perform public.assert_activo();
+  -- Lo que no se ve da lo mismo que lo inexistente.
+  select x.id, x.origen_id, x.clase, x.lead_id, x.vehiculo_id, x.hermana_id into c
+    from public.cotizaciones x where x.id = p_cotizacion and x.eliminado_en is null;
+  if not found or not public.puede_cotizacion(p_cotizacion, 'cotizaciones.ver') then
+    raise exception 'No tienes acceso a esta cotización.' using errcode = '42501';
+  end if;
+  if not public.tiene_permiso('cotizaciones.final.gestionar', c.origen_id) then
+    raise exception 'No tienes permiso para gestionar la final.' using errcode = '42501';
+  end if;
+
+  if c.clase = 'preventa' then
+    -- El lead y el vehículo con que quedaría: los suyos o, si le faltan, los elegidos que quien mira puede usar.
+    v_lead := coalesce(c.lead_id, case when public.puede_actuar_lead(p_lead, 'leads.editar') then p_lead end);
+    v_vehiculo := coalesce(c.vehiculo_id, case when public.puede_vehiculo(p_vehiculo, 'vehiculos.ver') then p_vehiculo end);
+    -- Las que irían a la papelera: las demás vivas del vehículo (la final de antes baja y va con ellas) y la hermana, sin comprobante; las que quien mira ve,
+    -- acotadas (cotizaciones_vehiculo_creado_idx y la PK).
+    select count(*) into v_n from (
+      select 1 from public.cotizaciones x
+       where v_vehiculo is not null and (x.vehiculo_id = v_vehiculo or x.id = c.hermana_id) and x.id <> c.id and x.eliminado_en is null
+         and public.puede_cotizacion(x.id, 'cotizaciones.ver')
+         and not exists (select 1 from public.comprobantes k where k.cotizacion_id = x.id)
+       limit 101) q;
+    -- Otra del vehículo con comprobante vigente: marcar la rechaza hasta anularlo.
+    v_con_comprobante := exists (
+      select 1 from public.cotizaciones x
+        join public.comprobantes k on k.cotizacion_id = x.id and k.anulado_en is null
+       where x.vehiculo_id = v_vehiculo and x.id <> c.id and x.eliminado_en is null and public.puede_cotizacion(x.id, 'cotizaciones.ver'));
+    if v_lead is not null and public.puede_lead(v_lead, 'leads.ver') then
+      select t.clase <> 'cliente' into v_lead_a_cliente from public.leads l join public.tipos_lead t on t.id = l.tipo_lead_id where l.id = v_lead;
+    end if;
+    return jsonb_build_object('clase', 'preventa', 'origen_id', c.origen_id, 'lead_id', v_lead, 'vehiculo_id', v_vehiculo, 'preventas', least(v_n, 100), 'hay_mas', v_n > 100,
+                              'lead_a_cliente', coalesce(v_lead_a_cliente, false), 'otra_con_comprobante', v_con_comprobante);
+  end if;
+
+  -- Una final: lo que quitarla deshace, según su anotación. Quitarla pide además poder editar a su lead (como `cotizacion_quitar_final`): se dice al abrir.
+  if c.lead_id is not null and not public.puede_actuar_lead(c.lead_id, 'leads.editar') then
+    raise exception 'Para quitar la final necesitas poder editar a su lead. Pídeselo a quien lo atiende.' using errcode = '42501';
+  end if;
+  select n.con_anotacion, n.lote_papelera_id, n.aprobada_anterior_id, n.lead_a_cliente into v_con_anotacion, v_lote, v_aprobada_anterior, v_paso_a_cliente
+    from public.cotizaciones_final_anotaciones n where n.cotizacion_id = c.id;
+  -- El lote cuenta sólo si sigue pendiente.
+  select l.id into v_lote from public.lotes_papelera l where l.id = v_lote and l.restaurado_en is null and l.purgado_en is null;
+  -- Como al restaurar: las privadas ajenas vuelven sin contarse (cotizaciones_lote_papelera_idx, a lo sumo 200 por lote).
+  select count(*) into v_n from (
+    select 1 from public.cotizaciones x
+     where x.lote_papelera_id = v_lote and x.eliminado_en is not null
+       and (not x.privada or x.creado_por = v_yo or public.tiene_permiso('cotizaciones.privadas.ver', x.origen_id))
+     limit 101) q;
+  -- El lead vuelve si marcar lo pasó a cliente, sigue cliente y no tiene otra final viva (cotizaciones_lead_creado_idx).
+  if coalesce(v_paso_a_cliente, false) and public.puede_lead(c.lead_id, 'leads.ver') then
+    select t.clase = 'cliente' into v_lead_a_prospecto from public.leads l join public.tipos_lead t on t.id = l.tipo_lead_id where l.id = c.lead_id;
+    v_lead_a_prospecto := coalesce(v_lead_a_prospecto, false) and not exists (
+      select 1 from public.cotizaciones x where x.lead_id = c.lead_id and x.clase = 'final' and x.eliminado_en is null and x.id <> c.id);
+  end if;
+  select jsonb_build_object('serie', k.serie, 'numero', k.numero) into v_comprobante
+    from public.comprobantes k where k.cotizacion_id = c.id and k.anulado_en is null;
+  -- La aprobada anterior, si volvería a serlo: viva (o por volver del lote), del vehículo, no inválida, pública y que quien mira ve.
+  select x.numero into v_aprobada from public.cotizaciones x
+   where x.id = v_aprobada_anterior and x.vehiculo_id = c.vehiculo_id and x.estado <> 'invalida' and not x.privada
+     and ((x.eliminado_en is null and public.puede_cotizacion(x.id, 'cotizaciones.ver'))
+          or (x.lote_papelera_id = v_lote and case public.alcance_de('cotizaciones.ver', x.origen_id)
+                when 'todos' then true when 'propios' then x.creado_por = v_yo or public.en_cartera(x.lead_id) else false end));
+  return jsonb_build_object('clase', 'final', 'origen_id', c.origen_id, 'lead_id', c.lead_id, 'vehiculo_id', c.vehiculo_id, 'preventas', least(v_n, 100), 'hay_mas', v_n > 100,
+                            'lead_a_prospecto', v_lead_a_prospecto, 'comprobante', v_comprobante, 'aprobada', v_aprobada,
+                            'sin_anotacion', not coalesce(v_con_anotacion, false));
+end;
+$$;
+
+
+ALTER FUNCTION "public"."cotizacion_final_efectos"("p_cotizacion" "uuid", "p_lead" "uuid", "p_vehiculo" "uuid") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."cotizacion_final_efectos"("p_cotizacion" "uuid", "p_lead" "uuid", "p_vehiculo" "uuid") IS 'Lo que hará marcar (una preventa) o quitar (una final) la final, para decirlo antes de confirmar. Sólo lee; pide ver la cotización y cotizaciones.final.gestionar del origen, y en una final poder editar a su lead (42501). Preventa: {clase, origen_id, lead_id, vehiculo_id (los suyos o los pedidos que quien mira puede usar), preventas (≤ 100, con hay_mas: las que irían a la papelera, de las que ve), lead_a_cliente, otra_con_comprobante}. Final: {clase, origen_id, lead_id, vehiculo_id, preventas (las del lote que volverían), hay_mas, lead_a_prospecto, comprobante {serie, numero} | null (el vigente, que se anularía), aprobada (el número de la que volvería a serlo) | null, sin_anotacion}. No decide nada: cotizacion_marcar_final y cotizacion_quitar_final vuelven a mirar. docs/COTIZADOR.md › «Marcar final».';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."cotizacion_guardar"("p_id" "uuid", "p_intento" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text", "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean DEFAULT NULL::boolean, "p_lead" "uuid" DEFAULT NULL::"uuid") RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -27508,30 +27866,58 @@ declare
   v_modo jsonb;
   v_visibles text[]; v_editables jsonb; v_ctx jsonb;
   v_k text; v_ent jsonb; v_res jsonb; v_total_base numeric;
-  -- Lo fija `cotizacion_guardar_en_par`: con él, el vehículo de una hermana cambia (cambia el de las dos en la misma transacción).
+  -- Lo fija `cotizacion_guardar_en_par`: con él, el vehículo y el lead de una hermana cambian (cambian los de las dos en la misma transacción).
   v_par jsonb := nullif(current_setting('importadora.en_par', true), '')::jsonb;
   v_def jsonb; v_par_nodo text; v_par_etiqueta text; v_tope int;
+  v_cambia_lead boolean; v_leads uuid[]; v_l uuid;
+  -- Lo fija `cotizacion_restaurar_revision`: {revision, huella}. Con él, la huella del intento es la de restaurar y la revisión marca qué restauró.
+  v_rest jsonb := nullif(current_setting('importadora.restaurar', true), '')::jsonb;
 begin
   perform public.assert_activo();
   if p_id is null or p_intento is null then
     raise exception 'Faltan el identificador de la cotización y el del guardado.' using errcode = '22023';
   end if;
 
-  -- Sin candado: sólo para saber qué vehículo hay que tomar antes que la cotización.
-  select x.origen_id, x.clase, x.vehiculo_id, x.hermana_id into c0 from public.cotizaciones x where x.id = p_id and x.eliminado_en is null;
+  -- Sin candado: sólo para saber qué lead y qué vehículo hay que tomar antes que la cotización.
+  select x.origen_id, x.clase, x.vehiculo_id, x.hermana_id, x.lead_id into c0 from public.cotizaciones x where x.id = p_id and x.eliminado_en is null;
   if not found then
     raise exception 'No tienes acceso a esta cotización.' using errcode = '42501';
   end if;
-  -- Quien no la ve recibe lo mismo que si no existiera, antes del vehículo, del candado, del intento, de la versión y del título (4-34).
+  -- Quien no la ve recibe lo mismo que si no existiera, antes del lead, del vehículo, del candado, del intento, de la versión y del título (4-34).
   if not public._cotizacion_puede_guardar(p_id, c0.clase, c0.origen_id) then
     raise exception 'No tienes acceso a esta cotización.' using errcode = '42501';
   end if;
+  -- Una final no se edita: primero se le quita la final (`cotizacion_quitar_final`). Después del permiso (quien no puede guardarla recibe lo de lo
+  -- inexistente: el rechazo no sirve de sonda) y antes de los candados, del intento y de la versión. Cubre el lead, el vehículo, lo tipeado y el título.
+  if c0.clase = 'final' then
+    raise exception 'Es la final: quítale la final para editarla.' using errcode = '23514', hint = 'final_bloqueada';
+  end if;
 
-  -- El vehículo: sólo cambia el de una preventa y nunca se quita. Lo que se pide se valida antes de tomar nada.
-  if p_vehiculo is distinct from c0.vehiculo_id then
-    if c0.clase = 'final' then
-      raise exception 'Una cotización final no cambia de vehículo.' using errcode = '22023', hint = 'vehiculo';
+  -- El lead: nulo no lo toca (quitar no existe); otro lo pone o lo cambia (una final ya salió arriba). Lo que se pide se valida antes de tomar nada. La
+  -- condición va a una variable: un `if` termina en el primer `then`.
+  v_cambia_lead := p_lead is not null and p_lead is distinct from c0.lead_id;
+  if v_cambia_lead then
+    -- Las hermanas comparten el lead: el de una se cambia con el de la otra (`cotizacion_guardar_en_par`).
+    if c0.hermana_id is not null and v_par is null then
+      raise exception 'El lead de una cotización en par se cambia con su hermana.' using errcode = '22023', detail = 'lead_de_la_hermana', hint = 'lead';
     end if;
+    if not public.puede_lead(p_lead, 'leads.ver') then
+      raise exception 'No encontramos ese lead o ya no lo ves.' using errcode = '22023', hint = 'lead';
+    end if;
+    -- El actual y el nuevo, en orden de id, antes que el vehículo y la cotización (el orden común: lead → vehículo → cotización → aprobada).
+    v_leads := array(select distinct x from unnest(array[c0.lead_id, p_lead]) x where x is not null order by 1);
+    foreach v_l in array v_leads loop
+      perform 1 from public.leads l where l.id = v_l for key share;
+    end loop;
+    -- Con el candado, otra vez: la papelera toma el lead `for update`, así que quien esperaba lo ve ya enviado (o fuera de su vista).
+    perform 1 from public.leads l where l.id = p_lead and l.eliminado_en is null;
+    if not found or not public.puede_lead(p_lead, 'leads.ver') then
+      raise exception 'No encontramos ese lead o ya no lo ves.' using errcode = '22023', hint = 'lead';
+    end if;
+  end if;
+
+  -- El vehículo: sólo cambia el de una preventa (una final ya salió arriba) y nunca se quita. Lo que se pide se valida antes de tomar nada.
+  if p_vehiculo is distinct from c0.vehiculo_id then
     -- Las hermanas comparten el vehículo: el de una se cambia con el de la otra (`cotizacion_guardar_en_par`).
     if c0.hermana_id is not null and v_par is null then
       raise exception 'El vehículo de una cotización en par se cambia con su hermana.' using errcode = '22023', detail = 'vehiculo_de_la_hermana', hint = 'vehiculo';
@@ -27557,18 +27943,26 @@ begin
   if not found then
     raise exception 'No tienes acceso a esta cotización.' using errcode = '42501';
   end if;
-  -- Si mientras esperaba le cambiaron el vehículo, los candados de arriba son de otro vehículo. No hace falta una comprobación aparte: cualquier cambio de la fila mueve su versión
-  -- (`cotizacion_version()`), así que quien la tenía en pantalla recibe el conflicto de la versión más abajo, y el repetido de un intento ya guardado no mira candados.
+  -- Si mientras esperaba le cambiaron el vehículo o el lead, los candados de arriba son de otros. No hace falta una comprobación aparte: cualquier cambio de la
+  -- fila mueve su versión (`cotizacion_version()`), así que quien la tenía en pantalla recibe el conflicto de la versión más abajo, y el repetido de un intento
+  -- ya guardado no mira candados.
 
   -- El permiso con la fila tomada (la clase o el alcance pudieron cambiar mientras esperaba).
   if not public._cotizacion_puede_guardar(p_id, c.clase, c.origen_id) then
     raise exception 'No tienes acceso a esta cotización.' using errcode = '42501';
   end if;
+  -- Con la fila tomada, otra vez: la marcaron final mientras esperaba. Antes del intento: un guardado que se confirmó antes de marcarla también da esto (lo
+  -- guardado está; recargar lo muestra).
+  if c.clase = 'final' then
+    raise exception 'Es la final: quítale la final para editarla.' using errcode = '23514', hint = 'final_bloqueada';
+  end if;
 
-  -- El intento: la misma persona con los mismos datos recibe lo guardado; otros datos, un error claro.
-  v_huella := md5(jsonb_build_object('version', to_char(p_actualizado_en_esperado at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US'), 'entradas', p_entradas, 'modo', p_modo_tc,
-                                     'titulo', p_titulo, 'notas', p_notas, 'vehiculo', p_vehiculo, 'ver_total_bs', p_ver_total_bs,
-                                     'titulo_manual', p_titulo_manual)::text);
+  -- El intento: la misma persona con los mismos datos recibe lo guardado; otros datos, un error claro. El lead entra a la huella sólo si llega: la de un guardado
+  -- sin lead no cambia. Al restaurar, la huella es la de restaurar (la revisión y la versión), no la de lo que se armó.
+  v_huella := coalesce(v_rest ->> 'huella', md5((jsonb_build_object('version', to_char(p_actualizado_en_esperado at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US'), 'entradas', p_entradas, 'modo', p_modo_tc,
+                                      'titulo', p_titulo, 'notas', p_notas, 'vehiculo', p_vehiculo, 'ver_total_bs', p_ver_total_bs,
+                                      'titulo_manual', p_titulo_manual)
+                   || case when p_lead is not null then jsonb_build_object('lead', p_lead) else '{}'::jsonb end)::text));
   select * into r from public.cotizaciones_revisiones x where x.cotizacion_id = p_id and x.intento = p_intento;
   if found then
     if r.usuario_id is distinct from v_yo or r.huella is distinct from v_huella then
@@ -27627,7 +28021,7 @@ begin
   v_nuevo_veh := case when p_vehiculo is distinct from c.vehiculo_id then p_vehiculo end;
   select * into a from public._cotizacion_armar(p_entradas, p_id, null, v_nuevo_veh);
   v_modo := public._cotizacion_modo(c.formula_id, p_modo_tc);
-  -- «Ver total Bs»: contra el diseño de SU versión, como el modo (una final también lo cambia).
+  -- «Ver total Bs»: contra el diseño de SU versión, como el modo.
   perform public._cotizacion_ver_total_bs(c.formula_id, p_ver_total_bs);
 
   -- Lo que se ve y lo que se edita, y la revisión de lo tipeado (la misma de `cotizacion_evaluar()` y `cotizacion_crear()`).
@@ -27648,14 +28042,16 @@ begin
   -- Nada cambió: no se escribe (ni la versión ni la revisión).
   if c.valores is not distinct from (v_res -> 'valores') and c.fuentes is not distinct from coalesce(v_res -> 'fuentes', '{}'::jsonb) and c.totales is not distinct from (v_res -> 'totales')
      and c.total_base = v_total_base and c.modo_tc is not distinct from p_modo_tc and c.titulo is not distinct from v_titulo and c.titulo_manual = v_manual and c.notas is not distinct from v_notas
-     and c.vehiculo_id is not distinct from p_vehiculo and c.ver_total_bs is not distinct from p_ver_total_bs then
+     and c.vehiculo_id is not distinct from p_vehiculo and c.ver_total_bs is not distinct from p_ver_total_bs and (p_lead is null or c.lead_id = p_lead) then
     return public._cotizacion_respuesta(c, v_ctx) || jsonb_build_object('repetido', false);
   end if;
 
-  perform set_config('importadora.guardado', jsonb_build_object('intento', p_intento, 'huella', v_huella)::text, true);
+  perform set_config('importadora.guardado', jsonb_build_object('intento', p_intento, 'huella', v_huella, 'restaura', v_rest -> 'revision')::text, true);
+  -- El lead: la copia de la aprobada (`cotizaciones_aprobadas.lead_id`) la refresca `trg_cotizaciones_aprobadas_al_confirmar`, en esta misma transacción.
   update public.cotizaciones x
      set valores = v_res -> 'valores', fuentes = coalesce(v_res -> 'fuentes', '{}'::jsonb), totales = v_res -> 'totales', total_base = v_total_base,
-         modo_tc = p_modo_tc, titulo = v_titulo, titulo_manual = v_manual, notas = v_notas, vehiculo_id = p_vehiculo, ver_total_bs = p_ver_total_bs
+         modo_tc = p_modo_tc, titulo = v_titulo, titulo_manual = v_manual, notas = v_notas, vehiculo_id = p_vehiculo, ver_total_bs = p_ver_total_bs,
+         lead_id = coalesce(p_lead, x.lead_id)
    where x.id = p_id
    returning * into c;
   perform set_config('importadora.guardado', '', true);
@@ -27664,14 +28060,14 @@ begin
 end $$;
 
 
-ALTER FUNCTION "public"."cotizacion_guardar"("p_id" "uuid", "p_intento" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text", "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean) OWNER TO "postgres";
+ALTER FUNCTION "public"."cotizacion_guardar"("p_id" "uuid", "p_intento" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text", "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean, "p_lead" "uuid") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."cotizacion_guardar"("p_id" "uuid", "p_intento" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text", "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean) IS 'Guarda una cotización calculada en la base con SU versión de la fórmula y SUS tipos de cambio; lo que quien guarda no ve ni edita se conserva de lo guardado. Versión esperada (PT409), intento idempotente y devuelve lo que quien llama ve (_cotizacion_respuesta) con repetido. «Ver total Bs» (p_ver_total_bs, sin valor por omisión: el estado entero de lo que se edita) se valida contra el diseño de SU versión (_cotizacion_ver_total_bs). El título (T307): manual si trae texto y p_titulo_manual no es falso (nulo = manual si trae texto; sin vehículo, el texto es manual; más de 120: 22023 detail titulo_largo); si no, el del vehículo que queda, cortado a 120; sin vehículo y sin título, 22023 hint titulo. docs/COTIZADOR.md › «Cómo se guarda (4.10-3)».';
+COMMENT ON FUNCTION "public"."cotizacion_guardar"("p_id" "uuid", "p_intento" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text", "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean, "p_lead" "uuid") IS 'Guarda una cotización calculada en la base con SU versión de la fórmula y SUS tipos de cambio; lo que quien guarda no ve ni edita se conserva de lo guardado. Versión esperada (PT409), intento idempotente y devuelve lo que quien llama ve (_cotizacion_respuesta) con repetido. Una final no se guarda: 23514 hint final_bloqueada («Es la final: quítale la final para editarla.»), después del permiso (42501 primero) y antes de los candados, del intento y de la versión, y otra vez con la fila tomada. «Ver total Bs» (p_ver_total_bs, sin valor por omisión: el estado entero de lo que se edita) se valida contra el diseño de SU versión (_cotizacion_ver_total_bs). El título (T307): manual si trae texto y p_titulo_manual no es falso (nulo = manual si trae texto; sin vehículo, el texto es manual; más de 120: 22023 detail titulo_largo); si no, el del vehículo que queda, cortado a 120; sin vehículo y sin título, 22023 hint titulo. El lead (p_lead, nulo = no se toca; quitar no existe): ponerlo o cambiarlo y, en una hermana, sólo con guardar en par (22023 detail lead_de_la_hermana); visible con leads.ver y vivo, antes y después de su candado (si no, 22023 hint lead); candados: los leads (el actual y el nuevo, por id) → los vehículos → la cotización; la copia de la aprobada la refresca su trigger al confirmar. Restaurar una revisión escribe por aquí: fija importadora.restaurar ({revision, huella}), que da la huella del intento y la marca restaura_revision de la revisión. docs/COTIZADOR.md › «Cómo se guarda (4.10-3)».';
 
 
 
-CREATE OR REPLACE FUNCTION "public"."cotizacion_guardar_en_par"("p_ids" "uuid"[], "p_intentos" "uuid"[], "p_actualizados_en_esperados" timestamp with time zone[], "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text"[], "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean DEFAULT NULL::boolean) RETURNS "jsonb"
+CREATE OR REPLACE FUNCTION "public"."cotizacion_guardar_en_par"("p_ids" "uuid"[], "p_intentos" "uuid"[], "p_actualizados_en_esperados" timestamp with time zone[], "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text"[], "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean DEFAULT NULL::boolean, "p_lead" "uuid" DEFAULT NULL::"uuid") RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -27679,6 +28075,7 @@ declare
   v_a uuid := p_ids[1]; v_b uuid := p_ids[2];
   v_ok boolean; a0 record; b0 record; v_vehiculos uuid[]; v_v uuid; v_primera int; v_i int; v_id uuid;
   r jsonb[] := array[null, null]::jsonb[]; v_m text;
+  v_leads uuid[]; v_l uuid;
 begin
   perform public.assert_activo();
   v_ok := coalesce(array_length(p_ids, 1), 0) = 2 and v_a is not null and v_b is not null and v_a <> v_b
@@ -27690,7 +28087,7 @@ begin
   perform public._entradas_en_par(p_entradas);
 
   -- Sin candado, quién guarda (quien no la ve recibe lo mismo que si no existiera) y que sean hermanas entre sí; antes de cualquier candado.
-  select x.origen_id, x.clase, x.vehiculo_id, x.hermana_id into a0 from public.cotizaciones x where x.id = v_a and x.eliminado_en is null;
+  select x.origen_id, x.clase, x.vehiculo_id, x.hermana_id, x.lead_id into a0 from public.cotizaciones x where x.id = v_a and x.eliminado_en is null;
   v_ok := found and public._cotizacion_puede_guardar(v_a, a0.clase, a0.origen_id);
   if v_ok is not true then
     raise exception 'No tienes acceso a esta cotización.' using errcode = '42501';
@@ -27705,8 +28102,14 @@ begin
     raise exception 'Esas cotizaciones no son hermanas.' using errcode = '22023', detail = 'no_son_hermanas', hint = 'ids';
   end if;
 
-  -- El orden de candados: los vehículos (el actual y el nuevo) en orden de id, después las dos cotizaciones en orden de id. `cotizacion_guardar` los vuelve a tomar
-  -- sin esperar.
+  -- El orden de candados: los leads (el actual y el nuevo) en orden de id, los vehículos (el actual y el nuevo) en orden de id, y después las dos cotizaciones
+  -- en orden de id. `cotizacion_guardar` los vuelve a tomar sin esperar (y valida el lead y el vehículo con ellos tomados). Las hermanas comparten el lead.
+  if p_lead is not null and p_lead is distinct from a0.lead_id and public.puede_lead(p_lead, 'leads.ver') then
+    v_leads := array(select distinct x from unnest(array[a0.lead_id, p_lead]) x where x is not null order by 1);
+    foreach v_l in array v_leads loop
+      perform 1 from public.leads l where l.id = v_l for key share;
+    end loop;
+  end if;
   if p_vehiculo is distinct from a0.vehiculo_id and p_vehiculo is not null and public.puede_vehiculo(p_vehiculo, 'vehiculos.ver') then
     v_vehiculos := array(select distinct x from unnest(array[a0.vehiculo_id, p_vehiculo]) x where x is not null order by 1);
     foreach v_v in array v_vehiculos loop
@@ -27734,7 +28137,7 @@ begin
     v_id := p_ids[v_i];
     begin
       r[v_i] := public.cotizacion_guardar(v_id, p_intentos[v_i], p_actualizados_en_esperados[v_i], p_entradas -> (v_i - 1), p_modo_tc, p_titulo, p_notas[v_i],
-                                          p_vehiculo, p_ver_total_bs, p_titulo_manual);
+                                          p_vehiculo, p_ver_total_bs, p_titulo_manual, p_lead);
     exception when sqlstate 'PT409' then
       get stacked diagnostics v_m = message_text;
       raise exception using errcode = 'PT409', message = v_m, hint = v_id::text;
@@ -27746,10 +28149,10 @@ begin
 end $$;
 
 
-ALTER FUNCTION "public"."cotizacion_guardar_en_par"("p_ids" "uuid"[], "p_intentos" "uuid"[], "p_actualizados_en_esperados" timestamp with time zone[], "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text"[], "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean) OWNER TO "postgres";
+ALTER FUNCTION "public"."cotizacion_guardar_en_par"("p_ids" "uuid"[], "p_intentos" "uuid"[], "p_actualizados_en_esperados" timestamp with time zone[], "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text"[], "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean, "p_lead" "uuid") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."cotizacion_guardar_en_par"("p_ids" "uuid"[], "p_intentos" "uuid"[], "p_actualizados_en_esperados" timestamp with time zone[], "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text"[], "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean) IS 'Guarda las dos cotizaciones hermanas en una transacción (glosario: «Cotizaciones hermanas»): cada una con su intento, su versión esperada (sin default: una edición por elemento), lo tipeado de su opción (p_entradas, un arreglo de dos sin la variante) y sus notas; el título (sin la opción: la base pone la etiqueta de cada una), el modo, «Ver total Bs» y el vehículo son comunes (cambiarlo cambia el de las dos). Pide poder guardar las dos y que sean hermanas (no_son_hermanas) antes de los candados: vehículos y después las dos cotizaciones en orden de id. Llama a cotizacion_guardar para cada una, en orden de id: si una cambió, PT409 con su id en el hint y no se guarda ninguna. Devuelve {cotizaciones: [en el orden de p_ids], repetido}. docs/COTIZADOR.md › «Cómo se guarda».';
+COMMENT ON FUNCTION "public"."cotizacion_guardar_en_par"("p_ids" "uuid"[], "p_intentos" "uuid"[], "p_actualizados_en_esperados" timestamp with time zone[], "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text"[], "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean, "p_lead" "uuid") IS 'Guarda las dos cotizaciones hermanas en una transacción (glosario: «Cotizaciones hermanas»): cada una con su intento, su versión esperada (sin default: una edición por elemento), lo tipeado de su opción (p_entradas, un arreglo de dos sin la variante) y sus notas; el título (sin la opción: la base pone la etiqueta de cada una), el modo, «Ver total Bs», el vehículo y el lead (p_lead, nulo = no se toca) son comunes (cambiarlos cambia los de las dos). Pide poder guardar las dos y que sean hermanas (no_son_hermanas) antes de los candados: los leads, los vehículos y después las dos cotizaciones, cada grupo en orden de id. Llama a cotizacion_guardar para cada una, en orden de id: si una cambió, PT409 con su id en el hint y no se guarda ninguna. Devuelve {cotizaciones: [en el orden de p_ids], repetido}. docs/COTIZADOR.md › «Cómo se guarda».';
 
 
 
@@ -27929,11 +28332,13 @@ COMMENT ON FUNCTION "public"."cotizacion_leer"("p_id" "uuid") IS 'Una cotizació
 
 
 
-CREATE OR REPLACE FUNCTION "public"."cotizacion_marcar_final"("p_cotizacion" "uuid") RETURNS "void"
+CREATE OR REPLACE FUNCTION "public"."cotizacion_marcar_final"("p_cotizacion" "uuid", "p_lead" "uuid" DEFAULT NULL::"uuid", "p_vehiculo" "uuid" DEFAULT NULL::"uuid") RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
-declare c public.cotizaciones; c2 public.cotizaciones; v_vuelta int := 0; v_tomadas uuid[]; v_lead_del_vehiculo uuid;
+declare
+  c public.cotizaciones; c2 public.cotizaciones; v_vuelta int := 0; v_tomadas uuid[]; v_lead_del_vehiculo uuid;
+  v_lead uuid; v_veh uuid; v_otro_origen boolean;
 begin
   perform public.assert_activo();
   loop
@@ -27946,20 +28351,45 @@ begin
     if not public.tiene_permiso('cotizaciones.final.gestionar', c.origen_id) then
       raise exception 'No tienes permiso para marcar la final.' using errcode = '42501';
     end if;
+    -- Lo que le falta (el lead, el vehículo) se completa con lo pedido; lo que ya tiene no se cambia al marcarla (el mismo se acepta).
+    if c.lead_id is null and p_lead is null then
+      raise exception 'Elige el cliente para marcarla final.' using errcode = '22023', hint = 'lead';
+    end if;
+    if c.lead_id is not null and p_lead is not null and p_lead <> c.lead_id then
+      raise exception 'Esta cotización ya tiene cliente: no se cambia al marcarla final.' using errcode = '22023', hint = 'ya_tiene';
+    end if;
+    if c.vehiculo_id is null and p_vehiculo is null then
+      raise exception 'Elige el vehículo para marcarla final.' using errcode = '22023', hint = 'vehiculo';
+    end if;
+    if c.vehiculo_id is not null and p_vehiculo is not null and p_vehiculo <> c.vehiculo_id then
+      raise exception 'Esta cotización ya tiene vehículo: no se cambia al marcarla final.' using errcode = '22023', hint = 'ya_tiene';
+    end if;
+    v_lead := coalesce(c.lead_id, p_lead);
+    v_veh := coalesce(c.vehiculo_id, p_vehiculo);
+    -- El vehículo pedido: visible, vivo y del origen de la cotización (por `vehiculos_pkey`).
     if c.vehiculo_id is null then
-      raise exception 'Una final exige vehículo vinculado.' using errcode = '23514';
+      if not public.puede_vehiculo(v_veh, 'vehiculos.ver')
+         or not exists (select 1 from public.vehiculos v where v.id = v_veh and v.eliminado_en is null) then
+        raise exception 'No tienes acceso a este vehículo.' using errcode = '42501', hint = 'vehiculo';
+      end if;
+      select v.origen_id <> c.origen_id into v_otro_origen from public.vehiculos v where v.id = v_veh;
+      if v_otro_origen then
+        raise exception 'El vehículo no es del origen de esta cotización.' using errcode = '22023', hint = 'vehiculo', detail = 'vehiculo_de_otro_origen';
+      end if;
     end if;
-    if c.lead_id is null then
-      raise exception 'Esta cotización no tiene lead: no se puede marcar final.' using errcode = '23514';
+    -- El lead pedido, antes que la papelera: uno que no se puede tomar (tampoco uno en la papelera) da lo mismo que uno inexistente.
+    if c.lead_id is null and not public.puede_actuar_lead(v_lead, 'leads.editar') then
+      raise exception 'No encontramos este lead o no tienes acceso.' using errcode = '42501', hint = 'lead';
     end if;
-    if exists (select 1 from public.leads l where l.id = c.lead_id and l.eliminado_en is not null) then
+    if exists (select 1 from public.leads l where l.id = v_lead and l.eliminado_en is not null) then
       raise exception 'El lead de esta cotización está en la papelera. Restáuralo antes de marcarla final.' using errcode = '23514';
     end if;
-    if not public.puede_actuar_lead(c.lead_id, 'leads.editar') then
+    if not public.puede_actuar_lead(v_lead, 'leads.editar') then
       raise exception 'No encontramos este lead o no tienes acceso.' using errcode = '42501';
     end if;
+    -- Las demás del vehículo y la hermana (que comparte el vehículo o lo recibe ahora) van a la papelera: que pueda mandarlas.
     if exists (select 1 from public.cotizaciones z
-                where z.vehiculo_id = c.vehiculo_id and z.eliminado_en is null and z.id <> c.id
+                where (z.vehiculo_id = v_veh or z.id = c.hermana_id) and z.eliminado_en is null and z.id <> c.id
                   and not (public.puede_cotizacion(z.id, 'cotizaciones.ver')
                            and case when z.clase = 'final' then public.tiene_permiso('cotizaciones.final.gestionar', z.origen_id)
                                     else public.puede_cotizacion(z.id, 'cotizaciones.editar') or public.tiene_permiso('cotizaciones.moderar') end)) then
@@ -27967,22 +28397,23 @@ begin
     end if;
 
     begin
-      -- C2. (1) el lead, (2) el vehículo, (3) la cotización y todas las vivas del vehículo en una pasada por id. Lo que ya no está vivo: otra vuelta.
-      perform 1 from public.leads l where l.id = c.lead_id and l.eliminado_en is null for no key update;
+      -- C2. (1) el lead, (2) el vehículo, (3) la cotización, su hermana y todas las vivas del vehículo en una pasada por id. Lo que ya no está vivo: otra vuelta.
+      perform 1 from public.leads l where l.id = v_lead and l.eliminado_en is null for no key update;
       if not found then raise exception using errcode = 'PF425'; end if;
-      perform 1 from public.vehiculos v where v.id = c.vehiculo_id and v.eliminado_en is null for key share;
+      perform 1 from public.vehiculos v where v.id = v_veh and v.eliminado_en is null for key share;
       if not found then raise exception using errcode = 'PF425'; end if;
       v_tomadas := array(select z.id from public.cotizaciones z
-                          where (z.vehiculo_id = c.vehiculo_id or z.id = c.id) and z.eliminado_en is null order by z.id for no key update);
-      -- C3. Lo que cambió mientras se esperaba (guardar le cambió el vehículo o el lead, o se fue a la papelera): otra vuelta.
+                          where (z.vehiculo_id = v_veh or z.id = c.id or z.id = c.hermana_id) and z.eliminado_en is null order by z.id for no key update);
+      -- C3. Lo que cambió mientras se esperaba (guardar le puso o le cambió el vehículo o el lead, o se fue a la papelera): otra vuelta. La siguiente mira lo
+      --     confirmado: si otro le puso uno distinto del pedido, `ya_tiene`.
       select * into c2 from public.cotizaciones x where x.id = c.id;
       if c2.eliminado_en is not null or c2.vehiculo_id is distinct from c.vehiculo_id or c2.lead_id is distinct from c.lead_id
-         or not (c.id = any (v_tomadas)) then
+         or c2.hermana_id is distinct from c.hermana_id or not (c.id = any (v_tomadas)) then
         raise exception using errcode = 'PF425';
       end if;
       c := c2;
       -- Con todo tomado, sobre lo confirmado: (i) el lead, (ii) ver, (iii) P3 a, (iv) el vínculo, leído ahora (otro marcar pudo escribirlo).
-      if not public.puede_actuar_lead(c.lead_id, 'leads.editar') then
+      if not public.puede_actuar_lead(v_lead, 'leads.editar') then
         raise exception 'No encontramos este lead o no tienes acceso.' using errcode = '42501';
       end if;
       if not public.puede_cotizacion(c.id, 'cotizaciones.ver') then
@@ -27995,11 +28426,13 @@ begin
                                       else public.puede_cotizacion(z.id, 'cotizaciones.editar') or public.tiene_permiso('cotizaciones.moderar') end)) then
         raise exception 'Este vehículo tiene preventas que no puedes mandar a la papelera. Pídeselo a quien las cotizó o a quien modera.' using errcode = '42501';
       end if;
-      select v.lead_id into v_lead_del_vehiculo from public.vehiculos v where v.id = c.vehiculo_id;
-      if v_lead_del_vehiculo is not null and v_lead_del_vehiculo <> c.lead_id then
+      select v.lead_id into v_lead_del_vehiculo from public.vehiculos v where v.id = v_veh;
+      if v_lead_del_vehiculo is not null and v_lead_del_vehiculo <> v_lead then
         raise exception 'Este vehículo está vinculado a otro lead. Desvincúlalo antes de marcar la final.' using errcode = '23514';
       end if;
-      -- C5. Los efectos, con todo tomado.
+      -- C5. Los efectos, con todo tomado. Lo completado viaja en el registro: `_final_aplicar` lo escribe con la clase (una sola revisión).
+      c.lead_id := v_lead;
+      c.vehiculo_id := v_veh;
       perform public._final_aplicar(c, v_tomadas);
       return;
     exception when sqlstate 'PF425' then
@@ -28012,10 +28445,10 @@ end;
 $$;
 
 
-ALTER FUNCTION "public"."cotizacion_marcar_final"("p_cotizacion" "uuid") OWNER TO "postgres";
+ALTER FUNCTION "public"."cotizacion_marcar_final"("p_cotizacion" "uuid", "p_lead" "uuid", "p_vehiculo" "uuid") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."cotizacion_marcar_final"("p_cotizacion" "uuid") IS 'Marca una cotización como final (4.25-1): mira sin candado (ver, cotizaciones.final.gestionar, vehículo, lead vivo y en la cartera con leads.editar, que pueda mandar las demás del vehículo a la papelera); toma lead (no key update) → vehículo (key share) → la cotización y las vivas del vehículo en una pasada por id; si algo cambió, otra vuelta (a la tercera, PT409); con todo tomado vuelve a mirar y el vínculo (otro lead: 23514); los efectos, en _final_aplicar.';
+COMMENT ON FUNCTION "public"."cotizacion_marcar_final"("p_cotizacion" "uuid", "p_lead" "uuid", "p_vehiculo" "uuid") IS 'Marca una cotización como final (4.25-1): mira sin candado (ver, cotizaciones.final.gestionar; el lead y el vehículo, los suyos o los pedidos si le faltan: sin el que falta, 22023 hint lead o vehiculo; uno distinto del que tiene, 22023 hint ya_tiene; el vehículo pedido visible, vivo y del mismo origen, si no 42501 hint vehiculo o 22023 detail vehiculo_de_otro_origen; el lead vivo y en la cartera con leads.editar (el pedido que no lo es: 42501 hint lead); que pueda mandar las demás del vehículo y la hermana a la papelera); toma lead (no key update) → vehículo (key share) → la cotización, su hermana y las vivas del vehículo en una pasada por id; si algo cambió, otra vuelta (a la tercera, PT409); con todo tomado vuelve a mirar y el vínculo (otro lead: 23514); los efectos, en _final_aplicar, que escribe lo completado con la clase. No recalcula ni toca el título.';
 
 
 
@@ -28155,6 +28588,148 @@ COMMENT ON FUNCTION "public"."cotizacion_puede_adjuntar"("p_cot" "uuid") IS 'Si 
 
 
 
+CREATE OR REPLACE FUNCTION "public"."cotizacion_quitar_final"("p_cotizacion" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_motivo" "text") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  c public.cotizaciones; k public.cotizaciones;
+  v_motivo text; v_lote uuid; v_leads uuid[]; v_l uuid;
+  v_hay_anotacion boolean; v_con_anotacion boolean; v_aprobada_anterior uuid; v_lead_a_cliente boolean; v_tipo_anterior uuid; v_sin_anotacion boolean;
+  v_r jsonb; v_restauradas int := 0; v_no_restauradas int := 0;
+  v_sigue_cliente boolean; v_otra_final boolean; v_tipo uuid; v_lead_clase text; v_anterior uuid;
+  v_comp_id uuid; v_comp_serie text; v_comp_numero bigint; v_comprobante jsonb := null;
+  v_detalle jsonb; v_version timestamptz;
+begin
+  perform public.assert_activo();
+  -- 1. Sin candado: lo que no se ve da lo mismo que lo inexistente y no espera nada.
+  select * into c from public.cotizaciones x where x.id = p_cotizacion and x.eliminado_en is null;
+  if not found or not public.puede_cotizacion(p_cotizacion, 'cotizaciones.ver') then
+    raise exception 'No tienes acceso a esta cotización.' using errcode = '42501';
+  end if;
+  if not public.tiene_permiso('cotizaciones.final.gestionar', c.origen_id) then
+    raise exception 'No tienes permiso para quitar la final.' using errcode = '42501';
+  end if;
+  if c.lead_id is not null and not public.puede_actuar_lead(c.lead_id, 'leads.editar') then
+    raise exception 'No encontramos este lead o no tienes acceso.' using errcode = '42501';
+  end if;
+  v_motivo := btrim(coalesce(p_motivo, ''));
+  if v_motivo = '' or char_length(v_motivo) > 500 then
+    raise exception 'Quitar la final pide un motivo de hasta 500 caracteres.' using errcode = '22023', hint = 'motivo';
+  end if;
+  if c.clase <> 'final' then
+    raise exception 'Esta cotización ya no es la final.' using errcode = '22023', hint = 'no_es_final';
+  end if;
+  if p_actualizado_en_esperado is null then
+    perform public._exigir_version(c.actualizado_en, null, '');
+  end if;
+  -- El lote de su anotación (la PK) y los leads de lo que sigue en él (cotizaciones_lote_papelera_idx, a lo sumo 200 por lote), para tomarlos primero.
+  select n.lote_papelera_id into v_lote from public.cotizaciones_final_anotaciones n where n.cotizacion_id = c.id;
+  v_leads := array(select distinct x from unnest(array[c.lead_id]
+                     || array(select y.lead_id from public.cotizaciones y where y.lote_papelera_id = v_lote and y.eliminado_en is not null)) x
+                   where x is not null order by 1);
+
+  -- 2. Los leads por id (el de la final, que puede cambiar de tipo, for no key update; los del lote, for key share) → el vehículo → la final y su hermana viva.
+  foreach v_l in array v_leads loop
+    if v_l = c.lead_id then
+      perform 1 from public.leads l where l.id = v_l for no key update;
+    else
+      perform 1 from public.leads l where l.id = v_l for key share;
+    end if;
+  end loop;
+  perform 1 from public.vehiculos v where v.id = c.vehiculo_id for key share;
+  perform 1 from public.cotizaciones x where x.id in (c.id, c.hermana_id) and x.eliminado_en is null order by x.id for no key update;
+  -- Con todo tomado, sobre lo confirmado: quien esperaba (a otro quitar, a marcar) lo ve ya hecho.
+  select * into k from public.cotizaciones x where x.id = c.id;
+  if k.eliminado_en is not null or not public.puede_cotizacion(k.id, 'cotizaciones.ver') then
+    raise exception 'No tienes acceso a esta cotización.' using errcode = '42501';
+  end if;
+  if not public.tiene_permiso('cotizaciones.final.gestionar', k.origen_id) then
+    raise exception 'No tienes permiso para quitar la final.' using errcode = '42501';
+  end if;
+  if k.lead_id is not null and not public.puede_actuar_lead(k.lead_id, 'leads.editar') then
+    raise exception 'No encontramos este lead o no tienes acceso.' using errcode = '42501';
+  end if;
+  if k.clase <> 'final' then
+    raise exception 'Esta cotización ya no es la final.' using errcode = '22023', hint = 'no_es_final';
+  end if;
+  if k.lead_id is distinct from c.lead_id or k.vehiculo_id is distinct from c.vehiculo_id or k.actualizado_en is distinct from p_actualizado_en_esperado then
+    perform public._conflicto_de_edicion('cotizaciones', k.id, k.actualizado_en, 'esta cotización');
+  end if;
+  -- La anotación, ya estable: la escriben y la borran marcar y quitar con esta fila tomada. Sin fila o parcial: `sin_anotacion`.
+  select true, n.con_anotacion, n.lote_papelera_id, n.aprobada_anterior_id, n.lead_a_cliente, n.lead_tipo_anterior_id
+    into v_hay_anotacion, v_con_anotacion, v_lote, v_aprobada_anterior, v_lead_a_cliente, v_tipo_anterior
+    from public.cotizaciones_final_anotaciones n where n.cotizacion_id = k.id;
+  v_sin_anotacion := not coalesce(v_hay_anotacion and v_con_anotacion, false);
+
+  -- 3. El lote, si sigue pendiente (ni restaurado ni purgado): lo que puede vuelve; lo que no, sigue en la papelera con su motivo. Se cuenta lo que quien quita
+  --    ve (las privadas ajenas vuelven sin nombrarse, como al restaurar).
+  if v_lote is not null then
+    perform 1 from public.lotes_papelera l where l.id = v_lote and l.restaurado_en is null and l.purgado_en is null for no key update;
+    if found then
+      v_r := public._papelera_restaurar_cotizaciones(v_lote, null);
+      v_restauradas := jsonb_array_length(v_r -> 'restaurados');
+      v_no_restauradas := jsonb_array_length(v_r -> 'pendientes');
+    end if;
+  end if;
+
+  -- 4. El lead vuelve a su tipo sólo si marcar lo pasó a cliente, sigue en esa clase y no tiene otra final viva (cotizaciones_lead_creado_idx): el tipo anotado si
+  --    sigue activo, si no el de por omisión; sin ninguno, sigue cliente. Si alguien ya lo sacó de la clase cliente, no se toca.
+  if coalesce(v_lead_a_cliente, false) then
+    select t.clase = 'cliente' into v_sigue_cliente from public.leads l join public.tipos_lead t on t.id = l.tipo_lead_id where l.id = k.lead_id;
+    v_otra_final := exists (select 1 from public.cotizaciones x where x.lead_id = k.lead_id and x.clase = 'final' and x.eliminado_en is null and x.id <> k.id);
+    if coalesce(v_sigue_cliente, false) and not v_otra_final then
+      select t.id into v_tipo from public.tipos_lead t where t.id = v_tipo_anterior and t.activo;
+      v_tipo := coalesce(v_tipo, public._tipo_lead_por_defecto());
+      if v_tipo is not null then
+        update public.leads l set tipo_lead_id = v_tipo where l.id = k.lead_id;
+      end if;
+    end if;
+  end if;
+  select t.clase::text into v_lead_clase from public.leads l join public.tipos_lead t on t.id = l.tipo_lead_id where l.id = k.lead_id;
+
+  -- 5. La aprobada, con su candado (después del lote: la anterior suele volver de ahí): la anterior si sigue viva, del vehículo, no inválida y pública. Si no,
+  --    nada: al confirmar, `trg_cotizaciones_aprobadas_al_confirmar` aplica la regla de siempre.
+  perform public._aprobada_candado(array[k.vehiculo_id]);
+  if v_aprobada_anterior is not null then
+    select x.id into v_anterior from public.cotizaciones x
+     where x.id = v_aprobada_anterior and x.vehiculo_id = k.vehiculo_id and x.eliminado_en is null and x.estado <> 'invalida' and not x.privada;
+    if v_anterior is not null then
+      perform public._aprobada_poner(k.vehiculo_id, v_anterior);
+    end if;
+  end if;
+
+  -- 6. El comprobante vigente (comprobantes_un_vigente_por_cotizacion), tomado: se anula con el mismo motivo. Uno ya anulado no se toca.
+  select cp.id, cp.serie, cp.numero into v_comp_id, v_comp_serie, v_comp_numero
+    from public.comprobantes cp where cp.cotizacion_id = k.id and cp.anulado_en is null for no key update;
+  if v_comp_id is not null then
+    perform public._comprobante_anular_nucleo(v_comp_id, v_motivo);
+    v_comprobante := jsonb_build_object('id', v_comp_id, 'serie', v_comp_serie, 'numero', v_comp_numero);
+  end if;
+
+  -- 7. La clase, al final: su revisión lleva lo que se hizo (`detalle`). Después, la actividad y la anotación. Sin los conteos ni la clase del lead: se cuentan
+  --    con lo que ve quien quita y la revisión la lee quien vea la cotización (delatarían privadas ajenas o un lead que no ve). Van sólo en lo que devuelve.
+  v_detalle := jsonb_build_object('accion', 'final_quitada', 'motivo', v_motivo, 'comprobante_anulado', v_comprobante, 'sin_anotacion', v_sin_anotacion);
+  perform set_config('importadora.revision_detalle', v_detalle::text, true);
+  update public.cotizaciones x set clase = 'preventa' where x.id = k.id returning x.actualizado_en into v_version;
+  perform set_config('importadora.revision_detalle', '', true);
+  perform public.registrar_actividad('cotizacion.final_quitada', 'cotizaciones', k.id::text, null,
+    (v_detalle - 'accion') || jsonb_build_object('vehiculo', k.vehiculo_id));
+  delete from public.cotizaciones_final_anotaciones n where n.cotizacion_id = k.id;
+
+  return jsonb_build_object('restauradas', v_restauradas, 'no_restauradas', v_no_restauradas, 'comprobante_anulado', v_comprobante,
+                            'lead_clase', v_lead_clase, 'sin_anotacion', v_sin_anotacion, 'actualizado_en', v_version);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."cotizacion_quitar_final"("p_cotizacion" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_motivo" "text") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."cotizacion_quitar_final"("p_cotizacion" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_motivo" "text") IS 'Quita la final (glosario: «Quitar la final»): mira sin candado (ver, si no 42501; cotizaciones.final.gestionar del origen, 42501 «No tienes permiso para quitar la final.»; el lead en la cartera con leads.editar, 42501; motivo de 1 a 500, 22023 hint motivo; que sea la final, 22023 hint no_es_final; la versión, _exigir_version); toma los leads (el suyo no key update, los del lote key share) → el vehículo → la final y su hermana viva → y, con todo tomado, vuelve a mirar y la versión (PT409 por _conflicto_de_edicion). Con su anotación: restaura el lote (_papelera_restaurar_cotizaciones), el lead a su tipo anterior (si marcar lo pasó a cliente, sigue cliente y no tiene otra final viva), la aprobada anterior (viva, del vehículo, no inválida y pública) y anula el comprobante vigente con el mismo motivo; baja la clase con su revisión (detalle) y la actividad cotizacion.final_quitada, y borra la anotación. No deshace el vínculo vehículo→lead ni la marca privada. Devuelve {restauradas, no_restauradas, comprobante_anulado: {id, serie, numero} | null, lead_clase, sin_anotacion, actualizado_en}. docs/COTIZADOR.md › «Quitar la final».';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."cotizacion_reportar"("p_cotizacion" "uuid", "p_motivo" "text") RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -28209,6 +28784,243 @@ COMMENT ON FUNCTION "public"."cotizacion_reporte_retirar"("p_cotizacion" "uuid")
 
 
 
+CREATE OR REPLACE FUNCTION "public"."cotizacion_restaurar_efectos"("p_id" "uuid", "p_revision" bigint) RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  c public.cotizaciones;
+  v_t jsonb; v_def jsonb; v_editables jsonb;
+  v_ent_t jsonb; v_ent_c jsonb;
+  v_par_nodo text; v_sufijo text; v_opc jsonb; v_titulo text;
+  v_cambios jsonb; v_parcial boolean; v_variante jsonb;
+begin
+  perform public.assert_activo();
+  if p_id is null or p_revision is null then
+    raise exception 'Faltan la cotización o la revisión.' using errcode = '22023';
+  end if;
+
+  -- Quien no puede guardarla recibe lo mismo que si no existiera (como restaurar).
+  select * into c from public.cotizaciones x where x.id = p_id and x.eliminado_en is null;
+  if not found or not public._cotizacion_puede_guardar(p_id, c.clase, c.origen_id) then
+    raise exception 'No tienes acceso a esta cotización.' using errcode = '42501';
+  end if;
+  if c.clase = 'final' then
+    raise exception 'Una cotización final no se restaura.' using errcode = '23514', hint = 'final_bloqueada';
+  end if;
+  perform 1 from public.cotizaciones_revisiones x where x.id = p_revision and x.cotizacion_id = p_id;
+  if not found then
+    raise exception 'No encontramos esa revisión.' using errcode = '22023', hint = 'revision';
+  end if;
+
+  v_t := public._cotizacion_estado_en_revision(p_id, p_revision,
+           jsonb_build_object('valores', c.valores, 'fuentes', c.fuentes, 'modo_tc', c.modo_tc, 'ver_total_bs', c.ver_total_bs,
+                              'titulo', c.titulo, 'titulo_manual', c.titulo_manual, 'notas', c.notas));
+
+  select f.definicion into v_def from public.formulas f where f.id = c.formula_id;
+  select coalesce(jsonb_object_agg(n.nodo, true) filter (where n.editar), '{}'::jsonb) into v_editables from public._nodos_visibles(c.formula_id) n;
+  v_ent_t := public._cotizacion_entradas_de(v_def, v_t -> 'valores', v_t -> 'fuentes');
+  v_ent_c := public._cotizacion_entradas_de(v_def, c.valores, c.fuentes);
+
+  -- Lo que cambia de lo que se edita, en el orden de la fórmula (`de` es lo de hoy, `a` lo de la revisión; nulo: no hay nada escrito, o sea lo automático).
+  -- `parcial` sale de lo que no se edita y era distinto: un bit, y nada más.
+  select coalesce(jsonb_agg(jsonb_build_object('nodo', n.valor ->> 'id', 'etiqueta', n.valor ->> 'etiqueta', 'parte', p.parte,
+                                               'de', v_ent_c -> p.parte -> (n.valor ->> 'id'), 'a', v_ent_t -> p.parte -> (n.valor ->> 'id'),
+                                               'formato', coalesce(n.valor ->> 'formato', 'usd'), 'decimales', n.valor -> 'decimales')
+                            order by n.orden, p.parte) filter (where v_editables ? (n.valor ->> 'id')), '[]'::jsonb),
+         coalesce(bool_or(not v_editables ? (n.valor ->> 'id')), false)
+    into v_cambios, v_parcial
+    from jsonb_array_elements(v_def -> 'nodos') with ordinality n(valor, orden)
+   cross join unnest(array['inputs', 'banderas', 'overrides']) p(parte)
+   where (v_ent_t -> p.parte -> (n.valor ->> 'id')) is distinct from (v_ent_c -> p.parte -> (n.valor ->> 'id'));
+
+  -- La variante, con las etiquetas de sus opciones; en par no se restaura (la de una hermana la pone guardar).
+  v_par_nodo := public._variante_en_par(v_def);
+  select n into v_opc from jsonb_array_elements(v_def -> 'nodos') n where n ->> 'tipo' = 'opcion' limit 1;
+  if v_opc is not null and (v_ent_t -> 'variante') is distinct from (v_ent_c -> 'variante') then
+    if v_editables ? (v_opc ->> 'id') and v_par_nodo is null and v_ent_t ? 'variante' then
+      v_variante := jsonb_build_object('etiqueta', v_opc ->> 'etiqueta',
+        'de', (select o ->> 'etiqueta' from jsonb_array_elements(v_opc -> 'opciones') o where o ->> 'clave' = v_ent_c ->> 'variante'),
+        'a', (select o ->> 'etiqueta' from jsonb_array_elements(v_opc -> 'opciones') o where o ->> 'clave' = v_ent_t ->> 'variante'));
+    elsif v_ent_t ? 'variante' then
+      v_parcial := true;
+    end if;
+  end if;
+
+  -- El título que quedaría: el manual de la revisión; si era automático, guardar lo arma con el vehículo de hoy (con la etiqueta de la opción en una hermana).
+  v_titulo := v_t ->> 'titulo';
+  if (v_t -> 'titulo_manual') is distinct from 'true'::jsonb and c.vehiculo_id is not null then
+    if v_par_nodo is not null then
+      select ' · ' || (o ->> 'etiqueta') into v_sufijo
+        from jsonb_array_elements(v_def -> 'nodos') n, jsonb_array_elements(n -> 'opciones') o
+       where n ->> 'id' = v_par_nodo and o ->> 'clave' = c.valores ->> v_par_nodo;
+    end if;
+    if public.puede_vehiculo(c.vehiculo_id, 'vehiculos.ver') then
+      select nullif(btrim(left(btrim(v.titulo), 120 - char_length(coalesce(v_sufijo, '')))), '') || coalesce(v_sufijo, '')
+        into v_titulo from public.vehiculos v where v.id = c.vehiculo_id;
+    else
+      v_titulo := c.titulo;
+    end if;
+  end if;
+
+  return jsonb_build_object(
+    'actualizado_en', c.actualizado_en,
+    -- La última revisión: restaurarla no escribe nada, y es a la que «Deshacer» vuelve (cotizaciones_revisiones_cotizacion_idx).
+    'ultima', (select x.id from public.cotizaciones_revisiones x where x.cotizacion_id = p_id order by x.id desc limit 1),
+    'creada_en', (select x.creado_en from public.cotizaciones_revisiones x where x.id = p_revision),
+    'cambios', v_cambios,
+    'variante', v_variante,
+    'titulo', case when v_titulo is distinct from c.titulo then jsonb_build_object('de', c.titulo, 'a', v_titulo) end,
+    'notas', (v_t ->> 'notas') is distinct from c.notas,
+    'modo', case when (v_t ->> 'modo_tc') is distinct from c.modo_tc
+                 then jsonb_build_object('de', public._nombre_del_modo(c.formula_id, c.modo_tc),
+                                         'a', public._nombre_del_modo(c.formula_id, v_t ->> 'modo_tc')) end,
+    'ver_total_bs', case when (v_t -> 'ver_total_bs') is distinct from to_jsonb(c.ver_total_bs) then v_t -> 'ver_total_bs' end,
+    'parcial', v_parcial);
+end $$;
+
+
+ALTER FUNCTION "public"."cotizacion_restaurar_efectos"("p_id" "uuid", "p_revision" bigint) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."cotizacion_restaurar_efectos"("p_id" "uuid", "p_revision" bigint) IS 'Lo que cambiaría al restaurar p_revision (glosario: «Restaurar una revisión»), sin escribir: la misma reconstrucción y la misma regla de cotizacion_restaurar_revision(). cambios: lo tipeado que quien mira edita y sería distinto ({nodo, etiqueta, parte, de, a, formato, decimales}, en el orden de la fórmula; nulo = lo automático); variante, titulo, modo ({de, a}), notas (cambian o no) y ver_total_bs (el que quedaría); parcial: algo que no edita era distinto; actualizado_en y ultima para restaurar y deshacer. Permiso de guardar (42501 como inexistente); final: 23514 hint final_bloqueada; revisión de otra cotización: 22023 hint revision; sin reconstrucción: 22023 hint revision_no_restaurable. docs/COTIZADOR.md › «Restaurar una revisión».';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."cotizacion_restaurar_revision"("p_id" "uuid", "p_revision" bigint, "p_actualizado_en_esperado" timestamp with time zone, "p_intento" "uuid") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_yo uuid := (select auth.uid());
+  c0 record;
+  c public.cotizaciones;
+  r public.cotizaciones_revisiones;
+  v_huella text;
+  v_t jsonb; v_def jsonb; v_editables jsonb;
+  v_ent_t jsonb; v_ent_c jsonb; v_ent jsonb := '{}'::jsonb;
+  v_parte text; v_opc text; v_par_nodo text; v_par_etiqueta text; v_sufijo text;
+  v_manda_variante boolean; v_parcial boolean := false; v_difiere boolean;
+  v_titulo text;
+  v_res jsonb;
+  v_ahora timestamptz;
+begin
+  perform public.assert_activo();
+  if p_id is null or p_revision is null or p_intento is null then
+    raise exception 'Faltan la cotización, la revisión o el identificador del pedido.' using errcode = '22023';
+  end if;
+
+  -- Sin candado: quien no puede guardarla recibe lo mismo que si no existiera, antes de todo lo demás (como guardar).
+  select x.origen_id, x.clase into c0 from public.cotizaciones x where x.id = p_id and x.eliminado_en is null;
+  if not found then
+    raise exception 'No tienes acceso a esta cotización.' using errcode = '42501';
+  end if;
+  if not public._cotizacion_puede_guardar(p_id, c0.clase, c0.origen_id) then
+    raise exception 'No tienes acceso a esta cotización.' using errcode = '42501';
+  end if;
+
+  -- La cotización (guardar la vuelve a tomar: ya es de esta transacción). Sin lead ni vehículo que cambien, no hay candados antes.
+  select * into c from public.cotizaciones x where x.id = p_id and x.eliminado_en is null for no key update;
+  if not found then
+    raise exception 'No tienes acceso a esta cotización.' using errcode = '42501';
+  end if;
+  if not public._cotizacion_puede_guardar(p_id, c.clase, c.origen_id) then
+    raise exception 'No tienes acceso a esta cotización.' using errcode = '42501';
+  end if;
+
+  -- El intento, antes que la versión (como guardar): la huella de restaurar es la revisión y la versión que se tenía en pantalla.
+  v_huella := md5(jsonb_build_object('restaurar', p_revision,
+                                     'version', to_char(p_actualizado_en_esperado at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US'))::text);
+  select * into r from public.cotizaciones_revisiones x where x.cotizacion_id = p_id and x.intento = p_intento;
+  if found then
+    if r.usuario_id is distinct from v_yo or r.huella is distinct from v_huella then
+      raise exception 'Ese guardado ya se hizo con otros datos. Recarga la cotización.' using errcode = '22023', detail = 'intento_reusado', hint = 'intento';
+    end if;
+    return public._cotizacion_respuesta(c) || jsonb_build_object('repetido', true, 'sin_cambios', false);
+  end if;
+
+  -- Una final no se restaura. Después del intento: el reintento de una restauración ya hecha devuelve lo guardado aunque después la marcaran final.
+  if c.clase = 'final' then
+    raise exception 'Una cotización final no se restaura.' using errcode = '23514', hint = 'final_bloqueada';
+  end if;
+
+  -- La versión.
+  if p_actualizado_en_esperado is null then
+    perform public._exigir_version(c.actualizado_en, null, '');
+  elsif c.actualizado_en is distinct from p_actualizado_en_esperado then
+    perform public._conflicto_de_edicion('cotizaciones', c.id, c.actualizado_en, 'esta cotización');
+  end if;
+
+  -- La revisión, de ESTA cotización (por la PK). Si es la última, no hay nada que restaurar.
+  perform 1 from public.cotizaciones_revisiones x where x.id = p_revision and x.cotizacion_id = p_id;
+  if not found then
+    raise exception 'No encontramos esa revisión.' using errcode = '22023', hint = 'revision';
+  end if;
+  perform 1 from public.cotizaciones_revisiones x where x.cotizacion_id = p_id and x.id > p_revision limit 1;
+  if not found then
+    return public._cotizacion_respuesta(c) || jsonb_build_object('repetido', false, 'sin_cambios', true, 'parcial', false);
+  end if;
+
+  v_t := public._cotizacion_estado_en_revision(p_id, p_revision,
+           jsonb_build_object('valores', c.valores, 'fuentes', c.fuentes, 'modo_tc', c.modo_tc, 'ver_total_bs', c.ver_total_bs,
+                              'titulo', c.titulo, 'titulo_manual', c.titulo_manual, 'notas', c.notas));
+
+  -- Lo tipeado de esa revisión y el de hoy, con SU versión de la fórmula. Se manda sólo lo que quien restaura edita; lo demás lo conserva guardar.
+  select f.definicion into v_def from public.formulas f where f.id = c.formula_id;
+  select coalesce(jsonb_object_agg(n.nodo, true) filter (where n.editar), '{}'::jsonb) into v_editables from public._nodos_visibles(c.formula_id) n;
+  v_ent_t := public._cotizacion_entradas_de(v_def, v_t -> 'valores', v_t -> 'fuentes');
+  v_ent_c := public._cotizacion_entradas_de(v_def, c.valores, c.fuentes);
+  foreach v_parte in array array['inputs', 'banderas', 'overrides'] loop
+    v_ent := v_ent || jsonb_build_object(v_parte,
+               coalesce((select jsonb_object_agg(e.key, e.value) from jsonb_each(v_ent_t -> v_parte) e where v_editables ? e.key), '{}'::jsonb));
+    -- `parcial`: algo que no edita (oculto o visible sin editar) era distinto en esa revisión. Delata un bit, y nada más.
+    select exists (select 1 from (select jsonb_object_keys(v_ent_t -> v_parte) union select jsonb_object_keys(v_ent_c -> v_parte)) k(k)
+                    where not v_editables ? k.k and (v_ent_t -> v_parte -> k.k) is distinct from (v_ent_c -> v_parte -> k.k)) into v_difiere;
+    v_parcial := v_parcial or v_difiere;
+  end loop;
+  -- La variante: se manda si se edita y no va en par (la de una hermana la pone guardar); si no se manda y era otra, es parcial.
+  select n ->> 'id' into v_opc from jsonb_array_elements(coalesce(v_def -> 'nodos', '[]'::jsonb)) n where n ->> 'tipo' = 'opcion' limit 1;
+  v_par_nodo := public._variante_en_par(v_def);
+  if v_opc is not null then
+    v_manda_variante := v_editables ? v_opc and v_par_nodo is null;
+    if v_manda_variante and v_ent_t ? 'variante' then
+      v_ent := v_ent || jsonb_build_object('variante', v_ent_t -> 'variante');
+    elsif not v_manda_variante then
+      v_parcial := v_parcial or (v_ent_t -> 'variante') is distinct from (v_ent_c -> 'variante');
+    end if;
+  end if;
+
+  -- El título manual de una hermana se guardó con « · etiqueta», que guardar vuelve a poner: se le quita antes de mandarlo.
+  v_titulo := v_t ->> 'titulo';
+  if v_par_nodo is not null and (v_t -> 'titulo_manual') = 'true'::jsonb and v_titulo is not null then
+    select o ->> 'etiqueta' into v_par_etiqueta
+      from jsonb_array_elements(v_def -> 'nodos') n, jsonb_array_elements(n -> 'opciones') o
+     where n ->> 'id' = v_par_nodo and o ->> 'clave' = c.valores ->> v_par_nodo;
+    v_sufijo := ' · ' || v_par_etiqueta;
+    if v_sufijo is not null and right(v_titulo, char_length(v_sufijo)) = v_sufijo then
+      v_titulo := left(v_titulo, char_length(v_titulo) - char_length(v_sufijo));
+    end if;
+  end if;
+
+  -- Por guardar, con el vehículo de hoy y sin lead. `importadora.restaurar` le da la huella de restaurar y la marca de la revisión; se limpia al volver.
+  perform set_config('importadora.restaurar', jsonb_build_object('revision', p_revision, 'huella', v_huella)::text, true);
+  v_res := public.cotizacion_guardar(p_id, p_intento, p_actualizado_en_esperado, v_ent, v_t ->> 'modo_tc', v_titulo, v_t ->> 'notas', c.vehiculo_id,
+                                     (v_t ->> 'ver_total_bs')::boolean, (v_t ->> 'titulo_manual')::boolean);
+  perform set_config('importadora.restaurar', '', true);
+
+  -- Si guardar no escribió (lo restaurable ya era así), la versión no se movió.
+  select x.actualizado_en into v_ahora from public.cotizaciones x where x.id = p_id;
+  return (v_res - 'repetido') || jsonb_build_object('repetido', false, 'sin_cambios', v_ahora is not distinct from c.actualizado_en, 'parcial', v_parcial);
+end $$;
+
+
+ALTER FUNCTION "public"."cotizacion_restaurar_revision"("p_id" "uuid", "p_revision" bigint, "p_actualizado_en_esperado" timestamp with time zone, "p_intento" "uuid") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."cotizacion_restaurar_revision"("p_id" "uuid", "p_revision" bigint, "p_actualizado_en_esperado" timestamp with time zone, "p_intento" "uuid") IS 'Restaura una revisión de una preventa (glosario: «Restaurar una revisión»): lo editable (lo tipeado, modo_tc, ver_total_bs, titulo, titulo_manual, notas) vuelve a como quedó justo después de p_revision, reconstruido hacia atrás (_cotizacion_estado_en_revision, a lo sumo 500 revisiones: 22023 hint revision_no_restaurable, detail demasiado_atras o incompleta), y se escribe por cotizacion_guardar con el vehículo de hoy y sin lead; la revisión nueva lleva restaura_revision. Permiso de guardar (42501 como inexistente); final: 23514 hint final_bloqueada; una revisión de otra cotización: 22023 hint revision. Intento con huella {restaurar, version}, mirado antes que la versión (PT409). Lo que quien restaura no edita no se manda (se conserva byte a byte) y si difería, parcial: true. Devuelve lo de guardar con repetido, sin_cambios (la última, o nada que escribir) y parcial. docs/COTIZADOR.md › «Restaurar una revisión».';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."cotizacion_retocar_tarjeta"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_retoques" "jsonb") RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -28225,9 +29037,16 @@ begin
   if not found or not public._cotizacion_puede_guardar(p_id, c0.clase, c0.origen_id) then
     raise exception 'No tienes acceso a esta cotización.' using errcode = '42501';
   end if;
+  -- Una final no se retoca: primero se le quita la final. Después del permiso y antes del candado y de la versión; con la fila tomada, otra vez.
+  if c0.clase = 'final' then
+    raise exception 'Es la final: quítale la final para editarla.' using errcode = '23514', hint = 'final_bloqueada';
+  end if;
   select * into c from public.cotizaciones x where x.id = p_id and x.eliminado_en is null for no key update;
   if not found or not public._cotizacion_puede_guardar(p_id, c.clase, c.origen_id) then
     raise exception 'No tienes acceso a esta cotización.' using errcode = '42501';
+  end if;
+  if c.clase = 'final' then
+    raise exception 'Es la final: quítale la final para editarla.' using errcode = '23514', hint = 'final_bloqueada';
   end if;
 
   if p_actualizado_en_esperado is null then
@@ -28255,7 +29074,7 @@ end $$;
 ALTER FUNCTION "public"."cotizacion_retocar_tarjeta"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_retoques" "jsonb") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."cotizacion_retocar_tarjeta"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_retoques" "jsonb") IS 'Guarda los retoques de la tarjeta de una cotización (nulo o vacío: vuelve a la plantilla). Pide poder guardarla (_cotizacion_puede_guardar, antes y después del candado), la versión esperada (PT409 con quién y cuándo) y valida contra la plantilla publicada de hoy (validar_retoques). Devuelve {actualizado_en, retoques, repetido}. docs/COTIZADOR.md › «Retoques de la tarjeta».';
+COMMENT ON FUNCTION "public"."cotizacion_retocar_tarjeta"("p_id" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_retoques" "jsonb") IS 'Guarda los retoques de la tarjeta de una cotización (nulo o vacío: vuelve a la plantilla). Pide poder guardarla (_cotizacion_puede_guardar, antes y después del candado); una final no se retoca (23514 hint final_bloqueada, después del permiso y antes del candado y de la versión, y otra vez con la fila tomada); la versión esperada (PT409 con quién y cuándo) y valida contra la plantilla publicada de hoy (validar_retoques). Devuelve {actualizado_en, retoques, repetido}. docs/COTIZADOR.md › «Retoques de la tarjeta».';
 
 
 
@@ -28297,10 +29116,12 @@ begin
     end if;
   end loop;
   if d <> '{}'::jsonb then
-    -- Lo deja `cotizacion_guardar()`; un ajuste que alguna vez se fijó en la sesión vuelve como texto vacío, no como nulo.
+    -- Lo deja `cotizacion_guardar()`; un ajuste que alguna vez se fijó en la sesión vuelve como texto vacío, no como nulo. `restaura`, sólo al restaurar.
+    -- `importadora.revision_detalle`: lo que hizo la acción que escribe (quitar la final), igual de vacío fuera de ella.
     v_g := nullif(current_setting('importadora.guardado', true), '')::jsonb;
-    insert into public.cotizaciones_revisiones (cotizacion_id, usuario_id, diff, intento, huella)
-    values (new.id, (select auth.uid()), d, (v_g ->> 'intento')::uuid, v_g ->> 'huella');
+    insert into public.cotizaciones_revisiones (cotizacion_id, usuario_id, diff, intento, huella, restaura_revision, detalle)
+    values (new.id, (select auth.uid()), d, (v_g ->> 'intento')::uuid, v_g ->> 'huella', (v_g ->> 'restaura')::bigint,
+            nullif(current_setting('importadora.revision_detalle', true), '')::jsonb);
   end if;
   return null;
 end;
@@ -28310,7 +29131,7 @@ $$;
 ALTER FUNCTION "public"."cotizacion_revision"() OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."cotizacion_revision"() IS 'Trigger de cotizaciones: una revisión por cambio, con el diff por columna ({de, a}; en valores y fuentes sólo los nodos que cambiaron; en totales, las claves y los grupos que cambiaron, cada grupo entero) y el intento y la huella de cotizacion_guardar. La hermana no cuenta (purgar una la suelta en la otra). docs/COTIZADOR.md › «Cómo se guarda (4.10-3)».';
+COMMENT ON FUNCTION "public"."cotizacion_revision"() IS 'Trigger de cotizaciones: una revisión por cambio, con el diff por columna ({de, a}; en valores y fuentes sólo los nodos que cambiaron; en totales, las claves y los grupos que cambiaron, cada grupo entero), el intento y la huella de cotizacion_guardar, si el guardado restauró una revisión, cuál (restaura_revision) y, si la escribió una acción, lo que hizo (detalle, de importadora.revision_detalle: quitar la final). La hermana no cuenta (purgar una la suelta en la otra). docs/COTIZADOR.md › «Cómo se guarda (4.10-3)».';
 
 
 
@@ -28323,6 +29144,7 @@ declare
   v_n int := public._acotar_pagina(p_tamano, 20, 100);
   v_filas jsonb; v_hay boolean;
   v_ancla bigint; v_tope bigint := p_antes;
+  v_leads jsonb;
 begin
   perform public.assert_activo();
   if not public.puede_cotizacion(p_cotizacion, 'cotizaciones.ver') then
@@ -28334,7 +29156,7 @@ begin
      where x.cotizacion_id = p_cotizacion and x.creado_en < p_hasta order by x.creado_en desc, x.id desc limit 1;
     if v_ancla is null then
       return jsonb_build_object('revisiones', '[]'::jsonb, 'hay_mas', false, 'siguiente', null,
-                                'etiquetas', jsonb_build_object('nodos', '{}'::jsonb, 'grupos', '{}'::jsonb));
+                                'etiquetas', jsonb_build_object('nodos', '{}'::jsonb, 'grupos', '{}'::jsonb), 'leads', '{}'::jsonb);
     end if;
     -- La página empieza en el ancla (inclusive) y, si llegó un cursor, en el menor de los dos.
     v_tope := least(coalesce(p_antes, v_ancla + 1), v_ancla + 1);
@@ -28347,36 +29169,54 @@ begin
                                 where a.attrelid = 'public.cotizaciones'::regclass and a.attnum > 0 and not a.attisdropped and has_column_privilege('authenticated', a.attrelid, a.attnum, 'select')), '{}');
   -- Una página y una de más, para saber si hay otra (cotizaciones_revisiones_cotizacion_idx). Con cursor y sin cursor son dos consultas.
   -- El autor, por la clave de `perfiles` (una fila por revisión de la página; `left join`: una revisión sin usuario sigue).
+  -- La que restauró (`restaura`, si restauró una), por la PK: una lectura por fila de la página.
   if v_tope is null then
     select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'usuario_id', r.usuario_id, 'creado_en', r.creado_en,
                                                  'autor', case when r.usuario_id is not null then jsonb_build_object('id', r.usuario_id, 'nombre', nullif(btrim(p.nombre), '')) end,
-                                                 'diff', public._cotizacion_diff_recortado(r.diff, v_ctx, v_legibles)) order by r.id desc), '[]'::jsonb),
+                                                 'diff', public._cotizacion_diff_recortado(r.diff, v_ctx, v_legibles),
+                                                 'restaura', (select jsonb_build_object('id', y.id, 'creado_en', y.creado_en) from public.cotizaciones_revisiones y where y.id = r.restaura_revision))
+                                       -- El detalle sólo si lo hay: una clave nula en cada revisión pesa en la página (su presupuesto de bytes).
+                                       || case when r.detalle is not null then jsonb_build_object('detalle', r.detalle) else '{}'::jsonb end
+                    order by r.id desc), '[]'::jsonb),
            coalesce(count(*) > v_n, false)
       into v_filas, v_hay
-      from (select x.id, x.usuario_id, x.creado_en, x.diff from public.cotizaciones_revisiones x where x.cotizacion_id = p_cotizacion order by x.id desc limit v_n + 1) r
+      from (select x.id, x.usuario_id, x.creado_en, x.diff, x.restaura_revision, x.detalle from public.cotizaciones_revisiones x where x.cotizacion_id = p_cotizacion order by x.id desc limit v_n + 1) r
       left join public.perfiles p on p.id = r.usuario_id;
   else
     select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'usuario_id', r.usuario_id, 'creado_en', r.creado_en,
                                                  'autor', case when r.usuario_id is not null then jsonb_build_object('id', r.usuario_id, 'nombre', nullif(btrim(p.nombre), '')) end,
-                                                 'diff', public._cotizacion_diff_recortado(r.diff, v_ctx, v_legibles)) order by r.id desc), '[]'::jsonb),
+                                                 'diff', public._cotizacion_diff_recortado(r.diff, v_ctx, v_legibles),
+                                                 'restaura', (select jsonb_build_object('id', y.id, 'creado_en', y.creado_en) from public.cotizaciones_revisiones y where y.id = r.restaura_revision))
+                                       -- El detalle sólo si lo hay: una clave nula en cada revisión pesa en la página (su presupuesto de bytes).
+                                       || case when r.detalle is not null then jsonb_build_object('detalle', r.detalle) else '{}'::jsonb end
+                    order by r.id desc), '[]'::jsonb),
            coalesce(count(*) > v_n, false)
       into v_filas, v_hay
-      from (select x.id, x.usuario_id, x.creado_en, x.diff from public.cotizaciones_revisiones x where x.cotizacion_id = p_cotizacion and x.id < v_tope order by x.id desc limit v_n + 1) r
+      from (select x.id, x.usuario_id, x.creado_en, x.diff, x.restaura_revision, x.detalle from public.cotizaciones_revisiones x where x.cotizacion_id = p_cotizacion and x.id < v_tope order by x.id desc limit v_n + 1) r
       left join public.perfiles p on p.id = r.usuario_id;
   end if;
   -- La de más no viaja: es sólo el aviso de que hay otra página.
   if v_hay then v_filas := v_filas - v_n; end if;
+  -- Los nombres de los leads que nombran los diffs de la página (a lo sumo dos por revisión; lo normal, ninguno), por `leads_pkey`: sólo los vivos que quien
+  -- lee ve (la misma regla de la policy de leads). Nunca se copian a la revisión: un lead que dejó de verse deja de nombrarse.
+  select coalesce(jsonb_object_agg(l.id, l.nombre), '{}'::jsonb) into v_leads
+    from public.leads l
+   where l.id in (select distinct x.v::uuid
+                    from jsonb_array_elements(v_filas) f,
+                         lateral (values (f -> 'diff' -> 'lead_id' ->> 'de'), (f -> 'diff' -> 'lead_id' ->> 'a')) x(v)
+                   where x.v is not null)
+     and l.eliminado_en is null and public.puede_lead(l.id, 'leads.ver');
   -- Las etiquetas, de lo que ya viaja recortado en esta página.
   return jsonb_build_object('revisiones', v_filas, 'hay_mas', v_hay,
                             'siguiente', case when v_hay then (v_filas -> (jsonb_array_length(v_filas) - 1) ->> 'id')::bigint end,
-                            'etiquetas', public._revision_etiquetas(v_def, v_filas));
+                            'etiquetas', public._revision_etiquetas(v_def, v_filas), 'leads', v_leads);
 end $$;
 
 
 ALTER FUNCTION "public"."cotizacion_revisiones"("p_cotizacion" "uuid", "p_antes" bigint, "p_tamano" integer, "p_hasta" timestamp with time zone) OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."cotizacion_revisiones"("p_cotizacion" "uuid", "p_antes" bigint, "p_tamano" integer, "p_hasta" timestamp with time zone) IS 'Una página de revisiones de una cotización, de la más nueva a la más vieja, con cada diff recortado por nodo (la visibilidad de SU versión) y su autor ({id, nombre}); etiquetas de los nodos y grupos que nombran los diffs de la página. El cursor es el id de la última de la página anterior. Con p_hasta (un instante, exclusivo) empieza en la más nueva de esa cotización con creado_en < p_hasta, por cotizaciones_revisiones_cotizacion_creado_idx; sin ninguna, va vacía. Supone que el id crece con creado_en (4-95: los caminos sin versión pueden invertirlo dentro de una ventana). docs/COTIZADOR.md › «En la base (4.10-1)».';
+COMMENT ON FUNCTION "public"."cotizacion_revisiones"("p_cotizacion" "uuid", "p_antes" bigint, "p_tamano" integer, "p_hasta" timestamp with time zone) IS 'Una página de revisiones de una cotización, de la más nueva a la más vieja, con cada diff recortado por nodo (la visibilidad de SU versión), su autor ({id, nombre}), si restauró una, cuál (restaura: {id, creado_en}) y, si la dejó una acción, lo que hizo (detalle, sólo si lo hay: quitar la final); etiquetas de los nodos y grupos que nombran los diffs de la página, y leads ({id: nombre}) de los diff.lead_id de la página que quien lee ve (vivos, con leads.ver; resueltos al leer, nunca copiados). El cursor es el id de la última de la página anterior. Con p_hasta (un instante, exclusivo) empieza en la más nueva de esa cotización con creado_en < p_hasta, por cotizaciones_revisiones_cotizacion_creado_idx; sin ninguna, va vacía. Supone que el id crece con creado_en (4-95: los caminos sin versión pueden invertirlo dentro de una ventana). docs/COTIZADOR.md › «En la base (4.10-1)».';
 
 
 
@@ -28727,6 +29567,11 @@ declare
   v_filtros text;
   v_columnas constant text := 'c.id, c.numero, c.origen_id, c.lead_id, c.vehiculo_id, c.creado_por, c.clase, c.estado, c.titulo, c.total_base, c.moneda_mostrar, c.creado_en, c.privada';
   v_ruta text;
+  v_rutas text;
+  -- Dentro de un lead (`MINIMO_DE_BUSQUEDA_EN_UN_LEAD`, 2 caracteres): el patrón sin tildes y con `\ % _` escapados; nulo sin lead o con menos.
+  v_patron_del_lead text := case when p_lead is null then null else public._patron_de_la_ficha(p_texto) end;
+  -- La condición del `if` va a una variable: un `if` de plpgsql termina en el primer `then`.
+  v_en_un_lead boolean := v_patron_del_lead is not null;
 begin
   if (p_cursor_en is null) <> (p_cursor_id is null) then
     raise exception 'El cursor del listado está incompleto.' using errcode = '22023', hint = 'cursor';
@@ -28738,12 +29583,13 @@ begin
   if v_uid is null then
     return;
   end if;
-  -- Qué se busca: un número (con o sin #) y/o un texto de 3 letras o dígitos seguidos (`_buscador_interpretar`, el mismo mínimo del buscador).
+  -- Qué se busca: un número (con o sin #) y/o un texto de 3 letras o dígitos seguidos (`_buscador_interpretar`, el mismo mínimo del buscador). Dentro de un
+  -- lead alcanzan 2 caracteres (`v_en_un_lead`); el número sale igual de acá.
   select i.numero, i.texto into b from public._buscador_interpretar(p_texto) i;
-  if b.numero is null and b.texto is null then
+  if not v_en_un_lead and b.numero is null and b.texto is null then
     return;
   end if;
-  if b.texto is not null then
+  if b.texto is not null and not v_en_un_lead then
     v_patron := '%' || replace(replace(replace(b.texto, '\', '\\'), '%', '\%'), '_', '\_') || '%';
     -- Los clientes: la ventana de `leads_candidatos()` (índice de trigramas de `leads.nombre`) con sólo el texto, pasada por `leads_vista_por_ids()`: la RLS de
     -- leads es el único filtro. Sin `leads.ver` no hay candidatos.
@@ -28789,39 +29635,51 @@ begin
   v_filtros := ' and c.clase = any ($6) and ($5 is null or c.origen_id = $5) and (not $7 or c.creado_por = $8) and ($9 is null or c.vehiculo_id = $9) and ($10 is null or c.lead_id = $10)'
     || ' and (not $21 or c.creado_por <> $8 or c.clase <> $22) ' || v_cursor || ' order by c.creado_en ' || v_sentido || ', c.id ' || v_sentido || ' limit $11';
   v_ruta := 'select ' || v_columnas || ' from public.cotizaciones c where ';
+  if v_en_un_lead then
+    -- Dentro de un lead, una sola ruta: las del lead por `cotizaciones_lead_creado_idx (lead_id, creado_en desc, id desc)`, filtradas por el número, el título o
+    -- el vehículo (título, VIN o lote; la RLS de `vehiculos` decide cuál se puede nombrar). Ninguna fuente se corta: `acotada` es falso. El vehículo, una
+    -- subconsulta escalar por `vehiculos_pkey`: un `exists` dentro del `or` lo vuelve un SubPlan con hash que lee todos los vehículos que quien busca ve
+    -- (13.000: 98 ms) para un lead que tiene unos pocos.
+    v_rutas := '(' || v_ruta || 'c.lead_id = $10 and (c.numero = $1 or public._sin_tildes(c.titulo) like $23'
+      || ' or coalesce((select true from public.vehiculos v where v.id = c.vehiculo_id and v.eliminado_en is null'
+      || ' and (public._sin_tildes(v.titulo) like $23 or public._sin_tildes(v.vin) like $23 or public._sin_tildes(v.lote) like $23)), false))'
+      || v_filtros || ')';
+  else
+    v_rutas :=
+      -- El número, por `cotizaciones_numero_key`.
+      '(' || v_ruta || 'c.numero = $1' || v_filtros || ')'
+      -- Cada cliente, por `cotizaciones_lead_creado_idx (lead_id, creado_en desc, id desc)`.
+      || ' union all (select x.* from unnest($2) l (id) cross join lateral (' || v_ruta || 'c.lead_id = l.id' || v_filtros || ') x)'
+      -- Cada vehículo, por `cotizaciones_vehiculo_creado_idx (vehiculo_id, creado_en desc, id desc) where eliminado_en is null`.
+      || ' union all (select x.* from unnest($3) v (id) cross join lateral (' || v_ruta || 'c.vehiculo_id = v.id' || v_filtros || ') x)'
+      -- Cada autor, por `cotizaciones_creador_idx (creado_por, creado_en desc, id desc) where eliminado_en is null`. Las propias, en todo lo que se ve; las de otra persona, sólo donde se
+      -- ve «todos»: con «propios» se verían las de su cartera, y encontrarlas pagaría `en_cartera()` por cada cotización de esa persona (7.000 de un asesor: 98 ms y 6.900 llamadas
+      -- para no encontrar nada). Sin ningún origen donde buscar, ni se lee el índice; si no, `origen_id = any(...)` (un operador seguro) corre antes que la RLS.
+      || ' union all (select x.* from unnest($4) a (id) cross join lateral (select o from (select case when a.id = $8 then $19 else $18 end as o) y where cardinality(y.o) > 0) z cross join lateral ('
+      || v_ruta || 'c.creado_por = a.id and c.origen_id = any (z.o)' || v_filtros || ') x)'
+      -- Cada cotización nombrada por su título, por la PK.
+      || ' union all (select x.* from unnest($20) t (id) cross join lateral (' || v_ruta || 'c.id = t.id' || v_filtros || ') x)';
+  end if;
   return query execute
-    'with filas as ('
-    -- El número, por `cotizaciones_numero_key`.
-    || '(' || v_ruta || 'c.numero = $1' || v_filtros || ')'
-    -- Cada cliente, por `cotizaciones_lead_creado_idx (lead_id, creado_en desc, id desc)`.
-    || ' union all (select x.* from unnest($2) l (id) cross join lateral (' || v_ruta || 'c.lead_id = l.id' || v_filtros || ') x)'
-    -- Cada vehículo, por `cotizaciones_vehiculo_creado_idx (vehiculo_id, creado_en desc, id desc) where eliminado_en is null`.
-    || ' union all (select x.* from unnest($3) v (id) cross join lateral (' || v_ruta || 'c.vehiculo_id = v.id' || v_filtros || ') x)'
-    -- Cada autor, por `cotizaciones_creador_idx (creado_por, creado_en desc, id desc) where eliminado_en is null`. Las propias, en todo lo que se ve; las de otra persona, sólo donde se
-    -- ve «todos»: con «propios» se verían las de su cartera, y encontrarlas pagaría `en_cartera()` por cada cotización de esa persona (7.000 de un asesor: 98 ms y 6.900 llamadas
-    -- para no encontrar nada). Sin ningún origen donde buscar, ni se lee el índice; si no, `origen_id = any(...)` (un operador seguro) corre antes que la RLS.
-    || ' union all (select x.* from unnest($4) a (id) cross join lateral (select o from (select case when a.id = $8 then $19 else $18 end as o) y where cardinality(y.o) > 0) z cross join lateral ('
-    || v_ruta || 'c.creado_por = a.id and c.origen_id = any (z.o)' || v_filtros || ') x)'
-    -- Cada cotización nombrada por su título, por la PK.
-    || ' union all (select x.* from unnest($20) t (id) cross join lateral (' || v_ruta || 'c.id = t.id' || v_filtros || ') x)'
+    'with filas as (' || v_rutas
     || ') select d.id, d.numero, d.origen_id, d.lead_id, d.vehiculo_id, d.creado_por, d.clase, d.estado, d.titulo, d.total_base, d.moneda_mostrar, d.creado_en,'
     || ' (d.creado_en at time zone $14)::date + $15, (d.creado_en at time zone $14)::date + $15 < $16, $17, d.privada'
     || ' from (select distinct on (f.id) f.* from filas f) d'
     || ' order by d.creado_en ' || v_sentido || ', d.id ' || v_sentido || ' limit $11'
     using b.numero, v_leads, v_vehiculos, v_autores, p_origen, v_clases, v_mias, v_uid, p_vehiculo, p_lead, v_n, p_cursor_en, p_cursor_id,
           v_zona, v_dias, v_hoy, v_acotada, v_todos, v_ver || v_todos, v_titulos,
-          v_resto, p_clase;
+          v_resto, p_clase, v_patron_del_lead;
 end $_$;
 
 
 ALTER FUNCTION "public"."cotizaciones_buscar"("p_texto" "text", "p_tamano" integer, "p_origen" "uuid", "p_clase" "public"."clase_cotizacion", "p_mias" boolean, "p_vehiculo" "uuid", "p_lead" "uuid", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_hacia_atras" boolean, "p_cumplen" boolean) OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."cotizaciones_buscar"("p_texto" "text", "p_tamano" integer, "p_origen" "uuid", "p_clase" "public"."clase_cotizacion", "p_mias" boolean, "p_vehiculo" "uuid", "p_lead" "uuid", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_hacia_atras" boolean, "p_cumplen" boolean) IS 'La búsqueda del listado /cotizaciones: por número exacto (cotizaciones_numero_key), por cliente (leads_candidatos y leads_vista_por_ids, cotizaciones_lead_creado_idx), por vehículo (título, VIN o lote, vehiculos_origen_listado_idx y cotizaciones_vehiculo_creado_idx), por quien la creó (por nombre en perfiles, cotizaciones_creador_idx) y por el título de la cotización (_cotizaciones_ids_por_titulo, cotizaciones_titulo_trgm, y la página por la PK), de la más nueva a la más vieja (creado_en desc, id desc), sin repetir, por cursor y con los filtros del listado. Invocadora: la RLS decide qué se ve (también la marca privada) y qué se puede nombrar. Cada fuente nombra hasta 50 ids (el más nuevo primero); acotada dice si alguna se pasó. Por autor, la de otra persona sólo se busca donde se ve «todos» (con «propios» se verían las de la cartera, a un en_cartera() por cotización). Mínimo de _buscador_interpretar. Con p_cumplen falso trae el resto: las que no cumplen a la vez la clase y «mías» dentro del mismo alcance (nulo o verdadero, las que cumplen; sin ninguno de los dos filtros el resto es vacío). Lo mide supabase/tests/medir-cotizaciones-buscar.sql.';
+COMMENT ON FUNCTION "public"."cotizaciones_buscar"("p_texto" "text", "p_tamano" integer, "p_origen" "uuid", "p_clase" "public"."clase_cotizacion", "p_mias" boolean, "p_vehiculo" "uuid", "p_lead" "uuid", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_hacia_atras" boolean, "p_cumplen" boolean) IS 'La búsqueda del listado /cotizaciones: por número exacto (cotizaciones_numero_key), por cliente (leads_candidatos y leads_vista_por_ids, cotizaciones_lead_creado_idx), por vehículo (título, VIN o lote, vehiculos_origen_listado_idx y cotizaciones_vehiculo_creado_idx), por quien la creó (por nombre en perfiles, cotizaciones_creador_idx) y por el título de la cotización (_cotizaciones_ids_por_titulo, cotizaciones_titulo_trgm, y la página por la PK), de la más nueva a la más vieja (creado_en desc, id desc), sin repetir, por cursor y con los filtros del listado. Invocadora: la RLS decide qué se ve (también la marca privada) y qué se puede nombrar. Cada fuente nombra hasta 50 ids (el más nuevo primero); acotada dice si alguna se pasó. Por autor, la de otra persona sólo se busca donde se ve «todos» (con «propios» se verían las de la cartera, a un en_cartera() por cotización). Mínimo de _buscador_interpretar. Con p_lead y 2 o más caracteres (_patron_de_la_ficha), una sola ruta: las de ese lead por cotizaciones_lead_creado_idx, por número, título o vehículo (título, VIN o lote), sin tildes, y acotada falso (la lupa de la ficha del lead y /cotizaciones?lead=&q=). Con p_cumplen falso trae el resto: las que no cumplen a la vez la clase y «mías» dentro del mismo alcance (nulo o verdadero, las que cumplen; sin ninguno de los dos filtros el resto es vacío). Lo miden supabase/tests/medir-cotizaciones-buscar.sql y medir-ficha-del-lead-buscar.sql.';
 
 
 
-CREATE OR REPLACE FUNCTION "public"."cotizaciones_de_este_vehiculo"("p_vehiculo" "uuid", "p_tamano" integer, "p_cursor_en" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_cursor_id" "uuid" DEFAULT NULL::"uuid") RETURNS TABLE("id" "uuid", "numero" bigint, "origen_id" "uuid", "origen" "text", "clase" "public"."clase_cotizacion", "estado" "public"."estado_cotizacion", "titulo" "text", "total" numeric, "moneda" character, "modo" "text", "autor" "text", "creado_en" timestamp with time zone, "editada_en" timestamp with time zone, "vencida" boolean, "aprobada" boolean, "fijada" boolean, "vence_el" "date", "privada" boolean)
+CREATE OR REPLACE FUNCTION "public"."cotizaciones_de_este_vehiculo"("p_vehiculo" "uuid", "p_tamano" integer, "p_cursor_en" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_cursor_id" "uuid" DEFAULT NULL::"uuid", "p_esta" "uuid" DEFAULT NULL::"uuid") RETURNS TABLE("id" "uuid", "numero" bigint, "origen_id" "uuid", "origen" "text", "clase" "public"."clase_cotizacion", "estado" "public"."estado_cotizacion", "titulo" "text", "total" numeric, "moneda" character, "modo" "text", "autor" "text", "creado_en" timestamp with time zone, "editada_en" timestamp with time zone, "vencida" boolean, "aprobada" boolean, "fijada" boolean, "vence_el" "date", "privada" boolean)
     LANGUAGE "plpgsql" STABLE
     SET "search_path" TO ''
     AS $$
@@ -28857,6 +29715,16 @@ begin
          from public.cotizaciones_aprobadas a
          join public.cotizaciones c on c.id = a.cotizacion_id and c.eliminado_en is null
         where a.vehiculo_id = p_vehiculo)  -- cotizaciones_aprobadas_pkey, cotizaciones_pkey
+      union all
+      -- La que se mira (p_esta), que va primera aunque sea anterior a las de la página: sale aparte, como la aprobada, sólo si es de este vehículo y si no
+      -- llega ya por la aprobada ni entre las de la página (así la respuesta no la repite).
+      (select c.id, c.numero, c.origen_id, c.clase, c.estado, c.titulo, c.total_base, c.moneda_mostrar, c.formula_id, c.modo_tc, c.creado_por,
+              c.creado_en, c.actualizado_en, c.privada, true as fijada
+         from public.cotizaciones c
+        where c.id = p_esta and c.vehiculo_id = p_vehiculo and c.eliminado_en is null  -- cotizaciones_pkey
+          and not exists (select 1 from public.cotizaciones_aprobadas x where x.cotizacion_id = c.id)  -- cotizaciones_aprobadas_cotizacion_id_key
+          and c.id not in (select d.id from public.cotizaciones d where d.vehiculo_id = p_vehiculo and d.eliminado_en is null
+                            order by d.creado_en desc, d.id desc limit v_n - 1))  -- cotizaciones_vehiculo_creado_idx
     ),
     -- El nombre del modo, una vez por versión y modo (casi siempre uno o dos): cada llamada pregunta el permiso.
     modos as (
@@ -28909,10 +29777,65 @@ begin
 end $$;
 
 
-ALTER FUNCTION "public"."cotizaciones_de_este_vehiculo"("p_vehiculo" "uuid", "p_tamano" integer, "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid") OWNER TO "postgres";
+ALTER FUNCTION "public"."cotizaciones_de_este_vehiculo"("p_vehiculo" "uuid", "p_tamano" integer, "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_esta" "uuid") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."cotizaciones_de_este_vehiculo"("p_vehiculo" "uuid", "p_tamano" integer, "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid") IS 'El bloque «De este vehículo» y las tarjetas de la ficha del vehículo: una página de las cotizaciones de un vehículo que quien mira ve (creado_en desc, id desc) por cotizaciones_vehiculo_creado_idx y, sin cursor, además la aprobada del vehículo (fijada) por cotizaciones_aprobadas_pkey. Corre como quien la llama: la RLS decide. Devuelve el nombre del origen, el del modo (_nombre_del_modo), el autor visible, la versión (editada_en = actualizado_en, para aprobar), la vigencia de cotizaciones_listado() (vencida y vence_el) y la marca privada (la insignia de la tarjeta; una privada ajena sin cotizaciones.privadas.ver no llega). Lo mide supabase/tests/medir-cotizaciones-de-este-vehiculo.sql.';
+COMMENT ON FUNCTION "public"."cotizaciones_de_este_vehiculo"("p_vehiculo" "uuid", "p_tamano" integer, "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_esta" "uuid") IS 'El bloque «De este vehículo» y las tarjetas de la ficha del vehículo: una página de las cotizaciones de un vehículo que quien mira ve (creado_en desc, id desc) por cotizaciones_vehiculo_creado_idx y, sin cursor, además la aprobada del vehículo (fijada) por cotizaciones_aprobadas_pkey y la que se mira (p_esta, también como fijada, por cotizaciones_pkey) si no es la aprobada ni está entre las de la página; la aprobada es la que dice aprobada. Corre como quien la llama: la RLS decide. Devuelve el nombre del origen, el del modo (_nombre_del_modo), el autor visible, la versión (editada_en = actualizado_en, para aprobar), la vigencia de cotizaciones_listado() (vencida y vence_el) y la marca privada (la insignia de la tarjeta; una privada ajena sin cotizaciones.privadas.ver no llega). Lo mide supabase/tests/medir-cotizaciones-de-este-vehiculo.sql.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."cotizaciones_destacadas_del_lead"("p_lead" "uuid", "p_tamano" integer) RETURNS TABLE("id" "uuid", "numero" bigint, "origen_id" "uuid", "lead_id" "uuid", "vehiculo_id" "uuid", "creado_por" "uuid", "clase" "public"."clase_cotizacion", "estado" "public"."estado_cotizacion", "titulo" "text", "total_base" numeric, "moneda_mostrar" character, "creado_en" timestamp with time zone, "vence_el" "date", "vencida" boolean, "privada" boolean, "aprobada" boolean)
+    LANGUAGE "plpgsql" STABLE
+    SET "search_path" TO ''
+    AS $$
+#variable_conflict use_column
+declare
+  -- TARJETAS_EN_LA_FICHA (src/shared/lib/paginacion.ts): las que dibuja la fila. De las finales, una más: la de la ranura más las que cuenta «+N finales».
+  v_n integer := public._acotar_pagina(p_tamano, 10, 10);
+  v_zona text;
+  v_dias integer;
+  v_hoy date;
+begin
+  if p_lead is null then
+    return;
+  end if;
+  -- La vigencia (`vence_el` y `vencida`), espejo de `cotizaciones_listado()`: si una cambia, cambia la otra.
+  select e.zona_horaria, e.vigencia_dias into v_zona, v_dias from public.ajustes_empresa e where e.id = 1;
+  v_hoy := (now() at time zone v_zona)::date;
+
+  return query
+  with finales as materialized (
+    select c.id, c.numero, c.origen_id, c.lead_id, c.vehiculo_id, c.creado_por, c.clase, c.estado, c.titulo, c.total_base, c.moneda_mostrar, c.creado_en,
+           c.privada
+      from public.cotizaciones c
+     where c.lead_id = p_lead and c.eliminado_en is null and c.clase = 'final' and c.estado <> 'invalida'
+     order by c.creado_en desc, c.id desc limit v_n + 1  -- cotizaciones_lead_finales_idx
+  ),
+  filas as (
+    select f.* from finales f
+    union all
+    (select c.id, c.numero, c.origen_id, c.lead_id, c.vehiculo_id, c.creado_por, c.clase, c.estado, c.titulo, c.total_base, c.moneda_mostrar, c.creado_en,
+            c.privada
+       from public.cotizaciones_aprobadas a
+       join public.cotizaciones c on c.id = a.cotizacion_id and c.lead_id = p_lead and c.eliminado_en is null  -- cotizaciones_pkey
+      where a.lead_id = p_lead  -- cotizaciones_aprobadas_lead_idx
+        and a.cotizacion_id not in (select f.id from finales f)
+      order by c.creado_en desc, c.id desc limit v_n)
+  )
+  select f.id, f.numero, f.origen_id, f.lead_id, f.vehiculo_id, f.creado_por, f.clase, f.estado, f.titulo, f.total_base, f.moneda_mostrar, f.creado_en,
+         (f.creado_en at time zone v_zona)::date + v_dias,
+         (f.creado_en at time zone v_zona)::date + v_dias < v_hoy,
+         f.privada,
+         exists (select 1 from public.cotizaciones_aprobadas x where x.cotizacion_id = f.id)  -- cotizaciones_aprobadas_cotizacion_id_key
+    from filas f
+   order by (f.clase = 'final') desc, f.creado_en desc, f.id desc;
+end $$;
+
+
+ALTER FUNCTION "public"."cotizaciones_destacadas_del_lead"("p_lead" "uuid", "p_tamano" integer) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."cotizaciones_destacadas_del_lead"("p_lead" "uuid", "p_tamano" integer) IS 'Las destacadas de la fila de tarjetas de la ficha del lead: primero sus finales (no inválidas), de la más nueva a la más vieja y hasta p_tamano + 1 (cotizaciones_lead_finales_idx), y después las demás suyas que son la aprobada de su vehículo, hasta p_tamano (cotizaciones_aprobadas_lead_idx y cotizaciones_pkey). Con las columnas de cotizaciones_listado() y la marca aprobada. Corre como quien la llama: la RLS decide (lo que no se ve no llega). Lo prueban supabase/tests/areas/cotizaciones/destacadas-del-lead.sql y lo mide supabase/tests/medir-cotizaciones-destacadas-del-lead.sql.';
 
 
 
@@ -31660,6 +32583,72 @@ ALTER FUNCTION "public"."empresa_guardar_leyenda_de_tipos_cambio"("p_leyenda" "t
 
 
 COMMENT ON FUNCTION "public"."empresa_guardar_leyenda_de_tipos_cambio"("p_leyenda" "text", "p_actualizado_en_esperado" timestamp with time zone) IS 'Guarda la leyenda de los tipos de cambio compartidos (empresa.tipos_cambio.gestionar; vacía la quita). Misma versión de la fila que empresa_guardar_ajustes: PT409 si cambió; 22023 con hint leyenda si pasa de 120 caracteres o lleva saltos de línea.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."empresa_guardar_menu_lateral"("p_logo" "text", "p_mostrar" "text", "p_actualizado_en_esperado" timestamp with time zone) RETURNS timestamp with time zone
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $_$
+declare
+  v public.ajustes_empresa;
+  v_logo text := lower(nullif(btrim(p_logo), ''));
+  -- El id de una variante propia; nulo con el Principal o «Para fondo oscuro». Se convierte aparte: un `and` no asegura el orden de evaluación.
+  v_id uuid;
+  v_nombre text;
+  v_nueva timestamptz;
+begin
+  perform public.assert_permiso('empresa.ajustes.gestionar');
+  if p_mostrar is null or p_mostrar not in ('logo_y_nombre', 'solo_logo', 'solo_nombre') then
+    raise exception 'Elige qué se ve en el menú lateral.' using errcode = '22023', hint = 'mostrar';
+  end if;
+  if v_logo is not null and v_logo <> 'oscuro' then
+    if v_logo !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+      raise exception 'Ese logo no es válido.' using errcode = '22023', hint = 'logo';
+    end if;
+    v_id := v_logo::uuid;
+  end if;
+
+  lock table public.logos_empresa in share mode;
+  if v_id is not null and not exists (select 1 from public.logos_empresa l where l.id = v_id) then
+    raise exception 'Ese logo ya no existe.' using errcode = '22023', hint = 'logo';
+  end if;
+  if p_actualizado_en_esperado is null then
+    raise exception 'Falta la versión que tenías en pantalla. Recarga e intenta de nuevo.';
+  end if;
+
+  select * into v from public.ajustes_empresa e where e.id = 1 for update;
+  -- La versión es la de toda la fila (la comparten Datos, íconos, vigencia, leyenda, compartir y esta): el PT409 dice quién y cuándo, con
+  -- actualizado_por (ajustes_empresa tiene id = 1, no un uuid: _conflicto_de_edicion() no la encuentra en actividad).
+  if v.actualizado_en is distinct from p_actualizado_en_esperado then
+    if v.actualizado_por is not null and v.actualizado_por = (select auth.uid()) then
+      raise exception 'Cambiaste los ajustes de la empresa % desde otra ventana. Recarga para seguir desde ahí.', public._hace(v.actualizado_en)
+        using errcode = 'PT409';
+    end if;
+    select nullif(btrim(p.nombre), '') into v_nombre from public.perfiles p where p.id = v.actualizado_por;
+    raise exception '% cambió los ajustes de la empresa %.', coalesce(v_nombre, 'Otra persona'), public._hace(v.actualizado_en)
+      using errcode = 'PT409';
+  end if;
+  -- «Para fondo oscuro» sólo con su archivo (se sube en Identidad); con la fila tomada, nadie lo vacía en el medio.
+  if v_logo = 'oscuro' and v.logo_oscuro_ruta is null then
+    raise exception 'Sube el logo para fondo oscuro en Identidad.' using errcode = '22023', hint = 'logo';
+  end if;
+
+  update public.ajustes_empresa e
+     set menu_logo = v_logo,
+         menu_mostrar = p_mostrar,
+         actualizado_por = (select auth.uid())
+   where e.id = 1
+  returning e.actualizado_en into v_nueva;
+  return v_nueva;
+end;
+$_$;
+
+
+ALTER FUNCTION "public"."empresa_guardar_menu_lateral"("p_logo" "text", "p_mostrar" "text", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."empresa_guardar_menu_lateral"("p_logo" "text", "p_mostrar" "text", "p_actualizado_en_esperado" timestamp with time zone) IS 'Guarda el logo del menú lateral (nulo = Principal, ''oscuro'' o el id de una variante) y qué se ve (logo_y_nombre, solo_logo, solo_nombre); empresa.ajustes.gestionar. Misma versión de la fila que empresa_guardar_ajustes: PT409 con quién y cuándo; 22023 con hint mostrar o logo (forma inválida, variante que ya no existe, «Para fondo oscuro» sin archivo).';
 
 
 
@@ -37090,30 +38079,44 @@ $$;
 ALTER FUNCTION "public"."lead_numeros_proyectar"() OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."lead_oportunidades"("p_lead" "uuid", "p_antes_abierta" boolean DEFAULT NULL::boolean, "p_antes_en" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_antes_id" "uuid" DEFAULT NULL::"uuid", "p_tamano" integer DEFAULT NULL::integer) RETURNS "jsonb"
+CREATE OR REPLACE FUNCTION "public"."lead_oportunidades"("p_lead" "uuid", "p_antes_abierta" boolean DEFAULT NULL::boolean, "p_antes_en" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_antes_id" "uuid" DEFAULT NULL::"uuid", "p_tamano" integer DEFAULT NULL::integer, "p_texto" "text" DEFAULT NULL::"text") RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE
     SET "search_path" TO ''
     AS $$
 declare
   v_n integer := public._acotar_pagina(p_tamano, 20, 100);
   v_yo uuid := (select auth.uid());
+  v_patron text := public._patron_de_la_ficha(p_texto);
+  v_embudos uuid[] := '{}'::uuid[];
+  v_etapas uuid[] := '{}'::uuid[];
   v_filas public.oportunidades[];
   v_abiertas jsonb;
 begin
   if p_antes_en is not null and (p_antes_abierta is null or p_antes_id is null) then
     raise exception 'El cursor de las oportunidades está incompleto.' using errcode = '22023', hint = 'cursor';
   end if;
+  if v_patron is not null then
+    -- Los embudos de quien mira (embudos_nombre_unico) y sus etapas (embudos_etapas_nombre_unico) cuyo nombre coincide.
+    v_embudos := array(select e.id from public.embudos e
+                        where e.usuario_id = v_yo and public._sin_tildes(e.nombre) like v_patron);
+    v_etapas := array(select s.id from public.embudos e join public.embudos_etapas s on s.embudo_id = e.id
+                       where e.usuario_id = v_yo and public._sin_tildes(s.nombre) like v_patron);
+  end if;
   if p_antes_en is null or p_antes_abierta then
     if p_antes_en is null then  -- (a) oportunidades_lead_abiertas_idx
       select array_agg(x.o order by (x.o).ultima_actividad_en desc, (x.o).id desc) into v_filas from (
         select o from public.oportunidades o
          where o.lead_id = p_lead and o.usuario_id = v_yo and o.eliminado_en is null and o.estado = 'abierta'
+           and (v_patron is null or public._sin_tildes(o.titulo) like v_patron
+                or o.embudo_id = any(v_embudos) or o.etapa_id = any(v_etapas))
          order by o.ultima_actividad_en desc, o.id desc limit v_n + 1) x;
     else  -- (b) oportunidades_lead_abiertas_idx
       select array_agg(x.o order by (x.o).ultima_actividad_en desc, (x.o).id desc) into v_filas from (
         select o from public.oportunidades o
          where o.lead_id = p_lead and o.usuario_id = v_yo and o.eliminado_en is null and o.estado = 'abierta'
            and (o.ultima_actividad_en, o.id) < (p_antes_en, p_antes_id)
+           and (v_patron is null or public._sin_tildes(o.titulo) like v_patron
+                or o.embudo_id = any(v_embudos) or o.etapa_id = any(v_etapas))
          order by o.ultima_actividad_en desc, o.id desc limit v_n + 1) x;
     end if;
     v_filas := coalesce(v_filas, '{}');
@@ -37122,6 +38125,8 @@ begin
         select array_agg(x.o order by (x.o).ultima_actividad_en desc, (x.o).id desc) from (
           select o from public.oportunidades o
            where o.lead_id = p_lead and o.usuario_id = v_yo and o.eliminado_en is null and o.estado <> 'abierta'
+             and (v_patron is null or public._sin_tildes(o.titulo) like v_patron
+                  or o.embudo_id = any(v_embudos) or o.etapa_id = any(v_etapas))
            order by o.ultima_actividad_en desc, o.id desc limit v_n + 1 - cardinality(v_filas)) x), '{}');
     end if;
   else  -- (c) oportunidades_lead_cerradas_idx
@@ -37129,11 +38134,13 @@ begin
       select o from public.oportunidades o
        where o.lead_id = p_lead and o.usuario_id = v_yo and o.eliminado_en is null and o.estado <> 'abierta'
          and (o.ultima_actividad_en, o.id) < (p_antes_en, p_antes_id)
+         and (v_patron is null or public._sin_tildes(o.titulo) like v_patron
+              or o.embudo_id = any(v_embudos) or o.etapa_id = any(v_etapas))
        order by o.ultima_actividad_en desc, o.id desc limit v_n + 1) x;
   end if;
   if p_antes_en is null then
     -- (d) Una sonda por embudo de quien mira (10 como mucho), cada una por oportunidades_lead_abiertas_idx con limit 1: la abierta más reciente
-    -- del lead en ese embudo. Sólo en la primera página.
+    -- del lead en ese embudo (con `p_texto`, la que coincide). Sólo en la primera página.
     select coalesce(jsonb_agg(jsonb_build_object('embudo_id', e.id, 'embudo_nombre', e.nombre, 'es_default', e.es_default,
                                                  'oportunidad_id', a.id) order by e.es_default desc, e.creado_en, e.id), '[]'::jsonb)
       into v_abiertas
@@ -37141,6 +38148,8 @@ begin
       cross join lateral (
         select o.id from public.oportunidades o
          where o.lead_id = p_lead and o.usuario_id = v_yo and o.eliminado_en is null and o.estado = 'abierta' and o.embudo_id = e.id
+           and (v_patron is null or public._sin_tildes(o.titulo) like v_patron
+                or o.embudo_id = any(v_embudos) or o.etapa_id = any(v_etapas))
          order by o.ultima_actividad_en desc, o.id desc limit 1) a
      where e.usuario_id = v_yo;
   end if;
@@ -37158,10 +38167,10 @@ begin
 end $$;
 
 
-ALTER FUNCTION "public"."lead_oportunidades"("p_lead" "uuid", "p_antes_abierta" boolean, "p_antes_en" timestamp with time zone, "p_antes_id" "uuid", "p_tamano" integer) OWNER TO "postgres";
+ALTER FUNCTION "public"."lead_oportunidades"("p_lead" "uuid", "p_antes_abierta" boolean, "p_antes_en" timestamp with time zone, "p_antes_id" "uuid", "p_tamano" integer, "p_texto" "text") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."lead_oportunidades"("p_lead" "uuid", "p_antes_abierta" boolean, "p_antes_en" timestamp with time zone, "p_antes_id" "uuid", "p_tamano" integer) IS 'Una página de las oportunidades de quien mira sobre un lead: las abiertas primero y, en cada grupo, por ultima_actividad_en desc, id desc, de a p_tamano (por defecto 20, máximo 100). El cursor es la última fila de la página anterior (p_antes_abierta, p_antes_en, p_antes_id; incompleto da 22023 con hint cursor). Corre como quien la llama: la RLS de «oportunidades: leer» decide qué se ve. Cada ruta va por su índice parcial (oportunidades_lead_abiertas_idx, oportunidades_lead_cerradas_idx). Devuelve {puedo_crear, hay_mas, oportunidades} y, sólo en la primera página, abiertas_por_embudo: [{embudo_id, embudo_nombre, es_default, oportunidad_id}], una por embudo de quien mira donde el lead tiene una abierta (una sonda con limit 1 por embudo, por oportunidades_lead_abiertas_idx). Lo mide supabase/tests/medir-lead-oportunidades.sql.';
+COMMENT ON FUNCTION "public"."lead_oportunidades"("p_lead" "uuid", "p_antes_abierta" boolean, "p_antes_en" timestamp with time zone, "p_antes_id" "uuid", "p_tamano" integer, "p_texto" "text") IS 'Una página de las oportunidades de quien mira sobre un lead: las abiertas primero y, en cada grupo, por ultima_actividad_en desc, id desc, de a p_tamano (por defecto 20, máximo 100). El cursor es la última fila de la página anterior (p_antes_abierta, p_antes_en, p_antes_id; incompleto da 22023 con hint cursor). Con p_texto (2 caracteres o más: _patron_de_la_ficha), sólo las que coinciden por título, nombre del embudo o nombre de la etapa. Corre como quien la llama: la RLS de «oportunidades: leer» decide qué se ve. Cada ruta va por su índice parcial (oportunidades_lead_abiertas_idx, oportunidades_lead_cerradas_idx). Devuelve {puedo_crear, hay_mas, oportunidades} y, sólo en la primera página, abiertas_por_embudo: [{embudo_id, embudo_nombre, es_default, oportunidad_id}], una por embudo de quien mira donde el lead tiene una abierta (con p_texto, una que coincide; una sonda con limit 1 por embudo, por oportunidades_lead_abiertas_idx). Lo mide supabase/tests/medir-lead-oportunidades.sql.';
 
 
 
@@ -37192,13 +38201,14 @@ $$;
 ALTER FUNCTION "public"."lead_origen_vigente"() OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."lead_recordatorios"("p_lead" "uuid", "p_completados" boolean DEFAULT false, "p_desde_en" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_desde_id" "uuid" DEFAULT NULL::"uuid", "p_tamano" integer DEFAULT 20) RETURNS "jsonb"
+CREATE OR REPLACE FUNCTION "public"."lead_recordatorios"("p_lead" "uuid", "p_completados" boolean DEFAULT false, "p_desde_en" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_desde_id" "uuid" DEFAULT NULL::"uuid", "p_tamano" integer DEFAULT 20, "p_texto" "text" DEFAULT NULL::"text") RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE
     SET "search_path" TO ''
     AS $$
 declare
   v_tamano int := public._acotar_pagina(p_tamano, 20, 50);
   v_yo uuid := (select auth.uid());
+  v_patron text := public._patron_de_la_ficha(p_texto);
   v_lead record;
   v_filas public.recordatorios[];
   v_json jsonb;
@@ -37213,8 +38223,23 @@ begin
     return jsonb_build_object('recordatorios', '[]'::jsonb, 'hay_mas', false, 'hay_completados', false,
                               'puedo_agendar', false);
   end if;
+  -- Con texto, las mismas consultas con el título filtrado antes del `limit` (con cursor y sin cursor, dos consultas: un `v_patron is null or`
+  -- en las de siempre les cambiaría el plan genérico).
   if coalesce(p_completados, false) then
-    if p_desde_en is null then
+    if v_patron is not null and p_desde_en is null then
+      select array_agg(x.r order by (x.r).completado_en desc, (x.r).id desc) into v_filas from (
+        select r from public.recordatorios r
+         where r.usuario_id = v_yo and r.lead_id = p_lead and r.completado_en is not null and r.eliminado_en is null
+           and public._sin_tildes(r.titulo) like v_patron
+         order by r.completado_en desc, r.id desc limit v_tamano + 1) x;
+    elsif v_patron is not null then
+      select array_agg(x.r order by (x.r).completado_en desc, (x.r).id desc) into v_filas from (
+        select r from public.recordatorios r
+         where r.usuario_id = v_yo and r.lead_id = p_lead and r.completado_en is not null and r.eliminado_en is null
+           and (r.completado_en, r.id) < (p_desde_en, p_desde_id)
+           and public._sin_tildes(r.titulo) like v_patron
+         order by r.completado_en desc, r.id desc limit v_tamano + 1) x;
+    elsif p_desde_en is null then
       select array_agg(x.r order by (x.r).completado_en desc, (x.r).id desc) into v_filas from (
         select r from public.recordatorios r
          where r.usuario_id = v_yo and r.lead_id = p_lead and r.completado_en is not null and r.eliminado_en is null
@@ -37228,7 +38253,20 @@ begin
     end if;
     v_hay_completados := true;
   else
-    if p_desde_en is null then
+    if v_patron is not null and p_desde_en is null then
+      select array_agg(x.r order by (x.r).recordar_en, (x.r).id) into v_filas from (
+        select r from public.recordatorios r
+         where r.usuario_id = v_yo and r.lead_id = p_lead and r.completado_en is null and r.eliminado_en is null
+           and public._sin_tildes(r.titulo) like v_patron
+         order by r.recordar_en, r.id limit v_tamano + 1) x;
+    elsif v_patron is not null then
+      select array_agg(x.r order by (x.r).recordar_en, (x.r).id) into v_filas from (
+        select r from public.recordatorios r
+         where r.usuario_id = v_yo and r.lead_id = p_lead and r.completado_en is null and r.eliminado_en is null
+           and (r.recordar_en, r.id) > (p_desde_en, p_desde_id)
+           and public._sin_tildes(r.titulo) like v_patron
+         order by r.recordar_en, r.id limit v_tamano + 1) x;
+    elsif p_desde_en is null then
       select array_agg(x.r order by (x.r).recordar_en, (x.r).id) into v_filas from (
         select r from public.recordatorios r
          where r.usuario_id = v_yo and r.lead_id = p_lead and r.completado_en is null and r.eliminado_en is null
@@ -37240,9 +38278,11 @@ begin
            and (r.recordar_en, r.id) > (p_desde_en, p_desde_id)
          order by r.recordar_en, r.id limit v_tamano + 1) x;
     end if;
+    -- Un sí o un no (el primero que aparece por `recordatorios_lead_completados_idx`): con texto, uno completado que coincida.
     v_hay_completados := exists (
       select 1 from public.recordatorios r
-       where r.usuario_id = v_yo and r.lead_id = p_lead and r.completado_en is not null and r.eliminado_en is null);
+       where r.usuario_id = v_yo and r.lead_id = p_lead and r.completado_en is not null and r.eliminado_en is null
+         and (v_patron is null or public._sin_tildes(r.titulo) like v_patron));
   end if;
   -- La forma de `recordatorios_vista`; la RLS de `vehiculos` vacía el join si quien mira no lo ve.
   select coalesce(jsonb_agg(jsonb_build_object(
@@ -37262,10 +38302,10 @@ end;
 $$;
 
 
-ALTER FUNCTION "public"."lead_recordatorios"("p_lead" "uuid", "p_completados" boolean, "p_desde_en" timestamp with time zone, "p_desde_id" "uuid", "p_tamano" integer) OWNER TO "postgres";
+ALTER FUNCTION "public"."lead_recordatorios"("p_lead" "uuid", "p_completados" boolean, "p_desde_en" timestamp with time zone, "p_desde_id" "uuid", "p_tamano" integer, "p_texto" "text") OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."lead_relacionados"("p_lead" "uuid", "p_primeros" integer DEFAULT 3) RETURNS "jsonb"
+CREATE OR REPLACE FUNCTION "public"."lead_relacionados"("p_lead" "uuid", "p_primeros" integer DEFAULT 3, "p_texto" "text" DEFAULT NULL::"text") RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     SET "random_page_cost" TO '1.1'
@@ -37273,6 +38313,9 @@ CREATE OR REPLACE FUNCTION "public"."lead_relacionados"("p_lead" "uuid", "p_prim
 declare
   v_yo uuid := (select auth.uid());
   v_n int := public._acotar_pagina(p_primeros, 3, 5);
+  v_patron text := public._patron_de_la_ficha(p_texto);
+  -- La ventana de cada grupo: 101 (el conteo llega a «100+»); con término, 11 («10+»).
+  v_ventana int := case when public._patron_de_la_ficha(p_texto) is null then 101 else 11 end;
   v_vtodos uuid[] := public.origenes_con_alcance('vehiculos.ver', 'todos');
   v_vpropios uuid[] := public.origenes_con_alcance('vehiculos.ver', 'propios');
   v_ctodos uuid[] := public.origenes_con_alcance('cotizaciones.ver', 'todos');
@@ -37287,7 +38330,7 @@ begin
     raise exception 'No encontramos este lead o no tienes acceso.' using errcode = '42501';
   end if;
 
-  -- Vinculado: la ventana de 101 por vehiculos_vinculos_lead_abierto_idx y la pk de vehiculos.
+  -- Vinculado: la ventana por vehiculos_vinculos_lead_abierto_idx y la pk de vehiculos.
   with ventana as materialized (
     select k.vehiculo_id, k.desde,
            (v.origen_id = any (v_vtodos)
@@ -37296,8 +38339,13 @@ begin
       from public.vehiculos_vinculos k
       join public.vehiculos v on v.id = k.vehiculo_id and v.eliminado_en is null
      where k.lead_id = p_lead and k.hasta is null
+       and (v_patron is null
+            or ((public._sin_tildes(v.titulo) like v_patron or public._sin_tildes(v.vin) like v_patron or public._sin_tildes(v.lote) like v_patron)
+                and (v.origen_id = any (v_vtodos)
+                     or (v.origen_id = any (v_vpropios)
+                         and (v.creado_por = v_yo or (v.lead_id is not null and case when v.lead_id = p_lead then v_cartera else public.en_cartera(v.lead_id) end))))))
      order by k.desde desc, k.vehiculo_id desc
-     limit 101)
+     limit v_ventana)
   select jsonb_build_object(
            'leidos', count(*),
            'ocultos', count(*) filter (where not visible),
@@ -37319,8 +38367,13 @@ begin
       from public.vehiculos_interesados i
       join public.vehiculos v on v.id = i.vehiculo_id and v.eliminado_en is null
      where i.lead_id = p_lead
+       and (v_patron is null
+            or ((public._sin_tildes(v.titulo) like v_patron or public._sin_tildes(v.vin) like v_patron or public._sin_tildes(v.lote) like v_patron)
+                and (v.origen_id = any (v_vtodos)
+                     or (v.origen_id = any (v_vpropios)
+                         and (v.creado_por = v_yo or (v.lead_id is not null and case when v.lead_id = p_lead then v_cartera else public.en_cartera(v.lead_id) end))))))
      order by i.creado_en desc, i.vehiculo_id desc
-     limit 101)
+     limit v_ventana)
   select jsonb_build_object(
            'leidos', count(*),
            'ocultos', count(*) filter (where not visible),
@@ -37335,7 +38388,8 @@ begin
     into v_interesados
     from ventana;
 
-  -- Cotizado: sólo con cotizaciones.ver en algún origen. cotizaciones_relacion_lead_idx, agrupadas por vehículo.
+  -- Cotizado: sólo con cotizaciones.ver en algún origen. cotizaciones_relacion_lead_idx, agrupadas por vehículo. Con término, sólo las que
+  -- quien mira ve, de un vehículo que ve y que coincide (por su pk).
   if cardinality(v_cpropios) > 0 then
     with ventana as materialized (
       select c.id, c.numero, c.clase, c.creado_en, c.vehiculo_id, c.origen_id, c.creado_por
@@ -37345,8 +38399,17 @@ begin
          and c.origen_id = any (v_cpropios)
          -- Una privada ajena que no se ve no entra a la ventana: no cuenta ni como oculta.
          and (not c.privada or c.creado_por = v_yo or c.origen_id = any (v_pv))
+         and (v_patron is null
+              or ((c.origen_id = any (v_ctodos) or (c.origen_id = any (v_cpropios) and (c.creado_por = v_yo or v_cartera)))
+                  and exists (
+                    select 1 from public.vehiculos v
+                     where v.id = c.vehiculo_id and v.eliminado_en is null
+                       and (public._sin_tildes(v.titulo) like v_patron or public._sin_tildes(v.vin) like v_patron or public._sin_tildes(v.lote) like v_patron)
+                       and (v.origen_id = any (v_vtodos)
+                            or (v.origen_id = any (v_vpropios)
+                                and (v.creado_por = v_yo or (v.lead_id is not null and case when v.lead_id = p_lead then v_cartera else public.en_cartera(v.lead_id) end)))))))
        order by c.creado_en desc, c.id desc
-       limit 101),
+       limit v_ventana),
     marcada as (
       select w.*,
              (v.origen_id = any (v_vtodos)
@@ -37362,7 +38425,7 @@ begin
        where m.vehiculo_visible and m.cot_visible
        order by m.vehiculo_id, m.creado_en desc, m.id desc)
     select jsonb_build_object(
-             'ventana_llena', (select count(*) from ventana) > 100,
+             'ventana_llena', (select count(*) from ventana) >= v_ventana,
              'leidos', (select count(distinct m.vehiculo_id) from marcada m),
              'ocultos', (select count(distinct m.vehiculo_id) from marcada m) - (select count(*) from reps),
              'filas', coalesce((
@@ -37385,14 +38448,14 @@ end;
 $$;
 
 
-ALTER FUNCTION "public"."lead_relacionados"("p_lead" "uuid", "p_primeros" integer) OWNER TO "postgres";
+ALTER FUNCTION "public"."lead_relacionados"("p_lead" "uuid", "p_primeros" integer, "p_texto" "text") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."lead_relacionados"("p_lead" "uuid", "p_primeros" integer) IS 'Los relacionados de un lead en una lectura: vinculados, interesados y cotizados (null sin cotizaciones.ver). Mismo molde que vehiculo_relacionados(). 42501 si no ve el lead o no tiene vehiculos.ver.';
+COMMENT ON FUNCTION "public"."lead_relacionados"("p_lead" "uuid", "p_primeros" integer, "p_texto" "text") IS 'Los relacionados de un lead en una lectura: vinculados, interesados y cotizados (null sin cotizaciones.ver). Mismo molde que vehiculo_relacionados(). Con p_texto (2 caracteres o más: _patron_de_la_ficha), sólo los vehículos que quien mira ve y cuyo título, VIN o lote coincide, en ventanas de 11 (ocultos 0). 42501 si no ve el lead o no tiene vehiculos.ver.';
 
 
 
-CREATE OR REPLACE FUNCTION "public"."lead_relacionados_pagina"("p_lead" "uuid", "p_tipo" "text", "p_cursor_en" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_cursor_id" "uuid" DEFAULT NULL::"uuid", "p_tamano" integer DEFAULT 20) RETURNS "jsonb"
+CREATE OR REPLACE FUNCTION "public"."lead_relacionados_pagina"("p_lead" "uuid", "p_tipo" "text", "p_cursor_en" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_cursor_id" "uuid" DEFAULT NULL::"uuid", "p_tamano" integer DEFAULT 20, "p_texto" "text" DEFAULT NULL::"text") RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     SET "random_page_cost" TO '1.1'
@@ -37400,6 +38463,7 @@ CREATE OR REPLACE FUNCTION "public"."lead_relacionados_pagina"("p_lead" "uuid", 
 declare
   v_yo uuid := (select auth.uid());
   v_n int := public._acotar_pagina(p_tamano, 20, 20) + 1;
+  v_patron text := public._patron_de_la_ficha(p_texto);
   v_vtodos uuid[] := public.origenes_con_alcance('vehiculos.ver', 'todos');
   v_vpropios uuid[] := public.origenes_con_alcance('vehiculos.ver', 'propios');
   v_ctodos uuid[] := public.origenes_con_alcance('cotizaciones.ver', 'todos');
@@ -37429,6 +38493,7 @@ begin
     raise exception 'El cursor está incompleto.' using errcode = '22023';
   end if;
 
+  -- Con `p_texto`, cada consulta filtra además por el título, el VIN o el lote del vehículo (ya unido por su pk), antes de su `limit`.
   loop
     v_lote := 0;
     if p_tipo = 'vinculado' then
@@ -37443,6 +38508,7 @@ begin
             from public.vehiculos_vinculos k
             join public.vehiculos v on v.id = k.vehiculo_id and v.eliminado_en is null
            where k.lead_id = p_lead and k.hasta is null
+             and (v_patron is null or public._sin_tildes(v.titulo) like v_patron or public._sin_tildes(v.vin) like v_patron or public._sin_tildes(v.lote) like v_patron)
            order by k.desde desc, k.vehiculo_id desc
            limit 100;
       else
@@ -37455,6 +38521,7 @@ begin
             from public.vehiculos_vinculos k
             join public.vehiculos v on v.id = k.vehiculo_id and v.eliminado_en is null
            where k.lead_id = p_lead and k.hasta is null and (k.desde, k.vehiculo_id) < (v_c_en, v_c_id)
+             and (v_patron is null or public._sin_tildes(v.titulo) like v_patron or public._sin_tildes(v.vin) like v_patron or public._sin_tildes(v.lote) like v_patron)
            order by k.desde desc, k.vehiculo_id desc
            limit 100;
       end if;
@@ -37470,6 +38537,7 @@ begin
             from public.vehiculos_interesados i
             join public.vehiculos v on v.id = i.vehiculo_id and v.eliminado_en is null
            where i.lead_id = p_lead
+             and (v_patron is null or public._sin_tildes(v.titulo) like v_patron or public._sin_tildes(v.vin) like v_patron or public._sin_tildes(v.lote) like v_patron)
            order by i.creado_en desc, i.vehiculo_id desc
            limit 100;
       else
@@ -37482,6 +38550,7 @@ begin
             from public.vehiculos_interesados i
             join public.vehiculos v on v.id = i.vehiculo_id and v.eliminado_en is null
            where i.lead_id = p_lead and (i.creado_en, i.vehiculo_id) < (v_c_en, v_c_id)
+             and (v_patron is null or public._sin_tildes(v.titulo) like v_patron or public._sin_tildes(v.vin) like v_patron or public._sin_tildes(v.lote) like v_patron)
            order by i.creado_en desc, i.vehiculo_id desc
            limit 100;
       end if;
@@ -37506,6 +38575,7 @@ begin
           join public.vehiculos v on v.id = c1.vehiculo_id and v.eliminado_en is null
          where c1.lead_id = p_lead and c1.vehiculo_id is not null
            and c1.eliminado_en is null and c1.estado in ('activa', 'reportada')
+           and (v_patron is null or public._sin_tildes(v.titulo) like v_patron or public._sin_tildes(v.vin) like v_patron or public._sin_tildes(v.lote) like v_patron)
          order by c1.creado_en desc, c1.id desc
          limit 100;
     else
@@ -37529,6 +38599,7 @@ begin
          where c1.lead_id = p_lead and c1.vehiculo_id is not null
            and c1.eliminado_en is null and c1.estado in ('activa', 'reportada')
            and (c1.creado_en, c1.id) < (v_c_en, v_c_id)
+           and (v_patron is null or public._sin_tildes(v.titulo) like v_patron or public._sin_tildes(v.vin) like v_patron or public._sin_tildes(v.lote) like v_patron)
          order by c1.creado_en desc, c1.id desc
          limit 100;
     end if;
@@ -37571,10 +38642,10 @@ end;
 $$;
 
 
-ALTER FUNCTION "public"."lead_relacionados_pagina"("p_lead" "uuid", "p_tipo" "text", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_tamano" integer) OWNER TO "postgres";
+ALTER FUNCTION "public"."lead_relacionados_pagina"("p_lead" "uuid", "p_tipo" "text", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_tamano" integer, "p_texto" "text") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."lead_relacionados_pagina"("p_lead" "uuid", "p_tipo" "text", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_tamano" integer) IS '«Ver todos» de vinculado | interesado | cotizado de un lead. Mismo molde que vehiculo_relacionados_pagina(). 22023 con otro tipo.';
+COMMENT ON FUNCTION "public"."lead_relacionados_pagina"("p_lead" "uuid", "p_tipo" "text", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_tamano" integer, "p_texto" "text") IS '«Ver todos» de vinculado | interesado | cotizado de un lead. Mismo molde que vehiculo_relacionados_pagina(). Con p_texto (2 caracteres o más: _patron_de_la_ficha), sólo los vehículos cuyo título, VIN o lote coincide. 22023 con otro tipo.';
 
 
 
@@ -37684,18 +38755,24 @@ $$;
 ALTER FUNCTION "public"."lead_seguimiento"("p_lead" "uuid", "p_id" "uuid") OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."lead_seguimientos"("p_lead" "uuid", "p_antes_en" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_antes_id" "uuid" DEFAULT NULL::"uuid", "p_tamano" integer DEFAULT 20) RETURNS "jsonb"
+CREATE OR REPLACE FUNCTION "public"."lead_seguimientos"("p_lead" "uuid", "p_antes_en" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_antes_id" "uuid" DEFAULT NULL::"uuid", "p_tamano" integer DEFAULT 20, "p_texto" "text" DEFAULT NULL::"text") RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE
     SET "search_path" TO ''
     AS $$
 declare
   v_tamano int := public._acotar_pagina(p_tamano, 20, 50);
   v_yo uuid := (select auth.uid());
+  v_busca boolean := public._patron_de_la_ficha(p_texto) is not null;
+  v_ids uuid[];
   v_filas public.seguimientos[];
   v_json jsonb;
 begin
+  if v_busca then
+    v_ids := public._seguimientos_del_lead_que_coinciden(p_lead, p_texto, p_antes_en, p_antes_id, v_tamano);
+    select array_agg(s order by s.ocurrido_en desc, s.id desc) into v_filas
+      from public.seguimientos s where s.id = any (v_ids);
   -- `union` (no `all`): uno mío y público llega por las dos ramas.
-  if p_antes_en is null then
+  elsif p_antes_en is null then
     select array_agg(x.s order by (x.s).ocurrido_en desc, (x.s).id desc) into v_filas from (
       select u.s from (
         (select s from public.seguimientos s
@@ -37746,7 +38823,7 @@ end;
 $$;
 
 
-ALTER FUNCTION "public"."lead_seguimientos"("p_lead" "uuid", "p_antes_en" timestamp with time zone, "p_antes_id" "uuid", "p_tamano" integer) OWNER TO "postgres";
+ALTER FUNCTION "public"."lead_seguimientos"("p_lead" "uuid", "p_antes_en" timestamp with time zone, "p_antes_id" "uuid", "p_tamano" integer, "p_texto" "text") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."lead_tachado_poner"("p_lead" "uuid", "p_valor" boolean) RETURNS "jsonb"
@@ -39844,7 +40921,10 @@ begin
     v_siguiente := r -> 'ultimo';
   end if;
   return jsonb_build_object(
-    'filas', (select coalesce(jsonb_agg(z.e - 'clave_desde' - 'clave_id' order by z.i), '[]'::jsonb)
+    -- Cada fila devuelta, con la portada de su vehículo (`vehiculo_id`; en demorados y trabados, `id`) o nula si no tiene fotos.
+    'filas', (select coalesce(jsonb_agg((z.e - 'clave_desde' - 'clave_id') || jsonb_build_object('portada',
+                  (select i.ruta_miniatura from public.vehiculos_imagenes i
+                    where i.vehiculo_id = coalesce(z.e ->> 'vehiculo_id', z.e ->> 'id')::uuid and i.es_portada)) order by z.i), '[]'::jsonb)
                 from jsonb_array_elements(r -> 'filas') with ordinality z(e, i) where z.i <= v_n),
     'hay_mas', v_leidas > v_n,
     'siguiente', v_siguiente,
@@ -39858,7 +40938,7 @@ $$;
 ALTER FUNCTION "public"."logistica_bandeja_grupo"("p_grupo" "text", "p_origen" "uuid", "p_tope" integer, "p_conteo" integer, "p_desde" timestamp with time zone, "p_id" "uuid") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."logistica_bandeja_grupo"("p_grupo" "text", "p_origen" "uuid", "p_tope" integer, "p_conteo" integer, "p_desde" timestamp with time zone, "p_id" "uuid") IS 'Un grupo de la bandeja del día de logística de un origen (p_origen, obligatorio: 22023 hint p_origen) (demorados, trabados, por_aprobar, por_vencer, llegadas, salidas, sin_resolver): {filas, hay_mas, siguiente: {desde, id} | null, cortada, conteo: {n, hay_mas} | null}. Por cursor (p_desde, p_id; los dos o ninguno), _acotar_pagina(p_tope, 20, 50); el conteo (hasta p_conteo, 100) sólo sin cursor. Lo de ese origen si quien mira lo ve (el menor de logistica.ver y vehiculos.ver; por_aprobar además logistica.documentos.aprobar, por_vencer además logistica.documentos.subir); con «propios», lo suyo y lo de su cartera. Sin las no ganadas ni la papelera. cortada = la base paró de recorrer (trabados: 200 evaluadas; documentos y transportes: 2.000 leídas) y siguiente dice por dónde seguir. Grupo inválido 22023 hint p_grupo; cursor a medias 22023 hint cursor.';
+COMMENT ON FUNCTION "public"."logistica_bandeja_grupo"("p_grupo" "text", "p_origen" "uuid", "p_tope" integer, "p_conteo" integer, "p_desde" timestamp with time zone, "p_id" "uuid") IS 'Un grupo de la bandeja del día de logística de un origen (p_origen, obligatorio: 22023 hint p_origen) (demorados, trabados, por_aprobar, por_vencer, llegadas, salidas, sin_resolver): {filas, hay_mas, siguiente: {desde, id} | null, cortada, conteo: {n, hay_mas} | null}; cada fila lleva portada (la miniatura de la portada del vehículo en el bucket vehiculos, o null). Por cursor (p_desde, p_id; los dos o ninguno), _acotar_pagina(p_tope, 20, 50); el conteo (hasta p_conteo, 100) sólo sin cursor. Lo de ese origen si quien mira lo ve (el menor de logistica.ver y vehiculos.ver; por_aprobar además logistica.documentos.aprobar, por_vencer además logistica.documentos.subir); con «propios», lo suyo y lo de su cartera. Sin las no ganadas ni la papelera. cortada = la base paró de recorrer (trabados: 200 evaluadas; documentos y transportes: 2.000 leídas) y siguiente dice por dónde seguir. Grupo inválido 22023 hint p_grupo; cursor a medias 22023 hint cursor.';
 
 
 
@@ -40319,6 +41399,8 @@ begin
   delete from public.logos_empresa l where l.id = p_id;
   update public.preferencias_usuario p set valor = p.valor - 'logo'
    where p.clave = 'live.ventana' and p.valor ->> 'logo' = p_id::text;
+  update public.ajustes_empresa e set menu_logo = null, actualizado_por = (select auth.uid())
+   where e.id = 1 and e.menu_logo = p_id::text;
   return jsonb_build_object('id', p_id, 'ruta', o.ruta, 'lista', public._logos_empresa_lista());
 end;
 $$;
@@ -40380,7 +41462,8 @@ begin
          where p.estado in ('publicada', 'borrador')
            and p.definicion @> jsonb_build_object('celdas', jsonb_build_array(
                  jsonb_build_object('contenido', jsonb_build_object('tipo', 'logo', 'variante', p_id))))
-         limit 101) t));
+         limit 101) t),
+    'menu_lateral', exists (select 1 from public.ajustes_empresa e where e.id = 1 and e.menu_logo = lower(p_id)));
 end;
 $$;
 
@@ -50022,7 +51105,8 @@ begin
   perform public._diseno_secciones(v_secs, p_diseno -> 'tarjeta_total', v_ids, v_tipos_hoja, v_ops, v_salidas, v_sobres, v_pcts,
                                    v_pos, v_cond, v_req, v_niv, v_ret, (p_diseno -> 'avanzado' -> 'fila')::numeric::float8::int);
 
-  -- §6 los tonos están en el catálogo de la empresa: el de cada grupo de la fórmula, el de la cabecera y el de cada sección, en ese orden.
+  -- §6 los tonos están en el catálogo de la empresa: el de cada grupo de la fórmula, el de la cabecera, el de cada sección y el de cada celda
+  -- (sección por sección, ítem por ítem), en ese orden.
   for i in 0 .. jsonb_array_length(v_grupos) - 1 loop
     v_g := v_grupos -> i;
     if not coalesce(v_ton ? (v_g ->> 'tono'), false) then
@@ -50039,6 +51123,16 @@ begin
       perform public._formula_rechazar('tono_inexistente', v_s ->> 'id',
         format('La sección «%s» usa un tono que no está en el catálogo.', v_s ->> 'id'));
     end if;
+  end loop;
+  for j in 0 .. jsonb_array_length(v_secs) - 1 loop
+    v_s := v_secs -> j;
+    for k in 0 .. jsonb_array_length(v_s -> 'items') - 1 loop
+      v_g := v_s -> 'items' -> k;
+      if v_g ->> 'tipo' = 'celda' and v_g ? 'tono' and not coalesce(v_ton ? (v_g ->> 'tono'), false) then
+        perform public._formula_rechazar('tono_inexistente', v_g ->> 'nodo',
+          format('El color de la celda «%s» ya no existe en el catálogo.', v_g ->> 'nodo'));
+      end if;
+    end loop;
   end loop;
 
   -- §7 la ayuda de cada celda: sus enlaces son `https://`; con el catálogo de tablas (`p_tablas`, null sin él), sus tablas y columnas existen; y
@@ -52831,12 +53925,16 @@ $$;
 ALTER FUNCTION "public"."web_testimonio_retirar"("p_testimonio" "uuid", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "web"."ajustes_acceso"() RETURNS TABLE("nombre" "text", "logo_ruta" "text", "logo_oscuro_ruta" "text", "color_acento" "text", "iconos" "jsonb", "locale" "text", "zona_horaria" "text", "moneda_base" "text", "registro_abierto" boolean, "primer_registro" boolean)
+CREATE OR REPLACE FUNCTION "web"."ajustes_acceso"() RETURNS TABLE("nombre" "text", "logo_ruta" "text", "logo_oscuro_ruta" "text", "color_acento" "text", "iconos" "jsonb", "locale" "text", "zona_horaria" "text", "moneda_base" "text", "registro_abierto" boolean, "primer_registro" boolean, "menu_logo_ruta" "text", "menu_mostrar" "text")
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
   select e.nombre, e.logo_ruta, e.logo_oscuro_ruta, e.color_acento, e.iconos, e.locale, e.zona_horaria, e.moneda_base::text,
-         e.registro_abierto, not exists (select 1 from public.perfiles)
+         e.registro_abierto, not exists (select 1 from public.perfiles),
+         case when e.menu_logo is null then null
+              when e.menu_logo = 'oscuro' then e.logo_oscuro_ruta
+              else (select l.ruta from public.logos_empresa l where l.id = e.menu_logo::uuid) end,
+         e.menu_mostrar
   from public.ajustes_empresa e
   where e.id = 1;
 $$;
@@ -53444,6 +54542,8 @@ CREATE TABLE IF NOT EXISTS "public"."ajustes_empresa" (
     "vigencia_dias" integer DEFAULT 7 NOT NULL,
     "leyenda_tipos_cambio" "text",
     "compartir_vista" "text" DEFAULT 'imagen'::"text" NOT NULL,
+    "menu_logo" "text",
+    "menu_mostrar" "text" DEFAULT 'logo_y_nombre'::"text" NOT NULL,
     CONSTRAINT "ajustes_empresa_actividad_dias_check" CHECK ((("actividad_dias" >= 1) AND ("actividad_dias" <= 365))),
     CONSTRAINT "ajustes_empresa_color_acento_check" CHECK (("color_acento" ~ '^#[0-9a-fA-F]{6}$'::"text")),
     CONSTRAINT "ajustes_empresa_compartir_vista_valida" CHECK (("compartir_vista" = ANY (ARRAY['imagen'::"text", 'texto'::"text", 'pdf'::"text"]))),
@@ -53452,6 +54552,8 @@ CREATE TABLE IF NOT EXISTS "public"."ajustes_empresa" (
     CONSTRAINT "ajustes_empresa_lead_dormido_meses_check" CHECK ((("lead_dormido_meses" >= 1) AND ("lead_dormido_meses" <= 24))),
     CONSTRAINT "ajustes_empresa_leyenda_tipos_cambio_check" CHECK ((("leyenda_tipos_cambio" IS NULL) OR (("leyenda_tipos_cambio" = "btrim"("leyenda_tipos_cambio")) AND (("char_length"("leyenda_tipos_cambio") >= 1) AND ("char_length"("leyenda_tipos_cambio") <= 120))))),
     CONSTRAINT "ajustes_empresa_limpieza_dias_gracia_check" CHECK ((("limpieza_dias_gracia" >= 1) AND ("limpieza_dias_gracia" <= 90))),
+    CONSTRAINT "ajustes_empresa_menu_logo_valido" CHECK ((("menu_logo" IS NULL) OR ("menu_logo" = 'oscuro'::"text") OR ("menu_logo" ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::"text"))),
+    CONSTRAINT "ajustes_empresa_menu_mostrar_valido" CHECK (("menu_mostrar" = ANY (ARRAY['logo_y_nombre'::"text", 'solo_logo'::"text", 'solo_nombre'::"text"]))),
     CONSTRAINT "ajustes_empresa_papelera_dias_check" CHECK ((("papelera_dias" >= 1) AND ("papelera_dias" <= 365))),
     CONSTRAINT "ajustes_empresa_telefono_cc_check" CHECK (("telefono_cc" ~ '^\+[1-9][0-9]{0,2}$'::"text")),
     CONSTRAINT "ajustes_empresa_vigencia_dias_check" CHECK ((("vigencia_dias" >= 1) AND ("vigencia_dias" <= 365)))
@@ -53490,6 +54592,14 @@ COMMENT ON COLUMN "public"."ajustes_empresa"."leyenda_tipos_cambio" IS 'Lo que s
 
 
 COMMENT ON COLUMN "public"."ajustes_empresa"."compartir_vista" IS 'En qué vista abre «Compartir la cotización» para quien no eligió la suya (docs/GLOSARIO.md › «Vista por defecto de compartir»): imagen, texto o pdf. Sólo la escribe empresa_guardar_vista_de_compartir().';
+
+
+
+COMMENT ON COLUMN "public"."ajustes_empresa"."menu_logo" IS 'La variante del logo del menú lateral (docs/GLOSARIO.md › «Logo del menú lateral»): nula = Principal (con «Para fondo oscuro» en el tema oscuro), ''oscuro'' o el id de una fila de logos_empresa. Sólo la escribe empresa_guardar_menu_lateral(); logo_variante_quitar() la vuelve nula.';
+
+
+
+COMMENT ON COLUMN "public"."ajustes_empresa"."menu_mostrar" IS 'Qué se ve arriba del menú lateral: logo_y_nombre, solo_logo o solo_nombre. Sólo la escribe empresa_guardar_menu_lateral().';
 
 
 
@@ -53907,7 +55017,7 @@ CREATE TABLE IF NOT EXISTS "public"."cotizaciones_aprobadas" (
 ALTER TABLE "public"."cotizaciones_aprobadas" OWNER TO "postgres";
 
 
-COMMENT ON TABLE "public"."cotizaciones_aprobadas" IS 'La cotización aprobada de cada vehículo (una fila por vehículo) con su primer resultado congelado (monto, moneda). Sólo la escriben cotizacion_aprobar() y _aprobada_reponer() (al confirmar, por trg_cotizaciones_aprobadas_al_confirmar). origen_id, creado_por y lead_id son copias de la cotización: su policy espeja «cotizaciones: leer», así que la fila y el monto los ve exactamente quien ve esa cotización. La aprobada nunca es privada (aprobarla la hace pública, una privada no se elige al reponer y la aprobada no se hace privada): la regla de la marca no hace falta en su policy.';
+COMMENT ON TABLE "public"."cotizaciones_aprobadas" IS 'La cotización aprobada de cada vehículo (una fila por vehículo) con su primer resultado congelado (monto, moneda). Con una final viva y no inválida, es la final. Sólo la escriben cotizacion_aprobar(), _final_aplicar() (marcar y crear una final) y _aprobada_reponer() (al confirmar, por trg_cotizaciones_aprobadas_al_confirmar). origen_id, creado_por y lead_id son copias de la cotización: su policy espeja «cotizaciones: leer», así que la fila y el monto los ve exactamente quien ve esa cotización. La aprobada nunca es privada (aprobarla la hace pública, una privada no se elige al reponer, una final nunca es privada y la aprobada no se hace privada): la regla de la marca no hace falta en su policy.';
 
 
 
@@ -53947,6 +55057,25 @@ CREATE TABLE IF NOT EXISTS "public"."cotizaciones_favoritos" (
 
 
 ALTER TABLE "public"."cotizaciones_favoritos" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."cotizaciones_final_anotaciones" (
+    "cotizacion_id" "uuid" NOT NULL,
+    "con_anotacion" boolean DEFAULT true NOT NULL,
+    "lote_papelera_id" "uuid",
+    "aprobada_anterior_id" "uuid",
+    "lead_a_cliente" boolean DEFAULT false NOT NULL,
+    "lead_tipo_anterior_id" "uuid",
+    "creado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "creado_por" "uuid"
+);
+
+
+ALTER TABLE "public"."cotizaciones_final_anotaciones" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."cotizaciones_final_anotaciones" IS 'Lo que marcar final cambió y quitar la final deshace (glosario: «Anotación de la final»), una fila por final: el lote de la papelera con las preventas, la aprobada anterior del vehículo y, si el lead pasó a cliente, su tipo anterior. con_anotacion = false: una final marcada antes de que existiera, con sólo el lote si se identificó con certeza. La escribe _final_aplicar() y la borran quitar y marcar otra final del vehículo. Nadie la lee ni la escribe por PostgREST: RLS sin policies y sin grants.';
+
 
 
 CREATE TABLE IF NOT EXISTS "public"."cotizaciones_niveles" (
@@ -53997,7 +55126,9 @@ CREATE TABLE IF NOT EXISTS "public"."cotizaciones_revisiones" (
     "diff" "jsonb" NOT NULL,
     "creado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
     "intento" "uuid",
-    "huella" "text"
+    "huella" "text",
+    "restaura_revision" bigint,
+    "detalle" "jsonb"
 );
 
 
@@ -54005,6 +55136,14 @@ ALTER TABLE "public"."cotizaciones_revisiones" OWNER TO "postgres";
 
 
 COMMENT ON COLUMN "public"."cotizaciones_revisiones"."diff" IS 'Oculta a authenticated: se lee por cotizacion_revisiones(), recortada por nodo.';
+
+
+
+COMMENT ON COLUMN "public"."cotizaciones_revisiones"."restaura_revision" IS 'La revisión que este guardado restauró (misma cotización; sin FK: se borran juntas). Metadato como id y creado_en: authenticated la lee; la app, por cotizacion_revisiones().';
+
+
+
+COMMENT ON COLUMN "public"."cotizaciones_revisiones"."detalle" IS 'Lo que hizo la acción que dejó esta revisión (quitar la final: {accion: final_quitada, motivo, comprobante_anulado, sin_anotacion}: nada que dependa de lo que ve quien la hizo); nula en un guardado. Sin grant: sale por cotizacion_revisiones().';
 
 
 
@@ -56068,6 +57207,11 @@ ALTER TABLE ONLY "public"."cotizaciones_favoritos"
 
 
 
+ALTER TABLE ONLY "public"."cotizaciones_final_anotaciones"
+    ADD CONSTRAINT "cotizaciones_final_anotaciones_pkey" PRIMARY KEY ("cotizacion_id");
+
+
+
 ALTER TABLE ONLY "public"."cotizaciones_niveles"
     ADD CONSTRAINT "cotizaciones_niveles_clave_key" UNIQUE ("clave");
 
@@ -57131,6 +58275,22 @@ CREATE INDEX "cotizaciones_favoritos_usuario_id_idx" ON "public"."cotizaciones_f
 
 
 
+CREATE INDEX "cotizaciones_final_anotaciones_aprobada_anterior_idx" ON "public"."cotizaciones_final_anotaciones" USING "btree" ("aprobada_anterior_id");
+
+
+
+CREATE INDEX "cotizaciones_final_anotaciones_creado_por_idx" ON "public"."cotizaciones_final_anotaciones" USING "btree" ("creado_por");
+
+
+
+CREATE INDEX "cotizaciones_final_anotaciones_lote_idx" ON "public"."cotizaciones_final_anotaciones" USING "btree" ("lote_papelera_id");
+
+
+
+CREATE INDEX "cotizaciones_final_anotaciones_tipo_idx" ON "public"."cotizaciones_final_anotaciones" USING "btree" ("lead_tipo_anterior_id");
+
+
+
 CREATE UNIQUE INDEX "cotizaciones_final_por_vehiculo" ON "public"."cotizaciones" USING "btree" ("vehiculo_id") WHERE (("clase" = 'final'::"public"."clase_cotizacion") AND ("estado" = 'activa'::"public"."estado_cotizacion") AND ("eliminado_en" IS NULL));
 
 
@@ -57148,6 +58308,10 @@ CREATE UNIQUE INDEX "cotizaciones_hermana_unica" ON "public"."cotizaciones" USIN
 
 
 CREATE INDEX "cotizaciones_lead_creado_idx" ON "public"."cotizaciones" USING "btree" ("lead_id", "creado_en" DESC, "id" DESC);
+
+
+
+CREATE INDEX "cotizaciones_lead_finales_idx" ON "public"."cotizaciones" USING "btree" ("lead_id", "creado_en" DESC, "id" DESC) WHERE (("eliminado_en" IS NULL) AND ("clase" = 'final'::"public"."clase_cotizacion"));
 
 
 
@@ -59119,7 +60283,7 @@ CREATE CONSTRAINT TRIGGER "trg_contenedor_invariante" AFTER INSERT OR UPDATE OF 
 
 
 
-CREATE OR REPLACE TRIGGER "trg_cotizacion_aprobada_anotar" AFTER INSERT OR DELETE OR UPDATE OF "vehiculo_id", "estado", "eliminado_en", "totales", "lead_id", "creado_por", "origen_id", "privada" ON "public"."cotizaciones" FOR EACH ROW EXECUTE FUNCTION "public"."_cotizacion_aprobada_anotar"();
+CREATE OR REPLACE TRIGGER "trg_cotizacion_aprobada_anotar" AFTER INSERT OR DELETE OR UPDATE OF "vehiculo_id", "estado", "eliminado_en", "totales", "lead_id", "creado_por", "origen_id", "privada", "clase" ON "public"."cotizaciones" FOR EACH ROW EXECUTE FUNCTION "public"."_cotizacion_aprobada_anotar"();
 
 
 
@@ -59143,7 +60307,7 @@ CREATE OR REPLACE TRIGGER "trg_cotizacion_version" BEFORE UPDATE ON "public"."co
 
 
 
-CREATE CONSTRAINT TRIGGER "trg_cotizaciones_aprobadas_al_confirmar" AFTER INSERT OR DELETE OR UPDATE OF "vehiculo_id", "estado", "eliminado_en", "totales", "lead_id", "creado_por", "origen_id", "privada" ON "public"."cotizaciones" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "public"."_cotizaciones_aprobadas_al_confirmar"();
+CREATE CONSTRAINT TRIGGER "trg_cotizaciones_aprobadas_al_confirmar" AFTER INSERT OR DELETE OR UPDATE OF "vehiculo_id", "estado", "eliminado_en", "totales", "lead_id", "creado_por", "origen_id", "privada", "clase" ON "public"."cotizaciones" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "public"."_cotizaciones_aprobadas_al_confirmar"();
 
 
 
@@ -59880,6 +61044,31 @@ ALTER TABLE ONLY "public"."cotizaciones_favoritos"
 
 ALTER TABLE ONLY "public"."cotizaciones_favoritos"
     ADD CONSTRAINT "cotizaciones_favoritos_usuario_id_fkey" FOREIGN KEY ("usuario_id") REFERENCES "public"."perfiles"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."cotizaciones_final_anotaciones"
+    ADD CONSTRAINT "cotizaciones_final_anotaciones_aprobada_anterior_id_fkey" FOREIGN KEY ("aprobada_anterior_id") REFERENCES "public"."cotizaciones"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."cotizaciones_final_anotaciones"
+    ADD CONSTRAINT "cotizaciones_final_anotaciones_cotizacion_id_fkey" FOREIGN KEY ("cotizacion_id") REFERENCES "public"."cotizaciones"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."cotizaciones_final_anotaciones"
+    ADD CONSTRAINT "cotizaciones_final_anotaciones_creado_por_fkey" FOREIGN KEY ("creado_por") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."cotizaciones_final_anotaciones"
+    ADD CONSTRAINT "cotizaciones_final_anotaciones_lead_tipo_anterior_id_fkey" FOREIGN KEY ("lead_tipo_anterior_id") REFERENCES "public"."tipos_lead"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."cotizaciones_final_anotaciones"
+    ADD CONSTRAINT "cotizaciones_final_anotaciones_lote_papelera_id_fkey" FOREIGN KEY ("lote_papelera_id") REFERENCES "public"."lotes_papelera"("id") ON DELETE SET NULL;
 
 
 
@@ -61374,6 +62563,9 @@ CREATE POLICY "cotizaciones_favoritos: crear" ON "public"."cotizaciones_favorito
 
 CREATE POLICY "cotizaciones_favoritos: leer" ON "public"."cotizaciones_favoritos" FOR SELECT TO "authenticated" USING (("usuario_id" = ( SELECT "auth"."uid"() AS "uid")));
 
+
+
+ALTER TABLE "public"."cotizaciones_final_anotaciones" ENABLE ROW LEVEL SECURITY;
 
 
 ALTER TABLE "public"."cotizaciones_niveles" ENABLE ROW LEVEL SECURITY;
@@ -63000,6 +64192,11 @@ GRANT ALL ON FUNCTION "public"."_aprobada_reponer"("p_vehiculo" "uuid") TO "serv
 
 
 
+REVOKE ALL ON FUNCTION "public"."_aprobadas_alinear_con_finales"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_aprobadas_alinear_con_finales"() TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."_artes_documento_valido"("p_documento" "jsonb") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_artes_documento_valido"("p_documento" "jsonb") TO "service_role";
 
@@ -63368,6 +64565,11 @@ GRANT ALL ON FUNCTION "public"."_compilar_visibilidad"("p_def" "jsonb", "p_disen
 
 
 
+REVOKE ALL ON FUNCTION "public"."_comprobante_anular_nucleo"("p_comprobante" "uuid", "p_motivo" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_comprobante_anular_nucleo"("p_comprobante" "uuid", "p_motivo" "text") TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."_comprobante_ruta_valida"("p_unidad" "uuid", "p_ruta" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_comprobante_ruta_valida"("p_unidad" "uuid", "p_ruta" "text") TO "service_role";
 
@@ -63601,6 +64803,11 @@ GRANT ALL ON FUNCTION "public"."_cotizacion_diff_recortado"("p_diff" "jsonb", "p
 
 REVOKE ALL ON FUNCTION "public"."_cotizacion_entradas_de"("p_def" "jsonb", "p_valores" "jsonb", "p_fuentes" "jsonb") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_cotizacion_entradas_de"("p_def" "jsonb", "p_valores" "jsonb", "p_fuentes" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_cotizacion_estado_en_revision"("p_cotizacion" "uuid", "p_revision" bigint, "p_actual" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_cotizacion_estado_en_revision"("p_cotizacion" "uuid", "p_revision" bigint, "p_actual" "jsonb") TO "service_role";
 
 
 
@@ -64238,6 +65445,11 @@ GRANT ALL ON FUNCTION "public"."_fdo_tarjeta_en_blanco"() TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."_fdo_tomar"("p_id" "uuid", "p_origen" "uuid", "p_esperada" timestamp with time zone) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_fdo_tomar"("p_id" "uuid", "p_origen" "uuid", "p_esperada" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_final_anotaciones_rellenar"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_final_anotaciones_rellenar"() TO "service_role";
 
 
 
@@ -65268,6 +66480,12 @@ GRANT ALL ON FUNCTION "public"."_papelera_solo_cotizaciones"("p_tipo" "public"."
 
 
 
+REVOKE ALL ON FUNCTION "public"."_patron_de_la_ficha"("p_texto" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_patron_de_la_ficha"("p_texto" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."_patron_de_la_ficha"("p_texto" "text") TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."_personas_dominadas"("p_ids" "uuid"[]) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_personas_dominadas"("p_ids" "uuid"[]) TO "service_role";
 
@@ -65814,6 +67032,12 @@ GRANT ALL ON FUNCTION "public"."_seguimiento_titulo"("p_valor" "jsonb", "p_hint"
 
 REVOKE ALL ON FUNCTION "public"."_seguimiento_visibilidad"("p_valor" "jsonb") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_seguimiento_visibilidad"("p_valor" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_seguimientos_del_lead_que_coinciden"("p_lead" "uuid", "p_texto" "text", "p_antes_en" timestamp with time zone, "p_antes_id" "uuid", "p_tamano" integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_seguimientos_del_lead_que_coinciden"("p_lead" "uuid", "p_texto" "text", "p_antes_en" timestamp with time zone, "p_antes_id" "uuid", "p_tamano" integer) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."_seguimientos_del_lead_que_coinciden"("p_lead" "uuid", "p_texto" "text", "p_antes_en" timestamp with time zone, "p_antes_id" "uuid", "p_tamano" integer) TO "service_role";
 
 
 
@@ -67032,15 +68256,21 @@ GRANT ALL ON FUNCTION "public"."cotizacion_favorito_poner"("p_cotizacion" "uuid"
 
 
 
-REVOKE ALL ON FUNCTION "public"."cotizacion_guardar"("p_id" "uuid", "p_intento" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text", "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."cotizacion_guardar"("p_id" "uuid", "p_intento" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text", "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean) TO "authenticated";
-GRANT ALL ON FUNCTION "public"."cotizacion_guardar"("p_id" "uuid", "p_intento" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text", "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean) TO "service_role";
+REVOKE ALL ON FUNCTION "public"."cotizacion_final_efectos"("p_cotizacion" "uuid", "p_lead" "uuid", "p_vehiculo" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."cotizacion_final_efectos"("p_cotizacion" "uuid", "p_lead" "uuid", "p_vehiculo" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."cotizacion_final_efectos"("p_cotizacion" "uuid", "p_lead" "uuid", "p_vehiculo" "uuid") TO "service_role";
 
 
 
-REVOKE ALL ON FUNCTION "public"."cotizacion_guardar_en_par"("p_ids" "uuid"[], "p_intentos" "uuid"[], "p_actualizados_en_esperados" timestamp with time zone[], "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text"[], "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."cotizacion_guardar_en_par"("p_ids" "uuid"[], "p_intentos" "uuid"[], "p_actualizados_en_esperados" timestamp with time zone[], "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text"[], "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean) TO "authenticated";
-GRANT ALL ON FUNCTION "public"."cotizacion_guardar_en_par"("p_ids" "uuid"[], "p_intentos" "uuid"[], "p_actualizados_en_esperados" timestamp with time zone[], "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text"[], "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean) TO "service_role";
+REVOKE ALL ON FUNCTION "public"."cotizacion_guardar"("p_id" "uuid", "p_intento" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text", "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean, "p_lead" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."cotizacion_guardar"("p_id" "uuid", "p_intento" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text", "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean, "p_lead" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."cotizacion_guardar"("p_id" "uuid", "p_intento" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text", "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean, "p_lead" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."cotizacion_guardar_en_par"("p_ids" "uuid"[], "p_intentos" "uuid"[], "p_actualizados_en_esperados" timestamp with time zone[], "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text"[], "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean, "p_lead" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."cotizacion_guardar_en_par"("p_ids" "uuid"[], "p_intentos" "uuid"[], "p_actualizados_en_esperados" timestamp with time zone[], "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text"[], "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean, "p_lead" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."cotizacion_guardar_en_par"("p_ids" "uuid"[], "p_intentos" "uuid"[], "p_actualizados_en_esperados" timestamp with time zone[], "p_entradas" "jsonb", "p_modo_tc" "text", "p_titulo" "text", "p_notas" "text"[], "p_vehiculo" "uuid", "p_ver_total_bs" boolean, "p_titulo_manual" boolean, "p_lead" "uuid") TO "service_role";
 
 
 
@@ -67068,9 +68298,9 @@ GRANT ALL ON FUNCTION "public"."cotizacion_leer"("p_id" "uuid") TO "service_role
 
 
 
-REVOKE ALL ON FUNCTION "public"."cotizacion_marcar_final"("p_cotizacion" "uuid") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."cotizacion_marcar_final"("p_cotizacion" "uuid") TO "authenticated";
-GRANT ALL ON FUNCTION "public"."cotizacion_marcar_final"("p_cotizacion" "uuid") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."cotizacion_marcar_final"("p_cotizacion" "uuid", "p_lead" "uuid", "p_vehiculo" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."cotizacion_marcar_final"("p_cotizacion" "uuid", "p_lead" "uuid", "p_vehiculo" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."cotizacion_marcar_final"("p_cotizacion" "uuid", "p_lead" "uuid", "p_vehiculo" "uuid") TO "service_role";
 
 
 
@@ -67092,6 +68322,12 @@ GRANT ALL ON FUNCTION "public"."cotizacion_puede_adjuntar"("p_cot" "uuid") TO "s
 
 
 
+REVOKE ALL ON FUNCTION "public"."cotizacion_quitar_final"("p_cotizacion" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_motivo" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."cotizacion_quitar_final"("p_cotizacion" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_motivo" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."cotizacion_quitar_final"("p_cotizacion" "uuid", "p_actualizado_en_esperado" timestamp with time zone, "p_motivo" "text") TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."cotizacion_reportar"("p_cotizacion" "uuid", "p_motivo" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."cotizacion_reportar"("p_cotizacion" "uuid", "p_motivo" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."cotizacion_reportar"("p_cotizacion" "uuid", "p_motivo" "text") TO "service_role";
@@ -67101,6 +68337,18 @@ GRANT ALL ON FUNCTION "public"."cotizacion_reportar"("p_cotizacion" "uuid", "p_m
 REVOKE ALL ON FUNCTION "public"."cotizacion_reporte_retirar"("p_cotizacion" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."cotizacion_reporte_retirar"("p_cotizacion" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."cotizacion_reporte_retirar"("p_cotizacion" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."cotizacion_restaurar_efectos"("p_id" "uuid", "p_revision" bigint) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."cotizacion_restaurar_efectos"("p_id" "uuid", "p_revision" bigint) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."cotizacion_restaurar_efectos"("p_id" "uuid", "p_revision" bigint) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."cotizacion_restaurar_revision"("p_id" "uuid", "p_revision" bigint, "p_actualizado_en_esperado" timestamp with time zone, "p_intento" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."cotizacion_restaurar_revision"("p_id" "uuid", "p_revision" bigint, "p_actualizado_en_esperado" timestamp with time zone, "p_intento" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."cotizacion_restaurar_revision"("p_id" "uuid", "p_revision" bigint, "p_actualizado_en_esperado" timestamp with time zone, "p_intento" "uuid") TO "service_role";
 
 
 
@@ -67155,9 +68403,15 @@ GRANT ALL ON FUNCTION "public"."cotizaciones_buscar"("p_texto" "text", "p_tamano
 
 
 
-REVOKE ALL ON FUNCTION "public"."cotizaciones_de_este_vehiculo"("p_vehiculo" "uuid", "p_tamano" integer, "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."cotizaciones_de_este_vehiculo"("p_vehiculo" "uuid", "p_tamano" integer, "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid") TO "authenticated";
-GRANT ALL ON FUNCTION "public"."cotizaciones_de_este_vehiculo"("p_vehiculo" "uuid", "p_tamano" integer, "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."cotizaciones_de_este_vehiculo"("p_vehiculo" "uuid", "p_tamano" integer, "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_esta" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."cotizaciones_de_este_vehiculo"("p_vehiculo" "uuid", "p_tamano" integer, "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_esta" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."cotizaciones_de_este_vehiculo"("p_vehiculo" "uuid", "p_tamano" integer, "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_esta" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."cotizaciones_destacadas_del_lead"("p_lead" "uuid", "p_tamano" integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."cotizaciones_destacadas_del_lead"("p_lead" "uuid", "p_tamano" integer) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."cotizaciones_destacadas_del_lead"("p_lead" "uuid", "p_tamano" integer) TO "service_role";
 
 
 
@@ -67441,6 +68695,12 @@ GRANT ALL ON FUNCTION "public"."empresa_guardar_ajustes_de_cotizacion"("p_vigenc
 REVOKE ALL ON FUNCTION "public"."empresa_guardar_leyenda_de_tipos_cambio"("p_leyenda" "text", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."empresa_guardar_leyenda_de_tipos_cambio"("p_leyenda" "text", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
 GRANT ALL ON FUNCTION "public"."empresa_guardar_leyenda_de_tipos_cambio"("p_leyenda" "text", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
+
+
+
+REVOKE ALL ON FUNCTION "public"."empresa_guardar_menu_lateral"("p_logo" "text", "p_mostrar" "text", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."empresa_guardar_menu_lateral"("p_logo" "text", "p_mostrar" "text", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."empresa_guardar_menu_lateral"("p_logo" "text", "p_mostrar" "text", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
 
 
 
@@ -68042,9 +69302,9 @@ GRANT ALL ON FUNCTION "public"."lead_numeros_proyectar"() TO "service_role";
 
 
 
-REVOKE ALL ON FUNCTION "public"."lead_oportunidades"("p_lead" "uuid", "p_antes_abierta" boolean, "p_antes_en" timestamp with time zone, "p_antes_id" "uuid", "p_tamano" integer) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."lead_oportunidades"("p_lead" "uuid", "p_antes_abierta" boolean, "p_antes_en" timestamp with time zone, "p_antes_id" "uuid", "p_tamano" integer) TO "service_role";
-GRANT ALL ON FUNCTION "public"."lead_oportunidades"("p_lead" "uuid", "p_antes_abierta" boolean, "p_antes_en" timestamp with time zone, "p_antes_id" "uuid", "p_tamano" integer) TO "authenticated";
+REVOKE ALL ON FUNCTION "public"."lead_oportunidades"("p_lead" "uuid", "p_antes_abierta" boolean, "p_antes_en" timestamp with time zone, "p_antes_id" "uuid", "p_tamano" integer, "p_texto" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."lead_oportunidades"("p_lead" "uuid", "p_antes_abierta" boolean, "p_antes_en" timestamp with time zone, "p_antes_id" "uuid", "p_tamano" integer, "p_texto" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."lead_oportunidades"("p_lead" "uuid", "p_antes_abierta" boolean, "p_antes_en" timestamp with time zone, "p_antes_id" "uuid", "p_tamano" integer, "p_texto" "text") TO "service_role";
 
 
 
@@ -68053,21 +69313,21 @@ GRANT ALL ON FUNCTION "public"."lead_origen_vigente"() TO "service_role";
 
 
 
-REVOKE ALL ON FUNCTION "public"."lead_recordatorios"("p_lead" "uuid", "p_completados" boolean, "p_desde_en" timestamp with time zone, "p_desde_id" "uuid", "p_tamano" integer) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."lead_recordatorios"("p_lead" "uuid", "p_completados" boolean, "p_desde_en" timestamp with time zone, "p_desde_id" "uuid", "p_tamano" integer) TO "authenticated";
-GRANT ALL ON FUNCTION "public"."lead_recordatorios"("p_lead" "uuid", "p_completados" boolean, "p_desde_en" timestamp with time zone, "p_desde_id" "uuid", "p_tamano" integer) TO "service_role";
+REVOKE ALL ON FUNCTION "public"."lead_recordatorios"("p_lead" "uuid", "p_completados" boolean, "p_desde_en" timestamp with time zone, "p_desde_id" "uuid", "p_tamano" integer, "p_texto" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."lead_recordatorios"("p_lead" "uuid", "p_completados" boolean, "p_desde_en" timestamp with time zone, "p_desde_id" "uuid", "p_tamano" integer, "p_texto" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."lead_recordatorios"("p_lead" "uuid", "p_completados" boolean, "p_desde_en" timestamp with time zone, "p_desde_id" "uuid", "p_tamano" integer, "p_texto" "text") TO "service_role";
 
 
 
-REVOKE ALL ON FUNCTION "public"."lead_relacionados"("p_lead" "uuid", "p_primeros" integer) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."lead_relacionados"("p_lead" "uuid", "p_primeros" integer) TO "service_role";
-GRANT ALL ON FUNCTION "public"."lead_relacionados"("p_lead" "uuid", "p_primeros" integer) TO "authenticated";
+REVOKE ALL ON FUNCTION "public"."lead_relacionados"("p_lead" "uuid", "p_primeros" integer, "p_texto" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."lead_relacionados"("p_lead" "uuid", "p_primeros" integer, "p_texto" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."lead_relacionados"("p_lead" "uuid", "p_primeros" integer, "p_texto" "text") TO "service_role";
 
 
 
-REVOKE ALL ON FUNCTION "public"."lead_relacionados_pagina"("p_lead" "uuid", "p_tipo" "text", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_tamano" integer) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."lead_relacionados_pagina"("p_lead" "uuid", "p_tipo" "text", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_tamano" integer) TO "service_role";
-GRANT ALL ON FUNCTION "public"."lead_relacionados_pagina"("p_lead" "uuid", "p_tipo" "text", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_tamano" integer) TO "authenticated";
+REVOKE ALL ON FUNCTION "public"."lead_relacionados_pagina"("p_lead" "uuid", "p_tipo" "text", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_tamano" integer, "p_texto" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."lead_relacionados_pagina"("p_lead" "uuid", "p_tipo" "text", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_tamano" integer, "p_texto" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."lead_relacionados_pagina"("p_lead" "uuid", "p_tipo" "text", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_tamano" integer, "p_texto" "text") TO "service_role";
 
 
 
@@ -68089,9 +69349,9 @@ GRANT ALL ON FUNCTION "public"."lead_seguimiento"("p_lead" "uuid", "p_id" "uuid"
 
 
 
-REVOKE ALL ON FUNCTION "public"."lead_seguimientos"("p_lead" "uuid", "p_antes_en" timestamp with time zone, "p_antes_id" "uuid", "p_tamano" integer) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."lead_seguimientos"("p_lead" "uuid", "p_antes_en" timestamp with time zone, "p_antes_id" "uuid", "p_tamano" integer) TO "authenticated";
-GRANT ALL ON FUNCTION "public"."lead_seguimientos"("p_lead" "uuid", "p_antes_en" timestamp with time zone, "p_antes_id" "uuid", "p_tamano" integer) TO "service_role";
+REVOKE ALL ON FUNCTION "public"."lead_seguimientos"("p_lead" "uuid", "p_antes_en" timestamp with time zone, "p_antes_id" "uuid", "p_tamano" integer, "p_texto" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."lead_seguimientos"("p_lead" "uuid", "p_antes_en" timestamp with time zone, "p_antes_id" "uuid", "p_tamano" integer, "p_texto" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."lead_seguimientos"("p_lead" "uuid", "p_antes_en" timestamp with time zone, "p_antes_id" "uuid", "p_tamano" integer, "p_texto" "text") TO "service_role";
 
 
 
@@ -70566,6 +71826,10 @@ GRANT SELECT ON TABLE "public"."cotizaciones_favoritos" TO "authenticated";
 
 
 
+GRANT ALL ON TABLE "public"."cotizaciones_final_anotaciones" TO "service_role";
+
+
+
 GRANT ALL ON TABLE "public"."cotizaciones_niveles" TO "service_role";
 GRANT SELECT ON TABLE "public"."cotizaciones_niveles" TO "authenticated";
 
@@ -70598,6 +71862,10 @@ GRANT SELECT("usuario_id") ON TABLE "public"."cotizaciones_revisiones" TO "authe
 
 
 GRANT SELECT("creado_en") ON TABLE "public"."cotizaciones_revisiones" TO "authenticated";
+
+
+
+GRANT SELECT("restaura_revision") ON TABLE "public"."cotizaciones_revisiones" TO "authenticated";
 
 
 
