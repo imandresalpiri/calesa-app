@@ -7,6 +7,15 @@ export { guardarContenedor } from '../../features/transporte/actions/guardar-con
 export { asignarUnidades } from '../../features/transporte/actions/asignar-unidades'
 export { quitarUnidades } from '../../features/transporte/actions/quitar-unidades'
 export { ponerElVehiculoEnTransporte } from '../../features/transporte/actions/poner-el-vehiculo-en-transporte'
+// El transporte de un ítem de repuesto, desde la tabla de su proyecto (lo compone `src/app`): guardarlo y los contenedores que se le ofrecen.
+export { guardarTransporteDelItem } from '../../features/transporte/actions/guardar-transporte-del-item'
+export type { EntradaGuardarTransporteDelItem } from '../../features/transporte/schemas/transporte-del-item'
+export { leerContenedoresParaElItem } from '../../infra/transporte/para-elegir.client'
+export {
+  SIN_PERMISO_PARA_EL_TRANSPORTE_DEL_ITEM,
+  type ContenedorParaElItem,
+  type ContenedoresParaElItem,
+} from '../../entities/transporte/transporte-del-item'
 export type {
   EntradaAsignarUnidades,
   EntradaPonerElVehiculoEnTransporte,
