@@ -709,11 +709,24 @@ abre la suya en `?seccion=<tarjeta>`.
   vehículos.
 - **`/logistica/aduana`** (`logistica.ver` lee, `logistica.aduana.gestionar` escribe): declaraciones del origen y las «Sin vehículos»;
   filtros `canal`, `pagada`, `q`; tributos pagados o de cuántos faltan («y de unidades que no ves»); vencimiento en texto (hasta 7
-  días; una pagada no alarma); resumen en `?declaracion=<id>`, sin montos. El hueco «Aduana»: la vigente, canal,
-  vencimiento y tributos con «Ir a Gastos».
-- **Escribir:** una declaración (número único), hasta 200 vehículos. «Asignar canal»
-  (`?panel=canal`) pide un vehículo, fija la composición y no se quita. **Prorratear** (`?panel=prorratear`): categorías comunes a todas
-  las unidades; lo de cada una y la suma antes de confirmar; hasta 200.
+  días; una pagada no alarma). El hueco «Aduana»: la vigente, canal, vencimiento y tributos con «Ir a Gastos».
+- **El drawer de una declaración** (`?declaracion=<id>`, sin montos), de arriba abajo: «Declaración N.º <número>» con su estado en texto
+  (canal, pagada o lo que falta, vencimiento), «El trámite de aduana de estos vehículos.» y el «⋯» (Editar, Asignar o Cambiar canal,
+  Nota) arriba a la derecha; los datos opcionales sólo si están llenos. Después «Vehículos (N)»: cada fila con miniatura, título, VIN y
+  lote, fase, dónde viaja y «Quitar»; «y otros que no puedes ver». «Agregar vehículos» va en la cabecera de esa sección. Con canal no hay
+  «Quitar» ni «Agregar»: «Con canal asignado, los vehículos ya no cambian.»; sin permiso, también se dice por qué.
+- **Agregar vehículos** (`?panel=agregar-vehiculos`: un paso del mismo drawer, que sigue mostrando la declaración): buscador (título,
+  VIN o lote; 300 ms) y la lista a la vista sin escribir, con «Sólo sin declaración» puesto; sin buscar salen los de fases con aduana,
+  los más recientes en su fase primero, y al buscar, todos los del origen. Cada fila es una opción (`role="listbox"` con
+  `aria-multiselectable`): clic o Espacio marca, ↑↓ mueve; miniatura, título, VIN y lote, fase; «En la declaración N.º X» o «Ya está»
+  la apagan. Arriba «N elegidos» y «Quitar todos»; lo elegido sobrevive a la búsqueda. Pie: «Agregar N vehículos» (apagado con su motivo si
+  no hay ninguno o pasan de 200) y «Cancelar». Al agregar vuelve a la declaración con los nuevos resaltados y «Se agregaron N» con
+  «Deshacer». Cerrar con algo elegido pregunta. Páginas de 20 con «Ver más»; sin total.
+  Sin resultados: «No hay vehículos con «…»» y «Ver también los que ya tienen declaración»; «No se pudo cargar» con «Reintentar» (lo
+  elegido se queda); sin conexión, apagado y lo dice; un conflicto de versión ofrece «Recargar» y conserva lo elegido.
+- **Escribir:** una declaración (número único), hasta 200 vehículos, siempre la composición entera en un envío. «Quitar» y «Agregar»
+  guardan en el momento y se pueden deshacer. «Asignar canal» (`?panel=canal`) pide un vehículo, fija la composición y no se quita.
+  **Prorratear** (`?panel=prorratear`): categorías comunes a todas las unidades; lo de cada una y la suma antes de confirmar; hasta 200.
 - **Estados de la página de la unidad:** un hueco sin permiso no aparece; uno que falla, sólo él. Topes: documentos 50, notas e historial
   500, gastos y pagos 50 con «Ver todos en Gastos».
   - **Dinero:** un **modal corto** (`?panel=gasto&gasto=<id|nuevo>`, `?panel=pago&pago=<id|nuevo>`): lo esencial arriba, «Más datos» a la

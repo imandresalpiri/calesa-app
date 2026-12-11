@@ -1,6 +1,6 @@
 # logistica
 
-Operación diaria sobre el flujo: cadena, mover con vista previa, documentos con aprobación y vencimiento, embarques y contenedores, aduana, gastos y pagos, notas, alertas por demora y margen contra la cotización final.
+Operación diaria del flujo: cadena, mover con vista previa, documentos con aprobación y vencimiento, embarques y contenedores, aduana, gastos y pagos, notas, alertas por demora y margen.
 
 Tarea de oro: `e2e/logistica-tarea-de-oro.spec.ts`.
 
@@ -18,7 +18,7 @@ Tarea de oro: `e2e/logistica-tarea-de-oro.spec.ts`.
 
 ## Archivos clave
 
-- **Hoy** (`/logistica`): un `abrirLaPestana` y dos `Suspense` (cadena y bandeja del día); en el Modo Live la bandeja ni se lee. La fila se mueve en el cliente, sin Zod.
+- **Hoy** (`/logistica`): un `abrirLaPestana` y dos `Suspense` (cadena y bandeja del día); en el Modo Live la bandeja ni se lee. La fila se mueve sin Zod.
 - **Huecos:** cada área declara los suyos en `pantallas/` (`HUECOS_DE_<ÁREA>_EN_LA_UNIDAD`; `-grupo`, `-enlace`, `-catalogos`) y sólo `src/app` los junta. Se dibuja con alguna de sus claves **en el origen de la unidad** y su regla de `flujos_reglas` activa; el orden es `ORDEN_DE_HUECOS`.
 - **Tarjetas** (`docs/GLOSARIO.md` › «Tarjeta de la unidad»): `TARJETA_DEL_HUECO` es un `Record` (una clave nueva exige tarjeta); «Qué falta» va al costado, sin tarjeta. La tarjeta monta sus huecos sólo al abrir `?hueco=<tarjeta>` y deja desde el primer render un ancla `data-bloque-del-hueco` por hueco (`abrirHueco` la encuentra). Su resumen lo lee el servidor con tope y lo arma una función pura `entities/<área>/resumen.ts`; si falla, `resumenQueNoSeLeyo` y la tarjeta se abre igual.
 - Cada hueco va en su `LimiteDelHueco` y su `diferido()` con `aviso: 'aqui'`. La página de la unidad cambia de disposición sólo por CSS (`@container/unidad`): el mismo DOM en todo ancho. `useEnLaPagina()` dice si un área está en la página o en un drawer.
@@ -35,9 +35,9 @@ Tarea de oro: `e2e/logistica-tarea-de-oro.spec.ts`.
 - Una subasta no ganada no cuenta (cadena, demoradas, «Por aprobar», `alertas_demora`): `vehiculos_cadena_idx` es parcial y toda consulta que lo usa lleva el literal `situacion <> 'no_ganada'` (`supabase/tests/areas/situacion/cuenta.sql`).
 - «Qué falta»: las acciones de cada requisito se resuelven en el servidor (`resolverAccionesDeQueFalta`): ni permisos ni reglas viajan al navegador; `accionesADibujar` filtra sólo lo que sabe el DOM.
 - Mover envía `faseEsperada = unidad.faseId`; un ítem no ofrece «Pedirlo».
-- «Qué falta»: alto fijo (en un ítem, del renglón) y **un** modal que se aparta ante otra capa (en un ítem, `?dialogo=`).
+- «Qué falta»: alto fijo (en un ítem, del renglón) y **un** modal que se aparta ante otra capa (`?dialogo=` en un ítem).
 - Un documento no se aprueba en la fila de la bandeja: se aprueba mirando el archivo. Editar y eliminar: a quien aprueba o sube; decide la base.
-- Se sube por hash (`<unidad>/<sha>.<ext>`) y recién entonces `registrarDocumentos`. Las URL de las miniaturas se piden juntas (`urlsDeLasMiniaturas`): la fila nunca pide una.
+- Se sube por hash (`<unidad>/<sha>.<ext>`) y recién entonces `registrarDocumentos`. Las URL de las miniaturas, juntas (`urlsDeLasMiniaturas`).
 - `monto_base`, «pagada» y «faltan» de la aduana (pagada: todos sus vehículos con un gasto vivo de tributos; un comprobante no es un pago) y el estado de embarques y contenedores los calcula la base.
 - Un pago confirmado nunca se edita ni se elimina; su sello lo pone el trigger (`pago_sellos`). `pago_anular` y `pago_eliminar` no dejan sin pago vivo a un proyecto con un ítem en una fase que pide `proyecto.pago_cliente`.
 - El margen sin venta devuelve `null`: «Sin venta registrada», nunca $0; un 0 verdadero es un monto.
@@ -51,9 +51,9 @@ Tarea de oro: `e2e/logistica-tarea-de-oro.spec.ts`.
 
 `documentos`, `puertos`, `navieras`, `transportes` (se lee por `transportes_con_embarque`), `embarques`, `contenedores`, `tipos_contenedor` (fijo, por migración), `declaraciones_aduana`, `declaraciones_vehiculos`, `categorias_gasto`, `gastos`, `pagos`, `notas`. Buckets `documentos` (privado, URL firmada) y `comprobantes` (`comprobante_puede`).
 
-- Catálogos, transporte, gastos y pagos se escriben sólo por RPC, con el id del intento al crear y la versión al guardar (`PT409` → «Recargar» conserva lo escrito). Las notas, directo bajo la RLS de `notas`, sin «Borrar» (la policy de lectura rechaza el borrado suave: `supabase/tests/areas/mover/notas.sql`).
-- La oferta de transporte es de `flujos`; aquí sólo se lee (`flujo_oferta()`). Mover va por `flujos`.
-- Alertas: `alertas_demora()` (job `alertas-demora`) y `documentos_vencimientos()` (job `documentos-vencimientos`) avisan con el menor alcance; `trg_alertas_cerrar_al_mover` cierra los `demora_fase` al mover.
+- Catálogos, transporte, gastos y pagos se escriben sólo por RPC, con el id del intento al crear y la versión al guardar (`PT409` → «Recargar» conserva lo escrito). Las notas, directo bajo la RLS de `notas`, sin «Borrar» (la policy de lectura rechaza el borrado suave).
+- La oferta de transporte (`flujo_oferta()`) y mover son de `flujos`.
+- Alertas: `alertas_demora()` y `documentos_vencimientos()` (sus jobs) avisan con el menor alcance; `trg_alertas_cerrar_al_mover` cierra los `demora_fase` al mover.
 
 ## Ojo
 
@@ -61,4 +61,5 @@ Tarea de oro: `e2e/logistica-tarea-de-oro.spec.ts`.
 - `entities/dinero/reparto.ts` repite la aritmética de `gastos_prorratear` sólo para la vista previa; el `lote` es el id del intento.
 - `ModalDondeViaja` va **fuera** del `<form>` del hueco: su `submit` subiría por el portal.
 - «Visto»: registran la página de la unidad y la lista de gastos y pagos (`?vehiculo=`), no el drawer. Aduana no marca: su fila es una declaración.
+- Aduana, «Agregar vehículos» (`?panel=agregar-vehiculos`, paso del drawer): lee en el navegador `declaracion_vehiculos_para_elegir()`; se escribe la composición entera.
 - Un requisito de dato con su regla apagada se pide en `flujos`, pero su hueco aquí no se dibuja.
