@@ -1,5 +1,5 @@
 // Deja la demo (o la base local) lista para mostrar, después de un reset: el dueño, una persona de demo por cada rol que no es
-// el dueño, el registro cerrado y datos de ejemplo (leads, vehículos y cotizaciones). Lo llama `scripts/demo/restaurar.sh`
+// el dueño, el registro cerrado y datos de ejemplo (leads, vehículos, cotizaciones y repuestos). Lo llama `scripts/demo/restaurar.sh`
 // después de `db reset`; no lee archivos `.env*`.
 //
 //   SEMBRAR_URL=… SEMBRAR_CLAVE_PUBLICA=… SEMBRAR_CLAVE_SECRETA=… DUENO_EMAIL=… DUENO_CLAVE=… CLAVE_USUARIOS=… node scripts/demo/sembrar.mjs
@@ -264,11 +264,13 @@ export function textoDelResumen(r) {
       `✓ leads: ${cuenta(d.leads)} (con ${String(d.seguimientos)} seguimientos y ${String(d.recordatorios)} recordatorios nuevos)`,
       `✓ vehículos: ${cuenta(d.vehiculos)} (portadas nuevas: ${String(d.portadas)})`,
       `✓ cotizaciones: ${cuenta(d.cotizaciones)}`,
+      `✓ ítems de repuesto: ${cuenta(d.repuestos)}`,
     )
     for (const [que, c] of [
       ['lead', d.leads],
       ['vehículo', d.vehiculos],
       ['cotización', d.cotizaciones],
+      ['repuesto', d.repuestos],
     ]) {
       for (const o of c.omitidos) lineas.push(`· ${que} sin sembrar, ${o.que}: ${o.motivo}`)
     }

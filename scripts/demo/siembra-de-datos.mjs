@@ -1,7 +1,7 @@
 // Los datos de ejemplo de `sembrar.mjs`, por las RPC de la app y con la sesión de quien los crearía: los leads con su primer
 // seguimiento y su recordatorio (`crear_lead`), un segundo seguimiento (`seguimiento_crear`), los vehículos (`vehiculo_crear`,
-// el dueño) y las cotizaciones (`cotizacion_hoja` + `cotizacion_crear`, quien tiene el lead o, si su nivel le esconde un input,
-// el dueño). Cada uno lleva un id fijo: si ya estaba, la RPC lo devuelve sin duplicar. Si el dueño ve leads que no son de la
+// el dueño), las cotizaciones (`cotizacion_hoja` + `cotizacion_crear`, quien tiene el lead o, si su nivel le esconde un input,
+// el dueño) y los repuestos (`siembra-de-repuestos.mjs`, el dueño). Cada uno lleva un id fijo: si ya estaba, la RPC lo devuelve sin duplicar. Si el dueño ve leads que no son de la
 // siembra, no se siembra nada (la base está en uso).
 import {
   atributosQueCaben,
@@ -16,6 +16,7 @@ import {
   vehiculosDeDemo,
 } from './vehiculos-de-demo.mjs'
 import { sembrarPortadas } from './fotos-de-demo.mjs'
+import { sembrarRepuestos } from './siembra-de-repuestos.mjs'
 
 export class FalloDeSiembra extends Error {}
 
@@ -273,6 +274,7 @@ export async function sembrarDatos({ dueno, personas, ahora }) {
     vehiculos: nuevaCuenta(),
     portadas: 0,
     cotizaciones: nuevaCuenta(),
+    repuestos: nuevaCuenta(),
     avisos: [],
     fallos: [],
   }
@@ -294,5 +296,6 @@ export async function sembrarDatos({ dueno, personas, ahora }) {
   const vehiculos = await sembrarVehiculos({ dueno, cat, r })
   await sembrarPortadas({ dueno, vehiculos, r })
   await sembrarCotizaciones({ dueno, leads, vehiculos, r })
+  await sembrarRepuestos({ dueno, vehiculos, ahora, r })
   return r
 }
