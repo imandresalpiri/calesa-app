@@ -104,7 +104,6 @@ function ModalDeFormularioDePago({
       abierto={abierto}
       alCerrar={alCerrar}
       titulo={original ? 'Editar pago' : 'Registrar pago'}
-      descripcion="El equivalente en la moneda base lo calcula el sistema al guardar."
       ancho="amplio"
       completoEnCelular
       focoAlCerrar={focoDeQuienAbrio}

@@ -1,8 +1,5 @@
 import { leerComprasDelProyecto, leerMargenDelProyecto } from '@/modules/repuestos'
-import {
-  ComprasDelProyectoDiferido,
-  MargenDelProyectoDiferido,
-} from '@/modules/repuestos/pantallas/compras'
+import { ComprasDelProyectoDiferido } from '@/modules/repuestos/pantallas/compras'
 import { ErrorDelPanel } from './error-del-panel'
 
 type Props = {
@@ -14,7 +11,7 @@ type Props = {
   cerrado: boolean
 }
 
-// El panel «Compras» bajo los pasos (8.11-2, C6): el margen y la lista, leídos recién al abrirlo y sólo si quien mira tiene `repuestos.costos.ver` (lo decide la página con
+// El panel «Compras» bajo los pasos (8.11-2, C6): el margen y las compras, leídos recién al abrirlo y sólo si quien mira tiene `repuestos.costos.ver` (lo decide la página con
 // `panelesDisponibles`). Si una lectura falla, lo dice ahí con «Reintentar» y la hoja sigue. Registrar, editar y eliminar (8.11-3) revalidan la página: la lista y el
 // margen se vuelven a leer acá. Su código llega con `diferido()`.
 export async function SeccionDeCompras({
@@ -32,17 +29,15 @@ export async function SeccionDeCompras({
     return <ErrorDelPanel titulo="No se pudieron cargar las compras." />
   }
   return (
-    <div className="grid gap-6">
-      <MargenDelProyectoDiferido margen={margen.data} />
-      <ComprasDelProyectoDiferido
-        filas={compras.data.filas}
-        hayMas={compras.data.hayMas}
-        proyectoId={proyectoId}
-        items={items}
-        monedas={monedas}
-        puedeEditarCostos={puedeEditarCostos}
-        cerrado={cerrado}
-      />
-    </div>
+    <ComprasDelProyectoDiferido
+      filas={compras.data.filas}
+      hayMas={compras.data.hayMas}
+      margen={margen.data}
+      proyectoId={proyectoId}
+      items={items}
+      monedas={monedas}
+      puedeEditarCostos={puedeEditarCostos}
+      cerrado={cerrado}
+    />
   )
 }

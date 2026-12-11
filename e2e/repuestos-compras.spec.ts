@@ -10,6 +10,10 @@ import {
   PREFIJO_ROL_E2E,
 } from './soporte/base'
 import { agregarItems } from './soporte/repuestos-tarjetas'
+import { filasDe } from './soporte/compras-y-pagos'
+import { laTablaVaEnCebra } from './soporte/cebra'
+import { esMovil } from './soporte/inventario'
+import { capturar } from './soporte/recorrido'
 import { sql } from './soporte/sql'
 import { formatearMonto } from '../src/shared/lib/formato'
 
@@ -96,22 +100,24 @@ test('con costos: la pestaña «Compras» lista la compra y el margen; sin preci
     'true',
   )
 
-  const compras = page.getByRole('list', { name: 'Compras del proyecto' })
-  const fila = compras.getByRole('listitem').filter({ hasText: PROVEEDOR })
+  const fila = filasDe(page, 'Compras del proyecto').filter({ hasText: PROVEEDOR })
   await expect(fila).toContainText(BOMBA)
   await expect(fila).toContainText(monto(60))
 
   const margen = page.getByRole('region', { name: 'Margen del proyecto' })
   const valorDe = (titulo: string) =>
     margen.getByText(titulo, { exact: true }).locator('xpath=following-sibling::dd')
-  await expect(valorDe('Precios')).toContainText(monto(100))
-  await expect(valorDe('Compras')).toContainText(monto(60))
+  await expect(valorDe('Comprado')).toContainText(monto(60))
   await expect(valorDe('Margen')).toContainText(monto(40))
 
   // Un ítem con precio y sin moneda: el margen no se sabe (nulo), no es un monto.
   sql(`update repuestos_items set moneda = null where proyecto_id = '${proyecto}'`)
   await page.reload()
-  await expect(valorDe('Margen')).toHaveText('Sin precio en 1 ítem')
+  await expect(valorDe('Margen')).toHaveText('Sin margen · faltan precios')
+  await expect(valorDe('Margen').getByText('Sin margen · faltan precios')).toHaveAttribute(
+    'title',
+    'Sin precio en 1 ítem',
+  )
   await expect(valorDe('Margen').locator('[data-monto]')).toHaveCount(0)
 })
 
@@ -139,16 +145,15 @@ test('con costos: registrar una compra en el Drawer suma al margen; eliminarla y
   // Abrir va fuera del diálogo; guardar, dentro (el pie repite «Registrar compra», D6).
   await page.getByRole('button', { name: 'Registrar compra' }).click()
   const dialogo = page.getByRole('dialog', { name: 'Registrar compra' })
-  await dialogo.getByLabel('Ítem').selectOption({ label: BOMBA })
+  await dialogo.getByRole('option', { name: BOMBA }).click()
   await dialogo.getByLabel('Proveedor').fill(OTRO_PROVEEDOR)
   await dialogo.getByLabel('Monto').fill('15')
   await dialogo.getByRole('button', { name: 'Registrar compra' }).click()
   await expect(dialogo).toBeHidden()
 
-  const compras = page.getByRole('list', { name: 'Compras del proyecto' })
-  const fila = compras.getByRole('listitem').filter({ hasText: OTRO_PROVEEDOR })
+  const fila = filasDe(page, 'Compras del proyecto').filter({ hasText: OTRO_PROVEEDOR })
   await expect(fila).toContainText(monto(15))
-  await expect(valorDe('Compras')).toContainText(monto(75))
+  await expect(valorDe('Comprado')).toContainText(monto(75))
   await expect(valorDe('Margen')).toContainText(monto(25))
   // El equivalente en la base lo puso la base (en la moneda base, sin tipo de cambio).
   expect(
@@ -167,4 +172,105 @@ test('con costos: registrar una compra en el Drawer suma al margen; eliminarla y
   await expect(page.getByText('Compra restituida.')).toBeVisible()
   await expect(fila).toContainText(monto(15))
   await expect(valorDe('Margen')).toContainText(monto(25))
+})
+
+// @sin-celular: la tabla con sus columnas es de escritorio; el celular dibuja una tarjeta por compra (cubierta arriba).
+test('E2E la tabla de compras: columnas en orden y «Registrar compra» eligiendo el repuesto con el teclado', async ({
+  page,
+}, info) => {
+  // Cuatro compras más (con la del caso 1 y 3 son más de cuatro filas) para ver la cebra; una con notas y otra en otra moneda.
+  sql(
+    `insert into repuestos_compras (proyecto_id, item_id, proveedor, moneda, monto, monto_base, notas) select proyecto_id, id, 'Cebra ' || g, '${BASE}', 10 * g, 10 * g, case when g = 1 then 'Pidió factura a nombre de la empresa' end from repuestos_items, generate_series(1, 3) g where proyecto_id = '${proyecto}'`,
+  )
+  await entrar(page, duena, { fresco: true })
+  await page.goto(`/repuestos/${proyecto}?pestana=compras`)
+  const tabla = page.getByRole('table', { name: 'Compras del proyecto', exact: true })
+  const columnas = tabla.getByRole('columnheader')
+  await expect(columnas).toHaveText([
+    'Fecha de compra',
+    'Repuesto',
+    'Proveedor',
+    'Monto',
+    'Comprobante',
+    'Notas',
+    'Acciones',
+  ])
+  await expect(tabla.getByRole('row').filter({ hasText: 'Cebra 1' })).toContainText(
+    'Pidió factura a nombre de la empresa',
+  )
+
+  // El repuesto se elige de una lista con buscador, sólo con el teclado: escribir filtra, ↓ marca, Enter elige y no envía el formulario.
+  await page.getByRole('button', { name: 'Registrar compra' }).click()
+  const dialogo = page.getByRole('dialog', { name: 'Registrar compra' })
+  const buscador = dialogo.getByRole('combobox', { name: 'Repuesto', exact: true })
+  await buscador.fill('bomb')
+  const opciones = dialogo.getByRole('listbox', { name: 'Repuestos para elegir' })
+  await expect(opciones.getByRole('option')).toHaveCount(1)
+  await buscador.press('ArrowDown')
+  await buscador.press('Enter')
+  await expect(dialogo.getByRole('option', { name: BOMBA })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  await expect(dialogo).toBeVisible()
+  await capturar(page, info, 'compras-panel')
+  await buscador.fill('zzz')
+  await expect(dialogo.getByText('Ningún repuesto coincide con «zzz».')).toBeVisible()
+  await buscador.fill('')
+  await dialogo.getByLabel('Proveedor').fill('Con teclado')
+  await dialogo.getByLabel('Monto').fill('5')
+  await dialogo.getByRole('button', { name: 'Registrar compra' }).click()
+  await expect(dialogo).toBeHidden()
+  const fila = filasDe(page, 'Compras del proyecto').filter({ hasText: 'Con teclado' })
+  await expect(fila).toContainText(BOMBA)
+  await expect(fila).toContainText(monto(5))
+})
+
+test('E2E las filas de la tabla de compras alternan el fondo', async ({ page }) => {
+  test.skip(esMovil(page), 'La tabla es de escritorio: el celular dibuja tarjetas.')
+  await entrar(page, duena, { fresco: true })
+  await page.goto(`/repuestos/${proyecto}?pestana=compras`)
+  await expect(page.getByRole('table', { name: 'Compras del proyecto', exact: true })).toBeVisible()
+  await laTablaVaEnCebra(page)
+})
+
+test('E2E el comprobante de una compra se abre desde su fila', async ({ page }, info) => {
+  await entrar(page, duena, { fresco: true })
+  await page.goto(`/repuestos/${proyecto}?pestana=compras&panel=compra&compra=nueva`)
+  const dialogo = page.getByRole('dialog', { name: 'Registrar compra' })
+  await dialogo.getByLabel('Proveedor').fill('Con comprobante')
+  await dialogo.getByLabel('Monto').fill('7')
+  await dialogo
+    .getByRole('group', { name: 'Comprobante de la compra' })
+    .locator('input[type=file]')
+    .setInputFiles({
+      name: 'factura.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n'),
+    })
+  await expect(dialogo.getByText('factura.pdf')).toBeVisible()
+  await dialogo.getByRole('button', { name: 'Registrar compra' }).click()
+  await expect(dialogo).toBeHidden()
+
+  const fila = filasDe(page, 'Compras del proyecto').filter({ hasText: 'Con comprobante' })
+  await capturar(page, info, 'compras-tabla')
+  // La vista previa se abre en otra pestaña con una URL firmada: se mira a dónde pide abrir (una pestaña con `noopener` no deja ver su dirección).
+  await page.evaluate(() => {
+    const w = window as unknown as { abierta: string | null }
+    w.abierta = null
+    window.open = (url) => {
+      w.abierta = String(url)
+      return null
+    }
+  })
+  await fila.getByRole('button', { name: /^Ver comprobante/ }).click()
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { abierta: string | null }).abierta))
+    .toContain('/storage/v1/object/sign/comprobantes/')
+  // Una compra sin archivo dice «—» en lugar del ícono.
+  await expect(
+    filasDe(page, 'Compras del proyecto')
+      .filter({ hasText: OTRO_PROVEEDOR })
+      .getByRole('button', { name: /^Ver comprobante/ }),
+  ).toHaveCount(0)
 })

@@ -34,6 +34,8 @@ type Props = {
   etiquetaDeLaLista: string
   // El camino a lo antiguo cuando se llega al tope (nulo: sólo el aviso).
   caminoDelTope: ReactNode
+  // La lista como tabla (la pestaña de un proyecto) y no como tarjetas de un panel.
+  enTabla?: boolean
 }
 
 // Lo que comparten el hueco «Pagos» del vehículo y la pestaña «Pagos» del proyecto (8.13-5): la lista, «Registrar pago», los estados y los paneles por URL.
@@ -44,10 +46,15 @@ export function CuerpoDePagos({
   vacio,
   etiquetaDeLaLista,
   caminoDelTope,
+  enTabla = false,
 }: Props) {
   const { lectura, reintentar } = usePagosDeLaUnidad(unidadId)
   const pagos = lectura.tipo === 'listo' ? lectura.dato.pagos : null
   const paneles = usePanelesDePago(unidadId, pagos, claves)
+  const permisos = {
+    puedeEditar: claves.puedeEditar === true,
+    puedeConfirmar: claves.puedeConfirmar === true,
+  }
 
   return (
     <div className="grid gap-3" data-hueco="pagos">
@@ -87,12 +94,10 @@ export function CuerpoDePagos({
       {lectura.tipo === 'listo' && lectura.dato.pagos.length > 0 ? (
         <>
           <ListaDePagos
+            enTabla={enTabla}
             pagos={lectura.dato.pagos}
             etiqueta={etiquetaDeLaLista}
-            permisos={{
-              puedeEditar: claves.puedeEditar === true,
-              puedeConfirmar: claves.puedeConfirmar === true,
-            }}
+            permisos={permisos}
             alEditar={paneles.abrirEdicion}
             alEliminar={paneles.abrirEliminar}
             alConfirmar={paneles.abrirConfirmar}
@@ -106,14 +111,7 @@ export function CuerpoDePagos({
           ) : null}
         </>
       ) : null}
-      <DialogosDePago
-        unidadId={unidadId}
-        paneles={paneles}
-        permisos={{
-          puedeEditar: claves.puedeEditar === true,
-          puedeConfirmar: claves.puedeConfirmar === true,
-        }}
-      />
+      <DialogosDePago unidadId={unidadId} paneles={paneles} permisos={permisos} />
     </div>
   )
 }

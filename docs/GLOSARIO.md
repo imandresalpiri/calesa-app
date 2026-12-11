@@ -601,6 +601,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Pago** — `pagos`: pago del cliente; confirmar es un acto sellado.
 - **Desviación / Margen** — `margen_vehiculo()`: cotizado − real / venta − real.
 - **Desglose del margen** — `DesgloseDelMargen`: las cifras del margen. No: «detalle».
+- **Repuesto (de una compra)** — `repuestos_compras.item_id`: el ítem del proyecto que se compró; en la tabla y el panel de compras se llama «Repuesto». No: «artículo».
 - **Margen del proyecto** — `repuestos_proyecto_margen()`: precios − compras, por moneda.
 - **Nota** — `notas`: bloc de notas de una unidad.
 - **Proyecto de repuestos** — `repuestos_proyectos`: uno por vehículo (o externo); no cambia de flujo.
