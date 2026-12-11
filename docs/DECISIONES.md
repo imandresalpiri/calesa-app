@@ -443,7 +443,8 @@ Qué se ve: `docs/UX.md` › «Logística: estados propios»; piezas y RPC: fich
 - **El historial se filtra por `a_fase_id` y `usuario_id`:** la fase de destino distingue cada cambio; un `tipo` sería migrar datos.
 - **«La ganamos» es el mover de siempre:** `vehiculo_subasta_ganada` envuelve `cambiar_fase` en una transacción; `cambiar_fase` no se toca.
 - **Mover sin actualización optimista;** `cambiar_fase` toma la unidad `for no key update`.
-- **La cadena es una fila de tarjetas con su número, no un kanban:** con cientos de miles, una columna con «Ver más» no da un número útil.
+- **La cadena es una fila de pastillas con su número, no un kanban:** con cientos de miles, una columna con «Ver más» no da un número útil.
+- **La cadena es una franja de 3 rem y la bandeja del día es lo grande de Hoy:** lo que hay que hacer hoy manda; dónde está todo es contexto. Demorados y trabados van con ícono (reloj, candado), número y color, y el texto entero en `title` y en el nombre accesible.
 - **Hoy junta la cadena y la bandeja del día:** lo pendiente se mira junto a dónde está todo; las mismas lecturas, en paralelo.
 - **El número de cada fase es un conteo con tope por índice, no una tabla resumen:** siempre fresco y con el alcance de quien mira; la tabla pondría una fila caliente en cada mover (deadlock) y daría totales exactos.
 - **«Propios» parte de la cartera:** `_logistica_lo_propio` va `materialized` antes de unirse; unido a la vez, el planificador recorre `vehiculos` entera.

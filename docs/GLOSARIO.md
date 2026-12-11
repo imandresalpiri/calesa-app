@@ -564,8 +564,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Oferta de transporte** — `flujos_transporte_oferta`: filtra los selectores; nunca invalida.
 - **Fuera de regla** — `flujo_fuera_de_regla()`: unidad que ya no cumple su fase.
 - **Revisar** — `revisar_flujo()`, `?panel=avisos-del-flujo`: avisos de coherencia del flujo.
-- **Cadena** — `logistica_cadena_resumen`: la fila de fases de Hoy. No: «tablero».
-- **Tarjeta de la fase** — `TarjetaDeLaFase`: una fase en la fila de la Cadena (cifra acotada, demorados, trabados) que lleva a su lista.
+- **Cadena** — `logistica_cadena_resumen`: la fila baja de fases de Hoy, que deja la Bandeja del día al frente. No: «tablero».
+- **Pastilla de la fase** — `PastillaDeLaFase`: una fase en la fila de la Cadena, de una línea (nombre, cifra acotada y, con su ícono, demorados y trabados) que lleva a su lista.
   No es la **Tarjeta de la unidad**.
 - **Hoy** — `/logistica?origen=`: la Cadena y debajo la Bandeja del día. No: «Inicio».
 - **Pestaña de Logística** — `PestanaDeLogistica`: Hoy, Embarques, Aduana o Gastos. No: «sección».

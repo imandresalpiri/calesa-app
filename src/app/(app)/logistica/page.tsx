@@ -26,7 +26,7 @@ export const metadata: Metadata = { title: 'Logística' }
 
 const CAJA_DE_LA_CADENA = 'grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3'
 
-// `/logistica` es «Hoy» del origen elegido (sin `?origen=`, el último que usó la persona): arriba la Cadena, una fila de fases que se desplaza de lado (cuántos vehículos tiene
+// `/logistica` es «Hoy» del origen elegido (sin `?origen=`, el último que usó la persona): arriba la Cadena, una franja baja de pastillas de fase que se desplaza de lado (cuántos vehículos tiene
 // cada una y cuántos están demorados o trabados) con «Dónde está» (`?q=`; `?en=todos`), y debajo la bandeja del día; cada una carga en paralelo tras su `<Suspense>`. Clic en
 // una fase lleva a su lista (`/logistica/fase/[fase]`), «Ver todos» de un grupo a `/logistica/bandeja/[grupo]` y un vehículo a su página (`/logistica/vehiculo/[id]`): nunca un
 // drawer. Con `?panel=lote` («Mover el contenedor») se abre el lote de un contenedor o un embarque.

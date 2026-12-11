@@ -1,4 +1,4 @@
-// Las cuentas de la fila de la cadena (`/logistica`): a qué tarjeta lleva una tecla, cuánto mueve la rueda y cuánto hay que correr la fila para ver una tarjeta.
+// Las cuentas de la fila de la cadena (`/logistica`): a qué pastilla lleva una tecla, cuánto mueve la rueda y cuánto hay que correr la fila para ver una pastilla.
 // Puro y sin dependencias: lo usa el componente de cliente que mueve la fila (`entities/cadena/resumen.ts` trae Zod y no debe viajar al navegador).
 
 /** A qué tarjeta lleva una tecla desde la `actual`: ← → (sin dar la vuelta), Inicio y Fin. Nulo si la tecla no es de la fila. */

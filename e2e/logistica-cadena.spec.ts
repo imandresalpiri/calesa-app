@@ -14,8 +14,8 @@ import {
   type TerrenoDeLaCadena,
 } from './soporte/cadena'
 
-// La cadena de `/logistica` (6.03), en escritorio: la fila de un origen de tres fases y una jubilada (una tarjeta por fase, todas a la misma altura, en el orden de la base, con su número y el demorado
-// dicho con texto), con el teclado y desplazada con ›, el clic en una fase que lleva a su lista (filtros en la URL, búsqueda, «Siguientes» en una fase de 51), el clic en un vehículo que lleva a su página (nunca un drawer), «dónde está», las
+// La cadena de `/logistica` (6.03), en escritorio: la fila de un origen de tres fases y una jubilada (una pastilla de una línea por fase, todas a la misma altura, en el orden de la base, con su número y el demorado
+// dicho con su ícono y en el nombre accesible), con el teclado y desplazada con ›, el clic en una fase que lleva a su lista (filtros en la URL, búsqueda, «Siguientes» en una fase de 51), el clic en un vehículo que lleva a su página (nunca un drawer), «dónde está», las
 // pestañas de origen (el vecino sin permiso no está) y la fase que ya no está.
 test.describe.configure({ mode: 'serial' })
 
@@ -49,7 +49,7 @@ test.beforeEach(({}, info) => {
 
 const BUSCAR = 'Buscar por nombre, VIN o lote'
 
-test('E2E la cadena es una fila en el orden de la base con su número, el demorado lo dice con texto y la jubilada va al final', async ({
+test('E2E la cadena es una fila baja en el orden de la base con su número, el demorado lo dice con su ícono y su texto y la jubilada va al final', async ({
   page,
 }, info) => {
   await entrar(page, terreno.persona, { fresco: true })
@@ -64,13 +64,24 @@ test('E2E la cadena es una fila en el orden de la base con su número, el demora
   )
   await expect(fases.nth(3)).toHaveAttribute('aria-label', `Entrega ${proyecto}: 1 vehículo`)
   await expect(fases.nth(4)).toHaveAttribute('aria-label', `Jubilada ${proyecto}: 1 vehículo`)
-  // Con texto, nunca sólo color: el demorado y la jubilada se dicen.
-  await expect(fases.nth(2)).toContainText('1 demorado')
+  // Nunca sólo color: el demorado lleva su ícono, su número y el texto completo (en `title` y en el nombre accesible), y la jubilada lo dice.
+  const demorados = fases.nth(2).locator('[title="1 demorado"]')
+  await expect(demorados).toHaveText('1')
+  await expect(demorados.locator('svg')).toBeVisible()
+  await expect(fases.nth(1).locator('[title*="demorado"]')).toHaveCount(0)
   await expect(fases.nth(4)).toContainText('Jubilada')
-  // En horizontal: todas las tarjetas empiezan a la misma altura y van de izquierda a derecha.
-  const cajas = await fases.evaluateAll((tarjetas) =>
-    tarjetas.map((tarjeta) => tarjeta.getBoundingClientRect().toJSON() as DOMRect),
+  // La franja es baja: la fila mide 48 px o menos (3 rem), relleno incluido, y cada pastilla cabe en ella.
+  const fila = page.locator('ol[aria-label^="Fases de la cadena"]')
+  const cajaDeLaFila = await fila.boundingBox()
+  expect(cajaDeLaFila?.height).toBeLessThanOrEqual(48)
+  // En horizontal: todas las pastillas empiezan a la misma altura y van de izquierda a derecha.
+  const cajas = await fases.evaluateAll((pastillas) =>
+    pastillas.map((pastilla) => pastilla.getBoundingClientRect().toJSON() as DOMRect),
   )
+  for (const caja of cajas) {
+    expect(caja.height).toBeLessThanOrEqual(cajaDeLaFila?.height ?? 0)
+    expect(caja.y).toBeGreaterThanOrEqual(cajaDeLaFila?.y ?? 0)
+  }
   expect(new Set(cajas.map((caja) => Math.round(caja.y))).size).toBe(1)
   const lados = cajas.map((caja) => caja.x)
   expect(lados).toEqual([...lados].sort((a, b) => a - b))

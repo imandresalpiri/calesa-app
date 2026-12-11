@@ -12,7 +12,7 @@ type Props = {
   etiqueta: string
   // Sin enlaces (Modo Live), lo que recibe el Tab es la fila misma, para desplazarla con el teclado.
   conEnlaces: boolean
-  // Una línea bajo las tarjetas, dentro del mismo alto.
+  // Una línea a la derecha de las pastillas, dentro del mismo alto (en el celular, hasta dos renglones).
   pie: string | null
   // Un `<li>` por fase.
   children: ReactNode
@@ -37,13 +37,13 @@ export function DesplazamientoDeLaFila({ etiqueta, conEnlaces, pie, children }: 
 
   return (
     <div className={CAJA_DE_LA_FILA}>
-      <div className="relative min-h-0 flex-1">
+      <div className="relative h-full min-w-0 flex-1">
         <ol
           ref={fila}
           aria-label={etiqueta}
           tabIndex={conEnlaces ? undefined : 0}
           {...teclado}
-          className="flex h-full [scrollbar-width:thin] items-stretch overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-(--radius-card) p-0.5 pb-2 outline-none focus-visible:shadow-(--shadow-focus)"
+          className="flex h-full [scrollbar-width:thin] items-center overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-(--radius-card) p-0.5 outline-none focus-visible:shadow-(--shadow-focus)"
         >
           {children}
         </ol>
@@ -51,7 +51,10 @@ export function DesplazamientoDeLaFila({ etiqueta, conEnlaces, pie, children }: 
         <FlechasDeLaFila {...desborde} mover={mover} />
       </div>
       {pie !== null ? (
-        <p className="shrink-0 text-(length:--text-sm) leading-tight text-(--color-ink-soft)">
+        <p
+          title={pie}
+          className="line-clamp-2 max-w-[45%] shrink-0 pl-3 text-(length:--text-xs) leading-tight text-(--color-ink-soft)"
+        >
           {pie}
         </p>
       ) : null}
