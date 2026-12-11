@@ -14,9 +14,15 @@ let duena = ''
 const limpiarTramos = () => {
   sql('delete from public.repuestos_tramos_logistica where costo_min >= 900000')
 }
+// El tope de 20 tablas de ayuda es de toda la base: ningún spec deja las suyas.
+const AYUDA_E2E = 'Ayuda E2E'
+const limpiarAyudas = () => {
+  sql(`delete from public.repuestos_cotizador_ayudas where titulo like '${AYUDA_E2E}%'`)
+}
 
 test.beforeAll(async ({}, info) => {
   limpiarTramos()
+  limpiarAyudas()
   await borrarPersonasDePrueba()
   duena = correoDePrueba(`duena-cotizador-${info.project.name}`)
   await crearDuenaDePrueba({ email: duena, contrasena: CONTRASENA, nombre: 'Rita Repuestos' })
@@ -24,6 +30,7 @@ test.beforeAll(async ({}, info) => {
 
 test.afterAll(async () => {
   limpiarTramos()
+  limpiarAyudas()
   await borrarPersonasDePrueba()
 })
 
@@ -67,4 +74,65 @@ test('publicar la fórmula y agregar un tramo; uno que se cruza no se agrega', a
     dialogo.getByText('Ese tramo se cruza con otro de USD (de 910000,00 a 920000,00).'),
   ).toBeVisible()
   await expect(dialogo).toBeVisible()
+})
+
+test('agregar, editar y desactivar una tabla de ayuda; un cambio ajeno da conflicto y lo escrito queda', async ({
+  page,
+}, info) => {
+  const titulo = `${AYUDA_E2E} ${info.project.name}`
+  await entrar(page, duena, { fresco: true })
+  await page.goto('/repuestos/configuracion/cotizador')
+  const seccion = page.getByRole('region', { name: 'Ayuda al cotizar' })
+  const tarjeta = seccion.getByRole('listitem').filter({ hasText: titulo })
+
+  // Crear: dos filas, una con «Hasta». La tarjeta las resume en su orden (las filas embebidas, por `orden`).
+  await seccion.getByRole('button', { name: 'Agregar tabla de ayuda' }).click()
+  const nueva = page.getByRole('dialog', { name: 'Agregar tabla de ayuda' })
+  await nueva.getByLabel('Título').fill(titulo)
+  await nueva.getByLabel('Moneda').selectOption('USD')
+  await nueva
+    .getByRole('group', { name: 'Fila 1' })
+    .getByLabel('Texto')
+    .fill('Parachoque del./tras.')
+  await nueva.getByRole('group', { name: 'Fila 1' }).getByLabel('Monto').fill('150')
+  await nueva.getByRole('button', { name: 'Agregar fila' }).click()
+  await nueva.getByRole('group', { name: 'Fila 2' }).getByLabel('Texto').fill('Chaperío')
+  await nueva.getByRole('group', { name: 'Fila 2' }).getByLabel('Monto').fill('900')
+  await nueva.getByRole('group', { name: 'Fila 2' }).getByLabel('Hasta').fill('2500')
+  await nueva.getByRole('button', { name: 'Agregar', exact: true }).click()
+  await expect(nueva).toBeHidden()
+  await expect(tarjeta).toContainText(
+    /Parachoque del\.\/tras\. .*150,00.* · Chaperío .*900,00.* – .*2\.500,00/,
+  )
+
+  // Editar: renombrar y quitar la primera fila.
+  const editar = page.getByRole('dialog', { name: 'Editar tabla de ayuda' })
+  await tarjeta.getByRole('button', { name: `Editar la tabla «${titulo}»` }).click()
+  await editar.getByLabel('Título').fill(`${titulo} bis`)
+  await editar.getByRole('button', { name: 'Quitar la fila 1' }).click()
+  await editar.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await expect(editar).toBeHidden()
+  await expect(tarjeta).toContainText(`${titulo} bis`)
+  await expect(tarjeta).not.toContainText('Parachoque')
+
+  // Desactivar: la insignia lo dice.
+  await tarjeta.getByRole('button', { name: `Editar la tabla «${titulo} bis»` }).click()
+  await editar.getByRole('switch', { name: 'Activa' }).click()
+  await editar.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await expect(editar).toBeHidden()
+  await expect(tarjeta.getByText('Desactivada', { exact: true })).toBeVisible()
+
+  // Conflicto: otra persona la cambia con el modal abierto. «Recargar» trae la versión nueva y lo escrito queda.
+  await tarjeta.getByRole('button', { name: `Editar la tabla «${titulo} bis»` }).click()
+  await editar.getByLabel('Título').fill(`${titulo} ter`)
+  sql(`update public.repuestos_cotizador_ayudas set activa = true where titulo = '${titulo} bis'`)
+  await editar.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await expect(
+    editar.getByText('Otra persona cambió esta tabla de ayuda. Recarga para ver lo nuevo.'),
+  ).toBeVisible()
+  await editar.getByRole('button', { name: 'Recargar' }).click()
+  await expect(editar.getByLabel('Título')).toHaveValue(`${titulo} ter`)
+  await editar.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await expect(editar).toBeHidden()
+  await expect(tarjeta).toContainText(`${titulo} ter`)
 })

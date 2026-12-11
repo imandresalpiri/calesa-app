@@ -25,6 +25,15 @@ export const ModalDeCajaDiferido = diferido(() =>
   import('./modal-de-caja').then((modulo) => modulo.ModalDeCaja),
 )
 
+// «Agregar tabla de ayuda» y «Editar…» (`?panel=ayuda-al-cotizar`): el formulario y sus filas se piden al abrirse.
+export const ModalDeTablaDeAyudaDiferido = diferido(
+  () =>
+    import('./ayuda-en-configuracion/modal-de-tabla-de-ayuda').then(
+      (modulo) => modulo.ModalDeTablaDeAyuda,
+    ),
+  { aviso: 'pantalla' },
+)
+
 // El panel «Cotizaciones» bajo los pasos de `/repuestos/[id]`: la lista se pide al elegirlo, no viaja con la hoja.
 export const CotizacionesDelProyectoDiferido = diferido(
   () => import('./cotizaciones-del-proyecto').then((modulo) => modulo.CotizacionesDelProyecto),
