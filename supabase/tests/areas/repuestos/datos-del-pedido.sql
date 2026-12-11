@@ -6,12 +6,12 @@
 --   P1. El `update` directo de `taller_id` o `bodega_id` pide un valor activo de su catálogo (22023 con la columna en el hint); nulo vale; el taller
 --       desactivado que ya tenía se conserva al editar otra columna.
 --   P2. Con el proyecto cerrado, `pedido_el` y `numero_de_orden` no cambian (23514 hint `proyecto`: el trigger vigila las columnas nuevas); abierto,
---       un N.º de orden de 61 caracteres o con espacios al borde da 22023 hint `numero_de_orden`.
+--       un N.º de orden de 61 caracteres o con espacios al borde da 22023 hint `numero_de_orden`, y una fecha de pedido infinita, 22023 `pedido_el`.
 --   P3. `repuesto_item_crear` guarda los cuatro datos (el N.º de orden sin espacios al borde); un taller que es de bodega da 22023 `taller_id`; una
 --       fecha imposible o una palabra que `date` aceptaría dan 22023 `pedido_el`.
 --   P4. Un taller o una bodega en uso no se borra (23514 `en_uso`); sin uso, sí.
---   P5. `repuesto_proyecto_ap_guardar` guarda y vacía el vencimiento; igual no mueve la versión; con la versión vieja da PT409; cerrado da 23514
---       `proyecto`; sin `repuestos.editar`, 42501; sin `repuestos.ver`, PT409. Nadie escribe `ap_vence_el` con un `update` directo, y `anon` no
+--   P5. `repuesto_proyecto_ap_guardar` guarda y vacía el vencimiento; igual no mueve la versión; con la versión vieja da PT409; infinito da 22023
+--       `ap_vence_el`; cerrado da 23514 `proyecto`; sin `repuestos.editar`, 42501; sin `repuestos.ver`, PT409. Nadie escribe `ap_vence_el` con un `update` directo, y `anon` no
 --       ejecuta las funciones nuevas.
 
 create or replace function pg_temp.rdp_sin_duena() returns void language plpgsql as $f$
@@ -161,6 +161,9 @@ begin
   perform pg_temp.rdp_es('P2 orden largo', pg_temp.rdp_poner(ed, i, 'numero_de_orden', repeat('x', 61)), '22023', 'numero_de_orden',
     'El N.º de orden lleva hasta 60 caracteres.');
   perform pg_temp.rdp_es('P2 orden con espacios', pg_temp.rdp_poner(ed, i, 'numero_de_orden', ' OC-1'), '22023', 'numero_de_orden');
+  perform pg_temp.rdp_es('P2 fecha infinita', pg_temp.rdp_poner(ed, i, 'pedido_el', 'infinity'), '22023', 'pedido_el',
+    'La fecha de pedido no es válida.');
+  perform pg_temp.rdp_es('P2 fecha menos infinita', pg_temp.rdp_poner(ed, i, 'pedido_el', '-infinity'), '22023', 'pedido_el');
   perform pg_temp.rdp_ok('P2 orden', pg_temp.rdp_poner(ed, i, 'numero_de_orden', repeat('x', 60)));
   perform pg_temp.rdp_ok('P2 fecha', pg_temp.rdp_poner(ed, i, 'pedido_el', '2026-12-01'));
   select pedido_el, numero_de_orden into v_fecha, v_orden from public.repuestos_items where id = i;
@@ -231,6 +234,7 @@ begin
   end if;
   v2 := (r ->> 'actualizado_en')::timestamptz;
   perform pg_temp.rdp_es('P5 versión vieja', pg_temp.rdp_ap(ed, p, '2027-02-01', v2 - interval '1 microsecond'), 'PT409', null);
+  perform pg_temp.rdp_es('P5 infinito', pg_temp.rdp_ap(ed, p, 'infinity', v2), '22023', 'ap_vence_el', 'El vencimiento AP no es una fecha válida.');
   r := pg_temp.rdp_ok('P5 igual', pg_temp.rdp_ap(ed, p, '2027-01-15', v2));
   if (r ->> 'actualizado_en')::timestamptz is distinct from v2 then raise exception 'P5: igual no debía mover la versión'; end if;
   perform pg_temp.rdp_es('P5 sin editar', pg_temp.rdp_ap(solo_ver, p, '2027-02-01', v2), '42501', null);

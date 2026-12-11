@@ -13,7 +13,8 @@ comment on table public.repuestos_catalogos is
 -- ——— Columnas del ítem ———
 
 alter table public.repuestos_items
-  add column pedido_el date,
+  -- `date` acepta 'infinity': ni `fechas.ts` ni un `<input type=date>` lo saben mostrar.
+  add column pedido_el date constraint repuestos_items_pedido_el_check check (isfinite(pedido_el)),
   add column taller_id uuid references public.repuestos_catalogos (id) on delete set null,
   add column bodega_id uuid references public.repuestos_catalogos (id) on delete set null,
   add column numero_de_orden text
@@ -31,7 +32,7 @@ grant update (pedido_el, taller_id, bodega_id, numero_de_orden) on public.repues
 
 -- ——— Vencimiento AP del proyecto: sin grant de UPDATE, sólo por repuesto_proyecto_ap_guardar ———
 
-alter table public.repuestos_proyectos add column ap_vence_el date;
+alter table public.repuestos_proyectos add column ap_vence_el date constraint repuestos_proyectos_ap_vence_el_check check (isfinite(ap_vence_el));
 
 comment on column public.repuestos_proyectos.ap_vence_el is
   'El vencimiento AP del proyecto (uno para todos sus ítems). Se escribe sólo por repuesto_proyecto_ap_guardar (repuestos.editar, proyecto abierto, con versión).';
@@ -86,7 +87,10 @@ begin
   if new.bodega_id is distinct from old.bodega_id then
     perform public._repuesto_catalogo(jsonb_build_object('bodega_id', new.bodega_id), 'bodega_id', 'bodega');
   end if;
-  -- El `check` de la columna diría lo mismo sin `hint`: acá va con la columna, para la celda.
+  -- Los `check` de las columnas dirían lo mismo sin `hint`: acá van con la columna, para la celda.
+  if new.pedido_el is distinct from old.pedido_el and not isfinite(new.pedido_el) then
+    raise exception 'La fecha de pedido no es válida.' using errcode = '22023', hint = 'pedido_el';
+  end if;
   if new.numero_de_orden is distinct from old.numero_de_orden and new.numero_de_orden is not null
      and (new.numero_de_orden <> btrim(new.numero_de_orden) or char_length(new.numero_de_orden) not between 1 and 60) then
     raise exception 'El N.º de orden lleva hasta 60 caracteres.' using errcode = '22023', hint = 'numero_de_orden';
@@ -269,6 +273,9 @@ begin
   p := public._repuesto_proyecto_tomar(p_proyecto, p_actualizado_en_esperado);
   if p.cerrado_en is not null then
     raise exception 'El proyecto está cerrado: reábrelo para cambiar el vencimiento AP.' using errcode = '23514', hint = 'proyecto';
+  end if;
+  if not isfinite(p_ap_vence_el) then
+    raise exception 'El vencimiento AP no es una fecha válida.' using errcode = '22023', hint = 'ap_vence_el';
   end if;
   if p.ap_vence_el is distinct from p_ap_vence_el then
     update public.repuestos_proyectos x set ap_vence_el = p_ap_vence_el where x.id = p.id returning * into p;
