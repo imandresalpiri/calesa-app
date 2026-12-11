@@ -223,7 +223,8 @@ Las migraciones se aplastan con `pnpm db:aplastar` (sólo local; comprueba que l
 la última que reemplaza, así que un proyecto que ya las tenía todas no la vuelve a correr. En ese proyecto hay que marcar las versiones
 viejas como revertidas en su historial, **antes** de `db push` (paso 4):
 
-- **La demo:** lo hace solo `demo.yml`.
+- **La demo:** lo hace solo `demo.yml`, si ya tiene todas las que la base reemplaza. `demo.yml` despliega cada 10 integraciones y puede
+  ir atrasada: antes de aplastar, `migration list` y, si le faltan, `db push` desde `main` («La base remota»).
 - **Producción:** lo corre la persona con el proyecto enlazado (y su ref mirado): `bash scripts/demo/alinear-historial.sh`. No toca
   esquema ni datos; si al proyecto le faltaba alguna de las aplastadas, se niega y lo dice.
 
