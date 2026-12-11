@@ -171,7 +171,8 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
   una cambiada tras `db:types` cae en «Base» (`db:types` en el `Stop` hook); `limpiar-ramas.mjs` corre con una opción desconocida (`--help`);
   unir sin sesión el choque de un registro de `scripts/guardas/*` donde los dos lados sólo agregan (`ES_UNIBLE`).
 - **[—]** Docs: pasan su tope en la tanda y la poda cae en el cierre (`modo siempre` para el que la rama toca); traer el flujo del kit repega
-  las lecciones `(kit)` que ya están. Probar `AUTOCOMPACT_SESION` en 300000 y comparar el costo.
+  las lecciones `(kit)` que ya están. Con `AUTOCOMPACT_SESION=300000` una sesión larga compacta igual (hasta 8 veces, ≈ 2 min cada una):
+  medir qué llena el contexto antes de proponer un arreglo.
 
 ### Límites aceptados
 
