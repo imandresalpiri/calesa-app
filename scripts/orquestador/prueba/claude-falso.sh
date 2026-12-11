@@ -3,7 +3,7 @@
 # $CLAUDE_FALSO_LOG «inicio <ns> <pwd> <modelo> <pid>» y, al terminar, «fin <ns> <pid>»; en $CLAUDE_FALSO_ARGS, una línea por llamada
 # con el ORQ_PERMITE que recibió («(sin definir)» si no vino) y sus argumentos; en $CLAUDE_FALSO_PROMPT, el prompt de la última
 # llamada; en $CLAUDE_FALSO_TMPDIR, «<TMPDIR> <cuántas entradas tenía>», y deja ahí un `sobrante` (lo que una prueba no borra).
-# Según CLAUDE_FALSO_MODO:
+# Según CLAUDE_FALSO_MODO (las de límite abren con un evento con su session_id, salvo CLAUDE_FALSO_SIN_ID=1):
 #   trabada (por defecto)  duerme CLAUDE_FALSO_DUERME segundos y devuelve «RESULTADO: TRABADA …»
 #   limite                 dice por stderr que llegó al límite del plan y sale con 1
 #   limite-evento          como un límite real: un rate_limit_event rejected (resetsAt = $CLAUDE_FALSO_RESETS, epoch; tipo
@@ -106,11 +106,13 @@ case "$modo" in
     exit 1
     ;;
   limite)
+    evento init
     echo "Claude usage limit reached." >&2
     anotar "fin $(date +%s%N) $$"
     exit 1
     ;;
   limite-evento)
+    evento init
     sleep "${CLAUDE_FALSO_DUERME:-1}"
     jq -nc --arg r "${CLAUDE_FALSO_RESETS:?falta CLAUDE_FALSO_RESETS}" --arg t "${CLAUDE_FALSO_TIPO:-seven_day}" \
       '{type: "rate_limit_event", rate_limit_info: {status: "rejected", resetsAt: ($r | tonumber), rateLimitType: $t, utilization: 1}}'
@@ -119,6 +121,7 @@ case "$modo" in
     exit 1
     ;;
   limite-texto)
+    evento init
     jq -nc --arg t "${CLAUDE_FALSO_TEXTO:?falta CLAUDE_FALSO_TEXTO}" '{type: "result", subtype: "success", is_error: true, result: $t}'
     anotar "fin $(date +%s%N) $$"
     exit 1
