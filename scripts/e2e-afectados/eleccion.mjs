@@ -50,7 +50,10 @@ export function e2eAfectados({
   tope = TOPE,
 }) {
   const razones = new Map()
-  const sumar = (spec, puntos, razon) => {
+  // Los que tienen alguna razón que no es un texto que se fue: a los demás les alcanza con escritorio.
+  const conOtraRazon = new Set()
+  const sumar = (spec, puntos, razon, porTextoQueSeFue = false) => {
+    if (!porTextoQueSeFue) conOtraRazon.add(spec)
     const r = razones.get(spec) ?? { puntos: 0, razones: [] }
     r.puntos += puntos
     r.razones.push(razon)
@@ -176,7 +179,8 @@ export function e2eAfectados({
   for (const t of textos) {
     for (const spec of t.specs) {
       const aca = enSuPantalla(spec, t.archivos)
-      sumar(spec, aca ? PUNTOS[t.como] : PUNTOS.otraPantalla, `${t.como} «${t.texto}»`)
+      const puntos = aca ? PUNTOS[t.como] : PUNTOS.otraPantalla
+      sumar(spec, puntos, `${t.como} «${t.texto}»`, t.como === 'quitado')
       if ((t.como === 'quitado' || t.como === 'movido') && enPantallaTocada(spec))
         porTexto.add(spec)
     }
@@ -268,8 +272,13 @@ export function e2eAfectados({
     tope,
   })
   const ci = e2eDelCambio(archivos, specs, leer, soportes)
+  // Sin interfaz todo corre ya sólo en escritorio: nada que apartar.
+  const soloEscritorio = ci.interfaz
+    ? [...elegidosFinal].filter((s) => !conOtraRazon.has(s)).sort()
+    : []
   return {
     specs: [...elegidosFinal].sort(),
+    soloEscritorio,
     fuera: ordenados.filter((s) => !elegidosFinal.has(s)),
     porRegla: { texto: deTexto.length, presupuesto: dePresupuesto.length, puntos: delResto.length },
     reservadas: deClases.length,

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { elegir } from './e2e-afectados-ayuda'
+import { resumen } from './e2e-afectados.mjs'
+import { planDeCorrida } from './e2e-afectados/repeticion.mjs'
 
 // Lo que cayó en el CI de la tanda del 2026-11-25 y no en local (T525, #552): «Subir», «Bajar» y «Editar» pasaron al «⋯» y
 // `e2e-afectados` los descartó por comunes. Un texto que la rama quita, o pasa al «⋯», no se descarta nunca: entran los specs de las
@@ -104,5 +106,80 @@ describe('e2e-afectados › lo que la rama quita de la vista (T525)', () => {
     })
     expect(r.specs).toEqual([])
     expect(r.porRegla).toEqual({ texto: 0, presupuesto: 0, puntos: 0 })
+  })
+})
+
+// Lo que entra sólo por un texto que se fue falla igual en escritorio que en movil: corre sólo en escritorio (T913).
+const PANEL = 'src/shared/ui/panel/panel.tsx'
+const PAGINA = 'src/app/(app)/agenda/page.tsx'
+const SOLO_EL_TEXTO = 'e2e/vehiculos-ficha.spec.ts'
+const Y_PRESUPUESTO = 'e2e/vehiculos-nodos.spec.ts'
+const Y_PANTALLA = 'e2e/agenda-compartir.spec.ts'
+const clic = "await page.getByRole('button', { name: 'Compartir', exact: true }).click()"
+
+const elegirTrasQuitar = (archivos = [PANEL]) =>
+  elegir({
+    archivos,
+    cambios: { [PANEL]: { agregadas: [], quitadas: ['<Button>Compartir</Button>'] } },
+    specs: {
+      [SOLO_EL_TEXTO]: `await page.goto('/vehiculos')\n${clic}`,
+      [Y_PRESUPUESTO]: `await page.goto('/agenda')\n${clic}\nq.querySelectorAll('*').length`,
+      [Y_PANTALLA]: `await page.goto('/agenda')\n${clic}`,
+    },
+    fuentes: {
+      [PANEL]: 'export function Panel() {}',
+      [PAGINA]: "import { Panel } from '@/shared/ui/panel/panel'",
+    },
+  })
+
+describe('e2e-afectados › lo que entra sólo por un texto que se fue, sólo en escritorio', () => {
+  it('va sin movil; el que además entra por un presupuesto o por su pantalla corre en los dos', () => {
+    const r = elegirTrasQuitar()
+    expect(r.interfaz).toBe(true)
+    expect(r.soloEscritorio).toEqual([SOLO_EL_TEXTO])
+    const plan = planDeCorrida(r.specs, [], r.soloEscritorio)
+    expect(plan.resto).toEqual([Y_PANTALLA, Y_PRESUPUESTO])
+    expect(plan.soloEscritorio).toEqual([SOLO_EL_TEXTO])
+    const salida = resumen(r, 'abcdef1234567', 40, plan).join('\n')
+    expect(salida).toContain('sólo en escritorio, por un texto que se fue: 1 specs')
+    expect(salida).toContain(
+      `pnpm test:e2e ${Y_PANTALLA} ${Y_PRESUPUESTO} --project escritorio --project movil`,
+    )
+    expect(salida).toContain(`pnpm test:e2e ${SOLO_EL_TEXTO} --project escritorio`)
+  })
+
+  it('uno que además la rama agrega o cambia se repite y cuenta una sola vez', () => {
+    const r = elegirTrasQuitar()
+    const plan = planDeCorrida(r.specs, [SOLO_EL_TEXTO], r.soloEscritorio)
+    expect(plan.repetir).toEqual([SOLO_EL_TEXTO])
+    expect(plan.soloEscritorio).toEqual([])
+  })
+
+  it('el que cambió él mismo corre en los dos', () => {
+    expect(elegirTrasQuitar([PANEL, SOLO_EL_TEXTO]).soloEscritorio).toEqual([])
+  })
+
+  it('una rama sin interfaz no aparta nada: ya es sólo escritorio', () => {
+    const r = elegir({
+      archivos: ['src/shared/lib/textos.ts'],
+      cambios: {
+        'src/shared/lib/textos.ts': { agregadas: [], quitadas: ["const t = 'Compartir'"] },
+      },
+      specs: { [SOLO_EL_TEXTO]: clic },
+    })
+    expect(r.specs).toEqual([SOLO_EL_TEXTO])
+    expect(r.interfaz).toBe(false)
+    expect(r.soloEscritorio).toEqual([])
+  })
+
+  it('sin ningún texto quitado no aparta nada ni lo dice', () => {
+    const r = elegir({
+      archivos: [PANEL],
+      cambios: { [PANEL]: { agregadas: ['<Button>Compartir</Button>'], quitadas: [] } },
+      specs: { [SOLO_EL_TEXTO]: clic },
+    })
+    expect(r.soloEscritorio).toEqual([])
+    const plan = planDeCorrida(r.specs, [], r.soloEscritorio)
+    expect(resumen(r, 'abcdef1234567', 40, plan).join('\n')).not.toContain('sólo en escritorio')
   })
 })

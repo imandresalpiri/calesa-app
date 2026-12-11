@@ -23,7 +23,8 @@
 //   node scripts/e2e-afectados.mjs [--base <ref>] [--tope <n>] [--json] [--correr]
 //
 // `--correr` los corre en el carril con su pila y candado (`pnpm test:e2e <specs> --project escritorio`, y `movil` si toca
-// interfaz). Se prueba en `e2e-afectados.test.ts`.
+// interfaz; los que entran sólo por un texto que se fue, sólo en escritorio: fallan igual en los dos). Se prueba en
+// `e2e-afectados.test.ts`.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
@@ -78,21 +79,19 @@ export function baseDeComparacion(git, pedida) {
 }
 
 /** El resumen para la sesión: qué corre y por qué, qué se ignoró y qué quedó fuera del tope. */
-/** @param {{ repetir: string[], resto: string[], fueraDelTope: string[] }} [plan] */
+/** @typedef {{ repetir: string[], resto: string[], soloEscritorio?: string[], fueraDelTope: string[] }} Plan */
+/** @param {Plan} [plan] */
 export function resumen(
   e,
   base,
   tope = TOPE,
-  plan = /** @type {{ repetir: string[], resto: string[], fueraDelTope: string[] }} */ ({
-    repetir: [],
-    resto: [],
-    fueraDelTope: [],
-  }),
+  plan = /** @type {Plan} */ ({ repetir: [], resto: [], fueraDelTope: [] }),
 ) {
   const lista = (xs, n = 6) =>
     xs.slice(0, n).join(', ') + (xs.length > n ? ` y ${String(xs.length - n)} más` : '')
   const nombre = (s) => s.replace(/^e2e\//, '')
-  const total = plan.repetir.length + plan.resto.length
+  const { soloEscritorio = [] } = plan
+  const total = plan.repetir.length + plan.resto.length + soloEscritorio.length
   const lineas = [
     `e2e afectados contra ${base.slice(0, 12)} (la base del merge con main): ${String(total)} specs`,
   ]
@@ -173,12 +172,18 @@ export function resumen(
     return lineas
   }
   lineas.push(`proyectos: ${e.interfaz ? 'escritorio y movil (toca interfaz)' : 'escritorio'}`)
+  if (soloEscritorio.length > 0)
+    lineas.push(
+      `sólo en escritorio, por un texto que se fue: ${String(soloEscritorio.length)} specs`,
+    )
   if (plan.repetir.length > 0)
     lineas.push(
       `pnpm exec playwright test ${plan.repetir.join(' ')} --project=escritorio --repeat-each=${String(REPETICIONES)} --retries=0`,
     )
   if (plan.resto.length > 0)
     lineas.push(`pnpm test:e2e ${[...plan.resto, ...proyectosDe(e)].join(' ')}`)
+  if (soloEscritorio.length > 0)
+    lineas.push(`pnpm test:e2e ${soloEscritorio.join(' ')} --project escritorio`)
   return lineas
 }
 
@@ -255,8 +260,12 @@ function principal(argv) {
     ...git('diff', '--name-status', base, '--', 'e2e/').split('\n').filter(Boolean),
     ...nuevosE2e.map((n) => `A\t${n}`),
   ].join('\n')
-  const plan = planDeCorrida(eleccion.specs, repetidosDeLaRama(estadoDeE2e, specs))
-  const total = plan.repetir.length + plan.resto.length
+  const plan = planDeCorrida(
+    eleccion.specs,
+    repetidosDeLaRama(estadoDeE2e, specs),
+    eleccion.soloEscritorio,
+  )
+  const total = plan.repetir.length + plan.resto.length + plan.soloEscritorio.length
   console.log(
     argv.includes('--json')
       ? JSON.stringify({
@@ -264,12 +273,13 @@ function principal(argv) {
           ...eleccion,
           repetir: plan.repetir,
           resto: plan.resto,
+          soloEscritorio: plan.soloEscritorio,
           fueraDelTope: plan.fueraDelTope,
         })
       : resumen(eleccion, base, tope, plan).join('\n'),
   )
   if (!argv.includes('--correr') || total === 0) return
-  // La app se compila una vez (`pnpm test:e2e` la compila cada vez) y los dos grupos corren en un solo candado. Con `pnpm exec`:
+  // La app se compila una vez (`pnpm test:e2e` la compila cada vez) y los grupos corren en un solo candado. Con `pnpm exec`:
   // el PATH lleva `node_modules/.bin` (`next`, `playwright`), como en `pnpm test:e2e`.
   const build = spawnSync('pnpm', ['exec', 'bash', 'scripts/compilar-e2e.sh'], { stdio: 'inherit' })
   if (build.status !== 0) {
@@ -279,6 +289,7 @@ function principal(argv) {
   const { args, env } = comandoDeCorrida({
     repetir: plan.repetir,
     resto: plan.resto,
+    soloEscritorio: plan.soloEscritorio,
     interfaz: eleccion.interfaz,
   })
   const corrida = spawnSync('pnpm', ['exec', 'bash', ...args], {
