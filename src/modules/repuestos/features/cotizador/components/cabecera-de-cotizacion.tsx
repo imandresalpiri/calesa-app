@@ -54,7 +54,6 @@ export function CabeceraDeCotizacion({ cotizacion, queSeCotiza, cliente, total, 
             Total
           </span>
           <span
-            aria-live="polite"
             data-total-de-la-cotizacion=""
             className="inline-flex h-10 items-center tabular-nums md:min-w-52 md:justify-end"
           >
