@@ -2,12 +2,11 @@
 
 import { cn } from 'cn'
 import { useEffect, useId, type ReactNode } from 'react'
-import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
+import { EstadoDeLaLista } from '@/shared/ui/lista-para-elegir/estado-de-la-lista'
 import type { ListaParaElegirDe } from '../../hooks/use-lista-para-elegir'
 
-export const NO_SE_PUDO_CARGAR = 'No se pudo cargar'
 export const HAY_MAS = 'Hay más: escribe para acotar.'
 
 type Props<T extends { id: string }> = {
@@ -31,39 +30,6 @@ type Props<T extends { id: string }> = {
   minimo: string
   // El alto de la lista, fijo: lo que cambia adentro no mueve lo de abajo.
   alto: string
-}
-
-function Estado<T extends { id: string }>({ lista, vacio }: Pick<Props<T>, 'lista' | 'vacio'>) {
-  if (lista.error) {
-    return (
-      <div role="alert" className="grid justify-items-center gap-2 p-4 text-center">
-        <p className="text-(length:--text-sm) text-(--color-peligro-ink)">{NO_SE_PUDO_CARGAR}</p>
-        <Button type="button" variant="outline" className="min-h-11" onClick={lista.reintentar}>
-          Reintentar
-        </Button>
-      </div>
-    )
-  }
-  if (lista.filas.length > 0) {
-    return null
-  }
-  if (!lista.leida || lista.cargando) {
-    return (
-      <div aria-hidden className="grid gap-2 p-2" data-esqueleto="">
-        {[0, 1, 2].map((i) => (
-          <div
-            key={i}
-            className="h-14 animate-pulse rounded-(--radius-sm) bg-(--color-paper-dim)"
-          />
-        ))}
-      </div>
-    )
-  }
-  return (
-    <div className="grid justify-items-center gap-2 p-4 text-center text-(length:--text-sm) text-(--color-ink-soft)">
-      {vacio}
-    </div>
-  )
 }
 
 function textoDeAbajo<T>(lista: ListaParaElegirDe<T>, minimo: string): string {
@@ -166,7 +132,13 @@ export function ListaParaElegir<T extends { id: string }>(props: Props<T>) {
         )}
       >
         <Opciones {...props} id={id} idDe={idDe} />
-        <Estado lista={lista} vacio={props.vacio} />
+        <EstadoDeLaLista
+          error={lista.error}
+          hayFilas={lista.filas.length > 0}
+          esperando={!lista.leida || lista.cargando}
+          vacio={props.vacio}
+          alReintentar={lista.reintentar}
+        />
       </div>
       <p role="status" className="min-h-5 text-(length:--text-sm) text-(--color-ink-soft)">
         {textoDeAbajo(lista, props.minimo)}

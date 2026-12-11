@@ -29,7 +29,7 @@ A menos del 5 % de su tope (medido / tope):
 
 - JS en frío (KB gz): `/leads/[id]` 625,2 / 630 · `/leads` 562,8 / 590 · `/vehiculos/[id]` 539,1 / 550 · `/cotizaciones/nuevo` 502,7 / 510 ·
   `/cotizaciones/[id]` 512,7 / 520 · `/cotizaciones` 413,6 / 420 · `/cotizaciones/papelera` 447 / 450 ·
-  `/logistica` 395,5 / 400, `/fase/[fase]` 395,1 / 400 · `/vehiculos` 515,7 / 530 · del origen `/fases` 465,8 / 470, `/planilla`
+  `/logistica` 395,5 / 400, `/fase/[fase]` 395,1 / 400, `/aduana` 398,3 / 410 · `/vehiculos` 515,7 / 530 · del origen `/fases` 465,8 / 470, `/planilla`
   515,7 / 520, `/hoja` 430,5 / 440, `/tarjeta` 435,2 / 440, `/campos` 423,2 / 430, `/categorias` 423,9 / 430, `puesta-en-marcha/formula` 469,3 / 470.
 - Documento: `/perfil` 133,2 / 139 KB; `/cotizaciones/papelera` 488,5 / 490 KB.
 - Nodos y bytes: inventario con 100 filas 6.150 / 6.300 nodos; listado de leads con 100, 3.435 / 3.610; «De este vehículo» 5.327 /
@@ -310,6 +310,9 @@ Se miden con `db:medir:volumen` y `e2e/listas-por-pagina-volumen.spec.ts`. El se
   (`TOPE_DEL_LOTE`) en una llamada.
 - **Bandeja del día** (a la par): `logistica_bandeja_grupo()`, con `p_origen`, un índice por grupo; `PRIMERAS_DE_LA_BANDEJA`, conteo
   hasta `TOPE_DE_LA_BANDEJA`, página `TAMANO_DE_LA_BANDEJA`; lo fechado para a las 2.000 (`cortada`), trabados evalúa 200.
+- **Agregar vehículos a una declaración:** `declaracion_vehiculos_para_elegir()` (invoker, 20 + 1 por cursor): sin buscar, `vehiculos_cadena_idx` por fase
+  con aduana; «ya declarado» es una subconsulta por fila (un `not exists` recorre todas las declaraciones bajo su RLS: 4 s). Buscando, recorre el origen
+  por `vehiculos_origen_listado_idx` (≤ 600 ms con 300.000).
 - Mide `medir-logistica.sql` (300.000 vivos, sin VACUUM: pesimista).
 - **Página de la unidad** (`/logistica/vehiculo/[id]`), en el servidor y en paralelo: la unidad, `leerVehiculo`, las pasadas
   (`TOPE_DE_PASADAS` + 1 por `historial_fases_vehiculo_idx`) y, cada uno tras su `Suspense`, un resumen acotado por tarjeta (50 + 1; la

@@ -3,7 +3,7 @@ import Image from 'next/image'
 import { urlPublica } from '@/shared/lib/almacen'
 
 // La miniatura de la portada, siempre del mismo tamaño (4:3): con foto o sin ella la fila no salta. Decorativa: el nombre va al lado.
-export function FotoDeVehiculo({ ruta }: { ruta: string | null }) {
+export function MiniaturaDeVehiculo({ ruta }: { ruta: string | null }) {
   return (
     <span
       aria-hidden

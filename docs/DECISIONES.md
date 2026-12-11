@@ -483,6 +483,8 @@ Qué se ve: `docs/UX.md` › «Logística: estados propios»; piezas y RPC: fich
 - **«Dónde viaja» se elige o se crea en un modal:** tipear crearía uno con errata. Con embarque, lo suyo es texto: un campo cambiaría de paso a todos sus vehículos.
 - **Mover a otro contenedor se confirma en el mismo modal** («Moverlo»): un `<Confirmar>` encima abriría un modal sobre otro.
 - **Aduana:** el canal congela la composición; agregar pide la regla `aduana`, quitar no; `pagada` es de todos los vivos, `faltan` de los vistos.
+  «Agregar vehículos» es un paso del mismo drawer, no un modal: la declaración sigue a la vista y en el celular no se apilan capas. Sin buscar ofrece sólo
+  las fases con aduana (la base no deja agregar otras); al buscar, todo el origen con el motivo en la fila apagada. «Quitar» guarda al instante con «Deshacer».
 - **`flujos/pantallas/catalogos-del-flujo.ts` es de cliente:** `pantallas/documentos.ts` trae un Server Component async.
 
 ## Repuestos
