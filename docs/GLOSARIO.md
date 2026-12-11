@@ -199,7 +199,11 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **«Cotizar lead»** — `cotizar` de `accionesDeLead()`: la hoja de cotizar con el lead elegido.
 - **«Editar lead»** — `editar` de `accionesDeLead()`, `?panel=editar-lead`: el modal de «Nuevo lead» con lo guardado.
 - **Esquina de acciones** — `<EsquinaDeAcciones>`: el lugar del «⋯» en una tarjeta de la lista.
-- **Condiciones (de una cotización de repuestos)** — su último bloque: notas y la configuración del cálculo.
+- **Bloque (de una cotización de repuestos)** — «Importado» o «Local»: una tabla con su banda, sus columnas y «Total <bloque>» al pie.
+- **Costo × factor** — `costoPorFactor()`: la columna del bloque «Importado» que muestra el costo por el factor del snapshot; sólo se ve, nunca se envía.
+- **Configuración usada** — la configuración del cálculo que congeló la cotización (`config_snapshot`), en una línea en la franja de la hoja; «Ver detalle» abre su modal.
+- **Franja de la hoja** — `<FranjaDeLaHoja>`: las notas y la configuración usada, bajo el TOTAL.
+- **Barra de guardar** — `<BarraDeGuardar>`: el estado del guardado y «Guardar» de la hoja editable, pegada al pie de la ventana.
 - **Filtro descartado** — `filtrosDescartados()`: de la URL, sobre un campo que ya no está.
 - **Ficha del lead** — `/leads/[id]` / `lead_ficha()`: bloques a la izquierda y datos a la derecha.
 - **Datos clave del lead** — `<DatosClaveDelLead>`: el bloque «Datos»: notas, principales y «Ver más».

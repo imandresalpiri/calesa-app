@@ -498,7 +498,7 @@ Qué se ve, en `docs/UX.md`; la base, en la ficha de `repuestos`.
 - **«Vender suelto» no registra precio.** Un total que no cabe en `numeric(18,2)` es error de la línea, no un recorte.
 - **`pago_registrar_proyecto` es gemela:** no toca la firma de `pago_registrar`.
 - **La cotización se numera con `identity`, con huecos:** no es comprobante.
-- **La hoja de una cotización no se mueve:** el aviso, bajo «Guardar» en alto reservado. Descartado un pie fijo con total (tapa en el celular).
+- **La hoja de una cotización de repuestos es la planilla de la persona:** un bloque por lugar y su TOTAL al pie, nada se mueve (el aviso, en alto reservado; el total, con ancho reservado). «Guardar» va en una barra pegada al pie de la ventana, última del formulario (deja su lugar al llegar al final: no tapa la última fila). «Costo × factor» sólo se ve (se calcula con `decimal.ts` del snapshot y nunca se envía). Descartados: una tarjeta por línea (no se compara de un vistazo), un acordeón para la configuración (una línea y un modal con su URL) y una caja con scroll propio (la página se desplaza, la tabla sólo de lado).
 - **Los pasos salen del flujo, no de nombres;** el hito va antes de su fase (lo pide para entrar). Descartado un kanban de ítems (arrastrar prohibido).
 - **La hoja nunca se desmonta** (`hidden`): sus filas vivas dan el progreso y lo escrito no se pierde. Se pega sólo la barra de pestañas.
 - **Panel del ítem en dos columnas:** apilado, habría que bajar siete secciones.

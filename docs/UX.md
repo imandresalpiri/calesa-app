@@ -290,7 +290,16 @@ radios que guardan al elegir, `menu.accion_rapida`). Una que ya no puede hacer s
   - Vistas `?vista=stock` y `?vista=cadena` (una columna por fase, de a 50; con `?proyecto=`, su origen).
   - **Cotizaciones del proyecto** (tope 50): «Aceptar» (borrador; con `repuestos.editar`, total y el proyecto abierto) y «Anular» (borrador
     o aceptada, proyecto abierto) en `?panel=aceptar-cotizacion|anular-cotizacion&cotizacion=<id>`. **La hoja**
-    (`/repuestos/[id]/cotizaciones/[cotizacion]`): total en vivo en la borrador; con el proyecto cerrado o no borrador, sólo lectura.
+    (`/repuestos/[id]/cotizaciones/[cotizacion]`) es la planilla: migas «Repuestos › Proyecto N.º › Cotización N.º» (cada una con su enlace);
+    una cabecera de alto fijo (a la izquierda el vehículo del proyecto o la etiqueta del externo, «VIN: …» si hay y, chico, el cliente; a la
+    derecha «Cotización N.º», el estado, el **TOTAL** con su ancho reservado, «Aceptar» y el «⋯» con «Anular»); un bloque por lugar
+    («Importado»: Repuesto · Cant. · Costo · Costo × factor · Logística · Caja · Total; «Local»: sin «Costo × factor») con su banda, cebra
+    y «Total <bloque>» al pie; el **TOTAL** de la hoja; y una franja con las notas y la configuración usada en una línea («Ver detalle» abre su
+    modal, `?panel=configuracion-usada`). En la borrador con el proyecto abierto las celdas se editan en la tabla, «+ Agregar repuesto» es la
+    última fila de cada bloque y la barra de guardar queda pegada al pie de la ventana («Sin cambios», «Cambios sin guardar», «Guardando…»,
+    «Guardado hace 1 min»; salir con cambios pregunta). Un bloque vacío conserva banda y encabezados («Sin repuestos en este bloque» en
+    lectura). Con el proyecto cerrado o no borrador, sólo lectura con el mismo aspecto; al 200 % la tabla se desplaza dentro de su área,
+    con «Repuesto» fija y los encabezados pegados.
 - **Agenda** — `/agenda` (todos): sin `?vista=`, la **hoja del día** (08:00 a 20:00 siempre; antes y después, sólo con algo) y los
   **pendientes** de quien mira. «Nuevo» (`N`, `?panel=nuevo-en-la-agenda`). «Qué agenda ver», con `agenda.ver_todo`.
 - **Chat** — `/chat` (`chat.participar`; `?c=`): maestro-detalle; menciones `#`, `/tarea`, `/evento`; widget flotante fuera de `/chat`.
