@@ -19,6 +19,17 @@ const FILA = {
   vehiculo_id: null,
   vehiculo_titulo: null,
   vehiculo_etiqueta: 'Camión',
+  vehiculo_vin: 'RPSVXN00000000001',
+  cliente_nombre: 'Rosa Pérez',
+  cliente_oculto: false,
+  precio_cliente: 350,
+  moneda: 'USD',
+  fase_id: '00000000-0000-4000-8000-000000000003',
+  fase_nombre: 'Bodega Don Juan',
+  fase_color: '#336699',
+  tipo_pieza: 'Faro',
+  condicion: 'Usado',
+  notas: 'vender',
 }
 
 describe('filaDeStockDesde', () => {
@@ -34,6 +45,17 @@ describe('filaDeStockDesde', () => {
       vehiculoId: null,
       vehiculoTitulo: null,
       vehiculoEtiqueta: 'Camión',
+      vehiculoVin: 'RPSVXN00000000001',
+      clienteNombre: 'Rosa Pérez',
+      clienteOculto: false,
+      precioCliente: 350,
+      moneda: 'USD',
+      faseId: FILA.fase_id,
+      faseNombre: 'Bodega Don Juan',
+      faseColor: '#336699',
+      tipoPieza: 'Faro',
+      condicion: 'Usado',
+      notas: 'vender',
     })
   })
 

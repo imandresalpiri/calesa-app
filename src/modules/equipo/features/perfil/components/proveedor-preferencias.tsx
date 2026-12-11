@@ -25,7 +25,7 @@ function esTema(valor: string | undefined): valor is Tema {
 // `menuPlegado` sí viaja: lo lee `<ProveedorDelMenuPlegado>`, que el menú lateral usa por `useMenuPlegado()`; `accionRapida`, `<ProveedorDeLaAccionRapida>` (`useAccionRapida()`);
 // `nombreDeSaludo`, `<ProveedorDelSaludo>` (la barra y la tarjeta de `/perfil`).
 // `zonaHoraria` va a `ProveedorRegional` (lo arma el layout), no a este proveedor; `vistaDeVehiculos` la lee `/vehiculos`, y `vistaDeCotizaciones` y
-// `agruparCotizaciones`, `/cotizaciones`; `vistaDeEmbarques`, `/logistica/embarques`; `vistaDeLeads`, `/leads`; `embudoDeLaFicha`, la ficha del lead; `ultimoOrigenDeLogistica` y `ultimoOrigenDeRepuestos`, las páginas de Logística y de Repuestos en el servidor;
+// `agruparCotizaciones`, `/cotizaciones`; `vistaDeEmbarques`, `/logistica/embarques`; `vistaDeStock`, el stock de `/repuestos`; `vistaDeLeads`, `/leads`; `embudoDeLaFicha`, la ficha del lead; `ultimoOrigenDeLogistica` y `ultimoOrigenDeRepuestos`, las páginas de Logística y de Repuestos en el servidor;
 // `vistaDeCompartir`, la ruta de los datos de «Compartir la cotización».
 type Props = Omit<
   Preferencias,
@@ -35,6 +35,7 @@ type Props = Omit<
   | 'vistaDeVehiculos'
   | 'vistaDeCotizaciones'
   | 'vistaDeEmbarques'
+  | 'vistaDeStock'
   | 'vistaDeLeads'
   | 'agruparCotizaciones'
   | 'embudoDeLaFicha'

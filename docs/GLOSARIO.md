@@ -620,6 +620,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Pestañas del proyecto** — `?pestana=items|cotizaciones|pagos|compras`: las de `/repuestos/[id]`.
 - **Siguiente (de un ítem)** — `SiguienteDelItem`: lo que toca para que avance.
 - **Stock** — `repuestos_items.stock_cantidad`: sobrantes; nunca negativo.
+- **Dónde está (un repuesto en stock)** — la fase de su ítem, con su color: «Bodega Don Juan», «Santa Cruz». Filtro `?fase=` de la vista «Stock». No: «ubicación».
+- **Antigüedad (del stock)** — cuánto lleva un repuesto en stock (`en_stock_desde`); filtro `?antiguedad=mas-de-30`. No: «edad».
 - **Movimiento de stock** — `repuestos_stock_movimientos`: entrada o salida con motivo. No: «transacción».
 - **Sobrante / Vender suelto / Devolver al proveedor / Reasignar** — motivos `sobrante` (a stock), `vendido` (sin proyecto), `devuelto`
   y `reasignado` (a otro proyecto).

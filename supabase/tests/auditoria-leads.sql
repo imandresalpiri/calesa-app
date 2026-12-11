@@ -326,7 +326,7 @@ declare
     -- El stock de un ítem (8.10-1): reasignar toma el proyecto destino para ver si está vivo y abierto y lee el número del origen; la lista
     -- devuelve el número, la etiqueta y el título del vehículo (sólo a quien lo ve), sin el vínculo ni el teléfono (`areas/repuestos/stock-*.sql`).
     ('repuesto_stock_reasignar(uuid,uuid,integer,uuid)', 'X'),
-    ('repuestos_stock_listar(uuid,timestamp with time zone,uuid,integer)', 'L'),
+    ('repuestos_stock_listar(uuid,timestamp with time zone,uuid,integer,uuid,timestamp with time zone)', 'L'),
     -- Las compras de un proyecto (8.11-1): toman el proyecto para ver si está vivo y abierto; no tocan el lead ni el vínculo del cliente
     -- (`areas/repuestos/compras.sql`).
     ('repuesto_compra_guardar(uuid,jsonb,timestamp with time zone)', 'X'),

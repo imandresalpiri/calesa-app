@@ -496,6 +496,8 @@ Qué se ve, en `docs/UX.md`; la base, en la ficha de `repuestos`.
 - **El proyecto guarda su flujo al crearse (`flujo_id`):** si su vehículo cambia de origen, va a la papelera o se purga, los ítems siguen en su fase; vale aun sin ver el vehículo.
 - **«Usa repuestos» apagado sólo frena crear:** lo abierto sigue entero hasta cerrarse.
 - **Un origen por vez (`?origen=`):** con fases distintas no hay tablero común. «Stock» suma el apagado con stock (no se vería); reasignar busca en todos.
+- **La vista «Stock» no guarda su vista en la URL:** `?vista=` ya elige Proyectos, Cadena o Stock; «Tabla | Tarjetas» es una preferencia por persona (`repuestos.stock_vista`).
+- **El cliente y el VIN de un stock salen de la base:** `repuestos_stock_listar()` los devuelve ya enmascarados (`cliente_oculto`, VIN sólo con `puede_vehiculo`); el navegador no recibe lo que quien mira no ve.
 - **Nada se copia del lead al proyecto:** el teléfono quedaría sin enmascarar y el nombre a la vista de quien no ve el lead.
 - **El alta lee `vehiculos_inventario` por origen y une en el navegador:** una RPC propia repetiría RLS e índices.
 - **«Vender suelto» no registra precio.** Un total que no cabe en `numeric(18,2)` es error de la línea, no un recorte.

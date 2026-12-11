@@ -33,7 +33,6 @@ import { alcanceDe, type Permisos } from '@/shared/lib/permisos'
 import { leerPorPagina, tamanoDePagina, tamanosHasta } from '@/shared/lib/paginacion'
 import { unParametro } from '@/shared/lib/rutas'
 import { EstadoSinPermiso, EstadoVacio } from '@/shared/ui/estados'
-import { VistaYOpciones } from '@/shared/ui/vista-y-opciones'
 import { z } from 'zod'
 import { BarraDeRepuestos } from './barra-de-repuestos'
 import { dondePuedeDestrabar } from './donde-puede-destrabar'
@@ -94,28 +93,25 @@ async function leadDeLaUrl(
   return { id: id ?? '', titulo: lead === null ? null : lead.nombre.trim() || 'Sin nombre' }
 }
 
-// Stock no tiene filtros: «Vista y opciones» va solo, arriba a la izquierda, con el ⚙ al lado.
+// Stock lleva su buscador y sus filtros («Dónde está», «Antigüedad»), «Qué ver» y la vista «Tabla | Tarjetas» en «Vista y opciones», con el ⚙ al final de la barra.
 function VistaDeStock({
   parametros,
-  permisos,
+  sesion,
   flujo,
 }: {
   parametros: Parametros
-  permisos: Permisos
+  sesion: Sesion
   flujo: FlujoDeRepuestos
 }) {
   return (
-    <>
-      <div className="flex flex-wrap items-center gap-2">
-        <VistaYOpciones grupos={[grupoDeVista('stock', claveDelFlujo(flujo))]} />
-        <Configurar permisos={permisos} />
-      </div>
-      <ListadoDeStock
-        parametros={parametros}
-        flujoId={flujo.flujoId}
-        puedeEditar={puede(permisos, 'repuestos.editar')}
-      />
-    </>
+    <ListadoDeStock
+      parametros={parametros}
+      flujoId={flujo.flujoId}
+      puedeEditar={puede(sesion.permisos, 'repuestos.editar')}
+      vistaPreferida={sesion.preferencias.vistaDeStock}
+      opciones={[grupoDeVista('stock', claveDelFlujo(flujo))]}
+      acciones={<Configurar permisos={sesion.permisos} />}
+    />
   )
 }
 
@@ -237,7 +233,7 @@ function Vista({ parametros, sesion, origen, flujo }: PropsDeLaVista) {
   }
   // La vista «Stock» (`?vista=stock`, 8.10-3) no lee proyectos ni ofrece «Nuevo proyecto».
   if (origen.vista === 'stock') {
-    return <VistaDeStock parametros={parametros} permisos={sesion.permisos} flujo={flujo} />
+    return <VistaDeStock parametros={parametros} sesion={sesion} flujo={flujo} />
   }
   return (
     <VistaDeProyectos

@@ -150,8 +150,9 @@ begin
 
   r := pg_temp.rp_corre(ed, format(q, null, null));
   if jsonb_array_length(r) <> 2 or (r -> 0 ->> 'id')::uuid <> a then raise exception 'S6: la primera página debía empezar por a y traer una más: %', r; end if;
-  if pg_temp.rps_claves(r -> 0) <> array['descripcion', 'en_stock_desde', 'id', 'proyecto_cerrado_en', 'proyecto_id', 'proyecto_numero', 'stock_cantidad',
-                                          'vehiculo_etiqueta', 'vehiculo_id', 'vehiculo_titulo'] then
+  if pg_temp.rps_claves(r -> 0) <> array['cliente_nombre', 'cliente_oculto', 'condicion', 'descripcion', 'en_stock_desde', 'fase_color', 'fase_id', 'fase_nombre', 'id',
+                                          'moneda', 'notas', 'precio_cliente', 'proyecto_cerrado_en', 'proyecto_id', 'proyecto_numero', 'stock_cantidad', 'tipo_pieza',
+                                          'vehiculo_etiqueta', 'vehiculo_id', 'vehiculo_titulo', 'vehiculo_vin'] then
     raise exception 'S6: las claves de la fila no son las de C4: %', r -> 0;
   end if;
   if r -> 0 ->> 'vehiculo_titulo' is distinct from 'rp vehículo' or (r -> 0 ->> 'stock_cantidad')::integer <> 2 or (r -> 0 ->> 'proyecto_id')::uuid <> p then
@@ -176,5 +177,61 @@ begin
   if r ->> 'descripcion' is distinct from 'rps ajeno' then raise exception 'S6: el flujo sin vehículo debía traer lo suyo: %', r; end if;
   perform pg_temp.rp_es('S6 sin flujo', pg_temp.rp_corre(ed, 'select to_jsonb(x) from public.repuestos_stock_listar(null, null, null, 1) x'),
     '22023', 'flujo', 'Falta el flujo del stock.');
+end $$;
+rollback;
+
+-- @test repuestos: el stock trae lo de la hoja (vehículo, VIN, cliente, fase, precio, tipo, condición, observaciones) y filtra por fase y por «desde antes de» (S7)
+begin;
+do $$
+declare
+  ed uuid := pg_temp.rp_persona(array['repuestos.ver', 'vehiculos.ver', 'leads.ver']);
+  sin_leads uuid := pg_temp.rp_persona(array['repuestos.ver', 'vehiculos.ver']);
+  sin_veh uuid := pg_temp.rp_persona(array['repuestos.ver']);
+  v uuid := pg_temp.rp_vehiculo(pg_temp.rp_origen()); p uuid; f uuid; fa uuid; fb uuid; lead uuid; ext uuid; fext uuid;
+  t timestamptz := now() + interval '100 years'; a uuid; b uuid; r jsonb; tipo uuid; cond uuid;
+  base text;
+begin
+  insert into public.repuestos_catalogos (catalogo, nombre) values ('tipo_pieza', 'rps tipo') returning id into tipo;
+  insert into public.repuestos_catalogos (catalogo, nombre) values ('condicion', 'rps usado') returning id into cond;
+  update public.vehiculos set vin = 'RPSVXN00000000001' where id = v;
+  insert into public.leads (nombre, telefono_principal, creado_por)
+  values ('rps cliente', '59' || lpad((('x' || substr(md5(gen_random_uuid()::text), 1, 7))::bit(28)::int % 100000000)::text, 8, '0'), ed) returning id into lead;
+  insert into public.repuestos_proyectos (vehiculo_id, lead_id) values (v, lead) returning id, flujo_id into p, f;
+  insert into public.fases (flujo_id, nombre, orden) values (f, 'rps fase a', 2001) returning id into fa;
+  insert into public.fases (flujo_id, nombre, orden) values (f, 'rps fase b', 2002) returning id into fb;
+  insert into public.repuestos_items (proyecto_id, descripcion, stock_cantidad, en_stock_desde, fase_id, precio_cliente, moneda, tipo_pieza_id, condicion_id, notas)
+    values (p, 'rps nuevo', 1, t + interval '10 days', fa, 150.50, 'USD', tipo, cond, 'vender') returning id into a;
+  insert into public.repuestos_items (proyecto_id, descripcion, stock_cantidad, en_stock_desde, fase_id)
+    values (p, 'rps viejo', 1, t - interval '40 days', fb) returning id into b;
+  base := format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]'') from public.repuestos_stock_listar(%L, null, null, 50', f);
+
+  r := pg_temp.rp_corre(ed, base || ') x');
+  if (r -> 0 ->> 'id')::uuid <> a then raise exception 'S7: el más nuevo debía ir primero: %', r; end if;
+  if r -> 0 ->> 'vehiculo_vin' <> 'RPSVXN00000000001' or r -> 0 ->> 'cliente_nombre' <> 'rps cliente' or (r -> 0 ->> 'cliente_oculto')::boolean
+     or r -> 0 ->> 'fase_nombre' <> 'rps fase a' or (r -> 0 ->> 'precio_cliente')::numeric <> 150.50 or r -> 0 ->> 'moneda' <> 'USD'
+     or r -> 0 ->> 'tipo_pieza' <> 'rps tipo' or r -> 0 ->> 'condicion' <> 'rps usado' or r -> 0 ->> 'notas' <> 'vender' then
+    raise exception 'S7: la fila no trae lo de la hoja: %', r -> 0;
+  end if;
+  -- Sin `leads.ver` el cliente es «oculto», sin nombre; sin `vehiculos.ver` tampoco hay título ni VIN.
+  r := pg_temp.rp_corre(sin_leads, base || ') x');
+  if r -> 0 ->> 'cliente_nombre' is not null or not (r -> 0 ->> 'cliente_oculto')::boolean then raise exception 'S7: el cliente que no se ve debía venir oculto: %', r -> 0; end if;
+  r := pg_temp.rp_corre(sin_veh, base || ') x');
+  if r -> 0 ->> 'vehiculo_vin' is not null or r -> 0 ->> 'vehiculo_titulo' is not null then raise exception 'S7: el vehículo que no se ve no debía dar VIN ni título: %', r -> 0; end if;
+  -- Un proyecto externo trae su VIN y el cliente escrito.
+  insert into public.repuestos_proyectos (vehiculo_etiqueta, vin, cliente_nombre) values ('rps externo', 'RPSEXT', 'rps escrito') returning id, flujo_id into ext, fext;
+  insert into public.repuestos_items (proyecto_id, descripcion, stock_cantidad, en_stock_desde) values (ext, 'rps externo', 1, now());
+  r := pg_temp.rp_corre(ed, format('select to_jsonb(x) from public.repuestos_stock_listar(%L, null, null, 50) x limit 1', fext));
+  if r ->> 'vehiculo_vin' <> 'RPSEXT' or r ->> 'cliente_nombre' <> 'rps escrito' or (r ->> 'cliente_oculto')::boolean then raise exception 'S7: el externo debía traer su VIN y su cliente: %', r; end if;
+
+  -- Por fase.
+  r := pg_temp.rp_corre(ed, base || format(', %L) x', fb));
+  if jsonb_array_length(r) <> 1 or (r -> 0 ->> 'id')::uuid <> b then raise exception 'S7: «dónde está» debía traer sólo lo de la fase b: %', r; end if;
+  -- Más de 30 días: sólo lo que entró antes.
+  r := pg_temp.rp_corre(ed, base || format(', null, %L) x', t - interval '30 days'));
+  if jsonb_array_length(r) <> 1 or (r -> 0 ->> 'id')::uuid <> b then raise exception 'S7: «desde antes de» debía traer sólo el viejo: %', r; end if;
+  -- Junto con un cursor gana el tramo más chico, y la página sigue por cursor.
+  r := pg_temp.rp_corre(ed, format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]'') from public.repuestos_stock_listar(%L, %L, %L, 50, null, %L) x',
+                                   f, t + interval '10 days', a, t + interval '20 days'));
+  if jsonb_array_length(r) <> 1 or (r -> 0 ->> 'id')::uuid <> b then raise exception 'S7: el cursor y «desde antes de» juntos debían dar el viejo: %', r; end if;
 end $$;
 rollback;
