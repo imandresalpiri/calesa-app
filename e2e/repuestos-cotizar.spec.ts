@@ -105,7 +105,7 @@ async function cotizarLaImportada(page: Page) {
     'Logística',
     'Caja',
     'Total',
-    '',
+    'Quitar',
   ])
   await importado.getByLabel('Ítem para Importado').selectOption({ label: ITEM })
   await importado.getByRole('button', { name: 'Agregar desde un ítem' }).click()
@@ -140,7 +140,7 @@ async function cotizarLaLocal(page: Page) {
 // La configuración va en una línea y su detalle abre un modal con su URL.
 async function verLaConfiguracion(page: Page) {
   await expect(page.locator('[data-configuracion-usada]')).toContainText(
-    /Factor × 1,35 · recargo local 10 % · redondeo .*1.* · vigente desde el /,
+    /Factor × 1,35 · recargo local 10\s?% · redondeo .*1,00.* · vigente desde el /,
   )
   await page.getByRole('button', { name: 'Ver detalle' }).click()
   await expect(page).toHaveURL(/[?&]panel=configuracion-usada/)
@@ -220,4 +220,37 @@ test('cotizar una línea importada y una local, guardar y aceptar deja el precio
       `select precio_cliente::text || ' ' || moneda from repuestos_items where id = ${literal(item)}`,
     ),
   ).toBe('133.00 USD')
+})
+
+test('con poco ancho la tabla se desplaza de lado y «Repuesto» se queda; la página no', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 800 })
+  await entrar(page, duena, { fresco: true })
+  const proyecto = sql(
+    `select id from repuestos_proyectos where vehiculo_etiqueta = ${literal(etiqueta)}`,
+  )
+  await page.goto(`/repuestos/${proyecto}?pestana=cotizaciones`)
+  await page.getByRole('button', { name: 'Nueva cotización', exact: true }).click()
+  await expect(page).toHaveURL(/\/cotizaciones\/[0-9a-f-]{36}$/)
+  const local = page.getByRole('region', { name: 'Local' })
+  await local.getByRole('button', { name: '+ Agregar repuesto' }).click()
+  const repuesto = local.getByRole('columnheader', { name: 'Repuesto', exact: true })
+  const total = local.getByRole('columnheader', { name: /^Total/ })
+  await expect(total).toBeVisible()
+  const antes = { repuesto: await repuesto.boundingBox(), total: await total.boundingBox() }
+  await repuesto.evaluate((celda) => {
+    let caja = celda.closest('table')?.parentElement ?? null
+    while (caja && caja.scrollWidth <= caja.clientWidth) caja = caja.parentElement
+    caja?.scrollTo({ left: 300 })
+  })
+  await expect
+    .poll(async () => (await total.boundingBox())?.x ?? 0)
+    .toBeLessThan((antes.total?.x ?? 0) - 100)
+  expect((await repuesto.boundingBox())?.x).toBeCloseTo(antes.repuesto?.x ?? 0, 0)
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    ),
+  ).toBe(true)
 })
