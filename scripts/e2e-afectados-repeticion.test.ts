@@ -97,39 +97,40 @@ describe('e2e-afectados › la corrida: un candado, escritorio, movil sólo si t
   })
 })
 
+const carpeta = mkdtempSync(join(tmpdir(), 'e2e-repeticion-'))
+afterAll(() => rmSync(carpeta, { recursive: true, force: true }))
+const log = join(carpeta, 'llamadas.txt')
+// Un pnpm que anota sus argumentos y sale con 1 sólo en la corrida que le toca (`FAKE_REP` o `FAKE_RESTO`).
+writeFileSync(
+  join(carpeta, 'pnpm'),
+  `#!/bin/sh\necho "$*" >> "${log}"\ncase "$*" in *--repeat-each*) exit "\${FAKE_REP:-0}";; *) exit "\${FAKE_RESTO:-0}";; esac\n`,
+)
+chmodSync(join(carpeta, 'pnpm'), 0o755)
+
+const correr = (env: Record<string, string>) => {
+  const r = spawnSync('bash', ['-c', GUION_DE_CORRIDA], {
+    env: {
+      ...process.env,
+      PATH: `${carpeta}:${process.env['PATH'] ?? ''}`,
+      E2E_PROYECTOS: 'escritorio',
+      E2E_REPETIR: '',
+      E2E_RESTO: '',
+      E2E_SOLO_ESCRITORIO: '',
+      ...env,
+    },
+    encoding: 'utf8',
+  })
+  return { codigo: r.status, llamadas: leerLlamadas() }
+}
+const leerLlamadas = () => {
+  try {
+    return readFileSync(log, 'utf8').trim().split('\n').filter(Boolean)
+  } catch {
+    return []
+  }
+}
+
 describe('e2e-afectados › el guion de la corrida (con un pnpm falso)', () => {
-  const carpeta = mkdtempSync(join(tmpdir(), 'e2e-repeticion-'))
-  afterAll(() => rmSync(carpeta, { recursive: true, force: true }))
-  const log = join(carpeta, 'llamadas.txt')
-  // Un pnpm que anota sus argumentos y sale con 1 sólo en la corrida que le toca (`FAKE_REP` o `FAKE_RESTO`).
-  writeFileSync(
-    join(carpeta, 'pnpm'),
-    `#!/bin/sh\necho "$*" >> "${log}"\ncase "$*" in *--repeat-each*) exit "\${FAKE_REP:-0}";; *) exit "\${FAKE_RESTO:-0}";; esac\n`,
-  )
-  chmodSync(join(carpeta, 'pnpm'), 0o755)
-
-  const correr = (env: Record<string, string>) => {
-    const r = spawnSync('bash', ['-c', GUION_DE_CORRIDA], {
-      env: {
-        ...process.env,
-        PATH: `${carpeta}:${process.env['PATH'] ?? ''}`,
-        E2E_PROYECTOS: 'escritorio',
-        E2E_REPETIR: '',
-        E2E_RESTO: '',
-        ...env,
-      },
-      encoding: 'utf8',
-    })
-    return { codigo: r.status, llamadas: leerLlamadas() }
-  }
-  const leerLlamadas = () => {
-    try {
-      return readFileSync(log, 'utf8').trim().split('\n').filter(Boolean)
-    } catch {
-      return []
-    }
-  }
-
   it('repite el grupo de la rama con --repeat-each=3 --retries=0 y el resto como siempre', () => {
     rmSync(log, { force: true })
     const { codigo, llamadas } = correr({
@@ -172,6 +173,21 @@ describe('e2e-afectados › el guion de la corrida (con un pnpm falso)', () => {
       FAKE_RESTO: '1',
     })
     expect(codigo).toBe(CODIGO_AMBOS)
+  })
+
+  it('los de sólo escritorio corren en un comando aparte, sin movil, y su caída cuenta como la del resto', () => {
+    rmSync(log, { force: true })
+    const { codigo, llamadas } = correr({
+      E2E_RESTO: 'e2e/a.spec.ts',
+      E2E_SOLO_ESCRITORIO: 'e2e/texto.spec.ts',
+      E2E_PROYECTOS: 'escritorio movil',
+      FAKE_RESTO: '1',
+    })
+    expect(codigo).toBe(CODIGO_RESTO)
+    expect(llamadas).toEqual([
+      'exec playwright test e2e/a.spec.ts --project=escritorio --project=movil',
+      'exec playwright test e2e/texto.spec.ts --project=escritorio',
+    ])
   })
 
   it('sin grupo de la rama, no repite nada', () => {

@@ -587,3 +587,4 @@ Niveles y e2e afectados: `.claude/rules/e2e.md`; CI: `docs/FLUJO.md`; demo, base
 - **Una URL vieja como dato en un test de `shared` no es un enlace**: no prueba una redirección y se queda.
 - **`verificar.sh` pasa shellcheck a todo `.sh` que la rama toca**, también fuera de los dos globs del CI: si no, nadie lo revisaría.
 - **`e2e-afectados --correr` compila una sola vez y con candado** (dos `pnpm test:e2e` compilarían dos veces). Un spec renombrado cuenta como nuevo (el CI lo deja fuera) y uno de la rama entra aunque el tope lo deje fuera.
+- **Sólo lo de un texto que se fue se salta `movil`**: el localizador que ya no encuentra su texto cae igual en escritorio. Lo que pasó al «⋯» sigue en los dos: el menú cambia con el ancho.
