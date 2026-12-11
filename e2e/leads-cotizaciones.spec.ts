@@ -8,7 +8,8 @@ import {
   PREFIJO_ROL_E2E,
 } from './soporte/base'
 import { idDePersona, sembrarCotizaciones } from './soporte/cotizaciones-sembradas'
-import { capturar } from './soporte/recorrido'
+import { afirmarAltoIgual, afirmarQueLaFilaCabe } from './soporte/cotizaciones-sin-encimar'
+import { capturar, textoGrandeAlCargar } from './soporte/recorrido'
 import { limpiarGuardado, prepararGuardado } from './soporte/cotizar-guardar'
 import { crearLead } from './soporte/leads'
 import { telefonoAlAzar } from './soporte/leads-alta'
@@ -302,4 +303,24 @@ test('E6 las finales del lead van delante aunque sean las más viejas: la más r
   await expect(page).toHaveURL(new RegExp(`/cotizaciones\\?lead=${leads.finales}&clase=final`))
   await expect(page.getByRole('button', { name: `Abrir N.º ${String(reciente)}` })).toBeVisible()
   await expect(page.getByRole('button', { name: `Abrir N.º ${String(vieja)}` })).toBeVisible()
+})
+
+test('E7 la fila de tarjetas cabe en su bloque y no tapa al de abajo en todos los anchos, con y sin ranura, y la tarjeta no crece con la ventana', async ({
+  page,
+}) => {
+  await entrar(page, duena, { fresco: true })
+  for (const lead of [leads.cinco, leads.finales]) {
+    await page.goto(`/leads/${lead}?seccion=cotizaciones`)
+    await expect(tarjetas(page).first()).toBeVisible()
+    const altos = await afirmarQueLaFilaCabe(page, bloque(page))
+    afirmarAltoIgual(altos, 1280, 1920)
+  }
+})
+
+test('E8 con el texto al 200 % la fila y la ranura caben en su bloque', async ({ page }) => {
+  await textoGrandeAlCargar(page)
+  await entrar(page, duena, { fresco: true })
+  await page.goto(`/leads/${leads.finales}?seccion=cotizaciones`)
+  await expect(tarjetas(page).first()).toBeVisible()
+  await afirmarQueLaFilaCabe(page, bloque(page), [390, 1280, 1920])
 })
