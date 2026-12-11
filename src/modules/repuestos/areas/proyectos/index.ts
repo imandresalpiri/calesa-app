@@ -30,6 +30,7 @@ export {
   type PaginaDelListado,
 } from '../../entities/proyectos/pagina-ordenada'
 export { estadoDelProyecto, type EstadoDelProyecto } from '../../entities/proyectos/estado'
+export type { PedidoDelVencimientoAp, VencimientoAp } from '../../entities/proyectos/vencimiento-ap'
 export { type PestanaDelAlta } from '../../entities/proyectos/pestana-del-alta'
 export {
   CLAVE_DE_LEAD_DEL_PROYECTO,
