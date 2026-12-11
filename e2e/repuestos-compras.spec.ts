@@ -12,6 +12,7 @@ import {
 import { agregarItems } from './soporte/repuestos-tarjetas'
 import { filasDe } from './soporte/compras-y-pagos'
 import { laTablaVaEnCebra } from './soporte/cebra'
+import { esMovil } from './soporte/inventario'
 import { capturar } from './soporte/recorrido'
 import { sql } from './soporte/sql'
 import { formatearMonto } from '../src/shared/lib/formato'
@@ -174,7 +175,7 @@ test('con costos: registrar una compra en el Drawer suma al margen; eliminarla y
 })
 
 // @sin-celular: la tabla con sus columnas es de escritorio; el celular dibuja una tarjeta por compra (cubierta arriba).
-test('E2E la tabla de compras: columnas en orden, cebra y «Registrar compra» eligiendo el repuesto con el teclado', async ({
+test('E2E la tabla de compras: columnas en orden y «Registrar compra» eligiendo el repuesto con el teclado', async ({
   page,
 }, info) => {
   // Cuatro compras más (con la del caso 1 y 3 son más de cuatro filas) para ver la cebra; una con notas y otra en otra moneda.
@@ -197,7 +198,6 @@ test('E2E la tabla de compras: columnas en orden, cebra y «Registrar compra» e
   await expect(tabla.getByRole('row').filter({ hasText: 'Cebra 1' })).toContainText(
     'Pidió factura a nombre de la empresa',
   )
-  await laTablaVaEnCebra(page)
 
   // El repuesto se elige de una lista con buscador, sólo con el teclado: escribir filtra, ↓ marca, Enter elige y no envía el formulario.
   await page.getByRole('button', { name: 'Registrar compra' }).click()
@@ -224,6 +224,14 @@ test('E2E la tabla de compras: columnas en orden, cebra y «Registrar compra» e
   const fila = filasDe(page, 'Compras del proyecto').filter({ hasText: 'Con teclado' })
   await expect(fila).toContainText(BOMBA)
   await expect(fila).toContainText(monto(5))
+})
+
+test('E2E las filas de la tabla de compras alternan el fondo', async ({ page }) => {
+  test.skip(esMovil(page), 'La tabla es de escritorio: el celular dibuja tarjetas.')
+  await entrar(page, duena, { fresco: true })
+  await page.goto(`/repuestos/${proyecto}?pestana=compras`)
+  await expect(page.getByRole('table', { name: 'Compras del proyecto', exact: true })).toBeVisible()
+  await laTablaVaEnCebra(page)
 })
 
 test('E2E el comprobante de una compra se abre desde su fila', async ({ page }, info) => {
