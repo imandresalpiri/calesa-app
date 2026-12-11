@@ -2,13 +2,13 @@
 
 import { useMemo, useState } from 'react'
 import { Button } from '@/shared/ui/button'
+import { MiniaturaDeVehiculo } from '@/shared/ui/miniatura-de-vehiculo'
 import { yaTieneProyecto, type VehiculoEnLista } from '../../../../entities/proyectos/elegibles'
 import type { Elegido } from '../../../../entities/proyectos/cliente-del-formulario'
 import type { PestanaDelAlta } from '../../../../entities/proyectos/pestana-del-alta'
 import { useFocoAlElegir } from '../../hooks/use-foco-al-elegir'
 import type { VehiculosConProyecto } from '../../hooks/use-vehiculos-con-proyecto'
 import { DatosDeVehiculo, EnlaceAlProyecto, type NombreDelOrigen } from './fila-de-vehiculo'
-import { FotoDeVehiculo } from './foto-de-vehiculo'
 import { ListaDeVehiculos, VER_DE_TODOS, type AmbitoDeVehiculos } from './lista-de-vehiculos'
 import { TarjetaDelElegido } from './tarjeta-del-elegido'
 
@@ -85,7 +85,7 @@ function Elegida({
     <TarjetaDelElegido
       etiqueta="Vehículo"
       titulo={valor.titulo}
-      foto={<FotoDeVehiculo ruta={detalle?.portadaRuta ?? null} />}
+      foto={<MiniaturaDeVehiculo ruta={detalle?.portadaRuta ?? null} />}
       detalle={
         detalle ? (
           <>

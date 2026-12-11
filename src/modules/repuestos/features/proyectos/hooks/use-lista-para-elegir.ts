@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
 import type { Resultado } from '@/shared/lib/errores'
-import { opcionTras, type PaginaElegible } from '../../../entities/proyectos/elegibles'
+import { opcionTras } from '@/shared/ui/lista-para-elegir/opcion-tras'
+import type { PaginaElegible } from '../../../entities/proyectos/elegibles'
 
 export const ESPERA_AL_ESCRIBIR_MS = 250
 

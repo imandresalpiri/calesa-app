@@ -2,7 +2,7 @@
 
 import type { ReactNode, Ref } from 'react'
 import { Button } from '@/shared/ui/button'
-import { NO_SE_PUDO_CARGAR } from './lista-para-elegir'
+import { NO_SE_PUDO_CARGAR } from '@/shared/ui/lista-para-elegir/estado-de-la-lista'
 
 type Props = {
   etiqueta: string

@@ -2,6 +2,7 @@
 
 import type { Route } from 'next'
 import Link from 'next/link'
+import { MiniaturaDeVehiculo } from '@/shared/ui/miniatura-de-vehiculo'
 import {
   datosDelVehiculo,
   yaTieneProyecto,
@@ -9,7 +10,6 @@ import {
   type VehiculoElegible,
 } from '../../../../entities/proyectos/elegibles'
 import { rutaDelProyecto } from '../../../../entities/proyectos/rutas'
-import { FotoDeVehiculo } from './foto-de-vehiculo'
 
 export type NombreDelOrigen = (origenId: string) => string | null
 
@@ -43,7 +43,7 @@ export function FilaDeVehiculo({
 }) {
   return (
     <span className="flex min-w-0 items-start gap-3">
-      <FotoDeVehiculo ruta={vehiculo.portadaRuta} />
+      <MiniaturaDeVehiculo ruta={vehiculo.portadaRuta} />
       <span className="min-w-0 flex-1 text-(length:--text-xs) text-(--color-ink-soft)">
         <span className="block text-(length:--text-sm) font-medium break-words text-(--color-ink)">
           {vehiculo.titulo}
