@@ -84,6 +84,9 @@ source "$ORQ/cola-entrada.sh"
 source "$ORQ/pedidos.sh"
 # shellcheck source=pedidos-salida.sh
 source "$ORQ/pedidos-salida.sh"
+# Seguir una sesión en la misma conversación (`claude -p --resume`): la que terminó sin RESULTADO y la que cortó el límite del plan.
+# shellcheck source=seguir.sh
+source "$ORQ/seguir.sh"
 # Los niveles de modelo (rapido, normal, capaz) y qué alias es cada uno.
 # shellcheck source=niveles.sh
 source "$ORQ/niveles.sh"
@@ -501,6 +504,7 @@ a_arreglar() {
     return
   fi
   printf '%s\n' "$motivo" >"$EST/$id/motivo.md"
+  olvidar_seguir_tras_limite "$id" # un motivo nuevo va a una sesión nueva
   est_set "$id" estado por_arreglar
   log "$id: a arreglar ($cuenta: $(num "$id" "$cuenta")): $(head -n 1 <<<"$motivo")"
   avisar "$id: CI rojo" "Va el arreglo $(num "$id" "$cuenta") ($cuenta). $(head -n 1 <<<"$motivo")" low wrench "$(enlace_issue "$id")"
@@ -543,6 +547,7 @@ trabar() {
   local id=$1 motivo=$2 wt
   wt="$WTS/$id"
   [ -f "$wt/.env.carril" ] && (cd "$wt" && bash scripts/worktree/quitar.sh >>"$EST/$id/preparar.log" 2>&1 9>&-)
+  olvidar_seguir_tras_limite "$id" # la respuesta de la persona va en el prompt de una retoma
   est_set "$id" estado trabada
   printf '%s\n' "$motivo" >"$EST/$id/trabada.md"
   if con_issues && [ -n "$(est_get "$id" issue)" ]; then
@@ -602,8 +607,12 @@ correr() {
   preparar_worktree || exit 0
   preparar_carril || exit 0
 
-  case "$PREVIO" in
-    por_arreglar) sesion arreglar || exit 0 ;;
+  local rc=0
+  seguir_tras_limite || rc=$?
+  case "$rc:$PREVIO" in
+    0:*) ;;
+    2:*) exit 0 ;;
+    *:por_arreglar) sesion arreglar || exit 0 ;;
     *)
       if [ "$(campo "$SPEC" planificar)" = si ] && [ ! -s "$EST/$ID/plan.md" ]; then
         planificar || exit 0
@@ -757,6 +766,7 @@ claude_en_el_worktree() { # nombre modelo effort modo prompt_archivo [args extra
   anotar_uso_semanal "$salida"
   if es_corte_de_red "$salida" "$rc"; then
     soltar_carril
+    guardar_marca_de_seguir "${TRAS_LIMITE:-}" # la que seguía tras el límite no llegó: se sigue cuando vuelva la red
     volver "la sesión $nombre no llegó a la API (sin red)"
     marcar_sin_red "$ID"
     return 1
@@ -765,9 +775,12 @@ claude_en_el_worktree() { # nombre modelo effort modo prompt_archivo [args extra
     soltar_carril
     est_set "$ID" motivo_retomar "La sesión anterior ($nombre) se cortó por el límite del plan de Claude."
     est_set "$ID" estado "$([ "$PREVIO" = por_arreglar ] && echo por_arreglar || echo por_retomar)"
+    [[ "$nombre" == sesion-* ]] && marcar_para_seguir "$salida" "$modelo" "$effort" "$modo"
     pausar_por_limite "$ID" "$salida"
     return 1
   fi
+  # Un --resume tras el límite que no arrancó (sesión borrada o expirada): quien lo lanzó va a la sesión de siempre, con el carril puesto.
+  if [ -n "${TRAS_LIMITE:-}" ] && [ "$rc" != 0 ] && ! hubo_respuesta "$salida"; then return 2; fi
   est_del "$ID" limite_comentado
   # Un error de la API sin respuesta en una sesión de la tarea no se retoma aquí: despues_de_la_sesion la sigue con --resume.
   if [ "$rc" != 0 ] && [ -z "$RESULTADO_JSON" ] && ! { [[ "$nombre" == sesion-* ]] && hay_que_seguir "$salida"; }; then
@@ -892,55 +905,6 @@ probar_fin_de_pausa() {
   quitar_pausa_compartida
   log "el modelo $modelo volvió a responder: quito la pausa por el límite del plan antes de que venza"
   avisar "Fin de la pausa" "Claude volvió a responder: sigo lanzando sin esperar a que venza la pausa." low arrow_forward
-}
-
-# Una sesión que terminó sin su línea RESULTADO se sigue en la misma conversación (`claude -p --resume`) si su salida dice por qué:
-# trabajo en segundo plano sin terminar al llegar el último `result` (un `task_started` sin su `task_notification` antes de él: la sesión
-# cerró el turno esperando un aviso) o un error de la API sin respuesta. Deja MOTIVO_SEGUIR y ID_SESION. Sin session_id no hay nada que
-# seguir. Puro sobre el archivo: las líneas rotas se saltan.
-ES_SIN_RESPUESTA='No response from API'
-motivo_de_seguir() { # salida.jsonl
-  local salida=$1 pendientes
-  MOTIVO_SEGUIR="" ID_SESION=""
-  ID_SESION=$(jq -rR 'fromjson? | .session_id? // empty' "$salida" 2>/dev/null | tail -n 1)
-  [[ "$ID_SESION" =~ ^[A-Za-z0-9_-]+$ ]] || { ID_SESION=""; return 1; }
-  pendientes=$(jq -cR 'fromjson? | select(.type == "result" or (.type == "system" and (.subtype == "task_started" or .subtype == "task_notification"))) | {type, subtype, task_id}' "$salida" 2>/dev/null |
-    jq -s 'reduce .[] as $e ({p: {}, s: null};
-      if $e.type == "result" then .s = (.p | keys)
-      elif $e.subtype == "task_started" then .p[($e.task_id // "" | tostring)] = true
-      else del(.p[($e.task_id // "" | tostring)]) end) | (.s // []) | length' 2>/dev/null)
-  if [ "${pendientes:-0}" -gt 0 ]; then
-    MOTIVO_SEGUIR="terminó con $pendientes tarea(s) en segundo plano sin terminar"
-  elif { [ "$(jq -r '.is_error // false' <<<"${RESULTADO_JSON:-}" 2>/dev/null)" = true ] && grep -qF "$ES_SIN_RESPUESTA" <<<"$RESULTADO_TEXTO"; } ||
-    tail -n 5 "$salida.err" 2>/dev/null | grep -qF "$ES_SIN_RESPUESTA"; then
-    MOTIVO_SEGUIR="la cortó un error de la API sin respuesta"
-  else
-    return 1
-  fi
-}
-
-# ¿Se puede seguir esta sesión? Quedan seguidas (MAX_SEGUIR por sesión) y su salida dice por qué terminó sin RESULTADO.
-hay_que_seguir() { # salida.jsonl
-  [ "${SEGUIDAS:-0}" -lt "${MAX_SEGUIR:-2}" ] && motivo_de_seguir "$1"
-}
-
-SEGUIR_MENSAJE="Sigue donde quedaste: espera el aviso de lo que lanzaste (o vuelve a lanzarlo si ya no corre) y termina con tu línea RESULTADO."
-
-# Sigue la sesión que acaba de terminar sin RESULTADO, en el mismo worktree y carril (antes de soltarlo), y después revisa su resultado
-# como el de cualquier sesión. Devuelve 1 si no corresponde seguirla (la retoma de siempre) y 0 si ya se ocupó de la tarea.
-seguir_la_sesion() {
-  local n p id motivo
-  [ -n "${SALIDA_ACTUAL:-}" ] && hay_que_seguir "$SALIDA_ACTUAL" || return 1
-  id=$ID_SESION
-  motivo=$MOTIVO_SEGUIR
-  SEGUIDAS=$((${SEGUIDAS:-0} + 1))
-  n=$(($(num "$ID" sesiones) + 1))
-  est_set "$ID" sesiones "$n"
-  p="$EST/$ID/prompt-$n-seguir.md"
-  printf '%s\n' "$SEGUIR_MENSAJE" >"$p"
-  log "$ID: sigo la sesión $id con --resume ($SEGUIDAS/${MAX_SEGUIR:-2}): $motivo"
-  claude_en_el_worktree "sesion-$n-seguir" "$SESION_MODELO" "$SESION_EFFORT" "$SESION_MODO" "$p" --resume "$id" "${SESION_EXTRA[@]}" || return 0
-  despues_de_la_sesion
 }
 
 retomar_luego() {
@@ -1204,6 +1168,7 @@ reintentar_tarea() { # ID motivo-para-retomar
   ajeno_olvidar "$id"
   est_del "$id" fallos_carril
   est_del "$id" espera_carril_hasta
+  olvidar_seguir_tras_limite "$id"
   rm -f "$EST/$id/trabada.md"
   if [ -n "$(est_get "$id" pr)" ] && [ -s "$EST/$id/motivo.md" ]; then
     est_set "$id" estado por_arreglar
@@ -1229,6 +1194,7 @@ cortar_sesion() { # corta la sesión en curso de una tarea y suelta su carril
 cmd_parar() {
   local id=$1
   cortar_sesion "$id"
+  olvidar_seguir_tras_limite "$id"
   est_set "$id" motivo_retomar "La persona cortó la sesión anterior a mano."
   est_set "$id" estado por_retomar
   echo "$id cortada; queda para retomar (bash scripts/orquestador/orquestador.sh pausar si no quieres que vuelva a arrancar)."

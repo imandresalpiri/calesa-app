@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { appendFileSync, existsSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
 import {
@@ -16,7 +16,8 @@ import {
 
 // Seguir la sesión (orquestador.sh › seguir_la_sesion): una sesión que termina sin su línea RESULTADO y deja trabajo en segundo plano
 // sin terminar, o un error de la API sin respuesta, se sigue con `claude -p --resume <session_id>` en el mismo worktree; como mucho
-// MAX_SEGUIR veces, y lo demás va a la retoma de siempre. Con el guion real y el `claude` falso (prueba/claude-falso.sh).
+// MAX_SEGUIR veces, y lo demás va a la retoma de siempre. Igual la que cortó el límite del plan (seguir.sh › seguir_tras_limite), al
+// volver a lanzarse tras la pausa. Con el guion real y el `claude` falso (prueba/claude-falso.sh).
 let m: Maquina | undefined
 afterEach(() => {
   if (m) matarTodo(m)
@@ -150,6 +151,129 @@ it(
     expect(estado(r, 'T1')).toBe('por_retomar')
     expect(estado(r, 'T1', 'retomas')).toBe('1')
     expect(leer(join(r.datos, 'estado/T1/motivo_retomar'))).toContain('terminó con error 1')
+  },
+  TIEMPO,
+)
+
+// Cortada por el límite del plan: cada `vez` es un lanzamiento de T1 con la pausa ya vencida, como los del bucle.
+function cortada(local = '') {
+  m = maquina()
+  const mm = m
+  const r = repo(mm, 'uno', local)
+  tarea(r, 'T1')
+  const args = join(mm.raiz, 'args.log')
+  const prompt = join(mm.raiz, 'prompt.md')
+  const en = (f: string) => join(r.datos, 'estado/T1', f)
+  const vez = (env: Record<string, string>, previo = '') => {
+    rmSync(join(mm.home, '.local/state/orquestador/pausa-hasta'), { force: true })
+    if (previo) writeFileSync(en('previo'), `${previo}\n`)
+    rmSync(args, { force: true })
+    orq(r, { CLAUDE_FALSO_ARGS: args, CLAUDE_FALSO_PROMPT: prompt, ...env }, 'correr', 'T1')
+    return leer(args).trim().split('\n').filter(Boolean)
+  }
+  return { r, en, vez, prompt: () => leer(prompt) }
+}
+const LIMITE = { CLAUDE_FALSO_MODO: 'limite' }
+
+it(
+  'cortada por el límite: al volver sigue con --resume, mismo modelo y effort, avisando que el carril se rehízo',
+  () => {
+    const { r, en, vez, prompt } = cortada()
+    const [primera] = vez(LIMITE)
+    expect(estado(r, 'T1')).toBe('por_retomar')
+
+    const llamadas = vez({}, 'por_retomar')
+    expect(llamadas).toHaveLength(1)
+    expect(llamadas[0]).toContain(' --resume sesion-falsa')
+    for (const campo of ['--model ', '--effort ', '--permission-mode ']) {
+      const de = (l: string | undefined) => new RegExp(`${campo}(\\S+)`).exec(l ?? '')?.[1]
+      expect(de(llamadas[0])).toBe(de(primera))
+    }
+    expect(prompt()).toContain('la base está reseteada con la semilla')
+    expect(prompt()).toContain('termina con tu línea')
+    // El resumen de la tanda la cuenta por el nombre de su salida: «seguir», no «retomar».
+    expect(existsSync(en('sesion-2-seguir.jsonl'))).toBe(true)
+    expect(estado(r, 'T1')).toBe('trabada')
+    expect(estado(r, 'T1', 'retomas')).toBe('')
+  },
+  TIEMPO,
+)
+
+it(
+  'cortada otra y otra vez: se sigue MAX_SEGUIR veces y después va la retoma, sin gastar intentos',
+  () => {
+    const { r, vez } = cortada()
+    vez(LIMITE)
+    for (const n of [1, 2])
+      expect(vez(LIMITE, 'por_retomar')[0], `seguida ${n}`).toContain(' --resume ')
+    const llamadas = vez(LIMITE, 'por_retomar')
+    expect(llamadas[0]).not.toContain('--resume')
+    expect(logDe(r)).toContain('sesión sesion-4-retomar')
+    expect(estado(r, 'T1')).toBe('por_retomar')
+    expect(estado(r, 'T1', 'retomas')).toBe('')
+  },
+  TIEMPO,
+)
+
+it(
+  'un arreglo cortado por el límite sigue siendo por_arreglar y se sigue',
+  () => {
+    const { r, en, vez } = cortada()
+    vez({})
+    writeFileSync(en('motivo.md'), 'El CI del PR #1 cayó.\n')
+    vez(LIMITE, 'por_arreglar')
+    expect(estado(r, 'T1')).toBe('por_arreglar')
+    expect(vez({}, 'por_arreglar')[0]).toContain(' --resume sesion-falsa')
+    expect(logDe(r)).toContain('sesión sesion-3-seguir')
+  },
+  TIEMPO,
+)
+
+it(
+  'cortada sin session_id, o con la spec cambiada desde el corte: la retoma de siempre',
+  () => {
+    for (const cambia of [false, true]) {
+      const { r, vez } = cortada()
+      vez(cambia ? LIMITE : { ...LIMITE, CLAUDE_FALSO_SIN_ID: '1' })
+      if (cambia) appendFileSync(join(r.datos, 'cola/T1-x.md'), '\nOtra decisión.\n')
+      const llamadas = vez({}, 'por_retomar')
+      expect(llamadas).toHaveLength(1)
+      expect(llamadas[0]).not.toContain('--resume')
+      expect(logDe(r)).toContain('sesión sesion-2-retomar')
+      matarTodo(m!)
+    }
+  },
+  TIEMPO * 2,
+)
+
+it(
+  'si el --resume tras el límite falla, la retoma sale en el mismo lanzamiento y no gasta un intento',
+  () => {
+    const { r, vez } = cortada()
+    vez(LIMITE)
+    const llamadas = vez({ CLAUDE_FALSO_SEGUIDA: 'no-hay-conversacion' }, 'por_retomar')
+    expect(llamadas).toHaveLength(2)
+    expect(llamadas[1]).not.toContain('--resume')
+    expect(logDe(r)).toContain('no se pudo seguir la sesión sesion-falsa')
+    expect(estado(r, 'T1')).toBe('trabada')
+    expect(estado(r, 'T1', 'retomas')).toBe('')
+  },
+  TIEMPO,
+)
+
+it(
+  'un corte de red al seguirla conserva la marca; otro corte que no es del límite no la repite',
+  () => {
+    const { r, en, vez } = cortada()
+    vez(LIMITE)
+    vez({ CLAUDE_FALSO_SEGUIDA: 'sin-red' }, 'por_retomar')
+    expect(estado(r, 'T1')).toBe('por_retomar')
+    expect(existsSync(en('seguir_tras_limite'))).toBe(true)
+    rmSync(join(r.datos, 'estado/.sin-red'))
+    // Una sesión que corre y termina sin publicar consume la marca.
+    vez({ CLAUDE_FALSO_SEGUIDA: 'sin-resultado' }, 'por_retomar')
+    expect(existsSync(en('seguir_tras_limite'))).toBe(false)
+    expect(estado(r, 'T1', 'retomas')).toBe('1')
   },
   TIEMPO,
 )
