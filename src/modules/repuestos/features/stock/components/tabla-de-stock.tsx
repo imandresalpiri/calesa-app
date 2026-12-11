@@ -65,7 +65,7 @@ function CeldaDeAcciones({ fila, menu, alReasignar }: PropsDeLaFila) {
 
 function CeldaDelVehiculo({ fila }: { fila: FilaDeStock }) {
   return (
-    <TableCell className="max-w-72">
+    <TableCell className="max-w-60">
       <span className="flex min-w-0 items-center gap-2">
         <span className="truncate">
           <span className="tabular-nums">#{fila.proyectoNumero}</span> · {vehiculoDelStock(fila)}
@@ -95,12 +95,12 @@ function FilaDeStockEnLaTabla(props: PropsDeLaFila) {
       <CeldaPegada lado="nombre">
         <AbrirResumen
           nombre={`ítem ${fila.descripcion}`}
-          className="block max-w-72 truncate font-medium text-(--color-ink)"
+          className="block max-w-60 truncate font-medium text-(--color-ink)"
         >
           {fila.descripcion}
         </AbrirResumen>
         {tipo ? (
-          <span className="block max-w-72 truncate text-(length:--text-xs) text-(--color-ink-soft)">
+          <span className="block max-w-60 truncate text-(length:--text-xs) text-(--color-ink-soft)">
             {tipo}
           </span>
         ) : null}
@@ -112,7 +112,7 @@ function FilaDeStockEnLaTabla(props: PropsDeLaFila) {
         {formatearFecha(fila.enStockDesde, { zona: zonaHoraria })}
       </TableCell>
       <CeldaDelVehiculo fila={fila} />
-      <TableCell className="max-w-56 truncate" title={cliente ?? undefined}>
+      <TableCell className="max-w-44 truncate" title={cliente ?? undefined}>
         {cliente ?? SIN_DATO}
       </TableCell>
       <TableCell className="text-right whitespace-nowrap">
@@ -125,7 +125,7 @@ function FilaDeStockEnLaTabla(props: PropsDeLaFila) {
       <TableCell className="whitespace-nowrap">
         <DondeEstaElStock fila={fila} />
       </TableCell>
-      <TableCell className="max-w-64 truncate" title={fila.notas ?? undefined}>
+      <TableCell className="max-w-52 truncate" title={fila.notas ?? undefined}>
         {fila.notas ?? SIN_DATO}
       </TableCell>
       <CeldaDeAcciones {...props} />
@@ -148,7 +148,7 @@ export function TablaDeStock({ filas, ...resto }: PropsDeLaListaDeStock) {
           <TableHead className="text-right whitespace-nowrap">Precio</TableHead>
           <TableHead className="whitespace-nowrap">Dónde está</TableHead>
           <TableHead className="whitespace-nowrap">Observaciones</TableHead>
-          <CabeceraPegada lado="acciones" className="w-40">
+          <CabeceraPegada lado="acciones" className="w-36">
             <span className="sr-only">Acciones</span>
           </CabeceraPegada>
         </TableRow>
