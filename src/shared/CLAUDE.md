@@ -5,7 +5,7 @@ Infraestructura sin reglas de negocio: clientes de Supabase, permisos, errores c
 ## Entra y sale
 
 - Entra: nada de `src/modules` ni de `src/app` (`shared` sólo importa `shared`). Sale: lo consumen `app/` y las tres capas de cada módulo.
-- Locale, moneda, zona, nombre, logo, color y densidad entran por props desde `app/`. La lista de archivos, en `docs/MAPA.md`.
+- Locale, moneda, zona, nombre, logo, color y densidad entran por props desde `app/`.
 
 ## Archivos clave
 
@@ -13,7 +13,7 @@ Infraestructura sin reglas de negocio: clientes de Supabase, permisos, errores c
 - `lib/safe-action.ts`: `actionClient` (exige sesión; `ctx` con `supabase`, `usuarioId`, `permisos`) y `actionClientPublico`. Toda mutación.
 - `lib/errores.ts`: `Resultado<T>`; `errorDePostgrest()` traduce `PT409` → conflicto y `42501` → sin_permiso.
 - `lib/claves-de-nuevo.ts`: las claves de «Nuevo» (`CLAVES_DE_NUEVO`), `accionRapidaEfectiva()` y `PANEL_ACCION_RAPIDA`; el `check` de `menu.accion_rapida`
-  repite la lista (`scripts/guardas/accion-rapida-y-su-check.test.ts` las compara).
+  repite la lista (`accion-rapida-y-su-check.test.ts`).
 - `lib/permisos.ts`: `puede()`, `CLAVES_PERMISO`; las claves de nivel (`esClaveDeNivel()`) las crea la empresa.
 - `lib/formato.ts`, `lib/fechas.ts`: todo número y fecha, en el locale y la zona de la empresa; una fecha de otra zona (la de una subasta)
   con `ciudadDeLaZona()` y `abreviaturaDeZona()`. `leerNumeroTipeado()` (`lib/numero-tipeado.ts`) es el único lector de un número
@@ -41,7 +41,8 @@ Infraestructura sin reglas de negocio: clientes de Supabase, permisos, errores c
 - `lib/rejilla/` y `ui/rejilla/`: la rejilla libre de 12 columnas de la hoja y del acomodo del alta (`ui/rejilla/CLAUDE.md`).
 - `lib/acomodo/` y `ui/acomodo/`: el acomodo de un alta, su validación (espejo de `_acomodo_del_alta_motivo()`) y su editor
   (`ui/acomodo/CLAUDE.md`).
-- `ui/monto.tsx` (`<Monto>`), `ui/monto-en-texto.ts` (`useMontoEnTexto()`), `<MontoConDecimales>` (redondea antes como la base).
+- `ui/monto.tsx` (`<Monto>`), `ui/monto-en-texto.ts` (`useMontoEnTexto()`), `<MontoConDecimales>` (redondea antes como la base);
+  `ui/cifra-que-llena.tsx`: la cifra de una ayuda que llena una celda.
 - `ui/use-salida-con-cambios.ts`: `useSalidaConCambios()` frena los enlaces y `beforeunload`; el «atrás» no se frena.
 - `types/database.types.ts`: lo genera `pnpm db:types`; no se edita.
 
