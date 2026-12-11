@@ -87,13 +87,17 @@ test('crear una cotización lleva a su hoja; la lista y la hoja muestran lo que 
   await page.getByRole('button', { name: 'Nueva cotización' }).click()
   await expect(page).toHaveURL(/\/repuestos\/[0-9a-f-]{36}\/cotizaciones\/[0-9a-f-]{36}$/)
   rutaDeLaPrimera = new URL(page.url()).pathname
-  const titulo = page.getByRole('heading', { level: 1, name: /^Cotización #\d+$/ })
+  const titulo = page.getByRole('heading', { level: 1, name: /^Cotización N\.º \d+$/ })
   await expect(titulo).toBeVisible()
   const primera = Number((await titulo.textContent())?.replace(/\D/g, ''))
   await expect(page.getByText('Borrador', { exact: true })).toBeVisible()
-  await expect(page.getByText('Sin líneas en este bloque.')).toHaveCount(2)
+  // Un bloque vacío conserva su banda, sus encabezados y su fila para agregar.
+  await expect(page.getByRole('button', { name: '+ Agregar repuesto' })).toHaveCount(2)
 
-  await page.getByRole('link', { name: 'Volver al proyecto' }).click()
+  await page
+    .getByRole('navigation', { name: 'Migas' })
+    .getByRole('link', { name: /^Proyecto N\.º \d+$/ })
+    .click()
   const lista = page.getByRole('list', { name: 'Cotizaciones del proyecto' })
   const tarjeta = lista.getByRole('listitem').filter({ hasText: `Cotización #${String(primera)}` })
   await expect(tarjeta).toContainText('Borrador')
@@ -103,9 +107,9 @@ test('crear una cotización lleva a su hoja; la lista y la hoja muestran lo que 
   // La pantalla conserva su estado al volver: otra «Nueva cotización» crea otra, no devuelve la primera.
   await page.getByRole('button', { name: 'Nueva cotización' }).click()
   await expect(page).not.toHaveURL(new RegExp(`${rutaDeLaPrimera}$`))
-  await expect(page.getByRole('heading', { level: 1, name: /^Cotización #\d+$/ })).not.toHaveText(
-    `Cotización #${String(primera)}`,
-  )
+  await expect(
+    page.getByRole('heading', { level: 1, name: /^Cotización N\.º \d+$/ }),
+  ).not.toHaveText(`Cotización N.º ${String(primera)}`)
 
   const id = rutaDeLaPrimera.split('/').pop() ?? ''
   sql(`
@@ -114,11 +118,11 @@ test('crear una cotización lleva a su hoja; la lista y la hoja muestran lo que 
       (${literal(id)}, 'Aceite local', 'local', 2, 90, 15, 5, 242, 1);
     update repuestos_cotizaciones set total = 375, estado = 'aceptada', aceptada_en = now() where id = ${literal(id)}`)
   await page.goto(rutaDeLaPrimera)
-  const importado = page.getByRole('list', { name: 'Líneas de Importado' })
-  await expect(importado.getByRole('listitem')).toHaveCount(1)
+  const importado = page.getByRole('region', { name: 'Importado' })
+  await expect(importado.getByRole('row', { name: 'Filtro importado' })).toHaveCount(1)
   await expect(importado).toContainText('Filtro importado')
   await expect(importado).toContainText(monto(133))
-  const local = page.getByRole('list', { name: 'Líneas de Local' })
+  const local = page.getByRole('region', { name: 'Local' })
   await expect(local).toContainText('Aceite local')
   await expect(local).toContainText(monto(242))
   await expect(page.locator('[data-total-de-la-cotizacion]')).toContainText(monto(375))

@@ -53,9 +53,12 @@ test('tres cotizaciones: con total, sin total y anulada', async ({ page }) => {
     await page.getByRole('button', { name: 'Nueva cotización', exact: true }).click()
     await expect(page).toHaveURL(/\/cotizaciones\/[0-9a-f-]{36}$/)
     ids.push(new URL(page.url()).pathname.split('/').pop() ?? '')
-    const titulo = page.getByRole('heading', { level: 1, name: /^Cotización #\d+$/ })
+    const titulo = page.getByRole('heading', { level: 1, name: /^Cotización N\.º \d+$/ })
     numeros.push(Number((await titulo.textContent())?.replace(/\D/g, '')))
-    await page.getByRole('link', { name: 'Volver al proyecto' }).click()
+    await page
+      .getByRole('navigation', { name: 'Migas' })
+      .getByRole('link', { name: /^Proyecto N\.º \d+$/ })
+      .click()
     await expect(page.getByRole('list', { name: 'Cotizaciones del proyecto' })).toBeVisible()
   }
   const [conTotal, , anulada] = ids
@@ -147,7 +150,7 @@ test('en la hoja: el cliente, el estado y el total arriba; editar no mueve nada'
   await entrar(page, duena, { fresco: true })
   await page.goto(`/repuestos/${proyecto}/cotizaciones/${ids[1] ?? ''}`)
   await expect(
-    page.getByRole('heading', { level: 1, name: `Cotización #${String(numeros[1])}` }),
+    page.getByRole('heading', { level: 1, name: `Cotización N.º ${String(numeros[1])}` }),
   ).toBeVisible()
   await expect(page.getByText('Borrador', { exact: true })).toBeVisible()
   await expect(page.getByText(CLIENTE)).toBeVisible()
@@ -155,10 +158,10 @@ test('en la hoja: el cliente, el estado y el total arriba; editar no mueve nada'
   await expect(total).toContainText('Sin total')
 
   const local = page.getByRole('region', { name: 'Local' })
-  await local.getByRole('button', { name: 'Agregar línea' }).click()
-  const linea = local.getByRole('listitem', { name: 'Línea 1 de Local' })
+  await local.getByRole('button', { name: '+ Agregar repuesto' }).click()
+  const linea = local.getByRole('row', { name: 'Línea 1 de Local' })
   await expect(linea).toBeVisible()
-  const condiciones = page.getByRole('region', { name: 'Condiciones' })
+  const configuracion = page.locator('[data-configuracion-usada]')
   // `boundingBox()` es del viewport: el foco de una celda desplaza la página, así que se suma el desplazamiento (la posición en la página).
   const caja = async (l: typeof total) => {
     const [b, desplazado] = await Promise.all([
@@ -169,7 +172,7 @@ test('en la hoja: el cliente, el estado y el total arriba; editar no mueve nada'
   }
   const medir = async () => ({
     local: await caja(local),
-    condiciones: await caja(condiciones),
+    configuracion: await caja(configuracion),
     total: await caja(total),
     linea: await caja(linea),
   })
@@ -181,17 +184,17 @@ test('en la hoja: el cliente, el estado y el total arriba; editar no mueve nada'
     await page.keyboard.type(valor)
     await page.keyboard.press('Enter')
   }
-  await linea.getByLabel('Descripción').fill('Aceite local')
+  await linea.getByLabel('Repuesto', { exact: true }).fill('Aceite local')
   await tipear('Costo', '90')
   await tipear('Logística', '10')
   await linea.getByLabel('Caja', { exact: true }).selectOption('0.00')
   await expect(total).toContainText(monto(110))
   await expect(linea).toContainText(monto(110))
-  await condiciones.scrollIntoViewIfNeeded()
+  await configuracion.scrollIntoViewIfNeeded()
   const despues = await medir()
 
   // Calcular el total, elegir caja y escribir no mueven los bloques, el pie ni el total de arriba.
-  for (const k of ['local', 'condiciones', 'total', 'linea'] as const) {
+  for (const k of ['local', 'configuracion', 'total', 'linea'] as const) {
     expect(despues[k].y, k).toBeCloseTo(antes[k].y, 0)
     expect(despues[k].height, k).toBe(antes[k].height)
   }
