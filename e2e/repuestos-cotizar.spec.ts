@@ -1,4 +1,3 @@
-// @sin-celular-archivo: el camino feliz de la hoja editable va en escritorio (e2e.md, D54); el celular sigue recorriendo la hoja de lectura en repuestos-cotizaciones.
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './soporte/prueba'
 import { CONTRASENA, entrar } from './soporte/alta'
