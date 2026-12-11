@@ -697,7 +697,7 @@ abre la suya en `?seccion=<tarjeta>`.
   Live, sólo la cadena sin enlaces. **Dónde está** (`?q=`), junto al título: hasta 10 del origen; con dos orígenes o más, `?en=todos`.
 - **Bandeja del día** (debajo): un grupo por pendiente (demorados, trabados, documentos por aprobar y por vencer, llegadas, salidas y
   subastas sin resolver), por urgencia, en dos columnas desde 64 rem: ícono, el número acotado en una pastilla del color de su urgencia y
-  «Ver todos ›»; 5 filas de alto fijo (portada o ícono, título, qué pasa en una línea con la fecha en `title`, y su botón con verbo y
+  «Ver todos ›»; 5 filas de alto fijo (portada o, sin foto o si no carga, ícono; título, qué pasa en una línea con la fecha en `title`, y su botón con verbo y
   permiso: principal sólo en demorados y trabados; en subastas, «Resolver» abre «La ganamos» y «No la ganamos»). La fila, menos el botón,
   abre la unidad. Sin conexión, botones apagados y lo dice. Vacía, «Nada pendiente hoy» con el alto de un grupo; cada grupo falla solo, con
   su alto; uno vacío o sin permiso no se dibuja. **`/logistica/bandeja/[grupo]`:** de a 20.

@@ -81,7 +81,7 @@ test('E2E los grupos con su número y la acción de cada fila', async ({ page },
   // Cada fila: su miniatura (la portada, o el hueco sin fotos), el título como enlace y debajo qué pasa. Todas miden lo mismo.
   const filas = demorados.getByRole('listitem')
   for (const fila of await filas.all()) {
-    await expect(fila.locator(':scope > [aria-hidden="true"]')).toBeVisible()
+    await expect(fila.locator(':scope > span').first()).toBeVisible()
   }
   const conBl = filas.filter({ hasText: terreno.conBl.titulo })
   await expect(conBl.locator('img')).toHaveCount(1)
@@ -128,6 +128,54 @@ test('E2E los grupos con su número y la acción de cada fila', async ({ page },
   await expect(
     page.locator('[data-hueco="documentos"]').getByText('Subir documentos').first(),
   ).toBeVisible()
+})
+
+const filaConBl = (page: Page) =>
+  grupo(page, 'demorados').getByRole('listitem').filter({ hasText: terreno.conBl.titulo })
+
+const cargo = (foto: Locator) =>
+  expect
+    .poll(() => foto.evaluate((img: HTMLImageElement) => (img.complete ? img.naturalWidth : 0)))
+    .toBeGreaterThan(0)
+
+test('E2E la fila de un vehículo con portada carga la misma foto que su página; sin fotos, el ícono', async ({
+  page,
+}, info) => {
+  await entrar(page, terreno.quien.correo, { fresco: true })
+  await page.goto(`/logistica?origen=${terreno.origen.id}`)
+  const foto = filaConBl(page).getByRole('img', { name: terreno.conBl.titulo })
+  await cargo(foto)
+  await expect(foto).toHaveCSS('object-fit', 'cover')
+  const src = (await foto.getAttribute('src')) ?? ''
+  const sinFotos = grupo(page, 'demorados').getByRole('listitem').nth(1)
+  await expect(sinFotos.locator('img')).toHaveCount(0)
+  await expect(sinFotos.locator(':scope > span').first().locator('svg')).toBeVisible()
+  await capturar(page, info, 'portada-de-las-filas')
+
+  // La página del grupo usa la misma fila.
+  await page.goto(`/logistica/bandeja/demorados?origen=${terreno.origen.id}`)
+  await expect(page).toHaveURL(/bandeja\/demorados/)
+  await cargo(page.getByRole('img', { name: terreno.conBl.titulo }).filter({ visible: true }))
+
+  await page.goto(`/logistica/vehiculo/${terreno.conBl.id}`)
+  await expect(page.locator('[data-slot="portada-de-la-unidad"] img')).toHaveAttribute('src', src)
+})
+
+test('E2E una portada que no carga deja el marco con el ícono, sin cambiar el alto de la fila', async ({
+  page,
+}) => {
+  await page.route('**/storage/v1/object/public/vehiculos/**', (ruta) =>
+    ruta.fulfill({ status: 404, body: '' }),
+  )
+  await entrar(page, terreno.quien.correo, { fresco: true })
+  await page.goto(`/logistica?origen=${terreno.origen.id}`)
+  const marco = filaConBl(page).locator(':scope > span').first()
+  await expect(marco.locator('svg')).toBeVisible()
+  await expect(marco.locator('img')).toHaveCount(0)
+  const altos = await grupo(page, 'demorados')
+    .getByRole('listitem')
+    .evaluateAll((lis) => lis.map((li) => Math.round(li.getBoundingClientRect().height)))
+  expect(new Set(altos).size, `altos de las filas: ${altos.join(', ')}`).toBe(1)
 })
 
 // Se entra desde un grupo con la respuesta retenida: queda a la vista el esqueleto, y se mide contra el grupo lleno que lo reemplaza.
