@@ -192,6 +192,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 
 ## Pulido de interfaz
 
+- **[—]** Celular: bajo «Datos», el esqueleto de la ficha del lead se sale por la derecha (su índice no se encoge).
 - **[—]** En escritorio un aviso largo con botón («Marcaste la n.º N como final…») sale en una columna angosta: el ancho de la barra lateral.
 - **[—]** Al 200 %: «Quitar» del elegido pisa ↗; la tarjeta Dinero corta «Pago sin confirmar»; la barra del vehículo de la hoja desborda; el pie
   de Identidad y Ajustes ocupa medio panel; en escritorio el tipo de cambio de la barra no se dibuja; la vitrina y el «⋯» tapan la flecha del

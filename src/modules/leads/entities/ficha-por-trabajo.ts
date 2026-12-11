@@ -2,6 +2,7 @@
 // proyecto de repuestos abierto, a quien lo trabaja y tiene la clave. Sólo lectura: los teléfonos llegan completos y los campos «solo la cartera»
 // no llegan. Quién la lee, y hasta cuándo, lo decide la base en cada llamada. Nada de React.
 import { z } from 'zod'
+import { CAMPOS_DE_NUMEROS, numerosDesde, type NumerosDeLead } from '@/shared/lib/numeros-de-lead'
 import { puede, type Permisos } from '@/shared/lib/permisos'
 import type { TelefonoExtra } from './ficha'
 
@@ -13,6 +14,8 @@ export type ClientePorTrabajo = {
   razon: RazonDelTrabajo
   id: string
   nombre: string
+  // El propio, sólo si quien mira creó el lead o tiene el permiso de verlo (lo decide la base); el global no viaja.
+  numeros: NumerosDeLead
   // Sin enmascarar: es lo que este acceso da.
   telefono: string
   telefonoCc: string | null
@@ -36,6 +39,8 @@ const esquema = z.discriminatedUnion('estado', [
     razon: z.enum(['logistica', 'repuestos']),
     id: z.guid(),
     nombre: z.string(),
+    numero_propio: CAMPOS_DE_NUMEROS.numero_propio,
+    numero_propio_creador: CAMPOS_DE_NUMEROS.numero_propio_creador,
     telefono: z.string(),
     telefono_cc: z.string().nullable(),
     tipo_lead_id: z.guid(),
@@ -63,6 +68,7 @@ export function fichaPorTrabajoDesde(crudo: unknown): FichaPorTrabajo | null {
         razon: f.razon,
         id: f.id,
         nombre: f.nombre,
+        numeros: numerosDesde(f),
         telefono: f.telefono,
         telefonoCc: f.telefono_cc,
         telefonos: f.telefonos,

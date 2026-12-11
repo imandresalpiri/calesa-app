@@ -1,6 +1,6 @@
 import { expect, test } from './soporte/prueba'
 import { entrar } from './soporte/alta'
-import { irAFicha } from './soporte/leads-ficha'
+import { cabeceraDeLaFicha, irAFicha } from './soporte/leads-ficha'
 import {
   PREFIJO_DE_ORIGEN_E2E,
   borrarOrigenesDePrueba,
@@ -18,7 +18,7 @@ import { sql } from './soporte/sql'
 
 // 5a-22: un lead cuyo origen está inactivo y tiene un nombre largo, con el texto al 200 %. La línea del origen de la cabecera de la ficha
 // medía 436 px en 412 (la página se desplazaba de costado) porque «(inactivo)» no cede y el nombre no se achicaba: ahora el nombre se corta con «…»
-// (y dice su texto entero con `title`) y «(inactivo)» queda siempre a la vista. Lo mismo en «Datos» de la ficha. Una prueba por pantalla y sin `serial`: cuando una cae, las demás siguen.
+// (y dice su texto entero con `title`) y «(inactivo)» queda siempre a la vista. Una prueba por cosa y sin `serial`: cuando una cae, las demás siguen.
 
 let r: TerrenoDelRecorrido
 let origen = ''
@@ -40,7 +40,7 @@ test.afterAll(async () => {
   await borrarOrigenesDePrueba()
 })
 
-test('al 200 % la ficha va en una sola columna; en «Datos» el origen se corta con «…» y «(inactivo)» queda a la vista, sin ensanchar la página', async ({
+test('al 200 % la ficha va en una sola columna; en la franja el origen se corta con «…» y «(inactivo)» queda a la vista, sin ensanchar la página', async ({
   page,
 }) => {
   await textoGrandeAlCargar(page)
@@ -51,23 +51,30 @@ test('al 200 % la ficha va en una sola columna; en «Datos» el origen se corta 
   const indice = await page.getByRole('navigation', { name: 'Índice de la ficha' }).boundingBox()
   expect(h1 && indice && indice.y > h1.y + h1.height).toBe(true)
   expect(h1 && indice && Math.abs(indice.x - h1.x) < 48).toBe(true)
-  const datos = page.getByRole('region', { name: 'Datos', exact: true })
-  const nombre = datos.getByTitle(origen, { exact: true }).locator('.truncate')
+  const franja = cabeceraDeLaFicha(page)
+  const nombre = franja.getByTitle(origen, { exact: true }).locator('.truncate')
   await expect(nombre).toBeVisible()
-  const marca = datos.getByText('(inactivo)')
+  const marca = franja.getByText('(inactivo)')
   await expect(marca).toBeVisible()
   await sinScrollHorizontal(page)
-  await aLaVistaAlAcomodarse(marca, '«(inactivo)» de «Datos»')
+  await aLaVistaAlAcomodarse(marca, '«(inactivo)» de la franja')
   // El nombre de 90 letras no cabe en una línea al 200 %: se corta (y el `title` del origen dice el resto).
   expect(await nombre.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true)
 })
 
-test('«Datos» de la ficha: «(inactivo)» queda a la vista junto al origen', async ({ page }) => {
+test('al 200 % los botones de la franja quedan a la vista: el nombre no los tapa', async ({
+  page,
+}) => {
   await textoGrandeAlCargar(page)
   await entrar(page, r.t.personas.duena)
   await irAFicha(page, r.uno.id)
-  const dato = page.locator('dd').filter({ hasText: '(inactivo)' })
-  await expect(dato).toBeVisible()
-  await aLaVistaAlAcomodarse(dato.getByText('(inactivo)'), '«(inactivo)» de «Datos»')
+  const franja = cabeceraDeLaFicha(page)
+  for (const nombre of ['Marcar como favorito', 'Tachar este lead']) {
+    await aLaVistaAlAcomodarse(franja.getByRole('button', { name: nombre }), nombre)
+  }
+  await aLaVistaAlAcomodarse(
+    franja.getByRole('button', { name: /^Más acciones de / }),
+    'el «⋯» de la franja',
+  )
   await sinScrollHorizontal(page)
 })

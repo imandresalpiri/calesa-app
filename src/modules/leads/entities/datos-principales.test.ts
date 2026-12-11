@@ -95,10 +95,10 @@ describe('datosPrincipalesDeLaFicha', () => {
     datosPrincipalesDeLaFicha({ claves, campos: CAMPOS, atributos, enCartera })
 
   it('lo elegido sale en su orden: los fijos con su etiqueta y los campos con su valor', () => {
-    expect(ficha(['edad', 'telefono', 'tipo'], { edad: 31 })).toEqual([
+    expect(ficha(['edad', 'telefono', 'pais'], { edad: 31 })).toEqual([
       { tipo: 'campo', clave: 'edad', dato: { tipo: 'valor', campo: EDAD, valor: 31 } },
       { tipo: 'fijo', clave: 'telefono', etiqueta: 'Teléfono principal' },
-      { tipo: 'fijo', clave: 'tipo', etiqueta: 'Tipo' },
+      { tipo: 'fijo', clave: 'pais', etiqueta: 'País' },
     ])
   })
   it('un campo borrado y uno apagado no se dibujan ni se reemplazan', () => {
@@ -123,7 +123,12 @@ describe('datosPrincipalesDeLaFicha', () => {
     expect(ficha([])).toEqual([])
   })
   it('de cinco, se muestran cuatro', () => {
-    expect(ficha(['tipo', 'origen', 'pais', 'telefono', 'edad'])).toHaveLength(4)
+    expect(ficha(['edad', 'ciudad', 'pais', 'telefono', 'documento'])).toHaveLength(4)
+  })
+  it('el tipo y el origen van en la cabecera: no salen, y su lugar entre los cuatro no se rellena', () => {
+    expect(ficha(['tipo', 'origen', 'pais', 'telefono', 'edad']).map((dato) => dato.clave)).toEqual(
+      ['pais', 'telefono'],
+    )
   })
   it('el fijo «País» es el fijo aunque exista el campo País', () => {
     expect(ficha(['pais'], { pais: 'Bolivia' })).toEqual([

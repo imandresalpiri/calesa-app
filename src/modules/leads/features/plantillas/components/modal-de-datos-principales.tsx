@@ -9,6 +9,7 @@ import { useApertura } from '@/shared/ui/use-apertura'
 import type { AjustesDeLeads } from '../../../entities/ajustes-de-leads'
 import {
   MOTIVO_DEL_TOPE,
+  NOTA_DE_LA_CABECERA,
   TOPE_DE_DATOS_PRINCIPALES,
   type OpcionDePrincipal,
 } from '../../../entities/datos-principales'
@@ -47,6 +48,7 @@ function FormularioDeDatosPrincipales({ abierto, alCerrar, datosPrincipales, opc
       formulario={modal.formulario}
       detalleDelConflicto="Lo que elegiste sigue acá."
     >
+      <p className={NOTA}>{NOTA_DE_LA_CABECERA}</p>
       <Elegidos modal={modal} />
       <ParaElegir modal={modal} />
     </ModalDeFormulario>

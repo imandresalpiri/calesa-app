@@ -35,7 +35,7 @@ type Props = {
   ficha: LeadDeFicha
   // Los campos activos del layout: los que dibuja «Datos». El panel de edición lee el layout completo al abrirse.
   campos: readonly CampoDeLead[]
-  // El origen y el tipo de este lead, también apagados: lo nombran. Los catálogos completos los lee el panel de edición al abrirse.
+  // El origen y el tipo de este lead, también apagados: van en la franja. Los catálogos completos los lee el panel de edición al abrirse.
   origen: { nombre: string; activo: boolean; icono: string | null } | null
   tipo: TipoDeLeadEnCatalogo | null
   puedeEditar: boolean
@@ -89,8 +89,6 @@ type PropsDelLateral = Pick<
   Props,
   | 'ficha'
   | 'campos'
-  | 'origen'
-  | 'tipo'
   | 'puedeEditar'
   | 'puedeEditarExtras'
   | 'puedeEnviarAPapelera'
@@ -116,30 +114,35 @@ function LateralConAcciones({ marcas, etiquetas, ...props }: PropsDelLateral) {
   )
 }
 
-// La franja de arriba: el nombre, su número y el «⋯» con lo que quien mira puede hacer.
+// La franja de arriba: el tipo, el número, el origen y el nombre; las marcas de quien mira y el «⋯» con lo que puede hacer.
 function CabeceraConAcciones({
   marcas,
   etiquetas,
   alGestionar,
+  tipo,
+  origen,
   ...props
-}: Pick<
-  PropsDelLateral,
-  | 'ficha'
-  | 'puedeEditar'
-  | 'puedeEditarExtras'
-  | 'puedeEnviarAPapelera'
-  | 'paraCotizar'
-  | 'paraActividad'
-> & { marcas: Marcas; etiquetas: Etiquetas; alGestionar: () => void }) {
+}: Pick<Props, 'tipo' | 'origen'> &
+  Pick<
+    PropsDelLateral,
+    | 'ficha'
+    | 'puedeEditar'
+    | 'puedeEditarExtras'
+    | 'puedeEnviarAPapelera'
+    | 'paraCotizar'
+    | 'paraActividad'
+  > & { marcas: Marcas; etiquetas: Etiquetas; alGestionar: () => void }) {
   return (
     <CabeceraDeLead
-      ficha={props.ficha}
+      nombre={props.ficha.nombre}
+      numeros={props.ficha.numeros}
+      {...{ tipo, origen, marcas }}
       menu={<AccionesDeLaFicha {...props} {...{ marcas, etiquetas, alGestionar }} />}
     />
   )
 }
 
-// La ficha de un lead en dos columnas: a la derecha, más angosta, quién es, sus datos clave, quién lo tiene y el portal; a la izquierda, más
+// La ficha de un lead en dos columnas: a la derecha, más angosta, sus datos clave, quién lo tiene y el portal; a la izquierda, más
 // ancha, el índice y cuatro bloques en tarjetas en orden de uso —Seguimiento, Cotizaciones, Vehículos, Oportunidades—, cada uno con su título, su
 // contador y su botón principal, sin pestañas ni acordeones. `?seccion=` lleva a su bloque y le da el foco a su título.
 export function FichaDeLead({
@@ -186,7 +189,7 @@ export function FichaDeLead({
         cabecera={
           <CabeceraConAcciones
             {...{ ficha, marcas, etiquetas, puedeEditar, puedeEnviarAPapelera, paraCotizar }}
-            {...{ paraActividad }}
+            {...{ paraActividad, tipo, origen }}
             alGestionar={gestionar.abrir}
             puedeEditarExtras={telefonos.puedeEditarExtras}
           />
@@ -195,7 +198,7 @@ export function FichaDeLead({
         etiquetaDelLateral={`Datos de ${ficha.nombre}`}
         lateral={
           <LateralConAcciones
-            {...{ ficha, campos, origen, tipo, puedeEditar, puedeEnviarAPapelera, paraCotizar }}
+            {...{ ficha, campos, puedeEditar, puedeEnviarAPapelera, paraCotizar }}
             {...{ paraActividad, cartera, accionesDeCartera, marcas, etiquetas }}
             puedeEditarExtras={telefonos.puedeEditarExtras}
             portal={ve.portal ? portal : null}

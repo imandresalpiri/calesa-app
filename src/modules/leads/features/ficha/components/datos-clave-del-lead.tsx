@@ -11,7 +11,6 @@ import { usePanelPorUrl } from '@/shared/ui/use-panel-por-url'
 import type { EdicionDelMenu } from '../../../entities/acciones-de-lead'
 import { CLAVE_DE_VER, VER_DATOS } from '../../../entities/bloques-de-la-ficha'
 import type { PersonaDeCartera } from '../../../entities/cartera'
-import type { TipoDeLeadEnCatalogo } from '../../../entities/catalogos'
 import type { CampoDeLead } from '../../../entities/campo'
 import { campoDeNotas, datoDelCampo } from '../../../entities/datos-clave-del-lead'
 import { datosPrincipalesDeLaFicha } from '../../../entities/datos-principales'
@@ -26,8 +25,6 @@ type Props = {
   ficha: LeadDeFicha
   // Los campos activos del layout (los desactivados no se muestran).
   campos: readonly CampoDeLead[]
-  origen: { nombre: string; activo: boolean; icono: string | null } | null
-  tipo: TipoDeLeadEnCatalogo | null
   // «Editar» o «Editar teléfonos» en «Ver más» (`edicionDelMenu()`); nulo, no se ofrece. Con «lead», las notas vacías ofrecen «Agregar notas».
   edicion: EdicionDelMenu | null
   // El dueño en la cartera viva (`duenoDe()`), para «Información del lead».
@@ -86,7 +83,7 @@ function NotasDelLead({
 // ninguno, sólo las notas) y «Ver más», que abre todo lo demás en un modal por la URL (`?ver=datos`). El ⓘ junto al título abre
 // «Información del lead» (`?panel=informacion-del-lead`: el dueño, el número global y el alta). Los dos modales y su código llegan recién al
 // abrirlos: no viajan en el documento.
-export function DatosClaveDelLead({ ficha, campos, origen, tipo, edicion, dueno }: Props) {
+export function DatosClaveDelLead({ ficha, campos, edicion, dueno }: Props) {
   const ver = usePanelPorUrl(VER_DATOS, [], { clave: CLAVE_DE_VER })
   const panel = usePanelDeLead()
   const montado = useAbiertoAlgunaVez(ver.abierto)
@@ -118,7 +115,7 @@ export function DatosClaveDelLead({ ficha, campos, origen, tipo, edicion, dueno 
           }
         />
         {principales.map((dato) => (
-          <DatoPrincipalDeLaFicha key={dato.clave} {...{ dato, ficha, campos, origen, tipo }} />
+          <DatoPrincipalDeLaFicha key={dato.clave} {...{ dato, ficha, campos }} />
         ))}
       </dl>
       <Button

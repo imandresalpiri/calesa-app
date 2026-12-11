@@ -5,9 +5,9 @@ import { cn } from 'cn'
 import { EnlaceDeLaFila } from '@/shared/ui/lista'
 import type { TipoDeLeadEnCatalogo } from '../../../entities/catalogos'
 import type { FilaDeLead } from '../../../entities/listado'
+import { BotonFavorito } from '../../marcas/components/botones-de-marcas'
 import type { Marcas } from '../../marcas/hooks/use-marcas'
 import { BadgeDeTipo } from './badge-de-tipo'
-import { BotonFavorito } from './marcas-de-tarjeta'
 import { telefonoDeLista } from './telefono-de-lista'
 import { rutaDeLaFicha } from './tipos'
 import { VistoDeLaTarjeta } from './visto-de-la-tarjeta'
@@ -47,7 +47,7 @@ export function EncabezadoDeTarjeta({
           {lead.nombre}
         </EnlaceDeLaFila>
       </div>
-      <BotonFavorito marcas={marcas} nombre={lead.nombre} />
+      <BotonFavorito marcas={marcas} etiqueta={`Favorito: ${lead.nombre}`} />
       <BadgeDeTipo
         tipo={tipo}
         enLista
