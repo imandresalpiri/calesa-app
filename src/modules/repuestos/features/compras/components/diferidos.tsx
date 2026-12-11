@@ -35,13 +35,8 @@ export const ProveedorDelItemDiferido = diferido(
   { aviso: 'aqui', esqueleto: <Skeleton className="h-5 w-2/3" /> },
 )
 
-// El panel «Compras» bajo los pasos de `/repuestos/[id]`: el margen y la lista se piden al elegirlo, no viajan con la hoja.
+// El panel «Compras» bajo los pasos de `/repuestos/[id]`: el margen, la tabla y las tarjetas se piden al elegirlo, no viajan con la hoja.
 export const ComprasDelProyectoDiferido = diferido(
   () => import('./compras-del-proyecto').then((modulo) => modulo.ComprasDelProyecto),
-  { aviso: 'aqui', esqueleto: <EsqueletoDelPanel /> },
-)
-
-export const MargenDelProyectoDiferido = diferido(
-  () => import('./margen-del-proyecto').then((modulo) => modulo.MargenDelProyecto),
   { aviso: 'aqui', esqueleto: <EsqueletoDelPanel /> },
 )

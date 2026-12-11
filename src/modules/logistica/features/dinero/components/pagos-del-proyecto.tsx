@@ -33,6 +33,7 @@ export function PagosDelProyecto({ proyectoId, cerrado, puedeEditar, puedeConfir
         vacio="Este proyecto no tiene pagos registrados."
         etiquetaDeLaLista="Pagos del proyecto"
         caminoDelTope={null}
+        enTabla
       />
     </AmbitoDePagoContext>
   )

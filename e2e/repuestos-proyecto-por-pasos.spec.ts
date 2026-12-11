@@ -10,6 +10,7 @@ import {
   crearPersona,
   darRolDePrueba,
 } from './soporte/base'
+import { lugarDe } from './soporte/compras-y-pagos'
 import { capturar } from './soporte/recorrido'
 import { abrirItem, agregarItems, tarjetaDe } from './soporte/repuestos-tarjetas'
 import { literal, sql } from './soporte/sql'
@@ -302,7 +303,7 @@ test('sin `repuestos.costos.ver` no aparece nada de costos', async ({ page }) =>
   await expect(page.getByRole('tab', { name: 'Pagos', exact: true })).toHaveCount(0)
   await expect(page.getByRole('tab', { name: 'Compras', exact: true })).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Margen del proyecto' })).toHaveCount(0)
-  await expect(page.getByRole('list', { name: 'Compras del proyecto' })).toHaveCount(0)
+  await expect(lugarDe(page, 'Compras del proyecto')).toHaveCount(0)
   await expect(paso(page, 'pago')).toBeVisible()
   await expect(paso(page, 'pago')).not.toContainText('Registrado')
   await expect(paso(page, 'pago')).not.toContainText('Sin registrar')

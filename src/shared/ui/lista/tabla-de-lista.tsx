@@ -32,7 +32,16 @@ const CABECERA_CORRIDA =
 //
 // En un listado con filtros (`<ListaConPie>`) la cabecera queda pegada debajo de la barra pegajosa mientras la página se desplaza
 // (`useCabeceraPegajosa()`); las esquinas (`CabeceraPegada`) quedan encima de todo. `isolate`: los `z-` de adentro no le ganan a la barra.
-export function TablaDeLista({ children, className }: { children: ReactNode; className?: string }) {
+export function TablaDeLista({
+  children,
+  className,
+  etiqueta,
+}: {
+  children: ReactNode
+  className?: string
+  // El nombre accesible de la tabla («Compras del proyecto»).
+  etiqueta?: string
+}) {
   const enElListado = useEnElListado()
   const tarjeta = useRef<HTMLDivElement>(null)
   const cabe = useCabeceraPegajosa(tarjeta, enElListado)
@@ -47,6 +56,7 @@ export function TablaDeLista({ children, className }: { children: ReactNode; cla
       )}
     >
       <Table
+        aria-label={etiqueta}
         className={cn(
           'w-max min-w-full',
           enElListado && [CABECERA_DEL_LISTADO, cabe ? CABECERA_PEGADA : CABECERA_CORRIDA],

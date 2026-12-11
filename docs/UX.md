@@ -1171,10 +1171,20 @@ origen; lo lee cualquiera con sesión.
   teléfono. Con `repuestos.cliente.ver` y el proyecto abierto, el nombre abre su ficha (también en el ítem) o dice «El cliente no está
   disponible». Externo: «Proyecto externo · sin vehículo».
 - **Stock** (`?panel=stock&item=<id>`): «Pasar a stock» con `repuestos.editar`, también cerrado; movimientos de a 20 hasta 500.
-- **Compras** (`?panel=compra&compra=<id|nueva>`): margen por moneda, nunca 0 si falta un precio; escribir pide `repuestos.costos.editar` y
-  proyecto abierto. Comprobante: uno, PDF o imagen ≤ 10 MB.
-- **Pagos** (`?panel=pago&pago=<id|nuevo>`, el panel del pago de la unidad): confirmar y anular con `logistica.pagos.confirmar`; editar y
-  eliminar sólo sin confirmar; confirmado o sin permiso, **«Pago»** en sólo lectura.
+- **Compras** (`?pestana=compras`): arriba «Registrar compra» y, a la derecha, lo **comprado** y el **margen** por moneda tal como los da la
+  base; margen nulo: «Sin margen · faltan precios» (el detalle, en su `title`), nunca 0. Tabla desde 768 px (Fecha de compra —pegada—, Repuesto,
+  Proveedor, Monto, Comprobante —ícono que abre la vista previa; «—» sin archivo—, Notas en una línea, «⋯»), cebra; debajo, una tarjeta por
+  compra del mismo alto. Tope 200 + 1, sin total. Sin compras: el vacío con su botón a quien puede. Escribir pide `repuestos.costos.editar` y
+  proyecto abierto; cerrado, sólo lectura.
+  - **Panel** (`?panel=compra&compra=<id|nueva>`): monto y moneda arriba, Fecha y Proveedor, «Qué se compró» (el **Repuesto** se elige de una lista
+    con buscador: escribir filtra, ↑ ↓ marcan, Enter elige; «Sin repuesto» va primero), Notas y la zona del comprobante (uno, PDF o imagen
+    ≤ 10 MB). Pie: «Registrar compra» o «Guardar» y «Cancelar». `PT409`: «Recargar» conserva lo escrito.
+- **Pagos** (`?pestana=pagos`): arriba «Registrar pago» (apagado con su motivo). Tabla desde 768 px (Fecha —pegada—, Concepto, Método, Monto,
+  Estado, Comprobante, «⋯»), cebra; debajo, una tarjeta por pago del mismo alto. Estado: insignia «Sin confirmar» o «Confirmado» (quién y cuándo,
+  en su `title`); un pago anulado deja la lista (la base lo guarda con su motivo en la actividad). El «⋯» ofrece confirmar y anular con
+  `logistica.pagos.confirmar`, y editar y eliminar sólo sin confirmar.
+  - **Panel** (`?panel=pago&pago=<id|nuevo>`, el del pago de la unidad): monto y moneda arriba, Fecha y Concepto, comprobante y «Más datos»;
+    confirmado o sin permiso, **«Pago»** en sólo lectura con «Anular pago».
 
 ### Equipo y roles (estados propios)
 

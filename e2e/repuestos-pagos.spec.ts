@@ -1,6 +1,8 @@
 import { expect, test } from './soporte/prueba'
 import { CONTRASENA, entrar } from './soporte/alta'
 import { borrarPersonasDePrueba, correoDePrueba, crearDuenaDePrueba } from './soporte/base'
+import { lugarDe } from './soporte/compras-y-pagos'
+import { capturar } from './soporte/recorrido'
 import { sql } from './soporte/sql'
 
 // La pestaña «Pagos» de `/repuestos/[id]` (8.13-5): la dueña registra el pago del cliente en el Drawer; la fila queda en la base con el proyecto y el monto en base; al
@@ -15,6 +17,7 @@ const formato = (n: number) =>
 
 let etiqueta = ''
 let duena = ''
+let proyecto = ''
 const limpiar = () => {
   if (etiqueta !== '') {
     sql(`delete from repuestos_proyectos where vehiculo_etiqueta = '${etiqueta}'`)
@@ -44,7 +47,7 @@ test('E2E la pestaña «Pagos» registra, confirma y anula el pago del cliente; 
   await nuevo.getByLabel('Vehículo', { exact: true }).fill(etiqueta)
   await nuevo.getByRole('button', { name: 'Crear proyecto' }).click()
   await expect(page).toHaveURL(/\/repuestos\/[0-9a-f-]{36}$/)
-  const proyecto = new URL(page.url()).pathname.split('/').pop() ?? ''
+  proyecto = new URL(page.url()).pathname.split('/').pop() ?? ''
 
   await page.getByRole('tab', { name: 'Pagos', exact: true }).click()
   await expect(page).toHaveURL(/[?&]pestana=pagos/)
@@ -59,7 +62,7 @@ test('E2E la pestaña «Pagos» registra, confirma y anula el pago del cliente; 
   await expect(formulario).toBeHidden()
   await expect(page.getByText('Pago registrado.')).toBeVisible()
 
-  const lista = page.getByRole('list', { name: 'Pagos del proyecto' })
+  const lista = lugarDe(page, 'Pagos del proyecto')
   await expect(lista.getByText('Anticipo del cliente')).toBeVisible()
   await expect(lista.getByText('Sin confirmar')).toBeVisible()
   await page.reload()
@@ -76,7 +79,10 @@ test('E2E la pestaña «Pagos» registra, confirma y anula el pago del cliente; 
   await expect(confirmar).toContainText('se anula con un motivo')
   await confirmar.getByRole('button', { name: 'Confirmar pago' }).click()
   await expect(confirmar).toBeHidden()
-  await expect(lista.getByText(/Confirmado por Rita Pagos/)).toBeVisible()
+  // La insignia dice «Confirmado»; quién y cuándo, en su `title`.
+  const insignia = lista.getByText('Confirmado', { exact: true })
+  await expect(insignia).toBeVisible()
+  await expect(insignia).toHaveAttribute('title', /Confirmado por Rita Pagos/)
   await page.getByRole('button', { name: /Más acciones de pago Anticipo del cliente/ }).click()
   await expect(page.getByRole('menuitem', { name: 'Confirmar pago' })).toHaveCount(0)
   await expect(page.getByRole('menuitem', { name: 'Editar' })).toHaveCount(0)
@@ -102,4 +108,49 @@ test('E2E la pestaña «Pagos» registra, confirma y anula el pago del cliente; 
   await expect(
     page.getByText('El proyecto está cerrado: reábrelo para registrar pagos.'),
   ).toBeVisible()
+})
+
+// @sin-celular: la tabla con sus columnas es de escritorio; el celular dibuja una tarjeta por pago (cubierta en la prueba de arriba).
+test('E2E la tabla de pagos: columnas en orden, confirmar desde el «⋯» y la insignia del estado', async ({
+  page,
+}, info) => {
+  sql(`update repuestos_proyectos set cerrado_en = null where id = '${proyecto}'`)
+  await entrar(page, duena, { fresco: true })
+  await page.goto(`/repuestos/${proyecto}?pestana=pagos`)
+  await page.getByRole('button', { name: 'Registrar pago' }).click()
+  const formulario = page.getByRole('dialog', { name: 'Registrar pago' })
+  await formulario.getByLabel('Concepto').fill('Saldo del cliente')
+  await formulario.getByLabel('Método').fill('Transferencia')
+  await formulario.getByLabel('Monto').fill(formato(80))
+  await capturar(page, info, 'pagos-panel')
+  await formulario.getByRole('button', { name: 'Registrar pago' }).click()
+  await expect(formulario).toBeHidden()
+
+  const tabla = page.getByRole('table', { name: 'Pagos del proyecto', exact: true })
+  await expect(tabla.getByRole('columnheader')).toHaveText([
+    'Fecha',
+    'Concepto',
+    'Método',
+    'Monto',
+    'Estado',
+    'Comprobante',
+    'Acciones',
+  ])
+  const fila = tabla.getByRole('row').filter({ hasText: 'Saldo del cliente' })
+  await expect(fila).toContainText('Transferencia')
+  await expect(fila).toContainText(formato(80))
+  await expect(fila.getByText('Sin confirmar', { exact: true })).toBeVisible()
+  await expect(fila.getByText('—')).toBeVisible()
+
+  await fila.getByRole('button', { name: /^Más acciones de / }).click()
+  await page.getByRole('menuitem', { name: 'Confirmar pago' }).click()
+  await page
+    .getByRole('dialog', { name: 'Confirmar el pago «Saldo del cliente»' })
+    .getByRole('button', { name: 'Confirmar pago' })
+    .click()
+  const insignia = fila.getByText('Confirmado', { exact: true })
+  await expect(insignia).toBeVisible()
+  await expect(insignia).toHaveAttribute('title', /Confirmado por Rita Pagos/)
+  await expect(fila.getByText('Sin confirmar')).toHaveCount(0)
+  await capturar(page, info, 'pagos-tabla')
 })

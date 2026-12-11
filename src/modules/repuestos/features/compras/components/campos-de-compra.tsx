@@ -4,7 +4,6 @@ import { Badge } from '@/shared/ui/badge'
 import { Campo } from '@/shared/ui/campo'
 import { CampoDeMonto } from '@/shared/ui/campo-de-monto'
 import { CampoDeNotas } from '@/shared/ui/campo-de-notas'
-import { CampoSeleccion } from '@/shared/ui/campo-seleccion'
 import { GrupoDeCampos } from '@/shared/ui/grupo-de-campos'
 import { Monto } from '@/shared/ui/monto'
 import { useRegional } from '@/shared/ui/regional'
@@ -12,6 +11,7 @@ import type { FilaDeCompra } from '../../../entities/compras/compra'
 import type { BorradorDeCompra } from '../../../entities/compras/formulario'
 import type { useFormularioDeCompra } from '../hooks/use-formulario-de-compra'
 import { CampoDeComprobante } from './campo-de-comprobante'
+import { ElegirRepuesto } from './elegir-repuesto'
 
 // Lo que el formulario ofrece para elegir: los ítems vivos de la hoja que ya leyó la página y las monedas activas (D4, D5).
 export type ItemParaCompra = { id: string; descripcion: string }
@@ -25,19 +25,15 @@ type Props = {
   formulario: ReturnType<typeof useFormularioDeCompra>
 }
 
-// Un ítem de la compra que ya no está en la hoja se suma con su descripción, para no perderlo al editar (D4).
-function opcionesDeItem(items: readonly ItemParaCompra[], original: FilaDeCompra | null) {
-  const opciones = [
-    { valor: '', etiqueta: 'Sin ítem' },
-    ...items.map((i) => ({ valor: i.id, etiqueta: i.descripcion })),
-  ]
+// El repuesto de la compra que ya no está en la hoja se suma con su descripción, para no perderlo al editar (D4).
+function repuestosDe(items: readonly ItemParaCompra[], original: FilaDeCompra | null) {
   if (original?.itemId && !items.some((i) => i.id === original.itemId)) {
-    opciones.push({
-      valor: original.itemId,
-      etiqueta: original.itemDescripcion ?? 'Ítem eliminado',
-    })
+    return [
+      ...items,
+      { id: original.itemId, descripcion: original.itemDescripcion ?? 'Ítem eliminado' },
+    ]
   }
-  return opciones
+  return items
 }
 
 // La moneda de la compra que se edita, aunque ya no esté activa: si no se cambia, no viaja y la base conserva la tasa (D5).
@@ -90,7 +86,7 @@ function PieDelMonto({ original, moneda }: { original: FilaDeCompra | null; mone
   return `La base guarda el equivalente en ${monedaBase} con el tipo de cambio por defecto.`
 }
 
-// Los campos de una compra, de lo principal a lo secundario y todo a la vista: arriba el monto con su moneda (y su estado), la fecha y el proveedor; luego «Qué se compró» (el ítem), «Notas» y «Comprobante de
+// Los campos de una compra, de lo principal a lo secundario y todo a la vista: arriba el monto con su moneda (y su estado), la fecha y el proveedor; luego «Qué se compró» (el repuesto, de una lista con buscador), «Notas» y «Comprobante de
 // la compra» (la zona del archivo). Sin tipo de cambio: lo pone la base al guardar. Un solo nivel de grupos, ninguno plegado.
 export function CamposDeCompra({ proyectoId, original, items, monedas, formulario: f }: Props) {
   return (
@@ -119,13 +115,13 @@ export function CamposDeCompra({ proyectoId, original, items, monedas, formulari
         </div>
       </div>
       <GrupoDeCampos titulo="Qué se compró">
-        <CampoSeleccion
+        <ElegirRepuesto
           nombre="compra-item"
-          etiqueta="Ítem"
-          opciones={opcionesDeItem(items, original)}
-          value={f.valores.itemId}
-          onChange={(evento) => {
-            f.escribir({ itemId: evento.target.value })
+          etiqueta="Repuesto"
+          valor={f.valores.itemId}
+          repuestos={repuestosDe(items, original)}
+          alElegir={(itemId) => {
+            f.escribir({ itemId })
           }}
           error={f.errores['itemId']}
           disabled={f.enCurso}
