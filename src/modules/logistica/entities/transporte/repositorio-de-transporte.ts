@@ -3,9 +3,11 @@
 import type { ResultadoDeAccion } from '@/shared/lib/enviar-accion'
 import type { CambiosDeTransporte } from './transporte'
 
+// La unidad cuyo transporte se guarda: un vehículo o un ítem de repuesto.
+export type UnidadDelTransporte = { tipo: 'vehiculo' | 'repuesto'; id: string }
+
 export type PedidoDeTransporte = {
-  // El vehículo (el repuesto llega con 8.13).
-  vehiculoId: string
+  unidad: UnidadDelTransporte
   // La versión leída; nula = crear (si ya existía, la base dice `PT409`).
   actualizadoEnEsperado: string | null
   // Las versiones del embarque y del contenedor en que iba al leer (nulas si no iba en uno): un cambio de lo del embarque o del booking de un contenedor los escribe

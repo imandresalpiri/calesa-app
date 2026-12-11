@@ -34,8 +34,8 @@ export const transporteSupabase: RepositorioDeTransporte = {
   guardar: async (p) => {
     const supabase = await createClient()
     const { data, error } = await supabase.rpc('transporte_guardar', {
-      p_vehiculo: p.vehiculoId,
-      p_repuesto: nuloParaLaBase(null),
+      p_vehiculo: nuloParaLaBase(p.unidad.tipo === 'vehiculo' ? p.unidad.id : null),
+      p_repuesto: nuloParaLaBase(p.unidad.tipo === 'repuesto' ? p.unidad.id : null),
       p_actualizado_en_esperado: nuloParaLaBase(p.actualizadoEnEsperado),
       p_embarque_esperado: nuloParaLaBase(p.embarqueEsperado),
       p_contenedor_esperado: nuloParaLaBase(p.contenedorEsperado),

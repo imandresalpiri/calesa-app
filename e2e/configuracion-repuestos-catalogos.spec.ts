@@ -60,7 +60,14 @@ test('quien configura repuestos entra al flujo y a los cuatro catálogos', async
     'aria-selected',
     'true',
   )
-  for (const catalogo of ['Tipo de pieza', 'Condición', 'Vía de transporte', 'País de origen']) {
+  for (const catalogo of [
+    'Tipo de pieza',
+    'Condición',
+    'Vía de transporte',
+    'País de origen',
+    'Taller de destino',
+    'Bodega',
+  ]) {
     await expect(page.getByRole('heading', { name: catalogo, level: 2 })).toBeVisible()
   }
   // Un enlace al cotizador abre el modal que pide.
