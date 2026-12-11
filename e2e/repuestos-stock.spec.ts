@@ -1,7 +1,9 @@
+import type { Page } from '@playwright/test'
 import { expect, test } from './soporte/prueba'
 import { CONTRASENA, entrar } from './soporte/alta'
 import { borrarPersonasDePrueba, correoDePrueba, crearDuenaDePrueba } from './soporte/base'
 import { accionDelItem, agregarItems, tarjetaDe } from './soporte/repuestos-tarjetas'
+import { esMovil } from './soporte/inventario'
 import { sql } from './soporte/sql'
 import { abrirVistaYOpciones } from './soporte/vista-y-opciones'
 
@@ -153,4 +155,95 @@ test('en la vista «Stock»: reasignar 1 a otro proyecto y vender suelto lo que 
       `select i.stock_cantidad || ':' || m.cantidad from repuestos_items i join repuestos_stock_movimientos m on m.item_id = i.id and m.motivo = 'vendido' where i.proyecto_id = '${proyecto}'`,
     ).trim(),
   ).toBe('0:-1')
+})
+
+// La vista «Stock» como tabla clara de lo que hay en bodega (T931): sus columnas en el orden de la hoja, «Más de 30 días», reasignar desde la fila y, en el celular, tarjetas del
+// mismo alto. Los ítems se siembran en el proyecto externo de arriba, con una fase del flujo de «Sin vehículo» y uno con 45 días en stock.
+const VIEJO = 'Tablero de mando e2e'
+const NUEVO = 'Espejo lateral e2e'
+const LISTA = '/repuestos?vista=stock&origen=sin-vehiculo'
+const visible = (page: Page, texto: string) => page.getByText(texto).filter({ visible: true })
+
+test('el stock de la hoja: lo que dice cada fila y sus columnas en orden', async ({ page }) => {
+  const fase = sql(
+    `select f.id from fases f join repuestos_proyectos p on p.flujo_id = f.flujo_id where p.id = '${proyecto}' order by f.orden limit 1`,
+  ).trim()
+  const faseSql = fase === '' ? 'null' : `'${fase}'`
+  sql(
+    `insert into repuestos_items (proyecto_id, descripcion, cantidad, stock_cantidad, en_stock_desde, notas, fase_id)
+       values ('${proyecto}', '${VIEJO}', 3, 3, now() - interval '45 days', 'vender', ${faseSql}),
+              ('${proyecto}', '${NUEVO}', 1, 1, now(), null, null)`,
+  )
+  await entrar(page, duena)
+  await page.goto(LISTA)
+  const fila = page.locator('tr, li').filter({ hasText: VIEJO })
+  await expect(fila).toBeVisible()
+  await expect(fila).toContainText('vender')
+  if (esMovil(page)) {
+    await expect(fila).toContainText('hace 45 días')
+    await expect(fila.getByText('En stock: 3')).toBeVisible()
+    return
+  }
+  await expect(fila.getByRole('cell').nth(2)).toHaveAttribute('title', 'hace 45 días')
+  await expect(page.getByRole('columnheader')).toHaveText([
+    'Repuesto',
+    'En stock',
+    'Desde',
+    'Vehículo y VIN de origen',
+    'Cliente de origen',
+    'Precio',
+    'Dónde está',
+    'Observaciones',
+    'Acciones',
+  ])
+})
+
+test('«Más de 30 días» deja lo viejo, y «Quitar filtros» lo devuelve todo', async ({ page }) => {
+  await entrar(page, duena)
+  await page.goto(`${LISTA}&antiguedad=mas-de-30`)
+  await expect(visible(page, VIEJO)).toBeVisible()
+  await expect(page.getByText(NUEVO)).toHaveCount(0)
+
+  await page.goto(`${LISTA}&antiguedad=mas-de-30&q=zzzzqqqq`)
+  await expect(page.getByText(VIEJO)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Quitar filtros' }).click()
+  await expect(visible(page, NUEVO)).toBeVisible()
+  await expect(visible(page, VIEJO)).toBeVisible()
+})
+
+test('reasignar desde la fila: el botón de escritorio o el «⋯» del celular', async ({ page }) => {
+  await entrar(page, duena)
+  await page.goto(LISTA)
+  const fila = page.locator('tr, li').filter({ hasText: VIEJO })
+  await expect(fila).toBeVisible()
+  if (esMovil(page)) {
+    await fila.getByRole('button', { name: `Más acciones de ${VIEJO}` }).click()
+    await page.getByRole('menuitem', { name: 'Reasignar a un proyecto' }).click()
+  } else {
+    await fila.hover()
+    await fila.getByRole('button', { name: `Reasignar ${VIEJO} a un proyecto` }).click()
+  }
+  const reasignar = page.getByRole('dialog', { name: `Reasignar «${VIEJO}»` })
+  await reasignar.getByLabel('Proyecto destino').fill(destino)
+  await reasignar.getByRole('option', { name: new RegExp(destino) }).click()
+  await reasignar.getByLabel('Cantidad').fill('1')
+  await reasignar.getByRole('button', { name: 'Reasignar' }).click()
+  await expect(reasignar).toBeHidden()
+  await expect(fila.getByText(/^(En stock: )?2$/)).toBeVisible()
+})
+
+test('en el celular las tarjetas del stock tienen el mismo alto', async ({ page }) => {
+  test.skip(!esMovil(page), 'Las tarjetas por defecto son del celular.')
+  await entrar(page, duena)
+  await page.goto(LISTA)
+  const tarjetas = page
+    .locator('li')
+    .filter({ hasText: /e2e/ })
+    .filter({ has: page.getByRole('button', { name: /Más acciones de/ }) })
+  await expect(tarjetas).toHaveCount(2)
+  const altos = await Promise.all(
+    [0, 1].map(async (n) => (await tarjetas.nth(n).boundingBox())?.height ?? 0),
+  )
+  expect(altos[0]).toBeGreaterThan(0)
+  expect(altos[0]).toBe(altos[1])
 })

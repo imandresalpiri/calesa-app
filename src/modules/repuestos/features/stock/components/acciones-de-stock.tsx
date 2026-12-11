@@ -1,5 +1,6 @@
 'use client'
 
+import { pedidoDe } from '@/shared/lib/acciones-del-aviso'
 import type { AccionDeMenu } from '@/shared/ui/lista'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import { useRevisionAlAbrir } from '@/shared/ui/use-revision-al-abrir'
@@ -96,14 +97,34 @@ export function AccionesDeStock({ url, filas, campoDeProyecto }: Props) {
   )
 }
 
-/** El «⋯» de una fila (D6), en su orden; cada línea abre su panel cuando el menú terminó de cerrarse. */
-export function menuDeStock(fila: FilaDeStock, url: AccionesDeStockPorUrl): AccionDeMenu[] {
-  return [
+type Permiso = {
+  // `repuestos.editar` (vale con el proyecto de origen cerrado, D3 de 8.10-1).
+  puedeEditar: boolean
+  // Sin red las acciones quedan apagadas: cada una abre un panel que escribe.
+  enLinea: boolean
+}
+
+// Sin permiso, el «⋯» sigue y dice por qué no hay acciones; sin red, las apaga y lo dice.
+function motivoDeLaFila({ puedeEditar, enLinea }: Permiso): string | null {
+  if (!puedeEditar) return pedidoDe('mover el stock')
+  return enLinea ? null : 'Sin conexión: vuelve a intentarlo cuando vuelva la red.'
+}
+
+/** Las líneas del «⋯» de una fila (D6), en su orden; cada una abre su panel cuando el menú terminó de cerrarse. */
+export function menuDeStock(
+  fila: FilaDeStock,
+  url: AccionesDeStockPorUrl,
+  permiso: Permiso,
+): AccionDeMenu[] {
+  const motivo = motivoDeLaFila(permiso)
+  const deshabilitada = motivo !== null
+  const lineas: AccionDeMenu[] = [
     {
       tipo: 'accion',
       clave: 'reasignar',
       etiqueta: 'Reasignar a un proyecto',
       despuesDeCerrar: true,
+      deshabilitada,
       alElegir: () => {
         url.reasignar.abrir(fila.id)
       },
@@ -113,6 +134,7 @@ export function menuDeStock(fila: FilaDeStock, url: AccionesDeStockPorUrl): Acci
       clave: 'vender',
       etiqueta: TEXTO_DEL_MOTIVO.vendido,
       despuesDeCerrar: true,
+      deshabilitada,
       alElegir: () => {
         url.vender.abrir(fila.id)
       },
@@ -122,9 +144,11 @@ export function menuDeStock(fila: FilaDeStock, url: AccionesDeStockPorUrl): Acci
       clave: 'devolver',
       etiqueta: TEXTO_DEL_MOTIVO.devuelto,
       despuesDeCerrar: true,
+      deshabilitada,
       alElegir: () => {
         url.devolver.abrir(fila.id)
       },
     },
   ]
+  return motivo === null ? lineas : [...lineas, { tipo: 'nota', clave: 'motivo', texto: motivo }]
 }

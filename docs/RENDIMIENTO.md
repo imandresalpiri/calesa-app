@@ -341,7 +341,8 @@ la vez, 250 ms entre teclas.
 
 - `repuestos_proyectos_listar()`: cursor `numero` por `repuestos_proyectos_flujo_idx`, 50 (máx. 100) + 1; ítems ≤ 201; «Ordenar», ≤ 2
   llamadas. **Límite sin assert:** un texto sin coincidencias recorre el flujo.
-- `repuestos_stock_listar()`: `repuestos_items_en_stock_idx`, 50 (máx. 100) + 1; **crece con el stock de otros flujos**. Movimientos de un
+- `repuestos_stock_listar()`: `repuestos_items_en_stock_idx`, 50 (máx. 100) + 1; «Dónde está» y «Más de 30 días» se acotan sobre lo que el índice
+  ya trae (`fase_id`, y `en_stock_desde < p_antes_de` como arranque del cursor); **crece con el stock de otros flujos**. La búsqueda mira sólo la página. Movimientos de un
   ítem: hasta `TOPE_DE_LO_CARGADO`, sin «Ir a una fecha».
 - Alta: un `vehiculos_inventario()` por origen.
 - Compras de un proyecto 200 + 1; `repuestos_pendientes_de_vehiculo()` 50 (máx. 200) + 1. Cadena: una consulta por fase (≤ 30) **de

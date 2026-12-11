@@ -9,7 +9,7 @@ export type { Perspectiva, RolParaVerComo } from './entities/perspectiva'
 export { VistasGuardadas } from './features/vistas/components/vistas-guardadas'
 export type { ParamsDeVista, VistaGuardada } from './entities/vista'
 
-// Las preferencias de la persona que se guardan desde otra pantalla (`tablero.widgets`, `vehiculos.vista`, `cotizaciones.vista`, `embarques.vista`, `leads.vista`, `cotizaciones.agrupar`, `leads.embudo_de_la_ficha`, `logistica.ultimo_origen`, `repuestos.ultimo_origen`, `compartir.vista`): la acción valida con `esquemaPreferencia` y escribe sólo en la fila de quien
+// Las preferencias de la persona que se guardan desde otra pantalla (`tablero.widgets`, `vehiculos.vista`, `cotizaciones.vista`, `embarques.vista`, `repuestos.stock_vista`, `leads.vista`, `cotizaciones.agrupar`, `leads.embudo_de_la_ficha`, `logistica.ultimo_origen`, `repuestos.ultimo_origen`, `compartir.vista`): la acción valida con `esquemaPreferencia` y escribe sólo en la fila de quien
 // actúa (la RLS lo repite); aquí sólo se reexporta, como `completarRecordatorio` en `leads/client.ts`.
 export { guardarPreferencia } from './features/perfil/actions/guardar-preferencia'
 // Los bloques de Inicio de quien actúa (`inicio.bloques`): redibuja `/` con lo guardado.
@@ -23,6 +23,7 @@ export {
   CLAVE_DE_VISTA_DE_COTIZACIONES,
   CLAVE_DE_VISTA_DE_EMBARQUES,
   CLAVE_DE_VISTA_DE_LEADS,
+  CLAVE_DE_VISTA_DE_STOCK,
   CLAVE_DE_VISTA_DE_VEHICULOS,
   CLAVE_DEL_ULTIMO_ORIGEN_DE_LOGISTICA,
   CLAVE_DEL_ULTIMO_ORIGEN_DE_REPUESTOS,

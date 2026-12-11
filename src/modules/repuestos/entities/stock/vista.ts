@@ -30,3 +30,33 @@ export function vehiculoDelStock(
   if (fila.vehiculoId !== null) return fila.vehiculoTitulo ?? 'Vehículo que no puedes ver'
   return fila.vehiculoEtiqueta ? `Externo · ${fila.vehiculoEtiqueta}` : 'Externo'
 }
+
+export const CLIENTE_DEL_STOCK_QUE_NO_PUEDES_VER = 'Cliente que no puedes ver'
+export const VEHICULO_DEL_STOCK_QUE_NO_PUEDES_VER = 'Vehículo que no puedes ver'
+export const SIN_FASE_EN_EL_STOCK = 'Sin fase'
+
+/** El cliente de origen: el nombre, «Cliente que no puedes ver» si hay un lead que quien mira no ve, o nulo sin cliente. */
+export function clienteDelStock(
+  fila: Pick<FilaDeStock, 'clienteNombre' | 'clienteOculto'>,
+): string | null {
+  if (fila.clienteOculto) return CLIENTE_DEL_STOCK_QUE_NO_PUEDES_VER
+  const nombre = fila.clienteNombre?.trim() ?? ''
+  return nombre === '' ? null : nombre
+}
+
+/** Debajo del repuesto, chico: su tipo y su condición («Bomba de agua» · «Usado»). */
+export function tipoYCondicionDelStock(
+  fila: Pick<FilaDeStock, 'tipoPieza' | 'condicion'>,
+): string | null {
+  const partes = [fila.tipoPieza, fila.condicion].filter((p): p is string => !!p && p !== '')
+  return partes.length === 0 ? null : partes.join(' · ')
+}
+
+const MS_POR_DIA = 86_400_000
+
+/** «hoy», «hace 1 día», «hace N días»: cuánto lleva en stock, por días corridos (el instante `ahora` lo da el servidor). */
+export function haceCuantoEnStock(desde: string, ahora: string): string {
+  const dias = Math.max(0, Math.floor((Date.parse(ahora) - Date.parse(desde)) / MS_POR_DIA))
+  if (dias === 0) return 'hoy'
+  return dias === 1 ? 'hace 1 día' : `hace ${String(dias)} días`
+}

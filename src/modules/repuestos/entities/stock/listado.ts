@@ -19,6 +19,17 @@ const FILA_DE_LA_BASE = z.object({
   vehiculo_id: z.guid().nullable(),
   vehiculo_titulo: z.string().nullable(),
   vehiculo_etiqueta: z.string().nullable(),
+  vehiculo_vin: z.string().nullable(),
+  cliente_nombre: z.string().nullable(),
+  cliente_oculto: z.boolean(),
+  precio_cliente: z.number().nullable(),
+  moneda: z.string().nullable(),
+  fase_id: z.guid().nullable(),
+  fase_nombre: z.string().nullable(),
+  fase_color: z.string().nullable(),
+  tipo_pieza: z.string().nullable(),
+  condicion: z.string().nullable(),
+  notas: z.string().nullable(),
 })
 
 export type FilaDeStock = {
@@ -32,6 +43,22 @@ export type FilaDeStock = {
   vehiculoId: string | null
   vehiculoTitulo: string | null
   vehiculoEtiqueta: string | null
+  // El VIN del vehículo (sólo si quien mira lo ve) o el escrito de un proyecto externo.
+  vehiculoVin: string | null
+  // El cliente del proyecto: el lead (si quien mira lo ve) o el nombre escrito; nulo sin cliente o con `clienteOculto`.
+  clienteNombre: string | null
+  clienteOculto: boolean
+  // El precio al cliente (nunca un costo) y su moneda.
+  precioCliente: number | null
+  moneda: string | null
+  // Dónde está: la fase del ítem (nula: sin fase).
+  faseId: string | null
+  faseNombre: string | null
+  faseColor: string | null
+  tipoPieza: string | null
+  condicion: string | null
+  // Las observaciones del ítem (hasta 300 caracteres: la base corta).
+  notas: string | null
 }
 
 export type PaginaDeStock = { filas: FilaDeStock[]; siguiente: string | null }
@@ -52,6 +79,17 @@ export function filaDeStockDesde(fila: unknown): FilaDeStock | null {
     vehiculoId: f.vehiculo_id,
     vehiculoTitulo: f.vehiculo_titulo,
     vehiculoEtiqueta: f.vehiculo_etiqueta,
+    vehiculoVin: f.vehiculo_vin,
+    clienteNombre: f.cliente_nombre,
+    clienteOculto: f.cliente_oculto,
+    precioCliente: f.precio_cliente,
+    moneda: f.moneda,
+    faseId: f.fase_id,
+    faseNombre: f.fase_nombre,
+    faseColor: f.fase_color,
+    tipoPieza: f.tipo_pieza,
+    condicion: f.condicion,
+    notas: f.notas,
   }
 }
 
