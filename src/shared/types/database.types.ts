@@ -12316,6 +12316,18 @@ export type Database = {
         Returns: Json
       }
       declaracion_leer: { Args: { p_id: string }; Returns: Json }
+      declaracion_vehiculos_para_elegir: {
+        Args: {
+          p_buscar?: string
+          p_declaracion: string
+          p_desde?: string
+          p_id?: string
+          p_origen: string
+          p_solo_sin_declaracion?: boolean
+          p_tope?: number
+        }
+        Returns: Json
+      }
       declaracion_vehiculos_poner: {
         Args: {
           p_actualizado_en_esperado: string

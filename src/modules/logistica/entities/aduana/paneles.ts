@@ -1,9 +1,11 @@
 // Los paneles de `/logistica/aduana` en la URL (6.09): `?declaracion=<id>` abre el resumen; `?panel=nueva-declaracion` y `?panel=editar-declaracion&declaracion=<id>` el formulario, y
-// `?panel=canal&declaracion=<id>` la confirmación de asignar el canal. 6.09-1 sólo abre el resumen; los otros los usa 6.09-2. Un solo `declaracion` para el resumen y el formulario: son
+// `?panel=canal&declaracion=<id>` la confirmación de asignar el canal y `?panel=agregar-vehiculos&declaracion=<id>` el paso de agregar vehículos, sobre el mismo resumen. Un solo `declaracion` para el resumen y el formulario: son
 // dos usos de la misma clave y no conviven (D8).
 export const PANEL_NUEVA_DECLARACION = 'nueva-declaracion'
 export const PANEL_EDITAR_DECLARACION = 'editar-declaracion'
 export const PANEL_CANAL = 'canal'
+// El paso «Agregar vehículos», dentro del mismo panel del resumen.
+export const PANEL_AGREGAR_VEHICULOS = 'agregar-vehiculos'
 export const CLAVE_DE_DECLARACION = 'declaracion'
 export const CLAVE_DE_RESUMEN = CLAVE_DE_DECLARACION
 export const DECLARACION_NUEVA = 'nueva'

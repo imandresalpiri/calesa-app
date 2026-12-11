@@ -431,6 +431,47 @@ end $$;
 grant execute on all functions in schema pg_temp to authenticated;
 select pg_temp.entidades();
 
+-- «Agregar vehículos» de una declaración (`declaracion_vehiculos_para_elegir`, como quien la llama, con RLS): las fases 3 (120.000) y 4 permiten aduana y 16.000
+-- vehículos de la fase 4 ya están en 2.000 declaraciones. Sin buscar, la primera página, una profunda y con los ya declarados; buscando, un texto raro, uno común y
+-- uno que no está (recorre el origen entero, como la búsqueda del inventario).
+set local session_replication_role = replica;
+update public.fases set permite_aduana = true where id in (select id from _f where i in (3, 4));
+create temp table _decl as
+select row_number() over (order by v.id) - 1 as g, v.id as vehiculo
+  from public.vehiculos v where v.origen_id = (select id from _o) and v.fase_id = (select id from _f where i = 4) and v.eliminado_en is null and v.situacion <> 'no_ganada'
+ order by v.id limit 16000;
+create temp table _decl_ids as select k, gen_random_uuid() as id from generate_series(0, 1999) k;
+insert into public.declaraciones_aduana (id, numero, creado_por) select id, 'MED-' || k, (select id from _p where clave = 'duena') from _decl_ids;
+insert into public.declaraciones_vehiculos (declaracion_id, vehiculo_id) select i.id, d.vehiculo from _decl d join _decl_ids i on i.k = d.g / 8;
+set local session_replication_role = origin;
+analyze public.declaraciones_aduana;
+analyze public.declaraciones_vehiculos;
+create function pg_temp.para_declarar() returns void language plpgsql as $$
+declare
+  o uuid := (select id from _o); d uuid := (select id from _decl_ids where k = 0); v_desde timestamptz; v_id uuid; q text; v_caso text; v_quien text; v_ms numeric;
+begin
+  select v.fase_desde, v.id into v_desde, v_id from public.vehiculos v
+   where v.origen_id = o and v.fase_id = (select id from _f where i = 3) and v.situacion <> 'no_ganada' and v.eliminado_en is null
+   order by v.fase_desde desc, v.id desc offset 60000 limit 1;
+  foreach v_caso in array array['la primera página', 'con cursor profundo', 'también los ya declarados', 'buscando uno raro', 'buscando algo común', 'buscando lo que no está'] loop
+    q := format('select public.declaracion_vehiculos_para_elegir(%L, %L, %s)', d, o,
+           case v_caso
+             when 'la primera página' then 'null, true'
+             when 'con cursor profundo' then format('null, true, %L, %L', v_desde, v_id)
+             when 'también los ya declarados' then 'null, false'
+             when 'buscando uno raro' then quote_literal('logística 150001') || ', true'
+             when 'buscando algo común' then quote_literal('Medir') || ', true'
+             else quote_literal('zzz que no está') || ', true' end);
+    -- Sin buscar y lo común, una página (≤ 50 ms, medido ≈ 3 ms); lo raro y lo ausente recorren el origen (≤ 600 ms, medido 130–350).
+    v_ms := case when v_caso in ('buscando uno raro', 'buscando lo que no está') then 600 else 50 end;
+    foreach v_quien in array array['duena', 'ana'] loop
+      perform pg_temp.m('para declarar · ' || v_caso, 'authenticated', v_quien, q, v_ms, null, 12288);
+    end loop;
+  end loop;
+end $$;
+grant execute on all functions in schema pg_temp to authenticated;
+select pg_temp.para_declarar();
+
 -- ---------------------------------------------------------------------------------------------------------------------------------
 -- Lo medido, y lo que no se cumplió
 -- ---------------------------------------------------------------------------------------------------------------------------------

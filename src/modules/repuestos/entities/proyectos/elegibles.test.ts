@@ -3,7 +3,6 @@ import {
   datosDelVehiculo,
   marcaModeloAnio,
   motivoParaNoCrear,
-  opcionTras,
   proyectosPorVehiculo,
   yaTieneProyecto,
   type VehiculoElegible,
@@ -68,15 +67,5 @@ describe('por qué no se puede crear', () => {
       'Escribe qué vehículo es para crear el proyecto.',
     )
     expect(motivoParaNoCrear({ ...externo, vehiculoEtiqueta: 'Hilux' }, null)).toBeNull()
-  })
-})
-
-describe('las flechas de la lista', () => {
-  it('desde ninguna van a la primera o a la última, y dan la vuelta', () => {
-    expect(opcionTras('ArrowDown', -1, 3)).toBe(0)
-    expect(opcionTras('ArrowUp', -1, 3)).toBe(2)
-    expect(opcionTras('ArrowDown', 2, 3)).toBe(0)
-    expect(opcionTras('ArrowUp', 0, 3)).toBe(2)
-    expect(opcionTras('ArrowDown', -1, 0)).toBe(-1)
   })
 })

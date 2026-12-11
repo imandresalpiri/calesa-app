@@ -257,6 +257,7 @@ describe('sembrar: la hoja y el resumen', () => {
         seguimientos: 29,
         recordatorios: 4,
         vehiculos: nada,
+        portadas: 0,
         cotizaciones: {
           creados: 0,
           yaEstaban: 0,

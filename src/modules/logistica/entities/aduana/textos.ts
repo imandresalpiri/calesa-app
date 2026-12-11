@@ -6,6 +6,9 @@ import type { VehiculoNombrado } from './declaracion'
 export const QUE_ES_LA_DECLARACION =
   'Una declaración es el trámite de aduana de uno o varios vehículos.'
 
+// La línea de la cabecera del panel de una declaración.
+export const EL_TRAMITE_DE_ESTOS = 'El trámite de aduana de estos vehículos.'
+
 // Lo que queda sin nombrar se dice hasta «100+»: la fila no es un total exacto (la base cuenta hasta 201).
 const TOPE_DEL_RESTO = 100
 

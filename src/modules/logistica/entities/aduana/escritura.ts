@@ -198,16 +198,5 @@ export function cambiosDeDeclaracion(
   return Object.keys(cambios).length === 0 ? null : cambios
 }
 
-// La composición (D5): lo que se agrega y lo que se quita se acumulan en pantalla y salen en un solo envío.
+// La composición (D5): lo que se agrega y lo que se quita sale en un solo envío (`declaracion_vehiculos_poner`).
 export type CambiosDeVehiculos = { agregar: string[]; quitar: string[] }
-
-/** Por qué no se puede guardar la composición (nada que guardar, o más de 200 entre las dos listas); nulo si se puede. */
-export function motivoParaNoGuardarVehiculos(cambios: CambiosDeVehiculos): string | null {
-  if (cambios.agregar.length === 0 && cambios.quitar.length === 0) {
-    return 'No hay cambios en los vehículos.'
-  }
-  if (cambios.agregar.length + cambios.quitar.length > MAXIMO_DE_VEHICULOS_POR_VEZ) {
-    return `Hasta ${String(MAXIMO_DE_VEHICULOS_POR_VEZ)} vehículos por vez.`
-  }
-  return null
-}

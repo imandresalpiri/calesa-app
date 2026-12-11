@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   CANALES_DE_AFORO,
+  conDatosDeVehiculos,
   declaracionDesde,
   esCanalDeAforo,
   filasDeDeclaracionDesde,
@@ -94,6 +95,9 @@ describe('lo que devuelve la base', () => {
       {
         vehiculoId: VEHICULO,
         titulo: 'Toyota Hilux',
+        vin: null,
+        lote: null,
+        portadaRuta: null,
         origenId: ORIGEN,
         faseId: null,
         fase: null,
@@ -105,4 +109,38 @@ describe('lo que devuelve la base', () => {
     ])
     expect(declaracionDesde({ ...fila, vehiculos: 2 })).toBeNull()
   })
+})
+
+it('suma el VIN, el lote y la portada a cada vehículo; el que no vino queda sin ellos', () => {
+  const base = declaracionDesde({ ...fila, notas: null, hay_mas: false, vehiculos: [] })
+  const vehiculo = {
+    vehiculoId: VEHICULO,
+    titulo: 'Toyota Hilux',
+    vin: null,
+    lote: null,
+    portadaRuta: null,
+    origenId: ORIGEN,
+    faseId: null,
+    fase: null,
+    agregadoEn: '2026-11-10T10:00:00Z',
+    tributo: false,
+    contenedor: null,
+    embarque: null,
+  }
+  if (base === null) throw new Error('La declaración de ejemplo no se leyó.')
+  const declaracion = {
+    ...base,
+    vehiculos: [vehiculo, { ...vehiculo, vehiculoId: ORIGEN }],
+  }
+  const leida = conDatosDeVehiculos(declaracion, [
+    {
+      vehiculo_id: VEHICULO,
+      vehiculos: { vin: 'V1', lote: null, vehiculos_imagenes: [{ ruta_miniatura: 'a.webp' }] },
+    },
+  ])
+  expect(leida?.vehiculos.map((v) => [v.vin, v.portadaRuta])).toEqual([
+    ['V1', 'a.webp'],
+    [null, null],
+  ])
+  expect(conDatosDeVehiculos(declaracion, {})).toBeNull()
 })

@@ -5,3 +5,7 @@ export {
   NO_SE_CARGO_LA_ADUANA,
   type AduanaDeLaUnidad,
 } from '../../infra/aduana/unidad.client'
+export {
+  leerVehiculosParaDeclarar,
+  type PedidoParaElegir,
+} from '../../infra/aduana/para-elegir.client'
