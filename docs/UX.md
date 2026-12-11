@@ -690,12 +690,13 @@ abre la suya en `?seccion=<tarjeta>`.
 - **Lote** — con `flujos.mover`, casillas en la lista de una fase (hasta 200; «Sin fase» no; sobreviven a «Siguiente»). «Mover a…» abre
   `?panel=lote` (`destino`, `contenedor`, `embarque`): cuántas pueden, «Mover los N que pueden» y el resultado con «Reintentar los N».
   `?contenedor=` o `?embarque=` cargan sus unidades de una misma fase y dicen cuántas quedan fuera.
-- **Hoy** (`/logistica`): arriba **la Cadena**, una **fila de alto fijo** de **tarjetas de la fase** (glosario; cifra acotada grande,
-  demorados y trabados en texto y color), unidas por flechas; «Sin fase» (con vehículos) primero y las jubiladas con vehículos al final,
+- **Hoy** (`/logistica`): arriba **la Cadena**, una **franja de 3 rem de alto** (rótulo chico en gris, sin título grande) de **pastillas de la fase** (glosario;
+  una línea: nombre con elipsis, cifra acotada del tamaño del texto y, por demorados y trabados, un reloj o un candado con su número y color; el texto
+  entero en `title` y en el nombre accesible), unidas por flechas finas; «Sin fase» (con vehículos) primero y las jubiladas con vehículos al final,
   atenuadas. Se desplaza con la rueda, el dedo, ‹ › (sólo si hay más) o el teclado (un Tab entra, ← → recorren, Enter abre); al entrar, a la
   vista la primera con vehículos. El error («Reintentar») y «sin fases» («Configurar el flujo») miden lo mismo y no tocan la bandeja. En el
-  Live, sólo la cadena sin enlaces. **Dónde está** (`?q=`), junto al título: hasta 10 del origen; con dos orígenes o más, `?en=todos`.
-- **Bandeja del día** (debajo): un grupo por pendiente (demorados, trabados, documentos por aprobar y por vencer, llegadas, salidas y
+  Live, sólo la cadena sin enlaces. En 1366 × 768 la cabecera del primer grupo de la bandeja se ve sin desplazar, por encima de la mitad. **Dónde está** (`?q=`), junto al título: hasta 10 del origen; con dos orígenes o más, `?en=todos`.
+- **Bandeja del día** (debajo; su título es el más grande de la página): un grupo por pendiente (demorados, trabados, documentos por aprobar y por vencer, llegadas, salidas y
   subastas sin resolver), por urgencia, en dos columnas desde 64 rem: ícono, el número acotado en una pastilla del color de su urgencia y
   «Ver todos ›»; 5 filas de alto fijo (portada o, sin foto o si no carga, ícono; título, qué pasa en una línea con la fecha en `title`, y su botón con verbo y
   permiso: principal sólo en demorados y trabados; en subastas, «Resolver» abre «La ganamos» y «No la ganamos»). La fila, menos el botón,
