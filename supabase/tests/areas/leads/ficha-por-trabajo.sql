@@ -197,8 +197,8 @@ begin
   r := pg_temp.lft_lee(logi, l);
   perform pg_temp.lft_abre('con la clave y el vehículo en logística', r, 'logistica');
   select array_agg(k order by k) into v_claves from jsonb_object_keys(r) k;
-  if v_claves is distinct from array['atributos', 'creado_en', 'estado', 'id', 'nombre', 'origen_lead_id', 'razon', 'telefono', 'telefono_cc',
-                                     'telefonos', 'tiene_nombre', 'tipo_lead_id'] then
+  if v_claves is distinct from array['atributos', 'creado_en', 'estado', 'id', 'nombre', 'numero_propio', 'numero_propio_creador',
+                                     'origen_lead_id', 'razon', 'telefono', 'telefono_cc', 'telefonos', 'tiene_nombre', 'tipo_lead_id'] then
     raise exception 'claves de más o de menos: %', v_claves;
   end if;
   if (r ->> 'id')::uuid <> l or r ->> 'nombre' <> 'LFT Cliente' or r ->> 'telefono' <> principal then
@@ -470,6 +470,45 @@ begin
   end if;
   if not (select p.prosecdef and p.proconfig @> array['search_path=""'] from pg_proc p where p.oid = 'public.lead_ficha_por_trabajo(uuid)'::regprocedure) then
     raise exception 'debía ser «definer» con search_path vacío';
+  end if;
+end $$;
+rollback;
+
+-- @test ficha por trabajo: el número propio sólo para quien creó el lead o tiene leads.numero_global.ver, y nunca el global (F9)
+begin;
+do $$
+declare
+  fl uuid := pg_temp.lft_flujo(); o uuid := pg_temp.lft_origen_de(fl); f uuid := pg_temp.lft_fase(fl, 'lft en camino', 10);
+  asesor uuid := pg_temp.lft_persona(array['leads.ver:propios', 'leads.crear:todos']);
+  logi uuid := pg_temp.lft_de_logistica(o);
+  con_permiso uuid := pg_temp.lft_de_logistica(o, array['leads.numero_global.ver:todos']);
+  creadora uuid := pg_temp.lft_de_logistica(o);
+  l uuid := pg_temp.lft_lead(asesor); l2 uuid := pg_temp.lft_lead(creadora); r jsonb; v_propio int; v_propio2 int;
+begin
+  perform pg_temp.lft_vehiculo(o, f, l);
+  perform pg_temp.lft_vehiculo(o, f, l2);
+  select n.numero into strict v_propio from public.leads_numeros_propios n where n.lead_id = l;
+  select n.numero into strict v_propio2 from public.leads_numeros_propios n where n.lead_id = l2;
+
+  r := pg_temp.lft_lee(logi, l);
+  perform pg_temp.lft_abre('el terreno', r, 'logistica');
+  if (r -> 'numero_propio') <> 'null'::jsonb or (r -> 'numero_propio_creador') <> 'null'::jsonb then
+    raise exception 'sin el permiso y sin haberlo creado, ningún número: %', r;
+  end if;
+
+  r := pg_temp.lft_lee(con_permiso, l);
+  if (r ->> 'numero_propio')::int is distinct from v_propio
+     or r ->> 'numero_propio_creador' is distinct from (select p.nombre from public.perfiles p where p.id = asesor) then
+    raise exception 'con el permiso, el propio con quien lo creó: %', r;
+  end if;
+  if r ? 'numero' then
+    raise exception 'el global no viaja: %', r;
+  end if;
+
+  r := pg_temp.lft_lee(creadora, l2);
+  perform pg_temp.lft_abre('la creadora', r, 'logistica');
+  if (r ->> 'numero_propio')::int is distinct from v_propio2 or (r -> 'numero_propio_creador') <> 'null'::jsonb then
+    raise exception 'a quien lo creó, su número sin nombre: %', r;
   end if;
 end $$;
 rollback;
