@@ -43,7 +43,7 @@ recibe actualizaciones sueltas: una rama, un PR que se integra solo con el CI en
 ## Verdes
 
 - `lint`, `typecheck`, `test` (17.500+ pruebas), `db:probar`, `db:lint`, `db:carreras` y `mapa.sh --check`.
-- **e2e completo:** el de escritorio, verde en el CI sobre `a154b040` (2026-12-09). El de la noche (los dos proyectos), verde por última vez sobre `abe7a8f5` (2026-12-07); la noche del 2026-12-08, sobre `87a11c1b`, cayó en `artes-pdf.spec.ts:95` (escritorio, issue #850).
+- **e2e completo:** el de la noche (los dos proyectos), verde sobre `fc2448bd` (2026-12-10).
 - **CI:** Nivel 1, «Base» si cambia código, los e2e dirigidos (o el completo de escritorio en 8 bloques) y `Listo · todo en verde`.
 - **Base:** una sola migración (`20261210204533_base.sql`), aplastada con la huella de la base idéntica (`pnpm db:aplastar`).
 - **Despliegue:** el ensayo en seco en `listo` (`pnpm despliegue:en-seco`).
@@ -51,7 +51,7 @@ recibe actualizaciones sueltas: una rama, un PR que se integra solo con el CI en
 ## Al borde
 
 - Presupuestos: `docs/RENDIMIENTO.md` › «Al borde».
-- Docs pegados a su tope (`scripts/docs-topes.txt`): `GLOSARIO.md`, `DECISIONES.md`, `RENDIMIENTO.md`, `LECCIONES.md` y las fichas de `shared` y `vehiculos`: antes de sumar, se poda.
+- Docs pegados a su tope (`scripts/docs-topes.txt`): `GLOSARIO.md`, `DECISIONES.md` y `RENDIMIENTO.md` (97 %), y las fichas de `shared`, `leads`, `logistica`, `vehiculos`, `equipo`, `flujos`, `repuestos` y `empresa` (a menos de 30 bytes de 8 KB): antes de sumar, se poda.
 - El e2e completo con los dos proyectos tarda ≈ 95 min de reloj (5a-4b): en CI va en 8 bloques (el de escritorio de un PR, ≈ 13 min).
 
 ## Siguiente
