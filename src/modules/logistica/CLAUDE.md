@@ -25,7 +25,7 @@ Tarea de oro: `e2e/logistica-tarea-de-oro.spec.ts`.
 - `pantallas/unidad-esqueletos.ts` es para `loading.tsx`: el barril de `unidad-pagina` bajaría su chunk dos veces.
 - Claves de URL y `data-*` entre áreas: `entities/nucleo/paneles-de-la-unidad.ts`.
 - **Barra:** `src/app/(app)/logistica/barra-de-logistica.tsx` en cada página, no en el layout (un layout no recibe `?origen=`). Sin `?origen=`, el último origen (`logistica.ultimo_origen`), sin redirigir; la unidad marca el de su vehículo y no lo guarda. Cada pestaña de área es un `EnlaceDeLogistica`.
-- **Ítem de repuesto:** el panel abre una `UnidadAbierta` con su `flujoId` (`esUnidadDeVehiculo` estrecha); la tipan `mover` y el núcleo. Un hueco sin variante `repuesto` no se dibuja para un ítem. En el panel de un ítem, un hueco se abre con `?seccion=` (`CLAVE_DE_SECCION_DEL_ITEM`): un `?panel=` lo cerraría. Su «Qué falta» es el renglón «Paso» (`PasoDelRepuesto`, datos en `delPaso`).
+- **Ítem de repuesto:** el panel abre una `UnidadAbierta` con su `flujoId` (`esUnidadDeVehiculo` estrecha). Un hueco sin variante `repuesto` no va en un ítem. En el panel de un ítem, un hueco se abre con `?seccion=` (`CLAVE_DE_SECCION_DEL_ITEM`): un `?panel=` lo cerraría. Su «Qué falta» es el renglón «Paso» (`PasoDelRepuesto`, datos en `delPaso`). Su transporte: `guardarTransporteDelItem` (`p_repuesto`; oferta, `contenedores_para_el_item`) y `seguirAlVehiculo` (vacía lo propio).
 
 ## No se rompe
 
@@ -42,8 +42,8 @@ Tarea de oro: `e2e/logistica-tarea-de-oro.spec.ts`.
 - Un pago confirmado nunca se edita ni se elimina; su sello lo pone el trigger (`pago_sellos`). `pago_anular` y `pago_eliminar` no dejan sin pago vivo a un proyecto con un ítem en una fase que pide `proyecto.pago_cliente`.
 - El margen sin venta devuelve `null`: «Sin venta registrada», nunca $0; un 0 verdadero es un monto.
 - Documentos, gastos, pagos, notas y el transporte (1:1) cuelgan **siempre** de la unidad (`vehiculo_id | repuesto_id`, uno y sólo uno). El embarque es dueño de naviera, puertos y fechas; sin embarque son del vehículo (`transportes_embarque_sin_propios`). Una unidad va en un contenedor o un embarque, no en los dos, y de su origen.
-- Mientras la unidad esté en una fase no se quita lo que esa fase exige como bloqueante (triggers); si pasa igual, queda «fuera de regla», no se expulsa.
-- Puertos, navieras y categorías de gasto no se eliminan (vaciaría transportes y oferta): se desactivan.
+- En una fase no se quita lo que esa fase exige como bloqueante (triggers); si pasa igual, queda «fuera de regla», no se expulsa.
+- Puertos, navieras y categorías de gasto se desactivan, no se eliminan.
 - Las opciones del transporte y del gasto son lo que ofrece el origen **más lo ya guardado** (rotulado): nunca se vacía un campo.
 - Los huecos de un grupo de embarques se ofrecen por permiso sin mirar la regla del flujo; la base exige por unidad.
 
@@ -61,5 +61,5 @@ Tarea de oro: `e2e/logistica-tarea-de-oro.spec.ts`.
 - `entities/dinero/reparto.ts` repite la aritmética de `gastos_prorratear` sólo para la vista previa; el `lote` es el id del intento.
 - `ModalDondeViaja` va **fuera** del `<form>` del hueco: su `submit` subiría por el portal.
 - «Visto»: registran la página de la unidad y la lista de gastos y pagos (`?vehiculo=`), no el drawer. Aduana no marca: su fila es una declaración.
-- Aduana, «Agregar vehículos» (`?panel=agregar-vehiculos`, paso del drawer): lee en el navegador `declaracion_vehiculos_para_elegir()`; se escribe la composición entera.
+- Aduana › «Agregar vehículos» (`?panel=agregar-vehiculos`): `declaracion_vehiculos_para_elegir()` en el navegador; se escribe la composición entera.
 - Un requisito de dato con su regla apagada se pide en `flujos`, pero su hueco aquí no se dibuja.

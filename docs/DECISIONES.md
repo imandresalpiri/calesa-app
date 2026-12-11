@@ -514,6 +514,9 @@ Qué se ve, en `docs/UX.md`; la base, en la ficha de `repuestos`.
 - **Un archivo por pago y compra:** varios pedirían una tabla.
 - **«Agregar ítem» es un formulario corto, no una hoja:** «Agregar y seguir» conserva sólo lo común de la tanda. Sin aviso (taparía un campo en el celular; lo dice el contador) ni precio.
 - **«Publicar cambios» de la fórmula de repuestos no usa la barra de cambios sin guardar**: publicar suma una versión.
+- **Los datos de la hoja «Pedidos» van en el ítem; el proveedor no:** sale de su compra viva más reciente (un costo, con `repuestos.costos.ver`). El
+  Vencimiento AP es del proyecto y se escribe por RPC (versión del proyecto). Taller y Bodega son catálogos sin país fijo: los nombra la empresa.
+- **«Viaja con el vehículo» es una RPC propia que vacía lo propio del ítem** (contenedor, embarque, fechas): dos fuentes de la verdad se contradirían.
 
 ## Agenda
 

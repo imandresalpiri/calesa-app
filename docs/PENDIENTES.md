@@ -58,7 +58,8 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 ### Repuestos
 
 - **[8-13a]** Un ítem no dice «fuera de regla» ni quién lo movió; las esperas no cruzan con la fase del vehículo.
-- **[8-13b]** Transporte propio de un ítem sin vehículo: falta el formulario (`transporte_guardar(p_repuesto)` existe).
+- **[8-13b]** Transporte de un ítem: falta el formulario (las actions `guardarTransporteDelItem` y `seguirAlVehiculo` existen).
+- **[—]** `repuesto_stock_reasignar` no copia fecha de pedido, taller, bodega ni N.º de orden al ítem que crea en el otro proyecto.
 - **[—]** El cliente de un proyecto no se cambia; «Cliente» dice «—» si sólo hay lead y buscar no halla el vehículo (`repuestos_proyectos_listar`).
 - **[—]** «Compra registrada» no es un paso (¿`repuesto.compra`?); `repuesto.precio` en «Qué falta» no abre `?pestana=cotizaciones`.
 
@@ -151,7 +152,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[4-74]** `schemas/edicion.ts` cuenta `notas` en UTF-16; `cotizar-guardada-guardar.spec.ts` con `waitForTimeout`.
 - **[—]** `como-se-ve-el-color.tsx` usa `_color_tinta_de_la_tarjeta()` y la tarjeta `auto` — alinear.
 - **[7-3]** El `aplicado_en` de `chat.participar` y `chat.moderar` no nombra sus RPC.
-- **[—]** `fase_mover` con `orden` repetido deja la movida detrás; `scripts/demo/sembrar.mjs` sin repuestos, eventos, tareas ni otras fases.
+- **[—]** `fase_mover` con `orden` repetido deja la movida detrás; `scripts/demo/sembrar.mjs` sin eventos, tareas ni otras fases.
 
 ### Flujo
 

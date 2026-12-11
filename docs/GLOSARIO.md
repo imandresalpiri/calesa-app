@@ -606,6 +606,13 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Proyecto de repuestos** — `repuestos_proyectos`: uno por vehículo (o externo); no cambia de flujo.
 - **Proyecto externo** — `repuestos_proyectos.vehiculo_id is null`: sin vehículo del inventario.
 - **Ítem de repuesto** — `repuestos_items`: el repuesto que recorre el flujo.
+- **Fecha de pedido** — `repuestos_items.pedido_el`, `pedidoEl`: el día en que se pidió el ítem.
+- **Taller de destino** — catálogo `taller`, `taller_id`: a qué taller va el ítem. No: «mecánico».
+- **Bodega** — catálogo `bodega`, `bodega_id`: dónde se junta el ítem antes de viajar. No: «almacén».
+- **N.º de orden** — `repuestos_items.numero_de_orden`, `numeroDeOrden`: el número del pedido al proveedor.
+- **Vencimiento AP** — `repuestos_proyectos.ap_vence_el`, `apVenceEl`: hasta cuándo vale el AP del proyecto.
+- **Fila resuelta del ítem** — `FilaDeItemResuelta`, `repuestos_items_del_proyecto()`: el ítem con sus valores, fase y transporte.
+- **Viaja con el vehículo** — `transportes.sigue_al_vehiculo`, `seguirAlVehiculo`: el ítem toma contenedor y fechas del vehículo.
 - **Grupo por paso** — `GrupoPorPaso`: ítems de una fase juntos.
 - **Paso (de un proyecto)** — `PasoDelProyecto`: fase o hito; juntos, la **barra de progreso**. No: «etapa».
 - **Hito (de un paso)** — `HitoDelPaso`: «Precio al cliente» o «Pago del cliente».
@@ -616,7 +623,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Sobrante / Vender suelto / Devolver al proveedor / Reasignar** — motivos `sobrante` (a stock), `vendido` (sin proyecto), `devuelto`
   y `reasignado` (a otro proyecto).
 - **Compra** — `repuestos_compras`: costo de un repuesto.
-- **Catálogo de repuestos** — `repuestos_catalogos`: tipo de pieza, condición, vía, país.
+- **Catálogo de repuestos** — `repuestos_catalogos`: tipo de pieza, condición, vía, país, taller de destino y bodega.
 - **Cotizador de repuestos** — `repuestos_cotizador_config`: fórmula propia con tramos y cajas.
 - **Tramo de logística** — `repuestos_tramos_logistica`: monto por rango de costo.
 - **Logística sugerida** — `logistica_sugerida`: sin tramo no hay (nunca 0).
