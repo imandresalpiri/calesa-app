@@ -134,7 +134,7 @@ function NumeroConInsignias({
   const conInsignias = !marca
   const nombre = `N.º ${String(cotizacion.numero)}`
   return (
-    <div className="flex min-h-6 min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden">
+    <div className="flex h-6 min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden">
       <AbrirResumen
         nombre={nombre}
         className="shrink-0 font-medium text-(--color-ink) tabular-nums"
@@ -186,6 +186,8 @@ export function TarjetaEnLaLista(props: Props) {
   const { cotizacion, abierta, alAbrir, conteo } = props
   const { zonaHoraria } = useRegional()
   const titulo = tituloDeLaCotizacion(cotizacion)?.texto ?? `N.º ${String(cotizacion.numero)}`
+  // En una ficha (sin la línea del cliente) la tarjeta es de alto fijo: el título, una línea con «…».
+  const enFicha = props.sinCliente === true
   return (
     <TarjetaDeLista
       idDeVisto={cotizacion.id}
@@ -199,7 +201,7 @@ export function TarjetaEnLaLista(props: Props) {
         <h3
           data-titulo-de-la-cotizacion=""
           title={titulo}
-          className="line-clamp-2 min-h-[2lh] text-(length:--text-base) font-medium [overflow-wrap:anywhere] text-(--color-ink)"
+          className={`text-(length:--text-base) font-medium text-(--color-ink) ${enFicha ? 'h-[1lh] truncate' : 'line-clamp-2 min-h-[2lh] [overflow-wrap:anywhere]'}`}
         >
           {props.rutaDelVehiculo ? (
             <EnlaceAlVehiculo ruta={props.rutaDelVehiculo} titulo={titulo}>
@@ -210,7 +212,7 @@ export function TarjetaEnLaLista(props: Props) {
           )}
         </h3>
         <NumeroConInsignias {...props} />
-        <p className="flex min-h-7 min-w-0 items-baseline gap-2">
+        <p className={`flex min-w-0 items-baseline gap-2 ${enFicha ? 'h-7' : 'min-h-7'}`}>
           <span className="truncate text-(length:--text-lg) font-semibold text-(--color-ink) tabular-nums">
             <Monto valor={cotizacion.totalBase} />
           </span>
@@ -220,14 +222,14 @@ export function TarjetaEnLaLista(props: Props) {
             </span>
           )}
         </p>
-        {props.sinCliente === true ? null : <ClienteDeLaTarjeta {...props} />}
+        {enFicha ? null : <ClienteDeLaTarjeta {...props} />}
         <p
           data-autor-de-la-cotizacion=""
           className="truncate text-(length:--text-xs) text-(--color-ink-soft)"
         >
           {cotizacion.autor} · {fechaRelativa(cotizacion.creadoEn, { zona: zonaHoraria })}
         </p>
-        <div className="flex min-h-6 items-center">
+        <div className={`flex items-center ${enFicha ? 'h-6' : 'min-h-6'}`}>
           <Vigencia venceEl={cotizacion.venceEl} vencida={cotizacion.vencida} />
         </div>
         {/* El lugar del conteo se reserva sólo donde la lista lo usa (`conteo` dado, aunque vacío): en las fichas no hay fila y no queda un hueco abajo. */}
