@@ -492,7 +492,7 @@ begin
 
   r := pg_temp.lft_lee(logi, l);
   perform pg_temp.lft_abre('el terreno', r, 'logistica');
-  if (r -> 'numero_propio') <> 'null'::jsonb or (r -> 'numero_propio_creador') <> 'null'::jsonb then
+  if (r -> 'numero_propio') is distinct from 'null'::jsonb or (r -> 'numero_propio_creador') is distinct from 'null'::jsonb then
     raise exception 'sin el permiso y sin haberlo creado, ningún número: %', r;
   end if;
 
@@ -507,7 +507,7 @@ begin
 
   r := pg_temp.lft_lee(creadora, l2);
   perform pg_temp.lft_abre('la creadora', r, 'logistica');
-  if (r ->> 'numero_propio')::int is distinct from v_propio2 or (r -> 'numero_propio_creador') <> 'null'::jsonb then
+  if (r ->> 'numero_propio')::int is distinct from v_propio2 or (r -> 'numero_propio_creador') is distinct from 'null'::jsonb then
     raise exception 'a quien lo creó, su número sin nombre: %', r;
   end if;
 end $$;
