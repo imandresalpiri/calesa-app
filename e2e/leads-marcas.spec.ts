@@ -2,7 +2,13 @@ import { expect, test } from './soporte/prueba'
 import { entrar } from './soporte/alta'
 import { aLaVista, otraPersona } from './soporte/inventario'
 import { completoCon, nacional } from './soporte/leads-ficha-telefonos'
-import { irAFicha, nuevoLead, tituloDeLaFicha, versionDe } from './soporte/leads-ficha'
+import {
+  cabeceraDeLaFicha,
+  irAFicha,
+  nuevoLead,
+  tituloDeLaFicha,
+  versionDe,
+} from './soporte/leads-ficha'
 import {
   delLead,
   irALeads,
@@ -20,7 +26,7 @@ import {
   ponerMarcaDe,
 } from './soporte/leads-marcas'
 
-// Favorito y tachado: en el «⋯» de la cabecera de la ficha (casillas con `aria-checked`) y en el «⋯» de
+// Favorito y tachado: en la franja de la ficha (botones con `aria-pressed` y casillas en su «⋯») y en el «⋯» de
 // cada fila del listado. Son de quien mira: otra persona que ve el mismo lead no los ve. No mueven
 // la versión del lead. El drawer los muestra sin acciones.
 test.describe.configure({ mode: 'serial' })
@@ -86,7 +92,7 @@ test('favorito y tachado desde el «⋯» de la ficha: siguen al recargar y no m
     .toBe(false)
 })
 
-test('el «⋯» de la fila marca sin salir de la lista, y la ficha muestra las marcas (se cambian en su «⋯»)', async ({
+test('el «⋯» de la fila marca sin salir de la lista, y la ficha muestra las marcas en su franja y en su «⋯»', async ({
   page,
 }, info) => {
   const corto = `Marca Fila ${info.project.name}`
@@ -113,7 +119,7 @@ test('el «⋯» de la fila marca sin salir de la lista, y la ficha muestra las 
       .or(fila.getByRole('button', { name: /^Favorito/, pressed: true })),
   ).toBeAttached()
 
-  // La ficha: lo dice (las insignias son de lectura; se cambian en su «⋯»).
+  // La ficha: lo dice en la estrella de la franja y en su «⋯».
   await aLaVista(page.getByRole('link', { name: nombre(corto), exact: true }))
     .first()
     .click()
@@ -124,7 +130,22 @@ test('el «⋯» de la fila marca sin salir de la lista, y la ficha muestra las 
     'true',
   )
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('main').getByRole('button', { name: 'Favorito' })).toHaveCount(0)
+  const franja = cabeceraDeLaFicha(page)
+  await expect(franja.getByRole('button', { name: 'Marcar como favorito' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  // Tachar desde la franja: el mismo aviso con «Deshacer», y el «⋯» lo dice.
+  const tachar = franja.getByRole('button', { name: 'Tachar este lead' })
+  await tachar.click()
+  await expect(tachar).toHaveAttribute('aria-pressed', 'true')
+  await expect(aLaVista(page.getByText('Lead tachado.'))).toBeVisible()
+  await esperarMarcaEnLaFicha(page, 'Tachado', true)
+  await aLaVista(page.getByRole('button', { name: 'Deshacer', exact: true })).click()
+  await expect(tachar).toHaveAttribute('aria-pressed', 'false')
+  await expect
+    .poll(async () => (await marcasEnLaBase(lead.id, t.personas.berta)).tachado)
+    .toBe(false)
 })
 
 test('tachar desde el «⋯» ofrece «Deshacer», y una marca puesta en otra pestaña aparece al volver', async ({

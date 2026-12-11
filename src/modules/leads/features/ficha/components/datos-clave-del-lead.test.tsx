@@ -43,15 +43,7 @@ const CAMPOS = [
 function montar(props: Partial<Parameters<typeof DatosClaveDelLead>[0]> = {}) {
   return render(
     <NuqsTestingAdapter>
-      <DatosClaveDelLead
-        ficha={ficha}
-        campos={CAMPOS}
-        origen={{ nombre: 'Facebook', activo: true, icono: null }}
-        tipo={null}
-        edicion="lead"
-        dueno={null}
-        {...props}
-      />
+      <DatosClaveDelLead ficha={ficha} campos={CAMPOS} edicion="lead" dueno={null} {...props} />
     </NuqsTestingAdapter>,
   )
 }
@@ -63,23 +55,10 @@ const conPrincipales = (datosPrincipales: string[], resto: Partial<LeadDeFicha> 
   ({ ...ficha, datosPrincipales, ...resto }) as LeadDeFicha
 
 describe('DatosClaveDelLead: el orden', () => {
-  it('se lee «Facebook (inactivo)» de corrido: el espacio es texto y no sólo el hueco entre cajas', () => {
-    const { container } = montar({
-      origen: { nombre: 'Facebook', activo: false, icono: 'compartir' },
-    })
-    expect(container.textContent).toContain('Facebook (inactivo)')
-  })
-
-  it('las notas primero, a lo ancho y hasta seis líneas; después los cuatro de fábrica; los grupos no van a la vista', () => {
+  it('las notas primero, a lo ancho y hasta seis líneas; después los de fábrica sin el tipo ni el origen (van en la cabecera); los grupos no van a la vista', () => {
     const { container } = montar()
     expect(screen.getByRole('heading', { level: 2, name: 'Datos' })).toBeTruthy()
-    expect(etiquetas(container)).toEqual([
-      'Notas',
-      'Tipo',
-      'Origen del lead',
-      'País',
-      'Teléfono principal',
-    ])
+    expect(etiquetas(container)).toEqual(['Notas', 'País', 'Teléfono principal'])
     expect(container.textContent).toContain('Perú')
     const notas = screen.getByText(/Quiere un sedán/).closest('[data-dato="notas"]')
     expect(notas?.className).toContain('col-span-full')
@@ -102,10 +81,10 @@ describe('DatosClaveDelLead: el orden', () => {
 
   it('un campo borrado o apagado no se dibuja ni se reemplaza', () => {
     const { container } = montar({
-      ficha: conPrincipales(['borrado', 'tipo']),
+      ficha: conPrincipales(['borrado', 'edad']),
       campos: [...CAMPOS, campo('apagado', 'Apagado', { activo: false })],
     })
-    expect(etiquetas(container)).toEqual(['Notas', 'Tipo'])
+    expect(etiquetas(container)).toEqual(['Notas', 'Edad'])
   })
 })
 

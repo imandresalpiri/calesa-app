@@ -44,7 +44,7 @@ const cliente = (page: Page) =>
     .locator('[data-slot="cabecera-de-la-unidad"]:visible')
     .getByRole('group', { name: 'Cliente' })
 
-// La ficha abierta: la razón arriba, quién lo tiene, el teléfono completo y ningún control para cambiar, anotar ni compartir.
+// La ficha abierta: la razón arriba, quién lo tiene, el teléfono completo y ningún control para cambiar, anotar, compartir ni marcar (la franja, sin favorito ni tachar).
 async function esLaFichaEnSoloLectura(page: Page, razon: string): Promise<void> {
   await expect(page).toHaveURL(new RegExp(`/leads/${t.leadId}$`))
   const ficha = page.getByRole('article', { name: `Ficha de ${t.unidad.cliente}` })

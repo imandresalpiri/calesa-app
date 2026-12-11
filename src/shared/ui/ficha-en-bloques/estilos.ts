@@ -7,6 +7,19 @@ export const TITULO_DE_BLOQUE = 'text-(length:--text-base) font-semibold text-(-
 export const TARJETA_DE_FICHA =
   'rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) p-4'
 
+// La forma de la franja de la ficha del lead, compartida con su esqueleto (miden lo mismo): dos líneas (arriba, chico, el tipo, el número y
+// el origen; abajo, el nombre) y los botones a su derecha. Angosta (el celular) los botones suben junto a la línea de arriba y el nombre va a
+// todo el ancho; con menos de 18 rem (el texto muy grande) cada cosa tiene su fila, los botones primero.
+export const FRANJA_DE_FICHA = `@container/franja min-w-0 ${TARJETA_DE_FICHA}`
+export const GRILLA_DE_LA_FRANJA =
+  'grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1'
+export const LINEAS_DE_LA_FRANJA = 'grid min-w-0 gap-1 @max-[28rem]/franja:contents'
+export const LINEA_DE_ARRIBA_DE_LA_FRANJA =
+  'flex min-h-6 min-w-0 items-center @max-[28rem]/franja:col-start-1 @max-[28rem]/franja:row-start-1 @max-[18rem]/franja:col-span-full @max-[18rem]/franja:row-start-2'
+export const NOMBRE_EN_LA_FRANJA = 'min-h-8 min-w-0 leading-8 @max-[28rem]/franja:col-span-full'
+export const BOTONES_DE_LA_FRANJA =
+  '-mr-2 flex items-center justify-self-end @max-[28rem]/franja:col-start-2 @max-[28rem]/franja:row-start-1 @max-[18rem]/franja:col-span-full @max-[18rem]/franja:row-start-1'
+
 // El alto mínimo de un bloque en tarjeta: vacío, con contenido, cargando o con error. Con `h-max`: sin él, en la columna que se desplaza
 // sola la grilla encoge cada fila a ese mínimo y los bloques se enciman.
 export const ALTO_MINIMO_DE_BLOQUE = 'h-max min-h-44'

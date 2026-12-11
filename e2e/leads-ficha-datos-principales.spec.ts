@@ -89,6 +89,7 @@ async function elegirEnConfiguracion(page: Page, info: TestInfo) {
   await expect(page).toHaveURL(/[?&]panel=datos-principales$/)
   const modal = page.getByRole('dialog', { name: 'Datos principales de la ficha', exact: true })
   await expect(modal).toBeVisible()
+  await expect(modal.getByText('El tipo y el origen van en la cabecera de la ficha.')).toBeVisible()
 
   for (const dato of ['Teléfono principal', 'País', 'Tipo', 'Origen del lead']) {
     await modal.getByRole('button', { name: `Agregar ${dato}`, exact: true }).click()
@@ -121,7 +122,7 @@ test('E2E A · sin datos principales: «Datos» muestra las notas y «Ver más»
   await capturar(page, info, 'ficha-sin-principales')
 })
 
-// @sin-celular: las pantallas de Configuración no llevan e2e en el celular; la ficha sí, en A, C y D
+// @sin-celular: las pantallas de Configuración no llevan e2e en el celular; la ficha sí, en A, C, D y E
 test('E2E B · elegir cuatro en Configuración, con el tope y Subir, y verlos en la ficha en ese orden', async ({
   page,
 }, info) => {
@@ -142,9 +143,19 @@ test('E2E B · elegir cuatro en Configuración, con el tope y Subir, y verlos en
     'Notas',
     'País',
     'Teléfono principal',
-    'Tipo',
-    'Origen del lead',
   ])
+})
+
+test('E2E E · con el tipo y el origen entre los datos principales, «Datos» no los muestra: van en la franja', async ({
+  page,
+}) => {
+  await fijarPrincipales(DE_FABRICA)
+  await entrar(page, r.t.personas.duena)
+  await irAFicha(page, deLaDuena.id)
+  const datos = datosDeLaFicha(page)
+  await expect(datos.locator('dt')).toHaveText(['Notas', 'País', 'Teléfono principal'])
+  await expect(datos.getByText('Prospecto')).toHaveCount(0)
+  await expect(cabeceraDeLaFicha(page).getByText('Prospecto', { exact: true })).toBeVisible()
 })
 
 test('E2E C · el ⓘ abre «Información del lead» por la URL con el dueño, el global y el alta; Esc devuelve el foco', async ({

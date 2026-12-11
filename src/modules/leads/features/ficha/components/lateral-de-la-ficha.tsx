@@ -3,7 +3,6 @@
 import type { ReactNode } from 'react'
 import { BloqueDeFicha } from '@/shared/ui/ficha-en-bloques'
 import { duenoDe, type AccionesDeCartera, type PersonaDeCartera } from '../../../entities/cartera'
-import type { TipoDeLeadEnCatalogo } from '../../../entities/catalogos'
 import type { CampoDeLead } from '../../../entities/campo'
 import { edicionDelMenu } from '../../../entities/acciones-de-lead'
 import { ANCLA_DEL_PORTAL } from '../../../entities/bloques-de-la-ficha'
@@ -15,8 +14,6 @@ import { DatosClaveDelLead } from './datos-clave-del-lead'
 type Props = {
   ficha: LeadDeFicha
   campos: readonly CampoDeLead[]
-  origen: { nombre: string; activo: boolean; icono: string | null } | null
-  tipo: TipoDeLeadEnCatalogo | null
   // Las marcas de quien mira: las arma la ficha.
   marcas: ReactNode
   // Con la cartera: `leads.editar` («Editar» en «Ver más») y `leads.telefonos_extra.editar` (sin el otro, «Editar teléfonos»).
@@ -35,8 +32,6 @@ type Props = {
 export function LateralDeLaFicha({
   ficha,
   campos,
-  origen,
-  tipo,
   marcas,
   puedeEditar,
   puedeEditarExtras,
@@ -49,7 +44,7 @@ export function LateralDeLaFicha({
     <>
       {marcas}
       <DatosClaveDelLead
-        {...{ ficha, campos, origen, tipo }}
+        {...{ ficha, campos }}
         edicion={edicionDelMenu({ editar: puedeEditar, telefonos: puedeEditarExtras })}
         dueno={duenoDe(cartera.cartera)}
       />

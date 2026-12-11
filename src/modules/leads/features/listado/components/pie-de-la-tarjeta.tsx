@@ -7,10 +7,10 @@ import type { FilaDeLead } from '../../../entities/listado'
 import { InsigniasDeMarcas } from '../../marcas/components/insignias-de-marcas'
 import type { Marcas } from '../../marcas/hooks/use-marcas'
 import type { useCambiarTipo } from '../hooks/use-cambiar-tipo'
+import { BotonTachar } from '../../marcas/components/botones-de-marcas'
 import { CambiarTipo } from './cambiar-tipo'
 import { ChipDelDueno } from './chip-del-dueno'
 import { CoincidenciaDelNumero } from './coincidencia-del-numero'
-import { BotonTachar } from './marcas-de-tarjeta'
 import { VistoDeLaTarjeta } from './visto-de-la-tarjeta'
 
 // Cuántas etiquetas muestra la tarjeta antes de «+N».
@@ -58,7 +58,7 @@ export function PieDeLaTarjeta(props: Props) {
       <div className="flex min-h-[44px] shrink-0 items-center justify-between gap-1 md:min-h-8 @3xl:justify-end">
         {cambio ? <CambiarTipo lead={lead} tipos={tipos} cambio={cambio} /> : null}
         <span className="ml-auto flex">
-          <BotonTachar marcas={marcas} nombre={lead.nombre} />
+          <BotonTachar marcas={marcas} etiqueta={`Tachar a ${lead.nombre}`} />
         </span>
       </div>
     </div>

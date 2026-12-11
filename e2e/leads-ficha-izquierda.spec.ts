@@ -110,8 +110,6 @@ test('E2E los datos clave: «Notas» primero, a lo ancho y en 6 líneas; el paí
 }, info) => {
   await entrar(page, t.personas.duena)
   await irAFicha(page, completo.id)
-  await expect(datoClave(page, 'Tipo')).toBeVisible()
-  await expect(datoClave(page, 'Origen del lead')).toBeVisible()
   await expect(datoClave(page, 'País')).toHaveText('Perú')
   await expect(datoClave(page, 'Teléfono principal').locator('a[href^="tel:"]')).toBeVisible()
   const notas = datoClave(page, 'Notas')

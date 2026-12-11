@@ -1,6 +1,7 @@
 import type { Locator } from '@playwright/test'
 import { expect, test } from './soporte/prueba'
 import { entrar } from './soporte/alta'
+import { cabeceraDeLaFicha } from './soporte/leads-ficha'
 import {
   limpiarRecorrido,
   prepararRecorrido,
@@ -12,7 +13,7 @@ import { sql } from './soporte/sql'
 import { esFilaDeTabla } from './soporte/leads-listado'
 
 // Los iconos del catálogo, dibujados donde se muestra el nombre (Configuración de leads): el origen y el tipo del lead en el listado (la fila y la
-// tarjeta), en la ficha (la cabecera y «Datos») y en el resumen del drawer; el tipo de un seguimiento en la línea de tiempo (ficha y resumen). Un
+// tarjeta), en la ficha (la franja de arriba) y en el resumen del drawer; el tipo de un seguimiento en la línea de tiempo (ficha y resumen). Un
 // icono nunca va solo: el nombre al lado lo dice. Sin icono no se dibuja nada, y una clave que el catálogo no conoce se dibuja neutra sin romper.
 test.describe.configure({ mode: 'serial' })
 
@@ -63,14 +64,14 @@ test('el listado dibuja el icono del origen y el del tipo junto a sus nombres, t
   await capturar(page, info, 'iconos-listado')
 })
 
-test('la ficha dibuja los dos en «Datos», y el tipo del seguimiento en la línea de tiempo', async ({
+test('la ficha dibuja los dos en la franja, y el tipo del seguimiento en la línea de tiempo', async ({
   page,
 }, info) => {
   await entrar(page, r.t.personas.duena)
   await page.goto(`/leads/${r.uno.id}`)
-  const datos = page.locator('dl').filter({ hasText: 'Origen del lead' }).first()
-  await conUnIcono(datos, 'compartir')
-  await conUnIcono(datos, 'persona')
+  const franja = cabeceraDeLaFicha(page)
+  await conUnIcono(franja, 'compartir')
+  await conUnIcono(franja, 'persona')
   await capturar(page, info, 'iconos-ficha')
   await page.goto(`/leads/${r.uno.id}?seccion=seguimientos`)
   const nota = page.getByRole('article', { name: 'Llamada de los iconos' })
@@ -90,11 +91,11 @@ test('sin icono no se dibuja nada; una clave desconocida se dibuja neutra y nada
   `)
   await entrar(page, r.t.personas.duena)
   await page.goto(`/leads/${r.uno.id}`)
-  const datos = page.locator('dl').filter({ hasText: 'Origen del lead' }).first()
-  await expect(datos.getByText('Facebook')).toBeVisible()
-  await expect(datos.locator('svg[data-icono="compartir"]')).toHaveCount(0)
-  await expect(datos.locator('svg[data-icono="desconocido"]')).toHaveCount(1)
-  await expect(datos.getByText('Prospecto')).toBeVisible()
+  const franja = cabeceraDeLaFicha(page)
+  await expect(franja.getByText('Facebook')).toBeVisible()
+  await expect(franja.locator('svg[data-icono="compartir"]')).toHaveCount(0)
+  await expect(franja.locator('svg[data-icono="desconocido"]')).toHaveCount(1)
+  await expect(franja.getByText('Prospecto')).toBeVisible()
   await page.goto(`/leads/${r.uno.id}?seccion=seguimientos`)
   const nota = page.getByRole('article', { name: 'Llamada de los iconos' })
   await expect(nota.getByText('Llamada', { exact: true })).toBeVisible()
