@@ -16,6 +16,8 @@ export const LISTAS_SIN_PATRON: Record<string, string> = {
     'es el cuadro «Quién crea y quién ve» (roles contra tres permisos de cotizaciones), no una lista de registros: no tiene resumen ni «⋯» por fila',
   'src/modules/equipo/features/roles/components/quien-crea-y-quien-ve/tabla-del-cuadro.tsx':
     'es el cuadro «Quién crea y quién ve» desde 768 px (un renglón por rol con sus controles), no una lista de registros: no tiene resumen ni «⋯» por fila',
+  'src/modules/repuestos/features/cotizador/components/celdas-de-la-linea.tsx':
+    'son las celdas de la fila de un bloque de la hoja de cotizar, que sí usa el patrón (`bloque-de-la-hoja.tsx`): no es una lista aparte',
   'src/modules/vehiculos/features/listado/components/celdas-de-subasta.tsx':
     'son tres celdas («Cierre» y «Costo estimado») de la fila de la tabla del inventario, que sí usa el patrón (`tabla-de-vehiculos.tsx`): no es una lista aparte',
   'src/modules/cotizaciones/features/hoja/components/tabla-de-la-ayuda.tsx':
