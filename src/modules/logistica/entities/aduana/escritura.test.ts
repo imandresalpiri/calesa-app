@@ -4,7 +4,6 @@ import {
   borradorDeDeclaracion,
   borradorNuevoDeDeclaracion,
   cambiosDeDeclaracion,
-  motivoParaNoGuardarVehiculos,
   validarDeclaracion,
 } from './escritura'
 
@@ -90,22 +89,5 @@ describe('cambiosDeDeclaracion', () => {
   it('sin diferencia no hay nada que guardar', () => {
     const v = validarDeclaracion(borradorDeDeclaracion(ORIGINAL))
     expect(v.ok && cambiosDeDeclaracion(ORIGINAL, v.datos)).toBeNull()
-  })
-})
-
-describe('motivoParaNoGuardarVehiculos', () => {
-  it('sin cambios lo dice y con cambios deja guardar', () => {
-    expect(motivoParaNoGuardarVehiculos({ agregar: [], quitar: [] })).toBe(
-      'No hay cambios en los vehículos.',
-    )
-    expect(motivoParaNoGuardarVehiculos({ agregar: ['a'], quitar: [] })).toBeNull()
-  })
-
-  it('hasta 200 entre las dos listas', () => {
-    const ids = (n: number) => Array.from({ length: n }, (_, i) => String(i))
-    expect(motivoParaNoGuardarVehiculos({ agregar: ids(150), quitar: ids(50) })).toBeNull()
-    expect(motivoParaNoGuardarVehiculos({ agregar: ids(150), quitar: ids(51) })).toBe(
-      'Hasta 200 vehículos por vez.',
-    )
   })
 })

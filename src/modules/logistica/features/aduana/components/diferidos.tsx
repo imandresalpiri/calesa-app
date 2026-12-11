@@ -9,11 +9,10 @@ export const HuecoDeAduanaDiferido = diferido(
   { aviso: 'aqui', esqueleto: <EsqueletoDelHueco /> },
 )
 
-// El buscador de vehículos de la composición (6.09-2) y el formulario de la declaración se piden al usarse: el resumen y la lista no cargan su código.
-export const BuscadorDeUnidadesDiferido = diferido(() =>
-  import('../../nucleo/components/buscador-de-unidades').then(
-    (modulo) => modulo.BuscadorDeUnidades,
-  ),
+// El paso «Agregar vehículos» y el formulario de la declaración se piden al usarse: el resumen y la lista no cargan su código.
+export const PasoAgregarVehiculosDiferido = diferido(
+  () => import('./paso-agregar-vehiculos').then((modulo) => modulo.PasoAgregarVehiculos),
+  { aviso: 'aqui', esqueleto: <EsqueletoDelHueco /> },
 )
 
 export const DrawerDeDeclaracionDiferido = diferido(

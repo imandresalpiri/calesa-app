@@ -1,47 +1,52 @@
 'use client'
 
-import { Button } from '@/shared/ui/button'
+import type { AccionDeMenu } from '@/shared/ui/lista/acciones'
+import { MasAcciones } from '@/shared/ui/lista/mas-acciones'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
+import { useEnLinea } from '@/shared/ui/use-en-linea'
 import type { DeclaracionLeida } from '../../../entities/aduana/declaracion'
 import { useAsignarElCanal } from '../hooks/use-asignar-el-canal'
 import { MENSAJE_SIN_VEHICULOS_PARA_EL_CANAL, useCanalPorUrl } from '../hooks/use-canal-por-url'
 import { usePanelDeDeclaracion } from '../hooks/use-panel-de-declaracion'
 import { ConfirmarAsignarCanalDiferido } from './diferidos'
 
-// Los botones de escribir del resumen (sólo con `logistica.aduana.gestionar`, la base lo vuelve a exigir): «Editar» y «Asignar canal» / «Cambiar canal». Sin vehículos el canal no se
-// asigna y el botón lo dice (la base lo exige). La confirmación se pide al usarse (`diferido()`).
-export function AccionesDeLaDeclaracion({ declaracion }: { declaracion: DeclaracionLeida }) {
+// El «⋯» de la declaración (sólo con `logistica.aduana.gestionar`, la base lo vuelve a exigir): «Editar» y «Asignar canal» / «Cambiar canal». Sin vehículos el canal no se
+// asigna y el menú lo dice (la base lo exige). La confirmación se pide al usarse (`diferido()`).
+export function MasDeLaDeclaracion({ declaracion }: { declaracion: DeclaracionLeida }) {
   const panel = usePanelDeDeclaracion()
+  const enLinea = useEnLinea()
   const hayVehiculos = declaracion.vehiculos.length > 0
   const canal = useCanalPorUrl({ puedeGestionar: true, hayVehiculos })
   const asignar = useAsignarElCanal(declaracion)
   const montar = useAbiertoAlgunaVez(canal.abierto)
+  const motivo = !enLinea
+    ? 'Sin conexión.'
+    : hayVehiculos
+      ? null
+      : MENSAJE_SIN_VEHICULOS_PARA_EL_CANAL
+  const acciones: AccionDeMenu[] = [
+    {
+      tipo: 'accion',
+      clave: 'editar',
+      etiqueta: 'Editar',
+      despuesDeCerrar: true,
+      deshabilitada: !enLinea,
+      alElegir: () => {
+        panel.abrirEdicion(declaracion.id)
+      },
+    },
+    {
+      tipo: 'accion',
+      clave: 'canal',
+      etiqueta: declaracion.canal ? 'Cambiar canal' : 'Asignar canal',
+      despuesDeCerrar: true,
+      deshabilitada: motivo !== null,
+      alElegir: canal.abrir,
+    },
+    ...(motivo === null ? [] : [{ tipo: 'nota', clave: 'motivo', texto: motivo } as const]),
+  ]
   return (
-    <div className="grid gap-2">
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          className="h-11 md:h-9"
-          onClick={() => {
-            panel.abrirEdicion(declaracion.id)
-          }}
-        >
-          Editar
-        </Button>
-        <Button
-          variant="outline"
-          className="h-11 md:h-9"
-          disabled={!hayVehiculos}
-          onClick={canal.abrir}
-        >
-          {declaracion.canal ? 'Cambiar canal' : 'Asignar canal'}
-        </Button>
-      </div>
-      {hayVehiculos ? null : (
-        <p className="text-(length:--text-sm) text-(--color-ink-soft)">
-          {MENSAJE_SIN_VEHICULOS_PARA_EL_CANAL}
-        </p>
-      )}
+    <MasAcciones nombre={`la declaración ${declaracion.numero}`} acciones={acciones} conBorde>
       {montar ? (
         <ConfirmarAsignarCanalDiferido
           declaracion={declaracion}
@@ -50,6 +55,6 @@ export function AccionesDeLaDeclaracion({ declaracion }: { declaracion: Declarac
           alCerrar={canal.cerrar}
         />
       ) : null}
-    </div>
+    </MasAcciones>
   )
 }

@@ -48,6 +48,10 @@ export type VehiculoNombrado = { vehiculoId: string; titulo: string }
 export type VehiculoDeDeclaracion = {
   vehiculoId: string
   titulo: string
+  // Los datos para reconocerlo en la fila; `declaracion_leer()` no los trae: los suma `conDatosDeVehiculos()`.
+  vin: string | null
+  lote: string | null
+  portadaRuta: string | null
   origenId: string
   faseId: string | null
   fase: string | null
@@ -155,6 +159,9 @@ export function declaracionDesde(datos: unknown): DeclaracionLeida | null {
     vehiculos: d.vehiculos.map((v) => ({
       vehiculoId: v.vehiculo_id,
       titulo: v.titulo,
+      vin: null,
+      lote: null,
+      portadaRuta: null,
       origenId: v.origen_id,
       faseId: v.fase_id,
       fase: v.fase,
@@ -163,5 +170,42 @@ export function declaracionDesde(datos: unknown): DeclaracionLeida | null {
       contenedor: v.contenedor,
       embarque: v.embarque,
     })),
+  }
+}
+
+const esquemaDeDatos = z.array(
+  z.object({
+    vehiculo_id: z.guid(),
+    vehiculos: z
+      .object({
+        vin: z.string().nullable(),
+        lote: z.string().nullable(),
+        vehiculos_imagenes: z.array(z.object({ ruta_miniatura: z.string() })),
+      })
+      .nullable(),
+  }),
+)
+
+/** La declaración con el VIN, el lote y la portada de cada vehículo; nulo si lo leído no tiene la forma esperada. El que no vino queda sin esos datos. */
+export function conDatosDeVehiculos(
+  declaracion: DeclaracionLeida,
+  datos: unknown,
+): DeclaracionLeida | null {
+  const leido = esquemaDeDatos.safeParse(datos)
+  if (!leido.success) {
+    return null
+  }
+  const porId = new Map(leido.data.map((f) => [f.vehiculo_id, f.vehiculos]))
+  return {
+    ...declaracion,
+    vehiculos: declaracion.vehiculos.map((v) => {
+      const suyo = porId.get(v.vehiculoId)
+      return {
+        ...v,
+        vin: suyo?.vin ?? null,
+        lote: suyo?.lote ?? null,
+        portadaRuta: suyo?.vehiculos_imagenes[0]?.ruta_miniatura ?? null,
+      }
+    }),
   }
 }
