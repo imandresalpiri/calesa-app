@@ -1,6 +1,6 @@
 # cotizaciones
 
-Cotizador configurable: fórmulas por origen como grafo de nodos versionado, XCell con ⚙ de default global, tablas de referencia, snapshot por cotización, preventa/final, versiones, comentarios, adjuntos, reportes, plantilla de tarjeta y PDF, comprobantes.
+Cotizador configurable: fórmulas por origen (grafo de nodos versionado), XCell con ⚙ de default global, tablas de referencia, snapshot por cotización, preventa/final, versiones, comentarios, adjuntos, reportes, plantilla de tarjeta, PDF y comprobantes.
 
 Dominio: `docs/COTIZADOR.md`; rutas, RPC y pantallas: `docs/MAPA.md`.
 
@@ -13,7 +13,7 @@ Dominio: `docs/COTIZADOR.md`; rutas, RPC y pantallas: `docs/MAPA.md`.
 
 ## Áreas
 
-El módulo se parte por **área**; lo que comparten es el **núcleo** (la hoja, guardar, encima, revisiones, historial, fichas, privada, niveles, el motor, el compilador, los validadores). La lista y las carpetas del núcleo: `scripts/guardas/areas-de-cotizaciones.ts`.
+El módulo se parte por **área**; lo compartido es el **núcleo** (hoja, guardar, encima, revisiones, historial, fichas, privada, niveles, motor, compilador, validadores). Lista y carpetas del núcleo: `scripts/guardas/areas-de-cotizaciones.ts`.
 
 - `listado` — `/cotizaciones`, el resumen y la fila de tarjetas de las fichas. Con `?lead=` busca desde 2, por la ruta del lead.
 - `tarjeta` — la vista previa, el PDF, la imagen de la tarjeta, «Compartir» y el asistente.
@@ -26,11 +26,11 @@ El módulo se parte por **área**; lo que comparten es el **núcleo** (la hoja, 
 
 Reglas de las áreas:
 
-- Cada una vive en `features|entities|infra/<área>/` con sus entradas `areas/<área>/{index,client,composicion}.ts` (la composición empieza con `import 'server-only'`); una carpeta nueva se suma a un área o al núcleo en la guarda.
-- Las entradas de la raíz sólo llevan `export * from './areas/<x>/<mismo nombre>'`; un nombre repetido entre dos áreas es un error de `tsc`.
-- Un área importa lo suyo y el núcleo, **nunca otra área**; el núcleo no importa áreas; adentro nadie importa las entradas de la raíz. Cuentan `import type`, `import()` y los tests. Lo que dos áreas necesitan va al núcleo (lo vigila su test).
-- La composición del navegador del núcleo queda en la raíz (la nombran los `vi.mock`); la de un área, en `areas/<área>/composicion.client.ts`, la importa sólo su feature y ningún barril la reexporta.
-- Lo que un área llena en una pantalla del núcleo es un **hueco** (tipos sin código en `features/hoja/components/huecos.ts`), que `src/app` une por `pantallas/<área>-<pantalla>.ts`; un hueco vacío es un objeto sin componentes.
+- Cada una vive en `features|entities|infra/<área>/`, con entradas `areas/<área>/{index,client,composicion}.ts` (la composición empieza con `import 'server-only'`); una carpeta nueva se suma a un área o al núcleo en la guarda.
+- Las entradas de la raíz sólo llevan `export * from './areas/<x>/<mismo nombre>'` (un nombre repetido entre áreas: error de `tsc`).
+- Un área importa lo suyo y el núcleo, **nunca otra área**; el núcleo no importa áreas; adentro nadie importa las entradas de la raíz (cuentan `import type`, `import()` y los tests). Lo que usan dos áreas va al núcleo (lo vigila su test).
+- La composición del navegador del núcleo, en la raíz (la nombran los `vi.mock`); la de un área, en `areas/<área>/composicion.client.ts`: sólo la importa su feature y ningún barril la reexporta.
+- Lo que un área llena en una pantalla del núcleo es un **hueco** (tipos sin código en `features/hoja/components/huecos.ts`); `src/app` lo une por `pantallas/<área>-<pantalla>.ts`; vacío, es un objeto sin componentes.
 
 ## Tablas
 
@@ -43,35 +43,30 @@ Reglas de las áreas:
 - Una función que pueda devolver lo oculto (`valores|fuentes|totales|tipos_cambio`, el `diff`, `formulas.*`, las tablas de referencia) entra al inventario de `supabase/tests/cotizaciones-visibilidad.sql` y a la matriz por nivel de `cotizacion-hoja.sql`.
 - Un nodo nuevo = tipo en `nodos.ts` + caso en `referenciasDe()`, `validar_formula()`, `_diseno_auxiliares()`, `_nodos_en_par()` y el juego.
 - `_cotizaciones_lote_del_listado()` es espejo de `cotizaciones_listado()`: si cambia una ruta del listado (o la policy «cotizaciones: leer»), cambia la del lote (`p_cumplen` no entra: la agrupada pregunta aparte).
-- La policy de `cotizaciones_aprobadas` espeja «cotizaciones: leer»: si una cambia, cambia la otra.
-- La vigencia (`vence_el`, `vencida`) de `cotizaciones_destacadas_del_lead()` es espejo de la de `cotizaciones_listado()`.
+- Espejos (si uno cambia, cambia el otro): la policy de `cotizaciones_aprobadas` y «cotizaciones: leer»; la vigencia (`vence_el`, `vencida`) de `cotizaciones_destacadas_del_lead()` y la de `cotizaciones_listado()`.
 - Un lugar de la forma 2 que nombre un dato entra a `_plantilla_cuadricula_datos()` y a su espejo `datosNombrados()` (si no, queda fuera de las reglas y de K4).
 - La `variante` de una celda `logo`: espejo `celdas-de-cuadricula.ts` ↔ `_plantilla_cuadricula_forma()`.
 - Algo nuevo que la tarjeta dibuje entra a la huella (`cotizacion_imagen_huella()`); un cambio en cómo se dibuja o se resuelve una celda sube `VERSION_DEL_DIBUJO`.
 - `actualizadoEn` (y toda versión esperada) es el texto de la base con microsegundos: **nunca pasa por `Date`**.
 - Los textos de candado, estado y faltante son propios, nunca el mensaje de la base, salvo los PT409 de guardar, restaurar, publicar, el ⚙, revertir, tablas y `plantilla_*`, y los de comprobantes.
-- Con el Modo Live la configuración es de sólo lectura en pantalla (`SOLO_LECTURA_EN_EL_LIVE`); las actions y la RLS usan los permisos reales.
+- Con el Modo Live la configuración es de sólo lectura en pantalla (`SOLO_LECTURA_EN_EL_LIVE`; actions y RLS usan los permisos reales) y la ayuda se recorta (`ayudaDeLaHoja(…, live)`, `cotizacion_tabla(…, p_bloque)`, `claveDeLaTabla()`); el PDF va siempre con cifras (`formatearMonto()`): es lo que recibe el cliente.
 - El asesor de la tarjeta, el PDF y la imagen es quien mira o comparte (`leerAsesorQueMira()`), nunca el autor.
-- El Live recorta la ayuda: `ayudaDeLaHoja(…, live)`, `cotizacion_tabla(…, p_bloque)` y `claveDeLaTabla()`.
-- El PDF va siempre con cifras (`formatearMonto()`), aunque el Live esté encendido: es lo que se entrega al cliente.
 
 ## Ojo
 
-- `recalcularAlAbrir()` va después de leer la hoja.
+- `recalcularAlAbrir()`, después de leer la hoja.
 - La lista del «⋯» de las filas sale por `pantallas/listado.ts`, nunca por `client.ts` (ese barril trae el JS de la hoja).
-- Los `loading.tsx` de la hoja importan `pantallas/esqueleto-de-hoja.ts`, nunca el barril de su pantalla.
-- `hoja-de-una-guardada.ts` viaja al navegador sin Zod; su lectura de servidor es `hoja-de-una-guardada-lectura.ts`.
+- `hoja-de-una-guardada.ts` viaja al navegador sin Zod; su lectura de servidor, `hoja-de-una-guardada-lectura.ts`.
 - El historial (`composicion-historial.client.ts`) y las revisiones, aparte de `composicion.client.ts`: lo que importa la hoja viaja en frío.
-- react-pdf, el dibujo de la imagen y `sharp` se cargan con `import()`: nunca llegan al navegador.
-- Quien suma al «⋯» de la guardada (`useAporteAlMenu()`) no lee las líneas: se dibujaría en bucle.
+- react-pdf, el dibujo de la imagen y `sharp`, sólo por `import()` en el servidor.
+- Quien suma al «⋯» de la guardada (`useAporteAlMenu()`) no lee las líneas (se dibujaría en bucle).
 - «Compartir» pide la imagen al abrirse (`adelantarLaImagen()`): la toma sólo la primera lectura; «Reintentar» y releer piden otra.
-- Los diálogos del listado van dentro del Drawer del resumen abierto: montados fuera, abrirlos lo cerraría.
-- La ranura de la cabecera y el lugar del vehículo reservan con una copia quieta (`CabeceraQuieta`, `TarjetaDelVehiculoQuieta`, sin los `data-` de la tarjeta: los e2e la tomarían por ella), no un alto. La tarjeta baja por `AlLugarDelVehiculo`, un contenedor que se mueve: no se vuelve a montar.
+- Los diálogos del listado, dentro del Drawer del resumen abierto (fuera, abrirlos lo cerraría).
+- La ranura de la cabecera y el lugar del vehículo reservan con una copia quieta (`CabeceraQuieta`, `TarjetaDelVehiculoQuieta`, sin los `data-` de la tarjeta, que los e2e tomarían), no con un alto. La tarjeta baja por `AlLugarDelVehiculo`, un contenedor móvil: no se remonta.
 - La hoja del lienzo (`hojaDeLaVistaPrevia()`) no usa `LugaresDeLaHoja`: leería `?ayuda=` y `?panel=` y chocaría con la pestaña.
-- Las `key` de los editores de la hoja y de la plantilla no llevan la versión que acaban de guardar; los modales de publicar y descartar viven fuera de esa `key` («Recargar» tras un PT409 no pierde la nota).
+- La `key` de los editores de la hoja y de la plantilla no lleva la versión recién guardada; los modales de publicar y descartar, fuera de esa `key` («Recargar» tras un PT409 no pierde la nota).
 - `diseno` replica lectura y escritura de `formula`.
 - Componentes y hooks se llaman «color»; tabla, RPC, actions, schemas e infra conservan «tono».
-- Lo que va a un `jsonb` o `text` pasa por `revisarTextoParaLaBase()` (un `\u0000`, un surrogate suelto o más de 8 niveles no los lee la base).
+- Lo que va a un `jsonb` o `text` pasa por `revisarTextoParaLaBase()` (la base no lee un `\u0000`, un surrogate suelto ni > 8 niveles).
 - `casos-de-conversion.json` lo genera su test con `ACTUALIZAR_CASOS=1`; Prettier no lo toca.
-- `fuentes[id]` pinta la XCell (`override` → anillo, `sugerido` → punto): nunca derivarlo comparando números.
-- `pnpm semilla:cotizador` escribe la semilla desde la demo; regenerarla mueve las cifras de `semilla*.test.ts`.
+- `pnpm semilla:cotizador` escribe la semilla desde la demo: regenerarla mueve las cifras de `semilla*.test.ts`.

@@ -1,15 +1,14 @@
 # Decisiones
 
-Las decisiones de diseño **vigentes**, por área: lo que una sesión podría deshacer o reabrir si no lo supiera, con su porqué. Las
-reglas de construcción están en `.claude/rules/*`; el contrato de cada módulo, en su
-`CLAUDE.md`; las trampas, en `docs/LECCIONES.md`; la fórmula, en `docs/COTIZADOR.md`.
+Las decisiones de diseño **vigentes**, por área, con su porqué: lo que una sesión podría deshacer si no lo supiera. Reglas: `.claude/rules/*`;
+contrato de cada módulo: su `CLAUDE.md`; trampas: `docs/LECCIONES.md`; fórmula: `docs/COTIZADOR.md`.
 
 **Una decisión nueva**, en su área: `- **Título corto.** Qué se eligió y por qué, en una frase (y lo descartado, si evita reabrirlo).`
 
 ## Stack y arquitectura
 
 - **Lo descartado del arranque.** TS 7, Biome, husky y Serwist; boundaries va con la sintaxis v7 (`policies`): la legacy muere en la v8.
-- **Sin paquetes nuevos para lo que se resuelve con lo que hay** (gráficas en HTML y SVG propio, la cookie del portal con `node:crypto`, el barrido AA por CDP). Sólo entra lo de `scripts/orquestador/dependencias-aprobadas.txt`, como último recurso (`bloquear-peligrosos.sh` frena el descuido, no a quien edita la lista); actualizar o quitar lo decide la persona.
+- **Sin paquetes nuevos para lo que se resuelve con lo que hay** (gráficas en HTML y SVG, la cookie del portal con `node:crypto`, el barrido AA por CDP). Sólo entra lo de `scripts/orquestador/dependencias-aprobadas.txt`, como último recurso; actualizar o quitar lo decide la persona.
 - **Sin directorio de contactos:** navieras es un catálogo plano y los proveedores, texto en gastos.
 - **Componer desde `src/app` por ranuras:** un módulo no importa otro para dibujar algo ajeno; la página pasa un `ReactNode` o datos serializables.
 - **El motor de campos es de `shared`**; cada módulo conserva su política (`shared` no sabe qué es un lead). En SQL, `_campo_*` no lee tablas.
@@ -21,7 +20,7 @@ reglas de construcción están en `.claude/rules/*`; el contrato de cada módulo
 - **Las migraciones son la única fuente.** Sin `supabase/schemas/` declarativo: serían dos fuentes y su diff no lleva policies ni grants.
 - **Catálogo de permisos fijo, roles libres.** Unión sin herencia, por origen (`NULL` = todos) y alcance; `dueno` nunca pierde `equipo.*` y un permiso nuevo de `equipo` se le otorga en la misma migración. Un test compara el catálogo de `puede()` con la base.
 - **«No existe» y «no la ves» dan el mismo error** (P0002, 42501 o PT409 según el área): no se filtra que existe.
-- **Escritura directa bajo RLS en tablas que no otorgan permisos** (FAQs, testimonios salvo `consent_*`, guías, categorías, tramos, cajas, preferencias). Con versión, `.eq('actualizado_en', esperado)` y 0 filas relee; sin versión gana la última (pocas filas, una persona a la vez).
+- **Escritura directa bajo RLS en tablas que no otorgan permisos** (FAQs, testimonios salvo `consent_*`, guías, categorías, tramos, cajas, preferencias). Con versión, `.eq('actualizado_en', esperado)` y 0 filas relee; sin versión gana la última.
 - **Reordenar renumera 0…n−1 y escribe sólo las filas que cambian.** Con todas en 0, intercambiar dos no ordenaría. No es atómico (aceptado); con la lista cortada, mover se apaga con su motivo.
 - **La base no guarda secretos para llamar afuera**: dispara con un pase de un uso; las claves viven en Vault o en la función.
 - **RLS no esconde claves de un jsonb:** ocultar un dato exige columna más vista o RPC que recorte.
@@ -46,24 +45,24 @@ reglas de construcción están en `.claude/rules/*`; el contrato de cada módulo
 - **Barrido de accesibilidad por CDP.** 44 px es regla del proyecto (AA pide 24); los blancos chicos conocidos van con su `max` por ruta.
 - **Tonos de las papeleras:** «Enviar a la papelera», `outline`; «Purgar», `destructive` y después de «Restaurar».
 - **Avisos con acciones en un lote:** se listan los motivos, sin acciones; tras «Quitar el vínculo» la papelera se **ofrece**.
-- **«Nuevo» sin botón en la barra, con `Shift+N`:** cada lista tiene su «Nuevo …»; la barra queda para navegar. El modal vive en el marco y cruza claves, no permisos (el layout no carga `permisos.ts`); seguimiento y recordatorio llevan a la **ficha** del lead. Agenda y repuestos usan éste: uno propio duplicaría catálogo, verificación y borrador.
+- **«Nuevo» sin botón en la barra, con `Shift+N`:** cada lista tiene su «Nuevo …»; la barra es para navegar. El modal vive en el marco y cruza claves, no permisos (el layout no carga `permisos.ts`); seguimiento y recordatorio llevan a la **ficha** del lead. Agenda y repuestos lo usan: uno propio duplicaría catálogo, verificación y borrador.
 - **La acción rápida es una de las de «Nuevo», no un atajo libre.** Una elegida que se pierde se ignora sin borrarla: el permiso puede volver. Descartado un botón fijo por rol.
-- **El menú del perfil es una rejilla de íconos:** «Ver como» abre un submenú (los roles no caben en una baldosa); la densidad, cómoda o compacta (la «automática», en `/perfil`); «Copiar el enlace» va fuera del menú, que se desmonta al cerrarse.
+- **El menú del perfil es una rejilla de íconos:** «Ver como» abre un submenú (los roles no caben en una baldosa); «Copiar el enlace» va fuera del menú, que se desmonta al cerrarse.
 - **«Vista y opciones»: popover desde 768 px, hoja inferior por debajo, sin URL:** es un menú (se perdería «atrás» en Android). Fuera, las listas con menos de tres opciones y «Día | Semana | Mes». Descartados: modal (tapa el cambio) y drawer (pide URL).
-- **Configuración: un registro único de secciones y sub-rutas** (`secciones.ts`), que también lee su buscador (`palabras`), no la base; los grupos son «Grupo de Configuración», no «área».
+- **Configuración: un registro único de secciones y sub-rutas** (`secciones.ts`), que también lee su buscador (`palabras`), no la base.
 - **Una sección sin sub-sección índice redirige a la primera que se puede abrir** (cada una pide otro permiso), nunca a la raíz (bucle).
-- **Configuración › Leads: tarjetas y dos sub-rutas, «Campos» (otro permiso) y «Formulario de alta».** Un ítem es un modal **hermano** del de la lista (ningún modal abre otro).
-- **El menú de Configuración va en toda página (salvo la de un origen); el inicio, en `/configuracion/inicio`, dice sólo lo accionable, una línea por origen.** Descartados: pestañas de secciones (desbordan) y sólo migas. Si la integración no se lee, apibara cuenta como activa.
+- **Configuración › Leads: «Campos» es sub-ruta aparte** (otro permiso). Un ítem es un modal **hermano** del de la lista (ningún modal abre otro).
+- **El menú de Configuración va en toda página (salvo la de un origen); `/configuracion/inicio` dice sólo lo accionable, una línea por origen.** Descartados: pestañas de secciones (desbordan) y sólo migas. Si la integración no se lee, apibara cuenta como activa.
 - **El origen como centro de la configuración:** todo lo que depende de un origen vive en su página; no hay secciones Cotización, Flujos, Logística ni Catálogos.
 - **Las páginas de ajustes son tarjetas resumen que se editan en un modal** (`shared/ui/tarjetas-de-ajustes`), **una escritura por modal**: dos encadenadas sobre la misma versión chocan. Descartados: bloques plegables y edición en el lugar.
-- **La barra de cambios sin guardar** va como hermana con `order-last` si el formulario no cierra la página (`sticky` se pega dentro de su padre) y no frena el «atrás»: parchear el historial rompe la vuelta del foco.
+- **La barra de cambios sin guardar** va como hermana con `order-last` si el formulario no cierra la página (`sticky` se pega dentro de su padre) y no frena el «atrás» (parchear el historial rompe la vuelta del foco).
 - **Los flotantes publican su lugar y la barra superior su alto; todo lo demás los lee** (`--reserva-flotante-*`, `--alto-de-la-barra`). Excepciones: lo pegado dentro de una caja que se desplaza sola, modales y drawers.
 - **La vista previa de la hoja va al costado desde `xl` sólo abierta**: no se abre sola (cuesta, y el e2e corre a 1280 px).
 - **PWA.** `id: '/'` igual que `start_url` (cambiarlo reinstala la app); sin aviso de instalar; los atajos del manifest no se filtran por permiso.
-- **El menú lateral se pliega a sólo íconos, por persona y sin animar** (reacomodaría la página en cada cuadro). Descartados: plegar al pasar el puntero y ancho arrastrable. **Desplegado mide 180 px, en px:** al 200 % no crece (los nombres se cortan con su `title`).
+- **El menú lateral se pliega a sólo íconos, por persona y sin animar** (reacomodaría la página en cada cuadro); descartados plegar al pasar el puntero y ancho arrastrable. **Desplegado mide 180 px:** al 200 % no crece (los nombres se cortan con su `title`).
 - **«Programar próximo contacto» suma un campo y no se pliega**: mostrarlo siempre sugeriría un recordatorio al registrar.
 - **El Modo Live oculta la moneda y lo que sus ajustes apagan, nunca el número de lo que se ve.** Lo oculto no se dibuja; el número sin moneda sale de `formatToParts`. Lo copiado o compartido sale completo (va a un cliente).
-- **El Modo Live va en una cookie (`modo-live`)**, no sólo en `localStorage`: el servidor no dibuja ni manda lo oculto. El marco pierde la campana, «Ver como» (nombra los roles) y, para quien no puede encenderlo, el ítem «Modo Live».
+- **El Modo Live va en una cookie (`modo-live`)**, no sólo en `localStorage`: el servidor no dibuja ni manda lo oculto. El marco pierde la campana y «Ver como» (nombra los roles).
 - **Los listados desplazan la página, con la barra pegada (`sticky`) y «Volver arriba»**: una caja con desplazamiento propio quita alto. La cabecera de una tabla ancha se corre con JS: su desplazamiento de costado impide el `sticky` y `animation-timeline` traba las pruebas.
 
 ### La página del origen en pestañas planas
@@ -78,40 +77,39 @@ reglas de construcción están en `.claude/rules/*`; el contrato de cada módulo
 
 Detalle: ficha de `equipo`; pantallas del Live: `docs/UX.md`.
 
-- **El saludo nunca corta un nombre.** Una primera palabra de más de 12 letras se reconoce contra una lista fija (en el servidor) por el prefijo más largo («danielalvarez» da «Daniela»: se corrige en `/perfil`); sin coincidencia, sin nombre. El correo no lo reemplaza.
+- **El saludo nunca corta un nombre.** Una primera palabra de más de 12 letras se reconoce contra una lista fija (en el servidor) por el prefijo más largo (un error se corrige en `/perfil`); sin coincidencia, sin nombre. El correo no lo reemplaza.
 - **«Visto» en su tabla, no en `visitados`** (la lista corta del buscador): crece por módulo y persona; techo de 20.000 filas en la RPC (el id no se valida contra su tabla).
-- **Dónde no se marca «visto»:** notificaciones (su «leída» ya lo es), aduana (su fila es una declaración), Inicio, papeleras, configuración, la fila del embarque (sí sus vehículos) y los pendientes de la agenda.
+- **Dónde no se marca «visto»:** notificaciones (su «leída» ya lo es), aduana (su fila es una declaración), Inicio, papeleras, configuración, la fila del embarque (sí sus vehículos), los pendientes de la agenda y la bandeja del día de logística (el borde y el ojo competirían con el color de urgencia).
 - **«Visto» se lee como un correo:** sin saber qué se vio no hay marca, nunca una negrita falsa. «Ver como» no registra a nombre del otro.
-- **Dominancia sobre la persona.** Bloquear, desbloquear, dar de baja y asignar o quitar roles exigen dominarla (`rol_dominado()`; `dueno` domina a todos). Orden: `_dominancia_tomar()` → permiso → propia → perfil `for update` → dominancia (42501) → estado (PT409); el candado común va primero porque lo de quien llama puede cambiar mientras actúa y candados por fila formarían ciclos (40P01); la baja lo toma compartido. Lo no dominado se ve apagado con motivo; un error nunca habilita.
+- **Dominancia sobre la persona.** Bloquear, desbloquear, dar de baja y asignar o quitar roles exigen dominarla (`dueno` domina a todos). `_dominancia_tomar()` va primero, antes que el permiso (42501 por dominancia antes que PT409 por estado): lo de quien llama puede cambiar mientras actúa y candados por fila formarían ciclos (40P01); la baja lo toma compartido. Lo no dominado se ve apagado con motivo; un error nunca habilita.
 - **Los avisos de la matriz de Roles viven en un «!», no en línea**, con `?panel=` propio: en el celular `rol` siempre está.
 - **«Ver como» y el Modo Live sólo dibujan:** recortan `sesion.permisos`; RLS, RPC y `actionClient` siguen con los reales. Por eso los ajustes del Live no pasan por `/actividad` ni exigen dominar a la persona. Con «Ver como», `/perfil` es de sólo lectura.
 - **Ajustes del Live: los del rol principal (`roles[0]`), pisados por los propios.** «Ajustes por persona» pide además «Ver el equipo» (`live_personas()` da nombres y correos); `live.configurar` no es un permiso del equipo.
 - **La guarda del Live va en cada `page.tsx` y `route.ts`, no en un layout:** un layout no se redibuja al navegar dentro de su segmento (`scripts/guardas/live-en-las-paginas.test.ts`).
-- **Lo que el Live muestra, área por área:** «Sólo nombres» no abre `/leads` (pediría otra lectura grande); las papeleras se ocultan siempre; la tarjeta y lo compartido dicen «Cliente» según los ajustes (`clienteDe()`); el tablero, sin «Por origen» si se ven sólo algunos orígenes; la paleta y «Últimos abiertos» buscan leads sólo con «Completo», y vehículos y cotizaciones sólo con todos los orígenes (sus RPC no filtran por origen); los tipos de cambio de la barra, sin moneda ni lápiz (`empresa` se oculta siempre).
+- **Lo que el Live muestra, área por área:** «Sólo nombres» no abre `/leads` (otra lectura grande); papeleras y `empresa`, nunca; tarjeta y compartido dicen «Cliente» según los ajustes; el tablero, sin «Por origen» con algunos orígenes; la paleta busca leads sólo con «Completo», y vehículos y cotizaciones sólo con todos los orígenes (sus RPC no filtran por origen); la barra, tipos de cambio sin moneda ni lápiz.
 - **La cámara de la ventana nunca se graba ni se sube**; sus ajustes van en `preferencias_usuario`. Video siempre 16:9: cargar, fallar y mostrar miden lo mismo.
-- **La píldora de la ventana de cámara es un solo botón** (arrastrar mueve; menos de 4 px, abre) y comparte su `x`, `y` en % del espacio libre: la ventana abre cubriendo el lugar de la píldora y minimizar y abrir no la corre. Descartado guardar la esquina en px.
+- **La píldora de la cámara es un solo botón** (arrastrar mueve; menos de 4 px, abre) y comparte con la ventana su `x`, `y` en % del espacio libre: abrir y minimizar no la corren. Descartada la esquina en px.
 - **Invitación:** si el correo falla se muestra el enlace; «Copiar enlace» genera uno nuevo e invalida el anterior.
 - **Auth sin variables de la app.** `/auth/callback` acepta `code` (Google) y `token_hash` (correos); el botón de Google sale sólo si `/auth/v1/settings` lo dice encendido.
 
 ## Empresa
 
 - **Monedas se ordena por par de monedas:** el par es lo que se compara (descartado agrupar por tipo). La moneda base se elige sólo en Monedas.
-- **Asistente de IA: la llamada vive en el servidor de la app, no en una función edge** (el e2e alcanza un proveedor falso). Cambiar el origen de la dirección borra la clave: si no, quien gestiona la apuntaría a su servidor. El contador informa, no limita. El pedido lleva sólo el nombre del perfil; los últimos 4 de la clave los lee toda persona activa (no sirven para usarla).
+- **Asistente de IA: la llamada vive en el servidor de la app, no en una función edge** (el e2e alcanza un proveedor falso). Cambiar el origen de la dirección borra la clave (si no, quien gestiona la apuntaría a su servidor). El contador informa, no limita. El pedido lleva sólo el nombre del perfil; los últimos 4 de la clave los lee toda persona activa.
 - **Variantes del logo: el orden por teclado va en el asa (↑ ↓), no en el `KeyboardSensor` de dnd-kit:** el diálogo de Base UI detiene las flechas antes del documento.
-- **El logo del menú lateral viaja ya resuelto en `web.ajustes_acceso()`** (`menu_logo_ruta`): el marco no lee `logos_empresa` en cada pantalla. Una variante elegida, también «Para fondo oscuro», va en los dos temas; el Principal (nulo) conserva su par oscuro. Quitar la elegida vuelve al Principal en la misma RPC: nunca nombra una borrada.
+- **El logo del menú lateral llega resuelto en `web.ajustes_acceso()`**: el marco no lee `logos_empresa` en cada pantalla. Quitar la variante elegida vuelve al Principal en la misma RPC.
 - **La barra la elige la empresa.** «En la barra» va en `tipo_cambio_guardar()` (una RPC gemela daría PT409 contra el panel). Con 3 a la vista, reactivar otro marcado no se rechaza: la barra corta en 3 y el panel lo dice.
 - **Compartir los tipos de cambio sale del servidor**, con la zona, el locale, el logo y la leyenda de la empresa: texto e imagen dicen lo mismo. Se piden al elegir: copiar y compartir son síncronos con el gesto (Safari no escribe el portapapeles tras un `await`). Con el Live queda «1 USD =»: sin él no se sabe qué tipo es.
 - **La vigencia de la cotización tiene su RPC** con `cotizaciones.configurar` sin origen: dos permisos no se mezclan en una RPC.
 - **Sitio web: `web_ajustes_guardar` reemplaza `redes` y `seo` enteras:** cada tarjeta manda todas las claves. Un legal está «Publicada» o «Sin publicar»: guardar publica, sin borrador ni programación.
 - **«Ayuda» del menú lee al abrirse, desde el navegador:** el layout no paga una lectura que casi nadie pide.
-- **En Perfil, tocar una fila de la empresa abre el enlace; tocar una propia, la edita al instante.**
 
 ## Orígenes
 
 - **«De fábrica», no «de sistema»:** `es_sistema` se dice «De fábrica»; «Sistema» nombra al rol dueño.
 - **Los datos clave son del origen.** Los de fábrica los pone un trigger `before insert`, no `origen_crear()`: el seed, los e2e y las pruebas insertan directo. Reactivar un campo no lo vuelve a sumar.
 - **Un editor de campos para todo layout** (`<EditorDeCampos>`). Las banderas se editan en el panel, nunca con un interruptor en la lista. La `key` del formulario es el campo y la apertura, no la versión: un cambio ajeno no borra lo escrito.
-- **Cada catálogo vive en el área que lo usa; Configuración no tiene Catálogos** (dónde va cada uno: `docs/UX.md`). Las tablas, en el drawer «Tablas» del origen, que pide `cotizaciones.configurar` de cada origen que usa la tabla. Descartado Catálogos como atajo (dos entradas al mismo editor).
+- **Cada catálogo vive en el área que lo usa; Configuración no tiene Catálogos** (dónde va cada uno: `docs/UX.md`), ni como atajo (dos entradas al mismo editor). Las tablas, en el drawer «Tablas» del origen, con `cotizaciones.configurar` de cada origen que las usa.
 - **La lista de orígenes son tarjetas con lo que les falta.** Descartada una tabla compacta: no deja ver las faltas sin ruido.
 - **La puesta en marcha es una página por paso, derivada de lo que hay:** la planilla y la tarjeta necesitan el ancho; «Seguir» no guarda ni exige. Descartada una columna `origenes.paso_actual` (se desfasa).
 
@@ -122,17 +120,17 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`.
 - **Una sola situación real, guardada.** La calcula la base (texto con `check`, no enum: bajo RLS un enum no usa el índice); 10 min de desfase son aceptables; lo ambiguo queda «Sin resolver». Fuera del tramo de subasta manda la fase, también sobre el resultado.
 - **El resultado vive en la fila** (lo lee el trigger); resolver no mueve la versión: el estado hace de versión.
 - **«No ganada» deja de contar** en cadena, bandeja, alertas e inventario, no en el tablero (esconder pagos confirmados sería peor).
-- **Los avisos del vehículo al cotizar, en un botón con modal** dentro de la caja fija de la tarjeta: una franja empujaría la hoja. En una guardada, sólo los del recién elegido (no paga esas lecturas al abrir). Refrescar confirma en su renglón (apibara gasta cuota); «Reintentar» nunca con la cuota agotada.
+- **Los avisos del vehículo al cotizar, en un botón con modal** dentro de la caja fija de la tarjeta: una franja empujaría la hoja. En una guardada, sólo los del recién elegido (no paga esas lecturas al abrir). Refrescar confirma (apibara gasta cuota); «Reintentar», nunca con la cuota agotada.
 - **El inventario filtra por «Subasta» y por «Fase», por separado:** una lista «Situación» repetiría «En subasta» y no cabrían las ventanas del cierre. «Cualquiera», no «Todas» (se confunde con «Todas las vivas»).
 - **Las ventanas del cierre empiezan ahora y sólo traen vivas**: una que cerró no «cierra hoy» aunque el job vaya atrasado. La semana, de lunes a domingo en la zona de la empresa.
 - **«Cierre más próximo» y «Ordenar» van siempre por `vehiculos_inventario()`**: PostgREST no ordena por tramos, y un solo predicado parte exacto a los que cumplen del resto. Un filtro rechazado es un error con «Recarga».
 - **Las tarjetas miden lo mismo sólo con CSS**, con la foto arriba (al costado no admite chip, casilla ni «⋯»); descartados alto fijo en rem (falla al 200 %) y medir con JS.
 - **El alta exige el permiso de su contexto** (suelta o desde cotizar): límite de flujo, no de seguridad dura. Descartado crear el vehículo al guardar la cotización: la hoja lo necesita elegido antes.
-- **El alta y la edición del vehículo son un modal en tarjetas, con acomodo y campo activo por origen**, como los del lead: cada origen tiene otros campos. Van en una tabla propia con dos versiones, no en `origenes`: no chocan entre sí ni con sus datos. Desde la hoja de cotizar se abre con su panel cerrado (decenas de campos no caben en un panel) y vuelve con el vehículo elegido; sólo ahí «Crear» se apaga sin red.
-- **Los enlaces por alta son un tope de interfaz, con versión propia en la fila del alta del origen**: la cuota de apibara se cuida por línea y cortando la cola (429), no en la base; `buscarRepetidos` sigue con su tope de 20. Van en columna propia, no en el acomodo: uno de fábrica no los pierde y no chocan con quien acomoda.
+- **El alta y la edición del vehículo: un modal en tarjetas, con acomodo y campo activo por origen**, como los del lead (cada origen tiene otros campos), en una tabla propia con dos versiones, no en `origenes`: no chocan entre sí ni con sus datos. Desde la hoja de cotizar se abre con su panel cerrado y vuelve con el vehículo elegido; sólo ahí «Crear» se apaga sin red.
+- **Los enlaces por alta son un tope de interfaz, con versión propia en la fila del alta del origen**: la cuota de apibara se cuida por línea y cortando la cola (429), no en la base. Van en columna propia, no en el acomodo: uno de fábrica no los pierde y no chocan con quien acomoda.
 - **Fotos hechas en el navegador**, sin optimizador; Storage se borra por cola con ≥ 24 h. Las de subasta, sin job en segundo plano.
 - **Vitrina: una sola definición de lo público** (`interno.vitrina_vehiculos`); despublicar apaga el destacado.
-- **Un solo «⋯» del vehículo:** en la lista, «Ver ficha» primero y sola (enlace real, no `router.push`) y en la ficha, en su lugar, «Ver ficha completa»; después «Cotizar vehículo». Sin poder editar, apagadas con el motivo; sin la clave en el origen, ocultas (un lector no ve un «⋯» lleno de apagadas).
+- **Un solo «⋯» del vehículo:** abre con «Ver ficha» sola (enlace real, no `router.push`; en la ficha, «Ver ficha completa») y después «Cotizar vehículo». Sin poder editar, apagadas con el motivo; sin la clave en el origen, ocultas.
 - **Los paneles del «⋯» de la lista se leen en el servidor al abrirse**: el bruto de la subasta no cruza y ninguna fila suma hooks ni nodos.
 - **«Actualizar los datos» es «Refrescar» con confirmación y las fotos que faltan**; su `<Modal>` es propio porque `<Confirmar>` fija «Cancelar».
 - **Los avisos llevan rutas resueltas por `src/app`**; «Ver el proyecto de repuestos» sólo en la ficha: sin otra lectura por página.
@@ -142,7 +140,7 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`.
 - **«Cierre subasta» es columna generada**: PostgREST no ordena por expresión; descartados RPC invocadora e índice de expresión.
 - **Sin Zod para `p_filtros`**: las condiciones salen de un esquema validado y la base las valida (`inventario.test.ts` las ata).
 - **«Relacionados» se lee con una `security definer` que copia el predicado de las policies**: bajo RLS cada fila paga dos `puede_*` sin tope, y la definer cuenta lo oculto sin sus datos. Un lead en limbo cuenta como oculto (sigue frenando vincular).
-- **La ficha: izquierda lo que se le muestra a un cliente; derecha sólo ventas**, sin repetir; subasta y costo con los componentes de la lista. Tocar la foto abre la ficha completa, no el visor (también en la tarjeta de la lista, que muestra sólo la portada); la puja y la compra directa no van en la tarjeta ni en la columna: se comparan en la tabla; el visor sobre ese modal es la única capa encima de uno: una lupa, no un segundo nivel. Descartados: tira vertical (no entra al 200 %), pestañas y tres columnas.
+- **La ficha: izquierda lo que se le muestra a un cliente; derecha sólo ventas**, sin repetir; subasta y costo con los componentes de la lista. La foto (también la de la tarjeta de la lista) abre la ficha completa; el visor sobre ella es la única capa sobre un modal (una lupa, no un segundo nivel). Puja y compra directa se comparan en la tabla. Descartados: tira vertical (no entra al 200 %), pestañas y tres columnas.
 - **Aprobar desde la ficha refresca la página:** el «Costo estimado» se lee en el servidor.
 - **La lista abre la ficha, sin resumen ni prefetch** (cien pedidos). Descartados: «stretched link» (encerrado por la celda `sticky`) y `<a>` que envuelve el `<tr>`.
 
@@ -152,12 +150,12 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`.
 
 - **Teléfono enmascarado también al dueño** fuera de su cartera, también en los choques (nombre y enlace sólo de un lead que quien configura ve); el código de país es de la empresa y no se adivina un «+». El número propio nunca se reutiliza.
 - **«Extras como el principal» con candado, no índice único**: un índice no abarca dos tablas y los duplicados previos quedan. Apagada, un repetido sólo avisa; restaurar la mira sólo para el principal.
-- **Alta rápida:** un `<Modal>` ancho montado que cambia de cuerpo, tarjetas en dos columnas (un drawer no las da) y un solo «Crear lead». «Lead creado» comparte `?panel=` con el alta y reemplaza su entrada: no conviven y «atrás» vuelve a donde se estaba.
+- **Alta rápida:** un `<Modal>` ancho montado que cambia de cuerpo, tarjetas en dos columnas (un drawer no las da). «Lead creado» comparte `?panel=` con el alta y reemplaza su entrada: «atrás» vuelve a donde se estaba.
 - **El primer seguimiento se anota en el panel de la ficha**, no en el alta: un solo redactor. Sin `leads.editar` no se anota al crear.
 - **El campo que abre activo se resuelve en el navegador** (la persona → la empresa → el teléfono) con `lead_alta_contexto()`: sin otra lectura.
 - **Los teléfonos extra del alta entran por `lead_telefono_guardar`** dentro de `crear_lead`: una sola puerta de validación y nada a medias.
 - **El acomodo del alta es una rejilla libre por tarjeta, con los controles en flujo dentro**: mover un campo no recalcula lugares. Nulo es el de fábrica calculado con el layout de hoy, nunca congelado. La base valida la forma, no que las claves existan: lo borrado se salta.
-- **Arriba y abajo en el acomodo:** las tarjetas, por grupos de filas como la hoja; los controles, en dos sub-rejillas con lo que sobra en medio. La tarjeta guarda dos lados, el suyo y el de sus controles (`alineacion_campos`): son dos preguntas. Un lado desconocido lo rechazan `validarElAcomodo()` y la base; al leerlo se dibuja arriba y el editor lo marca, sin tumbar el alta.
+- **Arriba y abajo en el acomodo:** las tarjetas, por grupos de filas como la hoja; los controles, en dos sub-rejillas con lo que sobra en medio. La tarjeta guarda dos lados (el suyo y el de sus controles: dos preguntas). Un lado desconocido lo rechazan `validarElAcomodo()` y la base; al leerlo va arriba y el editor lo marca, sin tumbar el alta.
 - **En el editor del acomodo no se quita ningún campo** (se apaga en «Campos»); uno apagado sale al guardar y, encendido, vuelve con su grupo. En «Celular» sólo se mueven los controles.
 - **El lienzo del acomodo dibuja siempre los teléfonos extra** con ids `muestra-*`: el alta abierta a la vez no pierde el foco.
 - **En «Editar lead», «Agregar teléfono» se escribe en su tarjeta, no en un modal** (sería un modal sobre otro), y no es un `<form>`: vive dentro del del lead.
@@ -183,29 +181,26 @@ Qué hace cada pieza: ficha de `vehiculos` y `docs/UX.md`.
 ### Listas, embudos y plantillas
 
 - **El embudo de la ficha se arrastra con mouse y teclado, no con el dedo**: pelearía con el desplazamiento y «Mover a» ya existe. Sin conteos por columna (serían totales).
-- **La ficha del lead: lo secundario en modales y en el «⋯»**, éste en la fila del nombre (flotando taparía un nombre largo al 200 %); «Compartir acceso» copia el código (la clave no se conoce después). Descartados: pestañas, tres columnas y «Vehículos» aparte de Relacionados.
-- **La pastilla de «Seguimiento» se cuenta aparte** (sólo ids, hasta 99): `lead_seguimientos()` corta en 50 y lo cargado es una ventana que crece y se encoge sin que cambie cuántos hay.
+- **La ficha del lead: lo secundario en modales y en el «⋯»**, éste en la fila del nombre (flotando taparía un nombre largo al 200 %); «Compartir acceso» copia el código (la clave no se conoce después). Descartados: pestañas, tres columnas y «Vehículos» fuera de Relacionados.
+- **La pastilla de «Seguimiento» se cuenta aparte** (ids, hasta 99): lo cargado es una ventana que crece y se encoge.
 - **La ficha en dos columnas: la página quieta, cada columna por dentro**; el alto lo sabe el marco compartido. Descartadas columnas `sticky`.
-- **El trabajo a la izquierda y los datos a la derecha** (3/5 y 2/5): el seguimiento pide ancho. Lo coloca la grilla sin mover el DOM (Tab recorre la derecha antes). Descartados invertir el DOM y `order` (en el celular los bloques irían antes de saber de quién es la ficha).
+- **El trabajo a la izquierda y los datos a la derecha** (3/5 y 2/5): el seguimiento pide ancho. Lo coloca la grilla sin mover el DOM; descartados invertir el DOM y `order` (en el celular los bloques irían antes de saber de quién es la ficha).
 - **El kanban de `/leads` (`?vista=embudo`) no se arrastra** («Mover a…»). Las vistas guardadas recuerdan `?vista=` sólo si la persona lo eligió.
 - **Las oportunidades de la tarjeta y el nombre del dueño vienen de `leads_de_la_pagina(ids)`, una llamada por página**, no de columnas en `leads_vista` (rehacerla mueve `leads_cartera_vista`). El conteo tiene tope («9+») y cuenta sólo las abiertas de quien mira.
-- **La tarjeta mueve su oportunidad en una pista de etapas, sin salir de la lista**: una sola (la del embudo por defecto o la más reciente, de quien mira), con `etapaEsperada` en vez de versión; bajo 36 rem no se arrastra. «+N embudos» abre el bloque de la ficha en un modal; «Nueva», «Editar» y perder van a la ficha (ningún modal abre otro).
-- **La tarjeta del lead pone primero quién es y, a la derecha, cuánto hace que no se le contacta**, en días de calendario: «Hoy» y «Ayer»
-  son verdad y coinciden con la línea «Último: …». El nombre sigue semibold ya visto (excepción a «Vistos», que lo deja en peso normal;
-  sin ver, negrita) y en el celular el tipo baja a la línea del teléfono para no cortarlo. Descartado sumar datos o lecturas.
+- **La tarjeta mueve su oportunidad en una pista de etapas, sin salir de la lista**: una sola (la del embudo por defecto o la más reciente, de quien mira), con la etapa esperada en vez de versión; bajo 36 rem no se arrastra. Lo demás (otros embudos, «Nueva», «Editar», perder) va a la ficha: ningún modal abre otro.
+- **La tarjeta del lead: quién es primero y, a la derecha, cuánto hace del último contacto**, en días de calendario («Hoy», «Ayer»; la línea «Último: …», siempre con número), sin sumar datos ni lecturas. El nombre ya visto sigue semibold (excepción a «Vistos»).
 - **La tarjeta no dice el país por nombre**: la tabla de países se pide con `import()` y 100 tarjetas no la pagan; el código va en el número.
-- **Los datos principales de la ficha (de fábrica, tipo, origen, país y teléfono) se filtran al leer**; «Ninguno» es una elección. Un campo borrado o apagado se salta, sin rellenar (no se redefinen `lead_campo_eliminar` ni `_guardar`). Se ve sólo el número propio («N.º 12 · Berta» si es de otra persona: sin el nombre se leería como de quien mira).
+- **Los datos principales de la ficha (de fábrica, tipo, origen, país y teléfono) se filtran al leer**; «Ninguno» es una elección. Un campo borrado o apagado se salta, sin rellenar (no se redefinen `lead_campo_eliminar` ni `_guardar`). El número propio de otra persona lleva su nombre («N.º 12 · Berta»): sin él se leería como de quien mira.
 - **Los teléfonos de la ficha son de sólo lectura; se editan al editar el lead**: un solo lugar. «Cambiar el principal» se apaga con algo escrito (mueve la versión).
 - **El «⋯» del lead llega a otros módulos con `MARCADOR_DE_LEAD`**, sin un pedido por fila. Descartado navegar a la ficha para editar (pierde la lista).
 - **Todo lead nuevo nace con su oportunidad base**: basta `leads.crear`; un adoptado no suma; deshacer una importación ignora la base intacta. La etapa inicial no se quita con bases abiertas.
 - **«Nueva oportunidad…» avisa de las que ya tiene** (las que quien mira ve): la persona prefiere no duplicar sin saber. Si no lee, deja «Crear igual».
 - **Una oportunidad abierta por lead y embudo, sin índice único parcial**: las duplicadas previas harían caer la migración en la nube. Transferir y guardar etapas no pasan por la guarda (en masa, no crean).
 - **El embudo filtrado por lead son lecturas aparte**: `embudo_tablero` no cambia de plan.
-- **La búsqueda en un bloque de la ficha pide 2 caracteres y no usa trigramas**: dentro de un lead se recorre lo suyo por su índice (`lead_id` primero) y se filtra antes del `limit`; un GIN no sirve con menos de 3 ni bajo la RLS. Seguimientos busca por una definidora que pregunta `puede_lead()` una vez (la policy lo hace por fila). **El término va con `shallow`** (excepción a `ui.md`): cada bloque lee desde el navegador; un repintado releería la ficha en cada tecla. Dentro de un lead, Cotizaciones (la lupa y `/cotizaciones?lead=&q=`) busca número, título o vehículo: el cliente es el lead y el autor no entra (su etiqueta lo dice).
+- **La búsqueda en un bloque de la ficha pide 2 caracteres y no usa trigramas**: dentro de un lead se recorre lo suyo por su índice (`lead_id` primero) antes del `limit`; un GIN no sirve con menos de 3 ni bajo la RLS. Seguimientos busca por una definidora que pregunta `puede_lead()` una vez. **El término va con `shallow`** (excepción a `ui.md`): un repintado releería la ficha en cada tecla. En Cotizaciones el autor no entra: el cliente es el lead.
 - **Anotar o agendar desde la lista sólo por el «⋯»**; al guardar, `router.refresh()` en vez de inventar el dato (la visibilidad la decide la vista). El embudo no relee.
 - **El último contacto va en la vista**: una columna por trigger escribiría `leads` en cada seguimiento y no sabría de quien mira. **El listado no se ordena por él**: todos sus caminos van por `creado_en`; para eso están sus filtros, que también ordenan.
-- **«Ordenar» son dos lecturas por keyset (los que cumplen y el resto), no un `order by cumple`**: sin índice, ordenaría la tabla entera. El resto es lo contrario de los filtros con sus nulos (`infra/queries/complemento.ts`), sobre la vista, y espera a que termine el recorrido de un campo con tope (si no, uno que cumple saldría bajo el separador). Exportar ignora el modo. «Último seguimiento» es relativo (la vista guardada no envejece).
-- **«Hace 3 días» siempre con número** (no «ayer»).
+- **«Ordenar» son dos lecturas por keyset (los que cumplen y el resto), no un `order by cumple`**: sin índice, ordenaría la tabla entera. El resto es lo contrario de los filtros con sus nulos, sobre la vista, y espera a que termine el recorrido de un campo con tope (si no, uno que cumple saldría bajo el separador). Exportar ignora el modo. «Último seguimiento» es relativo: la vista guardada no envejece.
 - **«Míos» y búsqueda por candidatos**: «todos» por la cartera si es corta (≤ 5.000).
 - **Embudos personales** (3–12 etapas, ≥ 1 ganada y ≥ 1 perdida); transferir lleva las abiertas al del destino; la baja las cancela.
 - **Plantillas: null = la de fábrica**; guardar el texto de fábrica tal cual manda null, para que le llegue un cambio futuro.
@@ -222,14 +217,14 @@ Sólo el porqué; el cómo, en `docs/COTIZADOR.md` y las fichas de `cotizaciones
 - **Áreas y núcleo:** un área no importa otra y el núcleo no importa áreas (`areas-de-cotizaciones.test.ts`); lo que cruza va por huecos o se compone en `src/app`.
 - **Lo que no se ve no viaja.** Grant por columna; las lecturas recortan por nivel sin ser oráculo; un detector sobre `pg_proc` exige registrar toda función que lea contenido. Los niveles sólo estrechan, ver restringido con editar abierto se rechaza y la fórmula sólo viaja con `cotizaciones.configurar`.
 - **Buscar: una función aparte, invocadora, una ruta por fuente.** Bajo la RLS el `ilike` sobre `cotizaciones` no usa índice: cada fuente nombra hasta 50 ids (`acotada`) y lee por su índice; el título, por un ayudante definer que sólo nombra lo que quien busca ve. Por autor, las ajenas sólo donde se ve «todos».
-- **Título automático o manual.** La base pone el del vehículo al crear y en cada guardado (no se confía en el cliente), sin seguir un renombre. Sin vehículo es manual y obligatorio. Es dato de la cotización: quien la ve lo lee aunque no vea el vehículo. Se escribe en la tarjeta del vehículo por un hueco (`vehiculos` no conoce `cotizaciones`).
+- **Título automático o manual.** La base pone el del vehículo al crear y en cada guardado (no se confía en el cliente), sin seguir un renombre; sin vehículo es manual y obligatorio. Es dato de la cotización: quien la ve lo lee aunque no vea el vehículo.
 - **Un solo «⋯» de cotización:** lista y orden del núcleo (`accionesDeCotizacion()`); el del listado lo decide el servidor (sin permisos al navegador), el de la guardada lo suma cada área. Un solo «Guardar», por portal desde el cierre de la hoja.
 - **Listado:** página de 50 en toda vista (una tarjeta suma ≈ 40 nodos: 100 no caben en el presupuesto); la base admite 100. Nace en tarjetas y agrupada por vehículo.
 - **La agrupada pagina por la cabeza de cada grupo, no por `vehiculos.cotizado_en`:** se perderían grupos de vehículos no visibles y la fecha no retrocede con la papelera ni sabe de filtros. Con búsqueda se agrupa la página: en la base duplicaría cada fuente.
 - **Con «Ordenar», un vehículo cumple si alguna suya cumple**, no su cabeza sin filtros (dejaría abajo lo que «Filtrar» muestra); conteo y modal, de todas.
 - **El grupo se abre en un modal de líneas compactas**, no desplegado (mueve y alarga la lista); sin cliente ni «⋯» por línea.
 - **«De este vehículo» es pestaña del resumen, no bloque:** empujaría las pestañas fuera de la vista.
-- **Tarjeta de la lista:** «Vencida» una vez (al pie); no repite el vehículo ni dice «Preventa». La miniatura sale del PNG, nunca de un WebP (doble compresión).
+- **La miniatura de la tarjeta de la lista sale del PNG**, nunca de un WebP (doble compresión).
 
 ### La fórmula
 
@@ -240,45 +235,45 @@ Sólo el porqué; el cómo, en `docs/COTIZADOR.md` y las fichas de `cotizaciones
 - **Publicar nunca pisa el borrador.** El ⚙ y revertir publican la N+1 desde la publicada. Candado por origen, compartido por sus fórmulas (`formulas:` y después `plantillas:`, el orden de las carreras). En las RPC del borrador, la validación (lo caro) va fuera del candado.
 - **Varias fórmulas por origen, una activa** (`docs/COTIZADOR.md` › «Fórmulas del origen»):
   - La primera publicada de un origen sin activa la activa: si no, un origen nuevo no se cotizaría.
-  - Una copia de otro origen queda marcada hasta que sus datos del vehículo existan en el destino; copia la publicada (lo probado) y no los colores (son de la empresa).
+  - Una copia de otro origen copia la publicada (lo probado) y no los colores (son de la empresa).
   - Un trigger cuelga de la de trabajo lo insertado sin fórmula (semilla, pruebas, carreras y e2e insertan directo); las RPC siempre pasan el id.
-  - Activar pide la activa que se vio (la segunda, PT409). Una archivada no se edita ni se desarchiva (se copia); eliminar, sólo la que nunca estuvo activa.
+  - Activar pide la activa que se vio (la segunda, PT409). Una archivada no se edita ni se desarchiva: se copia.
   - Publicar una tabla publica la N+1 de cada fórmula no archivada que la use.
   - Planilla, Hoja y Tarjeta escriben en la fórmula de su URL: activar otra con el editor abierto no hace saltar lo escrito. Sus acciones no revalidan (pisaría lo que está a medio tipear).
-- **La planilla: A1 a la vista, ids guardados.** `nodo.texto` nunca lleva una celda: insertar o mover filas no reescribe texto. Un solo orden, el de `definicion.nodos`, para que «sólo filas de arriba» sea lo que se ve. Eliminar una fila que rompería la tarjeta o la hoja se rechaza. «Publicar…» espera mientras haya cambios sin guardar: publicar algo distinto de lo que se ve es un error de dinero.
+- **La planilla: A1 a la vista, ids guardados.** `nodo.texto` nunca lleva una celda: insertar o mover filas no reescribe texto. Un solo orden, el de `definicion.nodos`: «sólo filas de arriba» es lo que se ve. Eliminar una fila que rompería la tarjeta o la hoja se rechaza. «Publicar…» espera a que no haya cambios sin guardar: publicar algo distinto de lo que se ve es un error de dinero.
 - **La planilla a todo el ancho, con la información en un modal;** en el celular y al 200 % se desplaza de costado. Descartados: la columna D junto a Ejemplo (repite la cifra), el costado fijo (quita ancho) y convertir en silencio una celda del asesor en valor fijo.
-- **Escribir sin saber la sintaxis:** las operaciones rápidas insertan el texto con lugares por llenar, no un asistente (se aprende mirándolo). La barra va en dos filas fijas y el resultado al lado, sólo con un texto que compila y con alto reservado: nada salta al escribir.
+- **Escribir sin saber la sintaxis:** las operaciones rápidas insertan el texto con lugares por llenar, no un asistente (se aprende mirándolo). La barra va en dos filas fijas y el resultado, con alto reservado: nada salta al escribir.
 - **«+ Nuevo color» desde la banda, por un hueco** (`formula` no importa `diseno`) y en `?color=nuevo`: `?panel=` es el de la banda, debajo.
 - **El ⚙ espera la publicada que leyó el panel**, nunca la versión que dibuja la hoja. El de la cabecera: parámetros tipados, no un `jsonb` abierto.
 - **Los «Decimales» son del nodo y sólo de la vista:** el motor no los lee; sin ellos es «Automático», sin migrar. Se redondea antes de `Intl` (como la base).
 
 ### La hoja
 
-- **Las cotizaciones hermanas (la variante en par).** Qué va en par es una regla estática: la hoja no cambia de forma al tipear. La opción la pone la base: un nivel que esconde la variante cotiza igual. Las RPC en par llaman a las de siempre con un ajuste de la transacción. Se guardan juntas sólo si quien mira puede guardar las dos.
+- **Las cotizaciones hermanas (la variante en par).** Qué va en par es una regla estática: la hoja no cambia de forma al tipear. La opción la pone la base: un nivel que esconde la variante cotiza igual. Las RPC en par llaman a las de siempre. Se guardan juntas sólo si quien mira puede guardar las dos.
 - **Vehículo y lead obligatorios: dos libertades por rol y origen** (`cotizaciones.crear.sin_vehiculo`, `.sin_lead`; se suman, sin deny). «Ver como» nunca afloja. El dueño las tiene sin origen: si no, nadie podría concederlas.
-- **El lead de una guardada se cambia al guardar (`p_lead`), no con otra RPC:** un solo camino con la versión, el intento y la revisión. Nulo no lo toca: quien no lo manda (la app de hoy) no lo pisa; quitarlo no existe.
-- **Pisar un cálculo: lo dice la hoja, no la fórmula** (`docs/COTIZADOR.md` › «Pisar un cálculo»). `sobrescribible` sigue en el contrato, sin migrar. Un pct compartido no se reescribe por la espalda. Aviso en línea, no toast (se pierde). Techo de la hoja: 525 nodos (500 + 5 %); más se recorta.
+- **El lead de una guardada se cambia al guardar (`p_lead`), no con otra RPC:** un solo camino con versión, intento y revisión. Nulo no lo toca; quitarlo no existe.
+- **Pisar un cálculo: lo dice la hoja, no la fórmula** (`docs/COTIZADOR.md` › «Pisar un cálculo»); `sobrescribible` sigue en el contrato, sin migrar. Un pct compartido no se reescribe por la espalda. Aviso en línea, no toast (se pierde). Techo de la hoja: 525 nodos (500 + 5 %); más se recorta.
 - **Revisiones:** el diff se compara después de recortar; el cambio de vehículo encabeza la línea (si no, quedaría en «y N más»).
-- **Restaurar deshace los `diff` hacia atrás, sin una foto por revisión:** el `{de, a}` alcanza y no duplica la cotización en cada guardado; el tope (500 revisiones) acota lo que lee. Escribe por `cotizacion_guardar()`: la misma versión, intento, permisos y revisión que un guardado, un solo camino. Lead y vehículo no se restauran: se cambian a propósito, aparte. `parcial` delata un bit (algo que no ves o no editas quedó distinto, nunca qué): sin él, quien restaura creería que volvió todo.
-- **La hoja con el aspecto de V1**, sin un nodo más por celda ni por sección. La XCell es una línea de alto fijo (ni el estado ni las acciones lo cambian); al editar, toda ella es el campo. Descartados: alto en px (la «Letra» grande o el 200 % lo cortaría), la nota siempre en globo (en el celular no se ve), `<label htmlFor>` (no abre la edición), la geometría en clases (va en `xcell.css`: crecería por celda), `opacity-50` en la apagada (el monto bajaría de AA) y una caja en el valor (foco y «modificado» son de la celda).
-- **La hoja sin el resumen de la derecha:** la cabecera sube a la fila de las barras y la hoja gana ancho y alto. Descartados: las barras dentro de la hoja (se remontan con cada `key` y pierden el foco), los controles de la cabecera en `src/app` (dependen del estado de la hoja) y una grilla con `display: contents` (rompe `@container/hoja`). «Vista previa» va fuera del orden de Tab.
-- **Arriba de la hoja, dos filas** (barras y pasos en tarjetas iguales), fuera de la `key` de la hoja. La tarjeta del vehículo baja a su lugar por un portal a un contenedor estable que se mueve. «Privada» llega por una segunda ranura porque su estado vive en la hoja. «Ver total» es un interruptor: la casilla de `shared` sumaría JS en frío.
-- **El total y el paso «Hoja» se explican en un modal.** La ayuda del total es la `descripcion` de la fórmula del origen, sin texto fijo. «Qué suma» lista sólo lo que la hoja ya dibuja: un concepto sin celda pudo dejarse fuera a propósito (un margen) y el modal se abre frente al cliente. Quién marcó la final sale de la actividad (`actividad.ver`): no abre una lectura nueva.
+- **Restaurar deshace los `diff` hacia atrás, sin una foto por revisión** (el `{de, a}` alcanza) y escribe por `cotizacion_guardar()`: un solo camino. Lead y vehículo se cambian aparte, no se restauran. `parcial` dice que algo que no ves o no editas quedó distinto, nunca qué: sin él, quien restaura creería que volvió todo.
+- **La hoja con el aspecto de V1**, sin un nodo más por celda ni por sección. La XCell es una línea de alto fijo (ni el estado ni las acciones lo cambian); al editar, toda ella es el campo. Descartados: alto en px (la «Letra» grande o el 200 % lo cortaría), la nota siempre en globo (no se ve en el celular), `<label htmlFor>` (no abre la edición), la geometría en clases (crecería por celda), `opacity-50` en la apagada (bajaría de AA) y una caja en el valor (foco y «modificado» son de la celda).
+- **La hoja sin el resumen de la derecha:** la cabecera sube a la fila de las barras. Descartados: las barras dentro de la hoja (se remontan con cada `key` y pierden el foco), los controles de la cabecera en `src/app` (dependen del estado de la hoja) y `display: contents` (rompe `@container/hoja`). «Vista previa» va fuera del orden de Tab.
+- **Arriba de la hoja, dos filas** (barras y pasos), fuera de la `key` de la hoja. La tarjeta del vehículo baja a su lugar por un portal a un contenedor estable. «Privada» llega por otra ranura: su estado vive en la hoja. «Ver total» es un interruptor: la casilla de `shared` sumaría JS en frío.
+- **El total y el paso «Hoja» se explican en un modal.** La ayuda del total es la `descripcion` de la fórmula, sin texto fijo. «Qué suma» lista sólo lo que la hoja dibuja: un concepto sin celda pudo dejarse fuera a propósito (un margen) y el modal se abre frente al cliente. Quién marcó la final sale de la actividad (`actividad.ver`), sin otra lectura.
 - **La ayuda de una celda es una lista de bloques.** El texto sólo interpreta saltos y `**negrita**`: nada de HTML ni Markdown de quien configura. La forma sin bloques se lee como bloques: las publicadas no se migran. Descartados un botón por tipo y llevar a la Planilla (deja cambios sin guardar).
-- **La ayuda en el Live se recorta en el servidor** (`docs/COTIZADOR.md` › «La ayuda en el Live»): con CSS lo oculto viajaría igual. Una fila se reconoce por sus valores enteros (publicar la tabla reescribe sus ids); editar una oculta la vuelve visible y el inspector lo avisa. El Live es una cookie, no un permiso: quien llama a la RPC sin el bloque recibe lo que su nivel ya puede leer.
-- **Llenar una celda desde la ayuda es tipear** (con «Deshacer»): toda cifra de sus tablas llena la celda dueña; manda la columna con otra celda configurada que se tipea, y si ésa tiene candado, la dueña. «Usada» se marca mientras la celda conserve ese valor. Descartado elegir la fila entera (llena varias: el error se nota tarde).
+- **La ayuda en el Live se recorta en el servidor** (`docs/COTIZADOR.md` › «La ayuda en el Live»): con CSS lo oculto viajaría igual. Una fila se reconoce por sus valores (publicar la tabla reescribe sus ids). El Live es una cookie, no un permiso: quien llama a la RPC sin el bloque recibe lo que su nivel ya lee.
+- **Llenar una celda desde la ayuda es tipear** (con «Deshacer»): toda cifra de sus tablas llena la celda dueña; manda la columna con otra celda configurada que se tipea, y si ésa tiene candado, la dueña. Descartado elegir la fila entera (llena varias: el error se nota tarde).
 - **El catálogo de tablas se revisa sólo al publicar a mano:** si no, una ayuda que nombra una columna quitada trabaría publicar la tabla. Una tabla que sólo nombra una ayuda se lee viva.
 - **Editar la tabla desde la ayuda es publicarla entera, sobre la viva**, sólo en la hoja nueva; si cambió desde que se abrió la hoja, sólo se abre. Descartado guardar cada fila (una N+1 por fila).
-- **El editor de la hoja da el ancho al lienzo.** El inspector y «Sin lugar en la hoja» son drawers, nunca dos a la vez; con uno abierto el lienzo se reajusta al ancho que deja: ninguna pieza queda debajo y un clic en otra sigue valiendo.
+- **El editor de la hoja da el ancho al lienzo.** El inspector y «Sin lugar en la hoja» son drawers, nunca dos a la vez, y el lienzo se reajusta al ancho que dejan: ninguna pieza queda debajo.
 
 ### Diseño, plantilla y tarjeta
 
 El qué: `docs/COTIZADOR.md` › «El diseño de la hoja» y «Plantilla de tarjeta (PDF)»; pantallas, ficha de `cotizaciones`.
 
-- **La hoja en una rejilla libre.** Posición por sección y por ítem, huecos respetados y nada se corre solo; «Avanzado» es una fila propia. Descartados: intercambiar al soltar (con tamaños distintos habría que empujar), colapsar pieza por pieza (una a 12 columnas pisaría a la vecina), filas vacías que colapsan (se perdería el hueco a propósito) y `react-grid-layout` (empuja al soltar; dnd-kit ya está).
+- **La hoja en una rejilla libre.** Posición por sección y por ítem, huecos respetados y nada se corre solo; «Avanzado» es una fila propia. Descartados: intercambiar al soltar (con tamaños distintos habría que empujar), colapsar pieza por pieza (una a 12 columnas pisaría a la vecina), filas vacías que colapsan (perderían el hueco a propósito) y `react-grid-layout` (empuja al soltar).
 - **Desde 64 rem de hoja manda lo guardado,** no los 16 rem por pieza: ese corte se mide contra la sección y en una laptop ninguna llega (el costo: una celda de una columna es angosta). Debajo de 64 rem, y en «Avanzado», siguen los 16 rem.
-- **Piezas arriba y abajo: una sola rejilla con una pista del medio,** no dos contenedores: no suma nodos y altos, filas vacías y bordes siguen siendo los de una rejilla. Se guarda el lado, no otra fila: mover una pieza no cambia su «Va». El costo: sin nada que sobre, queda un espacio de más entre los dos grupos.
-- **La rejilla se convierte al leerla y no se migra,** tampoco la forma 1 de la tarjeta: una publicada es inmutable y una guardada dibuja con la de su `formula_id`. Los editores guardan sólo la forma nueva; los ids de la conversión son deterministas (retoques y editor se apoyan en ellos). La semilla de oficina sigue en forma 1: la conversión sigue sembrada.
+- **Piezas arriba y abajo: una sola rejilla con una pista del medio,** no dos contenedores: no suma nodos y altos, filas vacías y bordes siguen siendo los de una rejilla. Se guarda el lado, no otra fila: mover una pieza no cambia su «Va». Costo aceptado: sin nada que sobre, un espacio de más entre los grupos.
+- **La rejilla se convierte al leerla y no se migra,** tampoco la forma 1 de la tarjeta: una publicada es inmutable y una guardada dibuja con la de su `formula_id`. Los editores guardan sólo la forma nueva; los ids de la conversión son deterministas (retoques y editor se apoyan en ellos). La semilla de oficina sigue en forma 1, así la conversión queda sembrada.
 - **El total y el vehículo son piezas (`total`, `vehiculo`), no un `lugar` aparte:** se mueven como las demás sin otro editor ni índice.
 - **Mover una pieza a otra sección avisa el cambio de nivel en vez de prohibirlo.**
 - **El editor de la hoja edita sobre su vista** (los componentes de cotizar, `inert`): se ve como lo verá quien cotiza. El servidor no limita la `definicion` a rótulo y formato: mismo permiso y RPC que la Planilla.
@@ -286,10 +281,10 @@ El qué: `docs/COTIZADOR.md` › «El diseño de la hoja» y «Plantilla de tarj
 - **La plantilla lee la fórmula con lo que mira `validarPlantilla()`**, no con `esquemaDefinicion`: no se rompe con cada cambio de la fórmula.
 - **La tarjeta es una cuadrícula declarativa de listas cerradas.** Colores por clave del catálogo o `auto` (que nunca es clave), nunca hex ni texto libre (uno se salta el catálogo; el otro podría nombrar cualquier nodo). Sin subtotales por grupo: serían dinero calculado fuera de la base.
 - **El tope real de la cuadrícula son 24 KiB** (el doble de la plantilla real más grande), no las 1.000 celdas; una operación se rechaza sólo si pasa un tope **y crece**. Atajos con Alt y por `code`: Ctrl+letra choca con el navegador y Cmd+letra con el sistema.
-- **El texto con datos se guarda en partes, no con marcas:** sin parser en dos lenguajes; una escritura normalizada, así el tope mide algo real y dos iguales se comparan iguales. Su campo es un `contentEditable` propio (un editor enriquecido pesa decenas de KB), no en el lugar: el del lienzo es texto plano.
+- **El texto con datos se guarda en partes, no con marcas:** sin parser en dos lenguajes; normalizado, el tope mide algo real y dos iguales se comparan iguales. Su campo es un `contentEditable` propio (un editor enriquecido pesa decenas de KB), no en el lugar: el del lienzo es texto plano.
 - **Condiciones y lista de respaldo son datos cerrados, no expresiones:** la tarjeta no tiene motor. El «si no» es obligatorio: una celda nunca queda indefinida.
 - **El color de una sección no pinta su fondo:** la base sólo garantiza el AA de la tinta sobre el fondo derivado, no del texto de la interfaz.
-- **El color de una celda pisa el de su grupo sólo en la hoja:** la tarjeta y el PDF tienen su propio color por celda. Sin él, sigue al grupo: «Como su grupo» quita la clave, nunca copia la del grupo.
+- **El color de una celda pisa el de su grupo sólo en la hoja** (tarjeta y PDF tienen el suyo); «Como su grupo» quita la clave, nunca la copia.
 - **La variante del logo de una celda no se valida al publicar:** quitarla en Empresa rompería la publicada; va el Principal con aviso.
 - **Un solo modelo de dibujo para HTML, PDF e imagen**, con posiciones absolutas: lo único que entienden igual HTML, react-pdf y satori. Ninguno agranda y la página nunca se desplaza de costado. «Vencida» no va en la tarjeta: es aviso de trabajo.
 - **Logo y foto pasan a PNG al dibujar, no al subir:** los ya subidos sirven sin migrar. Un SVG que nombra otro archivo no se dibuja.
@@ -298,14 +293,14 @@ El qué: `docs/COTIZADOR.md` › «El diseño de la hoja» y «Plantilla de tarj
 - **`cotizaciones.moneda_mostrar` y `cotizaciones.plantilla_id` no se usan** y se quitan juntas (`docs/PENDIENTES.md`): no volver a darles uso.
 - **PDF e imagen sólo en servidor**, por `import()` desde la composición. Geist de `vercel/geist-font` v1.9.2 (OFL 1.1), una copia en `public/fuentes/geist/`. sha256: zip `15f066d58dcb99fb10014a49913009fdaf41e464cfb8851a44b44e593c95d3d8`; Regular `2c460a7a71063e53491f343d44b382267bc0cf496e31db64865f962af3152e68`; SemiBold `01923aa148e5202ae70a2e11b2ab4dc41b80bcc374aedccc913d47bb2f591c06`; Italic `14b65c2dce6eb81a68bee916fed0e63f6d8526400b364cabf166f58e49c71b14`; SemiBoldItalic `5434c3634179082d63c80a4748df2d4ef2632d69c445cf47f2ef2ac101a582b3`; Medium (artes) `e9099e006d4934cae4a8c7d14a1ca2ea724ee2f69f9bdd5b2ffe715baf5524fc`; Bold (artes) `1c24df313b8ddc9550e060cfe5321c6374997f2892880af303b5ded45fed2582`.
 - **La imagen de la tarjeta no se guarda:** sería una por persona y cotización, invalidada con cada cambio de perfil o permiso; la caché del navegador (ETag, 304) evita redibujar. Una incompleta va `no-store`. Se pide a la vista con turno y `eager` (una `lazy` dejaría el turno tomado).
-- **En la tarjeta de una cotización (la lista y las fichas) la imagen comparte**, sin botón ni visor. La imagen sigue a la oferta «Compartir» del «⋯» (también en el Live); sin ella no es botón. El «⋯» de la tarjeta lo repite: es el camino sin la imagen.
+- **En la tarjeta de una cotización (lista y fichas) la imagen comparte**, sin botón ni visor, sólo con la oferta «Compartir» del «⋯» (también en el Live), que la repite: es el camino sin la imagen.
 - **La revisión de un retoque guarda cantidades, no textos** (una página llegaría a ≈ 1 MB). «Retocar» se apaga con la hoja sin guardar (PT409 contra uno mismo). «Volver a la plantilla» pregunta en el pie (no modal sobre modal).
 - **El editor de la tarjeta: una barra y un panel en cajón con URL** (dos barras y un panel fijo achican el lienzo); el canal del desplazamiento se reserva por CSS, sólo ahí.
 - **La muestra del panel es el mismo dibujo, recortado.** Sus dos columnas al 200 % salen del tamaño de letra: el cajón crece con ella y una consulta de contenedor no lo nota.
 - **Compartir: las cifras salen del servidor**, de la geometría de la tarjeta de lo guardado, nunca de `valores` sueltos; sin clave propia.
-- **Compartir en el navegador:** la imagen copiada está lista en PNG antes del toque (Safari pierde el gesto si espera) y se pide al abrir, a la par de los datos. Tres vistas en una caja de alto fijo, fuera de la URL. Vista previa del PDF con el motor de artes (`<iframe>` no existe en el celular; pdf.js pesa cientos de KB). Avisos de a uno en un hueco fijo, nunca un toast (tapa el pie y se va).
-- **La vista por defecto de compartir la resuelve el servidor, una vez por apertura**, con los datos de `…/compartir`: sin otra lectura ni un salto. La de la empresa se escribe por RPC con versión (es de todos); la de la persona es una preferencia.
-- **«Actualizar datos del vehículo» es un ícono al pie, con el toque en un popover** (consultar gasta cuota) y lo que trajo en un aviso. Toda consulta que escribe vuelve a leer, y la siguiente espera la versión que dejó la anterior: si no, «Reintentar» chocaría con un `PT409` propio.
+- **Compartir en el navegador:** la imagen copiada está lista en PNG antes del toque (Safari pierde el gesto si espera). Tres vistas en una caja de alto fijo, fuera de la URL. Vista previa del PDF con el motor de artes (`<iframe>` no existe en el celular; pdf.js pesa cientos de KB). Avisos de a uno en un hueco fijo, nunca un toast (tapa el pie y se va).
+- **La vista por defecto de compartir la resuelve el servidor, una vez por apertura**, sin otra lectura ni un salto. La de la empresa se escribe por RPC con versión (es de todos); la de la persona es una preferencia.
+- **«Actualizar datos del vehículo» es un ícono al pie con el toque en un popover** (consultar gasta cuota). Toda consulta que escribe vuelve a leer, y la siguiente espera la versión que dejó la anterior: si no, «Reintentar» chocaría con un `PT409` propio.
 
 ### Tablas de referencia
 
@@ -324,31 +319,26 @@ El qué: `docs/COTIZADOR.md` › «Las tablas congeladas (D5)».
 - **Final.** Una `reportada` o `invalida` no ocupa el lugar; crear sobre otra activa da 23505. Marcar no lleva versión esperada (aceptado).
 - **El orden de los rechazos no delata:** cartera, después ver el vehículo y recién la ayudante; si no, un 23505 o 23514 diría si hay final, vínculo o preventas.
 - **Reportar no mueve la versión.** Tope de 20 adjuntos sin candado: pueden quedar 21 (aceptado).
-- **Una final no se edita; se le quita la final:** editarla movería lo que ya cerró el vehículo (el comprobante, la aprobada). Ni repitiendo un intento.
-- **Quitar la final deshace con una anotación en tabla aparte**, no con columnas en `cotizaciones` (pedirían grant, inventario y espejo). Lo que no se anotó no se adivina: una final de antes tiene sólo el lote, si se identificó con certeza (`sin_anotacion`).
-- **Quitar la final no deshace el vínculo ni la marca privada** (el vínculo pudo existir antes) y anula el comprobante con el permiso de finales:
-  si no, quedaría vigente sobre una preventa.
+- **Una final no se edita; se le quita la final:** editarla movería lo que ya cerró el vehículo (el comprobante, la aprobada). Su hoja es de sólo lectura en la app (`seEdita()`), no en `puede_guardar`: comentar, adjuntar y la papelera siguen su permiso.
+- **Quitar la final deshace con una anotación en tabla aparte**, no con columnas en `cotizaciones` (pedirían grant, inventario y espejo); lo que no se anotó no se adivina (`sin_anotacion`).
+- **Quitar la final no deshace el vínculo ni la marca privada** (pudieron existir antes) y anula el comprobante con el permiso de finales: si no, quedaría vigente sobre una preventa.
 - **Completar al marcar no recalcula ni toca el título:** marcar no es guardar. Un vehículo de otro origen es 22023, no 42501: se ve.
-- **La hoja de una final es de sólo lectura en la app (`seEdita()`), no en `puede_guardar`:** comentar, adjuntar y la papelera siguen su permiso.
-- **Lo que se dice antes de confirmar sale de RPC que sólo leen** (marcar, quitar, restaurar): la app no ve la anotación ni sabe recortar.
-- **Las pestañas del resumen piden sólo ver la cotización:** ninguna se esconde. Un comprobante no es un adjunto y va bajo ellos, de sólo lectura. Con alcance «propios» sobre una ajena que la cartera deja editar, se adjunta desde la guardada.
+- **Lo que se dice antes de confirmar (marcar, quitar, restaurar) sale de RPC que sólo leen**: la app no ve la anotación ni sabe recortar.
+- **Las pestañas del resumen piden sólo ver la cotización:** ninguna se esconde. Un comprobante no es un adjunto: va bajo ellos, de sólo lectura. Con alcance «propios» sobre una ajena que la cartera deja editar, se adjunta desde la guardada.
 
 ### La cotización aprobada
 
 El qué: `docs/COTIZADOR.md` › «La cotización aprobada» y la ficha del área `aprobada`.
 
 - **Una sola regla de reposición:** dos darían otro resultado según el orden de los eventos.
-- **La final es la aprobada:** dos marcas sobre un vehículo confundían el costo estimado. Marcarla la aprueba aunque quien marca no tenga
-  `cotizaciones.aprobar`: cerrar la venta ya es más.
+- **La final es la aprobada:** dos marcas sobre un vehículo confundían el costo estimado. Marcar aprueba sin `cotizaciones.aprobar`: cerrar la venta ya es más.
 - **`cotizaciones.aprobar` se concede a quien ya cierra finales**, en su origen.
 - **«De este vehículo» tiene su propia lectura:** cambiar el retorno de `cotizaciones_listado()` es `drop` + `create` y rompe infra, `datos`, pruebas y medición.
-  La que se mira llega con `p_esta`: puede ser anterior a la primera página y va primera.
-- **«Compartir…» del vehículo es otro panel (`compartir-vehiculo`), no `compartir` con otro `para`:** `para=<id>` sería una cotización o un vehículo según quien lo lea. Abre el mismo modal: con una cotización visible, la aprobada o la más reciente; sin ninguna, en las fotos y con el PDF apagado.
+- **«Compartir…» del vehículo es otro panel (`compartir-vehiculo`), no `compartir` con otro `para`:** `para=<id>` sería una cotización o un vehículo según quien lo lea. Abre el mismo modal en la aprobada o la más reciente visible; sin ninguna, en las fotos y sin PDF.
 - **El modo del «Costo estimado» va por una RPC invocadora:** PostgREST no llama `_nombre_del_modo()` en un `select`.
 - **Comparar vive en el área `aprobada`** (necesita «Aprobar esta») y alinea por sección del diseño: la etiqueta de un grupo de la fórmula no viaja a quien no configura. La aprobada es la referencia de lo distinto.
-- **Las destacadas del lead se leen aparte** (`cotizaciones_destacadas_del_lead()`): sumar la unión a `cotizaciones_listado()` cargaría el
-  listado entero. Si esa lectura falla, falla la fila: sin ella parecería que no hay final.
-- **La ranura la decide el ancho del bloque, no el de la ventana:** con el texto al 200 % o en una columna angosta va arriba.
+- **Las destacadas del lead se leen aparte** (`cotizaciones_destacadas_del_lead()`): sumarlas a `cotizaciones_listado()` cargaría el listado entero. Si fallan, falla la fila: si no, parecería que no hay final.
+- **Dónde va la destacada en una ficha lo decide el ancho del bloque, no el de la ventana:** con el texto al 200 % o en una columna angosta va arriba.
 
 ### Cotizaciones privadas
 
@@ -356,8 +346,8 @@ El qué: `docs/COTIZADOR.md` › «Cotizaciones privadas».
 
 - **Quien aprueba o marca final la hace pública aunque no la haya creado;** sólo cambiar la marca por sí sola es de quien la creó. La pantalla pregunta antes.
 - **Donde una privada ajena frena algo, se sabe que existe y nada más:** el 42501 de siempre, sin número ni monto; en la cadena de versiones, «oculta». El tablero la cuenta (sin ids ni montos).
-- **El interruptor vive en la URL** (`?privada=si`): la hoja nueva se remonta al elegir cliente o vehículo. Un pendiente sin el campo se guarda pública. En la guardada, cambiar la marca o aprobar una privada esperan a que se guarde lo tipeado. Interruptor y línea del «⋯» viajan con la hoja: diferirlos haría parpadear fila y menú.
-- **Los niveles de acceso y «Quién crea y quién ve» viven en la matriz de Roles:** otra pantalla partiría una misma decisión. «Quién crea y quién ve» es un modal por URL sobre la matriz, no otro permiso ni una grilla rol × origen (no cabe en el celular).
+- **El interruptor vive en la URL** (`?privada=si`): la hoja nueva se remonta al elegir cliente o vehículo. Un pendiente sin el campo se guarda pública. En la guardada, cambiar la marca o aprobar una privada espera a que se guarde lo tipeado. Interruptor y línea del «⋯» viajan con la hoja: diferidos parpadearían.
+- **Los niveles de acceso y «Quién crea y quién ve» viven en la matriz de Roles:** otra pantalla partiría una misma decisión. «Quién crea y quién ve» es un modal sobre la matriz, no otro permiso ni una grilla rol × origen (no cabe en el celular).
 
 ### Papelera
 
@@ -396,7 +386,7 @@ Lo demás, en las fichas de `artes` y de su editor.
 - **La cotización no tiene «Ninguna»; el lead sí («Ninguno»).** Entra la aprobada o la primera de «De este vehículo». Selects nativos: un menú en el popover sería un segundo nivel.
 - **«Vehículo de ejemplo» es un disparador en la barra con su popover** de medidas fijas: a 1024 px entran «Guardar» y el «⋯».
 - **Una subasta pasada igual llena su valor**: avisar es de compartir.
-- **Dejar la plantilla desde el «⋯» no apila diálogos.** «Reemplazar» confirma y después abre «Nueva plantilla»; la vieja se elimina al crear la nueva, así cancelar no borra nada. «Deshacer» de «Vaciar» sólo deshace si lo último fue vaciar.
+- **Dejar la plantilla desde el «⋯» no apila diálogos.** «Reemplazar» confirma y después abre «Nueva plantilla»; la vieja se elimina al crear la nueva, así cancelar no borra nada.
 
 ### Las plantillas de arte en PDF
 
@@ -404,7 +394,6 @@ Lo demás, en las fichas de `artes` y de su editor.
 - **react-pdf nunca baja una URL**: no tendría tope y quedaría en la caché del proceso.
 - **«Descargar PDF» del editor es un `POST` de lo que se ve**, también sin guardar. Va con moneda también en el Live: un PDF se manda.
 - **El PDF de la cotización usa la plantilla de PDF por defecto**; sin una válida, la tarjeta de siempre. La hermana no va (el arte nombra una cotización). Un arte que falla da 500, nunca la tarjeta en silencio.
-- **La tira de páginas va abajo en el panel izquierdo, alto fijo, sólo en Carta y A4.**
 - **Una página de un PDF lleva hasta 500 líneas de texto**: un documento válido puede pedir cientos de miles de `<Text>`. La que pasa da 422; el lienzo no tiene tope.
 - **Los datos de un texto se eligen en un buscador, no en botones:** hay cientos de campos. Dibuja de a 50 (cmdk dibujaría 500 nodos); seis atajos fijos (lo que «más usa la empresa» no se mide). «Texto con datos» agrega la capa al elegir el dato: cancelar no deja un texto vacío.
 - **«Textos» es un selector y dos secciones montadas;** la que no se ve va `hidden`: desmontarla perdería su versión y su borrador (`PT409` contra uno mismo).
@@ -441,13 +430,11 @@ Qué se ve: `docs/UX.md` › «Logística: estados propios»; piezas y RPC: fich
 ### La cadena y la unidad
 
 - **Logística siempre en un origen, el último que usaste.** Sin «Todos» ni redirigir; entrar a un vehículo no lo guarda. **La barra la dibuja cada página, no el layout** (no recibe `searchParams`). Además:
-  - la fila de orígenes va también con uno solo (dice cuál; el esqueleto no cambia de alto);
   - un flujo ilegible deja el origen con reglas nulas: la base exige regla y permiso;
   - ninguna lista mezcla orígenes, salvo «Buscar en todos los orígenes» de «Dónde está»: buscar una patente sin saber su origen es una tarea real;
   - el transporte de repuestos (sin origen) no sale en Embarques.
 - **Tarjetas de alto fijo, no pestañas:** todo de un vistazo a 1440×900 (una pestaña escondería cuatro de cinco). La forma es CSS de contenedor y el alto lo pone `src/app`, que sabe cuánto ocupa el marco. Descartado `useAlMenos` (salta al hidratar).
 - **En laptop las tarjetas miden su contenido** (`unidad-en-laptop`: tres columnas desde 60 rem **de la unidad**; en dos no entran a 1366×768). No saltan: cada esqueleto reserva las líneas de su resumen.
-- **La cabecera mide 6,25 rem en dos columnas** y la portada los llena (el aire extra queda alrededor del texto); en una columna la portada no crece y el relleno va arriba y abajo.
 - **Resúmenes en el servidor, «Qué falta» en el navegador:** llevarlo al servidor alarga el TTFB sin acortar la tarea de oro.
 - **`?hueco=`, `?fase_vista=` e `?historial_*` con `shallow`** (excepción a `ui.md`): un repintado releería los siete resúmenes. En un drawer, `?seccion=` y `?subir=`: `?panel=` cerraría el de afuera.
 - **«Qué falta»: renglones fijos y un solo modal** que se aparta ante otra capa: nada salta ni se apila. Sus acciones las resuelve la action de la lectura; descartados `mis_permisos` en el navegador (JS y permisos expuestos) y un contexto desde la página.
@@ -464,10 +451,10 @@ Qué se ve: `docs/UX.md` › «Logística: estados propios»; piezas y RPC: fich
 - **Inexistente, en papelera o sin acceso: un texto y 42501 hint `acceso`**, nunca cadena vacía; quién movió (PT409) sólo tras el acceso.
 - **Los jobs de alertas no toman candado:** hacer esperar a quien mueve es peor.
 - **«Salen hoy» = `zarpe_el` de hoy** (un solo zarpe: no se detecta uno atrasado).
-- **La bandeja del día no marca «visto»:** son pendientes, y el borde y el ojo compiten con el color de urgencia. Un botón por fila (en subastas, «Resolver» abre las dos salidas); un demorado dice los días en la fase, no los de la alerta.
+- **Un demorado de la bandeja del día dice los días en la fase**, no los de la alerta.
 - **«Estado» del ítem separa el paso de la cotización:** la fase «Por cotizar» y la cotización al cliente comparten palabras. La cotización sale de sus líneas (aceptada, o el último borrador), no del precio; toda fase final se trata igual: nada en la base distingue «Perdido».
-- **Los teléfonos del cliente, por una RPC y no por la RLS de `leads`:** logística llama al cliente sin ver leads. `logistica_cliente_telefonos()` (una de las dos salidas del teléfono completo fuera de la cartera; la otra, la ficha por trabajo) pide la clave en el origen, la unidad visible y el vehículo en logística; si no, `null`, sin decir por qué.
-- **La ficha del cliente por trabajo, derivada y por RPC:** `lead_ficha_por_trabajo()` calcula la razón en cada lectura (un vehículo del lead en logística o un proyecto de repuestos abierto, con la clave): no se escribe la cartera y el acceso se va solo. Descartada una policy de lectura en `leads`: abriría el lead en listados, búsqueda y toda RPC invocadora. Ninguna escritura acepta este acceso (F7 de `areas/leads/ficha-por-trabajo.sql`).
+- **Los teléfonos del cliente, por una RPC y no por la RLS de `leads`:** logística llama al cliente sin ver leads. `logistica_cliente_telefonos()` pide la clave en el origen, la unidad visible y el vehículo en logística; si no, `null`, sin decir por qué.
+- **La ficha del cliente por trabajo, derivada y por RPC:** `lead_ficha_por_trabajo()` calcula la razón en cada lectura: no se escribe la cartera y el acceso se va solo. Descartada una policy de lectura en `leads`: abriría el lead en listados, búsqueda y toda RPC invocadora. Ninguna escritura acepta este acceso.
 - **«Pedirlo»:** una tarea, sin tipo de aviso nuevo. La base acota las claves que se buscan (`agenda_quienes_reciben`, `CLAVES_QUE_SE_PIDEN`): si no, se averiguaría quién tiene cualquier permiso. Al responsable se le exige recibir tareas, no la clave.
 
 ### Documentos
@@ -488,7 +475,7 @@ Qué se ve: `docs/UX.md` › «Logística: estados propios»; piezas y RPC: fich
 
 ### Transporte, catálogos y aduana
 
-- **Catálogos propios o compartidos.** Un propio **activo** tapa al compartido de su clave (`_catalogo_clave()`, no `_tabla_referencia_clave()`: confunde «Puerto-Arica» con «Puerto Arica»). Tapar se calcula: lo guardado se rotula, nunca se vacía. Un propio sí toma la clave de un compartido activo. Un compartido pide la clave en cada origen que lo usa (también inactivos, salvo los que lo tapan antes y después del cambio), con el candado de la tabla antes que la fila. La base rechaza lo «de otro origen» (22023); un compartido tapado sí se acepta. Prorratear entre orígenes sólo ofrece compartidos que nadie tapa.
+- **Catálogos propios o compartidos.** Un propio **activo** tapa al compartido de su clave (`_catalogo_clave()`: `_tabla_referencia_clave()` confunde «Puerto-Arica» con «Puerto Arica»). Tapar se calcula: lo guardado se rotula, nunca se vacía. Un compartido pide la clave en cada origen que lo usa (también inactivos, salvo los que lo tapan antes y después), con el candado de la tabla antes que la fila. Lo «de otro origen» es 22023; un compartido tapado se acepta. Prorratear sólo ofrece compartidos que nadie tapa.
 - **Catálogos sin eliminar, salvo el tipo de documento sin uso;** orden por número, no flechas (dos escrituras sin transacción).
 - **Embarque y contenedor son entidades.** Candados embarque → contenedor → unidad → fila. Entrar a uno existente rechaza lo tipeado distinto de lo suyo (no se pisa un ajeno); renombrar a una clave existente se rechaza (no se funden). Por uuid en todas partes. Sin dígito de control ISO 6346.
 - **«Mover el contenedor» a la vista:** en el «⋯» le sumaría un toque a la tarea de oro.
@@ -528,7 +515,7 @@ Qué se ve, en `docs/UX.md`; la base, en la ficha de `repuestos`.
 ## Agenda
 
 - **`p_datos`: clave presente = cambio, ausente = no toca, nulo = quita**; desconocida, 22023. Orden: `assert_activo()` → fila `for update` → permiso (42501) → `sin_cambios` → versión (PT409) → cambio.
-- **La agenda es una libreta: abre en la hoja del día.** Jornada fija con huecos; descartadas la grilla por duración (frágil al 200 %) y la lista continua. Un evento puede empezar en el pasado. En el celular los pendientes van debajo de la hoja, sin pestaña.
+- **La agenda es una libreta: abre en la hoja del día.** Jornada fija con huecos; descartadas la grilla por duración (frágil al 200 %) y la lista continua. Un evento puede empezar en el pasado.
 - **Pendientes en plpgsql con `estado = 'pendiente'` literal**: como parámetro de PostgREST, el plan no usa el índice parcial.
 
 ## Chat
@@ -576,7 +563,7 @@ Qué se ve, en `docs/UX.md`; la base, en la ficha de `repuestos`.
 ## Tablero
 
 - **Inicio es la bandeja:** sólo los bloques; a `/tablero` se llega por el menú del perfil. Fuera: widgets en Inicio, exportar una gráfica, comparar períodos.
-- **La disposición de Inicio se aplica en el navegador y guarda por una action que revalida `/`**: se ve sin red, y un `router.refresh()` lo descartaría el cierre del modal (cambia la URL). Lo de un bloque que el rol ya no deja ver se conserva: «Ver como» no borra nada.
+- **La disposición de Inicio se aplica en el navegador y guarda por una action que revalida `/`**: se ve sin red, y el cierre del modal descartaría un `router.refresh()`. Lo de un bloque que el rol ya no deja ver se conserva: «Ver como» no borra nada.
 - **Definiciones de Inicio.** «Recordatorios de hoy» incluye los vencidos; «Sin seguimiento» = mi cartera, sin seguimiento y creado hace > 24 h (su enlace va sin `alcance`: «míos»); «Personas sin rol» = activa, sin bloqueo y sin rol (un filtro de `equipo_lista()`, no un estado).
 - **La conversión cuenta por la clase del tipo de lead y por `cliente_desde`** (sólo el paso de prospecto a cliente: un alta como cliente no infla la tasa). Puede pasar de 1.
 - **Ranking por dueño vigente**: sin dueño o en baja cuenta en el total y no en el ranking.
@@ -599,4 +586,4 @@ Niveles y e2e afectados: `.claude/rules/e2e.md`; CI: `docs/FLUJO.md`; demo, base
 - **`deno check` fuera del CI**: meter las funciones Deno en lint y typecheck pide una dependencia nueva.
 - **Una URL vieja como dato en un test de `shared` no es un enlace**: no prueba una redirección y se queda.
 - **`verificar.sh` pasa shellcheck a todo `.sh` que la rama toca**, también fuera de los dos globs del CI: si no, nadie lo revisaría.
-- **Los e2e de la rama se repiten en local como en el CI, con una sola compilación y un candado:** `e2e-afectados --correr` corre los que la rama agrega o cambia con `--repeat-each=3 --retries=0` y el resto como antes. No llama dos veces a `pnpm test:e2e`, que compilaría la app cada vez. Un spec renombrado cuenta como nuevo (el CI lo deja fuera) y un spec de la rama que el tope deja fuera entra igual.
+- **`e2e-afectados --correr` compila una sola vez y con candado** (dos `pnpm test:e2e` compilarían dos veces). Un spec renombrado cuenta como nuevo (el CI lo deja fuera) y uno de la rama entra aunque el tope lo deje fuera.

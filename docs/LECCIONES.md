@@ -74,7 +74,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - PGlite ordena con colación C y la base con ICU: `collate "C"` explícito y casos no ASCII.
 - PGlite no trae los privilegios por defecto de Supabase: un grant se prueba por definición o en la base real.
 - Lo que puede faltar va en variables con tipo, nunca en un `record` (uno sin asignar falla en la base real y PGlite lo deja pasar).
-- Lo que una lista llama por fila: plpgsql, no `language sql`; el permiso, una vez por llamada, nunca `puede_vehiculo()` por fila.
+- Lo que una lista llama por fila: plpgsql, no `language sql`.
 - Cuerpo de una función: `pg_get_functiondef`, no `prosrc` (vacío con `begin atomic`).
 - Una mutación debe caer por la causa buscada; el default de columna del que depende la prueba, explícito.
 - Lo que una espera debe ver se inserta en la misma transacción (la corrida se cuelga en vez de dar 40P01).
@@ -167,26 +167,25 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - `method="post"` en todo `<form>` con credenciales (antes de hidratar sale por GET).
 - Falla leer un permiso o una regla: botón apagado (`dominada: null` → apagado); el motivo de lo apagado, en texto visible (`aria-describedby`), no sólo `title`.
 - Token de color: `design/tokens.test.ts`, su espejo del PDF (`estilos-del-documento.ts`) y `e2e/xcell-geometria.spec.ts`.
-- Página nueva: `loading.tsx`, `h1` fuera del `Suspense`, `<title>` único.
+- Página nueva: `h1` fuera del `Suspense` y `<title>` único.
 - `Switch` lleva `aria-labelledby` (no toma el `htmlFor`).
 - Foco: tras un envío que apaga el campo enfocado, al resultado; un ancla desde un menú `⋯` enfoca cuando el menú se cerró (devuelve el foco a su botón).
 - Título del servidor destino de un ancla: queda en el servidor; la isla diferida pone lo suyo con `createPortal` en una ranura.
-- Foco al montar: nunca se lo quita a lo ya enfocado en su zona (`ZonaDelHilo`); en un drawer, tras ocultar el campo enfocado, se repone un cuadro después (Base UI lo lleva antes al contenedor).
-- Foco que llega tras desmontar lo enfocado en un modal (la espera se va con su «Cancelar»): se da por puesto cuando el campo lo conserva un cuadro después, nunca al llamar a `focus()` (Base UI lo devuelve al contenedor en el cuadro siguiente; con cuadros más lentos que el intervalo, se lo quita al campo: `useFocoAlLlegarAbierto`).
+- Foco al montar: nunca se lo quita a lo ya enfocado en su zona (`ZonaDelHilo`).
+- Foco tras desmontar u ocultar lo enfocado en un modal o un drawer: Base UI lo lleva al contenedor en el cuadro siguiente; se repone un cuadro después y se da por puesto cuando el campo lo conserva, nunca al llamar a `focus()` (con cuadros lentos se lo quita al campo: `useFocoAlLlegarAbierto`).
 - Barra `sticky bottom-0` que aparece al tipear: desplaza para dejar el campo a la vista (`BarraDeCambiosSinGuardar`).
 - `DropdownMenuSubTrigger`: `openOnHover={false}`.
 - `autocomplete="off"` en un `type="password"`: sólo a mano (Chrome lo ignora y Playwright no lo reproduce).
 - Escala al ancho del contenedor (`useEscalaDeLaTarjeta`): mide un nodo `contain: inline-size` redondeando hacia abajo y con `scrollbar-gutter: stable`, o entra en ciclo.
 - Modal cerrado sigue montado: un secreto se borra al cerrar (`useModalDeSecreto`).
 - Modal con formulario abierto desde otro: su `submit` sube por React; el `onSubmit` de afuera sale si `evento.target !== evento.currentTarget`.
-- Alto reservado sólo para lo que cambia; lo que aparece bajo una barra al elegir algo, alto fijo aunque esté vacío (si crece, el doble clic cae en otra fila).
+- Alto reservado sólo para lo que cambia: un aviso arriba de un área va dentro del área de alto fijo o `empty:hidden`, nunca en un `min-h-*` casi siempre vacío; lo que aparece bajo una barra al elegir algo, alto fijo aunque esté vacío (si crece, el doble clic cae en otra fila); un texto que aparece con el primer cambio, debajo del lienzo.
 - Cabecera de tarjeta: `basis` en rem en el título (al 200 % se parte en dos líneas).
 - Una regla de interfaz que se rompe sin que nada falle vuelve: lleva su guarda en el Nivel 1, con las excepciones y su motivo dentro de la guarda (`scripts/guardas/sin-acordeones.test.ts`). (kit)
 - Alto fijo con texto: sale de la letra (`max(44px, letra × 1,5 + relleno)`), nunca un px literal. En un `calc()`, `0px` y nunca `auto` (lo invalida).
 - `container-type` crea contexto de apilamiento (`relative focus-within:z-10 hover:z-10`) y en una caja medida por su contenido (`w-max`) colapsa a 0 (`XCELL_COMPACTA`).
 - Clase larga repetida se paga por instancia: lo común, a `@layer components` con `:where()`.
 - Bajo CSS `zoom`: divide por `caja.width / estilo.width` antes de buscar la celda (`medir-la-rejilla.ts`).
-- Avisos arriba de un área: nunca un `min-h-*` casi siempre vacío, sino dentro del área de alto fijo o `empty:hidden`; un texto que aparece con el primer cambio va debajo del lienzo.
 
 ## Realtime y notificaciones
 
@@ -204,7 +203,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Índice sin uso sobre una columna que cambia en cada escritura: bórralo (vuelve no-HOT el update).
 - «Le queda alguna» por lote: `(select true … limit 1)`, no `exists`, en **una** sentencia: cada una reevalúa la RLS (≈ 0,4 ms).
 - Un `exists` dentro de un `or`: `coalesce((select true … ), false)`; si no, un SubPlan con hash lee toda la tabla visible.
-- Alcance resuelto una vez en una `security definer` con el predicado de la policy, no un `puede_*` por fila de hijas.
+- Alcance o permiso, una vez por llamada (una `security definer` con el predicado de la policy), nunca un `puede_*` por fila (`puede_vehiculo()`, hijas).
 - Plan genérico con varios filtros: recorre el índice por lotes y filtra en plpgsql.
 - Cursor: el id de una fila visible resuelto por PK, nunca la clave de un grupo.
 - Filtro por una entidad chica sobre una lista ordenada por otra columna: parte de sus unidades por su índice, con tope (`_logistica_columna`).
@@ -222,7 +221,7 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 ### Localizar y esperar
 
 - Con un diálogo o `<Drawer>` abierto lo de afuera sale del árbol accesible (`toHaveCount(0)` pasa en falso): ciérralo y espera `toBeHidden()` antes del siguiente paso.
-- Cientos de filas: por texto, no `*ByRole`; en el celular una fila de tabla es una tarjeta.
+- Cientos de filas (también en Vitest): por texto, no `*ByRole`; en el celular una fila de tabla es una tarjeta.
 - `exact: true` (o `level`) si un nombre contiene a otro («Tipos de cambio» en «Monedas y tipos de cambio»).
 - Desplazamiento en una ficha con columnas: mide tras `bloquesLlegaron()` y con `expect.poll` (el salto es suave).
 - `useALaVista()` en una columna que se desplaza usa la columna como raíz; `useIrAlLlegar()` observa todos sus bloques.
@@ -284,12 +283,10 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Inestable: reprodúcela (CDP `Emulation.setCPUThrottlingRate`, latencia en `page.route`) antes de darla por arreglada.
 - Spec `serial`: tras la primera caída las demás «did not run»; córrelas por separado.
 - Lo que depende de la hora: texto exacto en su propio elemento y `page.clock` fijo.
-- Spec que cae en la corrida y pasa solo, con la pantalla tocada por la rama: no es «inestable»; `e2e-afectados --correr` ya lo repite con `--repeat-each=3 --retries=0` (una intermitente que entra a `main` vuelve como urgente). (kit)
 - Un e2e de tiempo: mediana de 5 en frío (un contexto por muestra) tras una de calentamiento; dos versiones, intercaladas en la misma sesión.
 
 ## Vitest
 
-- DOM grande: por texto, no por rol.
 - Test de un `client.ts` que reexporta una Server Action: mockea `server-only`.
 - Registro por área: con el área simulada, nunca el archivo real.
 - Componente con `useRouter()` o nuqs: sus tests montan con `withNuqsTestingAdapter()` y mockean `next/navigation` (`waitFor` para la URL).
@@ -297,7 +294,6 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 
 ## CI, entorno y herramientas
 
-- Archivo que una herramienta regenera (`.eslintcache`): a `.gitignore` antes del primer commit, o `git rm --cached` en su propio commit; nunca restaurarlo a mano. (kit)
 - Tras reescribir un doc con un guion (python, sed), compara sus líneas antes y después: un contenido escrito dos veces no lo ve nadie. (kit)
 - Antes de publicar una migración, `pnpm db:revisar` (lo que compara el job «Base»: `db:lint` contra su lista, advisors e inventario); `pnpm db:lint` solo no alcanza. (kit)
 - `supabase db lint` cambia de formato con `AI_AGENT`/`CLAUDECODE`: `leerDbLint()` acepta las dos; para reproducir el CI, quítalas.
@@ -328,8 +324,8 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - e2e ajeno que también cae en `main`: va en su tarea urgente; la rama espera y se pone al día. (kit)
 - Repo de una organización: `gh auth token --user <org>` falla; el token es el de la máquina (`GH_TOKEN` o `gh auth token`). (kit)
 - `merge_group` no tiene `pull_request.base.sha`: lo del PR es `HEAD^1...HEAD` y la base es `HEAD^1`, con `fetch-depth: 2` (sin el padre, `git ls-tree` falla y la guarda no compara). (kit)
-- Título de commit: minúscula y ≤ 72 caracteres (`commitlint.config.*`); el hook `bloquear-mensaje.sh` lo rechaza antes del pre-commit. (kit)
 - Commits por partes: el typecheck del pre-commit mira todo el árbol, salvo un archivo preparado a medias (lefthook esconde su parte sin `git add`): tras un `git mv` y una edición, preparar el archivo entero. (kit)
+- Un commit que rechaza `commit-msg` (commitlint) deja sus archivos en el stage y el siguiente `git commit` se los lleva: commitear por partes con `git commit -m … -- <archivos>`. (kit)
 - Choque en un doc: si un lado reescribió las líneas, gana la reescrita y del otro se suma sólo lo que agregó, nunca la unión. (kit)
 - Un trabajo sobre una lista, partido en tareas: cada elemento queda nombrado en una, o ninguna lo hace. (kit)
 - Antes de subir un tope por la regla del 5 %, trae `main`: otra rama suele haber subido el mismo y chocan. (kit)

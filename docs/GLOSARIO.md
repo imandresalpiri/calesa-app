@@ -79,7 +79,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Campo principal** — `origenes_campos.principal`: identifica al vehículo en listas; uno por origen.
 - **Datos clave** — `origenes.datos_clave` / `DatoClave`: hasta 4 datos que la ficha del vehículo muestra primero.
 - **Casilla de dato clave** — `CasillaDelEditor`: uno de los 4 lugares de dato clave del editor.
-- **Ficha completa (del vehículo)** — `<ModalDeFichaCompleta>`, `?ver=ficha`: el vehículo en grande, para el cliente; la abren tocar su foto, «Ver ficha completa» del «⋯» y la cabecera de la unidad.
+- **Ficha completa (del vehículo)** — `<ModalDeFichaCompleta>`, `?ver=ficha`: el vehículo en grande, para el cliente; la abren su foto,
+  «Ver ficha completa» del «⋯» y la cabecera de la unidad.
 - **Rango (de un campo)** — `minimo`/`maximo`, `_valor_fuera_de_rango()`: límites de un número o moneda.
 - **Valor por defecto de un campo** — `valor_defecto` / `valorDefectoPara()`: lo que el alta precarga.
 - **Origen inactivo** — `origenes.activo = false`: no recibe vehículos ni cotizaciones nuevos.
@@ -234,8 +235,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Último contacto (de una fila)** — `ultimo_seguimiento_en`, `proximo_recordatorio`: lo que la fila dice. No: «actividad».
 - **Días sin contacto** — `diasSinContacto()`: días de calendario (zona de la empresa) desde el último seguimiento que la fila ve, o «Nunca
   contactado»; decide la **urgencia de contacto** de la **tarjeta de lead**. No es «inactividad».
-- **Tarjeta de lead** — `<TarjetaDeLead>`: la de `/leads` (quién es / días sin contacto y botón); una **tarjeta de la lista**, no la del
-  kanban ni la **fila de tarjetas** de la ficha.
+- **Tarjeta de lead** — `<TarjetaDeLead>`: la de `/leads`, una **tarjeta de la lista**; no la del kanban ni la **fila de tarjetas**.
 - **Recordatorio** — `recordatorios`: aviso personal con fecha y hora; sólo su dueño lo ve.
 - **Próximo contacto** — `p_recordatorio`: el recordatorio que nace con un seguimiento.
 - **Visible para el cliente** — `seguimientos.visibilidad = 'publico'`: lo ven el lead y el portal (la UI no dice «portal»).
@@ -258,8 +258,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Motivo de pérdida** — `oportunidades.motivo_perdida`: opcional; se limpia al reabrir.
 - **Vista de embudo** — `/leads?vista=embudo`: kanban de tus oportunidades.
 - **Embudo filtrado por lead** — `&lead=<id>`, `embudo_tablero_del_lead()`: tus oportunidades de un lead.
-- **Embudo del lead** — `<OportunidadesDelLead>`: el bloque «Oportunidades» de la ficha; desde «+N embudos» de la tarjeta, en un modal
-  (**Embudos del lead**, `?panel=embudos-del-lead&para=<id>`).
+- **Embudo del lead** — `<OportunidadesDelLead>`: el bloque «Oportunidades» de la ficha; desde «+N embudos» de la tarjeta, el modal
+  **Embudos del lead** (`?panel=embudos-del-lead&para=<id>`).
 - **Pista de etapas** — `<PistaDeEtapas>`, `leads_de_la_pagina().pista`: las etapas del embudo en la tarjeta de `/leads`; se arrastra.
 - **Portal del cliente** — `accesos_portal` / `web.portal_*`: lo que el cliente ve en la web con código y clave.
 - **Mensaje del portal** — `ajustes_leads.portal_mensaje`: texto para WhatsApp al dar acceso.
@@ -280,7 +280,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Quitar la final** — `cotizacion_quitar_final()`: deshace lo que hizo marcarla, con un motivo, y la baja a preventa.
 - **Anotación de la final** — `cotizaciones_final_anotaciones`: lo que marcar cambió (lote, aprobada anterior, tipo del lead) y quitar deshace.
 - **Efectos de la final / de restaurar** — `cotizacion_final_efectos()`, `cotizacion_restaurar_efectos()`: lo que haría marcar, quitar o
-  restaurar, leído antes de confirmar; no escriben.
+  restaurar, leído al confirmar; no escriben.
 - **Cotizaciones hermanas** — `cotizaciones.hermana_id`: las dos de una **variante en par**. No son el **Par porcentaje-monto**.
 - **Cotización aprobada** — `cotizaciones_aprobadas` / `cotizacion_aprobar()`: la elegida, una por vehículo. Con una **Final** viva, es la final.
 - **Cotización privada** — `cotizaciones.privada`: sólo la ven su autor y `cotizaciones.privadas.ver`. No: «oculta».
@@ -296,7 +296,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Botón de filtros** — `<BotonDeFiltros>`: el ícono «Filtros» (o «Filtros, N activos») junto al buscador de un listado. No: «embudo».
 - **Grupo de un vehículo** — `cotizaciones_listado_por_vehiculo()`, `?agrupar=`: las de un vehículo juntas; sin vehículo, **suelta**.
 - **Modal del grupo** — `ModalDelGrupo`: las cotizaciones de un grupo. No es el **resumen**.
-- **Cabeza del grupo** — `cabeza`: la que lo representa (su **aprobada** si se ve y cumple).
+- **Cabeza del grupo** — `cabeza`: la que lo representa (su **aprobada** si se ve y cumple; si no, la más reciente que cumple).
 - **Miniatura de la imagen** — `?ancho=480` de `/cotizaciones/<id>/imagen`: la de las listas.
 - **Primer resultado** — `entities/primer-resultado.ts`: lo primero del total, congelado en la aprobada.
 - **Papelera de cotizaciones** — `cotizaciones_papelera_*`, `/cotizaciones/papelera`: borrado reversible por lote.
@@ -336,13 +336,14 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Marco del Live** — `[data-marco-del-live]`: borde y «EN VIVO» con el Live encendido.
 - **Ventana de cámara** — `VentanaDeCamara`: la flotante del Live; nunca se graba.
 - **Variante del logo** — `logos_empresa`: logo con nombre, aparte de los dos fijos; lo elige una celda de la tarjeta.
-- **Logo del menú lateral** — `ajustes_empresa.menu_logo`, `menu_mostrar`: qué logo y qué se ve arriba del menú lateral («Logo y nombre», «Sólo el logo», «Sólo el nombre»), para todo el equipo.
+- **Logo del menú lateral** — `ajustes_empresa.menu_logo`, `menu_mostrar`: qué logo y qué («Logo y nombre», «Sólo el logo», «Sólo el
+  nombre») va arriba del menú lateral, para todo el equipo.
 - **Oculto en Modo Live** — `EstadoOcultoEnLive`: lo que se ve al abrir algo que el Live oculta.
 - **Tabla de referencia** — `tablas_referencia`, `_filas`: alimentan nodos tabla/tramo; se crea de un origen o compartida
   (`tabla_referencia_crear()`).
 - **Publicar una tabla de referencia** — `tabla_referencia_publicar()`: publica la N+1 de cada fórmula que la usa.
 - **Columna de una tabla de referencia** — `tablas_referencia.columnas[]`: clave y tipo fijos; **cambiar las columnas**
-  (`tabla_referencia_columnas()`) sube su versión sin publicar fórmulas.
+  (`tabla_referencia_columnas()`) sube la versión sin publicar fórmulas.
 - **Tabla desactivada** — `tablas_referencia.activa = false`: sale de las listas; su clave sigue tomada.
 - **Tabla o columna en uso** — `_tabla_referencia_usos()`: la nombra una fórmula; no se quita.
 - **Propio / compartido (catálogo)** — `origen_id` nulo = compartido (p. ej. la **tabla compartida**); un origen **usa** sus propios y los
@@ -381,10 +382,10 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **PDF de la cotización** — `/cotizaciones/<id>/pdf`: lo guardado en A4 o la **Plantilla por defecto**.
 - **Compartir la cotización** — `PanelDeCompartir`, `?panel=compartir`: mandar la cotización (imagen, texto o PDF). No es el **Compartir**
   de un lead ni **Compartir los tipos de cambio**.
-- **Compartir el vehículo** — `?panel=compartir-vehiculo&para=<vehículo>`, `cotizacionConQueAbre()`: `PanelDeCompartir` desde el «⋯» de
-  un vehículo. No es **Compartir la cotización**.
-- **Vista por defecto de compartir** — `VistaDeCompartir`, `vistaAlAbrir()`: con qué vista abre **Compartir la cotización**: la de la
-  persona, si no la de la empresa (`ajustes_empresa.compartir_vista`), si no la imagen.
+- **Compartir el vehículo** — `?panel=compartir-vehiculo&para=<vehículo>`, `cotizacionConQueAbre()`: `PanelDeCompartir` desde el «⋯»
+  del vehículo. No: **Compartir la cotización**.
+- **Vista por defecto de compartir** — `VistaDeCompartir`, `vistaAlAbrir()`: con la que abre **Compartir la cotización**: la de la
+  persona, la de la empresa (`ajustes_empresa.compartir_vista`) o la imagen.
 - **Collage** — `acomodoDelCollage()`: fotos marcadas en una imagen. No es una **Plantilla de arte**.
 - **Actualizar datos del vehículo** — `<ActualizarDatosEnElLugar>`: el ícono de **Compartir la cotización** que reconsulta apibara. No
   es **Actualizar los datos**.
@@ -406,8 +407,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Texto base del origen** — `artes_textos_base`: el texto de compartir de un origen.
 - **Duplicar en otro formato** — `reacomodarEnOtroFormato()`: **el texto conserva su tamaño**.
 - **Revisión** — `cotizaciones_revisiones`: diff de cada edición.
-- **Restaurar una revisión** — `cotizacion_restaurar_revision()`: vuelve lo editable a como quedó justo después de una revisión, con una
-  revisión nueva (`restaura_revision`); la historia no se borra.
+- **Restaurar una revisión** — `cotizacion_restaurar_revision()`: deja lo editable como quedó tras una revisión, con una revisión nueva
+  (`restaura_revision`).
 - **Reporte** — `cotizaciones_reportes` / `cotizacion_reportar()`: marca de problema (el `reportada` del enum no se usa).
 - **Moderar** — `cotizacion_moderar()`: invalidar, descartar reportes o reactivar.
 - **Comentario / Respuesta** — `cotizaciones_comentarios` (`padre_id`): un solo nivel.
@@ -417,7 +418,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Tipo de cambio oficial / paralelo** — `tipos_cambio.clave` (`oficial`, `paralelo`): TCO y TCP. Hay también **unificado** y **aduana**.
 - **Modo de tipo de cambio** — `diseno.cabecera.modos[]`, `cotizaciones.modo_tc`: qué tipo de cambio llena cada bucket.
 - **Modo por defecto** — `diseno.cabecera.modo_por_defecto`: con el que abre una cotización nueva. **Modos visibles**
-  (`modos_visibles`): los que se dibujan en el encabezado.
+  (`modos_visibles`): los del encabezado.
 - **Pasos de la hoja** — `<PasosDeLaHoja>`: las tarjetas «Hoja · Preventa», «Cliente», «Vista previa» y, a quien puede, «Privada».
 - **Estado de la cotización** — `?panel=estado-de-la-cotizacion`: el modal del paso «Hoja».
 - **Ranura de los pasos** — `<RanuraDeLosPasos>`: el final de la fila de pasos, donde va «Privada».
@@ -528,8 +529,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Override descartado** — `overrides_descartados`: valor del usuario no aplicado.
 - **Interruptor (de la hoja)** — ítem `interruptor` sobre un nodo `bandera`.
 - **Atajos** — ítem `atajos`: chips que eligen una fila de una tabla.
-- **Color (del catálogo)** — `tonos` / `tono_*()`: color de la empresa, nombrado por clave. En la interfaz nunca «tono». Lo nombran un grupo,
-  la cabecera, una sección o una celda (el de una celda pisa al de su grupo sólo en la hoja).
+- **Color (del catálogo)** — `tonos` / `tono_*()`: color de la empresa, nombrado por clave. En la interfaz nunca «tono». Lo usan grupo,
+  cabecera, sección o celda (la celda pisa a su grupo sólo en la hoja).
 - **Planilla EE. UU.** — `origenes.clave = 'planilla_usa'`: origen de ejemplo.
 - **Transporte (tabla por ruta)** — `transporte_usa_bolivia`, `transporte_usa_chile`: tarifa por tipo.
 - **Semilla del cotizador** — `supabase/semillas/cotizador-*.sql`: el cotizador de la demo (`pnpm semilla:cotizador`).
@@ -560,7 +561,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Fuera de regla** — `flujo_fuera_de_regla()`: unidad que ya no cumple su fase.
 - **Revisar** — `revisar_flujo()`, `?panel=avisos-del-flujo`: avisos de coherencia del flujo.
 - **Cadena** — `logistica_cadena_resumen`: la fila de fases de Hoy. No: «tablero».
-- **Tarjeta de la fase** — `TarjetaDeLaFase`: una fase en la fila de la Cadena (nombre, cifra acotada, demorados y trabados); lleva a su lista. No: «Tarjeta de la unidad».
+- **Tarjeta de la fase** — `TarjetaDeLaFase`: una fase en la fila de la Cadena (cifra acotada, demorados, trabados) que lleva a su lista.
+  No es la **Tarjeta de la unidad**.
 - **Hoy** — `/logistica?origen=`: la Cadena y debajo la Bandeja del día. No: «Inicio».
 - **Pestaña de Logística** — `PestanaDeLogistica`: Hoy, Embarques, Aduana o Gastos. No: «sección».
 - **Bandeja del día** — en Hoy, debajo de la Cadena: lo pendiente de un origen. No: «bandeja de Inicio».
@@ -607,8 +609,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Siguiente (de un ítem)** — `SiguienteDelItem`: lo que toca para que avance.
 - **Stock** — `repuestos_items.stock_cantidad`: sobrantes; nunca negativo.
 - **Movimiento de stock** — `repuestos_stock_movimientos`: entrada o salida con motivo. No: «transacción».
-- **Sobrante / Vender suelto / Devolver al proveedor / Reasignar** — motivos `sobrante` (entra a stock), `vendido` (fuera de un
-  proyecto), `devuelto` y `reasignado` (a otro proyecto).
+- **Sobrante / Vender suelto / Devolver al proveedor / Reasignar** — motivos `sobrante` (a stock), `vendido` (sin proyecto), `devuelto`
+  y `reasignado` (a otro proyecto).
 - **Compra** — `repuestos_compras`: costo de un repuesto.
 - **Catálogo de repuestos** — `repuestos_catalogos`: tipo de pieza, condición, vía, país.
 - **Cotizador de repuestos** — `repuestos_cotizador_config`: fórmula propia con tramos y cajas.
@@ -701,8 +703,9 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **No la ganamos** — `vehiculo_subasta_no_ganada()` / `marcarNoGanada`: deja de contar en logística, Inicio y el inventario.
 - **Cierre de subastas** — job `situacion-al-cerrar` / `vehiculos_situacion_al_cerrar()`: cada 10 min, cerradas a «Sin resolver».
 - **Puja actual / final** — `atributos.<pricing.current_bid_usd>` / `columnaDePrecio()`: lo que va de la subasta en USD (o en lo que
-  terminó); nunca el precio del vehículo. En la tabla y, como un campo más, en la ficha completa.
-- **Compra directa** — `atributos.<pricing.buy_now_usd>` / `compraDirectaDeLaFila()`: el «Buy it now» en USD, en la tabla y en la ficha completa. No es el origen «Compra dealer USA».
+  terminó); nunca el precio del vehículo. En la tabla y, como campo, en la ficha completa.
+- **Compra directa** — `atributos.<pricing.buy_now_usd>` / `compraDirectaDeLaFila()`: el «Buy it now» en USD (tabla y ficha completa).
+  No: el origen «Compra dealer USA».
 - **Respuesta guardada** — `vehiculos.apibara_raw` / `leerSubasta().raw`: lo que apibara devolvió; sólo el servidor la lee.
 - **Consulta de apibara** — `apibara_consultas` / `apibara_consulta_guardar()`: cada respuesta, a nombre de quien consultó.
 - **Importado por apibara** — `vehiculos.importado_apibara`: nació de apibara; decide a quién alcanza la limpieza automática.
@@ -752,9 +755,9 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Unidad** — `Unidad`, `refDeUnidad`: el vehículo o repuesto de logística (uno y sólo uno).
 - **Panel de la unidad** — `/logistica/vehiculo/<id>`, `<PanelDeLaUnidad>`, `?hueco=<tarjeta>`: cabecera, «Qué falta» y las **tarjetas de
   la unidad**.
-- **Teléfonos del cliente** — `logistica.cliente_telefonos.ver`, `<TelefonosDelCliente>`: nombre y teléfonos sin enmascarar del lead
-  vinculado, en la cabecera de la unidad. No: «contacto».
-- **Ficha del cliente por trabajo** — `lead_ficha_por_trabajo()`: `/leads/<id>` en sólo lectura mientras dura el trabajo en logística o
+- **Teléfonos del cliente** — `logistica.cliente_telefonos.ver`, `<TelefonosDelCliente>`: los del lead vinculado, sin enmascarar, en la
+  cabecera de la unidad. No: «contacto».
+- **Ficha del cliente por trabajo** — `lead_ficha_por_trabajo()`: `/leads/<id>` en sólo lectura mientras dura un trabajo de logística o
   repuestos (`*.cliente.ver`). No es «compartir».
 - **Panel del ítem** — `?item=<id>`: **grupos** a la izquierda, **tarjetas** a la derecha. No: «hoja del ítem».
 - **Estado del ítem** — `EstadoDelItem`: sus renglones **«Paso»** y **«Cotización al cliente»**.
@@ -769,8 +772,8 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Renglón de destino** — `renglonDeDestino()`: uno de «Qué falta». Al pie, el **camino que sigue** (`caminoQueSigue()`).
 - **Filtro del historial** — `?historial_fase=`, `?historial_quien=`: el Historial por fase y por quién movió.
 - **Despliegue en seco** — `pnpm despliegue:en-seco`: el ensayo local de un despliegue. No: «deploy de prueba».
-- **Tarjeta de ajustes** — `<TarjetaDeAjustes>`, `<TarjetaEditable>`, `<TarjetaTocable>`: bloque de ajustes con sus valores y su «⋯»;
-  nunca un botón suelto. No es la «tarjeta de la lista».
+- **Tarjeta de ajustes** — `<TarjetaDeAjustes>`, `<TarjetaEditable>`, `<TarjetaTocable>`: bloque de ajustes con sus valores y su «⋯».
+  No es la «tarjeta de la lista».
 - **Para todos los orígenes** — `paneles-para-todos.ts`: el bloque de Orígenes con **Colores** y **Vigencia**. No es «Tablas compartidas».
 - **Editor de texto con variables** — `<EditorConVariables>`: textarea con un **botón de variable** por cada una.
 - **Buscador de datos** — `<BuscadorDeDatos>`: elige una variable entre muchas (Editor de artes). No es el «Texto con datos».
