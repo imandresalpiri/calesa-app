@@ -5932,6 +5932,81 @@ export type Database = {
           },
         ]
       }
+      repuestos_cotizador_ayudas: {
+        Row: {
+          activa: boolean
+          actualizado_en: string
+          creado_en: string
+          id: string
+          moneda: string
+          orden: number
+          titulo: string
+        }
+        ComputedFields: never
+        Insert: {
+          activa?: boolean
+          actualizado_en?: string
+          creado_en?: string
+          id?: string
+          moneda: string
+          orden?: number
+          titulo: string
+        }
+        Update: {
+          activa?: boolean
+          actualizado_en?: string
+          creado_en?: string
+          id?: string
+          moneda?: string
+          orden?: number
+          titulo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'repuestos_cotizador_ayudas_moneda_fkey'
+            columns: ['moneda']
+            isOneToOne: false
+            referencedRelation: 'monedas'
+            referencedColumns: ['codigo']
+          },
+        ]
+      }
+      repuestos_cotizador_ayudas_filas: {
+        Row: {
+          ayuda_id: string
+          hasta: number | null
+          id: string
+          monto: number
+          orden: number
+          texto: string
+        }
+        ComputedFields: never
+        Insert: {
+          ayuda_id: string
+          hasta?: number | null
+          id?: string
+          monto: number
+          orden: number
+          texto: string
+        }
+        Update: {
+          ayuda_id?: string
+          hasta?: number | null
+          id?: string
+          monto?: number
+          orden?: number
+          texto?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'repuestos_cotizador_ayudas_filas_ayuda_id_fkey'
+            columns: ['ayuda_id']
+            isOneToOne: false
+            referencedRelation: 'repuestos_cotizador_ayudas'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       repuestos_cotizador_config: {
         Row: {
           creado_por: string | null
@@ -10952,6 +11027,7 @@ export type Database = {
         }
       }
       _repuestos_abiertos_del_origen: { Args: { p_origen: string }; Returns: number }
+      _repuestos_cotizador_ayuda_json: { Args: { p_id: string }; Returns: Json }
       _requisito_aplicar: {
         Args: {
           p_datos: Json
@@ -13673,6 +13749,21 @@ export type Database = {
       repuestos_cotizacion_guardar: {
         Args: { p_actualizado_en_esperado: string; p_id: string; p_lineas: Json; p_notas: string }
         Returns: Json
+      }
+      repuestos_cotizador_ayuda_guardar: {
+        Args: {
+          p_activa: boolean
+          p_actualizado_en_esperado: string
+          p_filas: Json
+          p_id: string
+          p_moneda: string
+          p_titulo: string
+        }
+        Returns: Json
+      }
+      repuestos_cotizador_ayuda_mover: {
+        Args: { p_actualizado_en_esperado: string; p_hacia: string; p_id: string }
+        Returns: undefined
       }
       repuestos_flujos_visibles: {
         Args: Record<PropertyKey, never>
