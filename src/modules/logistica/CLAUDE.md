@@ -18,7 +18,7 @@ Tarea de oro: `e2e/logistica-tarea-de-oro.spec.ts`.
 
 ## Archivos clave
 
-- **Hoy** (`/logistica`): un `abrirLaPestana` y dos `Suspense` (cadena y bandeja del día); en el Modo Live la bandeja ni se lee. La fila se mueve en el cliente, sin Zod.
+- **Hoy** (`/logistica`): un `abrirLaPestana` y dos `Suspense` (cadena y bandeja del día); en el Modo Live la bandeja ni se lee. La fila (de 3 rem, pastillas de una línea) se mueve en el cliente, sin Zod.
 - **Huecos:** cada área declara los suyos en `pantallas/` (`HUECOS_DE_<ÁREA>_EN_LA_UNIDAD`; `-grupo`, `-enlace`, `-catalogos`) y sólo `src/app` los junta. Se dibuja con alguna de sus claves **en el origen de la unidad** y su regla de `flujos_reglas` activa; el orden es `ORDEN_DE_HUECOS`.
 - **Tarjetas** (`docs/GLOSARIO.md` › «Tarjeta de la unidad»): `TARJETA_DEL_HUECO` es un `Record` (una clave nueva exige tarjeta); «Qué falta» va al costado, sin tarjeta. La tarjeta monta sus huecos sólo al abrir `?hueco=<tarjeta>` y deja desde el primer render un ancla `data-bloque-del-hueco` por hueco (`abrirHueco` la encuentra). Su resumen lo lee el servidor con tope y lo arma una función pura `entities/<área>/resumen.ts`; si falla, `resumenQueNoSeLeyo` y la tarjeta se abre igual.
 - Cada hueco va en su `LimiteDelHueco` y su `diferido()` con `aviso: 'aqui'`. La página de la unidad cambia de disposición sólo por CSS (`@container/unidad`): el mismo DOM en todo ancho. `useEnLaPagina()` dice si un área está en la página o en un drawer.

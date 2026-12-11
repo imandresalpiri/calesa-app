@@ -65,13 +65,13 @@ test('E2E los grupos con su número y la acción de cada fila', async ({ page },
   await expect(
     grupo(page, 'sin_resolver').getByRole('heading', { name: 'Subastas sin resolver 1' }),
   ).toBeVisible()
-  // La bandeja va debajo de la cadena, y la cadena en una fila: sus tarjetas, a la misma altura.
+  // La bandeja va debajo de la cadena, y la cadena en una fila: sus pastillas, a la misma altura.
   const fila = page.locator('ol[aria-label^="Fases de la cadena"]')
   const titulo = page.getByRole('heading', { name: 'Bandeja del día' })
   await expect(fila.locator('a[data-fase]').first()).toBeVisible()
   const alturas = await fila
     .locator('a[data-fase]')
-    .evaluateAll((tarjetas) => tarjetas.map((t) => Math.round(t.getBoundingClientRect().y)))
+    .evaluateAll((pastillas) => pastillas.map((p) => Math.round(p.getBoundingClientRect().y)))
   expect(new Set(alturas).size).toBe(1)
   const cajaDeLaFila = await fila.boundingBox()
   const cajaDelTitulo = await titulo.boundingBox()
@@ -137,6 +137,28 @@ const cargo = (foto: Locator) =>
   expect
     .poll(() => foto.evaluate((img: HTMLImageElement) => (img.complete ? img.naturalWidth : 0)))
     .toBeGreaterThan(0)
+
+// La bandeja es la protagonista de Hoy: la cadena es una franja baja y, en una laptop, los grupos se ven sin desplazar.
+test('E2E en 1366 × 768 la cabecera del primer grupo se ve sin desplazar, por encima de la mitad', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'escritorio', 'La ventana de la laptop es de escritorio.')
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await entrar(page, terreno.quien.correo, { fresco: true })
+  await page.goto(`/logistica?origen=${terreno.origen.id}`)
+  const cabecera = page.locator('section[data-grupo]').first().getByRole('heading')
+  await expect(cabecera).toBeVisible()
+  const caja = await cabecera.boundingBox()
+  expect(caja?.y, 'la cabecera del primer grupo, antes de la mitad de la ventana').toBeLessThan(384)
+  expect((caja?.y ?? 0) + (caja?.height ?? 0)).toBeLessThanOrEqual(768)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  // «Bandeja del día» es el título de sección más grande de la página; el rótulo de la cadena, chico.
+  const tamano = (l: Locator) => l.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+  const titulo = await tamano(page.getByRole('heading', { name: 'Bandeja del día' }))
+  expect(titulo).toBeGreaterThan(await tamano(cabecera))
+  expect(titulo).toBeGreaterThan(await tamano(page.getByRole('heading', { name: 'Cadena' })))
+  await capturar(page, info, 'bandeja-al-frente')
+})
 
 test('E2E la fila de un vehículo con portada carga la misma foto que su página; sin fotos, el ícono', async ({
   page,

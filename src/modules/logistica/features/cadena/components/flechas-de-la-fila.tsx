@@ -2,9 +2,9 @@ import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import type { Desborde } from '@/shared/ui/use-desborde'
 
 const FLECHA =
-  'absolute bottom-3 z-10 hidden size-9 items-center justify-center rounded-full border border-(--color-line-strong) bg-(--color-surface) text-(--color-ink) shadow-sm hover:bg-(--color-surface-2) md:flex'
+  'absolute top-1/2 z-10 hidden size-8 -translate-y-1/2 items-center justify-center rounded-full border border-(--color-line-strong) bg-(--color-surface) text-(--color-ink) shadow-sm hover:bg-(--color-surface-2) md:flex'
 
-// Las flechas ‹ › de los extremos de la fila de la cadena: cada una sólo si hay más hacia su lado, abajo para no tapar la cifra de la tarjeta. Son del ratón (`tabIndex={-1}`): con el teclado se recorren las tarjetas.
+// Las flechas ‹ › de los extremos de la fila de la cadena: cada una sólo si hay más hacia su lado, centradas en el alto de la fila. Son del ratón (`tabIndex={-1}`): con el teclado se recorren las pastillas.
 export function FlechasDeLaFila({
   izquierda,
   derecha,
@@ -22,7 +22,7 @@ export function FlechasDeLaFila({
             mover(-1)
           }}
         >
-          <ChevronLeftIcon aria-hidden className="size-5" />
+          <ChevronLeftIcon aria-hidden className="size-4" />
         </button>
       ) : null}
       {derecha ? (
@@ -35,7 +35,7 @@ export function FlechasDeLaFila({
             mover(1)
           }}
         >
-          <ChevronRightIcon aria-hidden className="size-5" />
+          <ChevronRightIcon aria-hidden className="size-4" />
         </button>
       ) : null}
     </>

@@ -9,8 +9,8 @@ export function EsqueletoDeLaBandeja() {
       aria-label="Cargando la bandeja del día"
       className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3"
     >
-      <div className="flex min-h-7 items-center">
-        <Skeleton className="h-6 w-40" />
+      <div className="flex min-h-9 items-center">
+        <Skeleton className="h-7 w-48" />
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
         {Array.from({ length: 4 }, (_, grupo) => (
