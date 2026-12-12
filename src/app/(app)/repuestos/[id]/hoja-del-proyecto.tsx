@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useCallback, useTransition, type ComponentProps, type ReactNode } from 'react'
 import { useAlCambiarElDineroDelProyecto } from '@/modules/logistica/pantallas/dinero-proyecto'
+import { TransporteDelRepuestoDiferido } from '@/modules/logistica/pantallas/transporte-del-repuesto'
 import { useItemPorUrl } from '@/modules/repuestos/pantallas/flujo'
 import {
   PasoDelItem,
@@ -15,6 +16,7 @@ import {
 } from '@/modules/repuestos/pantallas/flujo-pasos'
 import { HojaDeItems, type HuecoDeLaHoja } from '@/modules/repuestos/pantallas/items'
 import { PanelDeStock, useStockPorUrl } from '@/modules/repuestos/pantallas/stock'
+import { conteoCorto } from '@/shared/lib/conteo'
 import { EsqueletoListado } from '@/shared/ui/esqueletos'
 import type { AccionDeMenu } from '@/shared/ui/lista'
 import { BarraDePestanas } from './barra-de-pestanas'
@@ -69,7 +71,10 @@ function ArribaDeLaHoja({
 }: PropsDeArriba) {
   const router = useRouter()
   const pestanas = [
-    { clave: CLAVE_DE_LA_HOJA, titulo: 'Ítems' },
+    {
+      clave: CLAVE_DE_LA_HOJA,
+      titulo: `Repuestos (${conteoCorto({ n: props.filas.length, hayMas: props.hayMas })})`,
+    },
     ...props.disponibles.map((panel) => ({ clave: panel, titulo: titulos[panel] })),
   ]
   return (
@@ -162,6 +167,25 @@ function useAccionesDeFila({ abrirStock, abrirItem, puedeMover, cerrado }: Entra
   )
 }
 
+// El popover «Transporte del repuesto» de la tabla (lo dibuja `logistica`): se pide recién al tocar una celda de transporte.
+const popoverDeTransporte: NonNullable<HuecoDeLaHoja['transporte']> = ({
+  fila,
+  ancla,
+  editable,
+  alCerrar,
+  alGuardar,
+}) => (
+  <TransporteDelRepuestoDiferido
+    repuestoId={fila.id}
+    descripcion={fila.descripcion}
+    transporte={fila.transporte ?? null}
+    ancla={ancla}
+    editable={editable}
+    alCerrar={alCerrar}
+    alGuardar={alGuardar}
+  />
+)
+
 // La hoja del proyecto con todo lo que otras áreas ponen en su hueco (un área no importa otra, y una función no cruza de un Server Component a uno de cliente): arriba,
 // la barra de progreso, las pestañas y el contenido de la abierta (la hoja sigue montada pero oculta mientras se ve otra pestaña); el orden de las fases, para agrupar la hoja por paso; en cada tarjeta, el botón de su siguiente y, en su «⋯», Stock y «Mover a…»; el panel del ítem (`?item=`) con las secciones que dibuja el servidor; y el panel del stock. Cuando cambia el dinero del
 // proyecto (un pago), vuelve a pedir la página para que los pasos y los botones digan si ya hay pago; mientras tanto, los botones del siguiente se apagan.
@@ -227,6 +251,7 @@ export function HojaDelProyecto({
             numero={numero}
           />
         ),
+        transporte: popoverDeTransporte,
         pasoDeFila: (fila) =>
           indice === null ? null : (
             <PasoDelItem

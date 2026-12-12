@@ -52,6 +52,8 @@ describe('nombreDelValor', () => {
     condicion: { valores: [] },
     pais_origen: { valores: [] },
     modo_transporte: { valores: [] },
+    taller: { valores: [] },
+    bodega: { valores: [] },
   }
   it('da el nombre aunque el valor esté desactivado', () => {
     expect(nombreDelValor(catalogos, 'tipo_pieza', 'a')).toBe('Faro')

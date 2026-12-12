@@ -6,12 +6,20 @@ import { Button } from '@/shared/ui/button'
 import { ChipDeEleccion } from '@/shared/ui/filtros'
 import { useTextoDeUrl } from '@/shared/ui/filtros/use-texto-de-url'
 import { Input } from '@/shared/ui/input'
+import { ConmutadorDeVista } from '@/shared/ui/lista'
+import type { VistaDeLista } from '@/shared/lib/vista-de-lista'
 import {
   hayFiltro,
   textoDeResultados,
   type FiltroDeItems,
   type OpcionesDelFiltro,
 } from '../../../entities/items/filtro'
+import {
+  ORDENES_DE_ITEMS,
+  ORDEN_POR_DEFECTO,
+  TEXTO_DEL_ORDEN,
+  type OrdenDeItems,
+} from '../../../entities/items/orden'
 import type { ParteDelFiltro } from '../hooks/use-filtro-de-items'
 
 type Props = {
@@ -26,11 +34,20 @@ type Props = {
   alLimpiar: () => void
   // «Agregar ítem»: sólo con `repuestos.editar`, el proyecto abierto y menos de 200 ítems.
   alAgregar: (() => void) | null
+  // El orden de la lista y la vista (tabla o tarjetas); el conmutador sólo se ve desde escritorio.
+  orden: OrdenDeItems
+  alCambiarOrden: (orden: OrdenDeItems) => void
+  vista: VistaDeLista
+  alCambiarVista: (vista: VistaDeLista) => void
 }
+
+const OPCIONES_DE_ORDEN = ORDENES_DE_ITEMS.filter((o) => o !== ORDEN_POR_DEFECTO).map((valor) => ({
+  valor,
+  etiqueta: TEXTO_DEL_ORDEN[valor],
+}))
 
 // Las fichas de elección: cada una con su nombre y lo que dice «sin elegir». Las opciones son las que los ítems del proyecto tienen.
 const FICHAS = [
-  { parte: 'fase', etiqueta: 'Fase', todas: 'Todas' },
   { parte: 'tipo', etiqueta: 'Tipo de pieza', todas: 'Todos' },
   { parte: 'condicion', etiqueta: 'Condición', todas: 'Todas' },
   { parte: 'pais', etiqueta: 'País de origen', todas: 'Todos' },
@@ -55,7 +72,7 @@ function Buscador({
   return (
     <div className="relative min-w-48 flex-1 basis-64">
       <label htmlFor={id} className="sr-only">
-        Buscar ítems
+        Buscar repuestos
       </label>
       <SearchIcon
         aria-hidden
@@ -65,7 +82,7 @@ function Buscador({
         id={id}
         type="search"
         autoComplete="off"
-        placeholder="Buscar pieza, descripción, tracking o notas"
+        placeholder="Buscar repuesto, tracking, N.º de orden u observaciones"
         className="h-11 pl-8 md:h-9"
         value={texto}
         onChange={(evento) => {
@@ -92,7 +109,7 @@ function Fichas({ filtro, opciones, alCambiar }: Pick<Props, 'filtro' | 'opcione
   ))
 }
 
-// La barra de la pestaña Ítems: el buscador, las fichas de filtro (una sola opción cada una), «Sin precio», «Limpiar filtros» y, con permiso, «Agregar ítem». Con filtros, «3 de 12 ítems». Se parte
+// La barra de la pestaña Repuestos: el buscador, las fichas de filtro (una sola opción cada una), el orden, «Sin precio», «Limpiar filtros», «Tabla | Tarjetas» a la derecha y, con permiso, «Agregar ítem». Con filtros, «3 de 12 ítems». Se parte
 // en líneas (`flex-wrap`): con el texto al 200 % nada ensancha la página.
 export function BarraDeItems(props: Props) {
   const { filtro, alCambiar } = props
@@ -119,6 +136,19 @@ export function BarraDeItems(props: Props) {
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <Fichas filtro={filtro} opciones={props.opciones} alCambiar={alCambiar} />
+        <ChipDeEleccion
+          etiqueta="Orden"
+          todas={TEXTO_DEL_ORDEN[ORDEN_POR_DEFECTO]}
+          opciones={OPCIONES_DE_ORDEN}
+          valor={props.orden === ORDEN_POR_DEFECTO ? null : props.orden}
+          alElegir={(valor) => {
+            props.alCambiarOrden(
+              valor === null
+                ? ORDEN_POR_DEFECTO
+                : (ORDENES_DE_ITEMS.find((o) => o === valor) ?? ORDEN_POR_DEFECTO),
+            )
+          }}
+        />
         <Button
           type="button"
           variant={filtro.sinPrecio ? 'secondary' : 'outline'}
@@ -140,6 +170,9 @@ export function BarraDeItems(props: Props) {
             Limpiar filtros
           </Button>
         ) : null}
+        <div className="ml-auto">
+          <ConmutadorDeVista vista={props.vista} alCambiar={props.alCambiarVista} />
+        </div>
       </div>
       {filtrado ? (
         <p role="status" className="text-(length:--text-sm) text-(--color-ink-soft)">

@@ -12,6 +12,8 @@ const CATALOGOS: CatalogosDeLaHoja = {
   condicion: { valores: [{ id: 'c1', nombre: 'Usado', activo: true }] },
   pais_origen: { valores: [] },
   modo_transporte: { valores: [] },
+  taller: { valores: [] },
+  bodega: { valores: [] },
 }
 
 describe('queEsElItem', () => {

@@ -85,7 +85,7 @@ test('el buscador y las fichas filtran los ítems en el navegador, con «N de M 
   await capturar(page, info, 'tarjetas')
 
   // Por el tracking.
-  await page.getByRole('searchbox', { name: 'Buscar ítems' }).fill('BBB222')
+  await page.getByRole('searchbox', { name: 'Buscar repuestos' }).fill('BBB222')
   await expect(page.getByRole('status')).toHaveText('1 de 4 ítems')
   await expect(tarjetaDe(page, FARO)).toBeVisible()
   await expect(tarjetaDe(page, TAPA)).toHaveCount(0)
@@ -108,9 +108,9 @@ test('el buscador y las fichas filtran los ítems en el navegador, con «N de M 
   await expect(page).not.toHaveURL(/sin_precio/)
 
   // Sin coincidencias: el vacío por filtro con su salida.
-  await page.getByRole('searchbox', { name: 'Buscar ítems' }).fill('zzzzzz')
-  await expect(page.getByText('Ningún ítem coincide con la búsqueda o los filtros.')).toBeVisible()
-  await page.getByRole('button', { name: 'Limpiar filtros' }).first().click()
+  await page.getByRole('searchbox', { name: 'Buscar repuestos' }).fill('zzzzzz')
+  await expect(page.getByText('Ningún repuesto con estos filtros.')).toBeVisible()
+  await page.getByRole('button', { name: 'Quitar filtros' }).first().click()
   await expect(tarjetaDe(page, TAPA)).toBeVisible()
 })
 

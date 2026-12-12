@@ -81,6 +81,8 @@ export type Preferencias = {
   vistaDeEmbarques: VistaDeLista | null
   // Cómo ve el stock de repuestos en escritorio (`repuestos.stock_vista`). null = nunca eligió: la tabla.
   vistaDeStock: VistaDeLista | null
+  // Cómo ve los repuestos de un proyecto en escritorio (`repuestos.items_vista`). null = nunca eligió: la tabla.
+  vistaDeItems: VistaDeLista | null
   // Cómo ve la lista de proyectos de /repuestos (`repuestos.proyectos_vista`). null = nunca eligió: las tarjetas.
   vistaDeProyectosDeRepuestos: VistaDeLista | null
   // Cómo ve la lista de leads en escritorio, tabla o tarjetas (`leads.vista`). null = nunca eligió: la tabla.
@@ -119,6 +121,7 @@ export const CLAVE_DE_VISTA_DE_VEHICULOS = 'vehiculos.vista'
 export const CLAVE_DE_VISTA_DE_COTIZACIONES = 'cotizaciones.vista'
 export const CLAVE_DE_VISTA_DE_EMBARQUES = 'embarques.vista'
 export const CLAVE_DE_VISTA_DE_STOCK = 'repuestos.stock_vista'
+export const CLAVE_DE_VISTA_DE_ITEMS = 'repuestos.items_vista'
 export const CLAVE_DE_VISTA_DE_PROYECTOS_DE_REPUESTOS = 'repuestos.proyectos_vista'
 export const CLAVE_DE_VISTA_DE_LEADS = 'leads.vista'
 export const CLAVE_DE_AGRUPAR_COTIZACIONES = 'cotizaciones.agrupar'
@@ -191,6 +194,7 @@ export function preferenciasDesde(crudo: unknown): Preferencias {
     vistaDeCotizaciones: elegido(esquemaVistaDeLista, valores[CLAVE_DE_VISTA_DE_COTIZACIONES]),
     vistaDeEmbarques: elegido(esquemaVistaDeLista, valores[CLAVE_DE_VISTA_DE_EMBARQUES]),
     vistaDeStock: elegido(esquemaVistaDeLista, valores[CLAVE_DE_VISTA_DE_STOCK]),
+    vistaDeItems: elegido(esquemaVistaDeLista, valores[CLAVE_DE_VISTA_DE_ITEMS]),
     vistaDeProyectosDeRepuestos: elegido(
       esquemaVistaDeLista,
       valores[CLAVE_DE_VISTA_DE_PROYECTOS_DE_REPUESTOS],
@@ -249,6 +253,10 @@ const esquemaDeClaveFija = z.discriminatedUnion('clave', [
   }),
   z.object({
     clave: z.literal(CLAVE_DE_VISTA_DE_STOCK),
+    valor: esquemaVistaDeLista.nullable(),
+  }),
+  z.object({
+    clave: z.literal(CLAVE_DE_VISTA_DE_ITEMS),
     valor: esquemaVistaDeLista.nullable(),
   }),
   z.object({

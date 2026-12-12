@@ -1,50 +1,21 @@
 'use client'
 
-import { useMemo } from 'react'
-import { EstadoSinResultados } from '@/shared/ui/estados'
-import type { AccionDeMenu } from '@/shared/ui/lista'
-import {
-  hojaLlena,
-  type CatalogosDeLaHoja,
-  type MonedaDeLaHoja,
-} from '../../../entities/items/hoja'
-import { TEXTO_SIN_RESULTADOS } from '../../../entities/items/hoja'
-import { accionesDelItem } from '../../../entities/items/acciones'
-import { filtrarItems, opcionesDelFiltro } from '../../../entities/items/filtro'
-import { agruparPorPaso, type GrupoPorPaso } from '../../../entities/items/grupos-por-paso'
-import type { FilaDeItem } from '../../../entities/nucleo/item'
-import { useEliminarItemPorUrl } from '../hooks/use-eliminar-item-por-url'
-import { useFiltroDeItems } from '../hooks/use-filtro-de-items'
+import { useState } from 'react'
+import { useEnLinea } from '@/shared/ui/use-en-linea'
+import { hojaLlena, type MonedaDeLaHoja } from '../../../entities/items/hoja'
 import { useHojaDeItems } from '../hooks/use-hoja-de-items'
-import { useImagenesPorUrl } from '../hooks/use-imagenes-por-url'
-import { useNuevoItemPorUrl } from '../hooks/use-nuevo-item-por-url'
-import { AvisoDeCerrado, AvisoDeTopeDeLaHoja, HojaVacia } from './avisos-de-la-hoja'
-import { BarraDeItems } from './barra-de-items'
-import type { ContextoDeLaHoja } from './contexto-de-la-hoja'
-import { DrawersDeLaHoja, type Url } from './drawers-de-la-hoja'
-import type { ApiDelHueco, HuecoDeLaHoja } from './hueco-de-la-hoja'
-import { TarjetasPorPaso } from './tarjetas-por-paso'
+import { useVistaDeItems } from '../hooks/use-vista-de-items'
+import { useVistaDeLaHoja } from '../hooks/use-vista-de-la-hoja'
+import { useApoyoDeLaHoja, useTransporteAbierto, useUrlDeLaHoja } from './apoyo-de-la-hoja'
+import { AvisoDeTopeDeLaHoja } from './avisos-de-la-hoja'
+import { AvisosDeArriba, ControlesDeLaHoja } from './controles-de-la-hoja'
+import { DrawersDeLaHoja } from './drawers-de-la-hoja'
+import type { ApiDelHueco } from './hueco-de-la-hoja'
+import { ListaDeItems } from './lista-de-items'
+import type { PropsDeLaHoja } from './props-de-la-hoja'
 
-export type PropsDeLaHoja = {
-  proyectoId: string
-  filas: readonly FilaDeItem[]
-  hayMas: boolean
-  catalogos: CatalogosDeLaHoja
-  // Las monedas activas, en su orden: la primera es la por defecto (D52).
-  monedas: readonly MonedaDeLaHoja[]
-  // `puede(permisos, 'repuestos.editar')`, calculado en el servidor.
-  puedeEditar: boolean
-  cerrado: boolean
-  // El lugar de cada fase en el orden del flujo (la hoja agrupa por paso con él); nulo = flujo sin fases o ilegible: todo en «Sin fase». Lo pasa `src/app` (de
-  // `IndiceDelFlujo.lugar`): `items` no importa `flujo`.
-  ordenDeLasFases: ReadonlyMap<string, number> | null
-  // Lo que otra área pone en cada tarjeta y su panel (8.10-2); lo llena `src/app`.
-  hueco?: HuecoDeLaHoja
-  // Otra pestaña del proyecto está abierta: la hoja sigue montada (sus filas vivas alimentan la barra de progreso y volver no la relee) pero no se ve.
-  oculta?: boolean
-}
+export type { PropsDeLaHoja }
 
-const ignorar = () => undefined
 const primeraMoneda = (monedas: readonly MonedaDeLaHoja[]) => monedas[0]?.codigo ?? null
 
 const apiDelHueco = (
@@ -57,81 +28,14 @@ const apiDelHueco = (
   cambiarFila: hoja.cambiarFila,
 })
 
-// Lo que se dibuja cuando no hay tarjetas: el vacío de primera vez o el de los filtros.
-function SinTarjetas({ hayFilas, alLimpiar }: { hayFilas: boolean; alLimpiar: () => void }) {
-  if (!hayFilas) {
-    return <HojaVacia />
-  }
-  return <EstadoSinResultados alLimpiar={alLimpiar} descripcion={TEXTO_SIN_RESULTADOS} />
-}
-
-type PropsDeLaLista = {
-  grupos: readonly GrupoPorPaso[]
-  hayFilas: boolean
-  alLimpiar: () => void
-  catalogos: CatalogosDeLaHoja
-  monedaPorDefecto: string | null
-  hueco: HuecoDeLaHoja | undefined
-  accionesDe: (fila: FilaDeItem) => readonly AccionDeMenu[]
-}
-
-// Las tarjetas por paso o, si no hay ninguna, el vacío que toca (primera vez o filtros).
-function ListaDeLaHoja({ grupos, hayFilas, alLimpiar, hueco, ...resto }: PropsDeLaLista) {
-  if (grupos.length === 0) {
-    return <SinTarjetas hayFilas={hayFilas} alLimpiar={alLimpiar} />
-  }
-  return (
-    <TarjetasPorPaso
-      grupos={grupos}
-      catalogos={resto.catalogos}
-      monedaPorDefecto={resto.monedaPorDefecto}
-      alAbrir={hueco?.item.abrir ?? ignorar}
-      accionesDe={resto.accionesDe}
-      siguienteDe={(fila) => hueco?.pasoDeFila?.(fila) ?? null}
-    />
-  )
-}
-
-// Lo que se ve de la hoja con la búsqueda y los filtros de la URL: las filas que pasan, agrupadas por paso, y las opciones de cada ficha (O(n) sobre ≤ 200).
-function useVistaDeLaHoja(filas: readonly FilaDeItem[], props: PropsDeLaHoja) {
-  const filtroDeUrl = useFiltroDeItems()
-  const { filtro } = filtroDeUrl
-  const { catalogos, ordenDeLasFases, hayMas } = props
-  const visibles = useMemo(() => filtrarItems(filas, filtro, catalogos), [filas, filtro, catalogos])
-  const grupos = useMemo(
-    () => agruparPorPaso(visibles, ordenDeLasFases, hayMas),
-    [visibles, ordenDeLasFases, hayMas],
-  )
-  const opciones = useMemo(
-    () => opcionesDelFiltro(filas, catalogos, filtro, ordenDeLasFases),
-    [filas, catalogos, filtro, ordenDeLasFases],
-  )
-  return { filtroDeUrl, filtro, visibles, grupos, opciones }
-}
-
-// Las acciones del «⋯» de cada tarjeta: Imágenes, las del hueco (Stock, Mover a…) y Eliminar.
-function useAccionesDeLaTarjeta(url: Url, editable: boolean, hueco: HuecoDeLaHoja | undefined) {
-  const { imagenes, eliminacion } = url
-  return (fila: FilaDeItem) =>
-    accionesDelItem(
-      {
-        editable,
-        alImagenes: () => {
-          imagenes.abrir(fila.id)
-        },
-        alEliminar: () => {
-          eliminacion.abrir(fila.id)
-        },
-      },
-      hueco?.accionesDeFila(fila) ?? [],
-    )
-}
-
-// Los ítems de un proyecto (8.09-2, C8 a C13; imágenes: 8.09-3): el buscador y los filtros, y los ítems como tarjetas agrupadas por paso (hasta 200, filtradas en el navegador). Un clic en la tarjeta abre su
-// panel de abajo (`?item=`) con la fila del ítem como Excel, editable celda a celda con `repuestos.editar` y el proyecto abierto; «Agregar ítem» abre su formulario (`?panel=nuevo-item`). Con el
-// proyecto cerrado, sin permiso o con el tope de 200 se dice en su lugar.
+// Los repuestos de un proyecto (8.09-2, C8 a C13; imágenes: 8.09-3): las pastillas de estado, el buscador, los filtros y el orden, y los repuestos en tabla o tarjetas (hasta 200, filtrados en
+// el navegador) con los datos de la hoja «Pedidos» editables en su celda. Un clic en la fila o la tarjeta abre su panel de abajo (`?item=`); «Agregar ítem» abre su formulario (`?panel=nuevo-item`).
+// Con el proyecto cerrado, sin permiso, sin conexión o con el tope de 200 se dice en su lugar.
 export function HojaDeItems(props: PropsDeLaHoja) {
+  const enLinea = useEnLinea()
   const editable = props.puedeEditar && !props.cerrado
+  // Sin conexión nada se guarda: las celdas se leen y la hoja dice por qué.
+  const editableAhora = editable && enLinea
   const monedaPorDefecto = primeraMoneda(props.monedas)
   const hoja = useHojaDeItems({
     proyectoId: props.proyectoId,
@@ -139,68 +43,72 @@ export function HojaDeItems(props: PropsDeLaHoja) {
     monedaPorDefecto,
   })
   const vista = useVistaDeLaHoja(hoja.filas, props)
+  const forma = useVistaDeItems(props.vistaPreferida)
   const llena = hojaLlena(hoja.filas, props.hayMas)
   const hueco = props.hueco
-  const url: Url = {
-    eliminacion: useEliminarItemPorUrl(hoja.filas, editable),
-    imagenes: useImagenesPorUrl(hoja.filas),
-    nuevo: useNuevoItemPorUrl({ editable, llena }),
-    idAbierto: hueco?.item.abierto ?? null,
-  }
-  const accionesDe = useAccionesDeLaTarjeta(url, editable, hueco)
-  const contexto: ContextoDeLaHoja = {
+  const transporte = useTransporteAbierto(hoja, hueco, editableAhora)
+  // Tras «Recargar» tras un conflicto, las celdas vuelven a lo guardado (se montan de nuevo).
+  const [generacion, setGeneracion] = useState(0)
+  const url = useUrlDeLaHoja(hoja, { editable, llena, hueco })
+  const { contexto, apoyo } = useApoyoDeLaHoja({
+    props,
+    hoja,
+    url,
     editable,
-    catalogos: props.catalogos,
-    monedas: props.monedas,
+    editableAhora,
     monedaPorDefecto,
-    errores: hoja.errores,
-    guardar: hoja.guardar,
-    alConfirmarNumero: hoja.alConfirmarNumero,
-    alReiniciar: hoja.alReiniciar,
-  }
+    alAbrirTransporte: transporte.abrir,
+  })
   const api = apiDelHueco(hoja, props)
   const { filtroDeUrl } = vista
+  const alAgregar = editableAhora && !llena ? url.nuevo.abrir : null
+  const alRecargar = () => {
+    hoja.olvidarConflicto()
+    setGeneracion((g) => g + 1)
+  }
 
   return (
     <>
       {hueco?.arriba ? hueco.arriba(api) : null}
       <section
-        aria-label="Ítems del proyecto"
+        aria-label="Repuestos del proyecto"
         hidden={props.oculta === true}
         // `max-md:pb-24`: en el celular el marco no reserva lugar para lo que flota abajo a la derecha (compartir y chat) y taparía el «⋯» de la última tarjeta.
         className="grid grid-cols-[minmax(0,1fr)] gap-3 max-md:pb-24"
       >
-        <BarraDeItems
-          filtro={vista.filtro}
-          opciones={vista.opciones}
-          cuantas={vista.visibles.length}
+        <ControlesDeLaHoja
+          vista={vista}
+          forma={forma}
           total={hoja.filas.length}
           hayMas={props.hayMas}
-          alCambiar={filtroDeUrl.cambiar}
-          alAlternarSinPrecio={filtroDeUrl.alternarSinPrecio}
-          alLimpiar={filtroDeUrl.limpiar}
-          alAgregar={editable && !llena ? url.nuevo.abrir : null}
+          alAgregar={alAgregar}
         />
-        {props.cerrado ? <AvisoDeCerrado /> : null}
-        <ListaDeLaHoja
-          grupos={vista.grupos}
+        <AvisosDeArriba
+          cerrado={props.cerrado}
+          sinConexion={editable && !enLinea}
+          conflicto={url.idAbierto === null ? hoja.conflicto : null}
+          alRecargar={alRecargar}
+        />
+        <ListaDeItems
+          key={generacion}
+          filas={vista.visibles}
           hayFilas={hoja.filas.length > 0}
+          vista={forma.vista}
+          apoyo={apoyo}
           alLimpiar={filtroDeUrl.limpiar}
-          catalogos={props.catalogos}
-          monedaPorDefecto={monedaPorDefecto}
-          hueco={hueco}
-          accionesDe={accionesDe}
+          alAgregar={alAgregar}
         />
         {props.hayMas ? <AvisoDeTopeDeLaHoja /> : null}
         <DrawersDeLaHoja
-          hoja={hoja}
+          hoja={{ ...hoja, olvidarConflicto: alRecargar }}
           url={url}
           contexto={contexto}
           llena={llena}
-          editable={editable}
+          editable={editableAhora}
           cerrado={props.cerrado}
           hueco={hueco}
         />
+        {transporte.popover}
         {hueco ? hueco.panel(api) : null}
       </section>
     </>

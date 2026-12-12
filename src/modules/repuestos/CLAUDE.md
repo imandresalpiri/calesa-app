@@ -6,7 +6,7 @@ Abierto: `docs/PENDIENTES.md`.
 
 ## Entra y sale
 
-- Entra: `/repuestos` (`?origen=`, `?vista=stock|cadena`), `/repuestos/[id]` (`?ayuda=` en una cotización), `/repuestos/configuracion/*`; sale
+- Entra: `/repuestos` (`?origen=`, `?vista=stock|cadena`), `/repuestos/[id]` (`?ayuda=` en una cotización; en la hoja `?vista=tabla|tarjetas`, `?fase=`, `?orden=`), `/repuestos/configuracion/*`; sale
   por sus entradas (`docs/MAPA.md`).
 - No importa ningún módulo: `vehiculos`, `leads`, `buscador`, `logistica` y `equipo` los compone `src/app/(app)/repuestos/`
   (render prop, hueco, props o `fuentes-del-alta.ts`).
@@ -26,6 +26,9 @@ Abierto: `docs/PENDIENTES.md`.
   `null`); el error de una línea llega a su celda por `details` + `hint`.
 - `infra/items/guardar.ts`: una celda es un `update` por columna versionado (`.eq('actualizado_en', …)`): cero filas nunca es éxito; `colaPorClave` pone
   en fila las celdas de un ítem.
+- La hoja «Pedidos»: `entities/items/columnas-de-la-tabla.ts` fija las 16 columnas (Proveedor sólo con `repuestos.costos.ver`) y `features/items/components/celdas-de-la-tabla.tsx`
+  dibuja cada una, igual en la tabla y en las tarjetas. La vista (`repuestos.items_vista`) la elige `useVistaDeItems`; la fila lleva `transporte` (de `logistica`) y el proveedor
+  llega aparte desde `src/app`. Contenedor, salida y llegada estimada abren el popover de `logistica` por el hueco `transporte` de `HuecoDeLaHoja`.
 - «Estado del ítem»: «Paso» (`logistica`) y «Cotización al cliente» (`cotizador`) los une `src/app`; sin clave no lee cotizaciones (vacío no es «Por cotizar»).
 
 ## Tablas

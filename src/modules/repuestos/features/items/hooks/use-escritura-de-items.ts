@@ -3,7 +3,7 @@
 import { useCallback, type RefObject } from 'react'
 import { enviarAccion } from '@/shared/lib/enviar-accion'
 import type { ColumnaEditable, ValorDeCelda } from '../../../entities/items/celda'
-import type { FilaDeItem } from '../../../entities/nucleo/item'
+import type { FilaDeLaHoja } from '../../../entities/items/hoja'
 import { guardarCelda } from '../actions/guardar-celda'
 import { useColaPorFila } from './use-cola-por-fila'
 
@@ -11,9 +11,9 @@ export const NO_SE_GUARDO = 'No se guardó. Reintenta.'
 
 type Args = {
   // Lo vivo, leído al correr cada guardado (no al encolarse).
-  filasRef: RefObject<readonly FilaDeItem[]>
+  filasRef: RefObject<readonly FilaDeLaHoja[]>
   monedaRef: RefObject<string | null>
-  poner: (filas: readonly FilaDeItem[]) => void
+  poner: (filas: readonly FilaDeLaHoja[]) => void
   decirError: (clave: string, mensaje: string | null) => void
   alConflicto: (mensaje: string) => void
 }
@@ -46,7 +46,8 @@ export function useEscrituraDeItems({ filasRef, monedaRef, poner, decirError, al
           'No se pudo guardar.',
         )
         if (envio.ok) {
-          poner(filasRef.current.map((f) => (f.id === itemId ? envio.data : f)))
+          // Lo que devuelve guardar es la fila sin su transporte: se conserva el que la hoja ya tenía.
+          poner(filasRef.current.map((f) => (f.id === itemId ? { ...f, ...envio.data } : f)))
         } else if ('sinRed' in envio) {
           decirError(clave, NO_SE_GUARDO)
         } else if (envio.error.codigo === 'conflicto') {
