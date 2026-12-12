@@ -1,7 +1,10 @@
 'use client'
 
 import type { ComponentProps } from 'react'
-import { CLAVE_DE_LA_AYUDA_AL_COTIZAR_REPUESTOS, guardarPreferencia } from '@/modules/equipo/client'
+import {
+  CLAVE_DE_LA_AYUDA_AL_COTIZAR_REPUESTOS,
+  guardarPreferencia,
+} from '@/modules/equipo/pantallas/preferencia-de-la-ayuda'
 import { HojaDeLectura, HojaEditable } from '@/modules/repuestos/pantallas/cotizador-cotizacion'
 
 // Si la ayuda al cotizar quedó abierta (`repuestos.cotizar.ayuda`). Sin red, nada visible: el próximo cambio la vuelve a guardar.

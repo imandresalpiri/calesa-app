@@ -30,8 +30,9 @@ Autenticación, perfiles, roles y permisos (RBAC puro), invitaciones, bloqueo, b
   sólo `auth.admin`. Crear rol o invitar no es idempotente.
 - **«Visto»** (`features/vistos/`): marcas `ultimo`, `visto`, `nuevo` (`null` si no se sabe: nada en negrita sin saber); una lectura
   por pantalla (`useVistos`, tandas de 100 a `vistos_de`). La E/S se pide al usarse (`composicion-vistos.client`, sólo con «Vistos» encendido); no son Server Actions (el
-  router las corre de a una). Un módulo ajeno monta las marcas desde `src/app` por `pantallas/marcas-de-visto` y `pantallas/visto-de-la-ficha`,
-  nunca por `client.ts` (su barril cuesta ≈ 50 KB). Se registra uno por apertura.
+  router las corre de a una). Se registra uno por apertura.
+- Desde `src/app`, una pantalla ajena usa `pantallas/marcas-de-visto`, `visto-de-la-ficha` o `preferencia-de-la-ayuda`, nunca
+  `client.ts` (su barril cuesta ≈ 50 KB).
 - **Modo Live**: `entities/live.ts` (`AJUSTES_POR_DEFECTO_DEL_LIVE`, espejo de `_live_ajustes_validos()`),
   `live-combinar.ts` (`combinarAjustesDelLive()`: por campo, lo propio, si no lo del rol principal, si no lo por defecto; con «Ver como»,
   sin lo propio), `live-permisos.ts` (`permisosDelLive()`: recorta lo que dibujan las pantallas; RLS, RPC y actions usan los reales),
