@@ -145,6 +145,7 @@ export function sesionSinPerfil(usuarioId: string, email: string): Sesion {
       campoActivoDelAlta: null,
       campoActivoDeVehiculos: {},
       nombreDeSaludo: null,
+      ayudaAlCotizarRepuestos: null,
     },
     live: LIVE_APAGADO,
   }
