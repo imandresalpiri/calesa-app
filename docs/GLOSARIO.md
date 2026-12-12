@@ -612,6 +612,9 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Bodega** — catálogo `bodega`, `bodega_id`: dónde se junta el ítem antes de viajar. No: «almacén».
 - **N.º de orden** — `repuestos_items.numero_de_orden`, `numeroDeOrden`: el número del pedido al proveedor.
 - **Vencimiento AP** — `repuestos_proyectos.ap_vence_el`, `apVenceEl`: hasta cuándo vale el AP del proyecto.
+- **AP más próximo** — orden `ap` de la lista de proyectos de repuestos: primero los que tienen vencimiento AP, el más cercano arriba.
+- **Proyecto quieto** — `diasQuieto()`: abierto, con repuestos por llegar y sin movimiento hace 14 días o más.
+- **Repuestos por fase** — `repuestos_proyectos_listar()` › `fases`, `resumenPorFase()`: cuántos ítems tiene un proyecto en cada fase; la barra y la frase de la tarjeta.
 - **Fila resuelta del ítem** — `FilaDeItemResuelta`, `repuestos_items_del_proyecto()`: el ítem con sus valores, fase y transporte.
 - **Viaja con el vehículo** — `transportes.sigue_al_vehiculo`, `seguirAlVehiculo`: el ítem toma contenedor y fechas del vehículo.
 - **Grupo por paso** — `GrupoPorPaso`: ítems de una fase juntos.
