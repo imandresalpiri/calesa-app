@@ -340,6 +340,8 @@ solas al kit (`docs/KIT.md` › «El flujo entre el kit y los proyectos»).
 - Subagentes de una sesión autónoma: en primer plano (`run_in_background: false`; varios en un mensaje corren a la vez); en segundo plano pueden cortarse al cerrar el turno y dejar su trabajo a medias. (kit)
 - Un subagente no hereda las reglas del prompt de la tarea: el brief repite las que lo tocan (lo temporal en `$TMPDIR`, nunca `/tmp`; sin commits). (kit)
 - Un Bash en primer plano se corta a los 600 s y sigue en segundo plano: con la máquina cargada, `pnpm test`, `typecheck`, `db:reset` y un `git commit` (lefthook corre el typecheck) van con `run_in_background`. (kit)
+- Esperar algo largo: `run_in_background` en la llamada y su aviso; nunca `cmd &` dentro de un Bash (suelta el proceso del aviso) ni `tail --pid` en primer plano. (kit)
+- Ficha o doc sobre su tope en una tarea de producto: agregar la línea más corta; nunca podar ni reescribir líneas ajenas (choca con las tareas en paralelo y la poda es del cierre). (kit)
 
 ## Por módulo
 

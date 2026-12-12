@@ -48,7 +48,8 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** Avisos sin salida: eliminar una fase no enlaza lo que la frena; «súbelo por partes»; títulos sin paso siguiente.
 - **[—]** Publicar en la vitrina mueve la versión de la ficha — `vitrina_actualizado_en` en `vehiculo_vitrina`.
 - **[6-4]** Se pide un requisito con su regla apagada (`transporte.*`…) — que `revisar_flujo()` avise o la RPC rechace.
-- **[—]** «Qué falta» no marca lo ya pedido ni da acciones en «fuera de regla»; «Pedirlo» en un ítem de repuesto no vincula tarea e ítem.
+- **[—]** «Qué falta» no marca lo ya pedido ni da acciones en «fuera de regla».
+- **[—]** «Nueva declaración» no pide vehículos; la foto de portada no está en la lista de una fase ni en Inicio.
 - **[—]** Prorratear un gasto por valor del vehículo (va en partes iguales); vincular un pago a un lead (sin interfaz: `p_lead` nulo).
 - **[—]** Borrar una nota propia (RPC que frene una de cambio de fase); `categoria_gasto_eliminar` sin pantalla; pasar un catálogo de propio a compartido.
 - **[—]** `/logistica/gastos` sin filtro por vehículo ni proveedor (`gastos_listar`) y abre la unidad en un drawer — a `/logistica/vehiculo/[id]`.
@@ -58,9 +59,9 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 ### Repuestos
 
 - **[8-13a]** Un ítem no dice «fuera de regla» ni quién lo movió; las esperas no cruzan con la fase del vehículo.
-- **[8-13b]** Transporte de un ítem: falta el formulario (las actions `guardarTransporteDelItem` y `seguirAlVehiculo` existen).
 - **[—]** `repuesto_stock_reasignar` no copia fecha de pedido, taller, bodega ni N.º de orden al ítem que crea en el otro proyecto.
-- **[—]** El cliente de un proyecto no se cambia; «Cliente» dice «—» si sólo hay lead y buscar no halla el vehículo (`repuestos_proyectos_listar`).
+- **[—]** El cliente de un proyecto no se cambia; un pago anulado no se ve en la lista de pagos, ni su motivo; stock sin buscar en toda la base
+  ni ordenar por columna; «Cotizaciones» del proyecto sin vista de tabla; mover una tabla de ayuda sube la versión de la vecina (`PT409` espurio).
 - **[—]** «Compra registrada» no es un paso (¿`repuesto.compra`?); `repuesto.precio` en «Qué falta» no abre `?pestana=cotizaciones`.
 
 ### Artes y chat
@@ -86,8 +87,9 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 
 - **[—]** e2e que no esperan la hidratación caen bajo carga (`data-hidratado`); `configuracion-200-capturas.spec.ts` no espera su `diferido()`.
 - **[—]** Intermitentes bajo carga: `agenda:208`, `modales-con-salida:194`, `maquina.test.ts`, `edicion-de-la-tabla-en-la-ayuda`, `leads-ficha-*`,
-  `repuestos-pago-y-compra-comprobante:90` (también solo), `chat-menciones:87`, `cotizaciones-listado` (E2), `presupuesto-js` de `/perfil`
-  en `movil`, `cotizar-panel-del-cliente:251`.
+  `repuestos-pago-y-compra-comprobante:91` (también solo), `chat-menciones:87`, `cotizaciones-listado` (E2), `presupuesto-js` de `/perfil`
+  en `movil`, `cotizar-panel-del-cliente:251`, `cotizaciones-final-marcar` (E4, `movil`), `shell-logo-del-menu:179`; en celular, `ERR_NETWORK_CHANGED`
+  (`cotizaciones-resumen-en-fichas`, `logistica-unidad-cadena-y-tarjetas:271`).
 - **[—]** Hoja: elegir cliente mientras guarda deja lo anterior (barra fuera de `[data-hoja]`); en una guardada, papelera o reactivar
   descarta lo tipeado y tras «Deshacer» da PT409 contra uno mismo.
 - **[—]** «Dadas de baja» dice «Por ahora el equipo eres tú…» con personas; `SelectorDeNivel` repite la clave `todos` (la base ya la trae).
@@ -98,7 +100,8 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[7-5]** La campana sin red pone «Sin conexión…»: una suscripción de fondo no avisa.
 - **[—]** Una preferencia de lista no se reintenta si se corta la red; sin secciones no sale el aviso de versión (`SinDatosQueVer`).
 - **[—]** Pasar a stock no actualiza la cabecera del proyecto; tras subir en «Documentos» y cerrar, releer puede perder la nota escrita.
-- **[—]** En la ayuda, una tabla ancha deja letras sueltas — ancho mínimo.
+- **[—]** En la ayuda, una tabla ancha deja letras sueltas — ancho mínimo. Hoja de repuestos: «Agregar repuesto» y «Agregar desde un ítem»
+  repiten nombre accesible en cada bloque; el `role="alert"` va en la celda.
 - **[—]** Hoja de repuestos: una Logística escrita (con su ↺) no cabe en los 9 rem de la columna y pierde la «U» de «USD» cuando la tabla queda
   en su ancho mínimo (pantalla angosta o la ayuda al cotizar al costado): `XCell` reserva el ↺ y no achica el texto.
 - **[—]** «Nuevo lead»: perdida la respuesta, verificar tarde da «Ya existe… es tuyo» y frena «Reintentar».
@@ -118,7 +121,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
   `logistica_bandeja` con «propios» recorre la fase y pasados 10.001 no dice que cortó (`_logistica_lo_propio`).
 - **[—]** Sin medir con volumen: `gastos_listar` y `pagos_listar` (≈ 50.000), «Leads sin seguimiento» de Inicio; con poco, las papeleras de
   vehículos y leads; 10 % de privadas en las de cotizaciones (sin `Seq Scan`, ≤ 50 ms).
-- **[8-13c]** Índice `(fase_id, fase_desde, id)` en `repuestos_items` si llegan a miles.
+- **[8-13c]** Índice `(fase_id, fase_desde, id)` en `repuestos_items` si llegan a miles; buscar vehículos para una declaración, sin índice (130–350 ms con 300.000).
 - **[—]** La planilla de la fórmula tarda ≈ 2 s con 2.000 filas (`textoVigente()` por lote); vincular un vehículo o cambiar un recordatorio relee
   todos los bloques del lead.
 - **[—]** El job de la papelera toma los 50 lotes más viejos (50 sin purgar frenan a los nuevos); `limpieza_avisar()` sin tope de filas.
@@ -137,7 +140,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 
 ### Limpieza y código
 
-- **[—]** Sin uso: `use-guardar-leyenda.ts`, `cotizaciones.moneda_mostrar` y `.plantilla_id`, `crear_lead(p_seguimiento, p_recordatorio)`,
+- **[—]** Sin uso: `FilaDelItem` (`fila-del-item.tsx`, con su entrada del glosario), `use-guardar-leyenda.ts`, `cotizaciones.moneda_mostrar` y `.plantilla_id`, `crear_lead(p_seguimiento, p_recordatorio)`,
   `tiposDeSeguimiento` del contexto del alta, `vehiculo_interesados()` y `lead_telefonos_leer()` con sus sondas.
 - **[—]** Textos: «con las demás desplegables», «resumen plegable» y «Texto base» (es «Texto base del origen») en `seccion-del-texto-base.tsx`;
   el comentario de `contenido-de-tipos-cambio.tsx` contradice a `docs/UX.md` (el Live no conserva el lápiz); `e2e/soporte/presupuestos.ts` con historia.
@@ -164,17 +167,17 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** Avisos: el «Final del log» puede llegar vacío (`actions/jobs/<job>/logs`); `ES_INFRA` sin «address already in use»; un e2e que
   pasa al reintentar no avisa (urgente si suma 2 en 24 h); el de la noche calla un job cortado; `demo.yml` en rojo seguido no avisa.
 - **[—]** Hooks: los de Bash leen como comando lo citado y los heredocs; `bloquear-esperas.sh` no ve otras esperas (`tasks/<id>.output`,
-  `echo esperando`); `bloquear-peligrosos.sh` no frena escribir en `/tmp` ni ve un agregar escondido (`dependencias-aprobadas.txt` en el CI).
+  `echo esperando`, `tail --pid=N -f /dev/null`, un `cmd &` que suelta el aviso); `bloquear-peligrosos.sh` no frena escribir en `/tmp` ni ve un agregar escondido (`dependencias-aprobadas.txt` en el CI).
   Rechaza `pnpm exec supabase link`, la forma de `docs/DESPLIEGUE.md` (lo lee como `pnpm link`); `npx --no-install supabase link` pasa.
 - **[—]** Aplastado: nada comprueba antes que la demo tenga las migraciones que la base reemplaza (`demo.yml` despliega cada 10).
 - **[—]** Prompts: `tarea.md` no pide Edit (se edita con heredoc o `sed -i`) y `planificar.md` no prohíbe el e2e completo en local; el plan
   entero va en el prompt (que lo lea de `plan.md`); que `plantilla-tarea.md` parta una tarea con modal, editor y configuración (US$45–85);
-  la receta del recorrido con capturas (una config temporal de Playwright) no está en el repo: va a `.claude/rules/e2e.md` o a un guion.
+  la receta del recorrido con capturas (una config temporal de Playwright) no está en el repo (la leen 7 de 15 sesiones de la memoria
+  local): va a `.claude/rules/e2e.md` o a un guion; un PR sin «Decisiones tomadas sin preguntar» pasa (#947).
 - **[—]** Guardas que faltan: un término o título repetido en `docs/GLOSARIO.md`; una migración que redefine lo que `main` redefinió (`db:revisar`);
   una cambiada tras `db:types` cae en «Base» (`db:types` en el `Stop` hook); `limpiar-ramas.mjs` corre con una opción desconocida (`--help`);
   unir sin sesión el choque de un registro de `scripts/guardas/*` donde los dos lados sólo agregan (`ES_UNIBLE`).
-- **[—]** Docs: pasan su tope en la tanda y la poda cae en el cierre (`modo siempre` para el que la rama toca); traer el flujo del kit repega
-  las lecciones `(kit)` que ya están. Con `AUTOCOMPACT_SESION=300000` una sesión larga compacta igual (hasta 8 veces, ≈ 2 min cada una):
+- **[—]** Docs: traer el flujo del kit repega las lecciones `(kit)` que ya están. Con `AUTOCOMPACT_SESION=300000` una sesión larga compacta igual (hasta 8 veces, ≈ 2 min cada una):
   medir qué llena el contexto antes de proponer un arreglo.
 
 ### Límites aceptados
@@ -199,7 +202,7 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** En escritorio un aviso largo con botón («Marcaste la n.º N como final…») sale en una columna angosta: el ancho de la barra lateral.
 - **[—]** Al 200 %: «Quitar» del elegido pisa ↗; la tarjeta Dinero corta «Pago sin confirmar»; la barra del vehículo de la hoja desborda; el pie
   de Identidad y Ajustes ocupa medio panel; en escritorio el tipo de cambio de la barra no se dibuja; la vitrina y el «⋯» tapan la flecha del
-  carrusel; el aviso de escritorio tapa la última fila de una lista; el modal «Avanzado» de la hoja apila (16 rem por pieza); en la tarjeta
+  carrusel; el aviso de escritorio tapa la última fila de una lista (también en la hoja de repuestos); el modal «Avanzado» de la hoja apila (16 rem por pieza); en la tarjeta
   del lead sin abierta, «Sin oportunidad abierta» se corta en «Sin o…» (`FilaDeLaOportunidad`).
 - **[—]** Celular al 200 %: la barra de fórmula tapa la cuadrícula, el «⋯» de la fase pisa la ✕ y la cabecera del resumen lo llena; en la ficha
   del vehículo el costo estimado desborda a lo ancho; en la ranura de la ficha del lead se corta el monto.

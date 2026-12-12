@@ -7,8 +7,8 @@ Tarea de oro: `e2e/logistica-tarea-de-oro.spec.ts`.
 ## Entra y sale
 
 - Entra: acciones en `/logistica/*`, subidas, pagos por confirmar, cron de alertas
-- Sale: la unidad (`leerUnidad`: nula si no existe, está en la papelera o no se ve), `rutaDeLaUnidad(id, clave?)` (`?hueco=<tarjeta>`; `pagos` → `dinero`), `CLAVE_DE_ORIGEN_DE_LOGISTICA` (la única clave de URL del origen), `leerTelefonosDelCliente` (decide la RPC; `estaEnLogistica` es la pista para pedirla) y la lectura de cada área, para `tablero`, `vehiculos`, `web` y `repuestos`.
-- Depende de `vehiculos`, `origenes`, `empresa`, `equipo`, `flujos` y `agenda` («Pedirlo»: `leerQuienesPuedenRecibir` y `darTareaVinculada`, funciones de servidor; ningún componente de `agenda` entra al JS).
+- Sale: la unidad (`leerUnidad`: nula si no existe, está en la papelera o no se ve), `rutaDeLaUnidad(id, clave?)` (`?hueco=<tarjeta>`; `pagos` → `dinero`), `CLAVE_DE_ORIGEN_DE_LOGISTICA` (la única clave de URL del origen), `leerTelefonosDelCliente` (`estaEnLogistica`, la pista para pedirla) y la lectura de cada área, para `tablero`, `vehiculos`, `web` y `repuestos`.
+- Depende de `vehiculos`, `origenes`, `empresa`, `equipo`, `flujos` y `agenda` («Pedirlo», sólo funciones de servidor: ningún componente de `agenda` entra al JS).
 - No importa `repuestos` ni `vehiculos/relacionados`: `src/app/(app)/` compone «Relacionados» (`relacionados?: ReactNode`), el hueco «Repuestos» (`logistica/huecos-de-la-unidad.tsx`) y el panel de un ítem (`repuestos/item-abierto.tsx`, con `pantallas/unidad-item.ts`).
 
 ## Áreas
@@ -20,12 +20,12 @@ Tarea de oro: `e2e/logistica-tarea-de-oro.spec.ts`.
 
 - **Hoy** (`/logistica`): un `abrirLaPestana` y dos `Suspense` (cadena y bandeja del día); en el Modo Live la bandeja ni se lee. La fila se mueve sin Zod.
 - **Huecos:** cada área declara los suyos en `pantallas/` (`HUECOS_DE_<ÁREA>_EN_LA_UNIDAD`; `-grupo`, `-enlace`, `-catalogos`) y sólo `src/app` los junta. Se dibuja con alguna de sus claves **en el origen de la unidad** y su regla de `flujos_reglas` activa; el orden es `ORDEN_DE_HUECOS`.
-- **Tarjetas** (`docs/GLOSARIO.md` › «Tarjeta de la unidad»): `TARJETA_DEL_HUECO` es un `Record` (una clave nueva exige tarjeta); «Qué falta» va al costado, sin tarjeta. La tarjeta monta sus huecos sólo al abrir `?hueco=<tarjeta>` y deja desde el primer render un ancla `data-bloque-del-hueco` por hueco (`abrirHueco` la encuentra). Su resumen lo lee el servidor con tope y lo arma una función pura `entities/<área>/resumen.ts`; si falla, `resumenQueNoSeLeyo` y la tarjeta se abre igual.
+- **Tarjetas** (`docs/GLOSARIO.md` › «Tarjeta de la unidad»): `TARJETA_DEL_HUECO` es un `Record` (una clave nueva exige tarjeta); «Qué falta» va al costado, sin tarjeta. Monta sus huecos sólo con `?hueco=<tarjeta>` y deja desde el primer render un ancla `data-bloque-del-hueco` por hueco. Su resumen, con tope, lo arma `entities/<área>/resumen.ts`; si falla, `resumenQueNoSeLeyo` y se abre igual.
 - Cada hueco va en su `LimiteDelHueco` y su `diferido()` con `aviso: 'aqui'`. La página de la unidad cambia de disposición sólo por CSS (`@container/unidad`): el mismo DOM en todo ancho. `useEnLaPagina()` dice si un área está en la página o en un drawer.
 - `pantallas/unidad-esqueletos.ts` es para `loading.tsx`: el barril de `unidad-pagina` bajaría su chunk dos veces.
 - Claves de URL y `data-*` entre áreas: `entities/nucleo/paneles-de-la-unidad.ts`.
 - **Barra:** `src/app/(app)/logistica/barra-de-logistica.tsx` en cada página, no en el layout (un layout no recibe `?origen=`). Sin `?origen=`, el último origen (`logistica.ultimo_origen`), sin redirigir; la unidad marca el de su vehículo y no lo guarda. Cada pestaña de área es un `EnlaceDeLogistica`.
-- **Ítem de repuesto:** el panel abre una `UnidadAbierta` con su `flujoId` (`esUnidadDeVehiculo` estrecha). Un hueco sin variante `repuesto` no va en un ítem. En el panel de un ítem, un hueco se abre con `?seccion=` (`CLAVE_DE_SECCION_DEL_ITEM`): un `?panel=` lo cerraría. Su «Qué falta» es el renglón «Paso» (`PasoDelRepuesto`, datos en `delPaso`). Su historial es la línea de tiempo de 5 cambios (`HistorialDelItem`, `pantallas/mover-item.ts`) con «Ver todo» en `?seccion=historial`. Su transporte: el popover «Transporte del repuesto» (`pantallas/transporte-del-repuesto.ts`), `guardarTransporteDelItem` (`p_repuesto`; oferta, `contenedores_para_el_item`) y `seguirAlVehiculo` (vacía lo propio).
+- **Ítem de repuesto:** una `UnidadAbierta` con su `flujoId` (`esUnidadDeVehiculo` estrecha); un hueco sin variante `repuesto` no va en un ítem. En su panel un hueco se abre con `?seccion=` (`CLAVE_DE_SECCION_DEL_ITEM`; un `?panel=` lo cerraría). «Qué falta» es el renglón «Paso» (`PasoDelRepuesto`); el historial, 5 cambios (`HistorialDelItem`) y «Ver todo» en `?seccion=historial`; el transporte, el popover de `pantallas/transporte-del-repuesto.ts` (`guardarTransporteDelItem`, `seguirAlVehiculo` vacía lo propio).
 
 ## No se rompe
 
@@ -37,9 +37,9 @@ Tarea de oro: `e2e/logistica-tarea-de-oro.spec.ts`.
 - Mover envía `faseEsperada = unidad.faseId`; un ítem no ofrece «Pedirlo».
 - «Qué falta»: alto fijo (en un ítem, del renglón) y **un** modal que se aparta ante otra capa (`?dialogo=` en un ítem).
 - Un documento no se aprueba en la fila de la bandeja: se aprueba mirando el archivo. Editar y eliminar: a quien aprueba o sube; decide la base.
-- Se sube por hash (`<unidad>/<sha>.<ext>`) y recién entonces `registrarDocumentos`. Las URL de las miniaturas, juntas (`urlsDeLasMiniaturas`).
+- Se sube por hash (`<unidad>/<sha>.<ext>`) y recién entonces `registrarDocumentos`. Las miniaturas, juntas (`urlsDeLasMiniaturas`).
 - `monto_base`, «pagada» y «faltan» de la aduana (pagada: todos sus vehículos con un gasto vivo de tributos; un comprobante no es un pago) y el estado de embarques y contenedores los calcula la base.
-- Un pago confirmado nunca se edita ni se elimina; su sello lo pone el trigger (`pago_sellos`). `pago_anular` y `pago_eliminar` no dejan sin pago vivo a un proyecto con un ítem en una fase que pide `proyecto.pago_cliente`.
+- Un pago confirmado nunca se edita ni se elimina; su sello lo pone el trigger (`pago_sellos`). Lo de `proyecto.pago_cliente`: `repuestos/CLAUDE.md`.
 - El margen sin venta devuelve `null`: «Sin venta registrada», nunca $0; un 0 verdadero es un monto.
 - Documentos, gastos, pagos, notas y el transporte (1:1) cuelgan **siempre** de la unidad (`vehiculo_id | repuesto_id`, uno y sólo uno). El embarque es dueño de naviera, puertos y fechas; sin embarque son del vehículo (`transportes_embarque_sin_propios`). Una unidad va en un contenedor o un embarque, no en los dos, y de su origen.
 - En una fase no se quita lo que esa fase exige como bloqueante (triggers); si pasa igual, queda «fuera de regla», no se expulsa.
