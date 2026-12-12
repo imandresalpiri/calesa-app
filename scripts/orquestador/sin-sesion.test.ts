@@ -8,9 +8,9 @@ import {
   escenario,
   git,
   leer,
-  noSeUne,
   nuevaRaiz,
   type Doc,
+  unir,
 } from './sin-sesion-banco'
 
 describe('motivo de un job: log_del_job', () => {
@@ -58,56 +58,93 @@ describe('poner_al_dia_sin_sesion', () => {
   })
 })
 
-describe('poner_al_dia_sin_sesion: lo que no une', () => {
-  it('un lado reescribe una línea que el otro también tocó: no une y va la sesión', () => {
+const topes = (n: number) => `export const P = {\n  '/leads': ${String(n)},\n}\n`
+const TOPE_QUE_BAJA: Doc = { base: topes(560), rama: topes(540), main: topes(580) }
+
+describe('poner_al_dia_sin_sesion: un lado reescribió líneas', () => {
+  it('la misma línea con textos distintos: se toma la de main, se suma la de la rama y empuja', () => {
     const raiz = nuevaRaiz()
-    const { origin, wt } = escenario(raiz, {
+    const { origin } = escenario(raiz, {
       'docs/PENDIENTES.md': {
         base: '# Pendientes\n\n- uno largo\n- dos\n',
         rama: '# Pendientes\n\n- uno corto\n- dos\n',
         main: '# Pendientes\n\n- uno distinto\n- dos\n',
       },
     })
-    noSeUne(raiz, origin, wt, 'docs/PENDIENTES.md: un lado reescribió líneas')
+    expect(unir(raiz).stdout).toContain('rc=0')
+    expect(empujado(origin, 'docs/PENDIENTES.md')).toBe(
+      '# Pendientes\n\n- uno distinto\n- uno corto\n- dos\n',
+    )
   })
 
-  it('un lado borra un bloque y el otro agrega dentro de él: no une', () => {
+  it('la rama comprime y main agrega: lo de main más lo nuevo de la rama, sin duplicar lo que ya está', () => {
+    const raiz = nuevaRaiz()
+    const { origin } = escenario(raiz, {
+      'docs/PENDIENTES.md': {
+        base: '# P\n\n- a: larga\n- b: larga\n',
+        rama: '# P\n\n- a: corta\n- b: larga\n- e: de la rama\n- c: nueva\n',
+        main: '# P\n\n- a: larga\n- b: larga\n- c: nueva\n- d: nueva\n',
+      },
+    })
+    expect(unir(raiz).stdout).toContain('rc=0')
+    const doc = empujado(origin, 'docs/PENDIENTES.md')
+    expect(doc.match(/- c: nueva/g)).toHaveLength(1)
+    expect(doc).toContain('- d: nueva')
+    expect(doc).toContain('- a: corta')
+    expect(doc).toContain('- e: de la rama')
+    expect(doc).not.toContain('<<<<<<<')
+  })
+
+  it('el choque de una ficha de módulo (el de T925 sobre repuestos): conserva las dos reglas y empuja', () => {
+    const raiz = nuevaRaiz()
+    const cabeza = '# repuestos\n\n## Reglas\n\n'
+    const ruta = 'src/modules/repuestos/CLAUDE.md'
+    const { origin, wt } = escenario(raiz, {
+      [ruta]: {
+        base: `${cabeza}- el ítem se edita en un panel con su historial completo y su alta rápida\n- la compra se cierra con su comprobante\n`,
+        rama: `${cabeza}- el ítem se edita en un panel\n- la compra se cierra con su comprobante y su pago\n- el alta lleva la regla de T925\n`,
+        main: `${cabeza}- el ítem se edita en un panel con su historial completo y su alta rápida\n- la compra se cierra con su comprobante\n- la regla de T929\n`,
+      },
+    })
+    expect(unir(raiz).stdout).toContain('rc=0')
+    const doc = empujado(origin, ruta)
+    expect(doc).toContain('- la regla de T929')
+    expect(doc).toContain('- el alta lleva la regla de T925')
+    expect(doc).not.toContain('<<<<<<<')
+    expect(git(wt, 'status', '--porcelain')).toBe('')
+    expect(leer(join(raiz, 'est/log'))).toContain('lo de main y lo nuevo de la rama')
+  })
+
+  it('si mapa.sh --check cae tras tomar lo de main: no empuja y va la sesión', () => {
     const raiz = nuevaRaiz()
     const { origin, wt } = escenario(raiz, {
       'docs/PENDIENTES.md': {
-        base: '# Pendientes\n\n### Flujo\n\n- a\n- b\n- c\n\n### Otro\n\n- z\n',
-        rama: '# Pendientes\n\n### Otro\n\n- z\n',
-        main: '# Pendientes\n\n### Flujo\n\n- a\n- b\n- nueva\n- c\n\n### Otro\n\n- z\n',
+        base: '# P\n\n- uno largo\n',
+        rama: '# P\n\n- uno corto\n',
+        main: '# P\n\n- uno distinto\n',
       },
     })
-    noSeUne(raiz, origin, wt, 'docs/PENDIENTES.md: un lado reescribió líneas')
-  })
-
-  it('el caso de #672 en chico: un lado comprime, el otro agrega dos al final: no une', () => {
-    const raiz = nuevaRaiz()
-    const { origin, wt } = escenario(raiz, {
-      'docs/PENDIENTES.md': {
-        base: '# Pendientes\n\n### Flujo\n\n- a: una frase larga con mucho detalle\n- b: otra frase larga con mucho detalle\n',
-        rama: '# Pendientes\n\n### Flujo\n\n- a: corta\n- b: corta\n',
-        main: '# Pendientes\n\n### Flujo\n\n- a: una frase larga con mucho detalle\n- b: otra frase larga con mucho detalle\n- c: nueva\n- d: nueva\n',
-      },
-    })
-    noSeUne(raiz, origin, wt, 'docs/PENDIENTES.md: un lado reescribió líneas')
+    const antes = git(origin, 'rev-parse', 'feat/x')
+    expect(unir(raiz, false).stdout).toContain('rc=1')
+    expect(git(origin, 'rev-parse', 'feat/x')).toBe(antes)
+    expect(git(wt, 'status', '--porcelain')).toBe('')
+    expect(leer(join(raiz, 'est/log'))).toContain('no pasa mapa.sh --check')
   })
 
   it('varios docs, uno unible y otro no: no une ninguno', () => {
     const raiz = nuevaRaiz()
     const { origin, wt } = escenario(raiz, {
       'docs/PENDIENTES.md': PENDIENTES,
-      'docs/LECCIONES.md': {
-        base: '# Lecciones\n\n- regla vieja\n',
-        rama: '# Lecciones\n\n- regla de la tarea\n',
-        main: '# Lecciones\n\n- regla de main\n',
-      },
+      'e2e/soporte/presupuestos.ts': TOPE_QUE_BAJA,
     })
-    noSeUne(raiz, origin, wt, 'docs/LECCIONES.md: un lado reescribió líneas')
+    const antes = git(origin, 'rev-parse', 'feat/x')
+    expect(unir(raiz).stdout).toContain('rc=1')
+    expect(git(origin, 'rev-parse', 'feat/x')).toBe(antes)
+    expect(git(wt, 'status', '--porcelain')).toBe('')
   })
+})
 
+describe('poner_al_dia_sin_sesion: lo que no une', () => {
   it('choque también en código: deja el worktree como estaba y va la sesión', () => {
     const raiz = nuevaRaiz()
     const { origin, wt } = escenario(raiz, { 'docs/PENDIENTES.md': PENDIENTES }, true)

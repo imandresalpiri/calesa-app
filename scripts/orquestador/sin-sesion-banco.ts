@@ -132,3 +132,10 @@ export function noSeUne(raiz: string, origin: string, wt: string, motivo: string
   expect(git(wt, 'status', '--porcelain')).toBe('')
   expect(leer(join(raiz, 'est/log'))).toContain(motivo)
 }
+
+// Un `mapa.sh --check` de mentira (pasa o cae): lo que decide si una unión «tomando lo de main» se empuja.
+export function unir(raiz: string, mapa = true) {
+  const f = join(raiz, 'mapa-falso.sh')
+  writeFileSync(f, mapa ? 'exit 0\n' : 'exit 1\n')
+  return correr(raiz, `MAPA_SH=${f}; poner_al_dia_sin_sesion T1 9; echo "rc=$?"`)
+}
