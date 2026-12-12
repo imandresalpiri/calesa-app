@@ -249,7 +249,7 @@ llaves_de() { # id → llaves separadas por espacio
       if grep -Eiq -e "$re" <<<"$texto" && [[ " $dec " != *" $k "* ]]; then dec="$dec $k"; fi
     done <"$archivo"
   fi
-  echo $dec
+  echo "${dec# }"
 }
 
 llave_ocupada_por() { # id [retomando] → imprime la tarea que retiene alguna llave de id, si hay
