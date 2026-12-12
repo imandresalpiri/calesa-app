@@ -313,6 +313,7 @@ declare
     'logistica_cliente_telefonos', 'devuelve el nombre y los teléfonos del lead vinculado a un vehículo en logística (su clave numero es un teléfono): nunca leads.numero ni numero_propio; areas/telefonos/en-logistica.sql T2 compara sus claves exactas',
     'logistica_cadena_columna', 'devuelve tarjetas de la cadena (por _logistica_columna): el vehículo, su contenedor (contenedores.numero) y su booking; el filtro por contenedor o embarque va por su id y de un lead sólo mira lead_id para lo propio, nunca su número',
     'actividad_listar', 'devuelve la página de la actividad (9.01-1): la cabecera, los nombres de los campos que cambiaron y, de una fila visible, el nombre del lead y su primer cambio, sacados de _actividad_recortar() (que quita numero, numero_propio y telefono_principal): nunca un número ni un teléfono; areas/actividad/listar.sql T3',
+    'repuestos_proyectos_listar', 'devuelve los proyectos de un flujo (T929): su número es el del proyecto; del lead sólo el nombre y el teléfono (completo en su cartera o por trabajo, enmascarado fuera, nada sin acceso), nunca leads.numero ni numero_propio; areas/repuestos/listar.sql L4',
     'repuestos_stock_listar', 'devuelve el stock de un flujo (T931): su número es el del proyecto y del lead sólo el nombre, con puede_lead(…, ''leads.ver''), nunca su número; areas/repuestos/stock-listar.sql S7');
   r record; v_fallas text := '';
 begin
