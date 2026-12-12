@@ -165,6 +165,10 @@ export function resumen(
       `tope: corren los ${String(e.specs.length)} más ligados; quedan fuera ${String(e.fuera.length)}: ${lista(e.fuera.map(nombre), 10)}`,
     )
   if (e.huerfanos.length > 0) lineas.push(`sin spec que los nombre: ${lista(e.huerfanos)}`)
+  if (e.delCI?.length > 0)
+    lineas.push(`los corre el CI, por un texto que se fue: ${String(e.delCI.length)} specs`)
+  if (e.ciFallo)
+    lineas.push('ci-cambios.sh falló: corren también los que el CI correría, como antes')
   if (e.ci.modo === 'completo')
     lineas.push(`el CI correrá el completo de escritorio (${e.ci.motivo})`)
   if (total === 0) {
@@ -206,6 +210,25 @@ function caidosDeRepeticion(repetir) {
   }
 }
 
+/** ¿El CI correrá el e2e de esta rama? `true`/`false` según `scripts/ci-cambios.sh` (como un PR); `null` si falla. */
+export function ciCorreElE2e(base, ejecutar = ejecutarCiCambios) {
+  try {
+    const salida = ejecutar(base)
+    const m = /^e2e=(true|false)$/m.exec(salida)
+    return m ? m[1] === 'true' : null
+  } catch {
+    return null
+  }
+}
+
+function ejecutarCiCambios(base) {
+  return execFileSync('bash', ['scripts/ci-cambios.sh'], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+    env: { ...process.env, EVENTO: 'pull_request', BASE_PR: base, DESPUES: 'HEAD' },
+  })
+}
+
 function archivosDe(carpeta) {
   return readdirSync(carpeta, { withFileTypes: true }).flatMap((d) =>
     d.isDirectory() ? archivosDe(join(carpeta, d.name)) : [join(carpeta, d.name)],
@@ -245,6 +268,7 @@ function principal(argv) {
   const specs = readdirSync('e2e')
     .filter((f) => f.endsWith('.spec.ts'))
     .map((f) => `e2e/${f}`)
+  const ciCorreE2e = ciCorreElE2e(base)
   const eleccion = e2eAfectados({
     archivos,
     cambios,
@@ -253,7 +277,9 @@ function principal(argv) {
     fuentes: archivosDe('src').filter(esFuenteDeSrc),
     leer,
     tope,
+    ciCorreE2e,
   })
+  eleccion.ciFallo = ciCorreE2e === null
   // Los specs que la rama agrega o cambia: se repiten como el CI. Los de `git diff` contra la base y los archivos nuevos sin commitear.
   const nuevosE2e = nuevos.filter((n) => n.startsWith('e2e/'))
   const estadoDeE2e = [

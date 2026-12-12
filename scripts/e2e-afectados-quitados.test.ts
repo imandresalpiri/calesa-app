@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { elegir } from './e2e-afectados-ayuda'
-import { resumen } from './e2e-afectados.mjs'
+import { ciCorreElE2e, resumen } from './e2e-afectados.mjs'
 import { planDeCorrida } from './e2e-afectados/repeticion.mjs'
 
 // Lo que cayó en el CI de la tanda del 2026-11-25 y no en local (T525, #552): «Subir», «Bajar» y «Editar» pasaron al «⋯» y
@@ -181,5 +181,64 @@ describe('e2e-afectados › lo que entra sólo por un texto que se fue, sólo en
     expect(r.soloEscritorio).toEqual([])
     const plan = planDeCorrida(r.specs, [], r.soloEscritorio)
     expect(resumen(r, 'abcdef1234567', 40, plan).join('\n')).not.toContain('sólo en escritorio')
+  })
+})
+
+// Si el CI corre el e2e de la rama, lo que entra sólo por un texto que se fue no corre en local (T952).
+describe('e2e-afectados › lo que el CI corre igual', () => {
+  const elegirCon = (ciCorreE2e: boolean | null, archivos = [PANEL], extra = {}) =>
+    elegir({
+      archivos,
+      cambios: { [PANEL]: { agregadas: [], quitadas: ['<Button>Compartir</Button>'] } },
+      specs: {
+        [SOLO_EL_TEXTO]: `await page.goto('/vehiculos')\n${clic}`,
+        [Y_PRESUPUESTO]: `await page.goto('/agenda')\n${clic}\nq.querySelectorAll('*').length`,
+        ...extra,
+      },
+      fuentes: {
+        [PANEL]: 'export function Panel() {}',
+        [PAGINA]: "import { Panel } from '@/shared/ui/panel/panel'",
+      },
+      ciCorreE2e,
+    })
+
+  it('con el e2e del CI, el que entra sólo por el texto quitado no corre y se cuenta', () => {
+    const r = elegirCon(true)
+    expect(r.specs).toEqual([Y_PRESUPUESTO])
+    expect(r.delCI).toEqual([SOLO_EL_TEXTO])
+    const plan = planDeCorrida(r.specs, [], r.soloEscritorio)
+    expect(resumen(r, 'abcdef1234567', 40, plan).join('\n')).toContain(
+      'los corre el CI, por un texto que se fue: 1 specs',
+    )
+  })
+
+  it('sin código en la rama (el CI no corre e2e), corre como antes', () => {
+    const r = elegirCon(false)
+    expect(r.specs).toContain(SOLO_EL_TEXTO)
+    expect(r.delCI).toEqual([])
+  })
+
+  it('el que entra por un texto y por otra razón corre', () => {
+    expect(elegirCon(true).specs).toContain(Y_PRESUPUESTO)
+  })
+
+  it('el spec que la rama cambia corre aunque su texto se haya quitado', () => {
+    const r = elegirCon(true, [PANEL, SOLO_EL_TEXTO])
+    expect(r.specs).toContain(SOLO_EL_TEXTO)
+    expect(r.delCI).toEqual([])
+  })
+
+  it('si ci-cambios.sh falla, corre como antes y lo dice', () => {
+    expect(
+      ciCorreElE2e('abc', () => {
+        throw new Error('falló')
+      }),
+    ).toBeNull()
+    expect(ciCorreElE2e('abc', () => 'pesado=true\ne2e=true\n')).toBe(true)
+    expect(ciCorreElE2e('abc', () => 'pesado=false\ne2e=false\n')).toBe(false)
+    const r = { ...elegirCon(null), ciFallo: true }
+    expect(r.specs).toContain(SOLO_EL_TEXTO)
+    const plan = planDeCorrida(r.specs, [], r.soloEscritorio)
+    expect(resumen(r, 'abcdef1234567', 40, plan).join('\n')).toContain('ci-cambios.sh falló')
   })
 })
