@@ -1,5 +1,5 @@
--- La base: el esquema y los datos de catálogo de las 20 migraciones anteriores (hasta 20261210204533_cotizaciones_destacadas_del_lead.sql), aplastadas el
--- 2026-12-10 con `pnpm db:aplastar` (scripts/db/aplastar.sh), que comprobó que deja la misma base. **No se edita**:
+-- La base: el esquema y los datos de catálogo de las 10 migraciones anteriores (hasta 20261212054001_repuestos_preferencia_vista_de_items.sql), aplastadas el
+-- 2026-12-12 con `pnpm db:aplastar` (scripts/db/aplastar.sh), que comprobó que deja la misma base. **No se edita**:
 -- todo cambio es una migración nueva (`supabase migration new`), y una guarda de `pnpm test` fija el sha256 de este archivo
 -- (scripts/guardas/orden-de-migraciones.test.ts). Las migraciones que reemplaza están en git, en el commit anterior al que las aplastó.
 --
@@ -17896,6 +17896,8 @@ CREATE TABLE IF NOT EXISTS "public"."repuestos_proyectos" (
     "creado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
     "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
     "flujo_id" "uuid" NOT NULL,
+    "ap_vence_el" "date",
+    CONSTRAINT "repuestos_proyectos_ap_vence_el_check" CHECK ("isfinite"("ap_vence_el")),
     CONSTRAINT "repuestos_proyectos_vehiculo_o_etiqueta" CHECK ((("vehiculo_id" IS NULL) OR (("vehiculo_etiqueta" IS NULL) AND ("vin" IS NULL))))
 );
 
@@ -17908,6 +17910,10 @@ COMMENT ON TABLE "public"."repuestos_proyectos" IS 'Un proyecto de repuestos por
 
 
 COMMENT ON COLUMN "public"."repuestos_proyectos"."flujo_id" IS 'El flujo que recorren sus ítems: el de repuestos del origen de su vehículo, o el de los proyectos sin vehículo. Lo fija el trigger repuesto_proyecto_flujo al crear y no cambia después, aunque el vehículo cambie de origen, vaya a la papelera o se purgue. Sin grant de update.';
+
+
+
+COMMENT ON COLUMN "public"."repuestos_proyectos"."ap_vence_el" IS 'El vencimiento AP del proyecto (uno para todos sus ítems). Se escribe sólo por repuesto_proyecto_ap_guardar (repuestos.editar, proyecto abierto, con versión).';
 
 
 
@@ -18319,7 +18325,13 @@ CREATE TABLE IF NOT EXISTS "public"."repuestos_items" (
     "eliminado_en" timestamp with time zone,
     "creado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
     "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "pedido_el" "date",
+    "taller_id" "uuid",
+    "bodega_id" "uuid",
+    "numero_de_orden" "text",
     CONSTRAINT "repuestos_items_cantidad_check" CHECK (("cantidad" > 0)),
+    CONSTRAINT "repuestos_items_numero_de_orden_check" CHECK ((("numero_de_orden" = "btrim"("numero_de_orden")) AND (("char_length"("numero_de_orden") >= 1) AND ("char_length"("numero_de_orden") <= 60)))),
+    CONSTRAINT "repuestos_items_pedido_el_check" CHECK ("isfinite"("pedido_el")),
     CONSTRAINT "repuestos_items_stock_cantidad_check" CHECK (("stock_cantidad" >= 0))
 );
 
@@ -18328,6 +18340,22 @@ ALTER TABLE "public"."repuestos_items" OWNER TO "postgres";
 
 
 COMMENT ON TABLE "public"."repuestos_items" IS 'ES EL ÍTEM el que recorre el flujo de repuestos (fase_id → fases del flujo ambito=repuestos). Ningún costo vive acá: precio_cliente es precio, los costos van en repuestos_compras (permiso aparte).';
+
+
+
+COMMENT ON COLUMN "public"."repuestos_items"."pedido_el" IS 'La fecha en que se pidió el repuesto (la «Fecha pedido» de la hoja). Vacía hasta que se escribe.';
+
+
+
+COMMENT ON COLUMN "public"."repuestos_items"."taller_id" IS 'El taller de destino: un valor del catálogo taller, activo al elegirlo.';
+
+
+
+COMMENT ON COLUMN "public"."repuestos_items"."bodega_id" IS 'La bodega por la que pasa: un valor del catálogo bodega, activo al elegirlo (el lugar lo dice el valor).';
+
+
+
+COMMENT ON COLUMN "public"."repuestos_items"."numero_de_orden" IS 'El N.º de orden: el número del pedido al proveedor, hasta 60 caracteres sin espacios al borde.';
 
 
 
@@ -18391,6 +18419,23 @@ ALTER FUNCTION "public"."_repuestos_abiertos_del_origen"("p_origen" "uuid") OWNE
 
 COMMENT ON FUNCTION "public"."_repuestos_abiertos_del_origen"("p_origen" "uuid") IS 'Interna: cuántos proyectos de repuestos abiertos tiene un origen, hasta 201.';
 
+
+
+CREATE OR REPLACE FUNCTION "public"."_repuestos_cotizador_ayuda_json"("p_id" "uuid") RETURNS "jsonb"
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO ''
+    AS $$
+  select jsonb_build_object(
+           'id', a.id, 'moneda', btrim(a.moneda), 'titulo', a.titulo, 'orden', a.orden, 'activa', a.activa, 'actualizado_en', a.actualizado_en,
+           'filas', coalesce((select jsonb_agg(jsonb_build_object('texto', f.texto, 'monto', f.monto::text, 'hasta', f.hasta::text, 'orden', f.orden)
+                                                order by f.orden)
+                                from public.repuestos_cotizador_ayudas_filas f where f.ayuda_id = a.id), '[]'::jsonb))
+    from public.repuestos_cotizador_ayudas a
+   where a.id = p_id;
+$$;
+
+
+ALTER FUNCTION "public"."_repuestos_cotizador_ayuda_json"("p_id" "uuid") OWNER TO "postgres";
 
 
 CREATE TABLE IF NOT EXISTS "public"."fases_requisitos" (
@@ -26493,6 +26538,68 @@ COMMENT ON FUNCTION "public"."contenedores_listar"("p_origen" "uuid", "p_desde" 
 
 
 
+CREATE OR REPLACE FUNCTION "public"."contenedores_para_el_item"("p_repuesto" "uuid", "p_prefijo" "text", "p_tope" integer) RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $_$
+declare
+  -- TOPE_PARA_ELEGIR (10), máximo 50; se lee uno más para saber si hay otros.
+  v_tope integer := public._acotar_pagina(p_tope, 10, 50);
+  v_prefijo text;
+  v_origen uuid;
+  v_flujo uuid;
+  v_filas jsonb;
+  v_n integer;
+begin
+  perform public.assert_activo();
+  -- Elige quien escribe el transporte del ítem: la misma clave que transporte_guardar pide para un repuesto.
+  if not public.puede_repuesto(p_repuesto, 'repuestos.editar') or not public.tiene_permiso('repuestos.ver') then
+    raise exception 'No tienes el permiso «repuestos.editar» de esta unidad.' using errcode = '42501';
+  end if;
+  -- Como `_transporte_cambios` normaliza un contenedor: mayúsculas y sin espacios.
+  v_prefijo := nullif(upper(regexp_replace(coalesce(p_prefijo, ''), '\s', '', 'g')), '');
+  if v_prefijo is not null and v_prefijo !~ '^[A-Z0-9./-]{1,40}$' then
+    raise exception 'El contenedor lleva sólo letras, dígitos, punto, barra o guion (hasta 40).' using errcode = '22023', hint = 'prefijo';
+  end if;
+  select p.flujo_id into v_flujo
+    from public.repuestos_items i join public.repuestos_proyectos p on p.id = i.proyecto_id where i.id = p_repuesto;  -- las PK
+  -- Un flujo con el contenedor apagado no lo recibe (`_transporte_validar`): no se ofrece ninguno.
+  if not public.flujo_regla_activa(v_flujo, 'contenedor') then
+    return jsonb_build_object('contenedores', '[]'::jsonb, 'hay_mas', false);
+  end if;
+  -- El origen del vehículo del proyecto; nulo en uno externo (los contenedores sin origen). Uno de otro origen nunca se ofrece.
+  v_origen := public._transporte_origen(null, p_repuesto);
+  -- contenedores_origen_numero_idx: una consulta por forma del origen, para que quede como condición de índice. El prefijo, como contenedores_listar.
+  if v_origen is null then
+    select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'numero', x.numero) order by x.numero), '[]'::jsonb), count(*)
+      into v_filas, v_n
+      from (select y.id, y.numero from public.contenedores y
+             where y.origen_id is null and y.numero >= coalesce(v_prefijo, '')
+             order by y.numero limit v_tope + 1) x
+     where v_prefijo is null or starts_with(x.numero, v_prefijo);
+  else
+    select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'numero', x.numero) order by x.numero), '[]'::jsonb), count(*)
+      into v_filas, v_n
+      from (select y.id, y.numero from public.contenedores y
+             where y.origen_id = v_origen and y.numero >= coalesce(v_prefijo, '')
+             order by y.numero limit v_tope + 1) x
+     where v_prefijo is null or starts_with(x.numero, v_prefijo);
+  end if;
+  if v_n > v_tope then
+    return jsonb_build_object('contenedores', v_filas - v_tope, 'hay_mas', true);
+  end if;
+  return jsonb_build_object('contenedores', v_filas, 'hay_mas', false);
+end;
+$_$;
+
+
+ALTER FUNCTION "public"."contenedores_para_el_item"("p_repuesto" "uuid", "p_prefijo" "text", "p_tope" integer) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."contenedores_para_el_item"("p_repuesto" "uuid", "p_prefijo" "text", "p_tope" integer) IS 'Los contenedores que se ofrecen para el transporte de un ítem de repuesto: los del origen del vehículo de su proyecto (sin origen en uno externo), por número, con prefijo opcional y hasta p_tope (10, máx. 50). Pide repuestos.editar. Devuelve {contenedores: [{id, numero}], hay_mas}; vacía si el flujo tiene el contenedor apagado.';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."cotizacion_adjuntar"("p_cotizacion" "uuid", "p_ruta" "text", "p_nombre" "text", "p_mime" "text", "p_bytes" integer) RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -30968,6 +31075,109 @@ ALTER FUNCTION "public"."declaracion_vehiculo_proteger"() OWNER TO "postgres";
 
 
 COMMENT ON FUNCTION "public"."declaracion_vehiculo_proteger"() IS 'Trigger before insert, delete o update de declaraciones_vehiculos: congela la composición con canal y no deja quitar un vehículo cuya fase exige aduana.declaracion o aduana.canal como bloqueante. 6.07-2.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."declaracion_vehiculos_para_elegir"("p_declaracion" "uuid", "p_origen" "uuid", "p_buscar" "text" DEFAULT NULL::"text", "p_solo_sin_declaracion" boolean DEFAULT true, "p_desde" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_id" "uuid" DEFAULT NULL::"uuid", "p_tope" integer DEFAULT 20) RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE
+    SET "search_path" TO ''
+    AS $$
+declare
+  -- TAMANO_DE_VER_MAS (src/shared/lib/paginacion.ts): la página y su máximo; se lee uno más para saber si hay otra.
+  v_n integer := public._acotar_pagina(p_tope, 20, 20);
+  v_yo uuid := (select auth.uid());
+  v_texto text := nullif(btrim(p_buscar), '');
+  -- Sin cursor, desde el final: en una variable, la comparación de filas sigue siendo condición de índice.
+  v_desde timestamptz := coalesce(p_desde, 'infinity'::timestamptz);
+  v_id uuid := coalesce(p_id, 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid);
+  v_todos boolean;
+  v_patron text;
+  v_ids uuid[] := array[]::uuid[];
+  v_vehiculos jsonb;
+begin
+  if p_declaracion is null or p_origen is null then
+    raise exception 'Falta la declaración o el origen.' using errcode = '22023', hint = 'declaracion';
+  end if;
+  if (p_desde is null) <> (p_id is null) then
+    raise exception 'El cursor de la lista está incompleto.' using errcode = '22023', hint = 'cursor';
+  end if;
+  if char_length(v_texto) > 100 then
+    raise exception 'El texto a buscar es demasiado largo.' using errcode = '22023', hint = 'p_buscar';
+  end if;
+  -- La RLS de `vehiculos` pide `vehiculos.ver`; agregar a una declaración pide además ver su logística.
+  if not coalesce(p_origen = any (public.origenes_con_alcance('logistica.ver', 'propios')), false) then
+    return jsonb_build_object('vehiculos', '[]'::jsonb, 'hay_mas', false);
+  end if;
+  v_todos := coalesce(p_origen = any (public.origenes_con_alcance('logistica.ver', 'todos')), false);
+  if v_texto is null then
+    -- Sin buscar: los de las fases que permiten aduana (los únicos que la base deja agregar), los que entraron a la suya hace menos primero. Una ventana por
+    -- fase (un catálogo corto), cada una con su `limit`.
+    v_ids := array(
+      select x.id
+        from public.flujos fl
+        join public.fases fa on fa.flujo_id = fl.id and fa.permite_aduana
+       cross join lateral (
+         -- vehiculos_cadena_idx (parcial: sin las no ganadas): (origen_id, fase_id) fijos, hacia atrás desde el cursor (fase_desde, id). La declaración de
+         -- cada uno, por declaraciones_vehiculo_activo_unico, con una subconsulta escalar por fila: un `not exists` se resuelve recorriendo todas las
+         -- declaraciones bajo su RLS (segundos con miles).
+         select v.id, v.fase_desde
+           from public.vehiculos v
+          where v.origen_id = p_origen and v.fase_id = fa.id and v.eliminado_en is null and v.situacion <> 'no_ganada'
+            and (v.fase_desde, v.id) < (v_desde, v_id)
+            and (v_todos or v.creado_por = v_yo or (v.lead_id is not null and public.en_cartera(v.lead_id)))
+            and (not p_solo_sin_declaracion or (
+                   select dv.declaracion_id from public.declaraciones_vehiculos dv
+                    where dv.vehiculo_id = v.id and dv.removido_en is null and dv.declaracion_id <> p_declaracion
+                    limit 1) is null)
+          order by v.fase_desde desc, v.id desc
+          limit v_n + 1) x
+       where fl.ambito = 'vehiculos' and fl.origen_id = p_origen
+       order by x.fase_desde desc, x.id desc
+       limit v_n + 1);
+  else
+    -- Buscando: todos los del origen (sin las no ganadas) por título, VIN o lote, los más nuevos primero. `ilike` no usa su índice bajo la RLS: se recorre el origen por
+    -- vehiculos_origen_listado_idx, como la búsqueda del inventario.
+    v_patron := '%' || replace(replace(replace(v_texto, '\', '\\'), '%', '\%'), '_', '\_') || '%';
+    v_ids := array(
+      select v.id
+        from public.vehiculos v
+       where v.origen_id = p_origen and v.eliminado_en is null and v.situacion <> 'no_ganada'
+         and (v.creado_en, v.id) < (v_desde, v_id)
+         and (v.titulo ilike v_patron or v.vin ilike v_patron or v.lote ilike v_patron)
+         and (v_todos or v.creado_por = v_yo or (v.lead_id is not null and public.en_cartera(v.lead_id)))
+         and (not p_solo_sin_declaracion or (
+                select dv.declaracion_id from public.declaraciones_vehiculos dv
+                 where dv.vehiculo_id = v.id and dv.removido_en is null and dv.declaracion_id <> p_declaracion
+                 limit 1) is null)
+       order by v.creado_en desc, v.id desc
+       limit v_n + 1);
+  end if;
+  -- Lo que dibuja cada fila, sólo de la página: vehículo y fase por su clave primaria, la portada por vehiculos_portada_unica y su declaración viva por
+  -- declaraciones_vehiculo_activo_unico. `desde` es la columna que ordena: con el id, el cursor.
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'id', v.id, 'titulo', v.titulo, 'vin', v.vin, 'lote', v.lote, 'fase', f.nombre,
+           'permite_aduana', coalesce(f.permite_aduana, false), 'portada', i.ruta_miniatura,
+           'desde', case when v_texto is null then v.fase_desde else v.creado_en end,
+           'declaracion_id', d.id, 'declaracion', d.numero) order by u.k), '[]'::jsonb)
+    into v_vehiculos
+    from unnest(v_ids[1:v_n]) with ordinality as u(id, k)
+    join public.vehiculos v on v.id = u.id
+    left join public.fases f on f.id = v.fase_id
+    left join public.vehiculos_imagenes i on i.vehiculo_id = v.id and i.es_portada
+    left join lateral (
+      select a.id, a.numero
+        from public.declaraciones_vehiculos dv
+        join public.declaraciones_aduana a on a.id = dv.declaracion_id
+       where dv.vehiculo_id = v.id and dv.removido_en is null) d on true;
+  return jsonb_build_object('vehiculos', v_vehiculos, 'hay_mas', cardinality(v_ids) > v_n);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."declaracion_vehiculos_para_elegir"("p_declaracion" "uuid", "p_origen" "uuid", "p_buscar" "text", "p_solo_sin_declaracion" boolean, "p_desde" timestamp with time zone, "p_id" "uuid", "p_tope" integer) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."declaracion_vehiculos_para_elegir"("p_declaracion" "uuid", "p_origen" "uuid", "p_buscar" "text", "p_solo_sin_declaracion" boolean, "p_desde" timestamp with time zone, "p_id" "uuid", "p_tope" integer) IS 'La lista de «Agregar vehículos» de una declaración (T917): {vehiculos: [{id, titulo, vin, lote, fase, permite_aduana, portada, desde, declaracion_id, declaracion}], hay_mas}, de a _acotar_pagina(p_tope, 20, 20) por cursor (desde, id). Sin p_buscar, los de las fases que permiten aduana por (fase_desde desc, id desc) sobre vehiculos_cadena_idx (sin las no ganadas); con él, todos los del origen (sin las no ganadas) por título, VIN o lote, por (creado_en desc, id desc). Con p_solo_sin_declaracion quedan fuera los que están en otra declaración (los de p_declaracion siguen). Corre como quien la llama: la RLS decide qué se ve y además pide logistica.ver del origen (sin ella, vacío).';
 
 
 
@@ -37810,6 +38020,9 @@ declare
   v_con_clave boolean;
   v_hay boolean;
   v_no_disponible boolean;
+  v_ve_numeros boolean;
+  v_numero_propio integer;
+  v_numero_propio_creador text;
 begin
   if p_lead is null or (select auth.uid()) is null then
     return null;
@@ -37869,6 +38082,16 @@ begin
     return jsonb_build_object('estado', 'no_disponible');
   end if;
 
+  -- El número propio, con la regla de la policy «leads_numeros_propios: leer» (la función es definidora y no la aplica sola): quien creó el
+  -- lead o quien tiene leads.numero_global.ver. El nombre de quien lo creó, sólo si no es quien mira. leads_numeros_propios_pkey.
+  v_ve_numeros := public.tiene_permiso('leads.numero_global.ver');
+  select n.numero,
+         case when n.creado_por <> (select auth.uid())
+              then coalesce((select nullif(btrim(p.nombre), '') from public.perfiles p where p.id = n.creado_por), 'Otra persona') end
+    into v_numero_propio, v_numero_propio_creador
+    from public.leads_numeros_propios n
+   where n.lead_id = l.id and (v_ve_numeros or n.creado_por = (select auth.uid()));
+
   -- Los extras, por (creado_en, id): leads_telefonos_unico (lead_id, telefono), como mucho 20 filas (el check de
   -- ajustes_leads.telefonos_extra_maximo). Quién lo tiene, sólo el nombre del dueño.
   return jsonb_build_object(
@@ -37876,6 +38099,8 @@ begin
     'razon', v_razon,
     'id', l.id,
     'nombre', l.nombre,
+    'numero_propio', v_numero_propio,
+    'numero_propio_creador', v_numero_propio_creador,
     'telefono', l.telefono_principal,
     'telefono_cc', l.telefono_cc,
     'tipo_lead_id', l.tipo_lead_id,
@@ -37897,7 +38122,7 @@ $$;
 ALTER FUNCTION "public"."lead_ficha_por_trabajo"("p_lead" "uuid") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."lead_ficha_por_trabajo"("p_lead" "uuid") IS 'La ficha del cliente por trabajo (docs/GLOSARIO.md › «Ficha del cliente por trabajo»): la lectura de un lead ajeno mientras dura la razón. razon logistica: con logistica.cliente.ver en el origen de un vehículo vinculado a ese lead, vivo, no ganada aparte, en una fase con es_logistica del flujo de vehículos de su origen, y la unidad visible (logistica.ver y vehiculos.ver por puede_vehiculo). razon repuestos: con repuestos.ver y repuestos.cliente.ver y un proyecto de repuestos vivo y abierto con ese lead. Con las dos, logistica. Devuelve {estado: lead, razon, id, nombre, telefono y telefonos sin enmascarar, telefono_cc, tipo_lead_id, origen_lead_id, atributos (sólo los públicos), creado_en, tiene_nombre}, o {estado: no_disponible} con el lead en la papelera o en limbo. Sin razón, null: no distingue «no existe» de «no puedes». Sólo lectura: no escribe la cartera y ninguna RPC de escritura la mira.';
+COMMENT ON FUNCTION "public"."lead_ficha_por_trabajo"("p_lead" "uuid") IS 'La ficha del cliente por trabajo (docs/GLOSARIO.md › «Ficha del cliente por trabajo»): la lectura de un lead ajeno mientras dura la razón. razon logistica: con logistica.cliente.ver en el origen de un vehículo vinculado a ese lead, vivo, no ganada aparte, en una fase con es_logistica del flujo de vehículos de su origen, y la unidad visible (logistica.ver y vehiculos.ver por puede_vehiculo). razon repuestos: con repuestos.ver y repuestos.cliente.ver y un proyecto de repuestos vivo y abierto con ese lead. Con las dos, logistica. Devuelve {estado: lead, razon, id, nombre, numero_propio y numero_propio_creador (nulos si quien mira no lo creó ni tiene leads.numero_global.ver), telefono y telefonos sin enmascarar, telefono_cc, tipo_lead_id, origen_lead_id, atributos (sólo los públicos), creado_en, tiene_nombre}, o {estado: no_disponible} con el lead en la papelera o en limbo. Sin razón, null: no distingue «no existe» de «no puedes». Sólo lectura: no escribe la cartera y ninguna RPC de escritura la mira.';
 
 
 
@@ -45983,12 +46208,13 @@ ALTER FUNCTION "public"."repuesto_compra_restaurar"("p_id" "uuid", "p_actualizad
 CREATE OR REPLACE FUNCTION "public"."repuesto_item_crear"("p_id" "uuid", "p_proyecto" "uuid", "p_datos" "jsonb") RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
-    AS $$
+    AS $_$
 declare
   i public.repuestos_items;
   p public.repuestos_proyectos;
   v_datos jsonb := coalesce(p_datos, '{}'::jsonb);
   k text; v_desc text; v_cantidad integer; v_precio numeric; v_moneda text; v_fase uuid; v_flujo uuid;
+  v_pedido text; v_orden text;
 begin
   perform public.assert_permiso('repuestos.editar');
   if p_id is null then
@@ -46020,7 +46246,7 @@ begin
   end if;
   for k in select jsonb_object_keys(v_datos) loop
     if k <> all (array['descripcion', 'tipo_pieza_id', 'condicion_id', 'pais_origen_id', 'modo_transporte_id', 'cantidad', 'precio_cliente', 'moneda',
-                       'tracking', 'notas']) then
+                       'tracking', 'notas', 'pedido_el', 'taller_id', 'bodega_id', 'numero_de_orden']) then
       raise exception 'El dato «%» no es de un ítem.', k using errcode = '22023', hint = k;
     end if;
   end loop;
@@ -46051,15 +46277,28 @@ begin
   if v_moneda is not null and not exists (select 1 from public.monedas m where m.codigo = v_moneda) then
     raise exception 'Esa moneda no existe.' using errcode = '22023', hint = 'moneda';
   end if;
+  -- Sólo AAAA-MM-DD: `date` acepta también 'today', 'epoch' o 'infinity'.
+  v_pedido := nullif(btrim(v_datos ->> 'pedido_el'), '');
+  if v_pedido is not null and (v_pedido !~ '^\d{4}-\d{2}-\d{2}$' or not pg_input_is_valid(v_pedido, 'date')) then
+    raise exception 'La fecha de pedido no es válida.' using errcode = '22023', hint = 'pedido_el';
+  end if;
+  v_orden := nullif(btrim(v_datos ->> 'numero_de_orden'), '');
+  if char_length(v_orden) > 60 then
+    raise exception 'El N.º de orden lleva hasta 60 caracteres.' using errcode = '22023', hint = 'numero_de_orden';
+  end if;
 
   insert into public.repuestos_items (id, proyecto_id, descripcion, tipo_pieza_id, condicion_id, pais_origen_id, modo_transporte_id, cantidad,
-    precio_cliente, moneda, tracking, notas, creado_por)
+    precio_cliente, moneda, tracking, notas, pedido_el, taller_id, bodega_id, numero_de_orden, creado_por)
   values (p_id, p.id, v_desc,
     public._repuesto_catalogo(v_datos, 'tipo_pieza_id', 'tipo_pieza'),
     public._repuesto_catalogo(v_datos, 'condicion_id', 'condicion'),
     public._repuesto_catalogo(v_datos, 'pais_origen_id', 'pais_origen'),
     public._repuesto_catalogo(v_datos, 'modo_transporte_id', 'modo_transporte'),
-    v_cantidad, v_precio, v_moneda, nullif(btrim(v_datos ->> 'tracking'), ''), nullif(btrim(v_datos ->> 'notas'), ''), (select auth.uid()))
+    v_cantidad, v_precio, v_moneda, nullif(btrim(v_datos ->> 'tracking'), ''), nullif(btrim(v_datos ->> 'notas'), ''),
+    v_pedido::date,
+    public._repuesto_catalogo(v_datos, 'taller_id', 'taller'),
+    public._repuesto_catalogo(v_datos, 'bodega_id', 'bodega'),
+    v_orden, (select auth.uid()))
   returning * into i;
 
   v_fase := public._repuesto_fase_de_entrada(i.id);
@@ -46071,7 +46310,7 @@ begin
   end if;
   return jsonb_build_object('id', i.id, 'actualizado_en', i.actualizado_en, 'fase_id', i.fase_id);
 end;
-$$;
+$_$;
 
 
 ALTER FUNCTION "public"."repuesto_item_crear"("p_id" "uuid", "p_proyecto" "uuid", "p_datos" "jsonb") OWNER TO "postgres";
@@ -46114,6 +46353,39 @@ $$;
 
 
 ALTER FUNCTION "public"."repuesto_item_eliminar"("p_item" "uuid", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."repuesto_proyecto_ap_guardar"("p_proyecto" "uuid", "p_ap_vence_el" "date", "p_actualizado_en_esperado" timestamp with time zone) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare p public.repuestos_proyectos;
+begin
+  perform public.assert_permiso('repuestos.editar');
+  -- Quien no ve los proyectos no escribe en uno: se dice como lo que no existe.
+  if not public.tiene_permiso('repuestos.ver') then
+    raise exception 'Este proyecto ya no existe.' using errcode = 'PT409', hint = 'conflicto';
+  end if;
+  p := public._repuesto_proyecto_tomar(p_proyecto, p_actualizado_en_esperado);
+  if p.cerrado_en is not null then
+    raise exception 'El proyecto está cerrado: reábrelo para cambiar el vencimiento AP.' using errcode = '23514', hint = 'proyecto';
+  end if;
+  if not isfinite(p_ap_vence_el) then
+    raise exception 'El vencimiento AP no es una fecha válida.' using errcode = '22023', hint = 'ap_vence_el';
+  end if;
+  if p.ap_vence_el is distinct from p_ap_vence_el then
+    update public.repuestos_proyectos x set ap_vence_el = p_ap_vence_el where x.id = p.id returning * into p;
+  end if;
+  return jsonb_build_object('id', p.id, 'actualizado_en', p.actualizado_en, 'ap_vence_el', p.ap_vence_el);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."repuesto_proyecto_ap_guardar"("p_proyecto" "uuid", "p_ap_vence_el" "date", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."repuesto_proyecto_ap_guardar"("p_proyecto" "uuid", "p_ap_vence_el" "date", "p_actualizado_en_esperado" timestamp with time zone) IS 'Guarda el vencimiento AP de un proyecto de repuestos (nulo lo vacía): repuestos.editar y repuestos.ver, proyecto vivo (PT409) y abierto (23514 hint proyecto), con su versión. Devuelve {id, actualizado_en, ap_vence_el}; igual no escribe.';
+
 
 
 CREATE OR REPLACE FUNCTION "public"."repuesto_proyecto_cerrar"("p_proyecto" "uuid", "p_actualizado_en_esperado" timestamp with time zone) RETURNS "jsonb"
@@ -46469,6 +46741,9 @@ begin
                        or exists (select 1 from public.repuestos_cotizaciones_lineas l where l.condicion_id = old.id)
     when 'pais_origen' then exists (select 1 from public.repuestos_items i where i.pais_origen_id = old.id)
     when 'modo_transporte' then exists (select 1 from public.repuestos_items i where i.modo_transporte_id = old.id)
+    -- repuestos_items_taller_id_idx y repuestos_items_bodega_id_idx.
+    when 'taller' then exists (select 1 from public.repuestos_items i where i.taller_id = old.id)
+    when 'bodega' then exists (select 1 from public.repuestos_items i where i.bodega_id = old.id)
     else false
   end;
   if v_en_uso then
@@ -46695,6 +46970,189 @@ $$;
 ALTER FUNCTION "public"."repuestos_cotizacion_guardar"("p_id" "uuid", "p_lineas" "jsonb", "p_notas" "text", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."repuestos_cotizador_ayuda_guardar"("p_id" "uuid", "p_moneda" "text", "p_titulo" "text", "p_activa" boolean, "p_filas" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  a public.repuestos_cotizador_ayudas;
+  v_titulo text := btrim(coalesce(p_titulo, ''));
+  v_moneda text := upper(btrim(coalesce(p_moneda, '')));
+  v_crear boolean := p_actualizado_en_esperado is null;
+  v_n integer;
+  v_fila jsonb;
+  v_texto text;
+  v_monto numeric;
+  v_hasta numeric;
+  v_textos text[] := array[]::text[];
+  v_montos numeric[] := array[]::numeric[];
+  v_hastas numeric[] := array[]::numeric[];
+  v_restriccion text;
+begin
+  perform public.assert_activo();
+  if not public.tiene_permiso('repuestos.configurar') then
+    raise exception 'No tienes permiso para configurar el cotizador de repuestos.' using errcode = '42501';
+  end if;
+  if p_id is null then
+    raise exception 'Falta el id de la tabla de ayuda.' using errcode = '22023', hint = 'id';
+  end if;
+  if char_length(v_titulo) not between 1 and 80 then
+    raise exception 'El título va de 1 a 80 caracteres.' using errcode = '22023', hint = 'titulo';
+  end if;
+  if p_activa is null then
+    raise exception 'Falta decir si la tabla de ayuda está activa.' using errcode = '22023', hint = 'activa';
+  end if;
+  if p_filas is null or jsonb_typeof(p_filas) <> 'array' then
+    raise exception 'Las filas van como una lista.' using errcode = '22023', hint = 'filas';
+  end if;
+  v_n := jsonb_array_length(p_filas);
+  if v_n > 100 then
+    raise exception 'Una tabla de ayuda lleva como mucho 100 filas.' using errcode = '22023', hint = 'filas';
+  end if;
+
+  for i in 0 .. v_n - 1 loop
+    v_fila := p_filas -> i;
+    if jsonb_typeof(v_fila) is distinct from 'object' then
+      raise exception 'Fila %: no tiene la forma de una fila.', i + 1 using errcode = '22023', hint = format('filas.%s.texto', i);
+    end if;
+    v_texto := btrim(case when jsonb_typeof(v_fila -> 'texto') = 'string' then v_fila ->> 'texto' else '' end);
+    if char_length(v_texto) not between 1 and 120 then
+      raise exception 'Fila %: el texto va de 1 a 120 caracteres.', i + 1 using errcode = '22023', hint = format('filas.%s.texto', i);
+    end if;
+    begin
+      v_monto := case when jsonb_typeof(v_fila -> 'monto') in ('string', 'number') then (v_fila ->> 'monto')::numeric end;
+    exception when invalid_text_representation then
+      v_monto := null;
+    end;
+    if v_monto is null or v_monto = 'NaN'::numeric or v_monto < 0 or v_monto <> round(v_monto, 2) or v_monto > 999999999999.99 then
+      raise exception 'Fila %: el monto es un número cero o mayor, con hasta 2 decimales.', i + 1
+        using errcode = '22023', hint = format('filas.%s.monto', i);
+    end if;
+    v_hasta := null;
+    if coalesce(jsonb_typeof(v_fila -> 'hasta'), 'null') <> 'null' then
+      begin
+        v_hasta := case when jsonb_typeof(v_fila -> 'hasta') in ('string', 'number') then (v_fila ->> 'hasta')::numeric end;
+      exception when invalid_text_representation then
+        v_hasta := null;
+      end;
+      if v_hasta is null or v_hasta = 'NaN'::numeric or v_hasta <> round(v_hasta, 2) or v_hasta > 999999999999.99 then
+        raise exception 'Fila %: "Hasta" es un número con hasta 2 decimales.', i + 1 using errcode = '22023', hint = format('filas.%s.hasta', i);
+      end if;
+      if v_hasta <= v_monto then
+        raise exception 'Fila %: "Hasta" tiene que ser mayor que el monto.', i + 1 using errcode = '22023', hint = format('filas.%s.hasta', i);
+      end if;
+    end if;
+    v_textos := v_textos || v_texto;
+    v_montos := v_montos || v_monto;
+    v_hastas := v_hastas || v_hasta;
+  end loop;
+
+  if v_crear then
+    -- Crear y mover se serializan: el tope de 20 y el orden nuevo se cuentan sin carrera.
+    perform pg_advisory_xact_lock(hashtext('repuestos_cotizador_ayudas'));
+    if exists (select 1 from public.repuestos_cotizador_ayudas x where x.id = p_id) then
+      raise exception 'Esa tabla de ayuda ya se creó. Recarga para verla.' using errcode = 'PT409';
+    end if;
+    if not exists (select 1 from public.monedas m where m.codigo = v_moneda and m.activa) then
+      raise exception 'Elige una moneda activa.' using errcode = '22023', hint = 'moneda';
+    end if;
+    if (select count(*) from (select 1 from public.repuestos_cotizador_ayudas x limit 20) t) >= 20 then
+      raise exception 'Ya hay 20 tablas de ayuda: renombra y reusa una desactivada.' using errcode = '23514', hint = 'titulo';
+    end if;
+  else
+    select * into a from public.repuestos_cotizador_ayudas x where x.id = p_id for update;
+    if a.id is null then
+      raise exception 'Esa tabla de ayuda ya no está. Recarga.' using errcode = 'PT409';
+    end if;
+    perform public._exigir_version(a.actualizado_en, p_actualizado_en_esperado,
+                                   'Otra persona cambió esta tabla de ayuda. Recarga para ver lo nuevo.');
+    if v_moneda <> '' and v_moneda <> btrim(a.moneda) then
+      raise exception 'La moneda de una tabla de ayuda no cambia.' using errcode = '22023', hint = 'moneda';
+    end if;
+    v_moneda := btrim(a.moneda);
+  end if;
+
+  if exists (select 1 from public.repuestos_cotizador_ayudas x
+              where x.moneda = v_moneda and lower(btrim(x.titulo)) = lower(v_titulo) and x.id <> p_id) then
+    raise exception 'Ya hay una tabla de ayuda con ese título.' using errcode = '23505', hint = 'titulo';
+  end if;
+
+  begin
+    if v_crear then
+      insert into public.repuestos_cotizador_ayudas (id, moneda, titulo, orden, activa)
+      values (p_id, v_moneda, v_titulo,
+              (select coalesce(max(x.orden) + 1, 0) from public.repuestos_cotizador_ayudas x), p_activa);
+    else
+      update public.repuestos_cotizador_ayudas x set titulo = v_titulo, activa = p_activa where x.id = p_id;
+      delete from public.repuestos_cotizador_ayudas_filas f where f.ayuda_id = p_id;
+    end if;
+  exception when unique_violation then
+    get stacked diagnostics v_restriccion = constraint_name;
+    if v_restriccion = 'repuestos_cotizador_ayudas_titulo_key' then
+      raise exception 'Ya hay una tabla de ayuda con ese título.' using errcode = '23505', hint = 'titulo';
+    end if;
+    raise exception 'Esa tabla de ayuda ya se creó. Recarga para verla.' using errcode = 'PT409';
+  end;
+
+  insert into public.repuestos_cotizador_ayudas_filas (ayuda_id, orden, texto, monto, hasta)
+  select p_id, (o - 1)::smallint, t, m, h
+    from unnest(v_textos, v_montos, v_hastas) with ordinality as u (t, m, h, o);
+
+  return public._repuestos_cotizador_ayuda_json(p_id);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."repuestos_cotizador_ayuda_guardar"("p_id" "uuid", "p_moneda" "text", "p_titulo" "text", "p_activa" boolean, "p_filas" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."repuestos_cotizador_ayuda_mover"("p_id" "uuid", "p_hacia" "text", "p_actualizado_en_esperado" timestamp with time zone) RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  a public.repuestos_cotizador_ayudas;
+  v public.repuestos_cotizador_ayudas;
+  v_arriba boolean := p_hacia = 'arriba';
+  v_orden smallint;
+begin
+  perform public.assert_activo();
+  if not public.tiene_permiso('repuestos.configurar') then
+    raise exception 'No tienes permiso para configurar el cotizador de repuestos.' using errcode = '42501';
+  end if;
+  if p_hacia is null or p_hacia not in ('arriba', 'abajo') then
+    raise exception 'Una tabla de ayuda se mueve «arriba» o «abajo».' using errcode = '22023', hint = 'hacia';
+  end if;
+  perform pg_advisory_xact_lock(hashtext('repuestos_cotizador_ayudas'));
+  select * into a from public.repuestos_cotizador_ayudas x where x.id = p_id for update;
+  if a.id is null then
+    raise exception 'Esa tabla de ayuda ya no está. Recarga.' using errcode = 'PT409';
+  end if;
+  perform public._exigir_version(a.actualizado_en, p_actualizado_en_esperado,
+                                 'Otra persona cambió esta tabla de ayuda. Recarga para ver lo nuevo.');
+  if v_arriba then
+    select * into v from public.repuestos_cotizador_ayudas x
+     where (x.orden, x.id) < (a.orden, a.id) order by x.orden desc, x.id desc limit 1 for update;
+  else
+    select * into v from public.repuestos_cotizador_ayudas x
+     where (x.orden, x.id) > (a.orden, a.id) order by x.orden, x.id limit 1 for update;
+  end if;
+  if v.id is null then
+    raise exception '%', case when v_arriba then 'Ya es la primera.' else 'Ya es la última.' end using errcode = '22023', hint = 'hacia';
+  end if;
+  -- Con el mismo orden (filas sembradas a mano), la que se mueve pasa un paso más allá de la vecina.
+  v_orden := case when v.orden <> a.orden then v.orden when v_arriba then v.orden - 1 else v.orden + 1 end;
+  update public.repuestos_cotizador_ayudas x set orden = v_orden where x.id = a.id;
+  if v.orden <> a.orden then
+    update public.repuestos_cotizador_ayudas x set orden = a.orden where x.id = v.id;
+  end if;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."repuestos_cotizador_ayuda_mover"("p_id" "uuid", "p_hacia" "text", "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."repuestos_flujos_visibles"() RETURNS TABLE("flujo_id" "uuid", "origen_id" "uuid", "nombre" "text", "color" "text", "usa_repuestos" boolean, "tiene_abiertos" boolean)
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
@@ -46828,10 +47286,10 @@ declare
   v_entrado integer;
 begin
   if (new.descripcion, new.tipo_pieza_id, new.condicion_id, new.pais_origen_id, new.modo_transporte_id, new.cantidad, new.precio_cliente,
-      new.moneda, new.tracking, new.notas)
+      new.moneda, new.tracking, new.notas, new.pedido_el, new.taller_id, new.bodega_id, new.numero_de_orden)
      is not distinct from
      (old.descripcion, old.tipo_pieza_id, old.condicion_id, old.pais_origen_id, old.modo_transporte_id, old.cantidad, old.precio_cliente,
-      old.moneda, old.tracking, old.notas) then
+      old.moneda, old.tracking, old.notas, old.pedido_el, old.taller_id, old.bodega_id, old.numero_de_orden) then
     return new;
   end if;
   if old.eliminado_en is not null then
@@ -46860,6 +47318,20 @@ begin
   if new.modo_transporte_id is distinct from old.modo_transporte_id then
     perform public._repuesto_catalogo(jsonb_build_object('modo_transporte_id', new.modo_transporte_id), 'modo_transporte_id', 'modo_transporte');
   end if;
+  if new.taller_id is distinct from old.taller_id then
+    perform public._repuesto_catalogo(jsonb_build_object('taller_id', new.taller_id), 'taller_id', 'taller');
+  end if;
+  if new.bodega_id is distinct from old.bodega_id then
+    perform public._repuesto_catalogo(jsonb_build_object('bodega_id', new.bodega_id), 'bodega_id', 'bodega');
+  end if;
+  -- Los `check` de las columnas dirían lo mismo sin `hint`: acá van con la columna, para la celda.
+  if new.pedido_el is distinct from old.pedido_el and not isfinite(new.pedido_el) then
+    raise exception 'La fecha de pedido no es válida.' using errcode = '22023', hint = 'pedido_el';
+  end if;
+  if new.numero_de_orden is distinct from old.numero_de_orden and new.numero_de_orden is not null
+     and (new.numero_de_orden <> btrim(new.numero_de_orden) or char_length(new.numero_de_orden) not between 1 and 60) then
+    raise exception 'El N.º de orden lleva hasta 60 caracteres.' using errcode = '22023', hint = 'numero_de_orden';
+  end if;
 
   -- El tope de `sobrante` en `repuesto_stock_mover` es la cantidad menos lo ya entrado: bajarla por debajo lo rompería. Se cuenta tras el candado
   -- del ítem, que `repuesto_stock_mover` también toma (`for update`), en una sentencia aparte: ve lo que otro acaba de confirmar.
@@ -46877,6 +47349,121 @@ $$;
 
 
 ALTER FUNCTION "public"."repuestos_item_escritura"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."repuestos_items_del_proyecto"("p_proyecto" "uuid") RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_id uuid;
+  v_actualizado timestamptz;
+  v_ap date;
+  v_vehiculo uuid;
+  v_origen uuid;
+  v_ve boolean := false;
+  v_cont_id uuid;
+  v_cont_numero text;
+  v_cont_actualizado timestamptz;
+  v_cont_origen uuid;
+  v_zarpe date;
+  v_eta date;
+  v_arribo date;
+  v_contenedor_del_vehiculo jsonb;
+  v_llegada jsonb;
+  v_items jsonb;
+begin
+  perform public.assert_activo();
+  -- La misma puerta que la RLS de leer proyectos e ítems: repuestos.ver y vivo. Lo que no se ve, nulo (como lo que no existe).
+  if not public.tiene_permiso('repuestos.ver') then
+    return null;
+  end if;
+  select p.id, p.actualizado_en, p.ap_vence_el, p.vehiculo_id into v_id, v_actualizado, v_ap, v_vehiculo
+    from public.repuestos_proyectos p where p.id = p_proyecto and p.eliminado_en is null;                          -- repuestos_proyectos_pkey
+  if v_id is null then
+    return null;
+  end if;
+  -- Una vez por proyecto: el origen (para rotular un contenedor de otro), si quien mira ve el vehículo y, sólo entonces, su transporte.
+  if v_vehiculo is not null then
+    select v.origen_id into v_origen from public.vehiculos v where v.id = v_vehiculo;                               -- vehiculos_pkey
+    v_ve := public.puede_vehiculo(v_vehiculo, 'vehiculos.ver');
+  end if;
+  if v_ve then
+    select x.contenedor_id, x.contenedor, x.contenedor_actualizado_en, x.contenedor_origen_id, x.zarpe_el, x.eta_el, x.arribo_el
+      into v_cont_id, v_cont_numero, v_cont_actualizado, v_cont_origen, v_zarpe, v_eta, v_arribo
+      from public.transportes_con_embarque x where x.vehiculo_id = v_vehiculo;                                     -- transportes_vehiculo_id_key
+    if v_cont_id is not null then
+      v_contenedor_del_vehiculo := jsonb_build_object('id', v_cont_id, 'numero', v_cont_numero, 'actualizado_en', v_cont_actualizado,
+        'de_otro_origen', v_cont_origen is distinct from v_origen);
+    end if;
+    v_llegada := case
+      when v_arribo is not null then jsonb_build_object('fecha', v_arribo, 'estimada', false)
+      when v_eta is not null then jsonb_build_object('fecha', v_eta, 'estimada', true)
+    end;
+  end if;
+
+  -- Hasta 201 (el tope de la hoja más uno) por repuestos_items_proyecto_id_idx; catálogos, fase y transporte por clave primaria o única.
+  select coalesce(jsonb_agg(z.fila order by z.creado_en, z.id), '[]'::jsonb) into v_items
+    from (
+      select i.creado_en, i.id, jsonb_build_object(
+        'id', i.id, 'proyecto_id', i.proyecto_id, 'descripcion', i.descripcion,
+        'tipo_pieza_id', i.tipo_pieza_id, 'condicion_id', i.condicion_id, 'pais_origen_id', i.pais_origen_id,
+        'modo_transporte_id', i.modo_transporte_id, 'cantidad', i.cantidad, 'stock_cantidad', i.stock_cantidad,
+        'precio_cliente', i.precio_cliente, 'moneda', i.moneda, 'tracking', i.tracking, 'notas', i.notas,
+        'en_stock_desde', i.en_stock_desde, 'actualizado_en', i.actualizado_en,
+        'pedido_el', i.pedido_el, 'taller_id', i.taller_id, 'bodega_id', i.bodega_id, 'numero_de_orden', i.numero_de_orden,
+        'fase_desde', i.fase_desde,
+        'fase', case when f.id is null then null
+                     else jsonb_build_object('id', f.id, 'nombre', f.nombre, 'color', f.color, 'es_final', f.es_final) end,
+        'valores', jsonb_build_object(
+          'tipo_pieza', case when ctp.id is null then null else jsonb_build_object('id', ctp.id, 'nombre', ctp.nombre, 'activo', ctp.activo) end,
+          'condicion', case when ccd.id is null then null else jsonb_build_object('id', ccd.id, 'nombre', ccd.nombre, 'activo', ccd.activo) end,
+          'pais_origen', case when cpo.id is null then null else jsonb_build_object('id', cpo.id, 'nombre', cpo.nombre, 'activo', cpo.activo) end,
+          'modo_transporte', case when cmt.id is null then null else jsonb_build_object('id', cmt.id, 'nombre', cmt.nombre, 'activo', cmt.activo) end,
+          'taller', case when cta.id is null then null else jsonb_build_object('id', cta.id, 'nombre', cta.nombre, 'activo', cta.activo) end,
+          'bodega', case when cbo.id is null then null else jsonb_build_object('id', cbo.id, 'nombre', cbo.nombre, 'activo', cbo.activo) end),
+        'transporte', case
+          when t.id is null then null
+          -- Viaja con el vehículo: el contenedor y las fechas son los del vehículo, sólo si quien mira lo ve; nunca un embarque propio.
+          when t.sigue_al_vehiculo then jsonb_build_object(
+            'id', t.id, 'actualizado_en', t.actualizado_en, 'sigue_al_vehiculo', true,
+            'contenedor', v_contenedor_del_vehiculo, 'embarque', null,
+            'zarpe_el', v_zarpe, 'eta_el', v_eta, 'arribo_el', v_arribo, 'notas', t.notas)
+          else jsonb_build_object(
+            'id', t.id, 'actualizado_en', t.actualizado_en, 'sigue_al_vehiculo', false,
+            'contenedor', case when t.contenedor_id is null then null
+                               else jsonb_build_object('id', t.contenedor_id, 'numero', t.contenedor, 'actualizado_en', t.contenedor_actualizado_en,
+                                                       'de_otro_origen', t.contenedor_origen_id is distinct from v_origen) end,
+            'embarque', case when t.embarque_id is null then null
+                             else jsonb_build_object('id', t.embarque_id, 'actualizado_en', t.embarque_actualizado_en) end,
+            'zarpe_el', t.zarpe_el, 'eta_el', t.eta_el, 'arribo_el', t.arribo_el, 'notas', t.notas)
+        end) as fila
+        from (select i2.* from public.repuestos_items i2
+               where i2.proyecto_id = v_id and i2.eliminado_en is null
+               order by i2.creado_en, i2.id
+               limit 201) i
+        left join public.fases f on f.id = i.fase_id
+        left join public.repuestos_catalogos ctp on ctp.id = i.tipo_pieza_id
+        left join public.repuestos_catalogos ccd on ccd.id = i.condicion_id
+        left join public.repuestos_catalogos cpo on cpo.id = i.pais_origen_id
+        left join public.repuestos_catalogos cmt on cmt.id = i.modo_transporte_id
+        left join public.repuestos_catalogos cta on cta.id = i.taller_id
+        left join public.repuestos_catalogos cbo on cbo.id = i.bodega_id
+        left join public.transportes_con_embarque t on t.repuesto_id = i.id                                         -- transportes_repuesto_id_key
+    ) z;
+
+  return jsonb_build_object(
+    'proyecto', jsonb_build_object('id', v_id, 'actualizado_en', v_actualizado, 'ap_vence_el', v_ap, 'llegada_del_vehiculo', v_llegada),
+    'items', v_items);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."repuestos_items_del_proyecto"("p_proyecto" "uuid") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."repuestos_items_del_proyecto"("p_proyecto" "uuid") IS 'La página de un proyecto de repuestos en una llamada: {proyecto: {id, actualizado_en, ap_vence_el, llegada_del_vehiculo}, items}. Hasta 201 ítems vivos (creado_en, id) con las columnas de la hoja, la fase, los seis valores de catálogo resueltos y el transporte (contenedor, embarque y fechas; si viaja con el vehículo, los del vehículo). Lo del vehículo, sólo si quien mira lo ve. Nulo sin repuestos.ver o si el proyecto no existe.';
+
 
 
 CREATE OR REPLACE FUNCTION "public"."repuestos_pendientes_de_vehiculo"("p_vehiculo" "uuid", "p_tope" integer DEFAULT NULL::integer) RETURNS TABLE("item_id" "uuid", "descripcion" "text", "proyecto_id" "uuid", "proyecto_numero" bigint, "fase_id" "uuid", "fase_nombre" "text", "requisito_id" "uuid", "fase_destino_id" "uuid", "fase_destino_nombre" "text", "espera_fase_id" "uuid", "espera_fase_nombre" "text")
@@ -46935,6 +47522,43 @@ COMMENT ON FUNCTION "public"."repuestos_pendientes_de_vehiculo"("p_vehiculo" "uu
 
 
 
+CREATE OR REPLACE FUNCTION "public"."repuestos_proveedores_de_items"("p_items" "uuid"[]) RETURNS TABLE("item_id" "uuid", "proveedor" "text")
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+#variable_conflict use_column
+begin
+  perform public.assert_activo();
+  -- Es un costo: sin repuestos.costos.ver (o sin ver los ítems) no viaja nada.
+  if not public.tiene_permiso('repuestos.ver') or not public.tiene_permiso('repuestos.costos.ver') then
+    return;
+  end if;
+  if cardinality(p_items) > 200 then
+    raise exception 'Se piden hasta 200 ítems por vez.' using errcode = '22023', hint = 'p_items';
+  end if;
+  -- Por ítem, repuestos_items_pkey y la última compra viva por repuestos_compras_item_id_idx (pocas por ítem). El espejo es
+  -- `proveedorDeLaUltimaCompra`: la más reciente manda aunque no diga proveedor.
+  return query
+    select i.id, nullif(btrim(c.proveedor), '')
+      from (select distinct u.id from unnest(p_items) as u(id)) x
+      join public.repuestos_items i on i.id = x.id and i.eliminado_en is null
+      left join lateral (
+        select y.proveedor from public.repuestos_compras y
+         where y.item_id = i.id and y.eliminado_en is null
+         order by y.fecha desc, y.creado_en desc, y.id desc
+         limit 1
+      ) c on true;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."repuestos_proveedores_de_items"("p_items" "uuid"[]) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."repuestos_proveedores_de_items"("p_items" "uuid"[]) IS 'El proveedor de cada ítem pedido (hasta 200): el de su compra viva más reciente (fecha, creado_en, id), nulo si no dice. Vacía sin repuestos.ver o sin repuestos.costos.ver.';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."repuestos_proyecto_margen"("p_proyecto" "uuid") RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
@@ -46977,7 +47601,7 @@ $$;
 ALTER FUNCTION "public"."repuestos_proyecto_margen"("p_proyecto" "uuid") OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."repuestos_proyectos_listar"("p_cursor" bigint, "p_tamano" integer, "p_q" "text", "p_estado" "text", "p_flujo" "uuid" DEFAULT NULL::"uuid") RETURNS TABLE("id" "uuid", "numero" bigint, "vehiculo_id" "uuid", "vehiculo_titulo" "text", "vehiculo_etiqueta" "text", "vin" "text", "cliente_nombre" "text", "cerrado_en" timestamp with time zone, "items" integer, "pendientes" integer, "en_stock" integer, "terminados" integer, "ultima_actividad" timestamp with time zone, "actualizado_en" timestamp with time zone)
+CREATE OR REPLACE FUNCTION "public"."repuestos_proyectos_listar"("p_cursor" bigint, "p_tamano" integer, "p_q" "text", "p_estado" "text", "p_flujo" "uuid" DEFAULT NULL::"uuid", "p_orden" "text" DEFAULT NULL::"text", "p_cursor_ap" "date" DEFAULT NULL::"date") RETURNS TABLE("id" "uuid", "numero" bigint, "vehiculo_id" "uuid", "vehiculo_titulo" "text", "vehiculo_etiqueta" "text", "vin" "text", "cliente_nombre" "text", "cerrado_en" timestamp with time zone, "items" integer, "pendientes" integer, "en_stock" integer, "terminados" integer, "ultima_actividad" timestamp with time zone, "actualizado_en" timestamp with time zone, "ap_vence_el" "date", "fases" "jsonb", "cliente_oculto" boolean, "cliente_telefono" "text", "cliente_telefono_cc" "text", "vehiculo_portada" "text")
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $_$
@@ -46989,12 +47613,25 @@ declare
   v_numero bigint;
   v_patron text;
   v_ids uuid[];
+  v_con uuid[];
   -- Los flujos de los orígenes apagados (decenas a lo sumo): sus proyectos cerrados no se listan; los abiertos, hasta cerrarse.
   v_apagados uuid[];
+  -- El cliente por trabajo: con el proyecto abierto, quien tiene `repuestos.cliente.ver` ve a su cliente aunque no sea de su cartera.
+  v_trabajo boolean;
 begin
   perform public.assert_activo();
   if p_estado is not null and p_estado not in ('abiertos', 'cerrados') then
     raise exception 'El estado de la lista no es válido.' using errcode = '22023', hint = 'estado';
+  end if;
+  if p_orden is not null and p_orden not in ('ap') then
+    raise exception 'El orden de la lista no es válido.' using errcode = '22023', hint = 'orden';
+  end if;
+  -- Un cursor de AP sólo existe con ese orden y su número.
+  if p_cursor_ap is not null and (p_orden is distinct from 'ap' or p_cursor is null or not isfinite(p_cursor_ap)) then
+    raise exception 'El cursor de la lista no es válido.' using errcode = '22023', hint = 'cursor';
+  end if;
+  if p_orden = 'ap' and p_flujo is null then
+    raise exception 'Ordenar por AP pide el flujo de un origen.' using errcode = '22023', hint = 'flujo';
   end if;
   if not public.tiene_permiso('repuestos.ver') then
     return;
@@ -47008,10 +47645,69 @@ begin
 
   v_apagados := coalesce((select array_agg(fl.id) from public.flujos fl join public.origenes o on o.id = fl.origen_repuestos_id where not o.usa_repuestos),
                          array[]::uuid[]);
+  v_trabajo := public.tiene_permiso('repuestos.cliente.ver');
 
   -- De un flujo, repuestos_proyectos_flujo_idx: (flujo_id, numero desc); de todos, repuestos_proyectos_numero_key: (numero). Una consulta por forma, para que
   -- el flujo y el cursor queden como condición de índice; estado y texto, como filtro.
-  if p_flujo is null and p_cursor is null then
+  if p_orden = 'ap' then
+    -- «AP más próximo»: primero los que tienen AP, por (vencimiento, número) de repuestos_proyectos_ap_idx (con cursor, la comparación de filas es condición de
+    -- índice); después los que no, por número desc de repuestos_proyectos_sin_ap_idx. El cursor de la segunda parte es sólo el número.
+    if p_cursor is null or p_cursor_ap is not null then
+      if p_cursor is null then
+        select array_agg(x.id order by x.ap_vence_el, x.numero) into v_con
+        from (
+          select p.id, p.ap_vence_el, p.numero from public.repuestos_proyectos p
+          where p.flujo_id = p_flujo and p.eliminado_en is null and p.ap_vence_el is not null
+            and (p_estado is null or (p_estado = 'cerrados') = (p.cerrado_en is not null))
+            and (p.cerrado_en is null or p.flujo_id <> all (v_apagados))
+            and (v_patron is null or p.numero = v_numero or p.vehiculo_etiqueta ilike v_patron or p.vin ilike v_patron or p.cliente_nombre ilike v_patron)
+          order by p.ap_vence_el, p.numero
+          limit v_n
+        ) x;
+      else
+        select array_agg(x.id order by x.ap_vence_el, x.numero) into v_con
+        from (
+          select p.id, p.ap_vence_el, p.numero from public.repuestos_proyectos p
+          where p.flujo_id = p_flujo and p.eliminado_en is null and p.ap_vence_el is not null
+            and (p.ap_vence_el, p.numero) > (p_cursor_ap, p_cursor)
+            and (p_estado is null or (p_estado = 'cerrados') = (p.cerrado_en is not null))
+            and (p.cerrado_en is null or p.flujo_id <> all (v_apagados))
+            and (v_patron is null or p.numero = v_numero or p.vehiculo_etiqueta ilike v_patron or p.vin ilike v_patron or p.cliente_nombre ilike v_patron)
+          order by p.ap_vence_el, p.numero
+          limit v_n
+        ) x;
+      end if;
+    end if;
+    if coalesce(cardinality(v_con), 0) < v_n then
+      if p_cursor is null or p_cursor_ap is not null then
+        select array_agg(x.id order by x.numero desc) into v_ids
+        from (
+          select p.id, p.numero from public.repuestos_proyectos p
+          where p.flujo_id = p_flujo and p.eliminado_en is null and p.ap_vence_el is null
+            and (p_estado is null or (p_estado = 'cerrados') = (p.cerrado_en is not null))
+            and (p.cerrado_en is null or p.flujo_id <> all (v_apagados))
+            and (v_patron is null or p.numero = v_numero or p.vehiculo_etiqueta ilike v_patron or p.vin ilike v_patron or p.cliente_nombre ilike v_patron)
+          order by p.numero desc
+          limit v_n - coalesce(cardinality(v_con), 0)
+        ) x;
+      else
+        select array_agg(x.id order by x.numero desc) into v_ids
+        from (
+          select p.id, p.numero from public.repuestos_proyectos p
+          where p.flujo_id = p_flujo and p.eliminado_en is null and p.ap_vence_el is null and p.numero < p_cursor
+            and (p_estado is null or (p_estado = 'cerrados') = (p.cerrado_en is not null))
+            and (p.cerrado_en is null or p.flujo_id <> all (v_apagados))
+            and (v_patron is null or p.numero = v_numero or p.vehiculo_etiqueta ilike v_patron or p.vin ilike v_patron or p.cliente_nombre ilike v_patron)
+          order by p.numero desc
+          limit v_n
+        ) x;
+      end if;
+    end if;
+    v_ids := coalesce(v_con, array[]::uuid[]) || coalesce(v_ids, array[]::uuid[]);
+    if cardinality(v_ids) = 0 then
+      v_ids := null;
+    end if;
+  elsif p_flujo is null and p_cursor is null then
     select array_agg(x.id order by x.numero desc) into v_ids
     from (
       select p.id, p.numero from public.repuestos_proyectos p
@@ -47060,43 +47756,75 @@ begin
     return;
   end if;
 
+  -- Las cuentas y los ítems por fase salen de un solo agrupado sobre los mismos ≤ 201 ítems por proyecto (repuestos_items_proyecto_id_idx): a lo sumo una
+  -- entrada por fase del flujo, más la de los ítems sin fase (al final). Las cuentas por fase incluyen los ítems en stock. El cliente y el vehículo salen
+  -- de la página, nunca de una lectura por proyecto: el lead por su PK, la portada por vehiculos_portada_unica.
   return query
     select p.id, p.numero, p.vehiculo_id,
-           case when p.vehiculo_id is not null and public.puede_vehiculo(p.vehiculo_id, 'vehiculos.ver') then v.titulo end,
-           p.vehiculo_etiqueta, p.vin, p.cliente_nombre, p.cerrado_en,
+           case when k.ve_vehiculo then v.titulo end,
+           p.vehiculo_etiqueta,
+           -- El VIN de un externo es el escrito; el de un vehículo del inventario, sólo si quien mira lo ve.
+           case when p.vehiculo_id is null then p.vin when k.ve_vehiculo then v.vin end,
+           -- Un proyecto con lead muestra al lead (el que ve o el que da el trabajo), nunca el nombre escrito: sin acceso, «oculto» y sin datos.
+           case when p.lead_id is null then p.cliente_nombre when k.ve_lead or k.por_trabajo then l.nombre end,
+           p.cerrado_en,
            coalesce(c.items, 0)::integer,
            (coalesce(c.items, 0) - coalesce(c.en_stock, 0) - coalesce(c.terminados, 0))::integer,
            coalesce(c.en_stock, 0)::integer,
            coalesce(c.terminados, 0)::integer,
            greatest(p.actualizado_en, c.ultima),
-           p.actualizado_en
+           p.actualizado_en,
+           p.ap_vence_el,
+           coalesce(c.fases, '[]'::jsonb),
+           p.lead_id is not null and not (k.ve_lead or k.por_trabajo),
+           -- La regla de la ficha que se puede abrir: en la cartera o por trabajo, completo; un lead que se ve fuera de la cartera, enmascarado.
+           case when p.lead_id is null then p.cliente_telefono
+                when k.por_trabajo then l.telefono_principal
+                when k.ve_lead then public.telefono_lead(p.lead_id) end,
+           case when p.lead_id is not null and (k.ve_lead or k.por_trabajo) then l.telefono_cc end,
+           case when k.ve_vehiculo then
+             (select i.ruta_miniatura from public.vehiculos_imagenes i where i.vehiculo_id = p.vehiculo_id and i.es_portada limit 1) end
       from unnest(v_ids) with ordinality as u(id, n)
       join public.repuestos_proyectos p on p.id = u.id
       left join public.vehiculos v on v.id = p.vehiculo_id
+      left join public.leads l on l.id = p.lead_id
+      cross join lateral (
+        select coalesce(p.vehiculo_id is not null and public.puede_vehiculo(p.vehiculo_id, 'vehiculos.ver'), false) as ve_vehiculo,
+               coalesce(p.lead_id is not null and public.puede_lead(p.lead_id, 'leads.ver'), false) as ve_lead,
+               coalesce(p.lead_id is not null and v_trabajo and p.cerrado_en is null and l.id is not null and l.eliminado_en is null
+                        and not public.lead_en_limbo(l.id), false) as por_trabajo
+      ) k
       left join lateral (
-        select count(*) as items,
-               count(*) filter (where i.en_stock_desde is not null) as en_stock,
-               count(*) filter (where i.en_stock_desde is null and f.es_final) as terminados,
-               max(i.actualizado_en) as ultima
-          from (select i2.fase_id, i2.en_stock_desde, i2.actualizado_en
-                  from public.repuestos_items i2
-                 where i2.proyecto_id = p.id and i2.eliminado_en is null
-                 limit 201) i
-          left join public.fases f on f.id = i.fase_id
+        select sum(g.items) as items, sum(g.en_stock) as en_stock, sum(g.terminados) as terminados, max(g.ultima) as ultima,
+               jsonb_agg(jsonb_build_object('fase_id', g.fase_id, 'nombre', g.nombre, 'color', g.color, 'items', g.items)
+                         order by g.orden nulls last, g.nombre, g.fase_id) as fases
+          from (
+            select i.fase_id, f.nombre, f.color, f.orden,
+                   count(*) as items,
+                   count(*) filter (where i.en_stock_desde is not null) as en_stock,
+                   count(*) filter (where i.en_stock_desde is null and f.es_final) as terminados,
+                   max(i.actualizado_en) as ultima
+              from (select i2.fase_id, i2.en_stock_desde, i2.actualizado_en
+                      from public.repuestos_items i2
+                     where i2.proyecto_id = p.id and i2.eliminado_en is null
+                     limit 201) i
+              left join public.fases f on f.id = i.fase_id
+             group by i.fase_id, f.nombre, f.color, f.orden
+          ) g
       ) c on true
      order by u.n;
 end;
 $_$;
 
 
-ALTER FUNCTION "public"."repuestos_proyectos_listar"("p_cursor" bigint, "p_tamano" integer, "p_q" "text", "p_estado" "text", "p_flujo" "uuid") OWNER TO "postgres";
+ALTER FUNCTION "public"."repuestos_proyectos_listar"("p_cursor" bigint, "p_tamano" integer, "p_q" "text", "p_estado" "text", "p_flujo" "uuid", "p_orden" "text", "p_cursor_ap" "date") OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."repuestos_proyectos_listar"("p_cursor" bigint, "p_tamano" integer, "p_q" "text", "p_estado" "text", "p_flujo" "uuid") IS 'La lista de proyectos de repuestos: por cursor sobre numero desc, sólo vivos, de un flujo (p_flujo) o de todos, con las cuentas de hasta 201 ítems por proyecto. Sin los cerrados de un origen que ya no usa repuestos. Vacía sin repuestos.ver.';
+COMMENT ON FUNCTION "public"."repuestos_proyectos_listar"("p_cursor" bigint, "p_tamano" integer, "p_q" "text", "p_estado" "text", "p_flujo" "uuid", "p_orden" "text", "p_cursor_ap" "date") IS 'La lista de proyectos de repuestos: por cursor sobre numero desc, sólo vivos, de un flujo (p_flujo) o de todos, con las cuentas de hasta 201 ítems por proyecto, su vencimiento AP y esos ítems por fase (fases: [{fase_id, nombre, color, items}], los sin fase al final). p_orden = ''ap'' (con flujo) pone primero los que tienen AP, por (vencimiento, número) con cursor (p_cursor_ap, p_cursor), y después los que no, por número desc. Cada fila trae su cliente como lo vería quien mira (nombre y teléfono del lead si lo ve o lo da el trabajo; cliente_oculto si no; el teléfono enmascarado fuera de la cartera) y su vehículo con VIN y portada si lo ve. Sin los cerrados de un origen que ya no usa repuestos. Vacía sin repuestos.ver.';
 
 
 
-CREATE OR REPLACE FUNCTION "public"."repuestos_stock_listar"("p_flujo" "uuid", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_tamano" integer) RETURNS TABLE("id" "uuid", "descripcion" "text", "stock_cantidad" integer, "en_stock_desde" timestamp with time zone, "proyecto_id" "uuid", "proyecto_numero" bigint, "proyecto_cerrado_en" timestamp with time zone, "vehiculo_id" "uuid", "vehiculo_titulo" "text", "vehiculo_etiqueta" "text")
+CREATE OR REPLACE FUNCTION "public"."repuestos_stock_listar"("p_flujo" "uuid", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_tamano" integer, "p_fase" "uuid" DEFAULT NULL::"uuid", "p_antes_de" timestamp with time zone DEFAULT NULL::timestamp with time zone) RETURNS TABLE("id" "uuid", "descripcion" "text", "stock_cantidad" integer, "en_stock_desde" timestamp with time zone, "proyecto_id" "uuid", "proyecto_numero" bigint, "proyecto_cerrado_en" timestamp with time zone, "vehiculo_id" "uuid", "vehiculo_titulo" "text", "vehiculo_etiqueta" "text", "vehiculo_vin" "text", "cliente_nombre" "text", "cliente_oculto" boolean, "precio_cliente" numeric, "moneda" "text", "fase_id" "uuid", "fase_nombre" "text", "fase_color" "text", "tipo_pieza" "text", "condicion" "text", "notas" "text")
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -47104,6 +47832,10 @@ CREATE OR REPLACE FUNCTION "public"."repuestos_stock_listar"("p_flujo" "uuid", "
 declare
   -- TAMANO_DE_PAGINA_POR_DEFECTO (50), máximo 100, más una para saber si hay otra.
   v_n integer := public._acotar_pagina(p_tamano, 50, 100) + 1;
+  v_max uuid := 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid;
+  -- Sin cursor, desde el final; «desde antes de» sólo achica ese tramo: en variables, la comparación de filas sigue siendo condición de índice.
+  v_en timestamptz := coalesce(p_cursor_en, 'infinity'::timestamptz);
+  v_id uuid := coalesce(p_cursor_id, v_max);
   v_ids uuid[];
 begin
   perform public.assert_activo();
@@ -47116,29 +47848,23 @@ begin
   if not public.tiene_permiso('repuestos.ver') then
     return;
   end if;
-
-  -- repuestos_items_en_stock_idx: (en_stock_desde desc, id desc) where en_stock_desde is not null and eliminado_en is null; el flujo, del proyecto por su PK.
-  -- Crece con el stock de todos los flujos, no con los ítems: lo que sale de stock deja el índice.
-  if p_cursor_en is null then
-    select array_agg(x.id order by x.en_stock_desde desc, x.id desc) into v_ids
-    from (
-      select i.id, i.en_stock_desde from public.repuestos_items i
-      join public.repuestos_proyectos p on p.id = i.proyecto_id
-      where i.en_stock_desde is not null and i.eliminado_en is null and p.flujo_id = p_flujo
-      order by i.en_stock_desde desc, i.id desc
-      limit v_n
-    ) x;
-  else
-    select array_agg(x.id order by x.en_stock_desde desc, x.id desc) into v_ids
-    from (
-      select i.id, i.en_stock_desde from public.repuestos_items i
-      join public.repuestos_proyectos p on p.id = i.proyecto_id
-      where i.en_stock_desde is not null and i.eliminado_en is null and p.flujo_id = p_flujo
-        and (i.en_stock_desde, i.id) < (p_cursor_en, p_cursor_id)
-      order by i.en_stock_desde desc, i.id desc
-      limit v_n
-    ) x;
+  if p_antes_de is not null and (p_antes_de, v_max) < (v_en, v_id) then
+    v_en := p_antes_de;
+    v_id := v_max;
   end if;
+
+  -- repuestos_items_en_stock_idx: (en_stock_desde desc, id desc) where en_stock_desde is not null and eliminado_en is null; el flujo, del proyecto por su PK; «dónde está» es
+  -- un filtro sobre lo que el índice ya trae. Crece con el stock de todos los flujos, no con los ítems: lo que sale de stock deja el índice.
+  select array_agg(x.id order by x.en_stock_desde desc, x.id desc) into v_ids
+  from (
+    select i.id, i.en_stock_desde from public.repuestos_items i
+    join public.repuestos_proyectos p on p.id = i.proyecto_id
+    where i.en_stock_desde is not null and i.eliminado_en is null and p.flujo_id = p_flujo
+      and (i.en_stock_desde, i.id) < (v_en, v_id)
+      and (p_fase is null or i.fase_id = p_fase)
+    order by i.en_stock_desde desc, i.id desc
+    limit v_n
+  ) x;
   if v_ids is null then
     return;
   end if;
@@ -47146,20 +47872,32 @@ begin
   return query
     select i.id, i.descripcion, i.stock_cantidad, i.en_stock_desde, p.id, p.numero, p.cerrado_en, p.vehiculo_id,
            case when p.vehiculo_id is not null and public.puede_vehiculo(p.vehiculo_id, 'vehiculos.ver') then v.titulo end,
-           p.vehiculo_etiqueta
+           p.vehiculo_etiqueta,
+           case when p.vehiculo_id is null then p.vin
+                when public.puede_vehiculo(p.vehiculo_id, 'vehiculos.ver') then v.vin end,
+           -- El cliente de un proyecto con lead es el lead, si quien mira lo ve; si no, «oculto» y sin nombre (nunca el escrito ni el teléfono).
+           case when p.lead_id is null then p.cliente_nombre
+                when public.puede_lead(p.lead_id, 'leads.ver') then l.nombre end,
+           p.lead_id is not null and not public.puede_lead(p.lead_id, 'leads.ver'),
+           i.precio_cliente, i.moneda::text, i.fase_id, f.nombre, f.color, tp.nombre, co.nombre,
+           left(i.notas, 300)
       from unnest(v_ids) with ordinality as u(id, n)
       join public.repuestos_items i on i.id = u.id
       join public.repuestos_proyectos p on p.id = i.proyecto_id
       left join public.vehiculos v on v.id = p.vehiculo_id
+      left join public.leads l on l.id = p.lead_id
+      left join public.fases f on f.id = i.fase_id
+      left join public.repuestos_catalogos tp on tp.id = i.tipo_pieza_id
+      left join public.repuestos_catalogos co on co.id = i.condicion_id
      order by u.n;
 end;
 $$;
 
 
-ALTER FUNCTION "public"."repuestos_stock_listar"("p_flujo" "uuid", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_tamano" integer) OWNER TO "postgres";
+ALTER FUNCTION "public"."repuestos_stock_listar"("p_flujo" "uuid", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_tamano" integer, "p_fase" "uuid", "p_antes_de" timestamp with time zone) OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."repuestos_stock_listar"("p_flujo" "uuid", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_tamano" integer) IS 'El stock de repuestos de un flujo: ítems vivos en stock por cursor (en_stock_desde desc, id desc), la página más una; vacía sin repuestos.ver.';
+COMMENT ON FUNCTION "public"."repuestos_stock_listar"("p_flujo" "uuid", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_tamano" integer, "p_fase" "uuid", "p_antes_de" timestamp with time zone) IS 'El stock de repuestos de un flujo: ítems vivos en stock por cursor (en_stock_desde desc, id desc), la página más una, con su vehículo, VIN, cliente, fase, precio, tipo, condición y observaciones; filtra por fase y «desde antes de». Vacía sin repuestos.ver.';
 
 
 
@@ -50899,6 +51637,103 @@ ALTER FUNCTION "public"."transporte_quitar"("p_tipo" "text", "p_unidades" "jsonb
 
 
 COMMENT ON FUNCTION "public"."transporte_quitar"("p_tipo" "text", "p_unidades" "jsonb") IS 'Saca hasta 200 unidades de su contenedor (quedan en el embarque del contenedor) o de su embarque (y de su contenedor, copiando sus datos), todo o nada, con la versión de cada una. Devuelve {sin_cambios, unidades: [{vehiculo_id, repuesto_id, id, actualizado_en}]}.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."transporte_seguir_al_vehiculo"("p_repuesto" "uuid", "p_sigue" boolean, "p_actualizado_en_esperado" timestamp with time zone) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_sujeto constant text := 'el transporte de esta unidad';
+  v_antes_cont uuid;
+  v_antes_emb uuid;
+  v_ahora_cont uuid;
+  v_ahora_emb uuid;
+  v_flujo uuid;
+  v_vehiculo uuid;
+  v_t_id uuid;
+  v_t_actualizado timestamptz;
+  v_t_sigue boolean;
+  v_hay boolean;
+begin
+  perform public.assert_activo();
+  if p_repuesto is null or p_sigue is null then
+    raise exception 'Falta el repuesto o si viaja con su vehículo.' using errcode = '22023', hint = 'sigue_al_vehiculo';
+  end if;
+  -- El permiso antes que los candados, como transporte_guardar: quien no puede no espera a nadie. Cubre el ítem inexistente o eliminado.
+  if not public.puede_unidad(null, p_repuesto, 'logistica.transporte.editar', 'repuestos.editar') or not public.tiene_permiso('repuestos.ver') then
+    raise exception 'No tienes el permiso «repuestos.editar» de esta unidad.' using errcode = '42501';
+  end if;
+  -- El orden de candados de transporte_guardar: embarques y contenedores, la unidad, la fila. Sin candado, en qué va hoy.
+  select x.contenedor_id, x.embarque_id into v_antes_cont, v_antes_emb
+    from public.transportes_con_embarque x where x.repuesto_id = p_repuesto;                                       -- transportes_repuesto_id_key
+  perform public._transporte_bloquear_entidades(array[v_antes_emb], array[v_antes_cont]);
+  select u.flujo into v_flujo from public._transporte_unidad(null, p_repuesto, true) u;
+  if not public.flujo_regla_activa(v_flujo, 'transporte') then
+    raise exception 'El transporte está apagado en el flujo de esta unidad.' using errcode = '23514', hint = 'transporte';
+  end if;
+  if p_sigue then
+    select p.vehiculo_id into v_vehiculo
+      from public.repuestos_items i join public.repuestos_proyectos p on p.id = i.proyecto_id where i.id = p_repuesto;   -- las PK
+    if v_vehiculo is null then
+      raise exception 'Este proyecto no tiene vehículo: el repuesto viaja por su cuenta.' using errcode = '23514', hint = 'sigue_al_vehiculo';
+    end if;
+  end if;
+  select y.id, y.actualizado_en, y.sigue_al_vehiculo into v_t_id, v_t_actualizado, v_t_sigue
+    from public.transportes y where y.repuesto_id = p_repuesto for update;                                          -- transportes_repuesto_id_key
+  v_hay := found;
+  -- La esperada nula es crear: si la fila ya existe, PT409. Una esperada sin fila, también.
+  if v_hay and p_actualizado_en_esperado is null then
+    perform public._conflicto_de_edicion('transportes', v_t_id, v_t_actualizado, v_sujeto);
+  end if;
+  if not v_hay and p_actualizado_en_esperado is not null then
+    raise exception 'El transporte de esta unidad ya no existe. Recarga.' using errcode = 'PT409';
+  end if;
+  if v_hay and v_t_actualizado is distinct from p_actualizado_en_esperado then
+    perform public._conflicto_de_edicion('transportes', v_t_id, v_t_actualizado, v_sujeto);
+  end if;
+  -- Con los candados, lo vigente: si cambió de contenedor o de embarque mientras tanto, los candados no son los suyos.
+  if v_hay then
+    select x.contenedor_id, x.embarque_id into v_ahora_cont, v_ahora_emb from public.transportes_con_embarque x where x.id = v_t_id;
+    if v_ahora_cont is distinct from v_antes_cont or v_ahora_emb is distinct from v_antes_emb then
+      perform public._conflicto_de_edicion('transportes', v_t_id, v_t_actualizado, v_sujeto);
+    end if;
+  end if;
+
+  -- Sin cambios: lo que hay (sin fila y sin seguir, nada que guardar: la próxima escritura crea).
+  if (v_hay and v_t_sigue = p_sigue) or (not v_hay and not p_sigue) then
+    return jsonb_build_object('id', v_t_id, 'actualizado_en', v_t_actualizado, 'sin_cambios', true);
+  end if;
+  if not v_hay then
+    insert into public.transportes (repuesto_id, sigue_al_vehiculo, actualizado_por)
+    values (p_repuesto, true, (select auth.uid()))
+    on conflict do nothing
+    returning id, actualizado_en into v_t_id, v_t_actualizado;
+    if not found then
+      raise exception 'Otra persona cargó el transporte de esta unidad mientras lo editabas. Recarga.' using errcode = 'PT409';
+    end if;
+  elsif p_sigue then
+    -- Lo propio quedaría escondido detrás de lo del vehículo: se vacía (las notas quedan). Si la fase lo exige, transporte_exigido lo dice.
+    update public.transportes y
+       set sigue_al_vehiculo = true, contenedor_id = null, embarque_id = null, naviera_id = null, puerto_origen_id = null,
+           puerto_destino_id = null, zarpe_el = null, eta_el = null, arribo_el = null, actualizado_por = (select auth.uid())
+     where y.id = v_t_id
+    returning y.actualizado_en into v_t_actualizado;
+  else
+    update public.transportes y set sigue_al_vehiculo = false, actualizado_por = (select auth.uid())
+     where y.id = v_t_id
+    returning y.actualizado_en into v_t_actualizado;
+  end if;
+  return jsonb_build_object('id', v_t_id, 'actualizado_en', v_t_actualizado, 'sin_cambios', false);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."transporte_seguir_al_vehiculo"("p_repuesto" "uuid", "p_sigue" boolean, "p_actualizado_en_esperado" timestamp with time zone) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."transporte_seguir_al_vehiculo"("p_repuesto" "uuid", "p_sigue" boolean, "p_actualizado_en_esperado" timestamp with time zone) IS 'Marca o desmarca que un ítem de repuesto viaja con el vehículo de su proyecto (repuestos.editar; 23514 hint sigue_al_vehiculo sin vehículo; regla transporte del flujo). Al marcarlo vacía contenedor, embarque, naviera, puertos y fechas propios (las notas quedan). Con versión, como transporte_guardar: nula crea. Devuelve {id, actualizado_en, sin_cambios}; sin fila y sin seguir, id nulo.';
 
 
 
@@ -54948,7 +55783,7 @@ CREATE TABLE IF NOT EXISTS "public"."contenedores" (
 ALTER TABLE "public"."contenedores" OWNER TO "postgres";
 
 
-COMMENT ON TABLE "public"."contenedores" IS 'Un contenedor de un origen (nulo = de repuestos): número, tipo y sello, en un embarque de su mismo origen o todavía sin él. Se escribe sólo por RPC (contenedor_crear, contenedor_guardar, transporte_guardar, transporte_grupo_aplicar, transporte_asignar, transporte_quitar).';
+COMMENT ON TABLE "public"."contenedores" IS 'Un contenedor de un origen (nulo = de repuestos): número, tipo y sello, en un embarque de su mismo origen o todavía sin él. Se escribe sólo por RPC (contenedor_crear, contenedor_guardar, transporte_guardar, transporte_grupo_aplicar, transporte_asignar, transporte_quitar; transporte_seguir_al_vehiculo saca de él un repuesto).';
 
 
 
@@ -56099,6 +56934,7 @@ CREATE TABLE IF NOT EXISTS "public"."preferencias_usuario" (
     CONSTRAINT "preferencias_accion_rapida_valida" CHECK ((("clave" <> 'menu.accion_rapida'::"text") OR ("valor" = ANY (ARRAY['"lead"'::"jsonb", '"vehiculo"'::"jsonb", '"vehiculo-al-cotizar"'::"jsonb", '"cotizacion"'::"jsonb", '"proyecto"'::"jsonb", '"seguimiento"'::"jsonb", '"recordatorio"'::"jsonb", '"evento"'::"jsonb", '"tarea"'::"jsonb"])))),
     CONSTRAINT "preferencias_agrupar_cotizaciones_valida" CHECK ((("clave" <> 'cotizaciones.agrupar'::"text") OR ("jsonb_typeof"("valor") = 'boolean'::"text"))),
     CONSTRAINT "preferencias_alta_campo_activo_valida" CHECK ((("clave" <> 'leads.alta.campo_activo'::"text") OR (("jsonb_typeof"("valor") = 'string'::"text") AND (("valor" #>> '{}'::"text"[]) ~ '^[a-z][a-z0-9_]{1,40}$'::"text")))),
+    CONSTRAINT "preferencias_ayuda_al_cotizar_repuestos_valida" CHECK ((("clave" <> 'repuestos.cotizar.ayuda'::"text") OR ("jsonb_typeof"("valor") = 'boolean'::"text"))),
     CONSTRAINT "preferencias_campo_activo_de_vehiculos_valida" CHECK ((("clave" !~~ 'vehiculos.alta.campo_activo.%'::"text") OR (("clave" ~ '^vehiculos\.alta\.campo_activo\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::"text") AND ("jsonb_typeof"("valor") = 'string'::"text") AND (("valor" #>> '{}'::"text"[]) ~ '^[a-z][a-z0-9_]{1,40}$'::"text")))),
     CONSTRAINT "preferencias_compartir_vista_valida" CHECK ((("clave" <> 'compartir.vista'::"text") OR ("valor" = ANY (ARRAY['"imagen"'::"jsonb", '"texto"'::"jsonb", '"pdf"'::"jsonb"])))),
     CONSTRAINT "preferencias_embudo_de_la_ficha_valida" CHECK ((("clave" <> 'leads.embudo_de_la_ficha'::"text") OR (("jsonb_typeof"("valor") = 'string'::"text") AND (("valor" #>> '{}'::"text"[]) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::"text")))),
@@ -56111,7 +56947,10 @@ CREATE TABLE IF NOT EXISTS "public"."preferencias_usuario" (
     CONSTRAINT "preferencias_ultima_pestana_valida" CHECK ((("clave" <> 'origenes.ultima_pestana'::"text") OR "public"."_preferencia_ultima_pestana_valida"("valor"))),
     CONSTRAINT "preferencias_vista_de_cotizaciones_valida" CHECK ((("clave" <> 'cotizaciones.vista'::"text") OR ("valor" = ANY (ARRAY['"tabla"'::"jsonb", '"tarjetas"'::"jsonb"])))),
     CONSTRAINT "preferencias_vista_de_embarques_valida" CHECK ((("clave" <> 'embarques.vista'::"text") OR ("valor" = ANY (ARRAY['"tabla"'::"jsonb", '"tarjetas"'::"jsonb"])))),
+    CONSTRAINT "preferencias_vista_de_items_valida" CHECK ((("clave" <> 'repuestos.items_vista'::"text") OR ("valor" = ANY (ARRAY['"tabla"'::"jsonb", '"tarjetas"'::"jsonb"])))),
     CONSTRAINT "preferencias_vista_de_leads_valida" CHECK ((("clave" <> 'leads.vista'::"text") OR ("valor" = ANY (ARRAY['"tabla"'::"jsonb", '"tarjetas"'::"jsonb"])))),
+    CONSTRAINT "preferencias_vista_de_proyectos_valida" CHECK ((("clave" <> 'repuestos.proyectos_vista'::"text") OR ("valor" = ANY (ARRAY['"tabla"'::"jsonb", '"tarjetas"'::"jsonb"])))),
+    CONSTRAINT "preferencias_vista_de_stock_valida" CHECK ((("clave" <> 'repuestos.stock_vista'::"text") OR ("valor" = ANY (ARRAY['"tabla"'::"jsonb", '"tarjetas"'::"jsonb"])))),
     CONSTRAINT "preferencias_vista_de_vehiculos_valida" CHECK ((("clave" <> 'vehiculos.vista'::"text") OR ("valor" = ANY (ARRAY['"tabla"'::"jsonb", '"tarjetas"'::"jsonb"])))),
     CONSTRAINT "preferencias_vistos_valida" CHECK ((("clave" <> 'vistos'::"text") OR (("jsonb_typeof"("valor") = 'object'::"text") AND ((NOT ("valor" ? 'dias'::"text")) OR (("valor" -> 'dias'::"text") = ANY (ARRAY['7'::"jsonb", '30'::"jsonb", '90'::"jsonb", '365'::"jsonb"]))) AND ((NOT ("valor" ? 'activado'::"text")) OR ("jsonb_typeof"(("valor" -> 'activado'::"text")) = 'boolean'::"text")) AND ((NOT ("valor" ? 'ultimo'::"text")) OR ("jsonb_typeof"(("valor" -> 'ultimo'::"text")) = 'boolean'::"text")))))
 );
@@ -56187,14 +57026,14 @@ CREATE TABLE IF NOT EXISTS "public"."repuestos_catalogos" (
     "datos" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
     "activo" boolean DEFAULT true NOT NULL,
     "orden" smallint DEFAULT 0 NOT NULL,
-    CONSTRAINT "repuestos_catalogos_catalogo_check" CHECK (("catalogo" = ANY (ARRAY['tipo_pieza'::"text", 'condicion'::"text", 'modo_transporte'::"text", 'pais_origen'::"text"])))
+    CONSTRAINT "repuestos_catalogos_catalogo_check" CHECK (("catalogo" = ANY (ARRAY['tipo_pieza'::"text", 'condicion'::"text", 'modo_transporte'::"text", 'pais_origen'::"text", 'taller'::"text", 'bodega'::"text"])))
 );
 
 
 ALTER TABLE "public"."repuestos_catalogos" OWNER TO "postgres";
 
 
-COMMENT ON TABLE "public"."repuestos_catalogos" IS 'Valores configurables de repuestos (tipo de pieza, condición, vía de transporte, país). Ninguna migración los llena.';
+COMMENT ON TABLE "public"."repuestos_catalogos" IS 'Valores configurables de repuestos (tipo de pieza, condición, vía de transporte, país, taller de destino, bodega). Ninguna migración los llena.';
 
 
 
@@ -56206,6 +57045,45 @@ ALTER TABLE "public"."repuestos_cotizaciones" ALTER COLUMN "numero" ADD GENERATE
     NO MAXVALUE
     CACHE 1
 );
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."repuestos_cotizador_ayudas" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "moneda" character(3) NOT NULL,
+    "titulo" "text" NOT NULL,
+    "orden" smallint DEFAULT 0 NOT NULL,
+    "activa" boolean DEFAULT true NOT NULL,
+    "creado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "actualizado_en" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "repuestos_cotizador_ayudas_titulo_check" CHECK ((("char_length"("btrim"("titulo")) >= 1) AND ("char_length"("btrim"("titulo")) <= 80)))
+);
+
+
+ALTER TABLE "public"."repuestos_cotizador_ayudas" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."repuestos_cotizador_ayudas" IS 'Tablas de ayuda al cotizar repuestos (referencia de la empresa, por moneda). Se escriben sólo por repuestos_cotizador_ayuda_guardar y _mover; no entran en el snapshot ni en la fórmula.';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."repuestos_cotizador_ayudas_filas" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "ayuda_id" "uuid" NOT NULL,
+    "orden" smallint NOT NULL,
+    "texto" "text" NOT NULL,
+    "monto" numeric(18,2) NOT NULL,
+    "hasta" numeric(18,2),
+    CONSTRAINT "repuestos_cotizador_ayudas_filas_hasta_check" CHECK ((("hasta" IS NULL) OR ("hasta" > "monto"))),
+    CONSTRAINT "repuestos_cotizador_ayudas_filas_monto_check" CHECK (("monto" >= (0)::numeric)),
+    CONSTRAINT "repuestos_cotizador_ayudas_filas_texto_check" CHECK ((("char_length"("btrim"("texto")) >= 1) AND ("char_length"("btrim"("texto")) <= 120)))
+);
+
+
+ALTER TABLE "public"."repuestos_cotizador_ayudas_filas" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."repuestos_cotizador_ayudas_filas" IS 'Filas de una tabla de ayuda al cotizar repuestos: texto y monto, o un rango si lleva «hasta». Las reemplaza entera repuestos_cotizador_ayuda_guardar.';
 
 
 
@@ -56548,7 +57426,7 @@ CREATE TABLE IF NOT EXISTS "public"."transportes" (
 ALTER TABLE "public"."transportes" OWNER TO "postgres";
 
 
-COMMENT ON TABLE "public"."transportes" IS 'Transporte 1:1 por unidad: va en un contenedor o en un embarque (o en ninguno) y lleva lo propio (notas; naviera, puertos y fechas sólo sin embarque). La vista transportes_con_embarque le pone lo de su embarque. Escritura sólo por RPC: transporte_guardar, transporte_grupo_aplicar, transporte_asignar y transporte_quitar.';
+COMMENT ON TABLE "public"."transportes" IS 'Transporte 1:1 por unidad: va en un contenedor o en un embarque (o en ninguno) y lleva lo propio (notas; naviera, puertos y fechas sólo sin embarque); un repuesto puede seguir a su vehículo (sigue_al_vehiculo, sin nada propio). La vista transportes_con_embarque le pone lo de su embarque. Escritura sólo por RPC: transporte_guardar, transporte_seguir_al_vehiculo, transporte_grupo_aplicar, transporte_asignar y transporte_quitar.';
 
 
 
@@ -57714,6 +58592,16 @@ ALTER TABLE ONLY "public"."repuestos_cotizaciones"
 
 ALTER TABLE ONLY "public"."repuestos_cotizaciones"
     ADD CONSTRAINT "repuestos_cotizaciones_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."repuestos_cotizador_ayudas_filas"
+    ADD CONSTRAINT "repuestos_cotizador_ayudas_filas_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."repuestos_cotizador_ayudas"
+    ADD CONSTRAINT "repuestos_cotizador_ayudas_pkey" PRIMARY KEY ("id");
 
 
 
@@ -59311,7 +60199,27 @@ CREATE UNIQUE INDEX "repuestos_cotizaciones_una_aceptada" ON "public"."repuestos
 
 
 
+CREATE UNIQUE INDEX "repuestos_cotizador_ayudas_filas_orden_key" ON "public"."repuestos_cotizador_ayudas_filas" USING "btree" ("ayuda_id", "orden");
+
+
+
+CREATE INDEX "repuestos_cotizador_ayudas_moneda_idx" ON "public"."repuestos_cotizador_ayudas" USING "btree" ("moneda", "orden", "id") WHERE "activa";
+
+
+
+CREATE INDEX "repuestos_cotizador_ayudas_orden_idx" ON "public"."repuestos_cotizador_ayudas" USING "btree" ("orden", "id");
+
+
+
+CREATE UNIQUE INDEX "repuestos_cotizador_ayudas_titulo_key" ON "public"."repuestos_cotizador_ayudas" USING "btree" ("moneda", "lower"("btrim"("titulo")));
+
+
+
 CREATE INDEX "repuestos_cotizador_config_creado_por_idx" ON "public"."repuestos_cotizador_config" USING "btree" ("creado_por");
+
+
+
+CREATE INDEX "repuestos_items_bodega_id_idx" ON "public"."repuestos_items" USING "btree" ("bodega_id");
 
 
 
@@ -59363,11 +60271,19 @@ CREATE INDEX "repuestos_items_proyecto_id_idx" ON "public"."repuestos_items" USI
 
 
 
+CREATE INDEX "repuestos_items_taller_id_idx" ON "public"."repuestos_items" USING "btree" ("taller_id");
+
+
+
 CREATE INDEX "repuestos_items_tipo_pieza_id_idx" ON "public"."repuestos_items" USING "btree" ("tipo_pieza_id");
 
 
 
 CREATE UNIQUE INDEX "repuestos_proyecto_por_vehiculo" ON "public"."repuestos_proyectos" USING "btree" ("vehiculo_id") WHERE (("vehiculo_id" IS NOT NULL) AND ("eliminado_en" IS NULL));
+
+
+
+CREATE INDEX "repuestos_proyectos_ap_idx" ON "public"."repuestos_proyectos" USING "btree" ("flujo_id", "ap_vence_el", "numero") WHERE (("eliminado_en" IS NULL) AND ("ap_vence_el" IS NOT NULL));
 
 
 
@@ -59384,6 +60300,10 @@ CREATE INDEX "repuestos_proyectos_flujo_idx" ON "public"."repuestos_proyectos" U
 
 
 CREATE INDEX "repuestos_proyectos_lead_id_idx" ON "public"."repuestos_proyectos" USING "btree" ("lead_id");
+
+
+
+CREATE INDEX "repuestos_proyectos_sin_ap_idx" ON "public"."repuestos_proyectos" USING "btree" ("flujo_id", "numero" DESC) WHERE (("eliminado_en" IS NULL) AND ("ap_vence_el" IS NULL));
 
 
 
@@ -59895,7 +60815,7 @@ CREATE OR REPLACE TRIGGER "repuestos_imagen_quitar" BEFORE DELETE ON "public"."r
 
 
 
-CREATE OR REPLACE TRIGGER "repuestos_item_escritura" BEFORE UPDATE OF "descripcion", "tipo_pieza_id", "condicion_id", "pais_origen_id", "modo_transporte_id", "cantidad", "precio_cliente", "moneda", "tracking", "notas" ON "public"."repuestos_items" FOR EACH ROW EXECUTE FUNCTION "public"."repuestos_item_escritura"();
+CREATE OR REPLACE TRIGGER "repuestos_item_escritura" BEFORE UPDATE OF "descripcion", "tipo_pieza_id", "condicion_id", "pais_origen_id", "modo_transporte_id", "cantidad", "precio_cliente", "moneda", "tracking", "notas", "pedido_el", "taller_id", "bodega_id", "numero_de_orden" ON "public"."repuestos_items" FOR EACH ROW EXECUTE FUNCTION "public"."repuestos_item_escritura"();
 
 
 
@@ -60016,6 +60936,10 @@ CREATE OR REPLACE TRIGGER "trg_actualizado_en" BEFORE UPDATE ON "public"."repues
 
 
 CREATE OR REPLACE TRIGGER "trg_actualizado_en" BEFORE UPDATE ON "public"."repuestos_cotizaciones" FOR EACH ROW EXECUTE FUNCTION "public"."set_actualizado_en"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_actualizado_en" BEFORE UPDATE ON "public"."repuestos_cotizador_ayudas" FOR EACH ROW EXECUTE FUNCTION "public"."set_actualizado_en"();
 
 
 
@@ -61932,8 +62856,23 @@ ALTER TABLE ONLY "public"."repuestos_cotizaciones"
 
 
 
+ALTER TABLE ONLY "public"."repuestos_cotizador_ayudas_filas"
+    ADD CONSTRAINT "repuestos_cotizador_ayudas_filas_ayuda_id_fkey" FOREIGN KEY ("ayuda_id") REFERENCES "public"."repuestos_cotizador_ayudas"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."repuestos_cotizador_ayudas"
+    ADD CONSTRAINT "repuestos_cotizador_ayudas_moneda_fkey" FOREIGN KEY ("moneda") REFERENCES "public"."monedas"("codigo");
+
+
+
 ALTER TABLE ONLY "public"."repuestos_cotizador_config"
     ADD CONSTRAINT "repuestos_cotizador_config_creado_por_fkey" FOREIGN KEY ("creado_por") REFERENCES "public"."perfiles"("id");
+
+
+
+ALTER TABLE ONLY "public"."repuestos_items"
+    ADD CONSTRAINT "repuestos_items_bodega_id_fkey" FOREIGN KEY ("bodega_id") REFERENCES "public"."repuestos_catalogos"("id") ON DELETE SET NULL;
 
 
 
@@ -61974,6 +62913,11 @@ ALTER TABLE ONLY "public"."repuestos_items"
 
 ALTER TABLE ONLY "public"."repuestos_items"
     ADD CONSTRAINT "repuestos_items_proyecto_id_fkey" FOREIGN KEY ("proyecto_id") REFERENCES "public"."repuestos_proyectos"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."repuestos_items"
+    ADD CONSTRAINT "repuestos_items_taller_id_fkey" FOREIGN KEY ("taller_id") REFERENCES "public"."repuestos_catalogos"("id") ON DELETE SET NULL;
 
 
 
@@ -63167,6 +64111,20 @@ ALTER TABLE "public"."repuestos_cotizaciones_lineas" ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "repuestos_cotizaciones_lineas: leer" ON "public"."repuestos_cotizaciones_lineas" FOR SELECT TO "authenticated" USING (((EXISTS ( SELECT 1
    FROM "public"."repuestos_cotizaciones" "c"
   WHERE ("c"."id" = "repuestos_cotizaciones_lineas"."cotizacion_id"))) AND (( SELECT "public"."tiene_permiso"('repuestos.cotizar'::"text") AS "tiene_permiso") OR ( SELECT "public"."tiene_permiso"('repuestos.costos.ver'::"text") AS "tiene_permiso"))));
+
+
+
+ALTER TABLE "public"."repuestos_cotizador_ayudas" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "repuestos_cotizador_ayudas: leer" ON "public"."repuestos_cotizador_ayudas" FOR SELECT TO "authenticated" USING ((( SELECT "public"."tiene_permiso"('repuestos.cotizar'::"text") AS "tiene_permiso") OR ( SELECT "public"."tiene_permiso"('repuestos.configurar'::"text") AS "tiene_permiso")));
+
+
+
+ALTER TABLE "public"."repuestos_cotizador_ayudas_filas" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "repuestos_cotizador_ayudas_filas: leer" ON "public"."repuestos_cotizador_ayudas_filas" FOR SELECT TO "authenticated" USING ((( SELECT "public"."tiene_permiso"('repuestos.cotizar'::"text") AS "tiene_permiso") OR ( SELECT "public"."tiene_permiso"('repuestos.configurar'::"text") AS "tiene_permiso")));
 
 
 
@@ -66910,6 +67868,22 @@ GRANT UPDATE("notas") ON TABLE "public"."repuestos_items" TO "authenticated";
 
 
 
+GRANT UPDATE("pedido_el") ON TABLE "public"."repuestos_items" TO "authenticated";
+
+
+
+GRANT UPDATE("taller_id") ON TABLE "public"."repuestos_items" TO "authenticated";
+
+
+
+GRANT UPDATE("bodega_id") ON TABLE "public"."repuestos_items" TO "authenticated";
+
+
+
+GRANT UPDATE("numero_de_orden") ON TABLE "public"."repuestos_items" TO "authenticated";
+
+
+
 REVOKE ALL ON FUNCTION "public"."_repuesto_stock_aplicar"("p_item" "public"."repuestos_items", "p_con_signo" integer, "p_motivo" "text", "p_nota" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_repuesto_stock_aplicar"("p_item" "public"."repuestos_items", "p_con_signo" integer, "p_motivo" "text", "p_nota" "text") TO "service_role";
 
@@ -66922,6 +67896,11 @@ GRANT ALL ON FUNCTION "public"."_repuesto_stock_item"("p_item" "uuid") TO "servi
 
 REVOKE ALL ON FUNCTION "public"."_repuestos_abiertos_del_origen"("p_origen" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."_repuestos_abiertos_del_origen"("p_origen" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."_repuestos_cotizador_ayuda_json"("p_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."_repuestos_cotizador_ayuda_json"("p_id" "uuid") TO "service_role";
 
 
 
@@ -68162,6 +69141,12 @@ GRANT ALL ON FUNCTION "public"."contenedores_listar"("p_origen" "uuid", "p_desde
 
 
 
+REVOKE ALL ON FUNCTION "public"."contenedores_para_el_item"("p_repuesto" "uuid", "p_prefijo" "text", "p_tope" integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."contenedores_para_el_item"("p_repuesto" "uuid", "p_prefijo" "text", "p_tope" integer) TO "service_role";
+GRANT ALL ON FUNCTION "public"."contenedores_para_el_item"("p_repuesto" "uuid", "p_prefijo" "text", "p_tope" integer) TO "authenticated";
+
+
+
 REVOKE ALL ON FUNCTION "public"."cotizacion_adjuntar"("p_cotizacion" "uuid", "p_ruta" "text", "p_nombre" "text", "p_mime" "text", "p_bytes" integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."cotizacion_adjuntar"("p_cotizacion" "uuid", "p_ruta" "text", "p_nombre" "text", "p_mime" "text", "p_bytes" integer) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."cotizacion_adjuntar"("p_cotizacion" "uuid", "p_ruta" "text", "p_nombre" "text", "p_mime" "text", "p_bytes" integer) TO "service_role";
@@ -68507,6 +69492,12 @@ GRANT ALL ON FUNCTION "public"."declaracion_leer"("p_id" "uuid") TO "service_rol
 
 REVOKE ALL ON FUNCTION "public"."declaracion_vehiculo_proteger"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."declaracion_vehiculo_proteger"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."declaracion_vehiculos_para_elegir"("p_declaracion" "uuid", "p_origen" "uuid", "p_buscar" "text", "p_solo_sin_declaracion" boolean, "p_desde" timestamp with time zone, "p_id" "uuid", "p_tope" integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."declaracion_vehiculos_para_elegir"("p_declaracion" "uuid", "p_origen" "uuid", "p_buscar" "text", "p_solo_sin_declaracion" boolean, "p_desde" timestamp with time zone, "p_id" "uuid", "p_tope" integer) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."declaracion_vehiculos_para_elegir"("p_declaracion" "uuid", "p_origen" "uuid", "p_buscar" "text", "p_solo_sin_declaracion" boolean, "p_desde" timestamp with time zone, "p_id" "uuid", "p_tope" integer) TO "service_role";
 
 
 
@@ -70568,6 +71559,12 @@ GRANT ALL ON FUNCTION "public"."repuesto_item_eliminar"("p_item" "uuid", "p_actu
 
 
 
+REVOKE ALL ON FUNCTION "public"."repuesto_proyecto_ap_guardar"("p_proyecto" "uuid", "p_ap_vence_el" "date", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."repuesto_proyecto_ap_guardar"("p_proyecto" "uuid", "p_ap_vence_el" "date", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
+GRANT ALL ON FUNCTION "public"."repuesto_proyecto_ap_guardar"("p_proyecto" "uuid", "p_ap_vence_el" "date", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
+
+
+
 REVOKE ALL ON FUNCTION "public"."repuesto_proyecto_cerrar"("p_proyecto" "uuid", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."repuesto_proyecto_cerrar"("p_proyecto" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."repuesto_proyecto_cerrar"("p_proyecto" "uuid", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
@@ -70644,6 +71641,18 @@ GRANT ALL ON FUNCTION "public"."repuestos_cotizacion_guardar"("p_id" "uuid", "p_
 
 
 
+REVOKE ALL ON FUNCTION "public"."repuestos_cotizador_ayuda_guardar"("p_id" "uuid", "p_moneda" "text", "p_titulo" "text", "p_activa" boolean, "p_filas" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."repuestos_cotizador_ayuda_guardar"("p_id" "uuid", "p_moneda" "text", "p_titulo" "text", "p_activa" boolean, "p_filas" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."repuestos_cotizador_ayuda_guardar"("p_id" "uuid", "p_moneda" "text", "p_titulo" "text", "p_activa" boolean, "p_filas" "jsonb", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."repuestos_cotizador_ayuda_mover"("p_id" "uuid", "p_hacia" "text", "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."repuestos_cotizador_ayuda_mover"("p_id" "uuid", "p_hacia" "text", "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."repuestos_cotizador_ayuda_mover"("p_id" "uuid", "p_hacia" "text", "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."repuestos_flujos_visibles"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."repuestos_flujos_visibles"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."repuestos_flujos_visibles"() TO "service_role";
@@ -70670,9 +71679,21 @@ GRANT ALL ON FUNCTION "public"."repuestos_item_escritura"() TO "service_role";
 
 
 
+REVOKE ALL ON FUNCTION "public"."repuestos_items_del_proyecto"("p_proyecto" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."repuestos_items_del_proyecto"("p_proyecto" "uuid") TO "service_role";
+GRANT ALL ON FUNCTION "public"."repuestos_items_del_proyecto"("p_proyecto" "uuid") TO "authenticated";
+
+
+
 REVOKE ALL ON FUNCTION "public"."repuestos_pendientes_de_vehiculo"("p_vehiculo" "uuid", "p_tope" integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."repuestos_pendientes_de_vehiculo"("p_vehiculo" "uuid", "p_tope" integer) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."repuestos_pendientes_de_vehiculo"("p_vehiculo" "uuid", "p_tope" integer) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."repuestos_proveedores_de_items"("p_items" "uuid"[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."repuestos_proveedores_de_items"("p_items" "uuid"[]) TO "service_role";
+GRANT ALL ON FUNCTION "public"."repuestos_proveedores_de_items"("p_items" "uuid"[]) TO "authenticated";
 
 
 
@@ -70682,15 +71703,15 @@ GRANT ALL ON FUNCTION "public"."repuestos_proyecto_margen"("p_proyecto" "uuid") 
 
 
 
-REVOKE ALL ON FUNCTION "public"."repuestos_proyectos_listar"("p_cursor" bigint, "p_tamano" integer, "p_q" "text", "p_estado" "text", "p_flujo" "uuid") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."repuestos_proyectos_listar"("p_cursor" bigint, "p_tamano" integer, "p_q" "text", "p_estado" "text", "p_flujo" "uuid") TO "authenticated";
-GRANT ALL ON FUNCTION "public"."repuestos_proyectos_listar"("p_cursor" bigint, "p_tamano" integer, "p_q" "text", "p_estado" "text", "p_flujo" "uuid") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."repuestos_proyectos_listar"("p_cursor" bigint, "p_tamano" integer, "p_q" "text", "p_estado" "text", "p_flujo" "uuid", "p_orden" "text", "p_cursor_ap" "date") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."repuestos_proyectos_listar"("p_cursor" bigint, "p_tamano" integer, "p_q" "text", "p_estado" "text", "p_flujo" "uuid", "p_orden" "text", "p_cursor_ap" "date") TO "service_role";
+GRANT ALL ON FUNCTION "public"."repuestos_proyectos_listar"("p_cursor" bigint, "p_tamano" integer, "p_q" "text", "p_estado" "text", "p_flujo" "uuid", "p_orden" "text", "p_cursor_ap" "date") TO "authenticated";
 
 
 
-REVOKE ALL ON FUNCTION "public"."repuestos_stock_listar"("p_flujo" "uuid", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_tamano" integer) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."repuestos_stock_listar"("p_flujo" "uuid", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_tamano" integer) TO "authenticated";
-GRANT ALL ON FUNCTION "public"."repuestos_stock_listar"("p_flujo" "uuid", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_tamano" integer) TO "service_role";
+REVOKE ALL ON FUNCTION "public"."repuestos_stock_listar"("p_flujo" "uuid", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_tamano" integer, "p_fase" "uuid", "p_antes_de" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."repuestos_stock_listar"("p_flujo" "uuid", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_tamano" integer, "p_fase" "uuid", "p_antes_de" timestamp with time zone) TO "service_role";
+GRANT ALL ON FUNCTION "public"."repuestos_stock_listar"("p_flujo" "uuid", "p_cursor_en" timestamp with time zone, "p_cursor_id" "uuid", "p_tamano" integer, "p_fase" "uuid", "p_antes_de" timestamp with time zone) TO "authenticated";
 
 
 
@@ -71170,6 +72191,12 @@ GRANT ALL ON FUNCTION "public"."transporte_leer"("p_vehiculo" "uuid") TO "servic
 REVOKE ALL ON FUNCTION "public"."transporte_quitar"("p_tipo" "text", "p_unidades" "jsonb") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."transporte_quitar"("p_tipo" "text", "p_unidades" "jsonb") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."transporte_quitar"("p_tipo" "text", "p_unidades" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."transporte_seguir_al_vehiculo"("p_repuesto" "uuid", "p_sigue" boolean, "p_actualizado_en_esperado" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."transporte_seguir_al_vehiculo"("p_repuesto" "uuid", "p_sigue" boolean, "p_actualizado_en_esperado" timestamp with time zone) TO "service_role";
+GRANT ALL ON FUNCTION "public"."transporte_seguir_al_vehiculo"("p_repuesto" "uuid", "p_sigue" boolean, "p_actualizado_en_esperado" timestamp with time zone) TO "authenticated";
 
 
 
@@ -72149,6 +73176,16 @@ GRANT UPDATE("orden") ON TABLE "public"."repuestos_catalogos" TO "authenticated"
 
 GRANT USAGE ON SEQUENCE "public"."repuestos_cotizaciones_numero_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."repuestos_cotizaciones_numero_seq" TO "service_role";
+
+
+
+GRANT ALL ON TABLE "public"."repuestos_cotizador_ayudas" TO "service_role";
+GRANT SELECT ON TABLE "public"."repuestos_cotizador_ayudas" TO "authenticated";
+
+
+
+GRANT ALL ON TABLE "public"."repuestos_cotizador_ayudas_filas" TO "service_role";
+GRANT SELECT ON TABLE "public"."repuestos_cotizador_ayudas_filas" TO "authenticated";
 
 
 
