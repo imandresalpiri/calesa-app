@@ -24,7 +24,6 @@ Abierto: `docs/PENDIENTES.md`.
 - `entities/cotizador/destino-de-la-cifra.ts`: la celda de una cifra de la ayuda (en Caja, sólo una del snapshot).
 - `entities/cotizador/hoja-editable.ts`: lo de una `XCell` pasa a texto exacto (`montoDeCelda`); `pedidoDeGuardar` nunca manda totales ni sugerencias (↺ =
   `null`); el error de una línea llega a su celda por `details` + `hint`.
-- `entities/compras/margen.ts`: sin aritmética de dinero (cuenta la base); margen nulo si hay ítems sin precio aunque llegue un número.
 - `infra/items/guardar.ts`: una celda es un `update` por columna versionado (`.eq('actualizado_en', …)`): cero filas nunca es éxito; `colaPorClave` pone
   en fila las celdas de un ítem.
 - «Estado del ítem»: «Paso» (`logistica`) y «Cotización al cliente» (`cotizador`) los une `src/app`; sin clave no lee cotizaciones (vacío no es «Por cotizar»).
@@ -53,18 +52,19 @@ Abierto: `docs/PENDIENTES.md`.
 - Imágenes: **tope 8 por ítem** (`repuestos_imagen_integridad`), insert y delete sólo de un ítem vivo de un proyecto abierto. La app **no borra objetos**
   (`repuestos_imagen_encolar` por refcount; Storage sin policy de borrar); subir pasa por `puede_objeto_de_repuesto`.
 - Un valor de catálogo en uso no se borra: se desactiva. Bajo `repuestos.configurar` se actualiza sólo `nombre`, `activo` y `orden`.
-- El cliente de un proyecto lo valida el trigger `lead_visible_al_escribir`; la cabecera manda el lead, nunca el teléfono (`clienteDeLaCabecera`).
-  Con el proyecto abierto y `repuestos.cliente.ver` llega por trabajo: sólo `id` y `nombre`, recortados en `src/app`; en la lista, `repuestos_proyectos_listar()`.
+- El cliente de un proyecto lo valida el trigger `lead_visible_al_escribir`. La cabecera manda el lead y dice su teléfono como su ficha (`clienteDeLaCabecera`): el de
+  `leads_vista` (enmascarado fuera de la cartera) o, con el proyecto abierto y `repuestos.cliente.ver`, el de la ficha por trabajo (id, nombre y teléfono, recortados
+  en `src/app`); nunca un `select` a `leads`. Sin lead, lo escrito (`cliente_telefono`); sin acceso, «Cliente que no puedes ver» sin dato alguno. En la lista, `repuestos_proyectos_listar()`.
 - **El stock se mueve sólo por RPC** (`repuesto_stock_mover|reasignar`, ítem `for update`, `PT409` si cambió): nunca negativo; `sobrante`
   no pasa de la cantidad; `en_stock_desde` lo fija y limpia la base (con stock, el ítem no cuenta para la espera); el destino cerrado no recibe.
   Va `p_unidades` (`p_cantidad` es tamaño en `escala.sql`).
 - **Las compras se escriben sólo por RPC** (`repuesto_compra_guardar`, idempotente por id). `monto_base` y el tipo de cambio los pone la base (el por
   defecto vigente) y se congelan; mandarlos da 22023. Proyecto cerrado: 23514.
-- **El margen** (`repuestos_proyecto_margen`) lo calcula la base por moneda; un ítem vivo sin precio o moneda la vuelve nula en todas.
+- **El margen** (`repuestos_proyecto_margen`) lo calcula la base por moneda (`entities/compras/margen.ts` no suma); un ítem vivo sin precio o moneda la vuelve nula.
 - Un pago de proyecto no lleva lead (22023, hint `lead_id`); `pago_anular|eliminar` no quitan el último si un ítem vivo está en una fase con
   `proyecto.pago_cliente`.
 - Costos (Pagos, Compras, «Proveedor», hito de pago): `puede(permisos, 'repuestos.costos.ver')`, nunca el rol; sin él no se leen.
-  «Cotizaciones» pide `repuestos.cotizar`. Cada botón del siguiente pide la clave de la base.
+  «Cotizaciones» pide `repuestos.cotizar`; su lista trae repuestos por bloque y creador en la misma lectura (`entities/cotizador/lista-del-proyecto.ts`). Cada botón del siguiente pide la clave de la base.
 - Ningún nombre de fase arma los pasos: un hito sale de `CLAVES_DE_HITO` y va antes de la primera fase activa que lo pide.
 - `repuestos_cotizador_config` es append-only (vigente = id más alto); una cotización congela `config_snapshot`. Tramos y cajas se desactivan, no se borran;
   dos tramos activos de una moneda no se cruzan (`trg_tramo_sin_solape`, 23P01). Decimales como texto canónico (`decimalCanonico`; «2.000» es 2000 en es-BO).

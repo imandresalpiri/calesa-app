@@ -1,40 +1,36 @@
 import type { ReactNode } from 'react'
-import type { ClienteDeLaCabecera } from '../../../entities/proyectos/cliente-de-la-cabecera'
+import type { ClienteDeLaCabecera as Cliente } from '../../../entities/proyectos/cliente-de-la-cabecera'
 import type { ProyectoDetallado } from '../../../entities/proyectos/detalle'
 import type { EstadoDelProyecto as Estado } from '../../../entities/proyectos/estado'
-import { BotonDeCierre } from './boton-de-cierre'
-import { BotonDeEliminarProyecto } from './boton-de-eliminar-proyecto'
-import { ClienteDelProyecto } from './cliente-del-proyecto'
+import { AccionesDelProyecto } from './acciones-del-proyecto'
+import { ClienteDeLaCabecera } from './cliente-de-la-cabecera'
 import { EstadoDelProyecto } from './estado-del-proyecto'
+import { LineaDelAp } from './fechas-del-proyecto'
+import { MarcoDeLaCabecera } from './marco-de-la-cabecera'
 import { ProyectoExterno } from './vehiculo-de-la-cabecera'
 
 type Props = {
   proyecto: ProyectoDetallado
-  // El vehículo de un proyecto con vehículo, ya compuesto por `src/app` (`repuestos` no importa `vehiculos`): el bloque de `vehiculos`, «Vehículo que no puedes ver»
-  // o su error con «Reintentar», en su propio `<Suspense>`. Un proyecto externo no lo usa: la cabecera dice sola «Proyecto externo · sin vehículo».
+  // El vehículo de un proyecto con vehículo, ya compuesto por `src/app` (`repuestos` no importa `vehiculos`): el bloque de `vehiculos` con las líneas del proyecto, «Vehículo que no
+  // puedes ver» o su error con «Reintentar», en su propio `<Suspense>`. Un proyecto externo no lo usa: la cabecera dice sola «Proyecto externo · sin vehículo».
   vehiculo?: ReactNode
   // El cliente ya resuelto por la página (`clienteDeLaCabecera`): el lead, oculto, el nombre escrito o ninguno.
-  cliente: ClienteDeLaCabecera
+  cliente: Cliente
   estado: Estado
   puedeEditar: boolean
   // La hoja no tiene ítems vivos: sólo así se ofrece eliminar el proyecto (8.09-4).
   sinItems?: boolean
+  // El vencimiento AP, con la versión del proyecto con que se leyó, y el día de hoy en la empresa (`AAAA-MM-DD`).
+  apVenceEl: string | null
+  apActualizadoEn: string
+  hoy: string
   // Lo que va debajo de la cabecera (las pestañas o la hoja).
   children?: ReactNode
 }
 
-function Dato({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-(length:--text-xs) text-(--color-ink-soft)">{etiqueta}</dt>
-      <dd className="[overflow-wrap:anywhere]">{children}</dd>
-    </div>
-  )
-}
-
-// La cabecera de `/repuestos/[id]` (8.09-2, C5): el número y el estado derivado; debajo, el vehículo en un recuadro (lo primero que se busca: de qué vehículo es) o el
-// proyecto externo; luego el cliente y las notas; con `repuestos.editar`, cerrar o reabrir (y eliminar, si la hoja no tiene ítems). En el celular se apila y el botón
-// ocupa el ancho.
+// La cabecera de `/repuestos/[id]` (`docs/UX.md` › «Cabecera»): una tarjeta a todo el ancho. Arriba a la derecha, el número del proyecto, su estado y, con
+// `repuestos.editar`, el «⋯» (vencimiento AP, cerrar o reabrir, eliminar); debajo, el cliente —el protagonista— y el vehículo, cada uno entero un enlace a su ficha cuando quien
+// mira la ve. Las notas del proyecto, si las hay, debajo de la tarjeta.
 export function CabeceraDeProyecto({
   proyecto,
   vehiculo,
@@ -42,53 +38,52 @@ export function CabeceraDeProyecto({
   estado,
   puedeEditar,
   sinItems = false,
+  apVenceEl,
+  apActualizadoEn,
+  hoy,
   children,
 }: Props) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="grid min-w-0 flex-1 gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-(length:--text-xl) font-semibold tabular-nums">
-              Proyecto #{proyecto.numero}
-            </h1>
-            <EstadoDelProyecto estado={estado} />
-          </div>
-          <section
-            aria-label="Vehículo"
-            className="max-w-xl min-w-0 rounded-(--radius-card) border border-(--color-line) p-3"
-          >
-            {proyecto.vehiculoId === null ? (
-              <ProyectoExterno etiqueta={proyecto.vehiculoEtiqueta} vin={proyecto.vin} />
+      <div className="grid min-w-0 gap-2">
+        <MarcoDeLaCabecera
+          superior={
+            <>
+              <h1 className="text-(length:--text-base) font-semibold tabular-nums">
+                Proyecto #{proyecto.numero}
+              </h1>
+              <EstadoDelProyecto estado={estado} />
+              {puedeEditar ? (
+                <AccionesDelProyecto
+                  id={proyecto.id}
+                  numero={proyecto.numero}
+                  actualizadoEn={proyecto.actualizadoEn}
+                  cerrado={proyecto.cerradoEn !== null}
+                  sinItems={sinItems}
+                  apVenceEl={apVenceEl}
+                  apActualizadoEn={apActualizadoEn}
+                />
+              ) : null}
+            </>
+          }
+          cliente={<ClienteDeLaCabecera cliente={cliente} />}
+          vehiculo={
+            proyecto.vehiculoId === null ? (
+              <ProyectoExterno etiqueta={proyecto.vehiculoEtiqueta} vin={proyecto.vin}>
+                <LineaDelAp apVenceEl={apVenceEl} hoy={hoy} />
+              </ProyectoExterno>
             ) : (
               vehiculo
-            )}
-          </section>
-          <dl className="grid gap-x-8 gap-y-2 text-(length:--text-sm) sm:grid-cols-2">
-            <Dato etiqueta="Cliente">
-              <ClienteDelProyecto cliente={cliente} />
-            </Dato>
-            {proyecto.notas ? <Dato etiqueta="Notas">{proyecto.notas}</Dato> : null}
-          </dl>
-        </div>
-        {puedeEditar ? (
-          <div className="flex flex-col gap-2 sm:flex-row">
-            {sinItems ? (
-              <BotonDeEliminarProyecto
-                id={proyecto.id}
-                numero={proyecto.numero}
-                actualizadoEn={proyecto.actualizadoEn}
-              />
-            ) : null}
-            <BotonDeCierre
-              id={proyecto.id}
-              numero={proyecto.numero}
-              actualizadoEn={proyecto.actualizadoEn}
-              cerrado={proyecto.cerradoEn !== null}
-            />
-          </div>
+            )
+          }
+        />
+        {proyecto.notas ? (
+          <p className="px-2 text-(length:--text-sm) [overflow-wrap:anywhere] text-(--color-ink-soft)">
+            <span className="font-medium text-(--color-ink)">Notas: </span>
+            {proyecto.notas}
+          </p>
         ) : null}
-      </header>
+      </div>
       {children}
     </div>
   )

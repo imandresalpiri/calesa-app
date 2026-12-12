@@ -14,7 +14,13 @@ import { crearVehiculoDePrueba } from './soporte/cotizar-guardada'
 import { faseDeRepuestosDe } from './soporte/flujo-de-repuestos'
 import { fotos } from './soporte/fotos'
 import { borrarOrigenes, crearOrigenDePrueba } from './soporte/origenes'
-import { abrirItem, accionDelItem, agregarItems, tarjetaDe } from './soporte/repuestos-tarjetas'
+import {
+  abrirItem,
+  accionDelItem,
+  accionDelProyecto,
+  agregarItems,
+  tarjetaDe,
+} from './soporte/repuestos-tarjetas'
 import { literal, sql } from './soporte/sql'
 import { borrarVehiculosDe } from './soporte/vehiculos'
 
@@ -143,7 +149,7 @@ test('cerrar el proyecto deja la hoja de lectura, reabrir la devuelve y un ítem
 }) => {
   await entrar(page, duena, { fresco: true })
   await page.goto(`/repuestos/${proyecto}`)
-  await page.getByRole('button', { name: 'Cerrar proyecto' }).click()
+  await accionDelProyecto(page, 'Cerrar proyecto')
   await expect(
     page.getByText('El proyecto está cerrado: reábrelo para editar los ítems.'),
   ).toBeVisible()
@@ -154,7 +160,7 @@ test('cerrar el proyecto deja la hoja de lectura, reabrir la devuelve y un ítem
   await page.keyboard.press('Escape')
   await expect(cerrada).toBeHidden()
 
-  await page.getByRole('button', { name: 'Reabrir proyecto' }).click()
+  await accionDelProyecto(page, 'Reabrir proyecto')
   const abierta = await abrirItem(page, FARO)
   await expect(abierta.getByRole('button', { name: 'Editar Qué es' })).toBeVisible()
   await page.keyboard.press('Escape')
@@ -175,7 +181,7 @@ test('quien sólo ve repuestos ve la hoja sin celdas editables, sin fila nueva y
   await page.goto(`/repuestos/${proyecto}`)
   await expect(tarjetaDe(page, FARO)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Agregar ítem', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Cerrar proyecto' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Más acciones de Proyecto #\d+$/ })).toHaveCount(0)
   const drawer = await abrirItem(page, FARO)
   await expect(drawer.getByRole('button', { name: /^Editar / })).toHaveCount(0)
   await expect(drawer.locator('[data-xcell]')).toHaveCount(0)

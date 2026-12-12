@@ -22,11 +22,16 @@ import {
   type PanelDelPaso,
   type ProyectoDetallado,
 } from '@/modules/repuestos'
-import { CabeceraDeProyecto } from '@/modules/repuestos/pantallas/proyectos-detalle'
+import {
+  CabeceraDeProyecto,
+  LineaDeLlegada,
+  LineaDelAp,
+} from '@/modules/repuestos/pantallas/proyectos-detalle'
 import { PagosDelProyectoDiferido } from '@/modules/logistica/pantallas/dinero-proyecto'
-import { leerMonedasYTiposCambio } from '@/modules/empresa'
+import { leerAjustes, leerMonedasYTiposCambio } from '@/modules/empresa'
 import { leerVehiculo } from '@/modules/vehiculos'
 import { datosO } from '@/shared/lib/errores'
+import { ZONA_POR_DEFECTO, diaEnZona } from '@/shared/lib/fechas'
 import type { Permisos } from '@/shared/lib/permisos'
 import { RUTAS, unParametro } from '@/shared/lib/rutas'
 import { buttonVariants } from '@/shared/ui/button'
@@ -39,13 +44,17 @@ import { CargandoUnProyectoCuerpo } from './loading'
 import { CLAVE_DEL_PANEL_DEL_PASO, panelAbiertoDe, panelesDisponibles } from './paneles'
 import { SeccionDeCompras } from './seccion-compras'
 import { SeccionDeCotizaciones } from './seccion-cotizaciones'
-import { EsqueletoDelVehiculo, VehiculoDelProyecto } from './vehiculo-del-proyecto'
+import {
+  EsqueletoDelVehiculo,
+  VehiculoDelProyecto,
+  type LineasDelVehiculo,
+} from './vehiculo-del-proyecto'
 import { EsqueletoDeLaTarjetaDelItem, VehiculoYClienteDelItem } from './vehiculo-y-cliente-del-item'
 import { SiSeVeEnElLive } from '../../_live/guarda'
 
 export const metadata: Metadata = { title: 'Proyecto de repuestos' }
 
-// Un proyecto de repuestos (`docs/UX.md` › «Repuestos»): su cabecera (con el vehículo, que llega en su propio `<Suspense>`), la barra de progreso (las fases del flujo del proyecto y sus hitos), las pestañas
+// Un proyecto de repuestos (`docs/UX.md` › «Repuestos»): su cabecera (el cliente y el vehículo, que llega en su propio `<Suspense>`), la barra de progreso (las fases del flujo del proyecto y sus hitos), las pestañas
 // fijas Ítems · Cotizaciones · Pagos · Compras (`?pestana=items|cotizaciones|pagos|compras`, cada una con su permiso; por defecto Ítems = la hoja, con el botón del siguiente en cada fila). Lo que
 // no existe, está eliminado o quien mira no ve se dicen igual (D49), con un enlace al listado.
 export default function PaginaDeUnProyecto({ params, searchParams }: PageProps<'/repuestos/[id]'>) {
@@ -85,6 +94,7 @@ async function leerLoDelProyecto(proyecto: ProyectoDetallado, permisos: Permisos
     puede(permisos, 'repuestos.costos.ver')
       ? hayPagoDelCliente(proyecto.id).then((r) => (r.ok ? r.data : null))
       : Promise.resolve(null),
+    leerAjustes().then((r) => (r.ok ? r.data.ajustes.zonaHoraria : ZONA_POR_DEFECTO)),
   ])
 }
 
@@ -108,14 +118,19 @@ async function Proyecto({
     return <NoDisponible />
   }
   const vehiculoLeido = proyecto.vehiculoId === null ? null : leerVehiculo(proyecto.vehiculoId)
-  const vehiculo = vehiculoDeLaCabecera(vehiculoLeido)
-  const [hoja, catalogos, monedas, cliente, lectura, pago] = await leerLoDelProyecto(
+  const [hoja, catalogos, monedas, cliente, lectura, pago, zona] = await leerLoDelProyecto(
     proyecto,
     sesion.permisos,
   )
   if (hoja === null) {
     return <NoDisponible />
   }
+  // El día de hoy en la empresa: de él cuenta el vencimiento AP sus días, en el servidor y no en el reloj del navegador.
+  const hoy = diaEnZona(new Date().toISOString(), { zona })
+  const vehiculo = vehiculoDeLaCabecera(vehiculoLeido, {
+    llegada: <LineaDeLlegada llegada={hoja.llegadaDelVehiculo} />,
+    ap: <LineaDelAp apVenceEl={hoja.apVenceEl} hoy={hoy} />,
+  })
   const permisos = sesion.permisos
   const cerrado = proyecto.cerradoEn !== null
   const activas = monedas.monedas.filter((m) => m.activa)
@@ -128,6 +143,9 @@ async function Proyecto({
       estado={estadoDelProyecto({ cerradoEn: proyecto.cerradoEn, ...cuentasDeLaHoja(hoja.filas) })}
       puedeEditar={puede(permisos, 'repuestos.editar')}
       sinItems={hoja.filas.length === 0}
+      apVenceEl={hoja.apVenceEl}
+      apActualizadoEn={hoja.proyectoActualizadoEn}
+      hoy={hoy}
     >
       <RegistrarVisto modulo="repuestos" tipo="proyecto_repuestos" id={proyecto.id} />
       <HojaDelProyecto
@@ -143,20 +161,13 @@ async function Proyecto({
         disponibles={disponibles}
         titulos={TITULO_DEL_PANEL}
         numero={proyecto.numero}
-        panelDelServidor={
-          abierto === null
-            ? null
-            : {
-                panel: abierto,
-                contenido: contenidoDelPanel(abierto, {
-                  proyectoId: proyecto.id,
-                  hoja,
-                  monedas: activas,
-                  permisos,
-                  cerrado,
-                }),
-              }
-        }
+        panelDelServidor={panelDelServidor(abierto, {
+          proyectoId: proyecto.id,
+          hoja,
+          monedas: activas,
+          permisos,
+          cerrado,
+        })}
         puede={puedeEnLaHoja(permisos)}
         flujo={flujoPorConfigurar(permisos, proyecto.flujo)}
         seccionesDelItem={seccionesDelItem(
@@ -208,12 +219,16 @@ function tarjetaDelProyecto(
   )
 }
 
-// El vehículo de la cabecera: su lectura empieza aquí, antes de esperar lo demás (va en paralelo), y la espera su `<Suspense>`. Un proyecto externo no lo lee.
-function vehiculoDeLaCabecera(leido: ReturnType<typeof leerVehiculo> | null): ReactNode {
+// El vehículo de la cabecera: su lectura empezó antes de esperar lo demás (va en paralelo) y la espera su `<Suspense>`. Un proyecto externo no lo lee. `lineas`: lo que el proyecto dice
+// debajo del VIN (cuándo llega el vehículo, cuándo vence el AP), que ya llegó con la hoja.
+function vehiculoDeLaCabecera(
+  leido: ReturnType<typeof leerVehiculo> | null,
+  lineas: LineasDelVehiculo,
+): ReactNode {
   if (leido === null) return null
   return (
     <Suspense fallback={<EsqueletoDelVehiculo />}>
-      <VehiculoDelProyecto leido={leido} />
+      <VehiculoDelProyecto leido={leido} lineas={lineas} />
     </Suspense>
   )
 }
@@ -233,6 +248,11 @@ type DatosDelPanel = {
   monedas: { codigo: string; nombre: string }[]
   permisos: Permisos
   cerrado: boolean
+}
+
+// La pestaña abierta (la que no es Ítems) con lo que dibuja; nulo con la hoja sola.
+function panelDelServidor(abierto: PanelDelPaso | null, datos: DatosDelPanel) {
+  return abierto === null ? null : { panel: abierto, contenido: contenidoDelPanel(abierto, datos) }
 }
 
 // Lo que dibuja la pestaña abierta (la que no es Ítems). Compras y cotizaciones se leen recién al abrirse (`escala.md` › «Carga del cliente»); los pagos los lee el navegador.

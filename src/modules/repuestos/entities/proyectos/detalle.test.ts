@@ -10,6 +10,7 @@ const fila = {
   vin: null,
   lead_id: null,
   cliente_nombre: 'Rosa',
+  cliente_telefono: '70011002',
   notas: null,
   cerrado_en: null,
   actualizado_en: '2026-11-12T10:00:00+00:00',
@@ -26,6 +27,7 @@ describe('proyectoDetalladoDesde', () => {
       vin: null,
       leadId: null,
       clienteNombre: 'Rosa',
+      clienteTelefono: '70011002',
       notas: null,
       cerradoEn: null,
       actualizadoEn: '2026-11-12T10:00:00+00:00',
@@ -42,8 +44,9 @@ describe('proyectoDetalladoDesde', () => {
     const lead = '00000000-0000-4000-8000-000000000009'
     expect(proyectoDetalladoDesde({ ...fila, lead_id: lead })?.leadId).toBe(lead)
   })
-  it('nunca pide el teléfono escrito a mano', () => {
-    expect(COLUMNAS_DE_PROYECTO).not.toMatch(/telefono/)
+  it('pide el teléfono escrito del proyecto (el del lead no sale de aquí)', () => {
+    expect(COLUMNAS_DE_PROYECTO).toMatch(/cliente_telefono/)
+    expect(COLUMNAS_DE_PROYECTO).not.toMatch(/telefono_principal/)
   })
   it('una fila de otra forma es nula', () => {
     expect(proyectoDetalladoDesde({ ...fila, numero: 'doce' })).toBeNull()

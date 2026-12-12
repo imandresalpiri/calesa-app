@@ -6,7 +6,7 @@ import {
 } from '../nucleo/flujo'
 
 // Un proyecto de repuestos para su pantalla `/repuestos/[id]` (8.09-2, C1). Puro: `infra/proyectos/leer.ts` lo arma. Trae el id del lead del cliente (la página lo lee
-// aparte, con `leads.ver`, para la cabecera) y nunca el teléfono escrito a mano.
+// aparte, con `leads.ver`, para la cabecera) y el nombre y teléfono escritos a mano, que sólo cuentan sin lead.
 export type ProyectoDetallado = {
   id: string
   numero: number
@@ -17,6 +17,7 @@ export type ProyectoDetallado = {
   // El cliente: el lead (sólo su id; nulo en un proyecto sin lead) o, en los viejos, el nombre escrito a mano.
   leadId: string | null
   clienteNombre: string | null
+  clienteTelefono: string | null
   notas: string | null
   // ISO; nulo = abierto.
   cerradoEn: string | null
@@ -27,7 +28,7 @@ export type ProyectoDetallado = {
 }
 
 export const COLUMNAS_DE_PROYECTO =
-  `id, numero, vehiculo_id, vehiculo_etiqueta, vin, lead_id, cliente_nombre, notas, cerrado_en, actualizado_en, ${COLUMNAS_DEL_FLUJO_DEL_PROYECTO}` as const
+  `id, numero, vehiculo_id, vehiculo_etiqueta, vin, lead_id, cliente_nombre, cliente_telefono, notas, cerrado_en, actualizado_en, ${COLUMNAS_DEL_FLUJO_DEL_PROYECTO}` as const
 
 const esquemaDeProyecto = z.object({
   id: z.guid(),
@@ -37,6 +38,7 @@ const esquemaDeProyecto = z.object({
   vin: z.string().nullable(),
   lead_id: z.guid().nullable(),
   cliente_nombre: z.string().nullable(),
+  cliente_telefono: z.string().nullable(),
   notas: z.string().nullable(),
   cerrado_en: z.string().nullable(),
   actualizado_en: z.string(),
@@ -58,6 +60,7 @@ export function proyectoDetalladoDesde(dato: unknown): ProyectoDetallado | null 
     vin: p.vin,
     leadId: p.lead_id,
     clienteNombre: p.cliente_nombre,
+    clienteTelefono: p.cliente_telefono,
     notas: p.notas,
     cerradoEn: p.cerrado_en,
     actualizadoEn: p.actualizado_en,

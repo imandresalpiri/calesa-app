@@ -109,7 +109,8 @@ test('E2E repuestos: con la clave abre desde la cabecera y desde el ítem; sin e
   page,
   context,
 }) => {
-  const enlace = () => page.getByRole('link', { name: t.unidad.cliente, exact: true })
+  // El bloque del cliente es un solo enlace: su nombre accesible trae el nombre y el teléfono.
+  const enlace = () => page.getByRole('main').locator('a[data-cliente-del-proyecto]')
   await entrar(page, t.repuestos, { fresco: true })
   await page.goto(`/repuestos/${t.proyectoId}`)
   await enlace().click()

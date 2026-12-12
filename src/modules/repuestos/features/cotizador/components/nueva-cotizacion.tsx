@@ -39,7 +39,7 @@ function RechazoAlCrear({
 }) {
   if (!mensaje) return null
   return (
-    <div role="alert" className="grid justify-items-start gap-2">
+    <div role="alert" className="grid justify-items-end gap-2">
       <p className="text-(length:--text-sm) text-(--color-peligro-ink)">{mensaje}</p>
       {conEnlace ? (
         <Link
@@ -57,8 +57,9 @@ function monedaInicial(monedas: readonly MonedaParaCotizar[], monedaBase: string
   return monedas.some((m) => m.codigo === monedaBase) ? monedaBase : (monedas[0]?.codigo ?? '')
 }
 
-// La barra de «Nueva cotización» (8.12-3, C10, D31): la moneda (sólo si hay más de una activa; por omisión la base de la empresa) y el botón, en la misma
-// línea, sin modal. Un rechazo se dice abajo; si falta la configuración del cotizador y quien mira puede publicarla, con el enlace (D34).
+// La barra de «Nueva cotización» (8.12-3, C10, D31; T930), arriba a la derecha de la pestaña: la moneda (sólo si hay más de una activa; por omisión la base de la empresa)
+// y el botón principal, en la misma línea, sin modal. Con el proyecto cerrado no hay botón: dice por qué y qué hacer (reabrirlo). Un rechazo se dice abajo; si falta
+// la configuración del cotizador y quien mira puede publicarla, con el enlace (D34).
 export function NuevaCotizacion({ proyectoId, monedas, cerrado, puedeConfigurar }: Props) {
   const { monedaBase } = useRegional()
   const nueva = useNuevaCotizacion({
@@ -71,11 +72,21 @@ export function NuevaCotizacion({ proyectoId, monedas, cerrado, puedeConfigurar 
   const deLaMoneda = nueva.porCampo['moneda']
   const mensaje = nueva.aviso ?? sinConfiguracion ?? (conSelector ? undefined : deLaMoneda)
   const apagado = motivo !== null || nueva.enCurso
+  if (cerrado) {
+    return (
+      <p
+        id={ID_DEL_MOTIVO}
+        className="text-(length:--text-sm) text-(--color-ink-soft) sm:text-right"
+      >
+        {motivo}
+      </p>
+    )
+  }
   return (
-    <div className="grid gap-2">
-      <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
+    <div className="grid justify-items-end gap-2">
+      <div className="flex flex-wrap items-end justify-end gap-x-3 gap-y-2">
         {conSelector ? (
-          <div className="w-full max-w-60">
+          <div className="w-60 max-w-full">
             <CampoSeleccion
               nombre="cotizacion-moneda"
               etiqueta="Moneda"

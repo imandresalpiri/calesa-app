@@ -513,6 +513,9 @@ Qué se ve, en `docs/UX.md`; la base, en la ficha de `repuestos`.
 - **La ayuda de columna va en `title`:** un `Popover` arrastra Base UI en frío y el `popover` nativo falla en Safari.
 - **«Abiertos» ordena aun siendo el valor por defecto:** si no, «Ordenar» no haría nada.
 - **Sin la fase del vehículo, sin insignia:** «Sin fase» mentiría.
+- **La cabecera pone al cliente primero, con su teléfono:** quien trabaja un proyecto llama al cliente; el teléfono sale por el mismo camino y con la misma regla que su ficha (`leads_vista`, o la ficha por trabajo con `repuestos.cliente.ver` y el proyecto abierto), nunca de un `select` a `leads`. Fuera de la cartera sin esa clave, enmascarado; sin acceso, ni enlace ni número. El externo muestra lo que se escribió, porque lo escribió quien lo ve.
+- **La cabecera es una tarjeta de alto fijo y su esqueleto la reutiliza:** el mismo marco (`<MarcoDeLaCabecera>`) en ambos, así nada salta al llegar los datos. Cada línea es una (elipsis y `title`); en el celular el aviso del AP dice los días y la fecha entera queda en el `title`.
+- **«Vencimiento AP…» vive en el «⋯» de la cabecera, no en un campo de la página:** es un dato que se toca pocas veces; se escribe por RPC con la versión del proyecto y, con el proyecto cerrado, no se ofrece.
 - **Tras un pago se repide la página:** las actions de pagos no revalidan.
 - **Un archivo por pago y compra:** varios pedirían una tabla.
 - **«Agregar ítem» es un formulario corto, no una hoja:** «Agregar y seguir» conserva sólo lo común de la tanda. Sin aviso (taparía un campo en el celular; lo dice el contador) ni precio.
@@ -600,6 +603,7 @@ Niveles y e2e afectados: `.claude/rules/e2e.md`; CI: `docs/FLUJO.md`; demo, base
 - **Cuentas del e2e en paralelo:** la dueña primero y las demás a la vez; al borrar, ella al final (la base rechaza una asesora sola en empresa vacía).
 - **Una medición que siembra lo suyo vacía su tabla dentro de su transacción revertida.**
 - **`db:medir` y `db:medir:volumen` fuera del CI** (`FUERA_DE_CI`): un runner de 2 vCPU los vuelve inestables. Entrar pide runner dedicado y 5 corridas a ≤ 10 % de su mediana.
+- **La pestaña «Cotizaciones» del proyecto es sólo tarjetas, sin «Tabla | Tarjetas»:** con 50 como tope y pocos datos por cotización una tabla no suma nada y la preferencia pediría una migración. Los repuestos por bloque y quién creó cada una vienen en la misma lectura (embebidos `lineas` y `creador`, nunca una lectura por tarjeta); la aceptada, si no cabe en la página, en una segunda de una fila.
 - **`deno check` fuera del CI**: meter las funciones Deno en lint y typecheck pide una dependencia nueva.
 - **Una URL vieja como dato en un test de `shared` no es un enlace**: no prueba una redirección y se queda.
 - **`verificar.sh` pasa shellcheck a todo `.sh` que la rama toca**, también fuera de los dos globs del CI: si no, nadie lo revisaría.

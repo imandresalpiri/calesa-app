@@ -144,10 +144,9 @@ test('la cabecera dice de qué vehículo es: miniatura, título enlazado, VIN y 
     .getByRole('region', { name: 'Vehículo' })
     .locator('[data-vehiculo-del-proyecto]')
   await expect(bloque.locator('img')).toHaveAttribute('src', new RegExp(`/vehiculos/${vehiculo}/`))
-  await expect(bloque.getByRole('link', { name: titulo })).toHaveAttribute(
-    'href',
-    `/vehiculos/${vehiculo}`,
-  )
+  // Todo el bloque es el enlace a la ficha del vehículo.
+  await expect(bloque).toHaveAttribute('href', `/vehiculos/${vehiculo}`)
+  await expect(bloque).toContainText(titulo)
   await expect(bloque).toContainText(`VIN ${VIN} · Lote ${lote}`)
   await expect(bloque).toContainText(origen)
   await expect(bloque).toContainText(faseDelVehiculo)
@@ -241,7 +240,7 @@ test('un vehículo en la papelera se dice «Vehículo que no puedes ver», sin m
     await entrar(page, duena, { fresco: true })
     await page.goto(`/repuestos/${proyecto}`)
     const region = page.getByRole('region', { name: 'Vehículo' })
-    await expect(region).toHaveText('Vehículo que no puedes ver')
+    await expect(region).toContainText('Vehículo que no puedes ver')
     await expect(region.locator('img')).toHaveCount(0)
     await expect(fila(page, A)).toBeVisible()
   } finally {

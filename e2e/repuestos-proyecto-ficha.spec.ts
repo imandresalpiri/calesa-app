@@ -6,7 +6,7 @@ import {
   correoDePrueba,
   crearDuenaDePrueba,
 } from './soporte/base'
-import { agregarItems, tarjetaDe } from './soporte/repuestos-tarjetas'
+import { accionDelProyecto, agregarItems, tarjetaDe } from './soporte/repuestos-tarjetas'
 import { literal, sql } from './soporte/sql'
 
 // El proyecto de repuestos de un vehículo desde su ficha y eliminar un proyecto vacío. Sin proyecto, la cabecera de la ficha no lo enlaza; el panel «Nuevo
@@ -81,7 +81,7 @@ test('un proyecto sin ítems se elimina de una vez, «Deshacer» lo devuelve y c
   await expect(page).toHaveURL(/\/repuestos\/[0-9a-f-]{36}$/)
   const detalle = page.url()
 
-  await page.getByRole('button', { name: 'Eliminar proyecto' }).click()
+  await accionDelProyecto(page, 'Eliminar proyecto')
   await expect(page).toHaveURL(/\/repuestos$/)
   await expect(page.getByText(/^Proyecto #\d+ eliminado\.$/)).toBeVisible()
   // Una pantalla conserva su estado al volver: el listado de antes puede seguir en el DOM, oculto; lo que cuenta es que no se ve.
@@ -95,5 +95,7 @@ test('un proyecto sin ítems se elimina de una vez, «Deshacer» lo devuelve y c
   await agregarItems(page, [ITEM])
   await page.reload()
   await expect(tarjetaDe(page, ITEM)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Eliminar proyecto' })).toHaveCount(0)
+  await page.getByRole('button', { name: /^Más acciones de Proyecto #\d+$/ }).click()
+  await expect(page.getByRole('menuitem', { name: 'Cerrar proyecto' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Eliminar proyecto' })).toHaveCount(0)
 })

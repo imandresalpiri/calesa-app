@@ -200,6 +200,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **«Editar lead»** — `editar` de `accionesDeLead()`, `?panel=editar-lead`: el modal de «Nuevo lead» con lo guardado.
 - **Esquina de acciones** — `<EsquinaDeAcciones>`: el lugar del «⋯» en una tarjeta de la lista.
 - **Bloque (de una cotización de repuestos)** — «Importado» o «Local»: una tabla con su banda, sus columnas y «Total <bloque>» al pie.
+- **Cotización aceptada (del proyecto)** — `repartirLaLista()`: la única `aceptada` de un proyecto, a todo el ancho arriba de las demás en su pestaña «Cotizaciones» (`<TarjetaDeLaAceptada>`).
 - **Costo × factor** — `costoPorFactor()`: la columna del bloque «Importado» que muestra el costo por el factor del snapshot; sólo se ve, nunca se envía.
 - **Configuración usada** — la configuración del cálculo que congeló la cotización (`config_snapshot`), en una línea en la franja de la hoja; «Ver detalle» abre su modal.
 - **Franja de la hoja** — `<FranjaDeLaHoja>`: las notas y la configuración usada, bajo el TOTAL.
@@ -477,6 +478,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Tanda (de ítems)** — `textoDeLaTanda()`, `nombresDeLaTanda()`: los ítems que se agregan seguidos con «Agregar y seguir». No: «lote», «sesión».
 - **Filtros de los ítems** — `FiltroDeItems`: en el navegador y en la URL.
 - **Cliente (de un proyecto)** — `repuestos_proyectos.lead_id`: el lead al que se venden. No: «comprador».
+- **Llegada (del vehículo)** — `llegadaDelVehiculo`: el arribo de su transporte o, si aún no llegó, su ETA (`estimada`); lo dice la cabecera del proyecto de repuestos. No: «entrega».
 - **Hoja de una guardada** — `cotizacion_hoja_guardada()`: abre una guardada con SU versión, vigencia y cadena.
 - **Desactualizada** — PT409 `desactualizada`: la fórmula o un tipo de cambio cambió tras abrir. No es «vencida».
 - **Guardar sin vehículo / sin lead** — `cotizaciones.crear.sin_vehiculo`, `cotizaciones.crear.sin_lead` (por origen): preventa sin él;

@@ -13,8 +13,8 @@ import { expect, test, type Page } from './soporte/prueba'
 import { capturar } from './soporte/recorrido'
 import { literal, sql } from './soporte/sql'
 
-// El cliente de un proyecto de repuestos como lead (T35): la cabecera de `/repuestos/<id>` muestra el lead (enlazado, con sus números y «Fuera de tu cartera»), «Cliente que
-// no puedes ver» a quien no lo ve, y un proyecto viejo con cliente y teléfono escritos a mano se ve igual (sin el teléfono). En «Nuevo proyecto», «De un vehículo» trae el lead
+// El cliente de un proyecto de repuestos como lead (T35): la cabecera de `/repuestos/<id>` muestra el lead (enlazado, con su teléfono enmascarado y «Fuera de tu cartera»), «Cliente que
+// no puedes ver» a quien no lo ve, y un proyecto viejo con cliente y teléfono escritos a mano los muestra tal cual, sin enlace. En «Nuevo proyecto», «De un vehículo» trae el lead
 // vinculado al vehículo y «Nuevo lead» (el alta del shell) vuelve al formulario con lo escrito y el creado elegido. Lo que siembra lleva «E2E Con lead» y se limpia.
 test.describe.configure({ mode: 'serial' })
 
@@ -79,7 +79,7 @@ test.afterAll(async () => {
   await limpiarAlta(restaurar)
 })
 
-test('un proyecto viejo con cliente y teléfono escritos a mano se ve igual, sin el teléfono', async ({
+test('un proyecto viejo con cliente y teléfono escritos a mano los muestra tal cual, sin enlace', async ({
   page,
 }) => {
   const id = sql(`
@@ -95,7 +95,7 @@ test('un proyecto viejo con cliente y teléfono escritos a mano se ve igual, sin
   await expect(page.getByRole('heading', { name: /^Proyecto #\d+$/ })).toBeVisible()
   await expect(principal.getByText(CLIENTE_VIEJO, { exact: true })).toBeVisible()
   await expect(principal.getByRole('link', { name: CLIENTE_VIEJO })).toHaveCount(0)
-  await expect(page.locator('body')).not.toContainText(TELEFONO_VIEJO)
+  await expect(principal.locator('[data-telefono-del-cliente]')).toHaveText(TELEFONO_VIEJO)
 })
 
 test('la cabecera enlaza el lead de otra cartera con sus números; quien no ve leads ve «Cliente que no puedes ver»', async ({
@@ -112,7 +112,8 @@ test('la cabecera enlaza el lead de otra cartera con sus números; quien no ve l
   const enlace = principal.getByRole('link', { name: LEAD_AJENO })
   await expect(enlace).toBeVisible()
   await expect(enlace).toHaveAttribute('href', `/leads/${lead}`)
-  await expect(principal.locator('[data-numero="principal"]')).toHaveText(/^N\.º /)
+  // La dueña lo trabaja con `repuestos.cliente.ver`: el proyecto abierto le da el teléfono completo aunque el lead sea de otra cartera.
+  await expect(enlace.locator('[data-telefono-del-cliente]')).toBeVisible()
   await expect(principal.getByText('Fuera de tu cartera')).toBeVisible()
   await capturar(page, info, 'cabecera-con-lead')
 

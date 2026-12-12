@@ -28,6 +28,12 @@ export async function accionDelItem(page: Page, nombre: string, accion: string) 
   await page.getByRole('menuitem', { name: accion, exact: true }).click()
 }
 
+/** Elige una línea del «⋯» de la cabecera del proyecto («Vencimiento AP…», «Cerrar proyecto», «Reabrir proyecto», «Eliminar proyecto»). */
+export async function accionDelProyecto(page: Page, accion: string) {
+  await page.getByRole('button', { name: /^Más acciones de Proyecto #\d+$/ }).click()
+  await page.getByRole('menuitem', { name: accion, exact: true }).click()
+}
+
 /** Abre «Agregar ítem» y devuelve su drawer; con descripciones, agrega cada una con «Agregar y seguir» y la última con «Agregar ítem» (que cierra). */
 export async function agregarItems(page: Page, descripciones: readonly string[] = []) {
   await page.getByRole('button', { name: 'Agregar ítem', exact: true }).click()

@@ -23,7 +23,7 @@ export async function SeccionDeCotizaciones({
 }: Props) {
   const cotizaciones = await leerCotizacionesDelProyecto(proyectoId)
   if (!cotizaciones.ok) {
-    return <ErrorDelPanel titulo="No se pudieron cargar las cotizaciones." />
+    return <ErrorDelPanel titulo="No se pudo cargar la lista de cotizaciones." />
   }
   return (
     <CotizacionesDelProyectoDiferido

@@ -24,5 +24,6 @@ export {
   rutaDeLaCotizacion,
   type FilaDeCotizacion,
 } from '../../entities/cotizador/cotizacion'
+export { type FilaDeLaLista } from '../../entities/cotizador/lista-del-proyecto'
 export { type CotizacionConLineas } from '../../entities/cotizador/hoja-de-lectura'
 export { type ItemParaCotizar } from '../../entities/cotizador/hoja-editable'
