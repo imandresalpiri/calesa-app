@@ -43,12 +43,16 @@ export function PanelDeAyuda({
   return (
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
       {usoDeLaCifra && uso ? (
+        // Pegada arriba al desplazar. El `<aside>` y el cuerpo del drawer llevan `p-4`, y `sticky` respeta ese relleno: sube 1 rem (`-top-4`) y lo
+        // cubre con su fondo (`-mt-4 pt-4`), o lo de abajo asomaría por encima. Dos líneas reservadas: nada salta al cambiar de celda.
         <p
           id={idDeLaLinea}
           data-se-pone-en=""
-          className="sticky top-0 z-10 line-clamp-2 min-h-[2lh] bg-(--color-surface) text-(length:--text-sm) [overflow-wrap:anywhere]"
+          className="sticky -top-4 z-10 -mt-4 bg-(--color-surface) pt-4 pb-2 text-(length:--text-sm)"
         >
-          <span className="font-medium">Se pone en:</span> {uso.celdaEnTexto}
+          <span className="line-clamp-2 min-h-[2lh] [overflow-wrap:anywhere]">
+            <span className="font-medium">Se pone en:</span> {uso.celdaEnTexto}
+          </span>
         </p>
       ) : null}
       <SeccionDeTramos tramos={snapshot?.tramos ?? null} moneda={moneda} uso={usoDeLaCifra} />
