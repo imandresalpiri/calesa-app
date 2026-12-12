@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { formatearFecha } from '@/shared/lib/fechas'
 import { Button } from '@/shared/ui/button'
 import { TarjetaDeAjustes } from '@/shared/ui/tarjetas-de-ajustes'
@@ -77,6 +77,22 @@ function LlegadaDelVehiculoEnTexto({ llegada }: { llegada: LlegadaDelVehiculo | 
   )
 }
 
+// Con el popover abierto, Esc lo cierra a él y no llega al panel que lo aloja: el popover no toma el foco (sigue en «Editar»), así que Esc iría al panel. Se atiende en captura, antes que Base UI.
+function useEscCierraElPopover(abierto: boolean, cerrar: () => void) {
+  useEffect(() => {
+    if (!abierto) return
+    const alPulsar = (evento: KeyboardEvent) => {
+      if (evento.key !== 'Escape') return
+      evento.stopPropagation()
+      cerrar()
+    }
+    window.addEventListener('keydown', alPulsar, true)
+    return () => {
+      window.removeEventListener('keydown', alPulsar, true)
+    }
+  }, [abierto, cerrar])
+}
+
 // El transporte del ítem: contenedor, salida, llegada estimada y llegada (o que viaja con el vehículo), con «Editar» que abre el mismo popover que la tabla; debajo, la llegada del vehículo y el
 // vencimiento AP del proyecto, que sólo se leen. Sin popover (o sin permiso para editar) no hay «Editar» y sólo se lee.
 export function TransporteDelItem({
@@ -88,6 +104,10 @@ export function TransporteDelItem({
 }: Props) {
   const router = useRouter()
   const [ancla, setAncla] = useState<HTMLElement | null>(null)
+  const cerrarElPopover = useCallback(() => {
+    setAncla(null)
+  }, [])
+  useEscCierraElPopover(ancla !== null, cerrarElPopover)
   return (
     <TarjetaDeAjustes
       titulo="Transporte"
@@ -118,9 +138,7 @@ export function TransporteDelItem({
             fila,
             ancla,
             editable,
-            alCerrar: () => {
-              setAncla(null)
-            },
+            alCerrar: cerrarElPopover,
             alGuardar: () => {
               router.refresh()
             },
