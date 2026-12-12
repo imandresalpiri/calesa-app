@@ -70,14 +70,15 @@ test('tres cotizaciones: con total, sin total y anulada', async ({ page }) => {
 })
 
 function tarjetaDe(page: Page, i: number) {
+  // La aceptada va arriba, en su propia lista: se busca en las dos.
   return page
-    .getByRole('list', { name: 'Cotizaciones del proyecto' })
+    .getByRole('main')
     .getByRole('listitem')
-    .filter({ hasText: new RegExp(`Cotización #${String(numeros[i])}(?!\\d)`) })
+    .filter({ hasText: new RegExp(`Cotización N.º ${String(numeros[i])}(?!\\d)`) })
 }
 
 const masAcciones = (page: Page, i: number) =>
-  page.getByRole('button', { name: `Más acciones de Cotización #${String(numeros[i])}` })
+  page.getByRole('button', { name: `Más acciones de Cotización N.º ${String(numeros[i])}` })
 
 test('el «⋯» de cada tarjeta ofrece lo que la cotización permite', async ({ page }) => {
   await entrar(page, duena, { fresco: true })

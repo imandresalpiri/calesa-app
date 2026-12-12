@@ -600,6 +600,7 @@ Niveles y e2e afectados: `.claude/rules/e2e.md`; CI: `docs/FLUJO.md`; demo, base
 - **Cuentas del e2e en paralelo:** la dueña primero y las demás a la vez; al borrar, ella al final (la base rechaza una asesora sola en empresa vacía).
 - **Una medición que siembra lo suyo vacía su tabla dentro de su transacción revertida.**
 - **`db:medir` y `db:medir:volumen` fuera del CI** (`FUERA_DE_CI`): un runner de 2 vCPU los vuelve inestables. Entrar pide runner dedicado y 5 corridas a ≤ 10 % de su mediana.
+- **La pestaña «Cotizaciones» del proyecto es sólo tarjetas, sin «Tabla | Tarjetas»:** con 50 como tope y pocos datos por cotización una tabla no suma nada y la preferencia pediría una migración. Los repuestos por bloque y quién creó cada una vienen en la misma lectura (embebidos `lineas` y `creador`, nunca una lectura por tarjeta); la aceptada, si no cabe en la página, en una segunda de una fila.
 - **`deno check` fuera del CI**: meter las funciones Deno en lint y typecheck pide una dependencia nueva.
 - **Una URL vieja como dato en un test de `shared` no es un enlace**: no prueba una redirección y se queda.
 - **`verificar.sh` pasa shellcheck a todo `.sh` que la rama toca**, también fuera de los dos globs del CI: si no, nadie lo revisaría.

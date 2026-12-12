@@ -200,6 +200,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **«Editar lead»** — `editar` de `accionesDeLead()`, `?panel=editar-lead`: el modal de «Nuevo lead» con lo guardado.
 - **Esquina de acciones** — `<EsquinaDeAcciones>`: el lugar del «⋯» en una tarjeta de la lista.
 - **Bloque (de una cotización de repuestos)** — «Importado» o «Local»: una tabla con su banda, sus columnas y «Total <bloque>» al pie.
+- **Cotización aceptada (del proyecto)** — `repartirLaLista()`: la única `aceptada` de un proyecto, a todo el ancho arriba de las demás en su pestaña «Cotizaciones» (`<TarjetaDeLaAceptada>`).
 - **Costo × factor** — `costoPorFactor()`: la columna del bloque «Importado» que muestra el costo por el factor del snapshot; sólo se ve, nunca se envía.
 - **Configuración usada** — la configuración del cálculo que congeló la cotización (`config_snapshot`), en una línea en la franja de la hoja; «Ver detalle» abre su modal.
 - **Franja de la hoja** — `<FranjaDeLaHoja>`: las notas y la configuración usada, bajo el TOTAL.

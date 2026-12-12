@@ -3,12 +3,7 @@ import { z } from 'zod'
 import { cortarAlTope } from '@/shared/lib/conteo'
 import { errorDePostgrest, fallo, ok, type Resultado } from '@/shared/lib/errores'
 import { createClient } from '@/shared/lib/supabase/server'
-import {
-  COLUMNAS_DE_COTIZACION,
-  TOPE_DE_COTIZACIONES,
-  filasDeCotizacionDesde,
-  type FilaDeCotizacion,
-} from '../../entities/cotizador/cotizacion'
+import { TOPE_DE_COTIZACIONES } from '../../entities/cotizador/cotizacion'
 import {
   cotizacionDelItemDesde,
   type LecturaDeLaCotizacionDelItem,
@@ -21,6 +16,11 @@ import {
   lineasDesde,
   type CotizacionConLineas,
 } from '../../entities/cotizador/hoja-de-lectura'
+import {
+  COLUMNAS_DE_LA_LISTA,
+  filasDeLaListaDesde,
+  type FilaDeLaLista,
+} from '../../entities/cotizador/lista-del-proyecto'
 
 const NO_SE_LEYO = 'No se pudo cargar la cotización.'
 
@@ -44,26 +44,41 @@ export async function leerCotizacionDelItem(
   return cotizacion === undefined ? { tipo: 'error' } : { tipo: 'leida', cotizacion }
 }
 
-// Las cotizaciones de un proyecto para la pestaña «Cotizaciones» (8.12-3, C3), con el cliente de quien mira: la RLS decide (`repuestos.cotizar` o
+// Las cotizaciones de un proyecto para la pestaña «Cotizaciones» (8.12-3, C3; T930), con el cliente de quien mira: la RLS decide (`repuestos.cotizar` o
 // `repuestos.costos.ver`). `limit 51` (el tope más uno) sobre `repuestos_cotizaciones_proyecto_id_idx`: ordena sólo las de un proyecto, así que no
-// crece con la tabla. La más nueva primero.
+// crece con la tabla. La más nueva primero. En la misma lectura va el bloque de cada línea (por `…_lineas_cotizacion_id_idx`; la base no guarda más de 200
+// por cotización) y quién la creó: nada se lee por tarjeta. La aceptada va siempre arriba: si es más vieja que la página, se lee aparte (una sola fila,
+// por el mismo índice).
 export async function leerCotizacionesDelProyecto(
   proyectoId: string,
-): Promise<Resultado<{ filas: FilaDeCotizacion[]; hayMas: boolean }>> {
+): Promise<Resultado<{ filas: FilaDeLaLista[]; hayMas: boolean }>> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('repuestos_cotizaciones')
-    .select(COLUMNAS_DE_COTIZACION)
+    .select(COLUMNAS_DE_LA_LISTA)
     .eq('proyecto_id', proyectoId)
     .order('numero', { ascending: false })
     .limit(TOPE_DE_COTIZACIONES + 1)
   if (error) {
     return { ok: false, error: errorDePostgrest(error) }
   }
-  const filas = filasDeCotizacionDesde(data)
-  return filas === null
+  const leidas = filasDeLaListaDesde(data)
+  if (leidas === null) return fallo('inesperado', 'No se pudieron cargar las cotizaciones.')
+  const { filas, hayMas } = cortarAlTope(leidas, TOPE_DE_COTIZACIONES)
+  if (!hayMas || filas.some((f) => f.estado === 'aceptada')) return ok({ filas, hayMas })
+  const aceptada = await supabase
+    .from('repuestos_cotizaciones')
+    .select(COLUMNAS_DE_LA_LISTA)
+    .eq('proyecto_id', proyectoId)
+    .eq('estado', 'aceptada')
+    .limit(1)
+  if (aceptada.error) {
+    return { ok: false, error: errorDePostgrest(aceptada.error) }
+  }
+  const vieja = filasDeLaListaDesde(aceptada.data)
+  return vieja === null
     ? fallo('inesperado', 'No se pudieron cargar las cotizaciones.')
-    : ok(cortarAlTope(filas, TOPE_DE_COTIZACIONES))
+    : ok({ filas: [...filas, ...vieja], hayMas })
 }
 
 // Una cotización con sus líneas para la hoja (8.12-3, C3). La cotización por su PK **y** su proyecto: una de otro proyecto, una que no existe y una que
