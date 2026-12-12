@@ -5,6 +5,7 @@ export { TOPE_DE_COMPRAS, type FilaDeCompra } from '../../entities/compras/compr
 export type { MargenDelProyecto } from '../../entities/compras/margen'
 export type { ProveedoresDeItems } from '../../entities/compras/proveedores'
 export { hayPagoDelCliente } from '../../infra/compras/pago-del-cliente'
+export { leerProveedoresDeItems } from '../../infra/compras/proveedores'
 export {
   CLAVE_DE_COMPRA,
   CLAVE_DEL_ITEM_DE_COMPRA,

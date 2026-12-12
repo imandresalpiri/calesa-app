@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useTransition } from 'react'
 import { Aviso } from '@/shared/ui/aviso'
+import { Button } from '@/shared/ui/button'
 import { AvisoDeConflicto } from '@/shared/ui/aviso-de-conflicto'
 import { AvisoDeTope } from '@/shared/ui/aviso-de-tope'
 import { EstadoVacio } from '@/shared/ui/estados'
@@ -25,8 +26,31 @@ export function AvisoDeTopeDeLaHoja() {
   return <AvisoDeTope texto={TEXTO_DEL_TOPE_DE_LA_HOJA} />
 }
 
-export function HojaVacia() {
-  return <EstadoVacio compacto titulo={TEXTO_DE_HOJA_VACIA} />
+export function AvisoSinConexion() {
+  return (
+    <Aviso tono="info">
+      <p role="status">Sin conexión: los repuestos no se pueden editar hasta que vuelva.</p>
+    </Aviso>
+  )
+}
+
+// El vacío de primera vez: con permiso, el proyecto abierto y la hoja sin llenar, ofrece «Agregar repuesto».
+export function HojaVacia({ alAgregar }: { alAgregar: (() => void) | null }) {
+  return (
+    <EstadoVacio
+      compacto
+      titulo={TEXTO_DE_HOJA_VACIA}
+      {...(alAgregar === null
+        ? {}
+        : {
+            accion: (
+              <Button type="button" className="min-h-11 md:min-h-9" onClick={alAgregar}>
+                Agregar repuesto
+              </Button>
+            ),
+          })}
+    />
+  )
 }
 
 // Otra persona cambió el ítem (`PT409`): la hoja no pisa nada. «Recargar» trae lo nuevo (se renuevan las filas desde el servidor) y descarta lo escrito. Queda «en curso» hasta que las filas nuevas llegan, y

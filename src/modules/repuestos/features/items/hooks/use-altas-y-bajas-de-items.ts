@@ -10,6 +10,7 @@ import {
   validarEntradaDelAlta,
   type EntradaDelAlta,
 } from '../../../entities/items/alta'
+import type { FilaDeLaHoja } from '../../../entities/items/hoja'
 import type { FilaDeItem } from '../../../entities/nucleo/item'
 import { crearItem } from '../actions/crear-item'
 import { eliminarItem } from '../actions/eliminar-item'
@@ -17,8 +18,8 @@ import { NO_SE_GUARDO } from './use-escritura-de-items'
 
 type Args = {
   proyectoId: string
-  filasRef: RefObject<readonly FilaDeItem[]>
-  poner: (filas: readonly FilaDeItem[]) => void
+  filasRef: RefObject<readonly FilaDeLaHoja[]>
+  poner: (filas: readonly FilaDeLaHoja[]) => void
 }
 
 // Lo que dice «Agregar ítem»: el ítem agregado, o el motivo y el campo al que va junto (nulo: no es de un campo).

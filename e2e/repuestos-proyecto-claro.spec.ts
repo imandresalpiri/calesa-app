@@ -9,8 +9,8 @@ import { literal, sql } from './soporte/sql'
 import { sembrarFotos } from './soporte/vehiculos-lista'
 
 // El detalle claro de un proyecto de repuestos (`docs/UX.md` › `/repuestos/[id]`): la cabecera dice de qué vehículo es (miniatura de la portada, título enlazado a su
-// ficha, VIN y lote, origen y situación) o «Proyecto externo · sin vehículo»; los ítems salen agrupados por paso, en el orden del flujo, con su conteo y «Sin fase» al
-// final; la primera columna dice qué es cada ítem, y su siguiente lo mueve de grupo. Todo se siembra por SQL; los nombres de fases, catálogos y orígenes se leen de
+// ficha, VIN y lote, origen y situación) o «Proyecto externo · sin vehículo»; los repuestos se siguen por estado (pastillas con su conteo, en el orden del flujo, y «Sin estado» al
+// final); la primera columna dice qué es cada ítem, y su siguiente lo mueve de grupo. Todo se siembra por SQL; los nombres de fases, catálogos y orígenes se leen de
 // la base. La etiqueta del externo no empieza con «E2E»: la limpieza de `repuestos-proyecto.spec.ts` borra esas (D12). Cada proyecto de Playwright usa los suyos.
 test.describe.configure({ mode: 'serial' })
 
@@ -54,11 +54,9 @@ function limpiar() {
   }
 }
 
-const grupos = (page: Page) => page.locator('[data-grupo-de-paso]').filter({ visible: true })
-const grupo = (page: Page, clave: string) =>
-  page.locator(`[data-grupo-de-paso="${clave}"]`).filter({ visible: true })
-const encabezado = (page: Page, clave: string) =>
-  grupo(page, clave).locator('th[scope="rowgroup"], h2')
+const pastillas = (page: Page) =>
+  page.locator('[data-pastilla-de-estado]:not([data-pastilla-de-estado="todos"])')
+const pastilla = (page: Page, clave: string) => page.locator(`[data-pastilla-de-estado="${clave}"]`)
 const fila = (page: Page, nombre: string) =>
   page.locator(`[data-tarjeta-de-item="${ids[nombre] ?? ''}"]`).filter({ visible: true })
 
@@ -153,25 +151,27 @@ test('la cabecera dice de qué vehículo es: miniatura, título enlazado, VIN y 
   await capturar(page, info, 'cabecera')
 })
 
-test('los ítems salen agrupados por paso, en el orden del flujo, con su conteo y «Sin fase» al final', async ({
+test('los repuestos se siguen por estado: una pastilla por estado con su conteo, en el orden del flujo, y «Sin estado» al final', async ({
   page,
 }, info) => {
   await entrar(page, duena, { fresco: true })
   await page.goto(`/repuestos/${proyecto}`)
-  await expect(encabezado(page, primera.id)).toHaveText(`${primera.nombre} · 2`)
-  const orden = await grupos(page).evaluateAll((g) =>
-    g.map((e) => e.getAttribute('data-grupo-de-paso')),
+  await expect(pastilla(page, primera.id)).toContainText(`${primera.nombre}2`)
+  const orden = await pastillas(page).evaluateAll((g) =>
+    g.map((e) => e.getAttribute('data-pastilla-de-estado')),
   )
-  expect(orden).toEqual([primera.id, posterior.id, 'sin_fase'])
-  await expect(encabezado(page, posterior.id)).toHaveText(`${posterior.nombre} · 1`)
-  await expect(encabezado(page, 'sin_fase')).toHaveText('Sin fase · 1')
-  await expect(
-    grupo(page, primera.id).locator(`[data-tarjeta-de-item="${ids[A] ?? ''}"]`),
-  ).toBeVisible()
-  await expect(
-    grupo(page, 'sin_fase').locator(`[data-tarjeta-de-item="${ids[D] ?? ''}"]`),
-  ).toBeVisible()
-  // La tarjeta dice «Tipo · Condición» y la descripción; el tipo y la condición se editan en la fila del ítem, en su drawer.
+  expect(orden).toEqual([primera.id, posterior.id, 'sin-estado'])
+  await expect(pastilla(page, posterior.id)).toContainText(`${posterior.nombre}1`)
+  await expect(pastilla(page, 'sin-estado')).toContainText('Sin estado1')
+  await expect(pastilla(page, 'todos')).toContainText('4')
+  // Una pastilla deja sólo los repuestos de ese estado (`?fase=`) y «Todos» los devuelve.
+  await pastilla(page, primera.id).click()
+  await expect(page).toHaveURL(new RegExp(`[?&]fase=${primera.id}`))
+  await expect(fila(page, A)).toBeVisible()
+  await expect(fila(page, D)).toHaveCount(0)
+  await pastilla(page, 'todos').click()
+  await expect(fila(page, D)).toBeVisible()
+  // El repuesto dice «Tipo · Condición» y la descripción; el tipo y la condición se editan en la fila del ítem, en su drawer.
   await expect(fila(page, A)).toContainText(`${tipo.nombre} · ${condicion.nombre}`)
   const drawer = await abrirItem(page, A, `${tipo.nombre} · ${condicion.nombre}`)
   await expect(drawer.getByRole('region', { name: 'Qué es' })).toContainText(
@@ -185,10 +185,12 @@ test('los ítems salen agrupados por paso, en el orden del flujo, con su conteo 
   await expect(modal).toBeHidden()
   await page.keyboard.press('Escape')
   await expect(drawer).toBeHidden()
-  await capturar(page, info, 'hoja-por-paso')
+  await capturar(page, info, 'hoja-por-estado')
 })
 
-test('el siguiente de un ítem lo mueve de grupo y los conteos quedan al día', async ({ page }) => {
+test('el siguiente de un repuesto lo cambia de estado y las pastillas quedan al día', async ({
+  page,
+}) => {
   await entrar(page, duena, { fresco: true })
   await page.goto(`/repuestos/${proyecto}`)
   const boton = fila(page, B).locator(`[data-siguiente-item="${ids[B] ?? ''}"]`)
@@ -207,10 +209,9 @@ test('el siguiente de un ítem lo mueve de grupo y los conteos quedan al día', 
   await expect(page.getByText(new RegExp(`^${B} pasó a «`))).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()
-  await expect(
-    grupo(page, destino).locator(`[data-tarjeta-de-item="${ids[B] ?? ''}"]`),
-  ).toBeVisible()
-  await expect(encabezado(page, primera.id)).toHaveText(`${primera.nombre} · 1`)
+  await pastilla(page, destino).click()
+  await expect(fila(page, B)).toBeVisible()
+  await expect(pastilla(page, primera.id)).toContainText(`${primera.nombre}1`)
 })
 
 test('con el proyecto cerrado, la tarjeta y la fila del ítem dicen «Tipo · Condición» y la descripción, sin celdas', async ({

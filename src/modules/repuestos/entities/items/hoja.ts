@@ -1,5 +1,6 @@
 import { cortarAlTope } from '@/shared/lib/conteo'
 import { TOPE_DE_ITEMS_DE_LA_HOJA, pendientesDe, type FilaDeItem } from '../nucleo/item'
+import type { TransporteDelItem } from './resuelta'
 
 // La hoja de ítems de un proyecto (8.09-2): lo que lee la pantalla y lo que dice cuando se llena. Puro.
 
@@ -29,9 +30,12 @@ export const AVISO_DE_PROYECTO_CERRADO = 'El proyecto está cerrado: reábrelo p
 export const MOTIVO_SIN_PERMISO_PARA_EDITAR = 'Sin permiso para editar.'
 export const MOTIVO_PROYECTO_CERRADO = 'Proyecto cerrado.'
 export const TEXTO_DE_HOJA_VACIA = 'Este proyecto todavía no tiene ítems.'
-export const TEXTO_SIN_RESULTADOS = 'Ningún ítem coincide con la búsqueda o los filtros.'
+export const TEXTO_SIN_RESULTADOS = 'Ningún repuesto con estos filtros.'
 
-// Los catálogos que la hoja ofrece en sus celdas: cuatro listas de valores (la página pasa `leerCatalogosDeRepuestos()` tal cual: tiene de más). `areas/items` no importa
+/** Una fila de la hoja: la del ítem y, si llegó de la página, su transporte (contenedor y fechas). Un ítem agregado o guardado en el navegador no lo trae hasta releer la página. */
+export type FilaDeLaHoja = FilaDeItem & { transporte?: TransporteDelItem | null }
+
+// Los catálogos que la hoja ofrece en sus celdas: seis listas de valores (la página pasa `leerCatalogosDeRepuestos()` tal cual: tiene de más). `areas/items` no importa
 // `areas/catalogos`, así que lo que necesita lo declara acá y el tipo de aquel lo cumple por estructura.
 export type ValorDeLaHoja = { id: string; nombre: string; activo: boolean }
 export const CATALOGOS_DE_LA_HOJA = [
@@ -39,6 +43,8 @@ export const CATALOGOS_DE_LA_HOJA = [
   'condicion',
   'pais_origen',
   'modo_transporte',
+  'taller',
+  'bodega',
 ] as const
 export type ClaveDeCatalogoDeLaHoja = (typeof CATALOGOS_DE_LA_HOJA)[number]
 export type CatalogosDeLaHoja = Record<
@@ -60,3 +66,6 @@ export function nombreDelValor(
   }
   return catalogos[catalogo].valores.find((v) => v.id === id)?.nombre ?? null
 }
+
+/** El proveedor de cada ítem de la hoja, por su id (lo arma `src/app` desde `compras`): nulo si el ítem no tiene compra o su última no lo dice. */
+export type ProveedoresDeLaHoja = Readonly<Record<string, string | null>>

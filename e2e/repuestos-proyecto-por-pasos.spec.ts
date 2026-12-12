@@ -154,8 +154,8 @@ test('el siguiente de un ítem sin precio abre Cotizaciones y lo enfoca', async 
     'aria-selected',
     'true',
   )
-  // Ítems es otra pestaña: la hoja sigue montada pero no se ve.
-  await expect(page.getByRole('region', { name: 'Ítems del proyecto' })).toBeHidden()
+  // Repuestos es otra pestaña: la hoja sigue montada pero no se ve.
+  await expect(page.getByRole('region', { name: 'Repuestos del proyecto' })).toBeHidden()
   await capturar(page, info, 'panel-abierto')
 })
 
@@ -203,13 +203,11 @@ test('una salida con nota obligatoria: el ítem queda «Perdido», sin botón, y
   await expect(page.getByText(`${C} pasó a «Perdido».`)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()
-  // La fila no repite la fase: queda bajo el encabezado del grupo de «Perdido».
-  await expect(
-    page
-      .locator(`[data-grupo-de-paso="${fases['Perdido'] ?? ''}"]`)
-      .filter({ visible: true })
-      .locator(`[data-tarjeta-de-item="${ids[C] ?? ''}"]`),
-  ).toBeVisible()
+  // El repuesto cuenta en la pastilla de «Perdido».
+  const perdido = page.locator(`[data-pastilla-de-estado="${fases['Perdido'] ?? ''}"]`)
+  await expect(perdido).toContainText('1')
+  await perdido.click()
+  await expect(fila(page, C)).toBeVisible()
   await expect(fila(page, C).locator('[data-siguiente-item]')).toHaveCount(0)
   await expect(paso(page, fases['Perdido'] ?? '')).toContainText('1 de 3')
   await expect(paso(page, fases['Recibido'] ?? '')).toContainText('0 de 3')
@@ -251,8 +249,8 @@ test('las pestañas no se mueven al cambiar de una a otra y la hoja vuelve como 
   await entrar(page, duena, { fresco: true })
   await page.goto(`/repuestos/${proyecto}`)
   const pestanas = page.getByRole('tablist')
-  const hoja = page.getByRole('region', { name: 'Ítems del proyecto' })
-  await expect(page.getByRole('tab', { name: 'Ítems', exact: true })).toHaveAttribute(
+  const hoja = page.getByRole('region', { name: 'Repuestos del proyecto' })
+  await expect(page.getByRole('tab', { name: /^Repuestos \(/ })).toHaveAttribute(
     'aria-selected',
     'true',
   )
@@ -270,7 +268,7 @@ test('las pestañas no se mueven al cambiar de una a otra y la hoja vuelve como 
   }
   await expect(page.getByRole('region', { name: 'Margen del proyecto' })).toBeVisible()
   await capturar(page, info, 'pestana-compras')
-  await page.getByRole('tab', { name: 'Ítems', exact: true }).click()
+  await page.getByRole('tab', { name: /^Repuestos \(/ }).click()
   await expect(page).not.toHaveURL(/pestana=/)
   await expect(hoja).toBeVisible()
   await expect(tarjetaDe(page, A)).toBeVisible()

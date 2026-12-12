@@ -17,6 +17,7 @@ import {
   leerCatalogosDeRepuestos,
   leerFlujoDeLosPasos,
   leerItemsResueltosDelProyecto,
+  leerProveedoresDeItems,
   leerProyecto,
   type ClienteDeLaCabecera,
   type PanelDelPaso,
@@ -39,6 +40,7 @@ import { EstadoSinPermiso, EstadoVacio } from '@/shared/ui/estados'
 import { EsqueletoListado } from '@/shared/ui/esqueletos'
 import { leerClienteDelProyecto } from '../cliente-del-proyecto'
 import { ItemAbierto } from '../item-abierto'
+import { datosDeLaTabla } from './datos-de-la-tabla'
 import { HojaDelProyecto } from './hoja-del-proyecto'
 import { CargandoUnProyectoCuerpo } from './loading'
 import { CLAVE_DEL_PANEL_DEL_PASO, panelAbiertoDe, panelesDisponibles } from './paneles'
@@ -80,13 +82,23 @@ function NoDisponible() {
   )
 }
 
+// Los ítems del proyecto y, con `repuestos.costos.ver`, el proveedor de cada uno (una llamada más, sobre los ids que ya llegaron). Sin el permiso, nulo: la columna «Proveedor» no existe; si la lectura
+// falla, la columna queda sin dato.
+async function leerLaHoja(proyectoId: string, permisos: Permisos) {
+  const hoja = datosO(await leerItemsResueltosDelProyecto(proyectoId))
+  if (hoja === null) return null
+  if (!puede(permisos, 'repuestos.costos.ver')) return { hoja, proveedores: null }
+  const leidos = await leerProveedoresDeItems(hoja.filas.map((f) => f.id))
+  return { hoja, proveedores: leidos.ok ? leidos.data : {} }
+}
+
 // Las lecturas de la página tras el proyecto. Los ítems llegan resueltos en una llamada (catálogos, fase y transporte de cada uno; nulos si el proyecto dejó de verse entre
 // las dos lecturas). Las que fallan suben al `error.tsx` (con «Reintentar»); el cliente llega ya resuelto
 // (`leerClienteDelProyecto`). El vehículo no va aquí: lo espera su `<Suspense>` en la cabecera (su error se dice ahí y la hoja sigue). El flujo de los pasos no lanza (dice que no se pudo leer) y el pago vivo se lee sólo con `repuestos.costos.ver`:
 // si falla, queda en nulo (los pasos no dicen nada del pago).
 async function leerLoDelProyecto(proyecto: ProyectoDetallado, permisos: Permisos) {
   return Promise.all([
-    leerItemsResueltosDelProyecto(proyecto.id).then(datosO),
+    leerLaHoja(proyecto.id, permisos),
     leerCatalogosDeRepuestos().then(datosO),
     leerMonedasYTiposCambio().then(datosO),
     leerClienteDelProyecto(proyecto, permisos),
@@ -98,6 +110,21 @@ async function leerLoDelProyecto(proyecto: ProyectoDetallado, permisos: Permisos
   ])
 }
 
+function vehiculoDeLaCabeceraConLineas(
+  vehiculoLeido: Parameters<typeof vehiculoDeLaCabecera>[0],
+  hoja: {
+    llegadaDelVehiculo: Parameters<typeof LineaDeLlegada>[0]['llegada']
+    apVenceEl: string | null
+  },
+  hoy: string,
+) {
+  return vehiculoDeLaCabecera(vehiculoLeido, {
+    llegada: <LineaDeLlegada llegada={hoja.llegadaDelVehiculo} />,
+    ap: <LineaDelAp apVenceEl={hoja.apVenceEl} hoy={hoy} />,
+  })
+}
+
+// El día de hoy se cuenta en la zona de la empresa y en el servidor, no en el reloj del navegador. Sin la clave de un panel no se lee nada suyo (`?pestana=compras` sin `repuestos.costos.ver` deja sólo la hoja). Un id que no es guid no existe: se dice igual que uno ajeno.
 async function Proyecto({
   params,
   searchParams,
@@ -107,8 +134,6 @@ async function Proyecto({
   if (!puede(sesion.permisos, 'repuestos.ver')) {
     return <EstadoSinPermiso />
   }
-  // Sin la clave de un panel no se lee nada suyo: `?pestana=compras` sin `repuestos.costos.ver` deja sólo la hoja.
-  // Un id que no es guid no existe: se dice igual que uno ajeno, y nunca entra a una URL armada.
   if (!z.guid().safeParse(id).success) {
     return <NoDisponible />
   }
@@ -118,21 +143,19 @@ async function Proyecto({
     return <NoDisponible />
   }
   const vehiculoLeido = proyecto.vehiculoId === null ? null : leerVehiculo(proyecto.vehiculoId)
-  const [hoja, catalogos, monedas, cliente, lectura, pago, zona] = await leerLoDelProyecto(
+  const [laHoja, catalogos, monedas, cliente, lectura, pago, zona] = await leerLoDelProyecto(
     proyecto,
     sesion.permisos,
   )
-  if (hoja === null) {
+  if (laHoja === null) {
     return <NoDisponible />
   }
-  // El día de hoy en la empresa: de él cuenta el vencimiento AP sus días, en el servidor y no en el reloj del navegador.
-  const hoy = diaEnZona(new Date().toISOString(), { zona })
-  const vehiculo = vehiculoDeLaCabecera(vehiculoLeido, {
-    llegada: <LineaDeLlegada llegada={hoja.llegadaDelVehiculo} />,
-    ap: <LineaDelAp apVenceEl={hoja.apVenceEl} hoy={hoy} />,
-  })
-  const permisos = sesion.permisos
-  const cerrado = proyecto.cerradoEn !== null
+  const { hoja, proveedores } = laHoja
+  const delProyecto = datosDeLaTabla({ hoja, proveedores, zona })
+  const hoy = diaEnZona(delProyecto.ahora, { zona })
+  const vehiculo = vehiculoDeLaCabeceraConLineas(vehiculoLeido, hoja, hoy)
+  const { permisos } = sesion
+  const editar = puede(permisos, 'repuestos.editar')
   const activas = monedas.monedas.filter((m) => m.activa)
   const abierto = panelAbiertoDe(unParametro(parametros[CLAVE_DEL_PANEL_DEL_PASO]), disponibles)
   return (
@@ -141,7 +164,7 @@ async function Proyecto({
       vehiculo={vehiculo}
       cliente={cliente}
       estado={estadoDelProyecto({ cerradoEn: proyecto.cerradoEn, ...cuentasDeLaHoja(hoja.filas) })}
-      puedeEditar={puede(permisos, 'repuestos.editar')}
+      puedeEditar={editar}
       sinItems={hoja.filas.length === 0}
       apVenceEl={hoja.apVenceEl}
       apActualizadoEn={hoja.proyectoActualizadoEn}
@@ -152,10 +175,12 @@ async function Proyecto({
         proyectoId={proyecto.id}
         filas={hoja.filas}
         hayMas={hoja.hayMas}
+        {...delProyecto}
+        vistaPreferida={sesion.preferencias.vistaDeItems}
         catalogos={catalogos}
         monedas={activas}
-        puedeEditar={puede(permisos, 'repuestos.editar')}
-        cerrado={cerrado}
+        puedeEditar={editar}
+        cerrado={proyecto.cerradoEn !== null}
         lectura={lectura}
         pago={pago}
         disponibles={disponibles}
@@ -166,7 +191,7 @@ async function Proyecto({
           hoja,
           monedas: activas,
           permisos,
-          cerrado,
+          cerrado: proyecto.cerradoEn !== null,
         })}
         puede={puedeEnLaHoja(permisos)}
         flujo={flujoPorConfigurar(permisos, proyecto.flujo)}

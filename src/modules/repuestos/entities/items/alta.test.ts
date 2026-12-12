@@ -99,6 +99,8 @@ describe('lo escrito en el alta de un ítem', () => {
       condicion: vacio,
       pais_origen: vacio,
       modo_transporte: vacio,
+      taller: vacio,
+      bodega: vacio,
     }
     expect(opcionesDelAlta(catalogos, 'tipo_pieza')).toEqual([{ valor: ID, etiqueta: 'Bomba' }])
     expect(opcionesDelAlta(catalogos, 'condicion')).toEqual([])

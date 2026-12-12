@@ -1,21 +1,21 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { FilaDeItem } from '../../../entities/nucleo/item'
+import type { FilaDeLaHoja } from '../../../entities/items/hoja'
 import { useAltasYBajasDeItems } from './use-altas-y-bajas-de-items'
 import { useEscrituraDeItems } from './use-escritura-de-items'
 
 type Args = {
   proyectoId: string
   // Las filas como las leyó el servidor: cuando llegan otras (recargar, volver a entrar) valen ellas.
-  filasDelServidor: readonly FilaDeItem[]
+  filasDelServidor: readonly FilaDeLaHoja[]
   // La moneda con que se guarda un precio puesto a un ítem que no tenía una (D52): la primera activa.
   monedaPorDefecto: string | null
 }
 
 // El estado de la hoja (8.09-2, C9 a C11): las filas, lo que cada celda dijo al guardar y si hubo un conflicto. Las escrituras son de `useEscrituraDeItems`.
 export function useHojaDeItems({ proyectoId, filasDelServidor, monedaPorDefecto }: Args) {
-  const [filas, setFilas] = useState<readonly FilaDeItem[]>(filasDelServidor)
+  const [filas, setFilas] = useState<readonly FilaDeLaHoja[]>(filasDelServidor)
   const [delServidor, setDelServidor] = useState(filasDelServidor)
   if (delServidor !== filasDelServidor) {
     setDelServidor(filasDelServidor)
@@ -31,7 +31,7 @@ export function useHojaDeItems({ proyectoId, filasDelServidor, monedaPorDefecto 
     monedaRef.current = monedaPorDefecto
   })
 
-  const poner = useCallback((nuevas: readonly FilaDeItem[]) => {
+  const poner = useCallback((nuevas: readonly FilaDeLaHoja[]) => {
     filasRef.current = nuevas
     setFilas(nuevas)
   }, [])
@@ -57,7 +57,7 @@ export function useHojaDeItems({ proyectoId, filasDelServidor, monedaPorDefecto 
 
   // Cambia una fila sobre la vigente (el hueco de la hoja, 8.10-2): un id que ya no está no hace nada.
   const cambiarFila = useCallback(
-    (id: string, cambio: (fila: FilaDeItem) => FilaDeItem) => {
+    (id: string, cambio: (fila: FilaDeLaHoja) => FilaDeLaHoja) => {
       if (!filasRef.current.some((f) => f.id === id)) return
       poner(filasRef.current.map((f) => (f.id === id ? cambio(f) : f)))
     },

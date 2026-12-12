@@ -34,9 +34,13 @@ const BOOKING_MEDIDO = 'E2E-JS-EMBARQUE'
 // El editor de artes (`/artes/[id]`), con una plantilla Vertical vacía de la dueña de la prueba: lo crea el spec y lo quita.
 const ARTE_MEDIDO = 'E2E JS del editor de artes'
 let arteMedido = ''
-// Las páginas de un registro que el spec crea: la ficha del lead y el editor de artes.
+// El proyecto de repuestos (`/repuestos/[id]`) con tres repuestos: lo crea el spec y lo quita.
+const PROYECTO_DE_REPUESTOS_MEDIDO = 'E2E JS de un proyecto de repuestos'
+let proyectoMedido = ''
+// Las páginas de un registro que el spec crea: la ficha del lead, el proyecto de repuestos y el editor de artes.
 const SEMBRADOS: Readonly<Record<string, () => string>> = {
   '/leads/[id]': () => `/leads/${leadMedido}`,
+  '/repuestos/[id]': () => `/repuestos/${proyectoMedido}`,
   '/artes/[id]': () => `/artes/${arteMedido}`,
 }
 const subasta = (): string => sql("select id from public.origenes where clave = 'subasta_usa'")
@@ -107,6 +111,26 @@ function sembrarElEmbarqueMedido(): void {
   )
 }
 
+function sembrarElProyectoMedido(): void {
+  sql(
+    `delete from public.repuestos_proyectos where vehiculo_etiqueta = ${literal(PROYECTO_DE_REPUESTOS_MEDIDO)}`,
+  )
+  proyectoMedido = sql(
+    `insert into public.repuestos_proyectos (vehiculo_etiqueta) values (${literal(PROYECTO_DE_REPUESTOS_MEDIDO)}) returning id`,
+  )
+    .trim()
+    .split('\n')[0] as string
+  sql(
+    `insert into public.repuestos_items (proyecto_id, descripcion, tracking) select ${literal(proyectoMedido)}::uuid, 'Repuesto ' || n, 'TRK-' || n from generate_series(1, 3) n`,
+  )
+}
+
+function quitarElProyectoMedido(): void {
+  sql(
+    `delete from public.repuestos_proyectos where vehiculo_etiqueta = ${literal(PROYECTO_DE_REPUESTOS_MEDIDO)}`,
+  )
+}
+
 function quitarElEmbarqueMedido(): void {
   sql(`delete from public.embarques where booking = ${literal(BOOKING_MEDIDO)}`)
 }
@@ -127,6 +151,7 @@ test.beforeAll(async ({}, info) => {
   sembrarLaCotizacionMedida(idDePersona(personas.duena))
   quitarElEmbarqueMedido()
   sembrarElEmbarqueMedido()
+  sembrarElProyectoMedido()
   arteMedido = sembrarPlantillaDeArte({ nombre: ARTE_MEDIDO, autorId: idDePersona(personas.duena) })
   leadMedido = await crearLead({
     nombre: `JS de la ficha ${info.project.name}`,
@@ -138,6 +163,7 @@ test.beforeAll(async ({}, info) => {
 test.afterAll(async () => {
   quitarLaCotizacionMedida()
   quitarElEmbarqueMedido()
+  quitarElProyectoMedido()
   borrarPlantillasDeArte(ARTE_MEDIDO)
   if (leadMedido !== '') {
     sql(`delete from public.leads where id = ${literal(leadMedido)}::uuid`)

@@ -1,13 +1,13 @@
 import { z } from 'zod'
 import { conteoCorto } from '@/shared/lib/conteo'
 import type { FilaDeItem } from '../nucleo/item'
-import { CLAVE_SIN_FASE, TEXTO_SIN_FASE } from './grupos-por-paso'
+import { CLAVE_SIN_FASE, TEXTO_SIN_ESTADO } from './pastillas'
 import { nombreDelValor, type CatalogosDeLaHoja, type ClaveDeCatalogoDeLaHoja } from './hoja'
 
 // El buscador y los filtros de los ítems de un proyecto (glosario: «Filtros de los ítems»): se aplican en el navegador sobre las filas que la hoja ya leyó (≤ 200), O(n). Puro.
 
 export type FiltroDeItems = {
-  // Lo que se busca: tipo de pieza, descripción, tracking y notas; vacío = sin búsqueda.
+  // Lo que se busca: tipo de pieza, descripción, tracking, notas y N.º de orden; vacío = sin búsqueda.
   q: string
   // Un id de fase o `sin_fase`; nulo = todas.
   fase: string | null
@@ -90,6 +90,7 @@ function coincideLaBusqueda(fila: FilaDeItem, q: string, catalogos: CatalogosDeL
     fila.descripcion,
     fila.tracking,
     fila.notas,
+    fila.numeroDeOrden,
   ]
   return pajar.some((texto) => texto !== null && normalizar(texto).includes(q))
 }
@@ -115,11 +116,11 @@ function condicionesDe(filtro: FiltroDeItems, catalogos: CatalogosDeLaHoja): Con
 }
 
 /** Las filas que cumplen todo lo elegido (en su mismo orden). Sin filtro, las mismas. */
-export function filtrarItems(
-  filas: readonly FilaDeItem[],
+export function filtrarItems<T extends FilaDeItem>(
+  filas: readonly T[],
   filtro: FiltroDeItems,
   catalogos: CatalogosDeLaHoja,
-): readonly FilaDeItem[] {
+): readonly T[] {
   if (!hayFiltro(filtro)) return filas
   const condiciones = condicionesDe(filtro, catalogos)
   return filas.filter((fila) => condiciones.every((cumple) => cumple(fila)))
@@ -163,7 +164,7 @@ function opcionesDeCatalogo(
 
 const porNombre = new Intl.Collator('es')
 
-// Las fases de los ítems en el orden del flujo (una fuera de él, después y por nombre); «Sin fase» al final si hay ítems sin fase.
+// Las fases de los ítems en el orden del flujo (una fuera de él, después y por nombre); «Sin estado» al final si hay ítems sin fase.
 function opcionesDeFase(
   filas: readonly FilaDeItem[],
   orden: ReadonlyMap<string, number> | null,
@@ -183,7 +184,7 @@ function opcionesDeFase(
     })
     .map(([valor, etiqueta]) => ({ valor, etiqueta }))
   if (haySinFase || elegido === CLAVE_SIN_FASE) {
-    opciones.push({ valor: CLAVE_SIN_FASE, etiqueta: TEXTO_SIN_FASE })
+    opciones.push({ valor: CLAVE_SIN_FASE, etiqueta: TEXTO_SIN_ESTADO })
   }
   if (elegido !== null && !opciones.some((o) => o.valor === elegido)) {
     opciones.push({ valor: elegido, etiqueta: TEXTO_DE_OPCION_QUE_YA_NO_EXISTE })

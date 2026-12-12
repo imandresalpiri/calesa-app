@@ -10,6 +10,8 @@ export const PRESUPUESTO_DE_JS_EN_KB: Readonly<Record<string, number>> = {
   '/perfil': 440,
   // El «Nuevo» de la barra que abre también el de la agenda (T37) lo llevó a 500,3 KB en 33 chunks: regla del 5 %, lo medido más un 5 % a la decena.
   '/vehiculos': 530,
+  // Los repuestos del proyecto como la hoja «Pedidos» (T926: tabla, tarjetas y pastillas; el popover de transporte y el drawer diferidos) midieron 449,6 KB en 31 chunks: lo medido más un 5 % a la decena.
+  '/repuestos/[id]': 480,
   // El listado de cotizaciones (4.16-4a), sin el resumen (4.16-4b): medido 358,4 KB en 23 chunks, más un 5 % hacia arriba a la decena. Con las tarjetas de la lista
   // (T319: la imagen de la tarjeta en frío, el conmutador, «Agrupar» y sus preferencias; el despliegue y «Comparar» diferidos) midió 386,9 KB: regla del 5 % sobre 380, a la decena.
   // Con el resumen en pestañas y su lectura sobre las fichas (T414) midió 391,2 KB: regla del 5 % sobre 390, a la decena.

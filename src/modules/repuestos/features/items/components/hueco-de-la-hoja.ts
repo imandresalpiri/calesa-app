@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { AccionDeMenu } from '@/shared/ui/lista'
+import type { FilaDeLaHoja } from '../../../entities/items/hoja'
 import type { FilaDeItem } from '../../../entities/nucleo/item'
 
 // Lo que la hoja le da a quien llena su hueco (8.10-2, C9): las filas vigentes, si se puede editar y si el proyecto está cerrado, y cómo cambiar una fila sin releerla
@@ -30,4 +31,12 @@ export type HuecoDeLaHoja = {
   arriba?: (api: ApiDelHueco) => ReactNode
   // En cada tarjeta (el botón del siguiente); si no pone nada, la tarjeta muestra su fase.
   pasoDeFila?: (fila: FilaDeItem) => ReactNode
+  // El popover «Transporte del repuesto» (lo dibuja `logistica`, que `items` no importa): se pide con el ítem y el botón de la celda que lo abrió. Sin esto, las celdas de transporte sólo se leen.
+  transporte?: (pedido: {
+    fila: FilaDeLaHoja
+    ancla: HTMLElement
+    editable: boolean
+    alCerrar: () => void
+    alGuardar: () => void
+  }) => ReactNode
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FaseDelItem, FilaDeItem } from '../nucleo/item'
-import { CLAVE_SIN_FASE } from './grupos-por-paso'
+import { CLAVE_SIN_FASE } from './pastillas'
 import type { CatalogosDeLaHoja } from './hoja'
 import {
   FILTRO_VACIO,
@@ -44,6 +44,8 @@ const catalogos: CatalogosDeLaHoja = {
       { id: MAR, nombre: 'Marítimo', activo: false },
     ],
   },
+  taller: { valores: [] },
+  bodega: { valores: [] },
 }
 
 const fase = (id: string, nombre: string): FaseDelItem => ({
@@ -188,15 +190,15 @@ describe('opcionesDelFiltro', () => {
     expect(o.pais.map((x) => x.etiqueta)).toEqual(['Japón'])
     expect(o.via.map((x) => x.etiqueta)).toEqual(['Aéreo', 'Marítimo'])
   })
-  it('las fases van en el orden del flujo y «Sin fase» al final, sólo si hay', () => {
+  it('las fases van en el orden del flujo y «Sin estado» al final, sólo si hay', () => {
     const o = opcionesDelFiltro(filas, catalogos, FILTRO_VACIO, orden)
-    expect(o.fase.map((x) => x.etiqueta)).toEqual(['Comprar', 'En tránsito', 'Sin fase'])
+    expect(o.fase.map((x) => x.etiqueta)).toEqual(['Comprar', 'En tránsito', 'Sin estado'])
     const sinSinFase = opcionesDelFiltro(filas.slice(0, 2), catalogos, FILTRO_VACIO, orden)
     expect(sinSinFase.fase.map((x) => x.etiqueta)).toEqual(['Comprar', 'En tránsito'])
   })
   it('sin orden de fases, por nombre', () => {
     const o = opcionesDelFiltro(filas, catalogos, FILTRO_VACIO, null)
-    expect(o.fase.map((x) => x.etiqueta)).toEqual(['Comprar', 'En tránsito', 'Sin fase'])
+    expect(o.fase.map((x) => x.etiqueta)).toEqual(['Comprar', 'En tránsito', 'Sin estado'])
   })
   it('suma el elegido si ya no está entre los ítems, o dice que ya no existe', () => {
     const sinFaros = filas.filter((f) => f.tipoPiezaId !== FARO)

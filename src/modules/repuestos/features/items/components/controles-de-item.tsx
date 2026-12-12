@@ -17,7 +17,7 @@ import type { ContextoDeLaHoja } from './contexto-de-la-hoja'
 import { QueEsElItem } from './que-es-el-item'
 
 // Lo que se ofrece en una celda de catálogo: los activos y, aunque se haya desactivado, el valor que el ítem ya tiene (para no perder lo guardado).
-function opcionesDeCatalogo(
+export function opcionesDeCatalogo(
   valores: readonly ValorDeLaHoja[],
   actual: string | null,
 ): OpcionDeCelda[] {
@@ -55,8 +55,8 @@ const CATALOGOS = [
 ][]
 
 type Parte = Pick<ControlesDeItem, 'tipoDePieza' | 'condicion' | 'pais' | 'via'>
-const de = (fila: FilaDeItem, columna: string) => `${columna} del ítem ${fila.descripcion}`
-const errorDe = (fila: FilaDeItem, c: ContextoDeLaHoja, columna: ColumnaEditable) =>
+export const de = (fila: FilaDeItem, columna: string) => `${columna} del ítem ${fila.descripcion}`
+export const errorDe = (fila: FilaDeItem, c: ContextoDeLaHoja, columna: ColumnaEditable) =>
   c.errores[`${fila.id}:${columna}`]
 
 function catalogosDeItem(fila: FilaDeItem, c: ContextoDeLaHoja): Parte {
@@ -87,7 +87,7 @@ const TEXTOS = {
   notas: { etiqueta: 'Notas', maximo: LARGO_MAXIMO_DE_NOTAS_DEL_ITEM },
 } as const
 
-function textoDeItem(fila: FilaDeItem, c: ContextoDeLaHoja, columna: keyof typeof TEXTOS) {
+export function textoDeItem(fila: FilaDeItem, c: ContextoDeLaHoja, columna: keyof typeof TEXTOS) {
   const { etiqueta, maximo } = TEXTOS[columna]
   return (
     <CeldaDeTexto
@@ -121,7 +121,7 @@ function cantidadDeItem(fila: FilaDeItem, c: ContextoDeLaHoja) {
   )
 }
 
-function precioDeItem(fila: FilaDeItem, c: ContextoDeLaHoja) {
+export function precioDeItem(fila: FilaDeItem, c: ContextoDeLaHoja) {
   const moneda = fila.moneda ?? c.monedaPorDefecto
   if (c.editable) {
     return (
