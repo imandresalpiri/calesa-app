@@ -22,6 +22,8 @@ export const LISTAS_SIN_PATRON: Record<string, string> = {
     'son tres celdas («Cierre» y «Costo estimado») de la fila de la tabla del inventario, que sí usa el patrón (`tabla-de-vehiculos.tsx`): no es una lista aparte',
   'src/modules/cotizaciones/features/hoja/components/tabla-de-la-ayuda.tsx':
     'es una tabla de referencia de sólo lectura en un panel, no una lista de registros: no tiene resumen ni «⋯» por fila',
+  'src/modules/repuestos/features/cotizador/components/ayuda/tabla-de-la-empresa.tsx':
+    'es una tabla de ayuda de la empresa (texto y monto) de sólo lectura en el panel de la hoja de cotizar, no una lista de registros: no tiene resumen ni «⋯» por fila',
   'src/modules/cotizaciones/features/aprobada/components/comparar/tabla-de-comparar.tsx':
     'es la comparación lado a lado de 2 o 3 cotizaciones (una columna por cotización, una fila por nodo), no una lista de registros: no tiene resumen ni «⋯» por fila',
   'src/modules/cotizaciones/features/formula/components/planilla/cuadricula/tabla-de-la-cuadricula.tsx':

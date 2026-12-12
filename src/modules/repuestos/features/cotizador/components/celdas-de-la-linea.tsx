@@ -5,6 +5,7 @@ import { XCell } from '@/shared/ui/xcell'
 import { TableCell } from '@/shared/ui/table'
 import { claveDeCelda, type CampoDeLinea } from '../../../entities/cotizador/errores'
 import type { LineaEditable } from '../../../entities/cotizador/hoja-editable'
+import { celdaDeLaHoja } from '../hooks/use-celda-elegida'
 import { CELDA_DE_TEXTO } from './columnas-de-la-hoja'
 
 type Props = {
@@ -40,7 +41,7 @@ export function CeldasDeLaLinea({
   const error = (campo: CampoDeLinea) => errores[claveDeCelda(linea.id, campo)]
   return (
     <>
-      <TableCell className={CELDA_DE_TEXTO}>
+      <TableCell className={CELDA_DE_TEXTO} {...celdaDeLaHoja(linea.id, 'cantidad')}>
         <XCell
           id={`${linea.id}:cantidad`}
           label="Cantidad"
@@ -55,7 +56,7 @@ export function CeldasDeLaLinea({
           onReset={acciones.alReiniciar}
         />
       </TableCell>
-      <TableCell className={CELDA_DE_TEXTO}>
+      <TableCell className={CELDA_DE_TEXTO} {...celdaDeLaHoja(linea.id, 'costo')}>
         <XCell
           id={`${linea.id}:costo`}
           label="Costo"
@@ -71,7 +72,7 @@ export function CeldasDeLaLinea({
         />
       </TableCell>
       {costoPorFactor}
-      <TableCell className={CELDA_DE_TEXTO}>
+      <TableCell className={CELDA_DE_TEXTO} {...celdaDeLaHoja(linea.id, 'logistica')}>
         <XCell
           id={`${linea.id}:logistica`}
           label="Logística"

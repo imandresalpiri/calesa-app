@@ -1,10 +1,12 @@
 'use client'
 
+import type { TablaDeAyuda } from '../../../entities/cotizador/ayuda'
 import {
   agruparPorMoneda,
   type LecturaDeLaConfiguracion,
 } from '../../../entities/cotizador/filas-de-configuracion'
 import { useModalDeConfiguracion } from '../hooks/use-modal-de-configuracion'
+import { TablasDeAyuda } from './ayuda-en-configuracion'
 import { Cajas } from './cajas'
 import { FormulaVigente } from './formula-vigente'
 import { HistorialDeLaFormula } from './historial-de-la-formula'
@@ -15,11 +17,13 @@ type Props = {
   lectura: LecturaDeLaConfiguracion
   // Los códigos de las monedas activas, en su orden.
   monedasActivas: readonly string[]
+  // Las tablas de ayuda al cotizar, activas o no.
+  ayuda: { tablas: readonly TablaDeAyuda[]; hayMas: boolean }
 }
 
-// Repuestos › Configuración › «Cotizador» (8.12-2, C8–C9): la fórmula vigente con su historial, los tramos de logística y las cajas por moneda. Lo lee la
-// página en el servidor; cada action renueva la ruta (`revalidatePath`). Escribir lo exige `repuestos.configurar` (la RLS); la página ya lo pide.
-export function ConfiguracionDelCotizador({ lectura, monedasActivas }: Props) {
+// Repuestos › Configuración › «Cotizador» (8.12-2, C8–C9): la fórmula vigente con su historial, los tramos de logística, las cajas por moneda y las
+// tablas de ayuda al cotizar. Lo lee la página en el servidor; cada action renueva la ruta (`revalidatePath`). Escribir lo exige `repuestos.configurar` (la RLS); la página ya lo pide.
+export function ConfiguracionDelCotizador({ lectura, monedasActivas, ayuda }: Props) {
   const grupos = agruparPorMoneda(monedasActivas, lectura.tramos, lectura.cajas)
   const modal = useModalDeConfiguracion({
     activas: monedasActivas,
@@ -63,6 +67,7 @@ export function ConfiguracionDelCotizador({ lectura, monedasActivas }: Props) {
           modal.abrir('caja', moneda, id)
         }}
       />
+      <TablasDeAyuda tablas={ayuda.tablas} hayMas={ayuda.hayMas} monedasActivas={monedasActivas} />
       <ModalesDeConfiguracion modal={modal} />
     </div>
   )

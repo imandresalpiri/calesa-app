@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { cn } from 'cn'
+import { CifraQueLlena } from '@/shared/ui/cifra-que-llena'
 import { Monto } from '@/shared/ui/monto'
 import { useRegional } from '@/shared/ui/regional'
 import type { DestinoDeLaAyuda } from '../../../entities/destino-de-la-ayuda'
@@ -59,27 +60,6 @@ function TuVehiculo() {
   )
 }
 
-function ValorQueLlena({
-  nombre,
-  alElegir,
-  children,
-}: {
-  nombre: string
-  alElegir: () => void
-  children: ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={nombre}
-      className="-mx-2 -my-1 inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-end rounded-(--radius-sm) px-2 font-medium text-(--color-primario-ink) underline decoration-dotted underline-offset-4 outline-none hover:bg-(--color-paper-dim) focus-visible:shadow-(--shadow-focus)"
-      onClick={alElegir}
-    >
-      {children}
-    </button>
-  )
-}
-
 type PropsDeLaCeldaDeLaFila = {
   celda: CeldaDeTabla
   columna: ColumnaDeTabla
@@ -108,14 +88,14 @@ function ContenidoDeLaFila({
   }
   if (eleccion && destino && celda.tipo === 'cifra') {
     return (
-      <ValorQueLlena
+      <CifraQueLlena
         nombre={eleccion.nombre(destino, celda.valor)}
         alElegir={() => {
           eleccion.alElegir(destino, celda.valor, { fila: indice, columna: columna.clave })
         }}
       >
         {contenido}
-      </ValorQueLlena>
+      </CifraQueLlena>
     )
   }
   return contenido

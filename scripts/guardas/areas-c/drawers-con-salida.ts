@@ -43,6 +43,11 @@ export const REGISTRO: Record<string, RegistroDeDrawer> = {
     sinFormulario:
       'cada celda guarda al pulsar Enter o al salir de ella (Esc la devuelve): no hay borrador que se pierda al cerrar',
   },
+  // La ayuda al cotizar de la hoja de una cotización (`?ayuda=abierta`) debajo de 1280 px: tramos, cajas y tablas de ayuda; al costado, desde `xl`, es un `<aside>`.
+  'src/modules/repuestos/features/cotizador/components/ayuda/lugar-de-la-ayuda.tsx': {
+    sinFormulario:
+      'sólo muestra los tramos, las cajas y las tablas de ayuda; tocar una cifra la escribe en la hoja, que queda detrás y guarda con su propio botón',
+  },
   // «Agregar ítem» de `/repuestos/[id]` (`?panel=nuevo-item`): el formulario dice que tiene algo escrito con `useCambiosSinGuardar` (`preguntaAlCerrar`).
   'src/modules/repuestos/features/items/components/drawer-de-items-nuevos.tsx': {
     formulario: 'src/modules/repuestos/features/items/hooks/use-alta-de-item.ts',
