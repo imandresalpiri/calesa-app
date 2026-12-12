@@ -28,7 +28,7 @@ export function CeldaDeCatalogo({
   etiqueta,
 }: {
   fila: FilaDeLaHoja
-  apoyo: ApoyoDeLaLista
+  apoyo: Pick<ApoyoDeLaLista, 'contexto'>
   catalogo: ClaveDeCatalogoDeLaHoja
   columna: 'taller_id' | 'bodega_id' | 'modo_transporte_id'
   campo: 'tallerId' | 'bodegaId' | 'modoTransporteId'
@@ -89,7 +89,13 @@ function Fecha({ fecha, nota }: { fecha: string | null; nota?: string }) {
   )
 }
 
-function Pedido({ fila, apoyo }: { fila: FilaDeLaHoja; apoyo: ApoyoDeLaLista }) {
+export function Pedido({
+  fila,
+  apoyo,
+}: {
+  fila: FilaDeLaHoja
+  apoyo: Pick<ApoyoDeLaLista, 'contexto'>
+}) {
   const c = apoyo.contexto
   return (
     <CeldaDeFecha
@@ -103,7 +109,13 @@ function Pedido({ fila, apoyo }: { fila: FilaDeLaHoja; apoyo: ApoyoDeLaLista }) 
   )
 }
 
-function NumeroDeOrden({ fila, apoyo }: { fila: FilaDeLaHoja; apoyo: ApoyoDeLaLista }) {
+export function NumeroDeOrden({
+  fila,
+  apoyo,
+}: {
+  fila: FilaDeLaHoja
+  apoyo: Pick<ApoyoDeLaLista, 'contexto'>
+}) {
   const c = apoyo.contexto
   return (
     <CeldaDeTexto

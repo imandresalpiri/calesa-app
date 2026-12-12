@@ -174,10 +174,11 @@ test('los repuestos se siguen por estado: una pastilla por estado con su conteo,
   // El repuesto dice «Tipo · Condición» y la descripción; el tipo y la condición se editan en la fila del ítem, en su drawer.
   await expect(fila(page, A)).toContainText(`${tipo.nombre} · ${condicion.nombre}`)
   const drawer = await abrirItem(page, A, `${tipo.nombre} · ${condicion.nombre}`)
-  await expect(drawer.getByRole('region', { name: 'Qué es' })).toContainText(
+  await expect(drawer.locator('[data-cabecera-del-item]')).toContainText(
     `${tipo.nombre} · ${condicion.nombre}`,
   )
-  await drawer.getByRole('button', { name: 'Editar Qué es' }).click()
+  await drawer.getByRole('button', { name: 'Más acciones de Repuesto' }).click()
+  await page.getByRole('menuitem', { name: 'Editar qué es…' }).click()
   const modal = page.getByRole('dialog', { name: 'Qué es' })
   await expect(modal.getByLabel(`Tipo de pieza del ítem ${A}`)).toHaveValue(tipo.id)
   await expect(modal.getByLabel(`Condición del ítem ${A}`)).toHaveValue(condicion.id)
@@ -225,7 +226,7 @@ test('con el proyecto cerrado, la tarjeta y la fila del ítem dicen «Tipo · Co
     await expect(fila(page, A)).toContainText(A)
     const drawer = await abrirItem(page, A, `${tipo.nombre} · ${condicion.nombre}`)
     await expect(drawer.getByLabel(`Tipo de pieza del ítem ${A}`)).toHaveCount(0)
-    await expect(drawer.getByRole('region', { name: 'Qué es' })).toContainText(
+    await expect(drawer.locator('[data-cabecera-del-item]')).toContainText(
       `${tipo.nombre} · ${condicion.nombre}`,
     )
   } finally {

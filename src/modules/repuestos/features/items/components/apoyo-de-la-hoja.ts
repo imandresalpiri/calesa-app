@@ -33,6 +33,13 @@ export function useAccionesDeLaFila(url: Url, editable: boolean, hueco: HuecoDeL
     )
 }
 
+// El «⋯» del panel del ítem repite el de la tarjeta, sin «Mover a…» (el panel ya trae el botón del siguiente).
+export function useAccionesDelPanel(url: Url, editable: boolean, hueco: HuecoDeLaHoja | undefined) {
+  const accionesDeLaFila = useAccionesDeLaFila(url, editable, hueco)
+  return (fila: FilaDeLaHoja): readonly AccionDeMenu[] =>
+    accionesDeLaFila(fila).filter((accion) => accion.tipo !== 'accion' || accion.clave !== 'mover')
+}
+
 type Abierto = { id: string; ancla: HTMLElement }
 
 type Hoja = ReturnType<typeof useHojaDeItems>

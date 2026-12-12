@@ -29,12 +29,6 @@ export const TarjetaDeImagenesDiferida = diferido(
   { aviso: 'aqui', esqueleto: <Skeleton className="h-24 w-full" /> },
 )
 
-export const TarjetaDeVehiculoYClienteDiferida = diferido(
-  () =>
-    import('./tarjeta-de-vehiculo-y-cliente').then((modulo) => modulo.TarjetaDeVehiculoYCliente),
-  { aviso: 'aqui', esqueleto: <Skeleton className="h-24 w-full" /> },
-)
-
 // El panel del ítem de `/repuestos/[id]` (`?item=`): la fila como Excel y sus secciones, en un drawer de abajo. Se pide al abrirse (`useAbiertoAlgunaVez()`).
 export const PanelDelItemEnLaHojaDiferido = diferido(() =>
   import('./panel-del-item-en-la-hoja').then((modulo) => modulo.PanelDelItemEnLaHoja),

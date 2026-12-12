@@ -28,6 +28,16 @@ const apiDelHueco = (
   cambiarFila: hoja.cambiarFila,
 })
 
+// Lo del proyecto que el panel del ítem repite: la fecha de la lectura, la zona, el vencimiento AP y la llegada del vehículo.
+const delProyecto = (
+  props: Pick<PropsDeLaHoja, 'ahora' | 'zona' | 'apVenceEl' | 'llegadaDelVehiculo'>,
+) => ({
+  ahora: props.ahora,
+  zona: props.zona,
+  apVenceEl: props.apVenceEl,
+  llegadaDelVehiculo: props.llegadaDelVehiculo,
+})
+
 // Los repuestos de un proyecto (8.09-2, C8 a C13; imágenes: 8.09-3): las pastillas de estado, el buscador, los filtros y el orden, y los repuestos en tabla o tarjetas (hasta 200, filtrados en
 // el navegador) con los datos de la hoja «Pedidos» editables en su celda. Un clic en la fila o la tarjeta abre su panel de abajo (`?item=`); «Agregar ítem» abre su formulario (`?panel=nuevo-item`).
 // Con el proyecto cerrado, sin permiso, sin conexión o con el tope de 200 se dice en su lugar.
@@ -107,6 +117,7 @@ export function HojaDeItems(props: PropsDeLaHoja) {
           editable={editableAhora}
           cerrado={props.cerrado}
           hueco={hueco}
+          proyecto={delProyecto(props)}
         />
         {transporte.popover}
         {hueco ? hueco.panel(api) : null}

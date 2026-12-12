@@ -206,13 +206,13 @@ async function Proyecto({
   )
 }
 
-// El panel del ítem de `?item=` en dos columnas (lo del ítem a la izquierda, sus tarjetas a la derecha; `proyecto` es la tarjeta «Vehículo y cliente»): lo dibuja el servidor y la hoja lo pone en el drawer del ítem. Llevan el id
+// El panel del ítem de `?item=` (lo del ítem de arriba abajo y sus tarjetas en una fila; `ubicacion` es la línea «Vehículo · Cliente»): lo dibuja el servidor y la hoja lo pone en el drawer del ítem. Llevan el id
 // del ítem (y `key`) para que, al abrir otro, la hoja muestre el esqueleto hasta que lleguen las suyas. Sin `?item=` (o con `?panel=`), nulo. Una URL con el id de otro proyecto abre igual: se lee por id, bajo la RLS.
 function seccionesDelItem(
   itemId: string | null,
   destino: string | null,
   permisos: Permisos,
-  proyecto: ReactNode,
+  ubicacion: ReactNode,
 ): { id: string; contenido: ReactNode } | null {
   if (itemId === null) return null
   return {
@@ -224,14 +224,14 @@ function seccionesDelItem(
           destino={destino}
           permisos={permisos}
           enLaHoja
-          proyecto={proyecto}
+          ubicacion={ubicacion}
         />
       </Suspense>
     ),
   }
 }
 
-// La tarjeta «Vehículo y cliente» del panel del ítem: espera la lectura del vehículo que ya empezó la cabecera, en su propio `<Suspense>`.
+// La línea «Vehículo · Cliente» del panel del ítem: espera la lectura del vehículo que ya empezó la cabecera, en su propio `<Suspense>`.
 function tarjetaDelProyecto(
   leido: ReturnType<typeof leerVehiculo> | null,
   etiqueta: string | null,

@@ -1,5 +1,5 @@
 import { textoDelCliente, type ClienteDeLaCabecera } from '@/modules/repuestos'
-import { TarjetaDeVehiculoYClienteDiferida } from '@/modules/repuestos/pantallas/items-del-panel'
+import { UbicacionDelItem } from '@/modules/repuestos/pantallas/items-del-panel'
 import type { Vehiculo } from '@/modules/vehiculos'
 import type { Resultado } from '@/shared/lib/errores'
 import { RUTAS } from '@/shared/lib/rutas'
@@ -14,13 +14,11 @@ type Props = {
   cliente: ClienteDeLaCabecera
 }
 
-// La tarjeta «Vehículo y cliente» del panel del ítem en la hoja: el vehículo del proyecto (o «Proyecto externo»), el cliente que ya resolvió la página y, tocándola, sus fichas. Va en el `<Suspense>`
+// La línea «Vehículo · Cliente» bajo la descripción del ítem en la hoja: el vehículo del proyecto (o «Proyecto externo»), el cliente que ya resolvió la página y, con permiso, el enlace a sus fichas. Va en el `<Suspense>`
 // de la página: si el vehículo tarda, el panel no espera.
 export async function VehiculoYClienteDelItem({ leido, etiqueta, cliente }: Props) {
   const vehiculo = await textoDelVehiculo(leido, etiqueta)
-  return (
-    <TarjetaDeVehiculoYClienteDiferida vehiculo={vehiculo} cliente={textoDelCliente(cliente)} />
-  )
+  return <UbicacionDelItem vehiculo={vehiculo} cliente={textoDelCliente(cliente)} />
 }
 
 async function textoDelVehiculo(
@@ -39,7 +37,7 @@ async function textoDelVehiculo(
   return { texto: resultado.data.titulo, href: `${RUTAS.vehiculos}/${resultado.data.id}` }
 }
 
-// Lo que se ve mientras llega el vehículo: el alto de una tarjeta de la derecha, para que nada salte.
+// Lo que se ve mientras llega el vehículo: el alto de la línea, para que nada salte.
 export function EsqueletoDeLaTarjetaDelItem() {
-  return <Skeleton className="h-24 w-full" />
+  return <Skeleton className="h-5 w-64 max-w-full" />
 }
