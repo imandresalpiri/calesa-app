@@ -81,6 +81,8 @@ export type Preferencias = {
   vistaDeEmbarques: VistaDeLista | null
   // Cómo ve el stock de repuestos en escritorio (`repuestos.stock_vista`). null = nunca eligió: la tabla.
   vistaDeStock: VistaDeLista | null
+  // Cómo ve la lista de proyectos de /repuestos (`repuestos.proyectos_vista`). null = nunca eligió: las tarjetas.
+  vistaDeProyectosDeRepuestos: VistaDeLista | null
   // Cómo ve la lista de leads en escritorio, tabla o tarjetas (`leads.vista`). null = nunca eligió: la tabla.
   vistaDeLeads: VistaDeLista | null
   // Si ve la lista de cotizaciones agrupada por vehículo (`cotizaciones.agrupar`). null = nunca eligió: agrupada.
@@ -115,6 +117,7 @@ export const CLAVE_DE_VISTA_DE_VEHICULOS = 'vehiculos.vista'
 export const CLAVE_DE_VISTA_DE_COTIZACIONES = 'cotizaciones.vista'
 export const CLAVE_DE_VISTA_DE_EMBARQUES = 'embarques.vista'
 export const CLAVE_DE_VISTA_DE_STOCK = 'repuestos.stock_vista'
+export const CLAVE_DE_VISTA_DE_PROYECTOS_DE_REPUESTOS = 'repuestos.proyectos_vista'
 export const CLAVE_DE_VISTA_DE_LEADS = 'leads.vista'
 export const CLAVE_DE_AGRUPAR_COTIZACIONES = 'cotizaciones.agrupar'
 export const CLAVE_DE_EMBUDO_DE_LA_FICHA = 'leads.embudo_de_la_ficha'
@@ -185,6 +188,10 @@ export function preferenciasDesde(crudo: unknown): Preferencias {
     vistaDeCotizaciones: elegido(esquemaVistaDeLista, valores[CLAVE_DE_VISTA_DE_COTIZACIONES]),
     vistaDeEmbarques: elegido(esquemaVistaDeLista, valores[CLAVE_DE_VISTA_DE_EMBARQUES]),
     vistaDeStock: elegido(esquemaVistaDeLista, valores[CLAVE_DE_VISTA_DE_STOCK]),
+    vistaDeProyectosDeRepuestos: elegido(
+      esquemaVistaDeLista,
+      valores[CLAVE_DE_VISTA_DE_PROYECTOS_DE_REPUESTOS],
+    ),
     vistaDeLeads: elegido(esquemaVistaDeLista, valores[CLAVE_DE_VISTA_DE_LEADS]),
     agruparCotizaciones: elegido(z.boolean(), valores[CLAVE_DE_AGRUPAR_COTIZACIONES]),
     embudoDeLaFicha: elegido(z.guid(), valores[CLAVE_DE_EMBUDO_DE_LA_FICHA]),
@@ -238,6 +245,10 @@ const esquemaDeClaveFija = z.discriminatedUnion('clave', [
   }),
   z.object({
     clave: z.literal(CLAVE_DE_VISTA_DE_STOCK),
+    valor: esquemaVistaDeLista.nullable(),
+  }),
+  z.object({
+    clave: z.literal(CLAVE_DE_VISTA_DE_PROYECTOS_DE_REPUESTOS),
     valor: esquemaVistaDeLista.nullable(),
   }),
   z.object({
