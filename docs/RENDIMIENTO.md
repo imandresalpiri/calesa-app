@@ -353,6 +353,8 @@ la vez, 250 ms entre teclas.
   WebP de ≤ 1600 px (≤ 8 por panel).
 - Configuración: catálogos de logística `limit 201`; cotizador, la vigente 20 + 1, tramos y cajas 200 + 1; cotizaciones de un proyecto
   `limit 51`, líneas ≤ 200.
+- Ayuda al cotizar: ≤ 20 tablas + 1 y ≤ 100 filas + 1, embebidas en una lectura por página (`…_moneda_idx`, `…_filas_orden_key`); el
+  panel y el modal, diferidos.
 
 ## Artes
 

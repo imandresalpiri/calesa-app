@@ -520,6 +520,9 @@ Qué se ve, en `docs/UX.md`; la base, en la ficha de `repuestos`.
 - **Compras y pagos de un proyecto son tablas con su «⋯»** (tarjetas bajo 768 px), no una lista de tarjetas: la planilla de la persona los lee por columnas. El pago de un vehículo, en un panel estrecho, sigue en tarjetas.
 - **Un pago anulado no está en la tabla**: la base lo borra con suavidad y guarda el motivo en la actividad, así que la insignia sólo dice «Sin confirmar» o «Confirmado» (quién y cuándo, en su `title`). Mostrar anulados pediría otra lectura.
 - **El repuesto de una compra se elige de una lista con buscador filtrada en el navegador**: son los ítems vivos del proyecto (≤ 200) que la página ya leyó; no hay pedido por tecla.
+- **La ayuda al cotizar no entra en el snapshot ni en la fórmula:** es referencia; la cifra tocada va a la última celda con foco, como si
+  se tipeara (un tramo, a la Logística; una caja, a la Caja si es del snapshot; sin celda, se copia: elegir la línea sería adivinar).
+  Tablas propias, no `tablas_referencia` (de `cotizaciones`, atadas a su fórmula); por moneda, como tramos y cajas.
 
 ## Agenda
 

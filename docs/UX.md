@@ -290,16 +290,18 @@ radios que guardan al elegir, `menu.accion_rapida`). Una que ya no puede hacer s
   - Vistas `?vista=stock` y `?vista=cadena` (una columna por fase, de a 50; con `?proyecto=`, su origen).
   - **Cotizaciones del proyecto** (tope 50): «Aceptar» (borrador; con `repuestos.editar`, total y el proyecto abierto) y «Anular» (borrador
     o aceptada, proyecto abierto) en `?panel=aceptar-cotizacion|anular-cotizacion&cotizacion=<id>`. **La hoja**
-    (`/repuestos/[id]/cotizaciones/[cotizacion]`) es la planilla: migas «Repuestos › Proyecto N.º › Cotización N.º» (cada una con su enlace);
-    una cabecera de alto fijo (a la izquierda el vehículo del proyecto o la etiqueta del externo, «VIN: …» si hay y, chico, el cliente; a la
-    derecha «Cotización N.º», el estado, el **TOTAL** con su ancho reservado, «Aceptar» y el «⋯» con «Anular»); un bloque por lugar
-    («Importado»: Repuesto · Cant. · Costo · Costo × factor · Logística · Caja · Total; «Local»: sin «Costo × factor») con su banda, cebra
-    y «Total <bloque>» al pie; el **TOTAL** de la hoja; y una franja con las notas y la configuración usada en una línea («Ver detalle» abre su
-    modal, `?panel=configuracion-usada`). En la borrador con el proyecto abierto las celdas se editan en la tabla, «+ Agregar repuesto» es la
-    última fila de cada bloque y la barra de guardar queda pegada al pie de la ventana («Sin cambios», «Cambios sin guardar», «Guardando…»,
-    «Guardado hace 1 min»; salir con cambios pregunta). Un bloque vacío conserva banda y encabezados («Sin repuestos en este bloque» en
-    lectura). Con el proyecto cerrado o no borrador, sólo lectura con el mismo aspecto; al 200 % la tabla se desplaza dentro de su área,
-    con «Repuesto» fija y los encabezados pegados.
+    (`/repuestos/[id]/cotizaciones/[cotizacion]`) es la planilla: migas «Repuestos › Proyecto N.º › Cotización N.º» (con enlaces); cabecera
+    de alto fijo (el vehículo o la etiqueta del externo, «VIN: …» y, chico, el cliente; a la derecha «Cotización N.º», el estado, el
+    **TOTAL** de ancho reservado, «Ayuda», «Aceptar» y el «⋯» con «Anular»); un bloque por lugar («Importado»: Repuesto · Cant. · Costo ·
+    Costo × factor · Logística · Caja · Total; «Local», sin «Costo × factor») con banda, cebra y «Total <bloque>»; el **TOTAL**; y una
+    franja con las notas y la configuración usada («Ver detalle»: `?panel=configuracion-usada`). En la borrador con el proyecto abierto se
+    edita en la tabla, «+ Agregar repuesto» es la última fila de cada bloque y la barra de guardar va pegada al pie («Sin cambios», «Cambios
+    sin guardar», «Guardando…», «Guardado hace 1 min»; salir con cambios pregunta). Un bloque vacío conserva banda y encabezados («Sin
+    repuestos en este bloque» en lectura). Cerrado el proyecto o no borrador, lectura con el mismo aspecto; al 200 % la tabla se desplaza en
+    su área, con «Repuesto» fija y encabezados pegados. **«Ayuda»** (`?ayuda=abierta|cerrada`; si no, lo recordado): desde 1280 px, un panel
+    pegado al costado; más angosto, un drawer. Trae «Logística por tramo» y «Cajas» del snapshot y las tablas de ayuda de la moneda (sin
+    ninguna, «Agregar tablas de ayuda» a quien configura). En la borrador, tocar una cifra la pone en la última celda elegida («Se pone en:
+    …»), con «Deshacer»; sin celda, la copia.
 - **Agenda** — `/agenda` (todos): sin `?vista=`, la **hoja del día** (08:00 a 20:00 siempre; antes y después, sólo con algo) y los
   **pendientes** de quien mira. «Nuevo» (`N`, `?panel=nuevo-en-la-agenda`). «Qué agenda ver», con `agenda.ver_todo`.
 - **Chat** — `/chat` (`chat.participar`; `?c=`): maestro-detalle; menciones `#`, `/tarea`, `/evento`; widget flotante fuera de `/chat`.
@@ -328,7 +330,7 @@ radios que guardan al elegir, `menu.accion_rapida`). Una que ya no puede hacer s
   hasta 3), «Integraciones» y «Comprobantes» (`empresa.ajustes.gestionar`).
 - **Repuestos (config)** — `/repuestos/configuracion` (`repuestos.configurar`; la raíz da 308 a `/flujo`), por el ⚙ «Configurar los
   repuestos» de las tres vistas: **Flujo** («Flujo de los proyectos sin vehículo»), **Cotizador** (`/cotizador`: «Publicar cambios» crea una
-  versión) y **Catálogos** (`/catalogos`: tope 200).
+  versión; «Ayuda al cotizar», las tablas de ayuda con su «⋯» y su modal) y **Catálogos** (`/catalogos`: tope 200).
 - **Orígenes** — `/configuracion/origenes`: los orígenes que la persona abre (`origenes.gestionar`, `flujos.configurar` o
   `cotizaciones.configurar` en ese origen; tope 100); crear, activar, desactivar y eliminar, con `origenes.gestionar`.
   - **«Para todos los orígenes»** (con `cotizaciones.configurar` en alguno): **Colores** y **Vigencia** (`?panel=colores|vigencia`; la
