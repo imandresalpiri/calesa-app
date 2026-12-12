@@ -227,9 +227,34 @@ retiene_llaves() {
   esac
 }
 
+# Las llaves de una tarea: las de `conflicto` y las implícitas (llaves-implicitas.txt: <regex> <llave> contra el título, el objetivo y
+# las decisiones de la spec). Sin duplicar. Una línea mal escrita se avisa en stderr y se salta; archivo ausente o vacío: sólo las declaradas.
+llaves_de() { # id → llaves separadas por espacio
+  local f dec linea re k texto
+  f=$(spec_de "$1") || return 0
+  dec=$(campo "$f" conflicto)
+  local archivo="${LLAVES_IMPLICITAS:-$ORQ/llaves-implicitas.txt}"
+  if [ -s "$archivo" ]; then
+    texto=$(campo "$f" titulo; cuerpo "$f" | awk '/^## /{d=($0=="## Objetivo"||$0=="## Decisiones ya tomadas")} d')
+    while IFS= read -r linea || [ -n "$linea" ]; do
+      [[ "$linea" =~ ^[[:space:]]*(#|$) ]] && continue
+      k=${linea##*[[:space:]]}
+      re=${linea%"$k"}
+      re=${re%"${re##*[![:space:]]}"}
+      re=${re#"${re%%[![:space:]]*}"}
+      if [ -z "$re" ] || [[ ! "$k" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { grep -Eiq -e "$re" <<<"" 2>/dev/null; [ $? -eq 2 ]; }; then
+        echo "llaves-implicitas.txt: línea mal escrita, la salto: $linea" >&2
+        continue
+      fi
+      if grep -Eiq -e "$re" <<<"$texto" && [[ " $dec " != *" $k "* ]]; then dec="$dec $k"; fi
+    done <"$archivo"
+  fi
+  echo $dec
+}
+
 llave_ocupada_por() { # id [retomando] → imprime la tarea que retiene alguna llave de id, si hay
   local id=$1 retomando=${2:-} mias otra s k despues=no
-  mias=$(campo "$(spec_de "$id")" conflicto)
+  mias=$(llaves_de "$id")
   [ -n "$mias" ] || return 1
   for otra in $(ids); do
     [ "$otra" = "$id" ] && { despues=si; continue; }
@@ -238,7 +263,7 @@ llave_ocupada_por() { # id [retomando] → imprime la tarea que retiene alguna l
     # Dos tareas por retomar o arreglar con una llave en común (las dos quedaron trabadas y se reintentaron): pasa primero la de
     # antes en la cola. Si cada una esperara a la otra, no correría ninguna.
     if [ -n "$retomando" ] && [ "$despues" = si ] && [[ "$s" == por_* ]]; then continue; fi
-    for k in $(campo "$(spec_de "$otra")" conflicto); do
+    for k in $(llaves_de "$otra" 2>/dev/null); do
       if [[ " $mias " == *" $k "* ]]; then echo "$otra ($k)"; return 0; fi
     done
   done

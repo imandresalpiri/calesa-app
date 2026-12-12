@@ -80,7 +80,7 @@ issue con la etiqueta `cola` desde el celular, o dejando su spec (sin `id`) en `
 Los campos: `titulo` y `rama` (única entre las vivas); `depende` (separadas por espacio: `T<n>`, una tarea de esta cola, o
 `<repo>:<rama>`, un PR de esa rama integrado en ese repo; abajo; cualquier otra palabra, como un marcador sin reemplazar, no se
 publica desde la entrada y deja trabada una tarea que ya está en la cola); `conflicto` (llaves de área: dos tareas con una llave en común no
-corren a la vez); `planificar: si` para que una sesión del nivel capaz en modo plan escriba el plan antes; `nivel` y `effort` (y
+corren a la vez; `llaves-implicitas.txt` suma a las declaradas una llave por registro compartido —una línea `<regex> <llave>`, la regex contra el título, el objetivo y las decisiones, sin distinguir mayúsculas—; una línea mal escrita se avisa y se salta, y `plan` dice qué llave retuvo a la tarea); `planificar: si` para que una sesión del nivel capaz en modo plan escriba el plan antes; `nivel` y `effort` (y
 `nivel_plan`, `effort_plan`) si no valen los de `config.env`; `permite: dependencias` para que la sesión pueda correr `pnpm update`
 y `pnpm dedupe` (abajo, «La tarea mensual de dependencias»; otra palabra deja la spec rota); `al_integrar: etiquetar <nombre>` para
 que el orquestador cree esa etiqueta al integrarse la tarea (abajo, «Al integrar»; otra acción deja la spec rota). Un `id` que no es `T<n>` (las specs de
