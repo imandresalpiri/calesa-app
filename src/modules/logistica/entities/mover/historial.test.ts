@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { cambiosDesde, lineaDelCambio, quienHizoElCambio } from './historial'
+import {
+  CAMBIOS_DEL_SEGUIMIENTO,
+  cambiosDesde,
+  lineaDelCambio,
+  quienHizoElCambio,
+} from './historial'
 
 describe('lineaDelCambio', () => {
   it('dice «Entró a» sin fase de origen y «→» con ella', () => {
@@ -34,5 +39,11 @@ describe('cambiosDesde', () => {
       },
     ])
     expect(cambiosDesde([{ id: '11111111-1111-4111-8111-111111111111' }])).toBeNull()
+  })
+})
+
+describe('CAMBIOS_DEL_SEGUIMIENTO', () => {
+  it('la línea de tiempo del ítem muestra cinco cambios', () => {
+    expect(CAMBIOS_DEL_SEGUIMIENTO).toBe(5)
   })
 })

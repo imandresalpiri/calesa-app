@@ -28,6 +28,12 @@ export const HuecoDeHistorialDiferido = diferido(
   { aviso: 'aqui', esqueleto: <EsqueletoDelHueco /> },
 )
 
+// La línea de tiempo corta de un ítem (su panel): se pide al abrir el panel y lee el historial entonces. Mide lo mismo cargando y cargada.
+export const LineaDeTiempoDelItemDiferida = diferido(
+  () => import('./linea-de-tiempo-del-item').then((modulo) => modulo.LineaDeTiempoDelItem),
+  { aviso: 'aqui', esqueleto: <div className="h-50 min-w-0" /> },
+)
+
 // La barra del lote aparece con el primer elegido: su código se pide entonces y no pesa en el JS en frío de la cadena (6.04-3).
 export const BarraDelLoteDiferida = diferido(() =>
   import('./barra-del-lote').then((modulo) => modulo.BarraDelLote),

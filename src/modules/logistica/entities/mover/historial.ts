@@ -45,3 +45,6 @@ export function cambiosDesde(crudo: unknown): CambioDeFase[] | null {
     quien: fila.quien?.nombre ?? null,
   }))
 }
+
+/** Cuántos cambios dibuja la línea de tiempo corta de un ítem: sólo lo reciente; lo demás, «Ver todo». */
+export const CAMBIOS_DEL_SEGUIMIENTO = 5
