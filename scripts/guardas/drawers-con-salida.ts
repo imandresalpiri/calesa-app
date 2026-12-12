@@ -156,6 +156,10 @@ export const DRAWERS_DEL_NUCLEO: Record<string, RegistroDeDrawer> = {
     formulario: 'src/modules/logistica/features/mover/components/cuerpo-del-lote.tsx',
     mecanismo: 'contexto',
   },
+  'src/modules/logistica/features/mover/components/historial-corto-del-item.tsx': {
+    sinFormulario:
+      'de sólo lectura: «Ver todo» de la línea de tiempo del ítem (`?seccion=historial`) muestra el historial de fases',
+  },
   'src/app/(app)/logistica/drawer-de-la-unidad.tsx': {
     sinFormulario:
       'sólo es el marco del panel de la unidad (6.01): no guarda nada tipeado; lo que cada área escriba en sus huecos va en modales que preguntan por sí solos',
