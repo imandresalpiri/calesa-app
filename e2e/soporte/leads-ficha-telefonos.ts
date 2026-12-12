@@ -42,6 +42,22 @@ export const modalDeExtra = (page: Page) =>
     .getByRole('group', { name: 'Agregar teléfono' })
     .or(page.getByRole('dialog', { name: 'Agregar teléfono' }))
 
+// La lectura que `router.refresh()` pide tras agregar o quitar un extra (la petición RSC de la ficha, sin las de precarga). Un cambio de URL con
+// ella en vuelo la pierde: se registra antes de enviar y se espera antes de cerrar el panel. Devuelve la espera.
+export function lecturaTrasElExtra(page: Page, leadId: string) {
+  return page
+    .waitForResponse((respuesta) => {
+      const pedido = respuesta.request()
+      const cabeceras = pedido.headers()
+      return (
+        cabeceras['rsc'] === '1' &&
+        cabeceras['next-router-prefetch'] === undefined &&
+        new URL(pedido.url()).pathname === `/leads/${leadId}`
+      )
+    })
+    .then((respuesta) => respuesta.finished())
+}
+
 // Donde se administran los teléfonos: el modal de edición («Editar lead · …») o, sin `leads.editar`, el drawer («Teléfonos de …»).
 export const panelConTelefonos = (page: Page) =>
   page.getByRole('dialog', { name: /^(Editar|Teléfonos de) / })

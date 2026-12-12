@@ -17,7 +17,8 @@ type Props = {
 // los componentes para que `diferidos.tsx` no los arrastre a la carga en frío. Del alto de la tarjeta que llega.
 export function EsqueletoDeLasTarjetas({ sinPie = false }: Props) {
   const reservada = useContext(RanuraPorLlegar)
-  const alto = sinPie ? 'h-84' : 'h-96'
+  // El alto de la tarjeta que llega (la del lead 314 px; la del vehículo suma el botón de «Aprobar esta»).
+  const alto = sinPie ? 'h-78.5' : 'h-89.5'
   const fila = (
     <div className="flex gap-3 overflow-hidden">
       <Skeleton className={`${alto} w-68 shrink-0`} />
@@ -41,13 +42,7 @@ export function EsqueletoDeLasTarjetas({ sinPie = false }: Props) {
   )
 }
 
-// La tarjeta de la ranura a lo ancho que tenga (con la ranura arriba, todo el de la ficha): la imagen en su proporción y, debajo, el alto fijo de los datos. La destacada
-// nunca ofrece «Aprobar esta»; junto a la fila, se estira a su alto.
+// La tarjeta de la ranura: del ancho y el alto de la tarjeta que llega (17 rem, 314 px); junto a la fila, se estira a su alto. La destacada nunca ofrece «Aprobar esta».
 function RanuraEnEspera() {
-  return (
-    <div className="grid h-full content-start gap-2 rounded-(--radius-card) border border-(--color-line) p-3">
-      <Skeleton className="aspect-15/8 w-full" />
-      <Skeleton className="h-42" />
-    </div>
-  )
+  return <Skeleton className="h-full min-h-78.5 w-full" />
 }
