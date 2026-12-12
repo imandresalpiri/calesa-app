@@ -79,7 +79,9 @@ export function CabeceraDeCotizacion({
         </div>
         {acciones || ayuda ? (
           <div className="flex flex-wrap items-start gap-2 md:justify-end">
-            {ayuda}
+            {/* En el celular, «Ayuda» va sola en su fila: si compartiera la de «Aceptar», el largo del motivo de abajo decidiría si cabe, y la
+                cabecera cambiaría de alto al cambiar el motivo (al tocar una celda). */}
+            {ayuda ? <div className="basis-full md:basis-auto">{ayuda}</div> : null}
             {acciones ? <div className="grid gap-1 md:justify-items-end">{acciones}</div> : null}
           </div>
         ) : null}
