@@ -112,7 +112,7 @@ function SinProyectos({
     return <EstadoPaginaSinFilas />
   }
   if (ordena ? busca : filtros.hayFiltros) {
-    return <EstadoSinResultados alLimpiar={filtros.limpiar} />
+    return <EstadoSinResultados alLimpiar={filtros.limpiar} etiquetaDeLimpiar="Quitar filtros" />
   }
   return (
     <EstadoVacio
