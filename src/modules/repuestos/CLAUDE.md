@@ -6,8 +6,10 @@ Abierto: `docs/PENDIENTES.md`.
 
 ## Entra y sale
 
-- Entra: `/repuestos` (`?origen=`, `?vista=stock|cadena`), `/repuestos/[id]`, `/repuestos/configuracion/*`; sale por sus entradas (`docs/MAPA.md`).
-- No importa ningún módulo: `vehiculos`, `leads`, `buscador` y `logistica` los compone `src/app/(app)/repuestos/` (render prop, hueco, props o `fuentes-del-alta.ts`).
+- Entra: `/repuestos` (`?origen=`, `?vista=stock|cadena`), `/repuestos/[id]` (`?ayuda=` en una cotización), `/repuestos/configuracion/*`; sale
+  por sus entradas (`docs/MAPA.md`).
+- No importa ningún módulo: `vehiculos`, `leads`, `buscador`, `logistica` y `equipo` (`alRecordarLaAyuda`) los compone `src/app/(app)/repuestos/`
+  (render prop, hueco, props o `fuentes-del-alta.ts`).
 - Las actions **no salen por los barriles** y comprueban su permiso con `puede()` antes de la base.
 - Se parte por **área** como `logistica` (`nucleo`, `proyectos`, `items`, `stock`, `compras`, `cotizador`, `catalogos`, `flujo`):
   `features|entities|infra/<área>/`, `areas/<área>/{index,client,composicion}.ts`, `pantallas/<área>[-<pantalla>].ts`; las entradas de la raíz sólo hacen
@@ -19,16 +21,15 @@ Abierto: `docs/PENDIENTES.md`.
   múltiplo de `redondeo` (mitad hacia arriba) × cantidad. Exacta con `decimal.ts` (enteros a escala fija, nunca `float`). `casos-del-cotizador.json` corre
   en `formula.test.ts` y `areas/repuestos/cotizador.sql` (`casos.test.ts` cae si difieren); la de la base es `_repuesto_cotizacion_linea`:
   cambiar una exige cambiar la otra y el JSON.
-- `entities/cotizador/costo-por-factor.ts`: «Costo × factor» (`decimal.ts`, 2 decimales): sólo se ve, nunca viaja en `pedidoDeGuardar`. Lectura y edición comparten
-  migas, cabecera, bloque, TOTAL y franja; `src/app` resuelve `queSeCotiza` y el cliente.
+- `entities/cotizador/costo-por-factor.ts`: «Costo × factor» (`decimal.ts`, 2 decimales): sólo se ve, nunca viaja en `pedidoDeGuardar`.
+- `entities/cotizador/destino-de-la-cifra.ts`: la celda de una cifra de la ayuda (en Caja, sólo una del snapshot).
 - `entities/cotizador/hoja-editable.ts`: lo de una `XCell` pasa a texto exacto (`montoDeCelda`); `pedidoDeGuardar` nunca manda totales ni sugerencias (↺ =
   `null`); el error de una línea llega a su celda por `details` + `hint`.
 - `entities/stock/reglas.ts`: espejo de las RPC del stock (textos con test).
 - `entities/compras/margen.ts`: sin aritmética de dinero (cuenta la base); margen nulo si hay ítems sin precio aunque llegue un número.
 - `infra/items/guardar.ts`: una celda es un `update` por columna versionado (`.eq('actualizado_en', …)`): cero filas nunca es éxito; `colaPorClave` evita
   que dos celdas del mismo ítem choquen.
-- `XCell` de la hoja y del panel: densa (`XCELL_COMPACTA`).
-- «Estado del ítem»: «Paso» es de `logistica`; «Cotización al cliente», del área `cotizador`; `src/app` los une y sin clave no lee cotizaciones (vacío no es «Por cotizar»).
+- «Estado del ítem»: «Paso» (`logistica`) y «Cotización al cliente» (`cotizador`) los une `src/app`; sin clave no lee cotizaciones (vacío no es «Por cotizar»).
 
 ## Tablas
 
@@ -61,12 +62,12 @@ Abierto: `docs/PENDIENTES.md`.
 - **El margen** (`repuestos_proyecto_margen`) lo calcula la base por moneda; un ítem vivo sin precio o sin moneda lo vuelve nulo en todas.
 - Un pago de proyecto no lleva lead (22023, hint `lead_id`); `pago_anular` y `pago_eliminar` no quitan el último si un ítem vivo está en una fase con
   `proyecto.pago_cliente`.
-- Costos (Pagos, Compras, «Proveedor», el hito de pago) se esconden con `puede(permisos, 'repuestos.costos.ver')`, nunca por rol; sin él no se leen. «Cotizaciones» pide `repuestos.cotizar`. Cada botón del siguiente pide la clave de la base.
+- Costos (Pagos, Compras, «Proveedor», hito de pago) piden `puede(permisos, 'repuestos.costos.ver')`, nunca rol; sin él no se leen. «Cotizaciones» pide `repuestos.cotizar`. Cada botón del siguiente pide la clave de la base.
 - Ningún nombre de fase arma los pasos: un hito sale de `CLAVES_DE_HITO` y va antes de la primera fase activa que lo pide.
 - `repuestos_cotizador_config` es append-only (vigente = id más alto); una cotización congela `config_snapshot`. Tramos y cajas se desactivan, no se borran;
   dos tramos activos de una moneda no se cruzan (`trg_tramo_sin_solape`, 23P01). Decimales como texto canónico (`decimalCanonico`; «2.000» es 2000 en es-BO).
-- Las tablas de ayuda se escriben sólo por RPC (`repuestos_cotizador_ayuda_guardar|mover`, `repuestos.configurar`, versión); no entran en el
-  snapshot ni en la fórmula; topes (20 y 100 filas) en la base y en `entities/cotizador/ayuda.ts`.
+- Las tablas de ayuda, sólo por RPC (`repuestos_cotizador_ayuda_guardar|mover`, `repuestos.configurar`), fuera del snapshot y de la
+  fórmula; topes en la base y en `entities/cotizador/ayuda.ts`.
 - **Las cotizaciones se escriben sólo por RPC** (`repuestos_cotizacion_crear|guardar|aceptar|anular`, `repuestos.cotizar` y proyecto abierto): `_guardar`
   recalcula con **su** snapshot (mandar `total` da 22023); **una sola aceptada por proyecto**; `_anular` no revierte precios; aceptada o anulada no se
   edita. `<HojaDeLectura>` muestra lo guardado, nunca recalcula.

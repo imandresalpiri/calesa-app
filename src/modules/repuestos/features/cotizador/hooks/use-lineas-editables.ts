@@ -68,6 +68,15 @@ export function useLineasEditables(iniciales: readonly LineaEditable[]) {
     [cambiar],
   )
 
+  // Lo que pone la ayuda al cotizar (o su «Deshacer»): un texto exacto que ya validó `destinoDeLaCifra`, o nulo (la sugerida, sin caja o sin costo).
+  const ponerMonto = useCallback(
+    (id: string, campo: 'costo' | 'logistica' | 'caja', valor: string | null) => {
+      setErrores((antes) => sinClave(antes, `${id}:${campo}`))
+      cambiar(id, { [campo]: valor })
+    },
+    [cambiar],
+  )
+
   const quitar = useCallback((id: string) => {
     setLineas((antes) => antes.filter((l) => l.id !== id))
   }, [])
@@ -78,8 +87,8 @@ export function useLineasEditables(iniciales: readonly LineaEditable[]) {
 
   // Un solo objeto estable para todas las líneas (`memo` de la línea).
   const acciones = useMemo(
-    () => ({ alConfirmarNumero, alReiniciar, alCambiarTexto, quitar, agregar }),
-    [alConfirmarNumero, alReiniciar, alCambiarTexto, quitar, agregar],
+    () => ({ alConfirmarNumero, alReiniciar, alCambiarTexto, ponerMonto, quitar, agregar }),
+    [alConfirmarNumero, alReiniciar, alCambiarTexto, ponerMonto, quitar, agregar],
   )
 
   return { lineas, setLineas, errores, setErrores, acciones }

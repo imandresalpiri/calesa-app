@@ -63,3 +63,21 @@ export const ModalDeConfiguracionUsadaDiferido = diferido(
   () => import('./modal-de-configuracion-usada').then((modulo) => modulo.ModalDeConfiguracionUsada),
   { aviso: 'pantalla' },
 )
+
+// Mientras llega el código del panel de la ayuda al cotizar: la línea «Se pone en» y las tres secciones (tramos, cajas y una tabla), en su lugar.
+function EsqueletoDeLaAyuda() {
+  return (
+    <div role="status" aria-label="Cargando" className="grid gap-5">
+      <Skeleton className="h-10 w-full" />
+      <Skeleton className="h-32 w-full" />
+      <Skeleton className="h-12 w-full" />
+      <Skeleton className="h-40 w-full" />
+    </div>
+  )
+}
+
+// La ayuda al cotizar de la hoja (`?ayuda=abierta`): se pide al abrirla; cerrada, la hoja no carga su código.
+export const PanelDeAyudaDiferido = diferido(
+  () => import('./ayuda/panel-de-ayuda').then((modulo) => modulo.PanelDeAyuda),
+  { aviso: 'aqui', esqueleto: <EsqueletoDeLaAyuda /> },
+)

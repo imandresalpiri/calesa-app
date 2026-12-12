@@ -8,6 +8,7 @@ import { CeldaPegada } from '@/shared/ui/lista'
 import { Monto } from '@/shared/ui/monto'
 import { TableCell, TableRow } from '@/shared/ui/table'
 import { claveDeCelda } from '../../../entities/cotizador/errores'
+import { celdaDeLaHoja } from '../hooks/use-celda-elegida'
 import type { LineaCalculada } from '../../../entities/cotizador/formula'
 import {
   LARGO_DE_LA_DESCRIPCION,
@@ -99,7 +100,11 @@ export const FilaEditable = memo(function FilaEditable({
   return (
     <>
       <TableRow aria-label={nombre} className="group h-11">
-        <CeldaPegada lado="nombre" className={CELDA_DE_TEXTO}>
+        <CeldaPegada
+          lado="nombre"
+          className={CELDA_DE_TEXTO}
+          {...celdaDeLaHoja(linea.id, 'descripcion')}
+        >
           <Input
             aria-label="Repuesto"
             value={linea.descripcion}
@@ -126,7 +131,7 @@ export const FilaEditable = memo(function FilaEditable({
           }
           acciones={acciones}
         />
-        <TableCell className={CELDA_DE_TEXTO}>
+        <TableCell className={CELDA_DE_TEXTO} {...celdaDeLaHoja(linea.id, 'caja')}>
           <CajaDeLaLinea
             lineaId={linea.id}
             valor={linea.caja}

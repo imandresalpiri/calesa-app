@@ -17,12 +17,21 @@ type Props = {
   total: string | null
   // «Aceptar» y el «⋯», a la derecha.
   acciones?: ReactNode
+  // «Ayuda» (la ayuda al cotizar), en la misma fila que las acciones.
+  ayuda?: ReactNode
 }
 
 // La cabecera de una cotización de repuestos, igual en las dos hojas: una tarjeta a todo el ancho. A la izquierda lo que se cotiza (el vehículo en grande, su
 // VIN debajo y, chico, el cliente del proyecto); a la derecha «Cotización N.º», el estado, el TOTAL en grande y las acciones. Alto mínimo fijo en escritorio y el total con
 // su ancho reservado: cambiar de cifra o de estado no mueve nada.
-export function CabeceraDeCotizacion({ cotizacion, queSeCotiza, cliente, total, acciones }: Props) {
+export function CabeceraDeCotizacion({
+  cotizacion,
+  queSeCotiza,
+  cliente,
+  total,
+  acciones,
+  ayuda,
+}: Props) {
   return (
     <header className="grid gap-4 rounded-(--radius-card) border border-(--color-line) bg-(--color-surface) p-4 md:min-h-52 md:grid-cols-[minmax(0,1fr)_auto]">
       <div className="grid min-w-0 content-start gap-1">
@@ -68,7 +77,12 @@ export function CabeceraDeCotizacion({ cotizacion, queSeCotiza, cliente, total, 
             )}
           </span>
         </div>
-        {acciones ? <div className="grid gap-1 md:justify-items-end">{acciones}</div> : null}
+        {acciones || ayuda ? (
+          <div className="flex flex-wrap items-start gap-2 md:justify-end">
+            {ayuda}
+            {acciones ? <div className="grid gap-1 md:justify-items-end">{acciones}</div> : null}
+          </div>
+        ) : null}
       </div>
     </header>
   )
