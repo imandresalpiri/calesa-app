@@ -1,8 +1,9 @@
 import type { CatalogosDeLaHoja, ClaveDeCatalogoDeLaHoja } from './hoja'
 import { validarItemNuevo, type EntradaDeItemNuevo, type ItemNuevoValidado } from './nuevo'
 
-// El formulario de «Agregar ítem» (`?panel=nuevo-item`): lo básico a la vista (la descripción, la cantidad y los cuatro datos que más se cargan) y el resto se completa en el panel del
-// ítem. Puro: qué campos hay, qué se conserva al seguir con el siguiente de la tanda y cómo lo escrito se vuelve lo que valida `validarItemNuevo`.
+// El formulario de «Agregar ítem» (`?panel=nuevo-item`): la descripción, la cantidad y lo que hace falta para seguir el pedido (tipo de pieza, condición, vía, taller, bodega, fecha de pedido,
+// N.º de orden y tracking, todos opcionales); el resto se completa en el panel del ítem. Puro: qué campos hay, qué se conserva al seguir con el siguiente de la tanda y cómo lo escrito se vuelve
+// lo que valida `validarItemNuevo`.
 
 /** Lo tecleado, tal cual: texto en todo (una elección sin hacer es `''`). */
 export type EntradaDelAlta = {
@@ -10,8 +11,13 @@ export type EntradaDelAlta = {
   cantidad: string
   tipoPiezaId: string
   condicionId: string
-  paisOrigenId: string
   modoTransporteId: string
+  tallerId: string
+  bodegaId: string
+  // `AAAA-MM-DD` o vacío.
+  pedidoEl: string
+  numeroDeOrden: string
+  tracking: string
 }
 
 export const CANTIDAD_POR_DEFECTO = '1'
@@ -21,11 +27,15 @@ export const ENTRADA_VACIA: EntradaDelAlta = {
   cantidad: CANTIDAD_POR_DEFECTO,
   tipoPiezaId: '',
   condicionId: '',
-  paisOrigenId: '',
   modoTransporteId: '',
+  tallerId: '',
+  bodegaId: '',
+  pedidoEl: '',
+  numeroDeOrden: '',
+  tracking: '',
 }
 
-type CampoDeCatalogo = 'tipoPiezaId' | 'condicionId' | 'paisOrigenId' | 'modoTransporteId'
+type CampoDeCatalogo = 'tipoPiezaId' | 'condicionId' | 'modoTransporteId' | 'tallerId' | 'bodegaId'
 
 /** Los campos de elección del alta, en su orden. `columna` es la de la hoja (con ella llega el rechazo de la base). Texto de interfaz, no regla: ningún valor de catálogo se nombra. */
 export const CAMPOS_DE_CATALOGO_DEL_ALTA: readonly {
@@ -42,22 +52,27 @@ export const CAMPOS_DE_CATALOGO_DEL_ALTA: readonly {
   },
   { catalogo: 'condicion', campo: 'condicionId', columna: 'condicion_id', etiqueta: 'Condición' },
   {
-    catalogo: 'pais_origen',
-    campo: 'paisOrigenId',
-    columna: 'pais_origen_id',
-    etiqueta: 'País de origen',
-  },
-  {
     catalogo: 'modo_transporte',
     campo: 'modoTransporteId',
     columna: 'modo_transporte_id',
     etiqueta: 'Vía de transporte',
   },
+  { catalogo: 'taller', campo: 'tallerId', columna: 'taller_id', etiqueta: 'Taller' },
+  { catalogo: 'bodega', campo: 'bodegaId', columna: 'bodega_id', etiqueta: 'Bodega' },
 ]
+
+/** Los campos de texto del alta que no son de catálogo, con la columna de la hoja a la que llega su rechazo. */
+const TEXTOS_DEL_ALTA = [
+  { campo: 'pedidoEl', columna: 'pedido_el' },
+  { campo: 'numeroDeOrden', columna: 'numero_de_orden' },
+  { campo: 'tracking', columna: 'tracking' },
+] as const
 
 /** El campo del formulario al que pertenece una columna de la hoja (la clave del rechazo); nulo si el alta no la tiene. */
 export function campoDeLaColumna(columna: string): keyof EntradaDelAlta | null {
   if (columna === 'descripcion' || columna === 'cantidad') return columna
+  const texto = TEXTOS_DEL_ALTA.find((t) => t.columna === columna)
+  if (texto !== undefined) return texto.campo
   return CAMPOS_DE_CATALOGO_DEL_ALTA.find((c) => c.columna === columna)?.campo ?? null
 }
 
@@ -71,20 +86,27 @@ export function opcionesDelAlta(
     .map((v) => ({ valor: v.id, etiqueta: v.nombre }))
 }
 
-/** Tras agregar y seguir: la descripción y la cantidad vuelven a vacío y lo común de una tanda (tipo, condición, país y vía) queda como estaba. */
+/** Tras agregar y seguir: la descripción, la cantidad y el tracking (propio de cada pieza) vuelven a vacío y lo que suele repetirse en un pedido (tipo, condición, vía, taller, bodega, fecha de pedido y N.º de orden) queda como estaba. */
 export function entradaParaSeguir(entrada: EntradaDelAlta): EntradaDelAlta {
   return {
     ...ENTRADA_VACIA,
     tipoPiezaId: entrada.tipoPiezaId,
     condicionId: entrada.condicionId,
-    paisOrigenId: entrada.paisOrigenId,
     modoTransporteId: entrada.modoTransporteId,
+    tallerId: entrada.tallerId,
+    bodegaId: entrada.bodegaId,
+    pedidoEl: entrada.pedidoEl,
+    numeroDeOrden: entrada.numeroDeOrden,
   }
 }
 
-/** Hay algo escrito que cerrar perdería: la descripción o una cantidad cambiada. Lo elegido en las listas no cuenta (es lo que se conserva entre ítems). */
+/** Hay algo escrito que cerrar perdería: la descripción, una cantidad cambiada o un tracking. Lo elegido en las listas, la fecha y el N.º de orden no cuentan (es lo que se conserva entre ítems). */
 export function hayAlgoEscrito(entrada: EntradaDelAlta): boolean {
-  return entrada.descripcion.trim() !== '' || entrada.cantidad.trim() !== CANTIDAD_POR_DEFECTO
+  return (
+    entrada.descripcion.trim() !== '' ||
+    entrada.cantidad.trim() !== CANTIDAD_POR_DEFECTO ||
+    entrada.tracking.trim() !== ''
+  )
 }
 
 const ENTERO = /^\d+$/
@@ -97,8 +119,12 @@ export function entradaDeItemNuevo(entrada: EntradaDelAlta): EntradaDeItemNuevo 
     cantidad: cantidad === '' ? undefined : ENTERO.test(cantidad) ? Number(cantidad) : Number.NaN,
     tipoPiezaId: entrada.tipoPiezaId || undefined,
     condicionId: entrada.condicionId || undefined,
-    paisOrigenId: entrada.paisOrigenId || undefined,
     modoTransporteId: entrada.modoTransporteId || undefined,
+    tallerId: entrada.tallerId || undefined,
+    bodegaId: entrada.bodegaId || undefined,
+    pedidoEl: entrada.pedidoEl || undefined,
+    numeroDeOrden: entrada.numeroDeOrden.trim() || undefined,
+    tracking: entrada.tracking.trim() || undefined,
   }
 }
 

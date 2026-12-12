@@ -23,21 +23,30 @@ describe('el alta de un ítem', () => {
       cantidad: '4',
       tipoPiezaId: ID,
       condicionId: OTRO,
-      paisOrigenId: ID,
       modoTransporteId: OTRO,
+      tallerId: ID,
+      bodegaId: OTRO,
+      pedidoEl: '2026-12-10',
+      numeroDeOrden: 'OC-7',
+      tracking: '1Z999',
     }
     expect(entradaParaSeguir(entrada)).toEqual({
       ...ENTRADA_VACIA,
       tipoPiezaId: ID,
       condicionId: OTRO,
-      paisOrigenId: ID,
       modoTransporteId: OTRO,
+      tallerId: ID,
+      bodegaId: OTRO,
+      pedidoEl: '2026-12-10',
+      numeroDeOrden: 'OC-7',
     })
   })
 
-  it('sólo la descripción o una cantidad cambiada cuentan como escrito', () => {
+  it('la descripción, una cantidad cambiada o un tracking cuentan como escrito; lo que se conserva, no', () => {
     expect(hayAlgoEscrito(ENTRADA_VACIA)).toBe(false)
     expect(hayAlgoEscrito({ ...ENTRADA_VACIA, tipoPiezaId: ID })).toBe(false)
+    expect(hayAlgoEscrito({ ...ENTRADA_VACIA, tallerId: ID, numeroDeOrden: 'OC-7' })).toBe(false)
+    expect(hayAlgoEscrito({ ...ENTRADA_VACIA, tracking: '1Z' })).toBe(true)
     expect(hayAlgoEscrito({ ...ENTRADA_VACIA, descripcion: ' x ' })).toBe(true)
     expect(hayAlgoEscrito({ ...ENTRADA_VACIA, cantidad: '3' })).toBe(true)
   })
@@ -54,9 +63,20 @@ describe('lo escrito en el alta de un ítem', () => {
         ...ENTRADA_VACIA,
         descripcion: 'Faro',
         cantidad: '',
-        paisOrigenId: ID,
+        tallerId: ID,
+        pedidoEl: '2026-12-10',
+        numeroDeOrden: ' OC-7 ',
+        tracking: ' ',
       }),
-    ).toEqual({ ok: true, datos: { descripcion: 'Faro', pais_origen_id: ID } })
+    ).toEqual({
+      ok: true,
+      datos: {
+        descripcion: 'Faro',
+        taller_id: ID,
+        pedido_el: '2026-12-10',
+        numero_de_orden: 'OC-7',
+      },
+    })
     expect(validarEntradaDelAlta(ENTRADA_VACIA)).toMatchObject({
       ok: false,
       columna: 'descripcion',
@@ -84,9 +104,14 @@ describe('lo escrito en el alta de un ítem', () => {
     for (const c of CAMPOS_DE_CATALOGO_DEL_ALTA) {
       expect(campoDeLaColumna(c.columna)).toBe(c.campo)
     }
+    expect(campoDeLaColumna('pedido_el')).toBe('pedidoEl')
+    expect(campoDeLaColumna('numero_de_orden')).toBe('numeroDeOrden')
+    expect(campoDeLaColumna('tracking')).toBe('tracking')
     expect(campoDeLaColumna('precio_cliente')).toBeNull()
   })
+})
 
+describe('lo que el alta ofrece y cuenta', () => {
   it('ofrece sólo los valores activos', () => {
     const vacio = { valores: [] }
     const catalogos: CatalogosDeLaHoja = {

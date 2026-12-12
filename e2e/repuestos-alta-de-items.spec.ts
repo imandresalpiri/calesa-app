@@ -4,13 +4,14 @@ import { borrarPersonasDePrueba, correoDePrueba, crearDuenaDePrueba } from './so
 import { aLaVistaSinDesplazar, capturar } from './soporte/recorrido'
 import { literal, sql } from './soporte/sql'
 
-// «Agregar ítem» de `/repuestos/[id]` (`docs/UX.md` › «Repuestos: proyecto (estados propios)»): lo básico a la vista, «Agregar y seguir» deja el formulario vacío con el foco en la descripción y conserva
-// tipo, condición, país y vía; arriba dice cuántos van en la tanda. Sin descripción lo dice junto al campo; con algo escrito, cerrar pregunta; con 200 ítems «Agregar y seguir» se apaga con el aviso de tope.
+// «Agregar ítem» de `/repuestos/[id]` (`docs/UX.md` › «Repuestos: proyecto (estados propios)»): lo que sirve para seguir el pedido a la vista (taller, bodega, fecha de pedido, N.º de orden y tracking, todos opcionales), «Agregar y seguir» deja la descripción y el tracking vacíos con el foco en
+// la descripción y conserva tipo, condición, vía, taller, bodega, fecha de pedido y N.º de orden; arriba dice cuántos van en la tanda. Sin descripción lo dice junto al campo; con algo escrito, cerrar pregunta; con 200 ítems «Agregar y seguir» se apaga con el aviso de tope.
 test.describe.configure({ mode: 'serial' })
 
 const TIPO = 'Alta tipo bomba'
 const CONDICION = 'Alta condición usada'
-const PAIS = 'Alta país Japón'
+const TALLER = 'Alta taller norte'
+const BODEGA = 'Alta bodega central'
 const VIA = 'Alta vía aérea'
 const UNO = 'Faro alta uno'
 const DOS = 'Faro alta dos'
@@ -38,7 +39,7 @@ function limpiar() {
     `delete from repuestos_proyectos where vehiculo_etiqueta in (${literal(etiqueta)}, ${literal(etiquetaLlena)})`,
   )
   sql(
-    `delete from repuestos_catalogos where nombre in (${[TIPO, CONDICION, PAIS, VIA].map(literal).join(', ')})`,
+    `delete from repuestos_catalogos where nombre in (${[TIPO, CONDICION, TALLER, BODEGA, VIA].map(literal).join(', ')})`,
   )
 }
 
@@ -49,7 +50,8 @@ test.beforeAll(async ({}, info) => {
   limpiar()
   catalogo('tipo_pieza', TIPO)
   catalogo('condicion', CONDICION)
-  catalogo('pais_origen', PAIS)
+  catalogo('taller', TALLER)
+  catalogo('bodega', BODEGA)
   catalogo('modo_transporte', VIA)
   proyecto = proyectoNuevo(etiqueta)
   proyectoLleno = proyectoNuevo(etiquetaLlena)
@@ -66,7 +68,7 @@ test.afterAll(async () => {
   await borrarPersonasDePrueba()
 })
 
-test('E2E agrega tres ítems seguidos conservando tipo, condición, país y vía; el contador dice 3 y la lista los muestra', async ({
+test('E2E agrega tres ítems seguidos conservando taller, bodega y N.º de orden y vaciando el tracking; el contador dice 3 y la lista los muestra', async ({
   page,
 }, info) => {
   await entrar(page, duena, { fresco: true })
@@ -79,13 +81,16 @@ test('E2E agrega tres ítems seguidos conservando tipo, condición, país y vía
   await capturar(page, info, 'alta-vacia')
   const alto = (await descripcion.boundingBox())?.y ?? 0
 
-  // El primero, con cantidad y los cuatro datos comunes.
+  // El primero, con cantidad, los datos comunes del pedido y su tracking.
   await descripcion.fill(UNO)
   await drawer.getByLabel('Cantidad', { exact: true }).fill('2')
   await drawer.getByLabel('Tipo de pieza', { exact: true }).selectOption({ label: TIPO })
   await drawer.getByLabel('Condición', { exact: true }).selectOption({ label: CONDICION })
-  await drawer.getByLabel('País de origen', { exact: true }).selectOption({ label: PAIS })
   await drawer.getByLabel('Vía de transporte', { exact: true }).selectOption({ label: VIA })
+  await drawer.getByLabel('Taller', { exact: true }).selectOption({ label: TALLER })
+  await drawer.getByLabel('Bodega', { exact: true }).selectOption({ label: BODEGA })
+  await drawer.getByLabel('N.º de orden', { exact: true }).fill('OC-77')
+  await drawer.getByLabel('Tracking', { exact: true }).fill('TRK-0001')
   await drawer.getByRole('button', { name: 'Agregar y seguir', exact: true }).click()
   await expect(drawer.getByText('1 agregado en esta tanda')).toBeVisible()
   await expect(descripcion).toHaveValue('')
@@ -93,7 +98,14 @@ test('E2E agrega tres ítems seguidos conservando tipo, condición, país y vía
   await expect(drawer.getByLabel('Cantidad', { exact: true })).toHaveValue('1')
   await expect(drawer.getByLabel('Tipo de pieza', { exact: true })).toHaveValue(/.+/)
   await expect(drawer.getByLabel('Vía de transporte', { exact: true })).toHaveValue(/.+/)
-  // Nada baja al sumar el primero a la tanda.
+  await expect(drawer.getByLabel('Taller', { exact: true })).toHaveValue(/.+/)
+  await expect(drawer.getByLabel('Bodega', { exact: true })).toHaveValue(/.+/)
+  await expect(drawer.getByLabel('N.º de orden', { exact: true })).toHaveValue('OC-77')
+  await expect(drawer.getByLabel('Tracking', { exact: true })).toHaveValue('')
+  // Nada baja al sumar el primero a la tanda (en el celular el formulario se desplaza: se vuelve arriba para medir lo mismo que al abrir).
+  await descripcion.evaluate((campo) => {
+    for (let padre = campo.parentElement; padre; padre = padre.parentElement) padre.scrollTop = 0
+  })
   expect((await descripcion.boundingBox())?.y).toBe(alto)
 
   // El segundo con Ctrl+Enter, el tercero con el botón.
@@ -120,10 +132,17 @@ test('E2E agrega tres ítems seguidos conservando tipo, condición, país y vía
     sql(
       `select count(*) from repuestos_items i
        join repuestos_catalogos t on t.id = i.tipo_pieza_id and t.nombre = ${literal(TIPO)}
-       join repuestos_catalogos p on p.id = i.pais_origen_id and p.nombre = ${literal(PAIS)}
-       where i.proyecto_id = '${proyecto}'`,
+       join repuestos_catalogos p on p.id = i.taller_id and p.nombre = ${literal(TALLER)}
+       join repuestos_catalogos b on b.id = i.bodega_id and b.nombre = ${literal(BODEGA)}
+       where i.proyecto_id = '${proyecto}' and i.numero_de_orden = 'OC-77'`,
     ).trim(),
   ).toBe('3')
+  // El tracking sólo lo tiene el primero: «Agregar y seguir» lo vacía.
+  expect(
+    sql(
+      `select descripcion || ':' || coalesce(tracking, '') from repuestos_items where proyecto_id = '${proyecto}' and tracking is not null`,
+    ).trim(),
+  ).toBe(`${UNO}:TRK-0001`)
   expect(
     sql(
       `select cantidad from repuestos_items where proyecto_id = '${proyecto}' and descripcion = ${literal(UNO)}`,
