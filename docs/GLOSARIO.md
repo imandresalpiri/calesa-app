@@ -477,6 +477,7 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Tanda (de ítems)** — `textoDeLaTanda()`, `nombresDeLaTanda()`: los ítems que se agregan seguidos con «Agregar y seguir». No: «lote», «sesión».
 - **Filtros de los ítems** — `FiltroDeItems`: en el navegador y en la URL.
 - **Cliente (de un proyecto)** — `repuestos_proyectos.lead_id`: el lead al que se venden. No: «comprador».
+- **Llegada (del vehículo)** — `llegadaDelVehiculo`: el arribo de su transporte o, si aún no llegó, su ETA (`estimada`); lo dice la cabecera del proyecto de repuestos. No: «entrega».
 - **Hoja de una guardada** — `cotizacion_hoja_guardada()`: abre una guardada con SU versión, vigencia y cadena.
 - **Desactualizada** — PT409 `desactualizada`: la fórmula o un tipo de cambio cambió tras abrir. No es «vencida».
 - **Guardar sin vehículo / sin lead** — `cotizaciones.crear.sin_vehiculo`, `cotizaciones.crear.sin_lead` (por origen): preventa sin él;

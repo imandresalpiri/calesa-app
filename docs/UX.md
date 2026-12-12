@@ -282,7 +282,7 @@ radios que guardan al elegir, `menu.accion_rapida`). Una que ya no puede hacer s
 - **Repuestos** — `/repuestos` (`repuestos.ver`): proyectos del **origen** (`?origen=<id>|sin-vehiculo`; si no, el último) por cursor
   `numero` (`?estado=abiertos|cerrados|todos`). «Nuevo proyecto» (`repuestos.editar`, `N`,
   `?panel=nuevo-proyecto`, `&vehiculo=` o `&lead=`; `?nuevo=proyecto` lo conserva debajo de «Nuevo lead»).
-  - `/repuestos/[id]`: sin ítems, «Eliminar proyecto» (con «Deshacer»). La barra de progreso suma los hitos (glosario). Pestañas
+  - `/repuestos/[id]`: la cabecera (abajo), sin ítems «Eliminar proyecto» (con «Deshacer»). La barra de progreso suma los hitos (glosario). Pestañas
     `?pestana=items|cotizaciones|pagos|compras` (Cotizaciones pide `repuestos.cotizar`; Pagos y Compras, `repuestos.costos.ver`: sin la
     clave no están ni leen nada).
   - **Ítems:** tarjetas por fase y «Sin fase» al final; cada una con **el botón de su siguiente** (`?item=<id>&destino=<fase>`, o «Nueva
@@ -1174,9 +1174,18 @@ origen; lo lee cualquiera con sesión.
   tanda» (los últimos 5). Tope 200.
 - **Eliminar el ítem:** con historial, documentos, compras, gastos o stock, no. **Cerrar** el proyecto: sin confirmar, con «Deshacer».
   `PT409`: lo escrito no se guarda.
-- **Vehículo y cliente** (cabecera): uno que no se ve (papelera, otra cartera, limbo, sin `leads.ver`): «… que no puedes ver», nunca el
-  teléfono. Con `repuestos.cliente.ver` y el proyecto abierto, el nombre abre su ficha (también en el ítem) o dice «El cliente no está
-  disponible». Externo: «Proyecto externo · sin vehículo».
+- **Cabecera** (tarjeta a todo el ancho y de alto fijo; el esqueleto mide lo mismo): arriba a la derecha, «Proyecto #N», su estado y el «⋯»; debajo, el
+  **cliente** (el protagonista) y el **vehículo** lado a lado desde 48 rem y apilados antes (el cliente primero). Los pasos siguen debajo. El «⋯»
+  (`repuestos.editar`): «Vencimiento AP…» (un modal con la fecha y «Quitar fecha»; no con el proyecto cerrado; `PT409` con «Recargar»), «Cerrar» o
+  «Reabrir proyecto» (con «Deshacer») y, sin ítems, «Eliminar proyecto».
+  - **Cliente:** el nombre grande y su teléfono; todo el bloque abre `/leads/<id>`. Como en la ficha: completo si es de su cartera o si lo ve por
+    trabajo (`repuestos.cliente.ver` y el proyecto abierto), enmascarado y con «Fuera de tu cartera» si lo ve por `leads.ver` sin serlo; sin
+    acceso, «Cliente que no puedes ver», sin enlace ni teléfono. Un lead en la papelera o sin dueño: «El cliente no está disponible». Externo: el
+    nombre y el teléfono escritos, sin enlace.
+  - **Vehículo:** todo el bloque abre su ficha. Miniatura, título con su situación, VIN o lote con el origen, «Llegó el 8 abr 2026» o «Llega ~10 jun
+    2026» (la ETA) o «Llegada sin fecha» y «AP vence el 16 dic 2026» (a 30 días o menos, en ámbar y «AP vence en 12 días»; vencido, en rojo y
+    «AP vencido · 16 dic 2026»; «Sin vencimiento AP»). Uno que no se ve (papelera, otra cartera, limbo): «Vehículo que no puedes ver»; externo:
+    «Proyecto externo · sin vehículo» con lo escrito y su VIN. Cada línea es una: elipsis y la fecha entera en el `title`.
 - **Stock** (`?panel=stock&item=<id>`): «Pasar a stock» con `repuestos.editar`, también cerrado; movimientos de a 20 hasta 500.
 - **Compras** (`?pestana=compras`): arriba «Registrar compra» y, a la derecha, lo **comprado** y el **margen** por moneda tal como los da la
   base; margen nulo: «Sin margen · faltan precios» (el detalle, en su `title`), nunca 0. Tabla desde 768 px (Fecha de compra —pegada—, Repuesto,
