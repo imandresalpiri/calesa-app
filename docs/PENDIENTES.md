@@ -98,6 +98,8 @@ Al cerrar una, se borra su línea; lo que aparezca al trabajar se anota en una l
 - **[—]** Una preferencia de lista no se reintenta si se corta la red; sin secciones no sale el aviso de versión (`SinDatosQueVer`).
 - **[—]** Pasar a stock no actualiza la cabecera del proyecto; tras subir en «Documentos» y cerrar, releer puede perder la nota escrita.
 - **[—]** En la ayuda, una tabla ancha deja letras sueltas — ancho mínimo.
+- **[—]** Hoja de repuestos: una Logística escrita (con su ↺) no cabe en los 9 rem de la columna y pierde la «U» de «USD» cuando la tabla queda
+  en su ancho mínimo (pantalla angosta o la ayuda al cotizar al costado): `XCell` reserva el ↺ y no achica el texto.
 - **[—]** «Nuevo lead»: perdida la respuesta, verificar tarde da «Ya existe… es tuyo» y frena «Reintentar».
 
 ## Deuda técnica
