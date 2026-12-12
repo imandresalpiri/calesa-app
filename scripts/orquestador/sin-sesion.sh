@@ -6,7 +6,8 @@
 #     (un bloque de e2e sólo si el spec caído cae también en `main` u otro PR: una vez por punta).
 #   - `poner_al_dia_sin_sesion`: el PR choca con main sólo en docs Markdown (las listas que suman todas las tareas: PENDIENTES,
 #     DECISIONES, LECCIONES…), fichas `src/**/CLAUDE.md` o reglas `.claude/rules/*.md` → merge de main con la unión de las dos partes, sólo si
-#     en cada bloque en choque los dos lados agregan (la base vacía: si uno reescribió o borró líneas, la unión dejaría las dos versiones).
+#     en cada bloque en choque los dos lados agregan (la base vacía); si uno reescribió o borró líneas, en un doc o una ficha se toman las líneas de
+#     main y se suman las nuevas de la rama (`unir-con-main.mjs`) y `mapa.sh --check` decide.
 #     `docs/RENDIMIENTO.md` y `e2e/soporte/presupuestos.ts` unen además sus topes (`unir-topes.mjs`): si en el bloque sólo difieren números,
 #     la línea de main con el mayor tope; un tope que baja o cualquier otra diferencia, a la sesión. Si choca algo más, va la sesión. Es el
 #     arreglo de un choque (o de un e2e roto en main), no una puesta al día de rutina: la cola de integración prueba el PR combinado.
@@ -232,12 +233,25 @@ ES_UNIBLE='^(docs/[^/]+\.md|src/(.+/)?CLAUDE\.md|\.claude/rules/[^/]+\.md|e2e/so
 # De esos, los que además unen sus topes (unir-topes.mjs): si en el bloque en choque sólo difieren números, la línea de main con el mayor tope.
 ES_DE_TOPES='^(docs/RENDIMIENTO\.md|e2e/soporte/presupuestos\.ts)$'
 UNIR_TOPES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/unir-topes.mjs"
+UNIR_CON_MAIN="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/unir-con-main.mjs"
+# Los .md donde, si un lado reescribió líneas, se toma lo de main y se suma lo nuevo de la rama (unir-con-main.mjs); `mapa.sh --check` decide.
+ES_REESCRIBIBLE='^(docs/[^/]+\.md|src/(.+/)?CLAUDE\.md)$'
+MAPA_SH=${MAPA_SH:-scripts/mapa.sh}
+# 1 si el último `unir_un_choque` tomó lo de main (pide `mapa.sh --check` antes de empujar).
+UNIDO_CON_MAIN=""
 
 # archivo base nuestro suyo destino → 0 si lo une y deja el resultado en destino: la unión si los dos lados sólo agregan (menos el .ts de
 # topes), o la de topes. 1 si no, con el porqué en MOTIVO_DE_NO_UNIR.
 unir_un_choque() {
   MOTIVO_DE_NO_UNIR="un lado reescribió líneas"
-  if [ "$1" != e2e/soporte/presupuestos.ts ] && solo_agregan "$2" "$3" "$4"; then
+  local agregan=""
+  [ "$1" != e2e/soporte/presupuestos.ts ] && solo_agregan "$2" "$3" "$4" && agregan=1
+  if grep -qE "$ES_REESCRIBIBLE" <<<"$1" && ! grep -qE "$ES_DE_TOPES" <<<"$1" &&
+    node "$UNIR_CON_MAIN" "$2" "$3" "$4" >"$5" 2>/dev/null; then
+    [ -n "$agregan" ] || UNIDO_CON_MAIN=1
+    return 0
+  fi
+  if [ -n "$agregan" ]; then
     cp "$3" "$5"
     git merge-file --union "$5" "$2" "$4"
     return 0
@@ -252,7 +266,7 @@ unir_un_choque() {
 # números, se une; otro choque deja todo como estaba), las migraciones de la rama
 # después de las de main, y push (el arreglo de un choque, de una salida de la cola o de un e2e roto en main). 0 si empujó (o ya no había nada que hacer); 1 si va la sesión.
 poner_al_dia_sin_sesion() {
-  local id=$1 pr=$2 wt="$WTS/$1" rama chocan="" f base nuestro suyo unido renombradas hecho=""
+  local id=$1 pr=$2 wt="$WTS/$1" rama chocan="" f base nuestro suyo unido renombradas hecho="" con_main=""
   rama=$(worktree_listo "$id") || return 1
   git -C "$wt" fetch -q origin main 2>/dev/null || return 1
   git -C "$wt" pull -q --ff-only origin "$rama" 2>/dev/null || true
@@ -263,6 +277,7 @@ poner_al_dia_sin_sesion() {
       return 1
     fi
     # Se une sólo si todos los archivos se unen (`unir_un_choque`). Si uno no, se aborta todo (ninguno se une) y va la sesión.
+    UNIDO_CON_MAIN=""
     base=$(mktemp) nuestro=$(mktemp) suyo=$(mktemp) unido=$(mktemp -d)
     for f in $chocan; do
       git -C "$wt" show ":1:$f" >"$base" 2>/dev/null || : >"$base"
@@ -280,8 +295,15 @@ poner_al_dia_sin_sesion() {
       git -C "$wt" add -- "$f"
     done
     rm -rf "$base" "$nuestro" "$suyo" "$unido"
+    con_main=$UNIDO_CON_MAIN
+    # Tomar lo de main y sumar lo nuevo de la rama lo decide `mapa.sh --check`: si cae, va la sesión.
+    if [ -n "$con_main" ] && ! (cd "$wt" && bash "$MAPA_SH" --check >/dev/null 2>&1); then
+      log "$id: el PR #$pr no se unió sin sesión (${chocan//$'\n'/, }: tomar lo de main y sumar lo de la rama no pasa mapa.sh --check)"
+      git -C "$wt" merge --abort >/dev/null 2>&1
+      return 1
+    fi
     git -C "$wt" commit -q --no-edit >/dev/null 2>&1 || { git -C "$wt" merge --abort >/dev/null 2>&1; return 1; }
-    hecho="los archivos que chocaban (${chocan//$'\n'/, }) unidos"
+    hecho="los archivos que chocaban (${chocan//$'\n'/, }) unidos${con_main:+ (lo de main y lo nuevo de la rama)}"
   fi
   renombradas=$(renumerar_migraciones "$wt") || { git -C "$wt" reset -q --hard "origin/$rama" 2>/dev/null; return 1; }
   if [ -n "$renombradas" ]; then

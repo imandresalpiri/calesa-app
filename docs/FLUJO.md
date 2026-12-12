@@ -158,7 +158,7 @@ Una lección es una regla en una línea («X: hacer Y, nunca Z»), sin la histor
 frase; ni números de tarea, PR ni fechas, salvo en `docs/ESTADO.md`. Cada doc tiene además un **tope de peso** (`scripts/docs-topes.txt`:
 UX 120 KB, DECISIONES y GLOSARIO 80, COTIZADOR 60, RENDIMIENTO y LECCIONES 40, PENDIENTES y KIT 25, ESTADO 60 líneas, cada ficha
 `CLAUDE.md` 8, cualquier otro 20): `mapa.sh --check` avisa, sin fallar, el doc que lo pasa (su peso y su tope) y falla en el PR del cierre de
-la tanda (`cierre: tanda`), que los deja todos bajo el suyo. Lo que pasa del tope se poda; el tope no se sube.
+la tanda (`cierre: tanda`), que los deja todos bajo el suyo. Lo que pasa se poda al cierre de la tanda: una tarea agrega su línea, la más corta, sin tocar las ajenas.
 
 ## La base
 

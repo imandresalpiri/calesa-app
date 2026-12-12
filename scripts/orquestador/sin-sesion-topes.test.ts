@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { correr, empujado, escenario, git, noSeUne, nuevaRaiz, type Doc } from './sin-sesion-banco'
+import {
+  correr,
+  empujado,
+  escenario,
+  git,
+  noSeUne,
+  nuevaRaiz,
+  unir,
+  type Doc,
+} from './sin-sesion-banco'
 
 const FICHA = 'src/modules/equipo/CLAUDE.md'
 const REGLA = '.claude/rules/ui.md'
@@ -36,10 +45,11 @@ describe('poner_al_dia_sin_sesion: fichas, reglas y topes', () => {
     }
   })
 
-  it('una ficha reescrita por un lado: no une y va la sesión', () => {
+  it('una ficha reescrita por un lado: toma lo de main, suma lo de la rama y empuja', () => {
     const raiz = nuevaRaiz()
-    const { origin, wt } = escenario(raiz, { [FICHA]: FICHA_REESCRITA })
-    noSeUne(raiz, origin, wt, `${FICHA}: un lado reescribió líneas`)
+    const { origin } = escenario(raiz, { [FICHA]: FICHA_REESCRITA })
+    expect(unir(raiz).stdout).toContain('rc=0')
+    expect(empujado(origin, FICHA)).not.toContain('<<<<<<<')
   })
 })
 
@@ -104,12 +114,15 @@ describe('poner_al_dia_sin_sesion: topes', () => {
     )
   })
 
-  it('topes y una ficha reescrita en el mismo choque: no une ninguno', () => {
+  it('topes y una ficha reescrita en el mismo choque: si el mapa cae, no une ninguno', () => {
     const raiz = nuevaRaiz()
     const { origin, wt } = escenario(raiz, {
       [TOPES]: { base: ts(560), rama: ts(600), main: ts(580) },
       [FICHA]: FICHA_REESCRITA,
     })
-    noSeUne(raiz, origin, wt, `${FICHA}: un lado reescribió líneas`)
+    const antes = git(origin, 'rev-parse', 'feat/x')
+    expect(unir(raiz, false).stdout).toContain('rc=1')
+    expect(git(origin, 'rev-parse', 'feat/x')).toBe(antes)
+    expect(git(wt, 'status', '--porcelain')).toBe('')
   })
 })
