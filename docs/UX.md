@@ -285,8 +285,17 @@ radios que guardan al elegir, `menu.accion_rapida`). Una que ya no puede hacer s
   - `/repuestos/[id]`: la cabecera (abajo), sin ítems «Eliminar proyecto» (con «Deshacer»). La barra de progreso suma los hitos (glosario). Pestañas
     `?pestana=items|cotizaciones|pagos|compras` (Cotizaciones pide `repuestos.cotizar`; Pagos y Compras, `repuestos.costos.ver`: sin la
     clave no están ni leen nada).
-  - **Ítems:** tarjetas por fase y «Sin fase» al final; cada una con **el botón de su siguiente** (`?item=<id>&destino=<fase>`, o «Nueva
-    cotización» o «Registrar pago» si el destino pide ese hito); el primero abre además el modal del destino. Nunca arrastrar.
+  - **Repuestos** (`?pestana=items`, la primera, «Repuestos (N)» con el número acotado): los datos de la hoja «Pedidos» de cada repuesto en
+    **tabla** (desde 768 px; 16 columnas en orden: Repuesto, Precio, Tracking, Estado, Fecha de pedido, Taller, Bodega, Proveedor —con
+    `repuestos.costos.ver—, Vía, Contenedor, Salida, Llegada estimada, Llegada del vehículo, Vencimiento AP, N.º de orden, Observaciones) o
+**tarjetas** (siempre en el celular), con «Tabla | Tarjetas» a la derecha de la barra (`?vista=`; se recuerda por persona en
+`repuestos.items_vista`). Primera columna y encabezados fijos, scroll lateral dentro de la tabla, cebra, «—» donde no hay dato. Las
+celdas se editan donde están (cada una guarda sola; `PT409` devuelve lo guardado con aviso); contenedor, salida y llegada estimada abren el
+popover «Transporte del repuesto». Estado: el botón **del siguiente** (`?item=<id>&destino=<fase>`, o «Nueva cotización» o «Registrar
+pago» si el destino pide ese hito; el primero abre además el modal del destino), «Mover a…» o «Elegir fase»; junto a él, «hace N días».
+Un clic en la fila o la tarjeta abre el panel del ítem (`?item=`). Nunca arrastrar.
+  - **Seguimiento:** una pastilla por estado con su número (acotado) y «Todos» (`?fase=`), en el orden del flujo y «Sin estado» al final;
+    el orden «Más tiempo sin moverse» (`?orden=`).
   - Vistas `?vista=stock` y `?vista=cadena` (una columna por fase, de a 50; con `?proyecto=`, su origen).
   - **Cotizaciones del proyecto** (tope 50; `?pestana=cotizaciones`): «Nueva cotización» arriba a la derecha (con `repuestos.cotizar`; con el
     proyecto cerrado no hay botón y dice que se reabra). **La aceptada**, sola y a todo el ancho arriba, con borde de éxito: «Cotización N.º 3»
@@ -1163,9 +1172,12 @@ origen; lo lee cualquiera con sesión.
 - **Pasos:** flujo sin fases (a quien lo configura, «Configurar el flujo»), ilegible o truncado: una línea lo dice, sin botones del
   siguiente; pestañas y hoja siguen. **Siguiente** (la tarjeta): sin fase, «Mover a «X»» o «Elegir fase»; fase final, «Perdido» o
   cerrado, nada. Sin la clave de lo que toca: «Sigue: «X»», sin botón.
-- **Ítems:** filtros en la URL. «⋯» de la tarjeta: **Imágenes**, **Stock**, **Mover a…** (`repuestos.mover`, abierto, fuera de fase
-  final), **Eliminar el ítem** (`repuestos.editar`). Cerrar el drawer (`?item=<id>`, Esc o «atrás») devuelve el foco a la tarjeta. Un
-  precio sin moneda lleva la primera activa.
+- **Repuestos:** búsqueda (descripción, tracking, N.º de orden, observaciones), fichas, pastillas y orden en la URL. «⋯» de la fila o la tarjeta:
+  **Imágenes**, **Stock**, **Mover a…** (`repuestos.mover`, abierto, fuera de fase final), **Eliminar el ítem** (`repuestos.editar`). Cerrar el drawer
+  (`?item=<id>`, Esc o «atrás») devuelve el foco a la fila o la tarjeta. Un precio sin moneda lleva la primera activa.
+  - **Estados:** vacío por primera vez, con «Agregar repuesto» (con permiso, abierto); vacío por filtro, «Ningún repuesto con estos filtros.» y
+    «Quitar filtros»; sin permiso o cerrado, las celdas son texto; sin red, las celdas se apagan y la hoja dice por qué; «Sin estado» con
+    «Elegir fase»; con 200 repuestos, «200+» y el aviso de tope.
 - **Panel del ítem (dos columnas):** cada grupo de la izquierda con «Editar <grupo>» (`?editar=<grupo>`); a la derecha, tarjetas de alto
   fijo; Documentos, Historial y Notas (`?seccion=<clave>`) no leen hasta abrirse.
   - **Estado:** dos renglones de alto fijo, cada uno con una acción. «Paso»: como «Qué falta» de logística («Sigue: «X» · falta N» con

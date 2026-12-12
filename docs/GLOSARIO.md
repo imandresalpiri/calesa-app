@@ -616,7 +616,10 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Vencimiento AP** — `repuestos_proyectos.ap_vence_el`, `apVenceEl`: hasta cuándo vale el AP del proyecto.
 - **Fila resuelta del ítem** — `FilaDeItemResuelta`, `repuestos_items_del_proyecto()`: el ítem con sus valores, fase y transporte.
 - **Viaja con el vehículo** — `transportes.sigue_al_vehiculo`, `seguirAlVehiculo`: el ítem toma contenedor y fechas del vehículo.
-- **Grupo por paso** — `GrupoPorPaso`: ítems de una fase juntos.
+- **Tabla de repuestos** — `TablaDeItems`, `COLUMNAS_DE_LA_TABLA`: los repuestos de un proyecto con los datos de la hoja «Pedidos»; en celular, **tarjetas**. No: «grilla».
+- **Pastilla de estado** — `PastillaDeEstado`, `?fase=`: un estado con cuántos repuestos lo tienen; filtra la lista. «Todos» las suelta; «Sin estado» es el de un repuesto sin fase. No: «chip de fase».
+- **Transporte del repuesto** — `TransporteDelRepuestoPopover`: el popover que edita contenedor, salida y llegada estimada de un repuesto (de `logistica`).
+- **Más tiempo sin moverse** — `ORDENES_DE_ITEMS` (`sin_moverse`), `?orden=`: el orden de los repuestos por los días que llevan en su estado.
 - **Paso (de un proyecto)** — `PasoDelProyecto`: fase o hito; juntos, la **barra de progreso**. No: «etapa».
 - **Hito (de un paso)** — `HitoDelPaso`: «Precio al cliente» o «Pago del cliente».
 - **Pestañas del proyecto** — `?pestana=items|cotizaciones|pagos|compras`: las de `/repuestos/[id]`.

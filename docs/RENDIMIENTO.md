@@ -29,7 +29,7 @@ A menos del 5 % de su tope (medido / tope):
 
 - JS en frío (KB gz): `/leads/[id]` 628,2 / 630 · `/leads` 563,4 / 590 · `/vehiculos/[id]` 539,1 / 550 · `/cotizaciones/nuevo` 502,7 / 510 ·
   `/cotizaciones/[id]` 512,7 / 520 · `/cotizaciones` 413,6 / 420 · `/cotizaciones/papelera` 447 / 450 ·
-  `/logistica` 395,5 / 400, `/fase/[fase]` 395,1 / 400, `/aduana` 398,3 / 410 · `/vehiculos` 515,7 / 530 · del origen `/fases` 465,8 / 470, `/planilla`
+  `/logistica` 395,5 / 400, `/fase/[fase]` 395,1 / 400, `/aduana` 398,3 / 410 · `/vehiculos` 515,7 / 530 · `/repuestos/[id]` 449,6 / 480 · del origen `/fases` 465,8 / 470, `/planilla`
   515,7 / 520, `/hoja` 430,5 / 440, `/tarjeta` 435,2 / 440, `/campos` 423,2 / 430, `/categorias` 423,9 / 430, `puesta-en-marcha/formula` 469,3 / 470.
 - Documento: `/perfil` 133,2 / 139 KB; `/cotizaciones/papelera` 488,5 / 490 KB.
 - Nodos y bytes: inventario con 100 filas 6.150 / 6.300 nodos; listado de leads con 100, 3.435 / 3.610; «De este vehículo» 5.327 /
@@ -350,7 +350,8 @@ la vez, 250 ms entre teclas.
   (`repuestos_proyectos_flujo_idx`); flujos, dos por origen + 1 (`TOPE_DE_FLUJOS`).
 - `/repuestos/[id]`: una `repuestos_items_del_proyecto()`, ≤ 201 ítems por `repuestos_items_proyecto_id_idx` con valores, fase y transporte por
   PK. `repuestos_proveedores_de_items()` ≤ 200 ids, `limit 1` por `repuestos_compras_item_id_idx`; `contenedores_para_el_item()` 10 (máx. 50)
-  - 1 por `contenedores_origen_numero_idx`. Progreso, grupos, buscador y filtros, en el navegador sobre ≤ 200 filas; ningún total («37+ de 200+»).
+  - 1 por `contenedores_origen_numero_idx`. Pastillas de estado, orden, buscador y filtros, en el navegador sobre ≤ 200 filas; ningún total («37+ de 200+»). La tabla y las tarjetas
+    son la misma lectura (el conmutador no pide nada); el popover «Transporte del repuesto» y el drawer, con `diferido()`.
     Imágenes de un ítem `limit 9` (el trigger cuenta `limit 8` bajo candado). **Excepción a «nunca el original»:** sin miniatura, baja el
     WebP de ≤ 1600 px (≤ 8 por panel).
 - Configuración: catálogos de logística `limit 201`; cotizador, la vigente 20 + 1, tramos y cajas 200 + 1; cotizaciones de un proyecto
@@ -377,7 +378,7 @@ la vez, 250 ms entre teclas.
 - Topes en `e2e/soporte/presupuestos.ts` (lo medido + 5 %, a la decena); `/cotizaciones/papelera`, en su spec. Documento crudo
   (HTML + RSC): `/perfil`, las fichas del lead y del vehículo sobre `/perfil` (iguales con 1 o 1.000 por bloque) y el RSC al abrir la
   ficha desde el listado.
-- Sin tope propio: `/agenda`, `/repuestos`, `/repuestos/[id]`, `/configuracion/*` fuera de `presupuestos.ts` y la guía.
+- Sin tope propio: `/agenda`, `/repuestos`, `/configuracion/*` fuera de `presupuestos.ts` y la guía.
 - El marco no importa `lib/filtros` sino `lib/filtros/claves.ts`: el barril lleva Zod (31 KB).
 - La hoja no lleva `diseno.ts` ni su Zod (las constantes en `rejilla-de-la-hoja.ts`); dnd-kit sólo en los `diferido()` de «Hoja»,
   «Tarjeta» y el editor del acomodo del alta.
