@@ -785,10 +785,11 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
   cabecera de la unidad. No: «contacto».
 - **Ficha del cliente por trabajo** — `lead_ficha_por_trabajo()`: `/leads/<id>` en sólo lectura mientras dura un trabajo de logística o
   repuestos (`*.cliente.ver`). No es «compartir».
-- **Panel del ítem** — `?item=<id>`: **grupos** a la izquierda, **tarjetas** a la derecha. No: «hoja del ítem».
-- **Estado del ítem** — `EstadoDelItem`: sus renglones **«Paso»** y **«Cotización al cliente»**.
-- **Grupo (del ítem)** — `GRUPOS_DEL_ITEM`, `?editar=<grupo>`: sección izquierda del panel del ítem, con su modal. No: «sección».
-- **Tarjeta (del ítem)** — `TARJETAS_DEL_ITEM`: sección derecha del panel del ítem. No: «bloque».
+- **Panel del ítem** — `?item=<id>`: cabecera, **Estado y seguimiento**, **Datos del pedido**, **Transporte** y sus **tarjetas**. No: «hoja del ítem».
+- **Estado del ítem** — `EstadoDelItem`: sus renglones **«Paso»** y **«Cotización al cliente»** y, debajo, el **historial** corto.
+- **Datos del pedido** — `DatosDelPedido`: precio, tracking, fecha de pedido, N.º de orden, taller, bodega, vía, proveedor y observaciones del ítem, en su lugar. No: «Origen y envío».
+- **Grupo (del ítem)** — `GRUPOS_DEL_ITEM`, `?editar=<grupo>`: lo del ítem que el panel no edita en su lugar (qué es, cantidades y precios, origen); su modal lo abre el «⋯». No: «sección».
+- **Tarjeta (del ítem)** — `TARJETAS_DEL_ITEM`: sección de la fila de abajo del panel del ítem. No: «bloque».
 - **Cadena de la unidad** — `cadenaDeLaUnidad()`: fases **pasadas**, **actual** y las que **faltan**. No es «la Cadena» de un origen.
 - **Tarjeta de la unidad** — `TarjetaDeLaUnidad` / `ORDEN_DE_TARJETAS`: cada tema de la unidad (Documentos, Transporte, **Dinero**…).
   No: «zona», «pestaña».

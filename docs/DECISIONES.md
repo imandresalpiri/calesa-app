@@ -508,7 +508,8 @@ Qué se ve, en `docs/UX.md`; la base, en la ficha de `repuestos`.
 - **La hoja de una cotización de repuestos es la planilla de la persona:** un bloque por lugar y su TOTAL al pie, nada se mueve (el aviso, en alto reservado; el total, con ancho reservado). «Guardar» va en una barra pegada al pie de la ventana, última del formulario (deja su lugar al llegar al final: no tapa la última fila). «Costo × factor» sólo se ve (se calcula con `decimal.ts` del snapshot y nunca se envía). Descartados: una tarjeta por línea (no se compara de un vistazo), un acordeón para la configuración (una línea y un modal con su URL) y una caja con scroll propio (la página se desplaza, la tabla sólo de lado).
 - **Los pasos salen del flujo, no de nombres;** el hito va antes de su fase (lo pide para entrar). Descartado un kanban de ítems (arrastrar prohibido).
 - **La hoja nunca se desmonta** (`hidden`): sus filas vivas dan el progreso y lo escrito no se pierde. Se pega sólo la barra de pestañas.
-- **Panel del ítem en dos columnas:** apilado, habría que bajar siete secciones.
+- **El panel del ítem va de arriba abajo, con el estado primero:** lo que se abre a ver es en qué paso va y qué sigue; los datos del pedido se editan en su lugar con las mismas celdas que la tabla (una sola forma de guardar). Lo que no cabe en el grid (qué es, cantidad y moneda, país) va al «⋯» con su modal, no a una sección más. Las tarjetas son una fila de alto fijo debajo, para no bajar siete secciones.
+- **El historial del ítem es una línea de tiempo de 5 en el estado, con «Ver todo»:** reutiliza la primera página del hueco «Historial» (su índice) y el hueco entero se abre en su drawer (`?seccion=historial`); ya no es una tarjeta.
 - **Ítems en tarjetas, la fila en un drawer de abajo:** a la derecha no tendría el ancho.
 - **Filtrar ítems con `shallow` y `replace`** (excepción a `ui.md`): en el navegador sobre ≤ 200 filas; si otra navegación pisa una letra, se acepta.
 - **La ayuda de columna va en `title`:** un `Popover` arrastra Base UI en frío y el `popover` nativo falla en Safari.
@@ -519,7 +520,7 @@ Qué se ve, en `docs/UX.md`; la base, en la ficha de `repuestos`.
 - **«Vencimiento AP…» vive en el «⋯» de la cabecera, no en un campo de la página:** es un dato que se toca pocas veces; se escribe por RPC con la versión del proyecto y, con el proyecto cerrado, no se ofrece.
 - **Tras un pago se repide la página:** las actions de pagos no revalidan.
 - **Un archivo por pago y compra:** varios pedirían una tabla.
-- **«Agregar ítem» es un formulario corto, no una hoja:** «Agregar y seguir» conserva sólo lo común de la tanda. Sin aviso (taparía un campo en el celular; lo dice el contador) ni precio.
+- **«Agregar ítem» es un formulario corto, no una hoja:** pide lo que hace falta para seguir el pedido (taller, bodega, fecha, N.º de orden y tracking, opcionales) y «Agregar y seguir» conserva sólo lo común de la tanda (no la descripción ni el tracking); el país de origen sale del alta (se completa en el ítem). Sin aviso (taparía un campo en el celular; lo dice el contador) ni precio.
 - **«Publicar cambios» de la fórmula de repuestos no usa la barra de cambios sin guardar**: publicar suma una versión.
 - **Los datos de la hoja «Pedidos» van en el ítem; el proveedor no:** sale de su compra viva más reciente (un costo, con `repuestos.costos.ver`). El
   Vencimiento AP es del proyecto y se escribe por RPC (versión del proyecto). Taller y Bodega son catálogos sin país fijo: los nombra la empresa.
