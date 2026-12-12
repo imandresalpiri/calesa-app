@@ -39,7 +39,9 @@ Primero entiende el estado: `git log --oneline origin/main..HEAD`, `git status -
   plano, `bash scripts/flujo/verificar.sh` (lint, tipos, la suite y el mapa en paralelo; no corre si el árbol ya pasó). Además lo de
   base si tocaste `supabase/`, y los e2e que cayeron más los afectados (`node scripts/e2e-afectados.mjs`: dice cuáles y por qué), en una sola
   corrida en segundo plano. Si fue un
-  choque con main y tu lado sólo cambió docs al resolverlo: sólo `bash scripts/flujo/verificar.sh`, sin e2e. Lo temporal va en `$TMPDIR`, nunca en `/tmp`.
+  choque con main y tu lado sólo cambió docs al resolverlo: sólo `bash scripts/flujo/verificar.sh`, sin e2e. Si todo lo que chocó son `.md`
+  (docs, fichas, reglas): sólo `bash scripts/mapa.sh --check`, ni `verificar.sh` ni e2e. En una ficha o un doc sobre su tope, resuelve con lo de
+  main más tu línea nueva; no podes ni reescribas líneas ajenas. Lo temporal va en `$TMPDIR`, nunca en `/tmp`.
 - **Esperar no es sondear:** lo largo (`verificar.sh`, `e2e-afectados.mjs --correr`, `db:probar`) se lanza con `run_in_background` y se espera su aviso; no leas el log hasta que llegue, no armes bucles de espera ni un Monitor de intervalo, y tras tu `RESULTADO` no rearmes esperas. El hook `PreToolUse` rechaza un Bash en primer plano que sondea y un Monitor que sólo cuenta tiempo.
 - **Un spec suelto va en primer plano:** lo que cayó y repites hasta que pase (`pnpm test:e2e <spec>`) se corre sin `run_in_background`,
   con `timeout` de 600000: en segundo plano cada corrida termina en un aviso que relee todo el contexto de la sesión.

@@ -19,6 +19,8 @@ En una sesión larga el contexto se compacta y se pierde el texto literal de est
 2. Sigue el plan de abajo si lo hay. Si el código lo contradice, manda el código: ajusta y anótalo en el PR.
 3. Implementa con la skill `feature` (arquitectura por módulos, capas, ficha, glosario). Commits por intención (datos, interfaz, docs),
    convencionales, sin `--no-verify`.
+   Una ficha `CLAUDE.md` o un doc sobre su tope: agrega tu línea, la más corta posible, y no borres ni reescribas líneas que no son de tu
+   cambio (podar es del cierre de la tanda; el tope en una tarea sólo avisa).
 4. Toda decisión menor que tomes sin preguntar: la más conservadora y coherente con `docs/`. Va en el cuerpo del PR, sección
    «Decisiones tomadas sin preguntar», y si no es obvia, una viñeta en `docs/DECISIONES.md`.
 5. Si la tarea dice que una lista, pestaña o consulta es nueva o cambia: tope de página en un solo punto, cursor, tope de lo que se
