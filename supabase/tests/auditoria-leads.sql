@@ -315,8 +315,9 @@ declare
     -- Los ítems (8.08-1): toman el proyecto para ver si está vivo y abierto; no tocan el lead (`areas/repuestos/base.sql`).
     ('repuesto_item_crear(uuid,uuid,jsonb)', 'X'),
     ('repuesto_item_eliminar(uuid,timestamp with time zone)', 'X'),
-    -- La lista de proyectos (8.08-1): no devuelve el vínculo ni el teléfono del cliente (`areas/repuestos/listar.sql`).
-    ('repuestos_proyectos_listar(bigint,integer,text,text,uuid)', 'L'),
+    -- La lista de proyectos (8.08-1, T929): no devuelve el vínculo del cliente; su nombre y su teléfono salen con la regla de la ficha que quien mira puede abrir
+    -- (completo en la cartera o por trabajo, enmascarado fuera, nada sin acceso) (`areas/repuestos/listar.sql`).
+    ('repuestos_proyectos_listar(bigint,integer,text,text,uuid,text,date)', 'L'),
     -- Qué flujos de repuestos se ven y si tienen abiertos: el flujo y su origen, sin una fila de proyecto (`areas/repuestos/flujo-por-origen.sql`).
     ('repuestos_flujos_visibles()', 'L'),
     -- «Qué falta» para mover: del proyecto del ítem lee sólo su flujo, nunca el lead (`areas/repuestos/flujo-por-origen.sql`).

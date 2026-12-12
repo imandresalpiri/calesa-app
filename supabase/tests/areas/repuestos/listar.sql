@@ -4,6 +4,11 @@
 -- Qué asegura:
 --   L1. Cinco proyectos de a 2: tres filas (una de más), en numero desc, sin repetir ni saltar al seguir el cursor; `cerrados` trae sólo los cerrados;
 --       un texto de 2 letras se ignora; el número exacto encuentra el suyo; uno eliminado no sale; un estado inválido da 22023 hint estado.
+--   L3. «AP más próximo» (`p_orden = 'ap'`): primero los que tienen AP, por (vencimiento, número); después los que no, por número desc; de a 2, sin repetir
+--       ni saltar; un orden inválido da 22023 hint orden, sin flujo 22023 hint flujo y un cursor de AP a medias 22023 hint cursor.
+--   L4. El cliente de la fila: el escrito de un externo con su teléfono; el del lead completo en la cartera y por trabajo (`repuestos.cliente.ver`, proyecto
+--       abierto), enmascarado si se ve fuera de la cartera y oculto, sin nombre ni teléfono, si no se ve o el proyecto está cerrado.
+--   L5. El vehículo del inventario trae su VIN y su portada sólo a quien lo ve; el externo, el VIN escrito.
 --   L2. Un proyecto con un ítem en una fase final de llegada, uno en una final de pérdida, uno en stock y uno en tránsito: items 4, terminados 2,
 --       en_stock 1, pendientes 1; el título del vehículo, nulo para quien no ve su origen.
 
@@ -189,8 +194,125 @@ begin
     raise exception 'L2: las cuentas debían ser 4, 2, 1 y 1 y dieron %', r;
   end if;
   if r ->> 'vehiculo_titulo' is distinct from 'rp vehículo' then raise exception 'L2: quien ve el vehículo debía leer su título: %', r; end if;
-  if r ? 'cliente_telefono' or r ? 'lead_id' then raise exception 'L2: la lista no debe traer el teléfono ni el vínculo: %', r; end if;
+  if r ? 'lead_id' then raise exception 'L2: la lista no debe traer el vínculo del cliente: %', r; end if;
   r := pg_temp.rp_corre(ve, format('select to_jsonb(x) from public.repuestos_proyectos_listar(null, 100, null, null) x where x.id = %L', p));
   if r ->> 'id' is null or r ->> 'vehiculo_titulo' is not null then raise exception 'L2: sin vehiculos.ver el título debía ser nulo: %', r; end if;
+end $$;
+rollback;
+
+-- @test repuestos: «AP más próximo»: los que tienen AP por (vencimiento, número) y después los que no, por cursor (L3)
+begin;
+do $$
+declare
+  ed uuid := pg_temp.rp_persona(array['repuestos.ver', 'repuestos.editar']);
+  marca text := 'rpa' || substr(md5(gen_random_uuid()::text), 1, 6);
+  a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); c uuid := gen_random_uuid(); d uuid := gen_random_uuid(); e uuid := gen_random_uuid();
+  f uuid; r jsonb; vistos uuid[] := '{}'; v_cursor bigint; v_ap date; fila jsonb; k int;
+  q constant text := 'select coalesce(jsonb_agg(to_jsonb(x) order by x.n), ''[]'') from (select y.*, row_number() over () as n from public.repuestos_proyectos_listar(%L, 2, %L, null, %L, %L, %L) y) x';
+begin
+  perform pg_temp.rp_ok('L3 a', pg_temp.rp_crear(ed, a, jsonb_build_object('vehiculo_etiqueta', marca || ' a')));
+  perform pg_temp.rp_ok('L3 b', pg_temp.rp_crear(ed, b, jsonb_build_object('vehiculo_etiqueta', marca || ' b')));
+  perform pg_temp.rp_ok('L3 c', pg_temp.rp_crear(ed, c, jsonb_build_object('vehiculo_etiqueta', marca || ' c')));
+  perform pg_temp.rp_ok('L3 d', pg_temp.rp_crear(ed, d, jsonb_build_object('vehiculo_etiqueta', marca || ' d')));
+  perform pg_temp.rp_ok('L3 e', pg_temp.rp_crear(ed, e, jsonb_build_object('vehiculo_etiqueta', marca || ' e')));
+  select flujo_id into f from public.repuestos_proyectos where id = a;
+  -- b vence primero, luego a y c el mismo día (gana el número menor: a), y d y e sin AP.
+  update public.repuestos_proyectos set ap_vence_el = current_date + 5 where id = b;
+  update public.repuestos_proyectos set ap_vence_el = current_date + 9 where id in (a, c);
+  -- Página a página, de a 2: cada una trae una de más.
+  loop
+    r := pg_temp.rp_corre(ed, format(q, v_cursor, marca, f, 'ap', v_ap));
+    if r ? 'error' then raise exception 'L3: la lista dio %', r; end if;
+    exit when jsonb_array_length(r) = 0;
+    k := 0;
+    for fila in select x from jsonb_array_elements(r) x loop
+      k := k + 1;
+      exit when k > 2;
+      if (fila ->> 'id')::uuid = any (vistos) then raise exception 'L3: el cursor repitió %', fila ->> 'id'; end if;
+      vistos := vistos || (fila ->> 'id')::uuid;
+      v_cursor := (fila ->> 'numero')::bigint; v_ap := (fila ->> 'ap_vence_el')::date;
+    end loop;
+    exit when jsonb_array_length(r) <= 2;
+  end loop;
+  if vistos <> array[b, a, c, e, d] then
+    raise exception 'L3: el orden debía ser b, a, c (con AP) y e, d (sin AP, el más nuevo primero) y fue %', vistos;
+  end if;
+  perform pg_temp.rp_es('L3 orden inválido', pg_temp.rp_corre(ed, format('select to_jsonb(x) from public.repuestos_proyectos_listar(null, 10, null, null, %L, ''fecha'') x', f)), '22023', 'orden');
+  perform pg_temp.rp_es('L3 sin flujo', pg_temp.rp_corre(ed, 'select to_jsonb(x) from public.repuestos_proyectos_listar(null, 10, null, null, null, ''ap'') x'), '22023', 'flujo');
+  perform pg_temp.rp_es('L3 cursor a medias', pg_temp.rp_corre(ed, format('select to_jsonb(x) from public.repuestos_proyectos_listar(null, 10, null, null, %L, ''ap'', current_date) x', f)), '22023', 'cursor');
+end $$;
+rollback;
+
+-- @test repuestos: el cliente de la fila sigue la regla de la ficha que quien mira puede abrir (L4)
+begin;
+do $$
+declare
+  duena uuid := pg_temp.rp_persona(array['repuestos.ver', 'leads.ver']);
+  ajena_todos uuid := pg_temp.rp_persona(array['repuestos.ver', 'leads.ver']);
+  por_trabajo uuid := pg_temp.rp_persona(array['repuestos.ver', 'repuestos.cliente.ver']);
+  nada uuid := pg_temp.rp_persona(array['repuestos.ver']);
+  lead uuid; ext uuid; p uuid; r jsonb; tel text;
+  q constant text := 'select to_jsonb(x) from public.repuestos_proyectos_listar(null, 100, null, null) x where x.id = %L';
+begin
+  tel := '59' || lpad((('x' || substr(md5(gen_random_uuid()::text), 1, 7))::bit(28)::int % 100000000)::text, 8, '0');
+  insert into public.leads (nombre, telefono_principal, telefono_cc, creado_por) values ('rpl4 cliente', tel, '59', duena) returning id into lead;
+  insert into public.repuestos_proyectos (vehiculo_etiqueta, lead_id) values ('rpl4 lead', lead) returning id into p;
+  insert into public.repuestos_proyectos (vehiculo_etiqueta, cliente_nombre, cliente_telefono) values ('rpl4 ext', 'rpl4 escrito', '70011002') returning id into ext;
+  -- En la cartera: completo.
+  r := pg_temp.rp_corre(duena, format(q, p));
+  if r ->> 'cliente_nombre' <> 'rpl4 cliente' or r ->> 'cliente_telefono' <> tel or r ->> 'cliente_telefono_cc' <> '59' or (r ->> 'cliente_oculto')::boolean then
+    raise exception 'L4: en la cartera, nombre y teléfono completos: %', r;
+  end if;
+  -- Fuera de la cartera pero con el lead a la vista (leads.ver, todos): enmascarado.
+  r := pg_temp.rp_corre(ajena_todos, format(q, p));
+  if r ->> 'cliente_nombre' <> 'rpl4 cliente' or r ->> 'cliente_telefono' = tel or r ->> 'cliente_telefono' not like '%•%' or (r ->> 'cliente_oculto')::boolean then
+    raise exception 'L4: fuera de la cartera, el teléfono debía venir enmascarado: %', r;
+  end if;
+  -- Por trabajo (proyecto abierto): completo.
+  r := pg_temp.rp_corre(por_trabajo, format(q, p));
+  if r ->> 'cliente_nombre' <> 'rpl4 cliente' or r ->> 'cliente_telefono' <> tel or (r ->> 'cliente_oculto')::boolean then
+    raise exception 'L4: por trabajo, nombre y teléfono completos: %', r;
+  end if;
+  -- Sin acceso: oculto, sin nombre ni teléfono.
+  r := pg_temp.rp_corre(nada, format(q, p));
+  if r ->> 'cliente_nombre' is not null or r ->> 'cliente_telefono' is not null or r ->> 'cliente_telefono_cc' is not null or not (r ->> 'cliente_oculto')::boolean then
+    raise exception 'L4: sin acceso el cliente debía venir oculto: %', r;
+  end if;
+  -- Cerrado el proyecto, el trabajo ya no da el cliente.
+  update public.repuestos_proyectos set cerrado_en = now() where id = p;
+  r := pg_temp.rp_corre(por_trabajo, format(q, p));
+  if r ->> 'cliente_nombre' is not null or r ->> 'cliente_telefono' is not null or not (r ->> 'cliente_oculto')::boolean then
+    raise exception 'L4: con el proyecto cerrado, por trabajo no se ve al cliente: %', r;
+  end if;
+  -- Externo: lo escrito, para cualquiera.
+  r := pg_temp.rp_corre(nada, format(q, ext));
+  if r ->> 'cliente_nombre' <> 'rpl4 escrito' or r ->> 'cliente_telefono' <> '70011002' or r ->> 'cliente_telefono_cc' is not null or (r ->> 'cliente_oculto')::boolean then
+    raise exception 'L4: el externo debía traer su cliente escrito: %', r;
+  end if;
+end $$;
+rollback;
+
+-- @test repuestos: el vehículo de la fila trae VIN y portada sólo a quien lo ve (L5)
+begin;
+do $$
+declare
+  o uuid := pg_temp.rp_origen(); v uuid := pg_temp.rp_vehiculo(o);
+  ve uuid := pg_temp.rp_persona(array['repuestos.ver', 'vehiculos.ver@' || o]);
+  sin uuid := pg_temp.rp_persona(array['repuestos.ver']);
+  p uuid; ext uuid; r jsonb;
+  q constant text := 'select to_jsonb(x) from public.repuestos_proyectos_listar(null, 100, null, null) x where x.id = %L';
+begin
+  update public.vehiculos set vin = 'RPL5VXN0000000001' where id = v;
+  insert into storage.objects (bucket_id, name) values ('vehiculos', v || '/' || repeat('a', 64) || '.webp'), ('vehiculos', v || '/' || repeat('b', 64) || '.webp');
+  insert into public.vehiculos_imagenes (vehiculo_id, hash, ruta, ruta_miniatura, es_portada, ancho, alto, bytes)
+    values (v, repeat('a', 64), v || '/' || repeat('a', 64) || '.webp', v || '/' || repeat('b', 64) || '.webp', true, 1280, 960, 1000);
+  insert into public.repuestos_proyectos (vehiculo_id) values (v) returning id into p;
+  insert into public.repuestos_proyectos (vehiculo_etiqueta, vin) values ('rpl5 ext', 'RPL5EXTERNO') returning id into ext;
+  r := pg_temp.rp_corre(ve, format(q, p));
+  if r ->> 'vin' <> 'RPL5VXN0000000001' or r ->> 'vehiculo_portada' <> v || '/' || repeat('b', 64) || '.webp' then raise exception 'L5: quien ve el vehículo debía leer su VIN y su portada: %', r; end if;
+  r := pg_temp.rp_corre(sin, format(q, p));
+  if r ->> 'vin' is not null or r ->> 'vehiculo_portada' is not null or r ->> 'vehiculo_titulo' is not null then raise exception 'L5: sin vehiculos.ver no debía haber VIN ni portada: %', r; end if;
+  r := pg_temp.rp_corre(sin, format(q, ext));
+  if r ->> 'vin' <> 'RPL5EXTERNO' or r ->> 'vehiculo_portada' is not null then raise exception 'L5: el externo trae su VIN escrito y ninguna portada: %', r; end if;
 end $$;
 rollback;

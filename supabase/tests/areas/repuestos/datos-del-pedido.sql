@@ -253,12 +253,12 @@ begin
      or has_function_privilege('anon', 'public.repuestos_proveedores_de_items(uuid[])', 'execute')
      or has_function_privilege('anon', 'public.transporte_seguir_al_vehiculo(uuid, boolean, timestamptz)', 'execute')
      or has_function_privilege('anon', 'public.contenedores_para_el_item(uuid, text, integer)', 'execute')
-     or has_function_privilege('anon', 'public.repuestos_proyectos_listar(bigint, integer, text, text, uuid)', 'execute') then
+     or has_function_privilege('anon', 'public.repuestos_proyectos_listar(bigint, integer, text, text, uuid, text, date)', 'execute') then
     raise exception 'P5: anon no debía ejecutar las funciones nuevas';
   end if;
   if not has_function_privilege('authenticated', 'public.repuesto_proyecto_ap_guardar(uuid, date, timestamptz)', 'execute')
      or not has_function_privilege('authenticated', 'public.repuestos_items_del_proyecto(uuid)', 'execute')
-     or not has_function_privilege('authenticated', 'public.repuestos_proyectos_listar(bigint, integer, text, text, uuid)', 'execute') then
+     or not has_function_privilege('authenticated', 'public.repuestos_proyectos_listar(bigint, integer, text, text, uuid, text, date)', 'execute') then
     raise exception 'P5: authenticated debía ejecutar las funciones nuevas';
   end if;
   if has_column_privilege('authenticated', 'public.repuestos_proyectos', 'ap_vence_el', 'update')

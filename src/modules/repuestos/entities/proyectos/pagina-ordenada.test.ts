@@ -16,7 +16,7 @@ function leer(pedido: PedidoDelListado) {
         ? ABIERTOS
         : CERRADOS
   )
-    .filter((n) => pedido.cursor === null || n < pedido.cursor)
+    .filter((n) => pedido.cursor === null || n < pedido.cursor.numero)
     .slice(0, pedido.tamano + 1)
   return Promise.resolve(
     ok(
@@ -34,7 +34,15 @@ const pedir = async (
   estado: PedidoDelListado['estado'] = 'abiertos',
   ordena = true,
 ) => {
-  const leida = await leerLaPagina(leer, { cursor, tamano, estado, q: null, flujo: null, ordena })
+  const leida = await leerLaPagina(leer, {
+    cursor,
+    tamano,
+    estado,
+    q: null,
+    flujo: null,
+    orden: null,
+    ordena,
+  })
   if (!leida.ok) throw new Error('no se leyó')
   return { ...leida.data, filas: leida.data.filas.map((fila) => fila.numero) }
 }
@@ -42,11 +50,18 @@ const pedir = async (
 describe('el cursor de una lista que ordena', () => {
   it('dice el tramo y vuelve igual', () => {
     for (const cursor of [
-      { cumple: true, numero: 40 },
-      { cumple: false, numero: 7 },
+      { cumple: true, cursor: { numero: 40, apVenceEl: null } },
+      { cumple: false, cursor: { numero: 7, apVenceEl: null } },
     ]) {
       expect(leerCursorOrdenado(escribirCursorOrdenado(cursor))).toEqual(cursor)
     }
+  })
+
+  it('en «AP más próximo» lleva el día del vencimiento delante del número', () => {
+    const cursor = { cumple: true, cursor: { numero: 40, apVenceEl: '2027-01-15' } }
+    expect(escribirCursorOrdenado(cursor)).toBe('c2027-01-15.40')
+    expect(leerCursorOrdenado('c2027-01-15.40', 'ap')).toEqual(cursor)
+    expect(leerCursorOrdenado('c2027-01-15.40')).toBeNull()
   })
 
   it('el de una lista que filtra, o cualquier otra cosa, es la primera página', () => {
@@ -111,6 +126,7 @@ describe('leerLaPagina', () => {
       estado: 'abiertos',
       q: null,
       flujo: null,
+      orden: null,
       ordena: true,
     } as const
     expect((await leerLaPagina(sinCerrados, pedido)).ok).toBe(false)

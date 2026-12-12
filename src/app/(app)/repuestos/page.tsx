@@ -25,7 +25,7 @@ import {
 } from '@/modules/repuestos'
 import { NumerosDeRepuestos } from '@/modules/repuestos/pantallas/flujo-numeros'
 import { BotonNuevoProyecto, ListadoDeProyectos } from '@/modules/repuestos/pantallas/proyectos'
-import { leerLeadParaEnlazar } from '@/modules/leads'
+import { leerLeadParaEnlazar, telefonoParaMostrar } from '@/modules/leads'
 import { leerVehiculo } from '@/modules/vehiculos'
 import { datosO } from '@/shared/lib/errores'
 import { CLAVE_DE_CURSOR, CLAVE_DE_POR_PAGINA, leerFiltros } from '@/shared/lib/filtros'
@@ -42,6 +42,7 @@ import { ListadoDeStock } from './listado-de-stock'
 import { NuevoProyecto, type LeadResueltoDeLaUrl, type VehiculoDeLaUrl } from './nuevo-proyecto'
 import { BotonDeConfigurar } from './boton-de-configurar'
 import { origenDeLaPagina, type OrigenDeLaPagina } from './origen-de-la-pagina'
+import { telefonosDelListado } from './telefonos-del-listado'
 import { grupoDeVista } from './vistas-de-repuestos'
 import { ocultoEnElLive } from '../_live/guarda'
 
@@ -176,6 +177,8 @@ async function VistaDeProyectos({ parametros, sesion, flujo, visibles }: PropsDe
     flujo: flujo.flujoId,
   })
   const puedeEditar = puede(sesion.permisos, 'repuestos.editar')
+  // El instante de la lectura: «AP vence en 12 días» y «hace 3 días» se cuentan contra él, también al hidratar.
+  const ahora = new Date()
   const [pagina, delVehiculo, delLead] = await Promise.all([
     leerPaginaDeProyectos(pedido).then(datosO),
     puedeEditar ? vehiculoDeLaUrl(parametros) : Promise.resolve(null),
@@ -196,6 +199,9 @@ async function VistaDeProyectos({ parametros, sesion, flujo, visibles }: PropsDe
           acciones={<Configurar permisos={sesion.permisos} />}
           nuevo={puedeEditar && flujo.usaRepuestos ? <BotonNuevoProyecto /> : null}
           opciones={[grupoDeVista('proyectos', claveDelFlujo(flujo))]}
+          vistaPreferida={sesion.preferencias.vistaDeProyectosDeRepuestos}
+          ahora={ahora.toISOString()}
+          telefonos={telefonosDelListado(pagina.filas, telefonoParaMostrar)}
         />
       </MarcasDeVistoDeLaPagina>
       <NuevoProyecto

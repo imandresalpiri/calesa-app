@@ -135,6 +135,7 @@ export function sesionSinPerfil(usuarioId: string, email: string): Sesion {
       vistaDeEmbarques: null,
       vistaDeStock: null,
       vistaDeItems: null,
+      vistaDeProyectosDeRepuestos: null,
       vistaDeLeads: null,
       agruparCotizaciones: null,
       embudoDeLaFicha: null,

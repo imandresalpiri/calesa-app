@@ -36,6 +36,7 @@ export const buscarProyectosAbiertos = actionClient
       tamano: TAMANO_DE_VER_MAS,
       q: texto,
       estado: 'abiertos',
+      orden: null,
     })
     if (!leido.ok) return leido
     return ok(
