@@ -32,6 +32,8 @@ const CON_MOTIVO: Record<string, string> = {
     'el título del módulo se pega bajo la fila de los roles, dentro de la tarjeta que se desplaza',
   'src/modules/cotizaciones/features/hoja/components/tabla-de-la-ayuda.tsx':
     'la cabecera se pega al borde de arriba de su propia caja (`max-h-[60dvh]`), que se desplaza',
+  'src/modules/repuestos/features/cotizador/components/ayuda/panel-de-ayuda.tsx':
+    'la línea «Se pone en» se pega al borde de arriba de su caja, que se desplaza: el `<aside>` de la ayuda al cotizar (ya bajo la barra superior) o el cuerpo de su drawer',
   'src/modules/leads/features/seguimientos/components/campo-de-todos.tsx':
     'el campo de «Ver todos» se pega al borde de arriba del cuerpo de su drawer, que se desplaza: ahí no hay barra superior',
 }

@@ -12,11 +12,11 @@ Autenticación, perfiles, roles y permisos (RBAC puro), invitaciones, bloqueo, b
 
 - `entities/sesion.ts` — `Sesion` desde `mi_sesion()` (permisos **efectivos** y el Live combinado).
 - `entities/preferencias.ts` — última escritura gana, sin versión; cada clave con su `check` en `preferencias_usuario`
-  (`supabase/tests/areas/equipo/preferencia*.sql`). En `ProveedorPreferencias` viajan sólo `vistos`, `saludo.nombre` (`features/saludo/`;
+  (`tests/areas/equipo/preferencia*.sql`). En `ProveedorPreferencias` viajan sólo `vistos`, `saludo.nombre` (`features/saludo/`;
   sin él, `nombre-de-pila.ts`, sólo en el servidor), `menu.plegado` (cookie
-  `menu-plegado` para la cáscara) y `menu.accion_rapida` (`ClaveDeNuevo`; la vigente la calcula `accionRapidaEfectiva()` de `shared`;
+  `menu-plegado`) y `menu.accion_rapida` (`ClaveDeNuevo`; la vigente la calcula `accionRapidaEfectiva()` de `shared`;
   los tres últimos, con `useGuardarElUltimo`: una en vuelo, gana la última, reintento con la red); las demás (`inicio.bloques` —la escribe
-  `guardarBloquesDeInicio`, que revalida `/`—, `*.vista`, `*.ultimo_origen`, `origenes.ultima_pestana`) las lee su página
+  `guardarBloquesDeInicio`, que revalida `/`—, `*.vista`, `*.ultimo_origen`, `origenes.ultima_pestana`, `repuestos.cotizar.ayuda`) las lee su página
   en el servidor (`compartir.vista`, la ruta de los datos de «Compartir la cotización» y `/perfil`; `leads.alta.campo_activo`, `/perfil`, que
   compone el selector de `leads` en la ranura `campoActivo` de Preferencias; `vehiculos.alta.campo_activo.<origen>`, una por origen, en
   `nuevoVehiculo`: la fila y el panel del modal de `vehiculos`, que abre el «⋯» de Preferencias).
@@ -30,8 +30,9 @@ Autenticación, perfiles, roles y permisos (RBAC puro), invitaciones, bloqueo, b
   sólo `auth.admin`. Crear rol o invitar no es idempotente.
 - **«Visto»** (`features/vistos/`): marcas `ultimo`, `visto`, `nuevo` (`null` si no se sabe: nada en negrita sin saber); una lectura
   por pantalla (`useVistos`, tandas de 100 a `vistos_de`). La E/S se pide al usarse (`composicion-vistos.client`, sólo con «Vistos» encendido); no son Server Actions (el
-  router las corre de a una). Un módulo ajeno monta las marcas desde `src/app` por `pantallas/marcas-de-visto` y `pantallas/visto-de-la-ficha`,
-  nunca por `client.ts` (su barril cuesta ≈ 50 KB). Se registra uno por apertura.
+  router las corre de a una). Se registra uno por apertura.
+- Desde `src/app`, una pantalla ajena usa `pantallas/marcas-de-visto`, `visto-de-la-ficha` o `preferencia-de-la-ayuda`, nunca
+  `client.ts` (su barril cuesta ≈ 50 KB).
 - **Modo Live**: `entities/live.ts` (`AJUSTES_POR_DEFECTO_DEL_LIVE`, espejo de `_live_ajustes_validos()`),
   `live-combinar.ts` (`combinarAjustesDelLive()`: por campo, lo propio, si no lo del rol principal, si no lo por defecto; con «Ver como»,
   sin lo propio), `live-permisos.ts` (`permisosDelLive()`: recorta lo que dibujan las pantallas; RLS, RPC y actions usan los reales),

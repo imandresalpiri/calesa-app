@@ -634,6 +634,10 @@ ese nombre: nunca un sinónimo ni su traducción al inglés. Cada término ata e
 - **Tramo de logística** — `repuestos_tramos_logistica`: monto por rango de costo.
 - **Logística sugerida** — `logistica_sugerida`: sin tramo no hay (nunca 0).
 - **Caja** — `repuestos_cajas`: embalaje fijo por moneda.
+- **Ayuda al cotizar (repuestos)** — `repuestos_cotizador_ayudas` (+ `_filas`): tablas de la empresa (pieza → monto o rango) que se ven
+  junto a la hoja con los tramos y las cajas del snapshot; tocar una cifra la pone en la celda elegida. No entra en el snapshot ni en la
+  fórmula. No: «tabla de referencia» (es de cotizaciones).
+- **Tabla de ayuda** — `TablaDeAyuda`: una de ellas, por moneda.
 - **Snapshot de configuración** — `config_snapshot`: lo congelado al crear.
 - **Evento** — `eventos`: cita privada, pública o para seleccionados.
 - **Destinatario** — `eventos_destinatarios`: quien ve un evento «seleccionados».

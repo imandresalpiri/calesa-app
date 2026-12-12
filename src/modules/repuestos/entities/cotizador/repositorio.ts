@@ -3,7 +3,9 @@
 // directa bajo la RLS de `repuestos.configurar`, D28) vive en `infra/cotizador/escribir-configuracion.ts`; la de crear (por RPC), en
 // `infra/cotizador/crear-cotizacion.ts`, y la de guardar, aceptar y anular, en `infra/cotizador/escribir-cotizacion.ts`. Las entrega `areas/cotizador/composicion.ts`.
 import type { ResultadoDeAccion } from '@/shared/lib/enviar-accion'
+import type { TablaDeAyuda } from './ayuda'
 import type { DatosDeTramo } from './configuracion'
+import type { PedidoDeTablaDeAyuda } from './formulario-de-ayuda'
 import type { LineaParaGuardar } from './hoja-editable'
 import type {
   CajaConfigurada,
@@ -52,4 +54,17 @@ export type RepositorioDeCotizaciones = {
   guardar: (pedido: PedidoDeGuardarCotizacion) => Promise<ResultadoDeAccion<CotizacionGuardada>>
   aceptar: (pedido: PedidoDeCerrarCotizacion) => Promise<ResultadoDeAccion<CotizacionAceptada>>
   anular: (pedido: PedidoDeCerrarCotizacion) => Promise<ResultadoDeAccion<CotizacionAnulada>>
+}
+
+/** Guardar una tabla de ayuda: con `actualizadoEn` nulo la crea con el id del navegador (si ya existe, `conflicto`); si no, la edita y reemplaza sus
+ * filas. Mover la cambia de lugar con la vecina. Las dos, por RPC con `repuestos.configurar` y versión (`infra/cotizador/escribir-ayuda.ts`). */
+export type PedidoDeGuardarAyuda = PedidoDeTablaDeAyuda & {
+  id: string
+  actualizadoEn: string | null
+}
+export type PedidoDeMoverAyuda = { id: string; hacia: 'arriba' | 'abajo'; actualizadoEn: string }
+
+export type RepositorioDeAyuda = {
+  guardar: (pedido: PedidoDeGuardarAyuda) => Promise<ResultadoDeAccion<TablaDeAyuda>>
+  mover: (pedido: PedidoDeMoverAyuda) => Promise<ResultadoDeAccion<void>>
 }

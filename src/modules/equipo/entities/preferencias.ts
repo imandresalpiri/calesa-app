@@ -111,6 +111,8 @@ export type Preferencias = {
   campoActivoDeVehiculos: Readonly<Record<string, string>>
   // Con qué nombre la saluda la barra superior (`saludo.nombre`, docs/GLOSARIO.md › «Nombre de saludo»). null = el que sale de su perfil.
   nombreDeSaludo: string | null
+  // Si deja abierta la ayuda al cotizar repuestos junto a la hoja (`repuestos.cotizar.ayuda`). null = nunca eligió: cerrada. Manda sólo sin `?ayuda=`.
+  ayudaAlCotizarRepuestos: boolean | null
 }
 
 export const CLAVE_DE_VISTA_DE_VEHICULOS = 'vehiculos.vista'
@@ -126,6 +128,7 @@ export const CLAVE_DE_LA_ACCION_RAPIDA = 'menu.accion_rapida'
 export const CLAVE_DEL_ULTIMO_ORIGEN_DE_LOGISTICA = 'logistica.ultimo_origen'
 export const CLAVE_DEL_ULTIMO_ORIGEN_DE_REPUESTOS = 'repuestos.ultimo_origen'
 export const CLAVE_DE_VISTA_DE_COMPARTIR = 'compartir.vista'
+export const CLAVE_DE_LA_AYUDA_AL_COTIZAR_REPUESTOS = 'repuestos.cotizar.ayuda'
 
 export const CLAVE_DE_ZONA_HORARIA = 'zona_horaria'
 
@@ -209,6 +212,7 @@ export function preferenciasDesde(crudo: unknown): Preferencias {
     ),
     campoActivoDeVehiculos: camposActivosDeVehiculos(valores),
     nombreDeSaludo: elegido(esquemaNombreDeSaludo, valores[CLAVE_DEL_NOMBRE_DE_SALUDO]),
+    ayudaAlCotizarRepuestos: elegido(z.boolean(), valores[CLAVE_DE_LA_AYUDA_AL_COTIZAR_REPUESTOS]),
   }
 }
 
@@ -275,6 +279,10 @@ const esquemaDeClaveFija = z.discriminatedUnion('clave', [
   z.object({
     clave: z.literal(CLAVE_DEL_NOMBRE_DE_SALUDO),
     valor: esquemaNombreDeSaludo.nullable(),
+  }),
+  z.object({
+    clave: z.literal(CLAVE_DE_LA_AYUDA_AL_COTIZAR_REPUESTOS),
+    valor: z.boolean().nullable(),
   }),
 ])
 

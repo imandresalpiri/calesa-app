@@ -16,6 +16,7 @@ import {
   vehiculosDeDemo,
 } from './vehiculos-de-demo.mjs'
 import { sembrarPortadas } from './fotos-de-demo.mjs'
+import { sembrarAyudaDeRepuestos } from './ayuda-de-repuestos.mjs'
 import { sembrarRepuestos } from './siembra-de-repuestos.mjs'
 
 export class FalloDeSiembra extends Error {}
@@ -297,5 +298,6 @@ export async function sembrarDatos({ dueno, personas, ahora }) {
   await sembrarPortadas({ dueno, vehiculos, r })
   await sembrarCotizaciones({ dueno, leads, vehiculos, r })
   await sembrarRepuestos({ dueno, vehiculos, ahora, r })
+  await sembrarAyudaDeRepuestos({ dueno, r })
   return r
 }
