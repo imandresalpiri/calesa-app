@@ -73,9 +73,10 @@ export function FilaDeLaTablaDeAyuda({
     <li
       role="group"
       aria-label={`Fila ${n}`}
-      className="grid min-w-0 gap-2 rounded-(--radius-md) border border-(--color-line) p-2 md:grid-cols-[minmax(0,1fr)_8rem_8rem_auto] md:items-start"
+      className="grid min-w-0 gap-2 rounded-(--radius-md) border border-(--color-line) p-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:items-start"
     >
-      {campo('texto')}
+      {/* El texto es lo largo de la fila («Cubierta interior de comp. tras.»): en su propia línea, a lo ancho del modal; debajo, los montos y los botones. */}
+      <div className="min-w-0 md:col-span-full">{campo('texto')}</div>
       {campo('monto')}
       {campo('hasta')}
       <div className="flex items-center gap-1 md:pt-6">
