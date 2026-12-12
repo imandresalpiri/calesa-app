@@ -6,7 +6,7 @@ Leads (prospectos y clientes) con teléfono principal único y enmascarado salvo
 
 - Depende de `equipo`. **No** importa `origenes`, `empresa`, `cotizaciones`, `chat`, `vehiculos` ni `web`: lo que cruza módulos lo compone `src/app`
   por props o promesas (rutas del «⋯» a otros módulos: `MARCADOR_DE_LEAD` en `leads/rutas-del-menu.ts` de la app).
-- `leerLeadParaEnlazar(id)` nunca trae el teléfono; `ok(null)` si no existe, está en la papelera o el limbo, o no se ve.
+- `leerLeadParaEnlazar(id)` trae el teléfono sólo de `leads_vista` (enmascarado fuera de la cartera, nunca de `leads`); `ok(null)` si no existe, está en la papelera o el limbo, o no se ve.
   `leerClienteElegido`: `ok(null)` sólo si no se ve.
 - «Nuevo lead» (shell): `features/alta/CLAUDE.md`; acomodo: `features/acomodo-del-alta/`. «Editar lead» usa ambos
   (lee `ajustes_leads`: `lead_alta_contexto()` pide `leads.crear`).
