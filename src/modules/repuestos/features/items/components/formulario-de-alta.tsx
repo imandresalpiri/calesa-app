@@ -21,7 +21,7 @@ type Props = {
 }
 
 // «Agregar ítem» (`?panel=nuevo-item`): una sola sección, lo básico a la vista. «Agregar ítem» agrega y cierra; «Agregar y seguir» (Ctrl/Cmd+Enter) deja el formulario vacío con el foco en la descripción y
-// conserva tipo, condición, país y vía (lo común de una tanda). Lo demás del ítem se completa en su panel.
+// conserva tipo, condición, vía, taller, bodega, fecha de pedido y N.º de orden (lo que suele repetirse en un pedido) y vacía descripción y tracking. Lo demás del ítem se completa en su panel.
 export function FormularioDeAlta({ catalogos, agregados, llena, alAgregar, alCerrar }: Props) {
   const alta = useAltaDeItem({ llena, alAgregar, alCerrar })
   const { rechazo } = alta

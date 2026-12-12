@@ -114,20 +114,14 @@ test('el buscador y las fichas filtran los ítems en el navegador, con «N de M 
   await expect(tarjetaDe(page, TAPA)).toBeVisible()
 })
 
-test('un clic en la tarjeta abre el drawer con el ítem en grupos, se edita un grupo en su modal y Esc devuelve el foco', async ({
+test('un clic en la tarjeta abre el drawer con el ítem en secciones, el tracking se edita en su lugar y Esc devuelve el foco', async ({
   page,
 }, info) => {
   await entrar(page, duena, { fresco: true })
   await page.goto(`/repuestos/${proyecto}`)
   const drawer = await abrirItem(page, TAPA)
   await expect(page).toHaveURL(new RegExp(`[?&]item=${ids[TAPA] ?? ''}`))
-  for (const grupo of [
-    'Qué es',
-    'Estado',
-    'Cantidades y precios',
-    'Origen y envío',
-    'Notas del ítem',
-  ]) {
+  for (const grupo of ['Estado y seguimiento', 'Datos del pedido', 'Transporte']) {
     await expect(drawer.getByRole('region', { name: grupo, exact: true })).toBeVisible()
   }
   await expect(drawer.locator('[data-bloque-del-hueco]').first()).toHaveAttribute(
@@ -143,26 +137,21 @@ test('un clic en la tarjeta abre el drawer con el ítem en grupos, se edita un g
     document.documentElement.style.fontSize = ''
   })
 
-  // Tracking: «Origen y envío» se edita en su modal; Enter guarda y «Listo» cierra.
-  await drawer.getByRole('button', { name: 'Editar Origen y envío' }).click()
-  const modal = page.getByRole('dialog', { name: 'Origen y envío' })
-  const tracking = modal.getByLabel(`Tracking del ítem ${TAPA}`)
+  // Tracking: «Datos del pedido» se edita en su lugar; Enter guarda.
+  const tracking = drawer
+    .getByRole('region', { name: 'Datos del pedido' })
+    .getByLabel(`Tracking del ítem ${TAPA}`)
   await tracking.fill('TRK-CCC333')
   await tracking.press('Enter')
   await expect
     .poll(() => sql(`select tracking from repuestos_items where id = '${ids[TAPA] ?? ''}'`).trim())
     .toBe('TRK-CCC333')
-  await modal.getByRole('button', { name: 'Listo' }).click()
-  await expect(modal).toBeHidden()
-  await expect(drawer.getByRole('region', { name: 'Origen y envío' })).toContainText('TRK-CCC333')
 
   // Recargar con el drawer abierto: el cambio sigue.
   await page.reload()
   await expect(
-    page
-      .getByRole('dialog', { name: TAPA, exact: true })
-      .getByRole('region', { name: 'Origen y envío' }),
-  ).toContainText('TRK-CCC333')
+    page.getByRole('dialog', { name: TAPA, exact: true }).getByLabel(`Tracking del ítem ${TAPA}`),
+  ).toHaveValue('TRK-CCC333')
 
   // Esc cierra y el foco vuelve a la tarjeta.
   await page.keyboard.press('Escape')

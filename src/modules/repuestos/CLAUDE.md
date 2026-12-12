@@ -29,7 +29,7 @@ Abierto: `docs/PENDIENTES.md`.
 - La hoja «Pedidos»: `entities/items/columnas-de-la-tabla.ts` fija las 16 columnas (Proveedor sólo con `repuestos.costos.ver`) y `features/items/components/celdas-de-la-tabla.tsx`
   dibuja cada una, igual en la tabla y en las tarjetas. La vista (`repuestos.items_vista`) la elige `useVistaDeItems`; la fila lleva `transporte` (de `logistica`) y el proveedor
   llega aparte desde `src/app`. Contenedor, salida y llegada estimada abren el popover de `logistica` por el hueco `transporte` de `HuecoDeLaHoja`.
-- «Estado del ítem»: «Paso» (`logistica`) y «Cotización al cliente» (`cotizador`) los une `src/app`; sin clave no lee cotizaciones (vacío no es «Por cotizar»).
+- Panel del ítem (`?item=`): cabecera, «Estado y seguimiento» («Paso» de `logistica`, «Cotización al cliente» de `cotizador` y la línea de tiempo corta de `logistica`; los une `src/app`; sin clave no lee cotizaciones: vacío no es «Por cotizar»), «Datos del pedido» (las celdas de la tabla en su lugar) y «Transporte» (el popover de `logistica` lo dibuja el propio panel por `ContextoDelItemAbierto`); lo que no cabe, «Editar …» en el «⋯» (`?editar=`).
 
 ## Tablas
 

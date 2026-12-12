@@ -45,8 +45,6 @@ function camposDe(
         ['Vía de transporte', c.via],
         ['Tracking', c.tracking],
       ]
-    case 'notas':
-      return [['Notas', c.notas]]
   }
 }
 

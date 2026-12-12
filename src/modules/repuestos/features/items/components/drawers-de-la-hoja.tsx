@@ -3,10 +3,12 @@
 import { useState } from 'react'
 import { useAbiertoAlgunaVez } from '@/shared/ui/use-abierto-alguna-vez'
 import type { EntradaDelAlta } from '../../../entities/items/alta'
+import type { ItemAbiertoEnLaHoja } from './contexto-del-item-abierto'
 import type { useEliminarItemPorUrl } from '../hooks/use-eliminar-item-por-url'
 import type { useHojaDeItems } from '../hooks/use-hoja-de-items'
 import type { useImagenesPorUrl } from '../hooks/use-imagenes-por-url'
 import type { useNuevoItemPorUrl } from '../hooks/use-nuevo-item-por-url'
+import { useAccionesDelPanel } from './apoyo-de-la-hoja'
 import type { ContextoDeLaHoja } from './contexto-de-la-hoja'
 import {
   ConfirmarEliminarItemDiferido,
@@ -40,6 +42,20 @@ type PropsDeLosDrawers = {
   editable: boolean
   cerrado: boolean
   hueco: HuecoDeLaHoja | undefined
+  proyecto: ItemAbiertoEnLaHoja['proyecto']
+}
+
+async function agregarYAnotar(
+  hoja: PropsDeLosDrawers['hoja'],
+  nuevo: Url['nuevo'],
+  id: string,
+  entrada: EntradaDelAlta,
+) {
+  const resultado = await hoja.agregar(id, entrada)
+  if (resultado.ok) {
+    nuevo.agregado(id)
+  }
+  return resultado
 }
 
 // Los drawers de la hoja, cada uno pedido al abrirse por primera vez (`useAbiertoAlgunaVez`): el panel del ítem, «Agregar ítem», eliminar y las imágenes. Siguen montados al cerrarse para deslizarse.
@@ -51,6 +67,7 @@ export function DrawersDeLaHoja({
   editable,
   cerrado,
   hueco,
+  proyecto,
 }: PropsDeLosDrawers) {
   const { eliminacion, imagenes, nuevo, idAbierto } = url
   const montarEliminar = useAbiertoAlgunaVez(eliminacion.abierto)
@@ -63,13 +80,9 @@ export function DrawersDeLaHoja({
   if (idAbierto !== null && idAbierto !== ultimoAbierto) {
     setUltimoAbierto(idAbierto)
   }
-  const alAgregar = async (id: string, entrada: EntradaDelAlta) => {
-    const resultado = await hoja.agregar(id, entrada)
-    if (resultado.ok) {
-      nuevo.agregado(id)
-    }
-    return resultado
-  }
+  const accionesDelPanel = useAccionesDelPanel(url, editable, hueco)
+  const alAgregar = (id: string, entrada: EntradaDelAlta) =>
+    agregarYAnotar(hoja, nuevo, id, entrada)
   return (
     <>
       {montarItem && hueco ? (
@@ -77,6 +90,8 @@ export function DrawersDeLaHoja({
           abierto={idAbierto !== null}
           hueco={hueco}
           fila={filaAbierta}
+          proyecto={proyecto}
+          acciones={accionesDelPanel}
           idAbierto={idAbierto}
           contexto={contexto}
           cerrado={cerrado}

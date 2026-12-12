@@ -120,9 +120,10 @@ test('la dueña crea un proyecto, carga dos ítems con el teclado en «Agregar �
   await expect(tarjetaDe(page, FARO)).toBeVisible()
   await expect(tarjetaDe(page, PARACHOQUES)).toBeVisible()
 
-  // Un precio con el teclado: «Cantidades y precios» se edita en su modal; en la celda del precio se tipea y Enter confirma; el ítem queda con la moneda de la empresa.
+  // Un precio con el teclado: «Cantidades y precios» se edita en su modal, desde el «⋯» del panel; en la celda del precio se tipea y Enter confirma; el ítem queda con la moneda de la empresa.
   const drawer = await abrirItem(page, FARO)
-  await drawer.getByRole('button', { name: 'Editar Cantidades y precios' }).click()
+  await drawer.getByRole('button', { name: 'Más acciones de Repuesto' }).click()
+  await page.getByRole('menuitem', { name: 'Editar cantidades y precios…' }).click()
   const modal = page.getByRole('dialog', { name: 'Cantidades y precios' })
   const precio = modal.getByRole('group', { name: 'Precio al cliente' })
   await precio.locator('[data-parada="0"]').focus()
@@ -136,9 +137,7 @@ test('la dueña crea un proyecto, carga dos ítems con el teclado en «Agregar �
   // Recarga: el precio sigue (el drawer sigue abierto: `?item=`) y, al cerrarlo, los dos ítems: detrás del drawer modal las tarjetas no se buscan por rol.
   await page.reload()
   const recargado = page.getByRole('dialog', { name: FARO, exact: true })
-  await expect(recargado.getByRole('region', { name: 'Cantidades y precios' })).toContainText(
-    /1\.?250/,
-  )
+  await expect(recargado.getByRole('region', { name: 'Datos del pedido' })).toContainText(/1\.?250/)
   await page.keyboard.press('Escape')
   await expect(recargado).toBeHidden()
   await expect(tarjetaDe(page, PARACHOQUES)).toBeVisible()
@@ -162,7 +161,7 @@ test('cerrar el proyecto deja la hoja de lectura, reabrir la devuelve y un ítem
 
   await accionDelProyecto(page, 'Reabrir proyecto')
   const abierta = await abrirItem(page, FARO)
-  await expect(abierta.getByRole('button', { name: 'Editar Qué es' })).toBeVisible()
+  await expect(abierta.getByRole('button', { name: 'Más acciones de Repuesto' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(abierta).toBeHidden()
 
@@ -198,7 +197,8 @@ test('si otra persona cambia el ítem, guardar otra celda sale como conflicto y 
   await entrar(page, duena, { fresco: true })
   await page.goto(`/repuestos/${proyecto}`)
   const drawer = await abrirItem(page, FARO)
-  await drawer.getByRole('button', { name: 'Editar Qué es' }).click()
+  await drawer.getByRole('button', { name: 'Más acciones de Repuesto' }).click()
+  await page.getByRole('menuitem', { name: 'Editar qué es…' }).click()
   const modal = page.getByRole('dialog', { name: 'Qué es' })
   const descripcion = modal.getByLabel(`Descripción del ítem ${FARO}`)
   await expect(descripcion).toBeVisible()
@@ -218,7 +218,7 @@ test('si otra persona cambia el ítem, guardar otra celda sale como conflicto y 
   await expect(modal.getByLabel(`Descripción del ítem ${FARO}`)).toBeVisible()
   await modal.getByRole('button', { name: 'Listo' }).click()
   await expect(modal).toBeHidden()
-  await expect(drawer.getByRole('region', { name: 'Cantidades y precios' })).toContainText(/99/)
+  await expect(drawer.getByRole('region', { name: 'Datos del pedido' })).toContainText(/99/)
 })
 
 test('las imágenes de un ítem: sube dos, siguen tras recargar, quita una con «Deshacer» y quita otra que queda en la cola', async ({

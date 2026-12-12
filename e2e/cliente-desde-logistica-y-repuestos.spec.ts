@@ -119,7 +119,7 @@ test('E2E repuestos: con la clave abre desde la cabecera y desde el ítem; sin e
   await page.goto(`/repuestos/${t.proyectoId}?item=${t.itemId}`)
   const tarjeta = page
     .getByRole('dialog', { name: ITEM_DEL_PROYECTO, exact: true })
-    .getByRole('region', { name: 'Vehículo y cliente' })
+    .locator('[data-ubicacion-del-item]')
   await tarjeta.getByRole('link', { name: t.unidad.cliente, exact: true }).click()
   await esLaFichaEnSoloLectura(page, 'Lo ves porque trabajas su proyecto de repuestos')
 

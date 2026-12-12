@@ -1190,19 +1190,29 @@ origen; lo lee cualquiera con sesión.
   - **Estados:** vacío por primera vez, con «Agregar repuesto» (con permiso, abierto); vacío por filtro, «Ningún repuesto con estos filtros.» y
     «Quitar filtros»; sin permiso o cerrado, las celdas son texto; sin red, las celdas se apagan y la hoja dice por qué; «Sin estado» con
     «Elegir fase»; con 200 repuestos, «200+» y el aviso de tope.
-- **Panel del ítem (dos columnas):** cada grupo de la izquierda con «Editar <grupo>» (`?editar=<grupo>`); a la derecha, tarjetas de alto
-  fijo; Documentos, Historial y Notas (`?seccion=<clave>`) no leen hasta abrirse.
-  - **Estado:** dos renglones de alto fijo, cada uno con una acción. «Paso»: como «Qué falta» de logística («Sigue: «X» · falta N» con
-    «Ver qué falta», o «Listo:» con «Pasar a X»), las otras salidas en «⋯»; fase final, «Último paso»; cerrado, «Proyecto cerrado»; sin
-    fases de entrada, «no está configurado». «Cotización al cliente»: «Por cotizar», «Cotizado en #N» o
-    «Aceptada», con «Nueva cotización» (no en fase final ni cerrado) o «Ver cotización #N».
+- **Panel del ítem** (`?item=<id>`, un solo nivel de secciones, de arriba abajo; celular: a todo el ancho y una columna): **cabecera** (la descripción
+  grande; debajo y chicos, tipo de pieza, condición y cantidad, y una línea «Vehículo · Cliente» que abre su ficha; arriba a la derecha el «⋯» con
+  Imágenes, Stock, Eliminar y «Editar qué es…», «Editar cantidades y precios…» y «Editar origen…»), luego **Estado y seguimiento**, **Datos del
+  pedido**, **Transporte** y, en una fila de alto fijo, las tarjetas **Imágenes**, **Documentos**, **Notas**, **Stock** y **Compras**
+  (`?seccion=<clave>`; no leen hasta abrirse).
+  - **Estado y seguimiento:** «Paso», con su fase y color y «desde hace N días»: como «Qué falta» de logística («Sigue: «X» · falta N» con
+    «Ver qué falta», o «Listo:» con «Pasar a X»), las otras salidas en «⋯»; fase final, «Último paso»; cerrado, «Proyecto cerrado»; sin fases
+    de entrada, «no está configurado». «Cotización al cliente»: «Por cotizar», «Cotizado en #N» o «Aceptada», con «Nueva cotización» (no en fase
+    final ni cerrado) o «Ver cotización #N». Debajo, **Historial**: los últimos 5 cambios de fase (fase, quién, cuándo y nota) y «Ver todo»
+    (`?seccion=historial`).
   - Sin `repuestos.mover` o `repuestos.cotizar`: sin ese botón y a quién pedirlo («Ver qué falta» queda). Sin red, apagados.
-- **Sólo lectura** (sin `repuestos.editar`, cerrado o la Cadena): sin editar, agregar ni eliminar. Sin `repuestos.costos.ver`, tampoco
-  Proveedor.
+  - **Datos del pedido:** dos columnas con la etiqueta arriba y el valor abajo, editables en su lugar con las celdas de la tabla: Precio, Tracking
+    (con «Copiar el tracking»), Fecha de pedido, N.º de orden, Taller, Bodega, Vía, Proveedor (sólo con `repuestos.costos.ver`) y Observaciones
+    (a todo el ancho). Una columna angosta, una sola columna.
+  - **Transporte:** contenedor, salida, llegada estimada y llegada (o «Viaja con el vehículo»), con «Editar» (abre el popover «Transporte del
+    repuesto» de la tabla); debajo, la llegada del vehículo y el Vencimiento AP, que sólo se leen.
+- **Sólo lectura** (sin `repuestos.editar`, cerrado o la Cadena): sin editar, agregar ni eliminar; sin «Editar» del transporte ni del «⋯». Sin
+  `repuestos.costos.ver`, tampoco Proveedor ni Compras. La Cadena muestra lo mismo sin el transporte.
 - **Agregar ítem** (`?panel=nuevo-item`; sin permiso o cerrado, no abre): drawer de **una sección**: Descripción (obligatoria, con el
-  foco), Cantidad y, con valores activos en el catálogo, Tipo de pieza, Condición, País de origen y Vía de transporte. Enter agrega y
-  cierra; «Agregar y seguir» (Ctrl/Cmd+Enter) vuelve a la descripción, conserva tipo, condición, país y vía y lista «N agregados en esta
-  tanda» (los últimos 5). Tope 200.
+  foco), Cantidad y, en una grilla, Tipo de pieza, Condición, Vía de transporte, Taller y Bodega (con valores activos en su catálogo; sin ellos, el
+  campo no se muestra), Fecha de pedido (vacía), N.º de orden y Tracking, todos opcionales. Enter agrega y cierra; «Agregar y seguir»
+  (Ctrl/Cmd+Enter) vuelve a la descripción, conserva tipo, condición, vía, taller, bodega, fecha de pedido y N.º de orden, vacía descripción y
+  tracking, y lista «N agregados en esta tanda» (los últimos 5). Con un error de guardado lo escrito queda. Tope 200.
 - **Eliminar el ítem:** con historial, documentos, compras, gastos o stock, no. **Cerrar** el proyecto: sin confirmar, con «Deshacer».
   `PT409`: lo escrito no se guarda.
 - **Cabecera** (tarjeta a todo el ancho y de alto fijo; el esqueleto mide lo mismo): arriba a la derecha, «Proyecto #N», su estado y el «⋯»; debajo, el

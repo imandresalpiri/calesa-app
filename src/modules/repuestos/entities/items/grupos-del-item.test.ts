@@ -26,7 +26,7 @@ describe('grupos del ítem', () => {
 
 describe('grupos que se editan', () => {
   it('con permiso y el proyecto abierto se editan todos', () => {
-    expect(gruposQueSeEditan(true)).toEqual(['que-es', 'cantidades', 'origen', 'notas'])
+    expect(gruposQueSeEditan(true)).toEqual(['que-es', 'cantidades', 'origen'])
   })
 
   it('sin permiso o con el proyecto cerrado no se edita ninguno: se leen como texto', () => {
@@ -35,23 +35,17 @@ describe('grupos que se editan', () => {
 })
 
 describe('tarjetas del ítem', () => {
-  it('con costos y proyecto están todas, en el orden de uso', () => {
-    expect(tarjetasDelItem({ costosVer: true, conProyecto: true })).toEqual([
+  it('con costos están todas, en el orden de uso, y el historial no es tarjeta', () => {
+    expect(tarjetasDelItem({ costosVer: true })).toEqual([
       'imagenes',
+      'documentos',
+      'notas',
       'stock',
       'compras',
-      'documentos',
-      'historial',
-      'notas',
-      'proyecto',
     ])
   })
 
   it('sin repuestos.costos.ver no hay tarjeta de compras', () => {
-    expect(tarjetasDelItem({ costosVer: false, conProyecto: true })).not.toContain('compras')
-  })
-
-  it('en la Cadena no hay tarjeta del proyecto', () => {
-    expect(tarjetasDelItem({ costosVer: true, conProyecto: false })).not.toContain('proyecto')
+    expect(tarjetasDelItem({ costosVer: false })).not.toContain('compras')
   })
 })

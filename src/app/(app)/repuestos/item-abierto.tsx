@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { leerMonedasYTiposCambio } from '@/modules/empresa'
+import { leerAjustes, leerMonedasYTiposCambio } from '@/modules/empresa'
 import { puede } from '@/modules/equipo'
 import type { UnidadAbierta } from '@/modules/logistica'
 import {
@@ -8,6 +8,7 @@ import {
   QueFaltaDelItem,
   TarjetaDelHuecoDelItem,
 } from '@/modules/logistica/pantallas/unidad-item'
+import { HistorialDelItem } from '@/modules/logistica/pantallas/mover-item'
 import {
   leerCatalogosDeRepuestos,
   leerCotizacionDelItem,
@@ -35,6 +36,7 @@ import {
 } from '@/modules/repuestos/pantallas/items-del-panel'
 import { TarjetaDeStockDelItem } from '@/modules/repuestos/pantallas/stock-del-panel'
 import { datosO } from '@/shared/lib/errores'
+import { ZONA_POR_DEFECTO } from '@/shared/lib/fechas'
 import type { Permisos } from '@/shared/lib/permisos'
 import { RUTAS } from '@/shared/lib/rutas'
 import { buttonVariants } from '@/shared/ui/button'
@@ -57,16 +59,24 @@ function ItemNoDisponible() {
   )
 }
 
-// Lo que la Cadena muestra sin la hoja: la fila del ítem y los catálogos y monedas con que se escribe, de sólo lectura. Tres lecturas más que la hoja (que ya las tiene), todas de configuración o por
+// Lo que la Cadena muestra sin la hoja: la fila del ítem, los catálogos y monedas con que se escribe y la zona de la empresa, de sólo lectura. Cuatro lecturas más que la hoja (que ya las tiene), todas de configuración o por
 // id; un fallo de ellas sube al `error.tsx` de `(app)`, como el del ítem.
 async function leerLoDelItem(id: string, cerrado: boolean): Promise<LecturaDelItem | null> {
-  const [fila, catalogos, monedas] = await Promise.all([
+  const [fila, catalogos, monedas, zona] = await Promise.all([
     leerItem(id).then(datosO),
     leerCatalogosDeRepuestos().then(datosO),
     leerMonedasYTiposCambio().then(datosO),
+    leerAjustes().then((r) => (r.ok ? r.data.ajustes.zonaHoraria : ZONA_POR_DEFECTO)),
   ])
   if (fila === null) return null
-  return { fila, catalogos, monedas: monedas.monedas.filter((m) => m.activa), cerrado }
+  return {
+    fila,
+    catalogos,
+    monedas: monedas.monedas.filter((m) => m.activa),
+    cerrado,
+    ahora: new Date().toISOString(),
+    zona,
+  }
 }
 
 // La cotización en que va el ítem, sólo para quien puede leer cotizaciones (la RLS pide una de las dos claves): sin ellas, una lectura vacía diría «Por cotizar» sin saberlo.
@@ -109,22 +119,22 @@ type Props = {
   id: string
   destino?: string | null
   permisos: Permisos
-  // En la hoja del proyecto (`true`) el título del drawer ya dice qué ítem es y la columna izquierda se edita con lo vivo de la hoja; en la Cadena (`false`, por defecto) lleva la cabecera de
-  // la unidad y la columna se lee tal como la leyó el servidor.
+  // En la hoja del proyecto (`true`) el título del drawer ya dice qué ítem es y lo del ítem se edita con lo vivo de la hoja; en la Cadena (`false`, por defecto) lleva la cabecera de
+  // la unidad y lo del ítem se lee tal como lo leyó el servidor.
   enLaHoja?: boolean
-  // Sólo en la hoja: la tarjeta «Vehículo y cliente» (la compone la página, que ya tiene el proyecto, el vehículo y el cliente).
-  proyecto?: ReactNode
+  // Sólo en la hoja: la línea «Vehículo · Cliente» (la compone la página, que ya tiene el proyecto, el vehículo y el cliente).
+  ubicacion?: ReactNode
 }
 
-// El ítem con ese id y su panel en dos columnas, o el estado que toque (`docs/UX.md` › «Panel del ítem»). `repuestos` lee el ítem (fase, proyecto) bajo la RLS de quien mira y `logistica` dibuja lo
-// suyo (qué falta y las tarjetas de documentos, notas e historial): `logistica` no importa `repuestos`, así que la unidad se arma aquí. Sin origen (quien tiene `repuestos.ver` trabaja en todos) y con el flujo de su proyecto: los huecos se
+// El ítem con ese id y su panel (el estado y el seguimiento primero, los datos del pedido, el transporte y sus tarjetas), o el estado que toque (`docs/UX.md` › «Panel del ítem»). `repuestos` lee el ítem
+// (fase, proyecto) bajo la RLS de quien mira y `logistica` dibuja lo suyo (qué falta, la línea de tiempo y las tarjetas de documentos y notas): `logistica` no importa `repuestos`, así que la unidad se arma aquí. Sin origen (quien tiene `repuestos.ver` trabaja en todos) y con el flujo de su proyecto: los huecos se
 // filtran por `repuestos.ver`. No va atada a la página: la «Cadena» la monta igual. Un error de lectura sube al `error.tsx` de `(app)`, que ofrece «Reintentar».
 export async function ItemAbierto({
   id,
   destino = null,
   permisos,
   enLaHoja = false,
-  proyecto = null,
+  ubicacion = null,
 }: Props) {
   if (!puede(permisos, 'repuestos.ver')) {
     return <EstadoSinPermiso />
@@ -144,7 +154,7 @@ export async function ItemAbierto({
     flujo: { ok: true, data: null },
   })
   const costosVer = puede(permisos, 'repuestos.costos.ver')
-  const tarjetas = tarjetasDelItem({ costosVer, conProyecto: proyecto !== null })
+  const tarjetas = tarjetasDelItem({ costosVer })
   const derecha = tarjetas.map((clave) => (
     <TarjetaDelItem
       key={clave}
@@ -153,7 +163,6 @@ export async function ItemAbierto({
       unidad={unidad}
       huecos={huecos}
       permisos={permisos}
-      proyecto={proyecto}
     />
   ))
   const panel = (
@@ -165,6 +174,8 @@ export async function ItemAbierto({
           permisos={permisos}
           queFalta={<QueFaltaDelItem unidad={unidad} huecos={huecos} destinoInicial={destino} />}
           cotizacion={cotizacion}
+          historial={<HistorialDelItem unidad={unidad} huecos={huecos} />}
+          ubicacion={ubicacion}
           lectura={lectura}
         />
       }
@@ -199,12 +210,22 @@ type PropsDeLaIzquierda = {
   permisos: Permisos
   queFalta: ReactNode
   cotizacion: LecturaDeLaCotizacionDelItem
+  historial: ReactNode
+  ubicacion: ReactNode
   // Sólo en la Cadena: la hoja ya tiene lo vivo del ítem.
   lectura: LecturaDelItem | null
 }
 
-// La columna de los grupos, con los dos renglones de «Estado»: el paso (de `logistica`) y la cotización al cliente.
-function ColumnaIzquierda({ item, permisos, queFalta, cotizacion, lectura }: PropsDeLaIzquierda) {
+// Lo del ítem: su cabecera, el estado y seguimiento (el paso de `logistica`, la cotización al cliente y la línea de tiempo), los datos del pedido y el transporte.
+function ColumnaIzquierda({
+  item,
+  permisos,
+  queFalta,
+  cotizacion,
+  historial,
+  ubicacion,
+  lectura,
+}: PropsDeLaIzquierda) {
   return (
     <ColumnaDelItemDiferida
       fase={item.fase}
@@ -218,6 +239,8 @@ function ColumnaIzquierda({ item, permisos, queFalta, cotizacion, lectura }: Pro
           soloLectura={item.proyecto.cerrado || (item.fase?.esFinal ?? false)}
         />
       }
+      historial={historial}
+      ubicacion={ubicacion}
       proveedor={puede(permisos, 'repuestos.costos.ver') ? <ProveedorDelItemDiferido /> : null}
       {...(lectura === null ? {} : { lectura })}
     />
@@ -230,19 +253,11 @@ type PropsDeTarjeta = {
   unidad: UnidadAbierta
   huecos: Parameters<typeof TarjetaDelHuecoDelItem>[0]['huecos']
   permisos: Permisos
-  proyecto: ReactNode
 }
 
-// Una tarjeta de la derecha, con lo que su permiso deja: las imágenes (se editan con `repuestos.editar` y el proyecto abierto, en su panel), el stock (siempre), las compras (registrar, con
+// Una tarjeta de la fila de abajo, con lo que su permiso deja: las imágenes (se editan con `repuestos.editar` y el proyecto abierto, en su panel), el stock (siempre), las compras (registrar, con
 // `repuestos.costos.editar` y el proyecto abierto) y las de logística (cada una, si la persona ve su hueco). Los enlaces llevan el proyecto del ítem: sirven también desde la Cadena.
-function TarjetaDelItem({
-  clave,
-  item,
-  unidad,
-  huecos,
-  permisos,
-  proyecto: delProyecto,
-}: PropsDeTarjeta) {
+function TarjetaDelItem({ clave, item, unidad, huecos, permisos }: PropsDeTarjeta) {
   const proyectoId = item.proyecto.id
   switch (clave) {
     case 'imagenes':
@@ -273,10 +288,7 @@ function TarjetaDelItem({
         />
       )
     case 'documentos':
-    case 'historial':
     case 'notas':
       return <TarjetaDelHuecoDelItem unidad={unidad} huecos={huecos} clave={clave} />
-    case 'proyecto':
-      return delProyecto
   }
 }

@@ -1,25 +1,14 @@
 'use client'
 
 import { useMemo, type ReactNode } from 'react'
-import { Monto } from '@/shared/ui/monto'
-import { TarjetaDeAjustes, ValoresDeLaTarjeta } from '@/shared/ui/tarjetas-de-ajustes'
-import {
-  GRUPOS_DEL_ITEM,
-  gruposQueSeEditan,
-  type ClaveDeGrupo,
-} from '../../../entities/items/grupos-del-item'
-import {
-  nombreDelValor,
-  type CatalogosDeLaHoja,
-  type MonedaDeLaHoja,
-} from '../../../entities/items/hoja'
-import { queEsElItem } from '../../../entities/items/que-es'
+import type { CatalogosDeLaHoja, FilaDeLaHoja, MonedaDeLaHoja } from '../../../entities/items/hoja'
 import type { FilaDeItem } from '../../../entities/nucleo/item'
+import { CabeceraDelItem } from './cabecera-del-item'
 import type { ContextoDeLaHoja } from './contexto-de-la-hoja'
-import { useItemAbiertoEnLaHoja } from './contexto-del-item-abierto'
+import { useItemAbiertoEnLaHoja, type ItemAbiertoEnLaHoja } from './contexto-del-item-abierto'
+import { DatosDelPedido } from './datos-del-pedido'
 import { EstadoDelItem } from './estado-del-item'
-import { GrupoDelItemEditable } from './grupo-del-item'
-import { PortadaDelItem } from './portada-del-item'
+import { TransporteDelItem } from './transporte-del-item'
 
 // Lo que el servidor lee del ítem para mostrarlo sin la hoja (la Cadena): sólo lectura.
 export type LecturaDelItem = {
@@ -27,6 +16,9 @@ export type LecturaDelItem = {
   catalogos: CatalogosDeLaHoja
   monedas: readonly MonedaDeLaHoja[]
   cerrado: boolean
+  // El instante de la lectura (ISO) y la zona de la empresa: «desde hace N días» cuenta contra el servidor.
+  ahora: string
+  zona: string
 }
 
 type Props = {
@@ -35,8 +27,12 @@ type Props = {
   // Lo que sigue del ítem («Qué falta», lo dibuja `logistica`, ya con su `?destino=`) y cómo va su cotización al cliente.
   queFalta: ReactNode
   cotizacion: ReactNode
-  // «Proveedor: …» de la última compra, sólo con `repuestos.costos.ver`; nulo, no hay grupo.
+  // Los últimos cambios de fase (la línea de tiempo de `logistica`); nulo si quien mira no ve el historial.
+  historial: ReactNode
+  // «Proveedor: …» de la última compra, sólo con `repuestos.costos.ver`; nulo, no hay dato.
   proveedor: ReactNode
+  // «Cliente · Vehículo» en una línea que abre su ficha; nulo, ninguna.
+  ubicacion: ReactNode
   // Sin panel de la hoja (la Cadena), lo que leyó el servidor.
   lectura?: LecturaDelItem
 }
@@ -58,10 +54,12 @@ function contextoDeSoloLectura(l: LecturaDelItem): ContextoDeLaHoja {
 }
 
 type Datos = {
-  fila: FilaDeItem | null
+  fila: FilaDeLaHoja | null
   contexto: ContextoDeLaHoja
-  conflicto: string | null
-  alRecargar: () => void
+  // Lo de la hoja (el transporte y lo del proyecto); nulo en la Cadena, que lo lee todo del servidor y no muestra el transporte.
+  delPanel: ItemAbiertoEnLaHoja | null
+  ahora: string | null
+  zona: string | null
 }
 
 // Lo que dibuja la columna: lo vivo de la hoja si hay panel de la hoja; si no, lo que leyó el servidor, de sólo lectura.
@@ -75,148 +73,76 @@ function useDatos(lectura: LecturaDelItem | undefined): Datos | null {
     return {
       fila: delPanel.fila,
       contexto: delPanel.contexto,
-      conflicto: delPanel.conflicto,
-      alRecargar: delPanel.alRecargar,
+      delPanel,
+      ahora: delPanel.proyecto.ahora,
+      zona: delPanel.proyecto.zona,
     }
   }
   if (lectura === undefined || soloLectura === null) return null
   return {
     fila: lectura.fila,
     contexto: soloLectura,
-    conflicto: null,
-    alRecargar: NADA,
+    delPanel: null,
+    ahora: lectura.ahora,
+    zona: lectura.zona,
   }
 }
 
-const SIN_DATO = <span className="text-(--color-ink-faint)">Sin dato</span>
-
-function QueEs({ fila, contexto }: { fila: FilaDeItem; contexto: ContextoDeLaHoja }) {
-  const queEs = queEsElItem(fila, contexto.catalogos)
-  return (
-    <div className="flex min-w-0 items-center gap-3">
-      <PortadaDelItem descripcion={fila.descripcion} />
-      <div className="grid min-w-0 gap-0.5 text-(length:--text-sm) [overflow-wrap:anywhere]">
-        {queEs === null ? (
-          <p className="text-(--color-ink-faint)">Sin tipo de pieza ni condición</p>
-        ) : (
-          <p className="font-medium">{queEs}</p>
-        )}
-        <p>{fila.descripcion}</p>
-      </div>
-    </div>
-  )
+// Lo que el estado sabe de la fila: su fase (la de la fila manda sobre la que leyó el servidor), desde cuándo y contra qué reloj se cuenta.
+function delEstado(datos: Datos | null, fase: Props['fase']) {
+  return {
+    fase: datos?.fila?.fase ?? fase,
+    faseDesde: datos?.fila?.faseDesde ?? null,
+    ahora: datos?.ahora ?? null,
+    zona: datos?.zona ?? null,
+  }
 }
 
-function Cantidades({ fila, contexto }: { fila: FilaDeItem; contexto: ContextoDeLaHoja }) {
-  const moneda = fila.moneda ?? contexto.monedaPorDefecto
+// El transporte sólo está dentro de la hoja (la Cadena no tiene el popover ni el proyecto).
+function Transporte({ datos }: { datos: Datos & { fila: FilaDeLaHoja } }) {
+  const { delPanel, fila } = datos
+  if (delPanel === null) return null
   return (
-    <ValoresDeLaTarjeta
-      filas={[
-        { etiqueta: 'Cantidad', valor: <span className="tabular-nums">{fila.cantidad}</span> },
-        {
-          etiqueta: 'En stock',
-          valor:
-            fila.stockCantidad > 0 ? (
-              <span className="tabular-nums">
-                {fila.stockCantidad} de {fila.cantidad}
-              </span>
-            ) : (
-              'Nada'
-            ),
-        },
-        {
-          etiqueta: 'Precio al cliente',
-          valor:
-            fila.precioCliente === null ? null : (
-              <Monto valor={fila.precioCliente} {...(moneda ? { moneda } : {})} />
-            ),
-        },
-      ]}
+    <TransporteDelItem
+      fila={fila}
+      transporte={delPanel.transporte}
+      editable={delPanel.contexto.editable}
+      llegadaDelVehiculo={delPanel.proyecto.llegadaDelVehiculo}
+      apVenceEl={delPanel.proyecto.apVenceEl}
     />
   )
 }
 
-function Origen({ fila, contexto }: { fila: FilaDeItem; contexto: ContextoDeLaHoja }) {
-  const { catalogos } = contexto
-  return (
-    <ValoresDeLaTarjeta
-      filas={[
-        {
-          etiqueta: 'País de origen',
-          valor: nombreDelValor(catalogos, 'pais_origen', fila.paisOrigenId),
-        },
-        {
-          etiqueta: 'Vía de transporte',
-          valor: nombreDelValor(catalogos, 'modo_transporte', fila.modoTransporteId),
-        },
-        { etiqueta: 'Tracking', valor: fila.tracking },
-      ]}
-    />
-  )
-}
-
-function Notas({ fila }: { fila: FilaDeItem }) {
-  return fila.notas === null || fila.notas.trim() === '' ? (
-    <p className="text-(length:--text-sm)">{SIN_DATO}</p>
-  ) : (
-    <p className="line-clamp-3 text-(length:--text-sm) [overflow-wrap:anywhere] whitespace-pre-line">
-      {fila.notas}
-    </p>
-  )
-}
-
-const TEXTO_DEL_GRUPO: Record<
-  ClaveDeGrupo,
-  (p: { fila: FilaDeItem; contexto: ContextoDeLaHoja }) => ReactNode
-> = {
-  'que-es': QueEs,
-  cantidades: Cantidades,
-  origen: Origen,
-  notas: ({ fila }) => <Notas fila={fila} />,
-}
-
-// La columna izquierda del panel del ítem, en orden de uso: qué es, su estado (el paso en que va y su cotización al cliente), cantidades y precios, origen y envío, el proveedor de su
-// última compra y las notas del ítem. Cada grupo se lee como texto y, con permiso, se edita en su modal. Desde 36 rem de ancho, cantidades con origen y proveedor con notas van de a dos, para que entre
-// sin desplazar. Sin la fila del ítem (no está en la hoja), sólo el estado.
-export function ColumnaDelItem({ fase, queFalta, cotizacion, proveedor, lectura }: Props) {
+// El panel del ítem, de arriba abajo y en un solo nivel de secciones: la cabecera (qué es), su estado y seguimiento (el paso, la cotización al cliente y sus últimos cambios de fase), los datos del
+// pedido, editables en su lugar, y el transporte. Sin la fila del ítem (no está en la hoja), sólo el estado.
+export function ColumnaDelItem({
+  fase,
+  queFalta,
+  cotizacion,
+  historial,
+  proveedor,
+  ubicacion,
+  lectura,
+}: Props) {
   const datos = useDatos(lectura)
-  const fila = datos?.fila ?? null
-  const edita = gruposQueSeEditan(datos?.contexto.editable ?? false)
-  const grupo = (clave: ClaveDeGrupo) => {
-    const g = GRUPOS_DEL_ITEM.find((x) => x.clave === clave)
-    if (g === undefined || datos === null || fila === null) return null
-    return (
-      <GrupoDelItemEditable
-        key={clave}
-        grupo={g}
-        fila={fila}
-        contexto={datos.contexto}
-        editable={edita.includes(clave)}
-        conflicto={datos.conflicto}
-        alRecargar={datos.alRecargar}
-      >
-        {TEXTO_DEL_GRUPO[clave]({ fila, contexto: datos.contexto })}
-      </GrupoDelItemEditable>
-    )
-  }
+  const conFila = datos !== null && datos.fila !== null ? { ...datos, fila: datos.fila } : null
   return (
-    <div className="@container min-w-0" data-columna-del-item>
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 @xl:grid-cols-2">
-        <div className="min-w-0 @xl:col-span-2">{grupo('que-es')}</div>
-        <div className="min-w-0 @xl:col-span-2">
-          <EstadoDelItem fase={fila?.fase ?? fase} queFalta={queFalta} cotizacion={cotizacion} />
-        </div>
-        {grupo('cantidades')}
-        {grupo('origen')}
-        {proveedor === null ? null : (
-          <TarjetaDeAjustes titulo="Proveedor" densidad="compacta">
-            {proveedor}
-          </TarjetaDeAjustes>
-        )}
-        <div className={proveedor === null ? 'min-w-0 @xl:col-span-2' : 'min-w-0'}>
-          {grupo('notas')}
-        </div>
-      </div>
+    <div className="@container grid min-w-0 gap-3" data-columna-del-item>
+      {conFila === null ? null : (
+        <CabeceraDelItem fila={conFila.fila} contexto={conFila.contexto} ubicacion={ubicacion} />
+      )}
+      <EstadoDelItem
+        {...delEstado(datos, fase)}
+        queFalta={queFalta}
+        cotizacion={cotizacion}
+        historial={historial}
+      />
+      {conFila === null ? null : (
+        <>
+          <DatosDelPedido fila={conFila.fila} contexto={conFila.contexto} proveedor={proveedor} />
+          <Transporte datos={conFila} />
+        </>
+      )}
     </div>
   )
 }
