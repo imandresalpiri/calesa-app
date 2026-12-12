@@ -1,12 +1,12 @@
 'use client'
 
-import type { FilaDeCotizacion } from '../../../entities/cotizador/cotizacion'
+import type { FilaDeLaLista } from '../../../entities/cotizador/lista-del-proyecto'
 import { ListaDeCotizaciones } from './lista-de-cotizaciones'
 import { NuevaCotizacion, type MonedaParaCotizar } from './nueva-cotizacion'
 
 type Props = {
   proyectoId: string
-  filas: readonly FilaDeCotizacion[]
+  filas: readonly FilaDeLaLista[]
   hayMas: boolean
   monedas: readonly MonedaParaCotizar[]
   cerrado: boolean
@@ -15,7 +15,7 @@ type Props = {
   puedeEditarItems: boolean
 }
 
-// La pestaña «Cotizaciones» de un proyecto (8.12-3, C11): «Nueva cotización» arriba de la lista (también vacía). El «⋯» de cada tarjeta abre, acepta o anula.
+// La pestaña «Cotizaciones» de un proyecto (8.12-3, C11): «Nueva cotización» arriba a la derecha (también con la lista vacía), la aceptada y las demás debajo. El «⋯» de cada tarjeta abre, acepta o anula.
 export function CotizacionesDelProyecto({
   proyectoId,
   filas,

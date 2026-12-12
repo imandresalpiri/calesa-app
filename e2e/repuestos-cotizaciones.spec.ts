@@ -99,7 +99,9 @@ test('crear una cotización lleva a su hoja; la lista y la hoja muestran lo que 
     .getByRole('link', { name: /^Proyecto N\.º \d+$/ })
     .click()
   const lista = page.getByRole('list', { name: 'Cotizaciones del proyecto' })
-  const tarjeta = lista.getByRole('listitem').filter({ hasText: `Cotización #${String(primera)}` })
+  const tarjeta = lista
+    .getByRole('listitem')
+    .filter({ hasText: `Cotización N.º ${String(primera)}` })
   await expect(tarjeta).toContainText('Borrador')
   await expect(tarjeta).toContainText('Sin total')
   await expect(tarjeta.locator('[data-monto]')).toHaveCount(0)
@@ -126,6 +128,78 @@ test('crear una cotización lleva a su hoja; la lista y la hoja muestran lo que 
   await expect(local).toContainText('Aceite local')
   await expect(local).toContainText(monto(242))
   await expect(page.locator('[data-total-de-la-cotizacion]')).toContainText(monto(375))
+})
+
+test('la aceptada va arriba y destacada; las anuladas, al final; las tarjetas miden lo mismo', async ({
+  page,
+}) => {
+  await entrar(page, duena, { fresco: true })
+  await page.goto(`/repuestos/${proyecto}?pestana=cotizaciones`)
+  const numeroDeLaAceptada = Number(
+    sql(
+      `select numero from repuestos_cotizaciones where id = ${literal(rutaDeLaPrimera.split('/').pop() ?? '')}`,
+    ),
+  )
+
+  // Arriba, sola y a todo el ancho: título, insignia, total grande, repuestos por bloque, cuándo y quién.
+  const aceptada = page.getByRole('list', { name: 'Cotización aceptada' })
+  await expect(aceptada.getByRole('listitem')).toHaveCount(1)
+  await expect(aceptada).toContainText(`Cotización N.º ${String(numeroDeLaAceptada)}`)
+  await expect(aceptada).toContainText('Aceptada')
+  await expect(aceptada.locator('[data-total-de-la-aceptada]')).toContainText(monto(375))
+  await expect(aceptada).toContainText('2 repuestos · 1 importado · 1 local')
+  await expect(aceptada).toContainText('Creada el')
+  await expect(aceptada).toContainText('por Rita Cotiza')
+  await expect(aceptada.getByRole('button', { name: 'Abrir', exact: true })).toBeVisible()
+
+  // «Nueva cotización» crea y abre la página de la cotización; la nueva queda en la lista.
+  await page.getByRole('button', { name: 'Nueva cotización', exact: true }).click()
+  await expect(page).toHaveURL(/\/repuestos\/[0-9a-f-]{36}\/cotizaciones\/[0-9a-f-]{36}$/)
+  await page
+    .getByRole('navigation', { name: 'Migas' })
+    .getByRole('link', { name: /^Proyecto N\.º \d+$/ })
+    .click()
+
+  // La más vieja de las borrador se anula (por SQL): va al final de las demás, atenuada y con su insignia.
+  const numeroDeLaAnulada = Number(
+    sql(
+      `select min(numero) from repuestos_cotizaciones where proyecto_id = ${literal(proyecto)} and estado = 'borrador'`,
+    ),
+  )
+  sql(
+    `update repuestos_cotizaciones set estado = 'anulada' where proyecto_id = ${literal(proyecto)} and numero = ${String(numeroDeLaAnulada)}`,
+  )
+  await page.goto(`/repuestos/${proyecto}?pestana=cotizaciones`)
+  const demas = page.getByRole('list', { name: 'Cotizaciones del proyecto' })
+  const tarjetas = demas.getByRole('listitem')
+  await expect(tarjetas).toHaveCount(2)
+  await expect(tarjetas.first()).toContainText('Borrador')
+  await expect(tarjetas.first()).toContainText('Sin total')
+  await expect(tarjetas.last()).toContainText(`Cotización N.º ${String(numeroDeLaAnulada)}`)
+  await expect(tarjetas.last()).toContainText('Anulada')
+  await expect(tarjetas.last().locator('[data-anulada]')).toHaveCount(1)
+
+  // Las tarjetas de «las demás» miden lo mismo, y la aceptada va encima de ellas.
+  const alturas = await Promise.all(
+    [0, 1].map(async (i) => (await tarjetas.nth(i).boundingBox())?.height),
+  )
+  expect(new Set(alturas).size).toBe(1)
+  const cajaAceptada = await aceptada.boundingBox()
+  const cajaDemas = await demas.boundingBox()
+  expect(cajaAceptada?.y).toBeLessThan(cajaDemas?.y ?? 0)
+  // «Nueva cotización» queda arriba de todo.
+  const cajaBoton = await page
+    .getByRole('button', { name: 'Nueva cotización', exact: true })
+    .boundingBox()
+  expect(cajaBoton?.y).toBeLessThan(cajaAceptada?.y ?? 0)
+
+  // Sin aceptada no se reserva el lugar: el primer renglón es la lista de las demás.
+  sql(
+    `update repuestos_cotizaciones set estado = 'anulada' where proyecto_id = ${literal(proyecto)} and estado = 'aceptada'`,
+  )
+  await page.goto(`/repuestos/${proyecto}?pestana=cotizaciones`)
+  await expect(page.getByRole('list', { name: 'Cotización aceptada' })).toHaveCount(0)
+  await expect(demas.getByRole('listitem')).toHaveCount(3)
 })
 
 test('sin `repuestos.cotizar`: no hay botón «Cotizaciones» y la hoja dice que no hay permiso', async ({
