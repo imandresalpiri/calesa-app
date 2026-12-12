@@ -288,7 +288,12 @@ radios que guardan al elegir, `menu.accion_rapida`). Una que ya no puede hacer s
   - **Ítems:** tarjetas por fase y «Sin fase» al final; cada una con **el botón de su siguiente** (`?item=<id>&destino=<fase>`, o «Nueva
     cotización» o «Registrar pago» si el destino pide ese hito); el primero abre además el modal del destino. Nunca arrastrar.
   - Vistas `?vista=stock` y `?vista=cadena` (una columna por fase, de a 50; con `?proyecto=`, su origen).
-  - **Cotizaciones del proyecto** (tope 50): «Aceptar» (borrador; con `repuestos.editar`, total y el proyecto abierto) y «Anular» (borrador
+  - **Cotizaciones del proyecto** (tope 50; `?pestana=cotizaciones`): «Nueva cotización» arriba a la derecha (con `repuestos.cotizar`; con el
+    proyecto cerrado no hay botón y dice que se reabra). **La aceptada**, sola y a todo el ancho arriba, con borde de éxito: «Cotización N.º 3»
+    con su insignia «Aceptada», el **total** grande, «8 repuestos · 6 importados · 2 locales», «Aceptada el …», quién la creó, «Abrir» y su
+    «⋯»; sin aceptada no se reserva el lugar (si es más vieja que la página, se lee aparte). **Las demás**, en tarjetas de filas iguales (1,
+    2 o 3 columnas): número, estado, total («Sin total» si es nulo, nunca 0), repuestos por bloque, «Creada el … por …»; las anuladas al
+    final y atenuadas (color suave, no transparencia). Tocar una abre su hoja; el «⋯» arriba a la derecha. «Aceptar» (borrador; con `repuestos.editar`, total y el proyecto abierto) y «Anular» (borrador
     o aceptada, proyecto abierto) en `?panel=aceptar-cotizacion|anular-cotizacion&cotizacion=<id>`. **La hoja**
     (`/repuestos/[id]/cotizaciones/[cotizacion]`) es la planilla: migas «Repuestos › Proyecto N.º › Cotización N.º» (con enlaces); cabecera
     de alto fijo (el vehículo o la etiqueta del externo, «VIN: …» y, chico, el cliente; a la derecha «Cotización N.º», el estado, el
