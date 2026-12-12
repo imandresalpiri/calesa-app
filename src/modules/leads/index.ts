@@ -116,7 +116,7 @@ export { leerClienteElegido } from './composicion'
 export { leerNombresDeLeads } from './composicion'
 export type { ClienteElegido } from './entities/panel-para-cotizar'
 // Un lead por id para enlazarlo desde la pantalla de otro módulo (`/repuestos/[id]` y el `?lead=` de «Nuevo proyecto»): nombre, números y si está en la
-// cartera, nunca el teléfono; `ok(null)` si no existe o no se ve.
+// cartera y su teléfono como lo da `leads_vista` (enmascarado fuera de la cartera); `ok(null)` si no existe o no se ve.
 export { leerLeadParaEnlazar } from './composicion'
 export type { LeadParaEnlazar } from './entities/lead-para-enlazar'
 

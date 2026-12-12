@@ -52,8 +52,9 @@ Abierto: `docs/PENDIENTES.md`.
 - Imágenes: **tope 8 por ítem** (`repuestos_imagen_integridad`), insert y delete sólo de un ítem vivo de un proyecto abierto. La app **no borra objetos**
   (`repuestos_imagen_encolar` por refcount; Storage sin policy de borrar); subir pasa por `puede_objeto_de_repuesto`.
 - Un valor de catálogo en uso no se borra: se desactiva. Bajo `repuestos.configurar` se actualiza sólo `nombre`, `activo` y `orden`.
-- El cliente de un proyecto lo valida el trigger `lead_visible_al_escribir`; la cabecera manda el lead, nunca el teléfono (`clienteDeLaCabecera`).
-  Con el proyecto abierto y `repuestos.cliente.ver` llega por trabajo: sólo `id` y `nombre`, recortados en `src/app`.
+- El cliente de un proyecto lo valida el trigger `lead_visible_al_escribir`. La cabecera manda el lead y dice su teléfono como su ficha (`clienteDeLaCabecera`): el de
+  `leads_vista` (enmascarado fuera de la cartera) o, con el proyecto abierto y `repuestos.cliente.ver`, el de la ficha por trabajo (id, nombre y teléfono, recortados
+  en `src/app`); nunca un `select` a `leads`. Sin lead, lo escrito (`cliente_telefono`); sin acceso, «Cliente que no puedes ver» sin dato alguno.
 - **El stock se mueve sólo por RPC** (`repuesto_stock_mover|reasignar`, ítem `for update`, `PT409` si cambió): nunca negativo; `sobrante`
   no pasa de la cantidad; `en_stock_desde` lo fija y limpia la base (con stock, el ítem no cuenta para la espera); el destino cerrado no recibe.
   Va `p_unidades` (`p_cantidad` es tamaño en `escala.sql`).

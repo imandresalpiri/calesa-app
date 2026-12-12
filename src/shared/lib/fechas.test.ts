@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ciudadDeLaZona,
   formatearDiaLargo,
+  formatearFechaCompleta,
   abreviaturaDeZona,
   formatearFechaHoraConZona,
   diaEnZona,
@@ -164,6 +165,15 @@ describe('la zona en la fecha de una subasta (horario de verano de EE. UU.)', ()
     expect(new Date(inexistente ?? '').getUTCHours()).toBeGreaterThanOrEqual(6)
     const repetida = instanteDeLocal('2026-11-01T01:30', NY)
     expect(['2026-11-01T05:30:00.000Z', '2026-11-01T06:30:00.000Z']).toContain(repetida)
+  })
+})
+
+describe('formatearFechaCompleta', () => {
+  it('dice el día con su nombre, el mes entero y el año; una fecha sin hora no se corre de día', () => {
+    expect(formatearFechaCompleta('2026-12-16')).toBe('miércoles 16 de diciembre de 2026')
+    expect(formatearFechaCompleta('2026-12-16', { zona: 'Pacific/Auckland' })).toBe(
+      'miércoles 16 de diciembre de 2026',
+    )
   })
 })
 

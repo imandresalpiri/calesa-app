@@ -45,6 +45,14 @@ export function formatearFecha(iso: string, { zona = ZONA_POR_DEFECTO }: Opcione
   return formatear(iso, 'd MMM yyyy', zona)
 }
 
+// «domingo 11 de octubre de 2026»: la fecha entera, para un `title` que explica la corta.
+export function formatearFechaCompleta(
+  iso: string,
+  { zona = ZONA_POR_DEFECTO }: Opciones = {},
+): string {
+  return formatear(iso, "EEEE d 'de' MMMM 'de' yyyy", zona)
+}
+
 // «11 oct 2026, 14:30»
 export function formatearFechaHora(
   iso: string,
