@@ -2,7 +2,12 @@
 // celda. Un `PT409` es un conflicto (la hoja ofrece «Recargar»); `23514` con `en_uso` conserva el motivo que escribió la base.
 import type { ResultadoDeAccion } from '@/shared/lib/enviar-accion'
 import { conflicto, errorDePostgrest, fallo } from '@/shared/lib/errores'
-import { MENSAJE_DE_CANTIDAD, MENSAJE_DE_PRECIO } from './celda'
+import {
+  MENSAJE_DE_CANTIDAD,
+  MENSAJE_DE_FECHA_DE_PEDIDO,
+  MENSAJE_DE_NUMERO_DE_ORDEN,
+  MENSAJE_DE_PRECIO,
+} from './celda'
 
 export const SIN_PERMISO_PARA_EDITAR_ITEMS = 'No tienes permiso para editar los ítems de repuestos.'
 export const NO_SE_LEYO_EL_ITEM = 'No pudimos leer la respuesta. Recarga para ver cómo quedó.'
@@ -28,6 +33,10 @@ const COLUMNA_DE_LA_HOJA: Record<string, string> = {
   moneda: 'moneda',
   tracking: 'tracking',
   notas: 'notas',
+  pedido_el: 'pedido_el',
+  taller_id: 'taller_id',
+  bodega_id: 'bodega_id',
+  numero_de_orden: 'numero_de_orden',
 }
 
 /** El error de la base, dicho para la persona y, si nombra una columna de la hoja, junto a ella. */
@@ -48,6 +57,13 @@ export function rechazoDeCelda(columna: string, error: ErrorDeItem): ResultadoDe
   }
   if (error.code === '22003' && columna === 'precio_cliente') {
     return { ok: false, error: { codigo: 'regla', mensaje: MENSAJE_DE_PRECIO } }
+  }
+  if (error.code === '23514' && columna === 'numero_de_orden' && !error.hint) {
+    return { ok: false, error: { codigo: 'regla', mensaje: MENSAJE_DE_NUMERO_DE_ORDEN } }
+  }
+  // Un día que no existe o con otra forma: `date` lo rechaza al convertir (22007, 22008).
+  if ((error.code === '22007' || error.code === '22008') && columna === 'pedido_el') {
+    return { ok: false, error: { codigo: 'regla', mensaje: MENSAJE_DE_FECHA_DE_PEDIDO } }
   }
   return rechazoDeItem(error)
 }

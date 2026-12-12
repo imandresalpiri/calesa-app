@@ -16,7 +16,7 @@ import {
   itemAbiertoDe,
   leerCatalogosDeRepuestos,
   leerFlujoDeLosPasos,
-  leerItemsDelProyecto,
+  leerItemsResueltosDelProyecto,
   leerProyecto,
   type ClienteDeLaCabecera,
   type PanelDelPaso,
@@ -71,12 +71,13 @@ function NoDisponible() {
   )
 }
 
-// Las lecturas de la página tras el proyecto. Las que fallan suben al `error.tsx` (con «Reintentar»); el cliente llega ya resuelto
+// Las lecturas de la página tras el proyecto. Los ítems llegan resueltos en una llamada (catálogos, fase y transporte de cada uno; nulos si el proyecto dejó de verse entre
+// las dos lecturas). Las que fallan suben al `error.tsx` (con «Reintentar»); el cliente llega ya resuelto
 // (`leerClienteDelProyecto`). El vehículo no va aquí: lo espera su `<Suspense>` en la cabecera (su error se dice ahí y la hoja sigue). El flujo de los pasos no lanza (dice que no se pudo leer) y el pago vivo se lee sólo con `repuestos.costos.ver`:
 // si falla, queda en nulo (los pasos no dicen nada del pago).
 async function leerLoDelProyecto(proyecto: ProyectoDetallado, permisos: Permisos) {
   return Promise.all([
-    leerItemsDelProyecto(proyecto.id).then(datosO),
+    leerItemsResueltosDelProyecto(proyecto.id).then(datosO),
     leerCatalogosDeRepuestos().then(datosO),
     leerMonedasYTiposCambio().then(datosO),
     leerClienteDelProyecto(proyecto, permisos),
@@ -112,6 +113,9 @@ async function Proyecto({
     proyecto,
     sesion.permisos,
   )
+  if (hoja === null) {
+    return <NoDisponible />
+  }
   const permisos = sesion.permisos
   const cerrado = proyecto.cerradoEn !== null
   const activas = monedas.monedas.filter((m) => m.activa)

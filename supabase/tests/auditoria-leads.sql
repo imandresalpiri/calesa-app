@@ -334,6 +334,14 @@ declare
     ('repuesto_compra_restaurar(uuid,timestamp with time zone)', 'X'),
     -- El margen de un proyecto (8.11-1): mira si el proyecto está vivo y suma precios y compras, sin el lead ni el vínculo (`areas/repuestos/compras-margen.sql`).
     ('repuestos_proyecto_margen(uuid)', 'X'),
+    -- Los datos de la hoja «Pedidos» (T923): el vencimiento AP toma el proyecto para ver si está vivo y abierto; la lectura de la página trae del
+    -- proyecto su versión, el AP y el vehículo (lo del vehículo sólo a quien lo ve), sin el vínculo ni el teléfono; el transporte de un ítem y sus
+    -- contenedores miran del proyecto sólo el vehículo y el flujo (`areas/repuestos/datos-del-pedido.sql`, `lectura-del-proyecto.sql`,
+    -- `areas/transporte/repuesto.sql`).
+    ('repuesto_proyecto_ap_guardar(uuid,date,timestamp with time zone)', 'X'),
+    ('repuestos_items_del_proyecto(uuid)', 'L'),
+    ('transporte_seguir_al_vehiculo(uuid,boolean,timestamp with time zone)', 'X'),
+    ('contenedores_para_el_item(uuid,text,integer)', 'L'),
     -- El consentimiento de un testimonio (8.01-1): toman el testimonio; `lead_id` no se lee ni se escribe (lo cuida `trg_lead_visible`)
     -- (`areas/web/testimonios-consentimiento.sql`).
     ('web_testimonio_consentir(uuid,timestamp with time zone,text,boolean,boolean,boolean)', 'X'),

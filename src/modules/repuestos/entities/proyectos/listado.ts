@@ -99,6 +99,15 @@ export function pedidoDelListado(
 
 // ——— Filas ———
 
+// Cuántos ítems del proyecto hay en cada fase (los mismos ≤ 201 que cuenta la base; incluye los que están en stock), en el orden del flujo: los que no tienen fase, al final, con
+// `faseId` nulo y sin nombre ni color.
+export type ItemsEnLaFase = {
+  faseId: string | null
+  nombre: string | null
+  color: string | null
+  items: number
+}
+
 export type FilaDeProyecto = {
   id: string
   numero: number
@@ -114,6 +123,9 @@ export type FilaDeProyecto = {
   terminados: number
   ultimaActividad: string
   actualizadoEn: string
+  // El vencimiento AP del proyecto (ISO `AAAA-MM-DD`); nulo si no se cargó.
+  apVenceEl: string | null
+  resumenPorFase: ItemsEnLaFase[]
 }
 
 const esquemaDeFila = z.object({
@@ -131,6 +143,15 @@ const esquemaDeFila = z.object({
   terminados: z.number().int().nonnegative(),
   ultima_actividad: z.string(),
   actualizado_en: z.string(),
+  ap_vence_el: z.iso.date().nullable(),
+  fases: z.array(
+    z.object({
+      fase_id: z.guid().nullable(),
+      nombre: z.string().nullable(),
+      color: z.string().nullable(),
+      items: z.number().int().nonnegative(),
+    }),
+  ),
 })
 
 /** Lo que devolvió `repuestos_proyectos_listar()` como filas; nulo si alguna no tiene la forma esperada (la infra lo vuelve un error: nunca se descarta en silencio). */
@@ -154,6 +175,13 @@ export function filasDeProyectoDesde(datos: unknown): FilaDeProyecto[] | null {
     terminados: p.terminados,
     ultimaActividad: p.ultima_actividad,
     actualizadoEn: p.actualizado_en,
+    apVenceEl: p.ap_vence_el,
+    resumenPorFase: p.fases.map((f) => ({
+      faseId: f.fase_id,
+      nombre: f.nombre,
+      color: f.color,
+      items: f.items,
+    })),
   }))
 }
 

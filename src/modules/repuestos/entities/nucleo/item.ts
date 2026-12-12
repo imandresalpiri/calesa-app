@@ -24,7 +24,14 @@ export type FilaDeItem = {
   moneda: string | null
   tracking: string | null
   notas: string | null
+  // Los datos de la hoja «Pedidos»: la fecha de pedido (ISO `AAAA-MM-DD`), el taller de destino y la bodega (valores de sus catálogos) y el N.º de orden.
+  pedidoEl: string | null
+  tallerId: string | null
+  bodegaId: string | null
+  numeroDeOrden: string | null
   fase: FaseDelItem | null
+  // ISO: desde cuándo está en su fase; nulo sin fase.
+  faseDesde: string | null
   // Con `en_stock_desde` el ítem ya no está pendiente (lo cuenta igual la base en `repuestos_proyectos_listar`).
   enStock: boolean
   // ISO: la versión de la fila.
@@ -33,9 +40,10 @@ export type FilaDeItem = {
 
 // Las columnas que pide la hoja, con la fase embebida (una lectura, sin N+1).
 export const COLUMNAS_DE_ITEM =
-  'id, proyecto_id, descripcion, tipo_pieza_id, condicion_id, pais_origen_id, modo_transporte_id, cantidad, stock_cantidad, precio_cliente, moneda, tracking, notas, en_stock_desde, actualizado_en, fase:fases(id, nombre, color, es_final)'
+  'id, proyecto_id, descripcion, tipo_pieza_id, condicion_id, pais_origen_id, modo_transporte_id, cantidad, stock_cantidad, precio_cliente, moneda, tracking, notas, pedido_el, taller_id, bodega_id, numero_de_orden, fase_desde, en_stock_desde, actualizado_en, fase:fases(id, nombre, color, es_final)'
 
-const esquemaDeFilaDeBase = z.object({
+// Exportado para que la fila resuelta (`items/resuelta.ts`) lo extienda.
+export const esquemaDeFilaDeBase = z.object({
   id: z.guid(),
   proyecto_id: z.guid(),
   descripcion: z.string(),
@@ -49,6 +57,11 @@ const esquemaDeFilaDeBase = z.object({
   moneda: z.string().nullable(),
   tracking: z.string().nullable(),
   notas: z.string().nullable(),
+  pedido_el: z.iso.date().nullable(),
+  taller_id: z.guid().nullable(),
+  bodega_id: z.guid().nullable(),
+  numero_de_orden: z.string().nullable(),
+  fase_desde: z.string().nullable(),
   en_stock_desde: z.string().nullable(),
   actualizado_en: z.string(),
   fase: z
@@ -58,7 +71,7 @@ const esquemaDeFilaDeBase = z.object({
 
 export type FilaDeItemDeLaBase = z.infer<typeof esquemaDeFilaDeBase>
 
-function aFilaDeItem(f: FilaDeItemDeLaBase): FilaDeItem {
+export function aFilaDeItem(f: FilaDeItemDeLaBase): FilaDeItem {
   return {
     id: f.id,
     proyectoId: f.proyecto_id,
@@ -74,10 +87,15 @@ function aFilaDeItem(f: FilaDeItemDeLaBase): FilaDeItem {
     moneda: f.moneda === null ? null : f.moneda.trim(),
     tracking: f.tracking,
     notas: f.notas,
+    pedidoEl: f.pedido_el,
+    tallerId: f.taller_id,
+    bodegaId: f.bodega_id,
+    numeroDeOrden: f.numero_de_orden,
     fase:
       f.fase === null
         ? null
         : { id: f.fase.id, nombre: f.fase.nombre, color: f.fase.color, esFinal: f.fase.es_final },
+    faseDesde: f.fase_desde,
     enStock: f.en_stock_desde !== null,
     actualizadoEn: f.actualizado_en,
   }

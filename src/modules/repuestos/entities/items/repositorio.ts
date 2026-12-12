@@ -23,7 +23,8 @@ export type RepositorioDeItems = {
   }) => Promise<ResultadoDeAccion<{ id: string }>>
 }
 
-// Lo que acepta `repuesto_item_crear` en `p_datos` desde la hoja: la descripción y, si ya se tecleó, la cantidad, los datos de catálogo, el precio y su moneda.
+// Lo que acepta `repuesto_item_crear` en `p_datos` desde la hoja: la descripción y, si ya se tecleó, la cantidad, los datos de catálogo, el precio y su moneda, el tracking y los datos de la
+// hoja «Pedidos» (fecha de pedido `AAAA-MM-DD`, taller de destino, bodega y N.º de orden).
 export type DatosDeItemNuevo = {
   descripcion: string
   cantidad?: number
@@ -33,4 +34,9 @@ export type DatosDeItemNuevo = {
   modo_transporte_id?: string
   precio_cliente?: number
   moneda?: string
+  tracking?: string
+  pedido_el?: string
+  taller_id?: string
+  bodega_id?: string
+  numero_de_orden?: string
 }

@@ -23,11 +23,9 @@ Abierto: `docs/PENDIENTES.md`.
   migas, cabecera, bloque, TOTAL y franja; `src/app` resuelve `queSeCotiza` y el cliente.
 - `entities/cotizador/hoja-editable.ts`: lo de una `XCell` pasa a texto exacto (`montoDeCelda`); `pedidoDeGuardar` nunca manda totales ni sugerencias (↺ =
   `null`); el error de una línea llega a su celda por `details` + `hint`.
-- `entities/stock/reglas.ts`: espejo de las RPC del stock (textos con test).
 - `entities/compras/margen.ts`: sin aritmética de dinero (cuenta la base); margen nulo si hay ítems sin precio aunque llegue un número.
 - `infra/items/guardar.ts`: una celda es un `update` por columna versionado (`.eq('actualizado_en', …)`): cero filas nunca es éxito; `colaPorClave` evita
   que dos celdas del mismo ítem choquen.
-- `XCell` de la hoja y del panel: densa (`XCELL_COMPACTA`). «Agregar ítem»: `formulario-de-alta.tsx` y `entities/items/alta.ts`.
 - «Estado del ítem»: «Paso» es de `logistica`; «Cotización al cliente», del área `cotizador`; `src/app` los une y sin clave no lee cotizaciones (vacío no es «Por cotizar»).
 
 ## Tablas
@@ -43,26 +41,29 @@ Abierto: `docs/PENDIENTES.md`.
 - Un origen sin «Usa repuestos» o sin fases no deja crear (`repuesto_proyecto_crear`, 23514, `detail` `origen_sin_repuestos|origen_sin_fases:<id>`).
 - Es el **ítem**, no el proyecto, el que recorre el flujo (`cambiar_fase(repuesto_id)`); el estado del proyecto se deriva. Nace en la única fase inicial
   activa (si hay cero, varias o algo que decidir, sin fase).
-- Ningún costo vive en `repuestos_items` (RLS no esconde columnas): compras y pagos tienen su tabla y `repuestos.costos.*`.
+- Ningún costo vive en `repuestos_items` (RLS no esconde columnas): compras y pagos tienen su tabla y `repuestos.costos.*`. Proveedor del ítem: su compra
+  viva más reciente (`repuestos_proveedores_de_items`).
 - Proyectos e ítems se crean, cierran, eliminan y restauran **sólo por RPC** con `repuestos.editar` (`eliminado_en`, `cerrado_en`, `vehiculo_id`, `fase_id`,
   `stock_cantidad` sin grant de UPDATE). Un proyecto sólo se elimina vacío. El `update` de un ítem lo vigila `repuestos_item_escritura`: ítem vivo (`PT409`),
-  proyecto vivo y abierto (23514), catálogo activo (22023, hint = columna) y cantidad ≥ lo entrado por `sobrante`.
-- Un ítem con historial, documentos, compras, gastos o stock no se borra (pasa a stock o se marca perdido).
-- Imágenes: **tope 8 por ítem en la base** (`repuestos_imagen_integridad`), sólo insert y delete de un ítem vivo de un proyecto abierto. La app **no borra
-  objetos**: `repuestos_imagen_encolar` encola por refcount; Storage `repuestos` sin policy de borrar; subir pasa por `puede_objeto_de_repuesto`.
+  proyecto vivo y abierto (23514), valor activo de su catálogo (22023, hint = columna) y cantidad ≥ lo entrado por `sobrante`.
+- `ap_vence_el` (Vencimiento AP) sólo por `repuesto_proyecto_ap_guardar`. La página lee `repuestos_items_del_proyecto()` (una llamada, ≤ 201 filas);
+  el transporte del ítem es de `logistica`.
+- Un ítem con historial, documentos, compras, gastos o stock no se borra: pasa a stock o se marca perdido.
+- Imágenes: **tope 8 por ítem** (`repuestos_imagen_integridad`), insert y delete sólo de un ítem vivo de un proyecto abierto. La app **no borra objetos**
+  (`repuestos_imagen_encolar` por refcount; Storage sin policy de borrar); subir pasa por `puede_objeto_de_repuesto`.
 - Un valor de catálogo en uso no se borra: se desactiva. Bajo `repuestos.configurar` se actualiza sólo `nombre`, `activo` y `orden`.
 - El cliente de un proyecto lo valida el trigger `lead_visible_al_escribir`; la cabecera manda el lead, nunca el teléfono (`clienteDeLaCabecera`).
   Con el proyecto abierto y `repuestos.cliente.ver` llega por trabajo: sólo `id` y `nombre`, recortados en `src/app`.
 - **El stock se mueve sólo por RPC** (`repuesto_stock_mover`, `repuesto_stock_reasignar`, ítem `for update`, `PT409` si cambió): nunca negativo; `sobrante`
-  no pasa de la cantidad; `en_stock_desde` lo fija y limpia la base (con stock, el ítem no cuenta para la espera); el destino cerrado no recibe. El
-  parámetro es `p_unidades` (`escala.sql` toma `p_cantidad` por tamaño de página).
+  no pasa de la cantidad; `en_stock_desde` lo fija y limpia la base (con stock, el ítem no cuenta para la espera); el destino cerrado no recibe.
+  Parámetro `p_unidades` (`escala.sql` lee `p_cantidad` como tamaño).
 - **Las compras se escriben sólo por RPC** (`repuesto_compra_guardar`, idempotente por id). `monto_base` y el tipo de cambio los pone la base (el por
   defecto vigente) y se congelan; mandarlos da 22023. Proyecto cerrado: 23514.
-- **El margen** (`repuestos_proyecto_margen`) lo calcula la base por moneda; un ítem vivo sin precio o sin moneda lo vuelve nulo en todas.
+- **El margen** (`repuestos_proyecto_margen`) lo calcula la base por moneda; un ítem vivo sin precio o moneda la vuelve nula en todas.
 - Un pago de proyecto no lleva lead (22023, hint `lead_id`); `pago_anular` y `pago_eliminar` no quitan el último si un ítem vivo está en una fase con
   `proyecto.pago_cliente`.
-- Costos (Pagos, Compras, «Proveedor», el hito de pago) se esconden con `puede(permisos, 'repuestos.costos.ver')`, nunca por rol; sin él no se lee nada de
-  costos. «Cotizaciones» pide `repuestos.cotizar`. Cada botón del siguiente pide la clave de la base.
+- Costos (Pagos, Compras, «Proveedor», el hito de pago): `puede(permisos, 'repuestos.costos.ver')`, nunca el rol; sin él no se lee nada de costos.
+  «Cotizaciones» pide `repuestos.cotizar`. Cada botón del siguiente pide la clave de la base.
 - Ningún nombre de fase arma los pasos: un hito sale de `CLAVES_DE_HITO` y va antes de la primera fase activa que lo pide.
 - `repuestos_cotizador_config` es append-only (vigente = id más alto); una cotización congela `config_snapshot`. Tramos y cajas se desactivan, no se borran;
   dos tramos activos de una moneda no se cruzan (`trg_tramo_sin_solape`, 23P01). Decimales como texto canónico (`decimalCanonico`; «2.000» es 2000 en es-BO).

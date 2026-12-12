@@ -27,6 +27,11 @@ export const crearItem = actionClient
       modoTransporteId: parsedInput.modoTransporteId,
       precioCliente: parsedInput.precioCliente,
       moneda: parsedInput.moneda,
+      tracking: parsedInput.tracking,
+      pedidoEl: parsedInput.pedidoEl,
+      tallerId: parsedInput.tallerId,
+      bodegaId: parsedInput.bodegaId,
+      numeroDeOrden: parsedInput.numeroDeOrden,
     })
     if (!nuevo.ok) {
       return {

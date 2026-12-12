@@ -10,6 +10,10 @@ import {
   type EmbarqueDeLaLista,
 } from '../../entities/transporte/lista-de-embarques'
 import { TOPE_PARA_ELEGIR } from '../../entities/transporte/filtros-de-embarques'
+import {
+  contenedoresParaElItemDesde,
+  type ContenedoresParaElItem,
+} from '../../entities/transporte/transporte-del-item'
 
 export { TOPE_PARA_ELEGIR }
 
@@ -69,6 +73,22 @@ export async function leerContenedoresParaElegir(
   return pagina === null
     ? fallo('inesperado', NO_SE_CARGARON_LAS_OPCIONES)
     : ok({ filas: pagina.filas, hayMas: pagina.siguiente !== null })
+}
+
+// Los contenedores que se ofrecen para el transporte de un ítem de repuesto (`contenedores_para_el_item`: los del origen del vehículo de su proyecto, por
+// `contenedores_origen_numero_idx`), de a `TOPE_PARA_ELEGIR` y por prefijo. Pide `repuestos.editar`; vacía si el flujo tiene el contenedor apagado.
+export async function leerContenedoresParaElItem(
+  repuestoId: string,
+  prefijo: string | null,
+): Promise<Resultado<ContenedoresParaElItem>> {
+  const { data, error } = await createClient().rpc('contenedores_para_el_item', {
+    p_repuesto: repuestoId,
+    p_prefijo: prefijo as string,
+    p_tope: TOPE_PARA_ELEGIR,
+  })
+  if (error) return { ok: false, error: errorDePostgrest(error) }
+  const leidos = contenedoresParaElItemDesde(data)
+  return leidos === null ? fallo('inesperado', NO_SE_CARGARON_LAS_OPCIONES) : ok(leidos)
 }
 
 // El catálogo fijo de tipos de contenedor (decenas de filas, `tipos_contenedor_pkey`, policy `using (true)`), para «Crear contenedor» desde el hueco.

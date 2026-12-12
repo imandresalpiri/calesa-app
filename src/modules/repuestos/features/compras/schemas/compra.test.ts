@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { esquemaEliminarCompra, esquemaGuardarCompra } from './compra'
+import {
+  esquemaEliminarCompra,
+  esquemaGuardarCompra,
+  esquemaLeerProveedoresDeItems,
+} from './compra'
 
 const ID = '0b7f2c1e-4a8d-4f6b-9c3e-2d1a5b6c7d8e'
 const PROYECTO = '5e4d3c2b-1a09-4f8e-8d7c-6b5a49382716'
@@ -49,5 +53,17 @@ describe('lo que cruza al guardar una compra', () => {
         actualizadoEnEsperado: VERSION,
       }).success,
     ).toBe(true)
+  })
+})
+
+describe('esquema de los proveedores de los ítems', () => {
+  it('acepta hasta 200 ids guid y nada más', () => {
+    expect(esquemaLeerProveedoresDeItems.safeParse({ ids: [] }).success).toBe(true)
+    expect(esquemaLeerProveedoresDeItems.safeParse({ ids: Array(200).fill(ID) }).success).toBe(true)
+    expect(esquemaLeerProveedoresDeItems.safeParse({ ids: Array(201).fill(ID) }).success).toBe(
+      false,
+    )
+    expect(esquemaLeerProveedoresDeItems.safeParse({ ids: ['x'] }).success).toBe(false)
+    expect(esquemaLeerProveedoresDeItems.safeParse({ ids: [ID], otro: 1 }).success).toBe(false)
   })
 })

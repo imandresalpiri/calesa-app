@@ -26,6 +26,15 @@ export const GRUPOS_DEL_ITEM = [
   columnas: readonly ColumnaEditable[]
 }[]
 
+// Las columnas editables que el panel no dibuja: los datos de la hoja «Pedidos» (fecha de pedido, taller de destino, bodega y N.º de orden) se guardan por celda (`guardarCelda`) y los
+// dibuja la página del proyecto. Toda columna editable está en un grupo o acá, nunca en los dos (lo prueba `grupos-del-item.test.ts`): una nueva se ubica a propósito.
+export const COLUMNAS_FUERA_DEL_PANEL = [
+  'pedido_el',
+  'taller_id',
+  'bodega_id',
+  'numero_de_orden',
+] as const satisfies readonly ColumnaEditable[]
+
 export type GrupoDelItem = (typeof GRUPOS_DEL_ITEM)[number]
 export type ClaveDeGrupo = GrupoDelItem['clave']
 

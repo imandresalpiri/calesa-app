@@ -2,6 +2,10 @@
 import 'server-only'
 import type { RepositorioDeProyectos } from '../../entities/proyectos/repositorio'
 import { proyectosSupabase } from '../../infra/proyectos/crear'
+import { guardarVencimientoAp } from '../../infra/proyectos/vencimiento-ap'
 
 // Leer el listado y crear un proyecto. La página y las actions de `features/proyectos/` lo usan.
 export const repositorioDeProyectos: RepositorioDeProyectos = proyectosSupabase
+
+// El vencimiento AP de un proyecto: la usa `guardar-vencimiento-ap`.
+export const vencimientoApDelProyecto = guardarVencimientoAp

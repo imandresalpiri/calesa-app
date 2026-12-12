@@ -3,6 +3,7 @@ import type { ValoresDeFiltros } from '@/shared/lib/filtros'
 import {
   armarPaginaDeProyectos,
   esquemaDelListado,
+  filasDeProyectoDesde,
   leerCursorDeProyectos,
   pedidoDelListado,
   textoDeItems,
@@ -28,6 +29,8 @@ function fila(numero: number): FilaDeProyecto {
     terminados: 0,
     ultimaActividad: '2026-11-12T10:00:00Z',
     actualizadoEn: '2026-11-12T10:00:00Z',
+    apVenceEl: null,
+    resumenPorFase: [],
   }
 }
 
@@ -163,5 +166,51 @@ describe('vehiculoDeLaFila', () => {
       vehiculoDeLaFila({ ...base, vehiculoId: 'x', vehiculoTitulo: null, vehiculoEtiqueta: null })
         .titulo,
     ).toBe('Vehículo que no puedes ver')
+  })
+})
+
+describe('filasDeProyectoDesde', () => {
+  const FASE = '00000000-0000-4000-8000-000000000002'
+  const deLaBase = (cambios: Record<string, unknown> = {}) => ({
+    id: '00000000-0000-4000-8000-000000000001',
+    numero: 7,
+    vehiculo_id: null,
+    vehiculo_titulo: null,
+    vehiculo_etiqueta: 'Camión',
+    vin: null,
+    cliente_nombre: null,
+    cerrado_en: null,
+    items: 3,
+    pendientes: 2,
+    en_stock: 1,
+    terminados: 0,
+    ultima_actividad: '2026-11-12T10:00:00+00:00',
+    actualizado_en: '2026-11-12T10:00:00+00:00',
+    ap_vence_el: '2027-01-15',
+    fases: [
+      { fase_id: FASE, nombre: 'En tránsito', color: '#0ea5e9', items: 2 },
+      { fase_id: null, nombre: null, color: null, items: 1 },
+    ],
+    ...cambios,
+  })
+
+  it('lee el vencimiento AP y los ítems por fase, con los sin fase al final', () => {
+    const [p] = filasDeProyectoDesde([deLaBase()]) ?? []
+    expect(p?.apVenceEl).toBe('2027-01-15')
+    expect(p?.resumenPorFase).toEqual([
+      { faseId: FASE, nombre: 'En tránsito', color: '#0ea5e9', items: 2 },
+      { faseId: null, nombre: null, color: null, items: 1 },
+    ])
+  })
+
+  it('un proyecto sin ítems trae la lista vacía y sin AP, nulo', () => {
+    const [p] = filasDeProyectoDesde([deLaBase({ items: 0, ap_vence_el: null, fases: [] })]) ?? []
+    expect(p?.apVenceEl).toBeNull()
+    expect(p?.resumenPorFase).toEqual([])
+  })
+
+  it('una fila sin las fases o con un AP de otra forma no se lee', () => {
+    expect(filasDeProyectoDesde([deLaBase({ fases: undefined })])).toBeNull()
+    expect(filasDeProyectoDesde([deLaBase({ ap_vence_el: '15/01/2027' })])).toBeNull()
   })
 })
