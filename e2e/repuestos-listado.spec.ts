@@ -245,10 +245,15 @@ test('en escritorio se elige «Tabla» y se recuerda; la primera columna abre el
   await expect(tarjetaClara(page, 'A')).toBeVisible()
 
   await abrirVistaYOpciones(page)
+  // La preferencia se guarda con una Server Action: se espera su respuesta antes de recargar.
+  const guardada = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.request().headers()['next-action'] !== undefined,
+  )
   await panelDeVistaYOpciones(page)
     .getByRole('group', { name: 'Cómo ver la lista' })
     .getByRole('button', { name: 'Tabla' })
     .click()
+  await guardada
   await page.keyboard.press('Escape')
   const columnas = [
     'Cliente',
