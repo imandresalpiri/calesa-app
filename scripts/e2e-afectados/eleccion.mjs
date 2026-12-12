@@ -35,10 +35,12 @@ const DEL_MARCO = /^(shell|barra-superior|presupuesto)/
 /**
  * La elección de los e2e afectados. `archivos`: los tocados; `cambios[archivo]`: `{ agregadas, quitadas }` (líneas del diff);
  * `specs`, `soportes`: los `e2e/<x>.spec.ts` y `e2e/soporte/<x>`; `fuentes`: los archivos de `src/` (para los imports); `leer(a)`:
- * el contenido de hoy, o null. Puro: sin I/O.
+ * el contenido de hoy, o null. Puro: sin I/O. `ciCorreE2e`: si el CI va a correr el e2e de esta rama (true: los specs que entran sólo por un
+ * texto quitado no corren en local; false o null, que no se sabe: corren).
  *
  * @param {{ archivos: string[], cambios?: Record<string, { agregadas: string[], quitadas: string[] }>, specs: string[],
- *   soportes?: string[], fuentes?: string[], leer: (archivo: string) => string | null, tope?: number }} opciones
+ *   soportes?: string[], fuentes?: string[], leer: (archivo: string) => string | null, tope?: number,
+ *   ciCorreE2e?: boolean | null }} opciones
  */
 export function e2eAfectados({
   archivos,
@@ -48,6 +50,7 @@ export function e2eAfectados({
   fuentes = [],
   leer,
   tope = TOPE,
+  ciCorreE2e = null,
 }) {
   const razones = new Map()
   // Los que tienen alguna razón que no es un texto que se fue: a los demás les alcanza con escritorio.
@@ -261,7 +264,12 @@ export function e2eAfectados({
     const comunes = palabras(basename(spec, '.spec.ts')).filter((p) => tocadas.has(p)).length
     r.puntos += comunes * PUNTOS.palabraDelNombre
   }
+  // Los que entran sólo por un texto que se fue y el CI corre de todos modos: no se corren en local.
+  const delCI =
+    ciCorreE2e === true ? [...razones.keys()].filter((s) => !conOtraRazon.has(s)).sort() : []
+  const delCISet = new Set(delCI)
   const ordenados = [...razones.entries()]
+    .filter(([spec]) => !delCISet.has(spec))
     .sort(([a, ra], [b, rb]) => rb.puntos - ra.puntos || a.localeCompare(b))
     .map(([spec]) => spec)
   const { dePresupuesto, deTexto, deClases, delResto, elegidosFinal } = elegirConTope({
@@ -284,6 +292,7 @@ export function e2eAfectados({
     reservadas: deClases.length,
     presupuestos,
     razones: Object.fromEntries([...razones].map(([s, r]) => [s, r.razones])),
+    delCI,
     dirigidos: [...elegidos].sort(),
     textos: textos.map(({ texto, como, specs: s }) => ({ texto, como, specs: s })),
     ignorados,

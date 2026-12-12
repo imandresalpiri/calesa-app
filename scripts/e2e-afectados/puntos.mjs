@@ -5,8 +5,8 @@ export const COMUN_AL_NOMBRAR = 12
 export const COMUN_AL_ATRAPAR = 40
 export const RUTAS_DE_TODA_PANTALLA = 6
 // Lo que entra aunque pase de TOPE: los specs de las pantallas tocadas que nombran un texto que la rama quita o pasa al «⋯» (cuentan para
-// el tope de los demás, hasta FORZADOS_DE_TEXTO) y los de presupuesto de esas pantallas (no cuentan).
-export const FORZADOS_DE_TEXTO = 3 * TOPE
+// el tope de los demás, hasta FORZADOS_DE_TEXTO; si el CI corre el e2e, los que entran sólo por un texto quitado no corren en local) y los de presupuesto de esas pantallas (no cuentan).
+export const FORZADOS_DE_TEXTO = TOPE
 // Los specs de las clases de `clases.mjs` que entran aunque el tope esté lleno de textos y presupuestos.
 export const RESERVA_DE_CLASES = 12
 

@@ -34,6 +34,7 @@ paths:
   de presupuesto y la tarea de oro (KLM) de cada pantalla tocada (con el marco tocado, todos); y antes de lo de un compartido, los que escriben una URL o un
   parámetro que la rama quita, los de lo que una migración crea o redefine y los de una lista exacta de textos donde la rama agrega uno; tope de 40), en `escritorio` y, si es interfaz (regla de abajo), también en `movil`, salvo
   los que entran sólo por un texto que se fue: fallan igual en los dos y corren sólo en `escritorio` (con otra razón además, como el resto); las
+  Si el CI va a correr el e2e (`scripts/ci-cambios.sh` da `e2e=true`: la rama toca código), los que entran **sólo** por un texto que se fue no corren en local: los corre el CI y la salida los cuenta; sin código en la rama, o si `ci-cambios.sh` falla, entran como antes (hasta el tope); las
   pruebas de lo tocado (`pnpm exec vitest related --run <archivos>`) y `scripts/guardas`. `lint` y `typecheck` los corre el hook del commit (lefthook); la suite entera, la skill
   `entregar` antes de publicar. El CI del PR vuelve a correr todo y es la autoridad (`docs/FLUJO.md`).
 - Nivel 2, sólo si la actualización toca uno de estos seis disparadores y ningún otro: (1) lo compartido,

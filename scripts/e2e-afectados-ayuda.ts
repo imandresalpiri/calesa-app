@@ -12,6 +12,7 @@ export function elegir(opciones: {
   soportes?: Archivos
   fuentes?: Archivos
   tope?: number
+  ciCorreE2e?: boolean | null
 }) {
   const todo: Archivos = { ...opciones.specs, ...opciones.soportes, ...opciones.fuentes }
   return e2eAfectados({
@@ -22,5 +23,6 @@ export function elegir(opciones: {
     fuentes: Object.keys(opciones.fuentes ?? {}),
     leer: (a: string) => todo[a] ?? null,
     ...(opciones.tope === undefined ? {} : { tope: opciones.tope }),
+    ...(opciones.ciCorreE2e === undefined ? {} : { ciCorreE2e: opciones.ciCorreE2e }),
   })
 }
