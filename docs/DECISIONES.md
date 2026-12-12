@@ -355,6 +355,7 @@ El qué: `docs/COTIZADOR.md` › «Cotizaciones privadas».
 - **Enviar mira ver antes de tomar la fila y después:** quien no la ve recibe lo de una inexistente y nunca espera el candado.
 - **Una cotización de la papelera frena la purga de lo que nombra** (su lead, su vehículo en otro lote): el `set null` cambiaría algo que aún se restaura. A una viva, purgar su lead la deja sin cliente.
 - **Quién restaura:** quien envió el lote, entero aunque ya no vea alguna; los demás, con `purgar`. Restaurar es todo o nada; purgar no.
+- **La tarjeta de una ficha, de tamaño fijo, también en la ranura:** la ranura de arriba (sin ancho) no se estira a lo ancho del bloque, que hacía crecer la imagen y la tarjeta con la ventana; mide 17 rem como las de la fila y su título va en una línea (el de la lista, dos). El esqueleto copia ese alto.
 
 ## Artes
 

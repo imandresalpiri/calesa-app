@@ -205,10 +205,10 @@ radios que guardan al elegir, `menu.accion_rapida`). Una que ya no puede hacer s
     Arriba las fotos (flechas, «3 de 12», tocar abre el visor) y, al lado, número, origen, situación y datos clave (el VIN se copia); debajo,
     «Datos principales», «Precio» y los grupos del origen (sin grupos, «Datos»), lo vacío «—» al final; un texto largo, 6 líneas y «Ver
     todo». Fuera de la ficha, **«Abrir en Vehículos»** principal. «Sin fotos» y el error («Reintentar») miden lo mismo.
-  - **Cotizaciones del lead y del vehículo** (bloque): **fila de tarjetas** (glosario) de **10** que se ven y «Ver más»
+  - **Cotizaciones del lead y del vehículo** (bloque): **fila de tarjetas** (glosario; cada tarjeta de ancho (17 rem) y alto fijos —la imagen en un marco de proporción fija, el título en una línea con «…» y `title`—, y el bloque reserva su alto: nada se encima en ningún ancho) de **10** que se ven y «Ver más»
     (`/cotizaciones?lead=` o `?vehiculo=`); un clic abre el resumen (`?cotizacion=`). Sobre la imagen, «Final» (candado y borde),
     «Aprobada» o «Final · Aprobada»; una final inválida, nada. La **cotización destacada** va en la **ranura**, a la izquierda y quieta (sin
-    ancho, arriba); sin final ni aprobada, no hay. En el lead: sus finales, las aprobadas y el resto por fecha; bajo la ranura, «+N finales»
+    ancho, arriba, del ancho de una tarjeta); sin final ni aprobada, no hay. En el lead: sus finales, las aprobadas y el resto por fecha; bajo la ranura, «+N finales»
     (`&clase=final`; «9+»); con la lupa, sin ranura. En el vehículo, **«Aprobar esta»** (`cotizaciones.aprobar`) y casillas para
     **«Comparar»** 2 o 3. **La imagen abre «Compartir»** (siempre, sin botón aparte) y el «⋯» es el de `/cotizaciones`, con «Marcar final…»
     segunda.
