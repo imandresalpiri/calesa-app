@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-// Los catálogos de repuestos (8.08-2): `repuestos_catalogos.catalogo` es una de cuatro claves del `check` del esquema, no un dato de la empresa, así que
+// Los catálogos de repuestos (8.08-2): `repuestos_catalogos.catalogo` es una de seis claves del `check` del esquema, no un dato de la empresa, así que
 // el nombre de cada catálogo es fijo, como `PROPOSITOS_DE_CATEGORIA` (D19). Los VALORES de cada catálogo sí salen de la base. Si una migración cambia el
 // `check`, `catalogo.test.ts` (K1) obliga a cambiar esta lista.
 export const CATALOGOS_DE_REPUESTOS = [
@@ -8,6 +8,8 @@ export const CATALOGOS_DE_REPUESTOS = [
   { clave: 'condicion', nombre: 'Condición', nombreDelValor: 'condición' },
   { clave: 'modo_transporte', nombre: 'Vía de transporte', nombreDelValor: 'vía' },
   { clave: 'pais_origen', nombre: 'País de origen', nombreDelValor: 'país' },
+  { clave: 'taller', nombre: 'Taller de destino', nombreDelValor: 'taller' },
+  { clave: 'bodega', nombre: 'Bodega', nombreDelValor: 'bodega' },
 ] as const
 
 export type ClaveDeCatalogo = (typeof CATALOGOS_DE_REPUESTOS)[number]['clave']

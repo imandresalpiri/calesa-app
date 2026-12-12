@@ -263,6 +263,7 @@ describe('sembrar: la hoja y el resumen', () => {
           yaEstaban: 0,
           omitidos: [{ que: 'X / Y', motivo: 'sin fórmula' }],
         },
+        repuestos: { creados: 7, yaEstaban: 0, omitidos: [] },
         avisos: [],
         fallos: [],
       },
@@ -271,6 +272,7 @@ describe('sembrar: la hoja y el resumen', () => {
     expect(texto).toContain('asesor@demo.invalid — Asesor')
     expect(texto).toContain('leads: 30 nuevos')
     expect(texto).toContain('cotización sin sembrar, X / Y: sin fórmula')
+    expect(texto).toContain('ítems de repuesto: 7 nuevos')
     expect(texto).toContain('clave de apibara: guardada')
     expect(texto).toContain('Entra en http://localhost:3000 con duena@local.invalid.')
     expect(texto).not.toContain('token-secreto')

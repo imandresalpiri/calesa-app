@@ -10,5 +10,9 @@ import { esquemaGuardarTransporte } from '../schemas/transporte'
 export const guardarTransporte = actionClient
   .inputSchema(esquemaGuardarTransporte)
   .action(async ({ parsedInput }): Promise<ResultadoDeAccion<TransporteGuardado>> => {
-    return repositorioDeTransporte.guardar(parsedInput)
+    const { vehiculoId, ...pedido } = parsedInput
+    return repositorioDeTransporte.guardar({
+      ...pedido,
+      unidad: { tipo: 'vehiculo', id: vehiculoId },
+    })
   })

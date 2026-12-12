@@ -18,6 +18,7 @@ export { leerMisPermisos } from '../../infra/transporte/permisos.client'
 // Lo que ofrecen los selectores de los formularios de un embarque y un contenedor.
 export {
   leerContenedoresParaElegir,
+  leerContenedoresParaElItem,
   leerContenedoresSinEmbarque,
   leerEmbarquesParaElegir,
   leerTiposDeContenedorParaElegir,

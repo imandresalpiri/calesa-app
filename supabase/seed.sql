@@ -149,7 +149,9 @@ insert into public.tipos_documento (nombre, descripcion, orden, visible_portal_p
   ('Comprobante de tributos', 'Pago de tributos aduaneros', 4, false, 'comprobante_tributos'), ('Evidencia fotográfica', 'Fotos con fecha (puerto, aduana, entrega)', 5, true, 'evidencia')
 on conflict do nothing;
 insert into public.puertos (nombre, pais, orden) values ('Iquique', 'Chile', 0), ('Arica', 'Chile', 1), ('Houston', 'Estados Unidos', 2), ('Los Ángeles', 'Estados Unidos', 3), ('Shanghái', 'China', 4) on conflict do nothing;
-insert into public.repuestos_catalogos (catalogo, nombre, orden) values ('condicion', 'Nuevo original', 0), ('condicion', 'Reemplazo', 1), ('condicion', 'Usado', 2), ('modo_transporte', 'Aéreo', 0), ('modo_transporte', 'Marítimo', 1), ('modo_transporte', 'Compra local', 2) on conflict do nothing;
+insert into public.repuestos_catalogos (catalogo, nombre, orden) values ('condicion', 'Nuevo original', 0), ('condicion', 'Reemplazo', 1), ('condicion', 'Usado', 2), ('modo_transporte', 'Aéreo', 0), ('modo_transporte', 'Marítimo', 1), ('modo_transporte', 'Compra local', 2),
+  ('taller', 'Jesús', 0), ('taller', 'Alejo', 1), ('taller', 'Milton', 2), ('taller', 'Freddy', 3), ('taller', 'Edinson', 4),
+  ('bodega', 'New Jersey', 0), ('bodega', 'Texas', 1), ('bodega', 'Miami', 2) on conflict do nothing;
 
 -- ---------------------------------------------------------------------------
 -- Tres orígenes de ejemplo (los triggers crean flujo, reglas y campos). `planilla_usa` es el del Excel de cotización: compra en subasta como

@@ -6046,6 +6046,7 @@ export type Database = {
       repuestos_items: {
         Row: {
           actualizado_en: string
+          bodega_id: string | null
           cantidad: number
           condicion_id: string | null
           creado_en: string
@@ -6059,16 +6060,20 @@ export type Database = {
           modo_transporte_id: string | null
           moneda: string | null
           notas: string | null
+          numero_de_orden: string | null
           pais_origen_id: string | null
+          pedido_el: string | null
           precio_cliente: number | null
           proyecto_id: string
           stock_cantidad: number
+          taller_id: string | null
           tipo_pieza_id: string | null
           tracking: string | null
         }
         ComputedFields: never
         Insert: {
           actualizado_en?: string
+          bodega_id?: string | null
           cantidad?: number
           condicion_id?: string | null
           creado_en?: string
@@ -6082,15 +6087,19 @@ export type Database = {
           modo_transporte_id?: string | null
           moneda?: string | null
           notas?: string | null
+          numero_de_orden?: string | null
           pais_origen_id?: string | null
+          pedido_el?: string | null
           precio_cliente?: number | null
           proyecto_id: string
           stock_cantidad?: number
+          taller_id?: string | null
           tipo_pieza_id?: string | null
           tracking?: string | null
         }
         Update: {
           actualizado_en?: string
+          bodega_id?: string | null
           cantidad?: number
           condicion_id?: string | null
           creado_en?: string
@@ -6104,14 +6113,24 @@ export type Database = {
           modo_transporte_id?: string | null
           moneda?: string | null
           notas?: string | null
+          numero_de_orden?: string | null
           pais_origen_id?: string | null
+          pedido_el?: string | null
           precio_cliente?: number | null
           proyecto_id?: string
           stock_cantidad?: number
+          taller_id?: string | null
           tipo_pieza_id?: string | null
           tracking?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: 'repuestos_items_bodega_id_fkey'
+            columns: ['bodega_id']
+            isOneToOne: false
+            referencedRelation: 'repuestos_catalogos'
+            referencedColumns: ['id']
+          },
           {
             foreignKeyName: 'repuestos_items_condicion_id_fkey'
             columns: ['condicion_id']
@@ -6162,6 +6181,13 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'repuestos_items_taller_id_fkey'
+            columns: ['taller_id']
+            isOneToOne: false
+            referencedRelation: 'repuestos_catalogos'
+            referencedColumns: ['id']
+          },
+          {
             foreignKeyName: 'repuestos_items_tipo_pieza_id_fkey'
             columns: ['tipo_pieza_id']
             isOneToOne: false
@@ -6206,6 +6232,7 @@ export type Database = {
       repuestos_proyectos: {
         Row: {
           actualizado_en: string
+          ap_vence_el: string | null
           cerrado_en: string | null
           cliente_nombre: string | null
           cliente_telefono: string | null
@@ -6224,6 +6251,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           actualizado_en?: string
+          ap_vence_el?: string | null
           cerrado_en?: string | null
           cliente_nombre?: string | null
           cliente_telefono?: string | null
@@ -6241,6 +6269,7 @@ export type Database = {
         }
         Update: {
           actualizado_en?: string
+          ap_vence_el?: string | null
           cerrado_en?: string | null
           cliente_nombre?: string | null
           cliente_telefono?: string | null
@@ -10847,6 +10876,7 @@ export type Database = {
         Args: { p_proyecto: string }
         Returns: {
           actualizado_en: string
+          ap_vence_el: string | null
           cerrado_en: string | null
           cliente_nombre: string | null
           cliente_telefono: string | null
@@ -10961,6 +10991,7 @@ export type Database = {
         Args: { p_esperado: string; p_proyecto: string }
         Returns: {
           actualizado_en: string
+          ap_vence_el: string | null
           cerrado_en: string | null
           cliente_nombre: string | null
           cliente_telefono: string | null
@@ -10999,6 +11030,7 @@ export type Database = {
         Args: { p_item: string }
         Returns: {
           actualizado_en: string
+          bodega_id: string | null
           cantidad: number
           condicion_id: string | null
           creado_en: string
@@ -11012,10 +11044,13 @@ export type Database = {
           modo_transporte_id: string | null
           moneda: string | null
           notas: string | null
+          numero_de_orden: string | null
           pais_origen_id: string | null
+          pedido_el: string | null
           precio_cliente: number | null
           proyecto_id: string
           stock_cantidad: number
+          taller_id: string | null
           tipo_pieza_id: string | null
           tracking: string | null
         }
@@ -11970,6 +12005,10 @@ export type Database = {
       contenedor_leer: { Args: { p_id: string }; Returns: Json }
       contenedores_listar: {
         Args: { p_desde: string; p_filtros: Json; p_origen: string; p_tope: number }
+        Returns: Json
+      }
+      contenedores_para_el_item: {
+        Args: { p_prefijo: string; p_repuesto: string; p_tope: number }
         Returns: Json
       }
       cotizacion_adjuntar: {
@@ -13703,6 +13742,10 @@ export type Database = {
         Args: { p_actualizado_en_esperado: string; p_item: string }
         Returns: Json
       }
+      repuesto_proyecto_ap_guardar: {
+        Args: { p_actualizado_en_esperado: string; p_ap_vence_el: string; p_proyecto: string }
+        Returns: Json
+      }
       repuesto_proyecto_cerrar: {
         Args: { p_actualizado_en_esperado: string; p_proyecto: string }
         Returns: Json
@@ -13776,6 +13819,7 @@ export type Database = {
           usa_repuestos: boolean
         }[]
       }
+      repuestos_items_del_proyecto: { Args: { p_proyecto: string }; Returns: Json }
       repuestos_pendientes_de_vehiculo: {
         Args: { p_tope?: number; p_vehiculo: string }
         Returns: {
@@ -13792,6 +13836,13 @@ export type Database = {
           requisito_id: string
         }[]
       }
+      repuestos_proveedores_de_items: {
+        Args: { p_items: string[] }
+        Returns: {
+          item_id: string
+          proveedor: string
+        }[]
+      }
       repuestos_proyecto_margen: { Args: { p_proyecto: string }; Returns: Json }
       repuestos_proyectos_listar: {
         Args: {
@@ -13803,9 +13854,11 @@ export type Database = {
         }
         Returns: {
           actualizado_en: string
+          ap_vence_el: string
           cerrado_en: string
           cliente_nombre: string
           en_stock: number
+          fases: Json
           id: string
           items: number
           numero: number
@@ -14109,6 +14162,10 @@ export type Database = {
       }
       transporte_leer: { Args: { p_vehiculo: string }; Returns: Json }
       transporte_quitar: { Args: { p_tipo: string; p_unidades: Json }; Returns: Json }
+      transporte_seguir_al_vehiculo: {
+        Args: { p_actualizado_en_esperado: string; p_repuesto: string; p_sigue: boolean }
+        Returns: Json
+      }
       transporte_unidades: { Args: { p_id: string; p_tipo: string }; Returns: Json }
       unidad_llego_a_fase: {
         Args: { p_fase: string; p_repuesto: string; p_vehiculo: string }

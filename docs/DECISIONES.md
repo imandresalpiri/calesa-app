@@ -517,6 +517,11 @@ Qué se ve, en `docs/UX.md`; la base, en la ficha de `repuestos`.
 - **Un archivo por pago y compra:** varios pedirían una tabla.
 - **«Agregar ítem» es un formulario corto, no una hoja:** «Agregar y seguir» conserva sólo lo común de la tanda. Sin aviso (taparía un campo en el celular; lo dice el contador) ni precio.
 - **«Publicar cambios» de la fórmula de repuestos no usa la barra de cambios sin guardar**: publicar suma una versión.
+- **Los datos de la hoja «Pedidos» van en el ítem; el proveedor no:** sale de su compra viva más reciente (un costo, con `repuestos.costos.ver`). El
+  Vencimiento AP es del proyecto y se escribe por RPC (versión del proyecto). Taller y Bodega son catálogos sin país fijo: los nombra la empresa.
+- **«Viaja con el vehículo» es una RPC propia que vacía lo propio del ítem** (contenedor, embarque, fechas): dos fuentes de la verdad se contradirían.
+- **El contenedor propio de un ítem es un dato de repuestos:** lo lee quien ve el ítem; el del vehículo con el que viaja, sólo quien ve el vehículo. La
+  oferta (`contenedores_para_el_item`) pide la clave de `transporte_guardar` (`repuestos.editar`), no `logistica.ver`: quien carga la hoja elige el contenedor.
 - **Compras y pagos de un proyecto son tablas con su «⋯»** (tarjetas bajo 768 px), no una lista de tarjetas: la planilla de la persona los lee por columnas. El pago de un vehículo, en un panel estrecho, sigue en tarjetas.
 - **Un pago anulado no está en la tabla**: la base lo borra con suavidad y guarda el motivo en la actividad, así que la insignia sólo dice «Sin confirmar» o «Confirmado» (quién y cuándo, en su `title`). Mostrar anulados pediría otra lectura.
 - **El repuesto de una compra se elige de una lista con buscador filtrada en el navegador**: son los ítems vivos del proyecto (≤ 200) que la página ya leyó; no hay pedido por tecla.

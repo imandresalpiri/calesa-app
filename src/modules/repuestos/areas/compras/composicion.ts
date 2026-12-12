@@ -3,9 +3,13 @@ import 'server-only'
 import type { RepositorioDeCompras } from '../../entities/compras/repositorio'
 import { comprasSupabase } from '../../infra/compras/escribir'
 import { leerComprasDelItem } from '../../infra/compras/listar'
+import { leerProveedoresDeItems } from '../../infra/compras/proveedores'
 
 // Las actions de `features/compras/` lo usan.
 export const repositorioDeCompras: RepositorioDeCompras = comprasSupabase
 
 // Las compras de un ítem (el bloque del panel del ítem): la usa `leer-compras-del-item`.
 export const comprasDelItem = leerComprasDelItem
+
+// El proveedor de los ítems de la tabla del proyecto: la usa `leer-proveedores-de-items`.
+export const proveedoresDeItems = leerProveedoresDeItems

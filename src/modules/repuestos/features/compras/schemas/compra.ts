@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { TOPE_DE_ITEMS_DE_LA_HOJA } from '../../../entities/nucleo/item'
 
 // Lo que cruza al servidor al guardar, eliminar o restaurar una compra (8.11-3, C6). Las claves de `datos` son la lista cerrada de `repuesto_compra_guardar` sin
 // `proyecto_id` (lo pone la escritura al crear): `monto_base`, la tasa o `proyecto_id` no pasan. La base vuelve a revisarlo todo.
@@ -38,3 +39,8 @@ export const esquemaRestaurarCompra = esquemaVersionDeCompra
 
 // Las compras de un ítem (el bloque del panel del ítem): sólo su id.
 export const esquemaLeerComprasDelItem = z.strictObject({ itemId: z.guid() })
+
+// El proveedor de los ítems de la tabla del proyecto: sus ids, hasta lo que dibuja la hoja (la base corta en 200 también).
+export const esquemaLeerProveedoresDeItems = z.strictObject({
+  ids: z.array(z.guid()).max(TOPE_DE_ITEMS_DE_LA_HOJA),
+})

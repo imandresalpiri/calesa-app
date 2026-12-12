@@ -81,6 +81,13 @@ export const REGISTRO: readonly RpcPaginada[] = [
     pideMenosQueElDefecto: true,
     lista: 'embarques del origen para asignar un contenedor',
   },
+  // El contenedor de un ítem de repuesto: los del origen de su unidad, de a `TOPE_PARA_ELEGIR`; con más, se busca por prefijo.
+  {
+    rpc: 'contenedores_para_el_item',
+    parametro: 'p_tope',
+    pideElCodigo: TOPE_PARA_ELEGIR,
+    lista: 'contenedores para el transporte de un ítem de repuesto',
+  },
   // Las habilitadas de la cola web (8.04-2): tabla de configuración, a lo sumo el equipo; la base acota con `_acotar_pagina(p_tope, 100, 200)`.
   {
     rpc: 'cola_web_tablero',

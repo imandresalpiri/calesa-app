@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   MENSAJE_DE_CANTIDAD,
+  MENSAJE_DE_CATALOGO,
   MENSAJE_DE_DESCRIPCION,
+  MENSAJE_DE_FECHA_DE_PEDIDO,
+  MENSAJE_DE_NUMERO_DE_ORDEN,
   MENSAJE_DE_PRECIO,
   cambioDeCelda,
+  esFechaIso,
 } from './celda'
 
 const GUID = '7f9c1d2e-3a4b-4c5d-8e6f-0123456789ab'
@@ -89,5 +93,53 @@ describe('cambioDeCelda', () => {
     ]) {
       expect(cambioDeCelda(c, GUID).ok).toBe(false)
     }
+  })
+})
+
+describe('cambioDeCelda con los datos de la hoja «Pedidos»', () => {
+  it('la fecha de pedido, el taller, la bodega y el N.º de orden', () => {
+    expect(cambioDeCelda('pedido_el', '2026-12-11')).toEqual({
+      ok: true,
+      fila: { pedido_el: '2026-12-11' },
+    })
+    expect(cambioDeCelda('pedido_el', '  ')).toEqual({ ok: true, fila: { pedido_el: null } })
+    expect(cambioDeCelda('pedido_el', null)).toEqual({ ok: true, fila: { pedido_el: null } })
+    expect(cambioDeCelda('taller_id', GUID)).toEqual({ ok: true, fila: { taller_id: GUID } })
+    expect(cambioDeCelda('bodega_id', null)).toEqual({ ok: true, fila: { bodega_id: null } })
+    expect(cambioDeCelda('bodega_id', 'Miami')).toEqual({ ok: false, error: MENSAJE_DE_CATALOGO })
+    expect(cambioDeCelda('numero_de_orden', ' OC-1042 ')).toEqual({
+      ok: true,
+      fila: { numero_de_orden: 'OC-1042' },
+    })
+    expect(cambioDeCelda('numero_de_orden', '')).toEqual({
+      ok: true,
+      fila: { numero_de_orden: null },
+    })
+    expect(cambioDeCelda('numero_de_orden', 'x'.repeat(60)).ok).toBe(true)
+    expect(cambioDeCelda('numero_de_orden', 'x'.repeat(61))).toEqual({
+      ok: false,
+      error: MENSAJE_DE_NUMERO_DE_ORDEN,
+    })
+  })
+
+  it('la fecha de pedido es un día que existe, en AAAA-MM-DD', () => {
+    for (const mala of [
+      '2026-02-30',
+      '2026-13-01',
+      '2025-02-29',
+      '11/12/2026',
+      '0000-01-01',
+      20261211,
+    ]) {
+      expect(cambioDeCelda('pedido_el', mala)).toEqual({
+        ok: false,
+        error: MENSAJE_DE_FECHA_DE_PEDIDO,
+      })
+    }
+    expect(esFechaIso('2024-02-29')).toBe(true)
+    expect(esFechaIso('2000-02-29')).toBe(true)
+    expect(esFechaIso('1900-02-29')).toBe(false)
+    expect(esFechaIso('2026-04-31')).toBe(false)
+    expect(esFechaIso('2026-12-31')).toBe(true)
   })
 })

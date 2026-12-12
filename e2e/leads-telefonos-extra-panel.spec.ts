@@ -11,7 +11,13 @@ import {
   ponerExtras,
   versionDe,
 } from './soporte/leads-ficha'
-import { completoCon, fichaDeBerta, modalDeExtra, nacional } from './soporte/leads-ficha-telefonos'
+import {
+  completoCon,
+  fichaDeBerta,
+  lecturaTrasElExtra,
+  modalDeExtra,
+  nacional,
+} from './soporte/leads-ficha-telefonos'
 import {
   PROPIO_BERTA,
   limpiarListado,
@@ -119,12 +125,14 @@ test('la ficha sólo lee los teléfonos: «Editar» abre el panel y ahí se agre
   await expect(modal).toHaveCount(1)
   await modal.getByLabel('Teléfono extra').fill(numero)
   await modal.getByLabel('Etiqueta (opcional)').fill('Oficina')
+  const lectura = lecturaTrasElExtra(page, antes)
   await page.keyboard.press('Enter')
   await expect(page.getByText('Teléfono agregado.')).toBeVisible()
   await expect(modal).toHaveCount(0)
   expect(await extrasDeLead(antes)).toMatchObject([{ etiqueta: 'Oficina' }])
-  // El extra ya está en la lista del modal: la lectura que lo trajo (`router.refresh()`) terminó. Una que sigue en vuelo al cancelar
-  // devuelve la URL del modal ya cerrado y lo reabre.
+  // La lista del modal ya muestra el extra (viene de la respuesta de la acción), pero la ficha de atrás se pone al día con
+  // `router.refresh()`: si «Cancelar» cambia la URL con esa lectura en vuelo, se pierde y la ficha queda sin el extra. Se espera a que llegue.
+  await lectura
   await expect(panel.getByText('Oficina', { exact: true }).first()).toBeVisible()
   await panel.getByRole('button', { name: 'Cancelar' }).click()
   await expect(panelDeEdicion(page)).toBeHidden()

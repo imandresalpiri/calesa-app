@@ -1,4 +1,5 @@
 // @sin-celular-archivo: Configuración se usa en escritorio; la persona pidió no probarla en celular (2026-11-08)
+import type { Page } from '@playwright/test'
 import { expect, test } from './soporte/prueba'
 import { CONTRASENA, entrar } from './soporte/alta'
 import {
@@ -17,13 +18,16 @@ import { crearAsesoraDeLaSemilla } from './soporte/recorrido'
 import { literal, sql } from './soporte/sql'
 
 // Repuestos › Configuración (8.08-3): quien tiene `repuestos.configurar` entra por la raíz al flujo de repuestos y a los cuatro catálogos; la asesora de la semilla no tiene la clave y no entra. Se agrega,
-// renombra, desactiva y elimina un tipo de pieza propio; el de la prueba se limpia por su nombre. Que uno en uso no se elimine lo prueba `supabase/tests/areas/repuestos/catalogos.sql` (K1, D31).
+// renombra, desactiva y elimina un tipo de pieza propio, y se ordenan y desactivan un taller de destino y una bodega; lo de la prueba se limpia por su nombre. Que uno en uso no se elimine lo prueba `supabase/tests/areas/repuestos/catalogos.sql` (K1, D31).
 test.describe.configure({ mode: 'serial' })
 
 let duena = ''
 const NOMBRE = 'Pieza e2e'
 const limpiarValores = () => {
-  sql(`delete from repuestos_catalogos where nombre like ${literal(`${NOMBRE}%`)}`)
+  sql(
+    `delete from repuestos_catalogos where nombre like ${literal(`${NOMBRE}%`)}` +
+      ` or (catalogo in ('taller', 'bodega') and nombre like ${literal('% e2e%')})`,
+  )
 }
 let asesora = ''
 
@@ -60,7 +64,14 @@ test('quien configura repuestos entra al flujo y a los cuatro catálogos', async
     'aria-selected',
     'true',
   )
-  for (const catalogo of ['Tipo de pieza', 'Condición', 'Vía de transporte', 'País de origen']) {
+  for (const catalogo of [
+    'Tipo de pieza',
+    'Condición',
+    'Vía de transporte',
+    'País de origen',
+    'Taller de destino',
+    'Bodega',
+  ]) {
     await expect(page.getByRole('heading', { name: catalogo, level: 2 })).toBeVisible()
   }
   // Un enlace al cotizador abre el modal que pide.
@@ -111,6 +122,42 @@ test('agregar, renombrar, desactivar y eliminar un tipo de pieza', async ({ page
   await eliminar.getByRole('button', { name: 'Eliminar' }).click()
   await expect(eliminar).toBeHidden()
   await expect(nombreDeLaFila(page, renombrado)).toHaveCount(0)
+})
+
+// Agrega dos valores, pasa el primero a «Orden» 9 —queda después del segundo, también con los de la semilla (0 a 4)— y lo desactiva.
+async function agregarOrdenarYDesactivar(
+  page: Page,
+  clave: string,
+  valor: string,
+  prefijo: string,
+) {
+  const bloque = page.locator(`section[aria-labelledby="titulo-de-catalogo-${clave}"]`)
+  const agregar = page.getByRole('dialog', { name: `Agregar ${valor}` })
+  const [primero, segundo] = [`${prefijo} A`, `${prefijo} B`]
+  for (const nombre of [primero, segundo]) {
+    await bloque.getByRole('button', { name: `Agregar ${valor}` }).click()
+    await agregar.getByLabel('Nombre').fill(nombre)
+    await agregar.getByRole('button', { name: 'Agregar', exact: true }).click()
+    await expect(agregar).toBeHidden()
+    await expect(filaDeCatalogo(page, nombre)).toBeVisible()
+  }
+
+  await nombreDeLaFila(page, primero).click()
+  const editar = page.getByRole('dialog', { name: `Editar ${valor}` })
+  await editar.getByLabel('Orden').fill('9')
+  await editar.getByRole('button', { name: 'Guardar' }).click()
+  await expect(editar).toBeHidden()
+  await expect(bloque.locator('tr, li')).toContainText([segundo, primero])
+
+  await alternarActivo(page, primero)
+  await expect(filaDeCatalogo(page, primero).getByText('Desactivado')).toBeVisible()
+}
+
+test('Taller de destino y Bodega: se agregan, se ordenan y se desactivan', async ({ page }) => {
+  await entrar(page, duena, { fresco: true })
+  await page.goto('/repuestos/configuracion/catalogos')
+  await agregarOrdenarYDesactivar(page, 'taller', 'taller', 'Taller e2e')
+  await agregarOrdenarYDesactivar(page, 'bodega', 'bodega', 'Bodega e2e')
 })
 
 test('la asesora de la semilla no entra a Repuestos › Configuración', async ({ page }) => {

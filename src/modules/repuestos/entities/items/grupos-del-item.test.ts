@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { COLUMNAS_EDITABLES } from './celda'
-import { GRUPOS_DEL_ITEM, grupoDe, gruposQueSeEditan, tarjetasDelItem } from './grupos-del-item'
+import {
+  COLUMNAS_FUERA_DEL_PANEL,
+  GRUPOS_DEL_ITEM,
+  grupoDe,
+  gruposQueSeEditan,
+  tarjetasDelItem,
+} from './grupos-del-item'
 
 describe('grupos del ítem', () => {
-  it('cada columna editable está en un grupo, y en uno solo', () => {
-    const columnas: string[] = GRUPOS_DEL_ITEM.flatMap((g) => [...g.columnas])
+  it('cada columna editable está en un grupo, y en uno solo, o fuera del panel a propósito', () => {
+    const columnas: string[] = [
+      ...GRUPOS_DEL_ITEM.flatMap((g) => [...g.columnas]),
+      ...COLUMNAS_FUERA_DEL_PANEL,
+    ]
     expect([...columnas].sort()).toEqual([...COLUMNAS_EDITABLES].sort())
   })
 

@@ -339,8 +339,8 @@ la vez, 250 ms entre teclas.
 
 ## Repuestos
 
-- `repuestos_proyectos_listar()`: cursor `numero` por `repuestos_proyectos_flujo_idx`, 50 (máx. 100) + 1; ítems ≤ 201; «Ordenar», ≤ 2
-  llamadas. **Límite sin assert:** un texto sin coincidencias recorre el flujo.
+- `repuestos_proyectos_listar()`: cursor `numero` por `repuestos_proyectos_flujo_idx`, 50 (máx. 100) + 1; ítems ≤ 201 en un agrupado (sus `fases`,
+  ≤ las del flujo); «Ordenar», ≤ 2 llamadas. **Límite sin assert:** un texto sin coincidencias recorre el flujo.
 - `repuestos_stock_listar()`: `repuestos_items_en_stock_idx`, 50 (máx. 100) + 1; «Dónde está» y «Más de 30 días» se acotan sobre lo que el índice
   ya trae (`fase_id`, y `en_stock_desde < p_antes_de` como arranque del cursor); **crece con el stock de otros flujos**. La búsqueda mira sólo la página. Movimientos de un
   ítem: hasta `TOPE_DE_LO_CARGADO`, sin «Ir a una fecha».
@@ -348,9 +348,11 @@ la vez, 250 ms entre teclas.
 - Compras de un proyecto 200 + 1; `repuestos_pendientes_de_vehiculo()` 50 (máx. 200) + 1. Cadena: una consulta por fase (≤ 30) **de
   un flujo**, `TAMANO_DE_COLUMNA + 1` por `repuestos_items_fase_id_idx`. Proyectos abiertos de un origen ≤ 201
   (`repuestos_proyectos_flujo_idx`); flujos, dos por origen + 1 (`TOPE_DE_FLUJOS`).
-- `/repuestos/[id]`: progreso, grupos, buscador y filtros, en el navegador sobre ≤ 200 filas; ningún total («37+ de 200+»).
-  Imágenes de un ítem `limit 9` (el trigger cuenta `limit 8` bajo candado). **Excepción a «nunca el original»:** sin miniatura, baja el
-  WebP de ≤ 1600 px (≤ 8 por panel).
+- `/repuestos/[id]`: una `repuestos_items_del_proyecto()`, ≤ 201 ítems por `repuestos_items_proyecto_id_idx` con valores, fase y transporte por
+  PK. `repuestos_proveedores_de_items()` ≤ 200 ids, `limit 1` por `repuestos_compras_item_id_idx`; `contenedores_para_el_item()` 10 (máx. 50)
+  - 1 por `contenedores_origen_numero_idx`. Progreso, grupos, buscador y filtros, en el navegador sobre ≤ 200 filas; ningún total («37+ de 200+»).
+    Imágenes de un ítem `limit 9` (el trigger cuenta `limit 8` bajo candado). **Excepción a «nunca el original»:** sin miniatura, baja el
+    WebP de ≤ 1600 px (≤ 8 por panel).
 - Configuración: catálogos de logística `limit 201`; cotizador, la vigente 20 + 1, tramos y cajas 200 + 1; cotizaciones de un proyecto
   `limit 51`, líneas ≤ 200.
 - Ayuda al cotizar: ≤ 20 tablas + 1 y ≤ 100 filas + 1, embebidas en una lectura por página (`…_moneda_idx`, `…_filas_orden_key`); el

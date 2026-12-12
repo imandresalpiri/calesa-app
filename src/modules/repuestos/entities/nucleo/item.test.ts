@@ -16,6 +16,11 @@ const base = {
   moneda: 'USD',
   tracking: null,
   notas: null,
+  pedido_el: null,
+  taller_id: null,
+  bodega_id: null,
+  numero_de_orden: null,
+  fase_desde: null,
   en_stock_desde: null,
   actualizado_en: '2026-11-12T10:00:00+00:00',
   fase: null,
@@ -35,6 +40,27 @@ describe('filasDeItemDesde', () => {
       fase: { nombre: 'En camino', color: '#123456', esFinal: false },
       enStock: false,
     })
+  })
+
+  it('lee los datos de la hoja «Pedidos» y desde cuándo está en su fase', () => {
+    expect(
+      filaDeItemDesde({
+        ...base,
+        pedido_el: '2026-11-30',
+        taller_id: ID,
+        bodega_id: ID,
+        numero_de_orden: '13-14482-02970',
+        fase_desde: '2026-12-01T10:00:00+00:00',
+      }),
+    ).toMatchObject({
+      pedidoEl: '2026-11-30',
+      tallerId: ID,
+      bodegaId: ID,
+      numeroDeOrden: '13-14482-02970',
+      faseDesde: '2026-12-01T10:00:00+00:00',
+    })
+    expect(filaDeItemDesde({ ...base, pedido_el: '30/11/2026' })).toBeNull()
+    expect(filaDeItemDesde({ ...base, taller_id: 'no-es-guid' })).toBeNull()
   })
 
   it('lee las unidades en stock', () => {
