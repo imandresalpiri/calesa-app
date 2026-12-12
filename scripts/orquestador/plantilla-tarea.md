@@ -7,6 +7,8 @@ rama: feat/{{TEMA}}
 # (un marcador sin reemplazar) no se publica y deja la tarea trabada. Si el
 # cuerpo nombra otra tarea («igual que T33», «usa lo de T33»), esa va aquí (`plan` avisa si falta).
 depende:
+# conflicto: llaves de área. `llaves-implicitas.txt` suma las de los registros compartidos (preferencias por persona, demo) si la regex las ve
+# en el título, el objetivo o las decisiones; si tu tarea toca uno que no ve, decláralo aquí.
 conflicto:
 planificar: no
 # nivel: rapido | normal | capaz (el modelo de cada uno: NIVEL_* en config.env)
