@@ -6,8 +6,7 @@ Leads (prospectos y clientes) con teléfono principal único y enmascarado salvo
 
 - Depende de `equipo`. **No** importa `origenes`, `empresa`, `cotizaciones`, `chat`, `vehiculos` ni `web`: lo que cruza módulos lo compone `src/app`
   por props o promesas (rutas del «⋯» a otros módulos: `MARCADOR_DE_LEAD` en `leads/rutas-del-menu.ts` de la app).
-- `leerLeadParaEnlazar(id)` trae el teléfono sólo de `leads_vista` (enmascarado fuera de la cartera, nunca de `leads`); `ok(null)` si no existe, está en la papelera o el limbo, o no se ve.
-  `leerClienteElegido`: `ok(null)` sólo si no se ve.
+- `leerLeadParaEnlazar(id)`: el teléfono sólo de `leads_vista`; `ok(null)` si no existe, está en papelera o limbo, o no se ve (`leerClienteElegido`, sólo si no se ve).
 - «Nuevo lead» (shell): `features/alta/CLAUDE.md`; acomodo: `features/acomodo-del-alta/`. «Editar lead» usa ambos
   (lee `ajustes_leads`: `lead_alta_contexto()` pide `leads.crear`).
 
@@ -24,9 +23,8 @@ Leads (prospectos y clientes) con teléfono principal único y enmascarado salvo
 
 `leads`, `leads_campos`, `leads_campos_grupos`, `leads_telefonos`, `leads_asesores`, `leads_favoritos`, `leads_tachados`, `etiquetas`,
 `leads_etiquetas`, `tipos_seguimiento`, `seguimientos`, `recordatorios`, `embudos`, `embudos_etapas`, `oportunidades`, `accesos_portal`,
-`origenes_lead`, `tipos_lead`, `importaciones`, `ajustes_leads` (fila única con una versión `<tarjeta>_actualizado_en` por tarjeta);
-`lotes_papelera` es compartida. **Todas sólo se
-leen; se escriben por RPC** (`crear_lead`, `lead_*`, `seguimiento_*`, `oportunidad_*`…); se leen por `leads_vista`, `leads_cartera_vista` y
+`origenes_lead`, `tipos_lead`, `importaciones`, `ajustes_leads` (fila única, una versión `<tarjeta>_actualizado_en` por tarjeta);
+`lotes_papelera` es compartida. **Se escriben sólo por RPC** (`crear_lead`, `lead_*`, `seguimiento_*`, `oportunidad_*`…); se leen por `leads_vista`, `leads_cartera_vista` y
 RPC invocadoras. `leads_catalogos()`: una llamada para los catálogos.
 
 ## No se rompe
@@ -62,14 +60,12 @@ RPC invocadoras. `leads_catalogos()`: una llamada para los catálogos.
   El mensaje de WhatsApp sale de `ajustes_leads.portal_mensaje` (`aplicarMensaje()`, una pasada); nulo = el de fábrica.
 - **Visibilidad:** `_lead_visible_para(…)`; una función que lee `leads_asesores … revocado_en is null` entra al inventario de `humo.sql` o filtra con
   `_bajas_en_curso()`.
-- **`leads_asesores.lead_reciente_en`** copia `coalesce(ultimo_seguimiento_en, creado_en)` en **todas** las filas del lead, también las revocadas.
-  Sólo la escriben `leads_asesores_creado_en()` y `leads_reciente_seguir()` (`leads_asesores_creado_en_guarda()`). Un `insert` con triggers apagados
-  nombra las dos copias.
-- **Números:** `escribirNumeros()` en las listas (el global si llegó, si no el propio); la ficha, el propio y el global en «Información del
-  lead». Nadie pregunta por el permiso del global.
+- **`leads_asesores.lead_reciente_en`** copia `coalesce(ultimo_seguimiento_en, creado_en)` en **todas** las filas del lead (también revocadas); sólo
+  la escriben sus dos triggers. Un `insert` con triggers apagados nombra las dos copias.
+- **Números:** `escribirNumeros()` en las listas (el global si llegó, si no el propio). Nadie pregunta por el permiso del global.
 - **Datos principales:** `principalesVigentes()` salta uno borrado o apagado.
-- **Recordatorios:** el job `recordatorios-notificar` avisa una vez por hora fijada. La `ruta` nombra el lead sólo si su dueño aún lo tiene vivo en
-  la cartera; si no, `/agenda?recordatorio=<id>`. Cambiar la hora reemplaza el aviso abierto. Leer: copiada en `_chat_mencion_visible`.
+- **Recordatorios:** `recordatorios-notificar` avisa una vez por hora fijada; la `ruta` nombra el lead sólo si su dueño aún lo tiene en la cartera
+  (si no, `/agenda?recordatorio=<id>`). Leer: copiada en `_chat_mencion_visible`.
 - **La cartera avisa** (`lead_compartido`, `lead_transferido`; `sin_cambios` no avisa): ningún aviso lleva teléfono, número ni nombre del lead
   (`areas/notificaciones/avisos-de-cartera.sql`).
 
