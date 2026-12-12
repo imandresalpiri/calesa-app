@@ -14,6 +14,7 @@ const SIN_ELEGIR = {
   vistaDeCotizaciones: null,
   vistaDeEmbarques: null,
   vistaDeStock: null,
+  vistaDeItems: null,
   vistaDeLeads: null,
   agruparCotizaciones: null,
   embudoDeLaFicha: null,
