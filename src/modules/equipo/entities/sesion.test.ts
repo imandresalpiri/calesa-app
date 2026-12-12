@@ -60,6 +60,7 @@ describe('sesionDesde', () => {
         vistaDeCotizaciones: null,
         vistaDeEmbarques: null,
         vistaDeStock: null,
+        vistaDeProyectosDeRepuestos: null,
         vistaDeLeads: null,
         agruparCotizaciones: null,
         embudoDeLaFicha: null,

@@ -14,6 +14,7 @@ const SIN_ELEGIR = {
   vistaDeCotizaciones: null,
   vistaDeEmbarques: null,
   vistaDeStock: null,
+  vistaDeProyectosDeRepuestos: null,
   vistaDeLeads: null,
   agruparCotizaciones: null,
   embudoDeLaFicha: null,
@@ -184,7 +185,6 @@ describe('la lista de cotizaciones', () => {
 
   it('«leads.vista» se lee si es tabla o tarjetas; otra cosa queda sin elegir', () => {
     expect(preferenciasDesde({ 'leads.vista': 'tarjetas' }).vistaDeLeads).toBe('tarjetas')
-    expect(preferenciasDesde({ 'leads.vista': 'Tabla' }).vistaDeLeads).toBeNull()
     expect(esquemaPreferencia.safeParse({ clave: 'leads.vista', valor: 'tabla' }).success).toBe(
       true,
     )

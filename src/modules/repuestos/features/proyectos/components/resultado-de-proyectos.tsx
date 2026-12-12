@@ -4,11 +4,13 @@ import type { Route } from 'next'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import type { ReactNode } from 'react'
+import type { VistaDeLista } from '@/shared/lib/vista-de-lista'
 import { CLAVE_DE_CURSOR, cumpleElMinimo } from '@/shared/lib/filtros'
 import { buttonVariants } from '@/shared/ui/button'
 import { EstadoPaginaSinFilas, EstadoSinResultados, EstadoVacio } from '@/shared/ui/estados'
 import { AvisoNingunoCumple, useFiltrosDelListado } from '@/shared/ui/filtros'
 import { ListaConPie, UnaSolaVista } from '@/shared/ui/lista'
+import { useAhora } from '@/shared/ui/use-ahora'
 import { Paginacion, UbicacionDeLaPagina } from '@/shared/ui/paginacion'
 import {
   MINIMO_DE_BUSQUEDA_DE_PROYECTOS,
@@ -24,6 +26,12 @@ type Props = {
   estado: EstadoDelListado
   // «Nuevo proyecto», si la persona puede crear: lo llena el vacío de primera vez.
   nuevo: ReactNode
+  // Tabla o tarjetas, la que eligió la persona (sin elegir, las tarjetas): por debajo de `md` siempre son tarjetas.
+  vista: VistaDeLista
+  // El instante en que el servidor leyó la página (ISO): lo relativo («AP vence en 12 días») se cuenta contra él.
+  ahora: string
+  // El teléfono de cada cliente, ya escrito, por id de proyecto.
+  telefonos: Readonly<Record<string, string>>
 }
 
 // Dónde estás, si los filtros filtran: sin total ni «Página N». Con cursor se ofrece volver al principio (la base sólo camina hacia adelante, sin «Anterior»).
@@ -54,8 +62,9 @@ function DondeEstas({ ordena, hayCursor }: { ordena: boolean; hayCursor: boolean
 
 // La lista o el estado que corresponda: vacío de primera vez, vacío por filtro (con «Limpiar»), una página que se quedó sin filas o los proyectos, en una sola vista (la tabla desde
 // `md` y tarjetas por debajo). Ningún total: la base no cuenta.
-export function ResultadoDeProyectos({ pagina, estado, nuevo }: Props) {
+export function ResultadoDeProyectos({ pagina, estado, nuevo, vista, ahora, telefonos }: Props) {
   const router = useRouter()
+  const instante = useAhora(ahora)
   const hayCursor = useSearchParams().has(CLAVE_DE_CURSOR)
   const { filas, orden } = pagina
 
@@ -70,6 +79,7 @@ export function ResultadoDeProyectos({ pagina, estado, nuevo }: Props) {
   const abrir = (id: string) => {
     router.push(rutaDelProyecto(id) as Route)
   }
+  const lista = { proyectos: filas, orden, alAbrir: abrir, ahora: instante, telefonos }
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
       {/* Al principio y sin ninguno arriba: no es un vacío, debajo está el resto. */}
@@ -79,8 +89,9 @@ export function ResultadoDeProyectos({ pagina, estado, nuevo }: Props) {
         pie={<Paginacion siguiente={pagina.siguiente} anterior={null} />}
       >
         <UnaSolaVista
-          tabla={() => <TablaDeProyectos proyectos={filas} orden={orden} alAbrir={abrir} />}
-          tarjetas={() => <TarjetasDeProyectos proyectos={filas} orden={orden} alAbrir={abrir} />}
+          preferida={vista}
+          tabla={() => <TablaDeProyectos {...lista} />}
+          tarjetas={() => <TarjetasDeProyectos {...lista} />}
         />
       </ListaConPie>
     </div>
@@ -101,7 +112,7 @@ function SinProyectos({
     return <EstadoPaginaSinFilas />
   }
   if (ordena ? busca : filtros.hayFiltros) {
-    return <EstadoSinResultados alLimpiar={filtros.limpiar} />
+    return <EstadoSinResultados alLimpiar={filtros.limpiar} etiquetaDeLimpiar="Quitar filtros" />
   }
   return (
     <EstadoVacio

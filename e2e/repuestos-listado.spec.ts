@@ -12,6 +12,7 @@ import {
 } from './soporte/base'
 import { esperarLista, ida, modoDeLosFiltros, SEPARADOR } from './soporte/filtros-que-ordenan'
 import { cerrarPanelDeFiltros } from './soporte/inventario'
+import { abrirVistaYOpciones, panelDeVistaYOpciones } from './soporte/vista-y-opciones'
 import { crearAsesoraDeLaSemilla } from './soporte/recorrido'
 import { sql } from './soporte/sql'
 
@@ -23,6 +24,7 @@ test.describe.configure({ mode: 'serial' })
 const ETIQUETA = 'E2E Camión de reparto'
 const limpiar = () => {
   sql(`delete from repuestos_proyectos where vehiculo_etiqueta like 'E2E%'`)
+  sql(`delete from leads where nombre = 'E2E Cliente Claro'`)
 }
 let duena = ''
 let lectora = ''
@@ -166,4 +168,124 @@ test('con «Ordenar», los abiertos van arriba y los cerrados debajo, y al revé
   await page.goto('/repuestos?origen=sin-vehiculo&q=E2E%20Orden%20cerrado&por=10&modo=ordenar')
   await expect(page.getByText('Ninguno cumple los filtros')).toBeVisible()
   await esperarLista(page, patron, [SEPARADOR, ...cerrados])
+})
+
+// ——— La lista para reconocer cada proyecto (T929): cliente, vehículo, avance por fase y AP ———
+const hoyEnLaPaz = "(now() at time zone 'America/La_Paz')::date"
+const CLARO = /E2E Claro [ABC]/
+const tarjetaClara = (page: Page, nombre: string) =>
+  page.locator('main li:has(article)').filter({ hasText: `E2E Claro ${nombre}` })
+
+// Cuatro proyectos de «Sin vehículo»: A con su cliente (un lead de la dueña), su VIN, cinco ítems en dos fases y el AP en 12 días; B sin ítems y con el AP en 3 días; C sin AP; D cerrado.
+// Devuelve el nombre de las dos primeras fases del flujo y el teléfono del lead.
+function sembrarLosClaros(correoDeLaDuena: string) {
+  const telefono = `591${String(Math.floor(Math.random() * 90_000_000) + 10_000_000)}`
+  sql(`
+    do $$
+    declare f uuid; fs uuid[]; a uuid; yo uuid; l uuid;
+    begin
+      select id into f from flujos where ambito = 'repuestos' and origen_repuestos_id is null;
+      select array_agg(id order by orden) into fs from fases where flujo_id = f and activa;
+      select id into yo from auth.users where email = '${correoDeLaDuena}';
+      insert into leads (nombre, telefono_principal, telefono_cc, creado_por)
+        values ('E2E Cliente Claro', '${telefono}', '+591', yo) returning id into l;
+      insert into repuestos_proyectos (vehiculo_etiqueta, vin, lead_id, ap_vence_el)
+        values ('E2E Claro A', 'E2ECLAROVIN000001', l, ${hoyEnLaPaz} + 12) returning id into a;
+      insert into repuestos_items (proyecto_id, descripcion, cantidad, fase_id)
+        select a, 'E2E ítem ' || g, 1, case when g <= 3 then fs[1] else fs[2] end from generate_series(1, 5) g;
+      insert into repuestos_proyectos (vehiculo_etiqueta, ap_vence_el) values ('E2E Claro B', ${hoyEnLaPaz} + 3);
+      insert into repuestos_proyectos (vehiculo_etiqueta) values ('E2E Claro C');
+      insert into repuestos_proyectos (vehiculo_etiqueta, cerrado_en) values ('E2E Claro D', now());
+    end $$;
+  `)
+  const fases = sql(
+    `select string_agg(nombre, '|' order by orden) from (select nombre, orden from fases where flujo_id = (select id from flujos where ambito = 'repuestos' and origen_repuestos_id is null) and activa order by orden limit 2) x`,
+  ).split('|')
+  return { telefono, fases: fases.map((fase) => fase.toLowerCase()) }
+}
+
+test('cada proyecto se reconoce de un vistazo: cliente, teléfono, vehículo, VIN, avance por fase y AP; «AP más próximo» los ordena', async ({
+  page,
+}) => {
+  const { telefono, fases } = sembrarLosClaros(duena)
+  await entrar(page, duena, { fresco: true })
+  await page.goto('/repuestos?origen=sin-vehiculo&q=E2E%20Claro')
+  await esperarLista(page, CLARO, ['E2E Claro C', 'E2E Claro B', 'E2E Claro A'])
+
+  const a = tarjetaClara(page, 'A')
+  await expect(a).toContainText('E2E Cliente Claro')
+  await expect(a).toContainText(`+591 ${telefono.slice(3)}`)
+  await expect(a).toContainText('E2ECLAROVIN000001')
+  await expect(a).toContainText(`3 ${fases[0] ?? ''} · 2 ${fases[1] ?? ''}`)
+  await expect(a).toContainText('AP vence en 12 días')
+  await expect(tarjetaClara(page, 'B')).toContainText('Sin repuestos todavía')
+  await expect(tarjetaClara(page, 'B')).toContainText('AP vence en 3 días')
+  await expect(tarjetaClara(page, 'C')).toContainText('Sin repuestos todavía')
+  await expect(tarjetaClara(page, 'C')).not.toContainText('AP vence')
+
+  // «AP más próximo»: primero los que tienen AP, el más cercano arriba; después los que no.
+  await page.goto('/repuestos?origen=sin-vehiculo&q=E2E%20Claro&orden=ap')
+  await esperarLista(page, CLARO, ['E2E Claro B', 'E2E Claro A', 'E2E Claro C'])
+
+  // Un cerrado se dice con texto.
+  await page.goto('/repuestos?origen=sin-vehiculo&q=E2E%20Claro&estado=cerrados')
+  await expect(tarjetaClara(page, 'D')).toContainText('Cerrado')
+
+  // Sin resultados: se ofrece «Quitar filtros».
+  await page.goto('/repuestos?origen=sin-vehiculo&q=zzzzqqqq')
+  await expect(page.getByRole('button', { name: 'Quitar filtros' })).toBeVisible()
+})
+
+// @sin-celular: «Tabla | Tarjetas» sólo se ofrece desde 768 px; por debajo siempre van las tarjetas y no hay nada que elegir.
+test('en escritorio se elige «Tabla» y se recuerda; la primera columna abre el proyecto', async ({
+  page,
+}) => {
+  await entrar(page, duena, { fresco: true })
+  await page.goto('/repuestos?origen=sin-vehiculo&q=E2E%20Claro')
+  await expect(tarjetaClara(page, 'A')).toBeVisible()
+
+  await abrirVistaYOpciones(page)
+  // La preferencia se guarda con una Server Action: se espera su respuesta antes de recargar.
+  const guardada = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.request().headers()['next-action'] !== undefined,
+  )
+  await panelDeVistaYOpciones(page)
+    .getByRole('group', { name: 'Cómo ver la lista' })
+    .getByRole('button', { name: 'Tabla' })
+    .click()
+  await guardada
+  await page.keyboard.press('Escape')
+  const columnas = [
+    'Cliente',
+    'Teléfono',
+    'Vehículo',
+    'VIN',
+    'Repuestos',
+    'AP',
+    'Último movimiento',
+    'Estado del proyecto',
+  ]
+  for (const nombre of columnas) {
+    await expect(page.getByRole('columnheader', { name: nombre, exact: true })).toBeVisible()
+  }
+  const fila = page.getByRole('row').filter({ hasText: 'E2E Claro A' })
+  await expect(fila).toContainText('E2E Cliente Claro')
+  await expect(fila).toContainText('E2ECLAROVIN000001')
+
+  // Se recuerda por persona: recargar sigue en la tabla.
+  await page.reload()
+  await expect(page.getByRole('columnheader', { name: 'Cliente', exact: true })).toBeVisible()
+
+  await fila.getByRole('button', { name: /^Abrir proyecto \d+ de E2E Cliente Claro$/ }).click()
+  await expect(page).toHaveURL(/\/repuestos\/[0-9a-f-]{36}$/)
+
+  // Se deja como estaba para quien corra después.
+  await page.goto('/repuestos?origen=sin-vehiculo&q=E2E%20Claro')
+  await abrirVistaYOpciones(page)
+  await panelDeVistaYOpciones(page)
+    .getByRole('group', { name: 'Cómo ver la lista' })
+    .getByRole('button', { name: 'Tarjetas' })
+    .click()
+  await page.keyboard.press('Escape')
+  await expect(tarjetaClara(page, 'A')).toBeVisible()
 })

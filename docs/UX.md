@@ -1141,6 +1141,18 @@ origen; lo lee cualquiera con sesión.
   ver») conservan el origen, no los filtros.
 - **Origen:** el selector de Logística (los que usan repuestos y se ven, y «Sin vehículo»); debajo, «Configurar el flujo de <origen>»
   (`origenes.gestionar`). En Live no se recuerda.
+- **Proyectos:** «Tabla · Tarjetas» en «Vista y opciones» › «Vista» (`repuestos.proyectos_vista`, por persona; tarjetas por defecto; en
+  el celular, siempre tarjetas). El orden y los filtros siguen en la URL; «AP más próximo» (orden `ap`) pone primero el AP que vence antes y
+  al final los que no tienen (con un origen elegido). Cada proyecto se reconoce a la vista por su **cliente** (el texto mayor, con un punto «no abierto» si nadie lo
+  abrió, y su teléfono: completo en su cartera o por trabajo, enmascarado fuera, nada sin acceso; un externo, lo escrito) y su **vehículo**
+  (miniatura, título y VIN en `tabular-nums`; un externo, su etiqueta y su VIN escrito). Debajo, la **barra por fase** (un tramo por fase,
+  en su color) y su frase «3 en tránsito · 2 comprando · 5 entregados» (cada cuenta tope «9+»), o «Sin repuestos todavía». El pie: N.º,
+  abierto o cerrado, «AP vence en 12 días» (ámbar con 30 días o menos; rojo y «AP venció hace N días» si pasó; un cerrado no avisa en color; sin AP, nada) y el último
+  movimiento, con «· Quieto» en ámbar si está abierto, con pendientes y sin moverse hace 14 días. Un cerrado va atenuado y dice «Cerrado».
+  La tarjeta es del mismo alto. La tabla: Cliente (fija, en cebra) · Teléfono · Vehículo · VIN · Repuestos (barra chica y número) · AP ·
+  Último movimiento · Estado del proyecto; la fila abre el proyecto. El esqueleto es el de las tarjetas, del mismo tamaño. Un origen sin
+  proyectos lo dice y ofrece «Nuevo proyecto»; sin resultados, «Quitar filtros»; un cliente o vehículo que no se ve dice «… que no puedes
+  ver»; si la lista falla, la pantalla de error con «Reintentar». A 200 % de zoom crece sin que nada se superponga.
 - **Stock:** lo que hay en bodega, lo más nuevo primero, en tabla desde 768 px y en tarjetas debajo (`repuestos.stock_vista`, «Vista y
   opciones» › «Vista»). Columnas: Repuesto (con tipo y condición), En stock, Desde («hace N días» al pasar el mouse), Vehículo y VIN de
   origen, Cliente de origen, Precio, Dónde está (la fase del ítem) y Observaciones; la primera fija y en cebra. Un cliente o vehículo que

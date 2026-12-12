@@ -340,7 +340,7 @@ la vez, 250 ms entre teclas.
 ## Repuestos
 
 - `repuestos_proyectos_listar()`: cursor `numero` por `repuestos_proyectos_flujo_idx`, 50 (máx. 100) + 1; ítems ≤ 201 en un agrupado (sus `fases`,
-  ≤ las del flujo); «Ordenar», ≤ 2 llamadas. **Límite sin assert:** un texto sin coincidencias recorre el flujo.
+  ≤ las del flujo); «Ordenar», ≤ 2 llamadas; «AP más próximo» por `repuestos_proyectos_ap_idx` y `repuestos_proyectos_sin_ap_idx` (cursor vencimiento + número); el resumen por fase y el cliente van en la misma lectura. **Límite sin assert:** un texto sin coincidencias recorre el flujo.
 - `repuestos_stock_listar()`: `repuestos_items_en_stock_idx`, 50 (máx. 100) + 1; «Dónde está» y «Más de 30 días» se acotan sobre lo que el índice
   ya trae (`fase_id`, y `en_stock_desde < p_antes_de` como arranque del cursor); **crece con el stock de otros flujos**. La búsqueda mira sólo la página. Movimientos de un
   ítem: hasta `TOPE_DE_LO_CARGADO`, sin «Ir a una fecha».

@@ -13847,8 +13847,10 @@ export type Database = {
       repuestos_proyectos_listar: {
         Args: {
           p_cursor: number
+          p_cursor_ap?: string
           p_estado: string
           p_flujo?: string
+          p_orden?: string
           p_q: string
           p_tamano: number
         }
@@ -13857,6 +13859,9 @@ export type Database = {
           ap_vence_el: string
           cerrado_en: string
           cliente_nombre: string
+          cliente_oculto: boolean
+          cliente_telefono: string
+          cliente_telefono_cc: string
           en_stock: number
           fases: Json
           id: string
@@ -13867,6 +13872,7 @@ export type Database = {
           ultima_actividad: string
           vehiculo_etiqueta: string
           vehiculo_id: string
+          vehiculo_portada: string
           vehiculo_titulo: string
           vin: string
         }[]

@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import type { ValoresDeFiltros } from '@/shared/lib/filtros'
 import {
   armarPaginaDeProyectos,
+  escribirCursorDelListado,
   esquemaDelListado,
   filasDeProyectoDesde,
+  leerCursorDelListado,
   leerCursorDeProyectos,
   pedidoDelListado,
   textoDeItems,
@@ -21,7 +23,11 @@ function fila(numero: number): FilaDeProyecto {
     vehiculoTitulo: null,
     vehiculoEtiqueta: 'Camión',
     vin: null,
+    vehiculoPortada: null,
     clienteNombre: null,
+    clienteOculto: false,
+    clienteTelefono: null,
+    clienteTelefonoCc: null,
     cerradoEn: null,
     items: 0,
     pendientes: 0,
@@ -62,6 +68,40 @@ describe('leerCursorDeProyectos', () => {
   })
 })
 
+describe('el cursor del listado', () => {
+  it('«N» es el de siempre y «AAAA-MM-DD.N» sólo vale en «AP más próximo»', () => {
+    expect(leerCursorDelListado('12', null)).toEqual({ numero: 12, apVenceEl: null })
+    expect(leerCursorDelListado('12', 'ap')).toEqual({ numero: 12, apVenceEl: null })
+    expect(leerCursorDelListado('2027-01-15.12', 'ap')).toEqual({
+      numero: 12,
+      apVenceEl: '2027-01-15',
+    })
+    expect(leerCursorDelListado('2027-01-15.12', null)).toBeNull()
+  })
+
+  it('un día que no existe, un número malo o nada es la primera página', () => {
+    for (const malo of [
+      '2027-02-30.12',
+      '2027-01-15.',
+      '2027-01-15.0',
+      '2027-01-15',
+      'x.12',
+      null,
+    ]) {
+      expect(leerCursorDelListado(malo, 'ap')).toBeNull()
+    }
+  })
+
+  it('escribe lo que lee', () => {
+    for (const cursor of [
+      { numero: 5, apVenceEl: null },
+      { numero: 5, apVenceEl: '2027-01-15' },
+    ]) {
+      expect(leerCursorDelListado(escribirCursorDelListado(cursor), 'ap')).toEqual(cursor)
+    }
+  })
+})
+
 describe('pedidoDelListado', () => {
   const pagina = { cursor: null, tamano: 50, flujo: null }
 
@@ -95,6 +135,25 @@ describe('pedidoDelListado', () => {
     })
   })
 
+  it('«AP más próximo» sólo se pide con el flujo de un origen', () => {
+    const flujo = '00000000-0000-4000-8000-000000000001'
+    const ap: ValoresDeFiltros = {
+      busqueda: '',
+      porClave: { orden: { tipo: 'eleccion', valor: 'ap' } },
+    }
+    expect(pedidoDelListado(ap, { cursor: null, tamano: 50, flujo }).orden).toBe('ap')
+    expect(pedidoDelListado(ap, pagina).orden).toBeNull()
+    expect(pedidoDelListado(SIN_NADA, { cursor: null, tamano: 50, flujo }).orden).toBeNull()
+  })
+
+  it('el orden no separa a nadie: elegirlo no hace que `Ordenar` ordene', () => {
+    const ap: ValoresDeFiltros = {
+      busqueda: '',
+      porClave: { orden: { tipo: 'eleccion', valor: 'ap' } },
+    }
+    expect(pedidoDelListado(ap, pagina).ordena).toBe(false)
+  })
+
   it('con «Ordenar» ordenan «Abiertos», aunque sea el de por defecto, y «Cerrados»; «Todos», no', () => {
     const ordena = (valor?: string) =>
       pedidoDelListado(
@@ -115,7 +174,19 @@ describe('armarPaginaDeProyectos', () => {
     const leidas = [fila(9), fila(8), fila(7)]
     const pagina = armarPaginaDeProyectos(leidas, 2)
     expect(pagina.filas.map((f) => f.numero)).toEqual([9, 8])
-    expect(pagina.siguiente).toBe(8)
+    expect(pagina.siguiente).toEqual({ numero: 8, apVenceEl: null })
+  })
+
+  it('en «AP más próximo» sigue también desde el vencimiento de la última', () => {
+    const leidas = [
+      { ...fila(9), apVenceEl: '2027-01-10' },
+      { ...fila(8), apVenceEl: '2027-01-12' },
+      fila(7),
+    ]
+    expect(armarPaginaDeProyectos(leidas, 2, 'ap').siguiente).toEqual({
+      numero: 8,
+      apVenceEl: '2027-01-12',
+    })
   })
 
   it('con tamano filas no hay más', () => {
@@ -178,7 +249,11 @@ describe('filasDeProyectoDesde', () => {
     vehiculo_titulo: null,
     vehiculo_etiqueta: 'Camión',
     vin: null,
+    vehiculo_portada: null,
     cliente_nombre: null,
+    cliente_oculto: false,
+    cliente_telefono: null,
+    cliente_telefono_cc: null,
     cerrado_en: null,
     items: 3,
     pendientes: 2,
@@ -201,6 +276,28 @@ describe('filasDeProyectoDesde', () => {
       { faseId: FASE, nombre: 'En tránsito', color: '#0ea5e9', items: 2 },
       { faseId: null, nombre: null, color: null, items: 1 },
     ])
+  })
+
+  it('lee el cliente, su teléfono, si está oculto, y la portada del vehículo', () => {
+    const [p] =
+      filasDeProyectoDesde([
+        deLaBase({
+          cliente_nombre: 'Ana Pérez',
+          cliente_telefono: '591700•••78',
+          cliente_telefono_cc: '+591',
+          vehiculo_portada: 'v/a.webp',
+        }),
+        deLaBase({ cliente_oculto: true }),
+      ]) ?? []
+    expect([
+      p?.clienteNombre,
+      p?.clienteTelefono,
+      p?.clienteTelefonoCc,
+      p?.vehiculoPortada,
+    ]).toEqual(['Ana Pérez', '591700•••78', '+591', 'v/a.webp'])
+    expect(filasDeProyectoDesde([deLaBase({ cliente_oculto: true })])?.[0]?.clienteOculto).toBe(
+      true,
+    )
   })
 
   it('un proyecto sin ítems trae la lista vacía y sin AP, nulo', () => {

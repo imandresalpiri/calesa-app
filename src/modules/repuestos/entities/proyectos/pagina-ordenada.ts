@@ -1,28 +1,34 @@
 // La página de `/repuestos` como la pide su modo (`docs/UX.md` › «Filtrar | Ordenar»). Si el estado filtra, la de siempre; si ordena, primero los proyectos de ese estado y después los
-// del otro, cada tramo por `numero` descendente: a lo sumo dos lecturas, en serie. El cursor dice en qué tramo va («c40», «r40») y sólo camina hacia adelante, como el de siempre.
-// Puro: quien llama pone cómo se lee un estado. No usa `leerPorTramos()`: ese cursor es de instante e id, y este es un número.
+// del otro, cada tramo en el orden elegido (por `numero` descendente o «AP más próximo»): a lo sumo dos lecturas, en serie. El cursor dice en qué tramo va («c40», «r40») y sólo camina
+// hacia adelante, como el de siempre. Puro: quien llama pone cómo se lee un estado. No usa `leerPorTramos()`: ese cursor es de instante e id, y este es un número.
 import { ok, type Resultado } from '@/shared/lib/errores'
 import {
-  leerCursorDeProyectos,
+  cursorDespuesDe,
+  escribirCursorDelListado,
+  leerCursorDelListado,
+  type CursorDeProyectos,
   type FilaDeProyecto,
   type PaginaDeProyectos,
   type PedidoDeLaPagina,
   type PedidoDelListado,
 } from './listado'
 
-export type CursorOrdenado = { cumple: boolean; numero: number }
+export type CursorOrdenado = { cumple: boolean; cursor: CursorDeProyectos }
 
 /** `?cursor=` de una lista que ordena; uno del otro modo, o cualquier otra cosa, es la primera página. */
-export function leerCursorOrdenado(texto: string | null): CursorOrdenado | null {
+export function leerCursorOrdenado(
+  texto: string | null,
+  orden: 'ap' | null = null,
+): CursorOrdenado | null {
   const tramo = texto?.charAt(0)
-  const numero = leerCursorDeProyectos(texto?.slice(1))
-  return numero !== null && (tramo === 'c' || tramo === 'r')
-    ? { cumple: tramo === 'c', numero }
+  const cursor = leerCursorDelListado(texto?.slice(1), orden)
+  return cursor !== null && (tramo === 'c' || tramo === 'r')
+    ? { cumple: tramo === 'c', cursor }
     : null
 }
 
-export function escribirCursorOrdenado({ cumple, numero }: CursorOrdenado): string {
-  return `${cumple ? 'c' : 'r'}${String(numero)}`
+export function escribirCursorOrdenado({ cumple, cursor }: CursorOrdenado): string {
+  return `${cumple ? 'c' : 'r'}${escribirCursorDelListado(cursor)}`
 }
 
 // Con dos estados, los que no cumplen son los del otro.
@@ -61,7 +67,7 @@ async function delResto(
   return ok({
     filas,
     siguiente:
-      siguiente === null ? null : escribirCursorOrdenado({ cumple: false, numero: siguiente }),
+      siguiente === null ? null : escribirCursorOrdenado({ cumple: false, cursor: siguiente }),
     orden: { cumplen: 0 },
   })
 }
@@ -72,15 +78,16 @@ async function paginaOrdenada(
 ): Promise<Resultado<PaginaDelListado>> {
   const resto = { ...pedido, estado: estadoDelResto(estado) }
   if (cursor?.cumple === false) {
-    return delResto(leer, { ...resto, cursor: cursor.numero })
+    return delResto(leer, { ...resto, cursor: cursor.cursor })
   }
-  const leida = await leer({ ...pedido, estado, cursor: cursor?.numero ?? null })
+  const leida = await leer({ ...pedido, estado, cursor: cursor?.cursor ?? null })
   if (!leida.ok) {
     return leida
   }
   const { filas, siguiente } = leida.data
   const orden = { cumplen: filas.length }
-  const seguirEnLosQueCumplen = (numero: number) => escribirCursorOrdenado({ cumple: true, numero })
+  const seguirEnLosQueCumplen = (cursor: CursorDeProyectos) =>
+    escribirCursorOrdenado({ cumple: true, cursor })
   if (siguiente !== null) {
     return ok({ filas, siguiente: seguirEnLosQueCumplen(siguiente), orden })
   }
@@ -93,7 +100,11 @@ async function paginaOrdenada(
   }
   if (faltan <= 0) {
     const hayMas = delOtro.data.filas.length > 0 && ultima !== undefined
-    return ok({ filas, siguiente: hayMas ? seguirEnLosQueCumplen(ultima.numero) : null, orden })
+    return ok({
+      filas,
+      siguiente: hayMas ? seguirEnLosQueCumplen(cursorDespuesDe(ultima, pedido.orden)) : null,
+      orden,
+    })
   }
   return ok({
     filas: [...filas, ...delOtro.data.filas],
@@ -108,12 +119,24 @@ export async function leerLaPagina(
   { cursor, ordena, estado, ...pedido }: PedidoDeLaPagina,
 ): Promise<Resultado<PaginaDelListado>> {
   if (ordena && estado !== null) {
-    return paginaOrdenada(leer, { ...pedido, estado, cursor: leerCursorOrdenado(cursor) })
+    return paginaOrdenada(leer, {
+      ...pedido,
+      estado,
+      cursor: leerCursorOrdenado(cursor, pedido.orden),
+    })
   }
-  const leida = await leer({ ...pedido, estado, cursor: leerCursorDeProyectos(cursor) })
+  const leida = await leer({
+    ...pedido,
+    estado,
+    cursor: leerCursorDelListado(cursor, pedido.orden),
+  })
   if (!leida.ok) {
     return leida
   }
   const { filas, siguiente } = leida.data
-  return ok({ filas, siguiente: siguiente === null ? null : String(siguiente), orden: null })
+  return ok({
+    filas,
+    siguiente: siguiente === null ? null : escribirCursorDelListado(siguiente),
+    orden: null,
+  })
 }

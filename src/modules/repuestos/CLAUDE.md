@@ -54,7 +54,7 @@ Abierto: `docs/PENDIENTES.md`.
 - Un valor de catálogo en uso no se borra: se desactiva. Bajo `repuestos.configurar` se actualiza sólo `nombre`, `activo` y `orden`.
 - El cliente de un proyecto lo valida el trigger `lead_visible_al_escribir`. La cabecera manda el lead y dice su teléfono como su ficha (`clienteDeLaCabecera`): el de
   `leads_vista` (enmascarado fuera de la cartera) o, con el proyecto abierto y `repuestos.cliente.ver`, el de la ficha por trabajo (id, nombre y teléfono, recortados
-  en `src/app`); nunca un `select` a `leads`. Sin lead, lo escrito (`cliente_telefono`); sin acceso, «Cliente que no puedes ver» sin dato alguno.
+  en `src/app`); nunca un `select` a `leads`. Sin lead, lo escrito (`cliente_telefono`); sin acceso, «Cliente que no puedes ver» sin dato alguno. En la lista, `repuestos_proyectos_listar()`.
 - **El stock se mueve sólo por RPC** (`repuesto_stock_mover|reasignar`, ítem `for update`, `PT409` si cambió): nunca negativo; `sobrante`
   no pasa de la cantidad; `en_stock_desde` lo fija y limpia la base (con stock, el ítem no cuenta para la espera); el destino cerrado no recibe.
   Va `p_unidades` (`p_cantidad` es tamaño en `escala.sql`).
